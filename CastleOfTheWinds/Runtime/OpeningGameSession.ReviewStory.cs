@@ -8,6 +8,7 @@ public sealed record ReviewStoryView(ReviewStoryEntry[] Entries, int? SelectedIn
 public sealed partial class OpeningGameSession
 {
     ReviewStoryView? storyReview;
+    bool reviewEndingQueuedInput;
 
     public OpeningSnapshot OpenStoryReview()
     {
@@ -90,11 +91,14 @@ public sealed partial class OpeningGameSession
         lock (gate) return AtomicCommand(() =>
         {
             var review = RequireStoryReview();
-            if (Word(0x32c) != 0 && review.Texts.Any(window => window.Page == 15) && (Data[0x4eb7] & 1) == 0)
-                throw new NotSupportedException("Native1000:0ab7 queued input after a review-owned ending requires its save-loop return continuation."); // recovery-guard: e1-story-review
+            bool ending = review.Texts.Any(window => window.Page == 15) && (Data[0x4eb7] & 1) == 0;
+            ushort queued = Word(0x32c);
+            if (ending && queued != 0 && queued is not (>= 1 and <= 8))
+                throw new NotSupportedException("Native1000:0ab7 non-directional queued input after a review-owned ending requires its caller continuation."); // recovery-guard: e1-story-review
             // EndDialog destroys owned popups without their Done command; ending is once-only.
             if (review.Texts.Any(window => window.Page == 15)) BeginPartOneEnding();
             storyReview = null;
+            reviewEndingQueuedInput = ending && queued != 0;
             if (partOneEndingPhase is null) ContinueQueuedInput();
             return SnapshotCore("");
         });

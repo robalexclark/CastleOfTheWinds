@@ -353,7 +353,7 @@ public sealed partial class OpeningGameSession
         ushort previousNextWindowId = nextInventoryWindowId;
         bool previousWindowsBound = inventoryWindowsBound;
         ushort previousWindowWidth = inventoryWindowWidth, previousWindowHeight = inventoryWindowHeight;
-        var previousIdentification = merchantIdentification; var previousEnding = partOneEndingPhase; bool previousChurch = churchOpen, previousChurchCurseSelection = churchCurseSelectionOpen;
+        var previousIdentification = merchantIdentification; var previousEnding = partOneEndingPhase; bool previousReviewEndingQueuedInput = reviewEndingQueuedInput; bool previousChurch = churchOpen, previousChurchCurseSelection = churchCurseSelectionOpen;
         ushort previousChurchCurseMode = churchCursePreviousMode;
         var previousBankDeposit = bankDeposit;
         var previousChurchEntryBaseCost = churchEntryBaseCost;
@@ -392,7 +392,7 @@ public sealed partial class OpeningGameSession
             inventoryWindowIds.Clear(); inventoryWindowIds.AddRange(previousWindowIds); nextInventoryWindowId = previousNextWindowId;
             inventoryWindowsBound = previousWindowsBound;
             inventoryWindowWidth = previousWindowWidth; inventoryWindowHeight = previousWindowHeight;
-            merchantIdentification = previousIdentification; partOneEndingPhase = previousEnding;
+            merchantIdentification = previousIdentification; partOneEndingPhase = previousEnding; reviewEndingQueuedInput = previousReviewEndingQueuedInput;
             churchOpen = previousChurch;
             churchCurseSelectionOpen = previousChurchCurseSelection;
             churchCursePreviousMode = previousChurchCurseMode;
@@ -2674,6 +2674,11 @@ public sealed partial class OpeningGameSession
         winner.CopyTo(Data[0x4d8e..]); Data[0x4d8e + winner.Length] = 0;
         Data[0x4eb6] = 4;
         partOneEndingPhase = null;
+        if (reviewEndingQueuedInput)
+        {
+            reviewEndingQueuedInput = false;
+            ContinueQueuedInput();
+        }
     }
     void BeginWorldEffectTarget(ushort index)
     {

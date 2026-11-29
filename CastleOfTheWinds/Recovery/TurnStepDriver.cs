@@ -709,11 +709,14 @@ internal static class TurnStepDriver
             }
             if (operation == "review-story-command")
             {
-                if (input.EnumerateObject().Any(property => property.Name is not ("actions" or "saveResult")))
+                if (input.EnumerateObject().Any(property => property.Name is not ("actions" or "saveResult" or "wholeCaller")))
                     throw new ArgumentException("Review Story accepts a parameterized actions array.");
                 bool completeSave = input.TryGetProperty("saveResult", out var saveResult);
                 if (completeSave && (saveResult.ValueKind != JsonValueKind.Number || !saveResult.TryGetInt32(out int saveValue) || saveValue != 1))
                     throw new ArgumentException("Review Story accepts only a successful Save As result.");
+                bool wholeReviewCaller = input.TryGetProperty("wholeCaller", out var wholeCaller);
+                if (wholeReviewCaller && (wholeCaller.ValueKind != JsonValueKind.True || !completeSave))
+                    throw new ArgumentException("Whole Review caller requires a declared successful Save As return.");
                 var actions = input.GetProperty("actions");
                 if (actions.ValueKind != JsonValueKind.Array)
                     throw new ArgumentException("Review Story actions must be an array.");
@@ -790,6 +793,8 @@ internal static class TurnStepDriver
                         throw new ArgumentException("Review Story actions cannot continue beyond pending original Save As.");
                     actionIndex++;
                 }
+                if (wholeReviewCaller && (current.StoryReview is not null || current.Ending?.Phase == "save"))
+                    throw new ArgumentException("Whole Review caller requires a closed dialog.");
                 var exported = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
                 foreach (var pair in session.ObjectHandles) exported.Add(pair.Value, session.MapObject(pair.Key).ToArray());
                 ushort free = ItemStore.Word(session.Data, 0x4960);
@@ -799,7 +804,7 @@ internal static class TurnStepDriver
                     levelCaches: session.StepCachePayloads, reviewStoryDialog: trace,
                     reviewStoryPendingSaveAs: current.Ending?.Phase == "save",
                     oracleContract: new { name = "original-review-story-dialog-callback", nativeEntry = "1030:2930", wholeNativeCommand = false,
-                        scope = completeSave ? "actual resource13d and story callbacks with a declared successful10b0:0000 return; file writing, Win16 dialog owner setup, geometry, USER sibling destruction order and outer caller continuation excluded" : "actual resource13d INIT/WM_COMMAND callback and original story presenter/text-window callbacks through pending10b0:0000 Save As entry; Win16 dialog owner setup, window geometry, USER-owned sibling destruction order and Save As continuation excluded" });
+                        scope = wholeReviewCaller ? "actual1000:019c Review caller and queued tail with a declared successful10b0:0000 return and modal host; file writing, geometry and USER sibling destruction order excluded" : completeSave ? "actual resource13d and story callbacks with a declared successful10b0:0000 return; file writing, Win16 dialog owner setup, geometry, USER sibling destruction order and outer caller continuation excluded" : "actual resource13d INIT/WM_COMMAND callback and original story presenter/text-window callbacks through pending10b0:0000 Save As entry; Win16 dialog owner setup, window geometry, USER-owned sibling destruction order and Save As continuation excluded" });
             }
             if (operation == "item-name-command")
             {

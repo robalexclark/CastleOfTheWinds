@@ -54,6 +54,21 @@ public static class ReviewStorySelfTest
         byte[] save = session.EncodeApplicationSave();
         Require(save.Length>0 && session.ResolvePartOneEnding(1).DeathReason=="A Total Winner","Review ending did not save/resolve the shared winner flow.");
         session.CloseStoryReview();
+        var queued = new OpeningGameSession(games[0], [45,45,45,45], timeProvider:new OpeningCastingSelfTest.CastingClock());
+        queued.Data[0x4d3d] = 1;
+        queued.OpenStoryReview(); queued.SelectReviewStory(0); queued.ViewReviewStory();
+        queued.Data[0x32c] = 9;
+        byte[] beforeRefusal = queued.Data.ToArray();
+        try { queued.CloseStoryReview(); throw new InvalidOperationException("Unrecovered queued stair accepted."); }
+        catch (NotSupportedException) { }
+        Require(queued.Data.SequenceEqual(beforeRefusal) && queued.Snapshot().StoryReview is not null,
+            "Queued stair refusal changed the review state.");
+        queued.Data[0x32c] = 1;
+        Require(queued.CloseStoryReview().Ending?.Phase == "save", "Review owner close skipped Save As.");
+        Require(queued.ResolvePartOneEnding(0).Ending?.Phase == "confirm" && queued.Data[0x32c] == 1,
+            "Failed Save As consumed the queued command before confirmation.");
+        Require(queued.ResolvePartOneEnding(6).DeathReason == "A Total Winner" && queued.Data[0x32c] == 0,
+            "Confirmed ending did not dispatch the queued movement.");
         Console.WriteLine("PASS Review Story: live history, independent windows, word wrapping, atomic modal refusal and shared ending.");
     }
     static void Require(bool condition,string message){if(!condition)throw new InvalidOperationException(message);}

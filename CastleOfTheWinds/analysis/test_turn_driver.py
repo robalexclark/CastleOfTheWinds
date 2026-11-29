@@ -2248,6 +2248,50 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(native['reviewStoryDialog'], managed['reviewStoryDialog'])
                 self.assertEqual(native['oracleContract'], managed['oracleContract'])
 
+    def test_original_review_story_winner_closes_then_drains_queued_move(self):
+        base = self.traces[5]['before']
+        data = bytearray.fromhex(base['data'])
+        data[0x4d2f:0x4d3e] = bytes(15)
+        data[0x4d3d] = 1
+        data[0x4eb7] &= ~1
+        actions = [dict(command='select', index=0), dict(command='view'),
+                   dict(command='done'), dict(command='close-review')]
+        for action in (1, 5):
+            with self.subTest(action=action):
+                queued = bytearray(data)
+                struct.pack_into('<H', queued, 0x32c, action)
+                state = dict(base, data=queued.hex())
+                native, managed = self.compare(dict(operation='review-story-command', state=state,
+                    input=dict(actions=actions, saveResult=1, wholeCaller=True)),
+                    allowed_data_differences=range(0x4c5c, 0x4c60))
+                result = bytes.fromhex(native['state']['data'])
+                self.assertEqual(result[0x4eb6], 4)
+                self.assertEqual(struct.unpack_from('<H', result, 0x32c)[0], 0)
+                self.assertEqual(result[0x4d1c], data[0x4d1c] + (-1 if action == 1 else 1))
+                self.assertEqual(native['reviewStoryDialog'], managed['reviewStoryDialog'])
+                self.assertEqual(native['oracleContract'], managed['oracleContract'])
+
+    def test_original_review_owner_close_saves_then_drains_queued_move(self):
+        base = self.traces[5]['before']
+        data = bytearray.fromhex(base['data'])
+        data[0x4d2f:0x4d3e] = bytes(15)
+        data[0x4d3d] = 1
+        data[0x4eb7] &= ~1
+        actions = [dict(command='select', index=0), dict(command='view'), dict(command='close-review')]
+        for action in range(1, 9):
+            with self.subTest(action=action):
+                queued = bytearray(data)
+                struct.pack_into('<H', queued, 0x32c, action)
+                native, managed = self.compare(dict(operation='review-story-command',
+                    state=dict(base, data=queued.hex()), input=dict(actions=actions, saveResult=1, wholeCaller=True)),
+                    allowed_data_differences=range(0x4c5c, 0x4c60))
+                result = bytes.fromhex(native['state']['data'])
+                self.assertEqual(result[0x4eb6], 4)
+                self.assertEqual(struct.unpack_from('<H', result, 0x32c)[0], 0)
+                if action in (1, 5):
+                    self.assertEqual(result[0x4d1c], data[0x4d1c] + (-1 if action == 1 else 1))
+                self.assertEqual(native['reviewStoryDialog'], managed['reviewStoryDialog'])
+
     def test_original_review_story_callback_and_owned_text_lifecycle(self):
         base=self.traces[5]['before']
         variants=(([],[]),([1],[]),([1,12],[]),([1,12,15],[]),
