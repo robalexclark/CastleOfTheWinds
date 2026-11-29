@@ -6077,16 +6077,37 @@ class TurnDriverTest(unittest.TestCase):
                         state=dict(state,data=data.hex())
                         state=step(dict(operation='queue-effect-insert',state=state,input=dict(
                             queue='player',duration=1+next_delay,type=11,parameter=2,arg0=0,arg1=0)))['state']
-                        native,_=self.compare(dict(operation='player-expiry',state=state,input=dict(elapsed=1)))
+                        native,managed=self.compare(dict(operation='player-expiry',state=state,input=dict(elapsed=1)))
                         after=bytes.fromhex(native['state']['data'])
                         self.assertEqual(after[0x4eb6],4 if level==1 else 2)
                         self.assertEqual(struct.unpack_from('<H',after,0x4d04)[0],level+(2 if next_delay==0 else 0))
+                        if level==1 and next_delay==2:
+                            next_native=dict(native['state']);next_managed=dict(managed['state'])
+                            action=struct.unpack_from('<H',after,0x32c)[0]
+                            self.assertIn(action,range(1,9))
+                            for current in (next_native,next_managed):
+                                cleared=bytearray.fromhex(current['data']);struct.pack_into('<H',cleared,0x32c,0);current['data']=cleared.hex()
+                            self.compare(dict(operation='queued-movement',state=next_native,input=dict(action=action)),
+                                managed_request=dict(operation='queued-movement',state=next_managed,input=dict(action=action,ownedContinuation=True)))
         state=self.merchant_spell_state(0);data=bytearray.fromhex(state['data'])
         data[0x4c52:0x4c59]=bytes((0,0,0,0,11,4,9))
         struct.pack_into('<HII',data,0x4d04,1,1,1)
         struct.pack_into('<5H',data,0x4e1e,1,106,65535,0x1234,0xabcd)
         with self.assertRaisesRegex(NotImplementedError,'queued action 0x0007'):
             step(dict(operation='turn',state=dict(state,data=data.hex()),input=dict(elapsed=1,stop=False)))
+
+    def test_merchant_item_command_drains_fatal_player_expiry_return(self):
+        for shop in (0,3):
+            with self.subTest(shop=shop):
+                state,handle=self.junk_sale_state(1,3,True,shop=shop)
+                state=step(dict(operation='inventory-transfer',state=state,
+                    input=dict(handle=handle,destination='hand')))['state']
+                data=bytearray.fromhex(state['data']);data[0x4c52:0x4c59]=bytes((0,0,0,0,11,4,9))
+                struct.pack_into('<HII',data,0x4d04,1,1,1)
+                struct.pack_into('<5H',data,0x4e1e,1,106,65535,0x1234,0xabcd)
+                native,_=self.compare(dict(operation='item-use-command',state=dict(state,data=data.hex()),
+                    input=dict(selectionIndex=7)))
+                self.assertEqual(bytes.fromhex(native['state']['data'])[0x4eb6],4)
 
     def test_life_drain_player_expiry_runs_through_calendar_rollover(self):
         for level,experience in ((1,1),(2,100)):

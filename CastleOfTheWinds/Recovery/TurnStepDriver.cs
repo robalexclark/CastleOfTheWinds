@@ -1681,7 +1681,8 @@ internal static class TurnStepDriver
                     else if (ownedRestId is Guid restId) queueSnapshot = session.MoveWithInterruptibleRest(action, restId);
                     else queueSnapshot = queueOperation.GetString() == "player-run" ? session.Run(action) : closeMerchant ? session.CloseMerchant() : queueOperation.GetString() is "player-search" or "player-wait" or "player-rest" or "mana-rest"
                         ? session.MovePlayerInput(action, restInput: restInput)
-                        : session.RunQueuedMovement(action);
+                        : queueOperation.GetString() == "queued-movement" && input.TryGetProperty("ownedContinuation", out var ownedContinuation) && ownedContinuation.GetBoolean()
+                            ? session.RunOwnedQueuedMovement(action) : session.RunQueuedMovement(action);
                     if (ownedRestId is Guid waitingRest)
                     {
                         bool rejected = false;
