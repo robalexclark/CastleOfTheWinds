@@ -31,6 +31,11 @@ public static class ItemStoreSelfTest
         var failedResize = new NativeLocalHeap(data, ItemStore.Word(data, 6), "native-default-code1", 0x1400, _ => null);
         RefusesWithoutMutation(() => failedResize.AllocateHandle(0x2000, 0x42));
         if (failedResize.SegmentSize != 0x1400) throw new InvalidOperationException("Failed resize changed the segment size.");
+        ItemStore.Put(data, ItemStore.Word(data, 6) + 0x20, (ushort)0);
+        bool proposed = false;
+        var noCallback = new NativeLocalHeap(data, ItemStore.Word(data, 6), "none", 0x1400, size => { proposed = true; return size; });
+        RefusesWithoutMutation(() => noCallback.AllocateHandle(0x2000, 0x42));
+        if (proposed) throw new InvalidOperationException("Heap without a growth callback requested a resize.");
     }
     static void CheckMapObjectTransfer(NeImage[] games)
     {

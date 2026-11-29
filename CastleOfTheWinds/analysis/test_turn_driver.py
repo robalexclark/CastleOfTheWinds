@@ -1981,6 +1981,24 @@ class TurnDriverTest(unittest.TestCase):
                     self.assertEqual(bytes.fromhex(model['data']), bytes(cpu.mem_read(0x30000, 65536)))
         finally:
             cpu.hook_del(resize_hook_handle)
+        # A null callback cannot invoke a resize host, even when allocation exhausts the heap.
+        cpu.reg_write(UC_X86_REG_DS, 0x3000); cpu.mem_write(0x30000, bytes(65536))
+        call(0x2000, 0x28b7, 0x1400, 0x1000, 0)
+        header = word(6); cpu.mem_write(0x30000 + header + 0x20, bytes(2))
+        host.update(size=0x1400, request=None, success=True, extra=0); errors = []
+        def allocation_error_hook(cpu, address, size, user):
+            if address != 0x194dd: return
+            sp = cpu.reg_read(UC_X86_REG_SP)
+            ip, cs, *args = struct.unpack('<5H', cpu.mem_read(0x40000 + sp, 10))
+            errors.append(tuple(args)); cpu.reg_write(UC_X86_REG_SP, sp + 10)
+            cpu.reg_write(UC_X86_REG_CS, cs); cpu.reg_write(UC_X86_REG_IP, ip)
+        resize_hook_handle = cpu.hook_add(UC_HOOK_CODE, resize_hook)
+        error_hook_handle = cpu.hook_add(UC_HOOK_CODE, allocation_error_hook)
+        try:
+            self.assertEqual(call(0x1000, 0x8ac4, 0x2000, 0x42), 0)
+        finally:
+            cpu.hook_del(resize_hook_handle); cpu.hook_del(error_hook_handle)
+        self.assertIsNone(host['request']); self.assertEqual(errors, [(0, 0, 4)])
         # Reallocation must resolve its source handle again if compaction moves it.
         cpu.reg_write(UC_X86_REG_DS, 0x3000); cpu.mem_write(0x30000, bytes(65536))
         model = self.managed_step(dict(operation='local-heap-init-experiment', input=dict(
@@ -2686,7 +2704,7 @@ class TurnDriverTest(unittest.TestCase):
                         request = dict(operation='local-heap-realloc-experiment', input=dict(
                             data=before.hex(), header=header, handle=handle, size=new_size, flags=flags, callback=host))
                         if (old_size, new_size, flags, callback) == (8, 42, 2, 'none'):
-                            for unsupported_size, message in ((0x2000, 'resize host'),):
+                            for unsupported_size, message in ((0x2000, 'unavailable or unrecovered growth callback'),):
                                 unsupported = dict(request, input=dict(request['input'], size=unsupported_size))
                                 self.managed.stdin.write(json.dumps(unsupported, separators=(',', ':')) + '\n')
                                 self.managed.stdin.flush()

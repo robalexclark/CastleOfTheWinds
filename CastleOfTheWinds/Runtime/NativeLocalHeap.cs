@@ -284,6 +284,8 @@ internal sealed class NativeLocalHeap
                 var compacted = Compact((ushort)needed, compactionCallback);
                 if (compacted.size < needed)
                 {
+                    if (Get(header + 0x20) == 0 || compactionCallback != "native-default-code1" || Get(header + 0x1e) != 0x8df0)
+                        throw new NotSupportedException("Native allocation failure after an unavailable or unrecovered growth callback is not modelled."); // recovery-guard: e1-name-object
                     if (SegmentSize is null || resizeProposal is null)
                         throw new NotSupportedException("Native heap resize host is not declared."); // recovery-guard: e1-name-object
                     ushort? actualSize = null;

@@ -4058,3 +4058,7 @@ Connect allocation retry through compaction and an explicitly declared, side-eff
 ## 2026-11-29 — reallocation after compaction moves its source
 
 Correct the bounded 1:8b59 implementation to resolve the source handle again after allocation, matching original 1:8c9e. The native comparison forces compaction to move the reallocation source, verifies that movement, then matches the final handle, payload and complete DS. An existing unsupported-size regression now checks the named missing resize host rather than the superseded generic compaction message. Real host failure, discard and live ItemStore remain open.
+
+## 2026-11-29 — growth callback absence and managed suite
+
+Correct the bounded allocator so a null or unrecovered growth callback cannot invoke a resize proposal. Original 1:8ac4 with a null callback returns zero and reaches an explicitly no-op allocation-error host without requesting resize; managed refusal preserves heap state and never calls the proposal. Real error-host behavior and live ItemStore integration remain open. The standalone managed all suite passed at f8df1bbe in 302.306 seconds before this fix; the native full driver and aggregate were not run, and the frozen reservation was not replayed.
