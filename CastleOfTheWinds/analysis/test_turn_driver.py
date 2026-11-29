@@ -2280,7 +2280,15 @@ class TurnDriverTest(unittest.TestCase):
             if address == segments[11]['address'] + 0x0314: random_calls.append(address)
             for event in reversed(pending):
                 if event['returnAddress'] == address:
-                    event['result'] = cpu.reg_read(UC_X86_REG_AX); pending.remove(event); break
+                    event['result'] = cpu.reg_read(UC_X86_REG_AX)
+                    if 'managed' in event:
+                        self.assertEqual(event['managed']['ax'], event['result'])
+                        actual = bytes(cpu.mem_read(0xd0000, 65536))
+                        expected = bytes.fromhex(event['managed']['data'])
+                        low, high = event['stackScratch']
+                        self.assertEqual(actual[:low], expected[:low], 'Startup allocator DS below caller stack')
+                        self.assertEqual(actual[high:], expected[high:], 'Startup allocator DS above caller stack')
+                    pending.remove(event); break
             imported = machine['stubs'].get(address)
             if address == 0x60f9d:  # LocalInit ignores this protected-mode selector check.
                 machine['ret'](2, 0); return
@@ -2297,6 +2305,20 @@ class TurnDriverTest(unittest.TestCase):
                 words = {5: 2, 6: 3, 7: 1, 8: 1, 9: 1, 10: 1}[imported[1]]
                 arguments = struct.unpack('<' + 'H' * words, cpu.mem_read(0xd0000 + sp + 4, words * 2))
                 event = dict(ordinal=imported[1], arguments=arguments, returnAddress=(cs << 4) + ip)
+                if window_host['windows'] is None and imported[1] in (5, 6, 7):
+                    self.assertEqual(cpu.reg_read(UC_X86_REG_SS), 0xd000)
+                    self.assertTrue(0xe100 <= sp <= 0xf000)
+                    fields = dict(data=bytes(cpu.mem_read(0xd0000, 65536)).hex(), header=word(6))
+                    operation = 'local-heap-lifecycle-experiment'
+                    if imported[1] == 5:
+                        fields.update(action='allocate', size=arguments[0], flags=arguments[1])
+                    elif imported[1] == 6:
+                        operation = 'local-heap-realloc-experiment'
+                        fields.update(flags=arguments[0], size=arguments[1], handle=arguments[2], callback='native-default-code1')
+                    else:
+                        fields.update(action='free', handle=arguments[0])
+                    event['managed'] = self.managed_step(dict(operation=operation, input=fields))
+                    event['stackScratch'] = (sp - 0x100, sp + 4 + words * 2)
                 calls.append(event); pending.append(event)
                 cpu.reg_write(UC_X86_REG_CS, selectors[0]); cpu.reg_write(UC_X86_REG_IP, kernel[imported[1]]); return
             if imported == (2, 57) and window_host['windows'] is not None:
@@ -2397,6 +2419,7 @@ class TurnDriverTest(unittest.TestCase):
             (5, (22, 0x42), 0x605e),
         ])
         self.assertEqual(notifications, [dict(pointer=0x7eb2, handle=0x604e, code=1, result=1)])
+        self.assertEqual(sum('managed' in event for event in calls), 9)
         native_data = bytes(cpu.mem_read(0xd0000, 65536))
         managed = self.managed_step(dict(operation='starting-player-state', input=dict(attributes=[45] * 4)))
         managed_data = bytes.fromhex(managed['data'])
