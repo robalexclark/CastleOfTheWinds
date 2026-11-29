@@ -1500,9 +1500,10 @@
     },
     {
       "path": "Runtime/LevelWorld.cs",
-      "sha256": "713060c29e168ad4c7e45f262f6388c31e169aed2f254cabec2980553fb12b2b",
+      "sha256": "2b25b2c9f3c0e3422f60e82155a2f7d1b908660fc122faa83a80bfc52f5cf5a7",
       "review": "reviewed",
       "notes": [
+        "Reviewed phase-two fatal cast transition using original window closure and merchant lifecycle; missing host ownership still refuses under existing operations.",
         "Reviewed native trap22 next-area entry4 and delayed fall message using the existing transition capability checks; trap23 remains guarded. No state fingerprint or captured-position admission.",
         "Reviewed native type2 metadata dispatch and level bounds across construction and cached resume; no fingerprint or fixture lookup was added. Unrepresented1098:0000 template aliases and other operation guards remain.",
         "Reviewed metadata type3 dispatch and native fixed extent/current depth; selection uses live native metadata, not a captured state. Allocation and unrelated constructor guards remain.",

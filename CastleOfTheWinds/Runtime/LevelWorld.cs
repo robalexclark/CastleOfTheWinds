@@ -1465,7 +1465,21 @@ internal sealed partial class LevelWorld
         combatMessages = [];
         ItemStore.Put32(Data, 0x4eb2, random); ItemStore.Put(Data, 0x4d00, unchecked((ushort)debit.Mana));
         if (debit.ConstitutionDrain != 0)
+        {
+            byte previousPhase = Data[0x4eb6];
             combatMessages.AddRange(PlayerAttributeEffects.Apply(Data, image, 2, unchecked((short)-debit.ConstitutionDrain)));
+            if (previousPhase == 2 && Data[0x4eb6] == 4)
+            {
+                WindowClosePlan windowClose = ShopEntryRules.PreflightWindowClose(Data, items.Records, items.PlayerHandle);
+                ushort shop = Word(0x5ae);
+                if (shop != ushort.MaxValue && shop > 7)
+                    throw new NotSupportedException("Native1088:0ab6 merchant descriptor outside the supplied table requires DS alias storage."); // recovery-guard: e1-town-merchant-dispatch
+                (byte[] Storage, int Offset)? merchantDestination = shop == ushort.MaxValue ? null : MerchantContentsDestination();
+                ShopEntryRules.ApplyWindowClose(Data, windowClose);
+                if (merchantDestination is { } target) ShopEntryRules.Close(Data, target.Storage, target.Offset);
+                finishInventoryHost?.Invoke();
+            }
+        }
         if (spellTime > 100)
         {
             var advance = AdvanceItemCommand(SpellCastingRules.ScaleDuration(unchecked((ushort)spellTime), Word(0x4d16), Word(0x4d14)), finishInput:false, stopOnActivity:true);

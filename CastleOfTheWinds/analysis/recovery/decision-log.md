@@ -3868,3 +3868,7 @@ Original1008:336c and supplied KRNL386 run on the existing split-name heap with 
 ## 2026-11-29 — acceptance summary correction
 
 The HTTP acceptance obligation incorrectly described all eight cases in its frozen protocol as unexecuted, although that same protocol records A/D0 as failed. Correct the summary to one failed and seven unexecuted; preserve every frozen case, prior result and separate later attempt. This is not a campaign or gameplay change.
+
+## 2026-11-29 — fatal overdraw in a merchant
+
+Prepared original1000:019c learned-spell overdraw from merchant phase2 exposed a real mismatch: native1000:1e96(4) closes the inventory host and invokes1088:0ab6, but managed retained the shop index and did not stamp its clock. The shared casting path now stages the existing window-close and merchant-close operations when Constitution loss is fatal. The original Phase Door input and five additional learned spells across two shop kinds match native state, logical records, messages and ordered RNG; other death producers and real USER window lifetimes remain separate. No fixture, reservation or campaign attempt changed.

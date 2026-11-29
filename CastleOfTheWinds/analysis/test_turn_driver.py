@@ -4948,15 +4948,15 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertTrue(native['oracleContract']['wholeInitialCommand']);self.assertFalse(native['oracleContract']['wholeTargetLifecycle'])
                 self.assertEqual(len(native['targetPrompts']),2 if label=='last-target-wins' else 1)
 
-    def merchant_spell_state(self,index,overdraw=False,remove_curse_target=False):
-        state,handle=self.junk_sale_state(6,1,True,shop=0)
+    def merchant_spell_state(self,index,overdraw=False,remove_curse_target=False,shop=0):
+        state,handle=self.junk_sale_state(6,1,True,shop=shop)
         state=dict(state,records=dict(state['records']));data=bytearray.fromhex(state['data'])
         if remove_curse_target:
             item=bytearray.fromhex(state['records'][str(handle)]);item[9]=(item[9]&~7)|5
             state['records'][str(handle)]=item.hex()
         self.assertEqual(data[0x4eb6],2)
-        self.assertEqual(struct.unpack_from('<H',data,0x5ae)[0],0)
-        self.assertNotEqual(struct.unpack_from('<H',data,0x52e)[0],0)
+        self.assertEqual(struct.unpack_from('<H',data,0x5ae)[0],shop)
+        if shop != 3:self.assertNotEqual(struct.unpack_from('<H',data,0x52e+shop*14)[0],0)
         data[0x63e+index*12]=1;struct.pack_into('<H',data,0x81c,index)
         struct.pack_into('<HH',data,0x4d00,0 if overdraw else 4,4)
         maximum=struct.unpack_from('<H',data,0x4cfe)[0]
@@ -5008,6 +5008,22 @@ class TurnDriverTest(unittest.TestCase):
                     self.assertEqual(native['randomDraws'],[])
                 else:
                     self.assertGreater(struct.unpack_from('<I',after,0x3cfa)[0],struct.unpack_from('<I',before,0x3cfa)[0])
+
+    def test_merchant_spell_overdraw_death_matches_native(self):
+        for shop in (0,3):
+            for index in (0,4,5,8,11,18):
+                with self.subTest(shop=shop,index=index):
+                    state=self.merchant_spell_state(index,overdraw=True,shop=shop)
+                    data=bytearray.fromhex(state['data']); lethal=bytes.fromhex(self.phase_door_traces[3]['before']['data'])
+                    for offset in (0x4cea,0x4cee,0x4cf2,0x4cf6,0x4cfa): data[offset]=lethal[offset]
+                    data[0x4eb2:0x4eb6]=lethal[0x4eb2:0x4eb6]
+                    state=dict(state,data=data.hex())
+                    native,_=self.compare(dict(operation='spell-immediate',state=state,
+                        input=dict(index=index,proceed=True,wholeInput=True,localDateTime='1993-08-07T14:22:09+00:00')),
+                        allowed_data_differences=range(0x4140,0x4144))
+                    after=bytes.fromhex(native['state']['data'])
+                    self.assertEqual(after[0x4eb6],4)
+                    self.assertIn(b'Constitution',after[0x4d8e:0x4dde])
 
     def test_learned_identify_whole_merchant_menu_real_selector_pending_cancel_select(self):
         state=self.merchant_spell_state(10)
