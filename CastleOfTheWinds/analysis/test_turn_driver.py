@@ -2970,6 +2970,26 @@ class TurnDriverTest(unittest.TestCase):
                     self.assertEqual(record, before[pointer:pointer + len(record)])
                 self.assertEqual(stages['random'], struct.unpack('<I', cpu.mem_read(0xd4eb2, 4))[0])
 
+        for kind, subtype in ((15, 4), (16, 13)):
+            with self.subTest(kind=kind, subtype=subtype):
+                operations.clear(); reallocations.clear(); realloc_moves.clear(); heap_notifications.clear()
+                factory_random = struct.unpack('<I', cpu.mem_read(0xd4eb2, 4))[0]
+                stages = self.managed_step(dict(operation='container-factory-stages', input=dict(
+                    mode=64, subtype=subtype, kind=kind, depth=3, random=factory_random)))
+                machine['call'](14, 0x07c2, [64, subtype, kind, 3])
+                handle = cpu.reg_read(UC_X86_REG_AX)
+                self.assertNotEqual(handle, 0)
+                self.assertEqual(operations, [(5, (45, 0x42))])
+                self.assertEqual(len(reallocations), 1)
+                self.assertEqual(len(stages['stages']), 1)
+                stage, allocation, move = stages['stages'][0], reallocations[0], realloc_moves[0]
+                self.assertEqual((allocation['handle'], allocation['size']), (handle, stage['size']))
+                before = bytes.fromhex(move['before'])
+                pointer = struct.unpack_from('<H', before, handle)[0]
+                record = bytes.fromhex(stage['record'])
+                self.assertEqual(record, before[pointer:pointer + len(record)])
+                self.assertEqual(stages['random'], struct.unpack('<I', cpu.mem_read(0xd4eb2, 4))[0])
+
     def test_native_local_realloc_matches_managed(self):
         from unicorn import Uc, UC_ARCH_X86, UC_MODE_16, UC_HOOK_CODE
         from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_CS, UC_X86_REG_CX, UC_X86_REG_DS,

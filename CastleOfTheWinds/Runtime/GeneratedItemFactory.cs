@@ -37,9 +37,15 @@ internal sealed class GeneratedItemFactory
         var selected = ItemFactorySelectionRules.Select(request.Kind, request.Subtype, request.Level, thresholds, ref random);
         request = request with { Kind = selected.Kind, Subtype = selected.Subtype };
         ushort handle = 0;
-        if (request.Kind is >= 1 and <= 14)
+        if (request.Kind is >= 1 and <= 20)
         {
-            var initial = new byte[22]; initial[10] = 0x10;
+            var initial = new byte[request.Kind is 15 or 16 ? 45 : 22];
+            if (request.Kind is 15 or 16)
+            {
+                initial[9] = 0x80; ItemStore.Put(initial, 38, 1);
+                for (int offset = 20; offset < 28; offset += 2) ItemStore.Put(initial, offset, ushort.MaxValue);
+            }
+            else initial[10] = 0x10;
             handle = items.Allocate(initial);
         }
         void Grow(byte[] current, int size) { current.CopyTo(items.Record(handle), 0); items.Resize(handle, size); }
@@ -50,7 +56,7 @@ internal sealed class GeneratedItemFactory
             3 or 4 => ChargedItemFactoryRules.Create(request, definitions, ref random, beforeGrow: Grow),
             5 or >= 7 and <= 14 => EffectItemFactoryRules.Create(request, definitions, ref random, Grow),
             6 => WeaponFactoryRules.Create(request, definitions, ref random, Grow),
-            15 or 16 => ContainerFactoryRules.CreateEmpty(request, definitions, ref random),
+            15 or 16 => ContainerFactoryRules.CreateEmpty(request, definitions, ref random, Grow),
             17 or 19 => FixedRecordItemFactoryRules.Create(request.Kind, request.Subtype),
             18 => request.Subtype == 0
                 ? CurrencyFactoryRules.CreateRandom(request.Mode, request.Level, ItemStore.Word(data, 0x4c60), ItemStore.Word(data, 0xa8), definitions, ref random)
