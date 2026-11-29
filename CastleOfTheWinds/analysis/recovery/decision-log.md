@@ -4118,3 +4118,7 @@ A disposable supplied Windows 3.1 session exposed a CASTLE1 data-segment descrip
 ## 2026-11-29 — original global arena size
 
 In a separate disposable supplied Windows 3.1 session, follow the original KRNL386 1:0f50 ->0e8a ->2519/297c lookup through the live selector and global-arena tables. The game data segment's descriptor size and matching global-arena size field are both 8ec0; the arena handle matches the selector. This derives the GlobalSize result from the field read by the native routine rather than invoking the API. One session does not establish general loader policy or live ItemStore integration. No runtime address, admission, save or fixture was added.
+
+## 2026-11-29 — shared startup data segment
+
+The development starting-player constructor can use the same initialized executable data segment as the native heap. Prepared native comparisons match the heap and selected gameplay fields at the tested explicit and implicit bounds; the ordinary live path remains unchanged. Mutable item records still need explicit writes after construction, and live ItemStore, loader and save integration remain open.

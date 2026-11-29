@@ -16,14 +16,24 @@ public static class StartingPlayerRecovery
     }
 
     internal static RecoveredStartingPlayer Create(NeImage image, ReadOnlySpan<byte> attributes,
-        Func<ushort, ushort> allocate, Action<ushort, ushort> resize, Action<ushort, byte[]> write)
+        Func<ushort, ushort> allocate, Action<ushort, ushort> resize, Action<ushort, byte[]> write,
+        byte[]? initializedData = null)
     {
         var values = attributes.ToArray();
         if (values.Length != 4 || values.Any(value => value is < 20 or > 72) || values.Sum(value => value) is < 130 or > 230)
             throw new ArgumentException("Expected four legal character-creation attributes and remaining points 0 through 100.", nameof(attributes));
         var definitions = StartingItemDataRecovery.Read(image);
         var tables = ItemDataRecovery.ReadContributionSegment(image);
-        var data = new byte[65536]; image.Data(image.Segments[31]).CopyTo(data, 0);
+        byte[] data;
+        if (initializedData is null)
+        {
+            data = new byte[65536]; image.Data(image.Segments[31]).CopyTo(data, 0);
+        }
+        else
+        {
+            if (initializedData.Length != 65536) throw new ArgumentException("Expected a complete 64K data segment.", nameof(initializedData));
+            data = initializedData;
+        }
         attributes.CopyTo(data.AsSpan(0x4cec)); BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x4dea), 0);
         var refresh = PlayerInitializationRules.Initialize(data).ToList();
         var inventory = PlayerInventoryRules.CreateEmpty(attributes[0], ItemDataRecovery.ReadPlayerSlotKinds(image));

@@ -3277,16 +3277,22 @@ class TurnDriverTest(unittest.TestCase):
             attributes=[45]*4, nativeHeap=dict(start=heap_start,end=heap_end,callbackSelector=selectors[0]))))
         self.assertEqual(heap_managed['player'], native_player)
         self.assertEqual(set(map(int, heap_managed['records'])), set(native_handles))
+        self.assertEqual(heap_managed['data'], heap_managed['heapData'])
         self.assertEqual(bytes.fromhex(heap_managed['heapData'])[heap_start:heap_end], native_data[heap_start:heap_end])
+        for start, end in ((0x90, 0x96), (0x3cfa, 0x3cfe), (0x4918, 0x4958),
+                           (0x4c52, 0x4c59), (0x4c62, 0x4c66), (0x4ce8, 0x4d3e)):
+            self.assertEqual(bytes.fromhex(heap_managed['data'])[start:end], native_data[start:end])
         implicit_managed = self.managed_step(dict(operation='starting-player-state', input=dict(
             attributes=[45]*4, nativeHeap=dict(segmentSize=heap_end + 1,
                 heapSize=heap_end - heap_start, callbackSelector=selectors[0]))))
         self.assertEqual(implicit_managed['player'], native_player)
+        self.assertEqual(implicit_managed['data'], implicit_managed['heapData'])
         self.assertEqual(bytes.fromhex(implicit_managed['heapData'])[heap_start:heap_end], native_data[heap_start:heap_end])
         implicit_managed = self.managed_step(dict(operation='starting-player-state', input=dict(
             attributes=[45]*4, nativeHeap=dict(segmentSize=heap_end,
                 heapSize=heap_end - heap_start, callbackSelector=selectors[0]))))
         self.assertEqual(implicit_managed['player'], native_player)
+        self.assertEqual(implicit_managed['data'], implicit_managed['heapData'])
         self.assertEqual(bytes.fromhex(implicit_managed['heapData'])[heap_start:heap_end], native_data[heap_start:heap_end])
         for native_handle, size in zip(native_handles, (115,22,45,65,22,22,22,22)):
             self.assertEqual(bytes.fromhex(heap_managed['records'][str(native_handle)]), native_record(native_handle,size))
