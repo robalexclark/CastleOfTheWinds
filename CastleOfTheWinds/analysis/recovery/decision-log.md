@@ -3836,3 +3836,7 @@ Native1088:13c6 trap22 calls1050:0494 for the next area at entry4 and emits233 a
 ## 2026-11-29 — original named-stack merge frees
 
 The existing initialized-native-heap split/merge test now compares the development LocalFree model to both actual original1020:0ed0 cleanup calls: first the shared name, then the split item. Each comparison starts with that native pre-call DS and checks AX and DS outside the declared caller-stack range. This strengthens the allocator prerequisite for an observed public inventory limitation; it is not an independent managed allocation history, ItemStore integration, a whole-save match or a reason to remove the shared-name guard. No fixture or reservation changed.
+
+## 2026-11-29 — chained named-stack frees
+
+The named-stack merge comparison now runs both development-model LocalFree operations as one history from the first native pre-call heap. Only the declared combined caller-stack envelope is refreshed between calls; every other DS byte matches at each boundary. The resulting stale-name text matches original10b0:2286. This removes per-call native heap reseeding for these two frees only: the initial heap is native-prepared, later allocations are not chained, and ItemStore and full saves remain unintegrated. No guard, fixture, reservation or campaign result changed.

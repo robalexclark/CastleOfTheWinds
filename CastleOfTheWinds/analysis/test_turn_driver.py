@@ -2092,13 +2092,22 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(word(word(coin) + 6), named)
         self.assertEqual(struct.unpack('<I', cpu.mem_read(0xd0000 + word(coin) + 18, 4))[0], 240)
         self.assertEqual(operations, [(7, (named,)), (7, (split,))])
+        chain = bytearray.fromhex(transfer_frees[-2]['before'])
+        chain_low = min(entry['stack'][0] for entry in transfer_frees[-2:])
+        chain_high = max(entry['stack'][1] for entry in transfer_frees[-2:]) + 32
         for entry in transfer_frees[-2:]:
+            native_before = bytes.fromhex(entry['before'])
+            self.assertEqual(chain[:chain_low], native_before[:chain_low])
+            self.assertEqual(chain[chain_high:], native_before[chain_high:])
+            chain[chain_low:chain_high] = native_before[chain_low:chain_high]
             model = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=dict(
-                data=entry['before'], header=header, action='free', handle=entry['handle'])))
+                data=chain.hex(), header=header, action='free', handle=entry['handle'])))
             self.assertEqual(model['ax'], entry['result'])
             expected = bytearray.fromhex(entry['after']); actual = bytearray.fromhex(model['data'])
-            low, high = entry['stack']; actual[low:high] = expected[low:high]
+            low, high = entry['stack']
+            actual[low:high] = expected[low:high]
             self.assertEqual(actual, expected)
+            chain = actual
         self.assertEqual([entry['handle'] for entry in transfer_frees[-2:]], [named, split])
         self.assertEqual(word(named + 2), 0xffff)
         self.assertEqual(word(word(6) + 0x16), split)
@@ -2112,6 +2121,9 @@ class TurnDriverTest(unittest.TestCase):
         self.assertNotEqual(stale_bytes, b'\x0bNamed coins')
         self.assertEqual(stale_bytes[0], len(stale_bytes) - 1)
         self.assertEqual(stale_bytes[1:], bytes(cpu.mem_read(0xd0000 + word(named), stale_bytes[0])))
+        stale_pointer = struct.unpack_from('<H', chain, named)[0]
+        stale_text = bytes(chain[stale_pointer:]).split(b'\0', 1)[0]
+        self.assertEqual(stale_bytes, bytes([len(stale_text)]) + stale_text)
 
         # A normal factory allocation reuses the split handle, then the dangling name.
         reallocations.clear()
