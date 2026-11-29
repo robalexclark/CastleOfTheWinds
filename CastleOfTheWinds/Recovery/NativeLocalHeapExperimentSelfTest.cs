@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace CastleOfTheWinds.Recovery;
 
-// Development-only bounded model of KRNL386 1:370c/373b and 1:9291/9355; not a gameplay allocator.
+// Development-only bounded model of KRNL386 1:370c/373b, 8b59 and 9291/9355; not a gameplay allocator.
 internal sealed class NativeLocalHeapExperimentSelfTest
 {
     readonly byte[] data;
@@ -97,6 +97,54 @@ internal sealed class NativeLocalHeapExperimentSelfTest
             if ((handle & 3) != 2 || handle > 65530)
                 throw new InvalidDataException("Expected an aligned movable-handle entry.");
         }
+    }
+
+    internal static object ReallocStep(JsonElement input)
+    {
+        if (input.ValueKind != JsonValueKind.Object || input.EnumerateObject().Any(p =>
+                p.Name is not ("data" or "header" or "handle" or "size" or "flags" or "callback")))
+            throw new ArgumentException("Expected explicit data, header, handle, size, flags and callback fields.");
+        var heap = new NativeLocalHeapExperimentSelfTest(Convert.FromHexString(input.GetProperty("data").GetString()!),
+            input.GetProperty("header").GetUInt16());
+        ushort handle = input.GetProperty("handle").GetUInt16();
+        ushort size = input.GetProperty("size").GetUInt16();
+        ushort flags = input.GetProperty("flags").GetUInt16();
+        string? callback = input.GetProperty("callback").GetString();
+        if (flags is not (2 or 0x42)) throw new NotSupportedException("Only movable 0x02/0x42 reallocation flags are modelled.");
+        if (size == 0) throw new NotSupportedException("Zero-size reallocation is not modelled.");
+        if ((handle & 3) != 2 || handle > 65530) throw new InvalidDataException("Expected an aligned movable handle.");
+        if (heap.Get(heap.header + 0x22) != 0) throw new NotSupportedException("Reentrant heap entry is not modelled.");
+        if (heap.Get(handle + 2) != 0) throw new NotSupportedException("Locked, discarded or flagged handles are not modelled.");
+        ushort source = heap.Get(handle);
+        if (source < 6) throw new InvalidDataException("Movable handle has no valid block pointer.");
+        int block = source - 6;
+        if ((heap.Get(block) & 3) != 3 || heap.Get(source - 2) != handle)
+            throw new InvalidDataException("Movable block and handle back-pointer do not agree.");
+        int next = heap.Get(block + 2);
+        if (next <= source) throw new InvalidDataException("Invalid allocated-block extent.");
+        int desired = source + Math.Max(10, (int)size);
+        if (desired > 0xfffc) throw new NotSupportedException("Wrapped desired block end is not modelled.");
+        desired = (desired + 3) & ~3;
+        if (desired <= next) throw new NotSupportedException("In-place shrinking is not modelled.");
+        if ((heap.Get(next) & 1) == 0 && desired <= heap.Get(next + 2))
+            throw new NotSupportedException("In-place expansion is not modelled.");
+        ushort callbackOffset = heap.Get(heap.header + 0x1e), callbackSelector = heap.Get(heap.header + 0x20);
+        if (callbackSelector == 0 ? callback != "none" : callback != "return-zero-no-mutation")
+            throw new NotSupportedException("Declare the matching no-mutation heap notification host.");
+
+        heap.Put(heap.header + 0x22, 1);
+        ushort destination = heap.Allocate(size, movable: true, zero: (flags & 0x40) != 0);
+        object[] notifications = callbackSelector == 0 ? [] :
+            [new { offset = callbackOffset, selector = callbackSelector, pointer = destination, handle, code = 1 }];
+        int count = next - source;
+        if ((count & 1) != 0) throw new InvalidDataException("Movable payload extent is not word aligned.");
+        Array.Copy(heap.data, source, heap.data, destination, count);
+        heap.Free(checked((ushort)block));
+        heap.Put(handle, destination);
+        heap.Put(destination - 6, heap.Get(destination - 6) | 2);
+        heap.Put(destination - 2, handle);
+        heap.Put(heap.header + 0x22, 0);
+        return new { ax = handle, cx = handle, data = Convert.ToHexStringLower(heap.data), notifications };
     }
 
     ushort Get(int offset)
