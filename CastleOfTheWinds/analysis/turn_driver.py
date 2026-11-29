@@ -3310,8 +3310,13 @@ def step(request):
         queued_adapter_started = False
         while pending_spell_choice is None and selector_dialog is None and word(0x32c):
             queued_adapter_started = True
-            if word(0x32c) != 0x39:
-                raise NotImplementedError(f'Unrecovered native queued action {word(0x32c):#06x} with delay {word(0x32e):#06x}')
+            action = word(0x32c)
+            if action in (*range(1, 11), *range(43, 51)):
+                cpu.mem_write(0xd032c, bytes(2))
+                call_observing_spell_choice(8, 0x04a4, [action])
+                continue
+            if action != 0x39:
+                raise NotImplementedError(f'Unrecovered native queued action {action:#06x} with delay {word(0x32e):#06x}')
             delayed = word(0x32e)
             cpu.mem_write(0xd032c, bytes(4))
             cpu.mem_write(0xd4944, b'\x01')

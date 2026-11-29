@@ -3886,3 +3886,7 @@ The enclosing1058:0bb0 comparison on the same prepared fatal merchant state reac
 ## 2026-11-29 — owned queued return after expiry
 
 For two prepared merchant states, compare original player expiry followed by queued movement with the managed input-owned continuation, clearing the queued command as original1000:0ab7 does. Also compare the complete original1000:019c usable-potion command, including the prepared fatal expiry and queued return, against managed behavior. These comparisons match; they do not establish an ordinary scheduled106 producer. The standalone1058:0bb0 turn adapter still refuses queued movement07, so its scheduler-caller limitation remains. No fixture, reservation or campaign attempt changed.
+
+## 2026-11-29 — native turn adapter queued movement
+
+The native1058:0bb0 turn adapter now clears a queued movement word and executes the original1038:04a4 dispatcher before resuming its adapter loop. The previously refused prepared fatal merchant state now completes natively. The standalone managed turn adapter lacks an opening-session movement owner and explicitly refuses the same synthetic state; this is not a managed/native parity claim. The complete item-command comparison remains passing with an actual owner. Other queued actions remain refused. No production guard, fixture, reservation or campaign attempt changed.

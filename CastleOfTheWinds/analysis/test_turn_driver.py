@@ -6093,8 +6093,11 @@ class TurnDriverTest(unittest.TestCase):
         data[0x4c52:0x4c59]=bytes((0,0,0,0,11,4,9))
         struct.pack_into('<HII',data,0x4d04,1,1,1)
         struct.pack_into('<5H',data,0x4e1e,1,106,65535,0x1234,0xabcd)
-        with self.assertRaisesRegex(NotImplementedError,'queued action 0x0007'):
-            step(dict(operation='turn',state=dict(state,data=data.hex()),input=dict(elapsed=1,stop=False)))
+        request=dict(operation='turn',state=dict(state,data=data.hex()),input=dict(elapsed=1,stop=False))
+        native=step(request)
+        self.assertEqual(bytes.fromhex(native['state']['data'])[0x4eb6],4)
+        self.assertTrue(native['entryContract']['queuedAdapterStarted'])
+        self.assertIn('requires an active opening session',self.managed_step(request)['unsupported'])
 
     def test_merchant_item_command_drains_fatal_player_expiry_return(self):
         for shop in (0,3):
