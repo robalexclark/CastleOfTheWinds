@@ -1496,7 +1496,7 @@
     },
     {
       "path": "Runtime/LevelWorld.cs",
-      "sha256": "04d5c2fde2fba35401c7a7e1772b5fbea8319f0fca25953d927750e17c051a69",
+      "sha256": "f9d39fb2f6b8e390e44f66a08aea6a1118c76257d4769a3ac4b02cd82d320107",
       "review": "reviewed",
       "notes": [
         "Reviewed native type2 metadata dispatch and level bounds across construction and cached resume; no fingerprint or fixture lookup was added. Unrepresented1098:0000 template aliases and other operation guards remain.",

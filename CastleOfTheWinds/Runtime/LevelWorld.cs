@@ -176,6 +176,13 @@ internal sealed partial class LevelWorld
     }
     uint RestoreCachedLevel(byte[] stored)
     {
+        ushort displacedFreeObject = Word(0x4960);
+        if (displacedFreeObject != 0)
+        {
+            // Native10b0:1efc overwrites the free-object slot without freeing its allocation.
+            items.RetainMapObject(displacedFreeObject, freeObjectRecord);
+            freeObjectRecord = new byte[8];
+        }
         var restored = LevelStorage.Decode(stored, items.Allocate, items.RegisterEntity, out int used, items.ObserveNameAllocation);
         if (!LevelStorage.HasValidNativePadding(stored, used)) throw new InvalidDataException("Trailing level cache records.");
         // Native loaders overwrite the table without freeing an earlier zero-clock load.

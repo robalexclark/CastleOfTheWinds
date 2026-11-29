@@ -3417,7 +3417,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "e70ccac3628b7c61d126f1298a5cf7dc3c9805de8726035ba5305f7e2eed7ac5",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
-        "Runtime/LevelWorld.cs": "04d5c2fde2fba35401c7a7e1772b5fbea8319f0fca25953d927750e17c051a69",
+        "Runtime/LevelWorld.cs": "f9d39fb2f6b8e390e44f66a08aea6a1118c76257d4769a3ac4b02cd82d320107",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
       }
     },
@@ -3466,7 +3466,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "e70ccac3628b7c61d126f1298a5cf7dc3c9805de8726035ba5305f7e2eed7ac5",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
-        "Runtime/LevelWorld.cs": "04d5c2fde2fba35401c7a7e1772b5fbea8319f0fca25953d927750e17c051a69",
+        "Runtime/LevelWorld.cs": "f9d39fb2f6b8e390e44f66a08aea6a1118c76257d4769a3ac4b02cd82d320107",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
       }
     },
@@ -3515,7 +3515,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "e70ccac3628b7c61d126f1298a5cf7dc3c9805de8726035ba5305f7e2eed7ac5",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
-        "Runtime/LevelWorld.cs": "04d5c2fde2fba35401c7a7e1772b5fbea8319f0fca25953d927750e17c051a69",
+        "Runtime/LevelWorld.cs": "f9d39fb2f6b8e390e44f66a08aea6a1118c76257d4769a3ac4b02cd82d320107",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
       }
     },
@@ -3566,7 +3566,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "e70ccac3628b7c61d126f1298a5cf7dc3c9805de8726035ba5305f7e2eed7ac5",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
-        "Runtime/LevelWorld.cs": "04d5c2fde2fba35401c7a7e1772b5fbea8319f0fca25953d927750e17c051a69",
+        "Runtime/LevelWorld.cs": "f9d39fb2f6b8e390e44f66a08aea6a1118c76257d4769a3ac4b02cd82d320107",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
       }
     },
@@ -4176,7 +4176,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "e70ccac3628b7c61d126f1298a5cf7dc3c9805de8726035ba5305f7e2eed7ac5",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
-        "Runtime/LevelWorld.cs": "04d5c2fde2fba35401c7a7e1772b5fbea8319f0fca25953d927750e17c051a69",
+        "Runtime/LevelWorld.cs": "f9d39fb2f6b8e390e44f66a08aea6a1118c76257d4769a3ac4b02cd82d320107",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
       }
     },
@@ -8636,7 +8636,8 @@
         "2026-11-28: 1088:0196 preserves one empty map allocation in DS:4960 and calls 1058:1fac for subsequent released objects. RemoveIfEmpty and actor relocation now notify the external-free observer on that latter path; direct original instructions and managed ownership test cover the release distinction. This is not native allocator reuse or full free-event/rollback coverage.",
         "2026-11-28: free-observer notifications are staged across LevelWorld atomic rollback and opening-session suspended commands; rollback discards staged notifications and successful continuation publishes them. These are observer notifications only, not a native heap or handle-reuse implementation.",
         "2026-11-28: staged free notifications retain the observer active at each event across a suspended command; throwing RNG/free observers no longer suppress other committed observations or trigger world rollback. Tests exercise an observer change across selector continuation and committed free publication after an RNG observer throws. Native allocator behavior remains unimplemented.",
-        "2026-11-29: the review-owned ending followed by an actual 1050:0494 cached-stair transition exposed an unexplained extra unowned eight-byte zero native heap record. Native reaches the destination, but managed structural equality is unproved; e1-story-review retains its stair-transition guard until allocator or ownership semantics are recovered."
+        "2026-11-29: the review-owned ending followed by an actual 1050:0494 cached-stair transition exposed an unexplained extra unowned eight-byte zero native heap record. Native reaches the destination, but managed structural equality is unproved; e1-story-review retains its stair-transition guard until allocator or ownership semantics are recovered.",
+        "2026-11-29: original 10b0:1efc overwrites the free-object slot 4960 without freeing its prior allocation. RestoreCachedLevel now retains that eight-byte object before decoding; a prepared free-slot state and a review-page Done then cached-stair path match original logical heap, allocator and RNG. The review owner-close stair guard remains until its exact path is compared."
       ],
       "regenerationStackProvenance": {
         "sourceCommit": "c44415f0",
@@ -9874,7 +9875,7 @@
       ],
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
-        "Runtime/LevelWorld.cs": "04d5c2fde2fba35401c7a7e1772b5fbea8319f0fca25953d927750e17c051a69",
+        "Runtime/LevelWorld.cs": "f9d39fb2f6b8e390e44f66a08aea6a1118c76257d4769a3ac4b02cd82d320107",
         "Runtime/OpeningGameSession.cs": "e70ccac3628b7c61d126f1298a5cf7dc3c9805de8726035ba5305f7e2eed7ac5"
       },
       "tableCases": [
@@ -10816,7 +10817,8 @@
     "2026-11-29: direct native 1038:04a4 runs both tested movement directions after setting winner mode4; they move in opposite directions with no RNG draws. This component check does not resume the review-owned Save As callback or establish an ordinary producer, so the continuation guard remains.",
     "2026-11-29: the native review text callback continues past 10b0:0000 with a declared successful return and matches the managed winner state and logical state for Done and owner-close paths. This stubs Save As rather than writing a file, and does not resume the outer 1000:0ab7 caller; the queued continuation guard and captured-only status remain.",
     "2026-11-29: original 1000:019c Review caller, resource13d callbacks, 1088:1c4a winner transition and 1000:0ab7 queued tail match managed for all eight directional inputs after owner-close, with a declared successful Save As return and modal host. The public runtime defers the queued direction until ending resolution and retains an atomic guard for other queued actions. Save writing, real USER window lifetimes, non-directional actions and independent held-out states remain unverified.",
-        "2026-11-29: original 1000:019c Review caller and 1038:04a4 match managed for queued up/down commands when no matching stair is present, including both original messages. A connected cached-stair run reaches area15 natively but retains an extra unowned eight-byte zero heap record not present in managed output. Its structural significance is not resolved, so stair transitions and encounters remain guarded; no heap bytes were excluded and no general status is claimed."
+        "2026-11-29: original 1000:019c Review caller and 1038:04a4 match managed for queued up/down commands when no matching stair is present, including both original messages. A connected cached-stair run reaches area15 natively but retains an extra unowned eight-byte zero heap record not present in managed output. Its structural significance is not resolved, so stair transitions and encounters remain guarded; no heap bytes were excluded and no general status is claimed.",
+        "2026-11-29: the extra zero heap record observed after a queued cached stair was the displaced 4960 free-object allocation. The shared cache loader now retains it and the page-Done-then-close path matches native, including the connected stair. The owner-close-first stair path and nonmovement inputs remain guarded pending direct comparison."
       ]
     },
     {
