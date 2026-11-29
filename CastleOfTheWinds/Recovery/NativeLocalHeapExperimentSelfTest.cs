@@ -9,6 +9,36 @@ internal sealed class NativeLocalHeapExperimentSelfTest
     readonly byte[] data;
     readonly ushort header;
 
+    // KRNL386 2:28b7 with explicit bounds and a declared selector-validation host.
+    internal static object InitStep(JsonElement input)
+    {
+        if (input.ValueKind != JsonValueKind.Object || input.EnumerateObject().Any(p =>
+                p.Name is not ("data" or "start" or "end" or "callbackSelector")))
+            throw new ArgumentException("Expected data, start, end and callbackSelector.");
+        byte[] data = Convert.FromHexString(input.GetProperty("data").GetString()!);
+        if (data.Length != 65536) throw new ArgumentException("Expected a complete 64K data segment.");
+        int start = input.GetProperty("start").GetUInt16(), end = input.GetProperty("end").GetUInt16();
+        int first = (Math.Max(start, 10) + 3) & ~3;
+        int header = ((first + 10 + 3) & ~3) + 4;
+        int free = (Math.Max(header + 0x2a, 10) + 3) & ~3;
+        int last = (end - 10) & ~3;
+        if (end <= header || last <= free)
+            throw new NotSupportedException("Native LocalInit failure and wrapped bounds are not modelled.");
+        data.AsSpan(header, ((end - header) / 2) * 2).Clear();
+        void Put(int offset, int value) => BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(offset, 2), checked((ushort)value));
+        Put(6, header);
+        Put(header + 4, 4); Put(header + 6, first); Put(header + 0xa, last);
+        Put(header + 0x18, 32); Put(header + 0x1a, 0x8a4f);
+        Put(header + 0x1e, 0x8df0); Put(header + 0x20, input.GetProperty("callbackSelector").GetUInt16());
+        Put(header + 0x24, 0x200); Put(header + 0x26, last + 10 - first); Put(header + 0x28, 0x484c);
+        int metadata = header - 4;
+        Put(first, first + 1); Put(first + 2, metadata); Put(first + 4, 10); Put(first + 6, first); Put(first + 8, free);
+        Put(metadata, first + 1); Put(metadata + 2, free);
+        Put(free, metadata); Put(free + 2, last); Put(free + 4, last - free); Put(free + 6, first); Put(free + 8, last);
+        Put(last, free + 1); Put(last + 2, last); Put(last + 4, 10); Put(last + 6, free); Put(last + 8, last);
+        return new { ax = ((last + 10 - first) & 0xff00) | 1, data = Convert.ToHexStringLower(data) };
+    }
+
     NativeLocalHeapExperimentSelfTest(byte[] data, ushort header)
     {
         if (data.Length != 65536) throw new ArgumentException("Expected a complete 64K data segment.");

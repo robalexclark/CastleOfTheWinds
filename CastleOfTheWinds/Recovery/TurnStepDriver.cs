@@ -30,7 +30,9 @@ internal static class TurnStepDriver
     {
         animationClockReads.Value = 0;
         stepPaintHost.Value = null;
-        if (request.TryGetProperty("operation", out var heapOperation) && heapOperation.GetString() == "local-heap-experiment")
+        if (request.TryGetProperty("operation", out var heapOperation) && heapOperation.GetString() == "local-heap-init-experiment")
+            return NativeLocalHeapExperimentSelfTest.InitStep(request.GetProperty("input"));
+        if (request.TryGetProperty("operation", out heapOperation) && heapOperation.GetString() == "local-heap-experiment")
             return NativeLocalHeapExperimentSelfTest.Step(request.GetProperty("input"));
         if (request.TryGetProperty("operation", out heapOperation) && heapOperation.GetString() == "local-heap-handle-experiment")
             return NativeLocalHeapExperimentSelfTest.HandleStep(request.GetProperty("input"));

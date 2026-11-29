@@ -1666,6 +1666,17 @@ class TurnDriverTest(unittest.TestCase):
             self.assertEqual((cpu.reg_read(UC_X86_REG_CS), cpu.reg_read(UC_X86_REG_IP)), (0x1000, 0x100))
             return cpu.reg_read(UC_X86_REG_AX)
         def word(offset): return struct.unpack('<H', cpu.mem_read(0x30000 + offset, 2))[0]
+        for start, end, fill in ((0x1000,0x1400,0),(0x1001,0x1501,0xa5),
+                                 (0x6000,0x8000,0x5a),(0x203,0x1000,0xff)):
+            with self.subTest(start=start,end=end,fill=fill):
+                initial=bytes((fill,))*65536
+                cpu.mem_write(0x30000,initial)
+                managed=self.managed_step(dict(operation='local-heap-init-experiment',input=dict(
+                    data=initial.hex(),start=start,end=end,callbackSelector=0x1000)))
+                native=call(0x2000,0x28b7,end,start,0)
+                self.assertEqual(managed['ax'],native)
+                self.assertEqual(bytes.fromhex(managed['data']),bytes(cpu.mem_read(0x30000,65536)))
+        cpu.mem_write(0x30000,bytes(65536));selector_checks.clear()
         self.assertEqual(call(0x2000, 0x28b7, 0x1400, 0x1000, 0) & 0xff, 1)
         self.assertEqual(selector_checks, [0x10f9d])
         header = word(6); first, last = word(header + 6), word(header + 10)

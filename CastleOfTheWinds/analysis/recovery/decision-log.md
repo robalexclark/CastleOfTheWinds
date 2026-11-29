@@ -3966,3 +3966,7 @@ Extend the existing public named-coin split/drop/Get scenario after its unchange
 ## 2026-11-29 — shared-name refusal guidance
 
 The shared-name Get and floor-release refusals retain their native-operation identifiers and now tell the player to save, reload and retry. The existing public named-coin sequence verifies the refusal leaves state unchanged, and a fresh-process reload allows both the ground pickup and the town exit. Source-review hashes were refreshed after reviewing the two message-only changes. Other shared-name ownership arrangements, original heap reuse and native-save parity remain unverified; no guard, fixture, reservation or campaign attempt was removed or changed.
+
+## 2026-11-29 — initialize the development heap from bounds
+
+Model supplied KRNL386 LocalInit2:28b7 for explicit, non-wrapping heap bounds and a declared callback selector. The existing original-kernel test compares returned AX and complete DS across aligned and unaligned bounds with zero and nonzero initial data, using the existing ignored selector-validation host. This can initialize the development allocator without copying a native heap; implicit segment sizing, failure paths, real Windows startup and ItemStore integration remain open. The shared-name guards remain, and no fixture or reservation changed.
