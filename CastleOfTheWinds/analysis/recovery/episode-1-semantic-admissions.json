@@ -25,7 +25,7 @@
   "files": [
     {
       "path": "Runtime/NativeLocalHeap.cs",
-      "sha256": "691380cf28069ef565c724e541355aa0642c82a71e2d9bd8be2505115ea32726",
+      "sha256": "46bd0b04094eaf0181e5786f3b669e2ebb98f350dee38c60ad919ac2890eddf7",
       "review": "reviewed",
       "notes": ["Moved bounded allocator operations from the development model; unsupported paths cite e1-name-object. No captured-state admission or evidence lookup. The live ItemStore does not yet use this component."]
     },

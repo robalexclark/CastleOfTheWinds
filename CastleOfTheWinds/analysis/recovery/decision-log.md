@@ -3990,3 +3990,7 @@ Connect the recovered1:07d7 structural handle checks to a public-free operation 
 ## 2026-11-29 — separate heap logic from driver
 
 Move the bounded LocalInit, allocation, free, lock and realloc implementation into Runtime/NativeLocalHeap.cs; keep JSON parsing in the existing Recovery driver. The original-kernel heap history, startup, allocation, lock, realloc and refusal comparisons remain passing, and the source admission audit covers the new file and its named operation guards. This changes no live gameplay: ItemStore still owns logical records, and native startup, growth, allocation failure, rollback and save integration remain unresolved. No gameplay guard, fixture or reservation changed.
+
+## 2026-11-29 — atomic heap-operation refusal
+
+Stage typed NativeLocalHeap allocation, free and realloc changes so exceptions restore the original data segment. The managed ItemStore self-test forces allocation failure after handle acquisition and reallocation failure after entering the heap; both preserve all bytes. Existing original-kernel success comparisons still pass. This is atomic refusal, not recovered native failure/retry behavior or live ItemStore integration. The current implementation copies64 KiB per operation; measure and revisit that cost during integration. No gameplay guard, fixture or reservation changed.

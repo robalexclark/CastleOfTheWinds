@@ -8,7 +8,27 @@ namespace CastleOfTheWinds.Recovery;
 
 public static class ItemStoreSelfTest
 {
-    public static void Run(NeImage[] games) { CheckMapObjectTransfer(games); Run(games, false); Run(games, true); Run(games, true, true); Run(games, true, false, true); CheckWorldEffectTransition(games); VerifyEpisodeTwoLevelCache(games); }
+    public static void Run(NeImage[] games) { CheckNativeHeapRollback(); CheckMapObjectTransfer(games); Run(games, false); Run(games, true); Run(games, true, true); Run(games, true, false, true); CheckWorldEffectTransition(games); VerifyEpisodeTwoLevelCache(games); }
+    static void CheckNativeHeapRollback()
+    {
+        byte[] data = new byte[65536];
+        NativeLocalHeap.Initialize(data, 0x1000, 0x1400, 0x1000);
+        var heap = new NativeLocalHeap(data, ItemStore.Word(data, 6));
+        ushort handle = heap.AllocateHandle(8, 0x42);
+        void RefusesWithoutMutation(Action action)
+        {
+            byte[] before = data.ToArray();
+            try { action(); }
+            catch (NotSupportedException)
+            {
+                if (!data.SequenceEqual(before)) throw new InvalidOperationException("Heap refusal changed its data.");
+                return;
+            }
+            throw new InvalidOperationException("Expected an unsupported heap operation.");
+        }
+        RefusesWithoutMutation(() => heap.AllocateHandle(0xfffe, 0x42));
+        RefusesWithoutMutation(() => heap.Reallocate(handle, 0x1000, 0x42, "native-default-code1"));
+    }
     static void CheckMapObjectTransfer(NeImage[] games)
     {
         var world = OpeningGameRecovery.Create(games[0], [45, 45, 45, 45]);

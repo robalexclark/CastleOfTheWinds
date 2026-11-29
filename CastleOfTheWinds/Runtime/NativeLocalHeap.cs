@@ -119,7 +119,16 @@ internal sealed class NativeLocalHeap
         }
     }
 
-    internal ushort AllocateHandle(ushort size, ushort flags)
+    T Atomic<T>(Func<T> operation)
+    {
+        byte[] before = data.ToArray();
+        try { return operation(); }
+        catch { before.CopyTo(data, 0); throw; }
+    }
+
+    internal ushort AllocateHandle(ushort size, ushort flags) => Atomic(() => AllocateHandleCore(size, flags));
+
+    ushort AllocateHandleCore(ushort size, ushort flags)
     {
         if (Get(header + 0x22) != 0) throw new NotSupportedException("Reentrant heap entry is not modelled."); // recovery-guard: e1-name-object
         if (size == 0 || flags is not (0 or 2 or 0x40 or 0x42))
@@ -137,7 +146,9 @@ internal sealed class NativeLocalHeap
         return movable ? handle : pointer;
     }
 
-    internal ushort FreeHandle(ushort handle)
+    internal ushort FreeHandle(ushort handle) => Atomic(() => FreeHandleCore(handle));
+
+    ushort FreeHandleCore(ushort handle)
     {
         if (Get(header + 0x22) != 0) throw new NotSupportedException("Reentrant heap entry is not modelled."); // recovery-guard: e1-name-object
         if (handle == 0) return 0;
@@ -293,6 +304,9 @@ internal sealed class NativeLocalHeap
     }
 
     internal object[] Reallocate(ushort handle, ushort size, ushort flags, string? callback)
+        => Atomic(() => ReallocateCore(handle, size, flags, callback));
+
+    object[] ReallocateCore(ushort handle, ushort size, ushort flags, string? callback)
     {
         if (flags is not (2 or 0x42)) throw new NotSupportedException("Only movable 0x02/0x42 reallocation flags are modelled."); // recovery-guard: e1-name-object
         if (size == 0) throw new NotSupportedException("Zero-size reallocation is not modelled."); // recovery-guard: e1-name-object
