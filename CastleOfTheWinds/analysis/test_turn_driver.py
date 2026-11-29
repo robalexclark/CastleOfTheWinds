@@ -11489,6 +11489,19 @@ class TurnDriverTest(unittest.TestCase):
                             native,_=self.compare(dict(operation=operation,state=prepared,input=inputs),
                                 logical_heap_handles=True,split_multiline_messages=True)
                             self.assertEqual(bytes.fromhex(native['state']['data'])[0x4eb6],4 if fatal else 2)
+                            if operation=='merchant-sale':
+                                outer=step(dict(operation=operation,state=prepared,input=inputs,nativeWindowCaller=True))
+                                a=bytes.fromhex(outer['state']['data']); b=bytes.fromhex(native['state']['data'])
+                                # DS:SS stack for declared e000 entry and the deeper1018 callback.
+                                differences={i for i,(x,y) in enumerate(zip(a,b)) if x!=y}
+                                self.assertLessEqual(differences,set(range(0xd800,0xe010)),
+                                    {hex(i):(a[i],b[i]) for i in differences if not 0xd800<=i<0xe010})
+                                self.assertEqual(outer['state']['records'],native['state']['records'])
+                                self.assertEqual(outer['state']['nextHandle'],native['state']['nextHandle'])
+                                self.assertEqual(outer['state']['levelCaches'],native['state']['levelCaches'])
+                                self.assertEqual(outer['messages'],native['messages'])
+                                self.assertEqual(outer['randomDraws'],native['randomDraws'])
+                                self.assertEqual(outer['oracleContract'],'native-1018:0000-release')
 
     def test_merchant_sale_from_carried_sources_matches_native(self):
         def prepare(origin, shop, kind=6, subtype=1):

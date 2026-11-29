@@ -468,6 +468,8 @@ def merchant_identification_context(state, inputs):
 
 
 def step(request):
+    if 'nativeWindowCaller' in request and (request['nativeWindowCaller'] is not True or request.get('operation') != 'merchant-sale'):
+        raise ValueError('Native window caller is supported only for a declared merchant sale')
     rest_input = request.get('input', {}).get('pendingRestInput')
     if rest_input is not None and (request.get('operation') not in ('health-rest', 'mana-rest', 'player-rest') or
             not isinstance(rest_input, dict) or set(rest_input) != {'kind', 'afterAdvances'} or
@@ -2862,7 +2864,13 @@ def step(request):
         if context['sourceRow'] is not None:
             sale_window_words[(context['sourceWindow'],0)]=context['sourceRow']
         for offset,value in context['before'].items():cpu.mem_write(0xd0000+offset,value)
-        env['call'](5, 0x0ed0, [0, 0, context['sourceWindow']])
+        if request.get('nativeWindowCaller') is True:
+            request_window=context['sourceWindow']
+            if request_window != 1: raise ValueError('Native inventory-window release requires a fixed-slot source')
+            cpu.mem_write(0xd0098, struct.pack('<H', 4))  # Original mouse-down owns the drag.
+            env['call'](4, 0, [0, 0, 0, 0x202, request_window])
+        else:
+            env['call'](5, 0x0ed0, [0, 0, context['sourceWindow']])
     elif operation == 'item-name-command':
         inputs=request['input'];handle=inputs.get('handle');text=inputs.get('text')
         if type(handle) is not int or not 0<=handle<=65535 or text is not None and type(text) is not str or set(inputs)-{'handle','text','selectionContext'}:
@@ -4118,7 +4126,7 @@ def step(request):
             scope='Original first-open page6/flag tail only; native entry is patched to skip window creation.' if operation == 'container-open' else 'Already-open ordinary source; original remove/append/restore/scaled100/scheduler helpers only.',
             excluded='Native window creation, logical rows/selection, layout and whole1020:0ed0 caller; public window save/load has separate whole-window tests.')
     if operation in ('merchant-sale', 'merchant-buy', 'merchant-identify', 'inventory-transfer', 'item-drop'):
-        result_data['oracleContract'] = 'whole-native-1020:0ed0'
+        result_data['oracleContract'] = 'native-1018:0000-release' if request.get('nativeWindowCaller') is True else 'whole-native-1020:0ed0'
     if operation=='merchant-identify':
         result_data['identificationDialog']=dict(pending=identification_dialog['pending'],answered=identification_dialog['answered'],
             text=identification_dialog['text'],fee=identification_dialog['fee'],nativeEntry='1020:12c9',
