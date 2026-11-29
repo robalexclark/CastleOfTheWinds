@@ -63,6 +63,12 @@ internal static class NativeLocalHeapExperimentSelfTest
             heap.MoveIntoAdjacentFree(input.GetProperty("size").GetUInt16(), input.GetProperty("callback").GetString());
             return new { data = Convert.ToHexStringLower(heap.data) };
         }
+        if (action == "move-free")
+        {
+            heap.MoveIntoFree(input.GetProperty("size").GetUInt16(), input.GetProperty("handle").GetUInt16(),
+                input.GetProperty("callback").GetString());
+            return new { data = Convert.ToHexStringLower(heap.data) };
+        }
         if (action == "find-move")
             return new { candidate = heap.FindMoveCandidate(input.GetProperty("size").GetUInt16(), input.GetProperty("flags").GetUInt16()),
                 data = Convert.ToHexStringLower(heap.data) };

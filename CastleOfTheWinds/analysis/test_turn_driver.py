@@ -1847,6 +1847,49 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertNotEqual(word(handles[2]), old_pointer)
                 self.assertEqual(bytes(cpu.mem_read(0x30000 + word(handles[2]), sizes[2])), bytes((0x33,)) * sizes[2])
                 self.assertEqual(bytes.fromhex(model['data']), bytes(cpu.mem_read(0x30000, 65536)))
+        for sizes, callback in (((40, 160, 20, 80), 'native-default-code1'),
+                                ((40, 80, 20, 72), 'none')):
+            with self.subTest(nonadjacent_move_sizes=sizes, callback=callback):
+                cpu.reg_write(UC_X86_REG_DS, 0x3000); cpu.mem_write(0x30000, bytes(65536))
+                model = self.managed_step(dict(operation='local-heap-init-experiment', input=dict(
+                    data=bytes(65536).hex(), start=0x1000, end=0x2000, callbackSelector=0x1000)))
+                call(0x2000, 0x28b7, 0x2000, 0x1000, 0)
+                header = word(6); handles = []
+                if callback == 'none':
+                    model_bytes = bytearray.fromhex(model['data']); struct.pack_into('<H', model_bytes, header + 0x20, 0)
+                    cpu.mem_write(0x30000 + header + 0x20, bytes(2)); model['data'] = model_bytes.hex()
+                for index, size in enumerate(sizes):
+                    model = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=dict(
+                        data=model['data'], header=header, action='allocate', size=size, flags=2)))
+                    handle = call(0x1000, 0x8ac4, size, 2); handles.append(handle)
+                    self.assertEqual(model['ax'], handle)
+                    pointer = word(handle); payload = bytes((0x41 + index,)) * size
+                    model_bytes = bytearray.fromhex(model['data']); model_bytes[pointer:pointer+size] = payload
+                    cpu.mem_write(0x30000 + pointer, payload); model['data'] = model_bytes.hex()
+                free_block = word(handles[1]) - 6; source = word(handles[3]) - 6
+                old_pointer = word(handles[3])
+                model = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=dict(
+                    data=model['data'], header=header, action='free', handle=handles[1])))
+                self.assertEqual(model['ax'], call(0x1000, 0x8cd5, handles[1]))
+                model = self.managed_step(dict(operation='local-heap-lock-experiment', input=dict(
+                    data=model['data'], header=header, action='lock', handle=handles[2])))
+                self.assertEqual(model['ax'], call(0x1000, 0x8d2d, handles[2]))
+                remaining = word(free_block + 2) - free_block - (word(source + 2) - source)
+                self.assertEqual(remaining >= 16, sizes[1] == 160)
+                first = word(header + 6); block = free_block; count = 1
+                while block != first:
+                    block = word(block) & 0xfffc; count += 1
+                    self.assertLess(count, 100)
+                model = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=dict(
+                    data=model['data'], header=header, action='move-free', size=free_block, handle=source, callback=callback)))
+                cpu.reg_write(UC_X86_REG_CS, 0x1000); cpu.reg_write(UC_X86_REG_SP, 0x8000)
+                cpu.reg_write(UC_X86_REG_BX, free_block); cpu.reg_write(UC_X86_REG_CX, count)
+                cpu.reg_write(UC_X86_REG_DI, header)
+                cpu.emu_start(0x19039, 0x19032, count=100_000)
+                self.assertEqual(cpu.reg_read(UC_X86_REG_IP), 0x9032)
+                self.assertNotEqual(word(handles[3]), old_pointer)
+                self.assertEqual(bytes(cpu.mem_read(0x30000 + word(handles[3]), sizes[3])), bytes((0x44,)) * sizes[3])
+                self.assertEqual(bytes.fromhex(model['data']), bytes(cpu.mem_read(0x30000, 65536)))
         cpu.reg_write(UC_X86_REG_DS, 0x3000); cpu.reg_write(UC_X86_REG_ES, 0x3000)
         cpu.mem_write(0x30000,bytes(65536));selector_checks.clear()
         initialized = self.managed_step(dict(operation='local-heap-init-experiment', input=dict(

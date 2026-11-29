@@ -4038,3 +4038,7 @@ Recover KRNL386 1:8ef0: scan preceding blocks and choose the largest unlocked mo
 ## 2026-11-29 — adjacent heap compaction move
 
 Implement the adjacent unlocked movable-block path at KRNL386 1:8fc9..9011 using declared no-callback or native default code-1 callback behavior. Independent initialized heaps agree with the original over all DS bytes for overlapping and non-overlapping moves, including nonzero payload and handle relocation. This is one branch: non-adjacent compaction, callback side effects, discard, allocation retry and live ItemStore remain open.
+
+## 2026-11-29 — non-adjacent heap compaction move
+
+Implement KRNL386 1:9040..9098 to move a selected unlocked movable block into a separate free block, with declared no-callback or default code-1 hosting. Independently initialized native and managed heaps match the whole data segment, moved handle and payload for both split and whole-block outcomes. The outer 1:8f33 scheduler, discard and callback side effects, allocation retry and ItemStore integration remain open.
