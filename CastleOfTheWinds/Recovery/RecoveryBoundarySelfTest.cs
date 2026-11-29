@@ -81,8 +81,10 @@ public static class RecoveryBoundarySelfTest
                 (target.DeclaringType == typeof(SelfTest) && target.Name is nameof(SelfTest.Run) or nameof(SelfTest.List) ||
                  target.DeclaringType == typeof(RecoveryBoundarySelfTest) && target.Name == nameof(CheckProductionCalls)) ||
                 owner == typeof(TurnStepDriver) && caller.Name == nameof(TurnStepDriver.Step) &&
-                target.DeclaringType == typeof(OpeningSessionSelfTest) &&
-                target.Name == nameof(OpeningSessionSelfTest.CreateCleanStartFloorSession),
+                (target.DeclaringType == typeof(OpeningSessionSelfTest) &&
+                 target.Name == nameof(OpeningSessionSelfTest.CreateCleanStartFloorSession) ||
+                 target.DeclaringType == typeof(NativeLocalHeapExperimentSelfTest) &&
+                 target.Name == nameof(NativeLocalHeapExperimentSelfTest.Step)),
             _ => false
         };
     }

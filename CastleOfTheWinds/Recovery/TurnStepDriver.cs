@@ -30,6 +30,8 @@ internal static class TurnStepDriver
     {
         animationClockReads.Value = 0;
         stepPaintHost.Value = null;
+        if (request.TryGetProperty("operation", out var heapOperation) && heapOperation.GetString() == "local-heap-experiment")
+            return NativeLocalHeapExperimentSelfTest.Step(request.GetProperty("input"));
         if (request.TryGetProperty("paintContext",out _) && request.TryGetProperty("operation",out var paintOperation) &&
             paintOperation.GetString() is "special-room" or "fixed-room-populate" or "application-save-state" or "clean-start-state" or "win16-muldiv" or
                 "score-update" or "item-name" or "item-identify" or "container-empty" or "merchant-close-core" or "currency-wallet" or "currency-change" or "bank-deposit" or "random" or "score-update" or

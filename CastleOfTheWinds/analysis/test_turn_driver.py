@@ -2078,7 +2078,7 @@ class TurnDriverTest(unittest.TestCase):
         alignment = struct.unpack_from('<H', binary, ne + 50)[0]
         sector, length = struct.unpack_from('<HH', binary, table)
         segment = binary[sector << alignment:(sector << alignment) + length]
-        for flags in (0, 2):
+        for flags in (0, 2, 0x40, 0x42):
             for size in range(1, 251):
                 with self.subTest(flags=flags, size=size):
                     cpu = Uc(UC_ARCH_X86, UC_MODE_16); cpu.mem_map(0, 0x60000); cpu.mem_write(0x10000, segment)
@@ -2093,17 +2093,23 @@ class TurnDriverTest(unittest.TestCase):
                             (0x1000,0x900), (0x1002,0x1100), (0x1004,0x100),
                             (0x1006,0x1100), (0x1008,0x1100), (0x1100,0x1001)):
                         put(offset, value)
+                    cpu.mem_write(0x3100a, bytes([0xa5]) * (0x100 - 10))
                     def call(offset):
                         cpu.reg_write(UC_X86_REG_SP, 0x8000); cpu.mem_write(0x48000, struct.pack('<H', 0x100))
                         cpu.emu_start(0x10000 + offset, 0x10100, count=1000)
                         self.assertEqual(cpu.reg_read(UC_X86_REG_IP), 0x100)
+                    managed = self.managed_step(dict(operation='local-heap-experiment', input=dict(
+                        data=bytes(cpu.mem_read(0x30000, 65536)).hex(), header=0x200, size=size, flags=flags)))
                     call(0x9291)
                     pointer = cpu.reg_read(UC_X86_REG_AX)
-                    overhead = 6 if flags else 4
+                    self.assertEqual(managed['pointer'], pointer)
+                    self.assertEqual(managed['allocated'], bytes(cpu.mem_read(0x30000, 65536)).hex())
+                    overhead = 6 if flags & 2 else 4
                     needed = (max(10, size + overhead) + 3) & ~3
-                    block = 0x1000 if not flags or 0x100 - needed < 16 else 0x1100 - needed
+                    block = 0x1000 if not flags & 2 or 0x100 - needed < 16 else 0x1100 - needed
                     self.assertEqual(pointer, block + overhead)
                     cpu.reg_write(UC_X86_REG_BX, pointer - overhead); call(0x9355)
+                    self.assertEqual(managed['freed'], bytes(cpu.mem_read(0x30000, 65536)).hex())
                     self.assertEqual((word(0x1002), word(0x1004), word(0x204)), (0x1100, 0x100, 0))
 
     def test_original_kernel_two_free_block_search(self):
@@ -2117,7 +2123,7 @@ class TurnDriverTest(unittest.TestCase):
         sector, length = struct.unpack_from('<HH', binary, table)
         segment = binary[sector << alignment:(sector << alignment) + length]
         for first_size, second_size in ((64, 256), (256, 64)):
-            for flags in (0, 2):
+            for flags in (0, 2, 0x40, 0x42):
                 for size in (16, 80):
                     with self.subTest(extents=(first_size, second_size), flags=flags, size=size):
                         first = 0x1000; gap = first + first_size; second = gap + 0x40; end = second + second_size
@@ -2134,19 +2140,41 @@ class TurnDriverTest(unittest.TestCase):
                                 (second,gap), (second+2,end), (second+4,second_size),
                                 (second+6,first), (second+8,end), (end,second|1), (end+6,second), (end+8,first)):
                             put(offset, value)
+                        cpu.mem_write(0x30000 + first + 10, bytes([0xa5]) * (first_size - 10))
+                        cpu.mem_write(0x30000 + second + 10, bytes([0xa5]) * (second_size - 10))
                         def call(offset):
                             cpu.reg_write(UC_X86_REG_SP, 0x8000); cpu.mem_write(0x48000, struct.pack('<H', 0x100))
                             cpu.emu_start(0x10000 + offset, 0x10100, count=1000)
                             self.assertEqual(cpu.reg_read(UC_X86_REG_IP), 0x100)
+                        managed = self.managed_step(dict(operation='local-heap-experiment', input=dict(
+                            data=bytes(cpu.mem_read(0x30000, 65536)).hex(), header=0x200, size=size, flags=flags)))
                         call(0x9291); pointer = cpu.reg_read(UC_X86_REG_AX)
-                        overhead = 6 if flags else 4; needed = (max(10, size + overhead) + 3) & ~3
+                        self.assertEqual(managed['pointer'], pointer)
+                        self.assertEqual(managed['allocated'], bytes(cpu.mem_read(0x30000, 65536)).hex())
+                        overhead = 6 if flags & 2 else 4; needed = (max(10, size + overhead) + 3) & ~3
                         blocks = [(first, first_size), (second, second_size)]
-                        if flags: blocks.reverse()
+                        if flags & 2: blocks.reverse()
                         start, extent = next(block for block in blocks if block[1] >= needed)
-                        self.assertEqual(pointer, (start if not flags or extent - needed < 16 else start + extent - needed) + overhead)
+                        self.assertEqual(pointer, (start if not flags & 2 or extent - needed < 16 else start + extent - needed) + overhead)
                         cpu.reg_write(UC_X86_REG_BX, pointer - overhead); call(0x9355)
+                        self.assertEqual(managed['freed'], bytes(cpu.mem_read(0x30000, 65536)).hex())
                         self.assertEqual((word(first+2), word(first+4), word(second+2), word(second+4)),
                                          (gap, first_size, end, second_size))
+
+    def test_local_heap_experiment_refuses_unsupported_paths(self):
+        data = bytearray(65536)
+        for offset, value in ((6, 0x200), (0x206, 0x1100), (0x20a, 0x1100),
+                (0x1106, 0x1000), (0x1108, 0x1000), (0x900, 0x801), (0x902, 0x1000),
+                (0x1000, 0x900), (0x1002, 0x1100), (0x1004, 0x100),
+                (0x1006, 0x1100), (0x1008, 0x1100), (0x1100, 0x1001)):
+            struct.pack_into('<H', data, offset, value)
+        for size, flags, expected in ((512, 0, 'NotSupportedException'), (16, 1, 'ArgumentOutOfRangeException')):
+            with self.subTest(size=size, flags=flags):
+                request = dict(operation='local-heap-experiment', input=dict(
+                    data=data.hex(), header=0x200, size=size, flags=flags))
+                self.managed.stdin.write(json.dumps(request, separators=(',', ':')) + '\n')
+                self.managed.stdin.flush()
+                self.assertEqual(json.loads(self.managed.stdout.readline())['errorType'], expected)
 
     def test_original_kernel_movable_handle_free_list(self):
         from unicorn import Uc, UC_ARCH_X86, UC_MODE_16
