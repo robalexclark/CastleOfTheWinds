@@ -1980,7 +1980,8 @@ class TurnDriverTest(unittest.TestCase):
                     data=model['data'], header=header, action='lock', handle=handle)))
                 self.assertEqual(model['ax'], call(0x1000, 0x8d2d, handle))
                 empty_state = model['data']
-                for restore_flags, restore_size in ((0x42, 12), (0x80, 0), (0xc0, 40), (0x0580, 12)):
+                for restore_flags, restore_size in ((0x42, 12), (0x80, 0), (0xc0, 40), (0x0580, 12),
+                                                    (0x90, 0), (0x50, 40), (0x12, 12), (0xd0, 40)):
                     cpu.mem_write(0x30000, bytes.fromhex(empty_state))
                     restored = self.managed_step(dict(operation='local-heap-realloc-experiment', input=dict(
                         data=empty_state, header=header, handle=handle, size=restore_size, flags=restore_flags,
@@ -2059,6 +2060,19 @@ class TurnDriverTest(unittest.TestCase):
                         self.assertEqual(restored['ax'], call(0x1000, 0x8b59, flags, 40, handles[expected[0]]))
                         self.assertEqual(restored['notifications'], [])
                         self.assertEqual(bytes.fromhex(restored['data']), bytes(cpu.mem_read(0x30000, 65536)))
+                    if callback == 'native-default-code1':
+                        cpu.mem_write(0x30000, bytes.fromhex(discarded_state))
+                        host.update(size=0x1400, request=None, success=True, extra=0)
+                        resize_hook_handle = cpu.hook_add(UC_HOOK_CODE, resize_hook)
+                        try:
+                            restored = self.managed_step(dict(operation='local-heap-realloc-experiment', input=dict(
+                                data=discarded_state, header=header, handle=handles[expected[0]], size=0x1000,
+                                flags=0xd0, callback=callback, segmentSize=0x1400, success=True)))
+                            self.assertEqual(restored['ax'], call(0x1000, 0x8b59, 0xd0, 0x1000, handles[expected[0]]))
+                            self.assertIsNotNone(host['request']); self.assertEqual(restored['segmentSize'], host['size'])
+                            self.assertEqual(bytes.fromhex(restored['data']), bytes(cpu.mem_read(0x30000, 65536)))
+                        finally:
+                            cpu.hook_del(resize_hook_handle)
                     cpu.mem_write(0x30000, bytes.fromhex(discarded_state)); model['data'] = discarded_state
                     for index, action, entry in zip(expected, ('free', 'public-free', 'public-free'), (0x8cd5, 0x055f, 0x055f)):
                         model = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=dict(

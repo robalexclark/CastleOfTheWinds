@@ -582,12 +582,14 @@ internal sealed class NativeLocalHeap
         if (status == 0xffff) return Array.Empty<object>();
         if ((status & 0x40) != 0)
         {
-            if ((flags & 0xff) is not (0 or 2 or 0x40 or 0x42 or 0x80 or 0x82 or 0xc0 or 0xc2))
+            if ((flags & 0xef) is not (0 or 2 or 0x40 or 0x42 or 0x80 or 0x82 or 0xc0 or 0xc2))
                 throw new NotSupportedException("Native 1:8be5 discarded-handle allocation flags are not modelled."); // recovery-guard: e1-name-object
             Put(header + 0x22, 1);
+            if ((flags & 0x10) != 0) Put(header + 2, Get(header + 2) + 1);
             ushort restored = Allocate(size, movable: true, zero: (flags & 0x40) != 0);
             data[handle + 2] ^= 0x40;
             Put(handle, restored); Put(restored - 6, Get(restored - 6) | 2); Put(restored - 2, handle);
+            if ((flags & 0x10) != 0) Put(header + 2, Get(header + 2) - 1);
             Put(header + 0x22, 0);
             return Array.Empty<object>();
         }

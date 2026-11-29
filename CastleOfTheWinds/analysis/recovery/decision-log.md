@@ -4102,3 +4102,7 @@ Recover 1:8bd2 attribute-only reallocation for live movable handles, including z
 ## 2026-11-29 — freed and discarded attribute-mode reallocation
 
 Recover 1:8be5 for freed handles and the tested discarded-handle flag set, including attribute mode with zero size. Original and managed comparisons match returned handles and complete DS. Discarded-handle low flags outside the modeled set, real failure hosts and live ItemStore remain open.
+
+## 2026-11-29 — heap-locked discarded-handle reallocation
+
+Recover the 1:8b6f heap-lock option for discarded-handle reallocation. Native and managed tests match complete DS and return values for the tested flags, including an allocation requiring a declared simulated resize while compaction is locked. Other low flags, real host failures and live ItemStore remain open.
