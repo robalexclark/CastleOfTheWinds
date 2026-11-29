@@ -6,7 +6,7 @@ public static class ChargedItemFactoryRules
 {
     // Episode I 1070:212e/1e1e; successful storage and original mode/subtype dispatch.
     public static byte[] Create(ShopItemRequest request, ReadOnlySpan<byte> definitions, ref uint random,
-        int kindThreeTableOffset = 0x22d1, RandomStepProvider? randomStep = null)
+        int kindThreeTableOffset = 0x22d1, RandomStepProvider? randomStep = null, Action<byte[], int>? beforeGrow = null)
     {
         if (request.Kind is not (3 or 4))
             throw new NotSupportedException("Expected the original charged item kind."); // recovery-guard: e1-item-factory-dispatch
@@ -55,9 +55,9 @@ public static class ChargedItemFactoryRules
             ushort charges = (ushort)(total / Word(definitions, entry + 12));
             uint price = unchecked(BinaryPrimitives.ReadUInt32LittleEndian(item.AsSpan(2)) + BinaryPrimitives.ReadUInt32LittleEndian(definitions[(entry + 8)..]) * charges);
             BinaryPrimitives.WriteUInt32LittleEndian(item.AsSpan(2), price); item[8] |= 0x20; item[9] |= 2;
-            ItemEffectRecordRules.Append(ref item, charges, 0, 0, 0, 0, 0);
+            ItemEffectRecordRules.Append(ref item, charges, 0, 0, 0, 0, 0, beforeGrow);
             ushort argument = request.Kind == 3 && subtype == 7 ? ushort.MaxValue : (ushort)0;
-            ItemEffectRecordRules.Append(ref item, 0, argument, argument, Word(definitions, entry + 2), kind, 4);
+            ItemEffectRecordRules.Append(ref item, 0, argument, argument, Word(definitions, entry + 2), kind, 4, beforeGrow);
         }
         random = state;
         return item;

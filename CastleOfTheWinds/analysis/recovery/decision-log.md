@@ -4134,3 +4134,7 @@ The existing initialized-heap regression now asserts that the observed kind-1 10
 ## 2026-11-29 — staged consumable construction
 
 Correct the preceding factory evidence: the observed call was kind 1 (a consumable), not kind 3. Generated consumables now allocate a base record, publish pre-growth bytes and resize through ItemStore before publishing the result. Existing native subtype/RNG and managed recursive/rollback checks pass, and one original kind-1 pre-reallocation record matches byte-for-byte. ItemStore remains logical; other factory kinds, broader stage validation and native allocation failures remain open. No fixture or reservation changed.
+
+## 2026-11-29 — staged charged-item construction
+
+Generated charged items now allocate the 22-byte base through ItemStore and publish pre-growth bytes before resizing. One original 1068:07c2 kind-3 pre-growth record matches; existing kind-3/staff subtype and RNG comparisons and managed rollback checks pass. ItemStore remains logical, and other factory kinds, broader stage validation and native allocation-failure handling remain open. No fixture or reservation changed.

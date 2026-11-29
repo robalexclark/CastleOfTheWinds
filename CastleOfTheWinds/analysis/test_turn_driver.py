@@ -2916,6 +2916,22 @@ class TurnDriverTest(unittest.TestCase):
             actual[0xdf94:0xdfb2] = expected[0xdf94:0xdfb2]
             self.assertEqual(actual, expected)
 
+        operations.clear(); reallocations.clear(); realloc_moves.clear(); heap_notifications.clear()
+        factory_random = struct.unpack('<I', cpu.mem_read(0xd4eb2, 4))[0]
+        stages = self.managed_step(dict(operation='charged-factory-stages', input=dict(
+            mode=64, subtype=3, kind=3, depth=3, random=factory_random)))
+        machine['call'](14, 0x07c2, [64, 3, 3, 3])
+        charged = cpu.reg_read(UC_X86_REG_AX)
+        self.assertNotEqual(charged, 0)
+        self.assertEqual(operations, [(5, (22, 0x42))])
+        self.assertEqual(len(reallocations), 1); self.assertEqual(len(stages['stages']), 1)
+        self.assertEqual((reallocations[0]['handle'], reallocations[0]['size']), (charged, 42))
+        native_before = bytes.fromhex(realloc_moves[0]['before'])
+        native_pointer = struct.unpack_from('<H', native_before, charged)[0]
+        self.assertEqual(stages['stages'][0]['size'], 42)
+        self.assertEqual(bytes.fromhex(stages['stages'][0]['record']), native_before[native_pointer:native_pointer + 22])
+        self.assertEqual(stages['random'], struct.unpack('<I', cpu.mem_read(0xd4eb2, 4))[0])
+
     def test_native_local_realloc_matches_managed(self):
         from unicorn import Uc, UC_ARCH_X86, UC_MODE_16, UC_HOOK_CODE
         from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_CS, UC_X86_REG_CX, UC_X86_REG_DS,
