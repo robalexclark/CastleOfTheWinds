@@ -360,7 +360,12 @@ internal static class PlayerExpiryQueue
             else if (effect.Type == 105 && WorldEffectQueue.IsTargetSpell(effect.Parameter))
             { beginTargetSpell!(effect.Parameter); messages.Add(OriginalTextRecovery.Read(image, 0x206)); }
             else if (WorldEffectQueue.IsRecovery(effect)) messages.Add(WorldEffectQueue.ApplyRecovery(data,items,image,effect,animationClock,invalidateTile));
-            else if (SupportsScalar(effect.Type)) ApplyScalar(data, image, items, effect, messages.Add);
+            else if (SupportsScalar(effect.Type))
+            {
+                byte previousPhase = data[0x4eb6];
+                ApplyScalar(data, image, items, effect, messages.Add);
+                completeFatalTransition?.Invoke(previousPhase);
+            }
             else if (effect.Type == 103)
             {
                 if (awardNextLevel is null)

@@ -3906,3 +3906,7 @@ Extend the existing public named-purse split and atomic rename-refusal check: ca
 ## 2026-11-29 — fatal world and timed effects in a merchant
 
 Prepared whole1000:019c item-use commands exposed native/managed mismatches when a due world32 poison, world106 life drain or timed32 poison callback killed the player in phase2. Original1000:1e96(4) closes the merchant and dispatches the return movement; the shared callback now runs from both world and timed owners. Two shop kinds and surviving controls compare strictly for data, records, messages and ordered RNG; timed poison covers both timer lists and the one-point poison parameter used by the recovered trap. The combined trap-to-shop route, other death callbacks and real USER window lifetimes remain separate; no guard, fixture, reservation or campaign attempt changed.
+
+## 2026-11-29 — fatal attribute callbacks in a merchant
+
+Prepared original1000:019c item commands exposed missing phase2 merchant closure when immediate or player-expiry scalar4..7 attribute loss kills the player. Each owner now invokes the existing1000:1e96(4)/1088:0ab6 transition before its callback returns. Strict native/managed whole-command comparisons cover all four attributes, two shop kinds for immediate use, and nonfatal controls. World-queue4..7 remains explicitly refused without state change. The item descriptors and queue tuples were prepared; no supplied producer or campaign reachability is claimed. No guard, fixture or reservation changed.

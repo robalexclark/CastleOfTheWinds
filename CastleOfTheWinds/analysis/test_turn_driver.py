@@ -6112,6 +6112,56 @@ class TurnDriverTest(unittest.TestCase):
                     input=dict(selectionIndex=7)))
                 self.assertEqual(bytes.fromhex(native['state']['data'])[0x4eb6],4)
 
+    def test_merchant_item_command_with_fatal_attribute_loss(self):
+        for shop in (0,3):
+            for effect in (4,5,6,7):
+                with self.subTest(shop=shop,effect=effect):
+                    state,handle=self.junk_sale_state(1,3,True,shop=shop)
+                    state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand')))['state']
+                    records=dict(state['records']);raw=bytearray.fromhex(records[str(handle)])[:12]+bytearray(10)
+                    raw[8]|=4;raw[10]=0x11;struct.pack_into('<5H',raw,12,0x1000|effect,0,0xff9c,4,0)
+                    records[str(handle)]=raw.hex();state=dict(state,records=records)
+                    native,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                    self.assertEqual(bytes.fromhex(native['state']['data'])[0x4eb6],4)
+
+    def test_merchant_item_command_with_fatal_queued_attribute_loss(self):
+        for queue in ('player','world'):
+            for effect in (4,5,6,7):
+                with self.subTest(queue=queue,effect=effect):
+                    state,handle=self.junk_sale_state(1,3,True,shop=0)
+                    state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand')))['state']
+                    data=bytearray.fromhex(state['data']);data[0x4c52:0x4c59]=bytes((0,0,0,0,11,4,9))
+                    if queue=='player':
+                        struct.pack_into('<5H',data,0x4e1e,1,effect,0xff9c,4,0);state=dict(state,data=data.hex())
+                    else:
+                        state=step(dict(operation='queue-effect-insert',state=dict(state,data=data.hex()),input=dict(
+                            queue='world',duration=1,type=effect,parameter=0xff9c,arg0=4,arg1=0)))['state']
+                    request=dict(operation='item-use-command',state=state,input=dict(selectionIndex=7))
+                    if queue=='world':
+                        native=step(request);managed=self.managed_step(request)
+                        self.assertIn('world-effect callback',managed['unsupported'])
+                        for key in ('data','records','nextHandle'): self.assertEqual(managed['state'][key],state[key])
+                    else:
+                        native,_=self.compare(request)
+                    self.assertEqual(bytes.fromhex(native['state']['data'])[0x4eb6],4)
+
+    def test_merchant_item_command_survives_attribute_loss(self):
+        for queued in (False,True):
+            for effect in (4,5,6,7):
+                with self.subTest(queued=queued,effect=effect):
+                    state,handle=self.junk_sale_state(1,3,True,shop=0)
+                    state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand')))['state']
+                    records=dict(state['records']);data=bytearray.fromhex(state['data'])
+                    if queued:
+                        data[0x4c52:0x4c59]=bytes((0,0,0,0,11,4,9))
+                        struct.pack_into('<5H',data,0x4e1e,1,effect,0xfffb,4,0)
+                    else:
+                        raw=bytearray.fromhex(records[str(handle)])[:12]+bytearray(10)
+                        raw[8]|=4;raw[10]=0x11;struct.pack_into('<5H',raw,12,0x1000|effect,0,0xfffb,4,0)
+                        records[str(handle)]=raw.hex()
+                    native,_=self.compare(dict(operation='item-use-command',state=dict(state,data=data.hex(),records=records),input=dict(selectionIndex=7)))
+                    self.assertEqual(bytes.fromhex(native['state']['data'])[0x4eb6],2)
+
     def test_merchant_item_command_with_fatal_world_poison(self):
         for shop in (0,3):
             with self.subTest(shop=shop):

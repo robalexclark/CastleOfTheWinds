@@ -2027,8 +2027,10 @@ public sealed partial class OpeningGameSession
                 {
                     immediateExecuted = true;
                     ItemStore.Put(Data, 0x4c28, handle);
+                    byte previousPhase = Data[0x4eb6];
                     if (!WorldEffectQueue.IsEpisodeOneNoOp(effect)) PlayerExpiryQueue.ApplyScalar(world.Player.Data, image, items,
                         new TimedEffect(0, effect, callback.Parameter, callback.Arg0, callback.Arg1), messages.Add);
+                    levels.CompleteFatalPhaseTransition(previousPhase);
                     ItemStore.Put(Data, 0x4c28, 0);
                     continue;
                 }
