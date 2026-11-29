@@ -2246,7 +2246,7 @@ class TurnDriverTest(unittest.TestCase):
                             destination = struct.unpack_from('<H', after, handle)[0]
                             self.assertEqual(after[destination + old_extent], 0 if flags & 0x40 else 0xa5)
 
-    def test_stateful_terrain_hash_symbol_matches_native(self):
+    def test_stateful_terrain_symbols_match_native(self):
         # Reuse the existing native symbol host without executing its fixture-writing loop.
         script = ROOT / 'analysis/check_fixed_campaign_dungeon_symbols.py'
         source = script.read_text().split('\ntraces = []', 1)
@@ -2264,12 +2264,13 @@ class TurnDriverTest(unittest.TestCase):
         env, cpu = host['env'], host['env']['cpu']
         for offset, handle in host['brushes'].items():
             cpu.mem_write(0xd0000 + offset, struct.pack('<H', handle))
-        brush_ids = {'8001': 1, '8002': 2, '10f8:4eaa': 21}
-        for x, y in ((0, 0), (96, 160)):
-            with self.subTest(x=x, y=y):
-                cpu.mem_write(0xd0ce2, bytes((146, 2, 0)))  # Original terrain146 maps to '#'.
+        brush_ids = {'8001': 1, '8002': 2, '10f8:41de': 20, '10f8:4eaa': 21, '10f8:3cf8': 23}
+        for tile, glyph, x, y in ((tile, glyph, x, y) for tile, glyph in ((144, '!'), (146, '#'), (150, "'")) for x, y in ((0, 0), (96, 160))):
+            with self.subTest(tile=tile, x=x, y=y):
+                cpu.mem_write(0xd0ce2, bytes((tile, 2, 0)))
                 cpu.mem_write(0xd05b4, bytes(2))
                 host['events'].clear(); host['points'].clear(); host['selected'].clear()
+                host['selected'][1] = 0x8007  # Windows 3.1 common display DC starts with BLACK_PEN.
                 env['call'](21, 0x23a6, [0xce2, y, x, 1])
                 expected, origin = [], (0, 0)
                 for event in host['events']:
@@ -2284,7 +2285,7 @@ class TurnDriverTest(unittest.TestCase):
                         self.assertEqual(pen, 0x8007)
                         expected.append((4, pen, x1, y1, x2-x1, y2-y1, False, 0, 0))
                 managed = self.managed_step(dict(operation='terrain-symbol-experiment',
-                    input=dict(glyph=ord('#'), x=x, y=y)))
+                    input=dict(glyph=ord(glyph), x=x, y=y)))
                 keys = ('Kind', 'ResourceId', 'X', 'Y', 'Width', 'Height', 'Mirrored', 'PatternOriginX', 'PatternOriginY')
                 self.assertEqual([tuple(draw[key] for key in keys) for draw in managed['draws']], expected)
                 self.assertEqual(struct.unpack('<H', cpu.mem_read(0xd05b4, 2))[0], 1)

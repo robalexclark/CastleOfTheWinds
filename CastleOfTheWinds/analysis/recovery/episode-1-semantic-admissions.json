@@ -1146,9 +1146,9 @@
     },
     {
       "path": "Recovery/SceneGraphicsRecovery.cs",
-      "sha256": "220ff1420fb359151cc8f4846a4cb976e5cfb4786ee44bca93b1badf612fbdd3",
+      "sha256": "73d680f4128c14a23597e92a8bfd914652162f488312de6920a49aee57dde39e",
       "review": "reviewed",
-      "notes": "Reads original terrain/graphics tables; tile-only building-anchor refusal is a presentation composition boundary, not a fixture lookup. Recovered terrain # uses the native branch and resource table, without fixture or state admission."
+      "notes": "Reads original terrain/graphics tables; tile-only building-anchor refusal is a presentation composition boundary, not a fixture lookup. Recovered terrain !, # and apostrophe use native branches and resource tables under the documented normal common-DC pen, without fixture or state admission."
     },
     {
       "path": "Recovery/SecondAreaRecovery.cs",
