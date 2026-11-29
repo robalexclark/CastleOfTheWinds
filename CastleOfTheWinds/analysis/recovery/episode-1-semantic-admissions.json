@@ -1449,9 +1449,10 @@
     },
     {
       "path": "Runtime/ItemStore.cs",
-      "sha256": "c2892f03b0de6c0c64cb1154cab752b64ecf466d613ba0261895e8d4f29dae93",
+      "sha256": "ded7babf8395b0a427337d6419c50d47bb0fb7f7a54c6f8c8c28f93c479d3699",
       "review": "reviewed",
       "notes": [
+        "Reviewed exclusion of active entries of the structurally valid Episode I creature registry from custom-name alias scans; these allocations are creature records, and genuine item aliases remain guarded.",
         "Reviewed exclusion of the Episode I creature registry from item-name alias checks; the live DS pointer identifies a non-item allocation, not a captured handle. Genuine shared-item names remain guarded.",
         "Reviewed retained-map-object provenance and rollback: only allocations explicitly retained from the world are excluded from item-name alias scans; unknown records remain conservative.",
         "Reviewed name-allocation provenance on save and floor restoration; untyped records remain conservative.",
@@ -1465,7 +1466,7 @@
         "Executable SHA256 in the typed Episode Two constructor identifies original source data, not a world. Container counts, slot structure and cyclic-owner checks are structural; named DS alias/allocation limitations remain.",
         "Reviewed attack/Disarm continuation and warning changes: native post-scheduler/XP object cleanup, deferred queued input, active Run ownership, explicit command checkpoints, target-view clear after Disarm mode clear, and actual failed-container warning context. Public one-id Append/Insert behavior and purse partial transfer preserved; no world hash/seed/move/position/fixture admission added. Temporary prepared saves are development-only inputs. Strict development/native/HTTP checks pass; clean isolated canonical all passes on c2950f03, source/assemblies unchanged; no general-status promotion."
       ],
-      "previousSha256": "ebf4d6e859c5514f4d0805e2ddc5f7fae374a6fd915c55e97f7b10fa5f10371e"
+      "previousSha256": "c2892f03b0de6c0c64cb1154cab752b64ecf466d613ba0261895e8d4f29dae93"
     },
     {
       "path": "Runtime/LevelWorld.Disarm.cs",

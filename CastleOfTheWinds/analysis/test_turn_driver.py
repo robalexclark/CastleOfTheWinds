@@ -2929,6 +2929,31 @@ class TurnDriverTest(unittest.TestCase):
         self.assertNotIn(str(name), native['state']['records'])
         self.assertEqual(native['state']['records'][str(registry)], managed['state']['records'][str(registry)])
 
+    def test_name_object_ignores_live_creature_scalar(self):
+        state, _ = self.inventory_transfer_state(1, 3)
+        state = dict(state, records=dict(state['records']))
+        data = bytearray.fromhex(state['data'])
+        player = struct.unpack_from('<H', data, 0x4dea)[0]
+        inventory = bytes.fromhex(state['records'][str(player)])
+        slot, item = next((slot, struct.unpack_from('<H', inventory, 43 + slot * 5)[0])
+            for slot in range(13) if struct.unpack_from('<H', inventory, 43 + slot * 5)[0])
+        registry = struct.unpack_from('<H', data, 0x4eba)[0]
+        actors = bytes.fromhex(state['records'][str(registry)])
+        self.assertGreater(struct.unpack_from('<H', actors)[0], 0)
+        actor = struct.unpack_from('<H', actors, 4)[0]
+        name = state['nextHandle']; state['nextHandle'] += 2
+        self.assertNotEqual(name & 0xff, 0)
+        state['records'][str(name)] = b'Old name\0'.hex()
+        item_raw = bytearray.fromhex(state['records'][str(item)])
+        struct.pack_into('<H', item_raw, 6, name); state['records'][str(item)] = item_raw.hex()
+        actor_raw = bytearray.fromhex(state['records'][str(actor)])
+        struct.pack_into('<H', actor_raw, 6, name); state['records'][str(actor)] = actor_raw.hex()
+        state['data'] = data.hex()
+        native, managed = self.compare(dict(operation='item-name-command', state=state,
+            input=dict(handle=item, text='Changed', selectionContext=dict(fixedSlot=slot))))
+        self.assertNotIn(str(name), native['state']['records'])
+        self.assertEqual(native['state']['records'][str(actor)], managed['state']['records'][str(actor)])
+
     def test_name_object_shared_name_refuses_before_native_dangling_handle(self):
         state, alias = self.inventory_transfer_state(1, 3)
         data = bytes.fromhex(state['data']); player = struct.unpack_from('<H', data, 0x4dea)[0]
