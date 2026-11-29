@@ -2213,6 +2213,21 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual([call['window'] for call in native['optionsWindowCalls']],
                                  [struct.unpack_from('<H',data,0x4ea8)[0],struct.unpack_from('<H',data,0x4eae)[0],0x7100])
 
+    def test_original_queued_movement_after_part_one_winner(self):
+        # Bound the dispatcher behavior; this does not exercise the suspended dialog caller.
+        base = self.traces[5]['before']
+        data = bytearray.fromhex(base['data'])
+        data[0x4eb6] = 4
+        data[0x4eb7] |= 1
+        struct.pack_into('<H', data, 0x32c, 0)
+        state = dict(base, data=data.hex())
+        results = [step(dict(operation='queued-movement', state=state, input=dict(action=action)))
+                   for action in (1, 5)]
+        self.assertEqual([bytes.fromhex(result['state']['data'])[0x4eb6] for result in results], [4, 4])
+        self.assertEqual([bytes.fromhex(result['state']['data'])[0x4d1c] for result in results],
+                         [data[0x4d1c] - 1, data[0x4d1c] + 1])
+        self.assertEqual([result['randomDraws'] for result in results], [[], []])
+
     def test_original_review_story_callback_and_owned_text_lifecycle(self):
         base=self.traces[5]['before']
         variants=(([],[]),([1],[]),([1,12],[]),([1,12,15],[]),
