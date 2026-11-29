@@ -1810,8 +1810,15 @@ class TurnDriverTest(unittest.TestCase):
         realloc_moves = []
         heap_notifications = []
         validations = []
+        transfer_frees = []
+        pending_free = []
         transfer_host = {'active': False}
         def hook(cpu, address, size, user):
+            if pending_free and address == pending_free[-1]['returnAddress']:
+                event = pending_free.pop()
+                event['result'] = cpu.reg_read(UC_X86_REG_AX)
+                event['after'] = bytes(cpu.mem_read(0xd0000, 65536)).hex()
+                transfer_frees.append(event)
             imported = machine['stubs'].get(address)
             if reallocations and 'result' not in reallocations[-1] and address in {
                     (selectors[0] << 4) + offset for offset in (0x8c49, 0x8c8c, 0x8ca8, 0x8cb1, 0x8cb6)}:
@@ -1934,6 +1941,13 @@ class TurnDriverTest(unittest.TestCase):
                     count = 2 if imported[1] == 5 else 1
                     args = struct.unpack('<' + 'H' * count, cpu.mem_read(0xd0000 + sp + 4, count * 2))
                     operations.append((imported[1], args))
+                    if imported[1] == 7 and transfer_host['active']:
+                        from unicorn.x86_const import UC_X86_REG_SS
+                        self.assertEqual(cpu.reg_read(UC_X86_REG_SS), 0xd000)
+                        self.assertGreaterEqual(sp, 0x100)
+                        ip, cs = struct.unpack('<2H', cpu.mem_read(0xd0000 + sp, 4))
+                        pending_free.append(dict(handle=args[0], before=bytes(cpu.mem_read(0xd0000, 65536)).hex(),
+                            returnAddress=(cs << 4) + ip, stack=(sp - 0x100, sp + 6)))
                 cpu.reg_write(UC_X86_REG_CS, selectors[0]); cpu.reg_write(UC_X86_REG_IP, kernel[imported[1]]); return
             machine['hook'](cpu, address, size, user)
         cpu.hook_add(UC_HOOK_CODE, hook)
@@ -2078,6 +2092,14 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(word(word(coin) + 6), named)
         self.assertEqual(struct.unpack('<I', cpu.mem_read(0xd0000 + word(coin) + 18, 4))[0], 240)
         self.assertEqual(operations, [(7, (named,)), (7, (split,))])
+        for entry in transfer_frees[-2:]:
+            model = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=dict(
+                data=entry['before'], header=header, action='free', handle=entry['handle'])))
+            self.assertEqual(model['ax'], entry['result'])
+            expected = bytearray.fromhex(entry['after']); actual = bytearray.fromhex(model['data'])
+            low, high = entry['stack']; actual[low:high] = expected[low:high]
+            self.assertEqual(actual, expected)
+        self.assertEqual([entry['handle'] for entry in transfer_frees[-2:]], [named, split])
         self.assertEqual(word(named + 2), 0xffff)
         self.assertEqual(word(word(6) + 0x16), split)
         self.assertEqual(word(split), named)

@@ -3832,3 +3832,7 @@ A prepared empty world-expiry allocation at DS:4154 retains a non-item word equa
 ## 2026-11-29 — fixed-drop trap and driver clock
 
 Native1088:13c6 trap22 calls1050:0494 for the next area at entry4 and emits233 after the transition; connect the existing entry and suspended-message continuation. Prepared cached and uncached floors and a queued movement match native, including XP-choice suspension. The direct trap driver previously ignored its declared fixed local clock during new-floor generation; connect the existing driver clock and retain the formerly failing input. The prior producer audit did not establish natural access to authored definition20; this packet is synthetic coverage and does not demonstrate campaign progress. Trap23 remains unrecovered. No fixture or frozen reservation changed.
+
+## 2026-11-29 — original named-stack merge frees
+
+The existing initialized-native-heap split/merge test now compares the development LocalFree model to both actual original1020:0ed0 cleanup calls: first the shared name, then the split item. Each comparison starts with that native pre-call DS and checks AX and DS outside the declared caller-stack range. This strengthens the allocator prerequisite for an observed public inventory limitation; it is not an independent managed allocation history, ItemStore integration, a whole-save match or a reason to remove the shared-name guard. No fixture or reservation changed.
