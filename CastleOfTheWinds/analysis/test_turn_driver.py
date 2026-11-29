@@ -2246,6 +2246,49 @@ class TurnDriverTest(unittest.TestCase):
                             destination = struct.unpack_from('<H', after, handle)[0]
                             self.assertEqual(after[destination + old_extent], 0 if flags & 0x40 else 0xa5)
 
+    def test_stateful_terrain_hash_symbol_matches_native(self):
+        # Reuse the existing native symbol host without executing its fixture-writing loop.
+        script = ROOT / 'analysis/check_fixed_campaign_dungeon_symbols.py'
+        source = script.read_text().split('\ntraces = []', 1)
+        self.assertEqual(len(source), 2)
+        host = {'__file__': str(script), '__name__': 'terrain_symbol_test'}
+        original_gzip_open = gzip.open
+        def read_only_gzip(path, mode='rb', *args, **kwargs):
+            if any(flag in mode for flag in 'wax+'):
+                raise AssertionError('Native terrain check must not write evidence')
+            return original_gzip_open(path, mode, *args, **kwargs)
+        with patch.object(Path, 'write_text', side_effect=AssertionError('Evidence write forbidden')), \
+             patch.object(Path, 'write_bytes', side_effect=AssertionError('Evidence write forbidden')), \
+             patch.object(gzip, 'open', side_effect=read_only_gzip):
+            exec(compile(source[0], str(script), 'exec'), host)
+        env, cpu = host['env'], host['env']['cpu']
+        for offset, handle in host['brushes'].items():
+            cpu.mem_write(0xd0000 + offset, struct.pack('<H', handle))
+        brush_ids = {'8001': 1, '8002': 2, '10f8:4eaa': 21}
+        for x, y in ((0, 0), (96, 160)):
+            with self.subTest(x=x, y=y):
+                cpu.mem_write(0xd0ce2, bytes((146, 2, 0)))  # Original terrain146 maps to '#'.
+                cpu.mem_write(0xd05b4, bytes(2))
+                host['events'].clear(); host['points'].clear(); host['selected'].clear()
+                env['call'](21, 0x23a6, [0xce2, y, x, 1])
+                expected, origin = [], (0, 0)
+                for event in host['events']:
+                    if event[0] == 'SetBrushOrg': origin = (event[2], event[3])
+                    elif event[0] == 'FillRect':
+                        _, brush, left, top, right, bottom, _ = event
+                        brush_id = brush_ids[brush]
+                        expected.append((1, brush_id, left, top, right-left, bottom-top, False,
+                                         origin[0] if brush_id >= 20 else 0, origin[1] if brush_id >= 20 else 0))
+                    elif event[0] == 'LineTo':
+                        _, _, pen, x1, y1, x2, y2 = event
+                        self.assertEqual(pen, 0x8007)
+                        expected.append((4, pen, x1, y1, x2-x1, y2-y1, False, 0, 0))
+                managed = self.managed_step(dict(operation='terrain-symbol-experiment',
+                    input=dict(glyph=ord('#'), x=x, y=y)))
+                keys = ('Kind', 'ResourceId', 'X', 'Y', 'Width', 'Height', 'Mirrored', 'PatternOriginX', 'PatternOriginY')
+                self.assertEqual([tuple(draw[key] for key in keys) for draw in managed['draws']], expected)
+                self.assertEqual(struct.unpack('<H', cpu.mem_read(0xd05b4, 2))[0], 1)
+
     def test_original_starting_player_on_initialized_native_heap(self):
         from unicorn import UC_HOOK_CODE
         from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_BP, UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_DX,

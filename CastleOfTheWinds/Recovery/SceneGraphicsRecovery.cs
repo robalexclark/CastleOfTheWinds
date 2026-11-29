@@ -126,6 +126,8 @@ public static class SceneGraphicsRecovery
         {
             (byte)'0' or (byte)'4' => [new(1, 5, 0, 0, 32, 12), new(1, 25, 0, 12, 32, 8, false, 0, 4), new(1, 5, 0, 20, 32, 12)],
             (byte)'2' or (byte)'6' => [new(1, 5, 0, 0, 12, 32), new(1, 24, 12, 0, 8, 32, false, 4, 0), new(1, 5, 20, 0, 12, 32)],
+            (byte)'#' => [new(4, 0x8007, 0, 0, 0, 32), new(1, 2, 1, 0, 4, 32), new(4, 0x8007, 5, 0, 0, 32),
+                new(1, 1, 6, 0, 16, 32), new(1, 21, 22, 0, 8, 32, false, 6, 0)],
             (byte)'%' => [new(4, 0x8007, 0, 0, 32, 0), new(1, 2, 0, 1, 32, 4), new(4, 0x8007, 0, 5, 32, 0),
                 new(1, 1, 0, 6, 32, 16), new(1, 22, 0, 22, 32, 8, false, 0, 6)],
             _ => throw new NotSupportedException($"Native terrain symbol {symbol} is not recovered.")

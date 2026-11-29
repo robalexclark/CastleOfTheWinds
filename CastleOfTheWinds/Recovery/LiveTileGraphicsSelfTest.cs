@@ -126,6 +126,14 @@ public static class LiveTileGraphicsSelfTest
         }
         if (count != 7 || !symbols.SetEquals(["%", "0", "2", "4", "6"]))
             throw new InvalidDataException("Fixed dungeon symbol fixture must cover all five native symbols.");
+        var hashCell = new SceneCell(146, 2, 0);
+        var hashTile = SceneGraphicsRecovery.ReadTerrainTile(games[0], hashCell, 2);
+        var hashExpected = new[] { new SceneDraw(1, 4, 0, 0, 32, 32) }
+            .Concat(SceneGraphicsRecovery.ReadStatefulSymbol((byte)'#', 0, 0));
+        if (!hashTile.SequenceEqual(hashExpected)) throw new InvalidDataException("Stateful # terrain composition changed.");
+        var hashFrame = SceneGraphicsRecovery.Package(games[0], new(1, 1, default, [hashCell], [], []), hashTile, []);
+        if (hashFrame.Brushes.Single(brush => brush.Id == 21).BitmapResourceId != 121)
+            throw new InvalidDataException("Stateful # terrain pattern resource changed.");
         Console.WriteLine($"PASS fixed dungeon graphics: {count} native stateful symbol calls match ordered brush fills, pattern origins and strokes.");
     }
     static void RunFixedDungeonSceneFixture(NeImage[] games)

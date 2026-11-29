@@ -40,6 +40,12 @@ internal static class TurnStepDriver
             return NativeLocalHeapExperimentSelfTest.LockStep(request.GetProperty("input"));
         if (request.TryGetProperty("operation", out heapOperation) && heapOperation.GetString() == "local-heap-realloc-experiment")
             return NativeLocalHeapExperimentSelfTest.ReallocStep(request.GetProperty("input"));
+        if (request.TryGetProperty("operation", out heapOperation) && heapOperation.GetString() == "terrain-symbol-experiment")
+        {
+            var input = request.GetProperty("input");
+            return new { draws = SceneGraphicsRecovery.ReadStatefulSymbol(input.GetProperty("glyph").GetByte(),
+                input.GetProperty("x").GetInt32(), input.GetProperty("y").GetInt32()) };
+        }
         if (request.TryGetProperty("operation", out heapOperation) && heapOperation.GetString() == "starting-player-state")
         {
             byte[] attributes = request.GetProperty("input").GetProperty("attributes").EnumerateArray().Select(value => value.GetByte()).ToArray();
