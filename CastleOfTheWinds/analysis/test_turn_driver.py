@@ -109,6 +109,36 @@ sys.addaudithook(evidence_write_guard)
 
 
 class TurnDriverTest(unittest.TestCase):
+    def test_native_inventory_writer_exceeds_managed_depth_limit(self):
+        from unicorn import UC_HOOK_CODE
+        from unicorn.x86_const import UC_X86_REG_AX, UC_X86_REG_DX, UC_X86_REG_SP
+        for count in (260,300):
+            with self.subTest(containers=count):
+                machine=runpy.run_path(str(ROOT/'analysis/native_episode_one.py'))
+                cpu=machine['cpu'];expected=[]
+                for index in range(count):
+                    handle=0x5000+index*2;pointer=0x6000+index*45
+                    raw=bytearray(45);raw[0]=16;raw[1]=3;raw[9]=0x80
+                    struct.pack_into('<HH',raw,36,1,1)
+                    if index+1<count:struct.pack_into('<H',raw,43,handle+2)
+                    expected.append(bytes(raw))
+                    cpu.mem_write(0xd0000+handle,struct.pack('<H',pointer))
+                    cpu.mem_write(0xd0000+pointer,bytes(raw))
+                cpu.mem_write(0xd0cc6,bytes(2));cpu.mem_write(0xd0cc8,struct.pack('<H',65535))
+                stacks=[];entry=machine['segments'][22]['address']+0x2190
+                def trace(cpu,address,size,user):
+                    if address==entry:stacks.append(cpu.reg_read(UC_X86_REG_SP))
+                hook=cpu.hook_add(UC_HOOK_CODE,trace)
+                try:machine['call'](23,0x2190,[0,0xe000,0x5000],instruction_budget=10_000_000)
+                finally:cpu.hook_del(hook)
+                written=struct.unpack('<H',cpu.mem_read(0xd0cc6,2))[0]
+                self.assertEqual((written,cpu.reg_read(UC_X86_REG_AX),cpu.reg_read(UC_X86_REG_DX)),
+                                 (45*count,45*count,0xe000))
+                self.assertEqual(bytes(cpu.mem_read(0xe0000,written)),b''.join(expected))
+                self.assertEqual(len(stacks),count)
+                self.assertTrue(all(previous-current==28 for previous,current in zip(stacks,stacks[1:])))
+                self.assertGreater(min(stacks),0x6000+count*45)
+
     @classmethod
     def setUpClass(cls):
         cls.managed = subprocess.Popen(['dotnet', str(ROOT / 'bin/Release/net10.0/CastleOfTheWinds.dll'),
