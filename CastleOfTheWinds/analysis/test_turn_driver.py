@@ -1783,9 +1783,12 @@ class TurnDriverTest(unittest.TestCase):
             cpu.mem_write(selectors[index] << 4, bytes(segment))
         cpu.hook_del(machine['hook_handle'])
         operations = []
+        reallocations = []
         transfer_host = {'active': False}
         def hook(cpu, address, size, user):
             imported = machine['stubs'].get(address)
+            if reallocations and 'result' not in reallocations[-1] and address == reallocations[-1]['returnAddress']:
+                reallocations[-1]['result'] = cpu.reg_read(UC_X86_REG_AX)
             if transfer_host['active'] and address == machine['segments'][9]['address'] + 0xca:
                 sp = cpu.reg_read(UC_X86_REG_SP)
                 mode, pointer = struct.unpack('<2H', cpu.mem_read(0xd0000 + sp + 4, 4))
@@ -1874,11 +1877,15 @@ class TurnDriverTest(unittest.TestCase):
                                'SETSCROLLRANGE', 'SETSCROLLPOS', 'SETWINDOWTEXT'):
                         machine['hook'](cpu, address, size, user); return
                     raise NotImplementedError(f"Unimplemented USER transfer host: {api}, caller={caller}, messages={transfer_host.get('messages')}")
-                if imported[0] == 1 and imported[1] not in (5, 7, 8, 9, 10):
+                if imported[0] == 1 and imported[1] not in (5, 6, 7, 8, 9, 10):
                     raise NotImplementedError(f'Unimplemented KERNEL transfer host ordinal {imported[1]}')
-            kernel = {5: 0x8ac4, 7: 0x8cd5, 8: 0x8d2d, 9: 0x8d51, 10: 0x05a9}
+            kernel = {5: 0x8ac4, 6: 0x0587, 7: 0x8cd5, 8: 0x8d2d, 9: 0x8d51, 10: 0x05a9}
             if imported and imported[0] == 1 and imported[1] in kernel:
                 sp = cpu.reg_read(UC_X86_REG_SP)
+                if imported[1] == 6:
+                    flags, size, handle = struct.unpack('<3H', cpu.mem_read(0xd0000 + sp + 4, 6))
+                    ip, cs = struct.unpack('<2H', cpu.mem_read(0xd0000 + sp, 4))
+                    reallocations.append(dict(flags=flags, size=size, handle=handle, returnAddress=(cs << 4) + ip))
                 if imported[1] in (5, 7):
                     count = 2 if imported[1] == 5 else 1
                     args = struct.unpack('<' + 'H' * count, cpu.mem_read(0xd0000 + sp + 4, count * 2))
@@ -2035,6 +2042,23 @@ class TurnDriverTest(unittest.TestCase):
         self.assertNotEqual(stale_bytes, b'\x0bNamed coins')
         self.assertEqual(stale_bytes[0], len(stale_bytes) - 1)
         self.assertEqual(stale_bytes[1:], bytes(cpu.mem_read(0xd0000 + word(named), stale_bytes[0])))
+
+        # A normal factory allocation reuses the split handle, then the dangling name.
+        reallocations.clear()
+        machine['call'](14, 0x07c2, [64, 3, 1, 3])
+        self.assertEqual(cpu.reg_read(UC_X86_REG_AX), split)
+        self.assertEqual(word(named + 2), 0xffff)
+        self.assertEqual(serialized(named), stale_bytes)
+        self.assertEqual(reallocations, [dict(flags=0x42, size=42, handle=split, result=split,
+                                             returnAddress=machine['segments'][13]['address'] + 0xbd2)])
+        machine['call'](14, 0x07c2, [64, 3, 1, 3])
+        self.assertEqual(cpu.reg_read(UC_X86_REG_AX), named)
+        self.assertEqual(len(reallocations), 2)
+        self.assertEqual(reallocations[-1], dict(flags=0x42, size=42, handle=named, result=named,
+                                                returnAddress=machine['segments'][13]['address'] + 0xbd2))
+        self.assertNotEqual(word(named + 2), 0xffff)
+        self.assertEqual(word(word(coin) + 6), named)
+        self.assertEqual(serialized(named), b'\x04\x01\x03\x90\x01')
 
     def test_original_kernel_single_free_block_split_and_coalesce(self):
         # The supplied kernel runs directly; the heap and its sentinel are synthetic.
