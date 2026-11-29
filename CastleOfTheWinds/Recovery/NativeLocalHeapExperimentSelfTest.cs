@@ -160,7 +160,8 @@ internal sealed class NativeLocalHeapExperimentSelfTest
             if (handle == 0) result = 0;
             else if ((handle & 3) == 2)
             {
-                if (heap.Get(handle + 2) != 0) throw new NotSupportedException("Locked or discarded handles are not modelled.");
+                ushort status = heap.Get(handle + 2);
+                if (status == 0xffff || (status & 0x40) != 0) throw new NotSupportedException("Freed or discarded handles are not modelled.");
                 ushort pointer = heap.Get(handle);
                 if (pointer < 6 || heap.Get(pointer - 2) != handle || (heap.Get(pointer - 6) & 3) != 3)
                     throw new InvalidDataException("Movable allocation and handle do not agree.");

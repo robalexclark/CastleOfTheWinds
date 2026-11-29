@@ -1702,6 +1702,12 @@ class TurnDriverTest(unittest.TestCase):
         compare_lifecycle('free', handle=second)
         compare_lifecycle('free', handle=third)
         compare_lifecycle('free', handle=replacement)
+        for lock_count in (1, 3):
+            with self.subTest(lockCount=lock_count):
+                locked = compare_lifecycle('allocate', size=22, flags=0x42)
+                for _ in range(lock_count):
+                    self.assertEqual(call(0x1000, 0x8d2d, locked), word(locked))
+                compare_lifecycle('free', handle=locked)
 
     def test_original_game_local_allocation_failure_and_retry_with_initialized_heap(self):
         from unicorn import UC_HOOK_CODE

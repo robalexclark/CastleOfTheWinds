@@ -3840,3 +3840,7 @@ The existing initialized-native-heap split/merge test now compares the developme
 ## 2026-11-29 — chained named-stack frees
 
 The named-stack merge comparison now runs both development-model LocalFree operations as one history from the first native pre-call heap. Only the declared combined caller-stack envelope is refreshed between calls; every other DS byte matches at each boundary. The resulting stale-name text matches original10b0:2286. This removes per-call native heap reseeding for these two frees only: the initial heap is native-prepared, later allocations are not chained, and ItemStore and full saves remain unintegrated. No guard, fixture, reservation or campaign result changed.
+
+## 2026-11-29 — locked movable LocalFree
+
+Original KRNL386 1:8cd5 resolves a movable handle through8a91/3754 without treating a positive lock count as discard. The development-only model now frees such valid blocks; a LocalInit-created heap with one and three native locks matches AX and every DS byte. Freed/discarded handles and ItemStore integration remain unmodeled. This is allocator prerequisite work, not a gameplay fix, save-parity claim or guard removal. No fixture or reservation changed.
