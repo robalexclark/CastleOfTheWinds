@@ -412,7 +412,8 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         namespace = {'request': request, 'directions': [(1, 0)], 'graphics': graphics,
                      'route_to': lambda prefix, point, width, height, **kwargs:
                          [1] * (point[0] - state['x']),
-                     'actor_within': lambda *args: False, 'rest_for_health': rest_for_health}
+                     'actor_within': lambda *args: False, 'rest_for_health': rest_for_health,
+                     'ranged_actor_can_interrupt_rest': lambda *args: False}
         exec(compile(ast.Module(body=[function], type_ignores=[]), str(ROOT / 'analysis/check_dungeon_entry_http.py'), 'exec'), namespace)
         result = namespace['walk_to_public_event']('/api/games/same-character', (3, 0))
         self.assertTrue(rests)

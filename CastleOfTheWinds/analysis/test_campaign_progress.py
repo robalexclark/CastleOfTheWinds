@@ -363,6 +363,7 @@ class CampaignProgressTest(unittest.TestCase):
                  eligible_training_actor_profiles=lambda *a:[((8,39),1,1)],
                  safer_training_target_order=lambda *a:[(8,39)],
                  has_player_shield=lambda *a:False,actor_within=lambda *a:False,
+                 ranged_actor_can_interrupt_rest=lambda *a:False,
                  can_rest_for_health=lambda *a:False,should_rest_for_mana=lambda *a:False,route_to=lambda *a,**k:None,
                  search_secret_route=lambda *a,**k:False,fight_route_blocker=lambda *a,**k:False,
                  has_reachable_training_target=now_reachable,json=json)

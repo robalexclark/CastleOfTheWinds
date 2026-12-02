@@ -881,7 +881,8 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
         heal_first=should_cast_campaign_heal(player['health'],player['maximumHealth'],player['spells'],player['mana'])
         if auto_phase_door and not on_requested_stair and phase_door is not None and should_cast_campaign_phase_door(player['health'],player['maximumHealth'],player['spells'],
                                                 player['mana'],actor_within('/api/games/'+game_id,player,4)):
-            if can_rest_for_health(player,scene['objects']) and not has_timed_effect(dev_state,32):
+            if (can_rest_for_health(player,scene['objects']) and not has_timed_effect(dev_state,32)
+                    and not ranged_actor_can_interrupt_rest('/api/games/'+game_id,player)):
                 return rest_for_health('/api/games/'+game_id)
             print('PUBLIC_PHASE_DOOR_TRIGGER',player['area'],(player['x'],player['y']),
                   player['health'],player['maximumHealth'],player['mana'],flush=True)
@@ -1317,6 +1318,8 @@ def hunt_until_level(prefix,level,target_level):
         threatened=any(
                 max(abs(obj['position']['x']-state['x']),abs(obj['position']['y']-state['y']))<=4
                 for obj in actors)
+        nearby_ranged=ranged_actor_can_interrupt_rest(prefix,state,(data,records,has_cure))
+        threatened=threatened or nearby_ranged
         if not threatened:emergency_phase_door_used=False
         nearby_identities=[identity for pos,identity in actor_at.items()
                            if max(abs(pos[0]-state['x']),abs(pos[1]-state['y']))<=4]
@@ -1332,7 +1335,9 @@ def hunt_until_level(prefix,level,target_level):
                 print('PUBLIC_TRAINING_EMERGENCY_PHASE_DOOR',level,before,(state['x'],state['y']),
                       state['health'],state['mana'],state['deathReason'],flush=True)
                 if state['deathReason']:return state,actions+1
-                if (state['x'],state['y'])!=before:continue
+                if (state['x'],state['y'])!=before:
+                    if nearby_ranged:return state,actions+1
+                    continue
             print('PUBLIC_TRAINING_EMERGENCY_RETREAT',level,state['health'],state['maximumHealth'],flush=True)
             return state,actions
         if not actors:
@@ -1360,13 +1365,13 @@ def hunt_until_level(prefix,level,target_level):
         if not training_positions and recovered:
             stop_campaign_readiness('same-target-damage-reset-without-xp',state,experience=experience)
         if not training_positions:return state,actions
-        if can_rest_for_health(state,actors):
+        if not threatened and can_rest_for_health(state,actors):
             rested=rest_for_health(prefix)
             if rested['deathReason']:return rested,actions+1
             if rested['health']!=state['health'] or rested.get('clock')!=state.get('clock'):
                 continue
         if not mana_rest_interrupted and should_rest_for_mana(state['mana'],state['maximumMana'],
-                actor_within(prefix,state,4),has_player_shield(dev),state['spells']):
+                threatened,has_player_shield(dev),state['spells']):
             rested=rest_for_mana(prefix)
             if rested['deathReason']:return rested,actions+1
             mana_rest_interrupted=rested['mana']<=state['mana']
@@ -1463,7 +1468,8 @@ def train_current_floor(prefix,level,required_level=None):
     if not campaign_poison_requires_town(prefix,state):
         if state['level']>=target_level:return state
         state,actions=hunt_until_level(prefix,level,target_level)
-        if not state['deathReason'] and state['health']*4<=state['maximumHealth']*3 and actor_within(prefix,state,4):
+        if not state['deathReason'] and state['health']*4<=state['maximumHealth']*3 and (
+                actor_within(prefix,state,4) or state['health']*2<=state['maximumHealth']):
             town=retreat_to_town(prefix,state)
             if town['deathReason']:return town
             if not is_recovery_town(town['area']):
@@ -2167,7 +2173,9 @@ def walk_to_public_event(prefix,target,planned_retreat=False):
                         graphics[0x10f+scene['cells'][(y+dy)*width+x+dx]['terrain']*4]!=11 and
                         graphics[0x10e+scene['cells'][(y+dy)*width+x+dx]['terrain']*4]&128]
             if not candidates:return None
-            state=request(prefix+'/move',{'action':candidates[0][0]})
+            state=request(prefix+'/move',{'action':candidates[0][0]},
+                          auto_phase_door=not planned_retreat,allow_close_combat=planned_retreat,
+                          replan_after_rest=planned_retreat)
             if state['deathReason'] or state['area']!=area:return state
             continue
         approaches=[];event_points=set()
@@ -2206,7 +2214,8 @@ def walk_to_public_event(prefix,target,planned_retreat=False):
                         state=use_original_item_and_compare(prefix,potion['handle'])
                         if state['deathReason'] or state['area']!=area:return state
                         continue
-            if trap and state['health']<state['maximumHealth'] and not actor_within(prefix,state,4):
+            if (trap and state['health']<state['maximumHealth'] and not actor_within(prefix,state,4)
+                    and not ranged_actor_can_interrupt_rest(prefix,state)):
                 before_rest=dict(state)
                 state=rest_for_health(prefix)
                 if state['deathReason'] or state['area']!=area:return state
@@ -2468,10 +2477,10 @@ def shop_at_open_campaign_merchant(prefix,state):
     return state,bought
 
 
-def ranged_actor_can_interrupt_rest(prefix,state):
-    data,records,_=training_actor_state(prefix,state)
+def ranged_actor_can_interrupt_rest(prefix,state,actor_state=None):
+    data,records,_=actor_state if actor_state is not None else training_actor_state(prefix,state)
     # Rest advances the scheduler, giving ranged attackers time to close and fire.
-    return any(species in (1,55,74) and max(abs(x-state['x']),abs(y-state['y']))<=8
+    return any(species in (1,55,74) and max(abs(x-state['x']),abs(y-state['y']))<=10
                for (x,y),_,_,species,_ in eligible_training_actor_profiles(data,records,True))
 
 def recover_safely(prefix,state):

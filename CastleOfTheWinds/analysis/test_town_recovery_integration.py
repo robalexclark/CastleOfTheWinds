@@ -491,6 +491,19 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         walk=actual('walk_to_public_event',request=request,directions=DIRECTIONS,graphics=graphics(),route_to=lambda *args,**kwargs:[3])
         result=walk('/api/games/same',(2,2),planned_retreat=True);self.assertEqual(moves,[3]);self.assertIsNotNone(result['bankDeposit'])
 
+    def test_retreat_from_connector_steps_off_without_casting_phase_door(self):
+        state=dict(area=9,x=0,y=0,health=5,maximumHealth=17,deathReason=None)
+        scene=dict(width=2,height=1,cells=[{'terrain':2},{'terrain':1}],objects=[])
+        def request(path,body=None,**options):
+            if path.endswith('/scene'):return {'scene':scene}
+            if body is None:return {'state':state}
+            self.assertFalse(options['auto_phase_door'])
+            self.assertTrue(options['replan_after_rest'])
+            self.assertEqual(body,{'action':3})
+            return dict(state,area=8)
+        walk=actual('walk_to_public_event',request=request,directions=DIRECTIONS,graphics=graphics())
+        self.assertEqual(walk('/api/games/test',(0,0),planned_retreat=True)['area'],8)
+
     def test_event_walk_uses_carried_levitation_before_lethal_pit(self):
         state={'area':8,'x':0,'y':0,'health':3,'maximumHealth':11,'deathReason':None,
                'bag':[{'name':'Potion of Levitation','handle':48}]}
@@ -815,6 +828,9 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         for species in (55,1,74):
             actors[0]=((48,12),12,12,species,False)
             self.assertIs(recover('/api/games/test',state),state)
+        actors[0]=((12,13),27,27,1,True)
+        at_exit=dict(state,x=12,y=23)
+        self.assertIs(recover('/api/games/test',at_exit),at_exit)
         self.assertFalse(exposed('/api/games/test',dict(state,x=34,y=18)))
 
     def test_health_lost_to_ranged_attack_ends_recovery_before_mana_rest(self):
