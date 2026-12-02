@@ -1853,7 +1853,10 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
             print('PUBLIC_ROUTE_PROGRESS',level,target,(state['x'],state['y']),len(path),steps,flush=True)
         origin=(state['x'],state['y'])
         dx,dy=directions[path[0]-1]
-        targets={(origin[0]+dx,origin[1]+dy)} if planned_retreat and level==20 else None
+        next_point=(origin[0]+dx,origin[1]+dy)
+        targets=None
+        if target_handle is not None:targets={next_point,target}
+        elif planned_retreat and level==20:targets={next_point}
         state=request(prefix+'/move',{'action':path[0]},allow_close_combat=allow_close_combat,
                       auto_phase_door=False,training_target_positions=targets)
         if state['deathReason'] or state['area']!=level:return None

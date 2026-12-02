@@ -202,6 +202,8 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         def request(path,body=None,**kwargs):
             if path.endswith('/scene'):return {'scene':scene}
             if body is None:return {'state':state}
+            if scene['objects']:
+                self.assertEqual(kwargs['training_target_positions'],{(2,2),(4,2)})
             state['x']+=1
             scene['objects'].clear()
             return state
