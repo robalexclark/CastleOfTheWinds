@@ -172,6 +172,7 @@ def cast_magic_arrow_at_adjacent_actor(prefix,state,allowed_targets=None):
     return cast
 
 def compare_public_step(operation,inputs,state,expected_state=None,expected_messages=None,return_states=False,pending_item_history=None,sale_entered_yes_tail=None,sale_before_message=None):
+    step_comparison_diagnostic.clear()
     try:
         return _compare_public_step(operation,inputs,state,expected_state,expected_messages,return_states,pending_item_history=pending_item_history,sale_entered_yes_tail=sale_entered_yes_tail,sale_before_message=sale_before_message)
     except Exception as error:
