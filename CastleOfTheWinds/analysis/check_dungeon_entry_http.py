@@ -1360,7 +1360,7 @@ def hunt_until_level(prefix,level,target_level):
             if rested['health']!=state['health'] or rested.get('clock')!=state.get('clock'):
                 continue
         if not mana_rest_interrupted and should_rest_for_mana(state['mana'],state['maximumMana'],
-                actor_within(prefix,state,4),has_player_shield(dev)):
+                actor_within(prefix,state,4),has_player_shield(dev),state['spells']):
             rested=rest_for_mana(prefix)
             if rested['deathReason']:return rested,actions+1
             mana_rest_interrupted=rested['mana']<=state['mana']

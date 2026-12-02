@@ -1930,6 +1930,10 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
             self.assertFalse(has_timed_effect(state, 0x90))
 
     def test_campaign_mana_rest_preserves_active_shield(self):
+        phase_door = {'index':4,'manaCost':1}
+        self.assertFalse(should_rest_for_mana(2,5,False,False,[phase_door]))
+        self.assertTrue(should_rest_for_mana(1,5,False,False,[phase_door]))
+        self.assertTrue(should_rest_for_mana(2,5,False,False,[phase_door,{'index':5}]))
         self.assertTrue(should_rest_for_mana(2,3,False,False))
         self.assertFalse(should_rest_for_mana(2,3,False,True))
         self.assertFalse(should_rest_for_mana(2,3,True,False))

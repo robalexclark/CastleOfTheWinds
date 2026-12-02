@@ -730,8 +730,12 @@ def should_cast_campaign_shield(available, active, threatened=True):
     return available and not active and threatened
 
 
-def should_rest_for_mana(mana, maximum_mana, threatened, shield_active):
-    return mana < maximum_mana and not threatened and not shield_active
+def should_rest_for_mana(mana, maximum_mana, threatened, shield_active, spells=()):
+    # During a hunt, two escapes suffice when Phase Door is the only spell.
+    target = maximum_mana
+    if len(spells) == 1 and spells[0]['index'] == 4:
+        target = min(target, 2 * spells[0]['manaCost'])
+    return mana < target and not threatened and not shield_active
 
 
 def should_cast_campaign_heal(health, maximum_health, spells, mana):
