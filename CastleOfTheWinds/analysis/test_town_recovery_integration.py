@@ -171,6 +171,30 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             escape_with_phase_scroll=lambda *args:recovered,collect_floor_healing=collect)
         with self.assertRaises(StopIteration):finish('/api/games/game',state)
 
+    def test_final_recovery_rechecks_stair_after_a_turn_consumed_by_a_spell(self):
+        player=dict(area=20,x=0,y=0,health=12,maximumHealth=39,mana=1,maximumMana=20,
+                    spells=[],deathReason=None)
+        scene=dict(width=2,height=1,cells=[{'terrain':1},{'terrain':18}],objects=[])
+        approaches=[];attempts=[]
+        def request(path,body=None,**kwargs):
+            if body is None:return {'scene':scene}
+            self.assertEqual(body,{'action':9})
+            attempts.append(body)
+            return dict(player,area=19 if len(attempts)==2 else 20)
+        def approach(prefix,stair,width,height,level,**kwargs):
+            approaches.append(stair)
+            return dict(player,x=1),scene,1
+        def recover(prefix,state):
+            self.assertEqual(state['area'],19)
+            raise StopIteration
+        finish=actual('finish_public_part_one',request=request,http_request=lambda path:{'state':{'records':{}}},
+            collect_floor_healing=lambda prefix,state,level:state,actor_within=lambda *args:False,
+            final_floor_refresh_attempted=set(),should_refresh_final_floor=lambda *args:True,
+            stair_routes=lambda *args:{(1,0):[3]},nearest_target_order=list,approach_target=approach,
+            recover_safely=recover)
+        with self.assertRaises(StopIteration):finish('/api/games/game',player)
+        self.assertEqual(approaches,[(1,0),(1,0)])
+
     def test_final_floor_approach_tracks_a_moving_creature_then_its_drop_tile(self):
         scene={'objects':[{'position':{'x':4,'y':2},'state':[1,96]}]}
         state=dict(x=1,y=2,area=20,health=27,maximumHealth=27,deathReason=None,story=None)

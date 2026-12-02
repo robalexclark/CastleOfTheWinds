@@ -2589,12 +2589,13 @@ def finish_public_part_one(prefix,state):
         stairs=[(i%scene['width'],i//scene['width']) for i,cell in enumerate(scene['cells']) if cell['terrain']==18]
         routes=stair_routes(prefix,stairs,scene['width'],scene['height'])
         for stair in nearest_target_order(routes):
-            path=routes[stair]
-            if path is None:continue
-            for action in path:
-                state=request(prefix+'/move',{'action':action},allow_close_combat=True)
-                if state['deathReason'] or state['area']!=20:return blocked('death while retreating to Level20 up stair')
-            state=request(prefix+'/move',{'action':9},allow_close_combat=True)
+            if routes[stair] is None:continue
+            for _ in range(64):
+                reached=approach_target(prefix,stair,scene['width'],scene['height'],20,
+                                        allow_close_combat=True,planned_retreat=True)
+                if reached is None:return blocked('could not reach Level20 up stair during recovery')
+                state=request(prefix+'/move',{'action':9},allow_close_combat=True)
+                if state['deathReason'] or state['area']!=20:break
             if state['deathReason'] or state['area']!=19:
                 return blocked('Level20 up stair did not reach Level19 for safe recovery')
             state=recover_safely(prefix,state)

@@ -985,7 +985,7 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         self.assertEqual(route_prefix_to_actor((10,10),(3,3,5),set()),((3,3,5),None))
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         self.assertIn('allow_close_combat=False',source)
-        self.assertIn("request(prefix+'/move',{'action':action},allow_close_combat=True)",source)
+        self.assertIn("request(prefix+'/move',{'action':approach[0]},allow_close_combat=allow_close_combat)",source)
 
     def test_campaign_item_approach_can_follow_a_public_route_below_half_health(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
