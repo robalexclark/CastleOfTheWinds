@@ -1853,7 +1853,9 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
             print('PUBLIC_ROUTE_PROGRESS',level,target,(state['x'],state['y']),len(path),steps,flush=True)
         origin=(state['x'],state['y'])
         dx,dy=directions[path[0]-1]
-        state=request(prefix+'/move',{'action':path[0]},allow_close_combat=allow_close_combat,auto_phase_door=False)
+        targets={(origin[0]+dx,origin[1]+dy)} if planned_retreat and level==20 else None
+        state=request(prefix+'/move',{'action':path[0]},allow_close_combat=allow_close_combat,
+                      auto_phase_door=False,training_target_positions=targets)
         if state['deathReason'] or state['area']!=level:return None
         if not allow_close_combat and state['health']*2<=state['maximumHealth'] and \
                 (state['x'],state['y'])!=(origin[0]+dx,origin[1]+dy) and actor_within(prefix,state,4):

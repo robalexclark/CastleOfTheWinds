@@ -213,6 +213,19 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertEqual(targets,[(4,2)]*4)
         self.assertEqual(result[0]['x'],4)
 
+    def test_final_retreat_spends_bolts_only_on_the_next_step(self):
+        state=dict(x=4,y=2,area=20,health=21,maximumHealth=27,deathReason=None,story=None)
+        def request(path,body=None,**kwargs):
+            if path.endswith('/scene'):return {'scene':{'objects':[]}}
+            if body is None:return {'state':state}
+            self.assertEqual(kwargs['training_target_positions'],{(5,2)})
+            state['x']=5
+            return state
+        approach=actual('approach_target',request=request,directions=DIRECTIONS,
+            route_to=lambda *args,**kwargs:[] if state['x']==5 else [3])
+        result=approach('/api/games/test',(5,2),8,8,20,allow_close_combat=True,planned_retreat=True)
+        self.assertEqual(result[0]['x'],5)
+
     def test_escape_before_transferring_a_poison_cure_beside_an_attacker(self):
         prefix='/api/games/test'
         player=dict(bag=[{'handle':7}],mana=1,spells=[dict(index=4,canCast=True,manaCost=1)])
