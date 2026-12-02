@@ -1122,7 +1122,9 @@ def clear_adjacent_actors(prefix,level):
         if not actors:return True
         attack=adjacent_actor_action(state,scene['objects'])
         if attack is not None:
+            origin=(state['x'],state['y'])
             state=request(prefix+'/move',{'action':attack})
+            if (state['x'],state['y'])!=origin:return False
         else:
             actor=min(actors,key=lambda obj:(max(abs(obj['position']['x']-state['x']),
                                                 abs(obj['position']['y']-state['y'])),
@@ -1666,10 +1668,13 @@ def search_secret_route(prefix,target,width,height,level,searched,scene,phase_do
                 if fight_route_blocker(prefix,position,width,height,level,
                                        phase_door_positions=phase_door_positions):return True
                 continue
+            state=request(prefix)['state']
             for action in path:
+                dx,dy=directions[action-1]
+                expected=(state['x']+dx,state['y']+dy)
                 state=request(prefix+'/move',{'action':action})
                 attempted=True
-                if state['deathReason'] or state['area']!=level:return True
+                if state['deathReason'] or state['area']!=level or (state['x'],state['y'])!=expected:return True
             if not clear_adjacent_actors(prefix,level):
                 state=request(prefix)['state']
                 if state['deathReason'] or state['area']!=level:return True
@@ -1698,6 +1703,7 @@ def search_secret_route(prefix,target,width,height,level,searched,scene,phase_do
                         if state['deathReason'] or state['area']!=level:return True
                         if adjacent_actor_action(state,request(prefix+'/scene')['scene']['objects']) is not None:return True
                     state=request(prefix)['state']
+                if (state['x'],state['y'])!=position:return True
                 state=request(prefix+'/move',{'action':42})
                 attempted=True
                 if state['deathReason'] or state['area']!=level:return True

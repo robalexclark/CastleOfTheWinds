@@ -57,6 +57,34 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertEqual((result[0]['x'], result[0]['y']), (1, 0))
         self.assertEqual(len(calls), 1)
 
+    def test_clear_adjacent_actors_returns_after_attack_is_replaced_by_teleport(self):
+        state={'area':15,'x':2,'y':3,'deathReason':None}
+        scene={'objects':[{'position':{'x':1,'y':3},'state':[1,0]}]}
+        commands=[]
+        def request(path,body=None):
+            if path.endswith('/scene'):return {'scene':scene}
+            if body is None:return {'state':dict(state)}
+            commands.append(body['action'])
+            return dict(state,x=10,y=10)
+        clear=actual('clear_adjacent_actors',request=request,adjacent_actor_action=lambda *_:7)
+        self.assertFalse(clear('/api/games/rehearsal',15))
+        self.assertEqual(commands,[7])
+
+    def test_secret_door_approach_replans_after_first_step_relocates_player(self):
+        state={'area':15,'x':0,'y':0,'deathReason':None}
+        scene={'cells':[{'terrain':25}],'objects':[]}
+        commands=[]
+        def request(path,body=None):
+            if body is None:return {'state':dict(state)}
+            commands.append(body['action'])
+            return dict(state,x=5,y=4)
+        search=actual('search_secret_route',request=request,directions=DIRECTIONS,
+                      route_to=lambda *args,**kwargs:[3,3],
+                      choose_secret_route=lambda candidates:(4,2,(0,0),(2,0)),
+                      secret_door_search_positions=lambda *args:[(2,0)])
+        self.assertTrue(search('/api/games/rehearsal',(3,0),8,8,15,set(),scene))
+        self.assertEqual(commands,[3])
+
     def test_resume_reports_game_id_before_area2_entry_can_stop(self):
         startup = SOURCE.split("continue_game_id=os.environ.get('COTW_CONTINUE_GAME_ID')", 1)[1]
         self.assertLess(startup.index("print('PUBLIC_GAME_ID '+prefix"), startup.index('enter_area3_from_area2(prefix,state)'))
