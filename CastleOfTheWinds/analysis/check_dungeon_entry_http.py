@@ -745,6 +745,9 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
         if has_timed_effect(dev_state,32):
             cure=next((item for item in player['bag'] if is_cure_poison_item(bytes.fromhex(dev_state['records'][str(item['handle'])]))),None)
             if cure is not None:
+                if auto_phase_door and actor_within(prefix,player,1) and any(
+                        spell['index']==4 and spell['canCast'] and spell['manaCost']<=player['mana'] for spell in player['spells']):
+                    return cast_phase_door(prefix)
                 player=use_item_and_compare('/api/games/'+game_id,cure['handle'])
                 dev_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
                 print('PUBLIC_POISON_CURE',player['deathReason'] or 'survived','poisonActive',has_timed_effect(dev_state,32))

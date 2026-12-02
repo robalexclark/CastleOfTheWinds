@@ -140,6 +140,17 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertTrue(fight('/api/games/test',(44,3),64,64,11))
         self.assertEqual(commands,[3])
 
+    def test_escape_before_transferring_a_poison_cure_beside_an_attacker(self):
+        prefix='/api/games/test'
+        player=dict(bag=[{'handle':7}],mana=1,spells=[dict(index=4,canCast=True,manaCost=1)])
+        def read(path):
+            return {'state':player if path==prefix else {'records':{'7':'01'}}}
+        move=actual('request',http_request=read,reset_church_visit_session=lambda *args:None,
+                    has_timed_effect=lambda *args:True,is_cure_poison_item=lambda raw:True,
+                    actor_within=lambda prefix,player,radius:radius==1,cast_phase_door=lambda prefix:'escaped',
+                    use_item_and_compare=lambda *args:self.fail('Transferred cure beside attacker'))
+        self.assertEqual(move(prefix+'/move',{'action':5}),'escaped')
+
     def test_blocker_attack_targets_the_route_when_two_creatures_are_adjacent(self):
         state=dict(area=20,x=9,y=38,clock=1,health=18,maximumHealth=27,mana=9,spells=[],story=None,deathReason=None)
         scene={'objects':[{'position':{'x':x,'y':y},'state':[1,0]} for x,y in ((8,38),(9,39))]}
