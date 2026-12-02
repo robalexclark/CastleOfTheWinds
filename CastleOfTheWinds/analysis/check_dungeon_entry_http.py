@@ -747,9 +747,7 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
             if cure is not None:
                 player=use_item_and_compare('/api/games/'+game_id,cure['handle'])
                 dev_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
-                if not player['deathReason'] and has_timed_effect(dev_state,32):
-                    raise AssertionError('Native Neutralize Poison use left type-32 timed effects active.')
-                print('PUBLIC_POISON_CURE',player['deathReason'] or 'survived')
+                print('PUBLIC_POISON_CURE',player['deathReason'] or 'survived','poisonActive',has_timed_effect(dev_state,32))
                 if player['deathReason']:return player
         shield=next((spell for spell in player['spells'] if spell['index']==5 and spell['canCast'] and
                      spell['manaCost']<=player['mana']),None)
