@@ -385,7 +385,7 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         rests = []
         operations = []
 
-        def request(path, body=None):
+        def request(path, body=None,**kwargs):
             if path.endswith('/scene'):
                 operations.append('scene')
                 return {'scene': scene}

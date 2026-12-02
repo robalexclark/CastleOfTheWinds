@@ -1254,7 +1254,7 @@ def hunt_until_level(prefix,level,target_level):
         if can_rest_for_health(state,actors):
             rested=rest_for_health(prefix)
             if rested['deathReason']:return rested,actions+1
-            if rested['health']>state['health']:
+            if rested['health']!=state['health'] or rested.get('clock')!=state.get('clock'):
                 continue
         occupied={(obj['position']['x'],obj['position']['y']) for obj in actors}
         goals=set();target_routes=[]
@@ -1995,14 +1995,14 @@ def retreat_to_town(prefix,state):
                data[connection_base+index*4+2]<level]
         if not exits:return state
         destination,target=max(exits)
-        state=walk_to_public_event(prefix,target)
+        state=walk_to_public_event(prefix,target,planned_retreat=True)
         if state is None:return request(prefix)['state']
         if state['deathReason'] or state['area']!=destination:return state
     if state['area']==2:return return_to_town_from_area2(prefix)
     if is_recovery_town(state['area']):print('PUBLIC_RECOVERY_TOWN_ARRIVAL',state['area'],flush=True)
     return state
 
-def walk_to_public_event(prefix,target):
+def walk_to_public_event(prefix,target,planned_retreat=False):
     state=request(prefix)['state'];area=state['area'];searched=set()
     if any(state.get(field) for field in ('merchant','church','bankDeposit')):return state
     for _ in range(512):
@@ -2059,7 +2059,8 @@ def walk_to_public_event(prefix,target):
                 state=rest_for_health(prefix)
                 if state['deathReason'] or state['area']!=area:return state
                 if state!=before_rest:continue
-        state=request(prefix+'/move',{'action':path[0] if path else event_action})
+        state=request(prefix+'/move',{'action':path[0] if path else event_action},
+                      planned_retreat=planned_retreat,allow_close_combat=planned_retreat)
         if state['deathReason'] or state['area']!=area:return state
         if any(state.get(field) for field in ('merchant','church','bankDeposit')):return state
         if not path:return state

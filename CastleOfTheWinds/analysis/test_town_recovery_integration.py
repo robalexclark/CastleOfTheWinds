@@ -185,12 +185,13 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
     def test_event_walk_stops_immediately_if_one_move_opens_unexpected_bank(self):
         state={'area':7,'x':0,'y':0,'health':20,'maximumHealth':20,'deathReason':None,'merchant':None,'church':None,'bankDeposit':None};moves=[]
         current={'width':4,'height':4,'cells':[{'terrain':1,'flags':0,'objectIndex':0} for _ in range(16)],'objects':[]}
-        def request(path,body=None):
+        def request(path,body=None,**kwargs):
             if path.endswith('/scene'):return {'scene':current}
+            if body is not None:self.assertEqual(kwargs,dict(allow_close_combat=True,planned_retreat=True))
             if body is not None:moves.append(body['action']);state.update(x=1,bankDeposit={'deposited':False});return dict(state)
             return {'state':dict(state)}
         walk=actual('walk_to_public_event',request=request,directions=DIRECTIONS,graphics=graphics(),route_to=lambda *args,**kwargs:[3])
-        result=walk('/api/games/same',(2,2));self.assertEqual(moves,[3]);self.assertIsNotNone(result['bankDeposit'])
+        result=walk('/api/games/same',(2,2),planned_retreat=True);self.assertEqual(moves,[3]);self.assertIsNotNone(result['bankDeposit'])
 
     def test_event_walk_uses_carried_levitation_before_lethal_pit(self):
         state={'area':8,'x':0,'y':0,'health':3,'maximumHealth':11,'deathReason':None,
@@ -201,7 +202,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                'objects':[{'index':1,'position':{'x':1,'y':0},'state':[0,0,0,0,129,0,0,0]}]}
         scene['cells'][1]={'terrain':2,'objectIndex':1}
         calls=[]
-        def request(path,body=None):
+        def request(path,body=None,**kwargs):
             if path.endswith('/scene'):return {'scene':scene}
             if body is None:return {'state':dict(state)}
             calls.append(body['action'])
