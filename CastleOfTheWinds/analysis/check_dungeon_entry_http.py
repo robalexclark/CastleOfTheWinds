@@ -781,7 +781,7 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
         rendered=http_request(prefix+'/scene');scene=rendered['scene']
         if body['action'] in range(1,9) and any(spell['index']==7 and spell['canCast'] and
                 spell['manaCost']<=player['mana'] for spell in player['spells']):
-            target=visible_bolt_target(player,rendered,dev_state['records'],creature_definitions,training_target_positions)
+            target=visible_bolt_target(player,rendered,dev_state,creature_definitions,training_target_positions)
             if target is not None:return cast_cold_bolt(prefix,target)
         depth=native_depth(bytes.fromhex(dev_state['data']),player['area'])
         if body['action']==10 and os.environ.get('COTW_DEPTH_SCALED_TRAINING','1')=='1':

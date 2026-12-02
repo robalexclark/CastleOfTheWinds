@@ -799,7 +799,11 @@ def canonicalize_record_handles(handle, record, handles):
             record[offset:offset + 2] = handles[value].to_bytes(2, 'little')
 
 
-def visible_bolt_target(player, rendered, records, creature_definitions, allowed_targets=None):
+def visible_bolt_target(player, rendered, step, creature_definitions, allowed_targets=None):
+    data=bytes.fromhex(step['data'])
+    left=struct.unpack_from('<H',data,0x3d84)[0]
+    top=struct.unpack_from('<H',data,0x4be8)[0]
+    width,height=struct.unpack_from('<hh',data,0x412c)
     icons={(draw['x']//32,draw['y']//32,draw['resourceId'])
            for draw in rendered['operations'] if draw['kind']==2}
     candidates=[]
@@ -807,9 +811,10 @@ def visible_bolt_target(player, rendered, records, creature_definitions, allowed
         handle=obj['state'][0]|(obj['state'][1]<<8)
         if not handle:continue
         x,y=obj['position']['x'],obj['position']['y']
+        if not (0<=(x-left)*32+16<width and 0<=(y-top)*32+16<height):continue
         if allowed_targets is not None and (x,y) not in allowed_targets:continue
         distance=max(abs(x-player['x']),abs(y-player['y']))
-        species=bytes.fromhex(records[str(handle)])[1]
+        species=bytes.fromhex(step['records'][str(handle)])[1]
         icon=struct.unpack_from('<H',creature_definitions,0x670+2*species)[0]
         if distance<=5 and (x,y,icon) in icons:candidates.append((distance,x,y))
     return min(candidates)[1:] if candidates else None

@@ -15,9 +15,15 @@ class CampaignProgressTest(unittest.TestCase):
             dict(kind=2,x=x*32,y=64,resourceId=47 if x!=2 else 50) for x in (2,3,4,9)])
         player=dict(x=1,y=2)
         records={str(obj['state'][0]):'0001' for obj in objects}
-        self.assertEqual(rules.visible_bolt_target(player,rendered,records,definitions),(3,2))
-        self.assertEqual(rules.visible_bolt_target(player,rendered,records,definitions,{(4,2)}),(4,2))
-        self.assertIsNone(rules.visible_bolt_target(player,rendered,records,definitions,{(2,2),(9,2)}))
+        data=bytearray(65536)
+        struct.pack_into('<hh',data,0x412c,144,96)
+        step=dict(data=data.hex(),records=records)
+        self.assertEqual(rules.visible_bolt_target(player,rendered,step,definitions),(3,2))
+        self.assertIsNone(rules.visible_bolt_target(player,rendered,step,definitions,{(4,2)}))
+        struct.pack_into('<h',data,0x412c,145)
+        step['data']=data.hex()
+        self.assertEqual(rules.visible_bolt_target(player,rendered,step,definitions,{(4,2)}),(4,2))
+        self.assertIsNone(rules.visible_bolt_target(player,rendered,step,definitions,{(2,2),(9,2)}))
 
     def test_pickup_equip_requires_free_normal_slot_not_belt_storage(self):
         dagger=dict(equipmentSlots=[4],canEquip=True)
