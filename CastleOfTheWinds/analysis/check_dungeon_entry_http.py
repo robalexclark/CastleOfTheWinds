@@ -1942,6 +1942,16 @@ def return_to_town_from_area2(prefix):
         if state['deathReason'] or state['area']!=2:return state
     return state
 
+def ready_healing_potion(prefix,state):
+    hand=next((slot for slot in state.get('equipment',[]) if slot['slot']==7),None)
+    if hand and not hand['handle'] and not actor_within(prefix,state,4):
+        records=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']['records']
+        potion=next((item for item in state['bag'] if is_synchronous_healing_item(
+            bytes.fromhex(records[str(item['handle'])]))),None)
+        if potion:
+            state,_=prepare_original_item_use(transfer_item_and_compare,prefix,state,potion['handle'])
+    return state
+
 def retreat_to_town(prefix,state):
     while state['area']>2 and not is_recovery_town(state['area']):
         level=state['area']
@@ -1950,14 +1960,8 @@ def retreat_to_town(prefix,state):
         if scene['cells'][state['y']*scene['width']+state['x']]['terrain']!=18:
             state=collect_floor_healing(prefix,state,level)
             if state['deathReason']:return state
-        hand=next((slot for slot in state.get('equipment',[]) if slot['slot']==7),None)
-        if hand and not hand['handle'] and not actor_within(prefix,state,4):
-            records=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']['records']
-            potion=next((item for item in state['bag'] if is_synchronous_healing_item(
-                bytes.fromhex(records[str(item['handle'])]))),None)
-            if potion:
-                state,_=prepare_original_item_use(transfer_item_and_compare,prefix,state,potion['handle'])
-                if state['deathReason'] or state['area']!=level:return state
+        state=ready_healing_potion(prefix,state)
+        if state['deathReason'] or state['area']!=level:return state
         scene=request(prefix+'/scene')['scene']
         print('PUBLIC_RETREAT_AFTER_HEALING',level,(state['x'],state['y']),
               scene['cells'][state['y']*scene['width']+state['x']]['terrain'],state['health'],state['mana'],flush=True)
@@ -2352,6 +2356,8 @@ def collect_floor_healing(prefix,state,level):
 
 def prepare_for_descent(prefix,state,next_level):
     state=recover_safely(prefix,state)
+    if state['deathReason']:return state
+    state=ready_healing_potion(prefix,state)
     if state['deathReason']:return state
     shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast'] and
                  spell['manaCost']<=state['mana']),None)
