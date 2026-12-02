@@ -7,7 +7,7 @@ from pathlib import Path
 from collections import deque
 from check_public_save_restart import prepare_original_item_use
 from campaign_route_rules import AnimationClockState, MERCHANT_SALE_ADAPTER_LIMITATION, merchant_sale_context, merchant_sale_after_context, pending_item_target_public_messages, inventory_transfer_context, inventory_transfer_after_context, apply_inventory_transfer_context, CampaignTrainingProgress, campaign_descent_ready, campaign_training_complete, native_depth
-from campaign_route_rules import pickup_equipment_slot, PaintHostState, paint_comparison_context, require_same_paint_host
+from campaign_route_rules import floor_items, preferred_equipment_slots, pickup_equipment_slot, PaintHostState, paint_comparison_context, require_same_paint_host
 from campaign_route_rules import is_recovery_town, town_service_events, campaign_recovery_sale_candidate, DIRECTIONS as directions, actor_safe, adjacent_actor_action, armor_protection_bonus, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, campaign_recovery_funding_target, campaign_town_stair_order, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_armor_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_player_shield, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, retain_campaign_target, route_prefix_to_actor, safer_target_order, safer_training_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, town_return_connectors, training_actor_positions as eligible_training_actor_positions, training_actor_profiles as eligible_training_actor_profiles
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
@@ -2946,8 +2946,39 @@ if os.environ.get('COTW_CONTINUE_PARCHMENT')=='1':
             print('PASS public campaign: held parchment -> town story -> Level20 Part One ending')
     sys.exit(0)
 
+def collect_early_equipment(prefix,state):
+    area=state['area']
+    visited=set()
+    for _ in range(128):
+        if state['area']!=area or state['deathReason'] or actor_within(prefix,state,4):break
+        scene=request(prefix+'/scene')['scene']
+        data,records,_=training_actor_state(prefix,state)
+        empty={item['slot'] for item in state['equipment'] if not item['handle']}
+        targets={point for point,item in floor_items(scene,data,records)
+                 if item[0]==18 or empty.intersection(preferred_equipment_slots(item[0]))}
+        targets.difference_update(visited)
+        if not targets:break
+        path=route_to(prefix,targets,allow_doors=True,allow_events=True,avoid_actor_distance=4)
+        if path is None:break
+        if path:
+            state=request(prefix+'/move',{'action':path[0]})
+            continue
+        visited.add((state['x'],state['y']))
+        for _ in range(len(state['ground'])):
+            state=request(prefix+'/items/get',{})
+            if state['deathReason'] or state['area']!=area:return state
+        _,records,_=training_actor_state(prefix,state)
+        for item in list(state['bag']):
+            slot=pickup_equipment_slot(item,records[item['handle']],state['equipment'])
+            if slot is not None:
+                state=transfer_item_and_compare(prefix+'/items/transfer',
+                    {'handle':item['handle'],'destination':'equipment','slot':slot})
+                if state['deathReason'] or state['area']!=area:return state
+    return state
+
 def descend(prefix,level,next_size):
     state=recover_safely(prefix,request(prefix)['state'])
+    state=collect_early_equipment(prefix,state)
     if state['deathReason']:return None
     state=collect_floor_healing(prefix,state,level)
     if state['deathReason']:return None

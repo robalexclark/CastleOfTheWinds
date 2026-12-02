@@ -6,7 +6,7 @@ import copy
 import io
 import json
 import struct
-from campaign_route_rules import DIRECTIONS, native_depth, AnimationClockState, campaign_training_complete
+from campaign_route_rules import preferred_equipment_slots, pickup_equipment_slot, DIRECTIONS, native_depth, AnimationClockState, campaign_training_complete
 from pathlib import Path
 import unittest
 from campaign_route_rules import campaign_recovery_sale_candidate, is_synchronous_healing_item, is_mana_restoration_item, is_cure_poison_item, campaign_church_service, campaign_training_target, is_recovery_town, town_service_events
@@ -35,6 +35,28 @@ def scene():
     return result
 
 class TownRecoveryIntegrationTest(unittest.TestCase):
+    def test_early_equipment_collects_an_open_slot_and_leaves_occupied_slots(self):
+        record=bytes([8,1])
+        state={'area':4,'deathReason':None,'x':2,'y':3,'equipment':[{'slot':5,'handle':0},
+               {'slot':2,'handle':8}],'ground':[{'handle':7}],'bag':[]}
+        def request(path,body=None):
+            if path.endswith('/scene'):return {'scene':{}}
+            self.assertEqual(path,'/game/items/get')
+            return dict(state,ground=[],bag=[{'handle':7,'equipmentSlots':[5]}])
+        def route(prefix,targets,**options):
+            self.assertEqual(targets,{(2,3)})
+            self.assertEqual(options['avoid_actor_distance'],4)
+            return []
+        def equip(path,body):
+            self.assertEqual(body,{'handle':7,'destination':'equipment','slot':5})
+            return dict(state,ground=[],equipment=[{'slot':5,'handle':7},{'slot':2,'handle':8}])
+        collect=actual('collect_early_equipment',request=request,actor_within=lambda *args:False,
+                       training_actor_state=lambda *args:(b'',{7:record},False),
+                       floor_items=lambda *args:[((2,3),record),((6,7),bytes([6,0]))],
+                       route_to=route,pickup_equipment_slot=pickup_equipment_slot,
+                       preferred_equipment_slots=preferred_equipment_slots,transfer_item_and_compare=equip)
+        self.assertEqual(collect('/game',state)['equipment'][0]['handle'],7)
+
     def test_training_route_keeps_hostile_clearance_on_trap_fallback(self):
         state={'area':10,'x':0,'y':0}
         scene={'width':3,'height':1,'objects':[],'cells':[{'terrain':1,'objectIndex':0}]*3}

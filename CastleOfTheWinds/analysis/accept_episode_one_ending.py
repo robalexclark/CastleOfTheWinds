@@ -392,6 +392,7 @@ def main():
         'trainingPolicy':'controller scheduling heuristic; not a native descent requirement',
         'trainingIterationLimit':256,'trainingBudgetOutcome':'training-budget-exhausted',
         'minimumLevelBeforeDescent':1,
+        'earlyEquipmentPolicy':'areas 3 and 4 collect reachable coins and gear for open slots with four-tile actor clearance',
         'trainingTargetOrder':'ordinary handlers by lowest maximum health then current health; isolation, poison clearance and distance break ties',
         'phaseDoorThreatHealthLimit':[1,2],'shieldMaintainWhenSafe':True,
         'exhaustionAfterSafeTargets':'descend when the target level is reached or no current eligible safe training targets remain',

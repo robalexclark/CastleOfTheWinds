@@ -396,8 +396,7 @@ def is_container_record(record):
     return True
 
 
-def floor_item_tiles(scene, data, records, kind, subtype):
-    tiles = []
+def floor_items(scene, data, records):
     for obj in scene['objects']:
         index = obj['index']
         map_handle = int.from_bytes(data[0x4960 + index * 2:0x4962 + index * 2], 'little')
@@ -415,11 +414,12 @@ def floor_item_tiles(scene, data, records, kind, subtype):
         count = int.from_bytes(container[36:38], 'little')
         for slot in range(count):
             item_handle = int.from_bytes(container[43 + slot * 5:45 + slot * 5], 'little')
-            item = records[item_handle]
-            if item[:2] == bytes((kind, subtype)):
-                tiles.append((obj['position']['x'], obj['position']['y']))
-                break
-    return tiles
+            yield (obj['position']['x'], obj['position']['y']), records[item_handle]
+
+
+def floor_item_tiles(scene, data, records, kind, subtype):
+    return list(dict.fromkeys(point for point,item in floor_items(scene,data,records)
+                              if item[:2]==bytes((kind,subtype))))
 
 
 def secret_door_search_positions(door, width, height):
@@ -608,9 +608,13 @@ def armor_protection_bonus(record):
                if struct.unpack_from('<H',record,12+index*10)[0]&0x400 and
                struct.unpack_from('<H',record,12+index*10)[0]&0x3ff==56)
 
+def preferred_equipment_slots(kind):
+    return {5:(10,),6:(2,),7:(0,),8:(5,),9:(12,),10:(1,),11:(6,),
+               12:(11,),13:(3,8),14:(9,),15:(4,)}.get(kind,())
+
+
 def pickup_equipment_slot(item, record, equipment):
-    preferred={5:(10,),6:(2,),7:(0,),8:(5,),9:(12,),10:(1,),11:(6,),
-               12:(11,),13:(3,8),14:(9,),15:(4,)}.get(record[0],())
+    preferred=preferred_equipment_slots(record[0])
     occupied={entry['slot'] for entry in equipment if entry['handle']}
     return next((slot for slot in preferred if slot in item['equipmentSlots'] and slot not in occupied),None)
 
