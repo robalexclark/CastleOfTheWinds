@@ -1728,7 +1728,7 @@ def search_secret_route(prefix,target,width,height,level,searched,scene,phase_do
     return attempted
 
 def approach_target(prefix,target,width,height,level,allow_close_combat=False,avoid_actor_distance=4,
-                    allow_route_combat=True,phase_door_health_limit=(1,2),planned_retreat=False):
+                    allow_route_combat=True,phase_door_health_limit=(1,2),planned_retreat=False,target_handle=None):
     searched=set()
     phase_door_attempted=False
     no_path=secret_progress=blocker_progress=0
@@ -1738,6 +1738,12 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
         if state['story'] is not None:
             request(prefix+'/story/close',{})
             continue
+        if target_handle is not None:
+            actor=next((obj for obj in scene['objects'] if (obj['state'][0]|obj['state'][1]<<8)==target_handle),None)
+            if actor is None:
+                target_handle=None
+            else:
+                target=(actor['position']['x'],actor['position']['y'])
         path=route_to(prefix,target,width,height,allow_doors=True,allow_events=True,
                       avoid_actor_distance=avoid_actor_distance)
         if path is None:
@@ -2431,12 +2437,12 @@ def finish_public_part_one(prefix,state):
     if state['deathReason'] or state['area']!=20:return blocked('death while collecting Level20 healing before Hrungnir')
     scene=request(prefix+'/scene')['scene']
     records=http_request('/__dev/games/'+game_id+'/step-state')['state']['records']
-    hrungnir_targets=set()
+    hrungnir_targets={}
     for obj in scene['objects']:
         handle=obj['state'][0]|(obj['state'][1]<<8)
         record=records.get(str(handle))
         if record is not None and len(bytes.fromhex(record))>1 and bytes.fromhex(record)[1]==74:
-            hrungnir_targets.add((obj['position']['x'],obj['position']['y']))
+            hrungnir_targets[(obj['position']['x'],obj['position']['y'])]=handle
     dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
     shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast'] and
                  spell['manaCost']<=state['mana']),None)
@@ -2526,7 +2532,7 @@ def finish_public_part_one(prefix,state):
     targets={(obj['position']['x'],obj['position']['y']) for obj in scene['objects']
              if len(obj['state'])>3 and any(obj['state'][:4])}
     for point in nearest_campaign_target_order(targets,(state['x'],state['y']),hrungnir_targets):
-        if approach_target(prefix,point,scene['width'],scene['height'],20) is None:
+        if approach_target(prefix,point,scene['width'],scene['height'],20,target_handle=hrungnir_targets.get(point)) is None:
             state=request(prefix)['state']
             if state['deathReason'] or state['area']!=20:return blocked('death or floor transition during Hrungnir/item route')
             continue

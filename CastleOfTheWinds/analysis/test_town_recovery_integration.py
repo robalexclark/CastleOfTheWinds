@@ -140,6 +140,24 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertTrue(fight('/api/games/test',(44,3),64,64,11))
         self.assertEqual(commands,[3])
 
+    def test_final_floor_approach_tracks_a_moving_creature_then_its_drop_tile(self):
+        scene={'objects':[{'position':{'x':4,'y':2},'state':[1,96]}]}
+        state=dict(x=1,y=2,area=20,health=27,maximumHealth=27,deathReason=None,story=None)
+        targets=[]
+        def request(path,body=None,**kwargs):
+            if path.endswith('/scene'):return {'scene':scene}
+            if body is None:return {'state':state}
+            state['x']+=1
+            scene['objects'].clear()
+            return state
+        def route(prefix,target,*args,**kwargs):
+            targets.append(target)
+            return [] if state['x']==target[0] else [3]
+        approach=actual('approach_target',request=request,route_to=route,actor_within=lambda *args:False,directions=DIRECTIONS)
+        result=approach('/api/games/test',(3,2),8,8,20,target_handle=0x6001)
+        self.assertEqual(targets,[(4,2)]*4)
+        self.assertEqual(result[0]['x'],4)
+
     def test_escape_before_transferring_a_poison_cure_beside_an_attacker(self):
         prefix='/api/games/test'
         player=dict(bag=[{'handle':7}],mana=1,spells=[dict(index=4,canCast=True,manaCost=1)])
