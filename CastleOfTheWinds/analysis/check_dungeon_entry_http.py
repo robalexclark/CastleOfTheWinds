@@ -972,7 +972,8 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                 if player['health']*2<=player['maximumHealth']:return player
             else:raise AssertionError('Sixteen adjacent attacks did not clear before the planned public action.')
     if compared_move:
-        pre_public_message=http_request('/api/games/'+game_id)['state'].get('message','')
+        player=http_request('/api/games/'+game_id)['state']
+        pre_public_message=player.get('message','')
         pre_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
     try:
         result=http_request(path,body,expected)
