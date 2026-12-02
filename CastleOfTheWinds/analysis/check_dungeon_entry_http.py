@@ -1067,7 +1067,7 @@ def fight_route_blocker(prefix,target,width,height,level,allowed_actors=None,pha
     if should_cast_campaign_phase_door(state['health'],state['maximumHealth'],state['spells'],state['mana'],
                                        actor_within(prefix,state,4),phase_door_health_limit):
         state=recover_safely(prefix,state)
-        if state['deathReason'] or state['area']!=level:return True
+        if state['deathReason'] or state['area']!=level or (state['x'],state['y'],state['clock'])!=start:return True
     if should_cast_campaign_phase_door(state['health'],state['maximumHealth'],state['spells'],state['mana'],
                                        actor_within(prefix,state,4),phase_door_health_limit) and \
             campaign_phase_door_position_is_new((state['x'],state['y']),phase_door_positions):
@@ -1088,8 +1088,9 @@ def fight_route_blocker(prefix,target,width,height,level,allowed_actors=None,pha
     if blocker not in {(o['position']['x'],o['position']['y']) for o in scene['objects'] if o['state'][0] or o['state'][1]}:return True
     if actor_within(prefix,state,4) and should_cast_campaign_phase_door(
             state['health'],state['maximumHealth'],state['spells'],state['mana'],True):
+        before=(state['x'],state['y'],state['clock'])
         state=recover_safely(prefix,state)
-        if state['deathReason'] or state['area']!=level:return None
+        if state['deathReason'] or state['area']!=level or (state['x'],state['y'],state['clock'])!=before:return True
     phase_door=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and
                      spell['manaCost']<=state['mana']),None)
     if phase_door is not None and phase_door['manaCost']<=state['mana'] and actor_within(prefix,state,4) and \
