@@ -2029,7 +2029,20 @@ def walk_to_public_event(prefix,target):
         _,path,event_action=min(approaches)
         if path:
             dx,dy=directions[path[0]-1]; next_cell=scene['cells'][(y+dy)*width+x+dx]
-            if graphics[0x10f+next_cell['terrain']*4]==11 and state['health']<state['maximumHealth'] and not actor_within(prefix,state,4):
+            trap=graphics[0x10f+next_cell['terrain']*4]==11
+            # A known ordinary pit can deal up to six damage before resistance.
+            if trap and state['health']<=6:
+                pit=next((o for o in scene['objects'] if o['index']==next_cell['objectIndex']),None)
+                potion=next((item for item in state['bag'] if item['name']=='Potion of Levitation'),None)
+                if pit and len(pit['state'])>4 and (pit['state'][4]&0x7f)==1 and potion:
+                    snapshot=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
+                    levitation=struct.unpack_from('<h',bytes.fromhex(snapshot['data']),0x492e)[0]
+                    raw=bytes.fromhex(snapshot['records'][str(potion['handle'])])
+                    if levitation<=0 and raw[:2]==bytes((1,1)):
+                        state=use_original_item_and_compare(prefix,potion['handle'])
+                        if state['deathReason'] or state['area']!=area:return state
+                        continue
+            if trap and state['health']<state['maximumHealth'] and not actor_within(prefix,state,4):
                 before_rest=dict(state)
                 state=rest_for_health(prefix)
                 if state['deathReason'] or state['area']!=area:return state

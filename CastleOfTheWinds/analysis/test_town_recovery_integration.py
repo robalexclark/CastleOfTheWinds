@@ -175,6 +175,33 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         walk=actual('walk_to_public_event',request=request,directions=DIRECTIONS,graphics=graphics(),route_to=lambda *args,**kwargs:[3])
         result=walk('/api/games/same',(2,2));self.assertEqual(moves,[3]);self.assertIsNotNone(result['bankDeposit'])
 
+    def test_event_walk_uses_carried_levitation_before_lethal_pit(self):
+        state={'area':8,'x':0,'y':0,'health':3,'maximumHealth':11,'deathReason':None,
+               'bag':[{'name':'Potion of Levitation','handle':48}]}
+        terrain=graphics()
+        terrain[0x10f+8]=11
+        scene={'width':4,'height':1,'cells':[{'terrain':1,'objectIndex':0} for _ in range(4)],
+               'objects':[{'index':1,'position':{'x':1,'y':0},'state':[0,0,0,0,129,0,0,0]}]}
+        scene['cells'][1]={'terrain':2,'objectIndex':1}
+        calls=[]
+        def request(path,body=None):
+            if path.endswith('/scene'):return {'scene':scene}
+            if body is None:return {'state':dict(state)}
+            calls.append(body['action'])
+            state.update(area=7)
+            return dict(state)
+        def use(prefix,handle):
+            calls.append(('use',handle))
+            state['bag']=[]
+            return dict(state)
+        snapshot={'data':bytes(65536).hex(),'records':{'48':'0101'}}
+        walk=actual('walk_to_public_event',request=request,directions=DIRECTIONS,graphics=terrain,
+                    route_to=lambda *args,**kwargs:[3],struct=struct,
+                    http_request=lambda _:dict(state=snapshot),use_original_item_and_compare=use,
+                    actor_within=lambda *args:True)
+        self.assertEqual(walk('/api/games/rehearsal',(3,0))['area'],7)
+        self.assertEqual(calls,[('use',48),3])
+
     def test_arrival_at_town7_stops_before_any_old_town_transition_or_game_action(self):
         state={'area':7,'x':22,'y':10,'deathReason':None}
         def forbidden(*args,**kwargs):self.fail('Already arrived Town7 must not attempt an action or old-town activation.')
