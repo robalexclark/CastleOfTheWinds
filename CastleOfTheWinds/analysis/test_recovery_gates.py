@@ -912,7 +912,7 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         request=source.split('def request(',1)[1].split('def checkpoint_floor(',1)[0]
         self.assertIn("body['action']==9",request)
         self.assertIn("body['action']==10",request)
-        self.assertIn("if not planned_retreat and not on_requested_stair and phase_door is not None",request)
+        self.assertIn("if auto_phase_door and not on_requested_stair and phase_door is not None",request)
 
     def test_campaign_startup_runs_after_recovery_helpers_are_defined(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
@@ -1099,7 +1099,7 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         request=source.split('def request(',1)[1].split('\ndef checkpoint_floor',1)[0]
         self.assertIn("phase_door=next((spell for spell in player['spells'] if spell['index']==4 and spell['canCast']),None)",request)
-        self.assertIn('if not planned_retreat and not on_requested_stair and phase_door is not None and should_cast_campaign_phase_door',request)
+        self.assertIn('if auto_phase_door and not on_requested_stair and phase_door is not None and should_cast_campaign_phase_door',request)
         self.assertNotIn('training_attack',request)
         self.assertNotIn('critical_health',request)
         retreat=source.split("if type(body.get('action')) is int and body['action'] in range(1,9)",1)[1].split("if os.environ.get('COTW_FIGHT_ADJACENT_FIRST')",1)[0]

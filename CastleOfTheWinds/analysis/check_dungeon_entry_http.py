@@ -716,7 +716,7 @@ def stop_campaign_readiness(reason, state, **details):
     raise SystemExit('Campaign readiness: '+reason)
 
 
-def request(path,body=None,expected=200,allow_close_combat=False,training_target_positions=None,planned_retreat=False):
+def request(path,body=None,expected=200,allow_close_combat=False,training_target_positions=None,auto_phase_door=True):
     global last_stair_comparison
     last_stair_comparison=None
     if path in ('/api/games','/api/games/load'):
@@ -775,7 +775,7 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
         on_requested_stair=(body['action']==9 and scene['cells'][player['y']*scene['width']+player['x']]['terrain']==18 or
                             body['action']==10 and scene['cells'][player['y']*scene['width']+player['x']]['terrain']==19)
         heal_first=should_cast_campaign_heal(player['health'],player['maximumHealth'],player['spells'],player['mana'])
-        if not planned_retreat and not on_requested_stair and phase_door is not None and should_cast_campaign_phase_door(player['health'],player['maximumHealth'],player['spells'],
+        if auto_phase_door and not on_requested_stair and phase_door is not None and should_cast_campaign_phase_door(player['health'],player['maximumHealth'],player['spells'],
                                                 player['mana'],actor_within('/api/games/'+game_id,player,4)):
             print('PUBLIC_PHASE_DOOR_TRIGGER',player['area'],(player['x'],player['y']),
                   player['health'],player['maximumHealth'],player['mana'],flush=True)
@@ -1758,7 +1758,7 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
             print('PUBLIC_ROUTE_PROGRESS',level,target,(state['x'],state['y']),len(path),steps,flush=True)
         origin=(state['x'],state['y'])
         dx,dy=directions[path[0]-1]
-        state=request(prefix+'/move',{'action':path[0]},allow_close_combat=allow_close_combat,planned_retreat=planned_retreat)
+        state=request(prefix+'/move',{'action':path[0]},allow_close_combat=allow_close_combat,auto_phase_door=False)
         if state['deathReason'] or state['area']!=level:return None
         if not allow_close_combat and state['health']*2<=state['maximumHealth'] and \
                 (state['x'],state['y'])!=(origin[0]+dx,origin[1]+dy) and actor_within(prefix,state,4):
@@ -1888,9 +1888,8 @@ def approach_stair_with_phase_door(prefix,level,terrain,prefer_nearest=False,pre
                 if not phase_door_position_is_new(state):return None
                 state=cast_phase_door(prefix)
                 if state['deathReason'] or state['area']!=level:return None
-                continue
-            if not clear_adjacent_actors(prefix,level):return None
-            state=request(prefix)['state']
+            elif not clear_adjacent_actors(prefix,level):return None
+            result=approach_stair(prefix,level,terrain,prefer_nearest,prefer_town)
             continue
         phase_door=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast']),None)
         if phase_door is None:return None
@@ -2062,7 +2061,7 @@ def walk_to_public_event(prefix,target,planned_retreat=False):
                 if state['deathReason'] or state['area']!=area:return state
                 if state!=before_rest:continue
         state=request(prefix+'/move',{'action':path[0] if path else event_action},
-                      planned_retreat=planned_retreat,allow_close_combat=planned_retreat)
+                      auto_phase_door=not planned_retreat,allow_close_combat=planned_retreat)
         if state['deathReason'] or state['area']!=area:return state
         if any(state.get(field) for field in ('merchant','church','bankDeposit')):return state
         if not path:return state

@@ -43,7 +43,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             if path.endswith('/scene'): return {'scene': {}}
             if path.endswith('/move'):
                 calls.append(kwargs)
-                self.assertTrue(kwargs['planned_retreat'])
+                self.assertFalse(kwargs['auto_phase_door'])
                 state['x'] = 1
                 return dict(state)
             return {'state': dict(state)}
@@ -187,7 +187,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         current={'width':4,'height':4,'cells':[{'terrain':1,'flags':0,'objectIndex':0} for _ in range(16)],'objects':[]}
         def request(path,body=None,**kwargs):
             if path.endswith('/scene'):return {'scene':current}
-            if body is not None:self.assertEqual(kwargs,dict(allow_close_combat=True,planned_retreat=True))
+            if body is not None:self.assertEqual(kwargs,dict(allow_close_combat=True,auto_phase_door=False))
             if body is not None:moves.append(body['action']);state.update(x=1,bankDeposit={'deposited':False});return dict(state)
             return {'state':dict(state)}
         walk=actual('walk_to_public_event',request=request,directions=DIRECTIONS,graphics=graphics(),route_to=lambda *args,**kwargs:[3])
