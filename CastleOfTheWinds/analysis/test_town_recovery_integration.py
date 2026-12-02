@@ -239,6 +239,22 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertEqual(targets,[(4,2)]*4)
         self.assertEqual(result[0]['x'],4)
 
+    def test_boss_approach_recovers_mana_after_reaching_safety(self):
+        state=dict(x=4,y=4,area=20,health=39,maximumHealth=39,mana=2,maximumMana=20,deathReason=None,story=None)
+        scene={'objects':[{'position':{'x':17,'y':17},'state':[1,96]}]}
+        calls=[]
+        def rest(prefix):
+            calls.append(prefix)
+            return dict(state,mana=20)
+        def read(path):
+            if path.endswith('/scene'):return {'scene':scene}
+            return {'state':dict(state,mana=20) if calls else state}
+        approach=actual('approach_target',request=read,actor_within=lambda *args:False,
+                        ranged_actor_can_interrupt_rest=lambda *args:False,rest_for_mana=rest,
+                        route_to=lambda *args,**kwargs:[])
+        result=approach('/game',(17,17),64,64,20,target_handle=0x6001)
+        self.assertEqual((calls,result[0]['mana']),(['/game'],20))
+
     def test_tracked_boss_withdraws_around_corner_before_routing_back(self):
         state=dict(x=9,y=32,area=20,health=39,mana=14,deathReason=None,story=None,
                    spells=[dict(index=7,canCast=True,manaCost=2)])
