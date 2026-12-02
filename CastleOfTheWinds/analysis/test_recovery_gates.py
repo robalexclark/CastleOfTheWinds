@@ -1838,10 +1838,10 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         helper=source.split('def fight_route_blocker',1)[1].split('\ndef ',1)[0]
         self.assertIn("spell['index']==4 and spell['canCast']",helper)
-        self.assertIn("if phase_door is not None and phase_door['manaCost']<=state['mana'] and actor_within(prefix,state,4) and \\",helper)
+        self.assertIn("if allow_close_combat and phase_door is not None and actor_within(prefix,state,4) and \\",helper)
         self.assertIn("campaign_phase_door_position_is_new((state['x'],state['y']),phase_door_positions)",helper)
         self.assertNotIn('phase_door_attempts',source)
-        self.assertIn("phase_door['manaCost']<=state['mana']",helper)
+        self.assertIn("spell['manaCost']<=state['mana']",helper)
 
     def test_actor_refresh_normalizes_only_the_documented_gdi_latch_byte(self):
         native=bytearray(0x6000);managed=bytearray(0x6000)

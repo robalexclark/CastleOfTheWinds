@@ -778,6 +778,8 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
         heal_first=should_cast_campaign_heal(player['health'],player['maximumHealth'],player['spells'],player['mana'])
         if auto_phase_door and not on_requested_stair and phase_door is not None and should_cast_campaign_phase_door(player['health'],player['maximumHealth'],player['spells'],
                                                 player['mana'],actor_within('/api/games/'+game_id,player,4)):
+            if can_rest_for_health(player,scene['objects']) and not has_timed_effect(dev_state,32):
+                return rest_for_health('/api/games/'+game_id)
             print('PUBLIC_PHASE_DOOR_TRIGGER',player['area'],(player['x'],player['y']),
                   player['health'],player['maximumHealth'],player['mana'],flush=True)
             escaped=cast_phase_door('/api/games/'+game_id)
@@ -1092,7 +1094,7 @@ def fight_route_blocker(prefix,target,width,height,level,allowed_actors=None,pha
         if state['deathReason'] or state['area']!=level or (state['x'],state['y'],state['clock'])!=before:return True
     phase_door=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and
                      spell['manaCost']<=state['mana']),None)
-    if phase_door is not None and phase_door['manaCost']<=state['mana'] and actor_within(prefix,state,4) and \
+    if allow_close_combat and phase_door is not None and actor_within(prefix,state,4) and \
             campaign_phase_door_position_is_new((state['x'],state['y']),phase_door_positions):
         state=cast_phase_door(prefix)
         return state['deathReason'] is not None or state['area']!=level or (state['x'],state['y'])!=start[:2]
