@@ -339,7 +339,7 @@ def use_original_item_and_compare(prefix,handle):
     result=http_request(prefix+'/items/use',{'selectionIndex':selection})
     for frame_number in range(512):
         frame=result.get('casting')
-        if not frame or frame.get('phase')!='animation' or frame.get('spellIndex')!=0:break
+        if not frame or frame.get('phase')!='animation' or frame.get('spellIndex') not in (0,4):break
         # The browser paints one particle batch before requestAnimationFrame.
         # This component client uses a display-frame cadence, never a synthetic game clock.
         time.sleep(1/60)
@@ -802,11 +802,19 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                      spell['manaCost']<=player['mana']),None)
         shield_active=has_player_shield(dev_state)
         rendered=http_request(prefix+'/scene');scene=rendered['scene']
-        if player['area']==20 and body['action'] in range(1,9) and any(
-                spell['index']==7 and spell['canCast'] and spell['manaCost']<=player['mana'] for spell in player['spells']):
+        if player['area']==20 and body['action'] in range(1,9):
             boss=visible_bolt_target(player,rendered,dev_state,creature_definitions,training_target_positions,
                                      graphics=graphics,species_filter=74)
-            if boss is not None:return cast_cold_bolt(prefix,boss)
+            if boss is not None:
+                bolt=next((spell for spell in player['spells'] if spell['index']==7 and spell['canCast']),None)
+                if bolt and bolt['manaCost']<=player['mana']:return cast_cold_bolt(prefix,boss)
+                if bolt:
+                    scroll=next((item for item in (player.get('useMenu') or [])+player['bag']
+                                 if dev_state['records'][str(item['handle'])].startswith('0206')),None)
+                    if scroll is not None:
+                        escaped=use_original_item_and_compare(prefix,scroll['handle'])
+                        if not escaped['deathReason'] and not actor_within(prefix,escaped,4):return rest_for_mana(prefix)
+                        return escaped
         if body['action'] in range(1,9) and can_cast_training_bolt(player['spells'],player['mana']):
             target=visible_bolt_target(player,rendered,dev_state,creature_definitions,training_target_positions,graphics=graphics)
             if target is not None:return cast_cold_bolt(prefix,target)

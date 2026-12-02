@@ -1523,7 +1523,7 @@
     },
     {
       "path": "Runtime/LevelWorld.cs",
-      "sha256": "3a4c6a1d5f1dc40160c22e53ecdbd2eb115ccf87b5456c605843352745c660a0",
+      "sha256": "ea5fc8a2abc922c79b76dc59501058c560253c2f5c64272e060a3c1795df7636",
       "review": "reviewed",
       "notes": [
         "Reviewed native effect11 player-level callback integration; no captured-state or evidence admission.",

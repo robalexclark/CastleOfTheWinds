@@ -1652,6 +1652,8 @@ internal sealed partial class LevelWorld
     {
         WorldScheduler.RequireSupported(this, items);
         ApplyPhaseDoorEffect();
+        paintHost?.Invalidate(null);
+        if (paintHost?.IsConfigured == true) paintHost.Paint();
     }
 
     internal void ApplyTeleportItem()
