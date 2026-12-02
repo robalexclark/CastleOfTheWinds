@@ -804,13 +804,29 @@ def can_cast_training_bolt(spells, mana):
     return any(spell['index']==7 and spell['canCast'] and spell['manaCost']+reserve<=mana for spell in spells)
 
 
-def visible_bolt_target(player, rendered, step, creature_definitions, allowed_targets=None):
+def bolt_path_clear(origin, target, scene, graphics, actors):
+    # Native 10a8:13fe rounds ties toward the target and excludes both endpoints.
+    x,y=origin
+    dx,dy=target[0]-x,target[1]-y
+    length=max(abs(dx),abs(dy))
+    for n in range(1,length):
+        def offset(delta):
+            magnitude=(2*n*abs(delta)+length)//(2*length)
+            return -magnitude if delta<0 else magnitude
+        point=x+offset(dx),y+offset(dy)
+        terrain=scene['cells'][point[1]*scene['width']+point[0]]['terrain']
+        if point in actors or graphics[0x10e+4*terrain]&64:return False
+    return True
+
+
+def visible_bolt_target(player, rendered, step, creature_definitions, allowed_targets=None, *, graphics=None):
     data=bytes.fromhex(step['data'])
     left=struct.unpack_from('<H',data,0x3d84)[0]
     top=struct.unpack_from('<H',data,0x4be8)[0]
     width,height=struct.unpack_from('<hh',data,0x412c)
     icons={(draw['x']//32,draw['y']//32,draw['resourceId'])
            for draw in rendered['operations'] if draw['kind']==2}
+    actors={(obj['position']['x'],obj['position']['y']) for obj in rendered['scene']['objects'] if any(obj['state'][:2])}
     candidates=[]
     for obj in rendered['scene']['objects']:
         handle=obj['state'][0]|(obj['state'][1]<<8)
@@ -823,7 +839,9 @@ def visible_bolt_target(player, rendered, step, creature_definitions, allowed_ta
         # Native Cold Bolt uses attack 2; species trait bit 1 grants immunity.
         if struct.unpack_from('<H',creature_definitions,0xc7+18*species)[0]&2:continue
         icon=struct.unpack_from('<H',creature_definitions,0x670+2*species)[0]
-        if distance<=5 and (x,y,icon) in icons:candidates.append((distance,x,y))
+        if distance<=5 and (x,y,icon) in icons and (graphics is None or
+                bolt_path_clear((player['x'],player['y']),(x,y),rendered['scene'],graphics,actors)):
+            candidates.append((distance,x,y))
     return min(candidates)[1:] if candidates else None
 
 

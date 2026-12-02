@@ -37,6 +37,15 @@ class CampaignProgressTest(unittest.TestCase):
         self.assertIsNone(rules.visible_bolt_target(player,rendered,step,definitions))
 
 
+    def test_bolt_path_clips_directional_ties_at_walls_and_actors(self):
+        scene=dict(width=5,cells=[dict(terrain=0) for _ in range(15)])
+        graphics=bytearray(0x114)
+        graphics[0x112]=64
+        scene['cells'][6]['terrain']=1
+        self.assertFalse(rules.bolt_path_clear((0,0),(4,2),scene,graphics,set()))
+        self.assertTrue(rules.bolt_path_clear((4,2),(0,0),scene,graphics,{(0,0)}))
+        self.assertFalse(rules.bolt_path_clear((4,2),(0,0),scene,graphics,{(2,1)}))
+
     def test_pickup_equip_requires_free_normal_slot_not_belt_storage(self):
         dagger=dict(equipmentSlots=[4],canEquip=True)
         self.assertIsNone(rules.pickup_equipment_slot(dagger,bytes([6]),[dict(slot=2,handle=100)]))
