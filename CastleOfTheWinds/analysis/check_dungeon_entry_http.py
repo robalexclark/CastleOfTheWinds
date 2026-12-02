@@ -2290,6 +2290,12 @@ def shop_at_open_campaign_merchant(prefix,state):
     return state,bought
 
 
+def manticore_can_interrupt_rest(prefix,state):
+    data,records,_=training_actor_state(prefix,state)
+    # A Manticore eight tiles away closed the gap and fired during health rest.
+    return any(species==55 and max(abs(x-state['x']),abs(y-state['y']))<=8
+               for (x,y),_,_,species,_ in eligible_training_actor_profiles(data,records,True))
+
 def recover_safely(prefix,state):
     if state['deathReason']:return state
     dev=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
@@ -2316,6 +2322,8 @@ def recover_safely(prefix,state):
                                ('mana','maximumMana',rest_for_mana)):
         for _ in range(64):
             if state[field]>=state[maximum] or actor_within(prefix,state,4):break
+            if state['health']*2<=state['maximumHealth'] and manticore_can_interrupt_rest(prefix,state):
+                return state
             before_health=state['health']
             previous=state[field];previous_clock=state.get('clock');state=rest(prefix)
             if state['deathReason'] or state['health']<before_health:return state
