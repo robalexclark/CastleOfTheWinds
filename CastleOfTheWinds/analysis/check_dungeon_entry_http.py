@@ -2540,7 +2540,12 @@ def collect_floor_healing(prefix,state,level):
 def prepare_for_descent(prefix,state,next_level):
     state=recover_safely(prefix,state)
     if state['deathReason']:return state
-    state=ready_healing_potion(prefix,state)
+    scroll=next((item for item in state['bag'] if item['name']=='Scroll of Phase Door'),None) if next_level==20 else None
+    free_hand=any(slot['slot']==7 and not slot['handle'] for slot in state['equipment'])
+    if scroll and free_hand and state['health']==state['maximumHealth'] and not actor_within(prefix,state,4):
+        state,_=prepare_original_item_use(transfer_item_and_compare,prefix,state,scroll['handle'])
+    else:
+        state=ready_healing_potion(prefix,state)
     if state['deathReason']:return state
     shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast'] and
                  spell['manaCost']<=state['mana']),None)

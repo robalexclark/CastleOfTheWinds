@@ -140,6 +140,19 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertTrue(fight('/api/games/test',(44,3),64,64,11))
         self.assertEqual(commands,[3])
 
+    def test_prepares_identified_escape_scroll_before_boss_descent(self):
+        state=dict(bag=[dict(name='Scroll of Phase Door',handle=71)],equipment=[dict(slot=7,handle=0)],
+                   health=39,maximumHealth=39,spells=[],deathReason=None)
+        held=[]
+        def prepare(transfer,prefix,player,handle):
+            held.append(handle)
+            return player,7
+        descend=actual('prepare_for_descent',recover_safely=lambda prefix,s:s,actor_within=lambda *a:False,
+                       prepare_original_item_use=prepare,transfer_item_and_compare=None,
+                       http_request=lambda path:{'state':{}},ready_healing_potion=lambda prefix,s:s)
+        for level in (19,20):self.assertIs(descend('/api/games/test',state,level),state)
+        self.assertEqual(held,[71])
+
     def test_depleted_final_floor_arrival_recovers_before_exploring(self):
         initial=dict(area=20,x=0,y=0,mana=0,health=39,maximumHealth=39,deathReason=None)
         events=[]
