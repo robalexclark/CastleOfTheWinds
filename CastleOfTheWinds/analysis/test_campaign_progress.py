@@ -7,6 +7,15 @@ from analysis import campaign_route_rules as rules
 from analysis.campaign_route_rules import CampaignTrainingProgress, campaign_descent_ready
 
 class CampaignProgressTest(unittest.TestCase):
+    def test_training_bolt_leaves_mana_for_a_known_recovery_spell(self):
+        bolt=dict(index=7,manaCost=3,canCast=True)
+        heal=dict(index=0,manaCost=2,canCast=True)
+        phase=dict(index=4,manaCost=1,canCast=True)
+        self.assertFalse(rules.can_cast_training_bolt([bolt,heal,phase],3))
+        self.assertTrue(rules.can_cast_training_bolt([bolt,heal,phase],4))
+        self.assertTrue(rules.can_cast_training_bolt([bolt,dict(heal,canCast=False)],3))
+        self.assertFalse(rules.can_cast_training_bolt([heal,phase],4))
+
     def test_cold_bolt_selects_only_a_rendered_allowed_creature(self):
         definitions=bytearray(0x680)
         struct.pack_into('<H',definitions,0x672,47)

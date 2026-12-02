@@ -799,6 +799,11 @@ def canonicalize_record_handles(handle, record, handles):
             record[offset:offset + 2] = handles[value].to_bytes(2, 'little')
 
 
+def can_cast_training_bolt(spells, mana):
+    reserve=min((spell['manaCost'] for spell in spells if spell['canCast'] and spell['index'] in (0,4)),default=0)
+    return any(spell['index']==7 and spell['canCast'] and spell['manaCost']+reserve<=mana for spell in spells)
+
+
 def visible_bolt_target(player, rendered, step, creature_definitions, allowed_targets=None):
     data=bytes.fromhex(step['data'])
     left=struct.unpack_from('<H',data,0x3d84)[0]
