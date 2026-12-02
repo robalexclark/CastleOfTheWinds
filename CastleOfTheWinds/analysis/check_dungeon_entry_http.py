@@ -2529,7 +2529,10 @@ def finish_public_part_one(prefix,state):
         print('INCOMPLETE Part One ending: '+reason+f' (area {current["area"]}, health {current["health"]}, death {current["deathReason"]})')
         return None
     game_id=prefix.split('/')[-1]
-    if state['mana']<=0:
+    if 0<state['mana']<state['maximumMana'] and state['health']==state['maximumHealth'] and not actor_within(prefix,state,4):
+        state=rest_for_mana(prefix)
+        if state['deathReason'] or state['area']!=20:return blocked('death during Level20 mana rest before Hrungnir')
+    elif state['mana']<=0:
         landing=request(prefix+'/scene')['scene']
         tile=landing['cells'][state['y']*landing['width']+state['x']]
         if tile['terrain']==18 and state['health']==state['maximumHealth'] and not actor_within(prefix,state,1):

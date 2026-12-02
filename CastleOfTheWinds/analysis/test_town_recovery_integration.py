@@ -152,8 +152,12 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         finish=actual('finish_public_part_one',request=lambda path:{'scene':{'width':1,'cells':[{'terrain':18}]}},
                       actor_within=lambda *args:False,rest_for_mana=lambda prefix:recover(prefix,initial),
                       collect_floor_healing=collect)
-        with self.assertRaises(StopIteration):finish('/api/games/game',initial)
-        self.assertEqual(events,['rest',('collect',20)])
+        for mana in (0,15,20):
+            with self.subTest(mana=mana):
+                events.clear()
+                initial.update(mana=mana,maximumMana=20)
+                with self.assertRaises(StopIteration):finish('/api/games/game',initial)
+                self.assertEqual(events,(['rest'] if mana<20 else [])+[('collect',20)])
 
     def test_final_floor_approach_tracks_a_moving_creature_then_its_drop_tile(self):
         scene={'objects':[{'position':{'x':4,'y':2},'state':[1,96]}]}
