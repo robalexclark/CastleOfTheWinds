@@ -1950,6 +1950,7 @@ internal sealed partial class LevelWorld
         LightSpellRules.Apply(map, World.Width, World.Height, new(Data[0x4d1d], Data[0x4d1c]), target, markers, definitions);
         combatMessages = [];
         ItemStore.Put(Data, 0x98, 0); ItemStore.Put(Data, 0x4eac, Word(0x3d72)); map.CopyTo(Data, 0xce2);
+        paintHost?.Invalidate(null);
         FinishTargetCastTime(elapsed);
     }
     internal void CompleteClairvoyanceTarget(MapPosition target)
