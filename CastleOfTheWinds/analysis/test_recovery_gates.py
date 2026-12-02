@@ -995,8 +995,8 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         blocker=source.split('def fight_route_blocker',1)[1].split('\ndef clear_adjacent_actors',1)[0]
         self.assertIn("if state['story'] is not None:return True",blocker)
-        approach=blocker.split('for action in approach:',1)[1].split("\n    state=request(prefix)['state']",1)[0]
-        self.assertIn("if state['story'] is not None:return True",approach)
+        approach=blocker.split('if approach:',1)[1].split("\n    state=request(prefix)['state']",1)[0]
+        self.assertTrue(approach.rstrip().endswith("return True"))
 
     def test_campaign_shield_recasts_when_effect_expires_and_threat_is_clear(self):
         self.assertTrue(should_cast_campaign_shield(True,False))
