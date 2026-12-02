@@ -319,7 +319,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
 
     def test_boss_approach_shoots_a_closer_rendered_ogre(self):
         prefix='/api/games/test'
-        player=dict(x=10,y=10,area=20,mana=12,spells=[])
+        player=dict(x=10,y=10,area=20,health=39,maximumHealth=39,mana=12,spells=[])
         def read(path):
             if path==prefix:return {'state':player}
             if path.endswith('/scene'):return {'scene':{}}
@@ -331,6 +331,20 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                     visible_bolt_target=target,can_cast_training_bolt=lambda *args:True,
                     creature_definitions=b'',graphics=b'',cast_cold_bolt=lambda prefix,target:target)
         self.assertEqual(move(prefix+'/move',{'action':3},training_target_positions={(15,10)}),(13,10))
+
+    def test_boulder_hit_prompts_escape_before_another_bolt(self):
+        prefix='/api/games/test'
+        player=dict(area=20,health=14,maximumHealth=39,mana=8,spells=[],
+                    message='The Cold Bolt hit Hrungnir!\r\nHrungnir throws a boulder at you and hits!')
+        def read(path):
+            if path==prefix:return {'state':player}
+            if path.endswith('/scene'):return {'scene':{}}
+            return {'state':{'records':{}}}
+        move=actual('request',http_request=read,reset_church_visit_session=lambda *args:None,
+                    has_timed_effect=lambda *args:False,has_player_shield=lambda *args:False,
+                    visible_bolt_target=lambda *args,**kwargs:(46,47),creature_definitions=b'',graphics=b'',
+                    escape_with_phase_scroll=lambda *args:'escaped')
+        self.assertEqual(move(prefix+'/move',{'action':3}),'escaped')
 
     def test_escape_before_transferring_a_poison_cure_beside_an_attacker(self):
         prefix='/api/games/test'

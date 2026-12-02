@@ -818,6 +818,12 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
         if player['area']==20 and body['action'] in range(1,9):
             boss=visible_bolt_target(player,rendered,dev_state,creature_definitions,training_target_positions,
                                      graphics=graphics,species_filter=74)
+            if (boss is not None and player['health']*3<=player['maximumHealth']*2 and
+                    'Hrungnir throws a boulder at you and hits!' in player.get('message','').splitlines()):
+                escaped=escape_with_phase_scroll(prefix,player,dev_state['records'])
+                if escaped is not None:return escaped
+                if any(spell['index']==4 and spell['canCast'] and spell['manaCost']<=player['mana']
+                       for spell in player['spells']):return cast_phase_door(prefix)
             if training_target_positions and can_cast_training_bolt(player['spells'],player['mana']):
                 ogre=visible_bolt_target(player,rendered,dev_state,creature_definitions,graphics=graphics,species_filter=16)
                 if ogre is not None and (boss is None or
