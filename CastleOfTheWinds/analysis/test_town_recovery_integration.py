@@ -727,7 +727,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertEqual(recover('/api/games/same',state)['health'],20);self.assertEqual(used,[100])
         raw[16]=0xff;self.assertFalse(is_synchronous_healing_item(raw))
 
-    def test_low_health_recovery_avoids_manticore_eight_tiles_away(self):
+    def test_low_health_recovery_avoids_ranged_attackers_eight_tiles_away(self):
         state=dict(area=14,x=44,y=20,health=5,maximumHealth=18,mana=4,maximumMana=8,bag=[],deathReason=None)
         actors=[((48,12),12,12,55,False)]
         exposed=actual('ranged_actor_can_interrupt_rest',training_actor_state=lambda *args:(None,None,None),
@@ -735,7 +735,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         recover=actual('recover_safely',http_request=lambda path:{'state':{}},has_timed_effect=lambda *args:False,
                        actor_within=lambda *args:False,ranged_actor_can_interrupt_rest=exposed,
                        rest_for_health=lambda *args:self.fail('Lethal health rest'),rest_for_mana=lambda *args:self.fail('Lethal mana rest'))
-        for species in (55,1):
+        for species in (55,1,74):
             actors[0]=((48,12),12,12,species,False)
             self.assertIs(recover('/api/games/test',state),state)
         self.assertFalse(exposed('/api/games/test',dict(state,x=34,y=18)))

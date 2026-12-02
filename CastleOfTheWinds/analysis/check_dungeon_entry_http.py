@@ -908,7 +908,7 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                 raise AssertionError(('Heal Minor Wounds did not complete through its public endpoint',healed))
             print('PUBLIC_HEAL',player['health'],'->',healed['health'],'mana',healed['mana'])
             player=healed
-            if os.environ.get('COTW_REST_AFTER_HEAL')=='1' and player['area']>=3 and player['health']<player['maximumHealth'] and not actor_within('/api/games/'+game_id,player,4):
+            if os.environ.get('COTW_REST_AFTER_HEAL')=='1' and player['area']>=3 and player['health']<player['maximumHealth'] and not actor_within(prefix,player,4) and not ranged_actor_can_interrupt_rest(prefix,player):
                 player=rest_for_health('/api/games/'+game_id)
                 if player['deathReason']:return player
         if (player['health']*4<=player['maximumHealth']*3 and not actor_within(prefix,player,4) and
@@ -2428,7 +2428,7 @@ def shop_at_open_campaign_merchant(prefix,state):
 def ranged_actor_can_interrupt_rest(prefix,state):
     data,records,_=training_actor_state(prefix,state)
     # Rest advances the scheduler, giving ranged attackers time to close and fire.
-    return any(species in (1,55) and max(abs(x-state['x']),abs(y-state['y']))<=8
+    return any(species in (1,55,74) and max(abs(x-state['x']),abs(y-state['y']))<=8
                for (x,y),_,_,species,_ in eligible_training_actor_profiles(data,records,True))
 
 def recover_safely(prefix,state):
