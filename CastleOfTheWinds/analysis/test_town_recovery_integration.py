@@ -158,8 +158,9 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         def prepare(transfer,prefix,player,handle):
             held.append(handle)
             return player,7
-        descend=actual('prepare_for_descent',recover_safely=lambda prefix,s:s,actor_within=lambda *a:False,
-                       prepare_original_item_use=prepare,transfer_item_and_compare=None,
+        ready=actual('ready_final_floor_scroll',actor_within=lambda *a:False,prepare_original_item_use=prepare,
+                     transfer_item_and_compare=None)
+        descend=actual('prepare_for_descent',recover_safely=lambda prefix,s:s,ready_final_floor_scroll=ready,
                        http_request=lambda path:{'state':{}},ready_healing_potion=lambda prefix,s:s)
         for level in (19,20):self.assertIs(descend('/api/games/test',state,level),state)
         self.assertEqual(held,[71])
@@ -800,6 +801,14 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         collect=actual('collect_floor_healing',http_request=lambda path:{'state':{'records':{'22':'010a'}}},
                       has_timed_effect=lambda *args:False,can_neutralize_poison=actual('can_neutralize_poison'),
                       is_synchronous_healing_item=lambda record:record==bytes((1,10)))
+        self.assertIs(collect('/api/games/test',state,20),state)
+
+    def test_rearmed_healthy_character_uses_known_healing_before_detouring(self):
+        state=dict(health=39,maximumHealth=39,mana=20,bag=[],useMenu=[dict(handle=22,name='Scroll of Phase Door',enabled=True)],
+                   spells=[dict(index=12,canCast=True,manaCost=3),dict(index=0,canCast=True,manaCost=1)])
+        collect=actual('collect_floor_healing',http_request=lambda path:{'state':{'records':{'22':'0206'}}},
+                       has_timed_effect=lambda *args:False,can_neutralize_poison=actual('can_neutralize_poison'),
+                       is_synchronous_healing_item=lambda record:False)
         self.assertIs(collect('/api/games/test',state,20),state)
 
     def test_false_bag_flag_still_selects_mana_via_normal_use_helper(self):

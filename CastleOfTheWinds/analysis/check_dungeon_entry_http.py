@@ -2532,6 +2532,10 @@ def collect_floor_healing(prefix,state,level):
     def recovery_items_ready():
         if poisoned or state['mana']<=0:return False
         if not (has_cure or level==20 and can_neutralize_poison(state)):return False
+        if (level==20 and state.get('health')==state.get('maximumHealth') and
+                any(item.get('enabled') and item.get('name')=='Scroll of Phase Door' for item in state.get('useMenu') or [])
+                and any(spell['index']==0 and spell['canCast'] and spell['manaCost']<=state['mana'] for spell in state['spells'])):
+            return True
         return any(item['handle'] in records and is_synchronous_healing_item(records[item['handle']])
                    for item in state['bag']+(state.get('useMenu') or []))
     if recovery_items_ready():return state
@@ -2585,15 +2589,20 @@ def collect_floor_healing(prefix,state,level):
                 if state['deathReason']:return state
     return state
 
-def prepare_for_descent(prefix,state,next_level):
-    state=recover_safely(prefix,state)
-    if state['deathReason']:return state
-    scroll=next((item for item in state['bag'] if item['name']=='Scroll of Phase Door'),None) if next_level==20 else None
+def ready_final_floor_scroll(prefix,state):
+    scroll=next((item for item in state['bag'] if item['name']=='Scroll of Phase Door'),None)
     free_hand=any(slot['slot']==7 and not slot['handle'] for slot in state['equipment'])
     if scroll and free_hand and state['health']==state['maximumHealth'] and not actor_within(prefix,state,4):
         state,_=prepare_original_item_use(transfer_item_and_compare,prefix,state,scroll['handle'])
-    else:
-        state=ready_healing_potion(prefix,state)
+    return state
+
+def prepare_for_descent(prefix,state,next_level):
+    state=recover_safely(prefix,state)
+    if state['deathReason']:return state
+    if next_level==20:
+        state=ready_final_floor_scroll(prefix,state)
+        if state['deathReason']:return state
+    state=ready_healing_potion(prefix,state)
     if state['deathReason']:return state
     shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast'] and
                  spell['manaCost']<=state['mana']),None)
@@ -2690,8 +2699,15 @@ def finish_public_part_one(prefix,state):
             if state['mana']<=0 and campaign_poison_requires_town(prefix,state):
                 return retreat_for_poison(prefix,state)
             for _ in range(32):
-                if state['mana']>0:break
-                if actor_within(prefix,state,4):
+                if state['mana']>=state['maximumMana']:break
+                nearby=actor_within(prefix,state,4)
+                ranged=ranged_actor_can_interrupt_rest(prefix,state)
+                if (nearby or ranged) and any(spell['index']==4 and spell['canCast'] and
+                        spell['manaCost']<state['mana'] for spell in state['spells']):
+                    state=cast_phase_door(prefix)
+                    if state['deathReason'] or state['area']!=19:return blocked('death while escaping before Level19 mana rest')
+                    continue
+                if nearby:
                     scene=request(prefix+'/scene')['scene']
                     actors=[(obj['position']['x'],obj['position']['y']) for obj in scene['objects']
                             if obj['state'][0] or obj['state'][1]]
@@ -2703,12 +2719,17 @@ def finish_public_part_one(prefix,state):
                     if state['deathReason'] or state['area']!=19:
                         return blocked('death while retreating for Level19 mana recovery')
                 else:
+                    if state['mana']>0 and ranged:break
+                    previous_mana,previous_health=state['mana'],state['health']
                     previous_clock=state.get('clock')
                     state=rest_for_mana(prefix)
                     if state['deathReason'] or state['area']!=19:
                         return blocked('death while resting to restore Level19 mana')
-                    if state['mana']<=0 and state.get('clock')==previous_clock:break
+                    if state['health']<previous_health or (state['mana']<=previous_mana and
+                            (previous_mana>0 or state.get('clock')==previous_clock)):break
             if state['mana']>0:
+                state=ready_final_floor_scroll(prefix,state)
+                if state['deathReason'] or state['area']!=19:return blocked('interrupted while readying the Level19 escape scroll')
                 dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
                 shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast'] and
                              spell['manaCost']<=state['mana']),None)

@@ -1759,7 +1759,10 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         self.assertIn("obj['state'][0] or obj['state'][1] for obj in scene['objects']",request)
         refresh=source.split('def finish_public_part_one',1)[1].split('\ndef continue_public_campaign_after_parchment',1)[0]
         self.assertIn("not any(\n                        obj['state'][0] or obj['state'][1] for obj in scene['objects'])",refresh)
-        self.assertIn('for _ in range(32):\n                if state[\'mana\']>0:break',refresh)
+        self.assertIn("if state['mana']>=state['maximumMana']:break",refresh)
+        self.assertIn("if state['health']<previous_health",refresh)
+        self.assertIn("ranged=ranged_actor_can_interrupt_rest(prefix,state)",refresh)
+        self.assertIn("if state['mana']>0 and ranged:break",refresh)
         self.assertIn('state=rest_for_mana(prefix)',refresh)
 
     def test_campaign_mana_rest_retries_when_native_clock_advances(self):
