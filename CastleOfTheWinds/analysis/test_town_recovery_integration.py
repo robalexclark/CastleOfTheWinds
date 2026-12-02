@@ -403,7 +403,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         with self.assertRaisesRegex(NotImplementedError,'Native2470.*actual observed'):
             visit('/api/games/one',action=5)
         self.assertTrue(all(body is None for _,body in calls))
-        compare=actual('_compare_public_step',AnimationClockState=AnimationClockState)
+        compare=actual('_compare_public_step',AnimationClockState=AnimationClockState,step_comparison_diagnostic={})
         with self.assertRaisesRegex(NotImplementedError,'Native2470.*actual observed'):
             compare('church-visit',{'action':5,'services':[204],'close':False},{'data':'00'})
 
