@@ -784,7 +784,9 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                   escaped['health'],escaped['mana'],escaped['deathReason'],flush=True)
             return escaped
         if player['area']>=3 and player['health']*2<=player['maximumHealth']:
-            potion=next((item for item in player['bag'] if is_synchronous_healing_item(bytes.fromhex(dev_state['records'][str(item['handle'])]))),None)
+            ready=[item for item in player.get('useMenu',[]) if item['enabled']]
+            potion=next((item for item in ready+player['bag'] if is_synchronous_healing_item(
+                bytes.fromhex(dev_state['records'][str(item['handle'])]))),None)
             if potion is not None:
                 before_health=player['health']
                 player=use_item_and_compare('/api/games/'+game_id,potion['handle'])
@@ -1956,6 +1958,14 @@ def retreat_to_town(prefix,state):
         print('PUBLIC_RETREAT_START',level,(state['x'],state['y']),state['health'],state['mana'],flush=True)
         state=collect_floor_healing(prefix,state,level)
         if state['deathReason']:return state
+        hand=next((slot for slot in state.get('equipment',[]) if slot['slot']==7),None)
+        if hand and not hand['handle'] and not actor_within(prefix,state,4):
+            records=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']['records']
+            potion=next((item for item in state['bag'] if is_synchronous_healing_item(
+                bytes.fromhex(records[str(item['handle'])]))),None)
+            if potion:
+                state,_=prepare_original_item_use(transfer_item_and_compare,prefix,state,potion['handle'])
+                if state['deathReason'] or state['area']!=level:return state
         scene=request(prefix+'/scene')['scene']
         print('PUBLIC_RETREAT_AFTER_HEALING',level,(state['x'],state['y']),
               scene['cells'][state['y']*scene['width']+state['x']]['terrain'],state['health'],state['mana'],flush=True)
