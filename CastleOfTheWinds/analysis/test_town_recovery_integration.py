@@ -286,6 +286,24 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         result=approach('/api/games/test',(2,2),4,4,20,target_handle=0x6001)
         self.assertEqual((result[0]['x'],result[0]['story']),(2,None))
 
+    def test_retreat_replans_when_an_actor_approaches_during_rest(self):
+        prefix='/api/games/test'
+        player=dict(area=3,health=6,maximumHealth=11,mana=1,spells=[],deathReason=None)
+        interrupted=dict(player,health=7,message='You are interrupted!')
+        def read(path):
+            if path==prefix:return {'state':player}
+            if path==prefix+'/scene':return {'scene':{'objects':[]}}
+            if path.startswith('/__dev/'):return {'state':{'data':''}}
+            self.fail('Unexpected request after rest: '+path)
+        move=actual('request',http_request=read,reset_church_visit_session=lambda *a:None,
+                    has_timed_effect=lambda *a:False,has_player_shield=lambda *a:False,
+                    can_cast_training_bolt=lambda *a:False,native_depth=lambda *a:1,
+                    should_cast_campaign_shield=lambda *a:False,should_cast_campaign_heal=lambda *a:False,
+                    cast_magic_arrow_at_adjacent_actor=lambda prefix,state,targets:state,
+                    actor_within=lambda prefix,state,radius:state is interrupted,
+                    ranged_actor_can_interrupt_rest=lambda *a:False,rest_for_health=lambda prefix:interrupted)
+        self.assertIs(move(prefix+'/move',{'action':1},replan_after_rest=True),interrupted)
+
     def test_final_retreat_spends_bolts_only_on_the_next_step(self):
         state=dict(x=4,y=2,area=20,health=21,maximumHealth=27,deathReason=None,story=None)
         def request(path,body=None,**kwargs):

@@ -773,7 +773,7 @@ def stop_campaign_readiness(reason, state, **details):
     raise SystemExit('Campaign readiness: '+reason)
 
 
-def request(path,body=None,expected=200,allow_close_combat=False,training_target_positions=None,auto_phase_door=True,withdrawal=False):
+def request(path,body=None,expected=200,allow_close_combat=False,training_target_positions=None,auto_phase_door=True,withdrawal=False,replan_after_rest=False):
     global last_stair_comparison
     last_stair_comparison=None
     if path in ('/api/games','/api/games/load'):
@@ -940,7 +940,7 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
             before_health=player['health']
             player=rest_for_health('/api/games/'+game_id)
             print('PUBLIC_SAFE_HEALTH_REST',before_health,'->',player['health'],flush=True)
-            if player['deathReason']:return player
+            if player['deathReason'] or replan_after_rest and actor_within(prefix,player,4):return player
         if type(body.get('action')) is int and body['action'] in range(1,9) and \
                 player['health']*2<=player['maximumHealth'] and actor_within('/api/games/'+game_id,player,4) and \
                 not allow_close_combat:
@@ -1903,7 +1903,7 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
         if target_handle is not None:targets={next_point,target}
         elif planned_retreat and level==20:targets={next_point}
         state=request(prefix+'/move',{'action':path[0]},allow_close_combat=allow_close_combat,
-                      auto_phase_door=False,training_target_positions=targets)
+                      auto_phase_door=False,training_target_positions=targets,replan_after_rest=planned_retreat)
         if state['deathReason'] or state['area']!=level:return None
         if target_handle is None and not allow_close_combat and state['health']*2<=state['maximumHealth'] and \
                 (state['x'],state['y'])!=(origin[0]+dx,origin[1]+dy) and actor_within(prefix,state,4):
