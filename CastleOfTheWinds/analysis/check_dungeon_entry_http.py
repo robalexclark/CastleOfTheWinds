@@ -2096,11 +2096,8 @@ def return_to_town_from_area2(prefix):
     if not exits:return None
     state=request(prefix)['state']
     for target in exits:
-        approached=approach_target(prefix,target,48,40,2,planned_retreat=True)
-        if approached is not None:
-            state=approached[0]
-            if state['area']!=2 or (state['x'],state['y'])==target:return state
-        else:state=request(prefix)['state']
+        state=walk_to_public_event(prefix,target,planned_retreat=True)
+        if state is None:state=request(prefix)['state']
         if state['deathReason'] or state['area']!=2:return state
     return state
 

@@ -491,6 +491,22 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         walk=actual('walk_to_public_event',request=request,directions=DIRECTIONS,graphics=graphics(),route_to=lambda *args,**kwargs:[3])
         result=walk('/api/games/same',(2,2),planned_retreat=True);self.assertEqual(moves,[3]);self.assertIsNotNone(result['bankDeposit'])
 
+    def test_area_two_return_walks_saved_connectors_until_town_entry(self):
+        from types import SimpleNamespace
+        state=dict(area=2,deathReason=None)
+        town=dict(area=1,deathReason=None)
+        visited=[]
+        def walk(prefix,target,planned_retreat):
+            self.assertTrue(planned_retreat)
+            visited.append(target)
+            return state if len(visited)==1 else town
+        opener=SimpleNamespace(urlopen=lambda url:io.BytesIO(b'save'))
+        back=actual('return_to_town_from_area2',BASE='',urllib=SimpleNamespace(request=opener),
+                    town_return_connectors=lambda save:[(12,11),(24,39)],request=lambda path:{'state':state},
+                    walk_to_public_event=walk)
+        self.assertIs(back('/api/games/test'),town)
+        self.assertEqual(visited,[(12,11),(24,39)])
+
     def test_retreat_from_connector_steps_off_without_casting_phase_door(self):
         state=dict(area=9,x=0,y=0,health=5,maximumHealth=17,deathReason=None)
         scene=dict(width=2,height=1,cells=[{'terrain':2},{'terrain':1}],objects=[])
