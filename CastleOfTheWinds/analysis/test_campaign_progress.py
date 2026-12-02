@@ -28,8 +28,8 @@ class CampaignProgressTest(unittest.TestCase):
         alive=dict(area=17,health=4,mana=1,x=3,y=31,deathReason=None)
         dead=dict(alive,area=65535,health=-4,deathReason='Killed by a Walking Corpse')
         namespace=vars(rules).copy()
-        namespace.update(collect_floor_healing=lambda *a:dead,
-                         request=lambda *a:self.fail('No scene access after healing death'))
+        scenes=iter([{'scene':{'width':4,'cells':[{'terrain':1}]*128}}])
+        namespace.update(collect_floor_healing=lambda *a:dead,request=lambda *a:next(scenes))
         exec(self.functions('retreat_to_town'),namespace)
         self.assertIs(namespace['retreat_to_town']('/api/games/g',alive),dead)
 

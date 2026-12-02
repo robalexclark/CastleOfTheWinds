@@ -1956,8 +1956,10 @@ def retreat_to_town(prefix,state):
     while state['area']>2 and not is_recovery_town(state['area']):
         level=state['area']
         print('PUBLIC_RETREAT_START',level,(state['x'],state['y']),state['health'],state['mana'],flush=True)
-        state=collect_floor_healing(prefix,state,level)
-        if state['deathReason']:return state
+        scene=request(prefix+'/scene')['scene']
+        if scene['cells'][state['y']*scene['width']+state['x']]['terrain']!=18:
+            state=collect_floor_healing(prefix,state,level)
+            if state['deathReason']:return state
         hand=next((slot for slot in state.get('equipment',[]) if slot['slot']==7),None)
         if hand and not hand['handle'] and not actor_within(prefix,state,4):
             records=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']['records']
