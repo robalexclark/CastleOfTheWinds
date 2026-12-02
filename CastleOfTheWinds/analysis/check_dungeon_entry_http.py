@@ -2,7 +2,7 @@
 if __name__ != '__main__':
     raise ImportError('check_dungeon_entry_http.py is an executable campaign probe, not an importable module.')
 
-import copy,hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
+import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
 from check_public_save_restart import prepare_original_item_use
@@ -821,20 +821,9 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                                 {'castId':next_frame['id'],'sequence':next_frame['sequence']})
             if healed['deathReason']:
                 record=record_healing_animation_death(game_id,0,'animation-frame-1',pre_finish_state,healed)
-                data=bytearray.fromhex(pre_finish_state['data'])
-                health=int.from_bytes(data[0x4cfc:0x4cfe],'little')
-                maximum=int.from_bytes(data[0x4cfe:0x4d00],'little')
-                amount=max(8,((maximum*20)&0xffff)//100)
-                healed_health=min((health+amount)&0xffff,maximum)
-                factor=int.from_bytes(data[0x4d16:0x4d18],'little')
-                divisor=int.from_bytes(data[0x4d14:0x4d16],'little')
-                elapsed=max(1,((50*factor)&0xffffffff)//divisor)&0xffff
-                data[0x4cfc:0x4cfe]=healed_health.to_bytes(2,'little')
-                healing_state=copy.copy(pre_finish_state)
-                healing_state['data']=data.hex()
-                comparison=compare_public_step('turn',{'elapsed':elapsed,'stop':False},healing_state,
-                    expected_state=record['publicAfterStep'],
-                    expected_messages=healed['message'].split('\r\n')[1:])
+                comparison=compare_public_step('spell-immediate',{'index':0,'localDateTime':test_now},
+                    pre_heal_state,expected_state=record['publicAfterStep'],
+                    expected_messages=healed['message'].split('\r\n'))
                 death_comparisons.append(comparison)
                 print('PUBLIC_HEAL_DEATH_CLASSIFICATION',json.dumps(comparison,separators=(',',':')))
                 return healed
