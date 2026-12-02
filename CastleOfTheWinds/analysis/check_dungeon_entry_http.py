@@ -2484,9 +2484,12 @@ def collect_floor_healing(prefix,state,level):
             if state['deathReason']:return state
             dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
             records={int(handle):bytes.fromhex(record) for handle,record in dev['records'].items()}
-    if not poisoned and has_cure and state['mana']>0 and any(item['handle'] in records and
-                               is_synchronous_healing_item(records[item['handle']]) for item in state['bag']):
-        return state
+    def recovery_items_ready():
+        if poisoned or state['mana']<=0:return False
+        if not (has_cure or level==20 and can_neutralize_poison(state)):return False
+        return any(item['handle'] in records and is_synchronous_healing_item(records[item['handle']])
+                   for item in state['bag']+(state.get('useMenu') or []))
+    if recovery_items_ready():return state
     if actor_within(prefix,state,4):return state
     scene=request(prefix+'/scene')['scene'];data=bytes.fromhex(dev['data'])
     recovery_items=campaign_recovery_item_types(poisoned,state['mana']<=0)
@@ -2497,8 +2500,7 @@ def collect_floor_healing(prefix,state,level):
         print('PUBLIC_POISON_CURE_UNAVAILABLE',level,flush=True)
         return state
     for tile in tiles:
-        if not poisoned and has_cure and state['mana']>0 and any(item['handle'] in records and is_synchronous_healing_item(records[item['handle']])
-                                   for item in state['bag']):break
+        if recovery_items_ready():break
         path=route_to(prefix,tile,scene['width'],scene['height'],allow_doors=True,allow_events=True)
         print('PUBLIC_RECOVERY_ITEM_ROUTE',level,tile,'steps',None if path is None else len(path),
               'from',(state['x'],state['y']),flush=True)

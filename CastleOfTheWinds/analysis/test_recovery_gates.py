@@ -861,7 +861,7 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         collector=source.split('def collect_floor_healing',1)[1].split('\ndef prepare_for_descent',1)[0]
         self.assertIn('campaign_recovery_item_types(poisoned,state[\'mana\']<=0)',collector)
-        self.assertIn('not poisoned and has_cure and state[\'mana\']>0',collector)
+        self.assertIn('if recovery_items_ready():break',collector)
         self.assertIn("has_cure=any(item['handle'] in records",collector)
         self.assertNotIn("item['canUse']",collector)
         self.assertIn('PUBLIC_POISON_CURE_UNAVAILABLE',collector)
@@ -1039,7 +1039,7 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         self.assertLess(ending.index('state=collect_floor_healing(prefix,state,20)'),
                         ending.index('should_refresh_final_floor('))
         collector=source.split('def collect_floor_healing',1)[1].split('\ndef prepare_for_descent',1)[0]
-        self.assertIn("if not poisoned and has_cure and state['mana']>0 and any(",collector)
+        self.assertIn("if recovery_items_ready():return state",collector)
         self.assertIn('Phase Door to escape Level19 threat',ending)
         self.assertLess(ending.index('should_refresh_final_floor('), ending.index('shielding before Hrungnir'))
         self.assertIn("spell['manaCost']<=state['mana']",ending)

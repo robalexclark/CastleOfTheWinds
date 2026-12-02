@@ -734,6 +734,13 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             with self.subTest(after_health=after_health):
                 self.assertEqual(recover('/api/games/test',state)['health'],after_health)
 
+    def test_final_floor_uses_held_healing_and_learned_poison_cure_before_seeking_loot(self):
+        state=dict(mana=20,bag=[],useMenu=[dict(handle=22)],spells=[dict(index=12,canCast=True,manaCost=3)])
+        collect=actual('collect_floor_healing',http_request=lambda path:{'state':{'records':{'22':'010a'}}},
+                      has_timed_effect=lambda *args:False,can_neutralize_poison=actual('can_neutralize_poison'),
+                      is_synchronous_healing_item=lambda record:record==bytes((1,10)))
+        self.assertIs(collect('/api/games/test',state,20),state)
+
     def test_false_bag_flag_still_selects_mana_via_normal_use_helper(self):
         raw=bytearray.fromhex('010cdc050000000054031100721000001e000c000000')
         state={'area':16,'health':20,'maximumHealth':20,'mana':0,'maximumMana':2,'deathReason':None,'bag':[{'handle':100,'canUse':False}]};used=[]
