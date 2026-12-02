@@ -2206,27 +2206,74 @@ def shop_for_campaign_recovery(prefix,state):
           'wallet':state['wallet']},separators=(',',':')),flush=True)
     return state
 
+def buy_cold_bolt_book(prefix,state,price,wand_offers):
+    book=next((item for item in state['merchant']['stock'] if item['name']=='Spell Book: Cold Bolt' and item['price']==price),None)
+    if book is not None:
+        for handle in wand_offers:
+            if state['wallet']+state['bank']>=price:break
+            if any(i['handle']==handle and i['canSell'] for i in state['bag']):
+                state=sell_carried_item(prefix,handle)
+        if state['wallet']+state['bank']>=price:
+            state=request(prefix+'/merchant/buy',{'handle':book['handle']})
+            if state['purchase']:state=request(prefix+'/merchant/buy/resolve',{'proceed':True})
+    state=request(prefix+'/merchant/close',{})
+    carried=next((i for i in state['bag'] if i['name']=='Spell Book: Cold Bolt'),None)
+    if carried:state=use_original_item_and_compare(prefix,carried['handle'])
+    return state
+
+
 def shop_in_recovery_town(prefix,state):
     area=state['area'];scene=request(prefix+'/scene')['scene'];bought=[];visited=set()
-    if state['merchant'] is not None:
-        visited.add(state['merchant']['type'])
-        state,purchases=shop_at_open_campaign_merchant(prefix,state);bought.extend(purchases)
-        if state['deathReason'] or state['area']!=area:return state
-    # Existing stock semantics: potion shop6, weapons5, then accessories7.
     merchants=town_service_events(scene,graphics)['merchants']
-    for shop,target in sorted(merchants,key=lambda entry:({6:0,5:1,7:2}.get(entry[0],3),entry)):
+    shops=dict(merchants)
+    order=sorted(merchants,key=lambda entry:({6:0,5:1,7:2}.get(entry[0],3),entry))
+    if state['merchant'] is not None:order.insert(0,(state['merchant']['type'],None))
+    book_price=None
+    magic_offers={}
+    weapon_offers={}
+    for shop,target in order:
         if shop in visited:continue
-        approached=walk_to_public_event(prefix,target)
-        if approached is None:continue
-        state=approached
+        if target is not None:
+            approached=walk_to_public_event(prefix,target)
+            if approached is None:continue
+            state=approached
         if state['deathReason'] or state['area']!=area:return state
         if state['merchant'] is None:
             state=close_recovery_modals(prefix,state)
             if state['deathReason']:return state
             continue
+        if shop in (5,6) and not any(spell['index']==7 for spell in state.get('spells',[])):
+            if shop==6:
+                book=next((item for item in state['merchant'].get('stock',[]) if item['name']=='Spell Book: Cold Bolt'),None)
+                if book:
+                    book_price=book['price']
+                    records=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']['records']
+                    # Original wand subtype 3 detects monsters. Keep attack and unidentified-effect wands.
+                    magic_offers={i['handle']:i['price'] for i in state['bag'] if i['canSell']
+                                  and bytes.fromhex(records[str(i['handle'])])[:2]==bytes((3,3))}
+            elif book_price and any(i['slot']==2 and i['handle'] for i in state.get('equipment',[])):
+                weapon_offers={i['handle']:i['price'] for i in state['bag'] if i['canSell'] and i['name']=='Normal Short Sword'}
         visited.add(state['merchant']['type'])
         state,purchases=shop_at_open_campaign_merchant(prefix,state);bought.extend(purchases)
         if state['deathReason'] or state['area']!=area:return state
+    if book_price and 6 in shops and state['wallet']+state['bank']+sum(magic_offers.values())+sum(weapon_offers.values())>=book_price:
+        if state['wallet']+state['bank']+sum(magic_offers.values())<book_price and weapon_offers and 5 in shops:
+            current=walk_to_public_event(prefix,shops[5])
+            if current is None:return request(prefix)['state']
+            state=current
+            if state.get('merchant') and state['merchant']['type']==5:
+                for handle in weapon_offers:
+                    if state['wallet']+state['bank']+sum(magic_offers.values())>=book_price:break
+                    if any(i['handle']==handle and i['canSell'] for i in state['bag']):
+                        state=sell_carried_item(prefix,handle)
+                state=request(prefix+'/merchant/close',{})
+        if state['area']==area and not state['deathReason'] and state['wallet']+state['bank']+sum(magic_offers.values())>=book_price:
+            current=walk_to_public_event(prefix,shops[6])
+            if current is None:return request(prefix)['state']
+            state=current
+            if state.get('merchant') and state['merchant']['type']==6:
+                state=buy_cold_bolt_book(prefix,state,book_price,magic_offers)
+                if any(spell['index']==7 for spell in state['spells']):bought.append('Cold Bolt')
     print('PUBLIC_TOWN_RECOVERY_SHOP',json.dumps({'area':state['area'],'purchases':bought,'wallet':state['wallet']},separators=(',',':')),flush=True)
     return state
 

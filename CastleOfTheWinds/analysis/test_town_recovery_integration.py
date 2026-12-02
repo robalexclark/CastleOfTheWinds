@@ -516,6 +516,25 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertEqual(calls,[('sleep',1/60),('/api/games/same/spells/frame',{'castId':'paid','sequence':0}),('sleep',1/60),('/api/games/same/spells/frame',{'castId':'paid','sequence':1})])
         self.assertEqual(finish('/api/games/same',{'casting':None}),{'casting':None})
 
+    def test_book_purchase_uses_only_the_sales_needed_then_reads_the_book(self):
+        book=dict(handle=91,name='Spell Book: Cold Bolt',price=120)
+        state=dict(wallet=90,bank=0,merchant={'stock':[book]},bag=[dict(handle=h,canSell=True,name='Wand') for h in (4,5)])
+        calls=[]
+        def sell(prefix,handle):
+            calls.append(('sell',handle))
+            state['wallet']+=40
+            return state
+        def request(path,body):
+            calls.append((path,body))
+            if path.endswith('/buy'):state['purchase']={'handle':91}
+            if path.endswith('/resolve'):state['bag'].append(book);state['wallet']-=120
+            return state
+        buy=actual('buy_cold_bolt_book',sell_carried_item=sell,request=request,
+                   use_original_item_and_compare=lambda prefix,handle:calls.append(('use',handle)) or state)
+        self.assertIs(buy('/g',state,120,[4,5]),state)
+        self.assertEqual([c for c in calls if c[0] in ('sell','use')],[('sell',4),('use',91)])
+        self.assertEqual(state['wallet'],10)
+
     def test_town7_shops_use_discovered_positions_and_shared_transaction_body(self):
         state={'area':7,'wallet':30,'deathReason':None,'merchant':None};visited=[];transactions=[]
         def walk(prefix,target):visited.append(target);state['merchant']={'type':dict((point,shop) for shop,point in town_service_events(scene(),graphics())['merchants'])[target]};return dict(state)
