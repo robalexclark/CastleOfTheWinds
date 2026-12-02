@@ -665,7 +665,7 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
 
     def test_training_shield_is_paid_only_when_training_is_scheduled(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
-        node=next(n for n in ast.parse(source).body if isinstance(n,ast.FunctionDef) and n.name=='train_current_floor')
+        nodes=[n for n in ast.parse(source).body if isinstance(n,ast.FunctionDef) and n.name in ('train_current_floor','retreat_for_poison')]
         rules=__import__('campaign_route_rules')
         for current,required,scheduled,poisoned,expires in ((4,None,False,False,False),(2,None,True,False,False),
                 (4,5,True,False,False),(4,None,False,True,False),(4,None,False,True,True)):
@@ -695,7 +695,7 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
                     has_player_shield=lambda dev:False,cast_shield=shield,
                     campaign_poison_requires_town=lambda *args:poison[0],hunt_until_level=hunt,
                     retreat_to_town=retreat,is_recovery_town=lambda area:area==7,json=json)
-                exec(compile(ast.Module(body=[node],type_ignores=[]),'<actual-training>','exec'),namespace)
+                exec(compile(ast.Module(body=nodes,type_ignores=[]),'<actual-training>','exec'),namespace)
                 with patch.dict(os.environ,{'COTW_DEPTH_SCALED_TRAINING':'1'}),patch('sys.stdout',new=io.StringIO()):
                     if poisoned and not expires:
                         with self.assertRaises(SystemExit):

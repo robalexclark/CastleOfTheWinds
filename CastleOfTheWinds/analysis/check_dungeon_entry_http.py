@@ -1437,17 +1437,7 @@ def train_current_floor(prefix,level,required_level=None):
                   separators=(',',':')),flush=True)
             raise SystemExit(0)
     if not state['deathReason'] and campaign_poison_requires_town(prefix,state):
-        town=retreat_to_town(prefix,state)
-        if town['deathReason'] or not is_recovery_town(town['area']):
-            print('PUBLIC_POISON_RETREAT_BLOCKED '+json.dumps({'area':town['area'],
-                  'position':[town['x'],town['y']],'health':town['health'],'mana':town['mana'],
-                  'deathReason':town['deathReason'],'operation':'up-stair route to town'},
-                  separators=(',',':')),flush=True)
-            raise SystemExit(0)
-        print('PUBLIC_CAMPAIGN_RETREAT_TOWN '+json.dumps({'area':town['area'],'health':town['health'],
-              'mana':town['mana'],'wallet':town['wallet'],'cause':'active poison without carried cure'},
-              separators=(',',':')),flush=True)
-        raise SystemExit(0)
+        return retreat_for_poison(prefix,state)
     print('PUBLIC_FLOOR_COMBAT_PROGRESSION','floor',level,'characterLevel',state['level'],'actions',actions,
           'targetLevel',target_level,'health',state['health'],'/',state['maximumHealth'],'death',state['deathReason'])
     if not state['deathReason'] and state['level']<target_level:
@@ -1481,6 +1471,19 @@ def train_current_floor(prefix,level,required_level=None):
             stop_campaign_readiness('training-exhausted-below-depth-target',state,nativeDepth=depth,
                                     targetLevel=target_level,eligibleTargets=len(eligible_targets))
     return state
+
+def retreat_for_poison(prefix,state):
+    town=retreat_to_town(prefix,state)
+    if town['deathReason'] or not is_recovery_town(town['area']):
+        print('PUBLIC_POISON_RETREAT_BLOCKED '+json.dumps({'area':town['area'],
+              'position':[town['x'],town['y']],'health':town['health'],'mana':town['mana'],
+              'deathReason':town['deathReason'],'operation':'up-stair route to town'},
+              separators=(',',':')),flush=True)
+        raise SystemExit(0)
+    print('PUBLIC_CAMPAIGN_RETREAT_TOWN '+json.dumps({'area':town['area'],'health':town['health'],
+          'mana':town['mana'],'wallet':town['wallet'],'cause':'active poison without carried cure'},
+          separators=(',',':')),flush=True)
+    raise SystemExit(0)
 
 def campaign_poison_requires_town(prefix,state):
     if os.environ.get('COTW_TOWN_RECOVERY_ON_POISON')!='1':return False
@@ -2625,6 +2628,8 @@ def finish_public_part_one(prefix,state):
                 if state['deathReason'] or state['area']!=19:return blocked('death while collecting Level19 healing')
                 state=recover_safely(prefix,state)
                 if state['deathReason'] or state['area']!=19:return blocked('death while resting on a safe Level19 tile')
+            if state['mana']<=0 and campaign_poison_requires_town(prefix,state):
+                return retreat_for_poison(prefix,state)
             for _ in range(32):
                 if state['mana']>0:break
                 if actor_within(prefix,state,4):
