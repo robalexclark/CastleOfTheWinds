@@ -35,6 +35,35 @@ def scene():
     return result
 
 class TownRecoveryIntegrationTest(unittest.TestCase):
+    def test_training_route_keeps_hostile_clearance_on_trap_fallback(self):
+        state={'area':10,'x':0,'y':0}
+        scene={'width':3,'height':1,'objects':[],'cells':[{'terrain':1,'objectIndex':0}]*3}
+        def request(path):
+            return {'scene':scene} if path.endswith('/scene') else {'state':state}
+        route=actual('route_to',request=request,directions=DIRECTIONS,graphics=graphics(),
+                     deque=deque,is_recovery_town=is_recovery_town)
+        self.assertEqual(route('/game',(2,0)),[3,3])
+        self.assertIsNone(route('/game',(2,0),excluded_positions={(1,0)}))
+
+    def test_full_pack_armor_swap_uses_free_hand(self):
+        def snapshot(body,hand):
+            return {'deathReason':None,'equipment':[{'slot':0,'handle':body},{'slot':7,'handle':hand}]}
+        for hand in (0,3):
+            with self.subTest(hand=hand):
+                before=snapshot(1,hand)
+                steps=[({'handle':1,'destination':'bag'},before)]
+                if not hand:
+                    steps.extend([({'handle':1,'destination':'hand'},snapshot(0,1)),
+                                  ({'handle':2,'destination':'equipment','slot':0},snapshot(2,1)),
+                                  ({'handle':1,'destination':'bag'},snapshot(2,0))])
+                def transfer(path,body):
+                    expected,result=steps.pop(0)
+                    self.assertEqual((path,body),('/game/items/transfer',expected))
+                    return result
+                swap=actual('equip_replacement_armor',transfer_item_and_compare=transfer)
+                self.assertEqual(swap('/game',before,1,2),before if hand else snapshot(2,0))
+                self.assertFalse(steps)
+
     def test_area2_retreat_keeps_planned_move_after_clearance_fallback(self):
         state = {'x': 0, 'y': 0, 'area': 2, 'health': 4, 'maximumHealth': 11,
                  'mana': 1, 'spells': [], 'deathReason': None, 'story': None}

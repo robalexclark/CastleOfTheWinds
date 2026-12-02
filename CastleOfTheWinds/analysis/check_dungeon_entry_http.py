@@ -994,7 +994,7 @@ def checkpoint_floor(state,game_id):
     print('DEEPEST_FLOOR_SAVE '+json.dumps({'rank':rank,'area':area,'bytes':len(data)}),flush=True)
 stair_connectivity={}
 
-def route_to(prefix,target,width=None,height=None,allow_doors=False,open_secret=None,allow_actors=False,allow_events=False,avoid_traps=True,avoid_actor_distance=0):
+def route_to(prefix,target,width=None,height=None,allow_doors=False,open_secret=None,allow_actors=False,allow_events=False,avoid_traps=True,avoid_actor_distance=0,excluded_positions=()):
     """Terrain BFS for public movement; scene flags can hide traversable cells."""
     state=request(prefix)['state'];scene=request(prefix+'/scene')['scene'];cells=scene['cells']
     if width is None:width=scene['width']
@@ -1010,7 +1010,7 @@ def route_to(prefix,target,width=None,height=None,allow_doors=False,open_secret=
         x,y=queue.popleft()
         for action,(dx,dy) in enumerate(directions,1):
             point=(x+dx,y+dy)
-            if point in came_from or not(0<=point[0]<width and 0<=point[1]<height) or \
+            if point in came_from or point in excluded_positions or not(0<=point[0]<width and 0<=point[1]<height) or \
                     point in actors and not allow_actors or avoid_actor_distance and not actor_safe(point,actors,avoid_actor_distance):continue
             cell=cells[point[1]*width+point[0]];terrain=cell['terrain'];category=graphics[0x10f+terrain*4]
             if state['area']==0 and cell['objectIndex']!=0 and point not in targets:continue
@@ -1038,7 +1038,7 @@ def route_to(prefix,target,width=None,height=None,allow_doors=False,open_secret=
     else:path=None
     if path is None and avoid_traps:
         return route_to(prefix,target,width,height,allow_doors,open_secret,allow_actors,allow_events,avoid_traps=False,
-                        avoid_actor_distance=avoid_actor_distance)
+                        avoid_actor_distance=avoid_actor_distance,excluded_positions=excluded_positions)
     return path
 
 def approach_fixed_event(prefix,target,width=48,height=40):
@@ -1274,12 +1274,14 @@ def hunt_until_level(prefix,level,target_level):
         occupied={(obj['position']['x'],obj['position']['y']) for obj in actors}
         goals=set();target_routes=[]
         path=None
+        excluded_positions={(x+dx,y+dy) for x,y in excluded_actors for dx in range(-2,3) for dy in range(-2,3)}
         for target in training_positions:
             target_goals={(target[0]+dx,target[1]+dy) for dx,dy in directions
                           if 0<=target[0]+dx<scene['width'] and 0<=target[1]+dy<scene['height']
                           and (target[0]+dx,target[1]+dy) not in occupied}
             goals.update(target_goals)
-            target_path=route_to(prefix,target_goals,scene['width'],scene['height'],allow_doors=True,allow_events=True)
+            target_path=route_to(prefix,target_goals,scene['width'],scene['height'],allow_doors=True,
+                                 allow_events=True,excluded_positions=excluded_positions)
             target_routes.append({'target':list(target),'goalCount':len(target_goals),
                                   'pathLength':len(target_path) if target_path is not None else None})
             if target_path is not None:
@@ -2196,6 +2198,26 @@ def shop_in_recovery_town(prefix,state):
     return state
 
 
+def equip_replacement_armor(prefix,state,previous_handle,new_handle):
+    def occupied(slot,handle):
+        return any(item['slot']==slot and item['handle']==handle for item in state['equipment'])
+    transfer=prefix+'/items/transfer'
+    if previous_handle:
+        state=transfer_item_and_compare(transfer,{'handle':previous_handle,'destination':'bag'})
+        if state['deathReason']:return state
+        if occupied(0,previous_handle):
+            if not occupied(7,0):return state
+            state=transfer_item_and_compare(transfer,{'handle':previous_handle,'destination':'hand'})
+            if state['deathReason'] or occupied(0,previous_handle):return state
+    state=transfer_item_and_compare(transfer,{'handle':new_handle,'destination':'equipment','slot':0})
+    if state['deathReason']:return state
+    if previous_handle and occupied(0,0):
+        state=transfer_item_and_compare(transfer,{'handle':previous_handle,'destination':'equipment','slot':0})
+    elif previous_handle and occupied(7,previous_handle):
+        state=transfer_item_and_compare(transfer,{'handle':previous_handle,'destination':'bag'})
+    return state
+
+
 def shop_at_open_campaign_merchant(prefix,state):
     bought=[]
     if state['merchant'] is not None:
@@ -2251,10 +2273,11 @@ def shop_at_open_campaign_merchant(prefix,state):
             assert state['purchase'] is not None
             state=request(prefix+'/merchant/buy/resolve',{'proceed':True})
             if state['wallet']+state['bank']<funds:
-                if previous_armor_handle:state=request(prefix+'/equipment/unequip',{'slot':0})
-                state=request(prefix+'/equipment/equip',{'handle':armor['handle']})
+                state=equip_replacement_armor(prefix,state,previous_armor_handle,armor['handle'])
+                if state['deathReason']:return state,bought
                 replaced=next((item for item in state['bag'] if item['handle']==previous_armor_handle),None)
-                if replaced is not None and replaced['canSell']:
+                if replaced is not None and replaced['canSell'] and any(
+                        entry['slot']==0 and entry['handle']==armor['handle'] for entry in state['equipment']):
                     state=sell_carried_item(prefix,previous_armor_handle)
                 bought.append('armor:'+armor['name'])
         state=request(prefix+'/merchant/close',{})
