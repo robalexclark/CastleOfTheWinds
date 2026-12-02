@@ -140,6 +140,21 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertTrue(fight('/api/games/test',(44,3),64,64,11))
         self.assertEqual(commands,[3])
 
+    def test_depleted_final_floor_arrival_recovers_before_exploring(self):
+        initial=dict(area=20,x=0,y=0,mana=0,health=39,maximumHealth=39,deathReason=None)
+        events=[]
+        def recover(prefix,state):
+            events.append('rest')
+            return dict(state,mana=20)
+        def collect(prefix,state,level):
+            events.append(('collect',state['mana']))
+            raise StopIteration
+        finish=actual('finish_public_part_one',request=lambda path:{'scene':{'width':1,'cells':[{'terrain':18}]}},
+                      actor_within=lambda *args:False,rest_for_mana=lambda prefix:recover(prefix,initial),
+                      collect_floor_healing=collect)
+        with self.assertRaises(StopIteration):finish('/api/games/game',initial)
+        self.assertEqual(events,['rest',('collect',20)])
+
     def test_final_floor_approach_tracks_a_moving_creature_then_its_drop_tile(self):
         scene={'objects':[{'position':{'x':4,'y':2},'state':[1,96]}]}
         state=dict(x=1,y=2,area=20,health=27,maximumHealth=27,deathReason=None,story=None)

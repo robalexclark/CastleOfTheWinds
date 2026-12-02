@@ -2529,6 +2529,14 @@ def finish_public_part_one(prefix,state):
         print('INCOMPLETE Part One ending: '+reason+f' (area {current["area"]}, health {current["health"]}, death {current["deathReason"]})')
         return None
     game_id=prefix.split('/')[-1]
+    if state['mana']<=0:
+        landing=request(prefix+'/scene')['scene']
+        tile=landing['cells'][state['y']*landing['width']+state['x']]
+        if tile['terrain']==18 and state['health']==state['maximumHealth'] and not actor_within(prefix,state,1):
+            state=rest_for_mana(prefix)
+        else:
+            state=recover_safely(prefix,state)
+        if state['deathReason'] or state['area']!=20:return blocked('death during Level20 recovery before Hrungnir')
     state=collect_floor_healing(prefix,state,20)
     if state['deathReason'] or state['area']!=20:return blocked('death while collecting Level20 healing before Hrungnir')
     scene=request(prefix+'/scene')['scene']
@@ -2562,7 +2570,8 @@ def finish_public_part_one(prefix,state):
             state=recover_safely(prefix,state)
             if state['deathReason'] or state['area']!=19:return blocked('death while recovering on Level19')
             if state['mana']<=0 and actor_within(prefix,state,4):
-                phase_door=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast']),None)
+                phase_door=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and
+                                 spell['manaCost']<=state['mana']),None)
                 if phase_door is not None:
                     state=cast_phase_door(prefix)
                     if state['deathReason'] or state['area']!=19:return blocked('death while using Phase Door to escape Level19 threat')
