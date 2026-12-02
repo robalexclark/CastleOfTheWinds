@@ -968,7 +968,7 @@ public sealed partial class OpeningGameSession
                         InvalidatePaint(null); PaintWindow();
                     }
                     PaintScores();
-                    var scene=Data[0x4eb6] is 5 or 6 ? ReadTerminalScene() : liveGraphics.Read(world,items,applyGameplay:false);
+                    var scene=TerminalWorldReleased ? ReadTerminalScene() : liveGraphics.Read(world,items,applyGameplay:false);
                     _=SnapshotCore("");
                     if (!orderedItemPending && running is null) CommitScores();
                     return scene;
@@ -3125,7 +3125,7 @@ public sealed partial class OpeningGameSession
         string commandMessage = message;
         message = string.Join("\r\n", (message.Length == 0 ? Array.Empty<string>() : new[] { message }).Concat(levels.Messages));
         string? deathReason = world.Player.Data[0x4eb6] == 4 ? System.Text.Encoding.Latin1.GetString(Data.Slice(0x4d8e, 80)).Split('\0')[0] : null;
-        if (Data[0x4eb6] is 5 or 6)
+        if (TerminalWorldReleased)
         {
             uint bank=ItemStore.Read32(Data,0x4c62),wealth=ItemStore.Read32(Data,0x834);
             return new(Position.X,Position.Y,unchecked((short)Word(0x4cfc)),unchecked((short)Word(0x4cfe)),unchecked((short)Word(0x4d00)),unchecked((short)Word(0x4d02)),

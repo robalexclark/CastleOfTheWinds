@@ -22,9 +22,11 @@ public sealed partial class OpeningGameSession
         if (pendingScores is null) return;
         scoreStore.Commit(pendingScores); pendingScores=null;
     }
+    bool TerminalWorldReleased => Data[0x4eb6] is 5 or 6 ||
+        Data[0x4eb6] == 4 && terminalView is not null && Word(0x96) == ushort.MaxValue;
     void PaintTerminal(bool beginSucceeded,bool virtualResources)
     {
-        bool finalize=Data[0x4eb6] == 4;
+        bool finalize=Data[0x4eb6] == 4 && !TerminalWorldReleased;
         var painted=levels.PaintTerminalWindow(beginSucceeded,virtualResources);
         if (painted.View is not null) terminalView=painted.View;
         if (!finalize) return;

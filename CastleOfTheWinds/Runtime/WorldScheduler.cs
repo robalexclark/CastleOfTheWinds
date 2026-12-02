@@ -149,6 +149,13 @@ internal static class WorldScheduler
             }
             else { entity.PeriodicDeadline = null; entity.SynchronizesDeadlineWhileSleeping = false; }
             turn.Phase = data[0x4eb6]; turn.ActivityByte = data[0x4d28]; ReadVitals();
+            // A synchronous terminal paint can tear down the registry inside a ranged attack.
+            if (Word(0x4eba) == 0)
+            {
+                turn.EntityStoragePresent = false;
+                turn.Entities.Clear();
+                return (ushort)((activity ? 1 : 0) | 2);
+            }
             turn.StableEventSteppingHandlers = CallbacksCanBeFastForwarded();
             turn.EveryTickCallbacksSupported = EveryTickCallbacksAreSupported();
             return activity ? (ushort)1 : (ushort)0;
