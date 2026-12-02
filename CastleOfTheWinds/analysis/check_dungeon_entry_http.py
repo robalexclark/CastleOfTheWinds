@@ -172,7 +172,6 @@ def cast_magic_arrow_at_adjacent_actor(prefix,state,allowed_targets=None):
     return cast
 
 def compare_public_step(operation,inputs,state,expected_state=None,expected_messages=None,return_states=False,pending_item_history=None,sale_entered_yes_tail=None,sale_before_message=None):
-    step_comparison_diagnostic.clear()
     try:
         return _compare_public_step(operation,inputs,state,expected_state,expected_messages,return_states,pending_item_history=pending_item_history,sale_entered_yes_tail=sale_entered_yes_tail,sale_before_message=sale_before_message)
     except Exception as error:
@@ -367,6 +366,7 @@ def prepare_target_comparison_state(operation,inputs,state):
     return dict(state,data=data.hex()) if data.hex()!=state['data'] else state
 
 def _compare_public_step(operation,inputs,state,expected_state=None,expected_messages=None,return_states=False,pending_item_history=None,sale_entered_yes_tail=None,sale_before_message=None):
+    step_comparison_diagnostic.clear()
     if operation=='church-visit' and not isinstance(state,AnimationClockState):
         raise NotImplementedError('Native2470 Temple visit requires the actual observed animation-clock input trace.')
     if operation=='church-visit':state.animation_clock_samples_to(state)
