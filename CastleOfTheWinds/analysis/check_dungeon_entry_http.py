@@ -1729,9 +1729,9 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
             no_path+=1
             if allow_route_combat:
                 for clearance in range(avoid_actor_distance-1,-1,-1):
-                    if route_to(prefix,target,width,height,allow_doors=True,allow_events=True,
-                                avoid_actor_distance=clearance) is not None:
-                        avoid_actor_distance=clearance
+                    path=route_to(prefix,target,width,height,allow_doors=True,allow_events=True,
+                                  avoid_actor_distance=clearance)
+                    if path is not None:
                         break
                 else:
                     if search_secret_route(prefix,target,width,height,level,searched,scene):
@@ -1741,10 +1741,9 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
                             phase_door_health_limit=phase_door_health_limit):
                         blocker_progress+=1;continue
                     return None
-                continue
-            if search_secret_route(prefix,target,width,height,level,searched,scene):
+            elif search_secret_route(prefix,target,width,height,level,searched,scene):
                 secret_progress+=1;continue
-            return None
+            else:return None
         if not path:return state,scene,steps
         if not planned_retreat and not phase_door_attempted and actor_within(prefix,state,4) and should_cast_campaign_phase_door(
                 state['health'],state['maximumHealth'],state['spells'],state['mana'],True,

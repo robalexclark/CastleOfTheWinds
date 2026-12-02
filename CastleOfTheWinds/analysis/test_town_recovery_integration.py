@@ -48,7 +48,9 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                 return dict(state)
             return {'state': dict(state)}
         def route(prefix, target, width, height, **kwargs):
-            if state['x'] == 1: return []
+            if state['x'] == 1:
+                self.assertEqual(kwargs['avoid_actor_distance'], 4)
+                return []
             return [3] if kwargs['avoid_actor_distance'] <= 1 else None
         approach = actual('approach_target', request=request, route_to=route,
                           actor_within=lambda *args: True, directions=DIRECTIONS,
