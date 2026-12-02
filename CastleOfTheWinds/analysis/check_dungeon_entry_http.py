@@ -2559,19 +2559,6 @@ def continue_public_campaign_after_parchment(prefix,state):
     if state is None or state['area']!=9:return blocked('level8 event did not enter level9')
     state=train_current_floor(prefix,9)
     if state['deathReason']:return None
-    while state['y']>9:
-        state=request(prefix+'/move',{'action':1})
-        if state['deathReason'] or state['area']!=9:return blocked('level9 north corridor stopped before the secret passage')
-    door_cell=8*64+12
-    for _ in range(32):
-        if request(prefix+'/scene')['scene']['cells'][door_cell]['terrain']!=25:break
-        state=request(prefix+'/move',{'action':42})
-        if state['deathReason'] or state['area']!=9:return blocked('level9 Search stopped before revealing the secret passage')
-    else:return blocked('level9 secret passage was not revealed after32 Search inputs')
-    state=request(prefix+'/move',{'action':1})
-    if state['deathReason'] or state['area']!=9:return blocked('level9 first secret-door move failed')
-    state=request(prefix+'/move',{'action':1})
-    if state['deathReason'] or state['area']!=9:return blocked('level9 second secret-door move failed')
     approached=approach_stair_with_phase_door(prefix,9,19)
     if approached is None:return blocked('level9 down stair route made no progress through ordinary movement, combat and Search')
     state,_,_=approached
@@ -2658,18 +2645,6 @@ def continue_public_campaign_from_floor(prefix,state):
     if state['area']==9:
         state=train_current_floor(prefix,9)
         if state['deathReason']:return None
-        while state['y']>9:
-            state=request(prefix+'/move',{'action':1})
-            if state['deathReason'] or state['area']!=9:return None
-        door_cell=8*64+12
-        for _ in range(32):
-            if request(prefix+'/scene')['scene']['cells'][door_cell]['terrain']!=25:break
-            state=request(prefix+'/move',{'action':42})
-            if state['deathReason'] or state['area']!=9:return None
-        else:return None
-        for _ in range(2):
-            state=request(prefix+'/move',{'action':1})
-            if state['deathReason'] or state['area']!=9:return None
         approached=approach_stair_with_phase_door(prefix,9,19)
         if approached is None:return None
         state,_,_=approached
