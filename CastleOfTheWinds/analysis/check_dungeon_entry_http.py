@@ -1773,6 +1773,10 @@ def approach_stair(prefix,level,terrain,prefer_nearest=False,prefer_town=False):
     actors=[(obj['position']['x'],obj['position']['y']) for obj in scene['objects'] if obj['state'][0] or obj['state'][1]]
     ordered=safer_target_order(stairs,(state['x'],state['y']),actors)
     routes=stair_routes(prefix,ordered,scene['width'],scene['height'],avoid_actor_distance=4 if prefer_town else 0)
+    if prefer_town and level>7:
+        for clearance in (3,2,1):
+            if any(path is not None for path in routes.values()):break
+            routes=stair_routes(prefix,ordered,scene['width'],scene['height'],avoid_actor_distance=clearance)
     if prefer_town:
         data=bytes.fromhex(http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']['data'])
         ordered=campaign_town_stair_order(data,level,{stair:None if path is None else len(path)

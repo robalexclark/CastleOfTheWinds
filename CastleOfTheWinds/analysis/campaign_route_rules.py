@@ -634,7 +634,7 @@ def campaign_town_stair_order(data, level, route_lengths):
                 for i in range(6)]
     tables={floor:connections(floor) for floor in range(2,level+1)}
     def town_distance(floor, entry, seen=frozenset()):
-        if floor<=2:return 0
+        if floor<=2 or is_recovery_town(floor):return 0
         key=(floor,entry)
         if entry>=6 or key in seen:return float('inf')
         x,y,_,_=tables[floor][entry];seen=seen|{key}
@@ -647,6 +647,9 @@ def campaign_town_stair_order(data, level, route_lengths):
         distance=route_lengths.get((x,y))
         if not 0<destination<level:continue
         candidates.append((town_distance(destination,entry),distance if distance is not None else float('inf'),y,x))
+    if level>7:
+        reachable=sorted(row for row in candidates if all(cost<float('inf') for cost in row[:2]))
+        if reachable:return [(x,y) for _,_,y,x in reachable]
     best=min((town_cost for town_cost,_,_,_ in candidates),default=float('inf'))
     if best == float('inf'):return []
     return [(x,y) for town_cost,_,y,x in sorted(candidates) if town_cost == best]
