@@ -1849,8 +1849,7 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
             else:
                 target=(actor['position']['x'],actor['position']['y'])
                 if (level==20 and state.get('maximumMana',0)>0 and state['mana']*4<=state['maximumMana']
-                        and state['health']==state['maximumHealth'] and not actor_within(prefix,state,4)
-                        and not ranged_actor_can_interrupt_rest(prefix,state)):
+                        and not actor_within(prefix,state,4) and not ranged_actor_can_interrupt_rest(prefix,state)):
                     rested=rest_for_mana(prefix)
                     if rested['deathReason'] or rested['area']!=level:return None
                     if rested['mana']>state['mana'] or rested['health']!=state['health']:continue

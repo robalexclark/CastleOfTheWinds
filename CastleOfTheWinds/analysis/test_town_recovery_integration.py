@@ -241,7 +241,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertEqual(result[0]['x'],4)
 
     def test_boss_approach_recovers_mana_after_reaching_safety(self):
-        state=dict(x=4,y=4,area=20,health=39,maximumHealth=39,mana=2,maximumMana=20,deathReason=None,story=None)
+        state=dict(x=4,y=4,area=20,health=30,maximumHealth=39,mana=2,maximumMana=20,deathReason=None,story=None)
         scene={'objects':[{'position':{'x':17,'y':17},'state':[1,96]}]}
         calls=[]
         def rest(prefix):
