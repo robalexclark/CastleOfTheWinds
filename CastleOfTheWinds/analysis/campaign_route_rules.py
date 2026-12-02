@@ -804,6 +804,28 @@ def can_cast_training_bolt(spells, mana):
     return any(spell['index']==7 and spell['canCast'] and spell['manaCost']+reserve<=mana for spell in spells)
 
 
+def boss_withdrawal_step(player,boss,scene,graphics):
+    origin=(player['x'],player['y'])
+    def distance(a,b):return max(abs(a[0]-b[0]),abs(a[1]-b[1]))
+    separation=distance(origin,boss)
+    if separation>3:return None
+    enemies={(o['position']['x'],o['position']['y']) for o in scene['objects'] if any(o['state'][:2])}
+    stairs=[(i%scene['width'],i//scene['width']) for i,cell in enumerate(scene['cells']) if cell['terrain']==18]
+    candidates=[]
+    for action,(dx,dy) in enumerate(DIRECTIONS,1):
+        point=(origin[0]+dx,origin[1]+dy)
+        if not (0<=point[0]<scene['width'] and 0<=point[1]<scene['height']):continue
+        cell=scene['cells'][point[1]*scene['width']+point[0]]
+        terrain=cell['terrain']
+        if (point in enemies or distance(point,boss)<=separation or not graphics[0x10e+4*terrain]&128
+                or graphics[0x10f+4*terrain]==11):continue
+        clearance=min((distance(point,other) for other in enemies if other!=boss),default=8)
+        if clearance>1:
+            stair_distance=min((distance(point,stair) for stair in stairs),default=0)
+            candidates.append((-min(clearance,4),stair_distance,action))
+    return min(candidates)[2] if candidates else None
+
+
 def bolt_path_clear(origin, target, scene, graphics, actors):
     # Native 10a8:13fe rounds ties toward the target and excludes both endpoints.
     x,y=origin

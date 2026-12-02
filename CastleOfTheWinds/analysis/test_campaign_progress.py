@@ -42,6 +42,20 @@ class CampaignProgressTest(unittest.TestCase):
         self.assertIsNone(rules.visible_bolt_target(player,rendered,step,definitions))
 
 
+    def test_withdraw_from_close_boss_without_stepping_into_another_enemy(self):
+        graphics=bytearray(0x114);graphics[0x10e]=128
+        scene=dict(width=7,height=1,cells=[dict(terrain=0) for _ in range(7)],objects=[])
+        self.assertEqual(rules.boss_withdrawal_step(dict(x=3,y=0),(1,0),scene,graphics),3)
+        scene['objects'].append(dict(position=dict(x=5,y=0),state=[2,96]))
+        self.assertIsNone(rules.boss_withdrawal_step(dict(x=3,y=0),(1,0),scene,graphics))
+        self.assertIsNone(rules.boss_withdrawal_step(dict(x=6,y=0),(1,0),scene,graphics))
+
+    def test_boss_withdrawal_favors_the_up_stair_among_safe_steps(self):
+        graphics=bytearray(0x160);graphics[0x10e]=128;graphics[0x10e+4*18]=128
+        scene=dict(width=7,height=5,cells=[dict(terrain=0) for _ in range(35)],objects=[])
+        scene['cells'][4*7+6]={'terrain':18}
+        self.assertEqual(rules.boss_withdrawal_step(dict(x=4,y=2),(2,2),scene,graphics),4)
+
     def test_bolt_path_clips_directional_ties_at_walls_and_actors(self):
         scene=dict(width=5,cells=[dict(terrain=0) for _ in range(15)])
         graphics=bytearray(0x114)

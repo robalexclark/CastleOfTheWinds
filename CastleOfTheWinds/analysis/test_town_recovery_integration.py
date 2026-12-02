@@ -239,6 +239,23 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertEqual(targets,[(4,2)]*4)
         self.assertEqual(result[0]['x'],4)
 
+    def test_tracked_boss_approach_continues_after_stationary_bolt_opens_story(self):
+        state=dict(x=1,y=2,area=20,health=5,maximumHealth=27,mana=2,spells=[],deathReason=None,story=None)
+        scene={'objects':[{'position':{'x':2,'y':2},'state':[1,96]}]}
+        def request(path,body=None,**kwargs):
+            if path.endswith('/scene'):return {'scene':scene}
+            if body is None:return {'state':state}
+            if path.endswith('/story/close'):state['story']=None
+            elif scene['objects']:
+                scene['objects'].clear()
+                state['story']={'id':10}
+            else:state['x']=2
+            return state
+        approach=actual('approach_target',request=request,directions=DIRECTIONS,actor_within=lambda *args:True,
+            should_cast_campaign_phase_door=lambda *args:False,route_to=lambda *a,**k:[3] if state['x']==1 else [])
+        result=approach('/api/games/test',(2,2),4,4,20,target_handle=0x6001)
+        self.assertEqual((result[0]['x'],result[0]['story']),(2,None))
+
     def test_final_retreat_spends_bolts_only_on_the_next_step(self):
         state=dict(x=4,y=2,area=20,health=21,maximumHealth=27,deathReason=None,story=None)
         def request(path,body=None,**kwargs):

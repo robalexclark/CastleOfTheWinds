@@ -6,7 +6,7 @@ import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
 from check_public_save_restart import prepare_original_item_use
-from campaign_route_rules import can_cast_training_bolt, visible_bolt_target, AnimationClockState, MERCHANT_SALE_ADAPTER_LIMITATION, merchant_sale_context, merchant_sale_after_context, pending_item_target_public_messages, inventory_transfer_context, inventory_transfer_after_context, apply_inventory_transfer_context, CampaignTrainingProgress, campaign_descent_ready, campaign_training_complete, native_depth
+from campaign_route_rules import boss_withdrawal_step, can_cast_training_bolt, visible_bolt_target, AnimationClockState, MERCHANT_SALE_ADAPTER_LIMITATION, merchant_sale_context, merchant_sale_after_context, pending_item_target_public_messages, inventory_transfer_context, inventory_transfer_after_context, apply_inventory_transfer_context, CampaignTrainingProgress, campaign_descent_ready, campaign_training_complete, native_depth
 from campaign_route_rules import floor_items, preferred_equipment_slots, pickup_equipment_slot, PaintHostState, paint_comparison_context, require_same_paint_host
 from campaign_route_rules import is_recovery_town, town_service_events, campaign_recovery_sale_candidate, DIRECTIONS as directions, actor_safe, adjacent_actor_action, armor_protection_bonus, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, campaign_recovery_funding_target, campaign_town_stair_order, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_armor_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_player_shield, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, retain_campaign_target, route_prefix_to_actor, safer_target_order, safer_training_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, town_return_connectors, training_actor_positions as eligible_training_actor_positions, training_actor_profiles as eligible_training_actor_profiles
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
@@ -815,7 +815,12 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                                      graphics=graphics,species_filter=74)
             if boss is not None:
                 bolt=next((spell for spell in player['spells'] if spell['index']==7 and spell['canCast']),None)
-                if bolt and bolt['manaCost']<=player['mana']:return cast_cold_bolt(prefix,boss)
+                if bolt and bolt['manaCost']<=player['mana']:
+                    withdraw=boss_withdrawal_step(player,boss,scene,graphics)
+                    if withdraw is not None:
+                        return request(path,{'action':withdraw},allow_close_combat=True,
+                                       training_target_positions=set(),auto_phase_door=False)
+                    return cast_cold_bolt(prefix,boss)
                 if bolt:
                     escaped=escape_with_phase_scroll(prefix,player,dev_state['records'])
                     if escaped is not None:return escaped
@@ -1861,7 +1866,7 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
         state=request(prefix+'/move',{'action':path[0]},allow_close_combat=allow_close_combat,
                       auto_phase_door=False,training_target_positions=targets)
         if state['deathReason'] or state['area']!=level:return None
-        if not allow_close_combat and state['health']*2<=state['maximumHealth'] and \
+        if target_handle is None and not allow_close_combat and state['health']*2<=state['maximumHealth'] and \
                 (state['x'],state['y'])!=(origin[0]+dx,origin[1]+dy) and actor_within(prefix,state,4):
             return None
     state=request(prefix)['state']
@@ -2684,7 +2689,7 @@ def finish_public_part_one(prefix,state):
         state=cast_shield(prefix)
         if state['deathReason'] or state['area']!=20:return blocked('death while shielding before Hrungnir')
     targets={(obj['position']['x'],obj['position']['y']) for obj in scene['objects']
-             if len(obj['state'])>3 and any(obj['state'][:4])}
+             if len(obj['state'])>3 and any(obj['state'][2:4])} | set(hrungnir_targets)
     priority=hrungnir_targets or floor_item_tiles(scene,bytes.fromhex(dev['data']),
         {int(handle):bytes.fromhex(record) for handle,record in dev['records'].items()},5,10)
     for point in nearest_campaign_target_order(targets,(state['x'],state['y']),priority):
