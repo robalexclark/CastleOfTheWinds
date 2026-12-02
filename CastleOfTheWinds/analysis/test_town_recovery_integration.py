@@ -649,13 +649,19 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
 
     def test_false_bag_flag_still_uses_carried_cure_through_normal_use_helper(self):
         raw=bytearray.fromhex('010bdc05000000005403110078100000010000000000')
-        player={'area':7,'bag':[{'handle':100,'canUse':False}]};used=[]
-        recover=actual('recover_poison_before_rest',has_timed_effect=lambda *args:True,http_request=lambda path:{'state':player},
+        player={'area':7,'mana':2,'spells':[],'bag':[{'handle':100,'canUse':False}]};used=[]
+        recover=actual('recover_poison_before_rest',can_neutralize_poison=actual('can_neutralize_poison'),
+            cast_neutralize_poison=lambda prefix,before:'cast',has_timed_effect=lambda *args:True,http_request=lambda path:{'state':player},
             is_cure_poison_item=is_cure_poison_item,use_item_and_compare=lambda prefix,handle:used.append(handle) or {'cured':True})
         self.assertEqual(recover('/api/games/same',{'records':{'100':raw.hex()}}),{'cured':True});self.assertEqual(used,[100])
         raw[12]=0xff;used.clear()
         with contextlib.redirect_stdout(io.StringIO()):result=recover('/api/games/same',{'records':{'100':raw.hex()}})
         self.assertIs(result,player);self.assertEqual(used,[])
+        player['spells']=[dict(index=12,canCast=True,manaCost=3)]
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertIs(recover('/api/games/same',{'records':{'100':raw.hex()}}),player)
+        player['mana']=3
+        self.assertEqual(recover('/api/games/same',{'records':{'100':raw.hex()}}),'cast')
 
     def test_shop_retains_recovery_potion_despite_can_use_false(self):
         raw=bytearray.fromhex('010bdc05000000005403110078100000010000000000')

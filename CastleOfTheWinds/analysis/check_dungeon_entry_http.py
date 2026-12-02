@@ -656,6 +656,27 @@ def movement_input(action,spell_choices):
     if spell_choices:result['spellChoices']=spell_choices
     return result
 
+def can_neutralize_poison(player):
+    return any(spell['index']==12 and spell['canCast'] and spell['manaCost']<=player['mana']
+               for spell in player['spells'])
+
+def cast_neutralize_poison(prefix,before):
+    state=http_request(prefix+'/spells/cast',{'index':12})
+    while state.get('casting') and state['casting']['phase']=='animation':
+        frame=state['casting']
+        time.sleep(1.02 if frame['sequence']==0 else .25)
+        state=http_request(prefix+'/spells/frame',{'castId':frame['id'],'sequence':frame['sequence']})
+    if state.get('casting'):raise AssertionError(('Unexpected Neutralize Poison prompt',state['casting']))
+    game_id=prefix.split('/')[-1]
+    state,choices=select_pending_spells(game_id,state)
+    inputs={'index':12,'localDateTime':test_now}
+    if choices:inputs['spellChoices']=choices
+    after=http_request('/__dev/games/'+game_id+'/step-state')['state']
+    proof=compare_public_step('spell-immediate',inputs,before,expected_state=after)
+    if state['deathReason']:death_comparisons.append(proof)
+    print('PUBLIC_NEUTRALIZE_POISON',state['deathReason'] or state['message'],proof['status'],flush=True)
+    return state
+
 def recover_poison_before_rest(prefix,before):
     if not has_timed_effect(before,32):return None
     game_id=prefix.split('/')[-1]
@@ -663,6 +684,7 @@ def recover_poison_before_rest(prefix,before):
     records=before['records']
     cure=next((item for item in player['bag'] if is_cure_poison_item(bytes.fromhex(records[str(item['handle'])]))),None)
     if cure is not None:return use_item_and_compare(prefix,cure['handle'])
+    if can_neutralize_poison(player):return cast_neutralize_poison(prefix,before)
     print('PUBLIC_REST_SKIPPED active poison without a carried cure',player['area'],flush=True)
     return player
 
@@ -775,6 +797,7 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                 dev_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
                 print('PUBLIC_POISON_CURE',player['deathReason'] or 'survived','poisonActive',has_timed_effect(dev_state,32))
                 if player['deathReason']:return player
+            elif can_neutralize_poison(player):return cast_neutralize_poison('/api/games/'+game_id,dev_state)
         shield=next((spell for spell in player['spells'] if spell['index']==5 and spell['canCast'] and
                      spell['manaCost']<=player['mana']),None)
         shield_active=has_player_shield(dev_state)
