@@ -901,7 +901,8 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
             if os.environ.get('COTW_REST_AFTER_HEAL')=='1' and player['area']>=3 and player['health']<player['maximumHealth'] and not actor_within('/api/games/'+game_id,player,4):
                 player=rest_for_health('/api/games/'+game_id)
                 if player['deathReason']:return player
-        if player['health']*4<=player['maximumHealth']*3 and not actor_within('/api/games/'+game_id,player,4):
+        if (player['health']*4<=player['maximumHealth']*3 and not actor_within(prefix,player,4) and
+                not ranged_actor_can_interrupt_rest(prefix,player)):
             before_health=player['health']
             player=rest_for_health('/api/games/'+game_id)
             print('PUBLIC_SAFE_HEALTH_REST',before_health,'->',player['health'],flush=True)
@@ -2404,10 +2405,10 @@ def shop_at_open_campaign_merchant(prefix,state):
     return state,bought
 
 
-def manticore_can_interrupt_rest(prefix,state):
+def ranged_actor_can_interrupt_rest(prefix,state):
     data,records,_=training_actor_state(prefix,state)
-    # A Manticore eight tiles away closed the gap and fired during health rest.
-    return any(species==55 and max(abs(x-state['x']),abs(y-state['y']))<=8
+    # Rest advances the scheduler, giving ranged attackers time to close and fire.
+    return any(species in (1,55) and max(abs(x-state['x']),abs(y-state['y']))<=8
                for (x,y),_,_,species,_ in eligible_training_actor_profiles(data,records,True))
 
 def recover_safely(prefix,state):
@@ -2436,7 +2437,7 @@ def recover_safely(prefix,state):
                                ('mana','maximumMana',rest_for_mana)):
         for _ in range(64):
             if state[field]>=state[maximum] or actor_within(prefix,state,4):break
-            if state['health']*2<=state['maximumHealth'] and manticore_can_interrupt_rest(prefix,state):
+            if state['health']*2<=state['maximumHealth'] and ranged_actor_can_interrupt_rest(prefix,state):
                 return state
             before_health=state['health']
             previous=state[field];previous_clock=state.get('clock');state=rest(prefix)

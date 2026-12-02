@@ -638,19 +638,21 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
     def test_low_health_recovery_avoids_manticore_eight_tiles_away(self):
         state=dict(area=14,x=44,y=20,health=5,maximumHealth=18,mana=4,maximumMana=8,bag=[],deathReason=None)
         actors=[((48,12),12,12,55,False)]
-        exposed=actual('manticore_can_interrupt_rest',training_actor_state=lambda *args:(None,None,None),
+        exposed=actual('ranged_actor_can_interrupt_rest',training_actor_state=lambda *args:(None,None,None),
                        eligible_training_actor_profiles=lambda *args:actors)
         recover=actual('recover_safely',http_request=lambda path:{'state':{}},has_timed_effect=lambda *args:False,
-                       actor_within=lambda *args:False,manticore_can_interrupt_rest=exposed,
+                       actor_within=lambda *args:False,ranged_actor_can_interrupt_rest=exposed,
                        rest_for_health=lambda *args:self.fail('Lethal health rest'),rest_for_mana=lambda *args:self.fail('Lethal mana rest'))
-        self.assertIs(recover('/api/games/test',state),state)
+        for species in (55,1):
+            actors[0]=((48,12),12,12,species,False)
+            self.assertIs(recover('/api/games/test',state),state)
         self.assertFalse(exposed('/api/games/test',dict(state,x=34,y=18)))
 
     def test_health_lost_to_ranged_attack_ends_recovery_before_mana_rest(self):
         state=dict(area=9,health=6,maximumHealth=18,mana=3,maximumMana=8,bag=[],deathReason=None)
         recover=actual('recover_safely',http_request=lambda path:{'state':{}},
             has_timed_effect=lambda *args:False,actor_within=lambda *args:False,
-            manticore_can_interrupt_rest=lambda *args:False,
+            ranged_actor_can_interrupt_rest=lambda *args:False,
             rest_for_health=lambda prefix:dict(state,health=after_health),
             rest_for_mana=lambda prefix:self.fail('The attacker can still reach the player.'))
         for after_health in (4,6):
