@@ -1708,7 +1708,7 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         healing=source.split("if player['area']>=3 and player['health']*2<=player['maximumHealth']:",1)[1].split('\n        if not heal_first:',1)[0]
         self.assertIn('is_synchronous_healing_item',healing)
         self.assertIn('use_item_and_compare',healing)
-        self.assertNotIn('actor_within',healing)
+        self.assertIn("available=ready if player['area']==20 and actor_within(prefix,player,1) else ready+player['bag']",healing)
 
     def test_part_one_route_collects_floor_healing_before_approaching_hrungnir(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()

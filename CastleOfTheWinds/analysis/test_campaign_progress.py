@@ -33,6 +33,11 @@ class CampaignProgressTest(unittest.TestCase):
         step['data']=data.hex()
         self.assertEqual(rules.visible_bolt_target(player,rendered,step,definitions,{(4,2)}),(4,2))
         self.assertIsNone(rules.visible_bolt_target(player,rendered,step,definitions,{(2,2),(9,2)}))
+        records['4']='0002'
+        struct.pack_into('<H',definitions,0x674,47)
+        self.assertEqual(rules.visible_bolt_target(player,rendered,step,definitions,species_filter=2),(4,2))
+        self.assertIsNone(rules.visible_bolt_target(player,rendered,step,definitions,species_filter=74))
+        records['4']='0001'
         struct.pack_into('<H',definitions,0xc7+18,2)
         self.assertIsNone(rules.visible_bolt_target(player,rendered,step,definitions))
 

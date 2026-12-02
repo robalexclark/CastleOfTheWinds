@@ -802,6 +802,11 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                      spell['manaCost']<=player['mana']),None)
         shield_active=has_player_shield(dev_state)
         rendered=http_request(prefix+'/scene');scene=rendered['scene']
+        if player['area']==20 and body['action'] in range(1,9) and any(
+                spell['index']==7 and spell['canCast'] and spell['manaCost']<=player['mana'] for spell in player['spells']):
+            boss=visible_bolt_target(player,rendered,dev_state,creature_definitions,training_target_positions,
+                                     graphics=graphics,species_filter=74)
+            if boss is not None:return cast_cold_bolt(prefix,boss)
         if body['action'] in range(1,9) and can_cast_training_bolt(player['spells'],player['mana']):
             target=visible_bolt_target(player,rendered,dev_state,creature_definitions,training_target_positions,graphics=graphics)
             if target is not None:return cast_cold_bolt(prefix,target)
@@ -838,7 +843,8 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
             return escaped
         if player['area']>=3 and player['health']*2<=player['maximumHealth']:
             ready=[item for item in player.get('useMenu',[]) if item['enabled']]
-            potion=next((item for item in ready+player['bag'] if is_synchronous_healing_item(
+            available=ready if player['area']==20 and actor_within(prefix,player,1) else ready+player['bag']
+            potion=next((item for item in available if is_synchronous_healing_item(
                 bytes.fromhex(dev_state['records'][str(item['handle'])]))),None)
             if potion is not None:
                 before_health=player['health']
@@ -2639,14 +2645,17 @@ def finish_public_part_one(prefix,state):
         if state['deathReason'] or state['area']!=20:return blocked('death while shielding before Hrungnir')
     targets={(obj['position']['x'],obj['position']['y']) for obj in scene['objects']
              if len(obj['state'])>3 and any(obj['state'][:4])}
-    for point in nearest_campaign_target_order(targets,(state['x'],state['y']),hrungnir_targets):
-        if approach_target(prefix,point,scene['width'],scene['height'],20,target_handle=hrungnir_targets.get(point)) is None:
+    priority=hrungnir_targets or floor_item_tiles(scene,bytes.fromhex(dev['data']),
+        {int(handle):bytes.fromhex(record) for handle,record in dev['records'].items()},5,10)
+    for point in nearest_campaign_target_order(targets,(state['x'],state['y']),priority):
+        if approach_target(prefix,point,scene['width'],scene['height'],20,allow_close_combat=not hrungnir_targets and point in priority,target_handle=hrungnir_targets.get(point)) is None:
             state=request(prefix)['state']
             if state['deathReason'] or state['area']!=20:return blocked('death or floor transition during Hrungnir/item route')
             continue
         state=request(prefix)['state']
         for _ in range(len(state['ground'])):
             state=request(prefix+'/items/get',{})
+            if any('amulet of kings' in item['name'].casefold() for item in state['bag']):break
         amulet=next((item for item in state['bag'] if 'amulet' in item['name'].casefold()),None)
         if amulet is None:continue
         state=use_original_item_and_compare(prefix,amulet['handle'])
