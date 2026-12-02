@@ -818,6 +818,12 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
         if player['area']==20 and body['action'] in range(1,9):
             boss=visible_bolt_target(player,rendered,dev_state,creature_definitions,training_target_positions,
                                      graphics=graphics,species_filter=74)
+            if training_target_positions and can_cast_training_bolt(player['spells'],player['mana']):
+                ogre=visible_bolt_target(player,rendered,dev_state,creature_definitions,graphics=graphics,species_filter=16)
+                if ogre is not None and (boss is None or
+                        max(abs(ogre[0]-player['x']),abs(ogre[1]-player['y'])) <
+                        max(abs(boss[0]-player['x']),abs(boss[1]-player['y']))):
+                    return cast_cold_bolt(prefix,ogre)
             if boss is not None:
                 bolt=next((spell for spell in player['spells'] if spell['index']==7 and spell['canCast']),None)
                 if bolt and bolt['manaCost']<=player['mana']:
@@ -943,14 +949,14 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                     if obj['state'][0] or obj['state'][1]]
             safe_cells={(i%scene['width'],i//scene['width']) for i in range(len(scene['cells']))
                         if actor_safe((i%scene['width'],i//scene['width']),actors,4)}
+            origin=(player['x'],player['y'])
+            current_distance=min(max(abs(origin[0]-x),abs(origin[1]-y)) for x,y in actors)
             retreat=route_to('/api/games/'+game_id,safe_cells,scene['width'],scene['height'],
-                             allow_doors=True,allow_events=True,avoid_actor_distance=4)
+                             allow_doors=True,allow_events=True,avoid_actor_distance=max(0,current_distance-1))
             if retreat:
                 body={'action':retreat[0]+42}
                 print('PUBLIC_LOW_HEALTH_RETREAT',player['health'],(player['x'],player['y']),body['action'],flush=True)
             else:
-                origin=(player['x'],player['y'])
-                current_distance=min(max(abs(origin[0]-x),abs(origin[1]-y)) for x,y in actors)
                 candidates=[]
                 for action,(dx,dy) in enumerate(directions,1):
                     target=(origin[0]+dx,origin[1]+dy)

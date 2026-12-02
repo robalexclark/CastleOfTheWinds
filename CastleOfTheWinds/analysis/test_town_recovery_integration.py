@@ -298,6 +298,21 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         result=approach('/api/games/test',(5,2),8,8,20,allow_close_combat=True,planned_retreat=True)
         self.assertEqual(result[0]['x'],5)
 
+    def test_boss_approach_shoots_a_closer_rendered_ogre(self):
+        prefix='/api/games/test'
+        player=dict(x=10,y=10,area=20,mana=12,spells=[])
+        def read(path):
+            if path==prefix:return {'state':player}
+            if path.endswith('/scene'):return {'scene':{}}
+            return {'state':{}}
+        def target(*args,species_filter,**kwargs):
+            return (13,10) if species_filter==16 else (15,10)
+        move=actual('request',http_request=read,reset_church_visit_session=lambda *args:None,
+                    has_timed_effect=lambda *args:False,has_player_shield=lambda *args:False,
+                    visible_bolt_target=target,can_cast_training_bolt=lambda *args:True,
+                    creature_definitions=b'',graphics=b'',cast_cold_bolt=lambda prefix,target:target)
+        self.assertEqual(move(prefix+'/move',{'action':3},training_target_positions={(15,10)}),(13,10))
+
     def test_escape_before_transferring_a_poison_cure_beside_an_attacker(self):
         prefix='/api/games/test'
         player=dict(bag=[{'handle':7}],mana=1,spells=[dict(index=4,canCast=True,manaCost=1)])
