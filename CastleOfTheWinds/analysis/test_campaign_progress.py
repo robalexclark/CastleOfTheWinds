@@ -33,6 +33,9 @@ class CampaignProgressTest(unittest.TestCase):
         step['data']=data.hex()
         self.assertEqual(rules.visible_bolt_target(player,rendered,step,definitions,{(4,2)}),(4,2))
         self.assertIsNone(rules.visible_bolt_target(player,rendered,step,definitions,{(2,2),(9,2)}))
+        struct.pack_into('<H',definitions,0xc7+18,2)
+        self.assertIsNone(rules.visible_bolt_target(player,rendered,step,definitions))
+
 
     def test_pickup_equip_requires_free_normal_slot_not_belt_storage(self):
         dagger=dict(equipmentSlots=[4],canEquip=True)

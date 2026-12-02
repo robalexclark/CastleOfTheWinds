@@ -820,6 +820,8 @@ def visible_bolt_target(player, rendered, step, creature_definitions, allowed_ta
         if allowed_targets is not None and (x,y) not in allowed_targets:continue
         distance=max(abs(x-player['x']),abs(y-player['y']))
         species=bytes.fromhex(step['records'][str(handle)])[1]
+        # Native Cold Bolt uses attack 2; species trait bit 1 grants immunity.
+        if struct.unpack_from('<H',creature_definitions,0xc7+18*species)[0]&2:continue
         icon=struct.unpack_from('<H',creature_definitions,0x670+2*species)[0]
         if distance<=5 and (x,y,icon) in icons:candidates.append((distance,x,y))
     return min(candidates)[1:] if candidates else None
