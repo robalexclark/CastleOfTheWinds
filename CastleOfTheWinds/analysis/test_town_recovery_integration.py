@@ -487,6 +487,16 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertEqual(recover('/api/games/same',state)['health'],20);self.assertEqual(used,[100])
         raw[16]=0xff;self.assertFalse(is_synchronous_healing_item(raw))
 
+    def test_health_lost_to_ranged_attack_ends_recovery_before_mana_rest(self):
+        state=dict(area=9,health=6,maximumHealth=18,mana=3,maximumMana=8,bag=[],deathReason=None)
+        recover=actual('recover_safely',http_request=lambda path:{'state':{}},
+            has_timed_effect=lambda *args:False,actor_within=lambda *args:False,
+            rest_for_health=lambda prefix:dict(state,health=after_health),
+            rest_for_mana=lambda prefix:self.fail('The attacker can still reach the player.'))
+        for after_health in (4,6):
+            with self.subTest(after_health=after_health):
+                self.assertEqual(recover('/api/games/test',state)['health'],after_health)
+
     def test_false_bag_flag_still_selects_mana_via_normal_use_helper(self):
         raw=bytearray.fromhex('010cdc050000000054031100721000001e000c000000')
         state={'area':16,'health':20,'maximumHealth':20,'mana':0,'maximumMana':2,'deathReason':None,'bag':[{'handle':100,'canUse':False}]};used=[]

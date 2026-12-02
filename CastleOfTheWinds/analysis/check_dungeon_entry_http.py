@@ -2276,9 +2276,10 @@ def recover_safely(prefix,state):
                                ('mana','maximumMana',rest_for_mana)):
         for _ in range(64):
             if state[field]>=state[maximum] or actor_within(prefix,state,4):break
+            before_health=state['health']
             previous=state[field];previous_clock=state.get('clock');state=rest(prefix)
-            if state['deathReason'] or state[field]<=previous and \
-                    (field=='health' or state.get('clock')==previous_clock):break
+            if state['deathReason'] or state['health']<before_health:return state
+            if state[field]<=previous and (field=='health' or state.get('clock')==previous_clock):return state
     return state
 
 def collect_floor_healing(prefix,state,level):
