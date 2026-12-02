@@ -770,7 +770,7 @@ def stop_campaign_readiness(reason, state, **details):
     raise SystemExit('Campaign readiness: '+reason)
 
 
-def request(path,body=None,expected=200,allow_close_combat=False,training_target_positions=None,auto_phase_door=True):
+def request(path,body=None,expected=200,allow_close_combat=False,training_target_positions=None,auto_phase_door=True,withdrawal=False):
     global last_stair_comparison
     last_stair_comparison=None
     if path in ('/api/games','/api/games/load'):
@@ -791,8 +791,10 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
     if path.endswith('/move') and body is not None and body.get('action')==80:
         return rest_for_mana('/api/games/'+path.split('/')[3])
     pre_state=None
-    if path.endswith('/move') and body is not None and type(body.get('action')) is int and body['action'] in (*range(1,11),42,*range(43,51)):
-        game_id=path.split('/')[3]
+    compared_move=path.endswith('/move') and body is not None and type(body.get('action')) is int and body['action'] in (*range(1,11),42,*range(43,51))
+    if compared_move:game_id=path.split('/')[3]
+    if withdrawal:assert compared_move and body['action'] in range(1,9)
+    if compared_move and not withdrawal:
         player=http_request('/api/games/'+game_id)['state']
         dev_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
         if has_timed_effect(dev_state,32):
@@ -818,8 +820,7 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                 if bolt and bolt['manaCost']<=player['mana']:
                     withdraw=boss_withdrawal_step(player,boss,scene,graphics)
                     if withdraw is not None:
-                        return request(path,{'action':withdraw},allow_close_combat=True,
-                                       training_target_positions=set(),auto_phase_door=False)
+                        return request(path,{'action':withdraw},withdrawal=True)
                     return cast_cold_bolt(prefix,boss)
                 if bolt:
                     escaped=escape_with_phase_scroll(prefix,player,dev_state['records'])
@@ -970,6 +971,7 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                 player=result
                 if player['health']*2<=player['maximumHealth']:return player
             else:raise AssertionError('Sixteen adjacent attacks did not clear before the planned public action.')
+    if compared_move:
         pre_public_message=http_request('/api/games/'+game_id)['state'].get('message','')
         pre_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
     try:
