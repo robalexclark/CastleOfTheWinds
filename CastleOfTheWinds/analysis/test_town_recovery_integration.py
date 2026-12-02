@@ -239,6 +239,19 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertEqual(targets,[(4,2)]*4)
         self.assertEqual(result[0]['x'],4)
 
+    def test_tracked_boss_withdraws_around_corner_before_routing_back(self):
+        state=dict(x=9,y=32,area=20,health=39,mana=14,deathReason=None,story=None,
+                   spells=[dict(index=7,canCast=True,manaCost=2)])
+        scene={'objects':[{'position':{'x':8,'y':35},'state':[1,96]}]}
+        def request(path,body=None,**kwargs):
+            if path.endswith('/scene'):return {'scene':scene}
+            if body is None:return {'state':state}
+            self.assertEqual((body,kwargs),({'action':2},{'withdrawal':True}))
+            return dict(state,area=19)
+        approach=actual('approach_target',request=request,graphics=graphics(),
+                        boss_withdrawal_step=lambda state,target,scene,graphics:2)
+        self.assertIsNone(approach('/game',(8,35),64,64,20,target_handle=0x6001))
+
     def test_tracked_boss_approach_continues_after_stationary_bolt_opens_story(self):
         state=dict(x=1,y=2,area=20,health=5,maximumHealth=27,mana=2,spells=[],deathReason=None,story=None)
         scene={'objects':[{'position':{'x':2,'y':2},'state':[1,96]}]}

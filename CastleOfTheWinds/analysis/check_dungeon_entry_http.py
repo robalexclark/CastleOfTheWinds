@@ -1824,6 +1824,13 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
                 target_handle=None
             else:
                 target=(actor['position']['x'],actor['position']['y'])
+                if level==20 and any(spell['index']==7 and spell['canCast'] and spell['manaCost']<=state['mana']
+                                     for spell in state.get('spells',[])):
+                    withdraw=boss_withdrawal_step(state,target,scene,graphics)
+                    if withdraw is not None:
+                        state=request(prefix+'/move',{'action':withdraw},withdrawal=True)
+                        if state['deathReason'] or state['area']!=level:return None
+                        continue
         path=route_to(prefix,target,width,height,allow_doors=True,allow_events=True,
                       avoid_actor_distance=avoid_actor_distance,target_actor=target if target_handle is not None else None)
         if path is None:
