@@ -1096,16 +1096,13 @@ def fight_route_blocker(prefix,target,width,height,level,allowed_actors=None,pha
             campaign_phase_door_position_is_new((state['x'],state['y']),phase_door_positions):
         state=cast_phase_door(prefix)
         return state['deathReason'] is not None or state['area']!=level or (state['x'],state['y'])!=start[:2]
-    attack=adjacent_actor_action(state,scene['objects'])
-    if attack is not None:
-        if not allow_close_combat and state['health']*2<=state['maximumHealth']:
-            return False
-        attacked=request(prefix+'/move',{'action':attack},allow_close_combat=allow_close_combat)
-        print('PUBLIC_ROUTE_BLOCKER',level,target,blocker,attack,(attacked['x'],attacked['y']),attacked['health'],attacked['deathReason'],attacked['message'],flush=True)
-        if attacked['area']!=level:raise AssertionError(('Player bump left the floor',level,attacked['area']))
-        return True
-    # A due actor can invalidate the planned approach; let the caller replan after any state progress.
-    return (state['x'],state['y'],state['clock']) != start
+    if not allow_close_combat and state['health']*2<=state['maximumHealth']:
+        return False
+    attack=route[0]
+    attacked=request(prefix+'/move',{'action':attack},allow_close_combat=allow_close_combat)
+    print('PUBLIC_ROUTE_BLOCKER',level,target,blocker,attack,(attacked['x'],attacked['y']),attacked['health'],attacked['deathReason'],attacked['message'],flush=True)
+    if not attacked['deathReason'] and attacked['area']!=level:raise AssertionError(('Player bump left the floor',level,attacked['area']))
+    return True
 
 def clear_adjacent_actors(prefix,level):
     for _ in range(16):
