@@ -1300,9 +1300,17 @@ internal static class TurnStepDriver
                 TimeProvider animationClock = input.TryGetProperty("animationClockCentiseconds", out var animationSamples)
                     ? new SampledAnimationClock(animationSamples.EnumerateArray().Select(sample => sample.GetInt32()).ToArray())
                     : new MissingAnimationClock();
-                var session = new OpeningGameSession(image, world, data[0x4d22] != 0, new DriverClock(), null, handles, next,
+                HighScoreStore? scoreStore = null;
+                var commandClock = new DriverClock();
+                if (request.TryGetProperty("browserTerminalClock", out var terminalClock))
+                {
+                    commandClock = new DriverClock(terminalClock.GetDateTimeOffset());
+                    scoreStore = new HighScoreStore();
+                }
+                var session = new OpeningGameSession(image, world, data[0x4d22] != 0, commandClock, null, handles, next,
                     animationTimeProvider: animationClock);
                 BindPaintHost(session,request);
+                if (scoreStore is not null) session.BindHighScoreStore(scoreStore);
                 session.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
                 session.RestoreFreeObjectRecord(freeRecord!);
                 Queue<bool>? allocationOutcomes = request.TryGetProperty("scheduledQueueAllocationOutcomes", out var outcomes)
@@ -1393,6 +1401,8 @@ internal static class TurnStepDriver
                     { before = draw.Before, bound = draw.Bound, after = draw.Result.State, value = draw.Result.Value })).ToList();
                 return Result(session.Data.ToArray(), itemUseRecords, session.NextHandle, 0, itemUseMessages, observedDraws,
                     evidenceReads, itemUseUnsupported, storyPage: itemUseSnapshot?.Story?.Id, levelCaches: session.StepCachePayloads,
+                    scoreUpdate: scoreStore?.Read().File is { } scores ? new { file=Convert.ToHexStringLower(scores),
+                        table=Convert.ToHexStringLower(session.Data.Slice(HighScoreRules.TableOffset,HighScoreRules.TableSize)) } : null,
                     storyTextWindows: input.TryGetProperty("storyWindowHost", out var storyHost) && storyHost.GetBoolean()
                         ? new { mainEnabled = itemUseSnapshot!.StoryMainEnabled,
                             texts = itemUseSnapshot.StoryWindows!.Select((window,index) => new { index, page = window.Page, remaining = window.Remaining }).ToArray() } : null,
