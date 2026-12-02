@@ -67,6 +67,17 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertEqual(route('/game',(2,0)),[3,3])
         self.assertIsNone(route('/game',(2,0),excluded_positions={(1,0)}))
 
+    def test_boss_route_can_end_on_hrungnir_while_other_creatures_block_steps(self):
+        state={'area':20,'x':0,'y':0}
+        actor=lambda x:{'position':{'x':x,'y':0},'index':x,'state':[x,96]}
+        scene={'width':3,'height':1,'objects':[actor(2)],'cells':[{'terrain':1,'objectIndex':0}]*3}
+        route=actual('route_to',request=lambda path:{'scene':scene} if path.endswith('/scene') else {'state':state},
+                     directions=DIRECTIONS,graphics=graphics(),deque=deque,is_recovery_town=is_recovery_town)
+        self.assertIsNone(route('/game',(2,0)))
+        self.assertEqual(route('/game',(2,0),target_actor=(2,0)),[3,3])
+        scene['objects'].append(actor(1))
+        self.assertIsNone(route('/game',(2,0),target_actor=(2,0)))
+
     def test_full_pack_armor_swap_uses_free_hand(self):
         def snapshot(body,hand):
             return {'deathReason':None,'equipment':[{'slot':0,'handle':body},{'slot':7,'handle':hand}]}

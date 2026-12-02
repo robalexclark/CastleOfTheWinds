@@ -1065,12 +1065,13 @@ def checkpoint_floor(state,game_id):
     print('DEEPEST_FLOOR_SAVE '+json.dumps({'rank':rank,'area':area,'bytes':len(data)}),flush=True)
 stair_connectivity={}
 
-def route_to(prefix,target,width=None,height=None,allow_doors=False,open_secret=None,allow_actors=False,allow_events=False,avoid_traps=True,avoid_actor_distance=0,excluded_positions=()):
+def route_to(prefix,target,width=None,height=None,allow_doors=False,open_secret=None,allow_actors=False,allow_events=False,avoid_traps=True,avoid_actor_distance=0,excluded_positions=(),target_actor=None):
     """Terrain BFS for public movement; scene flags can hide traversable cells."""
     state=request(prefix)['state'];scene=request(prefix+'/scene')['scene'];cells=scene['cells']
     if width is None:width=scene['width']
     if height is None:height=scene['height']
     actors={(o['position']['x'],o['position']['y']) for o in scene['objects'] if o['state'][0] or o['state'][1]}
+    if target_actor is not None:actors.discard(target_actor)
     objects={o['index']:o['state'] for o in scene['objects']}
     targets={target} if isinstance(target,tuple) else set(target)
     if not allow_actors:targets.difference_update(actors)
@@ -1109,7 +1110,7 @@ def route_to(prefix,target,width=None,height=None,allow_doors=False,open_secret=
     else:path=None
     if path is None and avoid_traps:
         return route_to(prefix,target,width,height,allow_doors,open_secret,allow_actors,allow_events,avoid_traps=False,
-                        avoid_actor_distance=avoid_actor_distance,excluded_positions=excluded_positions)
+                        avoid_actor_distance=avoid_actor_distance,excluded_positions=excluded_positions,target_actor=target_actor)
     return path
 
 def approach_fixed_event(prefix,target,width=48,height=40):
@@ -1816,13 +1817,13 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
             else:
                 target=(actor['position']['x'],actor['position']['y'])
         path=route_to(prefix,target,width,height,allow_doors=True,allow_events=True,
-                      avoid_actor_distance=avoid_actor_distance)
+                      avoid_actor_distance=avoid_actor_distance,target_actor=target if target_handle is not None else None)
         if path is None:
             no_path+=1
             if allow_route_combat:
                 for clearance in range(avoid_actor_distance-1,-1,-1):
                     path=route_to(prefix,target,width,height,allow_doors=True,allow_events=True,
-                                  avoid_actor_distance=clearance)
+                                  avoid_actor_distance=clearance,target_actor=target if target_handle is not None else None)
                     if path is not None:
                         break
                 else:
