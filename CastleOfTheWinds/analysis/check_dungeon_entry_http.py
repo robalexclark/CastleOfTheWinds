@@ -2,7 +2,7 @@
 if __name__ != '__main__':
     raise ImportError('check_dungeon_entry_http.py is an executable campaign probe, not an importable module.')
 
-import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
+import copy,hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
 from check_public_save_restart import prepare_original_item_use
@@ -172,6 +172,7 @@ def cast_magic_arrow_at_adjacent_actor(prefix,state,allowed_targets=None):
     return cast
 
 def compare_public_step(operation,inputs,state,expected_state=None,expected_messages=None,return_states=False,pending_item_history=None,sale_entered_yes_tail=None,sale_before_message=None):
+    step_comparison_diagnostic.clear()
     try:
         return _compare_public_step(operation,inputs,state,expected_state,expected_messages,return_states,pending_item_history=pending_item_history,sale_entered_yes_tail=sale_entered_yes_tail,sale_before_message=sale_before_message)
     except Exception as error:
@@ -185,7 +186,7 @@ def compare_public_step(operation,inputs,state,expected_state=None,expected_mess
         if failure_path:Path(failure_path).write_text(json.dumps(diagnostic,separators=(',',':')))
         print('PUBLIC_STEP_COMPARISON_FAILURE '+json.dumps({'operation':operation,'input':inputs,'error':str(error),
               'stateSummary':{key:state.get(key) for key in ('area','x','y','health','maximumHealth','clock','deathReason')},
-              'nativeManagedCaptured':bool(failure_path)},separators=(',',':')),flush=True)
+              'nativeManagedCaptured':bool(failure_path and 'native' in diagnostic and 'managed' in diagnostic)},separators=(',',':')),flush=True)
         raise
 
 def transfer_item_and_compare(path, body):
@@ -394,7 +395,6 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
     if paint_host is not None:
         comparison_state,paint_context=paint_comparison_context(comparison_state,paint_host)
         effective_request.update(state=comparison_state,paintContext=paint_context)
-    step_comparison_diagnostic.clear()
     step_comparison_diagnostic['effectiveRequest']=effective_request
     request_line=json.dumps(effective_request,separators=(',',':'))+'\n'
     from concurrent.futures import ThreadPoolExecutor
@@ -830,7 +830,8 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                 divisor=int.from_bytes(data[0x4d14:0x4d16],'little')
                 elapsed=max(1,((50*factor)&0xffffffff)//divisor)&0xffff
                 data[0x4cfc:0x4cfe]=healed_health.to_bytes(2,'little')
-                healing_state=dict(pre_finish_state,data=data.hex())
+                healing_state=copy.copy(pre_finish_state)
+                healing_state['data']=data.hex()
                 comparison=compare_public_step('turn',{'elapsed':elapsed,'stop':False},healing_state,
                     expected_state=record['publicAfterStep'],
                     expected_messages=healed['message'].split('\r\n')[1:])

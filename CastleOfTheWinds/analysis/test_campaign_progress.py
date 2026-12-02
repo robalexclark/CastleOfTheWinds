@@ -109,8 +109,11 @@ class CampaignProgressTest(unittest.TestCase):
         after=rules.PaintHostState(dict(data='after'),dict(clientRect=[0,0,32,32],dirtyRects=[]))
         evidence=dict(effectiveRequest=dict(operation='mana-rest',input={},state=dict(before),paintContext=before.paint_host),
                       native=dict(paintContract=dict(afterHost=before.paint_host)),managed=dict(paintHost=after.paint_host))
-        def mismatch(*args,**kwargs):raise AssertionError('Pending paint region mismatch')
-        n=dict(json=json,os=os,Path=Path,step_comparison_diagnostic=evidence,_compare_public_step=mismatch)
+        def mismatch(*args,**kwargs):
+            self.assertEqual(n['step_comparison_diagnostic'],{})
+            n['step_comparison_diagnostic'].update(evidence)
+            raise AssertionError('Pending paint region mismatch')
+        n=dict(json=json,os=os,Path=Path,step_comparison_diagnostic=dict(native="previous step"),_compare_public_step=mismatch)
         exec(self.functions('compare_public_step'),n)
         with tempfile.TemporaryDirectory() as directory:
             path=Path(directory)/'step-failure.json'
