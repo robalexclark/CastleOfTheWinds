@@ -1777,7 +1777,7 @@ def approach_stair(prefix,level,terrain,prefer_nearest=False,prefer_town=False):
         data=bytes.fromhex(http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']['data'])
         ordered=campaign_town_stair_order(data,level,{stair:None if path is None else len(path)
                                                      for stair,path in routes.items()})
-    elif prefer_nearest:ordered=nearest_target_order(routes)
+    elif prefer_nearest or (level>=10 and terrain==19):ordered=nearest_target_order(routes)
     else:ordered.sort(key=lambda stair:routes[stair] is None)
     stair_connectivity[level]={'reachable':sum(path is not None for path in routes.values()),
                                'total':len(routes),'terrain':terrain,'stairs':ordered}

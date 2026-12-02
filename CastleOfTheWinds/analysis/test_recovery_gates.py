@@ -1540,7 +1540,7 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         stair=source.split('def approach_stair(',1)[1].split('\ndef stair_routes',1)[0]
         self.assertIn('ordered=campaign_town_stair_order(data,level,',stair)
-        self.assertIn('elif prefer_nearest:ordered=nearest_target_order(routes)',stair)
+        self.assertIn('elif prefer_nearest or (level>=10 and terrain==19):ordered=nearest_target_order(routes)',stair)
         self.assertIn('allow_close_combat=prefer_town,',stair)
         self.assertNotIn('allow_close_combat=prefer_nearest,',stair)
         self.assertIn('allow_route_combat=True',stair)
