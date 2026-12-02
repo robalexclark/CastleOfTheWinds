@@ -51,8 +51,8 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             if state['x'] == 1: return []
             return [3] if kwargs['avoid_actor_distance'] <= 1 else None
         approach = actual('approach_target', request=request, route_to=route,
-                          actor_within=lambda *args: False, directions=DIRECTIONS,
-                          should_cast_campaign_phase_door=lambda *args: False)
+                          actor_within=lambda *args: True, directions=DIRECTIONS,
+                          should_cast_campaign_phase_door=lambda *args: True)
         result = approach('/api/games/a', (1, 0), 2, 1, 2, planned_retreat=True)
         self.assertEqual((result[0]['x'], result[0]['y']), (1, 0))
         self.assertEqual(len(calls), 1)
@@ -370,14 +370,18 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             minimum_level=1,retreat_to_town=lambda *args:self.fail('Area ID must not demand level7'))
         self.assertIs(progression('/api/games/same',state),state)
 
-    def test_final_area_exhausted_safe_targets_does_not_force_training_recovery(self):
-        state={'area':20,'level':2,'deathReason':None};checks=[]
-        def eligible(prefix,current):checks.append(current);return []
+    def test_level_one_with_no_safe_final_floor_targets_retreats(self):
+        state={'area':20,'level':1,'deathReason':None}
+        retreats=[]
+        def retreat(prefix,current):
+            retreats.append(current)
+            return dict(current,area=19)
         progression=actual('progress_before_final_floor',campaign_training_target=campaign_training_target,
-            minimum_level=1,training_actor_positions=eligible,
-            retreat_to_town=lambda *args:self.fail('No eligible training target remains.'))
-        self.assertIs(progression('/api/games/same',state),state)
-        self.assertEqual(checks,[state])
+            minimum_level=1,json=json,training_actor_positions=lambda *args:[],
+            retreat_to_town=retreat,is_recovery_town=is_recovery_town)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertIsNone(progression('/api/games/same',state))
+        self.assertEqual(retreats,[state])
 
     def test_resumed7_refuses_unrelated_story_before_recovery(self):
         state={'area':7,'story':{'id':2},'deathReason':None}

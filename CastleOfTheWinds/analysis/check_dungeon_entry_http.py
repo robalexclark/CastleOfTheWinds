@@ -1740,7 +1740,7 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
                 secret_progress+=1;continue
             return None
         if not path:return state,scene,steps
-        if not phase_door_attempted and actor_within(prefix,state,4) and should_cast_campaign_phase_door(
+        if not planned_retreat and not phase_door_attempted and actor_within(prefix,state,4) and should_cast_campaign_phase_door(
                 state['health'],state['maximumHealth'],state['spells'],state['mana'],True,
                 phase_door_health_limit):
             recovered=recover_safely(prefix,state)
@@ -1785,7 +1785,7 @@ def approach_stair(prefix,level,terrain,prefer_nearest=False,prefer_town=False):
     for stair in ordered:
         # A townward route owns its step; generic low-health flight must not redirect it.
         result=approach_target(prefix,stair,scene['width'],scene['height'],level,
-                               allow_close_combat=prefer_town,
+                               allow_close_combat=prefer_town, planned_retreat=prefer_town,
                                allow_route_combat=True,
                                phase_door_health_limit=(3,4) if prefer_town else (1,2))
         if result is not None:
@@ -1807,7 +1807,7 @@ def approach_stair_with_phase_door(prefix,level,terrain,prefer_nearest=False,pre
         return len(phase_door_positions)<8 and campaign_phase_door_position_is_new(
             (state['x'],state['y']),phase_door_positions)
     state=request(prefix)['state']
-    if state['area']==level and actor_within(prefix,state,4) and should_cast_campaign_phase_door(
+    if not prefer_town and state['area']==level and actor_within(prefix,state,4) and should_cast_campaign_phase_door(
             state['health'],state['maximumHealth'],state['spells'],state['mana'],True):
         if not phase_door_position_is_new(state):return None
         state=cast_phase_door(prefix)
@@ -2581,8 +2581,8 @@ def progress_before_final_floor(prefix,state):
     dev=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
     depth=native_depth(bytes.fromhex(dev['data']),state['area'])
     target=campaign_training_target(depth,minimum_level,state['level'],depth_scaled=True)
-    eligible_targets=None if state['level']>=target else training_actor_positions(prefix,state)
-    if campaign_training_complete(state['level'],target,eligible_targets):return state
+    # Exhausting local training targets cannot make the character ready for Hrungnir.
+    if state['level']>=target:return state
     print('PUBLIC_CAMPAIGN_RECOVERY_PROGRESSION',json.dumps({'area':20,'nativeDepth':depth,'characterLevel':state['level'],'targetLevel':target,'reason':'resumed-final-floor-below-depth-target'},separators=(',',':')),flush=True)
     # Split recovery from progression: actually return to recovered Town7 services.
     # A subsequent same-character continuation uses the existing bounded cached-floor hunters.
@@ -2700,6 +2700,8 @@ if len(sys.argv) == 3 and sys.argv[1] == '--compare-recorded-death':
         action = evidence['input'].get('action')
         if action == 40:
             operation, inputs = 'player-wait', {'action': action}
+        elif action == 42:
+            operation, inputs = 'player-search', {'action': action}
         elif action in (59, 80):
             operation, inputs = ('health-rest' if action == 59 else 'mana-rest'), {}
         elif type(action) is int and (1 <= action <= 10 or 43 <= action <= 50):
