@@ -6,7 +6,7 @@ import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
 from check_public_save_restart import prepare_original_item_use
-from campaign_route_rules import AnimationClockState, MERCHANT_SALE_ADAPTER_LIMITATION, merchant_sale_context, merchant_sale_after_context, pending_item_target_public_messages, inventory_transfer_context, inventory_transfer_after_context, apply_inventory_transfer_context, CampaignTrainingProgress, campaign_descent_ready, campaign_training_complete, native_depth
+from campaign_route_rules import visible_bolt_target, AnimationClockState, MERCHANT_SALE_ADAPTER_LIMITATION, merchant_sale_context, merchant_sale_after_context, pending_item_target_public_messages, inventory_transfer_context, inventory_transfer_after_context, apply_inventory_transfer_context, CampaignTrainingProgress, campaign_descent_ready, campaign_training_complete, native_depth
 from campaign_route_rules import floor_items, preferred_equipment_slots, pickup_equipment_slot, PaintHostState, paint_comparison_context, require_same_paint_host
 from campaign_route_rules import is_recovery_town, town_service_events, campaign_recovery_sale_candidate, DIRECTIONS as directions, actor_safe, adjacent_actor_action, armor_protection_bonus, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, campaign_recovery_funding_target, campaign_town_stair_order, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_armor_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_player_shield, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, retain_campaign_target, route_prefix_to_actor, safer_target_order, safer_training_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, town_return_connectors, training_actor_positions as eligible_training_actor_positions, training_actor_profiles as eligible_training_actor_profiles
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
@@ -31,6 +31,7 @@ ANALYSIS=Path(__file__).resolve().parent
 source=(ANALYSIS.parents[1]/'castwind/castle1/CASTLE1.EXE').read_bytes()
 ne=struct.unpack_from('<I',source,60)[0];table=ne+struct.unpack_from('<H',source,ne+34)[0];shift=struct.unpack_from('<H',source,ne+50)[0]
 sector,size=struct.unpack_from('<HH',source,table+20*8);graphics=source[sector<<shift:(sector<<shift)+size]
+sector,size=struct.unpack_from('<HH',source,table+18*8);creature_definitions=source[sector<<shift:(sector<<shift)+size]
 def http_request(path,body=None,expected=200):
     if isinstance(body,dict) and path.endswith('/spells/cast'):
         player=http_request(path.rsplit('/',2)[0])['state']
@@ -124,6 +125,28 @@ def compare_shield_finish_death(prefix,state,before):
     death_comparisons.append(comparison)
     print('PUBLIC_DEATH shield-cast',state['deathReason'],flush=True)
     print('PUBLIC_DEATH_CLASSIFICATION '+json.dumps(comparison,separators=(',',':')),flush=True)
+
+def cast_cold_bolt(prefix,target):
+    game_id=prefix.split('/')[-1]
+    step_path='/__dev/games/'+game_id+'/step-state'
+    before=http_request(step_path)['state']
+    inputs=dict(index=7,localDateTime=test_now)
+    state=http_request(prefix+'/spells/cast',{'index':7})
+    frame=state.get('casting')
+    if frame and frame['phase']=='target':
+        x,y=target
+        inputs.update(targetStage='resolve',target=[x,y])
+        state=http_request(prefix+'/spells/target',dict(castId=frame['id'],x=x,y=y))
+    while state.get('casting') and state['casting']['phase']=='animation':
+        frame=state['casting']
+        time.sleep(1/60)
+        state=http_request(prefix+'/spells/frame',dict(castId=frame['id'],sequence=frame['sequence']))
+    state,choices=select_pending_spells(game_id,state)
+    if choices:inputs['spellChoices']=choices
+    proof=compare_public_step('spell-immediate',inputs,before,expected_state=http_request(step_path)['state'])
+    if state['deathReason']:death_comparisons.append(proof)
+    print('PUBLIC_COLD_BOLT',target,state['message'],proof['status'],flush=True)
+    return state
 
 def cast_magic_arrow_at_adjacent_actor(prefix,state,allowed_targets=None):
     if state['health']*4>state['maximumHealth']*3:return state
@@ -755,7 +778,11 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
         shield=next((spell for spell in player['spells'] if spell['index']==5 and spell['canCast'] and
                      spell['manaCost']<=player['mana']),None)
         shield_active=has_player_shield(dev_state)
-        scene=http_request('/api/games/'+game_id+'/scene')['scene']
+        rendered=http_request(prefix+'/scene');scene=rendered['scene']
+        if body['action'] in range(1,9) and any(spell['index']==7 and spell['canCast'] and
+                spell['manaCost']<=player['mana'] for spell in player['spells']):
+            target=visible_bolt_target(player,rendered,dev_state['records'],creature_definitions,training_target_positions)
+            if target is not None:return cast_cold_bolt(prefix,target)
         depth=native_depth(bytes.fromhex(dev_state['data']),player['area'])
         if body['action']==10 and os.environ.get('COTW_DEPTH_SCALED_TRAINING','1')=='1':
             terrain=scene['cells'][player['y']*scene['width']+player['x']]['terrain']

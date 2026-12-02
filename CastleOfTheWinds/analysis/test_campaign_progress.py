@@ -7,6 +7,18 @@ from analysis import campaign_route_rules as rules
 from analysis.campaign_route_rules import CampaignTrainingProgress, campaign_descent_ready
 
 class CampaignProgressTest(unittest.TestCase):
+    def test_cold_bolt_selects_only_a_rendered_allowed_creature(self):
+        definitions=bytearray(0x680)
+        struct.pack_into('<H',definitions,0x672,47)
+        objects=[dict(position=dict(x=x,y=2),state=[x,0]) for x in (2,3,4,9)]
+        rendered=dict(scene=dict(objects=objects),operations=[
+            dict(kind=2,x=x*32,y=64,resourceId=47 if x!=2 else 50) for x in (2,3,4,9)])
+        player=dict(x=1,y=2)
+        records={str(obj['state'][0]):'0001' for obj in objects}
+        self.assertEqual(rules.visible_bolt_target(player,rendered,records,definitions),(3,2))
+        self.assertEqual(rules.visible_bolt_target(player,rendered,records,definitions,{(4,2)}),(4,2))
+        self.assertIsNone(rules.visible_bolt_target(player,rendered,records,definitions,{(2,2),(9,2)}))
+
     def test_pickup_equip_requires_free_normal_slot_not_belt_storage(self):
         dagger=dict(equipmentSlots=[4],canEquip=True)
         self.assertIsNone(rules.pickup_equipment_slot(dagger,bytes([6]),[dict(slot=2,handle=100)]))

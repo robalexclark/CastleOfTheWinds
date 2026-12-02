@@ -799,6 +799,22 @@ def canonicalize_record_handles(handle, record, handles):
             record[offset:offset + 2] = handles[value].to_bytes(2, 'little')
 
 
+def visible_bolt_target(player, rendered, records, creature_definitions, allowed_targets=None):
+    icons={(draw['x']//32,draw['y']//32,draw['resourceId'])
+           for draw in rendered['operations'] if draw['kind']==2}
+    candidates=[]
+    for obj in rendered['scene']['objects']:
+        handle=obj['state'][0]|(obj['state'][1]<<8)
+        if not handle:continue
+        x,y=obj['position']['x'],obj['position']['y']
+        if allowed_targets is not None and (x,y) not in allowed_targets:continue
+        distance=max(abs(x-player['x']),abs(y-player['y']))
+        species=bytes.fromhex(records[str(handle)])[1]
+        icon=struct.unpack_from('<H',creature_definitions,0x670+2*species)[0]
+        if distance<=5 and (x,y,icon) in icons:candidates.append((distance,x,y))
+    return min(candidates)[1:] if candidates else None
+
+
 def adjacent_actor_action(player, objects):
     x, y = player['x'], player['y']
     actors = [obj for obj in objects if (obj['state'][0] or obj['state'][1]) and
