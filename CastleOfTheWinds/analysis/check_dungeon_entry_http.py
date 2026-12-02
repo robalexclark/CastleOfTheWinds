@@ -2604,7 +2604,8 @@ def finish_public_part_one(prefix,state):
     dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
     shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast'] and
                  spell['manaCost']<=state['mana']),None)
-    needs_shield_prep=bool(hrungnir_targets and shield is not None and not has_player_shield(dev) and
+    prepare_shield=shield is not None and not has_player_shield(dev) and not can_cast_training_bolt(state['spells'],state['mana'])
+    needs_shield_prep=bool(hrungnir_targets and prepare_shield and
                            actor_within(prefix,state,4))
     if should_refresh_final_floor(state['mana'],state['health'],state['maximumHealth'],
                                   actor_within(prefix,state,4),game_id in final_floor_refresh_attempted) or needs_shield_prep:
@@ -2687,8 +2688,7 @@ def finish_public_part_one(prefix,state):
             print('PUBLIC_FINAL_FLOOR_REFRESH_SKIPPED no reachable Level20 up stair; continuing on current component',flush=True)
         else:
             return blocked('no reachable Level20 up stair for final-floor recovery')
-    if (hrungnir_targets and state['health']*2>state['maximumHealth'] and shield is not None and
-            not has_player_shield(dev)):
+    if hrungnir_targets and state['health']*2>state['maximumHealth'] and prepare_shield:
         state=cast_shield(prefix)
         if state['deathReason'] or state['area']!=20:return blocked('death while shielding before Hrungnir')
     targets={(obj['position']['x'],obj['position']['y']) for obj in scene['objects']

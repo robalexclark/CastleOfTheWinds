@@ -1043,8 +1043,9 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         self.assertIn('Phase Door to escape Level19 threat',ending)
         self.assertLess(ending.index('should_refresh_final_floor('), ending.index('shielding before Hrungnir'))
         self.assertIn("spell['manaCost']<=state['mana']",ending)
-        self.assertIn("not has_player_shield(dev)):\n        state=cast_shield(prefix)",ending)
-        self.assertIn('needs_shield_prep=bool(hrungnir_targets and shield is not None',ending)
+        self.assertIn("prepare_shield=shield is not None and not has_player_shield(dev) and not can_cast_training_bolt",ending)
+        self.assertIn("and prepare_shield:\n        state=cast_shield(prefix)",ending)
+        self.assertIn('needs_shield_prep=bool(hrungnir_targets and prepare_shield',ending)
         prepare=source.split('def prepare_for_descent',1)[1].split('\ndef finish_public_part_one',1)[0]
         self.assertNotIn('starting_spell!=5',prepare)
         self.assertIn('shield is not None and not has_player_shield(dev)',prepare)
