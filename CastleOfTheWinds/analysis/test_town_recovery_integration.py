@@ -159,6 +159,18 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                 with self.assertRaises(StopIteration):finish('/api/games/game',initial)
                 self.assertEqual(events,(['rest'] if mana<20 else [])+[('collect',20)])
 
+    def test_depleted_return_with_hrungnir_nearby_uses_scroll_before_moving(self):
+        state=dict(area=20,x=34,y=7,mana=0,maximumMana=20,health=39,maximumHealth=39,deathReason=None)
+        recovered=dict(state,x=42,y=5,mana=12,health=24)
+        def collect(prefix,player,level):
+            self.assertIs(player,recovered)
+            raise StopIteration
+        finish=actual('finish_public_part_one',actor_within=lambda *args:True,
+            training_actor_profiles=lambda *args:[((31,10),10,90,74,False)],
+            http_request=lambda path:{'state':{'records':{}}},
+            escape_with_phase_scroll=lambda *args:recovered,collect_floor_healing=collect)
+        with self.assertRaises(StopIteration):finish('/api/games/game',state)
+
     def test_final_floor_approach_tracks_a_moving_creature_then_its_drop_tile(self):
         scene={'objects':[{'position':{'x':4,'y':2},'state':[1,96]}]}
         state=dict(x=1,y=2,area=20,health=27,maximumHealth=27,deathReason=None,story=None)

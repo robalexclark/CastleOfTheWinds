@@ -753,6 +753,14 @@ def sell_carried_item(prefix, handle, proceed=True):
     print('PUBLIC_ITEM_SALE',handle,'yes-tail',entered_yes_tail,comparison['status'],'RNG',comparison['randomDraws'])
     return result
 
+def escape_with_phase_scroll(prefix,player,records):
+    scroll=next((item for item in (player.get('useMenu') or [])+player['bag']
+                 if records[str(item['handle'])].startswith('0206')),None)
+    if scroll is None:return None
+    escaped=use_original_item_and_compare(prefix,scroll['handle'])
+    if not escaped['deathReason'] and not actor_within(prefix,escaped,4):return rest_for_mana(prefix)
+    return escaped
+
 def stop_campaign_readiness(reason, state, **details):
     outcome=dict(kind='campaign-readiness-stop', reason=reason, area=state['area'],
                  level=state['level'], health=state['health'], mana=state['mana'], **details)
@@ -809,12 +817,8 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                 bolt=next((spell for spell in player['spells'] if spell['index']==7 and spell['canCast']),None)
                 if bolt and bolt['manaCost']<=player['mana']:return cast_cold_bolt(prefix,boss)
                 if bolt:
-                    scroll=next((item for item in (player.get('useMenu') or [])+player['bag']
-                                 if dev_state['records'][str(item['handle'])].startswith('0206')),None)
-                    if scroll is not None:
-                        escaped=use_original_item_and_compare(prefix,scroll['handle'])
-                        if not escaped['deathReason'] and not actor_within(prefix,escaped,4):return rest_for_mana(prefix)
-                        return escaped
+                    escaped=escape_with_phase_scroll(prefix,player,dev_state['records'])
+                    if escaped is not None:return escaped
         if body['action'] in range(1,9) and can_cast_training_bolt(player['spells'],player['mana']):
             target=visible_bolt_target(player,rendered,dev_state,creature_definitions,training_target_positions,graphics=graphics)
             if target is not None:return cast_cold_bolt(prefix,target)
@@ -2544,6 +2548,14 @@ def finish_public_part_one(prefix,state):
         print('INCOMPLETE Part One ending: '+reason+f' (area {current["area"]}, health {current["health"]}, death {current["deathReason"]})')
         return None
     game_id=prefix.split('/')[-1]
+    if state['mana']<=0 and actor_within(prefix,state,4):
+        nearby=training_actor_profiles(prefix,state)
+        if any(species==74 and max(abs(x-state['x']),abs(y-state['y']))<=4 for (x,y),_,_,species,_ in nearby):
+            records=http_request('/__dev/games/'+game_id+'/step-state')['state']['records']
+            escaped=escape_with_phase_scroll(prefix,state,records)
+            if escaped is not None:
+                state=escaped
+                if state['deathReason']:return blocked('death during Level20 scroll escape')
     if 0<state['mana']<state['maximumMana'] and state['health']==state['maximumHealth'] and not actor_within(prefix,state,4):
         state=rest_for_mana(prefix)
         if state['deathReason'] or state['area']!=20:return blocked('death during Level20 mana rest before Hrungnir')

@@ -1054,7 +1054,8 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         self.assertIn('PUBLIC_FINAL_FLOOR_REFRESH_SKIPPED no reachable Level20 up stair',ending)
         self.assertIn('if not any(path is not None for path in routes.values()):',ending)
         self.assertIn("collect_floor_healing(prefix,state,19)",ending)
-        self.assertEqual(ending.count("state['mana']<=0 and actor_within(prefix,state,4)"),2)
+        level19=ending.split("Level20 up stair did not reach Level19 for safe recovery",1)[1]
+        self.assertEqual(level19.count("state['mana']<=0 and actor_within(prefix,state,4)"),2)
         self.assertIn('Level19 retreat did not reach a safe rest tile within 32 actions',ending)
         self.assertIn("COTW_FIGHT_ADJACENT_FIRST')=='1' and not allow_close_combat",source)
         self.assertIn("request(prefix+'/move',{'action':path[0]},allow_close_combat=True)",ending)
