@@ -392,7 +392,7 @@ def main():
         'trainingPolicy':'controller scheduling heuristic; not a native descent requirement',
         'trainingIterationLimit':256,'trainingBudgetOutcome':'training-budget-exhausted',
         'minimumLevelBeforeDescent':1,
-        'trainingTargetOrder':'ordinary handlers by lowest maximum health then current health; poison clearance and distance break ties',
+        'trainingTargetOrder':'ordinary handlers by lowest maximum health then current health; isolation, poison clearance and distance break ties',
         'phaseDoorThreatHealthLimit':[1,2],'shieldMaintainWhenSafe':True,
         'exhaustionAfterSafeTargets':'descend when the target level is reached or no current eligible safe training targets remain',
         'retreatStairPolicy':'recorded town-route connector order; Phase Door when blocked',

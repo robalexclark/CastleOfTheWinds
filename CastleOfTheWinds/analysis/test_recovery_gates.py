@@ -725,11 +725,12 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         training=source.split('def hunt_until_level',1)[1].split('\ndef train_current_floor',1)[0]
         self.assertIn('excluded_actors=[(obj[\'position\'][\'x\'],obj[\'position\'][\'y\'])',training)
         self.assertIn('training_positions=safer_training_target_order(training_profiles,(state[\'x\'],state[\'y\']),excluded_actors)',training)
-        self.assertIn("if state['health']*2<=state['maximumHealth'] and threatened:",training)
+        self.assertIn("and actor_health[locked_identity]==1",training)
+        self.assertIn("if state['health']*2<=state['maximumHealth'] and threatened and not single_wounded_target:",training)
         self.assertIn("if (shield is not None and not has_player_shield(dev) and",training)
         self.assertIn("state['mana'],True,(1,2))",training)
         acceptance=(ROOT/'analysis/accept_episode_one_ending.py').read_text()
-        self.assertIn("'trainingTargetOrder':'ordinary handlers by lowest maximum health then current health; poison clearance and distance break ties'",acceptance)
+        self.assertIn("'trainingTargetOrder':'ordinary handlers by lowest maximum health then current health; isolation, poison clearance and distance break ties'",acceptance)
         self.assertIn("'phaseDoorThreatHealthLimit':[1,2],'shieldMaintainWhenSafe':True",acceptance)
         self.assertIn("'exhaustionAfterSafeTargets':'descend when the target level is reached or no current eligible safe training targets remain'",acceptance)
         self.assertIn("'retreatCombatPolicy':'keep the townward connector; reduce actor clearance and natively compare blocker combat when required'",acceptance)
@@ -784,6 +785,10 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
                 ((4,41),6,6,7,False),((4,33),14,14,62,False)]
         self.assertEqual(safer_training_target_order(actors,(35,13),[(3,14),(5,41)]),
                          [(3,20),(4,41),(4,33),(25,17)])
+
+    def test_equally_winnable_training_targets_prefer_a_single_opponent(self):
+        actors = [((20,7),7,7,8,False), ((38,15),7,7,8,False), ((22,6),8,8,20,False)]
+        self.assertEqual(safer_training_target_order(actors,(19,9),[])[0], (38,15))
 
     def test_ending_acceptance_does_not_reuse_a_recorded_attempt_slot(self):
         with tempfile.TemporaryDirectory() as directory:

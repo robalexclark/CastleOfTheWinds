@@ -1170,7 +1170,9 @@ def has_reachable_training_target(prefix,state):
 
 def hunt_until_level(prefix,level,target_level):
     searched=set()
-    target_lock=None
+    locked_identity=None
+    recovered=set()
+    mana_rest_interrupted=False
     phase_door_positions=set()
     emergency_phase_door_used=False
     progress=CampaignTrainingProgress()
@@ -1195,15 +1197,26 @@ def hunt_until_level(prefix,level,target_level):
             identity=(handle,raw[1],int.from_bytes(raw[4:6],'little',signed=True))
             actor_health[identity]=int.from_bytes(raw[2:4],'little',signed=True)
             actor_at[(raw[23],raw[22])]=identity
+        if experience!=progress.experience:recovered.clear()
+        recovered.intersection_update(actor_health)
         stalled=progress.observe(experience,actor_health)
         if stalled is not None:
-            stop_campaign_readiness('same-target-damage-reset-without-xp',state,
-                                    actorHandle=stalled[0],species=stalled[1],experience=experience)
+            recovered.add(stalled)
+            del progress.actors[stalled]
+            if not any(identity not in recovered for identity in actor_health):
+                stop_campaign_readiness('same-target-damage-reset-without-xp',state,
+                                        actorHandle=stalled[0],species=stalled[1],experience=experience)
+            print('PUBLIC_TRAINING_AVOID_RECOVERED',level,stalled,experience,flush=True)
         threatened=any(
                 max(abs(obj['position']['x']-state['x']),abs(obj['position']['y']-state['y']))<=4
                 for obj in actors)
         if not threatened:emergency_phase_door_used=False
-        if state['health']*2<=state['maximumHealth'] and threatened:
+        nearby_identities=[identity for pos,identity in actor_at.items()
+                           if max(abs(pos[0]-state['x']),abs(pos[1]-state['y']))<=4]
+        single_wounded_target=(locked_identity is not None and nearby_identities==[locked_identity]
+                               and actor_health[locked_identity]==1
+                               and state['health']*3>state['maximumHealth'])
+        if state['health']*2<=state['maximumHealth'] and threatened and not single_wounded_target:
             if not emergency_phase_door_used and should_cast_campaign_phase_door(
                     state['health'],state['maximumHealth'],state['spells'],state['mana'],True,(1,2)):
                 emergency_phase_door_used=True
@@ -1221,6 +1234,11 @@ def hunt_until_level(prefix,level,target_level):
             return state,actions
         game_id=prefix.split('/')[-1]
         dev=dict(data=data.hex(),records={str(handle):raw.hex() for handle,raw in records.items()})
+        if not threatened and state.get('bag') and state.get('equipment'):
+            prepared=ready_healing_potion(prefix,state)
+            if prepared is not state:
+                if prepared['deathReason']:return prepared,actions+1
+                continue
         shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast'] and
                      spell['manaCost']<=state['mana']),None)
         if (shield is not None and not has_player_shield(dev) and
@@ -1230,30 +1248,29 @@ def hunt_until_level(prefix,level,target_level):
             if state['deathReason']:return state,actions+1
             continue
         training_profiles=eligible_training_actor_profiles(data,records,has_cure)
+        training_profiles=[actor for actor in training_profiles if actor_at.get(actor[0]) not in recovered]
         training_positions=[actor[0] for actor in training_profiles]
+        if not training_positions and recovered:
+            stop_campaign_readiness('same-target-damage-reset-without-xp',state,experience=experience)
         if not training_positions:return state,actions
-        if should_rest_for_mana(state['mana'],state['maximumMana'],actor_within(prefix,state,4),
-                                has_player_shield(dev)):
-            rested=rest_for_mana(prefix)
-            if rested['deathReason']:return rested,actions+1
-            if rested['mana']>state['mana']:
-                continue
-            state=rested
-            scene=request(prefix+'/scene')['scene']
-            actors=[obj for obj in scene['objects'] if obj['state'][0] or obj['state'][1]]
-            training_profiles=training_actor_profiles(prefix,state)
-            training_positions=[actor[0] for actor in training_profiles]
-            if not training_positions:return state,actions
-        excluded_actors=[(obj['position']['x'],obj['position']['y']) for obj in actors
-                         if (obj['position']['x'],obj['position']['y']) not in training_positions]
-        training_positions=safer_training_target_order(training_profiles,(state['x'],state['y']),excluded_actors)
-        target_lock=retain_campaign_target(target_lock,training_positions)
-        training_positions=[target_lock]+[target for target in training_positions if target!=target_lock]
         if can_rest_for_health(state,actors):
             rested=rest_for_health(prefix)
             if rested['deathReason']:return rested,actions+1
             if rested['health']!=state['health'] or rested.get('clock')!=state.get('clock'):
                 continue
+        if not mana_rest_interrupted and should_rest_for_mana(state['mana'],state['maximumMana'],
+                actor_within(prefix,state,4),has_player_shield(dev)):
+            rested=rest_for_mana(prefix)
+            if rested['deathReason']:return rested,actions+1
+            mana_rest_interrupted=rested['mana']<=state['mana']
+            continue
+        mana_rest_interrupted=False
+        excluded_actors=[(obj['position']['x'],obj['position']['y']) for obj in actors
+                         if (obj['position']['x'],obj['position']['y']) not in training_positions]
+        training_positions=safer_training_target_order(training_profiles,(state['x'],state['y']),excluded_actors)
+        previous_position=next((pos for pos,identity in actor_at.items() if identity==locked_identity),None)
+        target_lock=retain_campaign_target(previous_position,training_positions)
+        training_positions=[target_lock]+[target for target in training_positions if target!=target_lock]
         occupied={(obj['position']['x'],obj['position']['y']) for obj in actors}
         goals=set();target_routes=[]
         path=None
@@ -1267,8 +1284,8 @@ def hunt_until_level(prefix,level,target_level):
                                   'pathLength':len(target_path) if target_path is not None else None})
             if target_path is not None:
                 target_lock=target
-                identity=actor_at.get(target)
-                if identity is not None:progress.select(identity,actor_health[identity],experience)
+                locked_identity=actor_at.get(target)
+                if locked_identity is not None:progress.select(locked_identity,actor_health[locked_identity],experience)
                 path=target_path
                 break
         if path is None and search_secret_route(prefix,goals,scene['width'],scene['height'],level,searched,scene,
@@ -1312,7 +1329,7 @@ def hunt_until_level(prefix,level,target_level):
                              'index':obj['index'],'state':obj['state'][:2]} for obj in actors]},
                   separators=(',',':')),flush=True)
             return state,actions
-        state=request(prefix+'/move',{'action':attack},training_target_positions=training_positions)
+        state=request(prefix+'/move',{'action':attack},training_target_positions=training_positions,allow_close_combat=single_wounded_target,auto_phase_door=not single_wounded_target)
         if state['deathReason']:return state,actions+1
         if campaign_poison_requires_town(prefix,state):return state,actions+1
     return request(prefix)['state'],256
@@ -3143,4 +3160,4 @@ for action in [5,3,1,7,2,4,6,8]*3:
         gaps=('story, shop or encounter interaction is still being reconstructed','Expected ordinary equipment','This trap or its destination is outside the recovered dungeon route.','Dungeon shop 7 mixed-item stock is not supported by the merchant view.')
         assert any(gap in text for gap in gaps),text
         outcome='refused:'+next(gap for gap in gaps if gap in text);break
-print('PASS generated dungeon entry HTTP: difficulty%d one public character; traversal area3->4 (%d moves)->5 (%d moves)->6 (%d moves); generated scenes/populations match; level6 returns through its recorded up stair to cached level5 after %d stair encounters; floor3 connectivity %s; level5 turns %s.'%(difficulty,steps34,steps45,steps56,stair_encounters,stair_connectivity[3],outcome or 'ran without refusal'))
+print('PASS generated dungeon entry HTTP: difficulty%d one public character; traversal area3->4 (%d moves)->5 (%d moves)->6 (%d moves); generated scenes/populations match; level6 returns through its recorded up stair to cached level5 after %d stair encounters; floor3 connectivity %s; level5 turns %s.'%(difficulty,steps34,steps45,steps56,stair_encounters,stair_connectivity.get(3,'not visited in this run'),outcome or 'ran without refusal'))

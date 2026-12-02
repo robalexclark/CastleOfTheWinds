@@ -587,7 +587,9 @@ def training_actor_positions(data, records, has_cure):
 
 def safer_training_target_order(actors, player, excluded_actors):
     distance=lambda first,second:max(abs(first[0]-second[0]),abs(first[1]-second[1]))
+    occupied = {actor[0] for actor in actors} | set(excluded_actors)
     return [actor[0] for actor in sorted(actors,key=lambda actor:(actor[4],actor[2],actor[1],
+        any(other != actor[0] and distance(actor[0],other) <= 4 for other in occupied),
         -min((distance(actor[0],other) for other in excluded_actors),default=64),
         distance(actor[0],player),actor[0][1],actor[0][0]))]
 
