@@ -59,6 +59,21 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertEqual((result[0]['x'], result[0]['y']), (1, 0))
         self.assertEqual(len(calls), 1)
 
+    def test_blocker_approach_returns_to_route_planner_after_phase_door(self):
+        state={'area':11,'x':49,'y':10,'clock':1,'health':5,'maximumHealth':11,'mana':4,'spells':[]}
+        scene={'objects':[{'position':{'x':52,'y':10},'state':[1,0]}]}
+        commands=[]
+        def request(path,body=None,**kwargs):
+            if path.endswith('/scene'):return {'scene':scene}
+            if body is None:return {'state':state}
+            commands.append(body['action'])
+            return dict(state,x=44,y=3,deathReason=None,story=None)
+        fight=actual('fight_route_blocker',request=request,directions=DIRECTIONS,
+                     route_to=lambda *a,**k:[3,3,3],route_prefix_to_actor=lambda *a:([3,3],(52,10)),
+                     should_cast_campaign_phase_door=lambda *a:False,actor_within=lambda *a:True)
+        self.assertTrue(fight('/api/games/test',(44,3),64,64,11))
+        self.assertEqual(commands,[3])
+
     def test_clear_adjacent_actors_returns_after_attack_is_replaced_by_teleport(self):
         state={'area':15,'x':2,'y':3,'deathReason':None}
         scene={'objects':[{'position':{'x':1,'y':3},'state':[1,0]}]}

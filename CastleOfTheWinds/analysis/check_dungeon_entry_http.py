@@ -1082,9 +1082,12 @@ def fight_route_blocker(prefix,target,width,height,level,allowed_actors=None,pha
         state=cast_phase_door(prefix)
         return state['deathReason'] is not None or state['area']!=level or (state['x'],state['y'])!=start[:2]
     for action in approach:
+        dx,dy=directions[action-1]
+        expected=(state['x']+dx,state['y']+dy)
         state=request(prefix+'/move',{'action':action},allow_close_combat=allow_close_combat)
-        if state['area']!=level:raise AssertionError(('Actor approach left the floor',level,state['area']))
         if state['deathReason']:return True
+        if state['area']!=level:raise AssertionError(('Actor approach left the floor',level,state['area']))
+        if (state['x'],state['y'])!=expected:return True
         if state['story'] is not None:return True
     state=request(prefix)['state']
     if state['deathReason']:return True
