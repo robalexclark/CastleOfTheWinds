@@ -1248,8 +1248,6 @@ def hunt_until_level(prefix,level,target_level):
                          if (obj['position']['x'],obj['position']['y']) not in training_positions]
         training_positions=safer_training_target_order(training_profiles,(state['x'],state['y']),excluded_actors)
         target_lock=retain_campaign_target(target_lock,training_positions)
-        identity=actor_at.get(target_lock)
-        if identity is not None:progress.select(identity,actor_health[identity],experience)
         training_positions=[target_lock]+[target for target in training_positions if target!=target_lock]
         if can_rest_for_health(state,actors):
             rested=rest_for_health(prefix)
@@ -1268,6 +1266,9 @@ def hunt_until_level(prefix,level,target_level):
             target_routes.append({'target':list(target),'goalCount':len(target_goals),
                                   'pathLength':len(target_path) if target_path is not None else None})
             if target_path is not None:
+                target_lock=target
+                identity=actor_at.get(target)
+                if identity is not None:progress.select(identity,actor_health[identity],experience)
                 path=target_path
                 break
         if path is None and search_secret_route(prefix,goals,scene['width'],scene['height'],level,searched,scene,
@@ -1301,7 +1302,7 @@ def hunt_until_level(prefix,level,target_level):
             if state['deathReason']:return state,actions+1
             if campaign_poison_requires_town(prefix,state):return state,actions+1
             continue
-        targets=[obj for obj in scene['objects'] if (obj['position']['x'],obj['position']['y']) in training_positions]
+        targets=[obj for obj in scene['objects'] if (obj['position']['x'],obj['position']['y'])==target_lock]
         attack=adjacent_actor_action(state,targets)
         if attack is None:
             print('PUBLIC_TRAINING_ROUTE_STUCK',json.dumps({'floor':level,'position':[state['x'],state['y']],
