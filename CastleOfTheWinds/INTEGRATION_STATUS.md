@@ -108,6 +108,20 @@ gate recorded above applies to51f506e2, not these later changes. An independent
 area6 earlier-training probe did not reach level3 before its bounded recovery;
 no training-schedule or profile amendment has been adopted from that probe.
 
+The isolated agreed full gate on `6a927ff7c068747a79ee6ad5b5406afdb4a35ab0`
+passed in807.286 seconds:654 included native tests,250 managed groups, bounded
+public chapters, public ending/save replay, temple, real-browser ending/reload
+and clean distribution. The171 exclusions are unchanged. Source and assemblies
+remained unchanged; the verifier checked the complete825-test inventory.
+Evidence: `~/.local/state/cotw/validation-6a927ff7/verified-gate.json`.
+
+A separate registered B/D0 attempt is now active on frozen6a927ff7, under
+`~/.local/state/cotw/candidate-6a927ff7/`. It retains the same B profile, clock,
+20000-intent/40-load/14400-active-second limits and existing2026-12-05 phase
+deadline. One character has been created. No ending is verified yet; D1-D3
+remain gated. The prior51f506e2 failed report still matches its failure seal.
+This is a distinct attempt, not a continuation, reset or replacement.
+
 ## Verified source and validation scope
 
 Clean isolated source `fd9f0acf95371a3a9b9535cecc31f983d728fe40` passes
