@@ -689,3 +689,30 @@ A separate ordinary Run rehearsal moved32 town tiles in one input, with
 matching native state and declared drawing behavior. No Run policy was added:
 route callers currently assume one-tile movement and need safe replanning
 before using it. Neither diagnostic is an acceptance pass.
+
+
+### Training-route isolation rehearsal
+
+The30-XP earned area4 checkpoint still returned to town without XP gain under
+the current controller. Route inspection found its chosen4-HP Rat required66
+steps through other creatures, whereas an isolated10-HP target had a19-step
+route. Target routes had only excluded ineligible creatures; other eligible
+creatures could close along the route and force repeated emergency retreats.
+
+A separate diagnostic maintained the existing two-tile exclusion around every
+non-target creature, recomputing it per target. It gained30->33 XP and banked
+that gain at full16 HP and4 MP. The200-command diagnostic cap interrupted the
+retreat, preserving limit.sav; separate supported copied-save rehearsals then
+returned to town, recovered through the existing town/shop flow, and restored
+16 HP and9 MP. This is diagnostic evidence, not an accepted continuation or
+budget reset. The original30-XP acceptance remains exhausted and unchanged.
+
+The production correction only extends target-route exclusion to other eligible
+creatures. Lowest-health ordering, poison exclusions, target locking, existing
+blocker fallback, original rules and frozen acceptance budgets are unchanged.
+The regression fails on the old controller and checks both another eligible
+creature and the existing excluded creature;507 focused tests pass. Actual
+controller replay also banked33 XP; its separate log retains the bounded
+retreat outcome. Evidence is in ~/.local/state/cotw/isolated-training-* and
+isolated33-*; fresh browser reload evidence is isolated33-browser-reload.json.
+No new acceptance is admitted until its own full gate passes.

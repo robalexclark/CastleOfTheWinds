@@ -1414,8 +1414,10 @@ def hunt_until_level(prefix,level,target_level):
                           if 0<=target[0]+dx<scene['width'] and 0<=target[1]+dy<scene['height']
                           and (target[0]+dx,target[1]+dy) not in occupied}
             goals.update(target_goals)
+            target_exclusions=excluded_positions|{(x+dx,y+dy) for x,y in occupied-{target}
+                                                    for dx in range(-2,3) for dy in range(-2,3)}
             target_path=route_to(prefix,target_goals,scene['width'],scene['height'],allow_doors=True,
-                                 allow_events=True,excluded_positions=excluded_positions)
+                                 allow_events=True,excluded_positions=target_exclusions)
             target_routes.append({'target':list(target),'goalCount':len(target_goals),
                                   'pathLength':len(target_path) if target_path is not None else None})
             if target_path is not None:

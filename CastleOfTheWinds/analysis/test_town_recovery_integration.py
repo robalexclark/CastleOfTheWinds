@@ -1206,6 +1206,32 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertEqual(result['wallet'],13)
         self.assertEqual(len(calls),3)
 
+    def test_hunt_route_keeps_clearance_from_other_eligible_creatures(self):
+        player=dict(area=4,level=2,x=0,y=0,health=16,maximumHealth=16,mana=8,
+                    maximumMana=9,spells=[],bag=[],equipment=[],deathReason=None,story=None)
+        data=bytearray(65536);struct.pack_into('<H',data,0x4eba,100)
+        records={100:struct.pack('<HHHHH',3,3,200,202,204)}
+        view=dict(width=64,height=64,objects=[])
+        for handle,point,species,hp in ((200,(10,10),7,4),(202,(20,20),42,8),(204,(30,30),1,12)):
+            raw=bytearray(38);raw[1]=species;struct.pack_into('<HH',raw,2,hp,hp)
+            raw[22],raw[23]=point[1],point[0];records[handle]=raw
+            view['objects'].append(dict(state=[1,0],position=dict(x=point[0],y=point[1])))
+        routes=[]
+        def route(*args,**kwargs):
+            blocked=kwargs['excluded_positions'];routes.append(blocked)
+            self.assertTrue({(18,18),(20,20),(22,22),(28,28),(32,32)}<=blocked)
+            self.assertNotIn((10,10),blocked)
+            raise StopIteration
+        namespace=vars(rules).copy();namespace.update(
+            request=lambda path:dict(scene=view) if path.endswith('/scene') else dict(state=player),
+            training_actor_state=lambda *args:(data,records,True),
+            eligible_training_actor_profiles=lambda *args:[((10,10),4,4,7,False),((20,20),8,8,42,False)],
+            ranged_actor_can_interrupt_rest=lambda *args:False,should_rest_for_mana=lambda *args:False,
+            can_rest_for_health=lambda *args:False,has_player_shield=lambda *args:True,
+            route_to=route,directions=DIRECTIONS)
+        with self.assertRaises(StopIteration):actual('hunt_until_level',**namespace)('/api/games/test',4,3)
+        self.assertEqual(len(routes),1)
+
     def test_hunt_banks_new_xp_before_starting_another_fight_with_low_mana(self):
         for experience,mana,health,nearby,bank in ((16,4,20,False,True),(13,4,20,False,False),
                 (16,5,20,False,False),(16,4,19,False,False),(16,4,20,True,False)):

@@ -408,6 +408,7 @@ def main():
         'minimumLevelBeforeDescent':1,
         'earlyEquipmentPolicy':'areas 3 and 4 collect reachable coins and gear for open slots with four-tile actor clearance',
         'trainingTargetOrder':'ordinary handlers by lowest maximum health then current health; isolation, poison clearance and distance break ties',
+        'trainingRoutePolicy':'keep two-tile clearance from every non-target creature; retain existing blocker handling when no isolated route exists',
         'phaseDoorThreatHealthLimit':[1,2],'shieldMaintainWhenSafe':True,
         'exhaustionAfterSafeTargets':'descend when the target level is reached or no current eligible safe training targets remain',
         'retreatStairPolicy':'recorded town-route connector order; Phase Door when blocked',
