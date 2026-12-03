@@ -6,6 +6,13 @@ coverage; its counts are not a percentage completion estimate for the game.
 
 ## Latest verified milestone and active work
 
+A later separate copied-save rehearsal returned from area13 to town7 at28 XP,
+then recovered through ordinary Firefox rest controls to18/18 HP and8/8 MP.
+Browser download and fresh-process reload passed in
+`~/.local/state/cotw/browser28xp-copy-town-recover-reload.log`; save
+`area19-browser-escape-j8i05g40/castle1.sav`. This is a diagnostic copy of the
+exhausted historical browser lineage, not its continuation or an acceptance pass.
+
 The latest earned early-mine rehearsal returned to town1 with18 XP,20/20 HP and
 9/9 MP. Real browser download and fresh-process reload retained that state:
 `~/.local/state/cotw/area4-xp18-town-browser-reload.log`; save
@@ -464,3 +471,33 @@ The final661c56a7 gate completed and was independently verified in856.614 second
 for the previous acceptance parent3235336; it has not created a replacement
 character or frozen a new protocol yet. Preserve the old attempt's terminal
 outcome and do not start a duplicate.
+
+## Historical browser budget audit (2026-12-03)
+
+The old `browser-recovery-b79/interruption-report.json` describes a preserved
+journal prefix, not the final extent of browser play. A subsequent authorized
+checkpoint amendment and further recorded play remain in the live journal.
+Read-only auditing reproduced the prefix's7033 intents,7 loads and8324.021 active
+seconds, then counted the complete closed execution intervals and intents:
+10788 cumulative intents,17 loads,14403.629 active seconds and one creation.
+The original limits remain20000 intents,40 loads and14400 active seconds.
+No ending views or winner messages were recorded. The lineage cannot resume
+within its exhausted time cap. No counters, reports or journals were rewritten.
+Audit and hashes: `~/.local/state/cotw/browser-recovery-b79/budget-audit-20261203.json`.
+The last recorded save retains area13,level2,18 HP,2 MP,28 XP, SHA-256
+`9093d838ce32189403ceb20cfdd990c7d8c4e254c1dca556980c8cb6234a3c38`.
+A future browser campaign needs a separate registration and new character;
+do not treat importing this save as a fresh new-character campaign.
+
+A separate copy of that last save was rehearsed on the frozen661c56a7 source.
+The first200-command diagnostic leg reached area10 alive at3 HP,1 MP; its earned
+checkpoint was continued in another bounded diagnostic leg. Native movement,
+spell, rest and carried-item comparisons passed through retreat to town7 at
+17 HP,0 MP,28 XP. The original browser recorder was not attached or resumed.
+Evidence: `browser28xp-copied-retreat.log`, `browser28xp-copy-retreat-continue.log`;
+earned output `area20-native-retreat-0vj04mkc/retreated.sav` under the durable root.
+Ordinary browser health/mana rest recovered18/18 HP and8/8 MP; download and a
+fresh-process reload preserved28 XP in `browser28xp-copy-town-recover-reload.log`,
+with downloaded save `area19-browser-escape-j8i05g40/castle1.sav`.
+These checks establish this copied save's recovery and persistence, not universal
+save compatibility, a budget extension, campaign completion or a new acceptance.
