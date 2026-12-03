@@ -1206,6 +1206,21 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertEqual(result['wallet'],13)
         self.assertEqual(len(calls),3)
 
+    def test_early_adjacent_combat_only_finishes_an_isolated_eligible_small_creature(self):
+        player=dict(area=3,x=5,y=5,health=17,maximumHealth=20)
+        def obj(x,y):return dict(state=[1,0],position=dict(x=x,y=y))
+        target=obj(4,5);profiles=[((4,5),7,7,8,False)]
+        self.assertEqual(rules.early_isolated_adjacent_action(player,[target],profiles),7)
+        for state,objects,eligible in (
+                (dict(player,area=20),[target],profiles),
+                (dict(player,health=10),[target],profiles),
+                (player,[target,obj(9,5)],profiles),
+                (player,[target],[]),
+                (player,[target],[((4,5),7,11,8,False)]),
+                (player,[obj(3,5)],[((3,5),7,7,8,False)])):
+            self.assertIsNone(rules.early_isolated_adjacent_action(state,objects,eligible))
+        self.assertEqual(rules.early_isolated_adjacent_action(player,[target,obj(10,5)],profiles),7)
+
     def test_town_departure_replans_after_run_and_keeps_unsafe_single_steps(self):
         for health,poison,actors,landing in ((11,False,False,8),(11,False,False,0),
                                            (10,False,False,None),(11,True,False,None),(11,False,True,None)):

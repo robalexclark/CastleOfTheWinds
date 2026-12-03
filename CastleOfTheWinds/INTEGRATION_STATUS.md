@@ -755,3 +755,26 @@ had stripped paint-host metadata by reading raw snapshots; their scroll replay
 refusals are retained. Using the existing wrapped snapshots fixed the harness;
 no runtime or comparison guard changed.509 focused tests pass. Evidence and
 all log hashes: ~/.local/state/cotw/town-run-evidence.json.
+
+
+### Finish an isolated early pursuer before resuming navigation
+
+The combined controller's13-XP rehearsal spent its200-command diagnostic cap
+without gaining XP. Capturing the first damaging movement localized a westward
+step at36,17: a Kobold hit20->17 HP, matching original gameplay with2 RNG
+draws. The controller kept walking while the creature followed and struck.
+
+Reusing the existing compared adjacent-attack loop cleared the Kobold and
+reached area4 at15 XP; the bounded rehearsal then reached18 XP at full20 HP
+and5 MP. Production now permits this only for ordinary early-floor movement
+when unpoisoned and above half health, with one eligible creature within four
+tiles whose native maximum HP is at most half the player's maximum. Eligibility
+is rechecked each attack. Planned retreat, training target choice and later
+floors retain their existing behavior. Each inserted attack is natively compared.
+
+The narrowed production replay and exploratory replay produced byte-identical
+18-XP ending saves. Supported copied-save recovery phases returned to town
+and full20 HP/7 MP, followed by browser Save and a fresh browser/server reload.
+511 focused tests pass. All capped diagnostics and failed capture attempts are
+retained in ~/.local/state/cotw/early-adjacent-evidence.json. This is rehearsal
+evidence; the live accepted candidate remains unchanged and has banked21 XP.

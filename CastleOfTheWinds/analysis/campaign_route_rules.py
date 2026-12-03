@@ -968,6 +968,16 @@ def adjacent_actor_action(player, objects):
     return DIRECTIONS.index(offset) + 1
 
 
+def early_isolated_adjacent_action(player, objects, eligible_profiles):
+    if not 3<=player['area']<=6 or player['health']*2<=player['maximumHealth']:return None
+    nearby=[obj for obj in objects if (obj['state'][0] or obj['state'][1]) and
+            max(abs(obj['position']['x']-player['x']),abs(obj['position']['y']-player['y']))<=4]
+    if len(nearby)!=1:return None
+    point=(nearby[0]['position']['x'],nearby[0]['position']['y'])
+    if not any(actor[0]==point and actor[2]*2<=player['maximumHealth'] for actor in eligible_profiles):return None
+    return adjacent_actor_action(player,nearby)
+
+
 def route_prefix_to_actor(origin, route, actors):
     position = origin
     for index, action in enumerate(route):

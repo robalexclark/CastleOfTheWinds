@@ -1124,7 +1124,7 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         level19=ending.split("Level20 up stair did not reach Level19 for safe recovery",1)[1]
         self.assertEqual(level19.count("state['mana']<=0 and actor_within(prefix,state,4)"),2)
         self.assertIn('Level19 retreat did not reach a safe rest tile within 32 actions',ending)
-        self.assertIn("COTW_FIGHT_ADJACENT_FIRST')=='1' and not allow_close_combat",source)
+        self.assertIn("fight_adjacent=os.environ.get('COTW_FIGHT_ADJACENT_FIRST')=='1'",source)
         self.assertIn("request(prefix+'/move',{'action':path[0]},allow_close_combat=True)",ending)
         self.assertIn("request(prefix+'/move',{'action':9},allow_close_combat=True)",ending)
         final_return=ending.rsplit("if state['mana']>0:",1)[1]
@@ -1176,7 +1176,7 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         self.assertIn("(player['x'],player['y']) not in phase_door_positions",request)
         self.assertNotIn('training_attack',request)
         self.assertNotIn('critical_health',request)
-        retreat=source.split("if type(body.get('action')) is int and body['action'] in range(1,9)",1)[1].split("if os.environ.get('COTW_FIGHT_ADJACENT_FIRST')",1)[0]
+        retreat=source.split("if type(body.get('action')) is int and body['action'] in range(1,9)",1)[1].split("fight_adjacent=os.environ.get('COTW_FIGHT_ADJACENT_FIRST')",1)[0]
         self.assertIn('not allow_close_combat:',retreat)
 
     def test_campaign_http_blocks_unaffordable_helper_casts_before_post(self):
