@@ -15,9 +15,10 @@ The latest earned early-mine rehearsal returned to town1 with18 XP,20/20 HP and
 Candidate661c56a7 includes protective equipment purchases, earlier recovery from
 multiple creatures, known cached terrain route ranking, banking earned XP, and
 level3 training from native depth2. Its focused checks pass371+81 tests. Its
-isolated full gate is running in `~/.local/state/cotw/validation-661c56a7/`; verify
-`verified-gate.json` before any fresh acceptance registration. Earlier full gates
-on719226ba,aea3ed2c and6a927ff7 passed but do not prove this candidate's gate.
+isolated full gate passed in856.614 seconds:654 included native tests,250 managed
+groups, public chapters/save/restart, temple, Firefox and clean distribution.
+Evidence: `~/.local/state/cotw/validation-661c56a7/verified-gate.json`. The171
+exclusions are unchanged. Source and assemblies remained unchanged.
 
 The frozen6a927ff7 B/D0 acceptance remains active under its original profile,
 command/reload/time caps and phase deadline. Its protected best remains area17,
@@ -27,8 +28,8 @@ behind the required preceding ending/fresh-process proofs. Episode II is deferre
 until Episode I's agreed campaign/browser/save/distribution/audit checks finish.
 A single prepared launcher is waiting: PID3469620, script
 `~/.local/state/cotw/candidate-661c56a7/validate-preserve-and-start.py`, status
-`candidate-661c56a7/starter.log`. It waits for gate runner3460744/verifier3460745
-and previous acceptance parent3235336. It verifies the final gate, source/file
+`candidate-661c56a7/starter.log`. Gate runner3460744/verifier3460745 have finished successfully; it now waits for
+previous acceptance parent3235336. It verifies the final gate, source/file
 hashes and rehearsal evidence; seals the previous terminal report, journal and
 manifest; retains all older failure hashes and the shared original deadline;
 and only then freezes/starts the separate B/D0. An older winner or an unexpected
@@ -457,3 +458,9 @@ cases are unchanged. Focused progression/recovery checks pass371 tests;
 recorder/bridge checks pass81. A full gate on the final candidate source must
 pass before registration and any fresh acceptance. The previous frozen attempt
 continues unchanged; its protected best remains area17,level2,12 XP.
+
+The final661c56a7 gate completed and was independently verified in856.614 seconds.
+`candidate-661c56a7/starter.log` still shows the single guarded starter waiting
+for the previous acceptance parent3235336; it has not created a replacement
+character or frozen a new protocol yet. Preserve the old attempt's terminal
+outcome and do not start a duplicate.
