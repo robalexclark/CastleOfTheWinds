@@ -1,4 +1,6 @@
 import json
+import io
+import hashlib
 import tempfile
 import threading
 import unittest
@@ -7,9 +9,86 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 if __package__:
-    from .browser_campaign_bridge import BrowserCampaignBridge, classify_death
+    from .browser_campaign_bridge import BrowserCampaignBridge, classify_death, create_browser_run
 else:
-    from browser_campaign_bridge import BrowserCampaignBridge, classify_death
+    from browser_campaign_bridge import BrowserCampaignBridge, classify_death, create_browser_run
+
+
+class BrowserCampaignAdmissionTest(unittest.TestCase):
+    def case(self, directory, parent=None):
+        project=Path(directory)/'candidate';board=project/'analysis/recovery/board.json'
+        board.parent.mkdir(parents=True)
+        dll=project/'bin/Release/net10.0/CastleOfTheWinds.dll';dll.parent.mkdir(parents=True)
+        dll.write_bytes(b'admission-test-assembly')
+        episode=Path(directory)/'CASTLE1.EXE';episode.write_bytes(b'admission-test-game')
+        sha=lambda path:hashlib.sha256(path.read_bytes()).hexdigest()
+        files={str(dll):sha(dll),str(episode):sha(episode)}
+        spec=dict(attributes=[60,60,60,50],female=True,startingSpell=4,
+                  localDateTime='1993-08-08T14:22:09Z')
+        run=Path(directory)/'run'
+        binding=dict(runDirectory=str(run),continuationParent=parent,profile=spec,difficulty=0,
+                     budgets=dict(recordedIntents=20000,loads=40,executionSeconds=14400),files=files)
+        board.write_text(json.dumps(dict(protocol=dict(controller=dict(files={'bin/Release/net10.0/CastleOfTheWinds.dll':sha(dll)})))))
+        host=dict(utcNow=spec['localDateTime'],offsetSeconds=28800,hasDaylight=True,
+                  assemblyPath=str(dll),episode1Path=str(episode),episode1Sha256=sha(episode))
+        return board,run,binding,host
+
+    def test_fresh_registered_browser_run_has_no_character_or_lineage(self):
+        with tempfile.TemporaryDirectory() as directory:
+            board,run,binding,host=self.case(directory)
+            module=create_browser_run.__module__
+            with patch(module+'.campaign_protocol_binding',return_value=binding), \
+                    patch(module+'.urllib.request.urlopen',return_value=io.BytesIO(json.dumps(host).encode())) as host_read:
+                recorder=create_browser_run(run,'http://127.0.0.1:5080',board,'B/D0')
+            self.assertEqual(recorder.events(),[])
+            self.assertIsNone(recorder.pointer())
+            self.assertNotIn('lineage',recorder.manifest)
+            self.assertEqual(recorder.manifest['profile'],dict(attributes=[60,60,60,50],female=True,
+                startingSpell=4,difficulty=0,fixedClock='1993-08-08T14:22:09Z',
+                maxCommands=20000,maxReloads=40,maxSeconds=14400))
+            self.assertEqual(recorder.execution_seconds(),0)
+            host_read.assert_called_once_with('http://127.0.0.1:5080/__dev/step-config',timeout=5)
+
+    def test_fresh_admission_rejects_wrong_clock_or_server_before_creating_run(self):
+        for field,value in (('utcNow','1993-08-09T14:22:09Z'),('assemblyPath','/wrong/assembly.dll'),
+                            ('episode1Sha256','wrong')):
+            with self.subTest(field=field),tempfile.TemporaryDirectory() as directory:
+                board,run,binding,host=self.case(directory);host[field]=value
+                module=create_browser_run.__module__
+                with patch(module+'.campaign_protocol_binding',return_value=binding), \
+                        patch(module+'.urllib.request.urlopen',return_value=io.BytesIO(json.dumps(host).encode())):
+                    with self.assertRaises(RuntimeError):create_browser_run(run,'http://127.0.0.1:5080',board,'B/D0')
+                self.assertFalse(run.exists())
+
+    def test_broken_continuation_is_not_admitted_as_a_fresh_run(self):
+        with tempfile.TemporaryDirectory() as directory:
+            board,run,binding,host=self.case(directory,{})
+            module=create_browser_run.__module__
+            with patch(module+'.campaign_protocol_binding',return_value=binding), \
+                    patch(module+'.CampaignRecorder.sealed_protocol_parent',side_effect=ValueError('Broken seal')) as seal, \
+                    patch(module+'.CampaignRecorder.create') as fresh, \
+                    patch(module+'.urllib.request.urlopen') as host_read:
+                with self.assertRaisesRegex(ValueError,'Broken seal'):
+                    create_browser_run(run,'http://127.0.0.1:5080',board,'B/D0')
+            seal.assert_called_once_with({})
+            fresh.assert_not_called();host_read.assert_not_called()
+            self.assertFalse(run.exists())
+
+    def test_sealed_browser_continuation_keeps_its_existing_creation_path(self):
+        with tempfile.TemporaryDirectory() as directory:
+            parent_spec=dict(report='/sealed/report.json')
+            board,run,binding,host=self.case(directory,parent_spec)
+            profile=dict(fixedClock=binding['profile']['localDateTime'])
+            module=create_browser_run.__module__;expected=object()
+            with patch(module+'.campaign_protocol_binding',return_value=binding), \
+                    patch(module+'.urllib.request.urlopen',return_value=io.BytesIO(json.dumps(host).encode())), \
+                    patch(module+'.CampaignRecorder.sealed_protocol_parent',return_value={'parent':Mock(manifest={'profile':profile})}) as seal, \
+                    patch(module+'.CampaignRecorder.create_protocol_continuation',return_value=expected) as continuation, \
+                    patch(module+'.CampaignRecorder.create') as fresh:
+                self.assertIs(create_browser_run(run,'http://127.0.0.1:5080',board,'B/D0'),expected)
+            seal.assert_called_once_with(parent_spec)
+            continuation.assert_called_once_with(run,profile,'http://127.0.0.1:5080',binding)
+            fresh.assert_not_called()
 
 
 class BrowserCampaignBridgeTest(unittest.TestCase):

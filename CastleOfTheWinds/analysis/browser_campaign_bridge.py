@@ -168,15 +168,22 @@ class BrowserCampaignHandler(BaseHTTPRequestHandler):
         self.wfile.write(raw)
 
 
-def create_browser_continuation(run, base, board, case):
+def create_browser_run(run, base, board, case):
     project = Path(board).resolve().parents[2]
     document = json.loads(Path(board).read_text())['protocol']
     files = [project / name for name in document['controller']['files']]
     binding = campaign_protocol_binding(board, case, files)
     if Path(run).resolve() != Path(binding['runDirectory']).resolve():
         raise ValueError('Run directory differs from frozen campaign case')
-    parent = CampaignRecorder.sealed_protocol_parent(binding['continuationParent'])
-    profile = parent['parent'].manifest['profile']
+    parent_spec = binding.get('continuationParent')
+    if parent_spec is None:
+        spec, limits = binding['profile'], binding['budgets']
+        profile = dict(attributes=spec['attributes'], female=spec['female'], startingSpell=spec['startingSpell'],
+                       difficulty=binding['difficulty'], fixedClock=spec.get('localDateTime', spec.get('fixedClock')),
+                       maxCommands=limits['recordedIntents'], maxReloads=limits['loads'], maxSeconds=limits['executionSeconds'])
+    else:
+        parent = CampaignRecorder.sealed_protocol_parent(parent_spec)
+        profile = parent['parent'].manifest['profile']
     CampaignRecorder.validate_base(base)
     with urllib.request.urlopen(base.rstrip('/') + '/__dev/step-config', timeout=5) as response:
         host = json.load(response)
@@ -192,19 +199,21 @@ def create_browser_continuation(run, base, board, case):
             binding['files'].get(str(Path(episode).resolve())) != host.get('episode1Sha256') or
             not host.get('episode1Sha256') or assembly == episode):
         raise RuntimeError('The server executable identities do not match the frozen campaign candidate')
+    if parent_spec is None:
+        return CampaignRecorder.create(Path(run), profile, base, binding)
     return CampaignRecorder.create_protocol_continuation(Path(run), profile, base, binding)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('run', help='Existing registered campaign recorder directory')
-    parser.add_argument('--protocol-board', type=Path, help='Frozen board for a sealed browser continuation')
+    parser.add_argument('run', help='Registered campaign recorder directory')
+    parser.add_argument('--protocol-board', type=Path, help='Frozen board for a fresh browser run or sealed continuation')
     parser.add_argument('--case-id', help='Case in the frozen board')
-    parser.add_argument('--base', help='Loopback game server for the continuation')
+    parser.add_argument('--base', help='Loopback game server for the registered run')
     args = parser.parse_args()
     if any((args.protocol_board, args.case_id, args.base)) and not all((args.protocol_board, args.case_id, args.base)):
         parser.error('--protocol-board, --case-id and --base are required together')
-    recorder = (create_browser_continuation(args.run, args.base, args.protocol_board, args.case_id)
+    recorder = (create_browser_run(args.run, args.base, args.protocol_board, args.case_id)
                 if args.protocol_board else CampaignRecorder(args.run))
     status, raw = recorder.request('GET', '/__dev/step-config')
     if status != 200 or not native_comparison_clock_matches(json.loads(raw), recorder.manifest['profile']['fixedClock']):

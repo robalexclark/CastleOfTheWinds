@@ -40,16 +40,29 @@ routing`. That extra controller exception is being fixed; neither failure is
 resumed or relabelled. The661c56a7 report/journal/manifest hashes are preserved in
 `candidate-661c56a7/B/D0/failure-seal.json`.
 
-The guarded starter3469620 and prior parent3235336 have exited. No acceptance is
-currently running. Candidatecfef748b is prepared behind its own full gate in
-`~/.local/state/cotw/validation-cfef748b/` (runner3620910, verifier3620911).
-A single guarded starter3627315 waits for that verified gate, then checks the
-sealed661c56a7 failure and exact fatal-response repair evidence before freezing
-and starting a separate B/D0. Its status is
-`~/.local/state/cotw/candidate-cfef748b/starter.log`; do not start a duplicate. D1-D3 remain gated on the preceding ending and
-fresh-process proofs. The terminal-routing fix must pass its own focused checks,
-rehearsal and full gate before a separately registered candidate starts. All
-original outcomes, counters, profiles, phase deadline and reservations remain.
+Candidatecfef748b passed its independently verified full gate in822.604 seconds:
+654 included native tests,250 managed groups, public chapters/save/restart,
+temple, Firefox and clean distribution. The171 exclusions remain unchanged.
+Evidence: `~/.local/state/cotw/validation-cfef748b/verified-gate.json`.
+
+A separate registered B/D0 is running under guarded owner3627315 and acceptance
+child3664686. Latest observed public state: area4,level2,17/17 HP,9/9 MP,
+314 gold, alive;2434 cumulative intents (2389 commands,42 saves,two reloads,
+one creation). This exceeds the prior996-intent failure point. Source and
+assemblies are frozen in the isolated validation checkout. Status:
+`~/.local/state/cotw/candidate-cfef748b/starter.log`. Do not start a duplicate.
+D1-D3 remain gated on the preceding ending and fresh-process proofs. All original
+outcomes, counters, profiles, phase deadline and reservations remain.
+
+The main-workspace browser bridge now admits an independently registered fresh
+browser run using the existing recorder, in addition to sealed continuations.
+It checks the frozen clock and executable identities before recorder creation;
+character creation still requires the ordinary browser control. Broken parent
+seals cannot fall back to fresh admission. Its12 bridge tests pass; the existing
+73 recorder tests also pass. This tooling is separate from the frozen live
+cfef748b attempt and has not yet undergone a new full candidate gate or started
+a browser acceptance run. The exhausted historical browser lineage remains
+terminal and cannot be reset or resumed.
 Details and durable diagnostic evidence follow in chronological sections.
 
 ## Current retreat rehearsal (2026-12-03)
