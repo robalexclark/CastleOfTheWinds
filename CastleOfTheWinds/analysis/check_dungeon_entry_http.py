@@ -2016,6 +2016,7 @@ def approach_stair_with_phase_door(prefix,level,terrain,prefer_nearest=False,pre
         return len(phase_door_positions)<8 and campaign_phase_door_position_is_new(
             (state['x'],state['y']),phase_door_positions)
     state=request(prefix)['state']
+    if state['deathReason'] or state['area']!=level:return None
     if not prefer_town and state['area']==level and actor_within(prefix,state,4) and should_cast_campaign_phase_door(
             state['health'],state['maximumHealth'],state['spells'],state['mana'],True):
         if not phase_door_position_is_new(state):return None
@@ -2024,6 +2025,7 @@ def approach_stair_with_phase_door(prefix,level,terrain,prefer_nearest=False,pre
     result=approach_stair(prefix,level,terrain,prefer_nearest,prefer_town)
     if result is not None:return result
     state=request(prefix)['state']
+    if state['deathReason'] or state['area']!=level:return None
     scene=request(prefix+'/scene')['scene']
     stairs={(i%scene['width'],i//scene['width']) for i,cell in enumerate(scene['cells']) if cell['terrain']==terrain}
     if prefer_town:
@@ -2052,6 +2054,8 @@ def approach_stair_with_phase_door(prefix,level,terrain,prefer_nearest=False,pre
                     state=request(prefix)['state']
                 continue
             if not clear_adjacent_actors(prefix,level):
+                state=request(prefix)['state']
+                if state['deathReason'] or state['area']!=level:return None
                 before=request(prefix+'/scene')['scene']['cells']
                 state=request(prefix+'/move',{'action':42})
                 if state['deathReason'] or state['area']!=level:return None

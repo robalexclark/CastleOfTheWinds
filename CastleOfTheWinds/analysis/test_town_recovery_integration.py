@@ -1096,6 +1096,34 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                     with self.assertRaises(StopIteration):hunt('/api/games/g',4,3)
                     self.assertEqual(len(moves),2)
 
+    def test_stair_recovery_stops_before_cached_routing_after_terminal_state(self):
+        for entry in (True,False):
+            for area,reason in ((65535,'Killed by a Giant Red Ant'),(3,'Killed by a Giant Red Ant'),(2,None)):
+                with self.subTest(entry=entry,area=area):
+                    state=dict(area=area if entry else 3,deathReason=reason if entry else None)
+                    def request(path):
+                        self.assertFalse(path.endswith('/scene'),'Terminal state requested another scene.')
+                        return dict(state=state)
+                    def approach(*args):state.update(area=area,deathReason=reason);return None
+                    recover=actual('approach_stair_with_phase_door',request=request,approach_stair=approach)
+                    self.assertIsNone(recover('/api/games/g',3,18,prefer_town=True))
+
+    def test_stair_recovery_does_not_search_after_fatal_blocker_combat(self):
+        state=dict(area=3,deathReason=None,health=9,maximumHealth=11,spells=[])
+        scene=dict(width=1,height=1,cells=[dict(terrain=18)])
+        def request(path,body=None,**kwargs):
+            self.assertIsNone(body,'Dead character issued another game command.')
+            if path.endswith('/scene'):
+                self.assertIsNone(state['deathReason']);return dict(scene=scene)
+            return dict(state=state)
+        def clear(*args):state.update(area=65535,deathReason='Killed by a Giant Red Ant');return False
+        recover=actual('approach_stair_with_phase_door',request=request,approach_stair=lambda *a:None,
+            http_request=lambda *a:dict(state=dict(data=bytes(65536).hex())),
+            cached_town_route_lengths=lambda *a:{},graphics=b'',campaign_town_stair_order=lambda *a:[(0,0)],
+            stair_routes=lambda *a,**k:{(0,0):None},actor_within=lambda *a:True,
+            should_cast_campaign_phase_door=lambda *a:False,clear_adjacent_actors=clear)
+        self.assertIsNone(recover('/api/games/g',3,18,prefer_town=True))
+
     def test_training_retreats_before_the_observed_two_creature_lethal_turn(self):
         guard=next(node.test for node in ast.walk(FUNCTIONS['hunt_until_level'])
                    if isinstance(node,ast.If) and isinstance(node.test,ast.BoolOp)
@@ -1109,6 +1137,8 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                 self.assertEqual(eval(expression,scope),expected)
                 scope['threatened']=False
                 self.assertFalse(eval(expression,scope))
+        scope.update(state=dict(health=7,maximumHealth=11),nearby_identities=[1,2,3,4],threatened=True)
+        self.assertTrue(eval(expression,scope))
         scope.update(state=dict(health=9,maximumHealth=20),nearby_identities=[1],
                      threatened=True,single_wounded_target=True)
         self.assertFalse(eval(expression,scope))

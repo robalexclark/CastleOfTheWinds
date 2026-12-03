@@ -27,21 +27,24 @@ groups, public chapters/save/restart, temple, Firefox and clean distribution.
 Evidence: `~/.local/state/cotw/validation-661c56a7/verified-gate.json`. The171
 exclusions are unchanged. Source and assemblies remained unchanged.
 
-The frozen6a927ff7 B/D0 acceptance remains active under its original profile,
-command/reload/time caps and phase deadline. Its protected best remains area17,
-level2,12 XP. Preserve its eventual outcome before a separate fresh attempt;
-never resume a terminal failed attempt or reset its counters. D1-D3 remain gated
-behind the required preceding ending/fresh-process proofs. Episode II is deferred
-until Episode I's agreed campaign/browser/save/distribution/audit checks finish.
-A single prepared launcher is waiting: PID3469620, script
-`~/.local/state/cotw/candidate-661c56a7/validate-preserve-and-start.py`, status
-`candidate-661c56a7/starter.log`. Gate runner3460744/verifier3460745 have finished successfully; it now waits for
-previous acceptance parent3235336. It verifies the final gate, source/file
-hashes and rehearsal evidence; seals the previous terminal report, journal and
-manifest; retains all older failure hashes and the shared original deadline;
-and only then freezes/starts the separate B/D0. An older winner or an unexpected
-failure outcome stops that launcher without starting a replacement, for audit.
-Do not create a duplicate candidate or starter while this process is live.
+Both acceptance attempts are now terminal failures. Frozen6a927ff7 stopped at
+20000 cumulative intents,22 loads,one creation and7092.316 active seconds, with
+no ending. Its report/journal/manifest hashes are sealed by
+`candidate-661c56a7/prior-attempt-seal.json` under the durable root. After the
+verified full gate, a separate B/D0 on661c56a7 started with unchanged profile,
+caps and shared deadline. It stopped after996 intents,one load,one creation and
+78.751 active seconds as `subprocess-failed`, with no ending. The Giant Red Ant
+death matched native state (4 RNG draws); subsequent cached routing attempted to
+use the terminal native floor and raised `Invalid Episode I floor for cached
+routing`. That extra controller exception is being fixed; neither failure is
+resumed or relabelled. The661c56a7 report/journal/manifest hashes are preserved in
+`candidate-661c56a7/B/D0/failure-seal.json`.
+
+The guarded starter3469620 and prior parent3235336 have exited. No acceptance is
+currently running or queued. D1-D3 remain gated on the preceding ending and
+fresh-process proofs. The terminal-routing fix must pass its own focused checks,
+rehearsal and full gate before a separately registered candidate starts. All
+original outcomes, counters, profiles, phase deadline and reservations remain.
 Details and durable diagnostic evidence follow in chronological sections.
 
 ## Current retreat rehearsal (2026-12-03)
@@ -501,3 +504,36 @@ fresh-process reload preserved28 XP in `browser28xp-copy-town-recover-reload.log
 with downloaded save `area19-browser-escape-j8i05g40/castle1.sav`.
 These checks establish this copied save's recovery and persistence, not universal
 save compatibility, a budget extension, campaign completion or a new acceptance.
+
+## Terminal routing correction after661c56a7
+
+The shared stair-recovery wrapper now stops on death or an unexpected area at
+entry, after its first approach fails, and after failed blocker combat, before
+requesting another scene, search command or cached route. The cached-data
+validator remains strict. The real public fatal response still reports area3
+while carrying the Giant Red Ant death reason; the native terminal area isFFFF.
+Tests cover both forms, unexpected area transitions and fatal blocker combat.
+Replaying the actual recorded pre-/post-fatal public responses through the
+corrected wrapper returns without further scene/cache requests or game commands.
+Evidence: `~/.local/state/cotw/terminal-retreat-observed-response-replay.json`.
+Focused progression/recovery checks pass375 tests and recorder/bridge checks
+pass81; the final real-public-state regression module also passes74 tests.
+
+A diagnostic restoration of the older half-health area2 threshold died from
+7/11 HP under four rat attacks, matching native state (10 RNG draws). That
+policy change was discarded; the earlier multiple-threat recovery remains.
+An isolated-target ranking experiment returned alive but earned no XP and was
+not adopted. Its subsequent200-command sortie limit is retained. Evidence:
+`area2-preserved-threshold-rehearsal.log`, `area2-isolated-target-rehearsal.log`
+and `area2-isolated-second-sortie.log` under the durable root.
+
+The failed case's earned cave checkpoint (area3,level1,6 XP,11 HP,5 MP) was
+separately replayed through the production descent caller after the routing fix.
+It collected reachable gear/coins and returned to town1 alive at11 HP,5 MP,6 XP
+with355 gold. This is equipment/currency recovery, not XP or campaign completion.
+Evidence: `case661-area3-descend-rehearsal.log`; earned town save:
+`area20-native-retreat-i2qw5q22/town-recovery.sav`.
+Village stock inspection found no available healing spell book in that state;
+no book-buying policy was added. `case661-area3-item-inventory.log` found no
+stronger weapon or healing book among that checkpoint's ordinary floor piles.
+These copied-save probes do not alter the failed attempt or its budgets.
