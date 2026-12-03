@@ -6,6 +6,28 @@ coverage; its counts are not a percentage completion estimate for the game.
 
 ## Latest verified milestone and active work
 
+The frozen cfef748b B/D0 is now terminal: `campaign-blocked`, no winner,
+14487 cumulative intents,15 loads,one creation and3730.802 active seconds. Its
+best protected state remains area4,level2,19 XP,17/17 HP and9/9 MP. Final up-stair
+combat ended in an Ant death. Preserve its original blocker outcome: the report,
+journal, manifest and protocol are sealed in
+`~/.local/state/cotw/candidate-cfef748b/B/D0/failure-seal.json`.
+
+The terminal reporting bug was an early return after the stair's successful
+native comparison: the controller appended the comparison internally but did
+not emit the death/classification lines required by the acceptance parser.
+A failing regression reproduced that omission. The fix emits the existing
+proof once, without rerunning the operation or comparison.349 focused recovery
+and116 protocol/recorder/bridge tests pass. Two fresh earned-save stair replays
+survived with native comparison; the fatal reporting branch is regression-tested.
+Evidence: `~/.local/state/cotw/stair-death-reporting-evidence.json`.
+
+The3f3017d2 full gate is running. Its guarded acceptance starter was stopped
+before execution so the known reporting omission is fixed and fully gated
+before another attempt. Prior snapshots below are historical. The new candidate
+must retain the original profiles, cumulative rules, phase deadline and reserved
+cases; no failed attempt is resumed or relabelled.
+
 Latest snapshot: the frozen cfef748b B/D0 remains live (owner acceptance3664686),
 with an earned area4,level2,19-XP checkpoint at17/17 HP and9/9 MP. Fresh-server
 load verified its recorded save: `~/.local/state/cotw/cfef-19xp-checkpoint-proof.json`.

@@ -36,6 +36,32 @@ def scene():
     return result
 
 class TownRecoveryIntegrationTest(unittest.TestCase):
+    def test_stair_death_emits_its_existing_comparison_once_for_acceptance(self):
+        from accept_episode_one_ending import has_native_matched_death
+        player=dict(area=4,x=0,y=0,health=3,maximumHealth=17,mana=1,spells=[],bag=[],equipment=[],message='',deathReason=None)
+        dead=dict(player,health=0,deathReason='Killed by a Giant Red Ant',church=None)
+        raw=bytearray(65536);struct.pack_into('<H',raw,0x96,4)
+        dev=dict(data=raw.hex(),records={});calls=[];proofs=[]
+        view=dict(width=1,height=1,cells=[dict(terrain=18)],objects=[])
+        def read(path,body=None,expected=200):
+            if path.endswith('/move'):return dead
+            if path.endswith('/scene'):return {'scene':view}
+            return {'state':dev if path.startswith('/__dev/') else player}
+        comparison=dict(status='native-managed-public-match',randomDraws=7)
+        def compare(*args,**kwargs):calls.append(args);return comparison
+        request=actual('request',http_request=read,reset_church_visit_session=lambda *a:None,
+            has_timed_effect=lambda *a:False,has_player_shield=lambda *a:True,native_depth=lambda *a:2,
+            should_cast_campaign_shield=lambda *a:False,should_cast_campaign_heal=lambda *a:False,
+            actor_within=lambda *a:True,cast_magic_arrow_at_adjacent_actor=lambda prefix,current,*a:current,
+            os=type('Environment',(),{'environ':{}}),compare_public_step=compare,
+            movement_input=lambda action,choices:dict(action=action),death_comparisons=proofs,json=json)
+        output=io.StringIO()
+        with contextlib.redirect_stdout(output):
+            self.assertIs(request('/api/games/test/move',{'action':9},auto_phase_door=False),dead)
+        self.assertTrue(has_native_matched_death(output.getvalue(),[]))
+        self.assertEqual((len(calls),proofs),(1,[comparison]))
+        self.assertEqual(output.getvalue().count('PUBLIC_DEATH_CLASSIFICATION '),1)
+
     def test_wounded_down_stair_approach_returns_to_town_before_more_route_commands(self):
         for terrain,planned,health,recover in ((19,False,6,True),(18,False,6,False),
                                                (19,True,6,False),(19,False,17,False)):

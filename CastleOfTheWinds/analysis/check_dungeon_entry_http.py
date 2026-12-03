@@ -1053,7 +1053,10 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                                                   expected_state=after_state)
         if result.get('deathReason'):death_comparisons.append(last_stair_comparison)
     if pre_state is not None and isinstance(result,dict) and result.get('deathReason'):
-        if last_stair_comparison is not None:return result
+        if last_stair_comparison is not None:
+            print('PUBLIC_DEATH queued-movement',body['action'],result['deathReason'],flush=True)
+            print('PUBLIC_DEATH_CLASSIFICATION',json.dumps(last_stair_comparison,separators=(',',':')),flush=True)
+            return result
         action=body.get('action')
         operation=('player-search' if action==42 else 'queued-movement'
                    if type(action) is int and action in (*range(1,11),*range(43,51)) else 'unrecovered-player-input')
