@@ -279,3 +279,49 @@ Ordinary Firefox movement, download and fresh-process reload passed in
 Focused recovery tests pass332 cases. This establishes survival, not XP progress.
 The frozen6a927ff7 acceptance is still separate and unchanged; no new acceptance
 may use this change before its own full gate and registration.
+
+## Productive early-mine rehearsal and next controller work
+
+Commit719226ba is undergoing a separate full gate in
+`~/.local/state/cotw/validation-719226ba/` (runner3375201, verifier3375202).
+Its default phase passed in74.346 seconds; remaining checks are still active.
+The older frozen6a927ff7 acceptance is still active with its original counters,
+profile and caps. No replacement acceptance has been registered.
+
+Separate earned-save diagnostics now demonstrate an early-mine XP path:
+
+- Resupply after the survived two-creature encounter equipped protective leather
+  boots and a wool cloak, leaving135 gold. The subsequent area3 hunt killed a
+  weak creature, gained10->11 XP and returned to town1 at20 HP,8 MP. Browser
+  download and fresh-process reload passed in `area3-xp11-town-browser-reload.log`.
+- An area4 training probe and continuation gained10->16 XP. Continuing to engage
+  the last Giant Red Ant depleted the retreat reserve and later died in area3;
+  the native game matched that death. The earned pre-fight checkpoint preserves
+  area4 at20 HP,4 MP,16 XP. This is not a completed training target or acceptance.
+- Retiring immediately from that checkpoint through the default area4 stair
+  (25,42) also died in the area3 creature corridor, matching native behavior.
+  An isolated controller-only choice of the other actual up-stair (8,10) returned
+  to town1 alive at20 HP,4 MP,16 XP. The alternate branch is a diagnostic, not a
+  production stair-selection amendment. `area4-alternate16xp-retreat.log` records
+  the complete bounded route, including native stair comparisons.
+- Browser download and fresh-process reload retained the16-XP town checkpoint:
+  `area4-xp16-town-browser-reload.log`; save
+  `area19-browser-escape-9egdpdfh/castle1.sav` under the durable root.
+
+`~/.local/state/cotw/early-training-recovery-evidence.json` seals the relevant
+earned input and output save hashes and raw save HP/MP/XP summaries. Logs are
+`area3-resupply-retry-training.log`, `area3-resupplied-hunt-continue.log`,
+`area4-level3-training-probe.log`, `area4-productive-training-continue.log`,
+`area4-bank-earned16xp-retreat.log` and `area4-alternate16xp-retreat.log`.
+Diagnostic legs retain their200-command bounds and failed outcomes; they are
+not fresh or resumed acceptance cases and do not change acceptance budgets.
+
+Next: replace the demonstrated straight-line cached-floor stair ranking with
+an evidence-backed route/hazard ranking, using existing native cached-map data.
+Rehearse the same earned16-XP retreat through the resulting production policy.
+Then test banking XP before another risky fight exhausts retreat mana, and prove
+an earlier level3 training milestone before adopting a training schedule change.
+Only after the resulting candidate's full gate and registration may it start a
+fresh acceptance; preserve the active and prior attempts, phase deadline,
+sequential gates, exclusions and reserved cases. Episode I ending and campaign
+completion remain unproven; Episode II remains deferred.
