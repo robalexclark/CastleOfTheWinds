@@ -4,6 +4,55 @@ The faithful browser port is incomplete. Complete Episode I before Episode II.
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Current retreat rehearsal (2026-12-03)
+
+The copied earned area20 retreat has reached recovery town7 alive at39/39 HP,
+20/20 MP and420 XP, up from410 XP. The final area8->7 connector passed through
+ordinary Firefox movement buttons, followed by save download and fresh-process
+browser reload. A normal browser move then returned the character to area8,
+with another earned save downloaded. The earlier area20 retreat and isolated
+repairs used ordinary browser controls and public commands with native
+comparison; this does not claim an uninterrupted full-browser campaign.
+
+Durable evidence under `~/.local/state/cotw/`:
+
+- `retreat-route-z_jywh2b/journal.jsonl` and `castle1.sav`: ordinary browser
+  arrival in town7 from the earned area8 checkpoint.
+- `town-browser-reload-resume.log`: town reload,420 XP retention and ordinary
+  browser departure to area8. Town save:
+  `area19-browser-escape-yb6zfd1c/castle1.sav`; resumed progression save:
+  `area19-browser-escape-yb6zfd1c/tmpmmxiq9as/castle1.sav`.
+- `area12-recovered-retreat.log` and `area8-town-retreat.log`: public/native
+  retreat through areas12..8 to town7, preserving intermediate earned saves.
+- `area15-browser-mana-rest.log`: ordinary mana-rest control,3->5 mana at39 HP,
+  download and fresh-process reload.
+
+Controller changes retain lower-floor checkpoints beside the deepest save;
+restrict bag-potion transfers under attack; share escape-position history
+through routes, secret search and blocker handling; put low-health recovery
+before generic Cold Bolt; restrict retreat spell targets to the next step;
+and retain viable townward stair alternatives ranked by creature clearance
+when no clear route exists. Planned dungeon retreats now try low-mana rest
+when clear of nearby and ranged threats, once per position after interruption,
+without delaying arrival at a target. The area2 connector behavior is retained.
+
+The area12 native mana-rest comparison exceeded its previous100-million-
+instruction limit. An isolated200-million-instruction reproduction passed
+native/managed/public comparison:10->39 HP,0->20 MP,66245 RNG draws. Its full
+input is retained at `area20-native-retreat-c3kn4__t/native-request.json`, with
+`area12-long-mana-probe.log` and the recovered earned save. Only the native
+mana-rest emulator allowance is now200 million; other operations retain their
+previous allowance. This does not change gameplay or registered acceptance
+command, reload or wall-time budgets. The original limit failure remains in
+`area13-mana-retreat.log`.
+
+Focused progression/controller/gate checks pass355 tests; recorder/browser
+bridge checks pass81 tests; both native mana-rest regression groups pass.
+`git diff --check` passes. Full required validation is next, before registering
+another acceptance candidate. Previous acceptance outcomes, exclusions,
+budgets and reserved cases remain unchanged. Episode I campaign completion,
+release checks and Episode II remain incomplete.
+
 ## Verified source and validation scope
 
 Clean isolated source `fd9f0acf95371a3a9b9535cecc31f983d728fe40` passes

@@ -520,6 +520,7 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         row(10,0,39,44,9,2);row(10,2,15,35,11,0);row(10,3,54,44,11,1)
         row(11,0,40,14,10,2);row(11,1,3,44,10,3)
         self.assertEqual(campaign_town_stair_order(data,11,{(44,3):None,(14,40):5}),[(14,40)])
+        self.assertEqual(set(campaign_town_stair_order(data,11,{})),{(44,3),(14,40)})
         route=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         self.assertIn('prefer_nearest=True,prefer_town=True',route)
         self.assertIn('ordered=campaign_town_stair_order(data,level,',route)
@@ -608,7 +609,7 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         secret=source.split('def search_secret_route',1)[1].split('\ndef approach_target',1)[0]
         self.assertLess(secret.index('adjacent_actor_action(state,request(prefix+\'/scene\')'),
-                        secret.index("request(prefix+'/move',{'action':42})"))
+                        secret.index("request(prefix+'/move',{'action':42},phase_door_positions=phase_door_positions)"))
         self.assertNotIn("if actor_within(prefix,state,4):return True",secret)
 
     def test_campaign_training_target_legacy_mode_and_native_depth_arithmetic(self):
@@ -987,7 +988,7 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         self.assertEqual(route_prefix_to_actor((10,10),(3,3,5),set()),((3,3,5),None))
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         self.assertIn('allow_close_combat=False',source)
-        self.assertIn("request(prefix+'/move',{'action':approach[0]},allow_close_combat=allow_close_combat)",source)
+        self.assertIn("request(prefix+'/move',{'action':approach[0]},allow_close_combat=allow_close_combat,phase_door_positions=phase_door_positions)",source)
 
     def test_campaign_item_approach_can_follow_a_public_route_below_half_health(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
@@ -1108,7 +1109,8 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         request=source.split('def request(',1)[1].split('\ndef checkpoint_floor',1)[0]
         self.assertIn("phase_door=next((spell for spell in player['spells'] if spell['index']==4 and spell['canCast']),None)",request)
-        self.assertIn('if auto_phase_door and not on_requested_stair and phase_door is not None and should_cast_campaign_phase_door',request)
+        self.assertIn('if auto_phase_door and not on_requested_stair and phase_door is not None',request)
+        self.assertIn("(player['x'],player['y']) not in phase_door_positions",request)
         self.assertNotIn('training_attack',request)
         self.assertNotIn('critical_health',request)
         retreat=source.split("if type(body.get('action')) is int and body['action'] in range(1,9)",1)[1].split("if os.environ.get('COTW_FIGHT_ADJACENT_FIRST')",1)[0]
@@ -1707,12 +1709,19 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         self.assertIn("if here['terrain']==18:",retreat)
         self.assertIn("request(prefix+'/move',{'action':9})",retreat)
 
-    def test_campaign_uses_carried_healing_items_at_half_health_even_near_actors(self):
+    def test_campaign_emergency_phase_door_recognizes_ranged_fire(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        escape=source.split('if auto_phase_door and not on_requested_stair',1)[1].split('escaped=cast_phase_door',1)[0]
+        self.assertIn("actor_within('/api/games/'+game_id,player,4) or",escape)
+        self.assertIn('ranged_actor_can_interrupt_rest(prefix,player)',escape)
+
+    def test_campaign_uses_held_healing_but_defers_bag_transfers_under_threat(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         healing=source.split("if player['area']>=3 and player['health']*2<=player['maximumHealth']:",1)[1].split('\n        if not heal_first:',1)[0]
         self.assertIn('is_synchronous_healing_item',healing)
         self.assertIn('use_item_and_compare',healing)
-        self.assertIn("available=ready if player['area']==20 and actor_within(prefix,player,1) else ready+player['bag']",healing)
+        self.assertIn('available=ready if (actor_within(prefix,player,4) or',healing)
+        self.assertIn("ranged_actor_can_interrupt_rest(prefix,player)) else ready+player['bag']",healing)
 
     def test_part_one_route_collects_floor_healing_before_approaching_hrungnir(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()

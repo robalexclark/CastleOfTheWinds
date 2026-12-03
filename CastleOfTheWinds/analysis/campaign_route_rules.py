@@ -658,7 +658,8 @@ def campaign_town_stair_order(data, level, route_lengths):
         if reachable:return [(x,y) for _,_,y,x in reachable]
     best=min((town_cost for town_cost,_,_,_ in candidates),default=float('inf'))
     if best == float('inf'):return []
-    return [(x,y) for town_cost,_,y,x in sorted(candidates) if town_cost == best]
+    return [(x,y) for town_cost,_,y,x in sorted(candidates)
+            if town_cost == best or level>7 and town_cost<float('inf')]
 
 
 def should_checkpoint_progress(state, previous):

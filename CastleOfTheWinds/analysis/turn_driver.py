@@ -2679,7 +2679,8 @@ def step(request):
         if require_used and any(decision_indices[mode]!=len(choices) for mode,choices in decisions.items()):raise ValueError('Unused selector decisions')
 
     def call_observing_spell_choice(number,entry,args):
-        try:env['call'](number,entry,args,instruction_budget=100_000_000)
+        # Full mana recovery on earned floors can exceed100 million native instructions.
+        try:env['call'](number,entry,args,instruction_budget=200_000_000 if operation=='mana-rest' else 100_000_000)
         except RuntimeError:
             if pending_entry_ack is not None and ((cpu.reg_read(UC_X86_REG_CS)<<4)+cpu.reg_read(UC_X86_REG_IP))==segments[11]['address']+0x1d72:
                 return False

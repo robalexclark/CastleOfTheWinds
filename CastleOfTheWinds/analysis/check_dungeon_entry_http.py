@@ -773,7 +773,7 @@ def stop_campaign_readiness(reason, state, **details):
     raise SystemExit('Campaign readiness: '+reason)
 
 
-def request(path,body=None,expected=200,allow_close_combat=False,training_target_positions=None,auto_phase_door=True,withdrawal=False,replan_after_rest=False):
+def request(path,body=None,expected=200,allow_close_combat=False,training_target_positions=None,auto_phase_door=True,withdrawal=False,replan_after_rest=False,phase_door_positions=None):
     global last_stair_comparison
     last_stair_comparison=None
     if path in ('/api/games','/api/games/load'):
@@ -855,7 +855,8 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                             midpoint=((origin[0]+x)//2,(origin[1]+y)//2)
                             if not scene['cells'][midpoint[1]*scene['width']+midpoint[0]]['flags']&4:
                                 return cast_targeted_spell(prefix,midpoint,2)
-        if body['action'] in range(1,9) and can_cast_training_bolt(player['spells'],player['mana']):
+        if body['action'] in range(1,9) and can_cast_training_bolt(player['spells'],player['mana']) and \
+                player['health']*2>player['maximumHealth']:
             target=visible_bolt_target(player,rendered,dev_state,creature_definitions,training_target_positions,graphics=graphics)
             if target is not None:return cast_cold_bolt(prefix,target)
         depth=native_depth(bytes.fromhex(dev_state['data']),player['area'])
@@ -879,11 +880,14 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
         on_requested_stair=(body['action']==9 and scene['cells'][player['y']*scene['width']+player['x']]['terrain']==18 or
                             body['action']==10 and scene['cells'][player['y']*scene['width']+player['x']]['terrain']==19)
         heal_first=should_cast_campaign_heal(player['health'],player['maximumHealth'],player['spells'],player['mana'])
-        if auto_phase_door and not on_requested_stair and phase_door is not None and should_cast_campaign_phase_door(player['health'],player['maximumHealth'],player['spells'],
-                                                player['mana'],actor_within('/api/games/'+game_id,player,4)):
+        if auto_phase_door and not on_requested_stair and phase_door is not None and \
+                (phase_door_positions is None or (player['x'],player['y']) not in phase_door_positions) and should_cast_campaign_phase_door(player['health'],player['maximumHealth'],player['spells'],
+                                                player['mana'],actor_within('/api/games/'+game_id,player,4) or
+                                                ranged_actor_can_interrupt_rest(prefix,player)):
             if (can_rest_for_health(player,scene['objects']) and not has_timed_effect(dev_state,32)
                     and not ranged_actor_can_interrupt_rest('/api/games/'+game_id,player)):
                 return rest_for_health('/api/games/'+game_id)
+            if phase_door_positions is not None:phase_door_positions.add((player['x'],player['y']))
             print('PUBLIC_PHASE_DOOR_TRIGGER',player['area'],(player['x'],player['y']),
                   player['health'],player['maximumHealth'],player['mana'],flush=True)
             escaped=cast_phase_door('/api/games/'+game_id)
@@ -892,7 +896,8 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
             return escaped
         if player['area']>=3 and player['health']*2<=player['maximumHealth']:
             ready=[item for item in player.get('useMenu',[]) if item['enabled']]
-            available=ready if player['area']==20 and actor_within(prefix,player,1) else ready+player['bag']
+            available=ready if (actor_within(prefix,player,4) or
+                                ranged_actor_can_interrupt_rest(prefix,player)) else ready+player['bag']
             potion=next((item for item in available if is_synchronous_healing_item(
                 bytes.fromhex(dev_state['records'][str(item['handle'])]))),None)
             if potion is not None:
@@ -1079,12 +1084,15 @@ def checkpoint_floor(state,game_id):
     rank=area if 2<=area<=20 else 0
     if rank==0:return
     target=Path(save_path);target.parent.mkdir(parents=True,exist_ok=True)
+    retreat=rank<deepest_rank
+    if retreat:target=target.with_name(f'{target.stem}-retreat-area{area}{target.suffix}')
     meta=target.with_suffix(target.suffix+'.json')
     dev_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
     experience=int.from_bytes(bytes.fromhex(dev_state['data'])[0x4d06:0x4d0a],'little')
     progress_state={**state,'experience':experience}
-    previous=json.loads(meta.read_text()) if rank==deepest_rank and meta.is_file() else None
-    if not should_replace_campaign_checkpoint(rank,deepest_rank,progress_state,previous):return
+    previous=json.loads(meta.read_text()) if (rank==deepest_rank or retreat) and meta.is_file() else None
+    comparison_rank=rank if retreat else deepest_rank
+    if not should_replace_campaign_checkpoint(rank,comparison_rank,progress_state,previous):return
     bag=sorted([[item['name'],item['price']] for item in state.get('bag',[])])
     equipment=sorted([[item['name'],item['slot']] for item in state.get('equipment',[])
                       if item.get('name')!='Empty'])
@@ -1100,8 +1108,9 @@ def checkpoint_floor(state,game_id):
     temporary.write_bytes(data);temporary.replace(target)
     metadata_temporary=meta.with_suffix(meta.suffix+'.tmp')
     metadata_temporary.write_text(json.dumps(checkpoint));metadata_temporary.replace(meta)
-    deepest_rank=rank
-    print('DEEPEST_FLOOR_SAVE '+json.dumps({'rank':rank,'area':area,'bytes':len(data)}),flush=True)
+    deepest_rank=max(deepest_rank,rank)
+    print(('RETREAT_FLOOR_SAVE ' if retreat else 'DEEPEST_FLOOR_SAVE ')+
+          json.dumps({'rank':rank,'area':area,'bytes':len(data)}),flush=True)
 stair_connectivity={}
 
 def route_to(prefix,target,width=None,height=None,allow_doors=False,open_secret=None,allow_actors=False,allow_events=False,avoid_traps=True,avoid_actor_distance=0,excluded_positions=(),target_actor=None):
@@ -1186,7 +1195,7 @@ def fight_route_blocker(prefix,target,width,height,level,allowed_actors=None,pha
         state=cast_phase_door(prefix)
         return state['deathReason'] is not None or state['area']!=level or (state['x'],state['y'])!=start[:2]
     if approach:
-        state=request(prefix+'/move',{'action':approach[0]},allow_close_combat=allow_close_combat)
+        state=request(prefix+'/move',{'action':approach[0]},allow_close_combat=allow_close_combat,phase_door_positions=phase_door_positions)
         if not state['deathReason'] and state['area']!=level:
             raise AssertionError(('Actor approach left the floor',level,state['area']))
         # Actors can move off the route during any step.
@@ -1210,12 +1219,12 @@ def fight_route_blocker(prefix,target,width,height,level,allowed_actors=None,pha
     if not allow_close_combat and state['health']*2<=state['maximumHealth']:
         return False
     attack=route[0]
-    attacked=request(prefix+'/move',{'action':attack},allow_close_combat=allow_close_combat)
+    attacked=request(prefix+'/move',{'action':attack},allow_close_combat=allow_close_combat,phase_door_positions=phase_door_positions)
     print('PUBLIC_ROUTE_BLOCKER',level,target,blocker,attack,(attacked['x'],attacked['y']),attacked['health'],attacked['deathReason'],attacked['message'],flush=True)
     if not attacked['deathReason'] and attacked['area']!=level:raise AssertionError(('Player bump left the floor',level,attacked['area']))
     return True
 
-def clear_adjacent_actors(prefix,level):
+def clear_adjacent_actors(prefix,level,phase_door_positions=None):
     for _ in range(16):
         state=request(prefix)['state']
         if state['deathReason'] or state['area']!=level:return False
@@ -1226,7 +1235,7 @@ def clear_adjacent_actors(prefix,level):
         attack=adjacent_actor_action(state,scene['objects'])
         if attack is not None:
             origin=(state['x'],state['y'])
-            state=request(prefix+'/move',{'action':attack})
+            state=request(prefix+'/move',{'action':attack},phase_door_positions=phase_door_positions)
             if (state['x'],state['y'])!=origin:return False
         else:
             actor=min(actors,key=lambda obj:(max(abs(obj['position']['x']-state['x']),
@@ -1237,7 +1246,7 @@ def clear_adjacent_actors(prefix,level):
                     0<=y+dy<scene['height'] and (x+dx,y+dy)!=(state['x'],state['y'])}
             path=route_to(prefix,goals,scene['width'],scene['height'],allow_doors=True,allow_events=True)
             if not path:return False
-            state=request(prefix+'/move',{'action':path[0]})
+            state=request(prefix+'/move',{'action':path[0]},phase_door_positions=phase_door_positions)
         if state['deathReason'] or state['area']!=level:return False
     return False
 
@@ -1803,10 +1812,10 @@ def search_secret_route(prefix,target,width,height,level,searched,scene,phase_do
             for action in path:
                 dx,dy=directions[action-1]
                 expected=(state['x']+dx,state['y']+dy)
-                state=request(prefix+'/move',{'action':action})
+                state=request(prefix+'/move',{'action':action},phase_door_positions=phase_door_positions)
                 attempted=True
                 if state['deathReason'] or state['area']!=level or (state['x'],state['y'])!=expected:return True
-            if not clear_adjacent_actors(prefix,level):
+            if not clear_adjacent_actors(prefix,level,phase_door_positions=phase_door_positions):
                 state=request(prefix)['state']
                 if state['deathReason'] or state['area']!=level:return True
                 if adjacent_actor_action(state,request(prefix+'/scene')['scene']['objects']) is not None:return True
@@ -1829,13 +1838,13 @@ def search_secret_route(prefix,target,width,height,level,searched,scene,phase_do
             for _ in range(32):
                 state=request(prefix)['state']
                 if actor_within(prefix,state,4):
-                    if not clear_adjacent_actors(prefix,level):
+                    if not clear_adjacent_actors(prefix,level,phase_door_positions=phase_door_positions):
                         state=request(prefix)['state']
                         if state['deathReason'] or state['area']!=level:return True
                         if adjacent_actor_action(state,request(prefix+'/scene')['scene']['objects']) is not None:return True
                     state=request(prefix)['state']
                 if (state['x'],state['y'])!=position:return True
-                state=request(prefix+'/move',{'action':42})
+                state=request(prefix+'/move',{'action':42},phase_door_positions=phase_door_positions)
                 attempted=True
                 if state['deathReason'] or state['area']!=level:return True
                 after=request(prefix+'/scene')['scene']
@@ -1846,7 +1855,9 @@ def search_secret_route(prefix,target,width,height,level,searched,scene,phase_do
 def approach_target(prefix,target,width,height,level,allow_close_combat=False,avoid_actor_distance=4,
                     allow_route_combat=True,phase_door_health_limit=(1,2),planned_retreat=False,target_handle=None):
     searched=set()
+    mana_rest_positions=set()
     phase_door_attempted=False
+    phase_door_positions=set()
     no_path=secret_progress=blocker_progress=0
     for steps in range(512):
         state=request(prefix)['state'];scene=request(prefix+'/scene')['scene']
@@ -1854,6 +1865,15 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
         if state['story'] is not None:
             request(prefix+'/story/close',{})
             continue
+        position=(state['x'],state['y'])
+        if (planned_retreat and level>=3 and state.get('maximumMana',0)>0 and
+                state['mana']*4<=state['maximumMana'] and position!=target and
+                position not in mana_rest_positions and
+                not actor_within(prefix,state,4) and not ranged_actor_can_interrupt_rest(prefix,state)):
+            mana_rest_positions.add(position)
+            rested=rest_for_mana(prefix)
+            if rested['deathReason'] or rested['area']!=level:return None
+            if any(rested.get(key)!=state.get(key) for key in ('health','mana','clock')):continue
         if target_handle is not None:
             actor=next((obj for obj in scene['objects'] if (obj['state'][0]|obj['state'][1]<<8)==target_handle),None)
             if actor is None:
@@ -1883,14 +1903,17 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
                     if path is not None:
                         break
                 else:
-                    if search_secret_route(prefix,target,width,height,level,searched,scene):
+                    if search_secret_route(prefix,target,width,height,level,searched,scene,
+                                           phase_door_positions=phase_door_positions):
                         secret_progress+=1;continue
                     if fight_route_blocker(prefix,target,width,height,level,
                             allow_close_combat=allow_close_combat,
-                            phase_door_health_limit=phase_door_health_limit):
+                            phase_door_health_limit=phase_door_health_limit,
+                            phase_door_positions=phase_door_positions):
                         blocker_progress+=1;continue
                     return None
-            elif search_secret_route(prefix,target,width,height,level,searched,scene):
+            elif search_secret_route(prefix,target,width,height,level,searched,scene,
+                                           phase_door_positions=phase_door_positions):
                 secret_progress+=1;continue
             else:return None
         if not path:return state,scene,steps
@@ -1913,9 +1936,11 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
         next_point=(origin[0]+dx,origin[1]+dy)
         targets=None
         if target_handle is not None:targets={next_point,target}
-        elif planned_retreat and level==20:targets={next_point}
+        elif planned_retreat:targets={next_point}
         state=request(prefix+'/move',{'action':path[0]},allow_close_combat=allow_close_combat,
-                      auto_phase_door=False,training_target_positions=targets,replan_after_rest=planned_retreat)
+                      auto_phase_door=planned_retreat and level>=3,
+                      training_target_positions=targets,replan_after_rest=planned_retreat,
+                      phase_door_positions=phase_door_positions)
         if state['deathReason'] or state['area']!=level:return None
         if target_handle is None and not allow_close_combat and state['health']*2<=state['maximumHealth'] and \
                 (state['x'],state['y'])!=(origin[0]+dx,origin[1]+dy) and actor_within(prefix,state,4):
@@ -1940,13 +1965,15 @@ def approach_stair(prefix,level,terrain,prefer_nearest=False,prefer_town=False):
         data=bytes.fromhex(http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']['data'])
         ordered=campaign_town_stair_order(data,level,{stair:None if path is None else len(path)
                                                      for stair,path in routes.items()})
+        if level>7 and not any(path is not None for path in routes.values()):
+            ordered=safer_target_order(ordered,(state['x'],state['y']),actors)
     elif prefer_nearest or (level>=10 and terrain==19):ordered=nearest_target_order(routes)
     else:ordered.sort(key=lambda stair:routes[stair] is None)
     stair_connectivity[level]={'reachable':sum(path is not None for path in routes.values()),
                                'total':len(routes),'terrain':terrain,'stairs':ordered}
     print('PUBLIC_STAIR_CONNECTIVITY',level,stair_connectivity[level],flush=True)
     for stair in ordered:
-        # A townward route owns its step; generic low-health flight must not redirect it.
+        # Keep townward movement while allowing emergency spell escape.
         result=approach_target(prefix,stair,scene['width'],scene['height'],level,
                                allow_close_combat=prefer_town, planned_retreat=prefer_town,
                                allow_route_combat=True,

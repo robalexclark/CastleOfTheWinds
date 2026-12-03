@@ -376,7 +376,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         state={'area':15,'x':2,'y':3,'deathReason':None}
         scene={'objects':[{'position':{'x':1,'y':3},'state':[1,0]}]}
         commands=[]
-        def request(path,body=None):
+        def request(path,body=None,**kwargs):
             if path.endswith('/scene'):return {'scene':scene}
             if body is None:return {'state':dict(state)}
             commands.append(body['action'])
@@ -389,7 +389,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         state={'area':15,'x':0,'y':0,'deathReason':None}
         scene={'cells':[{'terrain':25}],'objects':[]}
         commands=[]
-        def request(path,body=None):
+        def request(path,body=None,**kwargs):
             if body is None:return {'state':dict(state)}
             commands.append(body['action'])
             return dict(state,x=5,y=4)
@@ -906,6 +906,61 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                        has_timed_effect=lambda *args:False,can_neutralize_poison=actual('can_neutralize_poison'),
                        is_synchronous_healing_item=lambda record:False)
         self.assertIs(collect('/api/games/test',state,20),state)
+
+    def test_generic_bolt_yields_to_recovery_at_half_health(self):
+        branch=next(node for node in ast.walk(FUNCTIONS['request']) if isinstance(node,ast.If)
+                    and ast.unparse(node.test).startswith("body['action'] in range(1, 9) and can_cast_training_bolt"))
+        source='def attack():\n'+''.join('    '+line+'\n' for line in ast.unparse(branch).splitlines())
+        casts=[];player=dict(health=4,maximumHealth=39,mana=3,spells=[])
+        namespace=dict(body={'action':1},player=player,rendered={},dev_state={},creature_definitions=b'',
+            training_target_positions=None,graphics=b'',prefix='/api/games/test',
+            can_cast_training_bolt=lambda *a:True,visible_bolt_target=lambda *a,**k:(1,2),
+            cast_cold_bolt=lambda *a:casts.append(a) or 'cast')
+        exec(source,namespace)
+        self.assertIsNone(namespace['attack']())
+        player['health']=19
+        self.assertIsNone(namespace['attack']())
+        player['health']=20
+        self.assertEqual(namespace['attack'](),'cast')
+        self.assertEqual(len(casts),1)
+
+    def test_emergency_escape_does_not_repeat_at_an_already_attempted_position(self):
+        branch=next(node for node in ast.walk(FUNCTIONS['request']) if isinstance(node,ast.If)
+                    and {'auto_phase_door','on_requested_stair'} <= {
+                        name.id for name in ast.walk(node.test) if isinstance(name,ast.Name)})
+        source='def escape():\n'+''.join('    '+line+'\n' for line in ast.unparse(branch).splitlines())
+        attempted=set();casts=[]
+        player=dict(area=16,x=7,y=28,health=8,maximumHealth=39,mana=3,spells=[])
+        namespace=dict(auto_phase_door=True,on_requested_stair=False,phase_door={},player=player,
+            phase_door_positions=attempted,game_id='test',prefix='/api/games/test',
+            scene={'objects':[]},dev_state={},should_cast_campaign_phase_door=lambda *a:True,
+            actor_within=lambda *a:True,ranged_actor_can_interrupt_rest=lambda *a:True,
+            can_rest_for_health=lambda *a:False,
+            cast_phase_door=lambda *a:casts.append((player['x'],player['y'])) or
+                dict(player,deathReason=None))
+        exec(source,namespace)
+        self.assertIsNotNone(namespace['escape']())
+        self.assertIsNone(namespace['escape']())
+        player['x']=15
+        self.assertIsNotNone(namespace['escape']())
+        player['x']=7
+        self.assertIsNone(namespace['escape']())
+        self.assertEqual(casts,[(7,28),(15,28)])
+
+    def test_nearby_or_ranged_enemy_prevents_bag_potion_transfer_on_every_floor(self):
+        assignment=next(node for node in ast.walk(FUNCTIONS['request'])
+                        if isinstance(node,ast.Assign) and any(
+                            isinstance(target,ast.Name) and target.id=='available' for target in node.targets))
+        code=compile(ast.Module([assignment],[]),'potion selection','exec')
+        for area in (3,17,19,20):
+            for adjacent,ranged in ((False,False),(True,False),(False,True)):
+                with self.subTest(area=area,adjacent=adjacent,ranged=ranged):
+                    namespace=dict(player={'area':area,'bag':[{'handle':2}]},ready=[{'handle':1}],
+                                   prefix='/api/games/test',actor_within=lambda *args:adjacent,
+                                   ranged_actor_can_interrupt_rest=lambda *args:ranged)
+                    exec(code,namespace)
+                    self.assertEqual(namespace['available'],[{'handle':1}] if adjacent or ranged else
+                                     [{'handle':1},{'handle':2}])
 
     def test_false_bag_flag_still_selects_mana_via_normal_use_helper(self):
         raw=bytearray.fromhex('010cdc050000000054031100721000001e000c000000')

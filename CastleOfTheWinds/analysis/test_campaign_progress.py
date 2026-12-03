@@ -1,12 +1,101 @@
 """Controller progression boundaries; no runtime inputs or captures."""
 import unittest
-import ast,json,os,struct
+import ast,io,json,os,struct,tempfile,urllib.request
 from pathlib import Path
 from unittest.mock import patch
 from analysis import campaign_route_rules as rules
 from analysis.campaign_route_rules import CampaignTrainingProgress, campaign_descent_ready
 
 class CampaignProgressTest(unittest.TestCase):
+    def test_retreat_checkpoint_keeps_deepest_save_and_rejects_regression(self):
+        state=dict(area=17,x=3,y=4,health=20,maximumHealth=39,mana=2,maximumMana=20,
+                   level=5,wallet=3,bag=[],equipment=[])
+        data=bytearray(65536);struct.pack_into('<I',data,0x4d06,422)
+        with tempfile.TemporaryDirectory() as directory:
+            target=Path(directory)/'deepest.sav';target.write_bytes(b'deepest')
+            n=vars(rules).copy();n.update(deepest_rank=20,Path=Path,os=os,json=json,
+                http_request=lambda *a:dict(state=dict(data=data.hex())),
+                urllib=urllib)
+            n['BASE']='http://unused'
+            exec(self.functions('checkpoint_floor'),n)
+            with patch.dict(os.environ,{'COTW_DEEPEST_SAVE_PATH':str(target)}), \
+                    patch('urllib.request.urlopen',return_value=io.BytesIO(b'retreat')):
+                n['checkpoint_floor'](state,'g')
+                retreat=target.with_name('deepest-retreat-area17.sav')
+                self.assertEqual(retreat.read_bytes(),b'retreat')
+                self.assertEqual(target.read_bytes(),b'deepest')
+                self.assertEqual(n['deepest_rank'],20)
+                retreat.write_bytes(b'preserve')
+                n['checkpoint_floor'](dict(state,health=1),'g')
+                self.assertEqual(retreat.read_bytes(),b'preserve')
+                n['checkpoint_floor'](dict(state,story={'id':1}),'g')
+                self.assertEqual(retreat.read_bytes(),b'preserve')
+
+    def test_townward_route_limits_spell_targets_to_its_next_step_on_all_floors(self):
+        for level in (2,3,17,20):
+            state=dict(area=level,x=0,y=0,health=30,maximumHealth=39,mana=12,
+                       spells=[],deathReason=None,story=None)
+            targets=[];attempts=[]
+            def request(path,body=None,**kwargs):
+                if path.endswith('/scene'):return dict(scene={})
+                if body is not None:
+                    self.assertEqual(kwargs['auto_phase_door'],level>=3)
+                    targets.append(kwargs['training_target_positions'])
+                    attempts.append(kwargs['phase_door_positions']);state['x']+=1
+                    return dict(state)
+                return dict(state=dict(state))
+            n=vars(rules).copy();n.update(request=request,directions=rules.DIRECTIONS,
+                route_to=lambda *a,**k:[3]*(2-state['x']))
+            exec(self.functions('approach_target'),n)
+            self.assertIsNotNone(n['approach_target']('/api/games/g',(2,0),3,1,level,
+                                                     planned_retreat=True,allow_close_combat=True))
+            self.assertEqual(targets,[{(1,0)},{(2,0)}])
+            self.assertIs(attempts[0],attempts[1])
+
+    def test_blocked_townward_stairs_prioritize_clearance_from_creatures(self):
+        state=dict(area=17,x=41,y=54,deathReason=None)
+        cells=[{'terrain':1} for _ in range(64*64)]
+        for x,y in ((44,39),(31,15)):cells[y*64+x]={'terrain':18}
+        scene=dict(width=64,height=64,cells=cells,
+                   objects=[dict(state=[1,0],position=dict(x=44,y=40))])
+        def approach(prefix,target,*args,**kwargs):
+            self.assertEqual(target,(31,15))
+            return dict(state,x=31,y=15),scene,1
+        n=vars(rules).copy();n.update(request=lambda path:dict(scene=scene,state=state),
+            stair_routes=lambda prefix,stairs,*a,**k:{stair:None for stair in stairs},
+            http_request=lambda *a:dict(state=dict(data=bytes(65536).hex())),
+            campaign_town_stair_order=lambda *a:[(44,39),(31,15)],
+            approach_target=approach,stair_connectivity={})
+        exec(self.functions('approach_stair'),n)
+        self.assertIsNotNone(n['approach_stair']('/api/games/g',17,18,prefer_town=True))
+
+    def test_townward_route_rests_low_mana_once_before_moving_when_clear(self):
+        for nearby,ranged,interrupted in ((False,False,False),(True,False,False),
+                                          (False,True,False),(False,False,True)):
+            with self.subTest(nearby=nearby,ranged=ranged,interrupted=interrupted):
+                state=dict(area=15,x=0,y=0,health=39,maximumHealth=39,mana=3,
+                           maximumMana=20,clock=0,spells=[],deathReason=None,story=None)
+                rests=[]
+                def rest(prefix):
+                    rests.append(prefix)
+                    state['clock']+=1
+                    if not interrupted:state['mana']=20
+                    return dict(state)
+                def request(path,body=None,**kwargs):
+                    if path.endswith('/scene'):return dict(scene={})
+                    if body is not None:
+                        state['x']=1
+                        return dict(state)
+                    return dict(state=dict(state))
+                n=vars(rules).copy();n.update(request=request,directions=rules.DIRECTIONS,
+                    route_to=lambda *a,**k:[] if state['x'] else [3],
+                    actor_within=lambda *a:nearby,ranged_actor_can_interrupt_rest=lambda *a:ranged,
+                    rest_for_mana=rest)
+                exec(self.functions('approach_target'),n)
+                self.assertIsNotNone(n['approach_target']('/api/games/g',(1,0),2,1,15,
+                    planned_retreat=True,allow_close_combat=True))
+                self.assertEqual(len(rests),0 if nearby or ranged else 1)
+
     def test_training_bolt_leaves_mana_for_a_known_recovery_spell(self):
         bolt=dict(index=7,manaCost=3,canCast=True)
         heal=dict(index=0,manaCost=2,canCast=True)
