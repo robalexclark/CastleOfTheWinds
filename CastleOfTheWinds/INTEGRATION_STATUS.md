@@ -248,3 +248,34 @@ No earlier-training schedule change was adopted. The remaining blocker is
 sustained combat/XP progression; a protection purchase alone does not resolve it.
 The frozen6a927ff7 acceptance was still active, most recently alive in area13
 with20 HP and2 MP; no terminal report existed at that check.
+
+## Multiple-creature training retreat
+
+The full gate onaea3ed2c passed and was independently verified in872.287 seconds:
+654 included native tests,250 managed groups, public chapters/save/restart,
+temple, Firefox and clean distribution. The171 exclusions remain unchanged.
+Evidence: `~/.local/state/cotw/validation-aea3ed2c/verified-gate.json`.
+This does not cover the subsequent multiple-threat controller change below.
+
+A separate earlier-floor route experiment reached a Skeleton at1 HP but died
+attacking it from11/20 HP when a Giant Red Ant also closed. The original game
+matched that death (8 RNG draws). The controller's isolated-wounded-target
+exception correctly did not apply; its ordinary half-health retreat threshold
+was insufficient for multiple creatures. Training now requests recovery at or
+below three-quarter health when more than one creature is nearby, retaining the
+single-creature threshold and isolated1-HP exception. No secret-route preference
+or earlier-training schedule amendment was adopted.
+
+The earned pre-action save is retained at
+`~/.local/state/cotw/area20-native-retreat-r6bdcj8q/before-two-attacker-turn.sav`.
+Production rehearsal chose northeast movement rather than the fatal westward
+attack:11->5 HP, position(11,25)->(12,24), native/managed/public match with2 RNG
+draws. It subsequently returned to town1 alive with20 HP,5 MP and10 XP.
+Evidence: `area3-first-recovery-move-native.log` and
+`area3-production-multiple-threat-recovery.log` under the same durable root.
+Ordinary Firefox movement, download and fresh-process reload passed in
+`area3-browser-two-attacker-retreat.log`; downloaded save:
+`area19-browser-escape-_1p8c6z8/castle1.sav`.
+Focused recovery tests pass332 cases. This establishes survival, not XP progress.
+The frozen6a927ff7 acceptance is still separate and unchanged; no new acceptance
+may use this change before its own full gate and registration.

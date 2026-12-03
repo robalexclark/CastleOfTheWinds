@@ -1057,6 +1057,23 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertEqual(result['wallet'],13)
         self.assertEqual(len(calls),3)
 
+    def test_training_retreats_before_the_observed_two_creature_lethal_turn(self):
+        guard=next(node.test for node in ast.walk(FUNCTIONS['hunt_until_level'])
+                   if isinstance(node,ast.If) and isinstance(node.test,ast.BoolOp)
+                   and 'nearby_identities' in ast.unparse(node.test)
+                   and 'single_wounded_target' in ast.unparse(node.test))
+        expression=compile(ast.Expression(guard),'<actual-training-retreat>','eval')
+        for health,count,expected in ((11,2,True),(15,2,True),(16,2,False),(11,1,False),(10,1,True)):
+            with self.subTest(health=health,count=count):
+                scope=dict(state=dict(health=health,maximumHealth=20),nearby_identities=list(range(count)),
+                           threatened=True,single_wounded_target=False)
+                self.assertEqual(eval(expression,scope),expected)
+                scope['threatened']=False
+                self.assertFalse(eval(expression,scope))
+        scope.update(state=dict(health=9,maximumHealth=20),nearby_identities=[1],
+                     threatened=True,single_wounded_target=True)
+        self.assertFalse(eval(expression,scope))
+
     def test_known_restoratives_and_unknowns_are_not_auto_sold(self):
         cure=bytearray.fromhex('010bdc05000000005403110078100000010000000000')
         mana=bytearray.fromhex('010cdc050000000054031100721000001e000c000000')
