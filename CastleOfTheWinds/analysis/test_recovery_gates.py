@@ -679,12 +679,12 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         self.assertEqual(campaign_training_target(10, 3, 3), 4)
         self.assertEqual(campaign_training_target(20, 3, 19), 20)
         self.assertEqual(campaign_training_target(10, 8, 3), 8)
-        self.assertEqual(campaign_training_target(3, 2, 1, depth_scaled=True), 2)
+        self.assertEqual(campaign_training_target(3, 2, 1, depth_scaled=True), 3)
         self.assertEqual(campaign_training_target(10, 3, 3, depth_scaled=True), 4)
         self.assertEqual(campaign_training_target(10, 3, 10, depth_scaled=True), 4)
         self.assertEqual(campaign_training_target(16, 1, 1, depth_scaled=True), 6)
         self.assertEqual(campaign_training_target(12, 1, 4, depth_scaled=True), 4)
-        for depth, expected in ((0,2),(1,2),(3,2),(6,2),(7,3),(9,3),(10,4),(20,7)):
+        for depth, expected in ((0,2),(1,2),(2,3),(3,3),(6,3),(7,3),(9,3),(10,4),(20,7)):
             with self.subTest(depth=depth):
                 self.assertEqual(campaign_training_target(depth, 1, 1, depth_scaled=True), expected)
                 self.assertFalse(campaign_depth_target_reached(depth, 1, expected-1))
@@ -816,7 +816,7 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         self.assertIn("stop_campaign_readiness('training-exhausted-below-depth-target'",block)
         self.assertNotIn("PUBLIC_CAMPAIGN_TRAINING_BLOCKED",acceptance)
         self.assertFalse(campaign_depth_target_reached(3, 2, 1))
-        self.assertTrue(campaign_depth_target_reached(3, 2, 2))
+        self.assertFalse(campaign_depth_target_reached(3, 2, 2))
         self.assertTrue(campaign_depth_target_reached(3, 2, 3))
         self.assertTrue(campaign_depth_target_reached(10, 8, 8))
         self.assertTrue(campaign_depth_target_reached(10, 8, 10))
@@ -1657,10 +1657,12 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         self.assertIn("'COTW_DIFFICULTY': str(args.difficulty)",acceptance)
         self.assertIn("'COTW_MIN_LEVEL_BEFORE_DESCENT': '1'",acceptance)
         self.assertIn("'COTW_DEPTH_SCALED_TRAINING': '1'",acceptance)
-        self.assertIn("'depthScaledTarget':'max(minimumLevel,2,(nativeDepth+2)//3)'",acceptance)
+        self.assertIn("'depthScaledTarget':'max(minimumLevel,3 if nativeDepth>=2 else 2,(nativeDepth+2)//3)'",acceptance)
         self.assertIn("'trainingIterationLimit':256",acceptance)
         self.assertIn('not a native descent requirement',acceptance)
         self.assertIn("'connectorTrainingTarget':'max(minimumLevel,2)'",acceptance)
+        for field in ('trainingRecoveryPolicy','cachedRetreatRoutePolicy','emptySlotProtectionPolicy'):
+            self.assertIn(repr(field)+':',acceptance)
         self.assertIn("'attemptLimit':attempt_limit",acceptance)
         self.assertIn("attempt_limit=int(os.environ.get('COTW_ENDING_ACCEPTANCE_ATTEMPT_LIMIT','1'))",acceptance)
         self.assertIn("fixed_attributes='[72,20,72,66]'",acceptance)

@@ -223,7 +223,7 @@ class CampaignProgressTest(unittest.TestCase):
 
     def test_metadata_depth_is_not_area_and_fixed_maps_keep_native_values(self):
         data=self.depth_data()
-        for area,depth,target in ((7,0,2),(8,0,2),(9,3,2),(10,3,2),(20,8,3)):
+        for area,depth,target in ((7,0,2),(8,0,2),(9,3,3),(10,3,3),(20,8,3)):
             self.assertEqual(rules.native_depth(data,area),depth)
             self.assertEqual(rules.campaign_training_target(depth,1,1,True),target)
         struct.pack_into('<H',data,0x3d88+10*36,12)
@@ -231,8 +231,8 @@ class CampaignProgressTest(unittest.TestCase):
         for raw,area in ((b'',0),(data,-1),(data,22),(data,True)):
             with self.assertRaises(ValueError):rules.native_depth(raw,area)
 
-    def test_area10_level2_training_uses_actual_depth3_without_hunting(self):
-        state=dict(area=10,level=2,health=25,maximumHealth=25,mana=3,spells=[],deathReason=None)
+    def test_area10_level3_training_uses_actual_depth3_without_hunting(self):
+        state=dict(area=10,level=3,health=25,maximumHealth=25,mana=3,spells=[],deathReason=None)
         def request(path):return dict(state=state) if not path.endswith('/scene') else dict(scene=dict(objects=[]))
         n=vars(rules).copy();n.update(request=request,http_request=lambda *a:dict(state=dict(data=self.depth_data().hex())),
             minimum_level=1,has_player_shield=lambda *a:False,campaign_poison_requires_town=lambda *a:False,
@@ -258,7 +258,8 @@ class CampaignProgressTest(unittest.TestCase):
         self.assertIsNone(progress.observe(123,{actor:26}))
 
     def test_only_actual_down_stair_is_guarded_not_surface_road_movement(self):
-        self.assertTrue(campaign_descent_ready(9,19,2,1,3,None))
+        self.assertFalse(campaign_descent_ready(9,19,2,1,3,None))
+        self.assertTrue(campaign_descent_ready(9,19,2,1,3,[]))
         self.assertTrue(campaign_descent_ready(9,19,3,1,3,None))
         self.assertTrue(campaign_descent_ready(8,1,2,1,0,None))
         self.assertTrue(campaign_descent_ready(2,19,1,1,0,None))
@@ -440,10 +441,10 @@ class CampaignProgressTest(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError,'Eligible creature targets remain'):
             n['train_current_floor']('/api/games/g',2)
 
-    def test_area9_and10_level2_pass_actual_down_stair_readiness_gate(self):
+    def test_area9_and10_level3_pass_actual_down_stair_readiness_gate(self):
         class PassedGate(Exception):pass
         for area in (9,10):
-            state=dict(area=area,x=0,y=0,level=2,health=25,maximumHealth=25,mana=3,spells=[])
+            state=dict(area=area,x=0,y=0,level=3,health=25,maximumHealth=25,mana=3,spells=[])
             def http(path,body=None,*args):
                 if '/__dev/' in path:return dict(state=dict(data=self.depth_data().hex()))
                 if path.endswith('/scene'):return dict(scene=dict(width=1,cells=[dict(terrain=19)],objects=[]))

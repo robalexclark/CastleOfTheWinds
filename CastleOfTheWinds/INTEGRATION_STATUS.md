@@ -394,3 +394,34 @@ those outcomes; they are not acceptance cases. No earlier training target has
 been adopted and no new acceptance has started. The next campaign candidate
 still requires a full gate on its final source. Frozen6a927ff7 remains active
 under its original profile, deadline and budgets, without any alteration.
+
+## Earlier training candidate
+
+The second earned-save sortie has now returned to town1 alive with18 XP,
+20/20 HP and9/9 MP. Its final bounded retreat is recorded in
+`area4-second-sortie-retreat-continue.log`, with earned output
+`area20-native-retreat-55778g_6/retreated.sav`. Browser download and fresh-process
+reload passed in `area4-xp18-town-browser-reload.log`; downloaded save:
+`area19-browser-escape-g_3779qt/castle1.sav`. Native metadata and the recovered
+threshold formula place this character's next level at50 XP; level3 remains
+unproven.
+
+The plan is revised in light of the two productive safe early-mine returns:
+the candidate now requests level3 training from native depth2, rather than
+waiting until native depth7. Depth0/1 retain target2; later targets, explicit
+minimums, native metadata depth selection, the256-iteration hunter limit and
+safe-target-exhaustion descent rule remain unchanged. This is a controller
+scheduling heuristic, not a new native restriction or a claimed completed
+milestone. The normal production call (without a diagnostic required-level
+override) reproduced the13->16 XP hunt and safe town return in
+`area4-early-schedule-production-rehearsal.log`, output
+`area20-native-retreat-hvezd40g/town-recovery.sav`.
+
+The acceptance procedure description now records the earlier target, XP banking,
+multiple-creature recovery, cached-route ranking and empty-slot protection
+policies accurately. Attributes, sex, fixed clock, starting/preferred spells,
+acceptance command/reload/time caps, phase deadline and sequential campaign
+cases are unchanged. Focused progression/recovery checks pass371 tests;
+recorder/bridge checks pass81. A full gate on the final candidate source must
+pass before registration and any fresh acceptance. The previous frozen attempt
+continues unchanged; its protected best remains area17,level2,12 XP.
