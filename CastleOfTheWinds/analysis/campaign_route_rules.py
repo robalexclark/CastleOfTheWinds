@@ -601,7 +601,11 @@ def campaign_recovery_item_types(poisoned, need_mana):
     return poison_cures + items + (((1, 12), (1, 17), (1, 28)) if need_mana else ())
 
 def armor_protection_bonus(record):
-    if len(record)<12 or record[0]!=7 or len(record)<12+(record[10]&15)*10:
+    return equipment_protection_bonus(record) if record and record[0]==7 else 0
+
+
+def equipment_protection_bonus(record):
+    if len(record)<12 or len(record)<12+(record[10]&15)*10:
         return 0
     return sum(struct.unpack_from('<H',record,16+index*10)[0]
                for index in range(record[10]&15)
@@ -626,6 +630,22 @@ def choose_armor_upgrade(stock, records, current_bonus, funds):
             bonus=armor_protection_bonus(bytes.fromhex(raw))
             if bonus>current_bonus:candidates.append((bonus,-item['price'],item['handle'],item))
     return max(candidates)[-1] if candidates else None
+
+def choose_empty_protection_upgrade(stock, records, equipment, funds):
+    occupied={item['slot'] for item in equipment if item['handle']}
+    candidates=[]
+    for item in stock:
+        raw=bytes.fromhex(records.get(str(item['handle']),''))
+        if len(raw)<12 or item['price']>funds or not raw[9]&1 or raw[9]&6==4:continue
+        slot=next((slot for slot in preferred_equipment_slots(raw[0]) if slot not in occupied),None)
+        if slot is None or raw[0]==6:continue
+        # Evaluate the same native protection records as body armor, without replacing occupied slots.
+        bonus=equipment_protection_bonus(raw)
+        if 0<bonus<0x8000:candidates.append((bonus,-item['price'],item['handle'],slot,item))
+    if not candidates:return None
+    _,_,_,slot,item=max(candidates)
+    return item,slot
+
 
 def campaign_recovery_funding_target(stock, records, poisoned, injured):
     predicates = (is_cure_poison_item,) if poisoned else (is_synchronous_healing_item,) if injured else ()

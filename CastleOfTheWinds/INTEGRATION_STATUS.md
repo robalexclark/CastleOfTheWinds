@@ -203,3 +203,31 @@ runtime paths and follows Episode I completion. No full-port completion is claim
 
 [Archived status](INTEGRATION_STATUS_ARCHIVE.md) preserves prior snapshots;
 [the decision log](analysis/recovery/decision-log.md) records exact packet evidence.
+
+## Empty-slot protection follow-up
+
+The active frozen6a927ff7 B/D0 attempt remains unchanged. At the latest check it
+had9596 command intents,9 reloads and one character, with no ending report;
+its protected deepest checkpoint remained area17,level2,20 HP,9 MP,12 XP.
+Repeated town recovery has not yet demonstrated sustained training progress.
+
+A separate copy of the earned17-XP town save exposed an overlooked affordable
+upgrade. Recovery shopping considered body armor but ignored protection effects
+on equipment for empty slots. The controller now considers known, noncursed
+protective equipment for empty preferred slots, choosing stronger protection
+then lower price. It retains occupied equipment and existing recovery purchases.
+The actual town stock supplied normal bracers for105 gold: native/managed/public
+equip comparison matched with0 RNG draws, defense increased14->17, and433 gold
+remained. This is a verified equipment improvement, not a campaign victory or
+proof that training is now sufficient.
+
+Focused recovery checks pass330 tests. The production shopping rehearsal and
+native comparison are recorded in `~/.local/state/cotw/town17xp-protection-shop.log`,
+with the earned upgraded save at `area20-native-retreat-69ll1h1q/helmet.sav`
+(the diagnostic filename predates selection of the cheaper bracers).
+`town-protection-browser-reload.log` verifies real browser download, fresh-process
+reload, retained bracers and ordinary southward movement. The downloaded save is
+`area19-browser-escape-n5odrl4t/castle1.sav`. The first northward movement probe
+was blocked by town terrain; the successful southward move changed(6,10)->(6,11).
+A new full gate is required before registering any acceptance on this change;
+all previous attempts, counters, exclusions and reservations remain intact.

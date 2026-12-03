@@ -6,7 +6,7 @@ import copy
 import io
 import json
 import struct
-from campaign_route_rules import preferred_equipment_slots, pickup_equipment_slot, DIRECTIONS, native_depth, AnimationClockState, campaign_training_complete
+from campaign_route_rules import choose_empty_protection_upgrade, preferred_equipment_slots, pickup_equipment_slot, DIRECTIONS, native_depth, AnimationClockState, campaign_training_complete
 from pathlib import Path
 import unittest
 from campaign_route_rules import campaign_recovery_sale_candidate, is_synchronous_healing_item, is_mana_restoration_item, is_cure_poison_item, campaign_church_service, campaign_training_target, is_recovery_town, town_service_events
@@ -1026,8 +1026,36 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             campaign_recovery_funding_target=lambda *args:100,campaign_recovery_sale_candidate=campaign_recovery_sale_candidate,
             sell_carried_item=lambda *args:self.fail('Protected potion was sold.'),request=request,
             is_cure_poison_item=is_cure_poison_item,is_synchronous_healing_item=is_synchronous_healing_item,
-            choose_armor_upgrade=lambda *args:None)
+            choose_armor_upgrade=lambda *args:None,choose_empty_protection_upgrade=lambda *args:None)
         self.assertEqual(shop('/api/games/same',state)[0]['bag'][0]['handle'],100)
+
+    def test_shop_buys_and_equips_affordable_empty_slot_protection(self):
+        raw='0901f4010000000083011100380c0000030000000000'
+        item=dict(handle=100,name='Normal Leather Helmet',price=525)
+        state=dict(area=7,wallet=538,bank=0,health=20,maximumHealth=20,deathReason=None,
+                   equipment=[],bag=[],merchant=dict(stock=[item]))
+        calls=[]
+        def request(path,body=None):
+            calls.append((path,body))
+            if path.endswith('/merchant/buy'):state['purchase']={}
+            elif path.endswith('/merchant/buy/resolve'):
+                state.update(wallet=13,purchase=None,bag=[item],merchant=dict(stock=[]))
+            elif path.endswith('/merchant/close'):state['merchant']=None
+            else:self.fail(path)
+            return state
+        def transfer(path,body):
+            self.assertEqual(body,dict(handle=100,destination='equipment',slot=12))
+            state.update(equipment=[dict(handle=100,slot=12)],bag=[])
+            return state
+        shop=actual('shop_at_open_campaign_merchant',http_request=lambda *a:dict(state=dict(records={'100':raw})),
+            has_timed_effect=lambda *a:False,campaign_recovery_funding_target=lambda *a:None,
+            is_cure_poison_item=lambda *a:False,is_synchronous_healing_item=lambda *a:False,
+            choose_armor_upgrade=lambda *a:None,choose_empty_protection_upgrade=choose_empty_protection_upgrade,
+            request=request,transfer_item_and_compare=transfer)
+        result,bought=shop('/api/games/g',state)
+        self.assertEqual(bought,['protection:Normal Leather Helmet'])
+        self.assertEqual(result['wallet'],13)
+        self.assertEqual(len(calls),3)
 
     def test_known_restoratives_and_unknowns_are_not_auto_sold(self):
         cure=bytearray.fromhex('010bdc05000000005403110078100000010000000000')

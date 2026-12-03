@@ -19,7 +19,7 @@ from test_town_recovery_integration import TownRecoveryIntegrationTest
 import accept_episode_one_ending as ending_acceptance
 from accept_episode_one_ending import has_native_matched_death, validate_attempt_slot
 from check_public_save_restart import require_inactive_caches_preserved
-from campaign_route_rules import actor_safe, adjacent_actor_action, armor_protection_bonus, can_rest_for_health, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, campaign_recovery_funding_target, campaign_recovery_item_types, campaign_training_target, campaign_town_stair_order, town_return_connectors, canonicalize_record_handles, choose_armor_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_poison_attack_descriptor, has_player_shield, has_timed_effect, is_container_record, is_mana_restoration_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, retain_campaign_target, route_prefix_to_actor, safer_target_order, safer_training_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_checkpoint_floor, should_checkpoint_progress, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, training_actor_positions
+from campaign_route_rules import actor_safe, adjacent_actor_action, armor_protection_bonus, can_rest_for_health, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, campaign_recovery_funding_target, campaign_recovery_item_types, campaign_training_target, campaign_town_stair_order, town_return_connectors, canonicalize_record_handles, choose_armor_upgrade, choose_empty_protection_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_poison_attack_descriptor, has_player_shield, has_timed_effect, is_container_record, is_mana_restoration_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, retain_campaign_target, route_prefix_to_actor, safer_target_order, safer_training_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_checkpoint_floor, should_checkpoint_progress, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, training_actor_positions
 from check_recovery_ledger import ROOT, validate, validate_custom_handler_reservation, validate_manticore_viewport_bypass_reservation, validate_world_effect_7c_reservation, validate_world_effect_7c_explicit_species_reservation, validate_effect_23_27_reservation, validate_effect_28_2d_reservation, validate_world_effect_7d_reservation, validate_rune_return_expiry_reservation, validate_reservation, validate_reserved_literals, validate_thief_escape_reservation, validate_thief_escape_topology_reservation, validate_thief_escape_fallback_reservation, validate_clock_rebase_reservation, validate_calendar_rollover_reservation, validate_custom_due_reservation
 from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_scoped_ranges, check_migrations, check_record_admissions, check_episode_one_item_admissions
 
@@ -494,6 +494,24 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         self.assertIsNone(choose_armor_upgrade(stock,records,9,500))
         self.assertIn("armor=choose_armor_upgrade(state['merchant']['stock'],records,current_armor_bonus",
                       (ROOT/'analysis/check_dungeon_entry_http.py').read_text())
+
+    def test_empty_slot_protection_purchase_uses_known_native_effects(self):
+        helmet=bytes.fromhex('0901f4010000000083011100380c0000030000000000')
+        item={'handle':1,'price':525,'name':'Normal Leather Helmet'}
+        records={'1':helmet.hex()}
+        self.assertEqual(choose_empty_protection_upgrade([item],records,[],538),(item,12))
+        self.assertIsNone(choose_empty_protection_upgrade([item],records,[],524))
+        self.assertIsNone(choose_empty_protection_upgrade([item],records,[{'slot':12,'handle':2}],538))
+        for offset,value in ((9,0),(9,5),(0,6),(16,0),(17,255)):
+            changed=bytearray(helmet);changed[offset]=value
+            self.assertIsNone(choose_empty_protection_upgrade([item],{'1':changed.hex()},[],538))
+        self.assertIsNone(choose_empty_protection_upgrade([item],{},[],538))
+        bracers=bytearray(helmet);bracers[0]=10
+        cheaper=dict(handle=2,price=105,name='Normal Bracers')
+        records['2']=bracers.hex()
+        self.assertEqual(choose_empty_protection_upgrade([item,cheaper],records,[],538),(cheaper,1))
+        self.assertIsNone(choose_empty_protection_upgrade([item],{'1':helmet[:15].hex()},[],538))
+
 
     def test_town_recovery_sale_target_is_cheapest_native_usable_item(self):
         cure=bytes.fromhex('010bdc05000000005402110078100000010000000000')
