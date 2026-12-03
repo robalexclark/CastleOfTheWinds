@@ -418,7 +418,8 @@ def main():
         'poisonRecoveryPolicy':'precollect-floor-cures; sell-nonusable-unequipped-nonstory-items; retry-church-after-shop',
         'townRecoverySalePolicy':'sell only enough nonusable unequipped nonstory gear to afford the cheapest stocked cure or healing potion',
         'armorUpgradePolicy':'buy only affordable armor with a strictly higher native protection bonus; equip and sell replaced armor',
-        'emptySlotProtectionPolicy':'buy affordable identified uncursed native protection for empty preferred slots; highest protection then lowest price',
+        'emptySlotProtectionPolicy':'buy affordable identified uncursed native protection for empty preferred slots or identified removable effect-free gear; highest protection then lowest price',
+        'earlyTownShopPolicy':'visit all discovered village merchants before returning to town recovery',
         'checkpointReplacementPolicy':'same-floor saves require nondecreasing current health and mana plus a recorded progress gain',
         'deathCheckpointPolicy':'prefer a recorded retreat save with greater level or XP and nondecreasing health and mana; otherwise deepest save',
         'logPath':str(attempt_log),'artifactRoot':str(artifact_root)}

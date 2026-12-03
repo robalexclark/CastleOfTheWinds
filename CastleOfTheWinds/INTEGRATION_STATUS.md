@@ -81,6 +81,23 @@ rename was also corrected. The queued14bd056a full gate was cancelled before
 execution, with its reason preserved in that validation directory; it did not
 start an acceptance attempt. A replacement candidate must pass a fresh full gate.
 
+The next controller fix handles the observed Rusty Bracers (zero effects,
+zero protection) occupying the bracer slot while Normal Bracers (+3 protection)
+are affordable for105 gold. It retains unknown, nonremovable and useful-effect
+gear, and stops before purchase if the old gear cannot be placed in the actual
+pack. Village recovery now uses the existing discovered-merchant traversal so
+the armor shop is visited as well as the nearest general merchant.
+
+A copy of the earned17-XP save completed the production shopping route, bought
+and equipped Normal Bracers, and returned to town1 alive at17/17 HP,9/9 MP and
+209 gold. Both equipment transfers matched native with0 RNG draws. Ordinary
+Firefox download and fresh-process reload retained the new equipment and XP.
+345 focused recovery checks and116 protocol/recorder/bridge checks pass.
+Evidence: `~/.local/state/cotw/rusty-bracers-evidence.json` and its bound logs.
+The banked-XP selector replay was repeated on the actual recorded saves against
+this controller. These are diagnostics, not acceptance passes. This fix needs
+its own full candidate gate; the frozen live cfef748b run remains untouched.
+
 Details and durable diagnostic evidence follow in chronological sections.
 
 ## Current retreat rehearsal (2026-12-03)

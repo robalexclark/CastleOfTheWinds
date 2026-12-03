@@ -36,6 +36,51 @@ def scene():
     return result
 
 class TownRecoveryIntegrationTest(unittest.TestCase):
+    def test_early_town_recovery_uses_all_merchant_flow_before_returning(self):
+        state={'area':1,'deathReason':None,'merchant':None};calls=[]
+        exit_scene={'width':1,'height':1,'objects':[{'state':[0,0,0,0,0,7<<2],'position':{'x':0,'y':0}}]}
+        def request(path,body=None):
+            if path.endswith('/scene'):return {'scene':exit_scene}
+            state['area']=0 if state['area']==1 else 1;calls.append(('move',body['action']));return state
+        def shops(prefix,current):
+            self.assertEqual(current['area'],0);calls.append(('all-merchants',0));return current
+        shop=actual('shop_for_campaign_recovery',is_recovery_town=is_recovery_town,
+                    close_recovery_modals=lambda prefix,current:current,approach_target=lambda *args:True,
+                    request=request,shop_in_recovery_town=shops,route_to=lambda *args,**kwargs:[1])
+        self.assertEqual(shop('/game',state)['area'],1)
+        self.assertEqual(calls,[('move',5),('all-merchants',0),('move',1)])
+
+    def test_protection_upgrade_replaces_known_effect_free_bracers_only(self):
+        item=dict(handle=100,name='Normal Bracers',price=105)
+        records={'100':'0a0164000000000083011100380c0000030000000000',
+                 '5':'0a000000000000008001000000000000000000000000'}
+        gear=[dict(handle=5,slot=1,canRemove=True)]
+        self.assertEqual(choose_empty_protection_upgrade([item],records,gear,314),(item,1))
+        self.assertIsNone(choose_empty_protection_upgrade([item],records,[dict(handle=5,slot=1,canRemove=False)],314))
+        for raw in ('0a000000000000008000000000000000000000000000',
+                    '0a0164000000000083011100380c0000030000000000'):
+            with self.subTest(raw=raw):
+                self.assertIsNone(choose_empty_protection_upgrade([item],records|{'5':raw},gear,314))
+
+    def test_full_pack_stops_protection_purchase_if_old_gear_cannot_be_removed(self):
+        item=dict(handle=100,name='Normal Bracers',price=105)
+        records={'100':'0a0164000000000083011100380c0000030000000000',
+                 '5':'0a000000000000008001000000000000000000000000'}
+        state=dict(area=0,wallet=314,bank=0,health=17,maximumHealth=17,deathReason=None,
+                   equipment=[dict(handle=5,slot=1,canRemove=True)],bag=[],merchant=dict(stock=[item]))
+        calls=[]
+        def request(path,body=None):
+            self.assertTrue(path.endswith('/merchant/close'),path);state['merchant']=None;return state
+        def transfer(path,body):calls.append(body);return state
+        shop=actual('shop_at_open_campaign_merchant',http_request=lambda *a:dict(state=dict(records=records)),
+            has_timed_effect=lambda *a:False,campaign_recovery_funding_target=lambda *a:None,
+            is_cure_poison_item=lambda *a:False,is_synchronous_healing_item=lambda *a:False,
+            choose_armor_upgrade=lambda *a:None,choose_empty_protection_upgrade=choose_empty_protection_upgrade,
+            request=request,transfer_item_and_compare=transfer)
+        result,bought=shop('/game',state)
+        self.assertEqual(calls,[dict(handle=5,destination='bag')])
+        self.assertEqual((result['wallet'],bought),(314,[]))
+
     def test_early_equipment_collects_an_open_slot_and_leaves_occupied_slots(self):
         record=bytes([8,1])
         state={'area':4,'deathReason':None,'x':2,'y':3,'equipment':[{'slot':5,'handle':0},

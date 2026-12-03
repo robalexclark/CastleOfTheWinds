@@ -2340,19 +2340,8 @@ def shop_for_campaign_recovery(prefix,state):
     if approached is None:return state
     state=request(prefix+'/move',{'action':5})
     if state['area']!=0:return state
-    scene=request(prefix+'/scene')['scene']
-    merchants={(obj['position']['x'],obj['position']['y']) for obj in scene['objects']
-               if len(obj['state'])>5 and (obj['state'][5]>>2 in (3,4,15) or
-               graphics[0x10f+scene['cells'][obj['position']['y']*scene['width']+obj['position']['x']]['terrain']*4]==11
-               and obj['state'][4]&0x7f==12)}
-    path=route_to(prefix,merchants,scene['width'],scene['height'],allow_events=True) if merchants else None
-    if path is not None:
-        for action in path:
-            state=request(prefix)['state']
-            if state['merchant'] is not None:break
-            state=request(prefix+'/move',{'action':action})
-            if state['merchant'] is not None:break
-    state,bought=shop_at_open_campaign_merchant(prefix,state)
+    state=shop_in_recovery_town(prefix,state)
+    if state['deathReason'] or state['area']!=0:return state
     if state['area']==0:
         scene=request(prefix+'/scene')['scene']
         exits={(obj['position']['x'],obj['position']['y']) for obj in scene['objects']
@@ -2364,8 +2353,6 @@ def shop_for_campaign_recovery(prefix,state):
                 state=request(prefix+'/move',{'action':action})
                 if state['area']==1:break
                 if state['merchant'] is not None:state=request(prefix+'/merchant/close',{})
-    print('PUBLIC_TOWN_RECOVERY_SHOP',json.dumps({'area':state['area'],'purchases':bought,
-          'wallet':state['wallet']},separators=(',',':')),flush=True)
     return state
 
 def buy_cold_bolt_book(prefix,state,price,wand_offers):
@@ -2528,6 +2515,12 @@ def shop_at_open_campaign_merchant(prefix,state):
                                                     state['wallet']+state['bank'])
             if upgrade is None:break
             item,slot=upgrade
+            previous=next((entry for entry in state['equipment'] if entry['slot']==slot and entry['handle']),None)
+            if previous is not None:
+                state=transfer_item_and_compare(prefix+'/items/transfer',
+                        {'handle':previous['handle'],'destination':'bag'})
+                if state['deathReason']:return state,bought
+                if any(entry['slot']==slot and entry['handle'] for entry in state['equipment']):break
             funds=state['wallet']+state['bank']
             state=request(prefix+'/merchant/buy',{'handle':item['handle']})
             if state['purchase'] is None:break

@@ -633,7 +633,13 @@ def choose_armor_upgrade(stock, records, current_bonus, funds):
     return max(candidates)[-1] if candidates else None
 
 def choose_empty_protection_upgrade(stock, records, equipment, funds):
-    occupied={item['slot'] for item in equipment if item['handle']}
+    occupied=set()
+    for item in equipment:
+        if not item['handle']:continue
+        raw=bytes.fromhex(records.get(str(item['handle']),''))
+        # Identified, removable effect-free gear provides no protection or utility to retain.
+        if not (len(raw)>=12 and raw[0]!=6 and raw[9]&1 and not raw[10]&15 and item.get('canRemove')):
+            occupied.add(item['slot'])
     candidates=[]
     for item in stock:
         raw=bytes.fromhex(records.get(str(item['handle']),''))
