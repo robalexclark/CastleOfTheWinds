@@ -99,6 +99,30 @@ Durable evidence: `~/.local/state/cotw/area17-training-stop-repro.log`,
 journal under `candidate-51f506e2/B/D0/` remain unchanged. The full gate recorded
 above applies to51f506e2, not these later working changes.
 
+The subsequent early-recovery probe found that the hunter could request recovery
+at8 HP,2 MP when the Troll regained its lost damage. The route then spent both
+Phase Door casts and returned beside the Troll. The working controller now requests
+recovery on a damage reset at half health or less, before spending the remaining
+escape reserve. A planned retreat step that increases distance from nearby melee
+creatures is allowed to run before automatic spell recovery, provided it does not
+require opening a door or remain under a known ranged threat.
+
+The replaced ordinary move, (14,14)->(15,13), preserves the last mana and matches
+native/managed/public state (0 RNG draws). The same button press, save download
+and fresh-process browser reload passed; evidence is in
+`area17-step-away-native.log` and `area17-browser-step-away.log` under the durable
+state directory. The full bounded rehearsal gained12->17 XP and left area17 alive.
+Its continued area16 route died under Bandit fire (native match,9 RNG draws);
+`area16-early-withdrawal-continue.log` retains that outcome. Thus the Troll escape
+is verified, while complete recovery from this particular level2 save remains
+unproven. A separate later-state probe reached area14 at full HP/mana; it is not
+being substituted for success of the full rehearsal.
+
+Focused checks now pass361 tests and81 recorder/browser tests. No new full gate
+or acceptance has run for these later changes. The next rehearsal blocker is the
+area16 ranged encounter after the recovery-item detour. Earlier outcomes and the
+failed51f506e2 acceptance remain unchanged.
+
 ## Verified source and validation scope
 
 Clean isolated source `fd9f0acf95371a3a9b9535cecc31f983d728fe40` passes

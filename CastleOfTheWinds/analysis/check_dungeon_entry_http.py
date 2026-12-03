@@ -1325,6 +1325,7 @@ def hunt_until_level(prefix,level,target_level):
                 stop_campaign_readiness('same-target-damage-reset-without-xp',state,
                                         actorHandle=stalled[0],species=stalled[1],experience=experience)
             print('PUBLIC_TRAINING_AVOID_RECOVERED',level,stalled,experience,flush=True)
+            if state['health']*2<=state['maximumHealth']:return state,actions,True
         threatened=any(
                 max(abs(obj['position']['x']-state['x']),abs(obj['position']['y']-state['y']))<=4
                 for obj in actors)
@@ -1939,8 +1940,15 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
         targets=None
         if target_handle is not None:targets={next_point,target}
         elif planned_retreat:targets={next_point}
+        actors=[(obj['position']['x'],obj['position']['y']) for obj in scene.get('objects',[])
+                if obj['state'][0] or obj['state'][1]]
+        separation=lambda point:min((max(abs(point[0]-x),abs(point[1]-y)) for x,y in actors),default=0)
+        step_away=(planned_retreat and level>=3 and separation(origin)<=4 and
+                   separation(next_point)>separation(origin) and
+                   scene['cells'][next_point[1]*width+next_point[0]]['terrain']!=16 and
+                   not ranged_actor_can_interrupt_rest(prefix,dict(state,x=next_point[0],y=next_point[1])))
         state=request(prefix+'/move',{'action':path[0]},allow_close_combat=allow_close_combat,
-                      auto_phase_door=planned_retreat and level>=3,
+                      withdrawal=step_away,auto_phase_door=planned_retreat and level>=3,
                       training_target_positions=targets,replan_after_rest=planned_retreat,
                       phase_door_positions=phase_door_positions)
         if state['deathReason'] or state['area']!=level:return None

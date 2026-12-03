@@ -52,6 +52,27 @@ class CampaignProgressTest(unittest.TestCase):
             self.assertEqual(targets,[{(1,0)},{(2,0)}])
             self.assertIs(attempts[0],attempts[1])
 
+    def test_retreat_steps_away_from_melee_before_spending_an_escape_spell(self):
+        for ranged,terrain in ((False,1),(True,1),(False,16)):
+            with self.subTest(ranged=ranged,terrain=terrain):
+                state=dict(area=17,x=1,y=1,health=8,maximumHealth=20,mana=1,
+                           maximumMana=9,spells=[],deathReason=None,story=None)
+                scene=dict(width=3,height=3,cells=[dict(terrain=terrain)]*9,
+                           objects=[dict(state=[1,0],position=dict(x=0,y=2))])
+                commands=[]
+                def request(path,body=None,**kwargs):
+                    if path.endswith('/scene'):return dict(scene=scene)
+                    if body is not None:
+                        commands.append(kwargs);state.update(x=2,y=0);return dict(state)
+                    return dict(state=dict(state))
+                n=vars(rules).copy();n.update(request=request,directions=rules.DIRECTIONS,
+                    route_to=lambda *a,**k:[] if state['x']==2 else [2],
+                    actor_within=lambda *a:True,ranged_actor_can_interrupt_rest=lambda *a:ranged)
+                exec(self.functions('approach_target'),n)
+                self.assertIsNotNone(n['approach_target']('/api/games/g',(2,0),3,3,17,
+                    planned_retreat=True,allow_close_combat=True))
+                self.assertEqual(commands[0].get('withdrawal',False),not ranged and terrain!=16)
+
     def test_blocked_townward_stairs_prioritize_clearance_from_creatures(self):
         state=dict(area=17,x=41,y=54,deathReason=None)
         cells=[{'terrain':1} for _ in range(64*64)]
@@ -486,6 +507,24 @@ class CampaignProgressTest(unittest.TestCase):
                  has_reachable_training_target=now_reachable,json=json)
         exec(self.functions('hunt_until_level'),n)
         self.assertEqual(n['hunt_until_level']('/api/games/g',17,3)[1],1)
+
+    def test_hunter_keeps_escape_mana_when_a_failed_fight_recovers_at_low_health(self):
+        state=dict(area=17,level=2,x=11,y=20,health=8,maximumHealth=20,mana=2,
+                   deathReason=None,story=None,spells=[dict(index=4,manaCost=1,canCast=True)])
+        data=bytearray(65536);struct.pack_into('<i',data,0x4d06,17);struct.pack_into('<H',data,0x4eba,102)
+        records={102:struct.pack('<HHHH',2,2,100,104)}
+        for handle,species,hp,x,y in ((100,17,33,10,17),(104,0,36,4,39)):
+            raw=bytearray(34);raw[1]=species;struct.pack_into('<hh',raw,2,hp,hp)
+            raw[22:24]=bytes((y,x));struct.pack_into('<H',raw,28,handle);records[handle]=bytes(raw)
+        progress=CampaignTrainingProgress();progress.select((100,17,33),33,17)
+        progress.observe(17,{(100,17,33):10,(104,0,36):36})
+        scene=dict(objects=[dict(state=[100,0],position=dict(x=10,y=17))])
+        n=vars(rules).copy();n.update(request=lambda path:dict(scene=scene,state=state),
+            training_actor_state=lambda *a:(bytes(data),records,False),CampaignTrainingProgress=lambda:progress,
+            ranged_actor_can_interrupt_rest=lambda *a:False,
+            cast_phase_door=lambda *a:self.fail('Training spent the escape reserve after losing all damage.'),json=json)
+        exec(self.functions('hunt_until_level'),n)
+        self.assertEqual(n['hunt_until_level']('/api/games/g',17,3),(state,0,True))
 
     def test_hunter_stops_before_reengaging_actor_whose_damage_was_erased(self):
         import struct
