@@ -1327,7 +1327,7 @@ def hunt_until_level(prefix,level,target_level):
                                and actor_health[locked_identity]==1
                                and state['health']*3>state['maximumHealth'])
         if state['health']*2<=state['maximumHealth'] and threatened and not single_wounded_target:
-            if not emergency_phase_door_used and should_cast_campaign_phase_door(
+            if level!=2 and not emergency_phase_door_used and should_cast_campaign_phase_door(
                     state['health'],state['maximumHealth'],state['spells'],state['mana'],True,(1,2)):
                 emergency_phase_door_used=True
                 before=(state['x'],state['y'])
@@ -2165,10 +2165,14 @@ def walk_to_public_event(prefix,target,planned_retreat=False):
         actors={(o['position']['x'],o['position']['y']) for o in scene['objects'] if o['state'][0] or o['state'][1]}
         x,y=state['x'],state['y']
         if (x,y)==target:
-            candidates=[(action,(x+dx,y+dy)) for action,(dx,dy) in enumerate(directions,1)
-                        if 0<=x+dx<width and 0<=y+dy<height and (x+dx,y+dy) not in actors and
+            neighbors=[(action,(x+dx,y+dy)) for action,(dx,dy) in enumerate(directions,1)
+                        if 0<=x+dx<width and 0<=y+dy<height and
                         graphics[0x10f+scene['cells'][(y+dy)*width+x+dx]['terrain']*4]!=11 and
                         graphics[0x10e+scene['cells'][(y+dy)*width+x+dx]['terrain']*4]&128]
+            candidates=[step for step in neighbors if step[1] not in actors]
+            if not candidates and planned_retreat and area==2:
+                wounded={point for point,hp,_,_,_ in training_actor_profiles(prefix,state) if hp==1}
+                candidates=[step for step in neighbors if step[1] in wounded]
             if not candidates:return None
             state=request(prefix+'/move',{'action':candidates[0][0]},
                           auto_phase_door=not planned_retreat,allow_close_combat=planned_retreat,

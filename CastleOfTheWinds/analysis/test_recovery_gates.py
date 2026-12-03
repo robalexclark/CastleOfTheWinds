@@ -930,7 +930,7 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         hunt=source.split('def hunt_until_level',1)[1].split('\ndef train_current_floor',1)[0]
         self.assertIn("state['health']*2<=state['maximumHealth']",hunt)
         self.assertIn('emergency_phase_door_used=False',hunt)
-        self.assertIn('if not emergency_phase_door_used and should_cast_campaign_phase_door(',hunt)
+        self.assertIn('not emergency_phase_door_used and should_cast_campaign_phase_door(',hunt)
         training=source.split('def train_current_floor',1)[1].split('\ndef campaign_poison_requires_town',1)[0]
         self.assertLess(training.index('state,actions,retreat=hunt_until_level'),training.index('town=retreat_to_town(prefix,state)'))
         self.assertIn("'cause':'critical health'",training)

@@ -535,6 +535,23 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         walk=actual('walk_to_public_event',request=request,directions=DIRECTIONS,graphics=graphics())
         self.assertEqual(walk('/api/games/test',(0,0),planned_retreat=True)['area'],8)
 
+    def test_road_exit_with_only_a_wounded_blocker(self):
+        state=dict(area=2,x=0,y=0,health=3,maximumHealth=11,deathReason=None)
+        actor=dict(position=dict(x=1,y=0),state=[1,0])
+        scene=dict(width=2,height=1,cells=[{'terrain':2},{'terrain':1}],objects=[actor])
+        attacks=[]
+        def request(path,body=None,**opts):
+            if path.endswith('/scene'):return {'scene':scene}
+            if body is None:return {'state':state}
+            attacks.append(body['action'])
+            self.assertTrue(opts['allow_close_combat'])
+            return dict(state,deathReason='terminal')
+        for hp in (2,1):
+            walk=actual('walk_to_public_event',request=request,directions=DIRECTIONS,graphics=graphics(),
+                        training_actor_profiles=lambda *args:[((1,0),hp,7,8,False)])
+            walk('/api/games/test',(0,0),planned_retreat=True)
+            self.assertEqual(attacks,[3] if hp==1 else [])
+
     def test_event_walk_uses_carried_levitation_before_lethal_pit(self):
         state={'area':8,'x':0,'y':0,'health':3,'maximumHealth':11,'deathReason':None,
                'bag':[{'name':'Potion of Levitation','handle':48}]}
