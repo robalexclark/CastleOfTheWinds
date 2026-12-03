@@ -25,6 +25,15 @@ level2,12 XP. Preserve its eventual outcome before a separate fresh attempt;
 never resume a terminal failed attempt or reset its counters. D1-D3 remain gated
 behind the required preceding ending/fresh-process proofs. Episode II is deferred
 until Episode I's agreed campaign/browser/save/distribution/audit checks finish.
+A single prepared launcher is waiting: PID3469620, script
+`~/.local/state/cotw/candidate-661c56a7/validate-preserve-and-start.py`, status
+`candidate-661c56a7/starter.log`. It waits for gate runner3460744/verifier3460745
+and previous acceptance parent3235336. It verifies the final gate, source/file
+hashes and rehearsal evidence; seals the previous terminal report, journal and
+manifest; retains all older failure hashes and the shared original deadline;
+and only then freezes/starts the separate B/D0. An older winner or an unexpected
+failure outcome stops that launcher without starting a replacement, for audit.
+Do not create a duplicate candidate or starter while this process is live.
 Details and durable diagnostic evidence follow in chronological sections.
 
 ## Current retreat rehearsal (2026-12-03)
