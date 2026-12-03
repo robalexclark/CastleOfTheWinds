@@ -976,6 +976,21 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                     self.assertEqual(namespace['available'],[{'handle':1}] if adjacent or ranged else
                                      [{'handle':1},{'handle':2}])
 
+    def test_retreat_uses_carried_recovery_without_seeking_floor_items(self):
+        raw=bytes.fromhex('010cdc050000000054031100721000001e000c000000')
+        for carried in (False,True):
+            state=dict(area=16,health=15,maximumHealth=20,mana=0,maximumMana=9,
+                       deathReason=None,bag=[dict(handle=100,canUse=False)] if carried else [])
+            used=[]
+            def use(prefix,handle):
+                used.append(handle);state.update(mana=2,bag=[]);return dict(state)
+            collect=actual('collect_floor_healing',http_request=lambda *a:dict(state=dict(records={'100':raw.hex()})),
+                has_timed_effect=lambda *a:False,is_cure_poison_item=is_cure_poison_item,
+                is_mana_restoration_item=is_mana_restoration_item,is_synchronous_healing_item=is_synchronous_healing_item,
+                use_item_and_compare=use,actor_within=lambda *a:self.fail('Retreat started a floor-item search.'))
+            self.assertEqual(collect('/api/games/g',state,16,seek_items=False)['mana'],2 if carried else 0)
+            self.assertEqual(used,[100] if carried else [])
+
     def test_false_bag_flag_still_selects_mana_via_normal_use_helper(self):
         raw=bytearray.fromhex('010cdc050000000054031100721000001e000c000000')
         state={'area':16,'health':20,'maximumHealth':20,'mana':0,'maximumMana':2,'deathReason':None,'bag':[{'handle':100,'canUse':False}]};used=[]

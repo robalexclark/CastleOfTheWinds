@@ -197,7 +197,7 @@ class CampaignProgressTest(unittest.TestCase):
         dead=dict(alive,area=65535,health=-4,deathReason='Killed by a Walking Corpse')
         namespace=vars(rules).copy()
         scenes=iter([{'scene':{'width':4,'cells':[{'terrain':1}]*128}}])
-        namespace.update(collect_floor_healing=lambda *a:dead,request=lambda *a:next(scenes))
+        namespace.update(collect_floor_healing=lambda *a,**kwargs:dead,request=lambda *a:next(scenes))
         exec(self.functions('retreat_to_town'),namespace)
         self.assertIs(namespace['retreat_to_town']('/api/games/g',alive),dead)
 

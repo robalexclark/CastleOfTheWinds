@@ -2154,7 +2154,7 @@ def retreat_to_town(prefix,state):
         print('PUBLIC_RETREAT_START',level,(state['x'],state['y']),state['health'],state['mana'],flush=True)
         scene=request(prefix+'/scene')['scene']
         if scene['cells'][state['y']*scene['width']+state['x']]['terrain']!=18:
-            state=collect_floor_healing(prefix,state,level)
+            state=collect_floor_healing(prefix,state,level,seek_items=False)
             if state['deathReason']:return state
         state=ready_healing_potion(prefix,state)
         if state['deathReason'] or state['area']!=level:return state
@@ -2555,7 +2555,7 @@ def recover_safely(prefix,state):
             if state[field]<=previous and (field=='health' or state.get('clock')==previous_clock):return state
     return state
 
-def collect_floor_healing(prefix,state,level):
+def collect_floor_healing(prefix,state,level,seek_items=True):
     game_id=prefix.split('/')[-1]
     dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
     records={int(handle):bytes.fromhex(record) for handle,record in dev['records'].items()}
@@ -2590,7 +2590,7 @@ def collect_floor_healing(prefix,state,level):
             return True
         return any(item['handle'] in records and is_synchronous_healing_item(records[item['handle']])
                    for item in state['bag']+(state.get('useMenu') or []))
-    if recovery_items_ready():return state
+    if recovery_items_ready() or not seek_items:return state
     if actor_within(prefix,state,4):return state
     scene=request(prefix+'/scene')['scene'];data=bytes.fromhex(dev['data'])
     recovery_items=campaign_recovery_item_types(poisoned,state['mana']<=0)

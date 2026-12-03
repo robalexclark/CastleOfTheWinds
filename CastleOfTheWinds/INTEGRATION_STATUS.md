@@ -71,57 +71,42 @@ this run does not reset or continue them. This candidate remains a failed attemp
 as a passing attempt. Episode I campaign completion, full new-character browser play,
 final audit and Episode II remain incomplete.
 
-## Follow-up controller diagnosis
+## Follow-up controller diagnosis and recovery
 
-A copy of the failed run's recorded area17 checkpoint reproduced the same visible
-stall at (11,21),20 HP,0 MP and17 XP. The hunter repeated its loop without a
-command for over100 iterations after an interrupted mana rest. Its fallback
-reachability check included creatures already excluded by the hunter, and omitted
-the hunter's hazard-clearance positions. It could therefore report a reachable
-target while no permitted route existed, then repeat without advancing the game.
+A copy of the failed51f506e2 run's earned checkpoint reproduced its visible
+area17 stall: the hunter repeated over100 iterations without a command after an
+interrupted mana rest. Fallback reachability included creatures already excluded
+by training and omitted its hazard clearance. The shared helper now receives the
+same filtered targets and clearance; blocked training requests recovery, including
+at full health. The failed acceptance report, journal and manifest hashes were
+reverified in `candidate-51f506e2/B/D0/failure-seal.json`.
 
-The working fix passes filtered targets and clearance to that shared helper,
-requests recovery when those targets are blocked, and honors an explicit training
-recovery request even at full HP. Regression checks cover the filtered-target
-mismatch, an immediate recovery result instead of256 iterations, and full-health
-townward recovery. The short replay no longer spins, but dies attempting to pass
-a Gruesome Troll after mana is exhausted; the fatal action matches native behavior
-(6 RNG draws). Escape timing/routing remains the next rehearsal blocker. No new
-acceptance has been registered for these working changes.
+The next rehearsal died passing a Gruesome Troll after exhausting mana. Recovery
+now starts when a failed fight loses all damage at low health. Planned retreat
+moves that increase distance from nearby melee creatures can proceed before an
+automatic escape spell, excluding closed-door steps and known ranged threats.
+The key move (14,14)->(15,13) preserved the last mana, matched native/managed/public
+state (0 RNG draws), and passed ordinary browser movement, download and fresh-
+process reload. See `area17-step-away-native.log` and `area17-browser-step-away.log`.
 
-Focused progression/controller/gate checks pass359 tests; recorder/browser
-checks pass81 tests. The failed case report, journal and manifest hashes were
-reverified and retained in `candidate-51f506e2/B/D0/failure-seal.json`.
+The continued area16 route then died under Bandit fire (native match,9 draws)
+after a90-step floor-item detour. Retreats now use carried recovery items without
+searching for floor items; progression preparation retains the existing search.
+A regression confirms that carried mana items still work in this mode. The
+bounded retreat subsequently reached town7 with20/20 HP,9/9 MP and17 XP, retaining
+the12->17 XP gained during training. Browser download, fresh-process reload and
+ordinary departure back to area8 passed in `town17xp-browser-reload-resume.log`.
+The town save is `area19-browser-escape-63q0926l/castle1.sav`; the resumed save is
+`area19-browser-escape-63q0926l/tmpi6c814c5/castle1.sav`.
 
-Durable evidence: `~/.local/state/cotw/area17-training-stop-repro.log`,
-`area17-filtered-training-recovery-case51.log`, and
-`training-filtered-recovery-tests-green.log`. The original acceptance report and
-journal under `candidate-51f506e2/B/D0/` remain unchanged. The full gate recorded
-above applies to51f506e2, not these later working changes.
-
-The subsequent early-recovery probe found that the hunter could request recovery
-at8 HP,2 MP when the Troll regained its lost damage. The route then spent both
-Phase Door casts and returned beside the Troll. The working controller now requests
-recovery on a damage reset at half health or less, before spending the remaining
-escape reserve. A planned retreat step that increases distance from nearby melee
-creatures is allowed to run before automatic spell recovery, provided it does not
-require opening a door or remain under a known ranged threat.
-
-The replaced ordinary move, (14,14)->(15,13), preserves the last mana and matches
-native/managed/public state (0 RNG draws). The same button press, save download
-and fresh-process browser reload passed; evidence is in
-`area17-step-away-native.log` and `area17-browser-step-away.log` under the durable
-state directory. The full bounded rehearsal gained12->17 XP and left area17 alive.
-Its continued area16 route died under Bandit fire (native match,9 RNG draws);
-`area16-early-withdrawal-continue.log` retains that outcome. Thus the Troll escape
-is verified, while complete recovery from this particular level2 save remains
-unproven. A separate later-state probe reached area14 at full HP/mana; it is not
-being substituted for success of the full rehearsal.
-
-Focused checks now pass361 tests and81 recorder/browser tests. No new full gate
-or acceptance has run for these later changes. The next rehearsal blocker is the
-area16 ranged encounter after the recovery-item detour. Earlier outcomes and the
-failed51f506e2 acceptance remain unchanged.
+All paths above are under `~/.local/state/cotw/`. Other current journals are
+`area16-no-loot-detour-probe.log`, `area13-no-item-detour-continue.log`,
+`retreat-no-item-detour-tests-green.log`, and `no-item-detour-recording-tests.log`.
+Focused checks pass363 tests and81 recorder/browser tests. The next step is a
+new isolated full gate before another separate acceptance registration. The full
+gate recorded above applies to51f506e2, not these later changes. An independent
+area6 earlier-training probe did not reach level3 before its bounded recovery;
+no training-schedule or profile amendment has been adopted from that probe.
 
 ## Verified source and validation scope
 

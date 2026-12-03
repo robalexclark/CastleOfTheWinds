@@ -1042,7 +1042,7 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         self.assertLess(ending.index('state=collect_floor_healing(prefix,state,20)'),
                         ending.index('should_refresh_final_floor('))
         collector=source.split('def collect_floor_healing',1)[1].split('\ndef prepare_for_descent',1)[0]
-        self.assertIn("if recovery_items_ready():return state",collector)
+        self.assertIn("if recovery_items_ready() or not seek_items:return state",collector)
         self.assertIn('Phase Door to escape Level19 threat',ending)
         self.assertLess(ending.index('should_refresh_final_floor('), ending.index('shielding before Hrungnir'))
         self.assertIn("spell['manaCost']<=state['mana']",ending)
@@ -1705,7 +1705,7 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
     def test_campaign_retreat_uses_an_up_stair_under_the_player_before_routing_around_actors(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         retreat=source.split('def retreat_to_town',1)[1].split('\ndef ',1)[0]
-        self.assertIn('state=collect_floor_healing(prefix,state,level)',retreat)
+        self.assertIn('state=collect_floor_healing(prefix,state,level,seek_items=False)',retreat)
         self.assertIn("if here['terrain']==18:",retreat)
         self.assertIn("request(prefix+'/move',{'action':9})",retreat)
 
