@@ -683,6 +683,24 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             walk('/api/games/test',(0,0),planned_retreat=True)
             self.assertEqual(attacks,[3] if hp==1 else [])
 
+    def test_occupied_road_exit_uses_affordable_phase_door_once_before_replanning(self):
+        for mana in (1,5):
+            with self.subTest(mana=mana):
+                state=dict(area=2,x=0,y=0,health=4,maximumHealth=11,deathReason=None,
+                           mana=mana,spells=[dict(index=4,canCast=True,manaCost=2)])
+                view=dict(width=2,height=1,cells=[dict(terrain=2),dict(terrain=1)],
+                          objects=[dict(position=dict(x=1,y=0),state=[1,0])])
+                casts=[]
+                def cast(prefix):
+                    casts.append(prefix)
+                    return dict(state)  # A repeated landing must not loop or spend more mana.
+                walk=actual('walk_to_public_event',
+                    request=lambda path:dict(scene=view) if path.endswith('/scene') else dict(state=state),
+                    directions=DIRECTIONS,graphics=graphics(),
+                    training_actor_profiles=lambda *args:[((1,0),7,7,8,False)],cast_phase_door=cast)
+                self.assertIsNone(walk('/api/games/test',(0,0),planned_retreat=True))
+                self.assertEqual(casts,['/api/games/test'] if mana==5 else [])
+
     def test_event_walk_uses_carried_levitation_before_lethal_pit(self):
         state={'area':8,'x':0,'y':0,'health':3,'maximumHealth':11,'deathReason':None,
                'bag':[{'name':'Potion of Levitation','handle':48}]}

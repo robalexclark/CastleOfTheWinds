@@ -663,3 +663,29 @@ failure and the observed-response replay's controller hash, rather than admittin
 an arbitrary unclassified failure. No failed attempt is resumed or relabelled.
 All four difficulties retain the existing B profile, caps, shared phase deadline
 and predecessor ending/fresh-process gates.
+
+
+### Occupied early road connector retreat
+
+Candidate126cdcaa-admission2 ended at20,000 intents,16 loads and5628.59034371376
+active seconds, without an ending. Its earned checkpoint reached30 XP,level2,
+16 HP and9 MP. Candidate11e65b9a passed the full gate in850.1943814754486
+seconds, then independently ended campaign-blocked after763 intents,zero loads
+and78.46567940711975 seconds. Its original report and journal are sealed;
+no attempt was resumed or relabelled.
+
+The first blocker reproduced from recorded save016507-561decf3b66e9485: at
+area2's town connector24,39 with4 HP and5 MP, a Kobold occupied the only
+walkable neighboring tile. The controller refused to fight the healthy blocker
+and stopped, despite an affordable Phase Door. The focused correction permits
+one existing, natively compared Phase Door per occupied connector position,
+then replans the ordinary retreat. No spell, RNG or game rule changed.
+The corrected copy reached town1 at11 HP and4 MP; XP remained3. Native
+Phase Door matched with2 RNG draws; the health rest matched with0. A fresh
+Firefox process loaded the earned town save and retained those values.
+Evidence and hashes: ~/.local/state/cotw/area2-occupied-connector-evidence.json.
+
+A separate ordinary Run rehearsal moved32 town tiles in one input, with
+matching native state and declared drawing behavior. No Run policy was added:
+route callers currently assume one-tile movement and need safe replanning
+before using it. Neither diagnostic is an acceptance pass.

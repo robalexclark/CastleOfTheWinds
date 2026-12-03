@@ -2227,7 +2227,7 @@ def retreat_to_town(prefix,state):
     return state
 
 def walk_to_public_event(prefix,target,planned_retreat=False):
-    state=request(prefix)['state'];area=state['area'];searched=set()
+    state=request(prefix)['state'];area=state['area'];searched=set();escape_positions=set()
     if any(state.get(field) for field in ('merchant','church','bankDeposit')):return state
     for _ in range(512):
         scene=request(prefix+'/scene')['scene'];width,height=scene['width'],scene['height']
@@ -2242,7 +2242,16 @@ def walk_to_public_event(prefix,target,planned_retreat=False):
             if not candidates and planned_retreat and area==2:
                 wounded={point for point,hp,_,_,_ in training_actor_profiles(prefix,state) if hp==1}
                 candidates=[step for step in neighbors if step[1] in wounded]
-            if not candidates:return None
+            if not candidates:
+                # The connector cannot retrigger until we leave it; escape a blocked road exit first.
+                if (planned_retreat and area==2 and (x,y) not in escape_positions and
+                        any(spell['index']==4 and spell['canCast'] and spell['manaCost']<=state.get('mana',0)
+                            for spell in state.get('spells',[]))):
+                    escape_positions.add((x,y))
+                    state=cast_phase_door(prefix)
+                    if state['deathReason'] or state['area']!=area:return state
+                    continue
+                return None
             state=request(prefix+'/move',{'action':candidates[0][0]},
                           auto_phase_door=not planned_retreat,allow_close_combat=planned_retreat,
                           replan_after_rest=planned_retreat)
