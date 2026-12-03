@@ -48,10 +48,24 @@ command, reload or wall-time budgets. The original limit failure remains in
 
 Focused progression/controller/gate checks pass355 tests; recorder/browser
 bridge checks pass81 tests; both native mana-rest regression groups pass.
-`git diff --check` passes. Full required validation is next, before registering
-another acceptance candidate. Previous acceptance outcomes, exclusions,
-budgets and reserved cases remain unchanged. Episode I campaign completion,
-release checks and Episode II remain incomplete.
+`git diff --check` passes. The agreed full gate passed on isolated source
+`51f506e202f03d5c766956727568a02c7d6388d7` in812.609 seconds:654 included
+native tests,250 managed groups, bounded public chapters, prepared public
+ending/fresh-process replay, temple, real-browser ending and clean distribution.
+The171 native exclusions are unchanged and cover the remainder of the825-test
+inventory; this is not evidence for those excluded cases. Source and assemblies
+remained unchanged. Evidence is at
+`~/.local/state/cotw/validation-51f506e2/verified-gate.json`.
+
+A separate B/D0 acceptance attempt is now running from frozen source51f506e2.
+Its protocol is `~/.local/state/cotw/candidate-51f506e2/frozen-protocol.json`;
+its journal, saves and counters are under `candidate-51f506e2/B/D0/` in that
+same durable state directory. Profile B, the fixed clock,20000 intents,40 loads,
+14400 active seconds, the existing2026-12-05 phase deadline and sequential
+B/D0..D3 gates are retained. Previous budget-exhausted attempts remain failures;
+this run does not reset or continue them. No ending has yet been verified for
+this candidate. Episode I campaign completion, full new-character browser play,
+final audit and Episode II remain incomplete.
 
 ## Verified source and validation scope
 
