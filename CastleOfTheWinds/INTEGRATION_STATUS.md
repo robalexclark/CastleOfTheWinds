@@ -6,6 +6,25 @@ coverage; its counts are not a percentage completion estimate for the game.
 
 ## Latest verified milestone and active work
 
+Latest snapshot: the frozen cfef748b B/D0 remains live (owner acceptance3664686),
+with an earned area4,level2,19-XP checkpoint at17/17 HP and9/9 MP. Fresh-server
+load verified its recorded save: `~/.local/state/cotw/cfef-19xp-checkpoint-proof.json`.
+The latest observed budget is13687/20000 intents and14/40 loads. Completion and
+level3 remain unproven. The subsequent paragraphs preserve earlier snapshots.
+
+The newest copied-save fix abandons an early-mine down-stair approach when
+threatened at half health. The original descent continued after17->6 HP, spent
+all remaining escape mana and ended in a native-matched Ant death. Capturing
+the actual living6-HP/8-MP state proved town recovery was still possible there.
+The corrected full route switched to town recovery, reached area2 at its200
+command diagnostic cap, then returned to town1 at17 HP/7 MP with17 XP and the
+upgraded Normal Bracers. Ordinary Firefox download and fresh-process reload
+passed. This sortie preserved XP; it did not gain XP.347 focused recovery and
+116 protocol/recorder/bridge tests pass. Bound native comparisons, saved inputs,
+failed predecessor, selector replay and browser proof are in
+`~/.local/state/cotw/wounded-descent-evidence.json`. A full gate is still required
+before a separately registered attempt; the live frozen run remains untouched.
+
 A later separate copied-save rehearsal returned from area13 to town7 at28 XP,
 then recovered through ordinary Firefox rest controls to18/18 HP and8/8 MP.
 Browser download and fresh-process reload passed in

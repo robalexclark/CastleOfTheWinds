@@ -1877,6 +1877,20 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
             request(prefix+'/story/close',{})
             continue
         position=(state['x'],state['y'])
+        if (not planned_retreat and 3<=level<=6 and
+                scene['cells'][target[1]*width+target[0]]['terrain']==19 and
+                state['health']*2<=state['maximumHealth'] and
+                (actor_within(prefix,state,4) or ranged_actor_can_interrupt_rest(prefix,state))):
+            town=retreat_to_town(prefix,state)
+            if town['deathReason'] or not is_recovery_town(town['area']):
+                print('PUBLIC_TRAINING_RETREAT_BLOCKED '+json.dumps({'area':town['area'],
+                      'health':town['health'],'mana':town['mana'],'deathReason':town['deathReason'],
+                      'reason':'critical health during down-stair approach'},separators=(',',':')),flush=True)
+                raise SystemExit(0)
+            print('PUBLIC_CAMPAIGN_RETREAT_TOWN '+json.dumps({'area':town['area'],'health':town['health'],
+                  'mana':town['mana'],'wallet':town['wallet'],
+                  'cause':'critical health during down-stair approach'},separators=(',',':')),flush=True)
+            raise SystemExit(0)
         if (planned_retreat and level>=3 and state.get('maximumMana',0)>0 and
                 state['mana']*4<=state['maximumMana'] and position!=target and
                 position not in mana_rest_positions and

@@ -36,6 +36,29 @@ def scene():
     return result
 
 class TownRecoveryIntegrationTest(unittest.TestCase):
+    def test_wounded_down_stair_approach_returns_to_town_before_more_route_commands(self):
+        for terrain,planned,health,recover in ((19,False,6,True),(18,False,6,False),
+                                               (19,True,6,False),(19,False,17,False)):
+            with self.subTest(terrain=terrain,planned=planned,health=health):
+                state=dict(area=3,x=0,y=0,health=health,maximumHealth=17,mana=8,maximumMana=9,
+                           deathReason=None,story=None)
+                view=dict(width=1,height=1,cells=[dict(terrain=terrain)],objects=[])
+                calls=[]
+                def request(path,body=None):
+                    self.assertIsNone(body)
+                    return {'scene':view} if path.endswith('/scene') else {'state':state}
+                def retreat(prefix,current):
+                    calls.append(current['health']);return dict(area=1,health=17,mana=7,wallet=209,deathReason=None)
+                approach=actual('approach_target',request=request,actor_within=lambda *a:True,
+                                retreat_to_town=retreat,is_recovery_town=is_recovery_town,
+                                json=json,route_to=lambda *a,**k:[])
+                with contextlib.redirect_stdout(io.StringIO()):
+                    if recover:
+                        with self.assertRaises(SystemExit) as stopped:approach('/game',(0,0),1,1,3)
+                        self.assertEqual(stopped.exception.code,0)
+                    else:approach('/game',(0,0),1,1,3,planned_retreat=planned)
+                self.assertEqual(calls,[6] if recover else [])
+
     def test_early_town_recovery_uses_all_merchant_flow_before_returning(self):
         state={'area':1,'deathReason':None,'merchant':None};calls=[]
         exit_scene={'width':1,'height':1,'objects':[{'state':[0,0,0,0,0,7<<2],'position':{'x':0,'y':0}}]}
