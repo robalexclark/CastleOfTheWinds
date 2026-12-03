@@ -559,6 +559,9 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
                 self.assertEqual(campaign_town_stair_order(data,4,{},costs),[(2,2)])
                 self.assertEqual(campaign_town_stair_order(data,4,{},dict.fromkeys(costs)),
                                  campaign_town_stair_order(data,4,{}))
+        graphics[0x10f+4]=11
+        self.assertIsNone(cached_town_route_lengths(state,graphics)[(3,(3,0),(3,3))])
+        graphics[0x10f+4]=0
         self.assertEqual(cached_town_route_lengths(dict(data=data.hex()),graphics),{})
         with self.assertRaises(ValueError):cached_town_route_lengths(dict(data='00'),graphics)
         for payload in (b'',bytes(15),bytes(16)+b'\x00\x01',bytes(16)+b'\xff\x01'):

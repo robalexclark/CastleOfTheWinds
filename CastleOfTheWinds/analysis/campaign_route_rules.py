@@ -692,6 +692,7 @@ def cached_town_route_lengths(state, graphics):
                     point=(x+dx,y+dy)
                     if point in distances or not(0<=point[0]<width and 0<=point[1]<height):continue
                     tile=terrain[point[1]*64+point[0]]
+                    if graphics[0x10f+tile*4]==11:continue
                     if tile!=16 and not graphics[0x10e+tile*4]&128:continue
                     distances[point]=distances[(x,y)]+1;pending.append(point)
             for y,x,destination,_ in connections:
