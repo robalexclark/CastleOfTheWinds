@@ -11,6 +11,34 @@ PROFILE=dict(attributes=[72,20,72,66],female=False,startingSpell=4,difficulty=0,
              fixedClock='1993-08-07T14:22:09Z',maxReloads=40,maxCommands=20000,maxSeconds=14400)
 
 class CampaignProtocolTests(unittest.TestCase):
+    def test_death_checkpoint_keeps_banked_xp_at_equal_health_and_mana(self):
+        from analysis.accept_episode_one_ending import death_recovery_checkpoint
+        with tempfile.TemporaryDirectory() as directory:
+            primary=Path(directory)/'deepest.sav';retreat=Path(directory)/'deepest-retreat-area2.sav'
+            for path,xp in ((primary,16),(retreat,17)):
+                path.write_bytes(b'earned-save')
+                path.with_suffix('.sav.json').write_text(json.dumps(dict(level=2,experience=xp,health=17,mana=9)))
+            self.assertEqual(death_recovery_checkpoint(primary),retreat)
+
+    def test_death_checkpoint_retains_deepest_when_retreat_is_weaker_or_has_no_xp_gain(self):
+        from analysis.accept_episode_one_ending import death_recovery_checkpoint
+        with tempfile.TemporaryDirectory() as directory:
+            primary=Path(directory)/'deepest.sav';retreat=Path(directory)/'deepest-retreat-area2.sav'
+            previous=dict(level=2,experience=16,health=17,mana=9)
+            primary.write_bytes(b'earned-save');primary.with_suffix('.sav.json').write_text(json.dumps(previous))
+            retreat.write_bytes(b'earned-retreat')
+            for changes in (dict(experience=17,mana=8),dict(experience=17,health=16),
+                            dict(experience=17,level=1),dict(experience=16)):
+                with self.subTest(changes=changes):
+                    retreat.with_suffix('.sav.json').write_text(json.dumps(previous|changes))
+                    self.assertEqual(death_recovery_checkpoint(primary),primary)
+
+    def test_death_checkpoint_missing_primary_does_not_bypass_missing_save_failure(self):
+        from analysis.accept_episode_one_ending import death_recovery_checkpoint
+        with tempfile.TemporaryDirectory() as directory:
+            primary=Path(directory)/'deepest.sav'
+            self.assertEqual(death_recovery_checkpoint(primary),primary)
+
     def setUp(self):
         temp=tempfile.TemporaryDirectory();self.addCleanup(temp.cleanup);self.root=Path(temp.name)
         (self.root/'analysis/recovery').mkdir(parents=True)
@@ -169,7 +197,7 @@ class CampaignProtocolTests(unittest.TestCase):
         self.assertEqual({p:p.read_bytes() for p in before},before)
 
     def test_browser_continuation_checks_clock_before_importing_parent(self):
-        from analysis.browser_campaign_bridge import BrowserCampaignBridge, create_browser_continuation
+        from analysis.browser_campaign_bridge import BrowserCampaignBridge, create_browser_run
         from io import BytesIO
         import threading, urllib.error, urllib.request
         real_urlopen=urllib.request.urlopen
@@ -186,24 +214,24 @@ class CampaignProtocolTests(unittest.TestCase):
              patch('analysis.browser_campaign_bridge.urllib.request.urlopen',side_effect=lambda *a,**k:clock_response(host)), \
              patch('analysis.browser_campaign_bridge.native_comparison_clock_matches',return_value=False):
             with self.assertRaisesRegex(RuntimeError,'server clock'):
-                create_browser_continuation(self.root/'v2/run',parent.base,self.board,'A/D0')
+                create_browser_run(self.root/'v2/run',parent.base,self.board,'A/D0')
             self.assertFalse((self.root/'v2/run').exists())
         with patch('analysis.record_public_campaign.__file__',str(self.root/'analysis/record_public_campaign.py')), \
              patch('analysis.browser_campaign_bridge.urllib.request.urlopen',side_effect=lambda *a,**k:clock_response(dict(host,episode1Sha256='wrong'))), \
              patch('analysis.browser_campaign_bridge.native_comparison_clock_matches',return_value=True):
             with self.assertRaisesRegex(RuntimeError,'identities'):
-                create_browser_continuation(self.root/'v2/run',parent.base,self.board,'A/D0')
+                create_browser_run(self.root/'v2/run',parent.base,self.board,'A/D0')
             self.assertFalse((self.root/'v2/run').exists())
         with patch('analysis.record_public_campaign.__file__',str(self.root/'analysis/record_public_campaign.py')), \
              patch('analysis.browser_campaign_bridge.urllib.request.urlopen',side_effect=lambda *a,**k:clock_response(dict(host,assemblyPath=str(self.root/'other.dll')))), \
              patch('analysis.browser_campaign_bridge.native_comparison_clock_matches',return_value=True):
             with self.assertRaisesRegex(RuntimeError,'identities'):
-                create_browser_continuation(self.root/'v2/run',parent.base,self.board,'A/D0')
+                create_browser_run(self.root/'v2/run',parent.base,self.board,'A/D0')
             self.assertFalse((self.root/'v2/run').exists())
         with patch('analysis.record_public_campaign.__file__',str(self.root/'analysis/record_public_campaign.py')), \
              patch('analysis.browser_campaign_bridge.urllib.request.urlopen',side_effect=lambda *a,**k:clock_response(host)), \
              patch('analysis.browser_campaign_bridge.native_comparison_clock_matches',return_value=True):
-            child=create_browser_continuation(self.root/'v2/run',parent.base,self.board,'A/D0')
+            child=create_browser_run(self.root/'v2/run',parent.base,self.board,'A/D0')
             self.assertEqual(child.manifest['lineage']['creations'],1)
             self.assertEqual(child.manifest['lineage']['previousBudgetIntents'],2)
             self.assertEqual(child.manifest['lineage']['previousReloads'],0)

@@ -63,6 +63,24 @@ seals cannot fall back to fresh admission. Its12 bridge tests pass; the existing
 cfef748b attempt and has not yet undergone a new full candidate gate or started
 a browser acceptance run. The exhausted historical browser lineage remains
 terminal and cannot be reset or resumed.
+A copied earned checkpoint now demonstrates16->17 XP, safe return to town1 at
+17/17 HP and9/9 MP, ordinary Firefox save download and fresh-process reload.
+Evidence: `~/.local/state/cotw/progress-checkpoint-town-browser-reload.log`;
+`progress-checkpoint-evidence.json` binds the actual recorded saves, selector
+replay, controller hash and browser proof. This is a diagnostic copy, not an
+acceptance pass. The live candidate remains frozen.
+
+The audit found a controller loss of banked progress: after native-matched death,
+the primary area4 checkpoint at16 XP was chosen even when a recorded area2 retreat
+checkpoint had17 XP with equal full health and mana. The next candidate prefers
+such an earned retreat checkpoint only when level/XP increase without decreasing
+level, XP, health or mana. Otherwise it retains the deepest checkpoint. Recorder
+verification and cumulative caps remain unchanged.116 protocol/recorder/bridge
+checks and265 recovery checks pass. A missed test import from the browser helper
+rename was also corrected. The queued14bd056a full gate was cancelled before
+execution, with its reason preserved in that validation directory; it did not
+start an acceptance attempt. A replacement candidate must pass a fresh full gate.
+
 Details and durable diagnostic evidence follow in chronological sections.
 
 ## Current retreat rehearsal (2026-12-03)

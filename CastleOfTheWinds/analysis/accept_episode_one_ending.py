@@ -58,6 +58,19 @@ def has_native_matched_death(output, comparisons):
     return native_matched_death_details(output) is not None
 
 
+def death_recovery_checkpoint(primary):
+    if not primary.is_file():return primary
+    selected=primary
+    previous=json.loads(primary.with_suffix(primary.suffix+'.json').read_text())
+    for candidate in sorted(primary.parent.glob(primary.stem+'-retreat-area*'+primary.suffix)):
+        progress=json.loads(candidate.with_suffix(candidate.suffix+'.json').read_text())
+        if (progress['level']>=previous['level'] and progress['experience']>=previous['experience'] and
+                (progress['level'],progress['experience'])>(previous['level'],previous['experience']) and
+                progress['health']>=previous['health'] and progress['mana']>=previous['mana']):
+            selected,previous=candidate,progress
+    return selected
+
+
 def public_game_id(output):
     for line in output.splitlines():
         if line.startswith('PUBLIC_GAME_ID /api/games/'):
@@ -407,6 +420,7 @@ def main():
         'armorUpgradePolicy':'buy only affordable armor with a strictly higher native protection bonus; equip and sell replaced armor',
         'emptySlotProtectionPolicy':'buy affordable identified uncursed native protection for empty preferred slots; highest protection then lowest price',
         'checkpointReplacementPolicy':'same-floor saves require nondecreasing current health and mana plus a recorded progress gain',
+        'deathCheckpointPolicy':'prefer a recorded retreat save with greater level or XP and nondecreasing health and mana; otherwise deepest save',
         'logPath':str(attempt_log),'artifactRoot':str(artifact_root)}
     start_record=ACCEPTANCE_PROCEDURE|{'event':'harness-retry' if args.retry_harness else 'resume' if args.resume else 'start'}
     print('ACCEPTANCE_PROCEDURE '+json.dumps(start_record,separators=(',',':')),flush=True)
@@ -582,7 +596,7 @@ def main():
                     return report_result(started,budget,result.returncode,'subprocess-failed',detail)
                 print('FAIL campaign route stopped without a native-matched death; refusing to label the state resumable')
                 return report_result(started,budget,1,'unmatched-stop')
-            save_path = deepest_save_path
+            save_path = death_recovery_checkpoint(deepest_save_path)
             if not save_path.is_file():
                 print('FAIL campaign ended without a deepest-floor checkpoint')
                 return report_result(started,budget,1,'missing-deepest-save')
@@ -614,7 +628,7 @@ def main():
                         'COTW_DEEPEST_RANK': str(meta['rank'])})
             previous_live_state=None
             resumed = True
-            print(f"RESUMED deepest public save at area{meta['area']} after a native-matched death")
+            print(f"RESUMED earned public save at area{meta['area']} after a native-matched death")
     except subprocess.TimeoutExpired as error:
         return report_result(started,budget,1,'budget-exceeded',str(error))
     finally:
