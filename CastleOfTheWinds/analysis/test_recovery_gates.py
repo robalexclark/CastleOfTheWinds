@@ -645,7 +645,8 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         namespace={'request':request,'CampaignTrainingProgress':__import__('campaign_route_rules').CampaignTrainingProgress}
         exec(compile(ast.Module(body=[nodes['hunt_until_level']],type_ignores=[]),'<actual-hunt>','exec'),namespace)
         with patch('sys.stdout',new=io.StringIO()):
-            result,actions=namespace['hunt_until_level']('/api/games/same-character',16,6)
+            result,actions,retreat=namespace['hunt_until_level']('/api/games/same-character',16,6)
+        self.assertFalse(retreat)
         self.assertEqual(len(closes),256)
         self.assertEqual(actions,256)
         depth_data=bytearray(65536);__import__('struct').pack_into('<H',depth_data,0x3d88+16*36,6)
@@ -655,7 +656,7 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
                           'has_player_shield':lambda *args:False,
                           'campaign_training_target':campaign_training_target,'minimum_level':1,
                           'os':os,'json':json,'campaign_poison_requires_town':lambda *args:False,
-                          'hunt_until_level':lambda *args:(result,actions),
+                          'hunt_until_level':lambda *args:(result,actions,False),
                           'stop_campaign_readiness':lambda reason,*args,**kwargs:(_ for _ in ()).throw(SystemExit(reason))})
         exec(compile(ast.Module(body=[nodes['train_current_floor']],type_ignores=[]),'<actual-training>','exec'),namespace)
         with patch.dict(os.environ,{'COTW_DEPTH_SCALED_TRAINING':'1'}), patch('sys.stdout',new=io.StringIO()) as output:
@@ -687,7 +688,7 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
                     return state
                 def hunt(prefix,area,target):
                     calls.append('hunt');state['level']=target
-                    return state,1
+                    return state,1,False
                 def retreat(prefix,value):
                     calls.append('town');return dict(value,area=7)
                 namespace=dict(request=request,http_request=lambda path:{'state':{'data':data.hex()}},
@@ -931,7 +932,7 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         self.assertIn('emergency_phase_door_used=False',hunt)
         self.assertIn('if not emergency_phase_door_used and should_cast_campaign_phase_door(',hunt)
         training=source.split('def train_current_floor',1)[1].split('\ndef campaign_poison_requires_town',1)[0]
-        self.assertLess(training.index('state,actions=hunt_until_level'),training.index('town=retreat_to_town(prefix,state)'))
+        self.assertLess(training.index('state,actions,retreat=hunt_until_level'),training.index('town=retreat_to_town(prefix,state)'))
         self.assertIn("'cause':'critical health'",training)
         self.assertIn('PUBLIC_TRAINING_RETREAT_BLOCKED',training)
 

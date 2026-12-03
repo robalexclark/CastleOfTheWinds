@@ -1286,12 +1286,12 @@ def hunt_until_level(prefix,level,target_level):
     progress=CampaignTrainingProgress()
     for actions in range(256):
         state=request(prefix)['state']
-        if state['deathReason'] or state['level']>=target_level:return state,actions
+        if state['deathReason'] or state['level']>=target_level:return state,actions,False
         if state['area']!=level:raise AssertionError(('Public hunt left its floor',level,state['area']))
         if state['story'] is not None:
             print('PUBLIC_TRAINING_STORY_PAGE',state['story']['id'],flush=True)
             state=request(prefix+'/story/close',{})
-            if state['deathReason'] or state['ending'] is not None:return state,actions
+            if state['deathReason'] or state['ending'] is not None:return state,actions,False
             continue
         scene=request(prefix+'/scene')['scene'];actors=[obj for obj in scene['objects'] if obj['state'][0] or obj['state'][1]]
         data,records,has_cure=training_actor_state(prefix,state)
@@ -1334,22 +1334,22 @@ def hunt_until_level(prefix,level,target_level):
                 state=cast_phase_door(prefix)
                 print('PUBLIC_TRAINING_EMERGENCY_PHASE_DOOR',level,before,(state['x'],state['y']),
                       state['health'],state['mana'],state['deathReason'],flush=True)
-                if state['deathReason']:return state,actions+1
+                if state['deathReason']:return state,actions+1,False
                 if (state['x'],state['y'])!=before:
-                    if nearby_ranged:return state,actions+1
+                    if nearby_ranged:return state,actions+1,True
                     continue
             print('PUBLIC_TRAINING_EMERGENCY_RETREAT',level,state['health'],state['maximumHealth'],flush=True)
-            return state,actions
+            return state,actions,True
         if not actors:
             print('PUBLIC_TRAINING_FLOOR_CLEARED','floor',level,'characterLevel',state['level'],
                   'actions',actions,'targetLevel',target_level,flush=True)
-            return state,actions
+            return state,actions,False
         game_id=prefix.split('/')[-1]
         dev=dict(data=data.hex(),records={str(handle):raw.hex() for handle,raw in records.items()})
         if not threatened and state.get('bag') and state.get('equipment'):
             prepared=ready_healing_potion(prefix,state)
             if prepared is not state:
-                if prepared['deathReason']:return prepared,actions+1
+                if prepared['deathReason']:return prepared,actions+1,False
                 continue
         shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast'] and
                      spell['manaCost']<=state['mana']),None)
@@ -1357,23 +1357,23 @@ def hunt_until_level(prefix,level,target_level):
                 not any(max(abs(obj['position']['x']-state['x']),abs(obj['position']['y']-state['y']))<=4
                         for obj in actors)):
             state=cast_shield(prefix)
-            if state['deathReason']:return state,actions+1
+            if state['deathReason']:return state,actions+1,False
             continue
         training_profiles=eligible_training_actor_profiles(data,records,has_cure)
         training_profiles=[actor for actor in training_profiles if actor_at.get(actor[0]) not in recovered]
         training_positions=[actor[0] for actor in training_profiles]
         if not training_positions and recovered:
             stop_campaign_readiness('same-target-damage-reset-without-xp',state,experience=experience)
-        if not training_positions:return state,actions
+        if not training_positions:return state,actions,False
         if not threatened and can_rest_for_health(state,actors):
             rested=rest_for_health(prefix)
-            if rested['deathReason']:return rested,actions+1
+            if rested['deathReason']:return rested,actions+1,False
             if rested['health']!=state['health'] or rested.get('clock')!=state.get('clock'):
                 continue
         if not mana_rest_interrupted and should_rest_for_mana(state['mana'],state['maximumMana'],
                 threatened,has_player_shield(dev),state['spells']):
             rested=rest_for_mana(prefix)
-            if rested['deathReason']:return rested,actions+1
+            if rested['deathReason']:return rested,actions+1,False
             mana_rest_interrupted=rested['mana']<=state['mana']
             continue
         mana_rest_interrupted=False
@@ -1419,19 +1419,19 @@ def hunt_until_level(prefix,level,target_level):
                 state=cast_phase_door(prefix)
                 print('PUBLIC_TRAINING_ROUTE_PHASE_DOOR',level,origin,(state['x'],state['y']),
                       state['mana'],state['deathReason'],flush=True)
-                if state['deathReason'] or state['area']!=level:return state,actions+1
+                if state['deathReason'] or state['area']!=level:return state,actions+1,False
                 if (state['x'],state['y'])!=origin:continue
             if not has_reachable_training_target(prefix,state):
                 print('PUBLIC_TRAINING_TARGET_UNREACHABLE',json.dumps({'floor':level,
                       'characterLevel':state['level'],'targetLevel':target_level,
                       'eligibleTargets':sorted([list(point) for point in training_positions]),
                       'position':[state['x'],state['y']]},separators=(',',':')),flush=True)
-                return state,actions
+                return state,actions,False
             continue
         if path:
             state=request(prefix+'/move',{'action':path[0]},training_target_positions=set(training_positions))
-            if state['deathReason']:return state,actions+1
-            if campaign_poison_requires_town(prefix,state):return state,actions+1
+            if state['deathReason']:return state,actions+1,False
+            if campaign_poison_requires_town(prefix,state):return state,actions+1,False
             continue
         targets=[obj for obj in scene['objects'] if (obj['position']['x'],obj['position']['y'])==target_lock]
         attack=adjacent_actor_action(state,targets)
@@ -1442,11 +1442,11 @@ def hunt_until_level(prefix,level,target_level):
                   'actors':[{'position':[obj['position']['x'],obj['position']['y']],
                              'index':obj['index'],'state':obj['state'][:2]} for obj in actors]},
                   separators=(',',':')),flush=True)
-            return state,actions
+            return state,actions,False
         state=request(prefix+'/move',{'action':attack},training_target_positions=training_positions,allow_close_combat=single_wounded_target,auto_phase_door=not single_wounded_target)
-        if state['deathReason']:return state,actions+1
-        if campaign_poison_requires_town(prefix,state):return state,actions+1
-    return request(prefix)['state'],256
+        if state['deathReason']:return state,actions+1,False
+        if campaign_poison_requires_town(prefix,state):return state,actions+1,False
+    return request(prefix)['state'],256,False
 
 def train_current_floor(prefix,level,required_level=None):
     state=request(prefix)['state']
@@ -1467,9 +1467,9 @@ def train_current_floor(prefix,level,required_level=None):
     actions=0
     if not campaign_poison_requires_town(prefix,state):
         if state['level']>=target_level:return state
-        state,actions=hunt_until_level(prefix,level,target_level)
+        state,actions,retreat=hunt_until_level(prefix,level,target_level)
         if not state['deathReason'] and state['health']*4<=state['maximumHealth']*3 and (
-                actor_within(prefix,state,4) or state['health']*2<=state['maximumHealth']):
+                retreat or actor_within(prefix,state,4) or state['health']*2<=state['maximumHealth']):
             town=retreat_to_town(prefix,state)
             if town['deathReason']:return town
             if not is_recovery_town(town['area']):

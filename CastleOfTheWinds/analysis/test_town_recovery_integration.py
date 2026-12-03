@@ -491,6 +491,21 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         walk=actual('walk_to_public_event',request=request,directions=DIRECTIONS,graphics=graphics(),route_to=lambda *args,**kwargs:[3])
         result=walk('/api/games/same',(2,2),planned_retreat=True);self.assertEqual(moves,[3]);self.assertIsNotNone(result['bankDeposit'])
 
+    def test_ranged_escape_still_returns_to_town_after_one_hit_point_recovers(self):
+        state=dict(area=9,level=2,health=9,maximumHealth=17,deathReason=None,spells=[])
+        visited=[]
+        def retreat(prefix,player):
+            visited.append(player)
+            return dict(player,area=7,mana=8,wallet=30)
+        train=actual('train_current_floor',request=lambda path:({'scene':{'objects':[]}} if path.endswith('/scene') else {'state':state}),
+                     http_request=lambda path:{'state':{'data':''}},native_depth=lambda *args:3,os=__import__('os'),
+                     campaign_training_target=lambda *args,**kw:3,minimum_level=1,has_player_shield=lambda dev:False,
+                     should_cast_campaign_shield=lambda *args:False,campaign_poison_requires_town=lambda *args:False,
+                     hunt_until_level=lambda *args:(state,6,True),retreat_to_town=retreat,
+                     is_recovery_town=is_recovery_town,json=json)
+        with self.assertRaises(SystemExit):train('/api/games/test',9,3)
+        self.assertEqual(visited,[state])
+
     def test_area_two_return_walks_saved_connectors_until_town_entry(self):
         from types import SimpleNamespace
         state=dict(area=2,deathReason=None)

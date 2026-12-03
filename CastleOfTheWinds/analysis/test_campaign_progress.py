@@ -279,7 +279,7 @@ class CampaignProgressTest(unittest.TestCase):
         def eligible(prefix,current):checks.append(current);return eligible_targets
         n=vars(rules).copy();n.update(request=request,http_request=lambda *a:dict(state=dict(data=self.depth_data().hex())),
             minimum_level=1,has_player_shield=lambda *a:False,campaign_poison_requires_town=lambda *a:False,
-            hunt_until_level=lambda *a:(state,1),training_actor_positions=eligible,
+            hunt_until_level=lambda *a:(state,1,False),training_actor_positions=eligible,
             has_reachable_training_target=lambda *a:reachable,json=json,os=os)
         exec(self.functions('train_current_floor','stop_campaign_readiness'),n)
         return state,n,checks
@@ -341,7 +341,7 @@ class CampaignProgressTest(unittest.TestCase):
         state=dict(area=20,level=2,health=25,maximumHealth=25,mana=3,spells=[],deathReason=None)
         def request(path):return dict(state=state) if not path.endswith('/scene') else dict(scene=dict(objects=[]))
         n=vars(rules).copy();n.update(request=request,http_request=lambda *a:dict(state=dict(data=self.depth_data().hex())),minimum_level=1,
-            has_player_shield=lambda *a:False,campaign_poison_requires_town=lambda *a:False,hunt_until_level=lambda *a:(state,256),
+            has_player_shield=lambda *a:False,campaign_poison_requires_town=lambda *a:False,hunt_until_level=lambda *a:(state,256,False),
             json=json,os=os)
         exec(self.functions('train_current_floor','stop_campaign_readiness'),n)
         with self.assertRaisesRegex(SystemExit,'training-budget-exhausted'):
