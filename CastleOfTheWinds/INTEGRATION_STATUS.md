@@ -231,3 +231,20 @@ reload, retained bracers and ordinary southward movement. The downloaded save is
 was blocked by town terrain; the successful southward move changed(6,10)->(6,11).
 A new full gate is required before registering any acceptance on this change;
 all previous attempts, counters, exclusions and reservations remain intact.
+
+The follow-up change is committed as `aea3ed2c`. Its isolated full gate is running
+under `~/.local/state/cotw/validation-aea3ed2c/` (runner PID3312925). The default
+phase passed in75.54 seconds within its120-second budget, with unchanged source
+and assemblies. Remaining native, managed, public, Firefox and distribution
+checks must pass and be verified before any new acceptance registration.
+
+Two separate bounded earlier-training sorties with the upgraded earned save
+returned to town7 at17 XP without a kill. Area8 was already clear; area9 supplied
+a Goblin Fighter. Three sampled melee actions matched native/managed/public
+state (4,5,6 RNG draws respectively), including hits, misses and damage.
+`area9-native-melee-probe.log`, `upgraded-earlier-training-route.log` and
+`earlier-training-second-sortie.log` retain the evidence and durable save paths.
+No earlier-training schedule change was adopted. The remaining blocker is
+sustained combat/XP progression; a protection purchase alone does not resolve it.
+The frozen6a927ff7 acceptance was still active, most recently alive in area13
+with20 HP and2 MP; no terminal report existed at that check.
