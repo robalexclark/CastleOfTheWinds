@@ -57,15 +57,47 @@ inventory; this is not evidence for those excluded cases. Source and assemblies
 remained unchanged. Evidence is at
 `~/.local/state/cotw/validation-51f506e2/verified-gate.json`.
 
-A separate B/D0 acceptance attempt is now running from frozen source51f506e2.
-Its protocol is `~/.local/state/cotw/candidate-51f506e2/frozen-protocol.json`;
+The separate B/D0 acceptance attempt on frozen source51f506e2 stopped as
+`campaign-readiness-stop` in area17:3757 intents,5 reloads,673.184 active seconds,
+one character and no ending. The256-step hunter exhausted its local loop while
+level2 remained below target3. The final observation was20 HP,0 MP; the retained
+best area17 checkpoint has20 HP,8 MP and12 XP. D1-D3 remain unstarted.
+Its frozen protocol is `~/.local/state/cotw/candidate-51f506e2/frozen-protocol.json`;
 its journal, saves and counters are under `candidate-51f506e2/B/D0/` in that
 same durable state directory. Profile B, the fixed clock,20000 intents,40 loads,
 14400 active seconds, the existing2026-12-05 phase deadline and sequential
 B/D0..D3 gates are retained. Previous budget-exhausted attempts remain failures;
-this run does not reset or continue them. No ending has yet been verified for
-this candidate. Episode I campaign completion, full new-character browser play,
+this run does not reset or continue them. This candidate remains a failed attempt; it must not be resumed or relabelled
+as a passing attempt. Episode I campaign completion, full new-character browser play,
 final audit and Episode II remain incomplete.
+
+## Follow-up controller diagnosis
+
+A copy of the failed run's recorded area17 checkpoint reproduced the same visible
+stall at (11,21),20 HP,0 MP and17 XP. The hunter repeated its loop without a
+command for over100 iterations after an interrupted mana rest. Its fallback
+reachability check included creatures already excluded by the hunter, and omitted
+the hunter's hazard-clearance positions. It could therefore report a reachable
+target while no permitted route existed, then repeat without advancing the game.
+
+The working fix passes filtered targets and clearance to that shared helper,
+requests recovery when those targets are blocked, and honors an explicit training
+recovery request even at full HP. Regression checks cover the filtered-target
+mismatch, an immediate recovery result instead of256 iterations, and full-health
+townward recovery. The short replay no longer spins, but dies attempting to pass
+a Gruesome Troll after mana is exhausted; the fatal action matches native behavior
+(6 RNG draws). Escape timing/routing remains the next rehearsal blocker. No new
+acceptance has been registered for these working changes.
+
+Focused progression/controller/gate checks pass359 tests; recorder/browser
+checks pass81 tests. The failed case report, journal and manifest hashes were
+reverified and retained in `candidate-51f506e2/B/D0/failure-seal.json`.
+
+Durable evidence: `~/.local/state/cotw/area17-training-stop-repro.log`,
+`area17-filtered-training-recovery-case51.log`, and
+`training-filtered-recovery-tests-green.log`. The original acceptance report and
+journal under `candidate-51f506e2/B/D0/` remain unchanged. The full gate recorded
+above applies to51f506e2, not these later working changes.
 
 ## Verified source and validation scope
 

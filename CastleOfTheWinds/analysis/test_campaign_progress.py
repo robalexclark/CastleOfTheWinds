@@ -373,6 +373,15 @@ class CampaignProgressTest(unittest.TestCase):
         exec(self.functions('train_current_floor','stop_campaign_readiness'),n)
         return state,n,checks
 
+    def test_requested_training_recovery_returns_to_town_even_at_full_health(self):
+        state,n,_=self.training_namespace(17,[dict(state=[0,1])],[(4,5)])
+        state['wallet']=0;arrivals=[]
+        n.update(hunt_until_level=lambda *a:(state,1,True),actor_within=lambda *a:False,
+                 retreat_to_town=lambda prefix,current:arrivals.append(current) or dict(state,area=7))
+        with self.assertRaises(SystemExit) as stopped:n['train_current_floor']('/api/games/g',17)
+        self.assertEqual(stopped.exception.code,0)
+        self.assertEqual(arrivals,[state])
+
     def test_critical_training_retreat_uses_recovery_town_after_early_floors(self):
         for area in (3,17):
             with self.subTest(area=area):
@@ -435,6 +444,25 @@ class CampaignProgressTest(unittest.TestCase):
         exec(self.functions('train_current_floor','stop_campaign_readiness'),n)
         with self.assertRaisesRegex(SystemExit,'training-budget-exhausted'):
             n['train_current_floor']('/api/games/g',20)
+
+    def test_hunter_requests_recovery_without_spinning_when_filtered_targets_are_blocked(self):
+        state=dict(area=17,level=2,health=20,maximumHealth=20,mana=0,maximumMana=9,
+                   x=8,y=32,deathReason=None,story=None,spells=[])
+        actor=dict(index=1,state=[1,0],position=dict(x=8,y=39))
+        scene=dict(width=64,height=64,objects=[actor]);checks=[]
+        def reachable(prefix,current,targets,excluded):
+            checks.append((targets,excluded));return False
+        n=vars(rules).copy();n.update(request=lambda path:dict(scene=scene,state=state),
+            directions=rules.DIRECTIONS,training_actor_state=lambda *a:(bytes(65536),{},False),
+            eligible_training_actor_profiles=lambda *a:[((8,39),1,1)],
+            safer_training_target_order=lambda *a:[(8,39)],has_player_shield=lambda *a:False,
+            actor_within=lambda *a:False,ranged_actor_can_interrupt_rest=lambda *a:False,
+            can_rest_for_health=lambda *a:False,should_rest_for_mana=lambda *a:False,
+            route_to=lambda *a,**k:None,search_secret_route=lambda *a,**k:False,
+            fight_route_blocker=lambda *a,**k:False,has_reachable_training_target=reachable,json=json)
+        exec(self.functions('hunt_until_level'),n)
+        self.assertEqual(n['hunt_until_level']('/api/games/g',17,3),(state,0,True))
+        self.assertEqual(checks,[([(8,39)],set())])
 
     def test_hunter_replans_when_target_becomes_reachable(self):
         state=dict(area=17,level=2,health=19,maximumHealth=19,mana=0,maximumMana=9,

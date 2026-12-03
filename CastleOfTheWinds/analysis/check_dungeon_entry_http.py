@@ -1273,15 +1273,16 @@ def training_actor_profiles(prefix,state):
     data,records,has_cure=training_actor_state(prefix,state)
     return eligible_training_actor_profiles(data,records,has_cure)
 
-def has_reachable_training_target(prefix,state):
+def has_reachable_training_target(prefix,state,targets=None,excluded_positions=()):
     scene=request(prefix+'/scene')['scene']
     occupied={(obj['position']['x'],obj['position']['y']) for obj in scene['objects']
               if obj['state'][0] or obj['state'][1]}
-    for target in training_actor_positions(prefix,state):
+    for target in (training_actor_positions(prefix,state) if targets is None else targets):
         goals={(target[0]+dx,target[1]+dy) for dx,dy in directions
                if 0<=target[0]+dx<scene['width'] and 0<=target[1]+dy<scene['height']
                and (target[0]+dx,target[1]+dy) not in occupied}
-        if route_to(prefix,goals,scene['width'],scene['height'],allow_doors=True,allow_events=True) is not None:
+        if route_to(prefix,goals,scene['width'],scene['height'],allow_doors=True,allow_events=True,
+                    excluded_positions=excluded_positions) is not None:
             return True
     return False
 
@@ -1430,12 +1431,12 @@ def hunt_until_level(prefix,level,target_level):
                       state['mana'],state['deathReason'],flush=True)
                 if state['deathReason'] or state['area']!=level:return state,actions+1,False
                 if (state['x'],state['y'])!=origin:continue
-            if not has_reachable_training_target(prefix,state):
+            if not has_reachable_training_target(prefix,state,training_positions,excluded_positions):
                 print('PUBLIC_TRAINING_TARGET_UNREACHABLE',json.dumps({'floor':level,
                       'characterLevel':state['level'],'targetLevel':target_level,
                       'eligibleTargets':sorted([list(point) for point in training_positions]),
                       'position':[state['x'],state['y']]},separators=(',',':')),flush=True)
-                return state,actions,False
+                return state,actions,True
             continue
         if path:
             state=request(prefix+'/move',{'action':path[0]},training_target_positions=set(training_positions))
@@ -1477,17 +1478,18 @@ def train_current_floor(prefix,level,required_level=None):
     if not campaign_poison_requires_town(prefix,state):
         if state['level']>=target_level:return state
         state,actions,retreat=hunt_until_level(prefix,level,target_level)
-        if not state['deathReason'] and state['health']*4<=state['maximumHealth']*3 and (
-                retreat or actor_within(prefix,state,4) or state['health']*2<=state['maximumHealth']):
+        if not state['deathReason'] and (retreat or state['health']*4<=state['maximumHealth']*3 and (
+                actor_within(prefix,state,4) or state['health']*2<=state['maximumHealth'])):
             town=retreat_to_town(prefix,state)
             if town['deathReason']:return town
             if not is_recovery_town(town['area']):
                 print('PUBLIC_TRAINING_RETREAT_BLOCKED '+json.dumps({'area':town['area'],
                       'position':[town['x'],town['y']],'health':town['health'],'mana':town['mana'],
-                      'reason':'critical health; up-stair route to town'},separators=(',',':')),flush=True)
+                      'reason':'training recovery; up-stair route to town'},separators=(',',':')),flush=True)
                 raise SystemExit(0)
             print('PUBLIC_CAMPAIGN_RETREAT_TOWN '+json.dumps({'area':town['area'],'health':town['health'],
-                  'mana':town['mana'],'wallet':town['wallet'],'cause':'critical health'},
+                  'mana':town['mana'],'wallet':town['wallet'],
+                  'cause':'requested training recovery' if retreat else 'critical health'},
                   separators=(',',':')),flush=True)
             raise SystemExit(0)
     if not state['deathReason'] and campaign_poison_requires_town(prefix,state):

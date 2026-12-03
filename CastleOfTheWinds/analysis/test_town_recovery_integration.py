@@ -907,6 +907,20 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                        is_synchronous_healing_item=lambda record:False)
         self.assertIs(collect('/api/games/test',state,20),state)
 
+    def test_training_reachability_uses_the_hunters_filtered_targets_and_clearance(self):
+        scene=dict(width=8,height=8,objects=[dict(state=[1,0],position=dict(x=x,y=y))
+                                           for x,y in ((2,2),(6,6))])
+        calls=[]
+        def route(prefix,goals,*args,**kwargs):
+            calls.append(kwargs)
+            return [] if (1,2) in goals else None
+        reachable=actual('has_reachable_training_target',request=lambda *a:dict(scene=scene),
+            training_actor_positions=lambda *a:[(2,2)],directions=DIRECTIONS,route_to=route)
+        self.assertFalse(reachable('/api/games/g',{},[(6,6)],{(3,3)}))
+        self.assertEqual(calls[0]['excluded_positions'],{(3,3)})
+        self.assertFalse(reachable('/api/games/g',{},[]))
+        self.assertTrue(reachable('/api/games/g',{}))
+
     def test_generic_bolt_yields_to_recovery_at_half_health(self):
         branch=next(node for node in ast.walk(FUNCTIONS['request']) if isinstance(node,ast.If)
                     and ast.unparse(node.test).startswith("body['action'] in range(1, 9) and can_cast_training_bolt"))

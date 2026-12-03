@@ -590,7 +590,7 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         hunt=source.split('def hunt_until_level',1)[1].split('\ndef train_current_floor',1)[0]
         training=source.split('def train_current_floor',1)[1].split('\ndef campaign_poison_requires_town',1)[0]
         self.assertIn('PUBLIC_TRAINING_EMERGENCY_PHASE_DOOR',hunt)
-        self.assertIn("if not state['deathReason'] and state['health']*4<=",training)
+        self.assertIn("if not state['deathReason'] and (retreat or state['health']*4<=",training)
         self.assertNotIn("level<7 and not state['deathReason']",training)
         self.assertIn('reachable_target=level<7 and actors and has_reachable_training_target(prefix,state)',training)
         self.assertIn('if reachable_target:',training)
@@ -934,7 +934,7 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         self.assertIn('not emergency_phase_door_used and should_cast_campaign_phase_door(',hunt)
         training=source.split('def train_current_floor',1)[1].split('\ndef campaign_poison_requires_town',1)[0]
         self.assertLess(training.index('state,actions,retreat=hunt_until_level'),training.index('town=retreat_to_town(prefix,state)'))
-        self.assertIn("'cause':'critical health'",training)
+        self.assertIn("'cause':'requested training recovery' if retreat else 'critical health'",training)
         self.assertIn('PUBLIC_TRAINING_RETREAT_BLOCKED',training)
 
     def test_campaign_reapproaches_stair_after_floor_item_recovery(self):
