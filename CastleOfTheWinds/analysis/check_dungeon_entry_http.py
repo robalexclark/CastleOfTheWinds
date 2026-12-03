@@ -1178,6 +1178,32 @@ def approach_fixed_event(prefix,target,width=48,height=40):
             seen.add(point);queue.append((point,path+[action]))
     raise AssertionError(('No approach to fixed-area event',target))
 
+
+def enter_mine_from_town(prefix):
+    state=request(prefix)['state'];attempted=set()
+    for _ in range(512):
+        if state['deathReason'] or state['area']!=1:return state
+        path,entry=approach_fixed_event(prefix,(24,0),48,40)
+        if not path:return request(prefix+'/move',{'action':entry})
+        action=path[0];origin=(state['x'],state['y'])
+        straight=next((i for i,direction in enumerate(path) if direction!=action),len(path))
+        if straight>=5 and origin not in attempted and state['health']==state['maximumHealth']:
+            scene=request(prefix+'/scene')['scene']
+            before=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
+            if not has_timed_effect(before,32) and not any(
+                    obj['state'][0] or obj['state'][1] for obj in scene['objects']):
+                attempted.add(origin)
+                state=request(prefix+'/run',{'action':action})
+                after=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
+                comparison=compare_public_step('player-run',{'action':action,'localDateTime':test_now},
+                                               before,expected_state=after)
+                print('PUBLIC_TOWN_DEPARTURE_RUN',origin,(state['x'],state['y']),
+                      comparison['status'],'RNG',comparison['randomDraws'],flush=True)
+                continue
+        state=request(prefix+'/move',{'action':action})
+    raise AssertionError('Town mine departure exceeded512 navigation commands.')
+
+
 def fight_route_blocker(prefix,target,width,height,level,allowed_actors=None,phase_door_positions=None,
                         allow_close_combat=True,phase_door_health_limit=(1,2)):
     if phase_door_positions is None:phase_door_positions=set()
@@ -1676,9 +1702,7 @@ def enter_area3():
     while state['health']<state['maximumHealth']:
         previous=state['health'];state=request(prefix+'/move',{'action':59})
         if state['health']<=previous:break
-    route,entry=approach_fixed_event(prefix,(24,0))
-    for action in route:state=request(prefix+'/move',{'action':action})
-    state=request(prefix+'/move',{'action':entry});assert state['area']==2
+    state=enter_mine_from_town(prefix);assert state['area']==2
     if os.environ.get('COTW_CAST_PHASE_DOOR_AREA2')=='1':
         state=cast_phase_door(prefix)
         if state['area']!=2 or state['deathReason'] or state['casting'] is not None:
@@ -3199,9 +3223,7 @@ if continue_game_id and os.environ.get('COTW_CONTINUE_CAMPAIGN')=='1' and state[
     state=rest_in_town(prefix,state)
     state=shop_for_campaign_recovery(prefix,state)
     state=use_town_poison_service(prefix,state)
-    route,entry=approach_fixed_event(prefix,(24,0),48,40)
-    for action in route:state=request(prefix+'/move',{'action':action})
-    state=request(prefix+'/move',{'action':entry})
+    state=enter_mine_from_town(prefix)
     if state['deathReason']:
         print('PUBLIC_CAMPAIGN_TOWN_RECOVERY_DEATH '+json.dumps({'area':state['area'],
               'deathReason':state['deathReason']},separators=(',',':')),flush=True)

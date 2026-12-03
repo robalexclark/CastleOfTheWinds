@@ -716,3 +716,42 @@ controller replay also banked33 XP; its separate log retains the bounded
 retreat outcome. Evidence is in ~/.local/state/cotw/isolated-training-* and
 isolated33-*; fresh browser reload evidence is isolated33-browser-reload.json.
 No new acceptance is admitted until its own full gate passes.
+
+
+### Ordinary Run for safe town departures
+
+The isolated-route candidate b85a2bc9 passed its full gate in832.1119699478149
+seconds. Its separate registered starter waits for c953a9ac's terminal outcome.
+The latter remains active and has earned9 XP in area3, with a protected11 HP
+and5 MP checkpoint; these are separate outcomes and no limits were reset.
+
+Ordinary Run was rehearsed from the recovered33-XP town save. Replanning after
+each actual Run reached the mine connector in11 commands rather than39 single
+steps, retaining16 HP,9 MP and33 XP. Three whole Run actions matched original
+state, messages and declared drawing behavior, each with0 RNG draws. The actual
+production helper reproduced that result. Logs: ~/.local/state/cotw/
+ordinary-run-town-departure-rehearsal.log and ordinary-run-actual-departure-rehearsal.log.
+
+Only town1 mine departure callers use the helper. It permits Run after five
+straight planned steps only at full health, without poison or any creatures
+on the town map; it compares every Run and replans from the returned position.
+Wounded, poisoned or actorful maps retain ordinary single steps. A Run that
+makes no progress is tried once per position before falling back. Tests cover
+overshooting the planned waypoint, no progress, all three fallback guards,
+and retaining death checks after recovery shopping before connector entry.
+
+To keep space for durable acceptance journals, a clean closed validation
+checkout06fc now sparsely omits its tracked evidence directory. The original
+bytes remain in shared Git tree dcfccc5ea9a7dc7791821e25b6e012170290718b; the
+restore command and clean/no-live-process/no-frozen-binding checks are recorded
+in ~/.local/state/cotw/closed-06fc-sparse-checkout.json. Active checkouts, saves
+and outcomes were not altered; free space increased from about0.5 to2.5 GiB.
+
+
+The ordinary Firefox uppercase-K control also ran32 town tiles, matched the
+original with0 RNG draws, saved through the page button and passed a fresh
+Firefox/server reload at33 XP,16 HP and9 MP. The first two diagnostic scripts
+had stripped paint-host metadata by reading raw snapshots; their scroll replay
+refusals are retained. Using the existing wrapped snapshots fixed the harness;
+no runtime or comparison guard changed.509 focused tests pass. Evidence and
+all log hashes: ~/.local/state/cotw/town-run-evidence.json.

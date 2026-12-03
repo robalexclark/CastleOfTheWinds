@@ -1589,11 +1589,11 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         self.assertIn("'weapon:'+hammer['name']",shop)
         continuation=source.split("if continue_game_id and os.environ.get('COTW_CONTINUE_CAMPAIGN')=='1' and state['area']==1:",1)[1].split("if continue_game_id and os.environ.get('COTW_CONTINUE_CAMPAIGN')=='1' and state['area']>=7:",1)[0]
         self.assertLess(continuation.index('shop_for_campaign_recovery(prefix,state)'),
-                        continuation.index("approach_fixed_event(prefix,(24,0),48,40)"))
+                        continuation.index("enter_mine_from_town(prefix)"))
         self.assertLess(continuation.index('shop_for_campaign_recovery(prefix,state)'),
                         continuation.index('state=use_town_poison_service(prefix,state)',
                                            continuation.index('shop_for_campaign_recovery(prefix,state)')))
-        connector=continuation.split("state=request(prefix+'/move',{'action':entry})",1)[1]
+        connector=continuation.split("state=enter_mine_from_town(prefix)",1)[1]
         self.assertLess(connector.index("if state['deathReason']"),connector.index("if state['area']!=2"))
         self.assertIn("PUBLIC_CAMPAIGN_TOWN_RECOVERY_DEATH",connector)
         vertical=source.split("if os.environ.get('COTW_RETURN_AFTER_LEVEL3')=='1':",1)[1].split("if os.environ.get('COTW_CONTINUE_PARCHMENT')=='1':",1)[0]

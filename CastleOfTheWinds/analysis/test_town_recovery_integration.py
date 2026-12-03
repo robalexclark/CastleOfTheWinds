@@ -1206,6 +1206,43 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertEqual(result['wallet'],13)
         self.assertEqual(len(calls),3)
 
+    def test_town_departure_replans_after_run_and_keeps_unsafe_single_steps(self):
+        for health,poison,actors,landing in ((11,False,False,8),(11,False,False,0),
+                                           (10,False,False,None),(11,True,False,None),(11,False,True,None)):
+            with self.subTest(health=health,poison=poison,actors=actors,landing=landing):
+                player=dict(area=1,x=0,y=0,health=health,maximumHealth=11,deathReason=None)
+                commands=[];planned=[];comparisons=[]
+                def request(path,body=None):
+                    if path.endswith('/scene'):
+                        return dict(scene=dict(objects=[dict(state=[1,0])] if actors else []))
+                    if body is None:return dict(state=dict(player))
+                    action=body['action'];commands.append((path,action))
+                    if path.endswith('/run'):player['x']=landing
+                    elif action==3:player['x']+=1
+                    elif action==7:player['x']-=1
+                    else:
+                        player['y']+=1
+                        if player['y']==2:player['area']=2
+                    return dict(player)
+                def plan(prefix,target,width,height):
+                    self.assertEqual((target,width,height),((24,0),48,40))
+                    planned.append((player['x'],player['y']))
+                    if player['y']:return [],5
+                    x=player['x'];return ([3]*(5-x) if x<=5 else [7]*(x-5))+[5],5
+                def compare(operation,body,before,expected_state):
+                    self.assertEqual(operation,'player-run');self.assertEqual(body,dict(action=3,localDateTime='clock'))
+                    self.assertEqual(before,dict(x=0,y=0));self.assertEqual(expected_state,dict(x=landing,y=0))
+                    comparisons.append(body)
+                    return dict(status='native-managed-public-match',randomDraws=0)
+                depart=actual('enter_mine_from_town',request=request,approach_fixed_event=plan,
+                    http_request=lambda path:dict(state=dict(x=player['x'],y=player['y'])),
+                    has_timed_effect=lambda state,kind:poison,compare_public_step=compare,test_now='clock')
+                with contextlib.redirect_stdout(io.StringIO()):result=depart('/api/games/test')
+                self.assertEqual((result['area'],result['health']),(2,health))
+                runs=[command for command in commands if command[0].endswith('/run')]
+                self.assertEqual(len(runs),int(landing is not None));self.assertEqual(len(comparisons),len(runs))
+                if landing is not None:self.assertEqual(planned[1],(landing,0))
+
     def test_hunt_route_keeps_clearance_from_other_eligible_creatures(self):
         player=dict(area=4,level=2,x=0,y=0,health=16,maximumHealth=16,mana=8,
                     maximumMana=9,spells=[],bag=[],equipment=[],deathReason=None,story=None)
