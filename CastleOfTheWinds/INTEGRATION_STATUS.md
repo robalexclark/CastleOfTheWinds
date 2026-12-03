@@ -6,6 +6,30 @@ coverage; its counts are not a percentage completion estimate for the game.
 
 ## Latest verified milestone and active work
 
+The active registered run is now `candidate-126cdcaa-admission2/B/D0`, owned by
+3884648/3884677. Candidate126cdcaa passed its full gate in793.077 seconds:
+654 included native checks,250 managed groups, public chapters/save/restart,
+Firefox ending/reload, temple and clean distribution;171 exclusions unchanged.
+Its first admission failed before recorder/server/character creation because
+registration listed eight files while the actual HTTP controller requires seven.
+That failure is sealed in `candidate-126cdcaa/admission-failure-seal.json`.
+Corrected admission uses the actual controller requirements, unchanged source,
+assemblies, profile, caps and deadline, with evidence in
+`candidate-126cdcaa-admission2/admission-correction-evidence.json` under the
+durable root. It has reached a protected area4,level2,14-XP checkpoint at16 HP,
+9 MP, with bracers, gauntlets, cloak and helmet. No ending is proven.
+
+The next controller preparation trades only the known unused starting Normal
+Dagger while healthy, wielding a Normal Hammer, and able to fund a known native
+protection upgrade from its actual sale offer. It preserves recovery funding
+priority, unidentified/enchanted gear and unaffordable offers. A copy of the
+recorded12-XP save sold that dagger for240 gold and bought a525-gold helmet,
+turning508 gold into223 and adding3 protection. Sale and transfer matched native
+with0 RNG draws. It returned to town1 at16 HP/9 MP with12 XP; ordinary Firefox
+save/reload retained the helmet.351 focused recovery and116 recorder/protocol/
+bridge checks pass. Evidence: `~/.local/state/cotw/spare-protection-evidence.json`.
+This is a diagnostic copy; the live frozen126cdcaa run remains unchanged.
+
 The frozen cfef748b B/D0 is now terminal: `campaign-blocked`, no winner,
 14487 cumulative intents,15 loads,one creation and3730.802 active seconds. Its
 best protected state remains area4,level2,19 XP,17/17 HP and9/9 MP. Final up-stair

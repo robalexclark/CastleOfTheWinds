@@ -36,6 +36,42 @@ def scene():
     return result
 
 class TownRecoveryIntegrationTest(unittest.TestCase):
+    def test_known_starting_spare_funds_protection_only_when_its_offer_is_enough(self):
+        for weapon,offer,known,health,poisoned,sell in (
+                ('Normal Hammer',240,True,16,False,True),('Normal Hammer',10,True,16,False,False),
+                ('Normal Club',240,True,16,False,False),('Normal Hammer',240,False,16,False,False),
+                ('Normal Hammer',240,True,15,False,False),('Normal Hammer',240,True,16,True,False)):
+            with self.subTest(weapon=weapon,offer=offer,known=known,health=health,poisoned=poisoned):
+                spare=dict(handle=7,name='Normal Dagger',price=offer,canSell=True)
+                helmet=dict(handle=100,name='Normal Leather Helmet',price=525)
+                raw=bytearray.fromhex('0600900100000000800111000d0c0000000001000400')
+                if not known:raw[9]=0
+                records={'7':raw.hex(),'100':'0901f4010000000083011100380c0000030000000000'}
+                state=dict(area=0,wallet=508,bank=0,health=health,maximumHealth=16,deathReason=None,
+                           equipment=[dict(slot=2,handle=1,name=weapon)],bag=[spare],merchant=dict(stock=[helmet]))
+                calls=[]
+                def sale(prefix,handle):
+                    self.assertEqual(handle,7);calls.append('sale');state.update(wallet=748,bag=[]);return state
+                def request(path,body=None):
+                    if path.endswith('/merchant/buy'):calls.append('buy');state['purchase']={}
+                    elif path.endswith('/merchant/buy/resolve'):
+                        state.update(wallet=223,purchase=None,bag=[helmet],merchant=dict(stock=[]))
+                    elif path.endswith('/merchant/close'):state['merchant']=None
+                    else:self.fail(path)
+                    return state
+                def transfer(path,body):
+                    state['equipment'].append(dict(handle=100,slot=12));state['bag']=[];return state
+                shop=actual('shop_at_open_campaign_merchant',http_request=lambda *a:dict(state=dict(records=records)),
+                    has_timed_effect=lambda *a:poisoned,campaign_recovery_funding_target=lambda *a:None,
+                    campaign_recovery_sale_candidate=campaign_recovery_sale_candidate,sell_carried_item=sale,
+                    is_cure_poison_item=lambda *a:False,is_synchronous_healing_item=lambda *a:False,
+                    choose_armor_upgrade=lambda *a:None,choose_empty_protection_upgrade=choose_empty_protection_upgrade,
+                    request=request,transfer_item_and_compare=transfer)
+                with contextlib.redirect_stdout(io.StringIO()):result,bought=shop('/game',state)
+                self.assertEqual(calls,['sale','buy'] if sell else [])
+                self.assertEqual(result['wallet'],223 if sell else 508)
+                self.assertEqual(bought,['protection:Normal Leather Helmet'] if sell else [])
+
     def test_stair_death_emits_its_existing_comparison_once_for_acceptance(self):
         from accept_episode_one_ending import has_native_matched_death
         player=dict(area=4,x=0,y=0,health=3,maximumHealth=17,mana=1,spells=[],bag=[],equipment=[],message='',deathReason=None)

@@ -2468,12 +2468,23 @@ def shop_at_open_campaign_merchant(prefix,state):
     bought=[]
     if state['merchant'] is not None:
         game_id=prefix.split('/')[-1]
-        poisoned=has_timed_effect(http_request('/__dev/games/'+game_id+'/step-state')['state'],32)
-        target_price=campaign_recovery_funding_target(state['merchant']['stock'],
-                    http_request('/__dev/games/'+game_id+'/step-state')['state']['records'],
+        dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
+        records=dev['records'];poisoned=has_timed_effect(dev,32)
+        equipped={item['handle'] for item in state['equipment'] if item.get('handle')}
+        target_price=campaign_recovery_funding_target(state['merchant']['stock'],records,
                     poisoned,state['health']<state['maximumHealth'])
+        if (target_price is None and not poisoned and state['health']==state['maximumHealth'] and
+                any(item['slot']==2 and item.get('name')=='Normal Hammer' for item in state['equipment'])):
+            spare=next((item for item in state['bag'] if item['name']=='Normal Dagger' and item['canSell'] and
+                        item['handle'] not in equipped and campaign_recovery_sale_candidate(
+                            bytes.fromhex(records[str(item['handle'])]))),None)
+            if spare is not None:
+                funds=state['wallet']+state['bank']
+                protection=choose_empty_protection_upgrade(state['merchant']['stock'],records,state['equipment'],funds+spare['price'])
+                if protection is not None and protection[0]['price']>funds:
+                    state=sell_carried_item(prefix,spare['handle'])
+                    print('PUBLIC_TOWN_SALE_FOR_PROTECTION',spare['name'],spare['price'],flush=True)
         if target_price is not None and state['wallet']+state['bank']<target_price:
-            equipped={item['handle'] for item in state['equipment'] if item.get('handle')}
             for item in sorted(state['bag'],key=lambda value:value['price']):
                 if not item['canSell'] or item['handle'] in equipped:continue
                 dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
