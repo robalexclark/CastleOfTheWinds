@@ -1206,6 +1206,36 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertEqual(result['wallet'],13)
         self.assertEqual(len(calls),3)
 
+    def test_training_prefers_isolated_routes_and_uses_ordinary_routes_when_none_exist(self):
+        for isolated_available in (True,False):
+            with self.subTest(isolated_available=isolated_available):
+                player=dict(area=2,level=1,x=0,y=0,health=11,maximumHealth=11,mana=5,
+                            maximumMana=5,spells=[],bag=[],equipment=[],deathReason=None,story=None)
+                data=bytearray(65536);struct.pack_into('<H',data,0x4eba,100);struct.pack_into('<i',data,0x4d06,3)
+                records={100:struct.pack('<HHHHH',3,3,200,202,204)};view=dict(width=40,height=8,objects=[])
+                for handle,x,species,hp in ((200,10,7,4),(202,20,42,8),(204,30,1,12)):
+                    raw=bytearray(38);raw[1]=species;struct.pack_into('<HH',raw,2,hp,hp)
+                    raw[23]=x;records[handle]=raw;view['objects'].append(dict(state=[1,0],position=dict(x=x,y=0)))
+                routes=[];moves=[]
+                def route(*args,**kwargs):
+                    blocked=kwargs['excluded_positions'];self.assertIn((30,0),blocked)
+                    isolated=bool({(10,0),(20,0)}&blocked);routes.append(isolated)
+                    return [3] if isolated_available or not isolated else None
+                def request(path,body=None,**kwargs):
+                    if body is None:return dict(scene=view) if path.endswith('/scene') else dict(state=player)
+                    moves.append(body);player.update(x=1,level=2);return dict(player)
+                namespace=vars(rules).copy();namespace.update(request=request,
+                    training_actor_state=lambda *args:(data,records,True),
+                    eligible_training_actor_profiles=lambda *args:[((10,0),4,4,7,False),((20,0),8,8,42,False)],
+                    ranged_actor_can_interrupt_rest=lambda *args:False,should_rest_for_mana=lambda *args:False,
+                    can_rest_for_health=lambda *args:False,has_player_shield=lambda *args:True,route_to=route,
+                    directions=DIRECTIONS,campaign_poison_requires_town=lambda *args:False,
+                    search_secret_route=lambda *args,**kwargs:False,fight_route_blocker=lambda *args,**kwargs:False,
+                    actor_within=lambda *args:False,has_reachable_training_target=lambda *args:True)
+                state,actions,retreat=actual('hunt_until_level',**namespace)('/api/games/test',2,2)
+                self.assertEqual(moves,[dict(action=3)]);self.assertEqual((actions,retreat),(1,False))
+                self.assertTrue(routes[0]);self.assertEqual(False in routes,not isolated_available)
+
     def test_early_adjacent_combat_only_finishes_an_isolated_eligible_small_creature(self):
         player=dict(area=3,x=5,y=5,health=17,maximumHealth=20)
         def obj(x,y):return dict(state=[1,0],position=dict(x=x,y=y))
@@ -1349,6 +1379,30 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             stair_routes=lambda *a,**k:{(0,0):None},actor_within=lambda *a:True,
             should_cast_campaign_phase_door=lambda *a:False,clear_adjacent_actors=clear)
         self.assertIsNone(recover('/api/games/g',3,18,prefer_town=True))
+
+    def test_training_escapes_early_multiple_creatures_including_the_forest(self):
+        for area,health,maximum,count in ((2,3,11,2),(2,7,11,2),(3,15,20,2),(2,5,11,1),(3,10,20,1)):
+            with self.subTest(area=area,health=health,count=count):
+                player=dict(area=area,level=1,x=0,y=0,health=health,maximumHealth=maximum,
+                            mana=5,spells=[dict(index=4,canCast=True,manaCost=1)],deathReason=None,story=None)
+                data=bytearray(65536);struct.pack_into('<H',data,0x4eba,100)
+                handles=[200+2*i for i in range(count)];records={100:struct.pack('<HH'+'H'*count,count,count,*handles)}
+                view=dict(objects=[]);casts=[]
+                for i,handle in enumerate(handles):
+                    x,y=(1,0) if i==0 else (0,1);raw=bytearray(38);raw[1]=7
+                    struct.pack_into('<HH',raw,2,4,4);raw[22],raw[23]=y,x;records[handle]=raw
+                    view['objects'].append(dict(state=[1,0],position=dict(x=x,y=y)))
+                def read(path):
+                    if casts:raise StopIteration
+                    return dict(scene=view) if path.endswith('/scene') else dict(state=player)
+                def escape(prefix):
+                    casts.append(prefix);return dict(player,x=10,y=10,mana=4)
+                namespace=vars(rules).copy();namespace.update(request=read,
+                    training_actor_state=lambda *args:(data,records,True),
+                    ranged_actor_can_interrupt_rest=lambda *args:False,cast_phase_door=escape)
+                with contextlib.redirect_stdout(io.StringIO()):
+                    with self.assertRaises(StopIteration):actual('hunt_until_level',**namespace)('/api/games/test',area,2)
+                self.assertEqual(casts,['/api/games/test'])
 
     def test_training_retreats_before_the_observed_two_creature_lethal_turn(self):
         guard=next(node.test for node in ast.walk(FUNCTIONS['hunt_until_level'])

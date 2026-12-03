@@ -778,3 +778,24 @@ and full20 HP/7 MP, followed by browser Save and a fresh browser/server reload.
 511 focused tests pass. All capped diagnostics and failed capture attempts are
 retained in ~/.local/state/cotw/early-adjacent-evidence.json. This is rehearsal
 evidence; the live accepted candidate remains unchanged and has banked21 XP.
+
+
+### Restore training progress and forest emergency escape
+
+The df4e062c independent B/D0 attempt stopped at3 XP after256 training
+iterations: isolated-route selection rejected every target while ordinary
+reachability still reported a route. It ended campaign-readiness-stop with
+1074 recorded intents, no reloads and116.722548 seconds; its outcome remains
+sealed. Training now prefers isolated routes, then tries ordinary routes when
+none exist, retaining poison and recovered-creature exclusions.
+
+An earned-save rehearsal exposed the next failure: forest retreat died with
+5 MP unused. Emergency Phase Door had explicitly excluded the forest and used
+a later health threshold than multiple-creature retreat. The existing compared
+spell now applies there, at half health against one creature or three-quarter
+health against several. Native escape comparisons passed. The corrected copied
+save gained3->8 XP and returned to town with11 HP/5 MP and no poison; browser
+Save and fresh Firefox/server reload retained that state. All515 focused tests
+pass. Evidence, negative rehearsals and save hashes are durable in
+~/.local/state/cotw/training-fallback-forest-evidence.json. This is rehearsal,
+not an accepted campaign win. Game rules, saves, profiles and budgets unchanged.

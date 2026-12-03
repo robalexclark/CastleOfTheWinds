@@ -794,7 +794,7 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         self.assertIn("state['health']*2<=state['maximumHealth'] or",training)
         self.assertIn("len(nearby_identities)>1) and threatened and not single_wounded_target:",training)
         self.assertIn("if (shield is not None and not has_player_shield(dev) and",training)
-        self.assertIn("state['mana'],True,(1,2))",training)
+        self.assertIn("state['mana'],True,escape_limit)",training)
         acceptance=(ROOT/'analysis/accept_episode_one_ending.py').read_text()
         self.assertIn("'trainingTargetOrder':'ordinary handlers by lowest maximum health then current health; isolation, poison clearance and distance break ties'",acceptance)
         self.assertIn("'phaseDoorThreatHealthLimit':[1,2],'shieldMaintainWhenSafe':True",acceptance)

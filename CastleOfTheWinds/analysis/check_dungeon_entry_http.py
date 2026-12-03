@@ -1382,8 +1382,9 @@ def hunt_until_level(prefix,level,target_level):
         # Multiple creatures can close and kill in one turn above the single-enemy threshold.
         if (state['health']*2<=state['maximumHealth'] or
                 state['health']*4<=state['maximumHealth']*3 and len(nearby_identities)>1) and threatened and not single_wounded_target:
-            if level!=2 and not emergency_phase_door_used and should_cast_campaign_phase_door(
-                    state['health'],state['maximumHealth'],state['spells'],state['mana'],True,(1,2)):
+            escape_limit=(3,4) if len(nearby_identities)>1 else (1,2)
+            if not emergency_phase_door_used and should_cast_campaign_phase_door(
+                    state['health'],state['maximumHealth'],state['spells'],state['mana'],True,escape_limit):
                 emergency_phase_door_used=True
                 before=(state['x'],state['y'])
                 state=cast_phase_door(prefix)
@@ -1442,23 +1443,27 @@ def hunt_until_level(prefix,level,target_level):
         goals=set();target_routes=[]
         path=None
         excluded_positions={(x+dx,y+dy) for x,y in excluded_actors for dx in range(-2,3) for dy in range(-2,3)}
-        for target in training_positions:
-            target_goals={(target[0]+dx,target[1]+dy) for dx,dy in directions
-                          if 0<=target[0]+dx<scene['width'] and 0<=target[1]+dy<scene['height']
-                          and (target[0]+dx,target[1]+dy) not in occupied}
-            goals.update(target_goals)
-            target_exclusions=excluded_positions|{(x+dx,y+dy) for x,y in occupied-{target}
-                                                    for dx in range(-2,3) for dy in range(-2,3)}
-            target_path=route_to(prefix,target_goals,scene['width'],scene['height'],allow_doors=True,
-                                 allow_events=True,excluded_positions=target_exclusions)
-            target_routes.append({'target':list(target),'goalCount':len(target_goals),
-                                  'pathLength':len(target_path) if target_path is not None else None})
-            if target_path is not None:
-                target_lock=target
-                locked_identity=actor_at.get(target)
-                if locked_identity is not None:progress.select(locked_identity,actor_health[locked_identity],experience)
-                path=target_path
-                break
+        for clearance in (2,0):
+            for target in training_positions:
+                target_goals={(target[0]+dx,target[1]+dy) for dx,dy in directions
+                              if 0<=target[0]+dx<scene['width'] and 0<=target[1]+dy<scene['height']
+                              and (target[0]+dx,target[1]+dy) not in occupied}
+                goals.update(target_goals)
+                target_exclusions=excluded_positions
+                if clearance:
+                    target_exclusions=excluded_positions|{(x+dx,y+dy) for x,y in occupied-{target}
+                        for dx in range(-clearance,clearance+1) for dy in range(-clearance,clearance+1)}
+                target_path=route_to(prefix,target_goals,scene['width'],scene['height'],allow_doors=True,
+                                     allow_events=True,excluded_positions=target_exclusions)
+                target_routes.append({'target':list(target),'goalCount':len(target_goals),
+                                      'pathLength':len(target_path) if target_path is not None else None})
+                if target_path is not None:
+                    target_lock=target
+                    locked_identity=actor_at.get(target)
+                    if locked_identity is not None:progress.select(locked_identity,actor_health[locked_identity],experience)
+                    path=target_path
+                    break
+            if path is not None:break
         if path is None and search_secret_route(prefix,goals,scene['width'],scene['height'],level,searched,scene,
                                                 phase_door_positions=phase_door_positions):
             continue
