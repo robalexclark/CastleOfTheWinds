@@ -9,6 +9,7 @@ import struct
 from campaign_route_rules import choose_empty_protection_upgrade, preferred_equipment_slots, pickup_equipment_slot, DIRECTIONS, native_depth, AnimationClockState, campaign_training_complete
 from pathlib import Path
 import unittest
+import campaign_route_rules as rules
 from campaign_route_rules import campaign_recovery_sale_candidate, is_synchronous_healing_item, is_mana_restoration_item, is_cure_poison_item, campaign_church_service, campaign_training_target, is_recovery_town, town_service_events
 
 SOURCE=Path(__file__).with_name('check_dungeon_entry_http.py').read_text()
@@ -1056,6 +1057,44 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertEqual(bought,['protection:Normal Leather Helmet'])
         self.assertEqual(result['wallet'],13)
         self.assertEqual(len(calls),3)
+
+    def test_hunt_banks_new_xp_before_starting_another_fight_with_low_mana(self):
+        for experience,mana,health,nearby,bank in ((16,4,20,False,True),(13,4,20,False,False),
+                (16,5,20,False,False),(16,4,19,False,False),(16,4,20,True,False)):
+            with self.subTest(experience=experience,mana=mana,health=health,nearby=nearby):
+                player=dict(area=4,level=2,x=0,y=0,health=health,maximumHealth=20,mana=mana,
+                            maximumMana=9,spells=[],bag=[],equipment=[],deathReason=None,story=None)
+                position=(2,2) if nearby else (10,10)
+                data=bytearray(65536);struct.pack_into('<H',data,0x4eba,100)
+                registry=struct.pack('<HHH',1,1,200)
+                actor=bytearray(38);actor[1]=6;struct.pack_into('<HH',actor,2,4,4)
+                actor[22],actor[23]=position[1],position[0];struct.pack_into('<H',actor,28,200)
+                records={100:registry,200:actor};moves=[]
+                scene=dict(width=64,height=64,objects=[dict(index=1,state=[1,0],
+                           position=dict(x=position[0],y=position[1]))])
+                def request(path,body=None,**kwargs):
+                    if body is not None:
+                        moves.append(body)
+                        if len(moves)>1:raise StopIteration
+                        return player
+                    return dict(scene=scene) if path.endswith('/scene') else dict(state=player)
+                def actors(*args):
+                    struct.pack_into('<i',data,0x4d06,experience if moves else 13)
+                    return data,records,True
+                namespace=vars(rules).copy();namespace.update(request=request,training_actor_state=actors,
+                    ranged_actor_can_interrupt_rest=lambda *a:False,
+                    eligible_training_actor_profiles=rules.training_actor_profiles,
+                    should_rest_for_mana=lambda *a:False,can_rest_for_health=lambda *a:False,
+                    has_player_shield=lambda *a:True,route_to=lambda *a,**k:[3],
+                    directions=DIRECTIONS,campaign_poison_requires_town=lambda *a:False)
+                hunt=actual('hunt_until_level',**namespace)
+                if bank:
+                    result,actions,recovery=hunt('/api/games/g',4,3)
+                    self.assertIs(result,player);self.assertEqual(actions,1);self.assertTrue(recovery)
+                    self.assertEqual(len(moves),1)
+                else:
+                    with self.assertRaises(StopIteration):hunt('/api/games/g',4,3)
+                    self.assertEqual(len(moves),2)
 
     def test_training_retreats_before_the_observed_two_creature_lethal_turn(self):
         guard=next(node.test for node in ast.walk(FUNCTIONS['hunt_until_level'])

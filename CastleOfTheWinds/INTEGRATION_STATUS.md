@@ -362,3 +362,35 @@ cached route ranking it returned to town retaining16 XP. Evidence:
 training schedule have not yet been adopted. The frozen6a927ff7 acceptance
 remains active: one character,13808 intents and13 reloads at the last counter
 check, without a terminal report. It has not been changed or restarted.
+
+## Bank earned training progress before another fight
+
+Training now remembers the starting XP for its current hunt. When XP has
+increased, health has safely recovered to maximum, mana is at or below half,
+and no nearby/ranged threat remains, it requests the existing town recovery
+route before selecting another target. This does not alter spell costs, native
+combat, training-loop limits or campaign acceptance caps. The first-iteration,
+no-XP, higher-mana, injured and threatened cases retain their prior behavior.
+A controller integration test executes the actual hunter through the first
+movement and verifies the recovery return only in the qualifying case.
+
+Production rehearsal from the earned area4 save at13 XP,15 HP,4 MP killed the
+nearby Skeleton, recovered health, and requested recovery at16 XP,20 HP,4 MP.
+Cached terrain ranking selected the alternate up-stair and reached town1 alive.
+Evidence: `~/.local/state/cotw/area4-production-bank-xp.log`; earned output:
+`area20-native-retreat-ja607iu_/town-recovery.sav`.
+Browser download/fresh-process reload passed in `area4-banked16xp-browser-reload.log`;
+its downloaded save is `area19-browser-escape-eh2zp2i9/castle1.sav`.
+Focused progression/recovery checks pass371 tests; the previous recorder/bridge
+81-test pass also covers the cached route change. Cached event/trap tiles are
+excluded from known route costs; exploration remains the fallback when required.
+
+A further separate earned-save sortie has reached18 XP and returned from area4
+into area3 alive. Its town arrival is not yet verified. The bounded legs and
+checkpoints are recorded in `area4-second-banked-sortie.log`,
+`area4-second-sortie-continue.log` and `area4-second-sortie-retreat-continue.log`.
+The two earlier legs reached their200-command diagnostic limits and preserve
+those outcomes; they are not acceptance cases. No earlier training target has
+been adopted and no new acceptance has started. The next campaign candidate
+still requires a full gate on its final source. Frozen6a927ff7 remains active
+under its original profile, deadline and budgets, without any alteration.

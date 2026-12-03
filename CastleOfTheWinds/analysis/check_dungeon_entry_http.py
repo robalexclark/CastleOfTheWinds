@@ -1294,6 +1294,7 @@ def hunt_until_level(prefix,level,target_level):
     phase_door_positions=set()
     emergency_phase_door_used=False
     progress=CampaignTrainingProgress()
+    starting_experience=None
     for actions in range(256):
         state=request(prefix)['state']
         if state['deathReason'] or state['level']>=target_level:return state,actions,False
@@ -1306,6 +1307,7 @@ def hunt_until_level(prefix,level,target_level):
         scene=request(prefix+'/scene')['scene'];actors=[obj for obj in scene['objects'] if obj['state'][0] or obj['state'][1]]
         data,records,has_cure=training_actor_state(prefix,state)
         experience=int.from_bytes(data[0x4d06:0x4d0a],'little',signed=True)
+        if starting_experience is None:starting_experience=experience
         registry=records.get(int.from_bytes(data[0x4eba:0x4ebc],'little'),b'')
         actor_health={}
         actor_at={}
@@ -1331,6 +1333,10 @@ def hunt_until_level(prefix,level,target_level):
                 for obj in actors)
         nearby_ranged=ranged_actor_can_interrupt_rest(prefix,state,(data,records,has_cure))
         threatened=threatened or nearby_ranged
+        if (experience>starting_experience and state['health']==state['maximumHealth'] and
+                state['mana']*2<=state['maximumMana'] and not threatened):
+            print('PUBLIC_BANK_TRAINING_XP',starting_experience,experience,state['health'],state['mana'],flush=True)
+            return state,actions,True
         if not threatened:emergency_phase_door_used=False
         nearby_identities=[identity for pos,identity in actor_at.items()
                            if max(abs(pos[0]-state['x']),abs(pos[1]-state['y']))<=4]
