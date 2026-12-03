@@ -4,6 +4,29 @@ The faithful browser port is incomplete. Complete Episode I before Episode II.
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Latest verified milestone and active work
+
+The latest earned early-mine rehearsal returned to town1 with18 XP,20/20 HP and
+9/9 MP. Real browser download and fresh-process reload retained that state:
+`~/.local/state/cotw/area4-xp18-town-browser-reload.log`; save
+`area19-browser-escape-g_3779qt/castle1.sav` under that durable root. Level3 needs
+50 XP and remains unproven. Episode I campaign completion remains unproven.
+
+Candidate661c56a7 includes protective equipment purchases, earlier recovery from
+multiple creatures, known cached terrain route ranking, banking earned XP, and
+level3 training from native depth2. Its focused checks pass371+81 tests. Its
+isolated full gate is running in `~/.local/state/cotw/validation-661c56a7/`; verify
+`verified-gate.json` before any fresh acceptance registration. Earlier full gates
+on719226ba,aea3ed2c and6a927ff7 passed but do not prove this candidate's gate.
+
+The frozen6a927ff7 B/D0 acceptance remains active under its original profile,
+command/reload/time caps and phase deadline. Its protected best remains area17,
+level2,12 XP. Preserve its eventual outcome before a separate fresh attempt;
+never resume a terminal failed attempt or reset its counters. D1-D3 remain gated
+behind the required preceding ending/fresh-process proofs. Episode II is deferred
+until Episode I's agreed campaign/browser/save/distribution/audit checks finish.
+Details and durable diagnostic evidence follow in chronological sections.
+
 ## Current retreat rehearsal (2026-12-03)
 
 The copied earned area20 retreat has reached recovery town7 alive at39/39 HP,
