@@ -41,7 +41,12 @@ resumed or relabelled. The661c56a7 report/journal/manifest hashes are preserved 
 `candidate-661c56a7/B/D0/failure-seal.json`.
 
 The guarded starter3469620 and prior parent3235336 have exited. No acceptance is
-currently running or queued. D1-D3 remain gated on the preceding ending and
+currently running. Candidatecfef748b is prepared behind its own full gate in
+`~/.local/state/cotw/validation-cfef748b/` (runner3620910, verifier3620911).
+A single guarded starter3627315 waits for that verified gate, then checks the
+sealed661c56a7 failure and exact fatal-response repair evidence before freezing
+and starting a separate B/D0. Its status is
+`~/.local/state/cotw/candidate-cfef748b/starter.log`; do not start a duplicate. D1-D3 remain gated on the preceding ending and
 fresh-process proofs. The terminal-routing fix must pass its own focused checks,
 rehearsal and full gate before a separately registered candidate starts. All
 original outcomes, counters, profiles, phase deadline and reservations remain.
@@ -537,3 +542,11 @@ Village stock inspection found no available healing spell book in that state;
 no book-buying policy was added. `case661-area3-item-inventory.log` found no
 stronger weapon or healing book among that checkpoint's ordinary floor piles.
 These copied-save probes do not alter the failed attempt or its budgets.
+
+The terminal-routing correction is committed ascfef748b. Its isolated default
+gate passed in66.595 seconds within120 seconds; the agreed full gate remains
+active. The prepared starter3627315 binds the exact sealed661c56a7 subprocess
+failure and the observed-response replay's controller hash, rather than admitting
+an arbitrary unclassified failure. No failed attempt is resumed or relabelled.
+All four difficulties retain the existing B profile, caps, shared phase deadline
+and predecessor ending/fresh-process gates.
