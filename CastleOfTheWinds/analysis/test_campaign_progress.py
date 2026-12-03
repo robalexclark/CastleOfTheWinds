@@ -86,7 +86,7 @@ class CampaignProgressTest(unittest.TestCase):
             stair_routes=lambda prefix,stairs,*a,**k:{stair:None for stair in stairs},
             http_request=lambda *a:dict(state=dict(data=bytes(65536).hex())),
             campaign_town_stair_order=lambda *a:[(44,39),(31,15)],
-            approach_target=approach,stair_connectivity={})
+            approach_target=approach,stair_connectivity={},graphics=bytes(0x600))
         exec(self.functions('approach_stair'),n)
         self.assertIsNotNone(n['approach_stair']('/api/games/g',17,18,prefer_town=True))
 
@@ -326,10 +326,10 @@ class CampaignProgressTest(unittest.TestCase):
                 n=vars(rules).copy();n.update(http_request=http,route_to=route,json=json,os=os,directions=rules.DIRECTIONS,
                     has_timed_effect=lambda *a:False,has_player_shield=lambda *a:False,
                     actor_within=lambda *a:True,cast_magic_arrow_at_adjacent_actor=lambda *a:dict(state),
-                    checkpoint_floor=lambda *a:None,campaign_town_stair_order=lambda d,l,r:list(r),
+                    checkpoint_floor=lambda *a:None,campaign_town_stair_order=lambda d,l,r,c:list(r),
                     compare_public_step=compare,movement_input=lambda action,choices:dict(action=action),
                     minimum_level=1,church_visits={},church_visit_session=None,
-                    stair_connectivity={},death_comparisons=[])
+                    stair_connectivity={},death_comparisons=[],graphics=bytes(0x600))
                 exec(self.functions('request','reset_church_visit_session','approach_target','approach_stair','stair_routes'),n)
                 with patch.dict(os.environ,COTW_FIGHT_ADJACENT_FIRST='0'):
                     result=n['approach_stair']('/api/games/g',3,18,prefer_town=townward)

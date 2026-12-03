@@ -1,6 +1,7 @@
 """Pure campaign decisions and explicit native input-context mappings; no runtime I/O."""
 from datetime import datetime,timezone
 import copy
+from collections import deque
 import struct
 
 DIRECTIONS = ((0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1))
@@ -653,12 +654,63 @@ def campaign_recovery_funding_target(stock, records, poisoned, injured):
               any(predicate(bytes.fromhex(records[str(item['handle'])])) for predicate in predicates)]
     return min(prices) if prices else None
 
-def campaign_town_stair_order(data, level, route_lengths):
+def cached_town_route_lengths(state, graphics):
+    """Known cached terrain routes; secrets and unsupported events remain unproven."""
+    data=bytes.fromhex(state['data']);caches=state.get('levelCaches',{});result={}
+    if len(data)!=65536:raise ValueError('Expected the original data segment for cached routing.')
+    level=struct.unpack_from('<H',data,0x96)[0]
+    if level>21:raise ValueError('Invalid Episode I floor for cached routing.')
+    for floor in range(3,level):
+        if is_recovery_town(floor):continue
+        base=0x3d86+floor*36
+        token=struct.unpack_from('<H',data,base+8)[0]
+        raw=caches.get('memory',{}).get(str(floor))
+        if raw is None:raw=caches.get('disk',{}).get(str(token))
+        if raw is None:continue
+        payload=bytes.fromhex(raw);width,height=data[base+10:base+12]
+        if len(payload)<16 or not(0<width<=64 and 0<height<=64):
+            raise ValueError('Invalid cached floor header or dimensions.')
+        offset=16
+        if struct.unpack_from('<H',payload,14)[0]:
+            if len(payload)<offset+4:raise ValueError('Truncated cached effect queue.')
+            count,capacity=struct.unpack_from('<HH',payload,offset)
+            if count>capacity:raise ValueError('Invalid cached effect queue count.')
+            offset+=max(14,4+count*10)
+        terrain=[]
+        while len(terrain)<4096:
+            if offset+2>len(payload):raise ValueError('Truncated cached terrain plane.')
+            count,value=payload[offset:offset+2];offset+=2
+            if not count or len(terrain)+count>4096:raise ValueError('Invalid cached terrain run.')
+            terrain.extend([value]*count)
+        connections=[tuple(data[base+12+i*4:base+16+i*4]) for i in range(6)]
+        for ey,ex,destination,_ in connections:
+            if not 0<destination<floor:continue
+            target=(ex,ey);distances={target:0};pending=deque([target])
+            while pending:
+                x,y=pending.popleft()
+                for dx,dy in DIRECTIONS:
+                    point=(x+dx,y+dy)
+                    if point in distances or not(0<=point[0]<width and 0<=point[1]<height):continue
+                    tile=terrain[point[1]*64+point[0]]
+                    if tile!=16 and not graphics[0x10e+tile*4]&128:continue
+                    distances[point]=distances[(x,y)]+1;pending.append(point)
+            for y,x,destination,_ in connections:
+                if destination:result[(floor,(x,y),target)]=distances.get((x,y))
+    return result
+
+
+def campaign_town_stair_order(data, level, route_lengths, cached_routes=None):
     def connections(floor):
         base=0x3d86+floor*36+12
         return [(data[base+i*4+1],data[base+i*4],data[base+i*4+2],data[base+i*4+3])
                 for i in range(6)]
     tables={floor:connections(floor) for floor in range(2,level+1)}
+    def leg_distance(floor,origin,target):
+        key=(floor,origin,target)
+        if cached_routes is not None and key in cached_routes:
+            distance=cached_routes[key]
+            return float('inf') if distance is None else distance
+        return abs(origin[0]-target[0])+abs(origin[1]-target[1])
     def town_distance(floor, entry, seen=frozenset()):
         if floor<=2 or is_recovery_town(floor):return 0
         key=(floor,entry)
@@ -666,7 +718,7 @@ def campaign_town_stair_order(data, level, route_lengths):
         x,y,_,_=tables[floor][entry];seen=seen|{key}
         exits=[(ex,ey,destination,next_entry) for ex,ey,destination,next_entry in tables[floor]
                if 0<destination<floor]
-        return min((abs(x-ex)+abs(y-ey)+town_distance(destination,next_entry,seen)
+        return min((leg_distance(floor,(x,y),(ex,ey))+town_distance(destination,next_entry,seen)
                     for ex,ey,destination,next_entry in exits),default=float('inf'))
     candidates=[]
     for x,y,destination,entry in tables[level]:
@@ -677,7 +729,8 @@ def campaign_town_stair_order(data, level, route_lengths):
         reachable=sorted(row for row in candidates if all(cost<float('inf') for cost in row[:2]))
         if reachable:return [(x,y) for _,_,y,x in reachable]
     best=min((town_cost for town_cost,_,_,_ in candidates),default=float('inf'))
-    if best == float('inf'):return []
+    if best == float('inf'):
+        return campaign_town_stair_order(data,level,route_lengths) if cached_routes else []
     return [(x,y) for town_cost,_,y,x in sorted(candidates)
             if town_cost == best or level>7 and town_cost<float('inf')]
 

@@ -325,3 +325,40 @@ Only after the resulting candidate's full gate and registration may it start a
 fresh acceptance; preserve the active and prior attempts, phase deadline,
 sequential gates, exclusions and reserved cases. Episode I ending and campaign
 completion remain unproven; Episode II remains deferred.
+
+## Cached terrain route ranking
+
+The agreed full gate on719226ba passed in856.693 seconds, with654 included
+native tests,250 managed groups, public/Firefox/save/distribution checks and
+unchanged171 exclusions. Evidence:
+`~/.local/state/cotw/validation-719226ba/verified-gate.json`.
+
+The new controller reads the native cached terrain plane (including the optional
+world-effect queue prefix), finds known routes from cached entrances to townward
+exits, and uses those distances instead of straight-line estimates where the
+cache supplies evidence. Secret doors and unsupported event edges remain
+unproven. If every townward choice needs exploration, the existing estimate and
+search fallback remains available. Cached objects are not classified as creature
+hazards by this change. All three townward stair-selection callers use the same
+route costs; native gameplay and saved cache contents are unchanged.
+
+The earned16-XP case's preferred landing(13,17) has no known terrain route to
+area3's up-stair(38,19); the alternate landing(27,38) has a46-step known route.
+Production now selects area4's stair(8,10) without a forced stair coordinate.
+The bounded rehearsal returned to town1 at20 HP,4 MP,16 XP, with native stair
+comparisons. Evidence: `area4-cached-route16xp-retreat.log`; output save:
+`area20-native-retreat-re3g2iqg/retreated.sav` under `~/.local/state/cotw/`.
+Browser download/fresh-process reload passed in
+`area4-cached16xp-browser-reload.log`; downloaded save:
+`area19-browser-escape-cb63dvti/castle1.sav`.
+Focused progression/recovery checks pass369 tests; recorder/bridge checks pass81.
+This change needs its own full gate before a campaign candidate uses it.
+
+An isolated additional policy probe stopped the area4 hunt after gaining13->16 XP
+and safely recovering to20 HP with4/9 MP, before starting another fight. With
+cached route ranking it returned to town retaining16 XP. Evidence:
+`area4-bank-xp-before-next-fight.log`, earned output
+`area20-native-retreat-ptcrees5/town-recovery.sav`. Banking policy and an earlier
+training schedule have not yet been adopted. The frozen6a927ff7 acceptance
+remains active: one character,13808 intents and13 reloads at the last counter
+check, without a terminal report. It has not been changed or restarted.

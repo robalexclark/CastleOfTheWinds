@@ -8,7 +8,7 @@ from collections import deque
 from check_public_save_restart import prepare_original_item_use
 from campaign_route_rules import map_target_in_view, bolt_path_clear, boss_withdrawal_step, can_cast_training_bolt, visible_bolt_target, AnimationClockState, MERCHANT_SALE_ADAPTER_LIMITATION, merchant_sale_context, merchant_sale_after_context, pending_item_target_public_messages, inventory_transfer_context, inventory_transfer_after_context, apply_inventory_transfer_context, CampaignTrainingProgress, campaign_descent_ready, campaign_training_complete, native_depth
 from campaign_route_rules import floor_items, preferred_equipment_slots, pickup_equipment_slot, PaintHostState, paint_comparison_context, require_same_paint_host
-from campaign_route_rules import is_recovery_town, town_service_events, campaign_recovery_sale_candidate, DIRECTIONS as directions, actor_safe, adjacent_actor_action, armor_protection_bonus, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, campaign_recovery_funding_target, campaign_town_stair_order, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_armor_upgrade, choose_empty_protection_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_player_shield, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, retain_campaign_target, route_prefix_to_actor, safer_target_order, safer_training_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, town_return_connectors, training_actor_positions as eligible_training_actor_positions, training_actor_profiles as eligible_training_actor_profiles
+from campaign_route_rules import is_recovery_town, town_service_events, campaign_recovery_sale_candidate, DIRECTIONS as directions, actor_safe, adjacent_actor_action, armor_protection_bonus, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, campaign_recovery_funding_target, campaign_town_stair_order, cached_town_route_lengths, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_armor_upgrade, choose_empty_protection_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_player_shield, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, retain_campaign_target, route_prefix_to_actor, safer_target_order, safer_training_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, town_return_connectors, training_actor_positions as eligible_training_actor_positions, training_actor_profiles as eligible_training_actor_profiles
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 test_now=os.environ.get('COTW_TEST_NOW')
@@ -1974,9 +1974,10 @@ def approach_stair(prefix,level,terrain,prefer_nearest=False,prefer_town=False):
             if any(path is not None for path in routes.values()):break
             routes=stair_routes(prefix,ordered,scene['width'],scene['height'],avoid_actor_distance=clearance)
     if prefer_town:
-        data=bytes.fromhex(http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']['data'])
+        cached=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
+        data=bytes.fromhex(cached['data'])
         ordered=campaign_town_stair_order(data,level,{stair:None if path is None else len(path)
-                                                     for stair,path in routes.items()})
+                                                     for stair,path in routes.items()},cached_town_route_lengths(cached,graphics))
         if level>7 and not any(path is not None for path in routes.values()):
             ordered=safer_target_order(ordered,(state['x'],state['y']),actors)
     elif prefer_nearest or (level>=10 and terrain==19):ordered=nearest_target_order(routes)
@@ -2020,8 +2021,9 @@ def approach_stair_with_phase_door(prefix,level,terrain,prefer_nearest=False,pre
     scene=request(prefix+'/scene')['scene']
     stairs={(i%scene['width'],i//scene['width']) for i,cell in enumerate(scene['cells']) if cell['terrain']==terrain}
     if prefer_town:
-        data=bytes.fromhex(http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']['data'])
-        stairs=set(campaign_town_stair_order(data,level,{}))
+        cached=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
+        data=bytes.fromhex(cached['data'])
+        stairs=set(campaign_town_stair_order(data,level,{},cached_town_route_lengths(cached,graphics)))
     while state['area']==level and not state['deathReason'] and stairs:
         routes=stair_routes(prefix,stairs,scene['width'],scene['height'],
                             avoid_actor_distance=4 if prefer_town else 0)
@@ -2069,8 +2071,9 @@ def approach_stair_with_phase_door(prefix,level,terrain,prefer_nearest=False,pre
         scene=request(prefix+'/scene')['scene']
         stairs={(i%scene['width'],i//scene['width']) for i,cell in enumerate(scene['cells']) if cell['terrain']==terrain}
         if prefer_town:
-            data=bytes.fromhex(http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']['data'])
-            stairs=set(campaign_town_stair_order(data,level,{}))
+            cached=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
+            data=bytes.fromhex(cached['data'])
+            stairs=set(campaign_town_stair_order(data,level,{},cached_town_route_lengths(cached,graphics)))
     result=approach_stair(prefix,level,terrain,prefer_nearest,prefer_town)
     while result is None:
         state=request(prefix)['state']

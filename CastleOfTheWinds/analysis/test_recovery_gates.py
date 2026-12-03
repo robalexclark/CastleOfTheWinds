@@ -19,7 +19,7 @@ from test_town_recovery_integration import TownRecoveryIntegrationTest
 import accept_episode_one_ending as ending_acceptance
 from accept_episode_one_ending import has_native_matched_death, validate_attempt_slot
 from check_public_save_restart import require_inactive_caches_preserved
-from campaign_route_rules import actor_safe, adjacent_actor_action, armor_protection_bonus, can_rest_for_health, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, campaign_recovery_funding_target, campaign_recovery_item_types, campaign_training_target, campaign_town_stair_order, town_return_connectors, canonicalize_record_handles, choose_armor_upgrade, choose_empty_protection_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_poison_attack_descriptor, has_player_shield, has_timed_effect, is_container_record, is_mana_restoration_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, retain_campaign_target, route_prefix_to_actor, safer_target_order, safer_training_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_checkpoint_floor, should_checkpoint_progress, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, training_actor_positions
+from campaign_route_rules import actor_safe, adjacent_actor_action, armor_protection_bonus, can_rest_for_health, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, campaign_recovery_funding_target, campaign_recovery_item_types, campaign_training_target, campaign_town_stair_order, cached_town_route_lengths, town_return_connectors, canonicalize_record_handles, choose_armor_upgrade, choose_empty_protection_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_poison_attack_descriptor, has_player_shield, has_timed_effect, is_container_record, is_mana_restoration_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, retain_campaign_target, route_prefix_to_actor, safer_target_order, safer_training_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_checkpoint_floor, should_checkpoint_progress, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, training_actor_positions
 from check_recovery_ledger import ROOT, validate, validate_custom_handler_reservation, validate_manticore_viewport_bypass_reservation, validate_world_effect_7c_reservation, validate_world_effect_7c_explicit_species_reservation, validate_effect_23_27_reservation, validate_effect_28_2d_reservation, validate_world_effect_7d_reservation, validate_rune_return_expiry_reservation, validate_reservation, validate_reserved_literals, validate_thief_escape_reservation, validate_thief_escape_topology_reservation, validate_thief_escape_fallback_reservation, validate_clock_rebase_reservation, validate_calendar_rollover_reservation, validate_custom_due_reservation
 from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_scoped_ranges, check_migrations, check_record_admissions, check_episode_one_item_admissions
 
@@ -524,6 +524,47 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         route=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         self.assertIn("if target_price is not None and state['wallet']+state['bank']<target_price:",route)
 
+    def test_cached_routes_prefer_known_upper_floor_passage_and_keep_exploration_fallback(self):
+        data=bytearray(65536);struct.pack_into('<H',data,0x96,4)
+        base=0x3d86+3*36;data[base+10:base+12]=bytes((5,5))
+        for index,row in enumerate(((3,3,2,0),(3,1,4,0),(0,3,4,1))):
+            data[base+12+index*4:base+16+index*4]=bytes(row)
+        base4=0x3d86+4*36
+        data[base4+12:base4+20]=bytes((4,4,3,1,2,2,3,2))
+        terrain=bytearray(4096)
+        for x,y in ((3,0),(3,1),(3,2),(3,3),(1,3)):terrain[y*64+x]=1
+        def encode(values):
+            result=bytearray();start=0
+            while start<len(values):
+                end=start+1
+                while end<len(values) and end-start<255 and values[end]==values[start]:end+=1
+                result.extend((end-start,values[start]));start=end
+            return result
+        planes=encode(terrain)+encode(bytes(4096))*2
+        graphics=bytearray(0x600);graphics[0x10e+4]=128
+        header=bytearray(16)
+        for disk,queued in ((False,False),(True,True)):
+            with self.subTest(disk=disk,queued=queued):
+                struct.pack_into('<H',header,14,int(queued))
+                payload=header+(struct.pack('<HH',1,1)+bytes(10) if queued else b'')+planes
+                caches={'memory':{},'disk':{}}
+                if disk:
+                    struct.pack_into('<H',data,base+8,7);caches['disk']['7']=payload.hex()
+                else:caches['memory']['3']=payload.hex()
+                state=dict(data=data.hex(),levelCaches=caches)
+                self.assertEqual(campaign_town_stair_order(data,4,{}),[(4,4)])
+                costs=cached_town_route_lengths(state,graphics)
+                self.assertIsNone(costs[(3,(1,3),(3,3))])
+                self.assertEqual(costs[(3,(3,0),(3,3))],3)
+                self.assertEqual(campaign_town_stair_order(data,4,{},costs),[(2,2)])
+                self.assertEqual(campaign_town_stair_order(data,4,{},dict.fromkeys(costs)),
+                                 campaign_town_stair_order(data,4,{}))
+        self.assertEqual(cached_town_route_lengths(dict(data=data.hex()),graphics),{})
+        with self.assertRaises(ValueError):cached_town_route_lengths(dict(data='00'),graphics)
+        for payload in (b'',bytes(15),bytes(16)+b'\x00\x01',bytes(16)+b'\xff\x01'):
+            with self.assertRaises(ValueError):
+                cached_town_route_lengths(dict(data=data.hex(),levelCaches={'memory':{'3':payload.hex()}}),graphics)
+
     def test_town_retreat_prefers_connector_that_lands_near_the_next_town_exit(self):
         data=bytearray(65536)
         def row(level,index,y,x,destination,entry):
@@ -543,7 +584,7 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         self.assertIn('prefer_nearest=True,prefer_town=True',route)
         self.assertIn('ordered=campaign_town_stair_order(data,level,',route)
         self.assertNotIn('ordered=ordered[:1]',route)
-        self.assertIn('stairs=set(campaign_town_stair_order(data,level,{}))',route)
+        self.assertIn('stairs=set(campaign_town_stair_order(data,level,{},cached_town_route_lengths(cached,graphics)))',route)
         self.assertIn('avoid_actor_distance=4 if prefer_town else 0',route)
         self.assertIn('def stair_routes(prefix,stairs,width,height,avoid_actor_distance=0):',route)
         stair=route.split('def approach_stair(',1)[1].split('\ndef stair_routes',1)[0]
