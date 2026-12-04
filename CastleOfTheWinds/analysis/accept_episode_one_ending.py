@@ -436,7 +436,7 @@ def main():
         'earlyDescentRecoveryPolicy':'abandon a threatened down-stair approach in areas3-6 at half health; return to town before further descent attempts',
         'spellFallbackPolicy':'retain the declared preference when offered; otherwise choose an offered Cold Bolt or Magic Arrow before the first offered spell',
         'trainingBoltPolicy':'prefer affordable Cold Bolt, otherwise Magic Arrow; retain the cheapest known Heal or Phase Door mana cost; use the chosen attack immunity and locked hunt target',
-        'caveManaRecoveryPolicy':'after safe recovery, return to town before cave descent if mana remains at most half maximum; preserve ordinary town routing and failure outcomes',
+        'caveManaRecoveryPolicy':'before an optional cave down-stair approach, run existing recovery when mana is exhausted; before descent, return to town if mana remains at most half maximum; preserve ordinary town routing and failure outcomes',
         'automaticArrowStoryPolicy':'if an automatic adjacent Magic Arrow opens a story, yield to the existing story handler before planned movement',
         'adjacentGlobEscapePolicy':'before optional cave movement or bolts, use affordable Phase Door beside a Gelatinous Glob regardless of the low-health escape flag; retain explicit withdrawal and stair inputs',
         'earlyAdjacentPolicy':'before ordinary movement in dungeon areas3..6 and10..20, finish one isolated eligible adjacent creature with at most half player maximum HP while above half health and unpoisoned; retain training targets and townward retreat',

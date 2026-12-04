@@ -7,6 +7,32 @@ from analysis import campaign_route_rules as rules
 from analysis.campaign_route_rules import CampaignTrainingProgress, campaign_descent_ready
 
 class CampaignProgressTest(unittest.TestCase):
+    def test_exhausted_cave_recovers_before_approaching_down_stair(self):
+        for area,terrain,mana,maximum_mana,recovered in (
+                (17,19,0,16,True),(17,19,-1,16,True),(17,19,1,16,False),
+                (17,19,8,16,False),(17,19,9,16,False),
+                (17,19,0,0,False),(17,18,0,16,False),(9,19,0,16,False)):
+            with self.subTest(area=area,terrain=terrain,mana=mana,maximum_mana=maximum_mana):
+                state=dict(area=area,x=44,y=39,health=11,maximumHealth=26,mana=mana,
+                           maximumMana=maximum_mana,wallet=79,deathReason=None,spells=[])
+                town=dict(state,area=7,health=26,mana=maximum_mana)
+                retreats=[];approaches=[];arrived=object()
+                n=vars(rules).copy();n.update(json=json,
+                    recover_safely=lambda prefix,current:current,
+                    actor_within=lambda *a:False,
+                    approach_stair=lambda *a:approaches.append(a) or arrived,
+                    request=lambda *a:dict(state=state),
+                    retreat_to_town=lambda prefix,current:retreats.append(current) or town)
+                exec(self.functions('approach_stair_with_phase_door','prepare_for_descent'),n)
+                if recovered:
+                    with self.assertRaises(SystemExit) as stopped:
+                        n['approach_stair_with_phase_door']('/api/games/g',area,terrain)
+                    self.assertEqual(stopped.exception.code,0)
+                    self.assertEqual(retreats,[state]);self.assertEqual(approaches,[])
+                else:
+                    self.assertIs(n['approach_stair_with_phase_door']('/api/games/g',area,terrain),arrived)
+                    self.assertEqual(retreats,[]);self.assertEqual(len(approaches),1)
+
     def test_adjacent_glob_escape_precedes_optional_bolt_even_at_full_health(self):
         for area,distance,species,affordable,enabled,automatic,expected in (
                 (13,1,36,True,True,True,'phase'),

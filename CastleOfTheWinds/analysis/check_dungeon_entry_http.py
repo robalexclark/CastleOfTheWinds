@@ -2105,6 +2105,9 @@ def approach_stair_with_phase_door(prefix,level,terrain,prefer_nearest=False,pre
             (state['x'],state['y']),phase_door_positions)
     state=request(prefix)['state']
     if state['deathReason'] or state['area']!=level:return None
+    if terrain==19 and 10<=level<20 and state.get('maximumMana',0)>0 and state['mana']<=0:
+        state=prepare_for_descent(prefix,state,level+1)
+        if state['deathReason'] or state['area']!=level:return None
     if not prefer_town and state['area']==level and actor_within(prefix,state,4) and should_cast_campaign_phase_door(
             state['health'],state['maximumHealth'],state['spells'],state['mana'],True):
         if not phase_door_position_is_new(state):return None
