@@ -1378,6 +1378,46 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                 self.assertEqual(proofs,[('queued-movement',7)] if len(expected)==2 else [])
                 self.assertEqual(result['x'],6)
 
+    def test_critical_final_floor_movement_escapes_before_firing_at_ogre_or_boss(self):
+        from types import SimpleNamespace
+        for health,ogre,expected in ((5,True,'phase'),(5,False,'phase'),(16,True,'phase'),
+                                     (17,True,'bolt'),(33,False,'bolt')):
+            with self.subTest(health=health,ogre=ogre):
+                player=dict(area=20,x=11,y=43,health=health,maximumHealth=33,mana=6,
+                    level=4,spells=[dict(index=7,canCast=True,manaCost=2),
+                                   dict(index=4,canCast=True,manaCost=1)],
+                    bag=[],equipment=[],message='Phase Door',deathReason=None)
+                data=bytearray(65536);struct.pack_into('<H',data,0x96,20)
+                dev=dict(data=data.hex(),records={})
+                objects=[dict(state=[1,0],position=dict(x=8,y=42))]
+                if ogre:objects.append(dict(state=[2,0],position=dict(x=9,y=42)))
+                view=dict(width=64,height=64,cells=[dict(terrain=1)]*4096,objects=objects)
+                calls=[]
+                def read(path,body=None,expected=200):
+                    self.assertIsNone(body)
+                    if path.endswith('/scene'):return dict(scene=view)
+                    return dict(state=dev if path.startswith('/__dev/') else dict(player))
+                def visible(*args,**kwargs):
+                    return (8,42) if kwargs.get('species_filter')==74 else (9,42) if ogre else None
+                def bolt(prefix,target):calls.append(('bolt',target));return dict(player)
+                def phase(prefix):calls.append(('phase',None));return dict(player,x=13,y=28,mana=5)
+                request=actual('request',http_request=read,reset_church_visit_session=lambda *a:None,
+                    has_timed_effect=lambda *a:False,has_player_shield=lambda *a:True,
+                    native_depth=lambda *a:8,can_cast_training_bolt=rules.can_cast_training_bolt,
+                    visible_bolt_target=visible,creature_definitions=b'',graphics=graphics(),
+                    cast_cold_bolt=bolt,cast_phase_door=phase,boss_withdrawal_step=lambda *a:None,
+                    escape_with_phase_scroll=lambda *a:None,actor_within=lambda *a:True,
+                    ranged_actor_can_interrupt_rest=lambda *a:True,can_rest_for_health=rules.can_rest_for_health,
+                    should_cast_campaign_shield=lambda *a:False,
+                    should_cast_campaign_heal=rules.should_cast_campaign_heal,
+                    should_cast_campaign_phase_door=rules.should_cast_campaign_phase_door,
+                    os=SimpleNamespace(environ={}),json=json)
+                with contextlib.redirect_stdout(io.StringIO()):
+                    result=request('/api/games/test/move',dict(action=3),
+                                   training_target_positions={(12,43)} if ogre else None)
+                self.assertEqual(calls,[(expected,None if expected=='phase' else (9,42) if ogre else (8,42))])
+                self.assertEqual(result['mana'],5 if expected=='phase' else 6)
+
     def test_town_departure_replans_after_run_and_keeps_unsafe_single_steps(self):
         for health,poison,actors,landing in ((11,False,False,8),(11,False,False,0),
                                            (10,False,False,None),(11,True,False,None),(11,False,True,None)):

@@ -952,3 +952,26 @@ The registered8c8dbe54 attempt continues from its separate immutable checkout;
 this correction needs the full gate and a fresh independent admission. The
 private level4/ColdBolt preparation milestone is separate from this patch and
 is not a registered campaign victory.
+
+
+## 2026-12-04: critical-health final-floor movement defers optional bolts
+
+Optional HugeOgre and Hrungnir bolts could return from the move controller
+before its existing PhaseDoor/recovery checks. At5/33HP,6MP the captured
+earned character fired at an Ogre and died to Hrungnir's boulder. Those two
+optional bolt branches now require more than half health; healthy offense
+keeps its existing behavior. No game damage, creatures or saves are edited.
+
+The same native save now executes PhaseDoor for the recorded movement intent
+and survives at5HP/5MP. The old explicit bolt still reproduces the native
+death. Both short actions matched native/managed/public state; the longer
+rehearsal escaped and recovered33HP before a separate fatal Intelligence
+drain from a PaleWraith. That later failure is retained and remains open.
+The regression fails on the previous controller; all518 focused tests pass.
+Evidence: ~/.local/state/cotw/critical-bolt-priority-evidence.json.
+
+The precedingad5dd4df isolated-adjacent change passed its agreed full gate in
+867.457663 seconds:654 selected native checks,250 managed groups and the
+public/browser/save/clean-publish checks. This additional correction requires
+its own combined full gate before a new campaign admission. The8c8dbe54
+registered attempt and its actual journal counters remain unchanged.

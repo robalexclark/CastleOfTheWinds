@@ -423,6 +423,7 @@ def main():
         'checkpointRecoveryPolicy':'return via a townward stair when mana is depleted and the checkpoint is already on that stair',
         'retreatCombatPolicy':'keep the townward connector; reduce actor clearance and natively compare blocker combat when required',
         'phaseDoorRequiresAffordableMana':True,
+        'finalFloorBoltHealthPolicy':'at half health or below, run existing escape and recovery before optional Huge Ogre or Hrungnir bolts',
         'poisonRecoveryPolicy':'precollect-floor-cures; sell-nonusable-unequipped-nonstory-items; retry-church-after-shop',
         'townRecoverySalePolicy':'sell only enough nonusable unequipped nonstory gear to afford the cheapest stocked cure or healing potion',
         'armorUpgradePolicy':'buy only affordable armor with a strictly higher native protection bonus; equip and sell replaced armor',

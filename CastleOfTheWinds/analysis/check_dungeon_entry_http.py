@@ -824,7 +824,7 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                 if escaped is not None:return escaped
                 if any(spell['index']==4 and spell['canCast'] and spell['manaCost']<=player['mana']
                        for spell in player['spells']):return cast_phase_door(prefix)
-            if training_target_positions and can_cast_training_bolt(player['spells'],player['mana']):
+            if training_target_positions and player['health']*2>player['maximumHealth'] and can_cast_training_bolt(player['spells'],player['mana']):
                 ogre=visible_bolt_target(player,rendered,dev_state,creature_definitions,graphics=graphics,species_filter=16)
                 if ogre is not None and (boss is None or
                         max(abs(ogre[0]-player['x']),abs(ogre[1]-player['y'])) <
@@ -832,7 +832,7 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                     return cast_cold_bolt(prefix,ogre)
             if boss is not None:
                 bolt=next((spell for spell in player['spells'] if spell['index']==7 and spell['canCast']),None)
-                if bolt and bolt['manaCost']<=player['mana']:
+                if bolt and player['health']*2>player['maximumHealth'] and bolt['manaCost']<=player['mana']:
                     withdraw=boss_withdrawal_step(player,boss,scene,graphics)
                     if withdraw is not None:
                         return request(path,{'action':withdraw},withdrawal=True)
