@@ -7,6 +7,37 @@ from analysis import campaign_route_rules as rules
 from analysis.campaign_route_rules import CampaignTrainingProgress, campaign_descent_ready
 
 class CampaignProgressTest(unittest.TestCase):
+    def test_adjacent_glob_escape_precedes_optional_bolt_even_at_full_health(self):
+        for area,distance,species,affordable,enabled,automatic,expected in (
+                (13,1,36,True,True,True,'phase'),
+                (13,2,36,True,True,True,'bolt'),
+                (13,1,35,True,True,True,'bolt'),
+                (13,1,36,False,True,True,'bolt'),
+                (13,1,36,True,False,True,'bolt'),
+                (13,1,36,True,True,False,'phase'),
+                (7,1,36,True,True,True,'bolt'),
+                (21,1,36,True,True,True,'bolt')):
+            with self.subTest(area=area,distance=distance,species=species,
+                              affordable=affordable,enabled=enabled,automatic=automatic):
+                state=dict(area=area,x=44,y=39,health=26,maximumHealth=26,mana=15,
+                    spells=[dict(index=4,canCast=enabled,manaCost=1 if affordable else 16),
+                            dict(index=7,canCast=True,manaCost=2)])
+                actor=dict(state=[200,0],position=dict(x=44-distance,y=39))
+                dev=dict(data=bytes(65536).hex(),records={'200':bytes([0,species]).hex()})
+                def http(path,*args):
+                    if path.startswith('/__dev/'):return dict(state=dev)
+                    if path.endswith('/scene'):return dict(scene=dict(objects=[actor]))
+                    return dict(state=state)
+                n=vars(rules).copy();n.update(http_request=http,has_timed_effect=lambda *a:False,
+                    has_player_shield=lambda *a:True,creature_definitions=b'',graphics=b'',
+                    can_cast_training_bolt=lambda *a:True,
+                    visible_bolt_target=lambda *a,**kw:(43,39),
+                    cast_training_bolt=lambda *a:'bolt',cast_phase_door=lambda *a:'phase',
+                    church_visits={},church_visit_session=None)
+                exec(self.functions('request','reset_church_visit_session'),n)
+                self.assertEqual(n['request']('/api/games/g/move',dict(action=1),
+                                             auto_phase_door=automatic),expected)
+
     def test_exhausted_hunt_yields_for_depleted_mana_or_earned_xp(self):
         for mana,gain_on_last_rest,recover in ((0,False,True),(8,False,False),(8,True,True)):
             with self.subTest(mana=mana,gain_on_last_rest=gain_on_last_rest):
