@@ -424,7 +424,7 @@ def main():
         'retreatCombatPolicy':'keep the townward connector; reduce actor clearance and natively compare blocker combat when required',
         'phaseDoorRequiresAffordableMana':True,
         'townPoisonRestPolicy':'without a carried cure or affordable cure spell, allow native town rest only when all remaining poison damage is less than current HP, without assuming regeneration or resistance',
-        'finalFloorRefreshRecoveryPolicy':'if bounded Level19 mana recovery remains incomplete, return to town before resuming progression; retain fully restored local returns',
+        'finalFloorRefreshRecoveryPolicy':'after an interrupted arrival mana rest leaves a nearby threat, use carried recovery without seeking loot and take the existing up-stair refresh once; if bounded Level19 recovery remains incomplete, return to town before resuming progression',
         'finalFloorBoltHealthPolicy':'at half health or below, run existing escape and recovery before optional Huge Ogre or Hrungnir bolts',
         'poisonRecoveryPolicy':'precollect-floor-cures; sell-nonusable-unequipped-nonstory-items; retry-church-after-shop',
         'townRecoverySalePolicy':'sell only enough nonusable unequipped nonstory gear to afford the cheapest stocked cure or healing potion',

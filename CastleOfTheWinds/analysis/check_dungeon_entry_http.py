@@ -2834,6 +2834,7 @@ def finish_public_part_one(prefix,state):
         print('INCOMPLETE Part One ending: '+reason+f' (area {current["area"]}, health {current["health"]}, death {current["deathReason"]})')
         return None
     game_id=prefix.split('/')[-1]
+    interrupted_arrival_rest=False
     if state['mana']<=0 and actor_within(prefix,state,4):
         nearby=training_actor_profiles(prefix,state)
         if any(species==74 and max(abs(x-state['x']),abs(y-state['y']))<=4 for (x,y),_,_,species,_ in nearby):
@@ -2845,6 +2846,8 @@ def finish_public_part_one(prefix,state):
     if 0<state['mana']<state['maximumMana'] and state['health']==state['maximumHealth'] and not actor_within(prefix,state,4):
         state=rest_for_mana(prefix)
         if state['deathReason'] or state['area']!=20:return blocked('death during Level20 mana rest before Hrungnir')
+        interrupted_arrival_rest=(state['mana']<state['maximumMana'] and actor_within(prefix,state,4) and
+                                  game_id not in final_floor_refresh_attempted)
     elif state['mana']<=0:
         landing=request(prefix+'/scene')['scene']
         tile=landing['cells'][state['y']*landing['width']+state['x']]
@@ -2853,7 +2856,13 @@ def finish_public_part_one(prefix,state):
         else:
             state=recover_safely(prefix,state)
         if state['deathReason'] or state['area']!=20:return blocked('death during Level20 recovery before Hrungnir')
-    state=collect_floor_healing(prefix,state,20)
+    if interrupted_arrival_rest:
+        reached=approach_stair_with_phase_door(prefix,20,18,prefer_nearest=True,prefer_town=True)
+        if reached is None:return blocked('interrupted arrival rest could not reach the Level20 up stair')
+        state,_,_=reached
+        state=collect_floor_healing(prefix,state,20,seek_items=False)
+    else:
+        state=collect_floor_healing(prefix,state,20)
     if state['deathReason'] or state['area']!=20:return blocked('death while collecting Level20 healing before Hrungnir')
     scene=request(prefix+'/scene')['scene']
     records=http_request('/__dev/games/'+game_id+'/step-state')['state']['records']
@@ -2870,7 +2879,8 @@ def finish_public_part_one(prefix,state):
     needs_shield_prep=bool(hrungnir_targets and prepare_shield and
                            actor_within(prefix,state,4))
     if should_refresh_final_floor(state['mana'],state['health'],state['maximumHealth'],
-                                  actor_within(prefix,state,4),game_id in final_floor_refresh_attempted) or needs_shield_prep:
+                                  actor_within(prefix,state,4),game_id in final_floor_refresh_attempted) or needs_shield_prep or (
+            interrupted_arrival_rest and game_id not in final_floor_refresh_attempted):
         final_floor_refresh_attempted.add(game_id)
         scene=request(prefix+'/scene')['scene']
         stairs=[(i%scene['width'],i//scene['width']) for i,cell in enumerate(scene['cells']) if cell['terrain']==18]

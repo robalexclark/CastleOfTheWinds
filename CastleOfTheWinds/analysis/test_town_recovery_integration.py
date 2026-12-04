@@ -541,6 +541,48 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                 with self.assertRaises(StopIteration):finish('/api/games/game',initial)
                 self.assertEqual(events,(['rest'] if mana<20 else [])+[('collect',20)])
 
+    def test_interrupted_final_floor_arrival_refreshes_before_seeking_loot(self):
+        initial=dict(area=20,x=0,y=0,mana=7,maximumMana=19,health=32,maximumHealth=32,
+                     deathReason=None,spells=[])
+        rested=dict(initial,clock=100)
+        scene=dict(width=1,height=1,cells=[dict(terrain=18)],objects=[])
+        events=[]
+        def collect(prefix,state,level,seek_items=True):
+            events.append(('collect',seek_items))
+            return state
+        def approach(*args,**kwargs):
+            events.append('up-stair')
+            raise StopIteration
+        def escape(prefix,level,terrain,**kwargs):
+            self.assertEqual((level,terrain),(20,18))
+            self.assertEqual(kwargs,dict(prefer_nearest=True,prefer_town=True))
+            events.append('escape-to-up-stair')
+            return rested,scene,0
+        finish=actual('finish_public_part_one',
+            actor_within=lambda prefix,state,distance:state is rested,
+            rest_for_mana=lambda prefix:rested,collect_floor_healing=collect,
+            approach_stair_with_phase_door=escape,
+            request=lambda path:dict(scene=scene),http_request=lambda path:dict(state=dict(records={},data='')),
+            floor_item_tiles=lambda *args:self.fail('Sought loot before interrupted-arrival recovery'),
+            final_floor_refresh_attempted=set(),has_player_shield=lambda dev:False,
+            should_refresh_final_floor=rules.should_refresh_final_floor,
+            stair_routes=lambda *args:{(0,0):[]},nearest_target_order=list,approach_target=approach)
+        with self.assertRaises(StopIteration):finish('/api/games/test',initial)
+        self.assertEqual(events,['escape-to-up-stair',('collect',False),'up-stair'])
+
+    def test_interrupted_arrival_keeps_the_existing_one_refresh_limit(self):
+        initial=dict(area=20,mana=7,maximumMana=19,health=32,maximumHealth=32,deathReason=None)
+        rested=dict(initial,clock=100)
+        def collect(prefix,state,level,seek_items=True):
+            self.assertTrue(seek_items)
+            raise StopIteration
+        def escape(*args,**kwargs):self.fail('Repeated the already-used arrival refresh')
+        finish=actual('finish_public_part_one',
+            actor_within=lambda prefix,state,distance:state is rested,
+            rest_for_mana=lambda prefix:rested,collect_floor_healing=collect,
+            final_floor_refresh_attempted={'test'},approach_stair_with_phase_door=escape)
+        with self.assertRaises(StopIteration):finish('/api/games/test',initial)
+
     def test_depleted_return_with_hrungnir_nearby_uses_scroll_before_moving(self):
         state=dict(area=20,x=34,y=7,mana=0,maximumMana=20,health=39,maximumHealth=39,deathReason=None)
         recovered=dict(state,x=42,y=5,mana=12,health=24)
