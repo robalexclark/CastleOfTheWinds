@@ -794,7 +794,7 @@ def can_rest_for_health(player, actors):
         for actor in actors)
 
 
-def has_timed_effect(state, effect_type):
+def timed_effect_entries(state):
     data = bytes.fromhex(state['data'])
     records = state['records']
     for pointer in (0x504, 0x506):
@@ -806,10 +806,18 @@ def has_timed_effect(state, effect_type):
         capacity = int.from_bytes(record[2:4], 'little')
         if count > capacity or len(record) < 4 + capacity * 10:
             raise ValueError('Invalid timed-effect record in campaign state')
-        if any(int.from_bytes(record[6 + index * 10:8 + index * 10], 'little') == effect_type
-               for index in range(count)):
-            return True
-    return False
+        for index in range(count):yield struct.unpack_from('<5H',record,4+index*10)
+
+
+def has_timed_effect(state, effect_type):
+    return any(entry[1]==effect_type for entry in timed_effect_entries(state))
+
+
+def can_outlast_poison(state,health):
+    # Bound all remaining poison damage without relying on regeneration or resistance.
+    damage=sum((remaining or 65536)*parameter
+               for remaining,kind,parameter,_,_ in timed_effect_entries(state) if kind==32)
+    return health>damage
 
 
 def has_player_shield(state):

@@ -1265,10 +1265,39 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             is_synchronous_healing_item=is_synchronous_healing_item,use_item_and_compare=use,actor_within=lambda *args:True)
         self.assertEqual(collect('/api/games/same',state,16)['mana'],2);self.assertEqual(used,[100])
 
+    def test_town_poison_rest_is_allowed_only_when_remaining_damage_is_survivable(self):
+        data=bytearray(65536);struct.pack_into('<H',data,0x504,9)
+        raw=dict(data=data.hex(),records={'9':struct.pack('<7H',1,1,3,32,1,0,0).hex()})
+        for area,health,allowed in ((7,4,True),(1,4,True),(11,4,False),(7,3,False)):
+            with self.subTest(area=area,health=health):
+                player=dict(area=area,health=health,mana=0,spells=[],bag=[])
+                recover=actual('recover_poison_before_rest',has_timed_effect=rules.has_timed_effect,
+                    can_outlast_poison=rules.can_outlast_poison,is_recovery_town=rules.is_recovery_town,
+                    http_request=lambda *a:dict(state=player),can_neutralize_poison=lambda *a:False)
+                with contextlib.redirect_stdout(io.StringIO()):result=recover('/api/games/g',raw)
+                self.assertIs(result,None if allowed else player)
+
+    def test_poison_survival_bound_includes_both_queues_and_wrapped_duration(self):
+        data=bytearray(65536);struct.pack_into('<HH',data,0x504,9,10)
+        records={'9':struct.pack('<7H',1,1,2,32,3,0,0).hex(),
+                 '10':struct.pack('<7H',1,1,1,32,2,0,0).hex()}
+        raw=dict(data=data.hex(),records=records)
+        self.assertFalse(rules.can_outlast_poison(raw,8))
+        self.assertTrue(rules.can_outlast_poison(raw,9))
+        records['10']=struct.pack('<7H',1,1,0,32,1,0,0).hex()
+        self.assertFalse(rules.can_outlast_poison(raw,32767))
+        records['10']=struct.pack('<7H',1,1,1,32,65535,0,0).hex()
+        self.assertFalse(rules.can_outlast_poison(raw,7))
+        records['10']=struct.pack('<7H',1,1,0,11,1000,0,0).hex()
+        self.assertTrue(rules.can_outlast_poison(raw,7))
+        records['10']=struct.pack('<7H',2,1,1,32,1,0,0).hex()
+        with self.assertRaises(ValueError):rules.can_outlast_poison(raw,9)
+
     def test_false_bag_flag_still_uses_carried_cure_through_normal_use_helper(self):
         raw=bytearray.fromhex('010bdc05000000005403110078100000010000000000')
-        player={'area':7,'mana':2,'spells':[],'bag':[{'handle':100,'canUse':False}]};used=[]
+        player={'area':7,'health':20,'mana':2,'spells':[],'bag':[{'handle':100,'canUse':False}]};used=[]
         recover=actual('recover_poison_before_rest',can_neutralize_poison=actual('can_neutralize_poison'),
+            is_recovery_town=rules.is_recovery_town,can_outlast_poison=lambda *a:False,
             cast_neutralize_poison=lambda prefix,before:'cast',has_timed_effect=lambda *args:True,http_request=lambda path:{'state':player},
             is_cure_poison_item=is_cure_poison_item,use_item_and_compare=lambda prefix,handle:used.append(handle) or {'cured':True})
         self.assertEqual(recover('/api/games/same',{'records':{'100':raw.hex()}}),{'cured':True});self.assertEqual(used,[100])

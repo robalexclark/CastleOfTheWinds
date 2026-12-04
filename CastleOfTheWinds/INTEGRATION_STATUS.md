@@ -1002,3 +1002,37 @@ The new full-source final-floor rehearsal and continuation from that earned
 town save are still running. This change requires its own full gate before
 campaign admission. The8c90c84d registered attempt continues independently
 from its immutable source; no Episode I campaign winner is claimed.
+
+
+## 2026-12-04: allow survivable poison to expire during town rest
+
+The recovery controller refused health/mana rest whenever poison remained and
+no carried cure or affordable NeutralizePoison spell was available. On the
+earned production53XP town save this prevented ordinary recovery. One native
+health-rest command instead heals19 to21HP and clears the remaining poison.
+The final-source controller and ordinary browser R key both reproduce that
+native result. Browser movement, Save and fresh-process reload retain the
+cured state, inventory, equipment, spells and53XP.
+
+The controller now permits that rest in an existing recovery town only when
+current HP exceeds the upper bound of all remaining poison damage in both
+timed queues. The bound assumes no regeneration or resistance, includes
+wrapped zero durations, and retains the existing malformed-record check.
+Carried cures and affordable cure spells retain priority. The existing
+outside-town and potentially lethal-poison refusal remains in place.
+All524 focused tests pass, including the old-source failing town regression,
+both queues, exact lethal boundary, wrapped duration and invalid records.
+
+The unchanged production HealMinorWounds/Shield/PhaseDoor character then
+advanced from53XP Town7 to55XP area17 alive in450 diagnostic commands.
+Its subsequent native-compared continuation reached Level20, then died to a
+HugeOgre after choosing melee at14/21HP. That next encounter remains open;
+no offensive-spell fallback or training-target experiment is adopted here.
+Durable evidence is under ~/.local/state/cotw/town-poison-rest-*.log and
+~/.local/state/cotw/town-poison-rest-production53-browser-proof.json.
+
+The preceding05c66fc0 source passed its full gate in875.7871685028076 seconds:
+654 selected native checks,250 managed groups and public/browser/save/clean
+publish checks. This additional controller correction needs its own combined
+gate before campaign admission. The registered8c90c84d attempt remains
+independent and its outcomes and budgets are preserved.

@@ -423,6 +423,7 @@ def main():
         'checkpointRecoveryPolicy':'return via a townward stair when mana is depleted and the checkpoint is already on that stair',
         'retreatCombatPolicy':'keep the townward connector; reduce actor clearance and natively compare blocker combat when required',
         'phaseDoorRequiresAffordableMana':True,
+        'townPoisonRestPolicy':'without a carried cure or affordable cure spell, allow native town rest only when all remaining poison damage is less than current HP, without assuming regeneration or resistance',
         'finalFloorRefreshRecoveryPolicy':'if bounded Level19 mana recovery remains incomplete, return to town before resuming progression; retain fully restored local returns',
         'finalFloorBoltHealthPolicy':'at half health or below, run existing escape and recovery before optional Huge Ogre or Hrungnir bolts',
         'poisonRecoveryPolicy':'precollect-floor-cures; sell-nonusable-unequipped-nonstory-items; retry-church-after-shop',
