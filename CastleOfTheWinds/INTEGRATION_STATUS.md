@@ -975,3 +975,30 @@ The precedingad5dd4df isolated-adjacent change passed its agreed full gate in
 public/browser/save/clean-publish checks. This additional correction requires
 its own combined full gate before a new campaign admission. The8c8dbe54
 registered attempt and its actual journal counters remain unchanged.
+
+
+## 2026-12-04: incomplete final-floor refresh returns to town
+
+The bounded Level19 recovery loop could finish with only3/15 mana, then
+re-enter Level20 because any positive mana was treated as a refresh. The
+controller now returns to the existing town services and continuation when
+local recovery remains incomplete. A completed local refresh keeps its
+existing return path. A failed town retreat does not resume descent.
+
+The regression exercises the actual final-floor function: interrupted recovery,
+a fully restored local return, and a town route that fails to reach town.
+It fails on the preceding source; all520 focused tests pass after the fix.
+Game rules, save data and acceptance budgets are unchanged.
+
+A supported earned Level19 save with191XP,33HP and4MP returned to Town7
+with196XP,33HP and10MP in461 native-compared gameplay commands across
+two diagnostic segments. Ordinary browser movement, Save and a fresh-process
+browser reload of that earned town checkpoint passed, retaining inventory,
+equipment and spells. The full retreat itself was driven by the production
+HTTP controller, not browser clicks. Evidence is retained in
+~/.local/state/cotw/final-floor-town-recovery-evidence.json.
+
+The new full-source final-floor rehearsal and continuation from that earned
+town save are still running. This change requires its own full gate before
+campaign admission. The8c90c84d registered attempt continues independently
+from its immutable source; no Episode I campaign winner is claimed.

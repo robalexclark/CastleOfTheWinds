@@ -2890,6 +2890,12 @@ def finish_public_part_one(prefix,state):
                         return blocked('death while resting to restore Level19 mana')
                     if state['health']<previous_health or (state['mana']<=previous_mana and
                             (previous_mana>0 or state.get('clock')==previous_clock)):break
+            if state['mana']<state['maximumMana']:
+                print('PUBLIC_FINAL_FLOOR_TOWN_RECOVERY',state['mana'],state['maximumMana'],flush=True)
+                state=retreat_to_town(prefix,state)
+                if state['deathReason'] or not is_recovery_town(state['area']):
+                    return blocked('could not reach town after interrupted Level19 mana recovery')
+                return continue_public_campaign_from_floor(prefix,state)
             if state['mana']>0:
                 state=ready_final_floor_scroll(prefix,state)
                 if state['deathReason'] or state['area']!=19:return blocked('interrupted while readying the Level19 escape scroll')

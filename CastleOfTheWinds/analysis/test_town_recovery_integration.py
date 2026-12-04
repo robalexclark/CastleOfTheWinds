@@ -430,6 +430,43 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         with self.assertRaises(StopIteration):finish('/api/games/game',player)
         self.assertEqual(approaches,[(1,0),(1,0)])
 
+    def test_interrupted_final_floor_mana_refresh_returns_to_town_before_resuming(self):
+        for mana,destination,expected in ((3,7,7),(15,7,19),(3,18,None)):
+            with self.subTest(mana=mana,destination=destination):
+                initial=dict(area=20,x=0,y=0,health=12,maximumHealth=33,mana=3,
+                             maximumMana=15,spells=[],deathReason=None)
+                current=dict(initial)
+                scene=dict(width=1,height=1,cells=[dict(terrain=18)],objects=[])
+                calls=[]
+                def request(path,body=None,**kwargs):
+                    if path.endswith('/scene'):return dict(scene=scene)
+                    if body is not None:current.update(area=19,health=33,mana=mana)
+                    return dict(current) if body is not None else dict(state=dict(current))
+                def retreat(prefix,state):
+                    self.assertEqual(state['area'],19)
+                    calls.append('town')
+                    current.update(area=destination)
+                    return dict(current)
+                def resume(prefix,state):
+                    calls.append(('resume',state['area']))
+                    return state
+                finish=actual('finish_public_part_one',request=request,
+                    http_request=lambda *a:dict(state=dict(records={})),
+                    collect_floor_healing=lambda prefix,state,level:state,
+                    actor_within=lambda *a:False,final_floor_refresh_attempted=set(),
+                    should_refresh_final_floor=lambda *a:True,stair_routes=lambda *a:{(0,0):[]},
+                    nearest_target_order=list,approach_target=lambda *a,**k:(dict(current),scene,0),
+                    recover_safely=lambda prefix,state:state,
+                    ranged_actor_can_interrupt_rest=lambda *a:False,
+                    rest_for_mana=lambda *a:dict(current),retreat_to_town=retreat,
+                    is_recovery_town=rules.is_recovery_town,
+                    ready_final_floor_scroll=lambda prefix,state:state,
+                    continue_public_campaign_from_floor=resume,json=json)
+                with contextlib.redirect_stdout(io.StringIO()):result=finish('/api/games/test',initial)
+                self.assertEqual(None if result is None else result['area'],expected)
+                self.assertEqual(calls,(['town'] if mana<15 else [])+
+                                 ([] if expected is None else [('resume',expected)]))
+
     def test_final_floor_approach_tracks_a_moving_creature_then_its_drop_tile(self):
         scene={'objects':[{'position':{'x':4,'y':2},'state':[1,96]}]}
         state=dict(x=1,y=2,area=20,health=27,maximumHealth=27,deathReason=None,story=None)
