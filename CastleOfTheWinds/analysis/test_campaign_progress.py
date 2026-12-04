@@ -7,6 +7,58 @@ from analysis import campaign_route_rules as rules
 from analysis.campaign_route_rules import CampaignTrainingProgress, campaign_descent_ready
 
 class CampaignProgressTest(unittest.TestCase):
+    def test_early_melee_training_runs_before_depth_scaled_target_is_satisfied(self):
+        from types import SimpleNamespace
+        for area,level,attack_spell,expected in ((3,2,False,[3]),(4,2,False,[3]),
+                (5,2,False,[3]),(6,2,False,[]),(3,3,False,[]),(3,2,True,[])):
+            with self.subTest(area=area,level=level,attack_spell=attack_spell):
+                state=dict(area=area,level=level,health=16,maximumHealth=16,mana=8,
+                    maximumMana=8,spells=[dict(index=3,canCast=True)] if attack_spell else [],
+                    bag=[],equipment=[],deathReason=None)
+                calls=[]
+                def hunt(prefix,floor,target):
+                    calls.append(target);state['level']=target;return dict(state),1,False
+                n=vars(rules).copy();n.update(request=lambda path:dict(state=state,scene=dict(objects=[])),
+                    http_request=lambda path:dict(state=dict(data=bytes(65536).hex())),
+                    native_depth=lambda *a:1,minimum_level=1,
+                    os=SimpleNamespace(environ={'COTW_DEPTH_SCALED_TRAINING':'1'}),
+                    campaign_poison_requires_town=lambda *a:False,has_player_shield=lambda *a:True,
+                    hunt_until_level=hunt,json=json)
+                exec(self.functions('train_current_floor'),n)
+                n['train_current_floor']('/api/games/test',area)
+                self.assertEqual(calls,expected)
+
+    def test_early_melee_target_profiles_and_readiness_share_safe_weak_targets(self):
+        for area,level,attack_spell,reachable,expected in ((3,2,False,True,1),
+                (3,2,False,False,1),(6,2,False,True,2),(3,3,False,True,2),
+                (3,2,True,True,2)):
+            with self.subTest(area=area,level=level,attack_spell=attack_spell,reachable=reachable):
+                data=bytearray(65536);struct.pack_into('<H',data,0x4eba,100)
+                records={100:struct.pack('<HHHH',2,2,102,104)}
+                for handle,species,hp,x,y in ((102,51,4,6,5),(104,10,13,20,20)):
+                    raw=bytearray(34);raw[1]=species;struct.pack_into('<HH',raw,2,hp,hp)
+                    raw[22:24]=bytes((y,x));struct.pack_into('<H',raw,28,handle);records[handle]=bytes(raw)
+                state=dict(area=area,level=level,maximumHealth=16,
+                    spells=[dict(index=3,canCast=True)] if attack_spell else [])
+                view=dict(objects=[dict(state=[h,0],position=dict(x=x,y=y))
+                    for h,x,y in ((102,6,5),(104,20,20))])
+                checks=[]
+                def reach(prefix,current,targets,excluded):
+                    checks.append((targets,excluded));return reachable
+                n=vars(rules).copy();n.update(training_actor_state=lambda *a:(bytes(data),records,False),
+                    eligible_training_actor_profiles=rules.training_actor_profiles,
+                    eligible_training_actor_positions=rules.training_actor_positions,
+                    request=lambda path:dict(scene=view),has_reachable_training_target=reach)
+                exec(self.functions('training_actor_profiles','training_actor_positions'),n)
+                profiles=n['training_actor_profiles']('/api/games/test',state)
+                self.assertEqual(len(profiles),expected)
+                positions=n['training_actor_positions']('/api/games/test',state)
+                if expected==1:
+                    self.assertEqual(positions,[(6,5)] if reachable else [])
+                    self.assertEqual(checks[0][0],[(6,5)])
+                    self.assertIn((22,20),checks[0][1]);self.assertNotIn((6,5),checks[0][1])
+                else:self.assertEqual(len(positions),2);self.assertEqual(checks,[])
+
     def test_exhausted_cave_recovers_before_approaching_down_stair(self):
         for area,terrain,mana,maximum_mana,recovered in (
                 (17,19,0,16,True),(17,19,-1,16,True),(17,19,1,16,False),

@@ -717,7 +717,8 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
                           'native_depth':__import__('campaign_route_rules').native_depth,
                           'should_cast_campaign_shield':lambda *args:False,
                           'has_player_shield':lambda *args:False,
-                          'campaign_training_target':campaign_training_target,'minimum_level':1,
+                          'campaign_training_target':campaign_training_target,
+                          'early_melee_training':__import__('campaign_route_rules').early_melee_training,'minimum_level':1,
                           'os':os,'json':json,'campaign_poison_requires_town':lambda *args:False,
                           'hunt_until_level':lambda *args:(result,actions,False),
                           'stop_campaign_readiness':lambda reason,*args,**kwargs:(_ for _ in ()).throw(SystemExit(reason))})
@@ -756,6 +757,7 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
                     calls.append('town');return dict(value,area=7)
                 namespace=dict(request=request,http_request=lambda path:{'state':{'data':data.hex()}},
                     native_depth=rules.native_depth,campaign_training_target=campaign_training_target,
+                    early_melee_training=rules.early_melee_training,
                     minimum_level=1,os=os,should_cast_campaign_shield=should_cast_campaign_shield,
                     has_player_shield=lambda dev:False,cast_shield=shield,
                     campaign_poison_requires_town=lambda *args:poison[0],hunt_until_level=hunt,

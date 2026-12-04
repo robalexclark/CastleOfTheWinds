@@ -7,7 +7,7 @@ from pathlib import Path
 from collections import deque
 from check_public_save_restart import prepare_original_item_use
 from campaign_route_rules import merchant_buy_context, merchant_buy_after_context, merchant_buy_public_messages, map_target_in_view, bolt_path_clear, boss_withdrawal_step, can_cast_training_bolt, training_bolt_index, visible_bolt_target, AnimationClockState, MERCHANT_SALE_ADAPTER_LIMITATION, merchant_sale_context, merchant_sale_after_context, pending_item_target_public_messages, inventory_transfer_context, inventory_transfer_after_context, apply_inventory_transfer_context, CampaignTrainingProgress, campaign_descent_ready, campaign_training_complete, native_depth
-from campaign_route_rules import melee_immune_target, uncured_adjacent_poisoner, floor_items, preferred_equipment_slots, pickup_equipment_slot, PaintHostState, paint_comparison_context, require_same_paint_host
+from campaign_route_rules import early_melee_training, campaign_training_profiles, melee_immune_target, uncured_adjacent_poisoner, floor_items, preferred_equipment_slots, pickup_equipment_slot, PaintHostState, paint_comparison_context, require_same_paint_host
 from campaign_route_rules import is_recovery_town, town_service_events, campaign_recovery_sale_candidate, DIRECTIONS as directions, actor_safe, adjacent_actor_action, early_isolated_adjacent_action, armor_protection_bonus, normal_weapon_damage_score, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, campaign_recovery_funding_target, campaign_town_stair_order, cached_town_route_lengths, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_armor_upgrade, choose_weapon_upgrade, choose_empty_protection_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_player_shield, has_timed_effect, can_outlast_poison, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, retain_campaign_target, route_prefix_to_actor, safer_target_order, safer_training_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, town_return_connectors, training_actor_positions as eligible_training_actor_positions, training_actor_profiles as eligible_training_actor_profiles
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
@@ -1360,11 +1360,18 @@ def training_actor_state(prefix,state):
 
 def training_actor_positions(prefix,state):
     data,records,has_cure=training_actor_state(prefix,state)
-    return eligible_training_actor_positions(data,records,has_cure)
+    if not early_melee_training(state):return eligible_training_actor_positions(data,records,has_cure)
+    profiles=campaign_training_profiles(state,eligible_training_actor_profiles(data,records,has_cure))
+    positions={actor[0] for actor in profiles};scene=request(prefix+'/scene')['scene']
+    unsafe={(obj['position']['x'],obj['position']['y']) for obj in scene['objects']
+            if any(obj['state'][:2]) and (obj['position']['x'],obj['position']['y']) not in positions}
+    excluded={(x+dx,y+dy) for x,y in unsafe for dx in range(-2,3) for dy in range(-2,3)}
+    return [actor[0] for actor in profiles
+            if has_reachable_training_target(prefix,state,[actor[0]],excluded)]
 
 def training_actor_profiles(prefix,state):
     data,records,has_cure=training_actor_state(prefix,state)
-    return eligible_training_actor_profiles(data,records,has_cure)
+    return campaign_training_profiles(state,eligible_training_actor_profiles(data,records,has_cure))
 
 def has_reachable_training_target(prefix,state,targets=None,excluded_positions=()):
     scene=request(prefix+'/scene')['scene']
@@ -1472,7 +1479,7 @@ def hunt_until_level(prefix,level,target_level):
             state=cast_shield(prefix)
             if state['deathReason']:return state,actions+1,False
             continue
-        training_profiles=eligible_training_actor_profiles(data,records,has_cure)
+        training_profiles=campaign_training_profiles(state,eligible_training_actor_profiles(data,records,has_cure))
         training_profiles=[actor for actor in training_profiles if actor_at.get(actor[0]) not in recovered]
         training_positions=[actor[0] for actor in training_profiles]
         if not training_positions and recovered:
@@ -1545,7 +1552,7 @@ def hunt_until_level(prefix,level,target_level):
                       'characterLevel':state['level'],'targetLevel':target_level,
                       'eligibleTargets':sorted([list(point) for point in training_positions]),
                       'position':[state['x'],state['y']]},separators=(',',':')),flush=True)
-                return state,actions,True
+                return state,actions,not early_melee_training(state)
             continue
         if path:
             state=request(prefix+'/move',{'action':path[0]},training_target_positions={target_lock})
@@ -1583,6 +1590,7 @@ def train_current_floor(prefix,level,required_level=None):
     scaled=os.environ.get('COTW_DEPTH_SCALED_TRAINING','1')=='1'
     target_level=campaign_training_target(depth if scaled else level,minimum_level,state['level'],
                                          depth_scaled=scaled)
+    if early_melee_training(state):target_level=max(target_level,3)
     if required_level is not None:target_level=max(target_level,required_level)
     if state['level']>=target_level and not campaign_poison_requires_town(prefix,state):return state
     shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast'] and
@@ -2580,8 +2588,57 @@ def equip_replacement_item(prefix,state,previous_handle,new_handle,slot):
     return state
 
 
+def prepare_early_melee_equipment(prefix,state):
+    # Controller policy: trade the known starter pair only when both replacements are funded.
+    if (state['area']!=0 or state['merchant']['type']!=0 or state['level']>=3 or
+            state['health']!=state['maximumHealth'] or any(
+                spell['index'] in (3,7) and spell['canCast'] for spell in state['spells'])):return state,[]
+    game_id=prefix.split('/')[-1]
+    dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
+    if has_timed_effect(dev,32):return state,[]
+    old=[];replacements=[]
+    for slot,old_name,new_name in ((5,'Enchanted Small Wooden Shield','Normal Small Wooden Shield'),
+                                  (2,'Normal Hammer','Normal Spear')):
+        previous=next((item for item in state['equipment'] if item['slot']==slot and
+                       item.get('handle') and item.get('name')==old_name and item.get('canRemove')),None)
+        replacement=next((item for item in state['merchant']['stock'] if item['name']==new_name),None)
+        if previous is None or replacement is None:return state,[]
+        old.append((slot,previous));replacements.append((slot,replacement))
+    before_score=normal_weapon_damage_score(bytes.fromhex(dev['records'][str(old[1][1]['handle'])]))
+    after_score=normal_weapon_damage_score(bytes.fromhex(dev['records'][str(replacements[1][1]['handle'])]))
+    if before_score!=5 or after_score!=8:return state,[]
+    for slot,item in old:
+        state=transfer_item_and_compare(prefix+'/items/transfer',{'handle':item['handle'],'destination':'bag'})
+    offers=[next((item for item in state['bag'] if item['handle']==previous['handle'] and item['canSell']),None)
+            for slot,previous in old]
+    # Bound this sale to the starter shield and hammer quotes verified against the original.
+    if (any(item is None for item in offers) or [item['price'] for item in offers]!=[1200,240] or
+            state['wallet']+state['bank']+sum(item['price'] for item in offers)<sum(item['price'] for slot,item in replacements)):
+        for slot,item in old:
+            if any(entry['handle']==item['handle'] for entry in state['bag']):
+                state=transfer_item_and_compare(prefix+'/items/transfer',{'handle':item['handle'],'destination':'equipment','slot':slot})
+        return state,[]
+    for slot,item in old:state=sell_carried_item(prefix,item['handle'])
+    for slot,item in replacements:
+        before=http_request('/__dev/games/'+game_id+'/step-state')['state']
+        state=request(prefix+'/merchant/buy',{'handle':item['handle']})
+        assert state['purchase'] is not None
+        prompt=state['purchase']['text']
+        state=request(prefix+'/merchant/buy/resolve',{'proceed':True})
+        after=http_request('/__dev/games/'+game_id+'/step-state')['state']
+        compare_public_step('merchant-buy',{'handle':item['handle'],'proceed':True,'localDateTime':test_now},
+            before,expected_state=after,expected_messages=state['message'].split('\r\n') if state['message'] else [],purchase_prompt=prompt)
+        assert any(entry['handle']==item['handle'] for entry in state['bag'])
+        state=transfer_item_and_compare(prefix+'/items/transfer',{'handle':item['handle'],'destination':'equipment','slot':slot})
+        assert any(entry['slot']==slot and entry['handle']==item['handle'] for entry in state['equipment'])
+    print('PUBLIC_EARLY_MELEE_EQUIPMENT',before_score,after_score,state['wallet']+state['bank'],flush=True)
+    return state,['weapon:Normal Spear','protection:Normal Small Wooden Shield']
+
+
 def shop_at_open_campaign_merchant(prefix,state):
     bought=[]
+    if state.get('area')==0 and state.get('merchant') is not None:
+        state,bought=prepare_early_melee_equipment(prefix,state)
     if state['merchant'] is not None:
         game_id=prefix.split('/')[-1]
         dev=http_request('/__dev/games/'+game_id+'/step-state')['state']

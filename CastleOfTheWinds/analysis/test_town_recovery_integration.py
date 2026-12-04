@@ -15,10 +15,13 @@ from campaign_route_rules import campaign_recovery_sale_candidate, is_synchronou
 SOURCE=Path(__file__).with_name('check_dungeon_entry_http.py').read_text()
 FUNCTIONS={node.name:node for node in ast.parse(SOURCE).body if isinstance(node,ast.FunctionDef)}
 def actual(name, **namespace):
+    namespace.setdefault('early_melee_training',rules.early_melee_training)
+    namespace.setdefault('campaign_training_profiles',rules.campaign_training_profiles)
     if name=='request':
         namespace.setdefault('uncured_adjacent_poisoner',rules.uncured_adjacent_poisoner)
         namespace.setdefault('melee_immune_target',rules.melee_immune_target)
     if name=='shop_at_open_campaign_merchant':namespace.setdefault('choose_weapon_upgrade',rules.choose_weapon_upgrade)
+    if name=='shop_at_open_campaign_merchant':namespace.setdefault('prepare_early_melee_equipment',lambda prefix,state:(state,[]))
     if name=='progress_before_final_floor':
         data=bytearray(65536);struct.pack_into('<H',data,0x3d88+20*36,8)
         namespace.setdefault('http_request',lambda path:{'state':{'data':data.hex()}})

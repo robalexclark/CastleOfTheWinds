@@ -574,6 +574,17 @@ def native_depth(data, area):
     return struct.unpack_from('<H', data, 0x3d88 + area * 36)[0]
 
 
+def early_melee_training(player):
+    return (3<=player['area']<=5 and player['level']<3 and not any(
+        spell['index'] in (3,7) and spell['canCast'] for spell in player['spells']))
+
+
+def campaign_training_profiles(player, profiles):
+    if early_melee_training(player):
+        return [actor for actor in profiles if actor[2]*2<=player['maximumHealth']]
+    return profiles
+
+
 def campaign_training_target(depth, minimum_level, current_level, depth_scaled=False):
     # Acceptance-controller scheduling heuristic, never a native descent requirement.
     return max(minimum_level, 3 if depth>=4 else 2, (depth + 2) // 3) if depth_scaled else max(minimum_level, min(depth, current_level + 1))
