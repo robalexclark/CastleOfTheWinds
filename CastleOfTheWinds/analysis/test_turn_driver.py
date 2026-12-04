@@ -377,6 +377,24 @@ class TurnDriverTest(unittest.TestCase):
                     native,_=self.compare(dict(operation='floor-pickup',state=state,input={}))
                     self.assertEqual(native['oracleContract'],'original-1038:04a4-pickup-28')
 
+    def test_floor_pickup_invalidates_occupied_tile_even_when_admission_fails(self):
+        with gzip.open(ROOT/'evidence/ghidra/floor-pickup-episode-1.json.gz','rt') as stream:
+            traces=json.load(stream)['traces']
+        for index,empty in ((0,False),(1,False),(3,False),(0,True)):
+            with self.subTest(index=index,empty=empty):
+                state=json.loads(json.dumps(traces[index]['before']))
+                state['nextHandle']=state.get('nextHandle',max(map(int,state['records']))+2)
+                data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x4eae,0x1234)
+                x,y=data[0x4d1d],data[0x4d1c]
+                if empty:data[0xce4+(y*64+x)*3]=0
+                state['data']=data.hex()
+                native,_=self.compare(dict(operation='floor-pickup',state=state,input={},
+                    paintContext=dict(clientRect=[0,0,2048,2048],dirtyRects=[])))
+                left=x-struct.unpack_from('<H',data,0x3d84)[0]
+                top=y-struct.unpack_from('<H',data,0x4be8)[0]
+                self.assertEqual(native['paintContract']['afterHost']['dirtyRects'],
+                    [] if empty else [[left*32,top*32,(left+1)*32,(top+1)*32]])
+
     def test_floor_free_hand_phase_and_drop_retained_shop_caller_envelope(self):
         with gzip.open(ROOT/'evidence/ghidra/floor-pickup-episode-1.json.gz','rt') as stream:
             pickup=json.load(stream)['traces'][:12]

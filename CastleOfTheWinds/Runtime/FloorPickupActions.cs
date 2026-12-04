@@ -80,6 +80,7 @@ internal static class FloorPickupActions
             items.FreeInventory(root);
             if (levels.RemoveIfEmpty(index)) data[cell + 2] = 0;
         }
+        levels.PaintHost.InvalidateTile(new(data[0x4d1d], data[0x4d1c]));
         return messages.ToArray();
     }
     static string ItemName(ushort handle, byte[] data, ItemStore items, NeImage image)

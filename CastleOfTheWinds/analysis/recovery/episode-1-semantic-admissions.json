@@ -1430,12 +1430,14 @@
     },
     {
       "path": "Runtime/FloorPickupActions.cs",
-      "sha256": "caf01ee3ba0d85b3a0e860b8fb57028404fbd058737711bb5b1569cc1659d899",
+      "sha256": "f36d4e0a62ac8881ee600f04ef3af655802d411c1031d7ecc678b8b52c15c67e",
       "review": "reviewed",
       "notes": [
         "Reviewed shared-name pickup refusal and native purse-admission preflight; no captured-state restriction. Message adds verified save/reload guidance without changing its condition.",
-        "Read end-to-end: item-kind/layout guards, current floor ownership, purse/bag capacity and free-hand transfer. Checks inspect properties/current ownership rather than captured bytes."
-      ]
+        "Read end-to-end: item-kind/layout guards, current floor ownership, purse/bag capacity and free-hand transfer. Checks inspect properties/current ownership rather than captured bytes.",
+        "Reviewed original1038:0af6 final10a0:1326(1,x,y): invalidate the occupied ground tile after Get, including refused/partial admission, but not a missing floor root. One paint callback only; gameplay admission, ownership, messages, time and RNG unchanged. Native paint regression and captured earned479-copper pickup verify the condition."
+      ],
+      "previousSha256": "caf01ee3ba0d85b3a0e860b8fb57028404fbd058737711bb5b1569cc1659d899"
     },
     {
       "path": "Runtime/GeneratedItemFactory.cs",
