@@ -65,6 +65,30 @@ class CampaignProgressTest(unittest.TestCase):
                 self.assertEqual(n['request']('/api/games/g/move',dict(action=1),
                                              auto_phase_door=automatic),expected)
 
+    def test_melee_immune_target_escapes_before_optional_attack(self):
+        for immune,action,affordable,expected in ((True,2,True,'phase'),
+                (False,2,True,'bolt'),(True,3,True,'bolt'),(True,2,False,'bolt')):
+            with self.subTest(immune=immune,action=action,affordable=affordable):
+                player=dict(area=20,x=30,y=11,health=25,maximumHealth=32,mana=5,bag=[],
+                    spells=[dict(index=4,canCast=True,manaCost=1 if affordable else 6)])
+                actor=dict(state=[200,0],position=dict(x=31,y=10))
+                record=bytearray(34);record[1]=35
+                dev=dict(data=bytes(65536).hex(),records={'200':record.hex()})
+                definitions=bytearray(0xc9+35*18)
+                struct.pack_into('<H',definitions,0xc7+35*18,0x10 if immune else 0)
+                def http(path,*args):
+                    if path.startswith('/__dev/'):return dict(state=dev)
+                    if path.endswith('/scene'):return dict(scene=dict(objects=[actor]))
+                    return dict(state=player)
+                n=vars(rules).copy();n.update(http_request=http,has_timed_effect=lambda *a:False,
+                    has_player_shield=lambda *a:True,creature_definitions=definitions,graphics=b'',
+                    can_cast_training_bolt=lambda *a:True,
+                    visible_bolt_target=lambda *a,**kw:None if kw.get('species_filter') is not None else (31,10),
+                    cast_training_bolt=lambda *a:'bolt',cast_phase_door=lambda *a:'phase',
+                    church_visits={},church_visit_session=None)
+                exec(self.functions('request','reset_church_visit_session'),n)
+                self.assertEqual(n['request']('/api/games/g/move',dict(action=action)),expected)
+
     def test_adjacent_uncured_poisoner_escape_precedes_optional_attack(self):
         cure='010bdc05000000005402110078100000010000000000'
         for area,distance,poison,carried,cure_spell,affordable,enabled,automatic,expected in (

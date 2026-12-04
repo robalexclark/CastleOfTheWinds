@@ -562,6 +562,16 @@ def has_poison_attack_descriptor(entity):
         raise ValueError('Expected a complete creature record.')
     return any(5 <= entity[35 + index * 4] >> 1 <= 7 for index in range(entity[18]))
 
+def melee_immune_target(player, scene, state, creature_definitions, action):
+    dx,dy=DIRECTIONS[action-1]
+    target=(player['x']+dx,player['y']+dy)
+    for actor in scene['objects']:
+        if any(actor['state'][:2]) and (actor['position']['x'],actor['position']['y'])==target:
+            species=bytes.fromhex(state['records'][str(actor['state'][0]|actor['state'][1]<<8)])[1]
+            return bool(struct.unpack_from('<H',creature_definitions,0xc7+species*18)[0]&0x10)
+    return False
+
+
 def uncured_adjacent_poisoner(player, scene, state):
     records=state['records']
     if any(is_cure_poison_item(bytes.fromhex(records.get(str(item['handle']),'')))
