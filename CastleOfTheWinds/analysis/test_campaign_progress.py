@@ -9,7 +9,7 @@ from analysis.campaign_route_rules import CampaignTrainingProgress, campaign_des
 class CampaignProgressTest(unittest.TestCase):
     def test_early_melee_training_runs_before_depth_scaled_target_is_satisfied(self):
         from types import SimpleNamespace
-        for area,level,attack_spell,expected in ((3,2,False,[3]),(4,2,False,[3]),
+        for area,level,attack_spell,expected in ((3,1,False,[2]),(3,2,False,[3]),(4,2,False,[3]),
                 (5,2,False,[3]),(6,2,False,[]),(3,3,False,[]),(3,2,True,[])):
             with self.subTest(area=area,level=level,attack_spell=attack_spell):
                 state=dict(area=area,level=level,health=16,maximumHealth=16,mana=8,
@@ -29,7 +29,7 @@ class CampaignProgressTest(unittest.TestCase):
                 self.assertEqual(calls,expected)
 
     def test_early_melee_target_profiles_and_readiness_share_safe_weak_targets(self):
-        for area,level,attack_spell,reachable,expected in ((3,2,False,True,1),
+        for area,level,attack_spell,reachable,expected in ((3,1,False,True,2),(3,1,False,False,2),(3,2,False,True,1),
                 (3,2,False,False,1),(6,2,False,True,2),(3,3,False,True,2),
                 (3,2,True,True,2)):
             with self.subTest(area=area,level=level,attack_spell=attack_spell,reachable=reachable):

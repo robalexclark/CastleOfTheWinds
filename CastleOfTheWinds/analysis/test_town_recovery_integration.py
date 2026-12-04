@@ -497,7 +497,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             self.assertEqual(chosen,[expected]);self.assertEqual(choices,[expected])
 
     def test_early_descent_retrains_after_recovery_exposes_a_safe_target(self):
-        initial=dict(area=3,level=1,health=9,maximumHealth=11,mana=3,maximumMana=5,spells=[],deathReason=None)
+        initial=dict(area=3,level=2,health=9,maximumHealth=11,mana=3,maximumMana=5,spells=[],deathReason=None)
         recovered=dict(initial,health=11,mana=5)
         trained=dict(recovered,x=46,y=42)
         returned=dict(trained,x=27,y=38)
@@ -1845,7 +1845,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertIsNone(recover('/api/games/g',3,18,prefer_town=True))
 
     def test_training_escapes_early_multiple_creatures_including_the_forest(self):
-        for area,health,maximum,count in ((2,3,11,2),(2,7,11,2),(3,15,20,2),(2,5,11,1),(3,10,20,1)):
+        for area,health,maximum,count in ((3,10,11,2),(3,11,11,2),(2,3,11,2),(2,7,11,2),(3,15,20,2),(2,5,11,1),(3,10,20,1)):
             with self.subTest(area=area,health=health,count=count):
                 player=dict(area=area,level=1,x=0,y=0,health=health,maximumHealth=maximum,
                             mana=5,spells=[dict(index=4,canCast=True,manaCost=1)],deathReason=None,story=None)
@@ -1877,7 +1877,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         for health,count,expected in ((11,2,True),(15,2,True),(16,2,False),(11,1,False),(10,1,True)):
             with self.subTest(health=health,count=count):
                 scope=dict(state=dict(health=health,maximumHealth=20),nearby_identities=list(range(count)),
-                           threatened=True,single_wounded_target=False)
+                           threatened=True,single_wounded_target=False,early_crowd=False)
                 self.assertEqual(eval(expression,scope),expected)
                 scope['threatened']=False
                 self.assertFalse(eval(expression,scope))

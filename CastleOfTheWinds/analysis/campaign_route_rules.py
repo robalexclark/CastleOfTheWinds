@@ -575,7 +575,7 @@ def native_depth(data, area):
 
 
 def early_melee_training(player):
-    return (3<=player['area']<=5 and player['level']<3 and not any(
+    return (3<=player['area']<=5 and player['level']==2 and not any(
         spell['index'] in (3,7) and spell['canCast'] for spell in player['spells']))
 
 

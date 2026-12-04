@@ -1443,10 +1443,12 @@ def hunt_until_level(prefix,level,target_level):
         single_wounded_target=(locked_identity is not None and nearby_identities==[locked_identity]
                                and actor_health[locked_identity]==1
                                and state['health']*3>state['maximumHealth'])
+        early_crowd=(3<=state['area']<=5 and state['level']==1 and sum(
+            max(abs(pos[0]-state['x']),abs(pos[1]-state['y']))<=1 for pos in actor_at)>=2)
         # Multiple creatures can close and kill in one turn above the single-enemy threshold.
-        if (state['health']*2<=state['maximumHealth'] or
+        if (early_crowd or state['health']*2<=state['maximumHealth'] or
                 state['health']*4<=state['maximumHealth']*3 and len(nearby_identities)>1) and threatened and not single_wounded_target:
-            escape_limit=(3,4) if len(nearby_identities)>1 else (1,2)
+            escape_limit=(1,1) if early_crowd else (3,4) if len(nearby_identities)>1 else (1,2)
             if not emergency_phase_door_used and should_cast_campaign_phase_door(
                     state['health'],state['maximumHealth'],state['spells'],state['mana'],True,escape_limit):
                 emergency_phase_door_used=True
