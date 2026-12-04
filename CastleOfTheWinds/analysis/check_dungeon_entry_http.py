@@ -6,7 +6,7 @@ import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
 from check_public_save_restart import prepare_original_item_use
-from campaign_route_rules import map_target_in_view, bolt_path_clear, boss_withdrawal_step, can_cast_training_bolt, training_bolt_index, visible_bolt_target, AnimationClockState, MERCHANT_SALE_ADAPTER_LIMITATION, merchant_sale_context, merchant_sale_after_context, pending_item_target_public_messages, inventory_transfer_context, inventory_transfer_after_context, apply_inventory_transfer_context, CampaignTrainingProgress, campaign_descent_ready, campaign_training_complete, native_depth
+from campaign_route_rules import merchant_buy_context, merchant_buy_after_context, merchant_buy_public_messages, map_target_in_view, bolt_path_clear, boss_withdrawal_step, can_cast_training_bolt, training_bolt_index, visible_bolt_target, AnimationClockState, MERCHANT_SALE_ADAPTER_LIMITATION, merchant_sale_context, merchant_sale_after_context, pending_item_target_public_messages, inventory_transfer_context, inventory_transfer_after_context, apply_inventory_transfer_context, CampaignTrainingProgress, campaign_descent_ready, campaign_training_complete, native_depth
 from campaign_route_rules import melee_immune_target, uncured_adjacent_poisoner, floor_items, preferred_equipment_slots, pickup_equipment_slot, PaintHostState, paint_comparison_context, require_same_paint_host
 from campaign_route_rules import is_recovery_town, town_service_events, campaign_recovery_sale_candidate, DIRECTIONS as directions, actor_safe, adjacent_actor_action, early_isolated_adjacent_action, armor_protection_bonus, normal_weapon_damage_score, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, campaign_recovery_funding_target, campaign_town_stair_order, cached_town_route_lengths, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_armor_upgrade, choose_weapon_upgrade, choose_empty_protection_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_player_shield, has_timed_effect, can_outlast_poison, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, retain_campaign_target, route_prefix_to_actor, safer_target_order, safer_training_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, town_return_connectors, training_actor_positions as eligible_training_actor_positions, training_actor_profiles as eligible_training_actor_profiles
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
@@ -204,10 +204,10 @@ def cast_magic_arrow_at_adjacent_actor(prefix,state,allowed_targets=None):
           comparison['status'],'RNG',comparison['randomDraws'])
     return cast
 
-def compare_public_step(operation,inputs,state,expected_state=None,expected_messages=None,return_states=False,pending_item_history=None,sale_entered_yes_tail=None,sale_before_message=None):
+def compare_public_step(operation,inputs,state,expected_state=None,expected_messages=None,return_states=False,pending_item_history=None,sale_entered_yes_tail=None,sale_before_message=None,purchase_prompt=None):
     step_comparison_diagnostic.clear()
     try:
-        return _compare_public_step(operation,inputs,state,expected_state,expected_messages,return_states,pending_item_history=pending_item_history,sale_entered_yes_tail=sale_entered_yes_tail,sale_before_message=sale_before_message)
+        return _compare_public_step(operation,inputs,state,expected_state,expected_messages,return_states,pending_item_history=pending_item_history,sale_entered_yes_tail=sale_entered_yes_tail,sale_before_message=sale_before_message,purchase_prompt=purchase_prompt)
     except Exception as error:
         diagnostic={'operation':operation,'input':inputs,'error':str(error),'state':state,
                     'publicAfterStep':expected_state,
@@ -215,6 +215,9 @@ def compare_public_step(operation,inputs,state,expected_state=None,expected_mess
                     'publicAfterPaintHost':getattr(expected_state,'paint_host',None),
                     **step_comparison_diagnostic}
         if pending_item_history is not None:diagnostic['beforePublicMessage']=pending_item_history
+        if operation=='merchant-buy':
+            diagnostic['publicPurchasePrompt']=purchase_prompt
+            diagnostic['publicInventoryTransferTail']=getattr(expected_state,'inventory_transfer_tail',None)
         failure_path=os.environ.get('COTW_STEP_FAILURE_PATH')
         if failure_path:Path(failure_path).write_text(json.dumps(diagnostic,separators=(',',':')))
         print('PUBLIC_STEP_COMPARISON_FAILURE '+json.dumps({'operation':operation,'input':inputs,'error':str(error),
@@ -399,7 +402,7 @@ def prepare_target_comparison_state(operation,inputs,state):
             struct.pack_into('<H',data,0x4d88,1)
     return dict(state,data=data.hex()) if data.hex()!=state['data'] else state
 
-def _compare_public_step(operation,inputs,state,expected_state=None,expected_messages=None,return_states=False,pending_item_history=None,sale_entered_yes_tail=None,sale_before_message=None):
+def _compare_public_step(operation,inputs,state,expected_state=None,expected_messages=None,return_states=False,pending_item_history=None,sale_entered_yes_tail=None,sale_before_message=None,purchase_prompt=None):
     step_comparison_diagnostic.clear()
     if operation=='church-visit' and not isinstance(state,AnimationClockState):
         raise NotImplementedError('Native2470 Temple visit requires the actual observed animation-clock input trace.')
@@ -420,7 +423,9 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
         inputs=dict(inputs,finishQueuedInput=True)
     transfer_context=inventory_transfer_context(state,inputs) if operation=='inventory-transfer' else None
     sale_context=merchant_sale_context(state,inputs) if operation=='merchant-sale' else None
-    comparison_state=(apply_inventory_transfer_context(state,(sale_context or transfer_context)['before']) if sale_context or transfer_context
+    buy_context=merchant_buy_context(state,inputs) if operation=='merchant-buy' else None
+    context=buy_context or sale_context or transfer_context
+    comparison_state=(apply_inventory_transfer_context(state,context['before']) if context
                       else prepare_target_comparison_state(operation,inputs,state))
     effective_request={'operation':operation,'input':inputs,'state':comparison_state}
     if operation=='queued-movement' and 'acknowledge' in inputs:
@@ -559,14 +564,20 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
         # Retail setup is determined from the BEFORE command context. Repeating
         # its target lookup at the new position would prepare a different next move.
         expected_prepared=expected_state if operation in ('queued-movement','merchant-close','inventory-transfer') else prepare_target_comparison_state(operation,inputs,expected_state)
-        if transfer_context:
+        if transfer_context or buy_context:
             public_tail=getattr(expected_state,'inventory_transfer_tail',None)
+            # JSON casing differs between CLI default and HTTP web serializers.
+            normalize_tail=lambda tail:{key[0].lower()+key[1:]:value for key,value in tail.items()} if isinstance(tail,dict) else tail
             if public_tail!=managed.get('inventoryTransferTail'):
-                # JSON casing differs between CLI default and HTTP web serializers.
-                normalize_tail=lambda tail:{key[0].lower()+key[1:]:value for key,value in tail.items()} if isinstance(tail,dict) else tail
                 if normalize_tail(public_tail)!=normalize_tail(managed.get('inventoryTransferTail')):
                     raise AssertionError('Managed/public pre-scheduler inventory-transfer outcome mismatch')
-            expected_prepared=apply_inventory_transfer_context(expected_state,inventory_transfer_after_context(transfer_context,public_tail))
+            if transfer_context:
+                expected_prepared=apply_inventory_transfer_context(expected_state,inventory_transfer_after_context(transfer_context,public_tail))
+            else:
+                expected_prepared=apply_inventory_transfer_context(expected_state,merchant_buy_after_context(buy_context,public_tail))
+                tail=normalize_tail(public_tail) if public_tail is not None else None
+                if native['purchaseDialog']['reachedUiTail']!=bool(tail and tail['reachedUiTail']) or native['purchaseDialog']['sourceCount']!=(tail['sourceCount'] if tail else None):
+                    raise AssertionError('Original purchase pre-scheduler count differs from actual public receipt')
         if sale_context:
             expected_prepared=apply_inventory_transfer_context(expected_state,merchant_sale_after_context(sale_context,expected_state,sale_entered_yes_tail))
         if paint_host is not None:expected_prepared,_=paint_comparison_context(expected_prepared,paint_host)
@@ -581,7 +592,8 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
             raise AssertionError(('Managed step/public logical-record mismatch',operation))
         if managed['state']['nextHandle']!=expected_state['nextHandle']:
             raise AssertionError(('Managed step/public allocator mismatch',operation))
-    public_messages=native['messages']
+    public_messages=(merchant_buy_public_messages(native,managed,purchase_prompt) if buy_context and expected_state is not None
+                     else native['messages'])
     if expected_messages is not None and native['messages']!=expected_messages and pending_item_history is not None:
         if 'target' in inputs or inputs.get('cancel'):
             raise AssertionError('Pending item history projection covers only initial target setup')
@@ -607,8 +619,8 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
         result['oracleContract']=contract
     result['messageComparison']='emission-delta'
     if public_messages!=native['messages']:
-        result['messageComparison']='sale-no-tail-known-history' if sale_context else 'pending-target-known-history'
-        result['retainedBefore']=len(public_messages)-len(native['messages'])
+        result['messageComparison']='purchase-dialog-and-emission-delta' if buy_context else 'sale-no-tail-known-history' if sale_context else 'pending-target-known-history'
+        if not buy_context:result['retainedBefore']=len(public_messages)-len(native['messages'])
         result['publicMessages']=public_messages
     if operation=='spell-immediate' and inputs.get('finishQueuedInput',False):
         contract=native.get('oracleContract')
@@ -640,6 +652,9 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
         result['inputContext']='BEFORE-derived bag/merchant rows; logical selection reducer strict, no excluded bytes'
     if transfer_context:
         result['inputContext']='Tier B public Win16-context projection; BEFORE ownership and actual pre-scheduler tail/count; all logical selections strict'
+    if buy_context:
+        result['inputContext']='Tier B public Win16 stock/bag rows; BEFORE ownership, actual pre-scheduler purchase receipt and public price prompt; no excluded bytes'
+        result['purchaseDialog']=native['purchaseDialog']
     if return_states:
         if after_paint_host is not None:
             following=dict(after_paint_host,virtualResources=paint_host['virtualResources'])

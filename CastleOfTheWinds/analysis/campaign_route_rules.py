@@ -134,6 +134,73 @@ def merchant_sale_context(state, inputs):
                 sourceRow=source_row,sourceWindow=1 if source_row is None else source_row+2,targetRow=target_row,targetWindow=target_row+2)
 
 
+def merchant_buy_context(state, inputs):
+    """Original retail stock/bag HWND rows, in comparison copies only."""
+    data=bytes.fromhex(state['data']);records=state['records']
+    word=lambda raw,offset:struct.unpack_from('<H',raw,offset)[0]
+    handle=inputs.get('handle');shop=word(data,0x5ae)
+    if type(handle) is not int or not 0<handle<=65535 or type(inputs.get('proceed')) is not bool:
+        raise ValueError('Purchase context requires an item and explicit price decision')
+    if data[0x4eb6]!=2 or shop not in (0,1,4,5,6,7):
+        raise ValueError('Purchase context requires an active retail merchant')
+    player=bytes.fromhex(records[str(word(data,0x4dea))]);bag=word(player,108)
+    stock=word(data,0x52e+shop*14)
+    if not bag or not stock or str(bag) not in records or str(stock) not in records:
+        raise ValueError('Purchase context requires actual stock and bag records')
+    raw=bytes.fromhex(records[str(stock)]);count=word(raw,36)
+    if len(raw)<40+count*5:raise ValueError('Truncated purchase stock')
+    indices=[i for i in range(count) if word(raw,43+i*5)==handle]
+    if len(indices)!=1:raise ValueError('Purchase context requires unique stock ownership')
+    item=bytes.fromhex(records[str(handle)]);quantity=bool(item[9]&8)
+    if quantity and 'quantityText' not in inputs:
+        raise ValueError('Quantity purchase context requires its actual text or Cancel')
+    index=indices[0];rows=bytearray(34)
+    for row,owner in enumerate((stock,bag)):
+        start=row*17;struct.pack_into('<H',rows,start,row+2);rows[start+10]=2;rows[start+11]=1-row
+        struct.pack_into('<HH',rows,start+13,index if row==0 else 65535,owner)
+    before={0x4b60:bytes(rows),0x4cbc:struct.pack('<H',2),0x4d88:struct.pack('<H',1),
+            0x4914:bytes(2),0x4156:data[0x4156:0x4158],0x1c6:struct.pack('<H',index),
+            0x1c8:struct.pack('<H',index),0x4d8c:struct.pack('<H',handle),0x4ebc:struct.pack('<H',1)}
+    return dict(before=before,stockHandle=stock,sourceIndex=index,handle=handle,
+                quantity=quantity,proceed=inputs['proceed'])
+
+
+def merchant_buy_after_context(context, outcome):
+    """Project original179f selection from the actual PRE-191c purchase receipt."""
+    before=context['before'];rows=bytearray(before[0x4b60]);tail=False
+    if outcome is not None:
+        outcome={key[0].lower()+key[1:]:value for key,value in outcome.items()}
+        if (outcome.get('destination')!='bag' or outcome.get('sourceOwner')!=context['stockHandle'] or
+                outcome.get('fromHand') is not False or outcome.get('targetIsIcon') is not False or
+                type(outcome.get('handle')) is not int or not 0<outcome['handle']<=65535 or
+                not context['quantity'] and outcome['handle']!=context['handle']):
+            raise ValueError('Purchase receipt has the wrong source, target or item')
+        if (type(outcome.get('reachedUiTail')) is not bool or type(outcome.get('sourceCount')) is not int or
+                not 0<=outcome['sourceCount']<=65535 or not context['proceed']):
+            raise ValueError('Invalid pre-scheduler purchase receipt')
+        tail=outcome['reachedUiTail']
+        if tail:
+            count=outcome['sourceCount'];signed_count=count if count<32768 else count-65536
+            selected=context['sourceIndex']
+            selected=65535 if not count else (selected-1)&65535 if struct.unpack_from('<h',rows,13)[0]>=signed_count else selected
+            struct.pack_into('<H',rows,13,selected);struct.pack_into('<H',rows,30,0)
+    return {0x4b60:bytes(rows),0x4cbc:before[0x4cbc],0x4d88:before[0x4d88],
+            0x4156:before[0x4156],0x4914:struct.pack('<H',1 if tail else 0),
+            0x1c6:struct.pack('<H',65535),0x1c8:struct.pack('<H',65535)}
+
+
+def merchant_buy_public_messages(native, managed, public_prompt):
+    keys=('pending','answered','text','price','reachedUiTail','sourceCount','wholeCallerCompleted')
+    original=native['purchaseDialog'];replay=managed['purchaseDialog']
+    if {k:original[k] for k in keys}!={k:replay[k] for k in keys}:
+        raise AssertionError('Native/managed purchase dialog differs')
+    if original['text']!=public_prompt:raise AssertionError('Actual public purchase prompt differs')
+    messages=native['messages']
+    if public_prompt is None:return messages
+    if messages[:1]!=[public_prompt]:raise AssertionError('Original purchase prompt is not the first dialog emission')
+    return messages[1:]
+
+
 def merchant_sale_after_context(context, state, entered_yes_tail):
     """Original0ed0 selection reducer, using this side's actual source count.
 
