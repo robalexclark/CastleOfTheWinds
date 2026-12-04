@@ -562,6 +562,18 @@ def has_poison_attack_descriptor(entity):
         raise ValueError('Expected a complete creature record.')
     return any(5 <= entity[35 + index * 4] >> 1 <= 7 for index in range(entity[18]))
 
+def uncured_adjacent_poisoner(player, scene, state):
+    records=state['records']
+    if any(is_cure_poison_item(bytes.fromhex(records.get(str(item['handle']),'')))
+           for item in player.get('bag',[])) or any(
+            spell['index']==12 and spell['canCast'] and spell['manaCost']<=player['mana']
+            for spell in player['spells']):return False
+    return any(any(actor['state'][:2]) and
+               max(abs(actor['position']['x']-player['x']),abs(actor['position']['y']-player['y']))<=1 and
+               has_poison_attack_descriptor(bytes.fromhex(records[str(actor['state'][0]|actor['state'][1]<<8)]))
+               for actor in scene['objects'])
+
+
 def training_actor_profiles(data, records, has_cure):
     registry_handle=struct.unpack_from('<H',data,0x4eba)[0]
     if registry_handle==0:return []

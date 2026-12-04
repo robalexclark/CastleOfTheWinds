@@ -49,7 +49,8 @@ class CampaignProgressTest(unittest.TestCase):
                     spells=[dict(index=4,canCast=enabled,manaCost=1 if affordable else 16),
                             dict(index=7,canCast=True,manaCost=2)])
                 actor=dict(state=[200,0],position=dict(x=44-distance,y=39))
-                dev=dict(data=bytes(65536).hex(),records={'200':bytes([0,species]).hex()})
+                raw=bytearray(34);raw[1]=species
+                dev=dict(data=bytes(65536).hex(),records={'200':raw.hex()})
                 def http(path,*args):
                     if path.startswith('/__dev/'):return dict(state=dev)
                     if path.endswith('/scene'):return dict(scene=dict(objects=[actor]))
@@ -58,6 +59,46 @@ class CampaignProgressTest(unittest.TestCase):
                     has_player_shield=lambda *a:True,creature_definitions=b'',graphics=b'',
                     can_cast_training_bolt=lambda *a:True,
                     visible_bolt_target=lambda *a,**kw:(43,39),
+                    cast_training_bolt=lambda *a:'bolt',cast_phase_door=lambda *a:'phase',
+                    church_visits={},church_visit_session=None)
+                exec(self.functions('request','reset_church_visit_session'),n)
+                self.assertEqual(n['request']('/api/games/g/move',dict(action=1),
+                                             auto_phase_door=automatic),expected)
+
+    def test_adjacent_uncured_poisoner_escape_precedes_optional_attack(self):
+        cure='010bdc05000000005402110078100000010000000000'
+        for area,distance,poison,carried,cure_spell,affordable,enabled,automatic,expected in (
+                (11,1,True,False,False,True,True,True,'phase'),
+                (11,1,True,False,False,True,True,False,'phase'),
+                (3,1,True,False,False,True,True,True,'phase'),
+                (20,1,True,False,False,True,True,True,'phase'),
+                (11,2,True,False,False,True,True,True,'bolt'),
+                (11,1,False,False,False,True,True,True,'bolt'),
+                (11,1,True,True,False,True,True,True,'bolt'),
+                (11,1,True,False,True,True,True,True,'bolt'),
+                (11,1,True,False,False,False,True,True,'bolt'),
+                (11,1,True,False,False,True,False,True,'bolt'),
+                (7,1,True,False,False,True,True,True,'bolt'),
+                (21,1,True,False,False,True,True,True,'bolt')):
+            with self.subTest(area=area,distance=distance,poison=poison,carried=carried,
+                              cure_spell=cure_spell,affordable=affordable,enabled=enabled,
+                              automatic=automatic):
+                state=dict(area=area,x=14,y=37,health=13,maximumHealth=16,mana=7,
+                    bag=[dict(handle=300)] if carried else [],
+                    spells=[dict(index=4,canCast=enabled,manaCost=1 if affordable else 8),
+                            dict(index=7,canCast=True,manaCost=2)])
+                if cure_spell:state['spells'].append(dict(index=12,canCast=True,manaCost=1))
+                raw=bytearray(38);raw[1]=64;raw[18]=1;raw[35]=(5 if poison else 0)<<1
+                actor=dict(state=[200,0],position=dict(x=14-distance,y=37))
+                dev=dict(data=bytes(65536).hex(),records={'200':raw.hex(),'300':cure})
+                def http(path,*args):
+                    if path.startswith('/__dev/'):return dict(state=dev)
+                    if path.endswith('/scene'):return dict(scene=dict(objects=[actor]))
+                    return dict(state=state)
+                n=vars(rules).copy();n.update(http_request=http,has_timed_effect=lambda *a:False,
+                    has_player_shield=lambda *a:True,creature_definitions=b'',graphics=b'',
+                    can_cast_training_bolt=lambda *a:True,
+                    visible_bolt_target=lambda *a,**kw:None if kw.get('species_filter') is not None else (13,37),
                     cast_training_bolt=lambda *a:'bolt',cast_phase_door=lambda *a:'phase',
                     church_visits={},church_visit_session=None)
                 exec(self.functions('request','reset_church_visit_session'),n)

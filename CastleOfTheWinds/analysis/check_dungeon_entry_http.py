@@ -7,7 +7,7 @@ from pathlib import Path
 from collections import deque
 from check_public_save_restart import prepare_original_item_use
 from campaign_route_rules import map_target_in_view, bolt_path_clear, boss_withdrawal_step, can_cast_training_bolt, training_bolt_index, visible_bolt_target, AnimationClockState, MERCHANT_SALE_ADAPTER_LIMITATION, merchant_sale_context, merchant_sale_after_context, pending_item_target_public_messages, inventory_transfer_context, inventory_transfer_after_context, apply_inventory_transfer_context, CampaignTrainingProgress, campaign_descent_ready, campaign_training_complete, native_depth
-from campaign_route_rules import floor_items, preferred_equipment_slots, pickup_equipment_slot, PaintHostState, paint_comparison_context, require_same_paint_host
+from campaign_route_rules import uncured_adjacent_poisoner, floor_items, preferred_equipment_slots, pickup_equipment_slot, PaintHostState, paint_comparison_context, require_same_paint_host
 from campaign_route_rules import is_recovery_town, town_service_events, campaign_recovery_sale_candidate, DIRECTIONS as directions, actor_safe, adjacent_actor_action, early_isolated_adjacent_action, armor_protection_bonus, normal_weapon_damage_score, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, campaign_recovery_funding_target, campaign_town_stair_order, cached_town_route_lengths, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_armor_upgrade, choose_weapon_upgrade, choose_empty_protection_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_player_shield, has_timed_effect, can_outlast_poison, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, retain_campaign_target, route_prefix_to_actor, safer_target_order, safer_training_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, town_return_connectors, training_actor_positions as eligible_training_actor_positions, training_actor_profiles as eligible_training_actor_profiles
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
@@ -836,6 +836,12 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                 bytes.fromhex(dev_state['records'][str(obj['state'][0]|obj['state'][1]<<8)])[1]==36
                 for obj in scene['objects']):
             print('PUBLIC_ADJACENT_GLOB_ESCAPE',player['health'],player['mana'],flush=True)
+            return cast_phase_door(prefix)
+        # Target filtering cannot prevent a poisoner closing during another fight.
+        if body['action'] in range(1,9) and (3<=player['area']<=6 or 10<=player['area']<=20) and any(
+                spell['index']==4 and spell['canCast'] and spell['manaCost']<=player['mana']
+                for spell in player['spells']) and uncured_adjacent_poisoner(player,scene,dev_state):
+            print('PUBLIC_ADJACENT_POISONER_ESCAPE',player['health'],player['mana'],flush=True)
             return cast_phase_door(prefix)
         if player['area']==20 and body['action'] in range(1,9):
             boss=visible_bolt_target(player,rendered,dev_state,creature_definitions,training_target_positions,

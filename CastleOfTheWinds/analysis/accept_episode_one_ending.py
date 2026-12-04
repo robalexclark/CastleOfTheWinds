@@ -439,6 +439,7 @@ def main():
         'caveManaRecoveryPolicy':'before an optional cave down-stair approach, run existing recovery when mana is exhausted; before descent, return to town if mana remains at most half maximum; preserve ordinary town routing and failure outcomes',
         'automaticArrowStoryPolicy':'if an automatic adjacent Magic Arrow opens a story, yield to the existing story handler before planned movement',
         'adjacentGlobEscapePolicy':'before optional cave movement or bolts, use affordable Phase Door beside a Gelatinous Glob regardless of the low-health escape flag; retain explicit withdrawal and stair inputs',
+        'adjacentPoisonerEscapePolicy':'before optional dungeon movement or bolts, use affordable Phase Door beside a poisoner without a carried cure or affordable Neutralize Poison; retain explicit withdrawal and stair inputs',
         'earlyAdjacentPolicy':'before ordinary movement in dungeon areas3..6 and10..20, finish one isolated eligible adjacent creature with at most half player maximum HP while above half health and unpoisoned; retain training targets and townward retreat',
         'checkpointReplacementPolicy':'same-floor saves require nondecreasing current health and mana plus a recorded progress gain',
         'deathCheckpointPolicy':'prefer a recorded retreat save with greater level or XP, or a strictly stronger known normal weapon, while retaining nondecreasing level, XP, health and mana; otherwise deepest save',
