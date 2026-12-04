@@ -1607,7 +1607,8 @@ def enter_area3_from_area2(prefix,state):
     state=train_current_floor(prefix,connector_training_level)
     if state['deathReason']:return prefix,state
     # The occupied second area guards its cave mouth; approach without bumping the fixed creatures.
-    for _ in range(12):
+    # Blocker resolution may need to walk across the forest before reaching its creature.
+    for _ in range(512):
         state=request(prefix)['state']
         if state['deathReason']:return prefix,state
         path=route_to(prefix,(29,3))

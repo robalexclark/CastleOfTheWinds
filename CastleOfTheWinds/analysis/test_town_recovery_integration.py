@@ -36,6 +36,35 @@ def scene():
     return result
 
 class TownRecoveryIntegrationTest(unittest.TestCase):
+    def test_cave_entry_allows_a_long_blocker_approach_and_stops_on_death(self):
+        from types import SimpleNamespace
+        for death_after in (None,3):
+            with self.subTest(death_after=death_after):
+                state=dict(area=2,x=24,y=39,health=16,mana=8,spells=[],deathReason=None)
+                approaches=[];moves=[]
+                def blocker(*args):
+                    approaches.append((state['x'],state['y']))
+                    state['y']-=1
+                    if len(approaches)==25:state.update(x=29,y=3)
+                    if len(approaches)==death_after:state['deathReason']='Killed by a Giant Rat'
+                    return True
+                cells=[dict(terrain=0) for _ in range(48*40)];cells[3*48+29]['terrain']=19
+                def request(path,body=None):
+                    if path.endswith('/scene'):return dict(scene=dict(cells=cells))
+                    if body is None:return dict(state=state)
+                    moves.append(body['action'])
+                    if body['action']==9:return dict(state,message='No stairs up here')
+                    self.assertEqual(body['action'],10);state['area']=3;return state
+                enter=actual('enter_area3_from_area2',train_current_floor=lambda *a:state,
+                    request=request,route_to=lambda *a:[] if len(approaches)>=25 else None,
+                    fight_route_blocker=blocker,training_actor_positions=lambda *a:{(29,3)},
+                    http_request=lambda *a:dict(state={}),os=SimpleNamespace(environ={}))
+                prefix,result=enter('/game',state)
+                self.assertEqual(prefix,'/game')
+                self.assertEqual(len(approaches),death_after or 25)
+                self.assertEqual(result['area'],2 if death_after else 3)
+                self.assertEqual(moves,[] if death_after else [9,10])
+
     def test_known_starting_spare_funds_protection_only_when_its_offer_is_enough(self):
         for weapon,offer,known,health,poisoned,sell in (
                 ('Normal Hammer',240,True,16,False,True),('Normal Hammer',10,True,16,False,False),

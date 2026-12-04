@@ -799,3 +799,30 @@ Save and fresh Firefox/server reload retained that state. All515 focused tests
 pass. Evidence, negative rehearsals and save hashes are durable in
 ~/.local/state/cotw/training-fallback-forest-evidence.json. This is rehearsal,
 not an accepted campaign win. Game rules, saves, profiles and budgets unchanged.
+
+
+### Allow the cave blocker approach to reach its creature
+
+Candidate b63959ac passed the full agreed gate in787.719 seconds, including
+654 native checks and250 managed groups, public save/browser and clean publish.
+Its independent B/D0 then ended subprocess-failed after4292 intents,3 reloads
+and646.245643 active seconds. It remained alive at full16 HP/8 MP in area2,
+with a12-XP area4 earned checkpoint. This terminal outcome and all prior
+results are sealed; D1-D3 remain unstarted.
+
+The cave-entry loop allowed only12 blocker-resolution iterations although
+fight_route_blocker makes one ordinary approach step per call. The final
+12 recorded commands were successful walking steps, ending at26,27 before
+the controller asserted that29,3 had been reached. The loop now uses the
+existing512-iteration navigation bound; death exits and campaign caps remain.
+A25-step blocker regression fails on the old controller and passes now,
+including immediate stop on death. All517 focused tests pass.
+
+Copied-save native replay matched all12 recorded approach inputs and positions
+with zero RNG draws each and continued through ordinary cave entry. The
+blocked layout itself did not recur on reload, so that replay is not claimed
+as a direct reproduction of the assertion. A separate supported12-XP copy
+gained15 XP and returned safely to town at16 HP/3 MP; its next sortie later
+died by a Large Snake, matching the original. Negative results are retained.
+Evidence: ~/.local/state/cotw/cave-entry-evidence.json. No fresh candidate is
+admitted until another full agreed gate passes.
