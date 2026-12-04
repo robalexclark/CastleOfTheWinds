@@ -7,6 +7,34 @@ from analysis import campaign_route_rules as rules
 from analysis.campaign_route_rules import CampaignTrainingProgress, campaign_descent_ready
 
 class CampaignProgressTest(unittest.TestCase):
+    def test_known_weapon_upgrade_compares_damage_and_affordability(self):
+        hammer='0603900100000000830111000d0c0000000001000400'
+        staff='0605580200000000830111000d0c0000000001000500'
+        sword='0607780500000000830111000d0c0000000001000600'
+        stock=[dict(handle=2,price=630),dict(handle=3,price=1470),dict(handle=4,price=650)]
+        records={'1':hammer,'2':staff,'3':sword,'4':staff}
+        gear=[dict(handle=1,slot=2,canRemove=True)]
+        self.assertEqual(rules.choose_weapon_upgrade(stock,records,gear,656),stock[0])
+        self.assertEqual(rules.choose_weapon_upgrade(stock,records,gear,1470),stock[1])
+        self.assertIsNone(rules.choose_weapon_upgrade(stock,records,gear,629))
+        self.assertIsNone(rules.choose_weapon_upgrade([dict(handle=1,price=1)],records,gear,656))
+        self.assertIsNone(rules.choose_weapon_upgrade([dict(handle=1,price=1)],records,
+                          [dict(handle=3,slot=2,canRemove=True)],656))
+
+    def test_known_weapon_upgrade_retains_unknown_magical_cursed_or_locked_gear(self):
+        normal=bytes.fromhex('0603900100000000830111000d0c0000000001000400')
+        staff='0605580200000000830111000d0c0000000001000500'
+        offer=dict(handle=2,price=630);gear=[dict(handle=1,slot=2,canRemove=True)]
+        for field,value in ((9,0),(9,3),(9,5),(0,7),(10,0x12),(12,56),(18,0),(20,0)):
+            with self.subTest(field=field,value=value):
+                bad=bytearray(normal);bad[field]=value
+                self.assertIsNone(rules.choose_weapon_upgrade([offer],{'1':bad.hex(),'2':staff},gear,656))
+                self.assertIsNone(rules.choose_weapon_upgrade([offer],{'1':normal.hex(),'2':bad.hex()},gear,656))
+        self.assertIsNone(rules.choose_weapon_upgrade([offer],{'1':normal.hex(),'2':staff},
+                          [dict(handle=1,slot=2,canRemove=False)],656))
+        self.assertIsNone(rules.choose_weapon_upgrade([offer],{'2':staff},gear,656))
+        self.assertIsNone(rules.choose_weapon_upgrade([offer],{'1':normal.hex(),'2':'0605'},gear,656))
+
     def test_retreat_checkpoint_keeps_deepest_save_and_rejects_regression(self):
         state=dict(area=17,x=3,y=4,health=20,maximumHealth=39,mana=2,maximumMana=20,
                    level=5,wallet=3,bag=[],equipment=[])

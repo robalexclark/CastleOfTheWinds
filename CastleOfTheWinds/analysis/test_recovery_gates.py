@@ -1585,8 +1585,8 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         self.assertIn('if not campaign_recovery_sale_candidate(raw):continue',shop)
         self.assertIn("if raw[0]==20:continue",shop)
         self.assertIn('PUBLIC_TOWN_SALE_FOR_RECOVERY',shop)
-        self.assertIn("item['name'].endswith('Hammer')",shop)
-        self.assertIn("'weapon:'+hammer['name']",shop)
+        self.assertIn("weapon=choose_weapon_upgrade",shop)
+        self.assertIn("'weapon:'+weapon['name']",shop)
         continuation=source.split("if continue_game_id and os.environ.get('COTW_CONTINUE_CAMPAIGN')=='1' and state['area']==1:",1)[1].split("if continue_game_id and os.environ.get('COTW_CONTINUE_CAMPAIGN')=='1' and state['area']>=7:",1)[0]
         self.assertLess(continuation.index('shop_for_campaign_recovery(prefix,state)'),
                         continuation.index("enter_mine_from_town(prefix)"))

@@ -623,6 +623,28 @@ def pickup_equipment_slot(item, record, equipment):
     occupied={entry['slot'] for entry in equipment if entry['handle']}
     return next((slot for slot in preferred if slot in item['equipmentSlots'] and slot not in occupied),None)
 
+def choose_weapon_upgrade(stock, records, equipment, funds):
+    def damage(item):
+        raw=bytes.fromhex(records.get(str(item['handle']),''))
+        # Compare only identified normal weapons with their single native damage effect.
+        if (len(raw)<22 or raw[0]!=6 or not raw[9]&1 or raw[9]&6 or raw[10]&15!=1 or
+                struct.unpack_from('<H',raw,12)[0]!=0x0c0d):return None
+        bonus,dice,sides=struct.unpack_from('<hHH',raw,16)
+        if bonus<0 or not dice or not sides:return None
+        return dice*(sides+1)+2*bonus
+    current=next((item for item in equipment if item['slot']==2 and item['handle']),None)
+    if current is not None and not current.get('canRemove'):return None
+    current_damage=damage(current) if current is not None else 0
+    if current_damage is None:return None
+    candidates=[]
+    for item in stock:
+        if item['price']>funds:continue
+        score=damage(item)
+        if score is not None and score>current_damage:
+            candidates.append((score,-item['price'],-item['handle'],item))
+    return max(candidates)[-1] if candidates else None
+
+
 def choose_armor_upgrade(stock, records, current_bonus, funds):
     candidates=[]
     for item in stock:

@@ -15,6 +15,7 @@ from campaign_route_rules import campaign_recovery_sale_candidate, is_synchronou
 SOURCE=Path(__file__).with_name('check_dungeon_entry_http.py').read_text()
 FUNCTIONS={node.name:node for node in ast.parse(SOURCE).body if isinstance(node,ast.FunctionDef)}
 def actual(name, **namespace):
+    if name=='shop_at_open_campaign_merchant':namespace.setdefault('choose_weapon_upgrade',rules.choose_weapon_upgrade)
     if name=='progress_before_final_floor':
         data=bytearray(65536);struct.pack_into('<H',data,0x3d88+20*36,8)
         namespace.setdefault('http_request',lambda path:{'state':{'data':data.hex()}})
@@ -64,6 +65,51 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                 self.assertEqual(len(approaches),death_after or 25)
                 self.assertEqual(result['area'],2 if death_after else 3)
                 self.assertEqual(moves,[] if death_after else [9,10])
+
+    def test_shop_upgrades_known_weapon_and_never_downgrades_a_sword_to_a_hammer(self):
+        hammer='0603900100000000830111000d0c0000000001000400'
+        staff='0605580200000000830111000d0c0000000001000500'
+        sword='0607780500000000830111000d0c0000000001000600'
+        for current_name,current_raw,offer_name,offer_raw,price,health,poisoned,upgrade in (
+                ('Normal Hammer',hammer,'Normal Quarter Staff',staff,630,16,False,True),
+                ('Normal Short Sword',sword,'Normal Hammer',hammer,420,16,False,False),
+                ('Normal Hammer',hammer,'Normal Quarter Staff',staff,630,15,False,False),
+                ('Normal Hammer',hammer,'Normal Quarter Staff',staff,630,16,True,False)):
+            with self.subTest(current=current_name,offer=offer_name):
+                old=dict(handle=5,slot=2,name=current_name,canRemove=True)
+                offer=dict(handle=100,name=offer_name,price=price)
+                state=dict(area=0,wallet=656,bank=0,health=health,maximumHealth=16,deathReason=None,
+                           equipment=[old],bag=[],merchant=dict(stock=[offer]))
+                records={'5':current_raw,'100':offer_raw};calls=[]
+                def request(path,body=None):
+                    if path.endswith('/merchant/buy'):
+                        self.assertTrue(upgrade,'Shop tried to downgrade the equipped sword.')
+                        calls.append('buy');state['purchase']={}
+                    elif path.endswith('/merchant/buy/resolve'):
+                        state.update(wallet=656-price,purchase=None,bag=[offer],merchant=dict(stock=[]))
+                    elif path.endswith('/merchant/close'):state['merchant']=None
+                    else:self.fail(path)
+                    return state
+                def transfer(path,body):
+                    self.assertEqual(path,'/game/items/transfer');calls.append(body)
+                    if body['destination']=='bag':
+                        state['equipment']=[];state['bag'].append(old)
+                    else:
+                        state['bag']=[i for i in state['bag'] if i['handle']!=100]
+                        state['equipment']=[dict(offer,slot=2)]
+                    return state
+                swap=actual('equip_replacement_item',transfer_item_and_compare=transfer)
+                shop=actual('shop_at_open_campaign_merchant',http_request=lambda *a:dict(state=dict(records=records)),
+                    has_timed_effect=lambda *a:poisoned,campaign_recovery_funding_target=lambda *a:None,
+                    is_cure_poison_item=lambda *a:False,is_synchronous_healing_item=lambda *a:False,
+                    choose_armor_upgrade=lambda *a:None,choose_empty_protection_upgrade=lambda *a:None,
+                    armor_protection_bonus=lambda *a:0,request=request,equip_replacement_item=swap)
+                result,bought=shop('/game',state)
+                self.assertEqual(result['equipment'][0]['name'],offer_name if upgrade else current_name)
+                self.assertEqual(bought,['weapon:'+offer_name] if upgrade else [])
+                self.assertEqual(result['wallet'],26 if upgrade else 656)
+                self.assertEqual(calls,['buy',dict(handle=5,destination='bag'),
+                    dict(handle=100,destination='equipment',slot=2)] if upgrade else [])
 
     def test_known_starting_spare_funds_protection_only_when_its_offer_is_enough(self):
         for weapon,offer,known,health,poisoned,sell in (
@@ -238,23 +284,27 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         scene['objects'].append(actor(1))
         self.assertIsNone(route('/game',(2,0),target_actor=(2,0)))
 
-    def test_full_pack_armor_swap_uses_free_hand(self):
+    def test_full_pack_equipment_swap_uses_free_hand(self):
+        for slot in (0,2):
+            self.check_full_pack_equipment_swap(slot)
+
+    def check_full_pack_equipment_swap(self,slot):
         def snapshot(body,hand):
-            return {'deathReason':None,'equipment':[{'slot':0,'handle':body},{'slot':7,'handle':hand}]}
+            return {'deathReason':None,'equipment':[{'slot':slot,'handle':body},{'slot':7,'handle':hand}]}
         for hand in (0,3):
             with self.subTest(hand=hand):
                 before=snapshot(1,hand)
                 steps=[({'handle':1,'destination':'bag'},before)]
                 if not hand:
                     steps.extend([({'handle':1,'destination':'hand'},snapshot(0,1)),
-                                  ({'handle':2,'destination':'equipment','slot':0},snapshot(2,1)),
+                                  ({'handle':2,'destination':'equipment','slot':slot},snapshot(2,1)),
                                   ({'handle':1,'destination':'bag'},snapshot(2,0))])
                 def transfer(path,body):
                     expected,result=steps.pop(0)
                     self.assertEqual((path,body),('/game/items/transfer',expected))
                     return result
-                swap=actual('equip_replacement_armor',transfer_item_and_compare=transfer)
-                self.assertEqual(swap('/game',before,1,2),before if hand else snapshot(2,0))
+                swap=actual('equip_replacement_item',transfer_item_and_compare=transfer)
+                self.assertEqual(swap('/game',before,1,2,slot),before if hand else snapshot(2,0))
                 self.assertFalse(steps)
 
     def test_area2_retreat_keeps_planned_move_after_clearance_fallback(self):

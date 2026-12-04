@@ -826,3 +826,31 @@ gained15 XP and returned safely to town at16 HP/3 MP; its next sortie later
 died by a Large Snake, matching the original. Negative results are retained.
 Evidence: ~/.local/state/cotw/cave-entry-evidence.json. No fresh candidate is
 admitted until another full agreed gate passes.
+
+
+### Buy stronger known normal weapons without downgrading equipped gear
+
+An earned15-XP town copy had656 coins and an identified Normal Hammer1d4.
+Ordinary village inspection found an identified Normal Quarter Staff1d5 for
+630. The old recovery shop ignored this upgrade and could also replace any
+non-Hammer, including a stronger Short Sword, with a Hammer. Both behaviors
+are captured by a failing controller regression before this correction.
+
+Recovery shopping now compares only identified normal weapons with one native
+damage effect, buying strictly greater expected damage when full-health and
+unpoisoned after existing recovery-item purchasing. Unidentified, magical,
+cursed and irremovable equipped weapons are retained. Existing armor swapping
+now accepts an explicit equipment slot and serves weapons too, retaining its
+full-pack/free-hand fallback and restoration behavior. All521 focused tests pass.
+
+Production bought the Quarter Staff through ordinary purchase commands and
+native-compared equipment transfers, gained15->18 XP, and returned to town
+at16 HP/4 MP within337 gameplay commands. Its ending save is byte-identical
+to the prototype. Browser Save and fresh Firefox/server reload retained18 XP,
+the equipped Staff and the previous Hammer in the bag. The following sortie
+reached its600-command diagnostic cap alive in the forest; no ending is claimed.
+Evidence: ~/.local/state/cotw/known-weapon-production-evidence.json.
+
+The independently registered295a034d attempt remains on its original source,
+profile and budgets; it has separately banked19 XP. Its outcome must remain intact.
+This correction requires its own full gate before any new admission.

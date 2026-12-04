@@ -409,6 +409,7 @@ def main():
         'caveEntryNavigationLimit':512,
         'minimumLevelBeforeDescent':1,
         'earlyEquipmentPolicy':'areas 3 and 4 collect reachable coins and gear for open slots with four-tile actor clearance',
+        'weaponUpgradePolicy':'when healthy and unpoisoned, buy an affordable identified normal weapon only for strictly greater expected native damage; retain magical or irremovable weapons',
         'trainingTargetOrder':'ordinary handlers by lowest maximum health then current health; isolation, poison clearance and distance break ties',
         'trainingRoutePolicy':'prefer two-tile clearance from non-target creatures; fall back to ordinary routes if none exist, retaining poison and recovered-creature exclusions',
         'phaseDoorThreatHealthLimit':[1,2],'shieldMaintainWhenSafe':True,
