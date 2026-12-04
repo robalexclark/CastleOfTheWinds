@@ -2226,7 +2226,7 @@ def return_parchment_to_town(prefix,state):
         while state['area']==level:
             state=recover_safely(prefix,state)
             if state['deathReason']:return blocked('death while recovering before the up stair')
-            if approach_stair_with_phase_door(prefix,level,18) is None:
+            if approach_stair_with_phase_door(prefix,level,18,prefer_nearest=True,prefer_town=True) is None:
                 return blocked('could not approach the up stair')
             state=request(prefix+'/move',{'action':9})
             if state['deathReason']: return blocked('death while resolving the up stair encounter')

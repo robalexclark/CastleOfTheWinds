@@ -38,6 +38,31 @@ def scene():
     return result
 
 class TownRecoveryIntegrationTest(unittest.TestCase):
+    def test_parchment_return_uses_townward_retreat_on_every_up_stair(self):
+        for start in (3,6):
+            with self.subTest(start=start):
+                state=dict(area=start,deathReason=None,story=None,message='')
+                approaches=[]
+                def approach(prefix,level,terrain,**kwargs):
+                    self.assertEqual(level,state['area'])
+                    self.assertEqual(terrain,18)
+                    self.assertTrue(kwargs.get('prefer_town',False))
+                    approaches.append(level)
+                    return True
+                def request(path,body=None):
+                    if body is not None:
+                        self.assertEqual(body,dict(action=9))
+                        state['area']-=1
+                        return dict(state)
+                    return dict(state=dict(state))
+                returned=dict(state,area=1,story=dict(id=0x36a))
+                route=actual('return_parchment_to_town',request=request,
+                    recover_safely=lambda prefix,current:current,
+                    approach_stair_with_phase_door=approach,
+                    return_to_town_from_area2=lambda prefix:returned)
+                self.assertIs(route('/api/games/test',dict(state)),returned)
+                self.assertEqual(approaches,list(range(start,2,-1)))
+
     def test_cave_entry_allows_a_long_blocker_approach_and_stops_on_death(self):
         from types import SimpleNamespace
         for death_after in (None,3):
