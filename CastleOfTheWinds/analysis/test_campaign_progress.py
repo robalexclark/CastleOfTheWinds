@@ -223,6 +223,28 @@ class CampaignProgressTest(unittest.TestCase):
         self.assertTrue(rules.can_cast_training_bolt([bolt,dict(heal,canCast=False)],3))
         self.assertFalse(rules.can_cast_training_bolt([heal,phase],4))
 
+    def test_training_spell_prefers_cold_then_affordable_arrow_with_escape_reserve(self):
+        spells=[dict(index=index,manaCost=cost,canCast=True) for index,cost in ((7,2),(3,1),(4,1))]
+        for mana,expected in ((0,None),(1,None),(2,3),(3,7)):
+            self.assertEqual(rules.training_bolt_index(spells,mana),expected)
+            self.assertEqual(rules.can_cast_training_bolt(spells,mana),expected is not None)
+        self.assertEqual(rules.training_bolt_index(spells[:2],1),3)
+        self.assertEqual(rules.training_bolt_index([dict(spells[0],canCast=False),*spells[1:]],3),3)
+
+    def test_training_target_uses_immunity_of_the_affordable_spell(self):
+        definitions=bytearray(0x680);struct.pack_into('<H',definitions,0x672,47)
+        data=bytearray(65536);struct.pack_into('<HH',data,0x412c,256,256)
+        step=dict(data=data.hex(),records={'1':'0001'})
+        rendered=dict(scene=dict(objects=[dict(state=[1,0],position=dict(x=3,y=2))]),
+                      operations=[dict(kind=2,x=96,y=64,resourceId=47)])
+        spells=[dict(index=index,manaCost=cost,canCast=True) for index,cost in ((7,2),(3,1),(4,1))]
+        for mana,cold_immunity,arrow_immunity,expected in (
+                (3,2,0,None),(2,2,0,(3,2)),(2,0,1,None),(3,0,1,(3,2))):
+            struct.pack_into('<H',definitions,0xc7+18,cold_immunity)
+            struct.pack_into('<H',definitions,0xc9+18,arrow_immunity)
+            self.assertEqual(rules.visible_bolt_target(dict(x=1,y=2,mana=mana,spells=spells),
+                             rendered,step,definitions),expected)
+
     def test_cold_bolt_selects_only_a_rendered_allowed_creature(self):
         definitions=bytearray(0x680)
         struct.pack_into('<H',definitions,0x672,47)

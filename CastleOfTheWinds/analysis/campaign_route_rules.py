@@ -915,9 +915,13 @@ def canonicalize_record_handles(handle, record, handles):
             record[offset:offset + 2] = handles[value].to_bytes(2, 'little')
 
 
-def can_cast_training_bolt(spells, mana):
+def training_bolt_index(spells, mana):
     reserve=min((spell['manaCost'] for spell in spells if spell['canCast'] and spell['index'] in (0,4)),default=0)
-    return any(spell['index']==7 and spell['canCast'] and spell['manaCost']+reserve<=mana for spell in spells)
+    return next((index for index in (7,3) if any(spell['index']==index and spell['canCast'] and
+                spell['manaCost']+reserve<=mana for spell in spells)),None)
+
+def can_cast_training_bolt(spells, mana):
+    return training_bolt_index(spells,mana) is not None
 
 
 def boss_withdrawal_step(player,boss,scene,graphics):
@@ -979,8 +983,9 @@ def visible_bolt_target(player, rendered, step, creature_definitions, allowed_ta
         distance=max(abs(x-player['x']),abs(y-player['y']))
         species=bytes.fromhex(step['records'][str(handle)])[1]
         if species_filter is not None and species!=species_filter:continue
-        # Native Cold Bolt uses attack 2; species trait bit 1 grants immunity.
-        if struct.unpack_from('<H',creature_definitions,0xc7+18*species)[0]&2:continue
+        arrow=training_bolt_index(player.get('spells',[]),player.get('mana',0))==3
+        offset,mask=(0xc9,1) if arrow else (0xc7,2)
+        if struct.unpack_from('<H',creature_definitions,offset+18*species)[0]&mask:continue
         icon=struct.unpack_from('<H',creature_definitions,0x670+2*species)[0]
         if distance<=5 and (x,y,icon) in icons and (graphics is None or
                 bolt_path_clear((player['x'],player['y']),(x,y),rendered['scene'],graphics,actors)):

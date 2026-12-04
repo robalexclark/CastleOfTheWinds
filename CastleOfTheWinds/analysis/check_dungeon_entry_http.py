@@ -6,7 +6,7 @@ import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
 from check_public_save_restart import prepare_original_item_use
-from campaign_route_rules import map_target_in_view, bolt_path_clear, boss_withdrawal_step, can_cast_training_bolt, visible_bolt_target, AnimationClockState, MERCHANT_SALE_ADAPTER_LIMITATION, merchant_sale_context, merchant_sale_after_context, pending_item_target_public_messages, inventory_transfer_context, inventory_transfer_after_context, apply_inventory_transfer_context, CampaignTrainingProgress, campaign_descent_ready, campaign_training_complete, native_depth
+from campaign_route_rules import map_target_in_view, bolt_path_clear, boss_withdrawal_step, can_cast_training_bolt, training_bolt_index, visible_bolt_target, AnimationClockState, MERCHANT_SALE_ADAPTER_LIMITATION, merchant_sale_context, merchant_sale_after_context, pending_item_target_public_messages, inventory_transfer_context, inventory_transfer_after_context, apply_inventory_transfer_context, CampaignTrainingProgress, campaign_descent_ready, campaign_training_complete, native_depth
 from campaign_route_rules import floor_items, preferred_equipment_slots, pickup_equipment_slot, PaintHostState, paint_comparison_context, require_same_paint_host
 from campaign_route_rules import is_recovery_town, town_service_events, campaign_recovery_sale_candidate, DIRECTIONS as directions, actor_safe, adjacent_actor_action, early_isolated_adjacent_action, armor_protection_bonus, normal_weapon_damage_score, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, campaign_recovery_funding_target, campaign_town_stair_order, cached_town_route_lengths, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_armor_upgrade, choose_weapon_upgrade, choose_empty_protection_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_player_shield, has_timed_effect, can_outlast_poison, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, retain_campaign_target, route_prefix_to_actor, safer_target_order, safer_training_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, town_return_connectors, training_actor_positions as eligible_training_actor_positions, training_actor_profiles as eligible_training_actor_profiles
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
@@ -126,8 +126,11 @@ def compare_shield_finish_death(prefix,state,before):
     print('PUBLIC_DEATH shield-cast',state['deathReason'],flush=True)
     print('PUBLIC_DEATH_CLASSIFICATION '+json.dumps(comparison,separators=(',',':')),flush=True)
 
-def cast_cold_bolt(prefix,target):
-    return cast_targeted_spell(prefix,target,7)
+def cast_training_bolt(prefix,target):
+    state=http_request(prefix)['state']
+    index=training_bolt_index(state['spells'],state['mana'])
+    if index is None:raise ValueError('No training spell leaves enough mana for recovery.')
+    return cast_targeted_spell(prefix,target,index)
 
 def cast_targeted_spell(prefix,target,index):
     game_id=prefix.split('/')[-1]
@@ -148,13 +151,14 @@ def cast_targeted_spell(prefix,target,index):
     if choices:inputs['spellChoices']=choices
     proof=compare_public_step('spell-immediate',inputs,before,expected_state=http_request(step_path)['state'])
     if state['deathReason']:death_comparisons.append(proof)
-    print('PUBLIC_COLD_BOLT' if index==7 else 'PUBLIC_LIGHT',target,state['message'],proof['status'],flush=True)
+    print({7:'PUBLIC_COLD_BOLT',3:'PUBLIC_MAGIC_ARROW'}.get(index,'PUBLIC_LIGHT'),target,state['message'],proof['status'],flush=True)
     return state
 
 def cast_magic_arrow_at_adjacent_actor(prefix,state,allowed_targets=None):
     if state['health']*4>state['maximumHealth']*3:return state
+    reserve=min((spell['manaCost'] for spell in state['spells'] if spell['canCast'] and spell['index'] in (0,4)),default=0)
     spell=next((spell for spell in state['spells'] if spell['index']==3 and spell['canCast'] and
-                spell['manaCost']<=state['mana']),None)
+                spell['manaCost']+reserve<=state['mana']),None)
     if spell is None:return state
     healing=next((spell for spell in state['spells'] if spell['index']==0 and spell['canCast'] and
                   spell['manaCost']<=state['mana']),None)
@@ -655,7 +659,8 @@ def select_pending_spells(game_id,state):
         if pending is None:return state,choices
         options=pending['choices']
         selected=next((choice['index'] for choice in options
-                       if preferred_spell is not None and choice['index']==int(preferred_spell)),options[0]['index'])
+                       if preferred_spell is not None and choice['index']==int(preferred_spell)),
+                      next((choice['index'] for choice in options if choice['index'] in (7,3)),options[0]['index']))
         choices.append(selected)
         state=http_request('/api/games/'+game_id+'/spells/learn',{'index':selected})
     raise AssertionError('One player action produced more than64 pending spell selections.')
@@ -837,14 +842,14 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                 if ogre is not None and (boss is None or
                         max(abs(ogre[0]-player['x']),abs(ogre[1]-player['y'])) <
                         max(abs(boss[0]-player['x']),abs(boss[1]-player['y']))):
-                    return cast_cold_bolt(prefix,ogre)
+                    return cast_training_bolt(prefix,ogre)
             if boss is not None:
-                bolt=next((spell for spell in player['spells'] if spell['index']==7 and spell['canCast']),None)
-                if bolt and player['health']*2>player['maximumHealth'] and bolt['manaCost']<=player['mana']:
+                bolt=next((spell for spell in player['spells'] if spell['index'] in (7,3) and spell['canCast']),None)
+                if bolt and player['health']*2>player['maximumHealth'] and can_cast_training_bolt(player['spells'],player['mana']):
                     withdraw=boss_withdrawal_step(player,boss,scene,graphics)
                     if withdraw is not None:
                         return request(path,{'action':withdraw},withdrawal=True)
-                    return cast_cold_bolt(prefix,boss)
+                    return cast_training_bolt(prefix,boss)
                 if bolt:
                     escaped=escape_with_phase_scroll(prefix,player,dev_state['records'])
                     if escaped is not None:return escaped
@@ -866,7 +871,7 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
         if body['action'] in range(1,9) and can_cast_training_bolt(player['spells'],player['mana']) and \
                 player['health']*2>player['maximumHealth']:
             target=visible_bolt_target(player,rendered,dev_state,creature_definitions,training_target_positions,graphics=graphics)
-            if target is not None:return cast_cold_bolt(prefix,target)
+            if target is not None:return cast_training_bolt(prefix,target)
         depth=native_depth(bytes.fromhex(dev_state['data']),player['area'])
         if body['action']==10 and os.environ.get('COTW_DEPTH_SCALED_TRAINING','1')=='1':
             terrain=scene['cells'][player['y']*scene['width']+player['x']]['terrain']
@@ -1501,7 +1506,7 @@ def hunt_until_level(prefix,level,target_level):
                 return state,actions,True
             continue
         if path:
-            state=request(prefix+'/move',{'action':path[0]},training_target_positions=set(training_positions))
+            state=request(prefix+'/move',{'action':path[0]},training_target_positions={target_lock})
             if state['deathReason']:return state,actions+1,False
             if campaign_poison_requires_town(prefix,state):return state,actions+1,False
             continue
@@ -1970,7 +1975,7 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
                     rested=rest_for_mana(prefix)
                     if rested['deathReason'] or rested['area']!=level:return None
                     if rested['mana']>state['mana'] or rested['health']!=state['health']:continue
-                if level==20 and any(spell['index']==7 and spell['canCast'] and spell['manaCost']<=state['mana']
+                if level==20 and any(spell['index'] in (7,3) and spell['canCast'] and spell['manaCost']<=state['mana']
                                      for spell in state.get('spells',[])):
                     withdraw=boss_withdrawal_step(state,target,scene,graphics)
                     if withdraw is not None:
@@ -2770,6 +2775,16 @@ def ready_final_floor_scroll(prefix,state):
 def prepare_for_descent(prefix,state,next_level):
     state=recover_safely(prefix,state)
     if state['deathReason']:return state
+    if 10<=state['area']<20 and state.get('maximumMana',0)>0 and state['mana']*2<=state['maximumMana']:
+        town=retreat_to_town(prefix,state)
+        if town['deathReason']:return town
+        if not is_recovery_town(town['area']):
+            print('PUBLIC_TRAINING_RETREAT_BLOCKED '+json.dumps({'area':town['area'],
+                  'reason':'mana depleted before cave descent'},separators=(',',':')),flush=True)
+            raise SystemExit(0)
+        print('PUBLIC_CAMPAIGN_RETREAT_TOWN '+json.dumps({'area':town['area'],'health':town['health'],
+              'mana':town['mana'],'wallet':town['wallet'],'cause':'mana depleted before cave descent'},separators=(',',':')),flush=True)
+        raise SystemExit(0)
     if next_level==20:
         state=ready_final_floor_scroll(prefix,state)
         if state['deathReason']:return state

@@ -628,7 +628,7 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
                             if (obj['position']['x'],obj['position']['y']) in safe]),7)
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         self.assertIn('cast_magic_arrow_at_adjacent_actor(\'/api/games/\'+game_id,player,training_target_positions)',source)
-        self.assertIn("training_target_positions=set(training_positions)",source)
+        self.assertIn("training_target_positions={target_lock}",source)
         hunt=source.split('def hunt_until_level',1)[1].split('\ndef train_current_floor',1)[0]
         goal_search=hunt.split('for target in training_positions',1)[1].split('if path is None',1)[0]
         self.assertIn('goals.update(target_goals)',goal_search)

@@ -361,9 +361,53 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertTrue(fight('/api/games/test',(44,3),64,64,11))
         self.assertEqual(commands,[3])
 
+    def test_adjacent_arrow_keeps_escape_mana(self):
+        for mana,reads in ((1,[]),(2,['/api/games/test/scene'])):
+            state=dict(health=12,maximumHealth=20,mana=mana,
+                spells=[dict(index=index,manaCost=1,canCast=True) for index in (3,4)])
+            calls=[]
+            def read(path):calls.append(path);return dict(scene=dict(objects=[]))
+            cast=actual('cast_magic_arrow_at_adjacent_actor',http_request=read)
+            self.assertIs(cast('/api/games/test',state),state)
+            self.assertEqual(calls,reads)
+
+    def test_training_cast_uses_shared_affordable_spell_selection(self):
+        spells=[dict(index=index,manaCost=cost,canCast=True) for index,cost in ((7,2),(3,1),(4,1))]
+        for mana,index in ((2,3),(3,7)):
+            cast=actual('cast_training_bolt',http_request=lambda *a:dict(state=dict(spells=spells,mana=mana)),
+                training_bolt_index=rules.training_bolt_index,cast_targeted_spell=lambda prefix,target,index:index)
+            self.assertEqual(cast('/api/games/test',(3,2)),index)
+        cast=actual('cast_training_bolt',http_request=lambda *a:dict(state=dict(spells=spells,mana=1)),
+            training_bolt_index=rules.training_bolt_index,cast_targeted_spell=lambda *a:self.fail('Spent escape reserve'))
+        with self.assertRaisesRegex(ValueError,'mana for recovery'):cast('/api/games/test',(3,2))
+
+    def test_spell_learning_retains_preference_then_uses_offered_attack_fallback(self):
+        for preferred,offers,expected in ((5,[0,3],3),(5,[0,7],7),(5,[3,5],5),(0,[0,3],0),(5,[0,1],0)):
+            chosen=[]
+            def learn(path,body):
+                chosen.append(body['index']);return dict(spellChoice=None)
+            select=actual('select_pending_spells',preferred_spell=preferred,http_request=learn)
+            state,choices=select('test',dict(spellChoice=dict(choices=[dict(index=i) for i in offers])))
+            self.assertEqual(chosen,[expected]);self.assertEqual(choices,[expected])
+
+    def test_cave_descent_banks_depleted_mana_in_town_before_more_exploration(self):
+        state=dict(area=16,health=21,mana=5,maximumMana=11,deathReason=None)
+        town=dict(area=7,health=21,mana=5,wallet=79,deathReason=None)
+        descend=actual('prepare_for_descent',recover_safely=lambda *a:state,
+            retreat_to_town=lambda *a:town,is_recovery_town=rules.is_recovery_town,json=json)
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            with self.assertRaises(SystemExit):descend('/api/games/test',state,17)
+        self.assertIn('PUBLIC_CAMPAIGN_RETREAT_TOWN',output.getvalue())
+        failed=dict(town,area=16)
+        descend=actual('prepare_for_descent',recover_safely=lambda *a:state,
+            retreat_to_town=lambda *a:failed,is_recovery_town=rules.is_recovery_town,json=json)
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            with self.assertRaises(SystemExit):descend('/api/games/test',state,17)
+        self.assertIn('PUBLIC_TRAINING_RETREAT_BLOCKED',output.getvalue())
+
     def test_prepares_identified_escape_scroll_before_boss_descent(self):
         state=dict(bag=[dict(name='Scroll of Phase Door',handle=71)],equipment=[dict(slot=7,handle=0)],
-                   health=39,maximumHealth=39,spells=[],deathReason=None)
+                   health=39,maximumHealth=39,spells=[],deathReason=None,area=18,mana=16,maximumMana=20)
         held=[]
         def prepare(transfer,prefix,player,handle):
             held.append(handle)
@@ -594,7 +638,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         move=actual('request',http_request=read,reset_church_visit_session=lambda *args:None,
                     has_timed_effect=lambda *args:False,has_player_shield=lambda *args:False,
                     visible_bolt_target=target,can_cast_training_bolt=lambda *args:True,
-                    creature_definitions=b'',graphics=b'',cast_cold_bolt=lambda prefix,target:target)
+                    creature_definitions=b'',graphics=b'',cast_training_bolt=lambda prefix,target:target)
         self.assertEqual(move(prefix+'/move',{'action':3},training_target_positions={(15,10)}),(13,10))
 
     def test_boulder_hit_prompts_escape_before_another_bolt(self):
@@ -1212,7 +1256,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         namespace=dict(body={'action':1},player=player,rendered={},dev_state={},creature_definitions=b'',
             training_target_positions=None,graphics=b'',prefix='/api/games/test',
             can_cast_training_bolt=lambda *a:True,visible_bolt_target=lambda *a,**k:(1,2),
-            cast_cold_bolt=lambda *a:casts.append(a) or 'cast')
+            cast_training_bolt=lambda *a:casts.append(a) or 'cast')
         exec(source,namespace)
         self.assertIsNone(namespace['attack']())
         player['health']=19
@@ -1489,7 +1533,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                     has_timed_effect=lambda *a:False,has_player_shield=lambda *a:True,
                     native_depth=lambda *a:8,can_cast_training_bolt=rules.can_cast_training_bolt,
                     visible_bolt_target=visible,creature_definitions=b'',graphics=graphics(),
-                    cast_cold_bolt=bolt,cast_phase_door=phase,boss_withdrawal_step=lambda *a:None,
+                    cast_training_bolt=bolt,cast_phase_door=phase,boss_withdrawal_step=lambda *a:None,
                     escape_with_phase_scroll=lambda *a:None,actor_within=lambda *a:True,
                     ranged_actor_can_interrupt_rest=lambda *a:True,can_rest_for_health=rules.can_rest_for_health,
                     should_cast_campaign_shield=lambda *a:False,
