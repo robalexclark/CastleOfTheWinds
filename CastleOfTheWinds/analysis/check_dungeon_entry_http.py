@@ -1510,7 +1510,15 @@ def hunt_until_level(prefix,level,target_level):
         state=request(prefix+'/move',{'action':attack},training_target_positions=training_positions,allow_close_combat=single_wounded_target,auto_phase_door=not single_wounded_target)
         if state['deathReason']:return state,actions+1,False
         if campaign_poison_requires_town(prefix,state):return state,actions+1,False
-    return request(prefix)['state'],256,False
+    state=request(prefix)['state']
+    recover=False
+    if starting_experience is not None and not state['deathReason'] and not state.get('story') and not state.get('ending'):
+        data,_,_=training_actor_state(prefix,state)
+        experience=int.from_bytes(data[0x4d06:0x4d0a],'little',signed=True)
+        depleted=state.get('maximumMana',0)>0 and state['mana']*2<=state['maximumMana']
+        recover=depleted or experience>starting_experience
+    return state,256,recover
+
 
 def train_current_floor(prefix,level,required_level=None):
     state=request(prefix)['state']

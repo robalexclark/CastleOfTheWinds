@@ -7,6 +7,34 @@ from analysis import campaign_route_rules as rules
 from analysis.campaign_route_rules import CampaignTrainingProgress, campaign_descent_ready
 
 class CampaignProgressTest(unittest.TestCase):
+    def test_exhausted_hunt_yields_for_depleted_mana_or_earned_xp(self):
+        for mana,gain_on_last_rest,recover in ((0,False,True),(8,False,False),(8,True,True)):
+            with self.subTest(mana=mana,gain_on_last_rest=gain_on_last_rest):
+                state=dict(area=11,x=14,y=40,health=14,maximumHealth=16,mana=mana,
+                    maximumMana=8,level=2,clock=1,spells=[],bag=[],equipment=[],
+                    story=None,ending=None,deathReason=None)
+                data=bytearray(65536);struct.pack_into('<H',data,0x4eba,100)
+                struct.pack_into('<I',data,0x4d06,35)
+                actor=bytearray(34);actor[1]=52;struct.pack_into('<HH',actor,2,6,6)
+                actor[22]=actor[23]=3;struct.pack_into('<H',actor,28,200)
+                records={100:struct.pack('<HHH',1,1,200),200:bytes(actor)}
+                scene=dict(objects=[dict(state=[1,0],position=dict(x=3,y=3))])
+                rests=[]
+                def rest(prefix):
+                    rests.append(1);state['clock']+=1
+                    if gain_on_last_rest and len(rests)==256:struct.pack_into('<I',data,0x4d06,36)
+                    return dict(state)
+                n=vars(rules).copy();n.update(
+                    request=lambda path:dict(scene=scene) if path.endswith('/scene') else dict(state=dict(state)),
+                    training_actor_state=lambda *a:(bytes(data),records,False),
+                    ranged_actor_can_interrupt_rest=lambda *a:False,
+                    eligible_training_actor_profiles=rules.training_actor_profiles,
+                    can_rest_for_health=lambda *a:True,rest_for_health=rest)
+                exec(self.functions('hunt_until_level'),n)
+                result,actions,retreat=n['hunt_until_level']('/api/games/g',11,3)
+                self.assertEqual((actions,len(rests),result['health']),(256,256,14))
+                self.assertEqual(retreat,recover)
+
     def test_known_weapon_upgrade_compares_damage_and_affordability(self):
         hammer='0603900100000000830111000d0c0000000001000400'
         staff='0605580200000000830111000d0c0000000001000500'

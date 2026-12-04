@@ -901,7 +901,7 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         self.assertIn('PUBLIC_TRAINING_ROUTE_STUCK',hunt)
         self.assertIn("'targetRoutes':target_routes",hunt)
         self.assertIn("'actors':[{'position'",hunt)
-        self.assertIn("return request(prefix)['state'],256",hunt)
+        self.assertIn("return state,256,recover",hunt)
         after_parchment=source.split('def continue_public_campaign_after_parchment',1)[1].split('\ndef continue_public_campaign_from_floor',1)[0]
         self.assertIn('train_current_floor(prefix,7)',after_parchment)
         self.assertIn('train_current_floor(prefix,8)',after_parchment)

@@ -905,3 +905,25 @@ quest progression on a copied save, not a registered campaign ending. The
 previous actual acceptance run remains untouched; a new source requires the
 full agreed gate and a separate registration after its terminal outcome.
 Evidence: ~/.local/state/cotw/early-descent-production-evidence.json.
+
+
+## 2026-12-04: bounded training recovery after the second-town campaign stop
+
+The registered69f1de50 B/D0 attempt is terminal: campaign-readiness-stop,
+11,683 recorded intents,9 reloads and one creation, with35XP earned. Its
+256-step hunt ended at14/16HP and0/8MP after interrupted health rests.
+All previous outcomes, reservations and budgets remain unchanged.
+
+The controller retains that256-step limit. At its boundary it now requests
+the existing town retreat when training began and mana is at most half or
+XP increased, including XP earned on the last action. A healthy, full-mana
+hunt without progress still stops; story-only loops retain their guard.
+No native gameplay, save bytes, training targets or spell choices change.
+The regression fails on the old controller;514 focused tests pass.
+
+A private copied-save diagnostic exercising the boundary gained41 to58XP
+and level3, then returned alive toTown7 at25HP/8MP. Native comparisons stayed
+enabled. The diagnostic uses a private level4 preparation target solely to
+exercise the boundary; that target is not adopted. This is not acceptance.
+Evidence and the earned save: ~/.local/state/cotw/training-yield-recovery-evidence.json.
+Final-source replay and the full gate are required before fresh admission.

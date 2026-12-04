@@ -409,6 +409,7 @@ def main():
         'trainingRecoveryPolicy':'bank increased XP when fully healed, at most half mana and no nearby/ranged threat; retreat by three-quarter health with multiple nearby creatures',
         'trainingEmergencyEscapePolicy':'include the forest; cast affordable Phase Door at half health against one creature or three-quarter health against several, before town retreat',
         'trainingIterationLimit':256,'trainingBudgetOutcome':'training-budget-exhausted',
+        'trainingBudgetRecovery':'at the existing256-iteration limit, return to town when mana is at most half or XP increased; otherwise retain readiness stop',
         'caveEntryNavigationLimit':512,
         'minimumLevelBeforeDescent':1,
         'earlyEquipmentPolicy':'areas 3 and 4 collect reachable coins and gear for open slots with four-tile actor clearance',
