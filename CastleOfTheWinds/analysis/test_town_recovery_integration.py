@@ -516,6 +516,24 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                         boss_withdrawal_step=lambda state,target,scene,graphics:2)
         self.assertIsNone(approach('/game',(8,35),64,64,20,target_handle=0x6001))
 
+    def test_automatic_arrow_yields_to_story_before_planned_movement(self):
+        import os
+        player=dict(area=20,x=50,y=5,health=21,maximumHealth=21,mana=10,
+                    level=3,spells=[],bag=[],equipment=[],deathReason=None,story=None)
+        opened=dict(player,story=dict(id=10))
+        def read(path,body=None,expected=200):
+            self.assertIsNone(body,'Movement must yield after the automatic spell opens a story.')
+            if path.endswith('/scene'):return dict(scene=dict(objects=[]))
+            return dict(state=dict(data=bytes(65536).hex(),records={}) if path.startswith('/__dev/') else player)
+        move=actual('request',http_request=read,reset_church_visit_session=lambda *a:None,
+            has_timed_effect=lambda *a:False,has_player_shield=lambda *a:True,
+            visible_bolt_target=lambda *a,**k:None,can_cast_training_bolt=lambda *a:False,
+            native_depth=lambda *a:8,creature_definitions=b'',graphics=b'',
+            should_cast_campaign_shield=lambda *a:False,should_cast_campaign_heal=lambda *a:False,
+            cast_magic_arrow_at_adjacent_actor=lambda *a:opened,os=os,adjacent_actor_action=lambda *a:None,
+            compare_public_step=lambda *a,**k:{},movement_input=lambda *a:{},json=json)
+        self.assertIs(move('/api/games/test/move',dict(action=3),auto_phase_door=False),opened)
+
     def test_tracked_boss_approach_continues_after_stationary_bolt_opens_story(self):
         state=dict(x=1,y=2,area=20,health=5,maximumHealth=27,mana=2,spells=[],deathReason=None,story=None)
         scene={'objects':[{'position':{'x':2,'y':2},'state':[1,96]}]}

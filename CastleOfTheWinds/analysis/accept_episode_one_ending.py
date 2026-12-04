@@ -434,6 +434,7 @@ def main():
         'townDeparturePolicy':'native-compared Run on healthy poison-free empty town approaches with at least five straight planned steps; replan after every command; otherwise single steps',
         'startingSpareSalePolicy':'when healthy and wielding a Normal Hammer, sell only the known unused Normal Dagger if its actual offer funds a known protection upgrade',
         'earlyDescentRecoveryPolicy':'abandon a threatened down-stair approach in areas3-6 at half health; return to town before further descent attempts',
+        'automaticArrowStoryPolicy':'if an automatic adjacent Magic Arrow opens a story, yield to the existing story handler before planned movement',
         'earlyAdjacentPolicy':'before ordinary movement in dungeon areas3..6 and10..20, finish one isolated eligible adjacent creature with at most half player maximum HP while above half health and unpoisoned; retain training targets and townward retreat',
         'checkpointReplacementPolicy':'same-floor saves require nondecreasing current health and mana plus a recorded progress gain',
         'deathCheckpointPolicy':'prefer a recorded retreat save with greater level or XP, or a strictly stronger known normal weapon, while retaining nondecreasing level, XP, health and mana; otherwise deepest save',

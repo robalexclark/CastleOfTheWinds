@@ -915,7 +915,7 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                       player['deathReason'] or 'survived')
                 if player['deathReason']:return player
         if not heal_first:player=cast_magic_arrow_at_adjacent_actor('/api/games/'+game_id,player,training_target_positions)
-        if player['deathReason']:return player
+        if player['deathReason'] or player.get('story') is not None:return player
         healing=next((spell for spell in player['spells'] if spell['index']==0 and spell['canCast'] and
                       spell['manaCost']<=player['mana']),None)
         if player is not None and healing is not None and player['health']*2<=player['maximumHealth']:
