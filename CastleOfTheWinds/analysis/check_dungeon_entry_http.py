@@ -2898,6 +2898,15 @@ def prepare_for_descent(prefix,state,next_level):
     if shield is not None and not has_player_shield(dev):
         state=cast_shield(prefix)
         print('PUBLIC_SHIELD_BEFORE_DESCENT',next_level,state['health'],state['mana'],flush=True)
+    if early_melee_training(state) and training_actor_positions(prefix,state):
+        # Recovery can spawn or move a safe target after the earlier training pass.
+        area=state['area']
+        state=train_current_floor(prefix,area)
+        if state['deathReason']:return state
+        approached=approach_stair_with_phase_door(prefix,area,19)
+        if approached is None:
+            stop_campaign_readiness('training-recovery-could-not-return-to-down-stair',state)
+        state=approached[0]
     return state
 
 def finish_public_part_one(prefix,state):

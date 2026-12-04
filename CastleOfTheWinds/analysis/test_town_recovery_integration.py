@@ -496,6 +496,27 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             state,choices=select('test',dict(spellChoice=dict(choices=[dict(index=i) for i in offers])))
             self.assertEqual(chosen,[expected]);self.assertEqual(choices,[expected])
 
+    def test_early_descent_retrains_after_recovery_exposes_a_safe_target(self):
+        initial=dict(area=3,level=1,health=9,maximumHealth=11,mana=3,maximumMana=5,spells=[],deathReason=None)
+        recovered=dict(initial,health=11,mana=5)
+        trained=dict(recovered,x=46,y=42)
+        returned=dict(trained,x=27,y=38)
+        for targets in ([],[(46,42)]):
+            with self.subTest(targets=targets):
+                calls=[]
+                def train(prefix,area):calls.append(('train',area));return trained
+                def approach(prefix,area,terrain):calls.append(('approach',area,terrain));return returned,{},4
+                def positions(prefix,state):
+                    self.assertIs(state,recovered)
+                    return targets
+                prepare=actual('prepare_for_descent',recover_safely=lambda prefix,state:recovered,
+                    ready_healing_potion=lambda prefix,state:state,http_request=lambda path:{'state':{}},
+                    training_actor_positions=positions,train_current_floor=train,
+                    approach_stair_with_phase_door=approach)
+                result=prepare('/api/games/test',initial,4)
+                self.assertIs(result,returned if targets else recovered)
+                self.assertEqual([('train',3),('approach',3,19)] if targets else [],calls)
+
     def test_cave_descent_banks_depleted_mana_in_town_before_more_exploration(self):
         state=dict(area=16,health=21,mana=5,maximumMana=11,deathReason=None)
         town=dict(area=7,health=21,mana=5,wallet=79,deathReason=None)

@@ -406,6 +406,7 @@ def main():
         'depthScaledTarget':'max(minimumLevel,3 if nativeDepth>=4 else 2,(nativeDepth+2)//3)','connectorTrainingTarget':'max(minimumLevel,2)',
         'trainingPolicy':'controller scheduling heuristic; not a native descent requirement',
         'earlyMeleeEquipmentPolicy':'healthy early village recovery may trade the verified removable starter hammer and shield quotes for a fully funded normal spear and replacement shield; native-compared sales, purchases and transfers',
+        'earlyDescentRecoveryTrainingPolicy':'when recovery exposes a safe early training target, schedule the existing bounded training pass and reapproach the down stair once; retain the readiness guard and all iteration/campaign limits',
         'earlyMeleeTrainingPolicy':'before ranged spells, train toward level3 in areas3-5 using eligible creatures with at most half player maximum HP; exclude unsafe neighbors from readiness routes; allow descent when safe targets are unreachable',
         'earlyDownStairPolicy':'areas3..5 prefer shortest reachable down-stair route; retain townward priority and danger guards',
         'trainingRecoveryPolicy':'bank increased XP when fully healed, at most half mana and no nearby/ranged threat; retreat by three-quarter health with multiple nearby creatures',
