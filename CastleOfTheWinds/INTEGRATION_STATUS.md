@@ -881,3 +881,27 @@ retained12 XP,16 HP/8 MP, the Staff and the previous Hammer in the bag.
 Evidence: ~/.local/state/cotw/weapon-checkpoint-evidence.json. This is a
 checkpoint-recovery rehearsal, not a campaign ending or extra XP award.
 The correction needs its own full gate before any new admission.
+
+
+## 2026-12-04: earned parchment quest and second-town progression
+
+A private copy of the recorded Staff checkpoint (area4, level2,23XP,16HP/7MP)
+reached area5 after11 gameplay commands and area6 after67. Choosing the shorter
+reachable early down stair and allowing level2 at native depths2..3 avoided
+repeated level3 training on the same early floors. The character collected the
+parchment, returned it, completed the burned-town story and reached Town7 at
+command427; the450-command diagnostic ended alive at16HP/8MP with23XP.
+The production replay produced byte-identical final native save bytes. Native
+movement, stair and story comparisons stayed enabled. This changes controller
+scheduling only; explicit minimum levels and later depth targets remain.
+
+At Town7 ordinary browser movement matched native commands plus presentation
+composition; browser Save and a fresh server/Firefox load retained the Staff,
+old Hammer,23XP and full health/mana. The first diagnostic attempted artifact
+Save during a story modal; that409 was correct game behavior. The corrected
+probe respects modal state and writes results before optional save capture.
+All negative and capped diagnostics remain in durable storage. This is earned
+quest progression on a copied save, not a registered campaign ending. The
+previous actual acceptance run remains untouched; a new source requires the
+full agreed gate and a separate registration after its terminal outcome.
+Evidence: ~/.local/state/cotw/early-descent-production-evidence.json.

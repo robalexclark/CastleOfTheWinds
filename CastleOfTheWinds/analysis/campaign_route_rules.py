@@ -509,7 +509,7 @@ def native_depth(data, area):
 
 def campaign_training_target(depth, minimum_level, current_level, depth_scaled=False):
     # Acceptance-controller scheduling heuristic, never a native descent requirement.
-    return max(minimum_level, 3 if depth>=2 else 2, (depth + 2) // 3) if depth_scaled else max(minimum_level, min(depth, current_level + 1))
+    return max(minimum_level, 3 if depth>=4 else 2, (depth + 2) // 3) if depth_scaled else max(minimum_level, min(depth, current_level + 1))
 
 def campaign_training_complete(current_level, target_level, eligible_targets):
     """Current safe targets may be exhausted before the heuristic XP target is reached."""

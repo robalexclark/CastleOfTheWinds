@@ -2044,7 +2044,7 @@ def approach_stair(prefix,level,terrain,prefer_nearest=False,prefer_town=False):
                                                      for stair,path in routes.items()},cached_town_route_lengths(cached,graphics))
         if level>7 and not any(path is not None for path in routes.values()):
             ordered=safer_target_order(ordered,(state['x'],state['y']),actors)
-    elif prefer_nearest or (level>=10 and terrain==19):ordered=nearest_target_order(routes)
+    elif prefer_nearest or (terrain==19 and (3<=level<=5 or level>=10)):ordered=nearest_target_order(routes)
     else:ordered.sort(key=lambda stair:routes[stair] is None)
     stair_connectivity[level]={'reachable':sum(path is not None for path in routes.values()),
                                'total':len(routes),'terrain':terrain,'stairs':ordered}

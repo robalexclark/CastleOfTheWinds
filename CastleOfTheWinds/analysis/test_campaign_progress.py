@@ -118,6 +118,30 @@ class CampaignProgressTest(unittest.TestCase):
                     planned_retreat=True,allow_close_combat=True))
                 self.assertEqual(commands[0].get('withdrawal',False),not ranged and terrain!=16)
 
+    def test_early_down_stair_prefers_short_reachable_route(self):
+        state=dict(area=4,x=25,y=42,deathReason=None)
+        cells=[dict(terrain=1) for _ in range(64*64)]
+        for x,y in ((26,47),(22,15)):cells[y*64+x]=dict(terrain=19)
+        scene=dict(width=64,height=64,cells=cells,objects=[])
+        selected=[]
+        def approach(prefix,target,*args,**kwargs):
+            selected.append(target)
+            return dict(state,x=target[0],y=target[1]),scene,1
+        n=vars(rules).copy();n.update(request=lambda path:dict(scene=scene,state=state),
+            safer_target_order=lambda *a:[(22,15),(26,47)],
+            stair_routes=lambda *a,**k:{(22,15):[1]*30,(26,47):[1]*5},
+            approach_target=approach,stair_connectivity={})
+        exec(self.functions('approach_stair'),n)
+        n['approach_stair']('/api/games/g',4,19)
+        self.assertEqual(selected,[(26,47)])
+
+    def test_early_native_depth_training_does_not_require_level_three(self):
+        for depth in (2,3):
+            self.assertEqual(rules.campaign_training_target(depth,1,2,True),2)
+            self.assertEqual(rules.campaign_training_target(depth,4,2,True),4)
+        self.assertEqual(rules.campaign_training_target(4,1,2,True),3)
+        self.assertEqual(rules.campaign_training_target(8,1,2,True),3)
+
     def test_blocked_townward_stairs_prioritize_clearance_from_creatures(self):
         state=dict(area=17,x=41,y=54,deathReason=None)
         cells=[{'terrain':1} for _ in range(64*64)]
@@ -268,7 +292,7 @@ class CampaignProgressTest(unittest.TestCase):
 
     def test_metadata_depth_is_not_area_and_fixed_maps_keep_native_values(self):
         data=self.depth_data()
-        for area,depth,target in ((7,0,2),(8,0,2),(9,3,3),(10,3,3),(20,8,3)):
+        for area,depth,target in ((7,0,2),(8,0,2),(9,3,2),(10,3,2),(20,8,3)):
             self.assertEqual(rules.native_depth(data,area),depth)
             self.assertEqual(rules.campaign_training_target(depth,1,1,True),target)
         struct.pack_into('<H',data,0x3d88+10*36,12)
@@ -303,7 +327,7 @@ class CampaignProgressTest(unittest.TestCase):
         self.assertIsNone(progress.observe(123,{actor:26}))
 
     def test_only_actual_down_stair_is_guarded_not_surface_road_movement(self):
-        self.assertFalse(campaign_descent_ready(9,19,2,1,3,None))
+        self.assertFalse(campaign_descent_ready(9,19,2,3,3,None))
         self.assertTrue(campaign_descent_ready(9,19,2,1,3,[]))
         self.assertTrue(campaign_descent_ready(9,19,3,1,3,None))
         self.assertTrue(campaign_descent_ready(8,1,2,1,0,None))
