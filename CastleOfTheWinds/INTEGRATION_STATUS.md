@@ -854,3 +854,30 @@ Evidence: ~/.local/state/cotw/known-weapon-production-evidence.json.
 The independently registered295a034d attempt remains on its original source,
 profile and budgets; it has separately banked19 XP. Its outcome must remain intact.
 This correction requires its own full gate before any new admission.
+
+
+### Preserve a known weapon upgrade when choosing an earned recovery save
+
+The295a034d B/D0 attempt ended budget-exceeded at20000 recorded intents,
+12 reloads and5454.953788 active seconds, with34 XP earned and no ending.
+Its sealed terminal outcome remains unchanged. The65488af9 weapon controller
+passed the full gate in850.200551 seconds and began a separate B/D0 attempt.
+It bought the Quarter Staff but, after a native-matched death, selected the
+older Hammer checkpoint despite an earned Staff retreat save at equal level,
+XP, health and mana. The live attempt remains unchanged.
+
+Checkpoint metadata now records the same conservative known normal weapon
+damage score used for shopping. Recovery selection may retain a strictly
+stronger known normal weapon at equal character progress; level, XP, health
+and mana must all remain nondecreasing. Missing/unknown scores retain the
+existing preference, and no native save bytes or game rules change.
+
+The old selector fails the new regression; all523 focused tests pass now.
+On private copies of the actual recorded saves, production checkpoint metadata
+recorded Hammer5 and Staff6, selected the Staff, and restored it through the
+browser. Ordinary movement buttons returned to town with native command and
+scene-component comparisons. Browser Save and a fresh Firefox/server load
+retained12 XP,16 HP/8 MP, the Staff and the previous Hammer in the bag.
+Evidence: ~/.local/state/cotw/weapon-checkpoint-evidence.json. This is a
+checkpoint-recovery rehearsal, not a campaign ending or extra XP award.
+The correction needs its own full gate before any new admission.

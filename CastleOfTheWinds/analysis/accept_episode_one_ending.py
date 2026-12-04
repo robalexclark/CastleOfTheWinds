@@ -64,8 +64,10 @@ def death_recovery_checkpoint(primary):
     previous=json.loads(primary.with_suffix(primary.suffix+'.json').read_text())
     for candidate in sorted(primary.parent.glob(primary.stem+'-retreat-area*'+primary.suffix)):
         progress=json.loads(candidate.with_suffix(candidate.suffix+'.json').read_text())
+        old_weapon=previous.get('normalWeaponDamageScore');new_weapon=progress.get('normalWeaponDamageScore')
+        improved_weapon=(old_weapon is not None and new_weapon is not None and new_weapon>old_weapon)
         if (progress['level']>=previous['level'] and progress['experience']>=previous['experience'] and
-                (progress['level'],progress['experience'])>(previous['level'],previous['experience']) and
+                ((progress['level'],progress['experience'])>(previous['level'],previous['experience']) or improved_weapon) and
                 progress['health']>=previous['health'] and progress['mana']>=previous['mana']):
             selected,previous=candidate,progress
     return selected
@@ -429,7 +431,7 @@ def main():
         'earlyDescentRecoveryPolicy':'abandon a threatened down-stair approach in areas3-6 at half health; return to town before further descent attempts',
         'earlyAdjacentPolicy':'before early-floor ordinary movement, finish one isolated eligible adjacent creature with at most half player maximum HP while above half health and unpoisoned; retain townward retreat',
         'checkpointReplacementPolicy':'same-floor saves require nondecreasing current health and mana plus a recorded progress gain',
-        'deathCheckpointPolicy':'prefer a recorded retreat save with greater level or XP and nondecreasing health and mana; otherwise deepest save',
+        'deathCheckpointPolicy':'prefer a recorded retreat save with greater level or XP, or a strictly stronger known normal weapon, while retaining nondecreasing level, XP, health and mana; otherwise deepest save',
         'logPath':str(attempt_log),'artifactRoot':str(artifact_root)}
     start_record=ACCEPTANCE_PROCEDURE|{'event':'harness-retry' if args.retry_harness else 'resume' if args.resume else 'start'}
     print('ACCEPTANCE_PROCEDURE '+json.dumps(start_record,separators=(',',':')),flush=True)

@@ -11,6 +11,26 @@ PROFILE=dict(attributes=[72,20,72,66],female=False,startingSpell=4,difficulty=0,
              fixedClock='1993-08-07T14:22:09Z',maxReloads=40,maxCommands=20000,maxSeconds=14400)
 
 class CampaignProtocolTests(unittest.TestCase):
+    def test_death_checkpoint_keeps_a_strict_known_weapon_upgrade_without_resource_regression(self):
+        from analysis.accept_episode_one_ending import death_recovery_checkpoint
+        with tempfile.TemporaryDirectory() as directory:
+            primary=Path(directory)/'deepest.sav';retreat=Path(directory)/'deepest-retreat-area2.sav'
+            previous=dict(level=2,experience=12,health=16,mana=8,normalWeaponDamageScore=5)
+            primary.write_bytes(b'earned-hammer');primary.with_suffix('.sav.json').write_text(json.dumps(previous))
+            retreat.write_bytes(b'earned-staff')
+            for changes,select in ((dict(normalWeaponDamageScore=6),True),
+                    (dict(normalWeaponDamageScore=6,health=15),False),
+                    (dict(normalWeaponDamageScore=6,mana=7),False),
+                    (dict(normalWeaponDamageScore=6,experience=11),False),
+                    (dict(normalWeaponDamageScore=6,level=1),False),
+                    (dict(normalWeaponDamageScore=5),False),(dict(normalWeaponDamageScore=None),False)):
+                with self.subTest(changes=changes):
+                    retreat.with_suffix('.sav.json').write_text(json.dumps(previous|changes))
+                    self.assertEqual(death_recovery_checkpoint(primary),retreat if select else primary)
+            primary.with_suffix('.sav.json').write_text(json.dumps(previous|dict(normalWeaponDamageScore=None)))
+            retreat.with_suffix('.sav.json').write_text(json.dumps(previous|dict(normalWeaponDamageScore=6)))
+            self.assertEqual(death_recovery_checkpoint(primary),primary)
+
     def test_death_checkpoint_keeps_banked_xp_at_equal_health_and_mana(self):
         from analysis.accept_episode_one_ending import death_recovery_checkpoint
         with tempfile.TemporaryDirectory() as directory:

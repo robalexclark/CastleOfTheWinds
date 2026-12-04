@@ -35,6 +35,23 @@ class CampaignProgressTest(unittest.TestCase):
         self.assertIsNone(rules.choose_weapon_upgrade([offer],{'2':staff},gear,656))
         self.assertIsNone(rules.choose_weapon_upgrade([offer],{'1':normal.hex(),'2':'0605'},gear,656))
 
+    def test_checkpoint_records_the_same_known_normal_weapon_score_used_by_shopping(self):
+        for raw,expected in (('0605580200000000830111000d0c0000000001000500',6),
+                             ('0605580200000000830011000d0c0000000001000500',None)):
+            with self.subTest(raw=raw),tempfile.TemporaryDirectory() as directory:
+                state=dict(area=2,x=24,y=39,health=16,maximumHealth=16,mana=8,maximumMana=8,
+                           level=2,wallet=26,bag=[],equipment=[dict(handle=9,slot=2,name='Staff')])
+                data=bytearray(65536);struct.pack_into('<I',data,0x4d06,12)
+                target=Path(directory)/'deepest.sav';n=vars(rules).copy()
+                n.update(deepest_rank=4,Path=Path,os=os,json=json,urllib=urllib,BASE='http://unused',
+                    http_request=lambda *a:dict(state=dict(data=data.hex(),records={'9':raw})))
+                exec(self.functions('checkpoint_floor'),n)
+                with patch.dict(os.environ,{'COTW_DEEPEST_SAVE_PATH':str(target)}), \
+                        patch('urllib.request.urlopen',return_value=io.BytesIO(b'earned-save')):
+                    n['checkpoint_floor'](state,'g')
+                meta=json.loads(target.with_name('deepest-retreat-area2.sav.json').read_text())
+                self.assertEqual(meta['normalWeaponDamageScore'],expected)
+
     def test_retreat_checkpoint_keeps_deepest_save_and_rejects_regression(self):
         state=dict(area=17,x=3,y=4,health=20,maximumHealth=39,mana=2,maximumMana=20,
                    level=5,wallet=3,bag=[],equipment=[])
