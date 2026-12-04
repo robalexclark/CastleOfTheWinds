@@ -3130,7 +3130,7 @@ def step(request):
         target_stage=request['input'].get('targetStage','initial')
         whole_input=request['input'].get('wholeInput',False)
         target_fields={'targetStage','target'} if operation=='spell-immediate' and index in target_spells else set()
-        if (set(request['input']) - ({'index','animationClockCentiseconds','localDateTime','proceed','realTimeAnimation'}|modal_fields|({'spellChoices','wholeInput','menuCursor'} if operation=='spell-immediate' else set())|target_fields) or
+        if (set(request['input']) - ({'index','animationClockCentiseconds','localDateTime','proceed','realTimeAnimation'}|modal_fields|({'spellChoices','wholeInput','menuCursor','finishQueuedInput'} if operation=='spell-immediate' else set())|target_fields) or
                 type(index) is not int or
                 type(whole_input)is not bool or
                 (operation == 'spell-phase-door' and index != 4) or
@@ -3138,6 +3138,9 @@ def step(request):
                 target_stage not in ('initial','resolve','cancel') or
                 ('target' in request['input']) != (target_stage=='resolve')):
             raise ValueError('Immediate spell step requires a supported spell index')
+        finish_queued=request['input'].get('finishQueuedInput',False)
+        if type(finish_queued)is not bool or finish_queued and whole_input:
+            raise ValueError('finishQueuedInput requires a boolean component spell request, without wholeInput')
         if whole_input:
             if word(0x81c)!=index:raise ValueError('Whole spell input requires its declared index in shortcut slot0')
             call_observing_spell_choice(1,0x019c,[0,0,0x95,0x111,word(0x4cc0)])
@@ -3155,6 +3158,9 @@ def step(request):
                 call_observing_spell_choice(1,0x0b72,[0,0,13 if target_stage=='resolve' else 27,0x102,word(0x4eae)])
             elif target_stage=='resolve':call_observing_spell_choice(22,0x0332,[])
             else:call_observing_spell_choice(8,0x04a4,[0x15])
+        if finish_queued and pending_spell_choice is None and selector_dialog is None and word(0x32c)==0x39:
+            cpu.mem_write(0xd032c,bytes(2))
+            call_observing_spell_choice(8,0x04a4,[0x39])
     elif operation == 'item-name':
         handle = request['input']['handle']
         # Caller string buffer at DS:f000..f1ff is above both the logical heap
@@ -3929,6 +3935,9 @@ def step(request):
     if operation=='spell-immediate' and request['input']['index'] in (10,17):
         result_data['oracleContract']=dict(name='original-learned-identify-controller' if request['input']['index']==10 else 'original-learned-remove-curse-controller',nativeEntry='10a8:00e4',wholeNativeCommand=False,
             scope='original mana, scheduler and01e0/1308/136c/1030:019c/resource131 callbacks; pendingSpellChoice marks resource133 before INIT; identifyDialog/removeCurseDialog mark131 after INIT; outerWNDPROC excluded')
+    if operation=='spell-immediate' and request['input'].get('finishQueuedInput',False):
+        result_data['oracleContract']=dict(name='spell-component-with-native-queued-delay',nativeEntry='10a8:00e4/0332',nativeQueuedEntry='1038:04a4',wholeNativeCommand=False,
+            scope='original spell component followed by original04a4 for a queued paralysis delay; outer WNDPROC and terminal presentation excluded')
     if menu_cursor is not None:
         result_data.update(cursorHostCalls=cursor_host_calls,cursorLifecycleCalls=cursor_lifecycle_calls,cursorScreenPoint=cursor_screen_point,
             nativePlacementEntries=cursor_placement_entries,cursorPreparationEvents=cursor_preparation_events,cursorInputEvents=cursor_input_events,

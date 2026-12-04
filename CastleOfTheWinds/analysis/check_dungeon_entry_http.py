@@ -409,6 +409,8 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
         if not hasattr(state,'animation_clock_samples_to'):
             inputs.setdefault('animationClockCentiseconds',list(range(0,102400,100)))
         inputs.setdefault('localDateTime',test_now)
+    if operation=='spell-immediate' and inputs.get('targetStage')=='resolve' and not inputs.get('wholeInput',False):
+        inputs=dict(inputs,finishQueuedInput=True)
     transfer_context=inventory_transfer_context(state,inputs) if operation=='inventory-transfer' else None
     sale_context=merchant_sale_context(state,inputs) if operation=='merchant-sale' else None
     comparison_state=(apply_inventory_transfer_context(state,(sale_context or transfer_context)['before']) if sale_context or transfer_context
@@ -601,6 +603,11 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
         result['messageComparison']='sale-no-tail-known-history' if sale_context else 'pending-target-known-history'
         result['retainedBefore']=len(public_messages)-len(native['messages'])
         result['publicMessages']=public_messages
+    if operation=='spell-immediate' and inputs.get('finishQueuedInput',False):
+        contract=native.get('oracleContract')
+        if not contract or contract.get('name')!='spell-component-with-native-queued-delay' or contract.get('wholeNativeCommand') is not False:
+            raise AssertionError('Spell comparison must declare its component and native queued-delay boundary')
+        result['oracleContract']=contract
     if operation=='item-use':
         # Match status is retained for legacy consumers; scope is component-only.
         contract=native.get('oracleContract')

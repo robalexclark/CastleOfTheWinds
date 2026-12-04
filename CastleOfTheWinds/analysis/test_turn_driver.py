@@ -9501,6 +9501,24 @@ class TurnDriverTest(unittest.TestCase):
                     self.assertEqual(native['pendingSpellChoice'] is None,choose)
                     self.assertEqual(struct.unpack_from('<H',bytes.fromhex(native['state']['data']),0x32a)[0],0 if choose else 0x29)
 
+    def test_public_spell_component_drains_native_glob_delay_explicitly(self):
+        traces=json.loads(gzip.decompress((ROOT/'evidence/ghidra/entity-glob-handler-episode-1.json.gz').read_bytes()))['traces']
+        for trace_index in (0,1,6):
+            with self.subTest(trace=trace_index):
+                trace=traces[trace_index];state=dict(trace['before'],records=dict(trace['before']['records']))
+                data=bytearray.fromhex(state['data']);data[0x63e+3*12]=1
+                struct.pack_into('<H',data,0x640+3*12,50)
+                struct.pack_into('<H',data,0xb6,0);struct.pack_into('<H',data,0x5ae,65535)
+                struct.pack_into('<HH',data,0x412c,1024,1024)
+                actor=bytearray.fromhex(state['records'][str(trace['actor'])])
+                struct.pack_into('<I',actor,14,struct.unpack_from('<I',data,0x3cfa)[0])
+                state['records'][str(trace['actor'])]=actor.hex();state['data']=data.hex()
+                native,_=self.compare(dict(operation='spell-immediate',state=state,
+                    input=dict(index=3,targetStage='resolve',target=[actor[23],actor[22]],finishQueuedInput=True)))
+                self.assertFalse(native['oracleContract']['wholeNativeCommand'])
+                self.assertEqual(native['oracleContract']['nativeQueuedEntry'],'1038:04a4')
+                self.assertEqual(struct.unpack_from('<H',bytes.fromhex(native['state']['data']),0x32c)[0],0)
+
     def test_live_casting_duration_whole_glob_input_preserves_interrupt_before_queued_hits(self):
         traces=json.loads(gzip.decompress((ROOT/'evidence/ghidra/entity-glob-handler-episode-1.json.gz').read_bytes()))['traces']
         for trace_index in (0,1,6):

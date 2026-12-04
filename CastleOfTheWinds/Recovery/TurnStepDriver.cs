@@ -1489,7 +1489,7 @@ internal static class TurnStepDriver
                     (operation == "spell-immediate" && !immediateSpells.Contains(spellIndex)) ||
                     input.EnumerateObject().Any(property => property.Name switch
                     {
-                        "index" or "animationClockCentiseconds" or "localDateTime" or "proceed" or "realTimeAnimation" or "spellChoices" or "targetStage" or "target" or "wholeInput" => false,
+                        "index" or "animationClockCentiseconds" or "localDateTime" or "proceed" or "realTimeAnimation" or "spellChoices" or "targetStage" or "target" or "wholeInput" or "finishQueuedInput" => false,
                         "identifyIndex" or "cancelIdentify" => spellIndex == 17,
                         "removeCurseIndex" or "cancelRemoveCurse" or "removeCurseSelections" => spellIndex != 17,
                         _ => true
@@ -1497,6 +1497,10 @@ internal static class TurnStepDriver
                     throw new ArgumentException("Immediate spell step requires a supported spell index.");
                 if (input.TryGetProperty("wholeInput",out var wholeInput) && wholeInput.GetBoolean() && ItemStore.Word(data,0x81c)!=spellIndex)
                     throw new ArgumentException("Whole casting input requires the declared original shortcut0 binding.");
+                if (input.TryGetProperty("finishQueuedInput", out var finishQueued) &&
+                    (finishQueued.ValueKind is not (JsonValueKind.True or JsonValueKind.False) ||
+                     finishQueued.GetBoolean() && input.TryGetProperty("wholeInput", out var wholeQueued) && wholeQueued.GetBoolean()))
+                    throw new ArgumentException("finishQueuedInput requires a boolean component spell request, without wholeInput.");
                 ItemStore.Put(data, 0x495e, viewportWidth); ItemStore.Put(data, 0x4d68, viewportHeight);
                 DateTimeOffset? spellClock = input.TryGetProperty("localDateTime", out var spellDateTime)
                     ? DateTimeOffset.Parse(spellDateTime.GetString()!) : null;

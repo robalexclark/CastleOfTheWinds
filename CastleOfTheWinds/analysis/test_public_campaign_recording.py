@@ -128,6 +128,22 @@ class AnimationClockInputTests(unittest.TestCase):
         self.assertEqual(struct.unpack_from('<HH',bytes.fromhex(request['state']['data']),0x412c),(2048,1024))
         self.assertEqual(struct.unpack_from('<HH',bytes.fromhex(before['data']),0x412c),(0,0))
 
+    def test_public_spell_replay_explicitly_requests_native_queued_delay(self):
+        import subprocess
+        source=Path(__file__).with_name('check_dungeon_entry_http.py').read_text()
+        functions=[n for n in ast.parse(source).body if isinstance(n,ast.FunctionDef)
+                   and n.name in ('_compare_public_step','prepare_target_comparison_state')]
+        namespace=dict(json=json,struct=struct,subprocess=subprocess,ANALYSIS=Path('/tmp'),
+            test_now='fixed',step_comparison_diagnostic={})
+        exec(compile(ast.Module(body=functions,type_ignores=[]),'<spell-queued-delay>','exec'),namespace)
+        for whole in (False,True):
+            with patch.object(subprocess,'run',side_effect=OSError('stop before execution')) as run:
+                with self.assertRaisesRegex(OSError,'stop before execution'):
+                    namespace['_compare_public_step']('spell-immediate',dict(index=3,wholeInput=whole,targetStage='resolve',target=[0,0]),
+                        dict(data=bytes(65536).hex()))
+            inputs=json.loads(run.call_args.kwargs['input'])['input']
+            self.assertEqual(inputs.get('finishQueuedInput',False),not whole)
+
     def test_native_and_managed_drivers_overlap_and_fail_closed(self):
         import subprocess
         source=Path(__file__).with_name('check_dungeon_entry_http.py').read_text()
