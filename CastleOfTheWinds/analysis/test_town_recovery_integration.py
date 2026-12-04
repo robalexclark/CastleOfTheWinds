@@ -1319,9 +1319,12 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         player=dict(area=3,x=5,y=5,health=17,maximumHealth=20)
         def obj(x,y):return dict(state=[1,0],position=dict(x=x,y=y))
         target=obj(4,5);profiles=[((4,5),7,7,8,False)]
-        self.assertEqual(rules.early_isolated_adjacent_action(player,[target],profiles),7)
+        for area in (3,6,10,19,20):
+            self.assertEqual(rules.early_isolated_adjacent_action(dict(player,area=area),[target],profiles),7)
         for state,objects,eligible in (
-                (dict(player,area=20),[target],profiles),
+                (dict(player,area=7),[target],profiles),
+                (dict(player,area=9),[target],profiles),
+                (dict(player,area=21),[target],profiles),
                 (dict(player,health=10),[target],profiles),
                 (player,[target,obj(9,5)],profiles),
                 (player,[target],[]),
@@ -1329,6 +1332,51 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                 (player,[obj(3,5)],[((3,5),7,7,8,False)])):
             self.assertIsNone(rules.early_isolated_adjacent_action(state,objects,eligible))
         self.assertEqual(rules.early_isolated_adjacent_action(player,[target,obj(10,5)],profiles),7)
+
+    def test_dungeon_navigation_finishes_a_small_isolated_neighbor_before_walking_away(self):
+        from types import SimpleNamespace
+        for area,maximum,training,expected in (
+                (3,5,None,[7,3]),(10,5,None,[7,3]),(19,5,None,[7,3]),
+                (20,5,None,[7,3]),(7,5,None,[3]),(9,5,None,[3]),
+                (10,9,None,[3]),(10,5,{(4,5)},[3])):
+            with self.subTest(area=area,maximum=maximum,training=training):
+                player=dict(area=area,x=5,y=5,health=16,maximumHealth=16,mana=8,
+                    level=2,spells=[],bag=[],equipment=[],message='',deathReason=None,
+                    church=None,story=None)
+                target=dict(state=[1,0],position=dict(x=4,y=5))
+                objects=[target];moves=[];proofs=[]
+                data=bytearray(65536);struct.pack_into('<H',data,0x96,area)
+                dev=dict(data=data.hex(),records={})
+                def read(path,body=None,expected=200):
+                    if path.endswith('/scene'):
+                        return dict(scene=dict(width=12,height=12,cells=[dict(terrain=1)]*144,objects=list(objects)))
+                    if path.endswith('/move'):
+                        moves.append(body['action'])
+                        if body['action']==7:objects.clear()
+                        elif body['action']==3:player['x']+=1
+                        return dict(player)
+                    return dict(state=dev if path.startswith('/__dev/') else dict(player))
+                def compare(operation,inputs,before,**kwargs):
+                    proofs.append((operation,inputs['action']))
+                    return dict(status='native-managed-public-match',randomDraws=0)
+                request=actual('request',http_request=read,reset_church_visit_session=lambda *a:None,
+                    has_timed_effect=lambda *a:False,has_player_shield=lambda *a:True,
+                    native_depth=lambda *a:3,can_cast_training_bolt=lambda *a:False,
+                    visible_bolt_target=lambda *a,**k:None,creature_definitions=b'',graphics=graphics(),
+                    should_cast_campaign_shield=lambda *a:False,should_cast_campaign_heal=lambda *a:False,
+                    actor_within=lambda *a:True,cast_magic_arrow_at_adjacent_actor=lambda p,s,*a:s,
+                    os=SimpleNamespace(environ={}),early_isolated_adjacent_action=rules.early_isolated_adjacent_action,
+                    adjacent_actor_action=rules.adjacent_actor_action,
+                    training_actor_profiles=lambda *a:[((4,5),5,maximum,52,False)],
+                    select_pending_spells=lambda game,state:(state,[]),compare_public_step=compare,
+                    movement_input=lambda action,choices:dict(action=action),checkpoint_floor=lambda *a:None,
+                    death_comparisons=[],json=json)
+                with contextlib.redirect_stdout(io.StringIO()):
+                    result=request('/api/games/test/move',dict(action=3),auto_phase_door=False,
+                                   training_target_positions=training)
+                self.assertEqual(moves,expected)
+                self.assertEqual(proofs,[('queued-movement',7)] if len(expected)==2 else [])
+                self.assertEqual(result['x'],6)
 
     def test_town_departure_replans_after_run_and_keeps_unsafe_single_steps(self):
         for health,poison,actors,landing in ((11,False,False,8),(11,False,False,0),

@@ -983,7 +983,7 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                     body={'action':retreat_action[2]+42}
                     print('PUBLIC_LOW_HEALTH_RETREAT',player['health'],origin,body['action'],flush=True)
         fight_adjacent=os.environ.get('COTW_FIGHT_ADJACENT_FIRST')=='1'
-        early_adjacent=(body['action'] in range(1,9) and 3<=player['area']<=6 and
+        early_adjacent=(body['action'] in range(1,9) and (3<=player['area']<=6 or 10<=player['area']<=20) and
                         player['health']*2>player['maximumHealth'] and training_target_positions is None and
                         not has_timed_effect(dev_state,32))
         if (fight_adjacent or early_adjacent) and not allow_close_combat:

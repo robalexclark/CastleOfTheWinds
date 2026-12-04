@@ -992,7 +992,7 @@ def adjacent_actor_action(player, objects):
 
 
 def early_isolated_adjacent_action(player, objects, eligible_profiles):
-    if not 3<=player['area']<=6 or player['health']*2<=player['maximumHealth']:return None
+    if not (3<=player['area']<=6 or 10<=player['area']<=20) or player['health']*2<=player['maximumHealth']:return None
     nearby=[obj for obj in objects if (obj['state'][0] or obj['state'][1]) and
             max(abs(obj['position']['x']-player['x']),abs(obj['position']['y']-player['y']))<=4]
     if len(nearby)!=1:return None

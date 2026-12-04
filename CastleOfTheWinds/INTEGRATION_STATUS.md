@@ -927,3 +927,28 @@ enabled. The diagnostic uses a private level4 preparation target solely to
 exercise the boundary; that target is not adopted. This is not acceptance.
 Evidence and the earned save: ~/.local/state/cotw/training-yield-recovery-evidence.json.
 Final-source replay and the full gate are required before fresh admission.
+
+
+## 2026-12-04: isolated adjacent combat during later dungeon navigation
+
+The existing pre-move attack loop was limited to mine areas3..6. During cave
+walking it could step away from an isolated, eligible small creature instead
+of finishing it. The same bounded loop now also covers dungeon areas10..20.
+It still requires more than half health, no poison, one creature within four
+tiles and creature maximum HP at most half the player's. Existing training
+targets and townward retreat remain excluded; no native game rules change.
+
+A copied, actual earned Hammer checkpoint returned toTown7 at44XP without
+gaining XP under the previous policy. The narrower correction matched the
+prototype native save bytes. The production replay, with the existing spell
+choice and depth targets, reached level3 and53XP, then returned alive at
+19HP/11MP. Its added adjacent attacks matched the original. Ordinary browser
+movement, Save and a fresh server/Firefox load retained53XP, the Hammer,
+equipment, bag and spells. The new integration regression fails on the old
+controller; all516 focused tests pass. Evidence is retained in
+~/.local/state/cotw/late-adjacent-production-evidence.json.
+
+The registered8c8dbe54 attempt continues from its separate immutable checkout;
+this correction needs the full gate and a fresh independent admission. The
+private level4/ColdBolt preparation milestone is separate from this patch and
+is not a registered campaign victory.
