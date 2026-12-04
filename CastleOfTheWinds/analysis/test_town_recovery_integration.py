@@ -435,6 +435,33 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertTrue(fight('/api/games/test',(44,3),64,64,11))
         self.assertEqual(commands,[3])
 
+    def test_adjacent_arrow_uses_native_view_before_selecting_a_target(self):
+        for targets,expected in (([(13,46)],None),([(14,47)],None),
+                ([(14,45)],[14,45]),([(15,46)],[15,46]),
+                ([(13,45),(15,46)],[15,46])):
+            with self.subTest(targets=targets):
+                state=dict(x=14,y=46,health=20,maximumHealth=32,mana=3,
+                    spells=[dict(index=index,manaCost=1,canCast=True) for index in (3,4)])
+                data=bytearray(65536);struct.pack_into('<H',data,0x3d84,14)
+                struct.pack_into('<H',data,0x4be8,19);struct.pack_into('<HH',data,0x412c,864,896)
+                view=dict(objects=[dict(state=[index+1,0],position=dict(x=x,y=y))
+                    for index,(x,y) in enumerate(targets)])
+                casts=[];proofs=[];result=dict(state,casting=None,deathReason=None,message='')
+                def read(path):
+                    if path.endswith('/scene'):return dict(scene=view)
+                    self.assertTrue(path.endswith('/step-state'));return dict(state=dict(data=data.hex()))
+                def request(path,body):
+                    self.assertTrue(path.endswith('/spells/cast'))
+                    casts.append(body['index']);return result
+                cast=actual('cast_magic_arrow_at_adjacent_actor',http_request=read,request=request,
+                    map_target_in_view=rules.map_target_in_view,
+                    compare_public_step=lambda operation,inputs,*a,**k:proofs.append(inputs['target']) or {})
+                observed=cast('/api/games/test',state)
+                if expected is None:
+                    self.assertIs(observed,state);self.assertEqual(casts,[]);self.assertEqual(proofs,[])
+                else:
+                    self.assertIs(observed,result);self.assertEqual(casts,[3]);self.assertEqual(proofs,[expected])
+
     def test_adjacent_arrow_keeps_escape_mana(self):
         for mana,reads in ((1,[]),(2,['/api/games/test/scene'])):
             state=dict(health=12,maximumHealth=20,mana=mana,

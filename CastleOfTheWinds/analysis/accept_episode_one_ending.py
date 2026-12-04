@@ -438,7 +438,7 @@ def main():
         'spellFallbackPolicy':'retain the declared preference when offered; otherwise choose an offered Cold Bolt or Magic Arrow before the first offered spell',
         'trainingBoltPolicy':'prefer affordable Cold Bolt, otherwise Magic Arrow; retain the cheapest known Heal or Phase Door mana cost; use the chosen attack immunity and locked hunt target',
         'caveManaRecoveryPolicy':'before an optional cave down-stair approach, run existing recovery when mana is exhausted; before descent, return to town if mana remains at most half maximum; preserve ordinary town routing and failure outcomes',
-        'automaticArrowStoryPolicy':'if an automatic adjacent Magic Arrow opens a story, yield to the existing story handler before planned movement',
+        'automaticArrowStoryPolicy':'select automatic adjacent Magic Arrow targets inside the native viewport; if a cast opens a story, yield to the existing story handler before planned movement',
         'adjacentGlobEscapePolicy':'before optional cave movement or bolts, use affordable Phase Door beside a Gelatinous Glob regardless of the low-health escape flag; retain explicit withdrawal and stair inputs',
         'adjacentPoisonerEscapePolicy':'before optional dungeon movement or bolts, use affordable Phase Door beside a poisoner without a carried cure or affordable Neutralize Poison; retain explicit withdrawal and stair inputs',
         'parchmentReturnPolicy':'use the existing townward retreat staircase approach for each parchment return floor, preserving townward steps and emergency recovery',

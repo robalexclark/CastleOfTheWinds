@@ -168,9 +168,12 @@ def cast_magic_arrow_at_adjacent_actor(prefix,state,allowed_targets=None):
             max(abs(obj['position']['x']-state['x']),abs(obj['position']['y']-state['y']))<=1 and
             (allowed_targets is None or (obj['position']['x'],obj['position']['y']) in allowed_targets)]
     if not actors:return state
+    before=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
+    actors=[actor for actor in actors if map_target_in_view(bytes.fromhex(before['data']),
+            actor['position']['x'],actor['position']['y'])]
+    if not actors:return state
     actor=min(actors,key=lambda obj:(obj['position']['y'],obj['position']['x']))
     target=[actor['position']['x'],actor['position']['y']]
-    before=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
     cast=request(prefix+'/spells/cast',{'index':3})
     frame=cast['casting']
     if cast['deathReason'] or frame is None or frame['phase']!='target':
