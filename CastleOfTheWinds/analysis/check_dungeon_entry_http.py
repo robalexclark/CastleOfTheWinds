@@ -907,6 +907,9 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
         phase_door=next((spell for spell in player['spells'] if spell['index']==4 and spell['canCast']),None)
         on_requested_stair=(body['action']==9 and scene['cells'][player['y']*scene['width']+player['x']]['terrain']==18 or
                             body['action']==10 and scene['cells'][player['y']*scene['width']+player['x']]['terrain']==19)
+        leaving_up_stair=(body['action']==9 and on_requested_stair and not any(
+            any(obj['state'][:2]) and (obj['position']['x'],obj['position']['y'])==(player['x'],player['y'])
+            for obj in scene['objects']))
         heal_first=should_cast_campaign_heal(player['health'],player['maximumHealth'],player['spells'],player['mana'])
         if auto_phase_door and not on_requested_stair and phase_door is not None and \
                 (phase_door_positions is None or (player['x'],player['y']) not in phase_door_positions) and should_cast_campaign_phase_door(player['health'],player['maximumHealth'],player['spells'],
@@ -922,7 +925,7 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
             print('PUBLIC_PHASE_DOOR_RESULT',escaped['area'],(escaped['x'],escaped['y']),
                   escaped['health'],escaped['mana'],escaped['deathReason'],flush=True)
             return escaped
-        if player['area']>=3 and player['health']*2<=player['maximumHealth']:
+        if not leaving_up_stair and player['area']>=3 and player['health']*2<=player['maximumHealth']:
             ready=[item for item in player.get('useMenu',[]) if item['enabled']]
             available=ready if (actor_within(prefix,player,4) or
                                 ranged_actor_can_interrupt_rest(prefix,player)) else ready+player['bag']
@@ -934,11 +937,11 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                 print('PUBLIC_HEALING_POTION',before_health,'->',player['health'],
                       player['deathReason'] or 'survived')
                 if player['deathReason']:return player
-        if not heal_first:player=cast_magic_arrow_at_adjacent_actor('/api/games/'+game_id,player,training_target_positions)
+        if not leaving_up_stair and not heal_first:player=cast_magic_arrow_at_adjacent_actor('/api/games/'+game_id,player,training_target_positions)
         if player['deathReason'] or player.get('story') is not None:return player
         healing=next((spell for spell in player['spells'] if spell['index']==0 and spell['canCast'] and
                       spell['manaCost']<=player['mana']),None)
-        if player is not None and healing is not None and player['health']*2<=player['maximumHealth']:
+        if not leaving_up_stair and player is not None and healing is not None and player['health']*2<=player['maximumHealth']:
             pre_heal_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
             cast=http_request('/api/games/'+game_id+'/spells/cast',{'index':0})
             if cast['deathReason']:
@@ -1957,7 +1960,7 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
             request(prefix+'/story/close',{})
             continue
         position=(state['x'],state['y'])
-        if (not planned_retreat and 3<=level<=6 and
+        if (not planned_retreat and (3<=level<=6 or 10<=level<20) and
                 scene['cells'][target[1]*width+target[0]]['terrain']==19 and
                 state['health']*2<=state['maximumHealth'] and
                 (actor_within(prefix,state,4) or ranged_actor_can_interrupt_rest(prefix,state))):

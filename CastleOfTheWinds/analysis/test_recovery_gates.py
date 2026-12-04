@@ -1781,7 +1781,7 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
 
     def test_campaign_uses_held_healing_but_defers_bag_transfers_under_threat(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
-        healing=source.split("if player['area']>=3 and player['health']*2<=player['maximumHealth']:",1)[1].split('\n        if not heal_first:',1)[0]
+        healing=source.split("if not leaving_up_stair and player['area']>=3 and player['health']*2<=player['maximumHealth']:",1)[1].split('\n        if not leaving_up_stair and not heal_first:',1)[0]
         self.assertIn('is_synchronous_healing_item',healing)
         self.assertIn('use_item_and_compare',healing)
         self.assertIn('available=ready if (actor_within(prefix,player,4) or',healing)

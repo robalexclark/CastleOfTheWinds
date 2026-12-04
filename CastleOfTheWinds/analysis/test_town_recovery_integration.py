@@ -199,11 +199,59 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertEqual((len(calls),proofs),(1,[comparison]))
         self.assertEqual(output.getvalue().count('PUBLIC_DEATH_CLASSIFICATION '),1)
 
+    def test_requested_up_stair_precedes_optional_healing_and_adjacent_attack(self):
+        from types import SimpleNamespace
+        class OptionalAction(Exception):pass
+        for action,terrain,healing,potion,occupied,leave in (
+                (9,18,True,False,False,True),(9,18,False,True,False,True),
+                (9,18,False,False,False,True),(9,1,True,False,False,False),
+                (10,19,True,False,False,False),(9,18,True,False,True,False)):
+            with self.subTest(action=action,terrain=terrain,healing=healing,potion=potion,occupied=occupied):
+                player=dict(area=17,x=0,y=0,health=14,maximumHealth=32,mana=14,
+                    spells=[dict(index=0,canCast=True,manaCost=1)] if healing else [],
+                    bag=[],useMenu=[dict(handle=300,enabled=True)] if potion else [],
+                    deathReason=None,story=None,spellChoice=None,church=None,message='')
+                view=dict(width=1,height=1,cells=[dict(terrain=terrain)],objects=
+                    [dict(state=[1,0],position=dict(x=0,y=0))] if occupied else [])
+                moves=[];proofs=[]
+                def read(path,body=None,expected=200):
+                    if path.endswith('/spells/cast'):raise OptionalAction('heal')
+                    if path.endswith('/scene'):return dict(scene=view)
+                    if path.endswith('/move'):
+                        moves.append(body['action']);player['area']=16;return dict(player)
+                    data=bytearray(65536);struct.pack_into('<H',data,0x96,player['area'])
+                    return dict(state=dict(data=data.hex(),records={'300':''}) if path.startswith('/__dev/') else dict(player))
+                def optional(*args):raise OptionalAction('potion or adjacent attack')
+                request=actual('request',http_request=read,reset_church_visit_session=lambda *a:None,
+                    has_timed_effect=lambda *a:False,has_player_shield=lambda *a:True,
+                    native_depth=lambda *a:5,can_cast_training_bolt=lambda *a:False,
+                    should_cast_campaign_shield=lambda *a:False,
+                    should_cast_campaign_heal=lambda *a:healing,actor_within=lambda *a:True,
+                    cast_magic_arrow_at_adjacent_actor=optional,use_item_and_compare=optional,
+                    is_synchronous_healing_item=lambda *a:True,
+                    select_pending_spells=lambda game,state:(state,[]),
+                    compare_public_step=lambda operation,inputs,*a,**k:proofs.append((operation,inputs['action'])) or {},
+                    movement_input=lambda action,choices:dict(action=action),
+                    checkpoint_floor=lambda *a:None,death_comparisons=[],
+                    os=SimpleNamespace(environ={'COTW_DEPTH_SCALED_TRAINING':'0'}),json=json)
+                if leave:
+                    try:result=request('/api/games/test/move',dict(action=action))
+                    except OptionalAction as error:self.fail(str(error))
+                    self.assertEqual(result['area'],16)
+                    self.assertEqual(moves,[9]);self.assertEqual(proofs,[('queued-movement',9)])
+                else:
+                    with self.assertRaises(OptionalAction):request('/api/games/test/move',dict(action=action))
+                    self.assertEqual(moves,[])
+
     def test_wounded_down_stair_approach_returns_to_town_before_more_route_commands(self):
-        for terrain,planned,health,recover in ((19,False,6,True),(18,False,6,False),
-                                               (19,True,6,False),(19,False,17,False)):
-            with self.subTest(terrain=terrain,planned=planned,health=health):
-                state=dict(area=3,x=0,y=0,health=health,maximumHealth=17,mana=8,maximumMana=9,
+        for level,terrain,planned,health,recover in (
+                (3,19,False,6,True),(3,18,False,6,False),
+                (3,19,True,6,False),(3,19,False,17,False),
+                (10,19,False,6,True),(17,19,False,6,True),(19,19,False,6,True),
+                (9,19,False,6,False),(20,19,False,6,False),(17,18,False,6,False),
+                (17,19,True,6,False),(17,19,False,17,False)):
+            with self.subTest(level=level,terrain=terrain,planned=planned,health=health):
+                state=dict(area=level,x=0,y=0,health=health,maximumHealth=17,mana=8,maximumMana=9,
                            deathReason=None,story=None)
                 view=dict(width=1,height=1,cells=[dict(terrain=terrain)],objects=[])
                 calls=[]
@@ -217,9 +265,9 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                                 json=json,route_to=lambda *a,**k:[])
                 with contextlib.redirect_stdout(io.StringIO()):
                     if recover:
-                        with self.assertRaises(SystemExit) as stopped:approach('/game',(0,0),1,1,3)
+                        with self.assertRaises(SystemExit) as stopped:approach('/game',(0,0),1,1,level)
                         self.assertEqual(stopped.exception.code,0)
-                    else:approach('/game',(0,0),1,1,3,planned_retreat=planned)
+                    else:approach('/game',(0,0),1,1,level,planned_retreat=planned)
                 self.assertEqual(calls,[6] if recover else [])
 
     def test_early_town_recovery_uses_all_merchant_flow_before_returning(self):
