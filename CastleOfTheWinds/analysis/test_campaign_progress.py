@@ -117,11 +117,15 @@ class CampaignProgressTest(unittest.TestCase):
                 self.assertEqual(n['request']('/api/games/g/move',dict(action=1),
                                              auto_phase_door=automatic),expected)
 
-    def test_melee_immune_target_escapes_before_optional_attack(self):
-        for immune,action,affordable,expected in ((True,2,True,'phase'),
-                (False,2,True,'bolt'),(True,3,True,'bolt'),(True,2,False,'bolt')):
-            with self.subTest(immune=immune,action=action,affordable=affordable):
-                player=dict(area=20,x=30,y=11,health=25,maximumHealth=32,mana=5,bag=[],
+    def test_melee_immune_target_uses_effective_bolt_before_escape(self):
+        for immune,action,affordable,effective,health,expected in (
+                (True,2,True,False,25,'phase'),(True,2,True,True,25,'bolt'),
+                (True,2,True,True,16,'phase'),
+                (False,2,True,True,25,'bolt'),(True,3,True,True,25,'bolt'),
+                (True,2,False,True,25,'bolt')):
+            with self.subTest(immune=immune,action=action,affordable=affordable,
+                              effective=effective,health=health):
+                player=dict(area=20,x=30,y=11,health=health,maximumHealth=32,mana=5,bag=[],
                     spells=[dict(index=4,canCast=True,manaCost=1 if affordable else 6)])
                 actor=dict(state=[200,0],position=dict(x=31,y=10))
                 record=bytearray(34);record[1]=35
@@ -135,7 +139,7 @@ class CampaignProgressTest(unittest.TestCase):
                 n=vars(rules).copy();n.update(http_request=http,has_timed_effect=lambda *a:False,
                     has_player_shield=lambda *a:True,creature_definitions=definitions,graphics=b'',
                     can_cast_training_bolt=lambda *a:True,
-                    visible_bolt_target=lambda *a,**kw:None if kw.get('species_filter') is not None else (31,10),
+                    visible_bolt_target=lambda *a,**kw:None if not effective or kw.get('species_filter') is not None else (31,10),
                     cast_training_bolt=lambda *a:'bolt',cast_phase_door=lambda *a:'phase',
                     church_visits={},church_visit_session=None)
                 exec(self.functions('request','reset_church_visit_session'),n)

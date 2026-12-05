@@ -865,6 +865,9 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                 spell['index']==4 and spell['canCast'] and spell['manaCost']<=player['mana']
                 for spell in player['spells']) and melee_immune_target(
                     player,scene,dev_state,creature_definitions,body['action']):
+            if player['health']*2>player['maximumHealth'] and can_cast_training_bolt(player['spells'],player['mana']):
+                target=visible_bolt_target(player,rendered,dev_state,creature_definitions,training_target_positions,graphics=graphics)
+                if target is not None:return cast_training_bolt(prefix,target)
             print('PUBLIC_MELEE_IMMUNE_ESCAPE',player['health'],player['mana'],flush=True)
             return cast_phase_door(prefix)
         if player['area']==20 and body['action'] in range(1,9):
