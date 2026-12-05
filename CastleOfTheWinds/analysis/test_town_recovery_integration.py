@@ -1815,6 +1815,53 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                 self.assertEqual(calls,[(expected,None if expected=='phase' else (9,42) if ogre else (8,42))])
                 self.assertEqual(result['mana'],5 if expected=='phase' else 6)
 
+    def test_road8_event_walk_replans_after_safe_run_and_retains_single_step_guards(self):
+        for area,health,poison,actors,target_x,landing in (
+                (8,11,False,False,6,8),(8,11,False,False,6,0),
+                (8,11,False,False,6,6),(8,10,False,False,6,None),
+                (8,11,True,False,6,None),(8,11,False,True,6,None),
+                (8,11,False,False,5,None),(7,11,False,False,6,None),
+                (2,11,False,False,6,None)):
+            with self.subTest(area=area,health=health,poison=poison,actors=actors,
+                              target_x=target_x,landing=landing):
+                player=dict(area=area,x=0,y=1,health=health,maximumHealth=11,
+                            deathReason=None,merchant=None,church=None,bankDeposit=None)
+                view=dict(width=12,height=3,cells=[dict(terrain=1,flags=0,objectIndex=0)
+                          for _ in range(36)],objects=[dict(state=[1,0],position=dict(x=11,y=2))] if actors else [])
+                commands=[];comparisons=[];origins=[]
+                def request(path,body=None,**kwargs):
+                    if path.endswith('/scene'):return dict(scene=view)
+                    if body is None:return dict(state=dict(player))
+                    commands.append((path,body['action']))
+                    if path.endswith('/run'):player['x']=landing
+                    else:player['x']+=DIRECTIONS[body['action']-1][0]
+                    if player['x']==target_x:player['area']=area+1
+                    return dict(player)
+                def route(prefix,point,*args,**kwargs):
+                    origins.append(player['x'])
+                    if point[1]!=1:return None
+                    delta=point[0]-player['x']
+                    return [3 if delta>0 else 7]*abs(delta)
+                def compare(operation,body,before,expected_state):
+                    self.assertEqual(operation,'player-run')
+                    self.assertEqual(body,dict(action=3,localDateTime='clock'))
+                    self.assertEqual(before,dict(x=0,y=1))
+                    self.assertEqual(expected_state,dict(x=landing,y=1))
+                    comparisons.append(body)
+                    return dict(status='native-managed-public-match',randomDraws=0)
+                walk=actual('walk_to_public_event',request=request,route_to=route,
+                    directions=DIRECTIONS,graphics=graphics(),test_now='clock',
+                    http_request=lambda path:dict(state=dict(x=player['x'],y=player['y'])),
+                    has_timed_effect=lambda state,kind:poison,compare_public_step=compare)
+                with contextlib.redirect_stdout(io.StringIO()):result=walk('/api/games/test',(target_x,1))
+                self.assertEqual(result['area'],area+1)
+                runs=[command for command in commands if command[0].endswith('/run')]
+                self.assertEqual(len(runs),int(landing is not None))
+                self.assertEqual(len(comparisons),len(runs))
+                if landing is not None and landing!=target_x:self.assertIn(landing,origins[8:])
+                if landing==6:self.assertEqual(len(commands),1)
+
+
     def test_town_departure_replans_after_run_and_keeps_unsafe_single_steps(self):
         for health,poison,actors,landing in ((11,False,False,8),(11,False,False,0),
                                            (10,False,False,None),(11,True,False,None),(11,False,True,None)):

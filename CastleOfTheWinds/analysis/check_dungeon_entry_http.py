@@ -2402,7 +2402,7 @@ def retreat_to_town(prefix,state):
     return state
 
 def walk_to_public_event(prefix,target,planned_retreat=False):
-    state=request(prefix)['state'];area=state['area'];searched=set();escape_positions=set()
+    state=request(prefix)['state'];area=state['area'];searched=set();escape_positions=set();run_positions=set()
     if any(state.get(field) for field in ('merchant','church','bankDeposit')):return state
     for _ in range(512):
         scene=request(prefix+'/scene')['scene'];width,height=scene['width'],scene['height']
@@ -2454,6 +2454,22 @@ def walk_to_public_event(prefix,target,planned_retreat=False):
             return None
         _,path,event_action=min(approaches)
         if path:
+            if area==8 and not actors and state['health']==state['maximumHealth']:
+                action=path[0];origin=(x,y)
+                straight=next((i for i,direction in enumerate(path) if direction!=action),len(path))
+                if straight>=5 and origin not in run_positions:
+                    before=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
+                    if not has_timed_effect(before,32):
+                        run_positions.add(origin)
+                        state=request(prefix+'/run',{'action':action})
+                        after=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
+                        comparison=compare_public_step('player-run',{'action':action,'localDateTime':test_now},
+                                                       before,expected_state=after)
+                        print('PUBLIC_ROAD_RUN',origin,(state['x'],state['y']),
+                              comparison['status'],'RNG',comparison['randomDraws'],flush=True)
+                        if state['deathReason'] or state['area']!=area:return state
+                        if any(state.get(field) for field in ('merchant','church','bankDeposit')):return state
+                        continue
             dx,dy=directions[path[0]-1]; next_cell=scene['cells'][(y+dy)*width+x+dx]
             trap=graphics[0x10f+next_cell['terrain']*4]==11
             # A known ordinary pit can deal up to six damage before resistance.

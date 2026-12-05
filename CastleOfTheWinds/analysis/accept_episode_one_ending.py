@@ -435,6 +435,7 @@ def main():
         'armorUpgradePolicy':'buy only affordable armor with a strictly higher native protection bonus; equip and sell replaced armor',
         'emptySlotProtectionPolicy':'buy affordable identified uncursed native protection for empty preferred slots or identified removable effect-free gear; highest protection then lowest price',
         'earlyTownShopPolicy':'visit all discovered village merchants before returning to town recovery',
+        'emptyRoadRunPolicy':'in area8 only, use native-compared Run on full-health poison-free actor-free approaches with at least five straight planned steps; try each origin once and replan after every Run; retain single steps for all other cases',
         'townDeparturePolicy':'native-compared Run on healthy poison-free empty town approaches with at least five straight planned steps; replan after every command; otherwise single steps',
         'startingSpareSalePolicy':'when healthy and wielding a Normal Hammer, sell only the known unused Normal Dagger if its actual offer funds a known protection upgrade',
         'earlyDescentRecoveryPolicy':'abandon a threatened down-stair approach in dungeon areas3-6 and10-19 at half health; return to town before further descent attempts',
