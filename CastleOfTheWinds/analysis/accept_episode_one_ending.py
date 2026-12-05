@@ -440,6 +440,8 @@ def main():
         'earlyDescentRecoveryPolicy':'abandon a threatened down-stair approach in dungeon areas3-6 and10-19 at half health; return to town before further descent attempts',
         'upStairEscapePolicy':'resolve a requested unoccupied up stair before optional healing; on an occupied requested stair at at most three quarters health, prefer affordable Phase Door before optional adjacent attacks, retaining the escape-position guard',
         'midCaveRangedTrainingPolicy':'character level4 with known Cold Bolt trains toward level5 in areas10-17 through the existing bounded hunt and town recovery; retain native XP thresholds and all campaign limits',
+        'forestPreparationPolicy':'before area2 cave-entry training, run the existing bounded safe currency and empty-slot equipment collection; retain actor-distance guards and all campaign budgets',
+        'occupiedStairReplanPolicy':'if a requested up-stair action escapes to another position on the same floor, replan the townward route before requesting the stair again',
         'spellFallbackPolicy':'retain the declared preference when offered; otherwise choose an offered Cold Bolt or Magic Arrow before the first offered spell',
         'trainingBoltPolicy':'prefer affordable Cold Bolt, otherwise Magic Arrow; retain the cheapest known Heal or Phase Door mana cost; use the chosen attack immunity and locked hunt target',
         'caveManaRecoveryPolicy':'before an optional cave down-stair approach, run existing recovery when mana is exhausted; before descent, return to town if mana remains at most half maximum; preserve ordinary town routing and failure outcomes',

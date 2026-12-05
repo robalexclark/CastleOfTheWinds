@@ -1686,8 +1686,41 @@ def campaign_poison_requires_town(prefix,state):
                  is_cure_poison_item(bytes.fromhex(records[str(item['handle'])])) for item in state['bag'])
     return should_retreat_for_poison(has_timed_effect(dev,32),has_cure,True)
 
+def collect_early_equipment(prefix,state):
+    area=state['area']
+    visited=set()
+    for _ in range(128):
+        if state['area']!=area or state['deathReason'] or actor_within(prefix,state,4):break
+        scene=request(prefix+'/scene')['scene']
+        data,records,_=training_actor_state(prefix,state)
+        empty={item['slot'] for item in state['equipment'] if not item['handle']}
+        targets={point for point,item in floor_items(scene,data,records)
+                 if item[0]==18 or empty.intersection(preferred_equipment_slots(item[0]))}
+        targets.difference_update(visited)
+        if not targets:break
+        path=route_to(prefix,targets,allow_doors=True,allow_events=True,avoid_actor_distance=4)
+        if path is None:break
+        if path:
+            state=request(prefix+'/move',{'action':path[0]})
+            continue
+        visited.add((state['x'],state['y']))
+        for _ in range(len(state['ground'])):
+            state=request(prefix+'/items/get',{})
+            if state['deathReason'] or state['area']!=area:return state
+        _,records,_=training_actor_state(prefix,state)
+        for item in list(state['bag']):
+            slot=pickup_equipment_slot(item,records[item['handle']],state['equipment'])
+            if slot is not None:
+                state=transfer_item_and_compare(prefix+'/items/transfer',
+                    {'handle':item['handle'],'destination':'equipment','slot':slot})
+                if state['deathReason'] or state['area']!=area:return state
+    return state
+
+
 def enter_area3_from_area2(prefix,state):
     if state['area']!=2:raise ValueError('Area2 cave entry requires a Level2 public session.')
+    state=collect_early_equipment(prefix,state)
+    if state['deathReason']:return prefix,state
     connector_training_level=2
     state=train_current_floor(prefix,connector_training_level)
     if state['deathReason']:return prefix,state
@@ -2329,9 +2362,11 @@ def retreat_to_town(prefix,state):
                     occupied=any((obj['state'][0] or obj['state'][1]) and
                                  (obj['position']['x'],obj['position']['y'])==(state['x'],state['y'])
                                  for obj in scene['objects'])
+                    origin=(state['x'],state['y'])
                     state=request(prefix+'/move',{'action':9})
                     if state['deathReason']:return state
                     if state['area']!=level:break
+                    if (state['x'],state['y'])!=origin:break
                     if not occupied:return state
                 continue
             if approach_stair_with_phase_door(prefix,level,18,prefer_nearest=True,prefer_town=True) is None:return request(prefix)['state']
@@ -3506,35 +3541,6 @@ if os.environ.get('COTW_CONTINUE_PARCHMENT')=='1':
             print('PASS public campaign: held parchment -> town story -> Level20 Part One ending')
     sys.exit(0)
 
-def collect_early_equipment(prefix,state):
-    area=state['area']
-    visited=set()
-    for _ in range(128):
-        if state['area']!=area or state['deathReason'] or actor_within(prefix,state,4):break
-        scene=request(prefix+'/scene')['scene']
-        data,records,_=training_actor_state(prefix,state)
-        empty={item['slot'] for item in state['equipment'] if not item['handle']}
-        targets={point for point,item in floor_items(scene,data,records)
-                 if item[0]==18 or empty.intersection(preferred_equipment_slots(item[0]))}
-        targets.difference_update(visited)
-        if not targets:break
-        path=route_to(prefix,targets,allow_doors=True,allow_events=True,avoid_actor_distance=4)
-        if path is None:break
-        if path:
-            state=request(prefix+'/move',{'action':path[0]})
-            continue
-        visited.add((state['x'],state['y']))
-        for _ in range(len(state['ground'])):
-            state=request(prefix+'/items/get',{})
-            if state['deathReason'] or state['area']!=area:return state
-        _,records,_=training_actor_state(prefix,state)
-        for item in list(state['bag']):
-            slot=pickup_equipment_slot(item,records[item['handle']],state['equipment'])
-            if slot is not None:
-                state=transfer_item_and_compare(prefix+'/items/transfer',
-                    {'handle':item['handle'],'destination':'equipment','slot':slot})
-                if state['deathReason'] or state['area']!=area:return state
-    return state
 
 def descend(prefix,level,next_size):
     state=recover_safely(prefix,request(prefix)['state'])

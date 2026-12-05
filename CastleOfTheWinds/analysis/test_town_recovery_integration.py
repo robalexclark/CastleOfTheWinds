@@ -15,6 +15,7 @@ from campaign_route_rules import campaign_recovery_sale_candidate, is_synchronou
 SOURCE=Path(__file__).with_name('check_dungeon_entry_http.py').read_text()
 FUNCTIONS={node.name:node for node in ast.parse(SOURCE).body if isinstance(node,ast.FunctionDef)}
 def actual(name, **namespace):
+    if name=='enter_area3_from_area2':namespace.setdefault('collect_early_equipment',lambda prefix,state:state)
     namespace.setdefault('early_melee_training',rules.early_melee_training)
     namespace.setdefault('campaign_training_profiles',rules.campaign_training_profiles)
     if name=='request':
@@ -43,6 +44,51 @@ def scene():
     return result
 
 class TownRecoveryIntegrationTest(unittest.TestCase):
+    def test_forest_entry_collects_existing_safe_loot_before_training_and_descent(self):
+        from types import SimpleNamespace
+        player=dict(area=2,x=29,y=3,health=16,mana=8,wallet=23,spells=[],deathReason=None)
+        calls=[]
+        def collect(prefix,state):
+            calls.append('collect');state['wallet']=144;return state
+        def train(prefix,level):
+            calls.append('train');self.assertEqual((level,player['wallet']),(2,144));return player
+        def request(path,body=None):
+            if path.endswith('/scene'):
+                cells=[dict(terrain=1) for _ in range(48*40)];cells[3*48+29]['terrain']=19
+                return dict(scene=dict(cells=cells))
+            if body is None:return dict(state=player)
+            if body['action']==9:return dict(player,message='No stairs up here')
+            self.assertEqual(body['action'],10);player['area']=3;calls.append('descend');return player
+        enter=actual('enter_area3_from_area2',request=request,collect_early_equipment=collect,
+            train_current_floor=train,route_to=lambda *a:[],http_request=lambda *a:dict(state={}),
+            os=SimpleNamespace(environ={}))
+        self.assertEqual(enter('/api/games/test',player)[1]['area'],3)
+        self.assertEqual(calls,['collect','train','descend'])
+
+    def test_retreat_replans_up_stair_after_phase_door_moves_off_it(self):
+        state=dict(area=4,x=0,y=0,health=10,mana=4,deathReason=None)
+        moves=[];approaches=[]
+        def request(path,body=None):
+            if path.endswith('/scene'):
+                return dict(scene=dict(width=2,cells=[dict(terrain=18),dict(terrain=1)],
+                    objects=[dict(state=[1,0],position=dict(x=0,y=0))]))
+            if body is None:return dict(state=state)
+            self.assertEqual((body['action'],state['x'],state['y']),(9,0,0))
+            moves.append(body['action'])
+            if len(moves)==1:state['x']=1
+            else:state['area']=1
+            return state
+        def approach(*args,**kwargs):
+            approaches.append((state['x'],state['y']))
+            state['x']=0
+            return state
+        retreat=actual('retreat_to_town',request=request,is_recovery_town=rules.is_recovery_town,
+            collect_floor_healing=lambda prefix,current,*a,**k:current,
+            ready_healing_potion=lambda prefix,current:current,approach_stair_with_phase_door=approach)
+        self.assertEqual(retreat('/api/games/test',state)['area'],1)
+        self.assertEqual(approaches,[(1,0)])
+        self.assertEqual(moves,[9,9])
+
     def test_level_four_cold_bolt_training_precedes_late_cave_descent(self):
         from types import SimpleNamespace
         class TrainingTarget(Exception):pass
