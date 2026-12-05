@@ -117,6 +117,32 @@ class CampaignProgressTest(unittest.TestCase):
                 self.assertEqual(n['request']('/api/games/g/move',dict(action=1),
                                              auto_phase_door=automatic),expected)
 
+    def test_crowded_emergency_escape_precedes_optional_ranged_attack(self):
+        for health,count,automatic,mana,seen,expected in (
+                (11,2,True,7,False,'phase'),(15,2,True,7,False,'phase'),
+                (16,2,True,7,False,'bolt'),(11,1,True,7,False,'bolt'),
+                (11,2,False,7,False,'bolt'),(11,2,True,0,False,'bolt'),
+                (11,2,True,7,True,'bolt')):
+            with self.subTest(health=health,count=count,automatic=automatic,mana=mana,seen=seen):
+                player=dict(area=12,x=14,y=40,health=health,maximumHealth=21,mana=mana,bag=[],
+                    spells=[dict(index=4,canCast=True,manaCost=1)])
+                actors=[dict(state=[i+1,0],position=dict(x=14+i,y=39)) for i in range(count)]
+                dev=dict(data=bytes(65536).hex(),records={str(i+1):bytes(34).hex() for i in range(count)})
+                def http(path,*args):
+                    if path.startswith('/__dev/'):return dict(state=dev)
+                    if path.endswith('/scene'):return dict(scene=dict(objects=actors))
+                    return dict(state=player)
+                n=vars(rules).copy();n.update(http_request=http,has_timed_effect=lambda *a:False,
+                    has_player_shield=lambda *a:True,creature_definitions=bytes(0x1000),graphics=b'',
+                    can_cast_training_bolt=lambda *a:True,visible_bolt_target=lambda *a,**k:(14,39),
+                    cast_training_bolt=lambda *a:'bolt',cast_phase_door=lambda *a:'phase',
+                    church_visits={},church_visit_session=None)
+                exec(self.functions('request','reset_church_visit_session'),n)
+                positions={(14,40)} if seen else set()
+                self.assertEqual(n['request']('/api/games/g/move',dict(action=1),
+                    auto_phase_door=automatic,phase_door_positions=positions),expected)
+                if expected=='phase':self.assertIn((14,40),positions)
+
     def test_melee_immune_target_uses_effective_bolt_before_escape(self):
         for immune,action,affordable,effective,health,expected in (
                 (True,2,True,False,25,'phase'),(True,2,True,True,25,'bolt'),

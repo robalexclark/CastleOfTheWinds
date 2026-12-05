@@ -150,7 +150,10 @@ def cast_targeted_spell(prefix,target,index):
     state,choices=select_pending_spells(game_id,state)
     if choices:inputs['spellChoices']=choices
     proof=compare_public_step('spell-immediate',inputs,before,expected_state=http_request(step_path)['state'])
-    if state['deathReason']:death_comparisons.append(proof)
+    if state['deathReason']:
+        death_comparisons.append(proof)
+        print('PUBLIC_DEATH spell-immediate',index,state['deathReason'],flush=True)
+        print('PUBLIC_DEATH_CLASSIFICATION '+json.dumps(proof,separators=(',',':')),flush=True)
     print({7:'PUBLIC_COLD_BOLT',3:'PUBLIC_MAGIC_ARROW'}.get(index,'PUBLIC_LIGHT'),target,state['message'],proof['status'],flush=True)
     return state
 
@@ -860,6 +863,16 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                 spell['index']==4 and spell['canCast'] and spell['manaCost']<=player['mana']
                 for spell in player['spells']) and uncured_adjacent_poisoner(player,scene,dev_state):
             print('PUBLIC_ADJACENT_POISONER_ESCAPE',player['health'],player['mana'],flush=True)
+            return cast_phase_door(prefix)
+        if (auto_phase_door and body['action'] in range(1,9) and
+                (3<=player['area']<=6 or 10<=player['area']<=20) and
+                (phase_door_positions is None or (player['x'],player['y']) not in phase_door_positions) and
+                sum(any(obj['state'][:2]) and
+                    max(abs(obj['position']['x']-player['x']),abs(obj['position']['y']-player['y']))<=1
+                    for obj in scene.get('objects',[]))>=2 and should_cast_campaign_phase_door(
+                        player['health'],player['maximumHealth'],player['spells'],player['mana'],True,(3,4))):
+            if phase_door_positions is not None:phase_door_positions.add((player['x'],player['y']))
+            print('PUBLIC_CROWDED_ATTACK_ESCAPE',player['health'],player['mana'],flush=True)
             return cast_phase_door(prefix)
         if body['action'] in range(1,9) and player['area']>=3 and any(
                 spell['index']==4 and spell['canCast'] and spell['manaCost']<=player['mana']

@@ -608,6 +608,21 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             self.assertIs(cast('/api/games/test',state),state)
             self.assertEqual(calls,reads)
 
+    def test_targeted_spell_death_emits_its_bound_native_classification(self):
+        from accept_episode_one_ending import native_matched_death_details
+        for index in (2,3,7):
+            for dead in (False,True):
+                with self.subTest(index=index,dead=dead):
+                    state=dict(casting=None,deathReason='Killed by a Gray Wolf' if dead else None,message='spell')
+                    proof=dict(status='native-managed-public-match',randomDraws=3);deaths=[]
+                    cast=actual('cast_targeted_spell',http_request=lambda path,body=None:state if body is not None else {'state':{}},
+                        select_pending_spells=lambda game,current:(current,[]),test_now='fixed',json=json,
+                        compare_public_step=lambda *a,**k:proof,death_comparisons=deaths)
+                    with contextlib.redirect_stdout(io.StringIO()) as output:
+                        self.assertIs(cast('/api/games/test',(1,2),index),state)
+                    self.assertEqual(native_matched_death_details(output.getvalue()) is not None,dead)
+                    self.assertEqual(deaths,[proof] if dead else [])
+
     def test_training_cast_uses_shared_affordable_spell_selection(self):
         spells=[dict(index=index,manaCost=cost,canCast=True) for index,cost in ((7,2),(3,1),(4,1))]
         for mana,index in ((2,3),(3,7)):
