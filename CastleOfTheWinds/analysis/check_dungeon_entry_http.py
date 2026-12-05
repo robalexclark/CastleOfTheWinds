@@ -939,6 +939,12 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                                         eligibleTargets=len(eligible_targets))
         safe_to_cast_shield=player['health']*4<=player['maximumHealth']*3 and not any(
             obj['state'][0] or obj['state'][1] for obj in scene['objects'])
+        # A cached destination can act before another decision after stair entry.
+        if (body['action']==9 and 10<=player['area']<=20 and shield is not None and
+                scene['cells'][player['y']*scene['width']+player['x']]['terrain']==18 and
+                player['mana']>shield['manaCost'] and not has_timed_effect(dev_state,32) and
+                not actor_within(prefix,player,4) and not ranged_actor_can_interrupt_rest(prefix,player)):
+            safe_to_cast_shield=True
         if should_cast_campaign_shield(shield is not None,shield_active,safe_to_cast_shield):
             player=cast_shield('/api/games/'+game_id)
             print('PUBLIC_AUTO_SHIELD',player['health'],player['mana'],player['deathReason'])

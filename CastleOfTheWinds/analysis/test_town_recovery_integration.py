@@ -302,6 +302,39 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                     with self.assertRaises(OptionalAction):
                         request('/api/games/test/move',dict(action=9),phase_door_positions=attempted)
 
+    def test_safe_up_stair_prepares_shield_before_destination_scheduler(self):
+        from types import SimpleNamespace
+        class Decision(Exception):pass
+        for area,action,terrain,mana,nearby,ranged,poison,expected in (
+                (14,9,18,7,False,False,False,True),
+                (14,9,18,1,False,False,False,False),
+                (14,9,18,7,True,False,False,False),
+                (14,9,18,7,False,True,False,False),
+                (14,9,18,7,False,False,True,False),
+                (9,9,18,7,False,False,False,False),
+                (14,10,19,7,False,False,False,False),
+                (14,9,1,7,False,False,False,False)):
+            with self.subTest(area=area,action=action,terrain=terrain,mana=mana,nearby=nearby,ranged=ranged,poison=poison):
+                player=dict(area=area,x=0,y=0,health=38,maximumHealth=38,mana=mana,
+                    spells=[dict(index=5,canCast=True,manaCost=1)],bag=[],deathReason=None,church=None,story=None)
+                view=dict(width=1,cells=[dict(terrain=terrain)],objects=[])
+                data=bytearray(65536);struct.pack_into('<H',data,0x96,area)
+                def read(path,body=None,expected=200):
+                    if path.endswith('/scene'):return dict(scene=view)
+                    return dict(state=dict(data=data.hex(),records={}) if path.startswith('/__dev/') else player)
+                decisions=[]
+                def decision(available,active,threatened):
+                    decisions.append((available,active,threatened));raise Decision()
+                request=actual('request',http_request=read,reset_church_visit_session=lambda *a:None,
+                    has_timed_effect=lambda *a:poison,has_player_shield=lambda *a:False,
+                    campaign_poison_requires_town=lambda *a:False,
+                    can_neutralize_poison=lambda *a:False,native_depth=lambda *a:5,
+                    actor_within=lambda *a:nearby,ranged_actor_can_interrupt_rest=lambda *a:ranged,
+                    should_cast_campaign_shield=decision,
+                    os=SimpleNamespace(environ={'COTW_DEPTH_SCALED_TRAINING':'0'}))
+                with self.assertRaises(Decision):request('/api/games/test/move',dict(action=action))
+                self.assertEqual(decisions,[(mana>=1,False,expected)])
+
     def test_requested_up_stair_precedes_optional_healing_and_adjacent_attack(self):
         from types import SimpleNamespace
         class OptionalAction(Exception):pass

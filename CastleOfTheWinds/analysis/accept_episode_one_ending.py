@@ -421,6 +421,7 @@ def main():
         'trainingTargetOrder':'ordinary handlers by lowest maximum health then current health; isolation, poison clearance and distance break ties',
         'trainingRoutePolicy':'prefer two-tile clearance from non-target creatures; fall back to ordinary routes if none exist, retaining poison and recovered-creature exclusions',
         'phaseDoorThreatHealthLimit':[1,2],'shieldMaintainWhenSafe':True,
+        'upStairShieldPolicy':'before a real upstairs transition in dungeon areas10-20, prepare inactive Shield only without poison, nearby actors or ranged threats and with mana left after the cast; retain urgent threatened exits',
         'exhaustionAfterSafeTargets':'descend when the target level is reached or no current eligible safe training targets remain',
         'retreatStairPolicy':'recorded town-route connector order; Phase Door when blocked',
         'cachedRetreatRoutePolicy':'prefer known cached terrain routes; retain estimate/search fallback when all need exploration',
