@@ -524,6 +524,30 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         route=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         self.assertIn("if target_price is not None and state['wallet']+state['bank']<target_price:",route)
 
+    def test_cached_rectangular_floor_uses_native_height_then_width(self):
+        data=bytearray(65536);struct.pack_into('<H',data,0x96,9)
+        base=0x3d86+8*36;data[base+10:base+12]=bytes((3,1))
+        data[base+12:base+24]=bytes((2,0,7,0,0,0,0,0,0,0,9,0))
+        terrain=bytearray(4096);terrain[0]=1;terrain[64]=1;terrain[128]=1
+        def encode(values):
+            encoded=bytearray();i=0
+            while i<len(values):
+                end=i+1
+                while end<len(values) and end-i<255 and values[end]==values[i]:end+=1
+                encoded.extend((end-i,values[i]));i=end
+            return bytes(16)+encoded
+        graphics=bytearray(0x600);graphics[0x10e+4]=128
+        state=dict(data=data.hex(),levelCaches=dict(memory={'8':encode(terrain).hex()}))
+        self.assertEqual(cached_town_route_lengths(state,graphics)[(8,(0,0),(0,2))],2)
+        terrain[64]=0
+        state['levelCaches']['memory']['8']=encode(terrain).hex()
+        self.assertIsNone(cached_town_route_lengths(state,graphics)[(8,(0,0),(0,2))])
+        for terrain_id,expected in ((0x22,2),(0x3d,2),(0xa1,2),(0xa2,None)):
+            terrain[64]=terrain_id
+            graphics[0x10e+terrain_id*4]=128;graphics[0x10f+terrain_id*4]=11
+            state['levelCaches']['memory']['8']=encode(terrain).hex()
+            self.assertEqual(cached_town_route_lengths(state,graphics)[(8,(0,0),(0,2))],expected)
+
     def test_cached_routes_prefer_known_upper_floor_passage_and_keep_exploration_fallback(self):
         data=bytearray(65536);struct.pack_into('<H',data,0x96,4)
         base=0x3d86+3*36;data[base+10:base+12]=bytes((5,5))

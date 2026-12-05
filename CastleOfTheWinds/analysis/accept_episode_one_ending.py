@@ -439,6 +439,8 @@ def main():
         'startingSpareSalePolicy':'when healthy and wielding a Normal Hammer, sell only the known unused Normal Dagger if its actual offer funds a known protection upgrade',
         'earlyDescentRecoveryPolicy':'abandon a threatened down-stair approach in dungeon areas3-6 and10-19 at half health; return to town before further descent attempts',
         'upStairEscapePolicy':'resolve a requested unoccupied up stair before optional healing; on an occupied requested stair at at most three quarters health, prefer affordable Phase Door before optional adjacent attacks, retaining the escape-position guard',
+        'cachedTownRoutePolicy':'read native height before width and retain traversable native trap terrain when estimating cached townward passages; preserve actual movement guards and all campaign budgets',
+        'unreachableTrainingPolicy':'distinguish unreachable routes from wounded or mana-depleted recovery; when native-depth readiness is met, optional level4 Cold Bolt training may proceed to the next floor only after checking the same unsafe-creature route exclusions; explicit required levels remain enforced',
         'midCaveRangedTrainingPolicy':'character level4 with known Cold Bolt trains toward level5 in areas10-17 through the existing bounded hunt and town recovery; retain native XP thresholds and all campaign limits',
         'forestPreparationPolicy':'before area2 cave-entry training, run the existing bounded safe currency and empty-slot equipment collection; retain actor-distance guards and all campaign budgets',
         'occupiedStairReplanPolicy':'if a requested up-stair action escapes to another position on the same floor, replan the townward route before requesting the stair again',

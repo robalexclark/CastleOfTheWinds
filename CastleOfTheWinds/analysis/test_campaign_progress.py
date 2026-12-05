@@ -688,6 +688,25 @@ class CampaignProgressTest(unittest.TestCase):
         exec(self.functions('train_current_floor','stop_campaign_readiness'),n)
         return state,n,checks
 
+    def test_optional_level_five_training_does_not_repeat_healthy_unreachable_floor(self):
+        for required,reachable,depth,passes in ((None,False,3,True),(5,False,3,False),
+                (None,True,3,False),(None,False,13,False)):
+            with self.subTest(required=required,reachable=reachable,depth=depth):
+                state,n,_=self.training_namespace(10,[dict(state=[0,1],position=dict(x=4,y=5)),
+                    dict(state=[0,2],position=dict(x=8,y=9))],[(4,5)],reachable)
+                state.update(level=4,health=32,maximumHealth=32,mana=14,maximumMana=15,
+                             spells=[dict(index=7,canCast=True,manaCost=2)])
+                def check_route(prefix,current,targets,excluded=()):
+                    self.assertEqual(set(targets),{(4,5)})
+                    self.assertEqual(set(excluded),{(x,y) for x in range(6,11) for y in range(7,12)})
+                    return reachable
+                n.update(native_depth=lambda *a:depth,has_reachable_training_target=check_route)
+                with patch.dict(os.environ,COTW_DEPTH_SCALED_TRAINING='1'):
+                    if passes:self.assertIs(n['train_current_floor']('/api/games/g',10,required),state)
+                    else:
+                        with self.assertRaisesRegex(SystemExit,'below-depth-target'):
+                            n['train_current_floor']('/api/games/g',10,required)
+
     def test_requested_training_recovery_returns_to_town_even_at_full_health(self):
         state,n,_=self.training_namespace(17,[dict(state=[0,1])],[(4,5)])
         state['wallet']=0;arrivals=[]

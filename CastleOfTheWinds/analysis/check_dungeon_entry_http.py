@@ -1562,7 +1562,8 @@ def hunt_until_level(prefix,level,target_level):
                       'characterLevel':state['level'],'targetLevel':target_level,
                       'eligibleTargets':sorted([list(point) for point in training_positions]),
                       'position':[state['x'],state['y']]},separators=(',',':')),flush=True)
-                return state,actions,not early_melee_training(state)
+                return state,actions,(not early_melee_training(state) and (
+                    state['health']<state['maximumHealth'] or state['mana']*2<=state['maximumMana']))
             continue
         if path:
             state=request(prefix+'/move',{'action':path[0]},training_target_positions={target_lock})
@@ -1647,6 +1648,15 @@ def train_current_floor(prefix,level,required_level=None):
         print('PUBLIC_TRAINING_TARGET_UNREACHABLE','floor',level,'characterLevel',state['level'],
               'targetLevel',target_level,'activeActors',len(actors),'reason','floor-cleared-or-only-unsafe-targets',flush=True)
         eligible_targets=training_actor_positions(prefix,state)
+        if (required_level is None and 10<=level<=17 and state['level']==4 and
+                any(spell['index']==7 for spell in state['spells']) and
+                campaign_depth_target_reached(depth,minimum_level,state['level'])):
+            unsafe={(obj['position']['x'],obj['position']['y']) for obj in scene['objects']
+                    if any(obj['state'][:2]) and (obj['position']['x'],obj['position']['y']) not in eligible_targets}
+            excluded={(x+dx,y+dy) for x,y in unsafe for dx in range(-2,3) for dy in range(-2,3)}
+            if not has_reachable_training_target(prefix,state,eligible_targets,excluded):
+                print('PUBLIC_OPTIONAL_TRAINING_UNREACHABLE',level,state['level'],target_level,flush=True)
+                return state
         if os.environ.get('COTW_DEPTH_SCALED_TRAINING','1')=='1' and not campaign_depth_target_reached(
                 depth,minimum_level,state['level']) and eligible_targets:
             print('PUBLIC_CAMPAIGN_TRAINING_EXHAUSTED',
