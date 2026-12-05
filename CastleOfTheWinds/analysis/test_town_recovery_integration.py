@@ -43,6 +43,28 @@ def scene():
     return result
 
 class TownRecoveryIntegrationTest(unittest.TestCase):
+    def test_level_four_cold_bolt_training_precedes_late_cave_descent(self):
+        from types import SimpleNamespace
+        class TrainingTarget(Exception):pass
+        for area,level,spell,train in ((10,4,7,True),(17,4,7,True),(18,4,7,False),
+                (10,5,7,False),(10,4,3,False)):
+            with self.subTest(area=area,level=level,spell=spell):
+                state=dict(area=area,level=level,deathReason=None,spells=[dict(index=spell,canCast=True,manaCost=2)],mana=17)
+                def request(path,body=None):
+                    return dict(scene=dict(objects=[])) if path.endswith('/scene') else dict(state=state)
+                def hunt(prefix,floor,target):
+                    self.assertEqual((floor,target),(area,5))
+                    raise TrainingTarget()
+                training=actual('train_current_floor',request=request,
+                    http_request=lambda *a:dict(state=dict(data='')),native_depth=lambda *a:3,
+                    os=SimpleNamespace(environ={'COTW_DEPTH_SCALED_TRAINING':'1'}),minimum_level=1,
+                    campaign_training_target=rules.campaign_training_target,
+                    campaign_poison_requires_town=lambda *a:False,has_player_shield=lambda *a:False,
+                    should_cast_campaign_shield=lambda *a:False,hunt_until_level=hunt)
+                if train:
+                    with self.assertRaises(TrainingTarget):training('/api/games/test',area)
+                else:self.assertIs(training('/api/games/test',area),state)
+
     def test_parchment_return_uses_townward_retreat_on_every_up_stair(self):
         for start in (3,6):
             with self.subTest(start=start):
@@ -203,6 +225,36 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertTrue(has_native_matched_death(output.getvalue(),[]))
         self.assertEqual((len(calls),proofs),(1,[comparison]))
         self.assertEqual(output.getvalue().count('PUBLIC_DEATH_CLASSIFICATION '),1)
+
+    def test_occupied_arrival_stair_escapes_before_optional_adjacent_attack(self):
+        from types import SimpleNamespace
+        class OptionalAction(Exception):pass
+        for health,mana,attempted,escape in ((22,11,set(),True),(25,11,set(),False),
+                (22,0,set(),False),(22,11,{(0,0)},False)):
+            with self.subTest(health=health,mana=mana,attempted=attempted):
+                player=dict(area=18,x=0,y=0,health=health,maximumHealth=33,mana=mana,
+                    spells=[dict(index=4,canCast=True,manaCost=1)],bag=[],useMenu=[],deathReason=None)
+                view=dict(width=1,height=1,cells=[dict(terrain=18)],
+                    objects=[dict(state=[1,0],position=dict(x=0,y=0))])
+                def read(path,body=None,expected=200):
+                    if path.endswith('/scene'):return dict(scene=view)
+                    return dict(state=dict(data='',records={}) if path.startswith('/__dev/') else player)
+                def optional(*args):raise OptionalAction()
+                escaped=dict(player,x=6,mana=mana-1)
+                request=actual('request',http_request=read,reset_church_visit_session=lambda *a:None,
+                    has_timed_effect=lambda *a:False,has_player_shield=lambda *a:True,
+                    native_depth=lambda *a:5,can_cast_training_bolt=lambda *a:False,
+                    should_cast_campaign_shield=lambda *a:False,should_cast_campaign_heal=lambda *a:False,
+                    should_cast_campaign_phase_door=rules.should_cast_campaign_phase_door,
+                    actor_within=lambda *a:True,cast_magic_arrow_at_adjacent_actor=optional,
+                    cast_phase_door=lambda *a:escaped,
+                    os=SimpleNamespace(environ={'COTW_DEPTH_SCALED_TRAINING':'0'}))
+                if escape:
+                    self.assertEqual(request('/api/games/test/move',dict(action=9),phase_door_positions=attempted),escaped)
+                    self.assertIn((0,0),attempted)
+                else:
+                    with self.assertRaises(OptionalAction):
+                        request('/api/games/test/move',dict(action=9),phase_door_positions=attempted)
 
     def test_requested_up_stair_precedes_optional_healing_and_adjacent_attack(self):
         from types import SimpleNamespace
@@ -1437,6 +1489,8 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
     def test_emergency_escape_does_not_repeat_at_an_already_attempted_position(self):
         branch=next(node for node in ast.walk(FUNCTIONS['request']) if isinstance(node,ast.If)
                     and {'auto_phase_door','on_requested_stair'} <= {
+                        name.id for name in ast.walk(node.test) if isinstance(name,ast.Name)}
+                    and 'leaving_up_stair' not in {
                         name.id for name in ast.walk(node.test) if isinstance(name,ast.Name)})
         source='def escape():\n'+''.join('    '+line+'\n' for line in ast.unparse(branch).splitlines())
         attempted=set();casts=[]

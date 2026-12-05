@@ -935,6 +935,14 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
             any(obj['state'][:2]) and (obj['position']['x'],obj['position']['y'])==(player['x'],player['y'])
             for obj in scene['objects']))
         heal_first=should_cast_campaign_heal(player['health'],player['maximumHealth'],player['spells'],player['mana'])
+        if (auto_phase_door and on_requested_stair and not leaving_up_stair and phase_door is not None and
+                any(any(obj['state'][:2]) and (obj['position']['x'],obj['position']['y'])==(player['x'],player['y'])
+                    for obj in scene['objects']) and
+                (phase_door_positions is None or (player['x'],player['y']) not in phase_door_positions) and
+                should_cast_campaign_phase_door(player['health'],player['maximumHealth'],player['spells'],
+                                               player['mana'],True,(3,4))):
+            if phase_door_positions is not None:phase_door_positions.add((player['x'],player['y']))
+            return cast_phase_door(prefix)
         if auto_phase_door and not on_requested_stair and phase_door is not None and \
                 (phase_door_positions is None or (player['x'],player['y']) not in phase_door_positions) and should_cast_campaign_phase_door(player['health'],player['maximumHealth'],player['spells'],
                                                 player['mana'],actor_within('/api/games/'+game_id,player,4) or
@@ -1593,6 +1601,8 @@ def train_current_floor(prefix,level,required_level=None):
     target_level=campaign_training_target(depth if scaled else level,minimum_level,state['level'],
                                          depth_scaled=scaled)
     if early_melee_training(state):target_level=max(target_level,3)
+    if 10<=level<=17 and state['level']==4 and any(spell['index']==7 for spell in state['spells']):
+        target_level=max(target_level,5)
     if required_level is not None:target_level=max(target_level,required_level)
     if state['level']>=target_level and not campaign_poison_requires_town(prefix,state):return state
     shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast'] and
