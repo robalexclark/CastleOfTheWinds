@@ -452,6 +452,7 @@ def main():
         'adjacentGlobEscapePolicy':'before optional cave movement or bolts, use affordable Phase Door beside a Gelatinous Glob regardless of the low-health escape flag; retain explicit withdrawal and stair inputs',
         'meleeImmunityEscapePolicy':'before an optional dungeon bump onto a creature with native physical-immunity trait, prefer a visible effective affordable training bolt above half health, otherwise use affordable Phase Door; retain adjacent Glob and poisoner escape priorities, explicit withdrawal and stair inputs',
         'adjacentPoisonerEscapePolicy':'before optional dungeon movement or bolts, use affordable Phase Door beside a poisoner without a carried cure or affordable Neutralize Poison; retain explicit withdrawal and stair inputs',
+        'uncuredPoisonerRetreatRoutePolicy':'when the next planned retreat step is beside an uncured poisoner, prefer an available legal route avoiding adjacent poisoner tiles; retain the existing route when no alternative exists',
         'parchmentReturnPolicy':'use the existing townward retreat staircase approach for each parchment return floor, preserving townward steps and emergency recovery',
         'earlyAdjacentPolicy':'before ordinary movement in dungeon areas3..6 and10..20, finish one isolated eligible adjacent creature with at most half player maximum HP while above half health and unpoisoned; retain training targets and townward retreat',
         'checkpointReplacementPolicy':'same-floor saves require nondecreasing current health and mana plus a recorded progress gain',

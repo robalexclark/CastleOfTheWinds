@@ -318,7 +318,8 @@ class CampaignProgressTest(unittest.TestCase):
                     return dict(state=dict(state))
                 n=vars(rules).copy();n.update(request=request,directions=rules.DIRECTIONS,
                     route_to=lambda *a,**k:[] if state['x']==2 else [2],
-                    actor_within=lambda *a:True,ranged_actor_can_interrupt_rest=lambda *a:ranged)
+                    actor_within=lambda *a:True,ranged_actor_can_interrupt_rest=lambda *a:ranged,
+                    http_request=lambda path:dict(state=dict(records={'1':bytes(34).hex()})))
                 exec(self.functions('approach_target'),n)
                 self.assertIsNotNone(n['approach_target']('/api/games/g',(2,0),3,3,17,
                     planned_retreat=True,allow_close_combat=True))
@@ -607,7 +608,7 @@ class CampaignProgressTest(unittest.TestCase):
                 data=self.depth_data();struct.pack_into('<H',data,0x96,3)
                 actions=[];comparisons=[]
                 def http(path,body=None,*args):
-                    if '/__dev/' in path:return dict(state=dict(data=data.hex(),records={}))
+                    if '/__dev/' in path:return dict(state=dict(data=data.hex(),records={'1':bytes(34).hex()}))
                     if path.endswith('/scene'):return dict(scene=scene)
                     if body is None:return dict(state=dict(state))
                     self.assertTrue(path.endswith('/move'))

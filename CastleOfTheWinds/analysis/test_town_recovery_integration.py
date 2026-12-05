@@ -484,6 +484,39 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                 self.assertEqual(swap('/game',before,1,2,slot),before if hand else snapshot(2,0))
                 self.assertFalse(steps)
 
+
+    def test_retreat_avoids_uncured_poisoner_when_an_alternative_route_exists(self):
+        for retreat,cure,alternative,actors,expected in (
+                (True,False,True,True,5),(True,False,False,True,1),
+                (True,True,True,True,1),(False,False,True,True,1),
+                (True,False,True,False,1)):
+            with self.subTest(retreat=retreat,cure=cure,alternative=alternative,actors=actors):
+                state=dict(x=2,y=1,area=14,health=10,maximumHealth=10,mana=0,
+                           spells=[dict(index=12,canCast=True,manaCost=0)] if cure else [],
+                           bag=[],deathReason=None,story=None)
+                scene=dict(objects=[dict(state=[1,0],position=dict(x=1,y=0))] if actors else [],
+                           cells=[dict(terrain=1) for _ in range(25)])
+                entity=bytearray(38);entity[18]=1;entity[35]=10
+                raw=dict(records={'1':entity.hex()});moves=[]
+                class Moved(Exception):pass
+                def request(path,body=None,**kwargs):
+                    if path.endswith('/scene'):return {'scene':scene}
+                    if body is None:return {'state':state}
+                    moves.append(body['action']);raise Moved()
+                def route(*args,**kwargs):
+                    if 'excluded_positions' in kwargs:
+                        self.assertIn((2,0),kwargs['excluded_positions'])
+                        self.assertNotIn((2,2),kwargs['excluded_positions'])
+                        return [5] if alternative else None
+                    return [1]
+                approach=actual('approach_target',request=request,route_to=route,
+                    http_request=lambda path:{'state':raw},uncured_adjacent_poisoner=rules.uncured_adjacent_poisoner,
+                    actor_within=lambda *args:True,ranged_actor_can_interrupt_rest=lambda *args:False,
+                    should_cast_campaign_phase_door=lambda *args:False,directions=DIRECTIONS)
+                with self.assertRaises(Moved):
+                    approach('/api/games/test',(2,4),5,5,14,planned_retreat=retreat)
+                self.assertEqual(moves,[expected])
+
     def test_area2_retreat_keeps_planned_move_after_clearance_fallback(self):
         state = {'x': 0, 'y': 0, 'area': 2, 'health': 4, 'maximumHealth': 11,
                  'mana': 1, 'spells': [], 'deathReason': None, 'story': None}
