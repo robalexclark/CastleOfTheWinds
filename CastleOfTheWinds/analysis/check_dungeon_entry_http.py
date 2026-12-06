@@ -2885,6 +2885,9 @@ def recover_safely(prefix,state):
                                ('mana','maximumMana',rest_for_mana)):
         for _ in range(64):
             if state[field]>=state[maximum] or actor_within(prefix,state,4):break
+            # Keep protection for the next encounter rather than spend it topping up mana.
+            if (field=='mana' and 10<=state['area']<=20 and state['mana']*2>state['maximumMana'] and
+                    has_player_shield(http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state'])):break
             if state['health']*2<=state['maximumHealth'] and ranged_actor_can_interrupt_rest(prefix,state):
                 return state
             before_health=state['health']

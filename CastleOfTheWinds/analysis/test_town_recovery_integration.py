@@ -1529,6 +1529,28 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()) as output:self.assertIsNone(progression('/api/games/same',state))
         self.assertIn('town-recovery-route-unavailable',output.getvalue())
 
+    def test_safe_cave_recovery_preserves_active_shield_above_half_mana(self):
+        for area,mana,shield,health,skip in ((17,20,True,35,True),(10,11,True,35,True),
+                (20,11,True,35,True),(17,10,True,35,False),(17,1,True,35,False),
+                (17,20,False,35,False),(7,20,True,35,False),(17,20,True,30,False)):
+            with self.subTest(area=area,mana=mana,shield=shield,health=health):
+                state=dict(area=area,health=health,maximumHealth=35,mana=mana,maximumMana=21,
+                           bag=[],deathReason=None,clock=1)
+                active=[shield];rests=[]
+                def health_rest(prefix):
+                    active[0]=False
+                    return dict(state,health=35,clock=2)
+                def mana_rest(prefix):
+                    rests.append(prefix)
+                    return dict(state,health=35,mana=21,clock=3)
+                recover=actual('recover_safely',http_request=lambda path:dict(state=dict(shield=active[0])),
+                    has_timed_effect=lambda *a:False,has_player_shield=lambda dev:dev['shield'],
+                    actor_within=lambda *a:False,ranged_actor_can_interrupt_rest=lambda *a:False,
+                    rest_for_health=health_rest,rest_for_mana=mana_rest)
+                result=recover('/api/games/test',state)
+                self.assertEqual(len(rests),0 if skip else 1)
+                self.assertEqual(result['mana'],mana if skip else 21)
+
     def test_bag_can_use_false_does_not_hide_property_proven_healing(self):
         raw=bytearray(22);raw[0]=1;raw[1]=2;raw[8]=0x54;raw[9]=3;raw[10]=0x11
         struct.pack_into('<HHHHH',raw,12,0x1064,0,20,8,0)
