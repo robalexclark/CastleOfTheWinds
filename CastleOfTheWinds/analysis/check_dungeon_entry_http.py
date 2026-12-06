@@ -886,14 +886,20 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
         if player['area']==20 and body['action'] in range(1,9):
             boss=visible_bolt_target(player,rendered,dev_state,creature_definitions,training_target_positions,
                                      graphics=graphics,species_filter=74)
-            if (boss is not None and player['health']*3<=player['maximumHealth']*2 and
+            ogre=visible_bolt_target(player,rendered,dev_state,creature_definitions,graphics=graphics,species_filter=16)
+            combined_threat=(player['health']*4<=player['maximumHealth']*3 and ogre is not None and
+                    max(abs(ogre[0]-player['x']),abs(ogre[1]-player['y']))<=1 and
+                    ranged_actor_can_interrupt_rest(prefix,player))
+            if combined_threat:
+                recovered=withdraw_for_recovery(prefix,player)
+                if recovered is not None:return recovered
+            if (combined_threat or boss is not None and player['health']*3<=player['maximumHealth']*2 and
                     'Hrungnir throws a boulder at you and hits!' in player.get('message','').splitlines()):
                 escaped=escape_with_phase_scroll(prefix,player,dev_state['records'])
                 if escaped is not None:return escaped
                 if any(spell['index']==4 and spell['canCast'] and spell['manaCost']<=player['mana']
                        for spell in player['spells']):return cast_phase_door(prefix)
             if training_target_positions and player['health']*2>player['maximumHealth'] and can_cast_training_bolt(player['spells'],player['mana']):
-                ogre=visible_bolt_target(player,rendered,dev_state,creature_definitions,graphics=graphics,species_filter=16)
                 if ogre is not None and (boss is None or
                         max(abs(ogre[0]-player['x']),abs(ogre[1]-player['y'])) <
                         max(abs(boss[0]-player['x']),abs(boss[1]-player['y']))):
@@ -2858,6 +2864,23 @@ def ranged_actor_can_interrupt_rest(prefix,state,actor_state=None):
     # Rest advances the scheduler, giving ranged attackers time to close and fire.
     return any(species in (1,55,74) and max(abs(x-state['x']),abs(y-state['y']))<=10
                for (x,y),_,_,species,_ in eligible_training_actor_profiles(data,records,True))
+
+def withdraw_for_recovery(prefix,state):
+    level=state['area']
+    for _ in range(32):
+        if not actor_within(prefix,state,4) and not ranged_actor_can_interrupt_rest(prefix,state):
+            return recover_safely(prefix,state)
+        scene=request(prefix+'/scene')['scene']
+        actors=[(obj['position']['x'],obj['position']['y']) for obj in scene['objects'] if any(obj['state'][:2])]
+        actor_state=training_actor_state(prefix,state)
+        safe_cells={(i%scene['width'],i//scene['width']) for i in range(len(scene['cells']))
+                    if actor_safe((i%scene['width'],i//scene['width']),actors,4) and not
+                    ranged_actor_can_interrupt_rest(prefix,dict(state,x=i%scene['width'],y=i//scene['width']),actor_state)}
+        path=route_to(prefix,safe_cells,scene['width'],scene['height'],allow_doors=True)
+        if not path:return None
+        state=request(prefix+'/move',{'action':path[0]},withdrawal=True)
+        if state['deathReason'] or state['area']!=level:return state
+    return None
 
 def recover_safely(prefix,state):
     if state['deathReason']:return state

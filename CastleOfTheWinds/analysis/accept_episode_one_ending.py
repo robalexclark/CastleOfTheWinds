@@ -412,6 +412,7 @@ def main():
         'earlyDownStairPolicy':'areas3..5 prefer shortest reachable down-stair route; retain townward priority and danger guards',
         'trainingManaBankPolicy':'in areas10-20, try one unpoisoned native mana rest at the existing safe full-health XP banking decision; retain town retreat if mana does not improve or the decision recurs',
         'adjacentHighDamagePolicy':'in cave areas10-20, escape an adjacent Episode I Berserker (species3) or Glob (species36) with available Phase Door before optional movement combat',
+        'finalFloorDisengagementPolicy':'at at most three-quarter health beside a Huge Ogre with a ranged threat, replan up to32 ordinary withdrawal steps beyond nearby and ranged threats, then use existing recovery before optional attacks; retain Phase Door fallback when no safe route is available',
         'shieldedRecoveryPolicy':'in cave areas10-20, preserve currently active Shield above half mana during safe recovery; recheck Shield after health recovery and retain low-mana recovery',
         'trainingRecoveryPolicy':'bank increased XP when fully healed, at most half mana and no nearby/ranged threat; retreat by three-quarter health with multiple nearby creatures',
         'trainingEmergencyEscapePolicy':'include the forest; cast affordable Phase Door at half health against one creature or three-quarter health against several, before town retreat',

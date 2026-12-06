@@ -1030,9 +1030,58 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                     creature_definitions=b'',graphics=b'',cast_training_bolt=lambda prefix,target:target)
         self.assertEqual(move(prefix+'/move',{'action':3},training_target_positions={(15,10)}),(13,10))
 
+    def test_recovery_withdrawal_replans_until_both_threats_are_clear(self):
+        player=dict(area=20,x=0,y=0,health=26,mana=17,deathReason=None)
+        moves=[];rests=[]
+        def read(path,body=None,**kwargs):
+            if path.endswith('/scene'):
+                return dict(scene=dict(width=7,height=1,cells=[dict(terrain=1)]*7,
+                    objects=[dict(state=[1,0],position=dict(x=1 if player['x']>=2 else 0,y=0))]))
+            if body is None:return dict(state=player)
+            self.assertEqual(body,dict(action=3));self.assertTrue(kwargs['withdrawal'])
+            moves.append(player['x']);player['x']+=1;return player
+        def route(prefix,targets,*args,**kwargs):
+            self.assertTrue(kwargs['allow_doors']);self.assertEqual(targets,{(6,0)} if player['x']>=2 else {(5,0),(6,0)})
+            return [3]*(min(targets)[0]-player['x'])
+        def rest(prefix,state):rests.append(state['x']);return dict(state,health=36,mana=21)
+        withdraw=actual('withdraw_for_recovery',request=read,actor_safe=rules.actor_safe,
+            actor_within=lambda prefix,state,radius:state['x']<6,
+            ranged_actor_can_interrupt_rest=lambda prefix,state,*a:state['x']<5,
+            training_actor_state=lambda *a:None,route_to=route,recover_safely=rest)
+        result=withdraw('/api/games/test',player)
+        self.assertEqual(moves,list(range(6)));self.assertEqual(rests,[6])
+        self.assertEqual((result['health'],result['mana']),(36,21))
+
+    def test_adjacent_ogre_and_hrungnir_escape_before_the_observed_lethal_bolt(self):
+        for health,distance,boss,ranged,expected in ((26,1,True,True,'phase'),(27,1,True,True,'phase'),
+                (28,1,True,True,'bolt'),(26,2,True,True,'bolt'),
+                (26,1,False,True,'phase'),(26,1,False,False,'bolt'),
+                (26,1,False,True,'withdraw')):
+            with self.subTest(health=health,distance=distance,boss=boss):
+                player=dict(area=20,x=8,y=37,health=health,maximumHealth=36,mana=17,
+                    message='The Cold Bolt hit the Huge Ogre!\r\nThe Huge Ogre hits you!',
+                    spells=[dict(index=4,canCast=True,manaCost=1)],bag=[])
+                view=dict(objects=[dict(state=[1,0],position=dict(x=8,y=37+distance))])
+                def read(path):
+                    if path.endswith('/scene'):return dict(scene=view)
+                    return dict(state=dict(records={'1':'0010'}) if path.startswith('/__dev/') else player)
+                def visible(*args,species_filter,**kwargs):
+                    return (8,40) if species_filter==74 and boss else (8,37+distance) if species_filter==16 else None
+                move=actual('request',http_request=read,reset_church_visit_session=lambda *a:None,
+                    has_timed_effect=lambda *a:False,has_player_shield=lambda *a:False,
+                    uncured_adjacent_poisoner=lambda *a:False,melee_immune_target=lambda *a:False,
+                    visible_bolt_target=visible,creature_definitions=b'',graphics=b'',
+                    can_cast_training_bolt=lambda *a:True,cast_training_bolt=lambda *a:'bolt',
+                    cast_phase_door=lambda *a:'phase',escape_with_phase_scroll=lambda *a:None,
+                    ranged_actor_can_interrupt_rest=lambda *a:ranged,
+                    withdraw_for_recovery=lambda *a:'withdraw' if expected=='withdraw' else None)
+                with contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(move('/api/games/test/move',dict(action=3),
+                        training_target_positions={(8,40)}),expected)
+
     def test_boulder_hit_prompts_escape_before_another_bolt(self):
         prefix='/api/games/test'
-        player=dict(area=20,health=14,maximumHealth=39,mana=8,spells=[],
+        player=dict(area=20,x=0,y=0,health=14,maximumHealth=39,mana=8,spells=[],
                     message='The Cold Bolt hit Hrungnir!\r\nHrungnir throws a boulder at you and hits!')
         def read(path):
             if path==prefix:return {'state':player}
