@@ -44,6 +44,23 @@ def scene():
     return result
 
 class TownRecoveryIntegrationTest(unittest.TestCase):
+    def test_final_floor_recovery_routes_through_closed_doors(self):
+        player=dict(area=19,x=0,y=0)
+        view=dict(width=3,height=1,objects=[],cells=[dict(terrain=t,objectIndex=0) for t in (1,16,1)])
+        def read(path):return dict(scene=view) if path.endswith('/scene') else dict(state=player)
+        route=actual('route_to',request=read,deque=deque,directions=DIRECTIONS,graphics=graphics(),
+                     is_recovery_town=is_recovery_town)
+        assignments=[node for node in ast.walk(FUNCTIONS['finish_public_part_one'])
+                     if isinstance(node,ast.Assign) and isinstance(node.value,ast.Call)
+                     and isinstance(node.value.func,ast.Name) and node.value.func.id=='route_to'
+                     and len(node.value.args)>1 and ast.unparse(node.value.args[1])=='safe_cells']
+        self.assertEqual(len(assignments),2)
+        for assignment in assignments:
+            with self.subTest(line=assignment.lineno):
+                scope=dict(route_to=route,prefix='/api/games/test',safe_cells={(2,0)},scene=view)
+                exec(compile(ast.Module(body=[assignment],type_ignores=[]),'<actual-recovery-route>','exec'),scope)
+                self.assertEqual(scope['path'],[3,3])
+
     def test_forest_entry_collects_existing_safe_loot_before_training_and_descent(self):
         from types import SimpleNamespace
         player=dict(area=2,x=29,y=3,health=16,mana=8,wallet=23,spells=[],deathReason=None)

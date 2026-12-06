@@ -3109,7 +3109,7 @@ def finish_public_part_one(prefix,state):
                             if obj['state'][0] or obj['state'][1]]
                     safe_cells={(i%scene['width'],i//scene['width']) for i in range(len(scene['cells']))
                                 if actor_safe((i%scene['width'],i//scene['width']),actors,4)}
-                    path=route_to(prefix,safe_cells,scene['width'],scene['height'])
+                    path=route_to(prefix,safe_cells,scene['width'],scene['height'],allow_doors=True)
                     if not path:return blocked('no reachable safe tile on Level19 for recovery')
                     state=request(prefix+'/move',{'action':path[0]},allow_close_combat=True)
                     if state['deathReason'] or state['area']!=19:return blocked('death while retreating to a safe Level19 rest tile')
@@ -3135,7 +3135,7 @@ def finish_public_part_one(prefix,state):
                             if obj['state'][0] or obj['state'][1]]
                     safe_cells={(i%scene['width'],i//scene['width']) for i in range(len(scene['cells']))
                                 if actor_safe((i%scene['width'],i//scene['width']),actors,4)}
-                    path=route_to(prefix,safe_cells,scene['width'],scene['height'])
+                    path=route_to(prefix,safe_cells,scene['width'],scene['height'],allow_doors=True)
                     if not path:return blocked('no reachable safe Level19 tile while restoring mana')
                     state=request(prefix+'/move',{'action':path[0]},allow_close_combat=True)
                     if state['deathReason'] or state['area']!=19:
