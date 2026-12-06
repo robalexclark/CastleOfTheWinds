@@ -2007,10 +2007,13 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertEqual(len(routes),1)
 
     def test_hunt_banks_new_xp_before_starting_another_fight_with_low_mana(self):
-        for experience,mana,health,nearby,bank in ((16,4,20,False,True),(13,4,20,False,False),
-                (16,5,20,False,False),(16,4,19,False,False),(16,4,20,True,False)):
-            with self.subTest(experience=experience,mana=mana,health=health,nearby=nearby):
-                player=dict(area=4,level=2,x=0,y=0,health=health,maximumHealth=20,mana=mana,
+        cases=[(4,*case,None) for case in ((16,4,20,False,True),(13,4,20,False,False),
+                (16,5,20,False,False),(16,4,19,False,False),(16,4,20,True,False))]
+        cases += [(10,16,4,20,False,False,7),(10,16,4,20,False,True,4),
+                  (10,16,2,20,False,True,3)]
+        for area,experience,mana,health,nearby,bank,rest_mana in cases:
+            with self.subTest(area=area,experience=experience,mana=mana,health=health,nearby=nearby,rest_mana=rest_mana):
+                player=dict(area=area,level=2,x=0,y=0,health=health,maximumHealth=20,mana=mana,
                             maximumMana=9,spells=[],bag=[],equipment=[],deathReason=None,story=None)
                 position=(2,2) if nearby else (10,10)
                 data=bytearray(65536);struct.pack_into('<H',data,0x4eba,100)
@@ -2029,7 +2032,14 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                 def actors(*args):
                     struct.pack_into('<i',data,0x4d06,experience if moves else 13)
                     return data,records,True
+                rests=[]
+                def rest(prefix):
+                    rests.append(prefix)
+                    player['mana']=rest_mana
+                    if rest_mana==7:player['level']=3
+                    return player
                 namespace=vars(rules).copy();namespace.update(request=request,training_actor_state=actors,
+                    rest_for_mana=rest,
                     ranged_actor_can_interrupt_rest=lambda *a:False,
                     eligible_training_actor_profiles=rules.training_actor_profiles,
                     should_rest_for_mana=lambda *a:False,can_rest_for_health=lambda *a:False,
@@ -2037,12 +2047,17 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                     directions=DIRECTIONS,campaign_poison_requires_town=lambda *a:False)
                 hunt=actual('hunt_until_level',**namespace)
                 if bank:
-                    result,actions,recovery=hunt('/api/games/g',4,3)
-                    self.assertIs(result,player);self.assertEqual(actions,1);self.assertTrue(recovery)
+                    result,actions,recovery=hunt('/api/games/g',area,3)
+                    self.assertIs(result,player);self.assertEqual(actions,2 if rest_mana==3 else 1);self.assertTrue(recovery)
+                    self.assertEqual(len(moves),1)
+                elif rest_mana is not None:
+                    result,actions,recovery=hunt('/api/games/g',area,3)
+                    self.assertFalse(recovery);self.assertEqual(result['mana'],rest_mana)
                     self.assertEqual(len(moves),1)
                 else:
-                    with self.assertRaises(StopIteration):hunt('/api/games/g',4,3)
+                    with self.assertRaises(StopIteration):hunt('/api/games/g',area,3)
                     self.assertEqual(len(moves),2)
+                self.assertEqual(len(rests),int(rest_mana is not None))
 
     def test_stair_recovery_stops_before_cached_routing_after_terminal_state(self):
         for entry in (True,False):

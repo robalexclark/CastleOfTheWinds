@@ -1425,6 +1425,7 @@ def hunt_until_level(prefix,level,target_level):
     emergency_phase_door_used=False
     progress=CampaignTrainingProgress()
     starting_experience=None
+    bank_mana_rest_attempted=False
     for actions in range(256):
         state=request(prefix)['state']
         if state['deathReason'] or state['level']>=target_level:return state,actions,False
@@ -1463,8 +1464,16 @@ def hunt_until_level(prefix,level,target_level):
                 for obj in actors)
         nearby_ranged=ranged_actor_can_interrupt_rest(prefix,state,(data,records,has_cure))
         threatened=threatened or nearby_ranged
+        dev=dict(data=data.hex(),records={str(handle):raw.hex() for handle,raw in records.items()})
         if (experience>starting_experience and state['health']==state['maximumHealth'] and
                 state['mana']*2<=state['maximumMana'] and not threatened):
+            if 10<=level<=20 and not bank_mana_rest_attempted and not has_timed_effect(dev,32):
+                # One safe native rest can avoid a long town round trip after a small XP gain.
+                bank_mana_rest_attempted=True
+                before_mana=state['mana']
+                state=rest_for_mana(prefix)
+                if state['deathReason']:return state,actions+1,False
+                if state['mana']>before_mana:continue
             print('PUBLIC_BANK_TRAINING_XP',starting_experience,experience,state['health'],state['mana'],flush=True)
             return state,actions,True
         if not threatened:emergency_phase_door_used=False
@@ -1497,7 +1506,6 @@ def hunt_until_level(prefix,level,target_level):
                   'actions',actions,'targetLevel',target_level,flush=True)
             return state,actions,False
         game_id=prefix.split('/')[-1]
-        dev=dict(data=data.hex(),records={str(handle):raw.hex() for handle,raw in records.items()})
         if not threatened and state.get('bag') and state.get('equipment'):
             prepared=ready_healing_potion(prefix,state)
             if prepared is not state:

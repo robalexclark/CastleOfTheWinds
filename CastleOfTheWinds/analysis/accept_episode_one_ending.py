@@ -410,6 +410,7 @@ def main():
         'levelOneCrowdEscapePolicy':'in areas3-5, use affordable Phase Door before training attacks when two creatures are adjacent, including above three-quarter health; retain all existing iteration and campaign limits',
         'earlyMeleeTrainingPolicy':'at character level2 before ranged spells, train toward level3 in areas3-5 using eligible creatures with at most half player maximum HP; exclude unsafe neighbors from readiness routes; allow descent when safe targets are unreachable',
         'earlyDownStairPolicy':'areas3..5 prefer shortest reachable down-stair route; retain townward priority and danger guards',
+        'trainingManaBankPolicy':'in areas10-20, try one unpoisoned native mana rest at the existing safe full-health XP banking decision; retain town retreat if mana does not improve or the decision recurs',
         'trainingRecoveryPolicy':'bank increased XP when fully healed, at most half mana and no nearby/ranged threat; retreat by three-quarter health with multiple nearby creatures',
         'trainingEmergencyEscapePolicy':'include the forest; cast affordable Phase Door at half health against one creature or three-quarter health against several, before town retreat',
         'trainingIterationLimit':256,'trainingBudgetOutcome':'training-budget-exhausted',
