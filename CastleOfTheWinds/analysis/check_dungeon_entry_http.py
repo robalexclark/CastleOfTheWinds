@@ -849,14 +849,14 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                      spell['manaCost']<=player['mana']),None)
         shield_active=has_player_shield(dev_state)
         rendered=http_request(prefix+'/scene');scene=rendered['scene']
-        # Glob paralysis can spend the player's entire health before the next decision.
+        # Escape Berserker double attacks and Glob paralysis before optional combat.
         if body['action'] in range(1,9) and 10<=player['area']<=20 and any(
                 spell['index']==4 and spell['canCast'] and spell['manaCost']<=player['mana'] for spell in player['spells']) and any(
                 any(obj['state'][:2]) and
                 max(abs(obj['position']['x']-player['x']),abs(obj['position']['y']-player['y']))<=1 and
-                bytes.fromhex(dev_state['records'][str(obj['state'][0]|obj['state'][1]<<8)])[1]==36
+                bytes.fromhex(dev_state['records'][str(obj['state'][0]|obj['state'][1]<<8)])[1] in (3,36)
                 for obj in scene['objects']):
-            print('PUBLIC_ADJACENT_GLOB_ESCAPE',player['health'],player['mana'],flush=True)
+            print('PUBLIC_ADJACENT_HIGH_DAMAGE_ESCAPE',player['health'],player['mana'],flush=True)
             return cast_phase_door(prefix)
         # Target filtering cannot prevent a poisoner closing during another fight.
         if body['action'] in range(1,9) and (3<=player['area']<=6 or 10<=player['area']<=20) and any(

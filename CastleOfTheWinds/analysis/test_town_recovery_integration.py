@@ -272,6 +272,30 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertEqual((len(calls),proofs),(1,[comparison]))
         self.assertEqual(output.getvalue().count('PUBLIC_DEATH_CLASSIFICATION '),1)
 
+    def test_adjacent_berserker_escapes_before_optional_bolt(self):
+        class OptionalBolt(Exception):pass
+        for species,distance,mana,area,escape in ((3,1,20,19,True),(3,1,1,19,True),
+                (3,2,20,19,False),(3,1,0,19,False),(2,1,20,19,False),
+                (3,1,20,7,False),(36,1,20,19,True)):
+            with self.subTest(species=species,distance=distance,mana=mana,area=area):
+                player=dict(area=area,x=0,y=0,health=36,maximumHealth=36,mana=mana,
+                    spells=[dict(index=4,canCast=True,manaCost=1)],bag=[])
+                view=dict(objects=[dict(state=[1,0],position=dict(x=distance,y=0))])
+                raw=dict(records={'1':bytes([0,species]).hex()})
+                def read(path,body=None,expected=200):
+                    if path.endswith('/scene'):return dict(scene=view)
+                    return dict(state=raw if path.startswith('/__dev/') else player)
+                def optional(*args):raise OptionalBolt()
+                escaped=dict(player,x=6,mana=mana-1)
+                request=actual('request',http_request=read,reset_church_visit_session=lambda *a:None,
+                    has_timed_effect=lambda *a:False,has_player_shield=lambda *a:True,
+                    uncured_adjacent_poisoner=lambda *a:False,melee_immune_target=lambda *a:False,
+                    creature_definitions=b'',can_cast_training_bolt=optional,cast_phase_door=lambda *a:escaped)
+                with contextlib.redirect_stdout(io.StringIO()):
+                    if escape:self.assertEqual(request('/api/games/test/move',dict(action=3)),escaped)
+                    else:
+                        with self.assertRaises(OptionalBolt):request('/api/games/test/move',dict(action=3))
+
     def test_occupied_arrival_stair_escapes_before_optional_adjacent_attack(self):
         from types import SimpleNamespace
         class OptionalAction(Exception):pass
