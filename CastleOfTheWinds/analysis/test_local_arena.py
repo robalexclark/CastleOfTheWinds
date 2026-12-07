@@ -1,26 +1,57 @@
 """Replay the earned cached-floor transition that exhausted oracle headroom."""
 import gzip
+import ast
+import hashlib
 import json
 from pathlib import Path
+import struct
 import unittest
+from unittest.mock import Mock
 
 from turn_driver import step
 
 
 class LocalArenaTests(unittest.TestCase):
+    def test_allocation_churn_cannot_reach_retained_payload(self):
+        source = ast.parse(Path(__file__).with_name('turn_driver.py').read_text())
+        functions = [node for node in ast.walk(source) if isinstance(node, ast.FunctionDef)
+                     and node.name in ('reserve', 'write_handle_entry')]
+        scope = dict(machine={'next_handle': 0x9800}, next_handle=0x9800,
+                     records={0x6000: bytes(64)}, heap={}, cpu=Mock(), struct=struct)
+        exec(compile(ast.Module(body=functions, type_ignores=[]), '<local allocator>', 'exec'), scope)
+        heap = scope['heap']
+        heap[0x6000] = (scope['reserve'](64), 64)
+        scope['write_handle_entry'](0x6000, heap[0x6000][0])
+        for _ in range(1024):
+            handle = scope['machine']['next_handle']
+            scope['machine']['next_handle'] += 2
+            heap[handle] = (scope['reserve'](8), 8)
+            scope['write_handle_entry'](handle, heap[handle][0])
+            scope['write_handle_entry'](handle, 0)
+            del heap[handle]
+
     def test_cached_floor_entry_with_high_retained_handle_cursor(self):
-        path = Path(__file__).with_name('fixtures') / 'cached_floor_high_handle.json.gz'
+        self.assert_recorded_step('cached_floor_high_handle.json.gz', changes_area=True)
+
+    def test_mana_rest_with_repeated_native_allocations(self):
+        self.assert_recorded_step('mana_rest_handle_collision.json.gz')
+
+    def assert_recorded_step(self, name, changes_area=False):
+        path = Path(__file__).with_name('fixtures') / name
         with gzip.open(path, 'rt') as source:
             fixture = json.load(source)
         actual = step(fixture['request'])
         expected = fixture['expected']
         for field in ('records', 'nextHandle', 'levelCaches'):
             self.assertEqual(actual['state'][field], expected['state'][field], field)
-        for field in ('result', 'messages', 'randomDraws'):
+        for field in ('result', 'messages'):
             self.assertEqual(actual[field], expected[field], field)
+        draws = json.dumps(actual['randomDraws'], sort_keys=True, separators=(',', ':')).encode()
+        self.assertEqual(hashlib.sha256(draws).hexdigest(), expected['randomDrawsSha256'])
         before = bytes.fromhex(fixture['request']['state']['data'])
         after = bytes.fromhex(actual['state']['data'])
-        self.assertNotEqual(before[0x96:0x98], after[0x96:0x98])
+        if changes_area:
+            self.assertNotEqual(before[0x96:0x98], after[0x96:0x98])
         expected_data = bytes.fromhex(expected['state']['data'])
         # The existing comparison excludes the native temporary save-buffer cursor.
         self.assertEqual(after[:0xcc6], expected_data[:0xcc6])
