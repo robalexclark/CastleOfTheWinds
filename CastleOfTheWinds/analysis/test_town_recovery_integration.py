@@ -1801,11 +1801,36 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertEqual(namespace['attack'](),'cast')
         self.assertEqual(len(casts),1)
 
+    def test_revisited_wounded_adjacent_attacker_gets_one_emergency_escape_before_healing(self):
+        from types import SimpleNamespace
+        player=dict(area=19,x=9,y=30,health=15,maximumHealth=36,mana=11,
+            spells=[dict(index=i,canCast=True,manaCost=1) for i in (0,4)],bag=[],useMenu=[],deathReason=None)
+        view=dict(objects=[dict(state=[1,0],position=dict(x=10,y=31))])
+        def read(path,body=None,expected=200):
+            if path.endswith('/spells/cast'):self.fail('Revisited wounded retreat fell through to another heal beside the attacker')
+            if path.endswith('/scene'):return dict(scene=view)
+            return dict(state=dict(data='',records={'1':'0000'}) if path.startswith('/__dev/') else player)
+        escaped=dict(player,x=14,y=29,mana=10)
+        move=actual('request',http_request=read,reset_church_visit_session=lambda *a:None,
+            has_timed_effect=lambda *a:False,has_player_shield=lambda *a:True,
+            uncured_adjacent_poisoner=lambda *a:False,melee_immune_target=lambda *a:False,
+            native_depth=lambda *a:8,creature_definitions=b'',can_cast_training_bolt=lambda *a:False,
+            should_cast_campaign_shield=lambda *a:False,should_cast_campaign_heal=rules.should_cast_campaign_heal,
+            should_cast_campaign_phase_door=rules.should_cast_campaign_phase_door,
+            actor_within=lambda *a:True,ranged_actor_can_interrupt_rest=lambda *a:False,
+            cast_phase_door=lambda *a:escaped,
+            os=SimpleNamespace(environ={'COTW_DEPTH_SCALED_TRAINING':'0'}))
+        attempted={(9,30)}
+        self.assertEqual(move('/api/games/test/move',dict(action=4),phase_door_positions=attempted),escaped)
+        self.assertIn((9,30,'wounded'),attempted)
+        with self.assertRaisesRegex(AssertionError,'fell through to another heal'):
+            move('/api/games/test/move',dict(action=4),phase_door_positions=attempted)
+
     def test_emergency_escape_does_not_repeat_at_an_already_attempted_position(self):
         branch=next(node for node in ast.walk(FUNCTIONS['request']) if isinstance(node,ast.If)
                     and {'auto_phase_door','on_requested_stair'} <= {
                         name.id for name in ast.walk(node.test) if isinstance(name,ast.Name)}
-                    and 'leaving_up_stair' not in {
+                    and not {'leaving_up_stair','body'} & {
                         name.id for name in ast.walk(node.test) if isinstance(name,ast.Name)})
         source='def escape():\n'+''.join('    '+line+'\n' for line in ast.unparse(branch).splitlines())
         attempted=set();casts=[]

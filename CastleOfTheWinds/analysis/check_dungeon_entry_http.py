@@ -975,6 +975,14 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                                                player['mana'],True,(3,4))):
             if phase_door_positions is not None:phase_door_positions.add((player['x'],player['y']))
             return cast_phase_door(prefix)
+        # A successful escape can later return to a now-dangerous route tile.
+        if (auto_phase_door and 10<=player['area']<=20 and body['action'] in range(1,9) and not on_requested_stair and
+                phase_door_positions is not None and (player['x'],player['y']) in phase_door_positions and
+                (player['x'],player['y'],'wounded') not in phase_door_positions and actor_within(prefix,player,1) and
+                should_cast_campaign_phase_door(player['health'],player['maximumHealth'],player['spells'],
+                                               player['mana'],True)):
+            phase_door_positions.add((player['x'],player['y'],'wounded'))
+            return cast_phase_door(prefix)
         if auto_phase_door and not on_requested_stair and phase_door is not None and \
                 (phase_door_positions is None or (player['x'],player['y']) not in phase_door_positions) and should_cast_campaign_phase_door(player['health'],player['maximumHealth'],player['spells'],
                                                 player['mana'],actor_within('/api/games/'+game_id,player,4) or
