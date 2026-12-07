@@ -655,8 +655,8 @@ def step(request):
                 restore_global(handle, bytes.fromhex(encoded))
 
     def reserve(size, excluding=None):
-        # Keep local payloads ahead of current handles with room for same-step allocations.
-        pointer = max(0x7000, machine['next_handle'] + 0x1000)
+        # A page of handle headroom avoids starving cached-floor payloads on long runs.
+        pointer = max(0x7000, machine['next_handle'] + 0x100)
         for start, length in sorted(value for h, value in heap.items() if h != excluding):
             if pointer + size <= start:
                 break
