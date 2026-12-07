@@ -830,7 +830,7 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
     pre_state=None
     compared_move=path.endswith('/move') and body is not None and type(body.get('action')) is int and body['action'] in (*range(1,11),42,*range(43,51))
     if compared_move:game_id=path.split('/')[3]
-    if withdrawal:assert compared_move and body['action'] in range(1,9)
+    if withdrawal:assert compared_move and body['action'] in range(1,11)
     if compared_move and not withdrawal:
         player=http_request('/api/games/'+game_id)['state']
         dev_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
@@ -884,6 +884,10 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
             print('PUBLIC_MELEE_IMMUNE_ESCAPE',player['health'],player['mana'],flush=True)
             return cast_phase_door(prefix)
         if player['area']==20 and body['action'] in range(1,9):
+            if (player.get('maximumMana',0)>0 and player['mana']*4<=player['maximumMana'] and
+                    ranged_actor_can_interrupt_rest(prefix,player)):
+                recovered=retreat_final_floor_for_recovery(prefix,player)
+                if recovered is not None:return recovered
             boss=visible_bolt_target(player,rendered,dev_state,creature_definitions,training_target_positions,
                                      graphics=graphics,species_filter=74)
             ogre=visible_bolt_target(player,rendered,dev_state,creature_definitions,graphics=graphics,species_filter=16)
@@ -2865,6 +2869,28 @@ def ranged_actor_can_interrupt_rest(prefix,state,actor_state=None):
     return any(species in (1,55,74) and max(abs(x-state['x']),abs(y-state['y']))<=10
                for (x,y),_,_,species,_ in eligible_training_actor_profiles(data,records,True))
 
+def retreat_final_floor_for_recovery(prefix,state):
+    scene=request(prefix+'/scene')['scene']
+    stairs={(i%scene['width'],i//scene['width']) for i,cell in enumerate(scene['cells']) if cell['terrain']==18}
+    for _ in range(64):
+        path=route_to(prefix,stairs,scene['width'],scene['height'],allow_doors=True,allow_events=True)
+        if path is None:return None
+        if not path:break
+        state=request(prefix+'/move',{'action':path[0]},withdrawal=True)
+        if state['deathReason'] or state['area']!=20:return state
+    else:return None
+    state=request(prefix+'/move',{'action':9},withdrawal=True)
+    if state['deathReason'] or state['area']!=19:return state
+    for _ in range(32):
+        if state['health']==state['maximumHealth'] and state['mana']==state['maximumMana']:return state
+        threatened=actor_within(prefix,state,4) or ranged_actor_can_interrupt_rest(prefix,state)
+        if threatened and any(spell['index']==4 and spell['canCast'] and
+                spell['manaCost']<state['mana'] for spell in state['spells']):
+            state=cast_phase_door(prefix)
+        else:state=recover_safely(prefix,state)
+        if state['deathReason'] or state['area']!=19:return state
+    return state
+
 def withdraw_for_recovery(prefix,state):
     level=state['area']
     for _ in range(32):
@@ -3050,6 +3076,9 @@ def prepare_for_descent(prefix,state,next_level):
 def finish_public_part_one(prefix,state):
     def blocked(reason):
         current=request(prefix)['state']
+        if (current['area']==19 and not current['deathReason'] and
+                current['health']==current['maximumHealth'] and current['mana']==current['maximumMana']):
+            return continue_public_campaign_from_floor(prefix,current)
         print('INCOMPLETE Part One ending: '+reason+f' (area {current["area"]}, health {current["health"]}, death {current["deathReason"]})')
         return None
     game_id=prefix.split('/')[-1]

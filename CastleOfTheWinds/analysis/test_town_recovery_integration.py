@@ -1052,6 +1052,55 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertEqual(moves,list(range(6)));self.assertEqual(rests,[6])
         self.assertEqual((result['health'],result['mana']),(36,21))
 
+    def test_final_floor_stair_retreat_recovers_on_the_previous_floor(self):
+        player=dict(area=20,x=0,y=0,health=14,maximumHealth=36,mana=0,maximumMana=21,deathReason=None,
+                    spells=[dict(index=4,canCast=True,manaCost=1)])
+        moves=[];phases=[];rests=[]
+        def read(path,body=None,**kwargs):
+            if path.endswith('/scene'):
+                return dict(scene=dict(width=3,height=1,cells=[dict(terrain=1),dict(terrain=1),dict(terrain=18)]))
+            self.assertTrue(kwargs['withdrawal']);moves.append(body['action'])
+            if body['action']==9:player.update(area=19,health=30,mana=6)
+            else:player['x']+=1
+            return dict(player)
+        def route(prefix,targets,*args,**kwargs):
+            self.assertEqual(targets,{(2,0)});self.assertTrue(kwargs['allow_doors']);self.assertTrue(kwargs['allow_events'])
+            return [3]*(2-player['x'])
+        def phase(prefix):
+            phases.append(1);player['mana']-=1;return dict(player)
+        def recover(prefix,state):
+            self.assertEqual(state['area'],19);rests.append(1)
+            return dict(state,health=36,mana=21)
+        retreat=actual('retreat_final_floor_for_recovery',request=read,route_to=route,
+            actor_within=lambda *a:len(phases)<2,ranged_actor_can_interrupt_rest=lambda *a:False,
+            cast_phase_door=phase,recover_safely=recover)
+        result=retreat('/api/games/test',dict(player))
+        self.assertEqual(moves,[3,3,9]);self.assertEqual((len(phases),len(rests)),(2,1))
+        self.assertEqual((result['area'],result['health'],result['mana']),(19,36,21))
+
+    def test_low_mana_final_floor_threat_retreats_before_optional_bolts(self):
+        for mana,ranged,expected in ((0,True,'escaped'),(5,True,'escaped'),(6,True,'bolt'),(5,False,'bolt')):
+            with self.subTest(mana=mana,ranged=ranged):
+                player=dict(area=20,x=8,y=37,health=36,maximumHealth=36,mana=mana,maximumMana=21,spells=[],bag=[])
+                def read(path):
+                    if path.endswith('/scene'):return dict(scene=dict(objects=[]))
+                    return dict(state=dict(records={}) if path.startswith('/__dev/') else player)
+                move=actual('request',http_request=read,reset_church_visit_session=lambda *a:None,
+                    has_timed_effect=lambda *a:False,has_player_shield=lambda *a:False,
+                    visible_bolt_target=lambda *a,species_filter,**kw:(8,39) if species_filter==16 else None,
+                    ranged_actor_can_interrupt_rest=lambda *a:ranged,retreat_final_floor_for_recovery=lambda *a:'escaped',
+                    creature_definitions=b'',graphics=b'',can_cast_training_bolt=lambda *a:True,
+                    cast_training_bolt=lambda *a:'bolt')
+                self.assertEqual(move('/api/games/test/move',dict(action=3),training_target_positions={(8,40)}),expected)
+
+    def test_final_floor_recovery_transition_resumes_campaign(self):
+        initial=dict(area=20,x=0,y=0,health=36,maximumHealth=36,mana=21,maximumMana=21,deathReason=None)
+        recovered=dict(initial,area=19)
+        finish=actual('finish_public_part_one',actor_within=lambda *a:False,
+            collect_floor_healing=lambda *a:recovered,request=lambda *a:dict(state=recovered),
+            continue_public_campaign_from_floor=lambda prefix,state:'continued' if state==recovered else self.fail())
+        self.assertEqual(finish('/api/games/test',initial),'continued')
+
     def test_adjacent_ogre_and_hrungnir_escape_before_the_observed_lethal_bolt(self):
         for health,distance,boss,ranged,expected in ((26,1,True,True,'phase'),(27,1,True,True,'phase'),
                 (28,1,True,True,'bolt'),(26,2,True,True,'bolt'),
