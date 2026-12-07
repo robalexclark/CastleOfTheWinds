@@ -1329,7 +1329,7 @@ def fight_route_blocker(prefix,target,width,height,level,allowed_actors=None,pha
         return state['deathReason'] is not None or state['area']!=level or (state['x'],state['y'])!=start[:2]
     if approach:
         state=request(prefix+'/move',{'action':approach[0]},allow_close_combat=allow_close_combat,phase_door_positions=phase_door_positions)
-        if not state['deathReason'] and state['area']!=level:
+        if not state['deathReason'] and state['area']!=level and not (level==20 and state['area']==19):
             raise AssertionError(('Actor approach left the floor',level,state['area']))
         # Actors can move off the route during any step.
         return True
@@ -1354,7 +1354,8 @@ def fight_route_blocker(prefix,target,width,height,level,allowed_actors=None,pha
     attack=route[0]
     attacked=request(prefix+'/move',{'action':attack},allow_close_combat=allow_close_combat,phase_door_positions=phase_door_positions)
     print('PUBLIC_ROUTE_BLOCKER',level,target,blocker,attack,(attacked['x'],attacked['y']),attacked['health'],attacked['deathReason'],attacked['message'],flush=True)
-    if not attacked['deathReason'] and attacked['area']!=level:raise AssertionError(('Player bump left the floor',level,attacked['area']))
+    if not attacked['deathReason'] and attacked['area']!=level and not (level==20 and attacked['area']==19):
+        raise AssertionError(('Player bump left the floor',level,attacked['area']))
     return True
 
 def clear_adjacent_actors(prefix,level,phase_door_positions=None):
@@ -2082,7 +2083,7 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
     no_path=secret_progress=blocker_progress=0
     for steps in range(512):
         state=request(prefix)['state'];scene=request(prefix+'/scene')['scene']
-        if state['deathReason']:return None
+        if state['deathReason'] or state['area']!=level:return None
         if state['story'] is not None:
             request(prefix+'/story/close',{})
             continue

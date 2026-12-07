@@ -1093,6 +1093,33 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                     cast_training_bolt=lambda *a:'bolt')
                 self.assertEqual(move('/api/games/test/move',dict(action=3),training_target_positions={(8,40)}),expected)
 
+    def test_blocked_actor_approach_propagates_final_floor_recovery_to_campaign(self):
+        initial=dict(area=20,x=13,y=28,clock=1,health=36,maximumHealth=36,
+                     mana=21,maximumMana=21,spells=[],deathReason=None,story=None,message='')
+        for steps,destination,expected in (([3],19,'continued'),([],19,'continued'),
+                                            ([3],18,'rejected'),([],18,'rejected')):
+            with self.subTest(approach=steps,destination=destination):
+                player=dict(initial)
+                view=dict(objects=[dict(position=dict(x=15,y=28),state=[1,0])])
+                def read(path,body=None,**kwargs):
+                    if path.endswith('/scene'):return dict(scene=view)
+                    if body is not None:player.update(area=destination,health=36,mana=21)
+                    return dict(player) if body is not None else dict(state=dict(player))
+                fight=actual('fight_route_blocker',request=read,route_to=lambda *a,**kw:[3,3],
+                    route_prefix_to_actor=lambda *a:(steps,(15,28)),
+                    should_cast_campaign_phase_door=lambda *a:False,actor_within=lambda *a:False)
+                approach=actual('approach_target',request=read,route_to=lambda *a,**kw:None,
+                    search_secret_route=lambda *a,**kw:False,fight_route_blocker=fight)
+                def collect(prefix,state,level):
+                    self.assertIsNone(approach(prefix,(15,28),64,64,level))
+                    return dict(player)
+                finish=actual('finish_public_part_one',request=read,actor_within=lambda *a:False,
+                    collect_floor_healing=collect,continue_public_campaign_from_floor=lambda *a:'continued')
+                if expected=='rejected':
+                    with self.assertRaisesRegex(AssertionError,'(Actor approach|Player bump) left the floor'):
+                        finish('/api/games/test',initial)
+                else:self.assertEqual(finish('/api/games/test',initial),expected)
+
     def test_final_floor_recovery_transition_resumes_campaign(self):
         initial=dict(area=20,x=0,y=0,health=36,maximumHealth=36,mana=21,maximumMana=21,deathReason=None)
         recovered=dict(initial,area=19)
