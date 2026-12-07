@@ -30,11 +30,37 @@ class LocalArenaTests(unittest.TestCase):
             scope['write_handle_entry'](handle, 0)
             del heap[handle]
 
+    def test_handle_table_reuses_freed_slots_at_the_arena_cap(self):
+        source = ast.parse(Path(__file__).with_name('turn_driver.py').read_text())
+        functions = [node for node in ast.walk(source) if isinstance(node, ast.FunctionDef)
+                     and node.name in ('reserve', 'write_handle_entry', 'allocate_handle')]
+        scope = dict(machine={'next_handle': 0xdc00}, next_handle=0xdc00,
+                     records={}, heap={}, cpu=Mock(), struct=struct)
+        exec(compile(ast.Module(body=functions, type_ignores=[]), '<local allocator>', 'exec'), scope)
+        heap = scope['heap']
+        heap[0xdc00] = (scope['reserve'](8), 8)
+        scope['write_handle_entry'](0xdc00, heap[0xdc00][0])
+        first = scope['allocate_handle']()
+        self.assertEqual(first, 0x6008)
+        heap[first] = (scope['reserve'](8, first), 8)
+        scope['write_handle_entry'](first, heap[first][0])
+        second = scope['allocate_handle']()
+        self.assertEqual(second, 0x6012)
+        heap[second] = (scope['reserve'](8, second), 8)
+        scope['write_handle_entry'](second, heap[second][0])
+        del heap[second]
+        scope['write_handle_entry'](second, 0)
+        self.assertEqual(scope['allocate_handle'](), second)
+        self.assertEqual(scope['machine']['next_handle'], 0xdc00)
+
     def test_cached_floor_entry_with_high_retained_handle_cursor(self):
         self.assert_recorded_step('cached_floor_high_handle.json.gz', changes_area=True)
 
     def test_mana_rest_with_repeated_native_allocations(self):
         self.assert_recorded_step('mana_rest_handle_collision.json.gz')
+
+    def test_spell_death_locks_freed_handle_after_native_cleanup(self):
+        self.assert_recorded_step('spell_death_freed_handle.json.gz')
 
     def assert_recorded_step(self, name, changes_area=False):
         path = Path(__file__).with_name('fixtures') / name

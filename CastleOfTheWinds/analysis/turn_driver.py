@@ -654,11 +654,14 @@ def step(request):
             if kind == 'memory':
                 restore_global(handle, bytes.fromhex(encoded))
 
-    def reserve(size, excluding=None):
+    def reserve(size, handle=None):
         # Reclaim dead handle slots below this step's cursor; new handles cannot reach them.
         pointer = 0x6000
-        occupied = [(handle, 2) for handle in records]
-        occupied.extend(value for h, value in heap.items() if h != excluding)
+        occupied = [(entry, 2) for entry in records]
+        occupied.extend((entry, 2) for entry in heap)
+        occupied.extend(value for entry, value in heap.items() if entry != handle)
+        if handle is not None:
+            occupied.append((handle, 2))
         for start, length in sorted(occupied):
             if pointer + size <= start:
                 break
@@ -667,7 +670,7 @@ def step(request):
             return pointer
         # Keep local payloads ahead of current handles with room for same-step allocations.
         pointer = max(0x7000, machine['next_handle'] + 0x1000)
-        for start, length in sorted(value for h, value in heap.items() if h != excluding):
+        for start, length in sorted(value for entry, value in heap.items() if entry != handle):
             if pointer + size <= start:
                 break
             pointer = max(pointer, (start + length + 1) & ~1)
@@ -680,10 +683,25 @@ def step(request):
             raise NotImplementedError('Native local heap exhausted its handle-table separation')
         cpu.mem_write(0xd0000 + handle, struct.pack('<H', pointer))
 
+    def allocate_handle():
+        # Original Win16 local heaps reuse freed offsets. Keep the monotonic cursor for
+        # evidence compatibility, then reuse the lowest free two-byte handle slot at the cap.
+        cursor = machine['next_handle']
+        if cursor + 2 <= 0xdc00:
+            machine['next_handle'] = cursor + 2
+            return cursor
+        for handle in range(0x6000, 0xdc00, 2):
+            if handle in heap:
+                continue
+            if any(start < handle + 2 and handle < start + length for start, length in heap.values()):
+                continue
+            return handle
+        raise NotImplementedError('Logical heap exceeds the harness local-memory arena')
+
     for handle, raw in sorted(records.items()):
         if handle < 0x6000 or handle & 1:
             raise ValueError('Expected aligned logical local handles')
-        pointer = reserve(len(raw))
+        pointer = reserve(len(raw), handle)
         heap[handle] = (pointer, len(raw))
         write_handle_entry(handle, pointer)
         if raw:
@@ -2552,9 +2570,8 @@ def step(request):
                     length, flags = struct.unpack('<2H', cpu.mem_read(args, 4))
                     if flags != 0x42:
                         raise NotImplementedError('Unrecovered local allocation flags')
-                    handle = machine['next_handle']
-                    machine['next_handle'] += 2
-                    pointer = reserve(length)
+                    handle = allocate_handle()
+                    pointer = reserve(length, handle)
                     heap[handle] = (pointer, length)
                     write_handle_entry(handle, pointer)
                     cpu.mem_write(0xd0000 + pointer, bytes(length))
@@ -3437,9 +3454,8 @@ def step(request):
         length = 34 + code[pointer + 18] * 4
         if pointer + length > len(code) or code[pointer + 1] != species or descriptor_index >= code[pointer + 18]:
             raise ValueError('Invalid creature template or attack descriptor')
-        actor = machine['next_handle']
-        machine['next_handle'] += 2
-        actor_pointer = reserve(length)
+        actor = allocate_handle()
+        actor_pointer = reserve(length, actor)
         raw = bytearray(code[pointer:pointer + length])
         struct.pack_into('<H', raw, 28, actor)
         heap[actor] = (actor_pointer, length)
