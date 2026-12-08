@@ -974,6 +974,11 @@ def campaign_church_service(services, poisoned, funds):
 def should_refresh_final_floor(mana, health, maximum_health, actor_near, attempted):
     return not attempted and (mana <= 0 or actor_near and health < maximum_health)
 
+def final_floor_resources_ready(state):
+    reserve=sum(spell['manaCost'] for spell in state.get('spells',[]) if spell['index'] in (4,5) and spell['canCast'])
+    return (state['health']*4>=state['maximumHealth']*3 and state['mana']*2>=state['maximumMana'] and
+            state['mana']>=reserve)
+
 
 def canonicalize_record_handles(handle, record, handles):
     if record.endswith(b'\0') and all(32 <= value < 127 for value in record[:-1]):

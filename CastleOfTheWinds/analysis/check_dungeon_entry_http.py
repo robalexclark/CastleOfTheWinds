@@ -8,6 +8,7 @@ from collections import deque
 from check_public_save_restart import prepare_original_item_use
 from campaign_route_rules import merchant_buy_context, merchant_buy_after_context, merchant_buy_public_messages, map_target_in_view, bolt_path_clear, boss_withdrawal_step, can_cast_training_bolt, training_bolt_index, visible_bolt_target, AnimationClockState, MERCHANT_SALE_ADAPTER_LIMITATION, merchant_sale_context, merchant_sale_after_context, pending_item_target_public_messages, inventory_transfer_context, inventory_transfer_after_context, apply_inventory_transfer_context, CampaignTrainingProgress, campaign_descent_ready, campaign_training_complete, native_depth
 from campaign_route_rules import early_melee_training, campaign_training_profiles, melee_immune_target, uncured_adjacent_poisoner, floor_items, preferred_equipment_slots, pickup_equipment_slot, PaintHostState, paint_comparison_context, require_same_paint_host
+from campaign_route_rules import final_floor_resources_ready
 from campaign_route_rules import is_recovery_town, town_service_events, campaign_recovery_sale_candidate, DIRECTIONS as directions, actor_safe, adjacent_actor_action, early_isolated_adjacent_action, armor_protection_bonus, normal_weapon_damage_score, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, campaign_recovery_funding_target, campaign_town_stair_order, cached_town_route_lengths, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_armor_upgrade, choose_weapon_upgrade, choose_empty_protection_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_player_shield, has_timed_effect, can_outlast_poison, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, retain_campaign_target, route_prefix_to_actor, safer_target_order, safer_training_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, town_return_connectors, training_actor_positions as eligible_training_actor_positions, training_actor_profiles as eligible_training_actor_profiles
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
@@ -1235,6 +1236,10 @@ def route_to(prefix,target,width=None,height=None,allow_doors=False,open_secret=
     if height is None:height=scene['height']
     actors={(o['position']['x'],o['position']['y']) for o in scene['objects'] if o['state'][0] or o['state'][1]}
     if target_actor is not None:actors.discard(target_actor)
+    safety_actors=actors
+    if state.get('area')==20 and target_actor is not None and avoid_actor_distance:
+        safety_actors={actor for actor in actors if max(abs(actor[0]-target_actor[0]),
+                                                        abs(actor[1]-target_actor[1]))>avoid_actor_distance}
     objects={o['index']:o['state'] for o in scene['objects']}
     targets={target} if isinstance(target,tuple) else set(target)
     if not allow_actors:targets.difference_update(actors)
@@ -1246,7 +1251,7 @@ def route_to(prefix,target,width=None,height=None,allow_doors=False,open_secret=
         for action,(dx,dy) in enumerate(directions,1):
             point=(x+dx,y+dy)
             if point in came_from or point in excluded_positions or not(0<=point[0]<width and 0<=point[1]<height) or \
-                    point in actors and not allow_actors or avoid_actor_distance and not actor_safe(point,actors,avoid_actor_distance):continue
+                    point in actors and not allow_actors or avoid_actor_distance and not actor_safe(point,safety_actors,avoid_actor_distance):continue
             cell=cells[point[1]*width+point[0]];terrain=cell['terrain'];category=graphics[0x10f+terrain*4]
             if state['area']==0 and cell['objectIndex']!=0 and point not in targets:continue
             if is_recovery_town(state['area']) and cell['flags']&1 and point not in targets:continue
@@ -2096,6 +2101,12 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
             request(prefix+'/story/close',{})
             continue
         position=(state['x'],state['y'])
+        hand=next((slot for slot in state.get('equipment',[]) if slot['slot']==7),None)
+        if (planned_retreat and level==19 and hand and not hand['handle'] and state.get('bag') and
+                not actor_within(prefix,state,4) and not ranged_actor_can_interrupt_rest(prefix,state)):
+            prepared=ready_healing_potion(prefix,state)
+            if prepared['deathReason'] or prepared['area']!=level:return None
+            if any(slot['slot']==7 and slot['handle'] for slot in prepared.get('equipment',[])):continue
         if (not planned_retreat and (3<=level<=6 or 10<=level<20) and
                 scene['cells'][target[1]*width+target[0]]['terrain']==19 and
                 state['health']*2<=state['maximumHealth'] and
@@ -2129,6 +2140,10 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
                     rested=rest_for_mana(prefix)
                     if rested['deathReason'] or rested['area']!=level:return None
                     if rested['mana']>state['mana'] or rested['health']!=state['health']:continue
+                if level==20 and state.get('maximumMana',0)>0 and not final_floor_resources_ready(state):
+                    recovered=retreat_final_floor_for_recovery(prefix,state)
+                    if recovered is None:print('PUBLIC_BOSS_RECOVERY_BLOCKED insufficient resources',flush=True)
+                    return None
                 if level==20 and any(spell['index'] in (7,3) and spell['canCast'] and spell['manaCost']<=state['mana']
                                      for spell in state.get('spells',[])):
                     withdraw=boss_withdrawal_step(state,target,scene,graphics)
@@ -2140,7 +2155,12 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
                       avoid_actor_distance=avoid_actor_distance,target_actor=target if target_handle is not None else None)
         if path is None:
             no_path+=1
-            if allow_route_combat:
+            if level==20 and target_handle is not None and avoid_actor_distance:
+                if actor_within(prefix,state,4) or ranged_actor_can_interrupt_rest(prefix,state):return None
+                path=route_to(prefix,target,width,height,allow_doors=True,allow_events=True,
+                              avoid_actor_distance=0,target_actor=target)
+                if path is None:return None
+            if path is None and allow_route_combat:
                 for clearance in range(avoid_actor_distance-1,-1,-1):
                     path=route_to(prefix,target,width,height,allow_doors=True,allow_events=True,
                                   avoid_actor_distance=clearance,target_actor=target if target_handle is not None else None)
@@ -2156,10 +2176,10 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
                             phase_door_positions=phase_door_positions):
                         blocker_progress+=1;continue
                     return None
-            elif search_secret_route(prefix,target,width,height,level,searched,scene,
+            elif path is None and search_secret_route(prefix,target,width,height,level,searched,scene,
                                            phase_door_positions=phase_door_positions):
                 secret_progress+=1;continue
-            else:return None
+            elif path is None:return None
         if planned_retreat and level>=3 and path and any(any(obj['state'][:2]) for obj in scene.get('objects',[])):
             raw=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
             unsafe={(state['x']+dx,state['y']+dy) for dx,dy in directions
@@ -2881,21 +2901,50 @@ def ranged_actor_can_interrupt_rest(prefix,state,actor_state=None):
 def retreat_final_floor_for_recovery(prefix,state):
     scene=request(prefix+'/scene')['scene']
     stairs={(i%scene['width'],i//scene['width']) for i,cell in enumerate(scene['cells']) if cell['terrain']==18}
+    relocations=0
+    phase=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and
+                spell['manaCost']<=state['mana']),None)
+    if (phase is not None and state['health']*2<=state['maximumHealth'] and
+            (actor_within(prefix,state,4) or ranged_actor_can_interrupt_rest(prefix,state))):
+        state=cast_phase_door(prefix)
+        if state['deathReason'] or state['area']!=20:return state
+        relocations+=1
     for _ in range(64):
         path=route_to(prefix,stairs,scene['width'],scene['height'],allow_doors=True,allow_events=True)
-        if path is None:return None
+        if path is None:
+            if relocations==3:
+                print('PUBLIC_BOSS_RECOVERY_BLOCKED up stair unreachable after 3 relocations',flush=True)
+                return None
+            phase=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and
+                        spell['manaCost']<=state['mana']),None)
+            if phase is not None:state=cast_phase_door(prefix)
+            else:
+                records=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']['records']
+                state=escape_with_phase_scroll(prefix,state,records)
+                if state is None:
+                    print('PUBLIC_BOSS_RECOVERY_BLOCKED up stair unreachable; no Phase Door or scroll',flush=True)
+                    return None
+            if state['deathReason'] or state['area']!=20:return state
+            relocations+=1
+            continue
         if not path:break
         state=request(prefix+'/move',{'action':path[0]},withdrawal=True)
         if state['deathReason'] or state['area']!=20:return state
     else:return None
     state=request(prefix+'/move',{'action':9},withdrawal=True)
     if state['deathReason'] or state['area']!=19:return state
+    recovery_escapes=0
     for _ in range(32):
-        if state['health']==state['maximumHealth'] and state['mana']==state['maximumMana']:return state
+        if final_floor_resources_ready(state):return state
         threatened=actor_within(prefix,state,4) or ranged_actor_can_interrupt_rest(prefix,state)
         if threatened and any(spell['index']==4 and spell['canCast'] and
                 spell['manaCost']<state['mana'] for spell in state['spells']):
+            if recovery_escapes==3:return state
             state=cast_phase_door(prefix)
+            recovery_escapes+=1
+        elif (not threatened and state['health']*4>=state['maximumHealth']*3 and
+              state['mana']*2<state['maximumMana']):
+            state=rest_for_mana(prefix)
         else:state=recover_safely(prefix,state)
         if state['deathReason'] or state['area']!=19:return state
     return state
@@ -2992,6 +3041,9 @@ def collect_floor_healing(prefix,state,level,seek_items=True):
     if recovery_items_ready() or not seek_items:return state
     if actor_within(prefix,state,4):return state
     scene=request(prefix+'/scene')['scene'];data=bytes.fromhex(dev['data'])
+    if level==20 and any((record:=records.get(obj['state'][0]|obj['state'][1]<<8)) is not None and
+                         len(record)>1 and record[1]==74 for obj in scene['objects']):
+        return state
     recovery_items=campaign_recovery_item_types(poisoned,state['mana']<=0)
     tiles=sorted({tile for kind,subtype in recovery_items
                   for tile in floor_item_tiles(scene,data,records,kind,subtype)},key=lambda p:(p[1],p[0]))
@@ -3085,9 +3137,13 @@ def prepare_for_descent(prefix,state,next_level):
 def finish_public_part_one(prefix,state):
     def blocked(reason):
         current=request(prefix)['state']
-        if (current['area']==19 and not current['deathReason'] and
-                current['health']==current['maximumHealth'] and current['mana']==current['maximumMana']):
-            return continue_public_campaign_from_floor(prefix,current)
+        if current['area']==19 and not current['deathReason']:
+            if final_floor_resources_ready(current):
+                return continue_public_campaign_from_floor(prefix,current)
+            current=retreat_to_town(prefix,current)
+            if not current['deathReason'] and is_recovery_town(current['area']):
+                return continue_public_campaign_from_floor(prefix,current)
+            reason='could not reach town after partial Level19 recovery'
         print('INCOMPLETE Part One ending: '+reason+f' (area {current["area"]}, health {current["health"]}, death {current["deathReason"]})')
         return None
     game_id=prefix.split('/')[-1]
@@ -3132,11 +3188,15 @@ def finish_public_part_one(prefix,state):
     dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
     shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast'] and
                  spell['manaCost']<=state['mana']),None)
-    prepare_shield=shield is not None and not has_player_shield(dev) and not can_cast_training_bolt(state['spells'],state['mana'])
+    prepare_shield=shield is not None and not has_player_shield(dev)
     needs_shield_prep=bool(hrungnir_targets and prepare_shield and
-                           actor_within(prefix,state,4))
+                           (actor_within(prefix,state,4) or ranged_actor_can_interrupt_rest(prefix,state)))
+    if needs_shield_prep and game_id in final_floor_refresh_attempted:
+        return blocked('cannot safely prepare Shield after bounded final-floor recovery')
+    low_boss_resources=bool(hrungnir_targets and not final_floor_resources_ready(state))
     if should_refresh_final_floor(state['mana'],state['health'],state['maximumHealth'],
                                   actor_within(prefix,state,4),game_id in final_floor_refresh_attempted) or needs_shield_prep or (
+            low_boss_resources and game_id not in final_floor_refresh_attempted) or (
             interrupted_arrival_rest and game_id not in final_floor_refresh_attempted):
         final_floor_refresh_attempted.add(game_id)
         scene=request(prefix+'/scene')['scene']
@@ -3232,9 +3292,11 @@ def finish_public_part_one(prefix,state):
                 return continue_public_campaign_from_floor(prefix,state)
             return blocked('Level19 mana did not recover after bounded safe rests')
         if not any(path is not None for path in routes.values()):
+            if low_boss_resources:return blocked('insufficient resources and no reachable Level20 up stair for Hrungnir recovery')
             print('PUBLIC_FINAL_FLOOR_REFRESH_SKIPPED no reachable Level20 up stair; continuing on current component',flush=True)
         else:
             return blocked('no reachable Level20 up stair for final-floor recovery')
+    if low_boss_resources:return blocked('insufficient resources for Hrungnir after bounded recovery')
     if hrungnir_targets and state['health']*2>state['maximumHealth'] and prepare_shield:
         state=cast_shield(prefix)
         if state['deathReason'] or state['area']!=20:return blocked('death while shielding before Hrungnir')
@@ -3242,17 +3304,96 @@ def finish_public_part_one(prefix,state):
              if len(obj['state'])>3 and any(obj['state'][2:4])} | set(hrungnir_targets)
     priority=hrungnir_targets or floor_item_tiles(scene,bytes.fromhex(dev['data']),
         {int(handle):bytes.fromhex(record) for handle,record in dev['records'].items()},5,10)
-    for point in nearest_campaign_target_order(targets,(state['x'],state['y']),priority):
-        if approach_target(prefix,point,scene['width'],scene['height'],20,allow_close_combat=not hrungnir_targets and point in priority,target_handle=hrungnir_targets.get(point)) is None:
+    points=list(nearest_campaign_target_order(set(hrungnir_targets) if hrungnir_targets else targets,(state['x'],state['y']),priority))
+    unreachable_items=[]
+    for point in points:
+        boss_route=point in hrungnir_targets
+        target_handle=hrungnir_targets.get(point)
+        shield_recovery_required=False
+        for relocation in range(9):
+            approached=None if shield_recovery_required else approach_target(prefix,point,scene['width'],scene['height'],20,
+                allow_close_combat=not hrungnir_targets and point in priority,target_handle=target_handle,
+                avoid_actor_distance=0 if boss_route and relocation==8 else 4)
+            if approached is not None:break
             state=request(prefix)['state']
             if state['deathReason'] or state['area']!=20:return blocked('death or floor transition during Hrungnir/item route')
-            continue
+            if target_handle is not None and not final_floor_resources_ready(state):
+                return blocked('insufficient resources during Hrungnir approach; recovery could not leave Level20')
+            label='Hrungnir' if target_handle is not None else 'amulet or item tile'
+            if relocation==8:
+                if shield_recovery_required:
+                    if game_id not in final_floor_refresh_attempted:
+                        final_floor_refresh_attempted.add(game_id)
+                        recovered=retreat_final_floor_for_recovery(prefix,state)
+                        if recovered is not None and recovered['area']!=20:
+                            return blocked('floor transition during Shield recovery')
+                    return blocked('cannot safely restore Shield after 8 relocations')
+                if boss_route:return blocked(f'{label} unreachable after 8 relocations')
+                unreachable_items.append((point,'after 8 relocations'))
+                break
+            phase=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and
+                        spell['manaCost']<=state['mana']),None)
+            if phase is not None:state=cast_phase_door(prefix)
+            else:
+                records=http_request('/__dev/games/'+game_id+'/step-state')['state']['records']
+                state=escape_with_phase_scroll(prefix,state,records)
+                if state is None:
+                    if boss_route:return blocked(f'{label} unreachable; no Phase Door or scroll available')
+                    unreachable_items.append((point,'no Phase Door or scroll available'))
+                    break
+            if state['deathReason'] or state['area']!=20:return blocked(f'death or floor transition relocating toward {label}')
+            if (boss_route and (shield_recovery_required or state['health']*4<state['maximumHealth']*3 or
+                                state['mana']*4<state['maximumMana']*3) and
+                    not actor_within(prefix,state,4) and not ranged_actor_can_interrupt_rest(prefix,state)):
+                if state['health']*4<state['maximumHealth']*3 or state['mana']*4<state['maximumMana']*3:
+                    state=recover_safely(prefix,state)
+                    if state['deathReason'] or state['area']!=20:return blocked('interrupted while recovering after Hrungnir relocation')
+                if (state['mana']*4<state['maximumMana']*3 and not actor_within(prefix,state,4) and
+                        not ranged_actor_can_interrupt_rest(prefix,state)):
+                    state=rest_for_mana(prefix)
+                    if state['deathReason'] or state['area']!=20:return blocked('interrupted while restoring mana after Hrungnir relocation')
+                shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast'] and
+                             spell['manaCost']<=state['mana']),None)
+                if shield_recovery_required and shield is None:return blocked('Shield unavailable after recovery')
+                if shield is not None and not has_player_shield(http_request('/__dev/games/'+game_id+'/step-state')['state']):
+                    phase_cost=next((spell['manaCost'] for spell in state['spells'] if spell['index']==4 and spell['canCast']),0)
+                    if state['mana']<shield['manaCost']+phase_cost:return blocked('insufficient mana to restore Shield and preserve Phase Door')
+                    if actor_within(prefix,state,4) or ranged_actor_can_interrupt_rest(prefix,state):
+                        shield_recovery_required=True
+                    else:
+                        state=cast_shield(prefix)
+                        if state['deathReason'] or state['area']!=20:return blocked('interrupted while restoring Shield after Hrungnir relocation')
+                        shield_recovery_required=False
+                else:shield_recovery_required=False
+            if (boss_route and not shield_recovery_required and state.get('bag') and
+                    any(slot['slot']==7 and not slot['handle'] for slot in state.get('equipment',[])) and
+                    not actor_within(prefix,state,4) and not ranged_actor_can_interrupt_rest(prefix,state)):
+                state=ready_healing_potion(prefix,state)
+                if state['deathReason'] or state['area']!=20:return blocked('interrupted while readying healing after Hrungnir relocation')
+            scene=request(prefix+'/scene')['scene']
+            if target_handle is not None:
+                actor=next((obj for obj in scene['objects'] if obj['state'][0]|obj['state'][1]<<8==target_handle),None)
+                if actor is not None:point=(actor['position']['x'],actor['position']['y'])
+                else:target_handle=None
+        if approached is None:continue
         state=request(prefix)['state']
         for _ in range(len(state['ground'])):
             state=request(prefix+'/items/get',{})
             if any('amulet of kings' in item['name'].casefold() for item in state['bag']):break
-        amulet=next((item for item in state['bag'] if 'amulet' in item['name'].casefold()),None)
-        if amulet is None:continue
+        amulet=next((item for item in state['bag'] if 'amulet of kings' in item['name'].casefold()),None)
+        if amulet is None:
+            if boss_route:
+                scene=request(prefix+'/scene')['scene']
+                dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
+                records={int(handle):bytes.fromhex(record) for handle,record in dev['records'].items()}
+                if not any((record:=records.get(obj['state'][0]|obj['state'][1]<<8)) is not None and
+                           len(record)>1 and record[1]==74 for obj in scene['objects']):
+                    hrungnir_targets={}
+                    priority=floor_item_tiles(scene,bytes.fromhex(dev['data']),records,5,10)
+                    ground={(obj['position']['x'],obj['position']['y']) for obj in scene['objects']
+                            if len(obj['state'])>3 and any(obj['state'][2:4])}
+                    points.extend(nearest_campaign_target_order(ground,(state['x'],state['y']),priority))
+            continue
         state=use_original_item_and_compare(prefix,amulet['handle'])
         if state['story'] is None or state['story']['id']!=12:return blocked('amulet did not open page12')
         for page in (13,14):
@@ -3275,12 +3416,13 @@ def finish_public_part_one(prefix,state):
         save_path=os.environ.get('COTW_ENDING_SAVE_PATH')
         if save_path:Path(save_path).write_bytes(save_stream)
         state=request(prefix+'/story/ending',{'result':1})
-        if state['ending'] is not None or state['deathReason'] is None:return blocked('successful save response did not complete Part One')
+        if state['ending'] is not None or state['deathReason']!='A Total Winner':return blocked('successful save response did not produce A Total Winner')
         print('PUBLIC_PART_ONE_ENDING '+json.dumps({'phase':ending_phase,'winnerText':state['deathReason'],
               'endingPrompt':ending_prompt,'saveStreamBytes':len(save_stream),
               'saveStreamSha256':hashlib.sha256(save_stream).hexdigest()},separators=(',',':')),flush=True)
         print('PASS public Episode I campaign: new character -> Part One winner',flush=True)
         return state
+    if unreachable_items:return blocked(f'Level20 ground sweep exhausted; unreachable tiles: {unreachable_items}')
     return blocked('Level20 actor and item routes did not yield Hrungnir amulet')
 
 def continue_public_campaign_after_parchment(prefix,state):

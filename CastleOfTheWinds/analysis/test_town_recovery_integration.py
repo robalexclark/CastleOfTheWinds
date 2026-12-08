@@ -15,6 +15,7 @@ from campaign_route_rules import campaign_recovery_sale_candidate, is_synchronou
 SOURCE=Path(__file__).with_name('check_dungeon_entry_http.py').read_text()
 FUNCTIONS={node.name:node for node in ast.parse(SOURCE).body if isinstance(node,ast.FunctionDef)}
 def actual(name, **namespace):
+    namespace.setdefault('final_floor_resources_ready',rules.final_floor_resources_ready)
     if name=='enter_area3_from_area2':namespace.setdefault('collect_early_equipment',lambda prefix,state:state)
     namespace.setdefault('early_melee_training',rules.early_melee_training)
     namespace.setdefault('campaign_training_profiles',rules.campaign_training_profiles)
@@ -766,6 +767,433 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         for level in (19,20):self.assertIs(descend('/api/games/test',state,level),state)
         self.assertEqual(held,[71])
 
+    def test_recorded_area20_boss_takes_priority_over_distant_healing(self):
+        import gzip
+        # Captured from the earned area-20 checkpoint in the verified 5bbd15dc host.
+        fixture_path=Path(__file__).with_name('fixtures')/'area20_boss_priority.json.gz'
+        with gzip.open(fixture_path,'rt') as source:fixture=json.load(source)
+        player,view,dev=fixture['player'],fixture['scene'],fixture['dev']
+        def route(prefix,target,*args,**kwargs):
+            self.assertEqual(target,(30,47))
+            self.fail('Recorded boss floor pursued distant healing before Hrungnir')
+        collect=actual('collect_floor_healing',http_request=lambda path:dict(state=dev),
+            has_timed_effect=rules.has_timed_effect,is_cure_poison_item=rules.is_cure_poison_item,
+            is_mana_restoration_item=rules.is_mana_restoration_item,
+            is_synchronous_healing_item=rules.is_synchronous_healing_item,
+            can_neutralize_poison=actual('can_neutralize_poison'),actor_within=lambda *a:False,
+            request=lambda path:dict(scene=view),campaign_recovery_item_types=rules.campaign_recovery_item_types,
+            floor_item_tiles=rules.floor_item_tiles,route_to=route)
+        self.assertIs(collect('/api/games/test',player,20),player)
+
+    def test_final_floor_casts_shield_before_boss_approach_with_bolts_available(self):
+        player=dict(area=20,x=50,y=5,mana=21,maximumMana=21,health=36,maximumHealth=36,
+                    deathReason=None,spells=[dict(index=5,canCast=True,manaCost=1)])
+        view=dict(width=64,height=64,cells=[],objects=[dict(position=dict(x=38,y=36),state=[60,96,0,0])])
+        finish=actual('finish_public_part_one',actor_within=lambda *a:False,
+            ranged_actor_can_interrupt_rest=lambda *a:False,
+            collect_floor_healing=lambda prefix,state,level:state,request=lambda path:dict(scene=view),
+            http_request=lambda path:dict(state=dict(records={'24636':'104a5a005a00'},data='00')),
+            has_player_shield=lambda *a:False,can_cast_training_bolt=lambda *a:True,
+            should_refresh_final_floor=lambda *a:False,final_floor_refresh_attempted=set(),
+            cast_shield=lambda prefix:(_ for _ in ()).throw(StopIteration('shielded')),
+            nearest_campaign_target_order=lambda *a:self.fail('Approached boss without shield'))
+        with self.assertRaisesRegex(StopIteration,'shielded'):finish('/api/games/test',player)
+
+    def test_final_floor_does_not_cast_shield_under_ranged_threat(self):
+        player=dict(area=20,x=0,y=0,mana=21,maximumMana=21,health=36,maximumHealth=36,
+                    deathReason=None,spells=[dict(index=5,canCast=True,manaCost=1)])
+        view=dict(width=1,height=1,cells=[dict(terrain=18)],objects=[dict(position=dict(x=0,y=0),state=[60,96,0,0])])
+        def retreat(*args,**kwargs):raise StopIteration('retreat to prepare Shield')
+        finish=actual('finish_public_part_one',actor_within=lambda *a:False,
+            ranged_actor_can_interrupt_rest=lambda *a:True,collect_floor_healing=lambda prefix,state,level:state,
+            request=lambda path:dict(scene=view),http_request=lambda path:dict(state=dict(records={'24636':'104a5a005a00'})),
+            has_player_shield=lambda *a:False,should_refresh_final_floor=lambda *a:False,
+            final_floor_refresh_attempted=set(),stair_routes=lambda *a:{(0,0):[]},nearest_target_order=list,
+            approach_target=retreat,cast_shield=lambda *a:self.fail('Cast Shield under ranged threat'))
+        with self.assertRaisesRegex(StopIteration,'retreat to prepare Shield'):finish('/api/games/test',player)
+
+    def test_final_floor_low_mana_recovers_before_boss_engagement(self):
+        player=dict(area=20,x=50,y=5,mana=5,maximumMana=21,health=36,
+                    maximumHealth=36,deathReason=None,spells=[])
+        view=dict(width=1,height=1,cells=[dict(terrain=18)],objects=[
+            dict(position=dict(x=0,y=0),state=[60,96,0,0])])
+        records={'24636':'104a5a005a00'}
+        def approach(*args,**kwargs):raise StopIteration('recover before engaging')
+        finish=actual('finish_public_part_one',actor_within=lambda *a:True,
+            collect_floor_healing=lambda prefix,state,level:state,
+            request=lambda path:dict(scene=view),http_request=lambda path:dict(state=dict(records=records)),
+            has_player_shield=lambda *a:False,can_cast_training_bolt=lambda *a:False,
+            should_refresh_final_floor=lambda *a:False,final_floor_refresh_attempted=set(),
+            stair_routes=lambda *a:{(0,0):[]},nearest_target_order=list,approach_target=approach,
+            nearest_campaign_target_order=lambda *a:self.fail('engaged boss before recovery'))
+        with self.assertRaisesRegex(StopIteration,'recover before engaging'):
+            finish('/api/games/test',player)
+
+    def test_boss_approach_keeps_a_half_mana_reserve_available(self):
+        player=dict(area=20,x=50,y=5,mana=11,maximumMana=21,health=36,maximumHealth=36,
+                    deathReason=None,story=None,spells=[])
+        view=dict(objects=[dict(position=dict(x=38,y=36),state=[60,96])])
+        def read(path):return dict(scene=view) if path.endswith('/scene') else dict(state=player)
+        approach=actual('approach_target',request=read,route_to=lambda *a,**k:[],
+            retreat_final_floor_for_recovery=lambda *a:self.fail('Retreated with more than half mana'))
+        self.assertIs(approach('/api/games/test',(38,36),64,64,20,target_handle=24636)[0],player)
+        costly=dict(player,spells=[dict(index=4,canCast=True,manaCost=7),dict(index=5,canCast=True,manaCost=6)])
+        self.assertFalse(rules.final_floor_resources_ready(costly))
+
+    def test_boss_approach_recovers_when_mana_falls_below_reserve(self):
+        player=dict(area=20,x=50,y=5,mana=5,maximumMana=21,health=36,
+                    maximumHealth=36,deathReason=None,story=None,spells=[])
+        view=dict(objects=[dict(position=dict(x=38,y=36),state=[60,96])])
+        def read(path):return dict(scene=view) if path.endswith('/scene') else dict(state=player)
+        def retreat(prefix,state):raise StopIteration('recovery started')
+        approach=actual('approach_target',request=read,retreat_final_floor_for_recovery=retreat,
+            actor_within=lambda *a:True,route_to=lambda *a,**k:self.fail('continued boss approach on low mana'))
+        with self.assertRaisesRegex(StopIteration,'recovery started'):
+            approach('/api/games/test',(38,36),64,64,20,target_handle=24636)
+
+    def test_boss_approach_partial_level19_recovery_returns_to_town(self):
+        initial=dict(area=20,x=50,y=5,mana=21,maximumMana=21,health=36,
+                     maximumHealth=36,deathReason=None,spells=[])
+        recovered=dict(initial,area=19,mana=10)
+        town=dict(recovered,area=7,mana=21)
+        view=dict(width=64,height=64,cells=[],objects=[dict(position=dict(x=38,y=36),state=[60,96,0,0])])
+        calls=[]
+        def read(path):return dict(scene=view) if path.endswith('/scene') else dict(state=recovered)
+        def to_town(prefix,state):calls.append('town');return town
+        finish=actual('finish_public_part_one',actor_within=lambda *a:False,
+            collect_floor_healing=lambda prefix,state,level:state,request=read,
+            http_request=lambda path:dict(state=dict(records={'24636':'104a5a005a00'},data='00')),
+            has_player_shield=lambda *a:False,can_cast_training_bolt=lambda *a:False,
+            should_refresh_final_floor=lambda *a:False,final_floor_refresh_attempted=set(),
+            nearest_campaign_target_order=lambda targets,*a:list(targets),approach_target=lambda *a,**k:None,
+            retreat_to_town=to_town,is_recovery_town=lambda area:area==7,
+            continue_public_campaign_from_floor=lambda prefix,state:('resumed',state['area']))
+        with contextlib.redirect_stdout(io.StringIO()):result=finish('/api/games/test',initial)
+        self.assertEqual((result,calls),(('resumed',7),['town']))
+        recovered['mana']=19;calls.clear()
+        with contextlib.redirect_stdout(io.StringIO()):result=finish('/api/games/test',initial)
+        self.assertEqual((result,calls),(('resumed',19),[]))
+
+    def test_boss_defeat_sweeps_amulet_dropped_on_another_tile(self):
+        player=dict(area=20,x=1,y=1,mana=21,maximumMana=21,health=36,maximumHealth=36,
+                    deathReason=None,spells=[],ground=[],bag=[])
+        view=dict(width=4,height=4,cells=[],objects=[dict(position=dict(x=2,y=1),state=[60,96,0,0])])
+        routes=[]
+        def read(path,body=None,**kwargs):
+            if path.endswith('/scene'):return dict(scene=view)
+            if body is None:return dict(state=player)
+            if path.endswith('/items/get'):player['bag']=[dict(handle=17,name='Amulet of Kings')]
+            return player
+        def approach(prefix,point,*args,**kwargs):
+            routes.append(point)
+            if len(routes)==1:
+                view['objects']=[dict(position=dict(x=3,y=3),state=[0,0,100,0])]
+            else:player['ground']=[{}]
+            return player,view,0
+        def use(prefix,handle):raise StopIteration('found amulet')
+        finish=actual('finish_public_part_one',request=read,actor_within=lambda *a:False,
+            collect_floor_healing=lambda prefix,state,level:state,
+            http_request=lambda path:dict(state=dict(records={'24636':'104a5a005a00'},data='00')),
+            has_player_shield=lambda *a:False,can_cast_training_bolt=lambda *a:False,
+            should_refresh_final_floor=lambda *a:False,final_floor_refresh_attempted=set(),
+            floor_item_tiles=lambda *a:{(3,3)},nearest_campaign_target_order=lambda targets,*a:sorted(targets),
+            approach_target=approach,use_original_item_and_compare=use)
+        with self.assertRaisesRegex(StopIteration,'found amulet'):
+            finish('/api/games/test',player)
+        self.assertEqual(routes,[(2,1),(3,3)])
+
+    def test_ground_sweep_continues_past_unreachable_item(self):
+        player=dict(area=20,x=1,y=1,mana=21,maximumMana=21,health=36,maximumHealth=36,
+                    deathReason=None,spells=[],ground=[],bag=[])
+        view=dict(width=4,height=4,cells=[],objects=[
+            dict(position=dict(x=2,y=1),state=[0,0,100,0]),
+            dict(position=dict(x=3,y=3),state=[0,0,102,0])])
+        routes=[]
+        def read(path,body=None,**kwargs):
+            if path.endswith('/scene'):return dict(scene=view)
+            if body is None:return dict(state=player)
+            if path.endswith('/items/get'):player['bag']=[dict(handle=17,name='Amulet of Kings')]
+            return player
+        def approach(prefix,point,*args,**kwargs):
+            routes.append(point)
+            if point==(2,1):return None
+            player['ground']=[{}];return player,view,0
+        def use(prefix,handle):raise StopIteration('found amulet')
+        finish=actual('finish_public_part_one',request=read,actor_within=lambda *a:False,
+            collect_floor_healing=lambda prefix,state,level:state,
+            http_request=lambda path:dict(state=dict(records={},data='00')),
+            has_player_shield=lambda *a:False,can_cast_training_bolt=lambda *a:False,
+            should_refresh_final_floor=lambda *a:False,final_floor_refresh_attempted=set(),
+            floor_item_tiles=lambda *a:set(),nearest_campaign_target_order=lambda targets,*a:sorted(targets),
+            approach_target=approach,escape_with_phase_scroll=lambda *a:None,use_original_item_and_compare=use)
+        with self.assertRaisesRegex(StopIteration,'found amulet'):
+            finish('/api/games/test',player)
+        self.assertEqual(routes,[(2,1),(3,3)])
+
+    def test_ending_sequence_requires_total_winner(self):
+        from types import SimpleNamespace
+        import hashlib
+        for outcome in ('A Total Winner','Killed by Hrungnir'):
+            with self.subTest(outcome=outcome):
+                state=dict(area=20,x=1,y=1,mana=21,maximumMana=21,health=36,maximumHealth=36,
+                    deathReason=None,spells=[],ground=[{}],bag=[],story=None,ending=None)
+                view=dict(width=2,height=2,cells=[],objects=[dict(position=dict(x=1,y=1),state=[0,0,1,0])])
+                events=[]
+                def read(path,body=None,**kwargs):
+                    if path.endswith('/scene'):return dict(scene=view)
+                    if body is None:return dict(state=state)
+                    if path.endswith('/items/get'):state['bag']=[dict(handle=9,name='An Amulet'),dict(handle=10,name='Amulet of Kings')];events.append('get')
+                    elif path.endswith('/story/close'):
+                        page=state['story']['id'];events.append(page)
+                        state['story']=dict(id=page+1) if page in (12,13) else None
+                        if page==15:state['ending']=dict(phase='save',text='save')
+                    elif path.endswith('/story/ending'):state.update(ending=None,deathReason=outcome);events.append('save')
+                    return state
+                def use(prefix,handle):
+                    self.assertEqual(handle,10);events.append('use');state['story']=dict(id=12 if events.count('use')==1 else 15);return state
+                finish=actual('finish_public_part_one',actor_within=lambda *a:False,
+                    collect_floor_healing=lambda prefix,state,level:state,request=read,
+                    http_request=lambda path:dict(state=dict(records={},data='00')),
+                    has_player_shield=lambda *a:False,can_cast_training_bolt=lambda *a:False,
+                    should_refresh_final_floor=lambda *a:False,final_floor_refresh_attempted=set(),
+                    floor_item_tiles=lambda *a:{(1,1)},nearest_campaign_target_order=lambda targets,*a:list(targets),
+                    approach_target=lambda *a,**k:(state,view,0),use_original_item_and_compare=use,
+                    urllib=SimpleNamespace(request=SimpleNamespace(urlopen=lambda url:SimpleNamespace(read=lambda:b'save'))),
+                    BASE='',os=SimpleNamespace(environ={}),hashlib=hashlib,json=json)
+                output=io.StringIO()
+                with contextlib.redirect_stdout(output):result=finish('/api/games/test',state)
+                self.assertEqual(events,['get','use',12,13,14,'use',15,'save'])
+                if outcome=='A Total Winner':self.assertIs(result,state)
+                else:self.assertIsNone(result)
+
+    def test_boss_route_allows_guard_near_boss_but_avoids_distant_blocker(self):
+        player=dict(area=20,x=0,y=3)
+        view=dict(width=9,height=7,cells=[dict(terrain=1,flags=0,objectIndex=0) for _ in range(63)],objects=[
+            dict(index=1,position=dict(x=8,y=3),state=[1,0,0,0]),
+            dict(index=2,position=dict(x=8,y=4),state=[2,0,0,0]),
+            dict(index=3,position=dict(x=4,y=3),state=[3,0,0,0])])
+        def read(path):return dict(scene=view) if path.endswith('/scene') else dict(state=player)
+        route=actual('route_to',request=read,deque=deque,directions=DIRECTIONS,graphics=graphics(),
+                     actor_safe=rules.actor_safe,is_recovery_town=rules.is_recovery_town)
+        path=route('/game',(8,3),avoid_actor_distance=1,target_actor=(8,3))
+        self.assertIsNotNone(path,'Boss guard must not make the destination unreachable')
+        x,y=0,3
+        for action in path:
+            dx,dy=DIRECTIONS[action-1];x+=dx;y+=dy
+            self.assertGreater(max(abs(x-4),abs(y-3)),1,'Approached the distant blocker')
+        self.assertEqual((x,y),(8,3))
+
+    def test_boss_approach_uses_actor_clear_path_from_safe_landing(self):
+        player=dict(area=20,x=45,y=15,mana=20,maximumMana=21,health=36,maximumHealth=36,
+                    deathReason=None,story=None,spells=[])
+        view=dict(objects=[dict(position=dict(x=35,y=40),state=[60,96])]);clearances=[]
+        def read(path):return dict(scene=view) if path.endswith('/scene') else dict(state=player)
+        def route(*args,**kwargs):
+            clearance=kwargs['avoid_actor_distance'];clearances.append(clearance)
+            return [] if clearance==0 else None
+        approach=actual('approach_target',request=read,route_to=route,actor_within=lambda *a:False,
+            ranged_actor_can_interrupt_rest=lambda *a:False,
+            search_secret_route=lambda *a,**k:False,fight_route_blocker=lambda *a,**k:False)
+        self.assertIsNotNone(approach('/api/games/test',(35,40),64,64,20,target_handle=24636))
+        self.assertIn(0,clearances)
+
+    def test_boss_approach_preserves_safe_clearance_for_relocation(self):
+        player=dict(area=20,x=39,y=8,mana=21,maximumMana=21,health=36,maximumHealth=36,
+                    deathReason=None,story=None,spells=[])
+        view=dict(objects=[dict(position=dict(x=38,y=36),state=[60,96])])
+        clearances=[]
+        def read(path):return dict(scene=view) if path.endswith('/scene') else dict(state=player)
+        def route(*args,**kwargs):clearances.append(kwargs['avoid_actor_distance']);return None
+        approach=actual('approach_target',request=read,route_to=route,actor_within=lambda *a:True,
+            search_secret_route=lambda *a,**k:False,fight_route_blocker=lambda *a,**k:False)
+        self.assertIsNone(approach('/api/games/test',(38,36),64,64,20,target_handle=24636))
+        self.assertEqual(clearances,[4])
+        clearances.clear()
+        approach=actual('approach_target',request=read,route_to=route,actor_within=lambda *a:False,
+            ranged_actor_can_interrupt_rest=lambda *a:True)
+        self.assertIsNone(approach('/api/games/test',(38,36),64,64,20,target_handle=24636))
+        self.assertEqual(clearances,[4])
+
+    def test_boss_relocation_readies_carried_potion_at_safe_landing(self):
+        player=dict(area=20,x=50,y=5,mana=21,maximumMana=21,health=36,maximumHealth=36,
+                    deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1)],
+                    bag=[dict(handle=17,name='Elixir of Heal Medium Wounds')],
+                    equipment=[dict(slot=7,handle=0)])
+        view=dict(width=64,height=64,cells=[],objects=[dict(position=dict(x=38,y=36),state=[60,96,0,0])])
+        attempts=[]
+        def read(path):return dict(scene=view) if path.endswith('/scene') else dict(state=player)
+        def approach(*args,**kwargs):
+            attempts.append(1)
+            if len(attempts)==1:return None
+            self.fail('Retried the boss route without readying a carried potion')
+        def phase(prefix):player.update(x=40,y=15,mana=20);return player
+        def ready(prefix,state):raise StopIteration('readied potion')
+        finish=actual('finish_public_part_one',request=read,actor_within=lambda *a:False,
+            ranged_actor_can_interrupt_rest=lambda *a:False,collect_floor_healing=lambda prefix,state,level:state,
+            http_request=lambda path:dict(state=dict(records={'24636':'104a5a005a00'},data='00')),
+            has_player_shield=lambda *a:True,should_refresh_final_floor=lambda *a:False,
+            final_floor_refresh_attempted=set(),nearest_campaign_target_order=lambda targets,*a:list(targets),
+            approach_target=approach,cast_phase_door=phase,ready_healing_potion=ready)
+        with self.assertRaisesRegex(StopIteration,'readied potion'):finish('/api/games/test',player)
+
+    def test_boss_relocation_does_not_ready_potion_under_ranged_threat(self):
+        player=dict(area=20,x=50,y=5,mana=21,maximumMana=21,health=36,maximumHealth=36,
+                    deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1)],
+                    bag=[dict(handle=17,name='Elixir of Heal Medium Wounds')],equipment=[dict(slot=7,handle=0)])
+        view=dict(width=64,height=64,cells=[],objects=[dict(position=dict(x=38,y=36),state=[60,96,0,0])]);attempts=[]
+        def read(path):return dict(scene=view) if path.endswith('/scene') else dict(state=player)
+        def approach(*args,**kwargs):
+            attempts.append(1)
+            if len(attempts)==1:return None
+            raise StopIteration('retried without inventory transfer')
+        def phase(prefix):player.update(x=40,y=15,mana=20);return player
+        finish=actual('finish_public_part_one',request=read,actor_within=lambda *a:False,
+            ranged_actor_can_interrupt_rest=lambda prefix,state:state['x']==40,
+            collect_floor_healing=lambda prefix,state,level:state,
+            http_request=lambda path:dict(state=dict(records={'24636':'104a5a005a00'},data='00')),
+            has_player_shield=lambda *a:True,should_refresh_final_floor=lambda *a:False,
+            final_floor_refresh_attempted=set(),nearest_campaign_target_order=lambda targets,*a:list(targets),
+            approach_target=approach,cast_phase_door=phase,
+            ready_healing_potion=lambda *a:self.fail('Readied potion under ranged threat'))
+        with self.assertRaisesRegex(StopIteration,'retried without inventory transfer'):finish('/api/games/test',player)
+
+    def test_boss_relocation_tops_up_resources_when_landing_is_safe(self):
+        player=dict(area=20,x=50,y=5,mana=21,maximumMana=21,health=36,maximumHealth=36,
+                    deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1),dict(index=5,canCast=True,manaCost=1)])
+        view=dict(width=64,height=64,cells=[],objects=[dict(position=dict(x=38,y=36),state=[60,96,0,0])])
+        calls=[]
+        def read(path):return dict(scene=view) if path.endswith('/scene') else dict(state=player)
+        def approach(*args,**kwargs):
+            calls.append('approach')
+            if len(calls)==1:return None
+            self.assertEqual((player['health'],player['mana']),(36,20))
+            raise StopIteration('recovered before retry')
+        def phase(prefix):player.update(x=42,y=23,health=29,mana=12);return player
+        def recover(prefix,state):calls.append('health');player['health']=36;return player
+        def mana(prefix):calls.append('mana');player['mana']=21;return player
+        def shield(prefix):calls.append('shield');player['mana']=20;return player
+        finish=actual('finish_public_part_one',request=read,actor_within=lambda *a:False,
+            ranged_actor_can_interrupt_rest=lambda *a:False,collect_floor_healing=lambda prefix,state,level:state,
+            http_request=lambda path:dict(state=dict(records={'24636':'104a5a005a00'},data='00')),
+            has_player_shield=lambda *a:'mana' not in calls or 'shield' in calls,should_refresh_final_floor=lambda *a:False,
+            final_floor_refresh_attempted=set(),nearest_campaign_target_order=lambda targets,*a:list(targets),
+            approach_target=approach,cast_phase_door=phase,recover_safely=recover,rest_for_mana=mana,cast_shield=shield)
+        with self.assertRaisesRegex(StopIteration,'recovered before retry'):finish('/api/games/test',player)
+        self.assertEqual(calls,['approach','health','mana','shield','approach'])
+
+    def test_shield_expiry_during_rest_does_not_cast_under_new_threat(self):
+        player=dict(area=20,x=50,y=5,mana=21,maximumMana=21,health=36,maximumHealth=36,
+                    deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1),dict(index=5,canCast=True,manaCost=1)])
+        view=dict(width=64,height=64,cells=[],objects=[dict(position=dict(x=38,y=36),state=[60,96,0,0])])
+        events=[]
+        def read(path):return dict(scene=view) if path.endswith('/scene') else dict(state=player)
+        def phase(prefix):
+            if events:raise StopIteration('escaped before recasting Shield')
+            player.update(x=42,y=23,health=29,mana=12);return player
+        def recover(prefix,state):player['health']=36;return player
+        def mana(prefix):events.append('rest');player['mana']=21;return player
+        finish=actual('finish_public_part_one',request=read,actor_within=lambda *a:False,
+            ranged_actor_can_interrupt_rest=lambda *a:bool(events),collect_floor_healing=lambda prefix,state,level:state,
+            http_request=lambda path:dict(state=dict(records={'24636':'104a5a005a00'},data='00')),
+            has_player_shield=lambda *a:not events,should_refresh_final_floor=lambda *a:False,
+            final_floor_refresh_attempted=set(),nearest_campaign_target_order=lambda targets,*a:list(targets),
+            approach_target=lambda *a,**k:None,cast_phase_door=phase,recover_safely=recover,rest_for_mana=mana,
+            cast_shield=lambda *a:self.fail('Cast Shield under a new ranged threat'))
+        with self.assertRaisesRegex(StopIteration,'escaped before recasting Shield'):
+            finish('/api/games/test',player)
+
+    def test_shield_recovery_uses_only_bounded_relocations_under_persistent_threat(self):
+        player=dict(area=20,x=50,y=5,mana=21,maximumMana=21,health=36,maximumHealth=36,
+                    deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1),dict(index=5,canCast=True,manaCost=1)])
+        view=dict(width=64,height=64,cells=[],objects=[dict(position=dict(x=38,y=36),state=[60,96,0,0])])
+        events=[];phases=[];approaches=[]
+        def read(path):return dict(scene=view) if path.endswith('/scene') else dict(state=player)
+        def phase(prefix):
+            phases.append(1)
+            if len(phases)==1:player.update(x=42,y=23,health=29,mana=12)
+            return player
+        def recover(prefix,state):player['health']=36;return player
+        def mana(prefix):events.append('rest');player['mana']=21;return player
+        def approach(*a,**k):approaches.append(1);return None
+        finish=actual('finish_public_part_one',request=read,actor_within=lambda *a:False,
+            ranged_actor_can_interrupt_rest=lambda *a:bool(events),collect_floor_healing=lambda prefix,state,level:state,
+            http_request=lambda path:dict(state=dict(records={'24636':'104a5a005a00'},data='00')),
+            has_player_shield=lambda *a:not events,should_refresh_final_floor=lambda *a:False,
+            final_floor_refresh_attempted=set(),nearest_campaign_target_order=lambda targets,*a:list(targets),
+            approach_target=approach,cast_phase_door=phase,recover_safely=recover,rest_for_mana=mana,
+            retreat_final_floor_for_recovery=lambda *a:None,
+            cast_shield=lambda *a:self.fail('Cast Shield under a persistent ranged threat'))
+        output=io.StringIO()
+        with contextlib.redirect_stdout(output):self.assertIsNone(finish('/api/games/test',player))
+        self.assertEqual((len(phases),len(approaches)),(8,1))
+        self.assertIn('cannot safely restore Shield after 8 relocations',output.getvalue())
+
+    def test_shield_recovery_exhaustion_uses_level19_recovery(self):
+        player=dict(area=20,x=50,y=5,mana=21,maximumMana=21,health=36,maximumHealth=36,
+                    deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1),dict(index=5,canCast=True,manaCost=1)])
+        view=dict(width=64,height=64,cells=[],objects=[dict(position=dict(x=38,y=36),state=[60,96,0,0])])
+        events=[];phases=[]
+        def read(path):return dict(scene=view) if path.endswith('/scene') else dict(state=player)
+        def phase(prefix):
+            phases.append(1)
+            if len(phases)==1:player.update(x=42,y=23,health=29,mana=12)
+            return player
+        def recover(prefix,state):player['health']=36;return player
+        def mana(prefix):events.append('rest');player['mana']=21;return player
+        def retreat(prefix,state):events.append('retreat');player['area']=19;return player
+        finish=actual('finish_public_part_one',request=read,actor_within=lambda *a:False,
+            ranged_actor_can_interrupt_rest=lambda *a:'rest' in events,collect_floor_healing=lambda prefix,state,level:state,
+            http_request=lambda path:dict(state=dict(records={'24636':'104a5a005a00'},data='00')),
+            has_player_shield=lambda *a:'rest' not in events,should_refresh_final_floor=lambda *a:False,
+            final_floor_refresh_attempted=set(),nearest_campaign_target_order=lambda targets,*a:list(targets),
+            approach_target=lambda *a,**k:None,cast_phase_door=phase,recover_safely=recover,rest_for_mana=mana,
+            retreat_final_floor_for_recovery=retreat,continue_public_campaign_from_floor=lambda prefix,state:'resumed',
+            cast_shield=lambda *a:self.fail('Cast Shield under a persistent ranged threat'))
+        with contextlib.redirect_stdout(io.StringIO()):result=finish('/api/games/test',player)
+        self.assertEqual((result,len(phases),events),('resumed',8,['rest','retreat']))
+
+    def test_boss_relocation_does_not_rest_under_ranged_threat(self):
+        player=dict(area=20,x=50,y=5,mana=21,maximumMana=21,health=36,maximumHealth=36,
+                    deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1)])
+        view=dict(width=64,height=64,cells=[],objects=[dict(position=dict(x=38,y=36),state=[60,96,0,0])])
+        attempts=[]
+        def read(path):return dict(scene=view) if path.endswith('/scene') else dict(state=player)
+        def approach(*args,**kwargs):
+            attempts.append(1)
+            if len(attempts)==1:return None
+            raise StopIteration('retried without rest')
+        def phase(prefix):player.update(x=42,y=23,health=29,mana=12);return player
+        finish=actual('finish_public_part_one',request=read,actor_within=lambda *a:False,
+            ranged_actor_can_interrupt_rest=lambda prefix,state:state['x']==42,
+            collect_floor_healing=lambda prefix,state,level:state,
+            http_request=lambda path:dict(state=dict(records={'24636':'104a5a005a00'},data='00')),
+            has_player_shield=lambda *a:True,should_refresh_final_floor=lambda *a:False,
+            final_floor_refresh_attempted=set(),nearest_campaign_target_order=lambda targets,*a:list(targets),
+            approach_target=approach,cast_phase_door=phase,
+            recover_safely=lambda *a:self.fail('Rested under ranged threat'))
+        with self.assertRaisesRegex(StopIteration,'retried without rest'):finish('/api/games/test',player)
+
+    def test_unreachable_hrungnir_has_bounded_relocation(self):
+        player=dict(area=20,x=50,y=5,mana=21,maximumMana=21,health=36,
+                    maximumHealth=36,deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1)])
+        view=dict(width=64,height=64,cells=[],objects=[dict(position=dict(x=38,y=36),state=[60,96,0,0])])
+        records={'24636':'104a5a005a00'}; attempts=[]; relocations=[]
+        def approach(*args,**kwargs):attempts.append((args[1],kwargs.get('avoid_actor_distance',4)));return None
+        def relocate(prefix):relocations.append(1);return player
+        def read(path):return dict(scene=view) if path.endswith('/scene') else dict(state=player)
+        finish=actual('finish_public_part_one',actor_within=lambda *a:False,
+            collect_floor_healing=lambda prefix,state,level:state,request=read,
+            http_request=lambda path:dict(state=dict(records=records,data='00')),
+            has_player_shield=lambda *a:False,can_cast_training_bolt=lambda *a:False,
+            should_refresh_final_floor=lambda *a:False,final_floor_refresh_attempted=set(),
+            nearest_campaign_target_order=lambda targets,*a:list(targets),approach_target=approach,
+            cast_phase_door=relocate)
+        output=io.StringIO()
+        with contextlib.redirect_stdout(output):self.assertIsNone(finish('/api/games/test',player))
+        self.assertEqual((len(attempts),len(relocations)),(9,8))
+        self.assertEqual([clearance for _,clearance in attempts],[4]*8+[0])
+        self.assertIn('Hrungnir unreachable after 8 relocations',output.getvalue())
+
     def test_depleted_final_floor_arrival_recovers_before_exploring(self):
         initial=dict(area=20,x=0,y=0,mana=0,health=39,maximumHealth=39,deathReason=None)
         events=[]
@@ -899,6 +1327,24 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                 self.assertEqual(None if result is None else result['area'],expected)
                 self.assertEqual(calls,(['town'] if mana<15 else [])+
                                  ([] if expected is None else [('resume',expected)]))
+
+    def test_level19_retreat_readies_healing_only_when_safe(self):
+        for threatened in (False, True):
+            with self.subTest(threatened=threatened):
+                state=dict(x=2,y=2,area=19,health=32,maximumHealth=36,mana=0,maximumMana=21,
+                           deathReason=None,story=None,bag=[{'handle':42}],equipment=[{'slot':7,'handle':0}])
+                view={'objects':[],'cells':[{'terrain':18} for _ in range(25)]}
+                calls=[]
+                def read(path,body=None,**kwargs):
+                    return {'scene':view} if path.endswith('/scene') else {'state':state}
+                def ready(prefix,current):
+                    calls.append('ready');current['equipment'][0]['handle']=42
+                    return current
+                approach=actual('approach_target',request=read,ready_healing_potion=ready,
+                    actor_within=lambda *a:threatened,ranged_actor_can_interrupt_rest=lambda *a:False,
+                    route_to=lambda *a,**kw:[],directions=DIRECTIONS)
+                approach('/api/games/test',(2,2),5,5,19,planned_retreat=True)
+                self.assertEqual(calls,[] if threatened else ['ready'])
 
     def test_final_floor_approach_tracks_a_moving_creature_then_its_drop_tile(self):
         scene={'objects':[{'position':{'x':4,'y':2},'state':[1,96]}]}
@@ -1052,6 +1498,105 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertEqual(moves,list(range(6)));self.assertEqual(rests,[6])
         self.assertEqual((result['health'],result['mana']),(36,21))
 
+    def test_final_floor_retreat_escapes_critical_ranged_threat_before_walking(self):
+        player=dict(area=20,x=35,y=8,health=6,maximumHealth=36,mana=15,maximumMana=21,
+                    deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1)])
+        def phase(prefix):raise StopIteration('emergency Phase Door')
+        retreat=actual('retreat_final_floor_for_recovery',
+            request=lambda path:dict(scene=dict(width=1,height=1,cells=[dict(terrain=18)])),
+            route_to=lambda *a,**k:self.fail('Walked into ranged threat at critical health'),
+            actor_within=lambda *a:False,ranged_actor_can_interrupt_rest=lambda *a:True,
+            cast_phase_door=phase)
+        with self.assertRaisesRegex(StopIteration,'emergency Phase Door'):retreat('/api/games/test',player)
+
+    def test_final_floor_retreat_relocates_when_up_stair_is_unreachable(self):
+        player=dict(area=20,x=34,y=37,health=15,maximumHealth=36,mana=16,maximumMana=21,
+                    deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1)])
+        moves=[];relocations=[]
+        def read(path,body=None,**kwargs):
+            if path.endswith('/scene'):return dict(scene=dict(width=1,height=1,cells=[dict(terrain=18)]))
+            moves.append(body['action']);return dict(player,area=19,health=36,mana=21)
+        def route(*args,**kwargs):return None if not relocations else []
+        def phase(prefix):relocations.append(1);return dict(player,x=5,y=5,mana=15)
+        retreat=actual('retreat_final_floor_for_recovery',request=read,route_to=route,
+            actor_within=lambda *a:False,ranged_actor_can_interrupt_rest=lambda *a:False,cast_phase_door=phase)
+        result=retreat('/api/games/test',player)
+        self.assertIsNotNone(result,'Unreachable up stair did not trigger relocation')
+        self.assertEqual((result['area'],len(relocations),moves),(19,1,[9]))
+
+    def test_final_floor_retreat_limits_unreachable_stair_relocations(self):
+        player=dict(area=20,x=34,y=37,health=15,maximumHealth=36,mana=16,maximumMana=21,
+                    deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1)])
+        phases=[]
+        def phase(prefix):phases.append(1);return player
+        retreat=actual('retreat_final_floor_for_recovery',
+            request=lambda path:dict(scene=dict(width=1,height=1,cells=[dict(terrain=18)])),
+            route_to=lambda *a,**k:None,actor_within=lambda *a:False,
+            ranged_actor_can_interrupt_rest=lambda *a:False,cast_phase_door=phase)
+        output=io.StringIO()
+        with contextlib.redirect_stdout(output):self.assertIsNone(retreat('/api/games/test',player))
+        self.assertEqual(len(phases),3)
+        self.assertIn('up stair unreachable after 3 relocations',output.getvalue())
+
+    def test_final_floor_retreat_limits_level19_escape_casts(self):
+        player=dict(area=20,x=0,y=0,health=15,maximumHealth=36,mana=20,maximumMana=21,
+                    deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1)])
+        def read(path,body=None,**kwargs):
+            if path.endswith('/scene'):return dict(scene=dict(width=1,height=1,cells=[dict(terrain=18)]))
+            return dict(player,area=19)
+        calls=[]
+        def phase(prefix):
+            calls.append(1)
+            if len(calls)>3:self.fail('Level19 recovery exhausted mana on repeated escapes')
+            return dict(player,area=19,mana=20-len(calls))
+        retreat=actual('retreat_final_floor_for_recovery',request=read,route_to=lambda *a,**k:[],
+            actor_within=lambda prefix,state,distance:state['area']==19,
+            ranged_actor_can_interrupt_rest=lambda *a:False,cast_phase_door=phase)
+        result=retreat('/api/games/test',player)
+        self.assertEqual((result['area'],result['mana'],len(calls)),(19,17,3))
+
+    def test_final_floor_level19_recovery_prioritizes_mana_when_health_is_safe(self):
+        player=dict(area=20,x=0,y=0,health=35,maximumHealth=36,mana=7,maximumMana=21,
+                    deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1)])
+        def read(path,body=None,**kwargs):
+            if path.endswith('/scene'):return dict(scene=dict(width=1,height=1,cells=[dict(terrain=18)]))
+            return dict(player,area=19)
+        def mana(prefix):raise StopIteration('restored mana before one hit point')
+        retreat=actual('retreat_final_floor_for_recovery',request=read,route_to=lambda *a,**k:[],
+            actor_within=lambda *a:False,ranged_actor_can_interrupt_rest=lambda *a:False,
+            rest_for_mana=mana,recover_safely=lambda *a:self.fail('Spent the safe rest on one hit point'))
+        with self.assertRaisesRegex(StopIteration,'restored mana before one hit point'):
+            retreat('/api/games/test',player)
+
+    def test_final_floor_level19_recovery_still_prioritizes_critical_health(self):
+        player=dict(area=20,x=0,y=0,health=20,maximumHealth=36,mana=7,maximumMana=21,
+                    deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1)])
+        def read(path,body=None,**kwargs):
+            if path.endswith('/scene'):return dict(scene=dict(width=1,height=1,cells=[dict(terrain=18)]))
+            return dict(player,area=19)
+        def recover(prefix,state):raise StopIteration('recover health first')
+        retreat=actual('retreat_final_floor_for_recovery',request=read,route_to=lambda *a,**k:[],
+            actor_within=lambda *a:False,ranged_actor_can_interrupt_rest=lambda *a:False,
+            rest_for_mana=lambda *a:self.fail('Ignored low health'),recover_safely=recover)
+        with self.assertRaisesRegex(StopIteration,'recover health first'):retreat('/api/games/test',player)
+
+    def test_final_floor_retreat_stops_restoring_once_engagement_resources_are_met(self):
+        player=dict(area=20,x=0,y=0,health=26,maximumHealth=36,mana=21,maximumMana=21,
+                    deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1)])
+        def read(path,body=None,**kwargs):
+            if path.endswith('/scene'):return dict(scene=dict(width=1,height=1,cells=[dict(terrain=18)]))
+            self.assertEqual(body,dict(action=9));return dict(player,area=19)
+        calls=[]
+        def phase(prefix):
+            calls.append('phase')
+            if len(calls)>1:self.fail('Kept casting after recovery threshold was met')
+            return dict(player,area=19,health=36,mana=19)
+        retreat=actual('retreat_final_floor_for_recovery',request=read,route_to=lambda *a,**k:[],
+            actor_within=lambda *a:True,ranged_actor_can_interrupt_rest=lambda *a:False,
+            cast_phase_door=phase,recover_safely=lambda *a:self.fail('Unexpected rest'))
+        result=retreat('/api/games/test',player)
+        self.assertEqual((result['area'],result['health'],result['mana'],calls),(19,36,19,['phase']))
+
     def test_final_floor_stair_retreat_recovers_on_the_previous_floor(self):
         player=dict(area=20,x=0,y=0,health=14,maximumHealth=36,mana=0,maximumMana=21,deathReason=None,
                     spells=[dict(index=4,canCast=True,manaCost=1)])
@@ -1073,7 +1618,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             return dict(state,health=36,mana=21)
         retreat=actual('retreat_final_floor_for_recovery',request=read,route_to=route,
             actor_within=lambda *a:len(phases)<2,ranged_actor_can_interrupt_rest=lambda *a:False,
-            cast_phase_door=phase,recover_safely=recover)
+            cast_phase_door=phase,recover_safely=recover,rest_for_mana=lambda prefix:recover(prefix,dict(player,area=19)))
         result=retreat('/api/games/test',dict(player))
         self.assertEqual(moves,[3,3,9]);self.assertEqual((len(phases),len(rests)),(2,1))
         self.assertEqual((result['area'],result['health'],result['mana']),(19,36,21))

@@ -169,6 +169,77 @@ class CampaignProtocolTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'profile differs'):
                 CampaignRecorder.create_protocol_continuation(self.root/'v2/run',dict(PROFILE,female=True),parent.base,frozen)
 
+    def prepare_v4(self):
+        from datetime import datetime,timedelta,timezone
+        self.board=self.root/'analysis/recovery/episode-1-acceptance-v4.json'
+        started=datetime.now(timezone.utc)-timedelta(minutes=1)
+        self.protocol['phaseStartedUtc']=started.isoformat()
+        self.protocol['phaseDeadlineUtc']=(started+timedelta(days=7)).isoformat()
+        self.protocol['cases'][0]['registration']='registered'
+        self.protocol['cases'][1]['registration']='reserved'
+        preserved=[]
+        for kind in ('attempt','seal'):
+            path=self.root/(kind+'.json');path.write_text(kind)
+            preserved.append(dict(kind=kind,path=str(path),sha256=hashlib.sha256(path.read_bytes()).hexdigest()))
+        self.protocol['preservedAttempts']=preserved
+        gate=self.root/'verified-gate.json'
+        gate.write_text(json.dumps(dict(result='passed agreed full gate',source=self.protocol['sourceCommit'],
+            acceptanceStarted=False,nativePassed={str(i):'ok' for i in range(656)},
+            exclusions={str(i):'excluded' for i in range(171)},
+            defaultReport=dict(sourceCommit=self.protocol['sourceCommit'],sourceUnchanged=True,assembliesUnchanged=True))))
+        self.protocol['controller']['externalFiles']={str(gate):hashlib.sha256(gate.read_bytes()).hexdigest()}
+        self.write_board()
+
+    def test_v4_requires_case_registration_before_prior_winner_gate(self):
+        self.prepare_v4()
+        first=self.binding('A/D0')
+        self.protocol['cases'][0]['registration']='reserved';self.write_board()
+        with self.assertRaisesRegex(ValueError,'not registered'):
+            self.binding('A/D0')
+        self.protocol['cases'][0]['registration']='registered';self.write_board()
+        with self.assertRaisesRegex(ValueError,'not registered'):
+            self.binding('A/D1')
+        self.protocol['cases'][1]['registration']='registered';self.write_board()
+        with self.assertRaisesRegex(ValueError,'exactly one'):
+            self.binding('A/D0')
+        self.protocol['cases'][1]['registration']='reserved';self.write_board()
+        self.assertEqual(first['protocolSpecSha256'],self.binding('A/D0')['protocolSpecSha256'])
+        self.protocol['cases'][0]['registration']='completed'
+        self.protocol['cases'][1]['registration']='registered';self.write_board()
+        with self.assertRaisesRegex(ValueError,'Prior case has not completed'):
+            self.binding('A/D1')
+
+    def test_v4_binds_preserved_attempts_and_seals_and_rejects_continuation(self):
+        self.prepare_v4()
+        self.assertEqual(self.binding('A/D0')['caseId'],'A/D0')
+        path=Path(self.protocol['preservedAttempts'][0]['path']);path.write_text('changed')
+        with self.assertRaisesRegex(ValueError,'preserved'):
+            self.binding('A/D0')
+        path.write_text('attempt')
+        self.protocol['cases'][0]['continuationParent']={'kind':'archived-candidate'};self.write_board()
+        with self.assertRaisesRegex(ValueError,'new character'):
+            self.binding('A/D0')
+
+    def test_v4_requires_matching_green_gate_without_acceptance(self):
+        self.prepare_v4()
+        gate=Path(next(iter(self.protocol['controller']['externalFiles'])))
+        doc=json.loads(gate.read_text());doc['acceptanceStarted']=True;gate.write_text(json.dumps(doc))
+        self.protocol['controller']['externalFiles'][str(gate)]=hashlib.sha256(gate.read_bytes()).hexdigest();self.write_board()
+        with self.assertRaisesRegex(ValueError,'gate'):
+            self.binding('A/D0')
+
+    def test_v4_phase_must_have_started_and_last_seven_days(self):
+        from datetime import datetime,timedelta,timezone
+        self.prepare_v4()
+        start=datetime.now(timezone.utc)+timedelta(minutes=2)
+        self.protocol['phaseStartedUtc']=start.isoformat()
+        self.protocol['phaseDeadlineUtc']=(start+timedelta(days=7)).isoformat();self.write_board()
+        with self.assertRaisesRegex(ValueError,'not started'):
+            self.binding('A/D0')
+        self.protocol['phaseStartedUtc']=(start-timedelta(days=1)).isoformat();self.write_board()
+        with self.assertRaisesRegex(ValueError,'seven days'):
+            self.binding('A/D0')
+
     def test_source_exclusion_is_only_the_exact_approved_board(self):
         verify_protocol_source=self.source_verifier
         with patch('analysis.record_public_campaign.subprocess.run') as run:
@@ -177,6 +248,8 @@ class CampaignProtocolTests(unittest.TestCase):
             self.assertEqual(run.call_args.args[0][-1],':(exclude)analysis/recovery/episode-1-acceptance-v2.json')
             verify_protocol_source(self.root,'commit',self.root/'analysis/recovery/episode-1-acceptance-v3.json')
             self.assertEqual(run.call_args.args[0][-1],':(exclude)analysis/recovery/episode-1-acceptance-v3.json')
+            verify_protocol_source(self.root,'commit',self.root/'analysis/recovery/episode-1-acceptance-v4.json')
+            self.assertEqual(run.call_args.args[0][-1],':(exclude)analysis/recovery/episode-1-acceptance-v4.json')
             verify_protocol_source(self.root,'commit',self.root/'analysis/recovery/episode-1-browser-continuation.json')
             self.assertEqual(run.call_args.args[0][-1],':(exclude)analysis/recovery/episode-1-browser-continuation.json')
             verify_protocol_source(self.root,'commit',self.root/'analysis/recovery/episode-1-acceptance-v3.json')

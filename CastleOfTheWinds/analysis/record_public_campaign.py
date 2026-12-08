@@ -71,7 +71,7 @@ def verify_protocol_source(project, source_commit, board_path=None):
     if not source_commit:
         raise ValueError('Protocol source commit must be frozen')
     board = Path(board_path or project/'analysis/recovery/episode-1-acceptance.json').resolve()
-    if board.parent != (project/'analysis/recovery').resolve() or board.name not in ('episode-1-acceptance.json','episode-1-acceptance-v2.json','episode-1-acceptance-v2-harness-repair.json','episode-1-acceptance-v3.json','episode-1-browser-continuation.json'):
+    if board.parent != (project/'analysis/recovery').resolve() or board.name not in ('episode-1-acceptance.json','episode-1-acceptance-v2.json','episode-1-acceptance-v2-harness-repair.json','episode-1-acceptance-v3.json','episode-1-acceptance-v4.json','episode-1-browser-continuation.json'):
         raise ValueError('Unexpected protocol board source exclusion')
     checked = subprocess.run(['git','diff','--quiet',source_commit,'--','.',
         ':(exclude)'+str(board.relative_to(project.resolve()))],cwd=project)
@@ -85,10 +85,61 @@ def campaign_protocol_binding(board_path, case_id, files):
     protocol = board['protocol']
     if time.time() >= protocol_deadline(protocol):
         raise ValueError('Campaign protocol phase deadline exhausted')
+    v4 = Path(board_path).name == 'episode-1-acceptance-v4.json'
+    if v4:
+        try:
+            start = datetime.fromisoformat(protocol['phaseStartedUtc'].replace('Z', '+00:00'))
+            end = datetime.fromisoformat(protocol['phaseDeadlineUtc'].replace('Z', '+00:00'))
+            if start.utcoffset().total_seconds() != 0 or end.utcoffset().total_seconds() != 0:
+                raise ValueError()
+        except (KeyError, AttributeError, TypeError, ValueError):
+            raise ValueError('v4 phase requires UTC start and deadline') from None
+        if (end-start).total_seconds() != 7*24*60*60:
+            raise ValueError('v4 phase must last seven days')
+        if time.time() < start.timestamp():
+            raise ValueError('v4 phase has not started')
+        preserved = protocol.get('preservedAttempts')
+        if not isinstance(preserved, list) or {x.get('kind') for x in preserved if isinstance(x, dict)} != {'attempt', 'seal'}:
+            raise ValueError('v4 preserved attempts and seals are required')
+        seen = set()
+        for entry in preserved:
+            try:
+                path = Path(entry['path'])
+                if (entry['kind'] not in ('attempt', 'seal') or not path.is_absolute() or
+                        str(path.resolve()) != str(path) or str(path) in seen or
+                        hashlib.sha256(path.read_bytes()).hexdigest() != entry['sha256']):
+                    raise ValueError()
+                seen.add(str(path))
+            except (KeyError, TypeError, OSError, ValueError):
+                raise ValueError('v4 preserved attempt or seal changed') from None
+        gates = [(name, digest) for name, digest in protocol['controller'].get('externalFiles', {}).items()
+                 if Path(name).name == 'verified-gate.json']
+        try:
+            if len(gates) != 1:
+                raise ValueError()
+            gate_path, gate_hash = gates[0]
+            raw = Path(gate_path).read_bytes()
+            gate = json.loads(raw)
+            report = gate['defaultReport']
+            if (hashlib.sha256(raw).hexdigest() != gate_hash or gate['result'] != 'passed agreed full gate' or
+                    gate['source'] != protocol['sourceCommit'] or gate['acceptanceStarted'] is not False or
+                    len(gate['nativePassed']) != 656 or len(gate['exclusions']) != 171 or
+                    report['sourceCommit'] != protocol['sourceCommit'] or report['sourceUnchanged'] is not True or
+                    report['assembliesUnchanged'] is not True):
+                raise ValueError()
+        except (KeyError, TypeError, OSError, ValueError):
+            raise ValueError('v4 verified gate is missing or invalid') from None
     cases = protocol['cases']
     case = next((x for x in cases if x['id'] == case_id), None)
     if case is None or case_id not in protocol['executionOrder']:
         raise ValueError('Case is outside the approved execution order')
+    if v4:
+        if case.get('registration') != 'registered':
+            raise ValueError('Campaign case is not registered')
+        if sum(x.get('registration') == 'registered' and not x.get('result') for x in cases) != 1:
+            raise ValueError('v4 requires exactly one registered incomplete case')
+        if 'continuationParent' in case:
+            raise ValueError('v4 requires a new character')
     spec = {k:v for k,v in protocol.items() if k not in ('cases', 'controller', 'state')}
     spec['controller'] = protocol['controller']
     spec['cases'] = [{**{k:x[k] for k in ('id','profileId','difficulty','stage','runDirectory')}, **({'continuationParent':x['continuationParent']} if 'continuationParent' in x else {})} for x in cases]
