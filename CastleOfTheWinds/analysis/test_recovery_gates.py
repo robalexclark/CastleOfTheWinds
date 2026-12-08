@@ -1,5 +1,6 @@
 """Small regressions for the recovery gates; no game captures are generated."""
 import copy
+import gzip
 import ast
 import io
 import json
@@ -12,7 +13,7 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 import validate_recovery
-from campaign_route_rules import PaintHostState, paint_comparison_context, require_same_paint_host, exact_rectangle_union
+from campaign_route_rules import transition_handle_maps, PaintHostState, paint_comparison_context, require_same_paint_host, exact_rectangle_union
 import check_recovery_ledger
 import check_recovery_admissions
 from test_town_recovery_integration import TownRecoveryIntegrationTest
@@ -2200,6 +2201,57 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         self.assertEqual(int.from_bytes(record[28:30], 'little'), 0x6102)
         self.assertEqual(int.from_bytes(record[36:38], 'little'), 0x60fc)
         self.assertEqual(int.from_bytes(record[40:42], 'little'), 0x60fc)
+
+    def test_recorded_area13_to14_reused_handles_preserve_full_state(self):
+        import campaign_route_rules as rules
+        from campaign_route_rules import canonicalize_record_handles
+        with gzip.open(Path(__file__).parent/'recovery/episode-1-area13-to14-handles.json.gz','rt') as f:
+            fixture=json.load(f)
+        initial=set(map(int,fixture['before']['records']))
+        native,managed=fixture['native'],fixture['managed']
+        nd=bytearray.fromhex(native['data'])[:0x6000];md=bytearray.fromhex(managed['data'])[:0x6000]
+        nr={int(k):bytearray.fromhex(v) for k,v in native['records'].items()}
+        mr={int(k):bytearray.fromhex(v) for k,v in managed['records'].items()}
+        nmap,mmap=rules.transition_handle_maps(initial,nd,md,nr,mr)
+        for data,records,mapping in ((nd,nr,nmap),(md,mr,mmap)):
+            for offset in (*range(0x4960,0x4b60,2),0x4154,0x4de0,0x4dea,0x4eba):
+                handle=int.from_bytes(data[offset:offset+2],'little')
+                if handle in mapping:data[offset:offset+2]=mapping[handle].to_bytes(2,'little')
+            canonical={}
+            for handle,record in records.items():
+                canonicalize_record_handles(handle,record,mapping)
+                canonical[mapping[handle]]=record
+            records.clear();records.update(canonical)
+        for start,end in ((0xcc6,0xccc),(0xcd4,0xcd6)):nd[start:end]=md[start:end]
+        self.assertEqual(nd,md)
+        self.assertEqual(nr,mr)
+        self.assertEqual(fixture['nativeRandomDraws'],fixture['managedRandomDraws'])
+        handle=next(iter(nr));nr[handle][0]^=1
+        self.assertNotEqual(nr,mr)
+
+    def test_recorded_stair_public_comparison_stays_strict(self):
+        with gzip.open(Path(__file__).parent/'recovery/episode-1-area13-to14-handles.json.gz','rt') as f:
+            fixture=json.load(f)
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        function=next(node for node in ast.parse(source).body if isinstance(node,ast.FunctionDef)
+                      and node.name=='_compare_public_step')
+        namespace=dict(globals(),ANALYSIS=ROOT/'analysis',test_now='1993-08-08T14:22:09Z',
+            step_comparison_diagnostic={},prepare_target_comparison_state=lambda operation,inputs,state:state)
+        exec(compile(ast.Module(body=[function],type_ignores=[]),'<actual-public-comparator>','exec'),namespace)
+        before=PaintHostState(fixture['before'],fixture['beforePaintHost'])
+        after=PaintHostState(fixture['publicAfterStep'],fixture['publicAfterPaintHost'])
+        def replay(native):
+            responses=[subprocess.CompletedProcess([],0,json.dumps(x),'') for x in (native,fixture['managedFull'])]
+            with patch.object(subprocess,'run',side_effect=responses):
+                return namespace['_compare_public_step']('queued-movement',fixture['input'],before,
+                                                          expected_state=after,return_states=True)
+        self.assertEqual(replay(fixture['nativeFull'])['status'],'native-managed-public-match')
+        changed=copy.deepcopy(fixture['nativeFull']);data=bytearray.fromhex(changed['state']['data'])
+        data[0x4d14]^=1;changed['state']['data']=data.hex()
+        with self.assertRaisesRegex(AssertionError,'gameplay-data mismatch'):replay(changed)
+        changed=copy.deepcopy(fixture['nativeFull']);records=changed['state']['records']
+        handle=min(records,key=int);record=bytearray.fromhex(records[handle]);record[0]^=1;records[handle]=record.hex()
+        with self.assertRaisesRegex(AssertionError,'logical-(record|container) mismatch'):replay(changed)
 
     def test_record_canonicalization_does_not_treat_odd_payload_as_container_handle(self):
         record = bytearray(48)

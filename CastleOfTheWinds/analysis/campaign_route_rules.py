@@ -980,6 +980,48 @@ def final_floor_resources_ready(state):
             state['mana']>=reserve)
 
 
+def transition_handle_maps(initial, native_data, managed_data, native_records, managed_records):
+    """Match retained records and rooted references without assuming heap address order."""
+    records=(native_records,managed_records)
+    matched={};reverse={};pending=[]
+    def bind(native,managed):
+        if native not in native_records or managed not in managed_records:
+            if native!=managed:raise ValueError('Unmatched transition handle')
+            return
+        if ((native in matched and matched[native]!=managed) or
+                (managed in reverse and reverse[managed]!=native)):
+            raise ValueError('Ambiguous transition handle')
+        if native not in matched:
+            matched[native]=managed;reverse[managed]=native;pending.append((native,managed))
+    for handle in initial & native_records.keys() & managed_records.keys():bind(handle,handle)
+    for offset in (*range(0x4960,0x4b60,2),0x4154,0x4de0,0x4dea,0x4eba):
+        native=int.from_bytes(native_data[offset:offset+2],'little')
+        managed=int.from_bytes(managed_data[offset:offset+2],'little')
+        if native in native_records or managed in managed_records:bind(native,managed)
+    def references(handle,record,handles):
+        if record.endswith(b'\0') and all(32<=value<127 for value in record[:-1]):return set()
+        if (len(record)>=34 and len(record)==34+record[18]*4 and
+                int.from_bytes(record[28:30],'little')==handle):
+            candidates={8,28}
+        elif is_container_record(record):
+            children={43+index*5 for index in range(int.from_bytes(record[36:38],'little'))}
+            definitions=set(range(12,36,2)) if record[0]==16 else {2,4,*range(12,28,2)}
+            overlap={word for child in children for word in (child-1,child)}
+            candidates=(set(range(0,len(record)-1,2))-definitions-overlap)|children
+        else:candidates=set(range(0,len(record)-1,2))
+        return {offset for offset in candidates if int.from_bytes(record[offset:offset+2],'little') in handles}
+    while pending:
+        native,managed=pending.pop();left=native_records[native];right=managed_records[managed]
+        if len(left)!=len(right):raise ValueError('Transition record lengths differ')
+        offsets=references(native,left,native_records)
+        if offsets!=references(managed,right,managed_records):raise ValueError('Transition references differ')
+        for offset in offsets:bind(int.from_bytes(left[offset:offset+2],'little'),
+                                   int.from_bytes(right[offset:offset+2],'little'))
+    if len(matched)!=len(native_records) or len(reverse)!=len(managed_records):
+        raise ValueError('Transition contains unrooted records')
+    return matched,{handle:handle for handle in managed_records}
+
+
 def canonicalize_record_handles(handle, record, handles):
     if record.endswith(b'\0') and all(32 <= value < 127 for value in record[:-1]):
         return

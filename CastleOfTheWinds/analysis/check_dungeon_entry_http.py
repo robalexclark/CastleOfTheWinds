@@ -6,6 +6,7 @@ import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
 from check_public_save_restart import prepare_original_item_use
+from campaign_route_rules import transition_handle_maps
 from campaign_route_rules import merchant_buy_context, merchant_buy_after_context, merchant_buy_public_messages, map_target_in_view, bolt_path_clear, boss_withdrawal_step, can_cast_training_bolt, training_bolt_index, visible_bolt_target, AnimationClockState, MERCHANT_SALE_ADAPTER_LIMITATION, merchant_sale_context, merchant_sale_after_context, pending_item_target_public_messages, inventory_transfer_context, inventory_transfer_after_context, apply_inventory_transfer_context, CampaignTrainingProgress, campaign_descent_ready, campaign_training_complete, native_depth
 from campaign_route_rules import early_melee_training, campaign_training_profiles, melee_immune_target, uncured_adjacent_poisoner, floor_items, preferred_equipment_slots, pickup_equipment_slot, PaintHostState, paint_comparison_context, require_same_paint_host
 from campaign_route_rules import final_floor_resources_ready
@@ -499,10 +500,14 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
         managed_new=sorted(set(managed_records)-initial_handles)
         if len(native_new)!=len(managed_new):raise AssertionError(('Native/managed retained record count mismatch',operation))
         first=max(initial_handles,default=0x5ffe)+2
-        native_handles={handle:handle for handle in initial_handles}
-        managed_handles={handle:handle for handle in initial_handles}
-        native_handles.update((handle,first+index*2) for index,handle in enumerate(native_new))
-        managed_handles.update((handle,first+index*2) for index,handle in enumerate(managed_new))
+        try:
+            native_handles,managed_handles=transition_handle_maps(initial_handles,native_data,managed_data,
+                                                                    native_records,managed_records)
+        except ValueError:
+            native_handles={handle:handle for handle in initial_handles}
+            managed_handles={handle:handle for handle in initial_handles}
+            native_handles.update((handle,first+index*2) for index,handle in enumerate(native_new))
+            managed_handles.update((handle,first+index*2) for index,handle in enumerate(managed_new))
         def canonicalize(data,records,handles):
             for offset in range(0x4960,0x4b60,2):
                 value=int.from_bytes(data[offset:offset+2],'little')
