@@ -2909,7 +2909,7 @@ def retreat_final_floor_for_recovery(prefix,state):
     relocations=0
     phase=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and
                 spell['manaCost']<=state['mana']),None)
-    if (phase is not None and state['health']*2<=state['maximumHealth'] and
+    if (phase is not None and state['health']*4<state['maximumHealth']*3 and
             (actor_within(prefix,state,4) or ranged_actor_can_interrupt_rest(prefix,state))):
         state=cast_phase_door(prefix)
         if state['deathReason'] or state['area']!=20:return state
@@ -3323,6 +3323,7 @@ def finish_public_part_one(prefix,state):
             state=request(prefix)['state']
             if state['deathReason'] or state['area']!=20:return blocked('death or floor transition during Hrungnir/item route')
             if target_handle is not None and not final_floor_resources_ready(state):
+                retreat_final_floor_for_recovery(prefix,state)
                 return blocked('insufficient resources during Hrungnir approach; recovery could not leave Level20')
             label='Hrungnir' if target_handle is not None else 'amulet or item tile'
             if relocation==8:

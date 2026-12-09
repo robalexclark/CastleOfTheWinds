@@ -3,6 +3,7 @@ import ast
 from collections import deque
 import contextlib
 import copy
+import gzip
 import io
 import json
 import struct
@@ -850,6 +851,51 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             actor_within=lambda *a:True,route_to=lambda *a,**k:self.fail('continued boss approach on low mana'))
         with self.assertRaisesRegex(StopIteration,'recovery started'):
             approach('/api/games/test',(38,36),64,64,20,target_handle=24636)
+
+    def test_recorded_low_resource_boss_stop_attempts_recovery(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-145eb369-terminal.json.gz','rt') as f:
+            capture=json.load(f)
+        terminal=capture['state'];view=capture['scene'];handle=capture['nearbyActorHandle']
+        # The nearby recorded actor stands in for the boss; the route branch is driven by its handle.
+        for succeeds in (True,False):
+            with self.subTest(succeeds=succeeds):
+                player=dict(terminal,health=36,mana=21);calls=[]
+                def read(path,body=None,**kwargs):
+                    return dict(scene=view) if path.endswith('/scene') else dict(state=dict(player))
+                def approach(*args,**kwargs):
+                    player.update(terminal);return None
+                def retreat(prefix,state):
+                    calls.append((state['area'],state['health'],state['mana']))
+                    if not succeeds:return None
+                    player.update(area=19,health=36,mana=21);return dict(player)
+                finish=actual('finish_public_part_one',request=read,actor_within=lambda *a:False,
+                    collect_floor_healing=lambda prefix,state,level:state,
+                    http_request=lambda path:dict(state=dict(records={str(handle):'104a5a005a00'},data='00')),
+                    has_player_shield=lambda *a:True,should_refresh_final_floor=lambda *a:False,
+                    final_floor_refresh_attempted=set(),nearest_campaign_target_order=lambda targets,*a:list(targets),
+                    approach_target=approach,retreat_final_floor_for_recovery=retreat,
+                    continue_public_campaign_from_floor=lambda prefix,state:('resumed',state['area']))
+                output=io.StringIO()
+                with contextlib.redirect_stdout(output):result=finish('/api/games/test',player)
+                self.assertEqual(calls,[(20,22,13)])
+                if succeeds:self.assertEqual(result,('resumed',19))
+                else:
+                    self.assertIsNone(result)
+                    self.assertIn('recovery could not leave Level20',output.getvalue())
+
+    def test_recorded_boss_hit_escapes_before_stair_withdrawal(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-145eb369-terminal.json.gz','rt') as f:
+            capture=json.load(f)
+        player=capture['state'];calls=[]
+        def read(path,body=None,**kwargs):
+            if path.endswith('/scene'):return dict(scene=capture['scene'])
+            self.fail('Moved before escaping the nearby threat')
+        def phase(prefix):calls.append('phase');return dict(player,area=19)
+        retreat=actual('retreat_final_floor_for_recovery',request=read,
+            actor_within=lambda *a:True,ranged_actor_can_interrupt_rest=lambda *a:True,
+            cast_phase_door=phase,route_to=lambda *a,**k:self.fail('Planned a walking route before escape'))
+        result=retreat('/api/games/test',player)
+        self.assertEqual((calls,result['area']),(['phase'],19))
 
     def test_boss_approach_partial_level19_recovery_returns_to_town(self):
         initial=dict(area=20,x=50,y=5,mana=21,maximumMana=21,health=36,
