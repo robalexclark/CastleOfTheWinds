@@ -1378,13 +1378,15 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                     final_floor_progress_reentry_attempted=progress_used,
                     nearest_campaign_target_order=lambda targets,*a:list(targets),
                     approach_target=approach,retreat_final_floor_for_recovery=retreat)
-                with contextlib.redirect_stdout(io.StringIO()):
+                output=io.StringIO()
+                with contextlib.redirect_stdout(output):
                     if boss_health<90:
                         with self.assertRaisesRegex(StopIteration,'reentered'):finish('/api/games/test',player)
                         self.assertEqual(progress_used,{'test'})
                     else:
                         self.assertIsNone(finish('/api/games/test',player))
                         self.assertEqual(progress_used,set())
+                        self.assertIn('resources recovered on Level20 but bounded boss re-entry exhausted',output.getvalue())
 
     def test_recorded_low_resource_unreachable_stair_attempts_relocation(self):
         with gzip.open(Path(__file__).with_name('fixtures')/'area20-unreachable-stair-reload.json.gz','rt') as f:

@@ -3745,6 +3745,9 @@ def finish_public_part_one(prefix,state):
                             int.from_bytes(boss_record[2:4],'little',signed=True)<final_floor_boss_health[game_id]):
                         final_floor_progress_reentry_attempted.add(game_id)
                         return finish_public_part_one(prefix,recovered)
+                if (recovered is not None and not recovered['deathReason'] and recovered['area']==20 and
+                        final_floor_resources_ready(recovered)):
+                    return blocked('resources recovered on Level20 but bounded boss re-entry exhausted')
                 return blocked('insufficient resources during Hrungnir approach; recovery could not leave Level20')
             label='Hrungnir' if target_handle is not None else 'amulet or item tile'
             if relocation==8:
