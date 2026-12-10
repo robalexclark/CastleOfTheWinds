@@ -861,12 +861,13 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                      spell['manaCost']<=player['mana']),None)
         shield_active=has_player_shield(dev_state)
         rendered=http_request(prefix+'/scene');scene=rendered['scene']
-        # Escape Berserker double attacks and Glob paralysis before optional combat.
+        # Escape recovered high-damage and paralysis handlers before optional combat.
         if body['action'] in range(1,9) and 10<=player['area']<=20 and any(
                 spell['index']==4 and spell['canCast'] and spell['manaCost']<=player['mana'] for spell in player['spells']) and any(
                 any(obj['state'][:2]) and
                 max(abs(obj['position']['x']-player['x']),abs(obj['position']['y']-player['y']))<=1 and
-                bytes.fromhex(dev_state['records'][str(obj['state'][0]|obj['state'][1]<<8)])[1] in (3,36)
+                bytes.fromhex(dev_state['records'][str(obj['state'][0]|obj['state'][1]<<8)])[1] in
+                ((3,36,53) if player['area']==20 else (3,36))
                 for obj in scene['objects']):
             print('PUBLIC_ADJACENT_HIGH_DAMAGE_ESCAPE',player['health'],player['mana'],flush=True)
             return cast_phase_door(prefix)

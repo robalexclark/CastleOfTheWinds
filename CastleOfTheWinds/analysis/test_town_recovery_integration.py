@@ -279,6 +279,20 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             self.assertEqual(scope['check']({'action':5},fixture['state'],fixture['scene']),'phase')
             self.assertIsNone(scope['check']({'action':5},dict(fixture['state'],area=19),fixture['scene']))
 
+    def test_recorded_final_floor_carrion_creeper_is_escaped_before_bolt(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-carrion-before-bolt.json.gz','rt') as source:
+            fixture=json.load(source)
+        branch=next(node for node in ast.walk(FUNCTIONS['request']) if isinstance(node,ast.If) and
+                    any(isinstance(n,ast.Expr) and isinstance(n.value,ast.Call) and n.value.args and
+                        isinstance(n.value.args[0],ast.Constant) and n.value.args[0].value=='PUBLIC_ADJACENT_HIGH_DAMAGE_ESCAPE'
+                        for n in node.body))
+        function=ast.parse('def check(body,player,scene,dev_state):\n pass').body[0];function.body=[branch]
+        scope=dict(prefix='/api/games/test',cast_phase_door=lambda prefix:'phase')
+        exec(compile(ast.fix_missing_locations(ast.Module(body=[function],type_ignores=[])),'<actor-policy>','exec'),scope)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(scope['check']({'action':6},fixture['state'],fixture['scene'],fixture['dev']),'phase')
+            self.assertIsNone(scope['check']({'action':6},dict(fixture['state'],area=19),fixture['scene'],fixture['dev']))
+
     def test_boss_approach_enables_crowded_escape_at_request_boundary(self):
         with gzip.open(Path(__file__).with_name('fixtures')/'area20-crowded-boss-approach.json.gz','rt') as source:
             fixture=json.load(source)
