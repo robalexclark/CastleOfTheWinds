@@ -3413,7 +3413,8 @@ def finish_public_part_one(prefix,state):
             if escaped is not None:
                 state=escaped
                 if state['deathReason']:return blocked('death during Level20 scroll escape')
-    if 0<state['mana']<state['maximumMana'] and state['health']==state['maximumHealth'] and not actor_within(prefix,state,4):
+    if (0<state['mana']<state['maximumMana'] and state['health']==state['maximumHealth'] and
+            not actor_within(prefix,state,4) and not ranged_actor_can_interrupt_rest(prefix,state)):
         state=rest_for_mana(prefix)
         if state['deathReason'] or state['area']!=20:return blocked('death during Level20 mana rest before Hrungnir')
         interrupted_arrival_rest=(state['mana']<state['maximumMana'] and actor_within(prefix,state,4) and
@@ -3421,7 +3422,8 @@ def finish_public_part_one(prefix,state):
     elif state['mana']<=0:
         landing=request(prefix+'/scene')['scene']
         tile=landing['cells'][state['y']*landing['width']+state['x']]
-        if tile['terrain']==18 and state['health']==state['maximumHealth'] and not actor_within(prefix,state,1):
+        if (tile['terrain']==18 and state['health']==state['maximumHealth'] and not actor_within(prefix,state,1) and
+                not ranged_actor_can_interrupt_rest(prefix,state)):
             state=rest_for_mana(prefix)
         else:
             state=recover_safely(prefix,state)

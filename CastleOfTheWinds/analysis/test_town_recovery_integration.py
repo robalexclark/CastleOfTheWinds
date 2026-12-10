@@ -21,7 +21,9 @@ def actual(name, **namespace):
         namespace.setdefault('avoid_hrungnir_stair_companion',lambda prefix,state:state)
         namespace.setdefault('recover_wounded_hrungnir_locally',lambda prefix,state:state)
         namespace.setdefault('recover_safely',lambda prefix,state:state)
-    if name=='finish_public_part_one':namespace.setdefault('final_floor_reentry_attempted',{'test'})
+    if name=='finish_public_part_one':
+        namespace.setdefault('final_floor_reentry_attempted',{'test'})
+        namespace.setdefault('ranged_actor_can_interrupt_rest',lambda *a:False)
     if name=='enter_area3_from_area2':namespace.setdefault('collect_early_equipment',lambda prefix,state:state)
     namespace.setdefault('early_melee_training',rules.early_melee_training)
     namespace.setdefault('campaign_training_profiles',rules.campaign_training_profiles)
@@ -2380,6 +2382,16 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         result=retreat('/api/games/test',player)
         self.assertEqual((result['health'],result['mana']),(36,15))
         self.assertEqual(calls,['phase']*7+['walk','heal','rest'])
+
+    def test_recorded_final_floor_arrival_does_not_rest_under_hrungnir_fire(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-hrungnir-ranged-arrival.json.gz','rt') as f:
+            player=json.load(f)
+        finish=actual('finish_public_part_one',actor_within=lambda *a:False,
+            ranged_actor_can_interrupt_rest=lambda *a:True,
+            rest_for_mana=lambda *a:self.fail('Rested under Hrungnir fire'),
+            collect_floor_healing=lambda *a,**k:(_ for _ in ()).throw(StopIteration('arrival checked')))
+        with self.assertRaisesRegex(StopIteration,'arrival checked'):
+            finish('/api/games/test',player)
 
     def test_final_floor_retreat_heals_after_relocation_limit_when_potion_ready(self):
         player=dict(area=20,x=23,y=21,health=25,maximumHealth=36,mana=16,maximumMana=21,
