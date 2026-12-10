@@ -77,6 +77,8 @@ final_floor_refresh_attempted=set()
 final_floor_shield_recovery_attempted=set()
 final_floor_reentry_attempted=set()
 final_floor_last_retreat_attempted=set()
+final_floor_boss_health={}
+final_floor_progress_reentry_attempted=set()
 
 def cast_shield(prefix):
     game_id=prefix.split('/')[-1]
@@ -3490,6 +3492,9 @@ def finish_public_part_one(prefix,state):
         record=records.get(str(handle))
         if record is not None and len(bytes.fromhex(record))>1 and bytes.fromhex(record)[1]==74:
             hrungnir_targets[(obj['position']['x'],obj['position']['y'])]=handle
+    if hrungnir_targets:
+        boss_record=bytes.fromhex(records[str(next(iter(hrungnir_targets.values())))])
+        if len(boss_record)>=4:final_floor_boss_health.setdefault(game_id,int.from_bytes(boss_record[2:4],'little',signed=True))
     dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
     shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast'] and
                  spell['manaCost']<=state['mana']),None)
@@ -3667,6 +3672,14 @@ def finish_public_part_one(prefix,state):
                         final_floor_resources_ready(recovered) and game_id not in final_floor_reentry_attempted):
                     final_floor_reentry_attempted.add(game_id)
                     return finish_public_part_one(prefix,recovered)
+                if (recovered is not None and not recovered['deathReason'] and recovered['area']==20 and
+                        final_floor_resources_ready(recovered) and game_id not in final_floor_progress_reentry_attempted):
+                    latest=http_request('/__dev/games/'+game_id+'/step-state')['state']['records'].get(str(target_handle))
+                    boss_record=bytes.fromhex(latest) if latest is not None else b''
+                    if (len(boss_record)>=4 and boss_record[1]==74 and game_id in final_floor_boss_health and
+                            int.from_bytes(boss_record[2:4],'little',signed=True)<final_floor_boss_health[game_id]):
+                        final_floor_progress_reentry_attempted.add(game_id)
+                        return finish_public_part_one(prefix,recovered)
                 return blocked('insufficient resources during Hrungnir approach; recovery could not leave Level20')
             label='Hrungnir' if target_handle is not None else 'amulet or item tile'
             if relocation==8:
