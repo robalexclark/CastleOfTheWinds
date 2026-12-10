@@ -2423,6 +2423,26 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertEqual((result['health'],result['mana']),(36,21))
         self.assertEqual(calls,['walk','recover'])
 
+    def test_recorded_boulder_landing_walks_to_safety_before_another_phase(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-boulder-first-landing.json.gz','rt') as f:
+            capture=json.load(f)
+        dev=capture['dev'];data=bytes.fromhex(dev['data']);records={int(k):bytes.fromhex(v) for k,v in dev['records'].items()}
+        calls=[]
+        def phase(prefix):
+            calls.append('phase')
+            if calls.count('phase')>1:self.fail('Repeated Phase Door before trying the safe walk')
+            return capture['landing']
+        def walk(prefix,state):calls.append('walk');return dict(state,x=14,y=27)
+        def recover(prefix,state):calls.append('recover');return dict(state,health=36,mana=21)
+        retreat=actual('retreat_final_floor_for_recovery',
+            request=lambda path:dict(scene=dict(width=1,height=1,cells=[dict(terrain=18)])),
+            actor_within=lambda *a:False,ranged_actor_can_interrupt_rest=lambda prefix,state:state['x']!=14,
+            training_actor_state=lambda *a:(data,records,True),eligible_training_actor_profiles=rules.training_actor_profiles,
+            cast_phase_door=phase,walk_to_final_floor_safe_recovery=walk,recover_wounded_hrungnir_locally=recover)
+        result=retreat('/api/games/test',capture['before'])
+        self.assertEqual((result['health'],result['mana']),(36,21))
+        self.assertEqual(calls,['phase','walk','recover'])
+
     def test_recorded_final_floor_arrival_does_not_rest_under_hrungnir_fire(self):
         with gzip.open(Path(__file__).with_name('fixtures')/'area20-hrungnir-ranged-arrival.json.gz','rt') as f:
             capture=json.load(f)
