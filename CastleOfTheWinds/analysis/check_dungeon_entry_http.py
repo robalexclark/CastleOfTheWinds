@@ -3009,7 +3009,7 @@ def avoid_hrungnir_stair_companion(prefix,state):
 def walk_to_final_floor_safe_recovery(prefix,state):
     for _ in range(32):
         if not actor_within(prefix,state,4) and not ranged_actor_can_interrupt_rest(prefix,state):return state
-        if actor_within(prefix,state,2):return None
+        if actor_within(prefix,state,1):return None
         scene=request(prefix+'/scene')['scene'];width,height=scene['width'],scene['height']
         actors=[(obj['position']['x'],obj['position']['y']) for obj in scene['objects'] if any(obj['state'][:2])]
         data,records,_=training_actor_state(prefix,state)
@@ -3023,6 +3023,8 @@ def walk_to_final_floor_safe_recovery(prefix,state):
         dx,dy=directions[path[0]-1];point=(state['x']+dx,state['y']+dy)
         distance=lambda a,b:max(abs(a[0]-b[0]),abs(a[1]-b[1]))
         if (graphics[0x10f+scene['cells'][point[1]*width+point[0]]['terrain']*4]==11 or
+                any(distance(point,actor)<=distance((state['x'],state['y']),actor)
+                    for actor in actors if distance((state['x'],state['y']),actor)<=2) or
                 any(distance(point,actor)<=distance((state['x'],state['y']),actor)
                     for actor in ranged if distance((state['x'],state['y']),actor)<=10)):
             return None
@@ -3040,15 +3042,19 @@ def retreat_final_floor_for_recovery(prefix,state,require_safe=False):
     if bosses and any(health<maximum for health,maximum in bosses):final_floor_boss_wounded.add(game_id)
     elif bosses:final_floor_boss_wounded.discard(game_id)
     stairs={(i%scene['width'],i//scene['width']) for i,cell in enumerate(scene['cells']) if cell['terrain']==18}
-    relocations=0;mana_recovery_attempted=False;safe_walk_attempted=False
+    relocations=0;mana_recovery_attempted=False;safe_walk_attempted=False;walked_for_low_mana=False
     phase=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and
                 spell['manaCost']<=state['mana']),None)
     reserve=sum(spell['manaCost'] for spell in state['spells'] if spell['index'] in (4,5) and spell['canCast'])
-    if (state['health']*2<=state['maximumHealth'] and state['mana']<=reserve and
+    if ((state['health']*2<=state['maximumHealth'] and state['mana']<=reserve or
+         state['health']*4>=state['maximumHealth']*3 and state['mana']*2<state['maximumMana'] and
+         not actor_within(prefix,state,1)) and
             (actor_within(prefix,state,4) or ranged_actor_can_interrupt_rest(prefix,state))):
         safe_walk_attempted=True
         walked=walk_to_final_floor_safe_recovery(prefix,state)
-        if walked is not None:state=walked
+        if walked is not None:
+            walked_for_low_mana=(walked['x'],walked['y'])!=(state['x'],state['y']) and state['mana']*2<state['maximumMana']
+            state=walked
         if state['deathReason'] or state['area']!=20:return state
     if (phase is not None and ((state['health']*4<state['maximumHealth']*3 and
             (actor_within(prefix,state,4) or ranged_actor_can_interrupt_rest(prefix,state))) or
@@ -3114,7 +3120,9 @@ def retreat_final_floor_for_recovery(prefix,state,require_safe=False):
         if not local_recovery_attempted and not final_floor_resources_ready(state) and not (
                 actor_within(prefix,state,4) or ranged_actor_can_interrupt_rest(prefix,state)):
             local_recovery_attempted=True
-            state=recover_wounded_hrungnir_locally(prefix,state)
+            if walked_for_low_mana and state['health']*4>=state['maximumHealth']*3 and state['mana']*2<state['maximumMana']:
+                state=rest_for_mana(prefix)
+            else:state=recover_wounded_hrungnir_locally(prefix,state)
             if state['deathReason'] or state['area']!=20:return state
             if final_floor_resources_ready(state):return state
         if state['health']*2<=state['maximumHealth']:

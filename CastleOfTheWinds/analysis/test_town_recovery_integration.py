@@ -69,6 +69,47 @@ def scene():
     return result
 
 class TownRecoveryIntegrationTest(unittest.TestCase):
+    def test_recorded_viper_withdrawal_moves_only_when_separation_increases(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-viper-safe-withdrawal.json.gz','rt') as f:
+            fixture=json.load(f)
+        state,scene,dev=fixture['state'],fixture['scene'],fixture['dev']
+        actors=[(o['position']['x'],o['position']['y']) for o in scene['objects'] if any(o['state'][:2])]
+        profiles=(bytes.fromhex(dev['data']),{int(h):bytes.fromhex(r) for h,r in dev['records'].items()},True)
+        for action,expected in ((2,True),(7,False)):
+            with self.subTest(action=action):
+                moves=[]
+                def read(path,body=None,**kwargs):
+                    if body is None:return dict(scene=scene)
+                    moves.append(body['action'])
+                    return dict(state,area=19)
+                walk=actual('walk_to_final_floor_safe_recovery',request=read,
+                    actor_within=lambda prefix,s,radius:not rules.actor_safe((s['x'],s['y']),actors,radius),
+                    ranged_actor_can_interrupt_rest=lambda *a:False,training_actor_state=lambda *a:profiles,
+                    eligible_training_actor_profiles=rules.training_actor_profiles,actor_safe=rules.actor_safe,
+                    route_to=lambda *a,**k:[action],directions=DIRECTIONS,graphics=graphics())
+                result=walk('/api/games/test',state)
+                self.assertEqual(bool(moves),expected)
+                self.assertEqual(result['area'] if result else None,19 if expected else None)
+
+    def test_recorded_low_mana_landing_walks_before_another_relocation(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-before-viper-relocation.json.gz','rt') as f:
+            fixture=json.load(f)
+        state=fixture['state'];events=[]
+        def walk(prefix,current):
+            events.append('walk')
+            return dict(current,x=13,y=54)
+        def rest(prefix,**kwargs):
+            events.append('rest')
+            return dict(state,x=13,y=54,mana=12)
+        retreat=actual('retreat_final_floor_for_recovery',
+            request=lambda path:dict(scene=dict(width=64,height=64,cells=[])),
+            actor_within=lambda prefix,current,radius:(current['x'],current['y'])==(12,54) and radius>=4,
+            ranged_actor_can_interrupt_rest=lambda *a:False,walk_to_final_floor_safe_recovery=walk,
+            rest_for_mana=rest,route_to=lambda *a,**k:None,
+            cast_phase_door=lambda *a:self.fail('Relocated before using the recorded safe step'))
+        result=retreat('/api/games/test',state)
+        self.assertEqual((events,result['mana']),(['walk','rest'],12))
+
     def test_wounded_boss_recovery_stops_after_shield_and_escape_reserve(self):
         state=dict(area=19,x=14,y=35,health=36,maximumHealth=36,mana=8,maximumMana=21,
                    deathReason=None,bag=[],equipment=[],clock=1,
