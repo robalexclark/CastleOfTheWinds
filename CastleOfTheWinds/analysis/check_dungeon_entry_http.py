@@ -3005,7 +3005,13 @@ def retreat_final_floor_for_recovery(prefix,state,require_safe=False):
                 ranged_actor_can_interrupt_rest(prefix,state)):
             phase=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and
                         spell['manaCost']<=state['mana']),None)
-            if relocations>=7 or phase is None:return None
+            if relocations>=7:
+                if safe_walk_attempted:return None
+                safe_walk_attempted=True
+                state=walk_to_final_floor_safe_recovery(prefix,state)
+                if state is None or state['deathReason'] or state['area']!=20:return state
+                continue
+            if phase is None:return None
             state=cast_phase_door(prefix);relocations+=1
             if state['deathReason'] or state['area']!=20:return state
             continue
@@ -3128,6 +3134,12 @@ def retreat_final_floor_for_recovery(prefix,state,require_safe=False):
                         state=walked
                         if state['deathReason'] or state['area']!=20:return state
                         safe=not actor_within(prefix,state,4) and not ranged_actor_can_interrupt_rest(prefix,state)
+                if safe and state['health']*4<state['maximumHealth']*3:
+                    health=state['health']
+                    state=recover_safely(prefix,state)
+                    if state['deathReason'] or state['area']!=20:return state
+                    if state['health']<=health:return None
+                    safe=not actor_within(prefix,state,4) and not ranged_actor_can_interrupt_rest(prefix,state)
                 if (safe and state['mana']*2<state['maximumMana'] and
                         state['health']*4>=state['maximumHealth']*3):
                     health=state['health']

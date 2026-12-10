@@ -85,7 +85,9 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         def nearby(prefix,state,radius):return not rules.actor_safe((state['x'],state['y']),actors,radius)
         def rest(prefix):events.append('rest');player['mana']=15;return player
         branch=next(node for node in ast.walk(FUNCTIONS['retreat_final_floor_for_recovery'])
-                    if isinstance(node,ast.If) and ast.unparse(node.test)=='relocations >= 7')
+                    if isinstance(node,ast.If) and ast.unparse(node.test)=='relocations >= 7' and
+                    any(isinstance(child,ast.Assign) and any(isinstance(target,ast.Name) and target.id=='safe'
+                        for target in child.targets) for child in node.body))
         function=ast.parse('def check(prefix,state,relocations,require_safe):\n pass').body[0]
         function.body=[branch]
         scope=dict(final_floor_resources_ready=rules.final_floor_resources_ready,actor_within=nearby,
@@ -2359,6 +2361,25 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertGreaterEqual(result['mana'],11)
         self.assertEqual(calls[:5],['phase','phase','phase','heal','rest'])
         self.assertLessEqual(calls.count('phase'),7)
+
+    def test_recorded_ranged_recovery_walks_to_safety_after_relocation_bound(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-ranged-recovery-terminal.json.gz','rt') as f:
+            player=json.load(f)
+        player.update(bag=[],useMenu=[])
+        calls=[]
+        def phase(prefix):calls.append('phase');return dict(player)
+        def walk(prefix,state):calls.append('walk');return dict(state,x=39,y=17)
+        def heal(prefix,state):calls.append('heal');return dict(state,health=36)
+        def rest(prefix):calls.append('rest');return dict(player,x=39,y=17,health=36,mana=15)
+        retreat=actual('retreat_final_floor_for_recovery',
+            request=lambda path:dict(scene=dict(width=1,height=1,cells=[dict(terrain=18)])),
+            route_to=lambda *a,**k:None,actor_within=lambda *a:False,
+            ranged_actor_can_interrupt_rest=lambda prefix,state:state['x']!=39,
+            cast_phase_door=phase,walk_to_final_floor_safe_recovery=walk,
+            recover_safely=heal,rest_for_mana=rest)
+        result=retreat('/api/games/test',player)
+        self.assertEqual((result['health'],result['mana']),(36,15))
+        self.assertEqual(calls,['phase']*7+['walk','heal','rest'])
 
     def test_final_floor_retreat_heals_after_relocation_limit_when_potion_ready(self):
         player=dict(area=20,x=23,y=21,health=25,maximumHealth=36,mana=16,maximumMana=21,
