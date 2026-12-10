@@ -35,6 +35,10 @@ def actual(name, **namespace):
     if name=='approach_target':
         namespace.setdefault('http_request',lambda *a:{'state':{'records':{}}})
         namespace.setdefault('uncured_adjacent_poisoner',lambda *a:False)
+    if name=='fight_route_blocker':
+        namespace.setdefault('http_request',lambda *a:{'state':{'records':{}}})
+        namespace.setdefault('uncured_adjacent_poisoner',lambda *a:False)
+        namespace.setdefault('directions',DIRECTIONS)
     if name=='enter_area3_from_area2':namespace.setdefault('collect_early_equipment',lambda prefix,state:state)
     namespace.setdefault('early_melee_training',rules.early_melee_training)
     namespace.setdefault('campaign_training_profiles',rules.campaign_training_profiles)
@@ -914,6 +918,23 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             actor_within=lambda *args:False,ranged_actor_can_interrupt_rest=lambda *args:False,
             should_cast_campaign_phase_door=lambda *args:False,directions=DIRECTIONS)
         self.assertIsNone(approach('/api/games/test',(2,4),5,5,20,planned_retreat=True))
+
+    def test_recorded_blocker_approach_does_not_step_next_to_viper(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-viper-blocker-before.json.gz','rt') as f:
+            capture=json.load(f)
+        state=capture['state'];dev=capture['dev']
+        viper=next(int(k) for k,v in dev['records'].items() if len(bytes.fromhex(v))>1 and bytes.fromhex(v)[1]==21)
+        scene=dict(objects=[dict(state=[viper&255,viper>>8],position=dict(x=8,y=33))])
+        def request(path,body=None,**kwargs):
+            if path.endswith('/scene'):return {'scene':scene}
+            if body is None:return {'state':state}
+            self.fail('Moved into Viper attack range')
+        fight=actual('fight_route_blocker',request=request,route_to=lambda *a,**k:[6,6],
+            route_prefix_to_actor=lambda *a:([6],(8,33)),
+            should_cast_campaign_phase_door=lambda *a:False,actor_within=lambda *a:False,
+            http_request=lambda *a:{'state':dev},uncured_adjacent_poisoner=rules.uncured_adjacent_poisoner,
+            directions=DIRECTIONS)
+        self.assertFalse(fight('/api/games/test',(8,33),64,64,20))
 
     def test_area2_retreat_keeps_planned_move_after_clearance_fallback(self):
         state = {'x': 0, 'y': 0, 'area': 2, 'health': 4, 'maximumHealth': 11,

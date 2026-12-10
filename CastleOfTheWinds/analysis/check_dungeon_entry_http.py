@@ -1358,6 +1358,10 @@ def fight_route_blocker(prefix,target,width,height,level,allowed_actors=None,pha
         state=cast_phase_door(prefix)
         return state['deathReason'] is not None or state['area']!=level or (state['x'],state['y'])!=start[:2]
     if approach:
+        if level==20:
+            dx,dy=directions[approach[0]-1]
+            dev=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
+            if uncured_adjacent_poisoner(dict(state,x=state['x']+dx,y=state['y']+dy),scene,dev):return False
         state=request(prefix+'/move',{'action':approach[0]},allow_close_combat=allow_close_combat,phase_door_positions=phase_door_positions)
         if not state['deathReason'] and state['area']!=level and not (level==20 and state['area']==19):
             raise AssertionError(('Actor approach left the floor',level,state['area']))
