@@ -897,6 +897,24 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                     self.assertEqual(moves,[5])
                 else:self.assertIsNone(approach('/api/games/test',(4,4),5,5,20,target_handle=2))
 
+    def test_final_floor_retreat_relocates_when_poisoner_blocks_safe_route(self):
+        state=dict(x=2,y=1,area=20,health=36,maximumHealth=36,mana=19,
+                   spells=[],bag=[],deathReason=None,story=None)
+        scene=dict(objects=[dict(state=[1,0],position=dict(x=1,y=0))],
+                   cells=[dict(terrain=1) for _ in range(25)])
+        poisoner=bytearray(38);poisoner[18]=1;poisoner[35]=10
+        def request(path,body=None,**kwargs):
+            if path.endswith('/scene'):return {'scene':scene}
+            if body is None:return {'state':state}
+            self.fail('Moved next to an uncured poisoner')
+        def route(*args,**kwargs):return None if 'excluded_positions' in kwargs else [1]
+        approach=actual('approach_target',request=request,route_to=route,
+            http_request=lambda path:{'state':{'records':{'1':poisoner.hex()}}},
+            uncured_adjacent_poisoner=rules.uncured_adjacent_poisoner,
+            actor_within=lambda *args:False,ranged_actor_can_interrupt_rest=lambda *args:False,
+            should_cast_campaign_phase_door=lambda *args:False,directions=DIRECTIONS)
+        self.assertIsNone(approach('/api/games/test',(2,4),5,5,20,planned_retreat=True))
+
     def test_area2_retreat_keeps_planned_move_after_clearance_fallback(self):
         state = {'x': 0, 'y': 0, 'area': 2, 'health': 4, 'maximumHealth': 11,
                  'mana': 1, 'spells': [], 'deathReason': None, 'story': None}

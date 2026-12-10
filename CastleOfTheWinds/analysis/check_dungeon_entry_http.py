@@ -2221,7 +2221,7 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
                 safer=route_to(prefix,target,width,height,allow_doors=True,allow_events=True,
                                excluded_positions=unsafe,target_actor=target if target_handle is not None else None)
                 if safer is not None:path=safer
-                elif level==20 and target_handle is not None:return None
+                elif level==20 and (planned_retreat or target_handle is not None):return None
         if not path:return state,scene,steps
         if not planned_retreat and not phase_door_attempted and actor_within(prefix,state,4) and should_cast_campaign_phase_door(
                 state['health'],state['maximumHealth'],state['spells'],state['mana'],True,
