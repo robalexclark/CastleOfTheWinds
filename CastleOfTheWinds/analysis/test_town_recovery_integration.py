@@ -2941,6 +2941,25 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                     self.assertEqual(move('/api/games/test/move',dict(action=3),
                         training_target_positions={(8,40)}),expected)
 
+    def test_recorded_wolf_between_player_and_hrungnir_prompts_escape(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-wolf-boss-crowd.json.gz','rt') as f:
+            fixture=json.load(f)
+        player,view,dev=fixture['state'],fixture['scene'],fixture['dev']
+        def read(path):
+            if path.endswith('/scene'):return dict(scene=view)
+            return dict(state=dev if path.startswith('/__dev/') else player)
+        def visible(*args,species_filter=None,**kwargs):
+            return (8,37) if species_filter is None else None
+        move=actual('request',http_request=read,reset_church_visit_session=lambda *a:None,
+            has_timed_effect=lambda *a:False,has_player_shield=lambda *a:True,
+            uncured_adjacent_poisoner=lambda *a:False,melee_immune_target=lambda *a:False,
+            visible_bolt_target=visible,creature_definitions=b'',graphics=b'',
+            can_cast_training_bolt=lambda *a:True,cast_training_bolt=lambda *a:'bolt',
+            cast_phase_door=lambda *a:'phase',ranged_actor_can_interrupt_rest=lambda *a:True)
+        self.assertEqual(move('/api/games/test/move',dict(action=5)),'phase')
+        view['objects']=[obj for obj in view['objects'] if obj['position']!=dict(x=8,y=39)]
+        self.assertEqual(move('/api/games/test/move',dict(action=5)),'bolt')
+
     def test_boulder_hit_prompts_escape_before_another_bolt(self):
         prefix='/api/games/test'
         player=dict(area=20,x=0,y=0,health=14,maximumHealth=39,mana=8,spells=[],

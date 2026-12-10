@@ -908,6 +908,18 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
             boss=visible_bolt_target(player,rendered,dev_state,creature_definitions,training_target_positions,
                                      graphics=graphics,species_filter=74)
             ogre=visible_bolt_target(player,rendered,dev_state,creature_definitions,graphics=graphics,species_filter=16)
+            if boss is None and any(spell['index']==4 and spell['canCast'] and spell['manaCost']<=player['mana']
+                                    for spell in player['spells']):
+                nearby=[]
+                for obj in scene.get('objects',[]):
+                    handle=obj['state'][0]|obj['state'][1]<<8
+                    record=dev_state['records'].get(str(handle))
+                    if handle and record:
+                        distance=max(abs(obj['position']['x']-player['x']),abs(obj['position']['y']-player['y']))
+                        nearby.append((bytes.fromhex(record)[1],distance))
+                if any(species==74 and distance<=4 for species,distance in nearby) and any(
+                        species!=74 and distance<=2 for species,distance in nearby):
+                    return cast_phase_door(prefix)
             combined_threat=(player['health']*4<=player['maximumHealth']*3 and ogre is not None and
                     max(abs(ogre[0]-player['x']),abs(ogre[1]-player['y']))<=1 and
                     ranged_actor_can_interrupt_rest(prefix,player))
