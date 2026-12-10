@@ -3056,7 +3056,8 @@ def retreat_final_floor_for_recovery(prefix,state,require_safe=False):
             phase=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and
                         spell['manaCost']<=state['mana']),None)
             reserve=sum(spell['manaCost'] for spell in state['spells'] if spell['index'] in (4,5) and spell['canCast'])
-            if not safe_walk_attempted and (relocations>=7 or state['mana']<=reserve):
+            if (not safe_walk_attempted and
+                    (state['mana']<=reserve or relocations>0 and not actor_within(prefix,state,2))):
                 safe_walk_attempted=True
                 walked=walk_to_final_floor_safe_recovery(prefix,state)
                 if walked is not None:
