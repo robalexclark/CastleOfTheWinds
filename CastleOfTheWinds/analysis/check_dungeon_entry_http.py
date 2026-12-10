@@ -3794,7 +3794,11 @@ def finish_public_part_one(prefix,state):
                 if state['health']*4<state['maximumHealth']*3 or state['mana']*4<state['maximumMana']*3:
                     state=recover_safely(prefix,state)
                     if state['deathReason'] or state['area']!=20:return blocked('interrupted while recovering after Hrungnir relocation')
-                if (state['mana']*4<state['maximumMana']*3 and not actor_within(prefix,state,4) and
+                shield_cost=next((spell['manaCost'] for spell in state['spells']
+                                  if spell['index']==5 and spell['canCast']),0)
+                sufficient_wounded_mana=(game_id in final_floor_boss_wounded and
+                    state['mana']>=(state['maximumMana']+1)//2+shield_cost)
+                if (state['mana']*4<state['maximumMana']*3 and not sufficient_wounded_mana and not actor_within(prefix,state,4) and
                         not ranged_actor_can_interrupt_rest(prefix,state)):
                     state=rest_for_mana(prefix)
                     if state['deathReason'] or state['area']!=20:return blocked('interrupted while restoring mana after Hrungnir relocation')

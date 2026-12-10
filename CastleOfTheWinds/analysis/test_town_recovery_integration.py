@@ -1735,6 +1735,35 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         with self.assertRaisesRegex(StopIteration,'recovered before retry'):finish('/api/games/test',player)
         self.assertEqual(calls,['approach','health','mana','shield','approach'])
 
+    def test_recorded_safe_landing_shields_before_unnecessary_mana_rest(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-safe-shield-before-interruption.json.gz','rt') as f:
+            fixture=json.load(f)
+        landing,dev=fixture['state'],fixture['dev'];player=dict(landing,mana=21);calls=[]
+        boss=next((int(h),bytes.fromhex(r)) for h,r in dev['records'].items()
+                  if len(bytes.fromhex(r))>23 and bytes.fromhex(r)[1]==74)
+        handle,raw=boss
+        view=dict(width=64,height=64,cells=[],objects=[dict(position=dict(x=raw[23],y=raw[22]),
+                  state=[handle&255,handle>>8,0,0])])
+        def approach(*args,**kwargs):
+            calls.append('approach')
+            if len(calls)>1:raise StopIteration('retried')
+            return None
+        def phase(prefix):player.update(landing);return player
+        def shield(prefix):calls.append('shield');player['mana']-=1;return player
+        finish=actual('finish_public_part_one',
+            request=lambda path:dict(scene=view) if path.endswith('/scene') else dict(state=player),
+            actor_within=lambda *a:False,ranged_actor_can_interrupt_rest=lambda *a:False,
+            collect_floor_healing=lambda prefix,state,level:state,http_request=lambda path:dict(state=dev),
+            has_player_shield=lambda *a:player['mana']==21,should_refresh_final_floor=lambda *a:False,
+            final_floor_refresh_attempted=set(),final_floor_boss_wounded={'test'},
+            nearest_campaign_target_order=lambda targets,*a:list(targets),approach_target=approach,
+            cast_phase_door=phase,recover_safely=lambda prefix,state:state,
+            rest_for_mana=lambda *a:self.fail('Rested before safely restoring Shield'),cast_shield=shield)
+        with self.assertRaisesRegex(StopIteration,'retried'):
+            finish('/api/games/test',player)
+        self.assertEqual(calls,['approach','shield','approach'])
+        self.assertEqual(player['mana'],13)
+
     def test_shield_expiry_during_rest_does_not_cast_under_new_threat(self):
         player=dict(area=20,x=50,y=5,mana=21,maximumMana=21,health=36,maximumHealth=36,
                     deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1),dict(index=5,canCast=True,manaCost=1)])
