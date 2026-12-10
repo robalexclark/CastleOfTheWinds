@@ -2336,6 +2336,30 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertEqual(result['area'],19)
         self.assertEqual(calls,['phase','phase','phase','phase','rest','up'])
 
+    def test_final_floor_retreat_escapes_interrupted_mana_rest(self):
+        player=dict(area=20,x=33,y=38,health=25,maximumHealth=36,mana=12,maximumMana=21,
+                    deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1)],
+                    useMenu=[dict(handle=24600,enabled=True)])
+        calls=[]
+        def phase(prefix):calls.append('phase');player['mana']-=1;return dict(player)
+        def use(prefix,handle):calls.append('heal');player['health']=36;return dict(player,useMenu=[])
+        def rest(prefix):
+            calls.append('rest')
+            if calls.count('rest')==2:player['mana']=15
+            return dict(player)
+        retreat=actual('retreat_final_floor_for_recovery',
+            request=lambda path:dict(scene=dict(width=1,height=1,cells=[dict(terrain=18)])),
+            route_to=lambda *a,**k:None,
+            actor_within=lambda *a:calls.count('rest')==1 and calls[-1]=='rest',
+            ranged_actor_can_interrupt_rest=lambda *a:False,cast_phase_door=phase,
+            use_item_and_compare=use,is_synchronous_healing_item=lambda *a:True,
+            http_request=lambda path:dict(state=dict(records={'24600':'0100'})),rest_for_mana=rest)
+        result=retreat('/api/games/test',dict(player))
+        self.assertIsNotNone(result)
+        self.assertGreaterEqual(result['mana'],11)
+        self.assertEqual(calls[:5],['phase','phase','phase','heal','rest'])
+        self.assertLessEqual(calls.count('phase'),7)
+
     def test_final_floor_retreat_heals_after_relocation_limit_when_potion_ready(self):
         player=dict(area=20,x=23,y=21,health=25,maximumHealth=36,mana=16,maximumMana=21,
                     deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1)],

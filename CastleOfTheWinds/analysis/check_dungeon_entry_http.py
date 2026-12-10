@@ -3105,7 +3105,11 @@ def retreat_final_floor_for_recovery(prefix,state,require_safe=False):
                     before_mana=state['mana'];before_health=state['health']
                     state=rest_for_mana(prefix)
                     if state['deathReason'] or state['area']!=20:return state
-                    if state['health']<before_health or state['mana']<=before_mana:return None
+                    if state['health']<before_health:return None
+                    if state['mana']<=before_mana:
+                        if relocations<7 and (actor_within(prefix,state,4) or ranged_actor_can_interrupt_rest(prefix,state)):
+                            continue
+                        return None
                     if (relocations==7 and not final_floor_resources_ready(state) and
                             (actor_within(prefix,state,4) or ranged_actor_can_interrupt_rest(prefix,state))):
                         phase=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast']),None)
