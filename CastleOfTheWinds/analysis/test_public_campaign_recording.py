@@ -399,6 +399,36 @@ class Handler(BaseHTTPRequestHandler):
 
 
 class RecorderTest(unittest.TestCase):
+    def test_concurrent_rest_and_interrupt_are_both_recorded_and_budgeted(self):
+        import concurrent.futures
+        recorder=self.recorder
+        recorder.create_game()
+        started=threading.Event();release=threading.Event()
+        def request(method,path,body=None,*args,**kwargs):
+            if path.endswith('/move'):
+                started.set()
+                if not release.wait(5):raise TimeoutError('Interrupt did not arrive')
+                return 200,b'{"mana":14}'
+            if path.endswith('/rest/interrupt'):
+                release.set()
+                return 200,b'{"accepted":true}'
+            self.fail('Unexpected request '+path)
+        with patch.object(recorder,'request',side_effect=request):
+            with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
+                rest=executor.submit(recorder.command,'/move',{'action':80,'restRequestId':'test'})
+                self.assertTrue(started.wait(5))
+                self.assertTrue(recorder.command('/rest/interrupt',{'requestId':'test'})['accepted'])
+                self.assertEqual(rest.result(timeout=5)['mana'],14)
+        events=recorder.events()
+        commands=[event for event in events if event['kind']=='command-intent']
+        self.assertEqual([event['path'].split('/games/game-1')[-1] for event in commands],
+                         ['/move','/rest/interrupt'])
+        self.assertEqual(sum(event['kind']=='command-result' for event in events),2)
+        self.assertEqual(len(commands),2)
+        recorder.manifest['profile']['maxCommands']=3
+        with self.assertRaisesRegex(RuntimeError,'command budget'):
+            recorder.budget()
+
     def setUp(self):
         Handler.calls = []
         Handler.failures = {}

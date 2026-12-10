@@ -2,7 +2,7 @@
 if __name__ != '__main__':
     raise ImportError('check_dungeon_entry_http.py is an executable campaign probe, not an importable module.')
 
-import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
+import concurrent.futures,hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error,uuid
 from pathlib import Path
 from collections import deque
 from check_public_save_restart import prepare_original_item_use
@@ -78,6 +78,7 @@ final_floor_shield_recovery_attempted=set()
 final_floor_reentry_attempted=set()
 final_floor_last_retreat_attempted=set()
 final_floor_boss_health={}
+final_floor_boss_wounded=set()
 final_floor_progress_reentry_attempted=set()
 
 def cast_shield(prefix):
@@ -758,14 +759,29 @@ def rest_for_health(prefix):
     if not result.get('deathReason'):checkpoint_floor(result,game_id)
     return result
 
-def rest_for_mana(prefix):
+def rest_for_mana(prefix,*,partial=None):
     game_id=prefix.split('/')[-1]
     before=http_request('/__dev/games/'+game_id+'/step-state')['state']
     poison_recovery=recover_poison_before_rest(prefix,before)
     if poison_recovery is not None:return poison_recovery
-    result=http_request(prefix+'/move',{'action':80})
+    if partial is None:
+        partial=(game_id in final_floor_boss_wounded and
+                 int.from_bytes(bytes.fromhex(before['data'])[0x96:0x98],'little') in (19,20))
+    interrupted=False
+    if partial:
+        rest_id=str(uuid.uuid4())
+        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
+            pending=executor.submit(http_request,prefix+'/move',{'action':80,'restRequestId':rest_id})
+            time.sleep(.2)
+            interrupted=http_request(prefix+'/rest/interrupt',{'requestId':rest_id})['accepted']
+            result=pending.result()
+    else:result=http_request(prefix+'/move',{'action':80})
     after=http_request('/__dev/games/'+game_id+'/step-state')['state']
-    comparison=compare_public_step('mana-rest',{},before,expected_state=after)
+    elapsed=(int.from_bytes(bytes.fromhex(after['data'])[0x3cfa:0x3cfe],'little')-
+             int.from_bytes(bytes.fromhex(before['data'])[0x3cfa:0x3cfe],'little'))&0xffffffff
+    inputs={'pendingRestInput':{'kind':'keyboard','afterAdvances':elapsed//600}} if (
+        interrupted and elapsed>=600 and elapsed%600==0) else {}
+    comparison=compare_public_step('mana-rest',inputs,before,expected_state=after)
     if result.get('deathReason'):
         death_comparisons.append(comparison)
         print('PUBLIC_DEATH mana-rest',result['deathReason'],flush=True)
@@ -3017,6 +3033,12 @@ def walk_to_final_floor_safe_recovery(prefix,state):
 
 def retreat_final_floor_for_recovery(prefix,state,require_safe=False):
     scene=request(prefix+'/scene')['scene']
+    game_id=prefix.split('/')[-1]
+    data,records,_=training_actor_state(prefix,state)
+    bosses=[(health,maximum) for _,health,maximum,species,_ in eligible_training_actor_profiles(data,records,True)
+            if species==74]
+    if bosses and any(health<maximum for health,maximum in bosses):final_floor_boss_wounded.add(game_id)
+    elif bosses:final_floor_boss_wounded.discard(game_id)
     stairs={(i%scene['width'],i//scene['width']) for i,cell in enumerate(scene['cells']) if cell['terrain']==18}
     relocations=0;mana_recovery_attempted=False;safe_walk_attempted=False
     phase=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and
@@ -3263,7 +3285,7 @@ def retreat_final_floor_for_recovery(prefix,state,require_safe=False):
             recovery_escapes+=1
         elif (not threatened and state['health']*4>=state['maximumHealth']*3 and
               state['mana']*2<state['maximumMana']):
-            state=rest_for_mana(prefix)
+            state=rest_for_mana(prefix,partial=True) if game_id in final_floor_boss_wounded else rest_for_mana(prefix)
         else:state=recover_safely(prefix,state)
         if state['deathReason'] or state['area']!=19:return state
     return state
@@ -3318,13 +3340,18 @@ def recover_safely(prefix,state):
                                ('mana','maximumMana',rest_for_mana)):
         for _ in range(64):
             if state[field]>=state[maximum] or actor_within(prefix,state,4):break
+            wounded_recovery=field=='mana' and state['area'] in (19,20) and prefix.split('/')[-1] in final_floor_boss_wounded
+            shield_cost=next((spell['manaCost'] for spell in state.get('spells',[])
+                              if spell['index']==5 and spell['canCast']),0)
+            if wounded_recovery and state['mana']>=((state['maximumMana']+1)//2+shield_cost):break
             # Keep protection for the next encounter rather than spend it topping up mana.
             if (field=='mana' and 10<=state['area']<=20 and state['mana']*2>state['maximumMana'] and
                     has_player_shield(http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state'])):break
             if state['health']*2<=state['maximumHealth'] and ranged_actor_can_interrupt_rest(prefix,state):
                 return state
             before_health=state['health']
-            previous=state[field];previous_clock=state.get('clock');state=rest(prefix)
+            previous=state[field];previous_clock=state.get('clock')
+            state=rest(prefix,partial=True) if wounded_recovery else rest(prefix)
             if state['deathReason'] or state['health']<before_health:return state
             if state[field]<=previous and (field=='health' or state.get('clock')==previous_clock):return state
     return state
@@ -3587,6 +3614,10 @@ def finish_public_part_one(prefix,state):
                 return retreat_for_poison(prefix,state)
             for _ in range(32):
                 if state['mana']>=state['maximumMana']:break
+                shield_cost=next((spell['manaCost'] for spell in state.get('spells',[])
+                                  if spell['index']==5 and spell['canCast']),0)
+                if (game_id in final_floor_boss_wounded and
+                        state['mana']>=(state['maximumMana']+1)//2+shield_cost):break
                 nearby=actor_within(prefix,state,4)
                 ranged=ranged_actor_can_interrupt_rest(prefix,state)
                 if (not nearby and not ranged and state.get('bag') and any(
@@ -3618,7 +3649,8 @@ def finish_public_part_one(prefix,state):
                     if state['deathReason'] or state['area']!=19:
                         return blocked('death while resting to restore Level19 mana')
                     if state['health']<previous_health or (state['mana']<=previous_mana and
-                            (previous_mana>0 or state.get('clock')==previous_clock)):break
+                            ((previous_mana>0 and game_id not in final_floor_boss_wounded) or
+                             state.get('clock')==previous_clock)):break
             if not final_floor_resources_ready(state):
                 print('PUBLIC_FINAL_FLOOR_TOWN_RECOVERY',state['mana'],state['maximumMana'],flush=True)
                 state=retreat_to_town(prefix,state)

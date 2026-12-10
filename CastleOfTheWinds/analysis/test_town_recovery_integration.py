@@ -17,6 +17,7 @@ SOURCE=Path(__file__).with_name('check_dungeon_entry_http.py').read_text()
 FUNCTIONS={node.name:node for node in ast.parse(SOURCE).body if isinstance(node,ast.FunctionDef)}
 def actual(name, **namespace):
     namespace.setdefault('final_floor_resources_ready',rules.final_floor_resources_ready)
+    namespace.setdefault('final_floor_boss_wounded',set())
     if name=='retreat_final_floor_for_recovery':
         namespace.setdefault('avoid_hrungnir_stair_companion',lambda prefix,state:state)
         namespace.setdefault('recover_wounded_hrungnir_locally',lambda prefix,state:state)
@@ -68,6 +69,67 @@ def scene():
     return result
 
 class TownRecoveryIntegrationTest(unittest.TestCase):
+    def test_wounded_boss_recovery_stops_after_shield_and_escape_reserve(self):
+        state=dict(area=19,x=14,y=35,health=36,maximumHealth=36,mana=8,maximumMana=21,
+                   deathReason=None,bag=[],equipment=[],clock=1,
+                   spells=[dict(index=4,canCast=True,manaCost=1),dict(index=5,canCast=True,manaCost=1)])
+        rests=[]
+        def rest(prefix,*,partial=False):
+            self.assertTrue(partial,'A full mana rest erases the recorded boss damage')
+            rests.append(state['mana']);state['mana']+=2;state['clock']+=13200
+            return state
+        recover=actual('recover_safely',http_request=lambda *a:dict(state=dict(records={})),
+            has_timed_effect=lambda *a:False,actor_within=lambda *a:False,
+            ranged_actor_can_interrupt_rest=lambda *a:False,has_player_shield=lambda *a:False,
+            rest_for_health=lambda *a:self.fail('Health is already full'),rest_for_mana=rest,
+            final_floor_boss_wounded={'test'})
+        self.assertEqual(recover('/api/games/test',state)['mana'],12)
+        self.assertEqual(rests,[8,10])
+
+        state.update(mana=8,clock=1);rests.clear()
+        def full_rest(prefix,*,partial=False):
+            self.assertFalse(partial)
+            rests.append(state['mana']);state.update(mana=21,clock=240001)
+            return state
+        recover=actual('recover_safely',http_request=lambda *a:dict(state=dict(records={})),
+            has_timed_effect=lambda *a:False,actor_within=lambda *a:False,
+            ranged_actor_can_interrupt_rest=lambda *a:False,has_player_shield=lambda *a:False,
+            rest_for_health=lambda *a:self.fail('Health is already full'),rest_for_mana=full_rest)
+        self.assertEqual(recover('/api/games/test',state)['mana'],21)
+        self.assertEqual(rests,[8])
+
+    def test_recorded_retreat_remembers_wounded_boss_before_changing_floor(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-wounded-boss-before-retreat.json.gz','rt') as f:
+            fixture=json.load(f)
+        player=fixture['state'];dev=fixture['dev'];wounded=set()
+        actors=(bytes.fromhex(dev['data']),{int(h):bytes.fromhex(r) for h,r in dev['records'].items()},True)
+        retreat=actual('retreat_final_floor_for_recovery',
+            request=lambda path:dict(scene=dict(width=64,height=64,cells=[])),
+            training_actor_state=lambda *a:actors,eligible_training_actor_profiles=rules.training_actor_profiles,
+            actor_within=lambda *a:False,ranged_actor_can_interrupt_rest=lambda *a:False,
+            route_to=lambda *a,**k:(_ for _ in ()).throw(StopIteration('route')),
+            final_floor_boss_wounded=wounded)
+        with self.assertRaisesRegex(StopIteration,'route'):
+            retreat('/api/games/test',player)
+        self.assertEqual(wounded,{'test'})
+
+    def test_wounded_boss_level20_recovery_avoids_full_mana_rest(self):
+        state=dict(area=20,x=14,y=27,health=36,maximumHealth=36,mana=8,maximumMana=21,
+                   deathReason=None,bag=[],equipment=[],clock=1,
+                   spells=[dict(index=4,canCast=True,manaCost=1),dict(index=5,canCast=True,manaCost=1)])
+        calls=[]
+        def rest(prefix,*,partial=False):
+            self.assertTrue(partial,'Full Level 20 rest lets Hrungnir heal')
+            calls.append(state['mana']);state['mana']+=2;state['clock']+=13200
+            return state
+        recover=actual('recover_safely',http_request=lambda *a:dict(state=dict(records={})),
+            has_timed_effect=lambda *a:False,actor_within=lambda *a:False,
+            ranged_actor_can_interrupt_rest=lambda *a:False,has_player_shield=lambda *a:False,
+            rest_for_health=lambda *a:self.fail('Health is already full'),rest_for_mana=rest,
+            final_floor_boss_wounded={'test'})
+        self.assertEqual(recover('/api/games/test',state)['mana'],12)
+        self.assertEqual(calls,[8,10])
+
     def test_recorded_shield_recovery_must_escape_nearby_monster(self):
         with gzip.open(Path(__file__).with_name('fixtures')/'area20-shield-unsafe-recovery.json.gz','rt') as source:
             fixture=json.load(source)
