@@ -26,6 +26,7 @@ def actual(name, **namespace):
         namespace.setdefault('eligible_training_actor_profiles',lambda *a:[])
     if name=='finish_public_part_one':
         namespace.setdefault('final_floor_reentry_attempted',{'test'})
+        namespace.setdefault('final_floor_last_retreat_attempted',{'test'})
         namespace.setdefault('ranged_actor_can_interrupt_rest',lambda *a:False)
         namespace.setdefault('training_actor_state',lambda *a:(None,None,None))
         namespace.setdefault('eligible_training_actor_profiles',lambda *a:[])
@@ -1182,6 +1183,30 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                 else:
                     self.assertIsNone(result)
                     self.assertIn('recovery could not leave Level20',output.getvalue())
+
+    def test_recoverable_boss_stop_gets_one_final_bounded_retreat(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-recoverable-terminal.json.gz','rt') as f:
+            terminal=json.load(f)
+        player=dict(terminal,health=36,mana=21);calls=[]
+        view=dict(width=64,height=64,cells=[dict(terrain=1) for _ in range(4096)],
+                  objects=[dict(position=dict(x=19,y=29),state=[60,96,0,0])])
+        def read(path,body=None,**kwargs):
+            return dict(scene=view) if path.endswith('/scene') else dict(state=dict(player))
+        def approach(*args,**kwargs):player.update(terminal);return None
+        def retreat(prefix,state):
+            calls.append(state['area'])
+            if len(calls)==1:return None
+            player.update(area=19,health=36,mana=13);return dict(player)
+        finish=actual('finish_public_part_one',request=read,actor_within=lambda *a:False,
+            collect_floor_healing=lambda prefix,state,level:state,
+            http_request=lambda path:dict(state=dict(records={'24636':'104a5a005a00'},data='00')),
+            has_player_shield=lambda *a:True,should_refresh_final_floor=lambda *a:False,
+            final_floor_refresh_attempted=set(),final_floor_last_retreat_attempted=set(),
+            nearest_campaign_target_order=lambda targets,*a:list(targets),approach_target=approach,
+            retreat_final_floor_for_recovery=retreat,
+            continue_public_campaign_from_floor=lambda prefix,state:('resumed',state['area']))
+        self.assertEqual(finish('/api/games/test',player),('resumed',19))
+        self.assertEqual(calls,[20,20])
 
     def test_recorded_low_resource_unreachable_stair_attempts_relocation(self):
         with gzip.open(Path(__file__).with_name('fixtures')/'area20-unreachable-stair-reload.json.gz','rt') as f:

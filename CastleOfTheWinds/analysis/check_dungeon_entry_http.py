@@ -76,6 +76,7 @@ step_comparison_diagnostic={}
 final_floor_refresh_attempted=set()
 final_floor_shield_recovery_attempted=set()
 final_floor_reentry_attempted=set()
+final_floor_last_retreat_attempted=set()
 
 def cast_shield(prefix):
     game_id=prefix.split('/')[-1]
@@ -3655,6 +3656,13 @@ def finish_public_part_one(prefix,state):
             if target_handle is not None and not final_floor_resources_ready(state):
                 recovered=retreat_final_floor_for_recovery(prefix,state)
                 if recovered is None:recovered=request(prefix)['state']
+                if (recovered is not None and not recovered['deathReason'] and recovered['area']==20 and
+                        not final_floor_resources_ready(recovered) and game_id not in final_floor_last_retreat_attempted and
+                        any(spell['index']==4 and spell['canCast'] and spell['manaCost']<=recovered['mana']
+                            for spell in recovered['spells'])):
+                    final_floor_last_retreat_attempted.add(game_id)
+                    retry=retreat_final_floor_for_recovery(prefix,recovered)
+                    recovered=request(prefix)['state'] if retry is None else retry
                 if (recovered is not None and not recovered['deathReason'] and recovered['area']==20 and
                         final_floor_resources_ready(recovered) and game_id not in final_floor_reentry_attempted):
                     final_floor_reentry_attempted.add(game_id)
