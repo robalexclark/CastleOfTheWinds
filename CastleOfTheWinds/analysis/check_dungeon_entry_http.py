@@ -3018,9 +3018,15 @@ def retreat_final_floor_for_recovery(prefix,state,require_safe=False):
         if (require_safe and final_floor_resources_ready(state) and not actor_within(prefix,state,4) and
                 not ranged_actor_can_interrupt_rest(prefix,state)):
             return state
-        if (state['health']*2<=state['maximumHealth'] and not any(
-                item['enabled'] for item in state.get('useMenu',[])) and
-                (actor_within(prefix,state,4) or ranged_actor_can_interrupt_rest(prefix,state))):
+        boss_threat=False
+        if (state['health']*2<=state['maximumHealth'] and any(item['enabled'] for item in state.get('useMenu',[])) and
+                ranged_actor_can_interrupt_rest(prefix,state)):
+            data,records,_=training_actor_state(prefix,state)
+            boss_threat=any(species==74 and max(abs(x-state['x']),abs(y-state['y']))<=10
+                            for (x,y),_,_,species,_ in eligible_training_actor_profiles(data,records,True))
+        if (state['health']*2<=state['maximumHealth'] and
+                (boss_threat or (not any(item['enabled'] for item in state.get('useMenu',[])) and
+                                 (actor_within(prefix,state,4) or ranged_actor_can_interrupt_rest(prefix,state))))):
             phase=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and
                         spell['manaCost']<=state['mana']),None)
             if relocations<7 and phase is not None:

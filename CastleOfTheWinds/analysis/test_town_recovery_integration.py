@@ -21,6 +21,8 @@ def actual(name, **namespace):
         namespace.setdefault('avoid_hrungnir_stair_companion',lambda prefix,state:state)
         namespace.setdefault('recover_wounded_hrungnir_locally',lambda prefix,state:state)
         namespace.setdefault('recover_safely',lambda prefix,state:state)
+        namespace.setdefault('training_actor_state',lambda *a:(None,None,None))
+        namespace.setdefault('eligible_training_actor_profiles',lambda *a:[])
     if name=='finish_public_part_one':
         namespace.setdefault('final_floor_reentry_attempted',{'test'})
         namespace.setdefault('ranged_actor_can_interrupt_rest',lambda *a:False)
@@ -2400,6 +2402,25 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             collect_floor_healing=lambda *a,**k:(_ for _ in ()).throw(StopIteration('arrival checked')))
         with self.assertRaisesRegex(StopIteration,'arrival checked'):
             finish('/api/games/test',player)
+
+    def test_recorded_critical_potion_escapes_hrungnir_before_use(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-hrungnir-potion-threat.json.gz','rt') as f:
+            capture=json.load(f)
+        player=capture['state'];dev=capture['dev'];phases=[]
+        data=bytes.fromhex(dev['data']);records={int(k):bytes.fromhex(v) for k,v in dev['records'].items()}
+        def phase(*args):
+            phases.append(1)
+            if len(phases)==1:return player
+            raise StopIteration('escaped')
+        retreat=actual('retreat_final_floor_for_recovery',
+            request=lambda path:dict(scene=dict(width=1,height=1,cells=[dict(terrain=18)])),
+            actor_within=lambda *a:True,ranged_actor_can_interrupt_rest=lambda *a:True,
+            training_actor_state=lambda *a:(data,records,True),eligible_training_actor_profiles=rules.training_actor_profiles,
+            http_request=lambda *a:dict(state=dev),is_synchronous_healing_item=rules.is_synchronous_healing_item,
+            cast_phase_door=phase,
+            use_item_and_compare=lambda *a:self.fail('Used potion under Hrungnir fire'))
+        with self.assertRaisesRegex(StopIteration,'escaped'):
+            retreat('/api/games/test',dict(player,health=25))
 
     def test_final_floor_retreat_heals_after_relocation_limit_when_potion_ready(self):
         player=dict(area=20,x=23,y=21,health=25,maximumHealth=36,mana=16,maximumMana=21,
