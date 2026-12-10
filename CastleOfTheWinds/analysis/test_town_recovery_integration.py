@@ -21,6 +21,7 @@ def actual(name, **namespace):
         namespace.setdefault('avoid_hrungnir_stair_companion',lambda prefix,state:state)
         namespace.setdefault('recover_wounded_hrungnir_locally',lambda prefix,state:state)
         namespace.setdefault('recover_safely',lambda prefix,state:state)
+        namespace.setdefault('walk_to_final_floor_safe_recovery',lambda *a:None)
         namespace.setdefault('training_actor_state',lambda *a:(None,None,None))
         namespace.setdefault('eligible_training_actor_profiles',lambda *a:[])
     if name=='finish_public_part_one':
@@ -2406,6 +2407,21 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         result=retreat('/api/games/test',dict(player,health=22,bag=[],useMenu=[]))
         self.assertEqual((result['health'],result['mana']),(36,15))
         self.assertEqual(calls,['phase']*7+['walk','heal','phase','heal'])
+
+    def test_recorded_critical_low_mana_walks_to_safety_before_escape(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-low-mana-ranged-stop.json.gz','rt') as f:
+            player=json.load(f)
+        calls=[]
+        def walk(prefix,state):calls.append('walk');return dict(state,x=42,y=26)
+        def recover(prefix,state):calls.append('recover');return dict(state,health=36,mana=21)
+        retreat=actual('retreat_final_floor_for_recovery',
+            request=lambda path:dict(scene=dict(width=1,height=1,cells=[dict(terrain=18)])),
+            actor_within=lambda *a:False,ranged_actor_can_interrupt_rest=lambda prefix,state:state['y']>=30,
+            cast_phase_door=lambda *a:self.fail('Spent the remaining escape mana before trying a safe walk'),
+            walk_to_final_floor_safe_recovery=walk,recover_wounded_hrungnir_locally=recover)
+        result=retreat('/api/games/test',player)
+        self.assertEqual((result['health'],result['mana']),(36,21))
+        self.assertEqual(calls,['walk','recover'])
 
     def test_recorded_final_floor_arrival_does_not_rest_under_hrungnir_fire(self):
         with gzip.open(Path(__file__).with_name('fixtures')/'area20-hrungnir-ranged-arrival.json.gz','rt') as f:
