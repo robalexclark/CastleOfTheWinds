@@ -2130,6 +2130,43 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                         boss_withdrawal_step=lambda state,target,scene,graphics:2)
         self.assertIsNone(approach('/game',(8,35),64,64,20,target_handle=0x6001))
 
+    def test_recorded_boss_approach_does_not_walk_back_into_withdrawal(self):
+        # Replay positions immediately after the first recorded boulder hit.
+        state=dict(x=40,y=6,area=20,health=27,maximumHealth=36,mana=18,maximumMana=21,
+                   deathReason=None,story=None,spells=[dict(index=7,canCast=True,manaCost=2)])
+        view=dict(width=64,height=64,objects=[dict(position=dict(x=43,y=4),state=[1,96])],
+                  cells=[dict(terrain=1) for _ in range(64*64)])
+        moves=[]
+        def read(path,body=None,**kwargs):
+            if path.endswith('/scene'):return dict(scene=view,operations=[])
+            if body is None:return dict(state=state)
+            moves.append(body['action'])
+            if len(moves)>1:self.fail('Walked back into Hrungnir after withdrawing')
+            state.update(x=39,y=7)
+            return state
+        def visible(player,rendered,*args,**kwargs):
+            self.assertIn('operations',rendered)
+            return None
+        approach=actual('approach_target',request=read,route_to=lambda *a,**k:[2],
+                        actor_within=lambda *a:True,ranged_actor_can_interrupt_rest=lambda *a:True,
+                        boss_withdrawal_step=lambda player,*a:6 if (player['x'],player['y'])==(40,6) else None,
+                        visible_bolt_target=visible,creature_definitions=b'',
+                        should_cast_campaign_phase_door=lambda *a:False,graphics=graphics(),directions=DIRECTIONS)
+        self.assertIsNone(approach('/game',(43,4),64,64,20,target_handle=0x6001))
+        self.assertEqual(moves,[6])
+
+        state.update(x=40,y=6);moves.clear()
+        def engage(path,body=None,**kwargs):
+            if body is not None and moves:raise StopIteration('targetable boss')
+            return read(path,body,**kwargs)
+        approach=actual('approach_target',request=engage,route_to=lambda *a,**k:[2],
+                        actor_within=lambda *a:True,ranged_actor_can_interrupt_rest=lambda *a:True,
+                        boss_withdrawal_step=lambda player,*a:6 if (player['x'],player['y'])==(40,6) else None,
+                        visible_bolt_target=lambda *a,**k:(43,4),creature_definitions=b'',
+                        should_cast_campaign_phase_door=lambda *a:False,graphics=graphics(),directions=DIRECTIONS)
+        with self.assertRaisesRegex(StopIteration,'targetable boss'):
+            approach('/game',(43,4),64,64,20,target_handle=0x6001)
+
     def test_automatic_arrow_yields_to_story_before_planned_movement(self):
         import os
         player=dict(area=20,x=50,y=5,health=21,maximumHealth=21,mana=10,

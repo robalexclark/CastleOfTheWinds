@@ -2114,9 +2114,10 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
     mana_rest_positions=set()
     phase_door_attempted=False
     phase_door_positions=set()
+    boss_withdrawal=None
     no_path=secret_progress=blocker_progress=0
     for steps in range(512):
-        state=request(prefix)['state'];scene=request(prefix+'/scene')['scene']
+        state=request(prefix)['state'];rendered=request(prefix+'/scene');scene=rendered['scene']
         if state['deathReason'] or state['area']!=level:return None
         if state['story'] is not None:
             request(prefix+'/story/close',{})
@@ -2175,6 +2176,7 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
                     if withdraw is not None:
                         state=request(prefix+'/move',{'action':withdraw},withdrawal=True)
                         if state['deathReason'] or state['area']!=level:return None
+                        boss_withdrawal=(position,(state['x'],state['y']),target)
                         continue
         guards=[(obj['position']['x'],obj['position']['y']) for obj in scene.get('objects',[])
                 if level==20 and target_handle is not None and any(obj['state'][:2]) and
@@ -2244,6 +2246,12 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
         origin=(state['x'],state['y'])
         dx,dy=directions[path[0]-1]
         next_point=(origin[0]+dx,origin[1]+dy)
+        if boss_withdrawal==(next_point,origin,target):
+            dev=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
+            if visible_bolt_target(state,rendered,dev,creature_definitions,{next_point,target},
+                                   graphics=graphics,species_filter=74) is None:
+                return None
+        boss_withdrawal=None
         targets=None
         if target_handle is not None:targets={next_point,target}
         elif planned_retreat:targets={next_point}
