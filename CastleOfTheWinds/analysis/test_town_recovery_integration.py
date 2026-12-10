@@ -24,6 +24,8 @@ def actual(name, **namespace):
     if name=='finish_public_part_one':
         namespace.setdefault('final_floor_reentry_attempted',{'test'})
         namespace.setdefault('ranged_actor_can_interrupt_rest',lambda *a:False)
+        namespace.setdefault('training_actor_state',lambda *a:(None,None,None))
+        namespace.setdefault('eligible_training_actor_profiles',lambda *a:[])
     if name=='enter_area3_from_area2':namespace.setdefault('collect_early_equipment',lambda prefix,state:state)
     namespace.setdefault('early_melee_training',rules.early_melee_training)
     namespace.setdefault('campaign_training_profiles',rules.campaign_training_profiles)
@@ -2385,9 +2387,15 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
 
     def test_recorded_final_floor_arrival_does_not_rest_under_hrungnir_fire(self):
         with gzip.open(Path(__file__).with_name('fixtures')/'area20-hrungnir-ranged-arrival.json.gz','rt') as f:
-            player=json.load(f)
+            capture=json.load(f)
+        player=capture['state'];dev=capture['dev']
+        data=bytes.fromhex(dev['data']);records={int(k):bytes.fromhex(v) for k,v in dev['records'].items()}
+        bosses=[p for p in rules.training_actor_profiles(data,records,True) if p[3]==74]
+        self.assertEqual(max(abs(bosses[0][0][0]-player['x']),abs(bosses[0][0][1]-player['y'])),12)
         finish=actual('finish_public_part_one',actor_within=lambda *a:False,
-            ranged_actor_can_interrupt_rest=lambda *a:True,
+            ranged_actor_can_interrupt_rest=lambda *a:False,
+            training_actor_state=lambda *a:(data,records,True),
+            eligible_training_actor_profiles=rules.training_actor_profiles,
             rest_for_mana=lambda *a:self.fail('Rested under Hrungnir fire'),
             collect_floor_healing=lambda *a,**k:(_ for _ in ()).throw(StopIteration('arrival checked')))
         with self.assertRaisesRegex(StopIteration,'arrival checked'):

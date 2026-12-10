@@ -3413,16 +3413,20 @@ def finish_public_part_one(prefix,state):
             if escaped is not None:
                 state=escaped
                 if state['deathReason']:return blocked('death during Level20 scroll escape')
+    boss_on_floor=False
+    if state['mana']<state['maximumMana'] and state['health']==state['maximumHealth']:
+        data,records,_=training_actor_state(prefix,state)
+        boss_on_floor=any(species==74 for _,_,_,species,_ in eligible_training_actor_profiles(data,records,True))
     if (0<state['mana']<state['maximumMana'] and state['health']==state['maximumHealth'] and
-            not actor_within(prefix,state,4) and not ranged_actor_can_interrupt_rest(prefix,state)):
+            not boss_on_floor and not actor_within(prefix,state,4) and not ranged_actor_can_interrupt_rest(prefix,state)):
         state=rest_for_mana(prefix)
         if state['deathReason'] or state['area']!=20:return blocked('death during Level20 mana rest before Hrungnir')
         interrupted_arrival_rest=(state['mana']<state['maximumMana'] and actor_within(prefix,state,4) and
                                   game_id not in final_floor_refresh_attempted)
-    elif state['mana']<=0:
+    elif state['mana']<=0 and not boss_on_floor:
         landing=request(prefix+'/scene')['scene']
         tile=landing['cells'][state['y']*landing['width']+state['x']]
-        if (tile['terrain']==18 and state['health']==state['maximumHealth'] and not actor_within(prefix,state,1) and
+        if (tile['terrain']==18 and state['health']==state['maximumHealth'] and not boss_on_floor and not actor_within(prefix,state,1) and
                 not ranged_actor_can_interrupt_rest(prefix,state)):
             state=rest_for_mana(prefix)
         else:
