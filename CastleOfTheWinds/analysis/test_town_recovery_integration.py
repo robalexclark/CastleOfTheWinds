@@ -29,6 +29,9 @@ def actual(name, **namespace):
         namespace.setdefault('ranged_actor_can_interrupt_rest',lambda *a:False)
         namespace.setdefault('training_actor_state',lambda *a:(None,None,None))
         namespace.setdefault('eligible_training_actor_profiles',lambda *a:[])
+    if name=='approach_target':
+        namespace.setdefault('http_request',lambda *a:{'state':{'records':{}}})
+        namespace.setdefault('uncured_adjacent_poisoner',lambda *a:False)
     if name=='enter_area3_from_area2':namespace.setdefault('collect_early_equipment',lambda prefix,state:state)
     namespace.setdefault('early_melee_training',rules.early_melee_training)
     namespace.setdefault('campaign_training_profiles',rules.campaign_training_profiles)
@@ -863,6 +866,33 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                 with self.assertRaises(Moved):
                     approach('/api/games/test',(2,4),5,5,14,planned_retreat=retreat)
                 self.assertEqual(moves,[expected])
+
+    def test_boss_approach_avoids_stepping_next_to_uncured_poisoner(self):
+        for alternative in (True,False):
+            with self.subTest(alternative=alternative):
+                state=dict(x=2,y=1,area=20,health=36,maximumHealth=36,mana=19,
+                           spells=[],bag=[],deathReason=None,story=None)
+                scene=dict(objects=[dict(state=[1,0],position=dict(x=1,y=0)),
+                                    dict(state=[2,0],position=dict(x=4,y=4))],
+                           cells=[dict(terrain=1) for _ in range(25)])
+                poisoner=bytearray(38);poisoner[18]=1;poisoner[35]=10
+                raw=dict(records={'1':poisoner.hex(),'2':bytes(38).hex()});moves=[]
+                class Moved(Exception):pass
+                def request(path,body=None,**kwargs):
+                    if path.endswith('/scene'):return {'scene':scene}
+                    if body is None:return {'state':state}
+                    moves.append(body['action']);raise Moved()
+                def route(*args,**kwargs):
+                    if 'excluded_positions' in kwargs:return [5] if alternative else None
+                    return [1]
+                approach=actual('approach_target',request=request,route_to=route,
+                    http_request=lambda path:{'state':raw},uncured_adjacent_poisoner=rules.uncured_adjacent_poisoner,
+                    actor_within=lambda *args:False,ranged_actor_can_interrupt_rest=lambda *args:False,
+                    should_cast_campaign_phase_door=lambda *args:False,directions=DIRECTIONS)
+                if alternative:
+                    with self.assertRaises(Moved):approach('/api/games/test',(4,4),5,5,20,target_handle=2)
+                    self.assertEqual(moves,[5])
+                else:self.assertIsNone(approach('/api/games/test',(4,4),5,5,20,target_handle=2))
 
     def test_area2_retreat_keeps_planned_move_after_clearance_fallback(self):
         state = {'x': 0, 'y': 0, 'area': 2, 'health': 4, 'maximumHealth': 11,
