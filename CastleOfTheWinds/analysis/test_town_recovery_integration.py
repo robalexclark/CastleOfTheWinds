@@ -2387,6 +2387,26 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertEqual((result['health'],result['mana']),(36,15))
         self.assertEqual(calls,['phase']*7+['walk','heal','rest'])
 
+    def test_interrupted_safe_walk_recovery_keeps_one_bounded_escape(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-interrupted-final-recovery.json.gz','rt') as f:
+            player=json.load(f)
+        calls=[]
+        def phase(prefix):
+            calls.append('phase')
+            return dict(player,x=39 if calls.count('phase')==8 else 28)
+        def walk(prefix,state):calls.append('walk');return dict(state,x=39)
+        def heal(prefix,state):
+            calls.append('heal')
+            return dict(state,x=38,health=23) if calls.count('heal')==1 else dict(state,health=36,mana=15)
+        retreat=actual('retreat_final_floor_for_recovery',
+            request=lambda path:dict(scene=dict(width=1,height=1,cells=[dict(terrain=18)])),
+            route_to=lambda *a,**k:None,actor_within=lambda *a:False,
+            ranged_actor_can_interrupt_rest=lambda prefix,state:state['x']!=39,
+            cast_phase_door=phase,walk_to_final_floor_safe_recovery=walk,recover_safely=heal)
+        result=retreat('/api/games/test',dict(player,health=22,bag=[],useMenu=[]))
+        self.assertEqual((result['health'],result['mana']),(36,15))
+        self.assertEqual(calls,['phase']*7+['walk','heal','phase','heal'])
+
     def test_recorded_final_floor_arrival_does_not_rest_under_hrungnir_fire(self):
         with gzip.open(Path(__file__).with_name('fixtures')/'area20-hrungnir-ranged-arrival.json.gz','rt') as f:
             capture=json.load(f)

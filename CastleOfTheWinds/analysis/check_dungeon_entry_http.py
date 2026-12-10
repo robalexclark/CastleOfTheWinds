@@ -3110,6 +3110,14 @@ def retreat_final_floor_for_recovery(prefix,state,require_safe=False):
                     state=recover_safely(prefix,state)
                     if state['deathReason'] or state['area']!=20:return state
                     if state['health']<=before_health or state['health']*4<state['maximumHealth']*3:
+                        phase=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast']),None)
+                        reserve=sum(spell['manaCost'] for spell in state['spells']
+                                    if spell['index'] in (4,5) and spell['canCast'])
+                        if (relocations==7 and phase is not None and state['mana']>=phase['manaCost']+reserve and
+                                (actor_within(prefix,state,4) or ranged_actor_can_interrupt_rest(prefix,state))):
+                            state=cast_phase_door(prefix);relocations+=1
+                            if state['deathReason'] or state['area']!=20:return state
+                            continue
                         print('PUBLIC_BOSS_RECOVERY_BLOCKED health did not recover after 3 relocations',flush=True)
                         return None
                 if needs_mana:
