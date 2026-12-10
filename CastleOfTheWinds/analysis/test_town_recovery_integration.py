@@ -69,6 +69,17 @@ def scene():
     return result
 
 class TownRecoveryIntegrationTest(unittest.TestCase):
+    def test_hrungnir_uses_mana_efficient_arrow_without_changing_other_targets(self):
+        spells=[dict(index=0,canCast=True,manaCost=1),dict(index=3,canCast=True,manaCost=1),
+                dict(index=4,canCast=True,manaCost=1),dict(index=7,canCast=True,manaCost=2)]
+        player=dict(spells=spells,mana=17)
+        cast=actual('cast_training_bolt',http_request=lambda *a:dict(state=player),
+            training_bolt_index=rules.training_bolt_index,cast_targeted_spell=lambda prefix,target,index:index)
+        self.assertEqual(cast('/api/games/test',(9,42),True),3)
+        self.assertEqual(cast('/api/games/test',(9,42)),7)
+        spells[1]['canCast']=False
+        self.assertEqual(cast('/api/games/test',(9,42),True),7)
+
     def test_recorded_viper_withdrawal_moves_only_when_separation_increases(self):
         with gzip.open(Path(__file__).with_name('fixtures')/'area20-viper-safe-withdrawal.json.gz','rt') as f:
             fixture=json.load(f)
@@ -2382,6 +2393,21 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                     creature_definitions=b'',graphics=b'',cast_training_bolt=lambda prefix,target:target)
         self.assertEqual(move(prefix+'/move',{'action':3},training_target_positions={(15,10)}),(13,10))
 
+    def test_visible_hrungnir_uses_boss_spell_priority(self):
+        prefix='/api/games/test'
+        player=dict(x=10,y=10,area=20,health=36,maximumHealth=36,mana=17,bag=[],
+                    spells=[dict(index=3,canCast=True,manaCost=1)])
+        def read(path):
+            if path==prefix:return dict(state=player)
+            if path.endswith('/scene'):return dict(scene=dict(objects=[]))
+            return dict(state=dict(records={}))
+        move=actual('request',http_request=read,reset_church_visit_session=lambda *a:None,
+            has_timed_effect=lambda *a:False,has_player_shield=lambda *a:True,
+            visible_bolt_target=lambda *a,species_filter=None,**k:(15,10) if species_filter==74 else None,
+            creature_definitions=b'',graphics=b'',can_cast_training_bolt=lambda *a:True,
+            boss_withdrawal_step=lambda *a:None,cast_training_bolt=lambda prefix,target,boss:(target,boss))
+        self.assertEqual(move(prefix+'/move',dict(action=3)),((15,10),True))
+
     def test_level19_critical_retreat_with_no_mana_withdraws_before_attack(self):
         player=dict(area=19,x=15,y=19,health=6,maximumHealth=36,mana=0,maximumMana=21,
                     deathReason=None,story=None,spells=[],equipment=[],bag=[])
@@ -4029,7 +4055,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                     return dict(state=dev if path.startswith('/__dev/') else dict(player))
                 def visible(*args,**kwargs):
                     return (8,42) if kwargs.get('species_filter')==74 else (9,42) if ogre else None
-                def bolt(prefix,target):calls.append(('bolt',target));return dict(player)
+                def bolt(prefix,target,boss=False):calls.append(('bolt',target));return dict(player)
                 def phase(prefix):calls.append(('phase',None));return dict(player,x=13,y=28,mana=5)
                 request=actual('request',http_request=read,reset_church_visit_session=lambda *a:None,
                     has_timed_effect=lambda *a:False,has_player_shield=lambda *a:True,

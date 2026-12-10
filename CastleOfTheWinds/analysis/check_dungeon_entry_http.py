@@ -134,9 +134,14 @@ def compare_shield_finish_death(prefix,state,before):
     print('PUBLIC_DEATH shield-cast',state['deathReason'],flush=True)
     print('PUBLIC_DEATH_CLASSIFICATION '+json.dumps(comparison,separators=(',',':')),flush=True)
 
-def cast_training_bolt(prefix,target):
+def cast_training_bolt(prefix,target,boss=False):
     state=http_request(prefix)['state']
     index=training_bolt_index(state['spells'],state['mana'])
+    if boss:
+        reserve=min((spell['manaCost'] for spell in state['spells']
+                     if spell['canCast'] and spell['index'] in (0,4)),default=0)
+        if any(spell['index']==3 and spell['canCast'] and spell['manaCost']+reserve<=state['mana']
+               for spell in state['spells']):index=3
     if index is None:raise ValueError('No training spell leaves enough mana for recovery.')
     return cast_targeted_spell(prefix,target,index)
 
@@ -959,7 +964,7 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                     withdraw=boss_withdrawal_step(player,boss,scene,graphics)
                     if withdraw is not None:
                         return request(path,{'action':withdraw},withdrawal=True)
-                    return cast_training_bolt(prefix,boss)
+                    return cast_training_bolt(prefix,boss,True)
                 if bolt:
                     escaped=escape_with_phase_scroll(prefix,player,dev_state['records'])
                     if escaped is not None:return escaped
