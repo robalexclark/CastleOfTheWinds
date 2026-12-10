@@ -1870,7 +1870,8 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
     def test_campaign_mana_rest_retries_when_native_clock_advances(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         recover=source.split('def recover_safely',1)[1].split('\ndef collect_floor_healing',1)[0]
-        self.assertIn("previous_clock=state.get('clock');state=rest(prefix)",recover)
+        self.assertIn("previous_clock=state.get('clock')",recover)
+        self.assertIn("state=rest(prefix,partial=True) if wounded_recovery else rest(prefix)",recover)
         self.assertIn("field=='health' or state.get('clock')==previous_clock",recover)
 
     def test_campaign_checkpoint_never_replaces_deepest_floor_with_shallower_progress(self):
