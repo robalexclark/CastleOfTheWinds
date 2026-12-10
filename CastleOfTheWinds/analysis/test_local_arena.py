@@ -7,6 +7,8 @@ from pathlib import Path
 import struct
 import unittest
 from unittest.mock import Mock
+from types import SimpleNamespace
+import campaign_route_rules as rules
 
 from turn_driver import step
 
@@ -58,6 +60,26 @@ class LocalArenaTests(unittest.TestCase):
 
     def test_mana_rest_with_repeated_native_allocations(self):
         self.assert_recorded_step('mana_rest_handle_collision.json.gz')
+
+    def test_mana_rest_with_high_handles_keeps_stack_separate(self):
+        self.assert_recorded_step('mana-rest-high-handles-stack.json.gz')
+
+    def test_high_handle_comparison_accepts_rooted_mapping_and_rejects_mismatch(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'mana-rest-high-handles-comparison.json.gz','rt') as source:
+            fixture=json.load(source)
+        tree=ast.parse(Path(__file__).with_name('check_dungeon_entry_http.py').read_text())
+        function=next(node for node in tree.body if isinstance(node,ast.FunctionDef) and node.name=='_compare_public_step')
+        def run(args,**kwargs):
+            return SimpleNamespace(stdout=json.dumps(fixture['managed' if args[0]=='dotnet' else 'native']))
+        scope=dict(vars(rules),json=json,struct=struct,subprocess=SimpleNamespace(run=run),
+                   ANALYSIS=Path(__file__).parent,step_comparison_diagnostic={},test_now='1993-08-08T14:22:09Z',
+                   prepare_target_comparison_state=lambda operation,inputs,state:state)
+        exec(compile(ast.Module(body=[function],type_ignores=[]),'<actual-comparison>','exec'),scope)
+        request=fixture['request'];compare=scope['_compare_public_step']
+        self.assertEqual(compare('mana-rest',request['input'],request['state'])['status'],'native-managed-match')
+        fixture['managed']['messages']=['unexpected']
+        with self.assertRaisesRegex(AssertionError,'Native/managed mismatch'):
+            compare('mana-rest',request['input'],request['state'])
 
     def test_spell_death_locks_freed_handle_after_native_cleanup(self):
         self.assert_recorded_step('spell_death_freed_handle.json.gz')

@@ -17,6 +17,11 @@ SOURCE=Path(__file__).with_name('check_dungeon_entry_http.py').read_text()
 FUNCTIONS={node.name:node for node in ast.parse(SOURCE).body if isinstance(node,ast.FunctionDef)}
 def actual(name, **namespace):
     namespace.setdefault('final_floor_resources_ready',rules.final_floor_resources_ready)
+    if name=='retreat_final_floor_for_recovery':
+        namespace.setdefault('avoid_hrungnir_stair_companion',lambda prefix,state:state)
+        namespace.setdefault('recover_wounded_hrungnir_locally',lambda prefix,state:state)
+        namespace.setdefault('recover_safely',lambda prefix,state:state)
+    if name=='finish_public_part_one':namespace.setdefault('final_floor_reentry_attempted',{'test'})
     if name=='enter_area3_from_area2':namespace.setdefault('collect_early_equipment',lambda prefix,state:state)
     namespace.setdefault('early_melee_training',rules.early_melee_training)
     namespace.setdefault('campaign_training_profiles',rules.campaign_training_profiles)
@@ -46,6 +51,249 @@ def scene():
     return result
 
 class TownRecoveryIntegrationTest(unittest.TestCase):
+    def test_recorded_shield_recovery_must_escape_nearby_monster(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-shield-unsafe-recovery.json.gz','rt') as source:
+            fixture=json.load(source)
+        player=fixture['state'];view=fixture['scene'];moves=[]
+        actors=[(obj['position']['x'],obj['position']['y']) for obj in view['objects'] if any(obj['state'][:2])]
+        def nearby(prefix,state,radius):return not rules.actor_safe((state['x'],state['y']),actors,radius)
+        def phase(prefix):
+            moves.append('phase');player.update(x=2,y=20,mana=player['mana']-1);return player
+        retreat=actual('retreat_final_floor_for_recovery',
+            request=lambda path:dict(scene=view),route_to=lambda *a,**k:None,
+            actor_within=nearby,ranged_actor_can_interrupt_rest=lambda *a:False,cast_phase_door=phase)
+        result=retreat('/api/games/test',player,require_safe=True)
+        self.assertEqual(moves,['phase'])
+        self.assertEqual((result['x'],result['y']),(2,20))
+
+    def test_shield_safe_recovery_stops_after_bounded_failed_escapes(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-shield-unsafe-recovery.json.gz','rt') as source:
+            fixture=json.load(source)
+        player=fixture['state'];moves=[]
+        def phase(prefix):moves.append('phase');return player
+        retreat=actual('retreat_final_floor_for_recovery',request=lambda path:dict(scene=fixture['scene']),
+            actor_within=lambda *a:True,ranged_actor_can_interrupt_rest=lambda *a:False,cast_phase_door=phase)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertIsNone(retreat('/api/games/test',player,require_safe=True))
+        self.assertEqual(len(moves),7)
+
+    def test_recorded_safe_low_mana_stop_rests_after_last_relocation(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-safe-low-mana-stop.json.gz','rt') as source:
+            fixture=json.load(source)
+        player=fixture['state'];view=fixture['scene'];events=[]
+        actors=[(obj['position']['x'],obj['position']['y']) for obj in view['objects'] if any(obj['state'][:2])]
+        def nearby(prefix,state,radius):return not rules.actor_safe((state['x'],state['y']),actors,radius)
+        def rest(prefix):events.append('rest');player['mana']=15;return player
+        branch=next(node for node in ast.walk(FUNCTIONS['retreat_final_floor_for_recovery'])
+                    if isinstance(node,ast.If) and ast.unparse(node.test)=='relocations >= 7')
+        function=ast.parse('def check(prefix,state,relocations,require_safe):\n pass').body[0]
+        function.body=[branch]
+        scope=dict(final_floor_resources_ready=rules.final_floor_resources_ready,actor_within=nearby,
+                   ranged_actor_can_interrupt_rest=lambda *a:False,rest_for_mana=rest)
+        exec(compile(ast.fix_missing_locations(ast.Module(body=[function],type_ignores=[])),'<recovery-bound>','exec'),scope)
+        with contextlib.redirect_stdout(io.StringIO()):result=scope['check']('/api/games/test',player,7,False)
+        self.assertIs(result,player)
+        self.assertEqual(events,['rest'])
+
+    def test_recorded_manticore_landing_escapes_before_walking(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-manticore-recovery-landing.json.gz','rt') as source:
+            fixture=json.load(source)
+        player=fixture['state'];dev=fixture['dev'];calls=[]
+        actor_state=(bytes.fromhex(dev['data']),{int(h):bytes.fromhex(r) for h,r in dev['records'].items()},True)
+        ranged=actual('ranged_actor_can_interrupt_rest',training_actor_state=lambda *a:actor_state,
+                      eligible_training_actor_profiles=rules.training_actor_profiles)
+        def phase(prefix):
+            calls.append('phase');player['health']=19
+            if len(calls)==2:player['area']=19
+            return player
+        def request(path,*args,**kwargs):
+            if path.endswith('/scene'):return dict(scene=dict(width=64,height=64,cells=[]))
+            self.fail('Walked while wounded under Manticore threat')
+        retreat=actual('retreat_final_floor_for_recovery',request=request,route_to=lambda *a,**k:[3],
+            actor_within=lambda *a:False,ranged_actor_can_interrupt_rest=ranged,cast_phase_door=phase)
+        result=retreat('/api/games/test',player)
+        self.assertEqual((calls,result['area']),(['phase','phase'],19))
+
+    def test_recorded_critical_scroll_landing_escapes_before_healing(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-critical-healing-scroll.json.gz','rt') as source:
+            fixture=json.load(source)
+        initial=fixture['247']['state'];landing=fixture['280']['state'];calls=[]
+        def phase(prefix):
+            calls.append('phase')
+            return landing if len(calls)==1 else dict(landing,area=19)
+        retreat=actual('retreat_final_floor_for_recovery',
+            request=lambda path:dict(scene=dict(width=64,height=64,cells=[])),
+            actor_within=lambda *a:True,ranged_actor_can_interrupt_rest=lambda *a:True,cast_phase_door=phase,
+            http_request=lambda path:dict(state=fixture['280']['dev']),is_synchronous_healing_item=is_synchronous_healing_item,
+            use_item_and_compare=lambda *a:self.fail('Used slow healing scroll under direct ranged threat'))
+        result=retreat('/api/games/test',initial)
+        self.assertEqual((calls,result['area']),(['phase','phase'],19))
+
+    def test_critical_scroll_recovery_stops_if_escape_is_unavailable(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-critical-healing-scroll.json.gz','rt') as source:
+            fixture=json.load(source)['280']
+        player=fixture['state']
+        for spell in player['spells']:
+            if spell['index']==4:spell['canCast']=False
+        retreat=actual('retreat_final_floor_for_recovery',
+            request=lambda path:dict(scene=dict(width=64,height=64,cells=[])),
+            actor_within=lambda *a:True,ranged_actor_can_interrupt_rest=lambda *a:True,
+            http_request=lambda path:dict(state=fixture['dev']),is_synchronous_healing_item=is_synchronous_healing_item,
+            use_item_and_compare=lambda *a:self.fail('Used slow healing scroll under direct ranged threat'))
+        self.assertIsNone(retreat('/api/games/test',player))
+
+    def test_recorded_boss_guard_blocks_unsafe_approach(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-boss-guard-approach.json.gz','rt') as source:
+            fixture=json.load(source)
+        player=fixture['state'];view=fixture['scene'];routes=[]
+        def read(path,body=None,**kwargs):
+            if body is not None:self.fail('Approached Hrungnir through the adjacent Ogre')
+            return dict(scene=view) if path.endswith('/scene') else dict(state=player)
+        def route(prefix,target,*args,**kwargs):
+            routes.append(kwargs.get('excluded_positions',()))
+            return None if kwargs.get('excluded_positions') else [5]
+        approach=actual('approach_target',request=read,route_to=route,actor_within=lambda *a:True,
+            ranged_actor_can_interrupt_rest=lambda *a:True,boss_withdrawal_step=lambda *a:None,graphics=graphics(),
+            should_cast_campaign_phase_door=lambda *a:False,directions=DIRECTIONS)
+        self.assertIsNone(approach('/api/games/test',(8,42),64,64,20,target_handle=24638))
+        self.assertTrue(routes and (8,38) in routes[0])
+
+    def test_recorded_boss_guard_escape_precedes_stair_walk(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-boss-guard-approach.json.gz','rt') as source:
+            fixture=json.load(source)
+        player=fixture['state'];calls=[]
+        def phase(prefix):calls.append('phase');return dict(player,area=19)
+        retreat=actual('retreat_final_floor_for_recovery',request=lambda path:dict(scene=fixture['scene']),
+            actor_within=lambda prefix,state,radius:radius==1,ranged_actor_can_interrupt_rest=lambda *a:True,
+            route_to=lambda *a,**k:self.fail('Walked under the nearby boss and Ogre threat'),cast_phase_door=phase)
+        result=retreat('/api/games/test',player)
+        self.assertEqual((calls,result['area']),(['phase'],19))
+
+    def test_full_health_boss_approach_can_engage_guard(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-boss-guard-approach.json.gz','rt') as source:
+            fixture=json.load(source)
+        player=fixture['state'];player['health']=player['maximumHealth'];view=fixture['scene']
+        def read(path,body=None,**kwargs):
+            if body is not None:raise StopIteration('engage')
+            return dict(scene=view) if path.endswith('/scene') else dict(state=player)
+        approach=actual('approach_target',request=read,route_to=lambda *a,**kw:None if kw.get('excluded_positions') else [5],actor_within=lambda *a:True,
+            ranged_actor_can_interrupt_rest=lambda *a:True,boss_withdrawal_step=lambda *a:None,graphics=graphics(),
+            should_cast_campaign_phase_door=lambda *a:False,directions=DIRECTIONS)
+        with self.assertRaisesRegex(StopIteration,'engage'):
+            approach('/api/games/test',(8,42),64,64,20,target_handle=24638)
+
+    def test_final_boss_relocation_can_try_guard_when_wounded(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-boss-guard-approach.json.gz','rt') as source:
+            fixture=json.load(source)
+        player=fixture['state'];view=fixture['scene']
+        def read(path,body=None,**kwargs):
+            if body is not None:raise StopIteration('last attempt')
+            return dict(scene=view) if path.endswith('/scene') else dict(state=player)
+        approach=actual('approach_target',request=read,route_to=lambda *a,**kw:None if kw.get('excluded_positions') else [5],
+            actor_within=lambda *a:True,ranged_actor_can_interrupt_rest=lambda *a:True,
+            boss_withdrawal_step=lambda *a:None,graphics=graphics(),should_cast_campaign_phase_door=lambda *a:False,
+            directions=DIRECTIONS)
+        with self.assertRaisesRegex(StopIteration,'last attempt'):
+            approach('/api/games/test',(8,42),64,64,20,avoid_actor_distance=0,target_handle=24638)
+
+    def test_recorded_progressing_mana_rest_allows_one_bounded_escape(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-interrupted-last-rest.json.gz','rt') as source:
+            fixture=json.load(source)
+        snapshots={tuple(entry['state'][key] for key in ('x','y','health','mana')):entry for entry in fixture.values()}
+        phases=['586','619','652','685','718','751','784'];events=[]
+        def nearby(prefix,state,radius):
+            entry=snapshots.get(tuple(state[key] for key in ('x','y','health','mana')))
+            if entry is None:return False
+            dev=entry['dev'];actors=rules.training_actor_profiles(bytes.fromhex(dev['data']),
+                {int(h):bytes.fromhex(r) for h,r in dev['records'].items()},True)
+            return any(max(abs(point[0]-state['x']),abs(point[1]-state['y']))<=radius for point,*_ in actors)
+        def ranged(prefix,state):
+            entry=snapshots.get(tuple(state[key] for key in ('x','y','health','mana')))
+            if entry is None:return False
+            dev=entry['dev'];actors=rules.training_actor_profiles(bytes.fromhex(dev['data']),
+                {int(h):bytes.fromhex(r) for h,r in dev['records'].items()},True)
+            return any(species in (1,55,74) and max(abs(point[0]-state['x']),abs(point[1]-state['y']))<=10
+                       for point,_,_,species,_ in actors)
+        def phase(prefix):
+            events.append('phase')
+            return fixture[phases.pop(0)]['state'] if phases else dict(fixture['785']['state'],x=2,y=20,mana=5)
+        def rest(prefix):
+            events.append('rest')
+            return fixture['785']['state'] if events.count('rest')==1 else dict(fixture['785']['state'],x=2,y=20,mana=15)
+        retreat=actual('retreat_final_floor_for_recovery',
+            request=lambda path:dict(scene=dict(width=64,height=64,cells=[])),route_to=lambda *a,**k:None,
+            actor_within=nearby,ranged_actor_can_interrupt_rest=ranged,cast_phase_door=phase,rest_for_mana=rest)
+        result=retreat('/api/games/test',fixture['553']['state'])
+        self.assertEqual((result['mana'],events.count('phase'),events.count('rest')),(15,8,2))
+
+    def test_recorded_manticore_landing_walks_away_to_safe_rest_tile(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-manticore-safe-walk.json.gz','rt') as source:
+            fixture=json.load(source)
+        player=fixture['state'];view=fixture['scene'];dev=fixture['dev'];moves=[]
+        actors=[(obj['position']['x'],obj['position']['y']) for obj in view['objects'] if any(obj['state'][:2])]
+        actor_state=(bytes.fromhex(dev['data']),{int(h):bytes.fromhex(r) for h,r in dev['records'].items()},True)
+        def nearby(prefix,state,radius):return not rules.actor_safe((state['x'],state['y']),actors,radius)
+        ranged=actual('ranged_actor_can_interrupt_rest',training_actor_state=lambda *a:actor_state,
+                      eligible_training_actor_profiles=rules.training_actor_profiles)
+        def read(path,body=None,**kwargs):
+            if path.endswith('/scene'):return dict(scene=view)
+            self.assertTrue(kwargs['withdrawal']);self.assertEqual(body['action'],3)
+            moves.append(3);player['x']+=1;return player
+        def route(prefix,targets,*args,**kwargs):
+            self.assertIn((30,20),targets);return [3]
+        walk=actual('walk_to_final_floor_safe_recovery',request=read,route_to=route,
+            training_actor_state=lambda *a:actor_state,eligible_training_actor_profiles=rules.training_actor_profiles,
+            actor_within=nearby,ranged_actor_can_interrupt_rest=ranged,actor_safe=rules.actor_safe,
+            directions=DIRECTIONS,graphics=graphics())
+        result=walk('/api/games/test',player)
+        self.assertEqual((result['x'],result['y'],len(moves)),(30,20,6))
+
+    def test_final_floor_safe_walk_stops_after_damage(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-manticore-safe-walk.json.gz','rt') as source:
+            fixture=json.load(source)
+        player=fixture['state'];view=fixture['scene'];dev=fixture['dev'];moves=[]
+        actor_state=(bytes.fromhex(dev['data']),{int(h):bytes.fromhex(r) for h,r in dev['records'].items()},True)
+        def read(path,body=None,**kwargs):
+            if path.endswith('/scene'):return dict(scene=view)
+            moves.append(body['action']);return dict(player,x=25,health=29)
+        walk=actual('walk_to_final_floor_safe_recovery',request=read,route_to=lambda *a,**k:[3],
+            training_actor_state=lambda *a:actor_state,eligible_training_actor_profiles=rules.training_actor_profiles,
+            actor_within=lambda *a:False,ranged_actor_can_interrupt_rest=lambda *a:True,actor_safe=rules.actor_safe,
+            directions=DIRECTIONS,graphics=graphics())
+        self.assertIsNone(walk('/api/games/test',player))
+        self.assertEqual(moves,[3])
+
+    def test_recorded_crowded_final_floor_escapes_before_second_hit(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-crowded-boss-approach.json.gz','rt') as source:
+            fixture=json.load(source)
+        branch=next(node for node in ast.walk(FUNCTIONS['request']) if isinstance(node,ast.If) and
+                    any(isinstance(n,ast.Expr) and isinstance(n.value,ast.Call) and n.value.args and
+                        isinstance(n.value.args[0],ast.Constant) and n.value.args[0].value=='PUBLIC_CROWDED_ATTACK_ESCAPE'
+                        for n in node.body))
+        function=ast.parse('def check(body,player,scene):\n pass').body[0];function.body=[branch]
+        scope=dict(auto_phase_door=True,phase_door_positions=None,prefix='/api/games/test',
+                   should_cast_campaign_phase_door=rules.should_cast_campaign_phase_door,
+                   cast_phase_door=lambda prefix:'phase')
+        exec(compile(ast.fix_missing_locations(ast.Module(body=[function],type_ignores=[])),'<crowd-policy>','exec'),scope)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(scope['check']({'action':5},fixture['state'],fixture['scene']),'phase')
+            self.assertIsNone(scope['check']({'action':5},dict(fixture['state'],area=19),fixture['scene']))
+
+    def test_boss_approach_enables_crowded_escape_at_request_boundary(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-crowded-boss-approach.json.gz','rt') as source:
+            fixture=json.load(source)
+        player=fixture['state'];view=fixture['scene'];view.update(width=64,height=64,cells=[])
+        view['objects'].append(dict(position=dict(x=14,y=57),state=[62,96,0,0]))
+        def read(path,body=None,**kwargs):
+            if body is not None:
+                self.assertTrue(kwargs['auto_phase_door']);raise StopIteration('escape enabled')
+            return dict(scene=view) if path.endswith('/scene') else dict(state=player)
+        approach=actual('approach_target',request=read,route_to=lambda *a,**kw:[5],actor_within=lambda *a:True,
+            ranged_actor_can_interrupt_rest=lambda *a:True,boss_withdrawal_step=lambda *a:None,graphics=graphics(),
+            should_cast_campaign_phase_door=lambda *a:False,directions=DIRECTIONS)
+        with self.assertRaisesRegex(StopIteration,'escape enabled'):
+            approach('/api/games/test',(14,57),64,64,20,target_handle=24638)
+
     def test_final_floor_recovery_routes_through_closed_doors(self):
         player=dict(area=19,x=0,y=0)
         view=dict(width=3,height=1,objects=[],cells=[dict(terrain=t,objectIndex=0) for t in (1,16,1)])
@@ -841,16 +1089,15 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         costly=dict(player,spells=[dict(index=4,canCast=True,manaCost=7),dict(index=5,canCast=True,manaCost=6)])
         self.assertFalse(rules.final_floor_resources_ready(costly))
 
-    def test_boss_approach_recovers_when_mana_falls_below_reserve(self):
+    def test_boss_approach_leaves_low_mana_recovery_to_caller(self):
         player=dict(area=20,x=50,y=5,mana=5,maximumMana=21,health=36,
                     maximumHealth=36,deathReason=None,story=None,spells=[])
         view=dict(objects=[dict(position=dict(x=38,y=36),state=[60,96])])
         def read(path):return dict(scene=view) if path.endswith('/scene') else dict(state=player)
-        def retreat(prefix,state):raise StopIteration('recovery started')
-        approach=actual('approach_target',request=read,retreat_final_floor_for_recovery=retreat,
+        approach=actual('approach_target',request=read,
+            retreat_final_floor_for_recovery=lambda *a:self.fail('Recovery would be repeated by caller'),
             actor_within=lambda *a:True,route_to=lambda *a,**k:self.fail('continued boss approach on low mana'))
-        with self.assertRaisesRegex(StopIteration,'recovery started'):
-            approach('/api/games/test',(38,36),64,64,20,target_handle=24636)
+        self.assertIsNone(approach('/api/games/test',(38,36),64,64,20,target_handle=24636))
 
     def test_recorded_low_resource_boss_stop_attempts_recovery(self):
         with gzip.open(Path(__file__).with_name('fixtures')/'area20-145eb369-terminal.json.gz','rt') as f:
@@ -882,6 +1129,111 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                 else:
                     self.assertIsNone(result)
                     self.assertIn('recovery could not leave Level20',output.getvalue())
+
+    def test_recorded_low_resource_unreachable_stair_attempts_relocation(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-unreachable-stair-reload.json.gz','rt') as f:
+            capture=json.load(f)
+        player=capture['state'];view=capture['scene'];dev=capture['dev']
+        def recover(prefix,state):raise StopIteration('bounded relocation')
+        finish=actual('finish_public_part_one',request=lambda path:dict(scene=view) if path.endswith('/scene') else dict(state=player),
+            http_request=lambda path:dict(state=dev),collect_floor_healing=lambda prefix,state,level:state,
+            actor_within=lambda *a:False,ranged_actor_can_interrupt_rest=lambda *a:False,
+            has_player_shield=lambda *a:True,should_refresh_final_floor=lambda *a:False,
+            final_floor_refresh_attempted=set(),final_floor_reentry_attempted=set(),stair_routes=lambda *a:{(36,9):None},
+            nearest_target_order=list,retreat_final_floor_for_recovery=recover,
+            rest_for_mana=lambda prefix:dict(player,mana=21))
+        with self.assertRaisesRegex(StopIteration,'bounded relocation'):
+            finish('/api/games/test',player)
+
+    def test_recorded_unreachable_stair_resumes_after_resources_recover(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-unreachable-stair-reload.json.gz','rt') as f:
+            capture=json.load(f)
+        player=capture['state'];view=capture['scene'];dev=capture['dev'];calls=[];used=set()
+        def collect(prefix,state,level):
+            calls.append(state['health'])
+            if len(calls)==2:raise StopIteration('resumed on Level20')
+            return state
+        def recover(prefix,state):return dict(state,health=31,mana=12)
+        finish=actual('finish_public_part_one',request=lambda path:dict(scene=view) if path.endswith('/scene') else dict(state=player),
+            http_request=lambda path:dict(state=dev),collect_floor_healing=collect,
+            actor_within=lambda *a:False,ranged_actor_can_interrupt_rest=lambda *a:False,
+            has_player_shield=lambda *a:True,should_refresh_final_floor=lambda *a:False,
+            final_floor_refresh_attempted=set(),final_floor_reentry_attempted=used,stair_routes=lambda *a:{(36,9):None},
+            nearest_target_order=list,retreat_final_floor_for_recovery=recover)
+        with self.assertRaisesRegex(StopIteration,'resumed on Level20'):finish('/api/games/test',player)
+        self.assertEqual(calls,[23,31])
+        self.assertEqual(used,{'test'})
+
+    def test_unreachable_stair_rechecks_live_state_after_interrupted_recovery(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-unreachable-stair-reload.json.gz','rt') as f:
+            capture=json.load(f)
+        player=dict(capture['state']);view=capture['scene'];dev=capture['dev'];calls=[]
+        def collect(prefix,state,level):
+            calls.append(state['health'])
+            if len(calls)==2:raise StopIteration('resumed ready state')
+            return state
+        def recover(prefix,state):player.update(health=36,mana=17);return None
+        finish=actual('finish_public_part_one',request=lambda path:dict(scene=view) if path.endswith('/scene') else dict(state=player),
+            http_request=lambda path:dict(state=dev),collect_floor_healing=collect,
+            actor_within=lambda *a:False,ranged_actor_can_interrupt_rest=lambda *a:False,
+            has_player_shield=lambda *a:True,should_refresh_final_floor=lambda *a:False,
+            final_floor_refresh_attempted=set(),final_floor_reentry_attempted=set(),stair_routes=lambda *a:{(36,9):None},
+            nearest_target_order=list,retreat_final_floor_for_recovery=recover,
+            rest_for_mana=lambda prefix:dict(player,mana=21))
+        with self.assertRaisesRegex(StopIteration,'resumed ready state'):finish('/api/games/test',player)
+        self.assertEqual(calls,[23,36])
+
+    def test_interrupted_return_to_boss_floor_attempts_bounded_recovery(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-interrupted-arrival-recovery.json.gz','rt') as f:
+            capture=json.load(f)
+        player=capture['state'];view=capture['scene'];dev=capture['dev']
+        finish=actual('finish_public_part_one',request=lambda path:dict(scene=view) if path.endswith('/scene') else dict(state=player),
+            http_request=lambda path:dict(state=dev),collect_floor_healing=lambda prefix,state,level:state,
+            actor_within=lambda *a:True,ranged_actor_can_interrupt_rest=lambda *a:True,
+            has_player_shield=lambda *a:True,should_refresh_final_floor=lambda *a:False,
+            final_floor_refresh_attempted={'test'},final_floor_shield_recovery_attempted=set(),
+            retreat_final_floor_for_recovery=lambda *a:(_ for _ in ()).throw(StopIteration('recover again')))
+        with self.assertRaisesRegex(StopIteration,'recover again'):finish('/api/games/test',player)
+
+    def test_interrupted_return_does_not_repeat_extra_recovery(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-interrupted-arrival-recovery.json.gz','rt') as f:
+            capture=json.load(f)
+        player=capture['state'];view=capture['scene'];dev=capture['dev'];calls=[];used=set()
+        finish=actual('finish_public_part_one',request=lambda path:dict(scene=view) if path.endswith('/scene') else dict(state=player),
+            http_request=lambda path:dict(state=dev),collect_floor_healing=lambda prefix,state,level:state,
+            actor_within=lambda *a:True,ranged_actor_can_interrupt_rest=lambda *a:True,
+            has_player_shield=lambda *a:True,should_refresh_final_floor=lambda *a:False,
+            final_floor_refresh_attempted={'test'},final_floor_shield_recovery_attempted=used,
+            retreat_final_floor_for_recovery=lambda *a:calls.append('recover'))
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertIsNone(finish('/api/games/test',player))
+            self.assertIsNone(finish('/api/games/test',player))
+        self.assertEqual((calls,used),(['recover'],{'test'}))
+
+    def test_recorded_unshielded_boss_stop_has_one_bounded_recovery(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-shield-recovery-stop.json.gz','rt') as f:
+            capture=json.load(f)
+        original=capture['state'];player=dict(original);handle=capture['bossHandle'];x,y=capture['bossPosition']
+        scene=dict(width=64,height=64,cells=[],objects=[dict(position=dict(x=x,y=y),
+            state=[handle&255,handle>>8,0,0])]);recoveries=[];used=set()
+        def request(path,body=None,**kwargs):
+            return dict(scene=scene) if path.endswith('/scene') else dict(state=dict(player))
+        def retreat(prefix,state):
+            recoveries.append((state['area'],state['health'],state['mana']))
+            player.update(area=19,health=36,mana=21);return dict(player)
+        finish=actual('finish_public_part_one',request=request,actor_within=lambda *a:True,
+            ranged_actor_can_interrupt_rest=lambda *a:True,collect_floor_healing=lambda prefix,state,level:state,
+            http_request=lambda *a:dict(state=capture['dev']),has_player_shield=rules.has_player_shield,
+            final_floor_refresh_attempted={'test'},final_floor_shield_recovery_attempted=used,
+            should_refresh_final_floor=rules.should_refresh_final_floor,
+            retreat_final_floor_for_recovery=retreat,continue_public_campaign_from_floor=lambda prefix,state:'continued')
+        with contextlib.redirect_stdout(io.StringIO()):result=finish('/api/games/test',player)
+        self.assertEqual((result,recoveries),('continued',[(20,28,11)]))
+        player.update(original)
+        with contextlib.redirect_stdout(io.StringIO()) as output:result=finish('/api/games/test',player)
+        self.assertIsNone(result)
+        self.assertEqual(len(recoveries),1)
+        self.assertIn('cannot safely prepare Shield after bounded final-floor recovery',output.getvalue())
 
     def test_recorded_boss_hit_escapes_before_stair_withdrawal(self):
         with gzip.open(Path(__file__).with_name('fixtures')/'area20-145eb369-terminal.json.gz','rt') as f:
@@ -1174,6 +1526,62 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertEqual((len(phases),len(approaches)),(8,1))
         self.assertIn('cannot safely restore Shield after 8 relocations',output.getvalue())
 
+    def test_shield_relocation_exhaustion_retries_after_safe_recovery(self):
+        player=dict(area=20,x=50,y=5,mana=21,maximumMana=21,health=36,maximumHealth=36,
+                    deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1),dict(index=5,canCast=True,manaCost=1)])
+        view=dict(width=64,height=64,cells=[],objects=[dict(position=dict(x=38,y=36),state=[60,96,0,0])])
+        events=[];phases=[];used=set()
+        def phase(prefix):
+            phases.append(1)
+            if len(phases)==1:player.update(x=42,y=23,health=29,mana=12)
+            return player
+        def mana(prefix):events.append('rest');player['mana']=21;return player
+        def retreat(prefix,state,require_safe=False):
+            self.assertTrue(require_safe);events.append('safe');return player
+        def shield(prefix):events.append('shield');return player
+        finish=actual('finish_public_part_one',request=lambda path:dict(scene=view) if path.endswith('/scene') else dict(state=player),
+            actor_within=lambda *a:False,ranged_actor_can_interrupt_rest=lambda *a:'rest' in events and 'safe' not in events,
+            collect_floor_healing=lambda prefix,state,level:state,
+            http_request=lambda path:dict(state=dict(records={'24636':'104a5a005a00'},data='00')),
+            has_player_shield=lambda *a:'rest' not in events,should_refresh_final_floor=lambda *a:False,
+            final_floor_refresh_attempted={'test'},final_floor_reentry_attempted=used,
+            nearest_campaign_target_order=lambda targets,*a:list(targets),approach_target=lambda *a,**k:None,
+            cast_phase_door=phase,recover_safely=lambda prefix,state:dict(state,health=36),rest_for_mana=mana,
+            retreat_final_floor_for_recovery=retreat,cast_shield=shield)
+        finish.__globals__['finish_public_part_one']=lambda prefix,state:'retried'
+        self.assertEqual(finish('/api/games/test',player),'retried')
+        self.assertEqual((len(phases),events,used),(8,['rest','safe','shield'],{'test'}))
+
+    def test_shield_relocation_exhaustion_uses_one_extra_recovery(self):
+        for already_used in (False,True):
+            with self.subTest(already_used=already_used):
+                player=dict(area=20,x=50,y=5,mana=21,maximumMana=21,health=36,maximumHealth=36,
+                            deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1),dict(index=5,canCast=True,manaCost=1)])
+                view=dict(width=64,height=64,cells=[],objects=[dict(position=dict(x=38,y=36),state=[60,96,0,0])])
+                events=[];phases=[];extra={'test'} if already_used else set()
+                def read(path):return dict(scene=view) if path.endswith('/scene') else dict(state=player)
+                def phase(prefix):
+                    phases.append(1)
+                    if len(phases)==1:player.update(x=42,y=23,health=29,mana=12)
+                    return player
+                def recover(prefix,state):player['health']=36;return player
+                def mana(prefix):events.append('rest');player['mana']=21;return player
+                def retreat(prefix,state):events.append('retreat');player['area']=19;return player
+                finish=actual('finish_public_part_one',request=read,actor_within=lambda *a:False,
+                    ranged_actor_can_interrupt_rest=lambda *a:'rest' in events,collect_floor_healing=lambda prefix,state,level:state,
+                    http_request=lambda path:dict(state=dict(records={'24636':'104a5a005a00'},data='00')),
+                    has_player_shield=lambda *a:'rest' not in events,should_refresh_final_floor=lambda *a:False,
+                    final_floor_refresh_attempted={'test'},final_floor_shield_recovery_attempted=extra,
+                    nearest_campaign_target_order=lambda targets,*a:list(targets),
+                    approach_target=lambda *a,**k:None,cast_phase_door=phase,recover_safely=recover,rest_for_mana=mana,
+                    retreat_final_floor_for_recovery=retreat,continue_public_campaign_from_floor=lambda prefix,state:'resumed',
+                    cast_shield=lambda *a:self.fail('Cast Shield under a persistent ranged threat'))
+                with contextlib.redirect_stdout(io.StringIO()):result=finish('/api/games/test',player)
+                self.assertEqual(len(phases),8)
+                self.assertEqual(result,None if already_used else 'resumed')
+                self.assertEqual(events,['rest'] if already_used else ['rest','retreat'])
+                self.assertIn('test',extra)
+
     def test_shield_recovery_exhaustion_uses_level19_recovery(self):
         player=dict(area=20,x=50,y=5,mana=21,maximumMana=21,health=36,maximumHealth=36,
                     deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1),dict(index=5,canCast=True,manaCost=1)])
@@ -1337,6 +1745,22 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         with self.assertRaises(StopIteration):finish('/api/games/game',player)
         self.assertEqual(approaches,[(1,0),(1,0)])
 
+    def test_final_floor_refresh_checks_boss_before_up_stair(self):
+        player=dict(area=20,x=0,y=0,health=12,maximumHealth=39,mana=1,maximumMana=20,
+                    spells=[],deathReason=None)
+        view=dict(width=2,height=1,cells=[dict(terrain=1),dict(terrain=18)],objects=[])
+        def read(path,body=None,**kwargs):
+            if body is None:return dict(scene=view)
+            self.fail('Used up stair before checking for Hrungnir')
+        def avoid(prefix,state):raise StopIteration('checked stair follower')
+        finish=actual('finish_public_part_one',request=read,http_request=lambda path:dict(state=dict(records={})),
+            collect_floor_healing=lambda prefix,state,level:state,
+            actor_within=lambda prefix,state,radius:radius==1 and state['x']==1,
+            final_floor_refresh_attempted=set(),should_refresh_final_floor=lambda *a:True,
+            stair_routes=lambda *a:{(1,0):[3]},nearest_target_order=list,
+            approach_target=lambda *a,**k:(dict(player,x=1),view,1),avoid_hrungnir_stair_companion=avoid)
+        with self.assertRaisesRegex(StopIteration,'checked stair follower'):finish('/api/games/test',player)
+
     def test_interrupted_final_floor_mana_refresh_returns_to_town_before_resuming(self):
         for mana,destination,expected in ((3,7,7),(15,7,19),(3,18,None)):
             with self.subTest(mana=mana,destination=destination):
@@ -1373,6 +1797,118 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                 self.assertEqual(None if result is None else result['area'],expected)
                 self.assertEqual(calls,(['town'] if mana<15 else [])+
                                  ([] if expected is None else [('resume',expected)]))
+
+    def test_final_floor_recovery_accepts_recorded_fifteen_mana(self):
+        initial=dict(area=20,x=0,y=0,health=12,maximumHealth=36,mana=3,
+                     maximumMana=21,spells=[],deathReason=None)
+        current=dict(initial);scene=dict(width=1,height=1,cells=[dict(terrain=18)],objects=[]);calls=[]
+        def request(path,body=None,**kwargs):
+            if path.endswith('/scene'):return dict(scene=scene)
+            if body is not None:current.update(area=19,health=36,mana=15)
+            return dict(current) if body is not None else dict(state=dict(current))
+        def retreat(prefix,state):calls.append('town');return dict(state,area=7)
+        finish=actual('finish_public_part_one',request=request,
+            http_request=lambda *a:dict(state=dict(records={})),
+            collect_floor_healing=lambda prefix,state,level:state,
+            actor_within=lambda *a:False,final_floor_refresh_attempted=set(),
+            should_refresh_final_floor=lambda *a:True,stair_routes=lambda *a:{(0,0):[]},
+            nearest_target_order=list,approach_target=lambda *a,**k:(dict(current),scene,0),
+            recover_safely=lambda prefix,state:state,ranged_actor_can_interrupt_rest=lambda *a:False,
+            rest_for_mana=lambda *a:dict(current),retreat_to_town=retreat,
+            is_recovery_town=rules.is_recovery_town,ready_final_floor_scroll=lambda prefix,state:state,
+            continue_public_campaign_from_floor=lambda prefix,state:state,json=json)
+        with contextlib.redirect_stdout(io.StringIO()):result=finish('/api/games/test',initial)
+        self.assertEqual((result['area'],result['health'],result['mana'],calls),(19,36,15,[]))
+
+    def test_final_floor_recovery_checks_resources_after_shield(self):
+        for mana,expected in ((15,19),(11,7)):
+            with self.subTest(mana=mana):
+                spells=[dict(index=4,canCast=True,manaCost=1),dict(index=5,canCast=True,manaCost=1)]
+                initial=dict(area=20,x=0,y=0,health=12,maximumHealth=36,mana=3,
+                             maximumMana=21,spells=spells,deathReason=None)
+                current=dict(initial);scene=dict(width=1,height=1,cells=[dict(terrain=18)],objects=[]);calls=[]
+                def request(path,body=None,**kwargs):
+                    if path.endswith('/scene'):return dict(scene=scene)
+                    if body is not None:current.update(area=19,health=36,mana=mana)
+                    return dict(current) if body is not None else dict(state=dict(current))
+                def shield(prefix):calls.append('shield');current['mana']-=1;return dict(current)
+                def retreat(prefix,state):calls.append('town');current['area']=7;return dict(current)
+                finish=actual('finish_public_part_one',request=request,
+                    http_request=lambda *a:dict(state=dict(records={})),
+                    collect_floor_healing=lambda prefix,state,level:state,
+                    actor_within=lambda *a:False,final_floor_refresh_attempted=set(),
+                    should_refresh_final_floor=lambda *a:True,stair_routes=lambda *a:{(0,0):[]},
+                    nearest_target_order=list,approach_target=lambda *a,**k:(dict(current),scene,0),
+                    recover_safely=lambda prefix,state:state,ranged_actor_can_interrupt_rest=lambda *a:False,
+                    rest_for_mana=lambda *a:dict(current),retreat_to_town=retreat,
+                    is_recovery_town=rules.is_recovery_town,ready_final_floor_scroll=lambda prefix,state:state,
+                    has_player_shield=lambda *a:False,cast_shield=shield,
+                    continue_public_campaign_from_floor=lambda prefix,state:state,json=json)
+                with contextlib.redirect_stdout(io.StringIO()):result=finish('/api/games/test',initial)
+                self.assertEqual(result['area'],expected)
+                self.assertEqual(calls,['shield']+(['town'] if expected==7 else []))
+
+    def test_level19_recover_safely_readies_next_potion_after_healing(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area19-145eb369-after-potion.json.gz','rt') as f:
+            captured=json.load(f)
+        for ranged in (False,True):
+            with self.subTest(ranged=ranged):
+                calls=[]
+                def ready(prefix,state):calls.append('ready');raise StopIteration('ready')
+                def rest(prefix):calls.append('rest');raise StopIteration('rest')
+                recover=actual('recover_safely',http_request=lambda *a:dict(state=dict(records={})),
+                    has_timed_effect=lambda *a:False,actor_within=lambda *a:False,
+                    ranged_actor_can_interrupt_rest=lambda *a:ranged,ready_healing_potion=ready,
+                    rest_for_health=lambda *a:self.fail('Health already full'),rest_for_mana=rest,
+                    has_player_shield=lambda *a:False)
+                with self.assertRaises(StopIteration):recover('/api/games/test',dict(captured))
+                self.assertEqual(calls,['rest'] if ranged else ['ready'])
+
+    def test_level19_recovery_rechecks_ranged_threat_after_readying(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area19-145eb369-after-potion.json.gz','rt') as f:
+            captured=json.load(f)
+        checks=[]
+        def ranged(*args):checks.append(1);return len(checks)>1
+        def ready(prefix,state):
+            player=copy.deepcopy(state)
+            next(slot for slot in player['equipment'] if slot['slot']==7)['handle']=17
+            return player
+        recover=actual('recover_safely',http_request=lambda *a:dict(state=dict(records={})),
+            has_timed_effect=lambda *a:False,actor_within=lambda *a:False,
+            ranged_actor_can_interrupt_rest=ranged,ready_healing_potion=ready,
+            rest_for_health=lambda *a:self.fail('Unexpected health rest'),
+            rest_for_mana=lambda *a:self.fail('Rested after a ranged threat appeared'))
+        result=recover('/api/games/test',captured)
+        self.assertEqual(len(checks),2)
+        self.assertEqual(next(slot for slot in result['equipment'] if slot['slot']==7)['handle'],17)
+
+    def test_level19_recovery_readies_potion_before_a_safe_mana_rest(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area19-145eb369-after-potion.json.gz','rt') as f:
+            captured=json.load(f)
+        for threatened in (False,True):
+            with self.subTest(threatened=threatened):
+                initial=dict(area=20,x=0,y=0,health=36,maximumHealth=36,mana=21,
+                             maximumMana=21,spells=[],deathReason=None)
+                current=dict(initial);scene=dict(width=1,height=1,cells=[dict(terrain=18)],objects=[]);calls=[]
+                def request(path,body=None,**kwargs):
+                    if path.endswith('/scene'):return dict(scene=scene)
+                    if body is not None:current.update(captured)
+                    return dict(current) if body is not None else dict(state=dict(current))
+                def ready(prefix,state):calls.append('ready');raise StopIteration('ready')
+                def phase(prefix):calls.append('phase');raise StopIteration('phase')
+                finish=actual('finish_public_part_one',request=request,
+                    http_request=lambda *a:dict(state=dict(records={},data='00')),
+                    collect_floor_healing=lambda prefix,state,level:state,
+                    actor_within=lambda prefix,state,distance:threatened and state['area']==19,
+                    ranged_actor_can_interrupt_rest=lambda prefix,state:threatened and state['area']==19,
+                    final_floor_refresh_attempted=set(),should_refresh_final_floor=lambda *a:True,
+                    stair_routes=lambda *a:{(0,0):[]},nearest_target_order=list,
+                    approach_target=lambda *a,**k:(dict(current),scene,0),
+                    recover_safely=lambda prefix,state:state,ready_healing_potion=ready,cast_phase_door=phase,
+                    rest_for_mana=lambda *a:self.fail('Rested before readying a potion'))
+                with contextlib.redirect_stdout(io.StringIO()),self.assertRaises(StopIteration):
+                    finish('/api/games/test',initial)
+                self.assertEqual(calls,['phase'] if threatened else ['ready'])
 
     def test_level19_retreat_readies_healing_only_when_safe(self):
         for threatened in (False, True):
@@ -1522,6 +2058,17 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                     creature_definitions=b'',graphics=b'',cast_training_bolt=lambda prefix,target:target)
         self.assertEqual(move(prefix+'/move',{'action':3},training_target_positions={(15,10)}),(13,10))
 
+    def test_level19_critical_retreat_with_no_mana_withdraws_before_attack(self):
+        player=dict(area=19,x=15,y=19,health=6,maximumHealth=36,mana=0,maximumMana=21,
+                    deathReason=None,story=None,spells=[],equipment=[],bag=[])
+        view=dict(width=64,height=64,cells=[],objects=[])
+        def read(path):return dict(scene=view) if path.endswith('/scene') else dict(state=player)
+        approach=actual('approach_target',request=read,actor_within=lambda *a:True,
+            withdraw_for_recovery=lambda *a:(_ for _ in ()).throw(StopIteration('withdrew')),
+            route_to=lambda *a,**k:self.fail('Continued toward attacker with critical health'))
+        with self.assertRaisesRegex(StopIteration,'withdrew'):
+            approach('/api/games/test',(14,40),64,64,19,planned_retreat=True)
+
     def test_recovery_withdrawal_replans_until_both_threats_are_clear(self):
         player=dict(area=20,x=0,y=0,health=26,mana=17,deathReason=None)
         moves=[];rests=[]
@@ -1544,6 +2091,36 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertEqual(moves,list(range(6)));self.assertEqual(rests,[6])
         self.assertEqual((result['health'],result['mana']),(36,21))
 
+    def test_wounded_hrungnir_prefers_safe_same_floor_recovery(self):
+        player=dict(area=20,x=30,y=30,health=22,maximumHealth=36,mana=16,maximumMana=21,deathReason=None)
+        actors=[((9,32),66,90,74,False)]
+        calls=[]
+        def recover(prefix,state):calls.append('rest');return dict(state,health=36,mana=21)
+        local=actual('recover_wounded_hrungnir_locally',training_actor_state=lambda *a:(None,None,False),
+            eligible_training_actor_profiles=lambda *a:actors,actor_within=lambda *a:False,
+            ranged_actor_can_interrupt_rest=lambda *a:False,recover_safely=recover)
+        result=local('/api/games/test',player)
+        self.assertEqual((result['health'],result['mana'],calls),(36,21,['rest']))
+        actors[:]=[((9,32),90,90,74,False)]
+        self.assertIs(local('/api/games/test',player),player)
+        self.assertEqual(calls,['rest'])
+        threatened=actual('recover_wounded_hrungnir_locally',actor_within=lambda *a:True,
+                          ranged_actor_can_interrupt_rest=lambda *a:False,
+                          training_actor_state=lambda *a:self.fail('Inspected boss during nearby threat'))
+        self.assertIs(threatened('/api/games/test',player),player)
+
+    def test_final_floor_retreat_uses_ready_local_recovery_before_stair(self):
+        player=dict(area=20,x=30,y=30,health=22,maximumHealth=36,mana=16,maximumMana=21,
+                    deathReason=None,spells=[])
+        calls=[]
+        def local(prefix,state):calls.append('recover');return dict(state,health=36,mana=21)
+        retreat=actual('retreat_final_floor_for_recovery',
+            request=lambda path:dict(scene=dict(width=1,height=1,cells=[dict(terrain=18)])),
+            actor_within=lambda *a:False,ranged_actor_can_interrupt_rest=lambda *a:False,
+            recover_wounded_hrungnir_locally=local,route_to=lambda *a,**k:self.fail('Moved before local recovery'))
+        result=retreat('/api/games/test',player)
+        self.assertEqual((result['area'],result['health'],calls),(20,36,['recover']))
+
     def test_final_floor_retreat_escapes_critical_ranged_threat_before_walking(self):
         player=dict(area=20,x=35,y=8,health=6,maximumHealth=36,mana=15,maximumMana=21,
                     deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1)])
@@ -1554,6 +2131,152 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             actor_within=lambda *a:False,ranged_actor_can_interrupt_rest=lambda *a:True,
             cast_phase_door=phase)
         with self.assertRaisesRegex(StopIteration,'emergency Phase Door'):retreat('/api/games/test',player)
+
+    def test_up_stair_escapes_adjacent_hrungnir_before_he_can_follow(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-hrungnir-up-stair.json.gz','rt') as f:
+            capture=json.load(f)
+        player=capture['state'];dev=capture['dev']
+        data=bytes.fromhex(dev['data']);records={int(k):bytes.fromhex(v) for k,v in dev['records'].items()}
+        profiles=rules.training_actor_profiles(data,records,True)
+        self.assertTrue(any(profile[0]==(37,8) and profile[3]==74 for profile in profiles))
+        escape=actual('avoid_hrungnir_stair_companion',training_actor_state=lambda *a:(data,records,False),
+                      eligible_training_actor_profiles=rules.training_actor_profiles,
+                      cast_phase_door=lambda prefix:dict(player,x=12,y=42,mana=18))
+        result=escape('/api/games/test',player)
+        self.assertEqual((result['x'],result['y'],result['mana']),(12,42,18))
+        no_move=actual('avoid_hrungnir_stair_companion',training_actor_state=lambda *a:(None,None,False),
+                       eligible_training_actor_profiles=lambda *a:profiles,cast_phase_door=lambda prefix:dict(player))
+        self.assertIsNone(no_move('/api/games/test',player))
+        no_escape=actual('avoid_hrungnir_stair_companion',training_actor_state=lambda *a:(None,None,False),
+                         eligible_training_actor_profiles=lambda *a:profiles,
+                         http_request=lambda *a:dict(state=dict(records={})),escape_with_phase_scroll=lambda *a:None)
+        self.assertIsNone(no_escape('/api/games/test',dict(player,mana=0)))
+        clear=actual('avoid_hrungnir_stair_companion',training_actor_state=lambda *a:(None,None,False),
+                     eligible_training_actor_profiles=lambda *a:[])
+        self.assertIs(clear('/api/games/test',player),player)
+
+    def test_final_floor_retreat_rechecks_threat_after_walking_injury(self):
+        player=dict(area=20,x=37,y=7,health=24,maximumHealth=41,mana=19,maximumMana=24,
+                    deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1)])
+        events=[]
+        def read(path,body=None,**kwargs):
+            if path.endswith('/scene'):return dict(scene=dict(width=64,height=64,cells=[dict(terrain=18)]))
+            events.append('move');player.update(x=36,y=8,health=13);return player
+        def phase(prefix):events.append('phase');raise StopIteration('escaped')
+        retreat=actual('retreat_final_floor_for_recovery',request=read,
+            route_to=lambda *a,**k:[6],actor_within=lambda prefix,state,radius:state['health']<24,
+            ranged_actor_can_interrupt_rest=lambda prefix,state:state['health']<24,cast_phase_door=phase)
+        with self.assertRaisesRegex(StopIteration,'escaped'):retreat('/api/games/test',player)
+        self.assertEqual(events,['move','phase'])
+
+    def test_final_floor_retreat_escapes_new_ranged_threat_at_low_health(self):
+        player=dict(area=20,x=30,y=11,health=2,maximumHealth=36,mana=17,maximumMana=21,
+                    deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1)])
+        calls=[]
+        def phase(prefix):
+            calls.append('phase')
+            if len(calls)==3:raise StopIteration('escaped new threat')
+            return dict(player,x=24,y=17,mana=16)
+        def read(path,body=None,**kwargs):
+            if path.endswith('/scene'):return dict(scene=dict(width=1,height=1,cells=[dict(terrain=18)]))
+            calls.append('move');return dict(player,x=25,y=16,mana=16)
+        retreat=actual('retreat_final_floor_for_recovery',request=read,route_to=lambda *a,**k:[2],
+            actor_within=lambda *a:False,ranged_actor_can_interrupt_rest=lambda prefix,state:state['x']!=24,
+            cast_phase_door=phase)
+        with self.assertRaisesRegex(StopIteration,'escaped new threat'):retreat('/api/games/test',player)
+        self.assertEqual(calls,['phase','move','phase'])
+
+    def test_final_floor_retreat_stops_at_critical_health_without_ranged_escape(self):
+        player=dict(area=20,x=30,y=11,health=2,maximumHealth=36,mana=0,maximumMana=21,
+                    deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1)])
+        retreat=actual('retreat_final_floor_for_recovery',
+            request=lambda path:dict(scene=dict(width=1,height=1,cells=[dict(terrain=18)])),
+            route_to=lambda *a,**k:self.fail('Walked under ranged threat without an escape'),
+            actor_within=lambda *a:False,ranged_actor_can_interrupt_rest=lambda *a:True)
+        self.assertIsNone(retreat('/api/games/test',player))
+
+    def test_final_floor_retreat_escapes_walking_injury_after_three_relocations(self):
+        player=dict(area=20,x=38,y=4,health=31,maximumHealth=36,mana=13,maximumMana=21,
+                    deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1)])
+        calls=[]
+        def phase(prefix):
+            calls.append('phase');player['mana']-=1
+            if calls.count('phase')==4:raise StopIteration('emergency escape')
+            return dict(player)
+        def read(path,body=None,**kwargs):
+            if path.endswith('/scene'):return dict(scene=dict(width=1,height=1,cells=[dict(terrain=18)]))
+            calls.append('move');player.update(health=5);return dict(player)
+        retreat=actual('retreat_final_floor_for_recovery',request=read,
+            route_to=lambda *a,**k:[6] if calls.count('phase')>=3 else None,
+            actor_within=lambda prefix,state,radius:state['health']<10,
+            ranged_actor_can_interrupt_rest=lambda *a:False,cast_phase_door=phase)
+        with self.assertRaisesRegex(StopIteration,'emergency escape'):retreat('/api/games/test',dict(player))
+        self.assertEqual(calls,['phase','phase','phase','move','phase'])
+
+    def test_town_retreat_checks_hrungnir_before_level20_up_stair(self):
+        player=dict(area=20,x=0,y=0,health=13,mana=19,deathReason=None)
+        view=dict(width=1,height=1,cells=[dict(terrain=18)])
+        def avoid(prefix,state):raise StopIteration('checked boss before stair')
+        retreat=actual('retreat_to_town',is_recovery_town=is_recovery_town,
+            request=lambda path,body=None,**kw:dict(scene=view) if body is None else self.fail('Used stair before boss check'),
+            ready_healing_potion=lambda prefix,state:state,actor_within=lambda *a:True,
+            avoid_hrungnir_stair_companion=avoid)
+        with self.assertRaisesRegex(StopIteration,'checked boss before stair'):retreat('/api/games/test',player)
+
+    def test_final_floor_retreat_replans_after_avoiding_stair_follower(self):
+        player=dict(area=20,x=36,y=9,health=36,maximumHealth=36,mana=20,maximumMana=21,
+                    deathReason=None,spells=[])
+        calls=[]
+        def read(path,body=None,**kwargs):
+            if path.endswith('/scene'):return dict(scene=dict(width=1,height=1,cells=[dict(terrain=18)]))
+            calls.append('up');return dict(player,area=19)
+        def avoid(prefix,state):calls.append('escape');return dict(state,x=20,y=20)
+        retreat=actual('retreat_final_floor_for_recovery',request=read,
+            route_to=lambda *a,**k:[],actor_within=lambda prefix,state,distance:state['x']==36,
+            ranged_actor_can_interrupt_rest=lambda *a:False,avoid_hrungnir_stair_companion=avoid)
+        self.assertEqual(retreat('/api/games/test',player)['area'],19)
+        self.assertEqual(calls,['escape','up'])
+
+    def test_final_floor_retreat_uses_ready_potion_after_relocation_injury(self):
+        player=dict(area=20,x=19,y=46,health=15,maximumHealth=36,mana=12,maximumMana=21,
+                    deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1)],
+                    useMenu=[dict(handle=24608,enabled=True)])
+        events=[]
+        def phase(prefix):events.append('phase');return dict(player,x=16,y=41,health=11)
+        def use(prefix,handle):events.append(('potion',handle));raise StopIteration('healed')
+        retreat=actual('retreat_final_floor_for_recovery',
+            request=lambda path:dict(scene=dict(width=1,height=1,cells=[dict(terrain=18)])),
+            route_to=lambda *a,**k:self.fail('Walked before using ready healing potion'),
+            actor_within=lambda *a:True,ranged_actor_can_interrupt_rest=lambda *a:True,
+            cast_phase_door=phase,http_request=lambda path:dict(state=dict(records={'24608':'010a2003000000005402110064100000280010000000'})),
+            is_synchronous_healing_item=is_synchronous_healing_item,use_item_and_compare=use)
+        with self.assertRaisesRegex(StopIteration,'healed'):retreat('/api/games/test',player)
+        self.assertEqual(events,['phase',('potion',24608)])
+
+    def test_final_floor_retreat_readies_potion_when_safe_at_critical_health(self):
+        player=dict(area=20,x=25,y=20,health=6,maximumHealth=36,mana=13,maximumMana=21,
+                    deathReason=None,spells=[],useMenu=[],bag=[dict(handle=24604)],
+                    equipment=[dict(slot=7,handle=0)])
+        def ready(prefix,state):raise StopIteration('ready potion')
+        retreat=actual('retreat_final_floor_for_recovery',
+            request=lambda path:dict(scene=dict(width=1,height=1,cells=[dict(terrain=18)])),
+            route_to=lambda *a,**k:self.fail('Walked before readying potion'),
+            actor_within=lambda *a:False,ranged_actor_can_interrupt_rest=lambda *a:False,
+            ready_healing_potion=ready)
+        with self.assertRaisesRegex(StopIteration,'ready potion'):retreat('/api/games/test',player)
+
+    def test_final_floor_retreat_allows_a_long_reachable_stair_route(self):
+        player=dict(area=20,x=0,y=0,health=36,maximumHealth=36,mana=21,maximumMana=21,
+                    deathReason=None,spells=[])
+        def read(path,body=None,**kwargs):
+            if path.endswith('/scene'):return dict(scene=dict(width=1,height=1,cells=[dict(terrain=18)]))
+            if body['action']==9:return dict(player,area=19)
+            player['x']+=1;return player
+        retreat=actual('retreat_final_floor_for_recovery',request=read,
+            route_to=lambda *a,**k:[3] if player['x']<65 else [],
+            actor_within=lambda *a:False,ranged_actor_can_interrupt_rest=lambda *a:False)
+        self.assertEqual(retreat('/api/games/test',player)['area'],19)
+        self.assertEqual(player['x'],65)
 
     def test_final_floor_retreat_relocates_when_up_stair_is_unreachable(self):
         player=dict(area=20,x=34,y=37,health=15,maximumHealth=36,mana=16,maximumMana=21,
@@ -1570,6 +2293,137 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertIsNotNone(result,'Unreachable up stair did not trigger relocation')
         self.assertEqual((result['area'],len(relocations),moves),(19,1,[9]))
 
+    def test_final_floor_retreat_returns_ready_state_when_stair_is_still_blocked(self):
+        player=dict(area=20,x=24,y=17,health=31,maximumHealth=36,mana=15,maximumMana=21,
+                    deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1)])
+        phases=[]
+        def phase(prefix):phases.append(1);player['mana']-=1;return dict(player)
+        retreat=actual('retreat_final_floor_for_recovery',
+            request=lambda path:dict(scene=dict(width=1,height=1,cells=[dict(terrain=18)])),
+            route_to=lambda *a,**k:None,actor_within=lambda *a:False,
+            ranged_actor_can_interrupt_rest=lambda *a:False,cast_phase_door=phase)
+        result=retreat('/api/games/test',dict(player))
+        self.assertEqual((result['health'],result['mana'],len(phases)),(31,12,3))
+
+    def test_final_floor_retreat_replenishes_mana_after_blocked_stair_relocations(self):
+        player=dict(area=20,x=50,y=50,health=36,maximumHealth=36,mana=10,maximumMana=21,
+                    deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1)])
+        calls=[]
+        def phase(prefix):calls.append('phase');player['mana']-=1;player['x']-=1;return dict(player)
+        def rest(prefix):calls.append('rest');player['mana']=21;return dict(player)
+        def read(path,body=None,**kwargs):
+            if path.endswith('/scene'):return dict(scene=dict(width=1,height=1,cells=[dict(terrain=18)]))
+            calls.append('up');return dict(player,area=19)
+        retreat=actual('retreat_final_floor_for_recovery',request=read,
+            route_to=lambda *a,**k:[] if 'rest' in calls else None,
+            actor_within=lambda *a:len(calls)==3,ranged_actor_can_interrupt_rest=lambda *a:False,
+            cast_phase_door=phase,rest_for_mana=rest)
+        result=retreat('/api/games/test',dict(player))
+        self.assertEqual(result['area'],19)
+        self.assertEqual(calls,['phase','phase','phase','phase','rest','up'])
+
+    def test_final_floor_retreat_heals_after_relocation_limit_when_potion_ready(self):
+        player=dict(area=20,x=23,y=21,health=25,maximumHealth=36,mana=16,maximumMana=21,
+                    deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1)],
+                    useMenu=[dict(handle=24600,enabled=True)])
+        calls=[]
+        def phase(prefix):calls.append('phase');player['mana']-=1;player['x']-=1;return dict(player)
+        def use(prefix,handle):calls.append('heal');player['health']=36;return dict(player,useMenu=[])
+        def read(path,body=None,**kwargs):
+            if path.endswith('/scene'):return dict(scene=dict(width=1,height=1,cells=[dict(terrain=18)]))
+            calls.append('up');return dict(player,area=19)
+        retreat=actual('retreat_final_floor_for_recovery',request=read,
+            route_to=lambda *a,**k:[] if 'heal' in calls else None,
+            actor_within=lambda *a:len(calls)==3,ranged_actor_can_interrupt_rest=lambda *a:False,
+            cast_phase_door=phase,use_item_and_compare=use,is_synchronous_healing_item=lambda *a:True,
+            http_request=lambda path:dict(state=dict(records={'24600':'0100'})))
+        self.assertEqual(retreat('/api/games/test',dict(player))['area'],19)
+        self.assertEqual(calls,['phase','phase','phase','phase','heal','up'])
+
+    def test_final_floor_retreat_readies_bag_potion_after_escape_at_relocation_limit(self):
+        player=dict(area=20,x=38,y=7,health=20,maximumHealth=36,mana=15,maximumMana=21,
+                    deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1)],
+                    useMenu=[],equipment=[dict(slot=7,handle=0)],bag=[dict(handle=24598)])
+        calls=[]
+        def phase(prefix):calls.append('phase');player['mana']-=1;player['x']-=1;return dict(player)
+        def ready(prefix,state):calls.append('ready');return dict(state,useMenu=[dict(handle=24598,enabled=True)])
+        def use(prefix,handle):calls.append('heal');player['health']=36;return dict(player,useMenu=[])
+        def read(path,body=None,**kwargs):
+            if path.endswith('/scene'):return dict(scene=dict(width=1,height=1,cells=[dict(terrain=18)]))
+            calls.append('up');return dict(player,area=19)
+        retreat=actual('retreat_final_floor_for_recovery',request=read,
+            route_to=lambda *a,**k:[] if 'heal' in calls else None,
+            actor_within=lambda prefix,state,distance:len(calls) in (0,1,2,3),
+            ranged_actor_can_interrupt_rest=lambda *a:False,cast_phase_door=phase,
+            ready_healing_potion=ready,use_item_and_compare=use,is_synchronous_healing_item=lambda *a:True,
+            http_request=lambda path:dict(state=dict(records={'24598':'0100'})))
+        self.assertEqual(retreat('/api/games/test',dict(player))['area'],19)
+        self.assertEqual(calls,['phase','phase','phase','phase','ready','heal','up'])
+
+    def test_final_floor_retreat_returns_ready_state_after_bounded_recovery(self):
+        player=dict(area=20,x=23,y=21,health=25,maximumHealth=36,mana=20,maximumMana=21,
+                    deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1)],
+                    useMenu=[dict(handle=24600,enabled=True)])
+        phases=[]
+        def phase(prefix):phases.append(1);player['mana']-=1;return dict(player)
+        def use(prefix,handle):player['health']=36;return dict(player,useMenu=[])
+        retreat=actual('retreat_final_floor_for_recovery',
+            request=lambda path:dict(scene=dict(width=1,height=1,cells=[dict(terrain=18)])),
+            route_to=lambda *a,**k:None,actor_within=lambda *a:False,
+            ranged_actor_can_interrupt_rest=lambda *a:False,cast_phase_door=phase,
+            use_item_and_compare=use,is_synchronous_healing_item=lambda *a:True,
+            http_request=lambda path:dict(state=dict(records={'24600':'0100'})))
+        result=retreat('/api/games/test',dict(player))
+        self.assertEqual((result['health'],result['mana'],len(phases)),(36,13,7))
+
+    def test_final_floor_retreat_retries_threatened_relocation_before_healing(self):
+        player=dict(area=20,x=38,y=7,health=20,maximumHealth=36,mana=15,maximumMana=21,
+                    deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1)],
+                    useMenu=[],equipment=[dict(slot=7,handle=0)],bag=[dict(handle=24598)])
+        calls=[]
+        def phase(prefix):calls.append('phase');player['mana']-=1;return dict(player)
+        def ready(prefix,state):calls.append('ready');return dict(state,useMenu=[dict(handle=24598,enabled=True)])
+        def use(prefix,handle):calls.append('heal');player['health']=36;return dict(player,useMenu=[])
+        def read(path,body=None,**kwargs):
+            if path.endswith('/scene'):return dict(scene=dict(width=1,height=1,cells=[dict(terrain=18)]))
+            calls.append('up');return dict(player,area=19,mana=21)
+        retreat=actual('retreat_final_floor_for_recovery',request=read,
+            route_to=lambda *a,**k:[] if 'heal' in calls else None,
+            actor_within=lambda *a:calls.count('phase')<5,ranged_actor_can_interrupt_rest=lambda *a:False,
+            cast_phase_door=phase,ready_healing_potion=ready,use_item_and_compare=use,
+            is_synchronous_healing_item=lambda *a:True,http_request=lambda path:dict(state=dict(records={'24598':'0100'})))
+        self.assertEqual(retreat('/api/games/test',dict(player))['area'],19)
+        self.assertEqual(calls,['phase']*5+['ready','heal','up'])
+
+    def test_final_floor_retreat_heals_without_potion_after_reaching_safety(self):
+        player=dict(area=20,x=33,y=11,health=2,maximumHealth=36,mana=20,maximumMana=21,
+                    deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1)],useMenu=[],bag=[])
+        calls=[]
+        def phase(prefix):calls.append('phase');player['mana']-=1;return dict(player)
+        def rest(prefix,state):calls.append('health');player['health']=36;return dict(player)
+        def read(path,body=None,**kwargs):
+            if path.endswith('/scene'):return dict(scene=dict(width=1,height=1,cells=[dict(terrain=18)]))
+            calls.append('up');return dict(player,area=19)
+        retreat=actual('retreat_final_floor_for_recovery',request=read,
+            route_to=lambda *a,**k:[] if 'health' in calls else None,
+            actor_within=lambda *a:False,ranged_actor_can_interrupt_rest=lambda *a:calls.count('phase')<4,
+            cast_phase_door=phase,recover_safely=rest)
+        self.assertEqual(retreat('/api/games/test',dict(player))['area'],19)
+        self.assertEqual(calls,['phase']*4+['health','up'])
+
+    def test_final_floor_retreat_does_not_rest_under_persistent_threat(self):
+        player=dict(area=20,x=50,y=50,health=36,maximumHealth=36,mana=10,maximumMana=21,
+                    deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1)])
+        phases=[]
+        def phase(prefix):phases.append(1);player['mana']-=1;return dict(player)
+        retreat=actual('retreat_final_floor_for_recovery',
+            request=lambda path:dict(scene=dict(width=1,height=1,cells=[dict(terrain=18)])),
+            route_to=lambda *a,**k:None,actor_within=lambda *a:len(phases)>=3,
+            ranged_actor_can_interrupt_rest=lambda *a:False,cast_phase_door=phase,
+            rest_for_mana=lambda *a:self.fail('Rested while threatened'))
+        self.assertIsNone(retreat('/api/games/test',player))
+        self.assertEqual(len(phases),7)
+
     def test_final_floor_retreat_limits_unreachable_stair_relocations(self):
         player=dict(area=20,x=34,y=37,health=15,maximumHealth=36,mana=16,maximumMana=21,
                     deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1)])
@@ -1582,7 +2436,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         output=io.StringIO()
         with contextlib.redirect_stdout(output):self.assertIsNone(retreat('/api/games/test',player))
         self.assertEqual(len(phases),3)
-        self.assertIn('up stair unreachable after 3 relocations',output.getvalue())
+        self.assertIn('health did not recover after 3 relocations',output.getvalue())
 
     def test_final_floor_retreat_limits_level19_escape_casts(self):
         player=dict(area=20,x=0,y=0,health=15,maximumHealth=36,mana=20,maximumMana=21,

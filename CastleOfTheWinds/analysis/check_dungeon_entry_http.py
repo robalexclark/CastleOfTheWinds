@@ -74,6 +74,8 @@ death_comparisons=[]
 last_stair_comparison=None
 step_comparison_diagnostic={}
 final_floor_refresh_attempted=set()
+final_floor_shield_recovery_attempted=set()
+final_floor_reentry_attempted=set()
 
 def cast_shield(prefix):
     game_id=prefix.split('/')[-1]
@@ -494,7 +496,8 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
     native_next,managed_next=native['state']['nextHandle'],managed['state']['nextHandle']
     # Stairs and movement-triggered traps share the native level-entry allocator.
     # Compare its logical allocation order for any actual floor transition.
-    if operation=='queued-movement' and native_data[0x96:0x98]!=bytes.fromhex(state['data'])[0x96:0x98]:
+    high_rest=(operation=='mana-rest' and state['nextHandle']>=0xdc00 and native_next!=managed_next)
+    if high_rest or (operation=='queued-movement' and native_data[0x96:0x98]!=bytes.fromhex(state['data'])[0x96:0x98]):
         initial_handles=set(map(int,state['records']))
         native_new=sorted(set(native_records)-initial_handles)
         managed_new=sorted(set(managed_records)-initial_handles)
@@ -504,6 +507,7 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
             native_handles,managed_handles=transition_handle_maps(initial_handles,native_data,managed_data,
                                                                     native_records,managed_records)
         except ValueError:
+            if high_rest:raise
             native_handles={handle:handle for handle in initial_handles}
             managed_handles={handle:handle for handle in initial_handles}
             native_handles.update((handle,first+index*2) for index,handle in enumerate(native_new))
@@ -523,6 +527,8 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
             return result
         native_records=canonicalize(native_data,native_records,native_handles)
         managed_records=canonicalize(managed_data,managed_records,managed_handles)
+        if high_rest and (native_next!=state['nextHandle'] or managed_next<state['nextHandle'] or managed_next&1):
+            raise AssertionError(('Native/managed high-handle allocator cursor mismatch',native_next,managed_next))
         native_next=managed_next=first+len(native_new)*2
     # DS:0x4142 is the existing Tier C native GDI stock-selection latch.
     # 10b0:1c8e leaves its temporary save-buffer cursor in process-local DS:0xcc6-0xccb.
@@ -876,7 +882,8 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                 sum(any(obj['state'][:2]) and
                     max(abs(obj['position']['x']-player['x']),abs(obj['position']['y']-player['y']))<=1
                     for obj in scene.get('objects',[]))>=2 and should_cast_campaign_phase_door(
-                        player['health'],player['maximumHealth'],player['spells'],player['mana'],True,(3,4))):
+                        player['health'],player['maximumHealth'],player['spells'],player['mana'],True,
+                        (7,8) if player['area']==20 else (3,4))):
             if phase_door_positions is not None:phase_door_positions.add((player['x'],player['y']))
             print('PUBLIC_CROWDED_ATTACK_ESCAPE',player['health'],player['mana'],flush=True)
             return cast_phase_door(prefix)
@@ -1015,6 +1022,7 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                 print('PUBLIC_HEALING_POTION',before_health,'->',player['health'],
                       player['deathReason'] or 'survived')
                 if player['deathReason']:return player
+                if replan_after_rest and player['health']<before_health:return player
         if not leaving_up_stair and not heal_first:player=cast_magic_arrow_at_adjacent_actor('/api/games/'+game_id,player,training_target_positions)
         if player['deathReason'] or player.get('story') is not None:return player
         healing=next((spell for spell in player['spells'] if spell['index']==0 and spell['canCast'] and
@@ -2106,6 +2114,12 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
             request(prefix+'/story/close',{})
             continue
         position=(state['x'],state['y'])
+        if (planned_retreat and level==19 and state['mana']==0 and
+                state['health']*2<=state['maximumHealth'] and actor_within(prefix,state,1)):
+            recovered=withdraw_for_recovery(prefix,state)
+            if recovered is None or recovered['deathReason'] or recovered['area']!=level:return None
+            if actor_within(prefix,recovered,1):return None
+            continue
         hand=next((slot for slot in state.get('equipment',[]) if slot['slot']==7),None)
         if (planned_retreat and level==19 and hand and not hand['handle'] and state.get('bag') and
                 not actor_within(prefix,state,4) and not ranged_actor_can_interrupt_rest(prefix,state)):
@@ -2146,8 +2160,6 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
                     if rested['deathReason'] or rested['area']!=level:return None
                     if rested['mana']>state['mana'] or rested['health']!=state['health']:continue
                 if level==20 and state.get('maximumMana',0)>0 and not final_floor_resources_ready(state):
-                    recovered=retreat_final_floor_for_recovery(prefix,state)
-                    if recovered is None:print('PUBLIC_BOSS_RECOVERY_BLOCKED insufficient resources',flush=True)
                     return None
                 if level==20 and any(spell['index'] in (7,3) and spell['canCast'] and spell['manaCost']<=state['mana']
                                      for spell in state.get('spells',[])):
@@ -2156,8 +2168,18 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
                         state=request(prefix+'/move',{'action':withdraw},withdrawal=True)
                         if state['deathReason'] or state['area']!=level:return None
                         continue
-        path=route_to(prefix,target,width,height,allow_doors=True,allow_events=True,
-                      avoid_actor_distance=avoid_actor_distance,target_actor=target if target_handle is not None else None)
+        guards=[(obj['position']['x'],obj['position']['y']) for obj in scene.get('objects',[])
+                if level==20 and target_handle is not None and any(obj['state'][:2]) and
+                (obj['state'][0]|obj['state'][1]<<8)!=target_handle]
+        if (avoid_actor_distance and state['health']<state['maximumHealth'] and
+                any(max(abs(x-state['x']),abs(y-state['y']))<=2 for x,y in guards)):
+            excluded={(x+dx,y+dy) for x,y in guards for dx in (-1,0,1) for dy in (-1,0,1)}
+            path=route_to(prefix,target,width,height,allow_doors=True,allow_events=True,
+                          excluded_positions=excluded,target_actor=target)
+            if path is None:return None
+        else:
+            path=route_to(prefix,target,width,height,allow_doors=True,allow_events=True,
+                          avoid_actor_distance=avoid_actor_distance,target_actor=target if target_handle is not None else None)
         if path is None:
             no_path+=1
             if level==20 and target_handle is not None and avoid_actor_distance:
@@ -2223,7 +2245,7 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
                    scene['cells'][next_point[1]*width+next_point[0]]['terrain']!=16 and
                    not ranged_actor_can_interrupt_rest(prefix,dict(state,x=next_point[0],y=next_point[1])))
         state=request(prefix+'/move',{'action':path[0]},allow_close_combat=allow_close_combat,
-                      withdrawal=step_away,auto_phase_door=planned_retreat and level>=3,
+                      withdrawal=step_away,auto_phase_door=(planned_retreat and level>=3) or (level==20 and target_handle is not None),
                       training_target_positions=targets,replan_after_rest=planned_retreat,
                       phase_door_positions=phase_door_positions)
         if state['deathReason'] or state['area']!=level:return None
@@ -2447,6 +2469,14 @@ def retreat_to_town(prefix,state):
         print('PUBLIC_RETREAT_AFTER_HEALING',level,(state['x'],state['y']),
               scene['cells'][state['y']*scene['width']+state['x']]['terrain'],state['health'],state['mana'],flush=True)
         scene=request(prefix+'/scene')['scene']
+        if (level==20 and scene['cells'][state['y']*scene['width']+state['x']]['terrain']==18 and
+                actor_within(prefix,state,1)):
+            escaped=avoid_hrungnir_stair_companion(prefix,state)
+            if escaped is None:return state
+            if escaped['deathReason'] or escaped['area']!=20:return escaped
+            if (escaped['x'],escaped['y'])!=(state['x'],state['y']):
+                state=escaped
+                continue
         if any(cell['terrain']==18 for cell in scene['cells']):
             here=scene['cells'][state['y']*scene['width']+state['x']]
             if here['terrain']==18:
@@ -2462,7 +2492,11 @@ def retreat_to_town(prefix,state):
                     if (state['x'],state['y'])!=origin:break
                     if not occupied:return state
                 continue
-            if approach_stair_with_phase_door(prefix,level,18,prefer_nearest=True,prefer_town=True) is None:return request(prefix)['state']
+            approached=approach_stair_with_phase_door(prefix,level,18,prefer_nearest=True,prefer_town=True)
+            if approached is None:return request(prefix)['state']
+            if level==20:
+                state=approached[0]
+                continue
             state=request(prefix+'/move',{'action':9})
             if state['deathReason'] or state['area']==level:return state
             continue
@@ -2903,22 +2937,201 @@ def ranged_actor_can_interrupt_rest(prefix,state,actor_state=None):
     return any(species in (1,55,74) and max(abs(x-state['x']),abs(y-state['y']))<=10
                for (x,y),_,_,species,_ in eligible_training_actor_profiles(data,records,True))
 
-def retreat_final_floor_for_recovery(prefix,state):
+def recover_wounded_hrungnir_locally(prefix,state):
+    if actor_within(prefix,state,4) or ranged_actor_can_interrupt_rest(prefix,state):return state
+    data,records,_=training_actor_state(prefix,state)
+    if any(species==74 and health<maximum for _,health,maximum,species,_ in
+           eligible_training_actor_profiles(data,records,True)):
+        return recover_safely(prefix,state)
+    return state
+
+def avoid_hrungnir_stair_companion(prefix,state):
+    data,records,_=training_actor_state(prefix,state)
+    nearby=eligible_training_actor_profiles(data,records,True)
+    if not any(species==74 and max(abs(x-state['x']),abs(y-state['y']))<=1
+               for (x,y),_,_,species,_ in nearby):return state
+    origin=(state['x'],state['y'])
+    if any(spell['index']==4 and spell['canCast'] and spell['manaCost']<=state['mana'] for spell in state['spells']):
+        escaped=cast_phase_door(prefix)
+    else:
+        records=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']['records']
+        escaped=escape_with_phase_scroll(prefix,state,records)
+    if escaped is not None and (escaped['deathReason'] or escaped['area']!=20 or
+                                (escaped['x'],escaped['y'])!=origin):return escaped
+    return None
+
+def walk_to_final_floor_safe_recovery(prefix,state):
+    for _ in range(32):
+        if not actor_within(prefix,state,4) and not ranged_actor_can_interrupt_rest(prefix,state):return state
+        if actor_within(prefix,state,2):return None
+        scene=request(prefix+'/scene')['scene'];width,height=scene['width'],scene['height']
+        actors=[(obj['position']['x'],obj['position']['y']) for obj in scene['objects'] if any(obj['state'][:2])]
+        data,records,_=training_actor_state(prefix,state)
+        ranged=[point for point,_,_,species,_ in eligible_training_actor_profiles(data,records,True)
+                if species in (1,55,74)]
+        goals={(x,y) for y in range(height) for x in range(width)
+               if actor_safe((x,y),actors,4) and actor_safe((x,y),ranged,10)}
+        excluded={(x+dx,y+dy) for x,y in actors for dx in (-1,0,1) for dy in (-1,0,1)}
+        path=route_to(prefix,goals,width,height,allow_doors=True,allow_events=True,excluded_positions=excluded)
+        if not path:return None
+        dx,dy=directions[path[0]-1];point=(state['x']+dx,state['y']+dy)
+        distance=lambda a,b:max(abs(a[0]-b[0]),abs(a[1]-b[1]))
+        if (graphics[0x10f+scene['cells'][point[1]*width+point[0]]['terrain']*4]==11 or
+                any(distance(point,actor)<=distance((state['x'],state['y']),actor)
+                    for actor in ranged if distance((state['x'],state['y']),actor)<=10)):
+            return None
+        health=state['health'];state=request(prefix+'/move',{'action':path[0]},withdrawal=True)
+        if state['deathReason'] or state['area']!=20:return state
+        if state['health']<health:return None
+    return None
+
+def retreat_final_floor_for_recovery(prefix,state,require_safe=False):
     scene=request(prefix+'/scene')['scene']
     stairs={(i%scene['width'],i//scene['width']) for i,cell in enumerate(scene['cells']) if cell['terrain']==18}
-    relocations=0
+    relocations=0;mana_recovery_attempted=False
     phase=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and
                 spell['manaCost']<=state['mana']),None)
-    if (phase is not None and state['health']*4<state['maximumHealth']*3 and
-            (actor_within(prefix,state,4) or ranged_actor_can_interrupt_rest(prefix,state))):
+    if (phase is not None and ((state['health']*4<state['maximumHealth']*3 and
+            (actor_within(prefix,state,4) or ranged_actor_can_interrupt_rest(prefix,state))) or
+            (state['health']<state['maximumHealth'] and actor_within(prefix,state,1) and
+             ranged_actor_can_interrupt_rest(prefix,state)))):
         state=cast_phase_door(prefix)
         if state['deathReason'] or state['area']!=20:return state
         relocations+=1
-    for _ in range(64):
-        path=route_to(prefix,stairs,scene['width'],scene['height'],allow_doors=True,allow_events=True)
+    used_potions=set();tried_ready=False;local_recovery_attempted=False;safe_walk_attempted=False
+    for _ in range(512):
+        if (state['health']*2>state['maximumHealth'] and state['health']*4<state['maximumHealth']*3 and
+                ranged_actor_can_interrupt_rest(prefix,state)):
+            phase=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and
+                        spell['manaCost']<=state['mana']),None)
+            if relocations>=7 or phase is None:return None
+            state=cast_phase_door(prefix);relocations+=1
+            if state['deathReason'] or state['area']!=20:return state
+            continue
+        if (require_safe and final_floor_resources_ready(state) and not actor_within(prefix,state,4) and
+                not ranged_actor_can_interrupt_rest(prefix,state)):
+            return state
+        if (state['health']*2<=state['maximumHealth'] and not any(
+                item['enabled'] for item in state.get('useMenu',[])) and
+                (actor_within(prefix,state,4) or ranged_actor_can_interrupt_rest(prefix,state))):
+            phase=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and
+                        spell['manaCost']<=state['mana']),None)
+            if relocations<7 and phase is not None:
+                state=cast_phase_door(prefix);relocations+=1
+                if state['deathReason'] or state['area']!=20:return state
+                continue
+            if ranged_actor_can_interrupt_rest(prefix,state):return None
+        if not local_recovery_attempted and not final_floor_resources_ready(state) and not (
+                actor_within(prefix,state,4) or ranged_actor_can_interrupt_rest(prefix,state)):
+            local_recovery_attempted=True
+            state=recover_wounded_hrungnir_locally(prefix,state)
+            if state['deathReason'] or state['area']!=20:return state
+            if final_floor_resources_ready(state):return state
+        if state['health']*2<=state['maximumHealth']:
+            hand=next((slot for slot in state.get('equipment',[]) if slot['slot']==7),None)
+            if (not tried_ready and hand and not hand['handle'] and state.get('bag') and
+                    not actor_within(prefix,state,4) and not ranged_actor_can_interrupt_rest(prefix,state)):
+                tried_ready=True
+                state=ready_healing_potion(prefix,state)
+                if state['deathReason'] or state['area']!=20:return state
+            ready=[item for item in state.get('useMenu',[]) if item['enabled'] and item['handle'] not in used_potions]
+            if ready:
+                records=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']['records']
+                potion=next((item for item in ready if is_synchronous_healing_item(
+                    bytes.fromhex(records[str(item['handle'])]))),None)
+                if potion:
+                    if (bytes.fromhex(records[str(potion['handle'])])[0]==2 and
+                            ranged_actor_can_interrupt_rest(prefix,state)):
+                        phase=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and
+                                    spell['manaCost']<=state['mana']),None)
+                        if relocations>=7 or phase is None:return None
+                        state=cast_phase_door(prefix);relocations+=1
+                        if state['deathReason'] or state['area']!=20:return state
+                        continue
+                    used_potions.add(potion['handle'])
+                    state=use_item_and_compare(prefix,potion['handle'])
+                    if state['deathReason'] or state['area']!=20:return state
+                    tried_ready=False
+                    continue
+        path=None if require_safe else route_to(prefix,stairs,scene['width'],scene['height'],allow_doors=True,allow_events=True)
         if path is None:
-            if relocations==3:
-                print('PUBLIC_BOSS_RECOVERY_BLOCKED up stair unreachable after 3 relocations',flush=True)
+            if relocations>=3 and not mana_recovery_attempted and not (require_safe and final_floor_resources_ready(state)):
+                if final_floor_resources_ready(state):return state
+                injured=state['health']*4<state['maximumHealth']*3
+                needs_mana=state['mana']*2<state['maximumMana']
+                ready=[item for item in state.get('useMenu',[]) if item['enabled'] and item['handle'] not in used_potions]
+                hand=next((slot for slot in state.get('equipment',[]) if slot['slot']==7),None)
+                bag=state.get('bag',[]) if hand and not hand['handle'] else []
+                potion=None;bag_potion=None
+                if injured and (ready or bag):
+                    records=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']['records']
+                    potion=next((item for item in ready if is_synchronous_healing_item(
+                        bytes.fromhex(records[str(item['handle'])]))),None)
+                    bag_potion=next((item for item in bag if is_synchronous_healing_item(
+                        bytes.fromhex(records[str(item['handle'])]))),None)
+                if not injured and not needs_mana:
+                    print('PUBLIC_BOSS_RECOVERY_BLOCKED up stair unreachable after 3 relocations',flush=True)
+                    return None
+                mana_recovery_attempted=True
+                while (actor_within(prefix,state,4) or ranged_actor_can_interrupt_rest(prefix,state)) and relocations<7:
+                    phase=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and
+                                spell['manaCost']<state['mana']),None)
+                    if phase is None:return None
+                    state=cast_phase_door(prefix);relocations+=1
+                    if state['deathReason'] or state['area']!=20:return state
+                if actor_within(prefix,state,4) or ranged_actor_can_interrupt_rest(prefix,state):return None
+                if potion is None and bag_potion is not None:
+                    state=ready_healing_potion(prefix,state)
+                    if state['deathReason'] or state['area']!=20:return state
+                    if actor_within(prefix,state,4) or ranged_actor_can_interrupt_rest(prefix,state):return None
+                    potion=next((item for item in state.get('useMenu',[]) if item['enabled'] and
+                                 item['handle']==bag_potion['handle']),None)
+                    if potion is None:return None
+                if potion:
+                    before_health=state['health'];used_potions.add(potion['handle'])
+                    state=use_item_and_compare(prefix,potion['handle'])
+                    if state['deathReason'] or state['area']!=20:return state
+                    if state['health']<=before_health or state['health']*4<state['maximumHealth']*3:return None
+                elif injured:
+                    before_health=state['health']
+                    state=recover_safely(prefix,state)
+                    if state['deathReason'] or state['area']!=20:return state
+                    if state['health']<=before_health or state['health']*4<state['maximumHealth']*3:
+                        print('PUBLIC_BOSS_RECOVERY_BLOCKED health did not recover after 3 relocations',flush=True)
+                        return None
+                if needs_mana:
+                    if actor_within(prefix,state,4) or ranged_actor_can_interrupt_rest(prefix,state):return None
+                    before_mana=state['mana'];before_health=state['health']
+                    state=rest_for_mana(prefix)
+                    if state['deathReason'] or state['area']!=20:return state
+                    if state['health']<before_health or state['mana']<=before_mana:return None
+                    if (relocations==7 and not final_floor_resources_ready(state) and
+                            (actor_within(prefix,state,4) or ranged_actor_can_interrupt_rest(prefix,state))):
+                        phase=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast']),None)
+                        reserve=sum(spell['manaCost'] for spell in state['spells']
+                                    if spell['index'] in (4,5) and spell['canCast'])
+                        if phase is not None and state['mana']>=phase['manaCost']+reserve:
+                            state=cast_phase_door(prefix);relocations+=1
+                            if state['deathReason'] or state['area']!=20:return state
+                continue
+            if relocations>=7:
+                safe=not actor_within(prefix,state,4) and not ranged_actor_can_interrupt_rest(prefix,state)
+                if not safe and relocations==8 and not safe_walk_attempted and state['health']*4>=state['maximumHealth']*3:
+                    safe_walk_attempted=True
+                    walked=walk_to_final_floor_safe_recovery(prefix,state)
+                    if walked is not None:
+                        state=walked
+                        if state['deathReason'] or state['area']!=20:return state
+                        safe=not actor_within(prefix,state,4) and not ranged_actor_can_interrupt_rest(prefix,state)
+                if (safe and state['mana']*2<state['maximumMana'] and
+                        state['health']*4>=state['maximumHealth']*3):
+                    health=state['health']
+                    state=rest_for_mana(prefix)
+                    if state['deathReason'] or state['area']!=20:return state
+                    if state['health']<health:return None
+                    safe=not actor_within(prefix,state,4) and not ranged_actor_can_interrupt_rest(prefix,state)
+                if final_floor_resources_ready(state) and (not require_safe or safe):return state
+                print('PUBLIC_BOSS_RECOVERY_BLOCKED up stair unreachable after bounded mana recovery',flush=True)
                 return None
             phase=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and
                         spell['manaCost']<=state['mana']),None)
@@ -2932,9 +3145,24 @@ def retreat_final_floor_for_recovery(prefix,state):
             if state['deathReason'] or state['area']!=20:return state
             relocations+=1
             continue
-        if not path:break
+        if not path:
+            if actor_within(prefix,state,1):
+                if relocations>=7:return None
+                escaped=avoid_hrungnir_stair_companion(prefix,state)
+                if escaped is None or escaped['deathReason'] or escaped['area']!=20:return escaped
+                if (escaped['x'],escaped['y'])!=(state['x'],state['y']):
+                    state=escaped;relocations+=1
+                    continue
+            break
+        previous_health=state['health']
         state=request(prefix+'/move',{'action':path[0]},withdrawal=True)
         if state['deathReason'] or state['area']!=20:return state
+        if (state['health']<previous_health and state['health']*4<state['maximumHealth']*3 and
+                relocations<7 and (actor_within(prefix,state,4) or ranged_actor_can_interrupt_rest(prefix,state)) and
+                any(spell['index']==4 and spell['canCast'] and spell['manaCost']<=state['mana'] for spell in state['spells'])):
+            state=cast_phase_door(prefix)
+            if state['deathReason'] or state['area']!=20:return state
+            relocations+=1
     else:return None
     state=request(prefix+'/move',{'action':9},withdrawal=True)
     if state['deathReason'] or state['area']!=19:return state
@@ -2993,6 +3221,13 @@ def recover_safely(prefix,state):
                 state=use_item_and_compare(prefix,item['handle'])
                 if state['deathReason']:return state
     if actor_within(prefix,state,4):return state
+    if (state['area']==19 and state['health']*4>=state['maximumHealth']*3 and
+            state['mana']<state['maximumMana'] and state.get('bag') and any(
+                slot['slot']==7 and not slot['handle'] for slot in state.get('equipment',[])) and
+            not ranged_actor_can_interrupt_rest(prefix,state)):
+        state=ready_healing_potion(prefix,state)
+        if (state['deathReason'] or state['area']!=19 or actor_within(prefix,state,4) or
+                ranged_actor_can_interrupt_rest(prefix,state)):return state
     for field,maximum,rest in (('health','maximumHealth',rest_for_health),
                                ('mana','maximumMana',rest_for_mana)):
         for _ in range(64):
@@ -3197,6 +3432,9 @@ def finish_public_part_one(prefix,state):
     needs_shield_prep=bool(hrungnir_targets and prepare_shield and
                            (actor_within(prefix,state,4) or ranged_actor_can_interrupt_rest(prefix,state)))
     if needs_shield_prep and game_id in final_floor_refresh_attempted:
+        if game_id not in final_floor_shield_recovery_attempted:
+            final_floor_shield_recovery_attempted.add(game_id)
+            retreat_final_floor_for_recovery(prefix,state)
         return blocked('cannot safely prepare Shield after bounded final-floor recovery')
     low_boss_resources=bool(hrungnir_targets and not final_floor_resources_ready(state))
     if should_refresh_final_floor(state['mana'],state['health'],state['maximumHealth'],
@@ -3213,6 +3451,12 @@ def finish_public_part_one(prefix,state):
                 reached=approach_target(prefix,stair,scene['width'],scene['height'],20,
                                         allow_close_combat=True,planned_retreat=True)
                 if reached is None:return blocked('could not reach Level20 up stair during recovery')
+                state=reached[0]
+                if actor_within(prefix,state,1):
+                    escaped=avoid_hrungnir_stair_companion(prefix,state)
+                    if escaped is None:return blocked('cannot avoid Hrungnir following up stair')
+                    if escaped['deathReason'] or escaped['area']!=20:return blocked('interrupted while avoiding Hrungnir at up stair')
+                    if (escaped['x'],escaped['y'])!=(state['x'],state['y']):continue
                 state=request(prefix+'/move',{'action':9},allow_close_combat=True)
                 if state['deathReason'] or state['area']!=20:break
             if state['deathReason'] or state['area']!=19:
@@ -3250,6 +3494,11 @@ def finish_public_part_one(prefix,state):
                 if state['mana']>=state['maximumMana']:break
                 nearby=actor_within(prefix,state,4)
                 ranged=ranged_actor_can_interrupt_rest(prefix,state)
+                if (not nearby and not ranged and state.get('bag') and any(
+                        slot['slot']==7 and not slot['handle'] for slot in state.get('equipment',[]))):
+                    state=ready_healing_potion(prefix,state)
+                    if state['deathReason'] or state['area']!=19:return blocked('interrupted while readying Level19 healing')
+                    if any(slot['slot']==7 and slot['handle'] for slot in state.get('equipment',[])):continue
                 if (nearby or ranged) and any(spell['index']==4 and spell['canCast'] and
                         spell['manaCost']<state['mana'] for spell in state['spells']):
                     state=cast_phase_door(prefix)
@@ -3275,7 +3524,7 @@ def finish_public_part_one(prefix,state):
                         return blocked('death while resting to restore Level19 mana')
                     if state['health']<previous_health or (state['mana']<=previous_mana and
                             (previous_mana>0 or state.get('clock')==previous_clock)):break
-            if state['mana']<state['maximumMana']:
+            if not final_floor_resources_ready(state):
                 print('PUBLIC_FINAL_FLOOR_TOWN_RECOVERY',state['mana'],state['maximumMana'],flush=True)
                 state=retreat_to_town(prefix,state)
                 if state['deathReason'] or not is_recovery_town(state['area']):
@@ -3292,16 +3541,33 @@ def finish_public_part_one(prefix,state):
                         obj['state'][0] or obj['state'][1] for obj in scene['objects']):
                     state=cast_shield(prefix)
                 if state['deathReason'] or state['area']!=19:return blocked('death while shielding before Level20 return')
+                if not final_floor_resources_ready(state):return blocked('insufficient resources after preparing for Level20')
                 print('PUBLIC_FINAL_FLOOR_REFRESH',json.dumps({'area':state['area'],'health':state['health'],
                       'mana':state['mana'],'maximumMana':state['maximumMana']},separators=(',',':')),flush=True)
                 return continue_public_campaign_from_floor(prefix,state)
             return blocked('Level19 mana did not recover after bounded safe rests')
         if not any(path is not None for path in routes.values()):
-            if low_boss_resources:return blocked('insufficient resources and no reachable Level20 up stair for Hrungnir recovery')
+            if low_boss_resources:
+                recovered=retreat_final_floor_for_recovery(prefix,state)
+                if recovered is None:recovered=request(prefix)['state']
+                if (recovered is not None and not recovered['deathReason'] and recovered['area']==20 and
+                        final_floor_resources_ready(recovered) and game_id not in final_floor_reentry_attempted):
+                    final_floor_reentry_attempted.add(game_id)
+                    return finish_public_part_one(prefix,recovered)
+                return blocked('insufficient resources and no reachable Level20 up stair after bounded recovery')
             print('PUBLIC_FINAL_FLOOR_REFRESH_SKIPPED no reachable Level20 up stair; continuing on current component',flush=True)
         else:
             return blocked('no reachable Level20 up stair for final-floor recovery')
-    if low_boss_resources:return blocked('insufficient resources for Hrungnir after bounded recovery')
+    if low_boss_resources:
+        if game_id not in final_floor_shield_recovery_attempted:
+            final_floor_shield_recovery_attempted.add(game_id)
+            recovered=retreat_final_floor_for_recovery(prefix,state)
+            if recovered is None:recovered=request(prefix)['state']
+            if (not recovered['deathReason'] and recovered['area']==20 and
+                    final_floor_resources_ready(recovered) and game_id not in final_floor_reentry_attempted):
+                final_floor_reentry_attempted.add(game_id)
+                return finish_public_part_one(prefix,recovered)
+        return blocked('insufficient resources for Hrungnir after bounded recovery')
     if hrungnir_targets and state['health']*2>state['maximumHealth'] and prepare_shield:
         state=cast_shield(prefix)
         if state['deathReason'] or state['area']!=20:return blocked('death while shielding before Hrungnir')
@@ -3323,13 +3589,37 @@ def finish_public_part_one(prefix,state):
             state=request(prefix)['state']
             if state['deathReason'] or state['area']!=20:return blocked('death or floor transition during Hrungnir/item route')
             if target_handle is not None and not final_floor_resources_ready(state):
-                retreat_final_floor_for_recovery(prefix,state)
+                recovered=retreat_final_floor_for_recovery(prefix,state)
+                if recovered is None:recovered=request(prefix)['state']
+                if (recovered is not None and not recovered['deathReason'] and recovered['area']==20 and
+                        final_floor_resources_ready(recovered) and game_id not in final_floor_reentry_attempted):
+                    final_floor_reentry_attempted.add(game_id)
+                    return finish_public_part_one(prefix,recovered)
                 return blocked('insufficient resources during Hrungnir approach; recovery could not leave Level20')
             label='Hrungnir' if target_handle is not None else 'amulet or item tile'
             if relocation==8:
                 if shield_recovery_required:
+                    if game_id not in final_floor_reentry_attempted:
+                        final_floor_reentry_attempted.add(game_id)
+                        recovered=retreat_final_floor_for_recovery(prefix,state,require_safe=True)
+                        if (recovered is not None and not recovered['deathReason'] and recovered['area']==20 and
+                                final_floor_resources_ready(recovered) and not actor_within(prefix,recovered,4) and
+                                not ranged_actor_can_interrupt_rest(prefix,recovered)):
+                            shield=next((spell for spell in recovered['spells'] if spell['index']==5 and spell['canCast'] and
+                                         spell['manaCost']<recovered['mana']),None)
+                            if shield is not None:
+                                recovered=cast_shield(prefix)
+                                if not recovered['deathReason'] and recovered['area']==20:
+                                    return finish_public_part_one(prefix,recovered)
                     if game_id not in final_floor_refresh_attempted:
                         final_floor_refresh_attempted.add(game_id)
+                        retry_recovery=True
+                    elif game_id not in final_floor_shield_recovery_attempted:
+                        final_floor_shield_recovery_attempted.add(game_id)
+                        retry_recovery=True
+                    else:
+                        retry_recovery=False
+                    if retry_recovery:
                         recovered=retreat_final_floor_for_recovery(prefix,state)
                         if recovered is not None and recovered['area']!=20:
                             return blocked('floor transition during Shield recovery')

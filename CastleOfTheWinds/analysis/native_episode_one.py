@@ -81,8 +81,9 @@ def hook(cpu,address,size,user):
   pointer,size=heap[handle];ret(2,pointer if ordinal==8 else 0)
  else:raise AssertionError(('unexpected kernel ordinal',ordinal))
 hook_handle=cpu.hook_add(UC_HOOK_CODE,hook)
-def call(number,entry,args,instruction_budget=1_000_000):
- sentinel=segments[1]['address']+0xf000;cpu.mem_write(0xde000,struct.pack('<HH',0xf000,segments[1]['address']>>4)+struct.pack('<'+'H'*len(args),*args));cpu.reg_write(UC_X86_REG_SP,0xe000);cpu.reg_write(UC_X86_REG_BP,0xe800);cpu.reg_write(UC_X86_REG_CS,segments[number-1]['address']>>4)
+def call(number,entry,args,instruction_budget=1_000_000,stack_top=0xe000):
+ if stack_top not in (0xe000,0xf800):raise ValueError('Unsupported native stack placement')
+ sentinel=segments[1]['address']+0xf000;cpu.mem_write(0xd0000+stack_top,struct.pack('<HH',0xf000,segments[1]['address']>>4)+struct.pack('<'+'H'*len(args),*args));cpu.reg_write(UC_X86_REG_SP,stack_top);cpu.reg_write(UC_X86_REG_BP,0xfc00 if stack_top==0xf800 else 0xe800);cpu.reg_write(UC_X86_REG_CS,segments[number-1]['address']>>4)
  try:cpu.emu_start(segments[number-1]['address']+entry,sentinel,count=instruction_budget)
  except Exception as error:raise RuntimeError(f"Native call {number}:{entry:04x} faulted at {cpu.reg_read(UC_X86_REG_CS):04x}:{cpu.reg_read(UC_X86_REG_IP):04x}, SP={cpu.reg_read(UC_X86_REG_SP):04x}: {error}") from error
  if cpu.reg_read(UC_X86_REG_CS)!=segments[1]['address']>>4 or cpu.reg_read(UC_X86_REG_IP)!=0xf000:

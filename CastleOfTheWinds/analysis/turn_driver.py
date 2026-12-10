@@ -2707,7 +2707,10 @@ def step(request):
 
     def call_observing_spell_choice(number,entry,args):
         # Full mana recovery on earned floors can exceed100 million native instructions.
-        try:env['call'](number,entry,args,instruction_budget=200_000_000 if operation=='mana-rest' else 100_000_000)
+        high_handles=operation=='mana-rest' and max(records,default=0)<0xf000 and max(records,default=0)>=0xd800
+        if operation=='mana-rest' and max(records,default=0)>=0xf000:
+            raise ValueError('Native mana-rest stack cannot safely clear retained handles')
+        try:env['call'](number,entry,args,instruction_budget=200_000_000 if operation=='mana-rest' else 100_000_000,stack_top=0xf800 if high_handles else 0xe000)
         except RuntimeError:
             if pending_entry_ack is not None and ((cpu.reg_read(UC_X86_REG_CS)<<4)+cpu.reg_read(UC_X86_REG_IP))==segments[11]['address']+0x1d72:
                 return False
