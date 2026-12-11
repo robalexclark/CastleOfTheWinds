@@ -3027,10 +3027,11 @@ def walk_to_final_floor_safe_recovery(prefix,state):
         if not path:return None
         dx,dy=directions[path[0]-1];point=(state['x']+dx,state['y']+dy)
         distance=lambda a,b:max(abs(a[0]-b[0]),abs(a[1]-b[1]))
+        separation=lambda a,b:(distance(a,b),abs(a[0]-b[0])+abs(a[1]-b[1]))
         if (graphics[0x10f+scene['cells'][point[1]*width+point[0]]['terrain']*4]==11 or
-                any(distance(point,actor)<=distance((state['x'],state['y']),actor)
+                any(separation(point,actor)<=separation((state['x'],state['y']),actor)
                     for actor in actors if distance((state['x'],state['y']),actor)<=2) or
-                any(distance(point,actor)<=distance((state['x'],state['y']),actor)
+                any(separation(point,actor)<=separation((state['x'],state['y']),actor)
                     for actor in ranged if distance((state['x'],state['y']),actor)<=10)):
             return None
         health=state['health'];state=request(prefix+'/move',{'action':path[0]},withdrawal=True)

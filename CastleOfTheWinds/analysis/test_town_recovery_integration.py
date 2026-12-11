@@ -476,6 +476,69 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         result=walk('/api/games/test',player)
         self.assertEqual((result['x'],result['y'],len(moves)),(30,20,6))
 
+    def test_recorded_final_floor_recovery_allows_plateau_only_when_moving_away(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-ranged-recovery-plateau.json.gz','rt') as source:
+            fixture=json.load(source)
+        dev=fixture['dev'];view=fixture['scene']
+        actor_state=(bytes.fromhex(dev['data']),{int(h):bytes.fromhex(r) for h,r in dev['records'].items()},True)
+        for action,expected in ((7,True),(3,False)):
+            with self.subTest(action=action):
+                player=dict(fixture['state']);moves=[]
+                def read(path,body=None,**kwargs):
+                    if path.endswith('/scene'):return dict(scene=view)
+                    moves.append(body['action']);return dict(player,x=player['x']+DIRECTIONS[action-1][0])
+                walk=actual('walk_to_final_floor_safe_recovery',request=read,route_to=lambda *a,**k:[action],
+                    training_actor_state=lambda *a:actor_state,eligible_training_actor_profiles=rules.training_actor_profiles,
+                    actor_within=lambda p,s,r:r==4 and s['x']==35,
+                    ranged_actor_can_interrupt_rest=lambda p,s:s['x']==35,actor_safe=rules.actor_safe,
+                    directions=DIRECTIONS,graphics=graphics())
+                result=walk('/api/games/test',player)
+                self.assertEqual(bool(moves),expected)
+                self.assertEqual(None if result is None else result['x'],34 if expected else None)
+
+    def test_recorded_final_floor_ranged_recovery_replays_to_safe_tile(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-ranged-recovery-replay.json.gz','rt') as source:
+            fixture=json.load(source)
+        frames=fixture['frames'];actions=fixture['actions'];index=0
+        def actor_state(*args):
+            frame=frames[index]
+            return bytes.fromhex(frame['data']),{int(h):bytes.fromhex(r) for h,r in frame['records'].items()},True
+        def scene():
+            data,records,_=actor_state();cells=[];objects=[]
+            for i in range(4096):
+                offset=0xce2+3*i;terrain,flags,obj=data[offset:offset+3]
+                cells.append(dict(terrain=terrain,flags=flags,objectIndex=obj))
+                if obj:
+                    handle=int.from_bytes(data[0x4960+obj*2:0x4962+obj*2],'little');record=records.get(handle)
+                    if record and len(record)==8:
+                        objects.append(dict(index=obj,position=dict(x=i%64,y=i//64),state=list(record)))
+            return dict(width=64,height=64,cells=cells,objects=objects)
+        def player():
+            data,_,_=actor_state()
+            return dict(area=20,x=data[0x4d1d],y=data[0x4d1c],health=24,deathReason=None)
+        def read(path,body=None,**kwargs):
+            nonlocal index
+            if path.endswith('/scene'):return dict(scene=scene())
+            if body is not None:
+                self.assertTrue(kwargs['withdrawal']);self.assertEqual(body['action'],actions[index]);index+=1
+                return player()
+            return dict(state=player())
+        def nearby(prefix,state,radius):
+            actors=rules.training_actor_profiles(*actor_state()[:2],True)
+            return any(max(abs(point[0]-state['x']),abs(point[1]-state['y']))<=radius for point,*_ in actors)
+        ranged=actual('ranged_actor_can_interrupt_rest',training_actor_state=actor_state,
+                      eligible_training_actor_profiles=rules.training_actor_profiles)
+        route=actual('route_to',request=read,deque=deque,directions=DIRECTIONS,graphics=graphics(),
+                     actor_safe=rules.actor_safe,is_recovery_town=rules.is_recovery_town)
+        route.__globals__['route_to']=route
+        walk=actual('walk_to_final_floor_safe_recovery',request=read,route_to=route,
+            training_actor_state=actor_state,eligible_training_actor_profiles=rules.training_actor_profiles,
+            actor_within=nearby,ranged_actor_can_interrupt_rest=ranged,actor_safe=rules.actor_safe,
+            directions=DIRECTIONS,graphics=graphics())
+        result=walk('/api/games/test',player())
+        self.assertIsNotNone(result)
+        self.assertEqual((result['x'],result['y'],index),(16,25,19))
+
     def test_final_floor_safe_walk_stops_after_damage(self):
         with gzip.open(Path(__file__).with_name('fixtures')/'area20-manticore-safe-walk.json.gz','rt') as source:
             fixture=json.load(source)
