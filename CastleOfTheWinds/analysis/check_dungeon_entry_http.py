@@ -3500,6 +3500,29 @@ def prepare_for_descent(prefix,state,next_level):
         state=approached[0]
     return state
 
+def stage_toward_final_boss(prefix,state,target_handle):
+    for _ in range(12):
+        scene=request(prefix+'/scene')['scene']
+        actor=next((obj for obj in scene['objects'] if obj['state'][0]|obj['state'][1]<<8==target_handle),None)
+        if actor is None or actor_within(prefix,state,1):break
+        boss=(actor['position']['x'],actor['position']['y'])
+        distance=max(abs(state['x']-boss[0]),abs(state['y']-boss[1]))
+        path=None
+        for radius in range(11,distance):
+            goals={(x,y) for y in range(scene['height']) for x in range(scene['width'])
+                   if max(abs(x-boss[0]),abs(y-boss[1]))==radius}
+            path=route_to(prefix,goals,scene['width'],scene['height'],allow_doors=True,allow_events=True,
+                          avoid_actor_distance=2,target_actor=boss)
+            if path:break
+        if not path:break
+        dx,dy=directions[path[0]-1];point=(state['x']+dx,state['y']+dy)
+        dev=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
+        if (graphics[0x10f+scene['cells'][point[1]*scene['width']+point[0]]['terrain']*4]==11 or
+                uncured_adjacent_poisoner(dict(state,x=point[0],y=point[1]),scene,dev)):break
+        health=state['health'];state=request(prefix+'/move',{'action':path[0]},withdrawal=True)
+        if state['deathReason'] or state['area']!=20 or state['health']<health:break
+    return state
+
 def finish_public_part_one(prefix,state):
     def blocked(reason):
         current=request(prefix)['state']
@@ -3755,6 +3778,29 @@ def finish_public_part_one(prefix,state):
                     return blocked('resources recovered on Level20 but bounded boss re-entry exhausted')
                 return blocked('insufficient resources during Hrungnir approach; recovery could not leave Level20')
             label='Hrungnir' if target_handle is not None else 'amulet or item tile'
+            if boss_route and target_handle is not None and not shield_recovery_required and relocation<8:
+                origin=(state['x'],state['y']);health=state['health']
+                state=stage_toward_final_boss(prefix,state,target_handle)
+                if state['deathReason'] or state['area']!=20:return blocked('interrupted while staging toward Hrungnir')
+                if state['health']<health:
+                    shield_recovery_required=True
+                    continue
+                if (state['x'],state['y'])!=origin:
+                    if not final_floor_resources_ready(state):continue
+                    if (any(spell['index']==5 and spell['canCast'] for spell in state['spells']) and not
+                            has_player_shield(http_request('/__dev/games/'+game_id+'/step-state')['state'])):
+                        shield_recovery_required=True
+                        continue
+                    scene=request(prefix+'/scene')['scene']
+                    actor=next((obj for obj in scene['objects'] if obj['state'][0]|obj['state'][1]<<8==target_handle),None)
+                    if actor is not None:
+                        point=(actor['position']['x'],actor['position']['y'])
+                        approached=approach_target(prefix,point,scene['width'],scene['height'],20,
+                            target_handle=target_handle,avoid_actor_distance=4)
+                        if approached is not None:break
+                        state=request(prefix)['state']
+                        if state['deathReason'] or state['area']!=20:return blocked('interrupted while approaching Hrungnir after staging')
+                        if not final_floor_resources_ready(state):continue
             if relocation==8:
                 if shield_recovery_required:
                     if game_id not in final_floor_reentry_attempted:

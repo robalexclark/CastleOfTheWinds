@@ -26,6 +26,7 @@ def actual(name, **namespace):
         namespace.setdefault('training_actor_state',lambda *a:(None,None,None))
         namespace.setdefault('eligible_training_actor_profiles',lambda *a:[])
     if name=='finish_public_part_one':
+        namespace.setdefault('stage_toward_final_boss',lambda prefix,state,handle:state)
         namespace.setdefault('final_floor_reentry_attempted',{'test'})
         namespace.setdefault('final_floor_last_retreat_attempted',{'test'})
         namespace.setdefault('final_floor_boss_health',{})
@@ -69,6 +70,53 @@ def scene():
     return result
 
 class TownRecoveryIntegrationTest(unittest.TestCase):
+    def test_unreachable_boss_stages_before_phase_door(self):
+        player=dict(area=20,x=50,y=5,mana=21,maximumMana=21,health=36,maximumHealth=36,
+                    deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1)])
+        view=dict(width=64,height=64,cells=[],objects=[dict(position=dict(x=38,y=36),state=[60,96,0,0])])
+        calls=[]
+        def stage(prefix,state,handle):
+            calls.append('stage');state['x']=49;return state
+        def approach(*args,**kwargs):
+            calls.append('approach')
+            if len(calls)>1:raise StopIteration('retry after staging')
+            return None
+        finish=actual('finish_public_part_one',
+            request=lambda path:dict(scene=view) if path.endswith('/scene') else dict(state=player),
+            actor_within=lambda *a:False,collect_floor_healing=lambda prefix,state,level:state,
+            http_request=lambda *a:dict(state=dict(records={'24636':'104a5a005a00'},data='00')),
+            has_player_shield=lambda *a:True,should_refresh_final_floor=lambda *a:False,
+            final_floor_refresh_attempted=set(),nearest_campaign_target_order=lambda targets,*a:list(targets),
+            approach_target=approach,stage_toward_final_boss=stage,
+            cast_phase_door=lambda *a:self.fail('Relocated before staging'))
+        with self.assertRaisesRegex(StopIteration,'retry after staging'):finish('/api/games/test',player)
+        self.assertEqual(calls,['approach','stage','approach'])
+
+    def test_original_checkpoint_stages_toward_hrungnir_before_relocating(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-original-shield-staging.json.gz','rt') as f:
+            fixture=json.load(f)
+        player,scene,dev=fixture['state'],fixture['scene'],fixture['dev']
+        records={int(h):bytes.fromhex(v) for h,v in dev['records'].items()}
+        boss=next(h for h,v in records.items() if len(v)>34 and v[1]==74 and int.from_bytes(v[28:30],'little')==h)
+        moves=[];injured=[];initial=dict(player)
+        def request(path,body=None,**kwargs):
+            if body is None:return dict(scene=scene) if path.endswith('/scene') else dict(state=player)
+            dx,dy=DIRECTIONS[body['action']-1];player['x']+=dx;player['y']+=dy;moves.append(body['action'])
+            if injured:player['health']-=1
+            return player
+        route=actual('route_to',request=request,deque=deque,directions=DIRECTIONS,actor_safe=rules.actor_safe,
+                     graphics=bytes.fromhex(fixture['graphics']),is_recovery_town=rules.is_recovery_town)
+        route.__globals__['route_to']=route
+        stage=actual('stage_toward_final_boss',request=request,route_to=route,directions=DIRECTIONS,
+                     actor_within=lambda *a:False,uncured_adjacent_poisoner=lambda *a:False,
+                     http_request=lambda *a:dict(state=dev),graphics=bytes.fromhex(fixture['graphics']))
+        result=stage('/api/games/test',player,boss)
+        self.assertEqual((result['x'],result['y'],result['health'],result['mana']),(42,9,36,20))
+        self.assertEqual(len(moves),12)
+        player.update(initial);moves.clear();injured.append(True)
+        self.assertEqual(stage('/api/games/test',player,boss)['health'],35)
+        self.assertEqual(len(moves),1)
+
     def test_hrungnir_uses_mana_efficient_arrow_without_changing_other_targets(self):
         spells=[dict(index=0,canCast=True,manaCost=1),dict(index=3,canCast=True,manaCost=1),
                 dict(index=4,canCast=True,manaCost=1),dict(index=7,canCast=True,manaCost=2)]
