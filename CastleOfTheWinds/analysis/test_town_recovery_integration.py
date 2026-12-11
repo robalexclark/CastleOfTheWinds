@@ -70,6 +70,30 @@ def scene():
     return result
 
 class TownRecoveryIntegrationTest(unittest.TestCase):
+    def test_recorded_landing_keeps_shield_instead_of_topping_up_mana(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-active-shield-mana-rest.json.gz','rt') as f:
+            fixture=json.load(f)
+        landing,dev=fixture['state'],fixture['dev'];player=dict(landing,mana=21);calls=[]
+        handle,raw=next((int(h),bytes.fromhex(r)) for h,r in dev['records'].items()
+                        if len(bytes.fromhex(r))>34 and bytes.fromhex(r)[1]==74)
+        view=dict(width=64,height=64,cells=[],objects=[dict(position=dict(x=raw[23],y=raw[22]),
+                  state=[handle&255,handle>>8,0,0])])
+        def approach(*args,**kwargs):
+            calls.append('approach')
+            if len(calls)>1:raise StopIteration('retried with Shield')
+            return None
+        def phase(prefix):player.update(landing);return player
+        finish=actual('finish_public_part_one',
+            request=lambda path:dict(scene=view) if path.endswith('/scene') else dict(state=player),
+            actor_within=lambda *a:False,ranged_actor_can_interrupt_rest=lambda *a:False,
+            collect_floor_healing=lambda prefix,state,level:state,http_request=lambda path:dict(state=dev),
+            has_player_shield=lambda *a:True,should_refresh_final_floor=lambda *a:False,
+            final_floor_refresh_attempted=set(),nearest_campaign_target_order=lambda targets,*a:list(targets),
+            approach_target=approach,cast_phase_door=phase,recover_safely=lambda prefix,state:state,
+            rest_for_mana=lambda *a:self.fail('Rest expired an active Shield'))
+        with self.assertRaisesRegex(StopIteration,'retried with Shield'):finish('/api/games/test',player)
+        self.assertEqual(player['mana'],15)
+
     def test_unreachable_boss_stages_before_phase_door(self):
         player=dict(area=20,x=50,y=5,mana=21,maximumMana=21,health=36,maximumHealth=36,
                     deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1)])
@@ -1790,7 +1814,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         finish=actual('finish_public_part_one',request=read,actor_within=lambda *a:False,
             ranged_actor_can_interrupt_rest=lambda *a:False,collect_floor_healing=lambda prefix,state,level:state,
             http_request=lambda path:dict(state=dict(records={'24636':'104a5a005a00'},data='00')),
-            has_player_shield=lambda *a:'mana' not in calls or 'shield' in calls,should_refresh_final_floor=lambda *a:False,
+            has_player_shield=lambda *a:(player['x'],player['y'])==(50,5) or 'shield' in calls,should_refresh_final_floor=lambda *a:False,
             final_floor_refresh_attempted=set(),nearest_campaign_target_order=lambda targets,*a:list(targets),
             approach_target=approach,cast_phase_door=phase,recover_safely=recover,rest_for_mana=mana,cast_shield=shield)
         with self.assertRaisesRegex(StopIteration,'recovered before retry'):finish('/api/games/test',player)
@@ -1833,7 +1857,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         def read(path):return dict(scene=view) if path.endswith('/scene') else dict(state=player)
         def phase(prefix):
             if events:raise StopIteration('escaped before recasting Shield')
-            player.update(x=42,y=23,health=29,mana=12);return player
+            player.update(x=42,y=23,health=29,mana=10);return player
         def recover(prefix,state):player['health']=36;return player
         def mana(prefix):events.append('rest');player['mana']=21;return player
         finish=actual('finish_public_part_one',request=read,actor_within=lambda *a:False,
@@ -1854,7 +1878,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         def read(path):return dict(scene=view) if path.endswith('/scene') else dict(state=player)
         def phase(prefix):
             phases.append(1)
-            if len(phases)==1:player.update(x=42,y=23,health=29,mana=12)
+            if len(phases)==1:player.update(x=42,y=23,health=29,mana=10)
             return player
         def recover(prefix,state):player['health']=36;return player
         def mana(prefix):events.append('rest');player['mana']=21;return player
@@ -1879,7 +1903,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         events=[];phases=[];used=set()
         def phase(prefix):
             phases.append(1)
-            if len(phases)==1:player.update(x=42,y=23,health=29,mana=12)
+            if len(phases)==1:player.update(x=42,y=23,health=29,mana=10)
             return player
         def mana(prefix):events.append('rest');player['mana']=21;return player
         def retreat(prefix,state,require_safe=False):
@@ -1908,7 +1932,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                 def read(path):return dict(scene=view) if path.endswith('/scene') else dict(state=player)
                 def phase(prefix):
                     phases.append(1)
-                    if len(phases)==1:player.update(x=42,y=23,health=29,mana=12)
+                    if len(phases)==1:player.update(x=42,y=23,health=29,mana=10)
                     return player
                 def recover(prefix,state):player['health']=36;return player
                 def mana(prefix):events.append('rest');player['mana']=21;return player
@@ -1936,7 +1960,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         def read(path):return dict(scene=view) if path.endswith('/scene') else dict(state=player)
         def phase(prefix):
             phases.append(1)
-            if len(phases)==1:player.update(x=42,y=23,health=29,mana=12)
+            if len(phases)==1:player.update(x=42,y=23,health=29,mana=10)
             return player
         def recover(prefix,state):player['health']=36;return player
         def mana(prefix):events.append('rest');player['mana']=21;return player

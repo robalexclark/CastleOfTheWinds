@@ -3853,7 +3853,8 @@ def finish_public_part_one(prefix,state):
                 sufficient_wounded_mana=(game_id in final_floor_boss_wounded and
                     state['mana']>=(state['maximumMana']+1)//2+shield_cost)
                 if (state['mana']*4<state['maximumMana']*3 and not sufficient_wounded_mana and not actor_within(prefix,state,4) and
-                        not ranged_actor_can_interrupt_rest(prefix,state)):
+                        not ranged_actor_can_interrupt_rest(prefix,state) and not (final_floor_resources_ready(state) and
+                        has_player_shield(http_request('/__dev/games/'+game_id+'/step-state')['state']))):
                     state=rest_for_mana(prefix)
                     if state['deathReason'] or state['area']!=20:return blocked('interrupted while restoring mana after Hrungnir relocation')
                 shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast'] and
