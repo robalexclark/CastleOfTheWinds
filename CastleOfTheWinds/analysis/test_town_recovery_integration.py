@@ -7,6 +7,8 @@ import gzip
 import io
 import json
 import struct
+import subprocess
+from unittest.mock import patch
 from campaign_route_rules import choose_empty_protection_upgrade, preferred_equipment_slots, pickup_equipment_slot, DIRECTIONS, native_depth, AnimationClockState, campaign_training_complete
 from pathlib import Path
 import unittest
@@ -70,6 +72,27 @@ def scene():
     return result
 
 class TownRecoveryIntegrationTest(unittest.TestCase):
+    def test_recorded_stair_ignores_unused_container_slots_but_stays_strict(self):
+        with gzip.open(Path(__file__).parent/'recovery/episode-1-area17-to16-empty-container.json.gz','rt') as f:
+            fixture=json.load(f)
+        namespace=dict(vars(rules),json=json,struct=struct,subprocess=subprocess,
+            ANALYSIS=Path(__file__).parent,test_now='1993-08-08T14:22:09Z',step_comparison_diagnostic={},
+            prepare_target_comparison_state=lambda operation,inputs,state:state)
+        exec(compile(ast.Module(body=[FUNCTIONS['_compare_public_step']],type_ignores=[]),
+                     '<actual-public-comparator>','exec'),namespace)
+        before=rules.PaintHostState(fixture['state'],fixture['beforePaintHost'])
+        def replay(native):
+            responses=[subprocess.CompletedProcess([],0,json.dumps(x),'') for x in (native,fixture['managed'])]
+            with patch.object(subprocess,'run',side_effect=responses):
+                return namespace['_compare_public_step']('queued-movement',fixture['input'],before)
+        self.assertEqual(replay(fixture['native'])['status'],'native-managed-match')
+        changed=copy.deepcopy(fixture['native']);data=bytearray.fromhex(changed['state']['data'])
+        data[0x4d14]^=1;changed['state']['data']=data.hex()
+        with self.assertRaisesRegex(AssertionError,'gameplay-data mismatch'):replay(changed)
+        changed=copy.deepcopy(fixture['native']);records=changed['state']['records']
+        record=bytearray.fromhex(records['24604']);record[0]^=1;records['24604']=record.hex()
+        with self.assertRaisesRegex(AssertionError,'logical-(record|container) mismatch'):replay(changed)
+
     def test_recorded_landing_keeps_shield_instead_of_topping_up_mana(self):
         with gzip.open(Path(__file__).with_name('fixtures')/'area20-active-shield-mana-rest.json.gz','rt') as f:
             fixture=json.load(f)

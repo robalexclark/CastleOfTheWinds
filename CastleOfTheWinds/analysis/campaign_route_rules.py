@@ -1007,7 +1007,8 @@ def transition_handle_maps(initial, native_data, managed_data, native_records, m
             children={43+index*5 for index in range(int.from_bytes(record[36:38],'little'))}
             definitions=set(range(12,36,2)) if record[0]==16 else {2,4,*range(12,28,2)}
             overlap={word for child in children for word in (child-1,child)}
-            candidates=(set(range(0,len(record)-1,2))-definitions-overlap)|children
+            live_end=42+int.from_bytes(record[36:38],'little')*5
+            candidates=(set(range(0,min(len(record)-1,live_end),2))-definitions-overlap)|children
         else:candidates=set(range(0,len(record)-1,2))
         return {offset for offset in candidates if int.from_bytes(record[offset:offset+2],'little') in handles}
     while pending:
