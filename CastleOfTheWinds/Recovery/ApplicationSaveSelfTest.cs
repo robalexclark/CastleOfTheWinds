@@ -836,7 +836,7 @@ public static class ApplicationSaveSelfTest
                 EpisodeTwoApplicationSaveRecovery.Create(image, nativeSave);
             CompareActiveFloorLoad(managed, state, route, floorLevel, expectedObjects, expectedCaches);
         }
-        if (floorLevel is >= 6 and <= 15)
+        if (floorLevel is >= 6 and <= 16)
         {
             // Original cold loader, then all directions from arrival and each walkable neighbour.
             using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
@@ -846,6 +846,7 @@ public static class ApplicationSaveSelfTest
                 10 => [0, 1, 2, 3, 6, 7, 8],
                 11 or 13 or 15 => [0, 1, 2, 3, 4, 5, 6, 7, 8],
                 14 => [0, 1, 5],
+                16 => [0, 1, 2, 3, 4, 5, 8],
                 12 => [0, 1, 2, 5],
                 _ => [0, 3, 4, 5]
             };
@@ -859,6 +860,13 @@ public static class ApplicationSaveSelfTest
                 var result = resumed.Move(action);
                 var after = resumed.World;
                 byte[] segment = after.Player.Data;
+                if (floorLevel == 16 && first != 0 && Math.Abs(first - action) == 4)
+                {
+                    var giant = after.Player.Items.Values.Single(record => record.Length == 42 && record[1] == 22 &&
+                        record[22] == 51 && record[23] == 44);
+                    if (result.Message != "You hit the Frost Giant in the arm!" || Word(giant, 2) != 81 || Word(giant, 10) != 0x87)
+                        throw new InvalidDataException($"Level 16 Frost Giant hit differs from native: {result.Message}.");
+                }
                 if (floorLevel == 8 && first == 1 && action == 1)
                 {
                     if (result.Message != "You trigger a hidden glyph!\nYou feel slower" || Word(segment, 0x4e1c) != 150 ||
@@ -883,6 +891,7 @@ public static class ApplicationSaveSelfTest
                 13 => "fd6bd32a9d871b6fca6f911d9c1a128211a879414cdfa5c7057b97f6f7650727",
                 14 => "e16876045cc2ea4bb203e19a43c54dfa5dc5af6fedcca753afdbce27380217f7",
                 15 => "ba992e7486a7989861e422ed049d62518504c7af2d72f939e4709be92c7aebc7",
+                16 => "eb988d2ddafa685e2ced25891d951fe4c014de68caa4e05a1548f9d3c5d12c9f",
                 _ => throw new InvalidDataException()
             };
             string actual = Convert.ToHexStringLower(hash.GetHashAndReset());
