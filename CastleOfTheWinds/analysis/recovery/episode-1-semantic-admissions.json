@@ -1320,7 +1320,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoApplicationSavePrefix.cs",
-      "sha256": "66373cb8aa0671cb46ad3e873378d02bc65bb4d98266bfc48007f805531d486f",
+      "sha256": "8a15ec5a892361811042c78346d4977d7b7cbe45cfab256a0c0154922586b0c2",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1603,7 +1603,7 @@
     },
     {
       "path": "Runtime/NativeApplicationSavePrefix.cs",
-      "sha256": "cde7d9b899f9897ac4978542ea38731594986ed87b919dc65179e7a73d104df3",
+      "sha256": "2c3b2714846692c3be0e2bc8b5cb47d400ad2a9dc32fd3ce190cfc5927e3a223",
       "review": "reviewed",
       "notes": [
         "Read end-to-end: native save header, skipped256-byte continuation block, queues, inventory windows and22 cache slots. Required layouts/ownership are structural; saved-phase, forced disk host/allocation restrictions are named missing operations. No runtime evidence lookup."

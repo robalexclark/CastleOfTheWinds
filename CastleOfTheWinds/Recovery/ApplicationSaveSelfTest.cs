@@ -286,6 +286,9 @@ public static class ApplicationSaveSelfTest
     static void VerifyLargeCacheLayout(NeImage[] games, string evidenceRoot)
     {
         byte[] winner = File.ReadAllBytes(Path.Combine(evidenceRoot, "application-save-page15-winner-episode-1.bin"));
+        byte[] effects = File.ReadAllBytes(Path.Combine(evidenceRoot, "application-save-effect-lists-episode-1.bin"));
+        winner = [.. winner.AsSpan(0, BinaryPrimitives.ReadInt32LittleEndian(winner.AsSpan(32))),
+                  .. effects.AsSpan(BinaryPrimitives.ReadInt32LittleEndian(effects.AsSpan(32)))];
         byte[] sourceData = OpeningGameRecovery.Create(games[0], winner.AsSpan(132, 4)).Player.Data;
         var decoded = NativeApplicationSaveReader.Decode(winner, sourceData);
         byte[] native = File.ReadAllBytes(Path.Combine(evidenceRoot, "application-save-generated-level20-episode-1.bin"));
@@ -322,6 +325,15 @@ public static class ApplicationSaveSelfTest
             var imported = EpisodeTwoPartOneImportRecovery.Create(games[0], games[1], stream);
             if (!expected.Player.Data.AsSpan().SequenceEqual(imported.Player.Data))
                 throw new InvalidDataException("Large winner import changed Episode II player state.");
+            var session = new EpisodeTwoStartSession(games[1], imported, importedPartOne: true, showPartOneStory: true);
+            session.AdvanceStory();
+            var reload = EpisodeTwoApplicationSaveRecovery.CreateCold(games[1], session.EncodeApplicationSave());
+            foreach (int pointer in new[] { 0x40c, 0x40e })
+            {
+                byte[] queue = expected.Player.Items[Word(expected.Player.Data, pointer)];
+                if (!queue.AsSpan().SequenceEqual(reload.Player.Items[Word(reload.Player.Data, pointer)]))
+                    throw new InvalidDataException("Episode II reload changed imported timed effects.");
+            }
         }
         Console.WriteLine($"PASS large multi-floor save ({save.Length} bytes): {caches.Count} caches round-trip with 32-bit timed-effect offset after all cache payloads.");
     }

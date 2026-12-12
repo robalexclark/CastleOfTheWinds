@@ -6079,7 +6079,7 @@
       "throw new NotSupportedException(\"Episode Two save writing is recovered only for levels zero through twenty-seven.\");",
       "throw new NotSupportedException(\"Episode Two active-floor save writing is recovered only for the captured level-five through level-twenty states.\");",
       "throw new NotSupportedException(\"Episode Two custom player-icon saves are not recovered.\");",
-      "throw new NotSupportedException(\"Episode Two auxiliary and collection lists are not recovered for save writing.\");",
+      "throw new NotSupportedException(\"Episode Two auxiliary lists are not recovered for save writing.\");",
       "throw new NotSupportedException(\"Episode Two open inventory-window saves are not recovered.\");",
       "throw new NotSupportedException(\"Episode Two active-floor save requires a memory-backed cache handle.\");",
       "if (disk != 0) throw new NotSupportedException(\"Episode Two disk-backed saved caches are not recovered.\");",

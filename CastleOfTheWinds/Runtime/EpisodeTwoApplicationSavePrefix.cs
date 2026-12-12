@@ -20,8 +20,8 @@ internal static class EpisodeTwoApplicationSavePrefix
             throw new NotSupportedException("Episode Two active-floor save writing is recovered only for the captured level-five through level-twenty states.");
         if (data[0x4e29] != 0)
             throw new NotSupportedException("Episode Two custom player-icon saves are not recovered.");
-        if (Word(data, 0x4dec) != 0 || Word(data, 0x40c) != 0 || Word(data, 0x40e) != 0)
-            throw new NotSupportedException("Episode Two auxiliary and collection lists are not recovered for save writing.");
+        if (Word(data, 0x4dec) != 0)
+            throw new NotSupportedException("Episode Two auxiliary lists are not recovered for save writing.");
         if (Word(data, 0x4dc2) != 0)
             throw new NotSupportedException("Episode Two open inventory-window saves are not recovered.");
 
@@ -121,7 +121,7 @@ internal static class EpisodeTwoApplicationSavePrefix
             output.Write(level == activeLevel ? activeCache : savedLevelCaches[memory]);
         }
         uint cacheEnd = checked((uint)output.Position), collectionsOffset = cacheEnd;
-        output.Write(new byte[4]);
+        NativeApplicationSavePrefix.WriteTimedEffects(output, saveData, 0x40c, Record);
 
         output.Position = cacheTableOffset;
         Span<byte> offsetBytes = stackalloc byte[4];

@@ -101,20 +101,7 @@ internal static class NativeApplicationSavePrefix
         }
         cacheOffsets[22] = checked((uint)output.Position);
         // 10b0:0ba6 reads caches sequentially, then seeks to the 32-bit effect offset.
-        foreach (int pointerOffset in new[] { 0x504, 0x506 })
-        {
-            output.Write(data.Slice(pointerOffset, 2));
-            ushort handle = Word(data, pointerOffset);
-            if (handle == 0) continue;
-            byte[] effects = record(handle);
-            ArgumentNullException.ThrowIfNull(effects); // recovery-guard: e1-inventory-window-save
-            if (effects.Length < 4) throw new InvalidDataException("Application-save timed effect-list header is truncated."); // recovery-guard: e1-inventory-window-save
-            int count = Word(effects, 0);
-            if (count > Word(effects, 2)) throw new InvalidDataException("Application-save timed effect count exceeds its capacity."); // recovery-guard: e1-inventory-window-save
-            int length = checked(Math.Max(1, count) * 10 + 4);
-            if (effects.Length < length) throw new InvalidDataException("Application-save timed effect-list entries are truncated."); // recovery-guard: e1-inventory-window-save
-            output.Write(effects.AsSpan(0, length));
-        }
+        WriteTimedEffects(output, data, 0x504, record);
         output.Position = cacheTableOffset;
         Span<byte> offsetBytes = stackalloc byte[4];
         foreach (uint offset in cacheOffsets)
@@ -139,4 +126,22 @@ internal static class NativeApplicationSavePrefix
 
     static ushort Word(ReadOnlySpan<byte> data, int offset) => BinaryPrimitives.ReadUInt16LittleEndian(data[offset..]);
     static void Put(Span<byte> data, int offset, ushort value) => BinaryPrimitives.WriteUInt16LittleEndian(data[offset..], value);
+
+    internal static void WriteTimedEffects(Stream output, ReadOnlySpan<byte> data, int first, Func<ushort, byte[]> record)
+    {
+        for (int pointerOffset = first; pointerOffset <= first + 2; pointerOffset += 2)
+        {
+            output.Write(data.Slice(pointerOffset, 2));
+            ushort handle = Word(data, pointerOffset);
+            if (handle == 0) continue;
+            byte[] effects = record(handle);
+            ArgumentNullException.ThrowIfNull(effects); // recovery-guard: e1-inventory-window-save
+            if (effects.Length < 4) throw new InvalidDataException("Application-save timed effect-list header is truncated."); // recovery-guard: e1-inventory-window-save
+            int count = Word(effects, 0);
+            if (count > Word(effects, 2)) throw new InvalidDataException("Application-save timed effect count exceeds its capacity."); // recovery-guard: e1-inventory-window-save
+            int length = checked(Math.Max(1, count) * 10 + 4);
+            if (effects.Length < length) throw new InvalidDataException("Application-save timed effect-list entries are truncated."); // recovery-guard: e1-inventory-window-save
+            output.Write(effects.AsSpan(0, length));
+        }
+    }
 }
