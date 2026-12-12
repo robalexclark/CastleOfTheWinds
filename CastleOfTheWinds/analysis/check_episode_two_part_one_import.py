@@ -151,7 +151,7 @@ def execute_import(save):
         namespace = {"__file__": str(HARNESS), "__name__": "<episode-two-import-oracle>"}
         with contextlib.redirect_stdout(io.StringIO()):
             exec(compile(source, str(HARNESS), "exec"), namespace)
-        namespace["story_page_data"][1] = (ROOT / "CastleOfTheWinds/recovered/episode-2/resource-1062-custom-260.bin").read_bytes()
+        namespace["story_page_data"][1] = namespace["source"][0xe9b90:0xea080]
 
         cpu, segments, heap = namespace["cpu"], namespace["segments"], namespace["heap"]
         data_segment = segments[27]

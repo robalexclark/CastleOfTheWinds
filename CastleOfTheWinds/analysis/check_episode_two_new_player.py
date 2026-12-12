@@ -122,10 +122,8 @@ cursor_position = [0, 0]
 story_page_mode = False
 story_page_calls = []
 story_handler_entry = {}
-story_page_data = {
-    2: (ROOT / "CastleOfTheWinds/recovered/episode-2/resource-1063-custom-260.bin").read_bytes(),
-    3: (ROOT / "CastleOfTheWinds/recovered/episode-2/resource-1064-custom-260.bin").read_bytes(),
-}
+# Custom type 260 pages in the SHA-256 checked CASTLE2 image above.
+story_page_data = {2: source[0xea080:0xea390], 3: source[0xea390:0xea820]}
 
 
 def heap_end():
