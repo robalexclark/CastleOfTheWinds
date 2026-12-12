@@ -9061,7 +9061,14 @@ public sealed class EpisodeTwoStartSession
         freshStorySignature.Slice(0x3d0a, 4).Clear();
         freshStorySignature.Slice(0x4d5b, 4).Clear();
         string freshStorySourceHash = Convert.ToHexStringLower(SHA256.HashData(freshStorySignature));
-        if (freshStorySourceHash != "f7b63d51fb426ab6967e61bda6d74aab128379ccd730180fadcf1384f07cee74") return false;
+        // A cold load reallocates inventory and actor handles. Keep each data segment paired with its heap.
+        string? expectedHeap = freshStorySourceHash switch
+        {
+            "f7b63d51fb426ab6967e61bda6d74aab128379ccd730180fadcf1384f07cee74" => "76e167a88932ce082a762829768a6c72544a632358f11b9261b53696f9891007",
+            "d86fc8b65fe6135cb1710ad81077a87b6c49b3e9f702122375a138c1240dbf0e" => "079cd3294ec4ceaf4b8fec2b4eb7e9e8083baac43659eab40eb98502c2fba4ef",
+            _ => null
+        };
+        if (expectedHeap is null) return false;
         var records = world.Player.Items.ToDictionary();
         byte[] roster = items.Record(Word(data, 0x4fd2));
         if (roster.Length != 10 || Word(roster, 0) != 3) return false;
@@ -9073,8 +9080,7 @@ public sealed class EpisodeTwoStartSession
             records[handle] = actor.ToArray();
             ItemStore.Put32(records[handle], 14, 0);
         }
-        return HashWorldHeap(world with { Player = world.Player with { Items = records } }) ==
-            "76e167a88932ce082a762829768a6c72544a632358f11b9261b53696f9891007";
+        return HashWorldHeap(world with { Player = world.Player with { Items = records } }) == expectedHeap;
     }
 
     static string HashWorldHeap(RecoveredEpisodeTwoStartWorld world)

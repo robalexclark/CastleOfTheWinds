@@ -1,4 +1,4 @@
-"""Replay the fresh Shade route over public HTTP with two independent cold loads."""
+"""Replay the fresh Shade route over public HTTP with independent cold loads."""
 import gzip
 import hashlib
 import json
@@ -15,7 +15,7 @@ def fixture(name):
         return json.load(stream)
 
 
-def check_route(steps):
+def check_route(steps, restart_level_two=False):
     shade = fixture('level-two-story-event')
     stairs = fixture('level1-stair-route')
     corridor = stairs["actions"] if steps == 77 else [8] * 15 + [1, 5] * ((steps - 39) // 2) + [7] + [8] * 23
@@ -56,6 +56,8 @@ def check_route(steps):
         for action in corridor:
             assert move(action)['moved']
         assert move(stairs['stairEntry']['action'])['moved']
+        if restart_level_two:
+            restart()
         for action in shade['routeActions']:
             move(action)
         assert move(7)['state']['story']['page'] == 3
@@ -82,15 +84,18 @@ def check_route(steps):
             assert (result['message'] or '') == '\n'.join(text for _, text in turn['statusCalls'] if text)
             assert request(base, path + '/scene')['operations']
         assert result['state']['deathReason'] and result['state']['clock'] == 4076 - delta
-        print(json.dumps({'corridorSteps': len(corridor), 'arrivalBytes': len(arrival), 'staffBytes': len(staff),
-                          'staffSha256': hashlib.sha256(staff).hexdigest(), 'freshProcessLoads': 2,
-                          'deathReason': result['state']['deathReason']}))
+        report = {'corridorSteps': len(corridor), 'arrivalBytes': len(arrival), 'staffBytes': len(staff),
+                          'staffSha256': hashlib.sha256(staff).hexdigest(), 'freshProcessLoads': 3 if restart_level_two else 2,
+                          'deathReason': result['state']['deathReason']}
+        print(json.dumps(report))
+        return staff
     finally:
         if process is not None:
             stop_server(process)
 
 
 if __name__ == '__main__':
-    check_route(39)
-    check_route(59)
-    check_route(77)
+    for steps in (39, 59, 77):
+        uninterrupted = check_route(steps)
+        resumed = check_route(steps, restart_level_two=True)
+        assert resumed == uninterrupted, f"Level 2 restart changed the {steps}-step Staff save"
