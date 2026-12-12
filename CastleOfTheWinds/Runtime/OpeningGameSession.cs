@@ -1658,7 +1658,7 @@ public sealed partial class OpeningGameSession
                 if (!inserted)
                 {
                     byte[] selectedItem = items.Record(selected);
-                    if (sourceRecord[0] == 16 && sourceRecord[1] == 13 && selectedItem[0] == 18 && ItemStore.Word(selectedItem, 6) != 0)
+                    if (sourceRecord[0] == 16 && sourceRecord[1] == 13 && selectedItem[0] == 18 && items.HasSharedName(selected))
                         throw new NotSupportedException("Native1058:1fac shared name-handle disposal and 10b0:2286 subsequent save require native heap ownership recovery."); // recovery-guard: e1-container-transfer
                     bool restored = (sourceRecord[9] & 64) != 0 ? items.Insert(source, slot, selected, check: false, message: Notice) : items.Append(source, selected, false, Notice);
                     if (!restored && removeOriginal) throw new InvalidDataException("Container transfer could not restore its source item.");
@@ -1865,7 +1865,7 @@ public sealed partial class OpeningGameSession
                 if (selectedItem[0] == 18 && ItemStore.Word(selectedItem, 6) != 0 &&
                     items.Record(target)[0] == 16 && items.Record(target)[1] == 13 &&
                     (selectedItem[1] == 0 || admission.Result.Allowed) &&
-                    (!removeOriginal || items.HasSharedName(selected)))
+                    items.HasSharedName(selected))
                     throw new NotSupportedException("Native1058:1fac shared name-handle disposal and 10b0:2286 subsequent save require native heap ownership recovery."); // recovery-guard: e1-container-transfer
                 void Notice(ushort id) => notices.Add(OriginalTextRecovery.Read(image, id) +
                     (id is 0x2bd or 0x2be ? ItemName(admission.FailedContainer) : ""));
@@ -1873,7 +1873,7 @@ public sealed partial class OpeningGameSession
                 if (!moved)
                 {
                     byte[] sourceRecord = items.Record(source);
-                    if (sourceRecord[0] == 16 && sourceRecord[1] == 13 && selectedItem[0] == 18 && ItemStore.Word(selectedItem, 6) != 0)
+                    if (sourceRecord[0] == 16 && sourceRecord[1] == 13 && selectedItem[0] == 18 && items.HasSharedName(selected))
                         throw new NotSupportedException("Native1058:1fac shared name-handle disposal and 10b0:2286 subsequent save require native heap ownership recovery."); // recovery-guard: e1-container-transfer
                     bool fixedSource = (sourceRecord[9] & 64) != 0;
                     bool restored = fixedSource ? items.Insert(source, sourceSlot, selected, false, Notice) : items.Append(source, selected, false, Notice);

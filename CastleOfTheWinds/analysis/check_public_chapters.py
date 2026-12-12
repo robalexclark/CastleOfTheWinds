@@ -728,13 +728,11 @@ def bank_deposit(base, prepared_save):
     name = struct.unpack_from('<H', bytes.fromhex(before['records'][str(coin)]), 6)[0]
     import turn_driver
     native = turn_driver.step(dict(operation='bank-deposit', state=before, input={}))
-    assert str(name) not in native['state']['records']
-    assert struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(coin)]), 6)[0] == name
-    try:request(base, shared_prefix + '/bank/resolve', {'proceed':True})
-    except RuntimeError as error:assert 'HTTP 409' in str(error) and '1088:0436' in str(error)
-    else:raise AssertionError('Bank deposit freed a shared name')
-    assert request(base, debug)['state'] == before and request(base, shared_prefix)['state'] == question
-    request(base, shared_prefix + '/bank/resolve', {'proceed':False})
+    assert str(name) in native['state']['records']
+    receipt = request(base, shared_prefix + '/bank/resolve', {'proceed':True})
+    assert receipt['bankDeposit']['deposited'] and receipt['bank'] == initial['bank'] + initial['wallet']
+    request(base, shared_prefix + '/bank/close', {})
+    assert request(base, debug)['state']['records'][str(name)] == before['records'][str(name)]
     assert request(base, shared_prefix + '/save', binary_response=True)
     unique = request(base, '/api/games/load', prepared_save, 'application/octet-stream')
     unique_prefix = '/api/games/' + unique['id']
@@ -762,7 +760,7 @@ def bank_deposit(base, prepared_save):
     finally:stop_server(process)
     return {'confirmationDeclined': True, 'receiptBeforeTimeAdvance': True,
             'modalCommandsAtomic': True, 'bankCredit': completed['bank'],
-            'freshProcessCreditPreserved': True, 'sharedNameRefusedAtomically': True, 'uniqueNameDeposited': True}
+            'freshProcessCreditPreserved': True, 'splitNamePreserved': True, 'uniqueNameDeposited': True}
 
 
 
@@ -1103,7 +1101,7 @@ def thief_stolen_open_container(base):
     return dict(preparedComponent=True, stolenWindowClosed=True, freshProcessLoad=True, campaignComplete=False)
 
 
-def named_purse_alias_refusal(base):
+def named_purse_ownership(base):
     created = request(base, '/api/games', dict(attributes=[45] * 4, female=False, difficulty=0, startingSpell=0))
     prefix = '/api/games/' + created['id']
     debug = '/__dev/games/' + created['id'] + '/step-state'
@@ -1122,14 +1120,14 @@ def named_purse_alias_refusal(base):
     taken = request(base, prefix + '/items/quantity/resolve', {'text': '5'})
     split = next(item for item in taken['bag'] if item['name'].startswith('5 pieces of Copper'))
     request(base, prefix + '/items/name', {'handle': split['handle']})
-    before_rename = request(base, debug)['state']
-    try:
-        request(base, prefix + '/items/name/resolve', {'text': 'Changed'})
-    except RuntimeError as error:
-        assert 'HTTP 409' in str(error) and '1060:51d4' in str(error) and 'Cancel this dialog, save and reload' in str(error)
-    else:raise AssertionError('Shared-name replacement left an unresolved purse name')
-    assert request(base, debug)['state'] == before_rename
-    request(base, prefix + '/items/name/resolve', {'text': None})
+    records = request(base, debug)['state']['records']
+    def name_of(handle):
+        return struct.unpack_from('<H', bytes.fromhex(records[str(handle)]), 6)[0]
+    assert name_of(coin) != name_of(split['handle']), 'Split still aliases the purse name'
+    request(base, prefix + '/items/name/resolve', {'text': 'Changed'})
+    records = request(base, debug)['state']['records']
+    assert bytes.fromhex(records[str(name_of(coin))]) == b'Named coins\0'
+    assert bytes.fromhex(records[str(name_of(split['handle']))]) == b'Changed\0'
     saved = request(base, prefix + '/save', binary_response=True)
     with tempfile.TemporaryDirectory(prefix='cotw-shared-name-') as directory:
         path = Path(directory) / 'saved.sav'
@@ -1172,18 +1170,12 @@ def named_purse_alias_refusal(base):
     assert request(base, debug)['state']['records'] == before_cancel['records']
     pending = request(base, prefix + '/items/transfer', {'handle': split['handle'], 'destination': 'container', 'slot': 0})
     assert pending['quantitySelection'] is not None
-    before = request(base, debug)['state']
-    before_public = request(base, prefix)['state']
-    try:
-        request(base, prefix + '/items/quantity/resolve', {'text': '5'})
-    except RuntimeError as error:
-        assert 'HTTP 409' in str(error) and '1058:1fac' in str(error)
-    else:
-        raise AssertionError('Shared-name purse merge did not refuse its unresolved native heap operation')
-    assert request(base, debug)['state'] == before
-    assert request(base, prefix)['state'] == before_public
-    request(base, prefix + '/items/quantity/resolve', {'text': None})
-    assert request(base, prefix + '/save', binary_response=True)
+    merged = request(base, prefix + '/items/quantity/resolve', {'text': '5'})
+    assert merged['wallet'] == created['state']['wallet']
+    assert str(split['handle']) not in request(base, debug)['state']['records']
+    request(base, prefix + '/items/container/take', {'handle': coin})
+    taken = request(base, prefix + '/items/quantity/resolve', {'text': '5'})
+    split = next(item for item in taken['bag'] if item['name'].startswith('5 pieces of Copper'))
     request(base, prefix + '/items/drop', {'handle': split['handle']})
     dropped = request(base, prefix + '/items/quantity/resolve', {'text': '5'})
     ground = dropped['ground'][0]['handle']
@@ -1192,13 +1184,19 @@ def named_purse_alias_refusal(base):
     name = struct.unpack_from('<H', bytes.fromhex(before_get['records'][str(ground)]), 6)[0]
     native = turn_driver.step(dict(operation='floor-pickup', state=before_get, input={}))
     assert str(name) not in native['state']['records']
-    assert struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(coin)]), 6)[0] == name
-    try:request(base, prefix + '/items/get', {})
-    except RuntimeError as error:
-        assert 'HTTP 409' in str(error) and '1058:1fac' in str(error) and 'Save and reload the game, then retry Get' in str(error)
-    else:raise AssertionError('Shared-name floor pickup left an unresolved purse name')
-    assert request(base, debug)['state'] == before_get
+    purse_name = struct.unpack_from('<H', bytes.fromhex(before_get['records'][str(coin)]), 6)[0]
+    assert name != purse_name and str(purse_name) in native['state']['records']
     ground_save = request(base, prefix + '/save', binary_response=True)
+    picked = request(base, prefix + '/items/get', {})
+    assert not picked['ground'] and picked['wallet'] == created['state']['wallet']
+    assert request(base, debug)['state']['records'][str(purse_name)] == before_get['records'][str(purse_name)]
+    request(base, prefix + '/items/container/take', {'handle':coin})
+    taken = request(base, prefix + '/items/quantity/resolve', {'text':'5'})
+    split = next(item for item in taken['bag'] if item['name'].startswith('5 pieces of Copper'))
+    request(base, prefix + '/items/drop', {'handle':split['handle']})
+    dropped = request(base, prefix + '/items/quantity/resolve', {'text':'5'})
+    ground = dropped['ground'][0]['handle']
+    before_get = request(base, debug)['state']
     process, fresh = start_server()
     try:
         restored = request(fresh, '/api/games/load', ground_save, 'application/octet-stream')
@@ -1211,9 +1209,9 @@ def named_purse_alias_refusal(base):
         fresh_coin = opened['container']['items'][0]['handle']
         records = restored_state['records']
         ground_name = struct.unpack_from('<H', bytes.fromhex(records[str(fresh_ground)]), 6)[0]
-        purse_name = struct.unpack_from('<H', bytes.fromhex(records[str(fresh_coin)]), 6)[0]
-        assert ground_name != purse_name
-        assert bytes.fromhex(records[str(ground_name)]) == bytes.fromhex(records[str(purse_name)]) == b'Named coins\0'
+        restored_purse_name = struct.unpack_from('<H', bytes.fromhex(records[str(fresh_coin)]), 6)[0]
+        assert ground_name != restored_purse_name
+        assert bytes.fromhex(records[str(ground_name)]) == bytes.fromhex(records[str(restored_purse_name)]) == b'Named coins\0'
         picked = request(fresh, fresh_prefix + '/items/get', {})
         assert not picked['ground']
         assert picked['wallet'] == created['state']['wallet']
@@ -1240,14 +1238,14 @@ def named_purse_alias_refusal(base):
         assert current['area'] == 0
     before_exit = request(base, debug)['state']
     native = turn_driver.step(dict(operation='queued-movement', state=before_exit, input=dict(action=1)))
-    assert str(name) not in native['state']['records']
-    assert struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(coin)]), 6)[0] == name
-    try:request(base, prefix + '/move', {'action':1})
-    except RuntimeError as error:
-        assert 'HTTP 409' in str(error) and '1050:1b22' in str(error) and 'Save and reload the game, then retry moving' in str(error)
-    else:raise AssertionError('Shared-name floor release left an unresolved purse name')
-    assert request(base, debug)['state'] == before_exit
+    assert str(purse_name) in native['state']['records']
     exit_save = request(base, prefix + '/save', binary_response=True)
+    assert request(base, prefix + '/move', {'action':1})['area'] == 1
+    # Deliberately alias the name in the malformed nested and actor ownership probes.
+    name = purse_name
+    raw = bytearray.fromhex(before_exit['records'][str(ground)])
+    struct.pack_into('<H', raw, 6, name)
+    before_exit['records'][str(ground)] = raw.hex()
     process, fresh = start_server()
     try:
         loaded = request(fresh, '/api/games/load', exit_save, 'application/octet-stream')
@@ -1341,8 +1339,8 @@ def named_purse_alias_refusal(base):
     renamed = request(base, prefix + '/items/name/resolve', {'text':'New'})
     assert renamed['nameObject'] is None and request(base, prefix + '/save', binary_response=True)
     return {'publicEndpoints': True, 'walletHandleFromPublicState': True,
-            'sharedNameRefusedAtomically': True, 'sharedRenameRefusedAtomically': True, 'sharedPickupRefusedAtomically': True,
-            'sharedFloorReleaseRefusedAtomically': True, 'nestedFloorReleaseRefusedAtomically': True,
+            'splitNamePreserved': True, 'splitRenameSucceeded': True, 'splitPickupSucceeded': True,
+            'splitFloorReleaseSucceeded': True, 'nestedFloorReleaseRefusedAtomically': True,
             'actorLootReleaseRefusedAtomically': True,
             'uniqueWholeStackMerged': True, 'createdNamesDistinguished': True, 'saveStillAvailable': True,
             'sharedNamesFreshProcessDiskRecovery': True, 'sharedGroundPickupFreshProcessRecovery': True,
@@ -3973,7 +3971,7 @@ def main():
         fatal_equipment = merchant_fatal_equipment(base, junk_save)
         containers = container_inventory(base, args.prepared_save.with_name('container-inventory.sav').read_bytes())
         purse_roundtrip = purse_currency_roundtrip(base)
-        named_purse_alias = named_purse_alias_refusal(base)
+        named_purse_alias = named_purse_ownership(base)
         thief_window = thief_stolen_open_container(base)
         two_handed_window = two_handed_attack_window(base)
         name_roundtrips = name_allocation_roundtrips(base)

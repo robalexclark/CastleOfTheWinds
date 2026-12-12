@@ -11477,14 +11477,9 @@ class TurnDriverTest(unittest.TestCase):
                 input=dict(handle=coin, destination='container', targetHandle=bag, quantityText='5')))
         self.assertNotIn(str(name), native['state']['records'])
         self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(coin)]), 6)[0], name)
-        pending = self.managed_step(dict(operation='container-take', state=limited,
-            input=dict(container=purse, handle=coin)))
         managed = self.managed_step(dict(operation='container-take', state=limited,
             input=dict(container=purse, handle=coin, quantityText='5')))
-        self.assertIn('1058:1fac', managed['unsupported'])
-        self.assertEqual(managed['state'], pending['state'])
-        self.assertEqual(managed['state']['records'], limited['records'])
-        self.assertEqual(managed['randomDraws'], [])
+        self.check_named_split(native, managed, name, limited)
         cancelled = self.managed_step(dict(operation='container-take', state=limited,
             input=dict(container=purse, handle=coin, quantityText=None)))
         self.assertIsNone(cancelled['unsupported'])
@@ -11496,9 +11491,23 @@ class TurnDriverTest(unittest.TestCase):
                 input=dict(handle=coin, destination='container', targetHandle=bag, quantityText='5')))
         managed = self.managed_step(dict(operation='container-take', state=available,
             input=dict(container=purse, handle=coin, quantityText='5')))
+        self.check_named_split(native, managed, name, available)
+
+    def check_named_split(self, native, managed, name, initial):
+        # Native aliases the text on split and can free the remaining stack's name.
         self.assertIsNone(managed['unsupported'])
-        self.assertEqual(native['state']['records'], managed['state']['records'])
-        self.assertIn(str(name), managed['state']['records'])
+        self.assertEqual(native['randomDraws'], managed['randomDraws'])
+        expected = dict(native['state']['records'])
+        expected[str(name)] = initial['records'][str(name)]
+        split = str(initial['nextHandle'])
+        if split in expected:
+            copy = initial['nextHandle'] + 2
+            record = bytearray.fromhex(expected[split])
+            self.assertEqual(struct.unpack_from('<H', record, 6)[0], name)
+            struct.pack_into('<H', record, 6, copy)
+            expected[split] = record.hex()
+            expected[str(copy)] = expected[str(name)]
+        self.assertEqual(expected, managed['state']['records'])
 
     def test_open_container_list_transfer_matches_native(self):
         for source in ('bag', 'hand'):
@@ -12944,9 +12953,18 @@ class TurnDriverTest(unittest.TestCase):
                     item = bytearray.fromhex(state['records'][str(handle)])
                     struct.pack_into('<H', item, 6, name)
                     state['records'][str(handle)] = item.hex()
-                native, _ = self.compare(dict(operation='quantity-select', state=state,
-                    input=dict(handle=handle, sourceContainer=source, quantityText='5', restoreToSource=True)),
-                    logical_heap_handles=True)
+                request = dict(operation='quantity-select', state=state,
+                    input=dict(handle=handle, sourceContainer=source, quantityText='5', restoreToSource=True))
+                native = step(request)
+                managed = self.managed_step(request)
+                self.check_named_split(native, managed, name, state)
+                dialog = dict(native['quantityDialog'])
+                for field in ('nativeCallback', 'resource', 'scope'):
+                    dialog.pop(field)
+                self.assertEqual(dialog, managed['quantityDialog'])
+                self.assertEqual(native['state']['data'][:0x6000*2], managed['state']['data'][:0x6000*2])
+                for key in ('result', 'messages'):
+                    self.assertEqual(native[key], managed[key])
                 selected = native['quantityDialog']['selectedHandle']
                 self.assertEqual(native['result'], 1)
                 self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(handle)]), 6)[0], name)
@@ -12988,9 +13006,7 @@ class TurnDriverTest(unittest.TestCase):
         self.assertNotIn(str(name), native['state']['records'])
         self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(coin)]), 6)[0], name)
         managed = self.managed_step(request)
-        self.assertIn('1058:1fac', managed['unsupported'])
-        self.assertEqual(managed['state']['records'], state['records'])
-        self.assertEqual(managed['randomDraws'], [])
+        self.check_named_split(native, managed, name, state)
         quantity = struct.unpack_from('<I', item, 18)[0]
         whole = dict(operation='inventory-transfer', state=state,
             input=dict(handle=coin, destination='hand', quantityText=str(quantity)))
@@ -13017,7 +13033,10 @@ class TurnDriverTest(unittest.TestCase):
         purse = bytearray.fromhex(limited['records'][str(made['result'])])
         struct.pack_into('<I', purse, 20, 0)
         limited['records'][str(made['result'])] = purse.hex()
-        native, _ = self.compare(dict(request, state=limited), logical_heap_handles=True, split_multiline_messages=True)
+        failed = dict(request, state=limited)
+        native, managed = step(failed), self.managed_step(failed)
+        self.check_named_split(native, managed, name, limited)
+        self.assertEqual(native['messages'], managed['messages'])
         self.assertTrue(native['messages'])
 
     def test_named_currency_from_hand_into_open_purse(self):
@@ -13036,10 +13055,8 @@ class TurnDriverTest(unittest.TestCase):
             input=dict(inputs, quantityText=str(quantity))), logical_heap_handles=True, split_multiline_messages=True)
         self.assertNotIn(str(coin), native['state']['records'])
         self.assertNotIn(str(name), native['state']['records'])
-        partial = self.managed_step(dict(operation='inventory-transfer', state=state,
-            input=dict(inputs, quantityText='5')))
-        self.assertIn('1058:1fac', partial['unsupported'])
-        self.assertEqual(partial['state']['records'], state['records'])
+        partial = dict(operation='inventory-transfer', state=state, input=dict(inputs, quantityText='5'))
+        self.check_named_split(step(partial), self.managed_step(partial), name, state)
 
     def test_quantity_whole_inventory_transfer_and_failed_insertion_tail(self):
         absent=object()

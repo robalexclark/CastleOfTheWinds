@@ -770,9 +770,22 @@ internal sealed class ItemStore
             Put(data, 0x3d68, 1);
             return (original, true);
         }
-        // Native23b0 copies the complete allocation, including its custom-name handle alias.
+        // Unlike native 23b0, give the split a private name so disposal cannot corrupt the source save.
+        ushort name = Word(item, 6);
+        byte[]? textRecord = name == 0 ? null : Record(name);
+        if (textRecord != null && (textRecord.Length is < 1 or > 256 ||
+            Array.IndexOf(textRecord, (byte)0) != textRecord.Length - 1))
+            throw new InvalidDataException("Invalid quantity item name.");
+        if (name != 0 && next > ushort.MaxValue - 4)
+            throw new NotSupportedException("Named split requires two free handles."); // recovery-guard: e1-container-transfer
         byte[] split = item.ToArray();
         ushort handle = Allocate(split);
+        if (textRecord != null)
+        {
+            ushort copy = Allocate(textRecord.ToArray());
+            ObserveNameAllocation(copy);
+            Put(split, 6, copy);
+        }
         uint price = Read32(item, 2), remaining = available - quantity;
         Put32(item, 18, remaining); Put32(split, 18, quantity);
         Put32(split, 2, QuantitySelectionRules.PortionPrice(price, quantity, available));
