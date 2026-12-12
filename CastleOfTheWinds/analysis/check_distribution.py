@@ -14,9 +14,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def request(base, path, body=None):
-    data = None if body is None else json.dumps(body).encode()
+    data = body if isinstance(body, bytes) or body is None else json.dumps(body).encode()
     req = urllib.request.Request(base + path, data=data,
-                                 headers={'Content-Type': 'application/json'} if data else {})
+                                 headers={'Content-Type': 'application/octet-stream' if isinstance(body, bytes) else 'application/json'} if data else {})
     try:
         with urllib.request.urlopen(req, timeout=10) as response:
             return response.status, response.read()
@@ -66,13 +66,31 @@ with tempfile.TemporaryDirectory(prefix='cotw-distribution-') as temporary:
         assert status == 200
         episode_two_id = json.loads(episode_two)['id']
         state_before = request(base, f'/api/2/games/{episode_two_id}')[1]
-        status, refusal = request(base, f'/api/2/games/{episode_two_id}/scene')
-        assert status == 409 and b'1088:03e0' in refusal, refusal
+        status, town = request(base, f'/api/2/games/{episode_two_id}/scene')
+        assert status == 200 and len(json.loads(town)['operations']) == 1341, town[:200]
         assert request(base, f'/api/2/games/{episode_two_id}')[1] == state_before
+        for action in [1] * 7 + [8, 7, 7] + [8] * 5 + [1] * 10:
+            status, step = request(base, f'/api/2/games/{episode_two_id}/move', {'action': action})
+            assert status == 200 and json.loads(step)['moved'], step[:200]
+        status, fresh = request(base, f'/api/2/games/{episode_two_id}/scene')
+        assert status == 200 and len(json.loads(fresh)['operations']) == 689, fresh[:200]
+        save = (ROOT / 'evidence/ghidra/episode-2-application-save-page15.bin').read_bytes()
+        status, loaded = request(base, '/api/2/games/load', save)
+        assert status == 200, loaded
+        path = '/api/2/games/' + json.loads(loaded)['id']
+        status, reloaded = request(base, path + '/scene')
+        assert status == 200 and json.loads(town)['operations'][:-1] == json.loads(reloaded)['operations'][:-1]
+        for y in (39, 38):
+            status, step = request(base, path + '/move', {'action': 1})
+            assert status == 200 and json.loads(step)['moved'], step
+            status, scene = request(base, path + '/scene')
+            assert status == 200, scene[:200]
+            draws = json.loads(scene)['operations']
+            assert len(draws) == 635 and (draws[-1]['x'], draws[-1]['y']) == (51 * 32, y * 32)
         print(json.dumps({'result': 'PASS clean published build', 'gameFiles': ['castle1/CASTLE1.EXE',
                       'castle2/CASTLE2.EXE'], 'developmentOraclesEmbedded': False,
                       'developmentStepEndpoint': 404, 'episodeOneCreated': True,
-                      'episodeTwoSceneRefused': '1088:03e0'}))
+                      'episodeTwoTownDraws': 1341, 'freshLevelOneDraws': 689, 'importedLevelOneDraws': len(draws)}))
     finally:
         process.terminate()
         try:

@@ -9,9 +9,20 @@ public static class RecoveryEvidenceSelfTest
         RecoveryEvidenceAccess.Trace = reads.Add;
         try
         {
-            // Exercise the real legacy scene path, rather than calling the observer directly.
             var world = EpisodeTwoStartWorldRecovery.Create(games[1], new byte[] { 45, 45, 45, 45 });
-            _ = EpisodeTwoSceneGraphicsRecovery.Read(games[1], world);
+            var scene = EpisodeTwoSceneGraphicsRecovery.Read(games[1], world);
+            if (reads.Count != 0) throw new InvalidDataException("Level zero loaded development evidence.");
+            string root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra"));
+            using var stream = File.OpenRead(Path.Combine(root, "episode-2-scene-oracle.json.gz"));
+            using var gzip = new System.IO.Compression.GZipStream(stream, System.IO.Compression.CompressionMode.Decompress);
+            using var original = System.Text.Json.JsonDocument.Parse(gzip);
+            var draws = original.RootElement.GetProperty("operations").EnumerateArray().Select(EpisodeTwoSceneGraphicsRecovery.ReadOperation);
+            if (!scene.Operations.SequenceEqual(draws))
+                throw new InvalidDataException("Level zero paint differs from the native operations.");
+            // The preloaded 60-object map still uses the legacy scene path.
+            var save = File.ReadAllBytes(Path.Combine(root, "episode-2-application-save-page15.bin"));
+            var loaded = EpisodeTwoApplicationSaveRecovery.Create(games[1], save);
+            _ = EpisodeTwoSceneGraphicsRecovery.Read(games[1], loaded);
             if (!reads.SequenceEqual(new[] { "CastleOfTheWinds.EpisodeTwoSceneOracle.gz" }))
                 throw new InvalidDataException("Existing scene evidence access escaped observation.");
             if (RecoveryEvidenceAccess.Open("missing-resource-for-access-test") != null ||

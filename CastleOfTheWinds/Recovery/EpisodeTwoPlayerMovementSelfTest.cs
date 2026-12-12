@@ -433,6 +433,7 @@ public static class EpisodeTwoPlayerMovementSelfTest
                     levelOneScene.Scene.Width == 64 && levelOneScene.Scene.Height == 40 &&
                     levelOneScene.Scene.Objects.Count == sceneRoot.GetProperty("mapObjectCount").GetInt32() &&
                     levelOneScene.Operations.Count == sceneRoot.GetProperty("operationCount").GetInt32() &&
+                    levelOneScene.Operations.SequenceEqual(sceneRoot.GetProperty("operations").EnumerateArray().Select(EpisodeTwoSceneGraphicsRecovery.ReadOperation)) &&
                     levelOneScene.Operations.Any(draw => draw.Kind == 2 && draw.ResourceId == 0x143 && draw.X == 51 * 32 && draw.Y == 39 * 32),
                 "Episode Two native level1 scene fixture or live player overlay changed.");
         }

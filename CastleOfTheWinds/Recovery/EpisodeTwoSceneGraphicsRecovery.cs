@@ -44,6 +44,11 @@ public static class EpisodeTwoSceneGraphicsRecovery
     {
         byte[] data = world.Player.Data;
         ushort level = Word(data, 0x96);
+        if (level <= 1 && ReadFixedArea(image, world, level) is { } sceneGraphics)
+            return sceneGraphics;
+#if GAME_DISTRIBUTION
+        throw new NotSupportedException("Episode II scene composition still needs native 1088:03e0 recovery in published builds."); // recovery-guard: e2-scene-composition
+#else
         if (level > 5)
             throw new NotSupportedException("Episode Two scene rendering is recovered only for fixed levels zero and one, captured level-two states, and 486 captured generated-floor states.");
         bool generated = level is >= 3 and <= 5;
@@ -180,13 +185,6 @@ public static class EpisodeTwoSceneGraphicsRecovery
                 expectedObjects = fourthReturn.GetProperty("objects");
                 ValidateOperations(paint);
             }
-            else if (level == 1 && root.TryGetProperty("importedLevelOne", out JsonElement imported) &&
-                imported.GetProperty("mapSha256").GetString() == mapHash)
-            {
-                paint = imported;
-                expectedObjects = imported.GetProperty("objects");
-                ValidateOperations(paint);
-            }
             else if (level == 1 && root.TryGetProperty("reenteredLevelOne", out JsonElement reentered) &&
                 reentered.GetProperty("returnResultSha256").GetString() == LevelOneRepeatDescentResultHash &&
                 reentered.GetProperty("mapSha256").GetString() == mapHash)
@@ -238,7 +236,6 @@ public static class EpisodeTwoSceneGraphicsRecovery
             }
 
         List<SceneDraw> operations = [];
-        ushort playerIcon = checked((ushort)(0x144 - (data[0x4E28] == 0 ? 1 : 0)));
         if (composedGeneratedTerrain is not null)
             operations.AddRange(composedGeneratedTerrain);
         else foreach (SceneDraw draw in ReadOperations(paint.GetProperty("operations")))
@@ -246,13 +243,6 @@ public static class EpisodeTwoSceneGraphicsRecovery
             if (draw.Kind == 2 && draw.ResourceId is 0x143 or 0x144) continue;
             operations.Add(draw);
         }
-        if ((data[0x4E20] & 1) == 0)
-        {
-            int x = data[0x4E23], y = data[0x4E22];
-            if (x >= world.Width || y >= world.Height) throw new NotSupportedException("Episode Two player is outside the recovered full-map view.");
-            operations.Add(new(2, playerIcon, checked((short)(x * 32)), checked((short)(y * 32)), 32, 32));
-        }
-
         Dictionary<ushort, SceneBrush> brushes = [];
         if (composedTerrainBrushes is not null)
             brushes = composedTerrainBrushes;
@@ -265,6 +255,112 @@ public static class EpisodeTwoSceneGraphicsRecovery
             else if (kind == "bitmap") brushes.Add(id, new(id, null, checked((ushort)item.GetProperty("value").GetInt32())));
             else throw new InvalidDataException($"Unknown Episode Two brush kind {kind}.");
         }
+        return Package(image, world, cells, objects, operations, brushes, composedActorsToMarkSeen, composedGeneratedTerrain is not null);
+#endif
+    }
+
+    static RecoveredSceneGraphics? ReadFixedArea(NeImage image, RecoveredEpisodeTwoStartWorld world, ushort level)
+    {
+        var area = EpisodeTwoStartAreaRecovery.Read(image, level);
+        if (world.Width != area.Width || world.Height != area.Height) return null;
+        // A fresh descent retains town object indices. A cold town load allocates a second set.
+        int retained = world.MapObjects.Count - area.Objects.Length;
+        if (retained != 0)
+        {
+            var town = EpisodeTwoStartAreaRecovery.Read(image, 0);
+            if (retained != town.Objects.Length) return null;
+            foreach (var obj in town.Objects)
+            {
+                if (!world.MapObjects.TryGetValue(obj.Index, out var record) || !record.SequenceEqual(obj.State)) return null;
+                if (level == 1) area.Map[(obj.Position.Y * 64 + obj.Position.X) * 3 + 2] = obj.Index;
+            }
+            if (level == 1) town.Map.AsSpan(area.Height * 64 * 3).CopyTo(area.Map.AsSpan(area.Height * 64 * 3));
+        }
+        foreach (var obj in area.Objects)
+        {
+            byte index = checked((byte)(retained + obj.Index));
+            if (!world.MapObjects.TryGetValue(index, out var state) || !state.SequenceEqual(obj.State)) return null;
+            area.Map[(obj.Position.Y * 64 + obj.Position.X) * 3 + 2] = index;
+        }
+        if (!world.Player.Data.AsSpan(0xcf2, area.Map.Length).SequenceEqual(area.Map)) return null;
+        byte[] tiles = image.Data(image.Segments[17]), resources = image.Data(image.Segments[27]);
+        var cells = new SceneCell[area.Width * area.Height];
+        List<SceneObject> objects = [];
+        for (int i = 0; i < cells.Length; i++)
+        {
+            short x = (short)(i % area.Width), y = (short)(i / area.Width);
+            int offset = (y * 64 + x) * 3;
+            byte index = area.Map[offset + 2];
+            cells[i] = new(area.Map[offset], area.Map[offset + 1], index);
+            if (index != 0) objects.Add(new(index, new(x, y), world.MapObjects[index].ToArray()));
+        }
+        SceneBrush[] palette = [
+            new(0x9001, "#c0c0c0", null), new(0x9002, "#808080", null),
+            new(0x9102, "#808000", null), new(0x9103, "#008000", null),
+            new(0x9204, null, 180), new(0x9205, null, 181), new(0x9206, null, 182),
+            new(0x9208, null, 120), new(0x9209, null, 121), new(0x920a, null, 122), new(0x920b, null, 123)];
+        HashSet<byte> buildings = [];
+        List<SceneDraw> draws = [];
+        // 1088:0756 coalesces plain terrain within one row. Decorated tiles get their own background.
+        for (short y = 0; y < area.Height; y++)
+        for (int x = 0; x < area.Width;)
+        {
+            int at = y * area.Width + x;
+            byte tile = cells[at].Terrain;
+            int definition = 0xf5 + tile * 4;
+            short left = (short)(x * 32), top = (short)(y * 32);
+            if (tile is >= 103 and <= 128)
+            {
+                // 1088:0bbf draws each building once at its first cell.
+                if (buildings.Add(tile))
+                {
+                    int descriptor = Word(tiles, 0x21 + level * 2) + (tile - 103) * 3;
+                    ushort id = Word(resources, 0x52e + (Word(tiles, descriptor) - 48) * 2);
+                    byte[] dib = image.Data(image.Resources[ResourceIndex(image, "bitmap", id)]);
+                    draws.Add(new(3, id, left, top, checked((short)BinaryPrimitives.ReadInt32LittleEndian(dib.AsSpan(4))),
+                        checked((short)BinaryPrimitives.ReadInt32LittleEndian(dib.AsSpan(8)))));
+                }
+                x++;
+                continue;
+            }
+            ushort brush = (tiles[definition] & 0x7f) switch
+            {
+                4 => 0x9102, 5 => 0x9103, 6 => 0x9204, 7 => 0x9205, 8 => 0x9206,
+                _ => throw new InvalidDataException("Unknown Episode Two fixed-area brush.")
+            };
+            int bitmap = tiles[definition + 1] & 0x3f;
+            byte symbol = tiles[definition + 2];
+            int run = 1;
+            if (bitmap == 0 && symbol == 0 && cells[at].ObjectIndex == 0)
+                while (x + run < area.Width && cells[at + run].Terrain == tile && cells[at + run].ObjectIndex == 0) run++;
+            draws.Add(new(1, brush, left, top, (short)(run * 32), 32));
+            if (symbol is 33 or 35 or 37 or 39)
+                foreach (var draw in SceneGraphicsRecovery.ReadStatefulSymbol(symbol, left, top))
+                    draws.Add(draw with { ResourceId = draw.ResourceId switch
+                        { 1 => 0x9001, 2 => 0x9002, 20 => 0x9208, 21 => 0x9209, 22 => 0x920a, 23 => 0x920b, _ => draw.ResourceId } });
+            else if (symbol != 0)
+                draws.Add(new(2, resources[0x4da + symbol], left, top, 32, 32));
+            if (bitmap != 0) draws.Add(new(3, resources[0x4e0 + bitmap], left, top, 32, 32));
+            x += run;
+        }
+        var used = draws.Where(draw => draw.Kind == 1).Select(draw => draw.ResourceId).ToHashSet();
+        return Package(image, world, cells, objects, draws, palette.Where(b => used.Contains(b.Id)).ToDictionary(b => b.Id), [], false);
+    }
+
+    static RecoveredSceneGraphics Package(NeImage image, RecoveredEpisodeTwoStartWorld world, SceneCell[] cells,
+        List<SceneObject> objects, List<SceneDraw> operations, Dictionary<ushort, SceneBrush> brushes,
+        List<byte[]> actorsToMarkSeen, bool composed)
+    {
+        byte[] data = world.Player.Data;
+        ushort level = Word(data, 0x96);
+        ushort playerIcon = checked((ushort)(0x144 - (data[0x4E28] == 0 ? 1 : 0)));
+        if ((data[0x4E20] & 1) == 0)
+        {
+            int x = data[0x4E23], y = data[0x4E22];
+            if (x >= world.Width || y >= world.Height) throw new NotSupportedException("Episode Two player is outside the recovered full-map view.");
+            operations.Add(new(2, playerIcon, checked((short)(x * 32)), checked((short)(y * 32)), 32, 32));
+        }
+
         foreach (SceneDraw draw in operations.Where(draw => draw.Kind == 1))
             if (!brushes.ContainsKey(draw.ResourceId)) throw new InvalidDataException($"Episode Two scene brush {draw.ResourceId} is missing.");
 
@@ -290,13 +386,13 @@ public static class EpisodeTwoSceneGraphicsRecovery
             2 => ["Native C2 level-two paint operations cover captured corridor, hallway, Huge Ogre routes and the seeded east-room route through Carrion Creeper's wake, first due attack, cooldown, six due pursuit moves, captured west/south/east continuation, three northward steps, north-wall stop, east-room return, south exit, 20 westward moves, species19's wake, and three north/east west-room steps at zero scroll and normal color; the player icon uses live session position.",
                   "The west-facing Carrion Creeper's compatible-bitmap sequences are normalized from the captured 1088:08fa SRCCOPY parameters as horizontal reflections, preserving whether terrain icon33 is drawn; original Windows bitmap pixels remain unverified.",
                   "The 25 by 25 full-map viewport is synthetic. Other level-two maps, original window sizing, scrolling, Windows GDI pixels and browser equivalence remain unrecovered."],
-            _ when composedGeneratedTerrain is not null => ["Native C2 1088:03e0 terrain row fills and visible tile dispatch are composed from original 1088:0756/08fa instruction paths for zero-scroll, normal-color generated maps; visible actors use the recovered standard icon path and native actor-list repaint order.",
+            _ when composed => ["Native C2 1088:03e0 terrain row fills and visible tile dispatch are composed from original 1088:0756/08fa instruction paths for zero-scroll, normal-color generated maps; visible actors use the recovered standard icon path and native actor-list repaint order.",
                   "Actor-compatible-bitmap composites are reduced only for the captured fill/tile-icon/mirrored-creature-icon pattern. Floor-content overlays, other composites, unobserved terrain/flag combinations, scrolling, partial invalidation and Windows GDI/browser pixel equivalence remain unrecovered."],
             _ => ["Native C2 1088:03e0 paint operations cover only exact captured generated-floor states for this level. Other seeds, maps, actor states and positions remain explicitly unsupported.",
                   "The full-map viewport is synthetic; original window sizing, scrolling, Windows GDI pixels and browser equivalence remain unrecovered."]
         };
         var scene = new RecoveredOpeningScene(world.Width, world.Height, new(data[0x4E23], data[0x4E22]), cells, objects, limitations);
-        foreach (byte[] actor in composedActorsToMarkSeen) actor[11] |= 1;
+        foreach (byte[] actor in actorsToMarkSeen) actor[11] |= 1;
         return new(scene, operations, assets, brushes.Values.OrderBy(brush => brush.Id).ToArray(), limitations);
     }
 

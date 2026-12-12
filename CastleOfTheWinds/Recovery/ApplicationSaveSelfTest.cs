@@ -368,8 +368,10 @@ public static class ApplicationSaveSelfTest
             var restarted = new EpisodeTwoStartSession(games[1], restoredFloor, importedPartOne: false, showPartOneStory: false,
                 movementAllowed: true, coldStartConnector: true);
             var scene = restarted.Scene();
-            if (scene.Operations.Count != 635 || !scene.Operations.SequenceEqual(resumed.Scene().Operations) ||
-                scene.Operations[^1].X != 51 * 32 || scene.Operations[^1].Y != 38 * 32)
+            var nativeDraws = frame.GetProperty("operations").EnumerateArray().Select(EpisodeTwoSceneGraphicsRecovery.ReadOperation).ToArray();
+            if (nativeDraws.Length != 635 || !scene.Operations.Take(634).SequenceEqual(nativeDraws.Take(634)) ||
+                scene.Operations[^1] != (nativeDraws[^1] with { Y = 38 * 32 }) ||
+                scene.Operations.Count != 635 || !scene.Operations.SequenceEqual(resumed.Scene().Operations))
                 throw new InvalidDataException("Level 1 reload lost the imported corridor or player overlay.");
             if (!restarted.Move(1).Moved || !resumed.Move(1).Moved ||
                 !restarted.EncodeApplicationSave().AsSpan().SequenceEqual(resumed.EncodeApplicationSave()))
