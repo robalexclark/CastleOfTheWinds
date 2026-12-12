@@ -44,14 +44,14 @@ public static class EpisodeTwoSceneGraphicsRecovery
     {
         byte[] data = world.Player.Data;
         ushort level = Word(data, 0x96);
-        if (level <= 2 && ReadExecutableScene(image, world, level) is { } sceneGraphics)
+        if ((level <= 2 || level is >= 6 and <= 20) && ReadExecutableScene(image, world, level) is { } sceneGraphics)
             return sceneGraphics;
 #if GAME_DISTRIBUTION
         if (level is >= 3 and <= 5 && ReadExecutableScene(image, world, level) is { } dungeon) return dungeon;
         throw new NotSupportedException("Episode II scene composition still needs native 1088:03e0 recovery in published builds."); // recovery-guard: e2-scene-composition
 #else
         if (level > 5)
-            throw new NotSupportedException("Episode Two scene rendering is recovered only for fixed levels zero and one, captured level-two states, and 486 captured generated-floor states.");
+            throw new NotSupportedException("Episode Two scene rendering requires a supported full-map terrain and actor layout."); // recovery-guard: e2-scene-composition
         bool generated = level is >= 3 and <= 5;
         using JsonDocument fixture = generated ? ReadGeneratedFixture(image) : ReadFixture(image, level);
         JsonElement root = fixture.RootElement;
@@ -356,8 +356,12 @@ public static class EpisodeTwoSceneGraphicsRecovery
                         }
                         else
                         {
-                            if (cells[i].Terrain is not (1 or 2 or 16 or 18 or 19 or 61)) return null;
-                            if ((cells[i].Flags & 2) == 0 && (level != 4 || cells[i].Terrain != 1 || mirrored || Word(record, 2) != 0)) return null;
+                            if ((cells[i].Flags & 2) == 0)
+                            {
+                                if (cells[i].Terrain is not (1 or 32 or 33) ||
+                                    (mirrored && cells[i].Terrain != 1)) return null;
+                            }
+                            else if (cells[i].Terrain is not (1 or 2 or 16 or 18 or 19 or 61)) return null;
                             if (mirrored && cells[i].Terrain is 16 or 19) overlays.Remove(i);
                             actors.Add(i, icon);
                         }
@@ -398,7 +402,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
             if (level >= 3)
             {
                 if (level == 4 && tile is not (0 or 1 or 2 or 16 or 17 or 18 or 19 or 34 or >= 38 and <= 41 or 61 or 65 or 68)) return null;
-                if (level == 5 && tile is not (0 or 1 or 18)) return null;
+                if (level >= 5 && tile is not (0 or 1 or 18 or 34)) return null;
                 if (tile is 121 or 140) { x++; continue; }
                 if (level == 3 && tile is not (0 or 1 or 3 or 4 or 7 or 8 or 9 or 11 or 15 or 16 or 17 or 18 or 19 or 25 or 34 or >= 37 and <= 41 or 60 or 74 or
                                  87 or 88 or 89 or >= 97 and <= 102 or >= 132 and <= 139)) return null;
@@ -469,8 +473,9 @@ public static class EpisodeTwoSceneGraphicsRecovery
                 if (repaints.TryGetValue(cell, out var repaint)) draws.AddRange(repaint);
                 else
                 {
-                    // The roster pass can reveal a creature on unexplored plain floor.
-                    draws.Add(new(1, 0x9200, icon.X, icon.Y, 32, 32));
+                    // 1088:08fa uses a blank backing for a mirrored actor on unexplored floor.
+                    draws.Add(new(1, icon.Mirrored ? (ushort)0x9000 : (ushort)0x9200, icon.X, icon.Y, 32, 32));
+                    AddSymbol(draws, resources, tiles[0xf7 + cells[cell].Terrain * 4], icon.X, icon.Y);
                     draws.Add(icon);
                 }
                 seenActors.Add(actor);
@@ -675,7 +680,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
     {
         byte[] data = world.Player.Data;
         ushort level = Word(data, 0x96);
-        if (level is < 3 or > 5 || Word(data, 0x3D92) != 0 || Word(data, 0x4CEE) != 0 ||
+        if (level is < 3 or > 20 || Word(data, 0x3D92) != 0 || Word(data, 0x4CEE) != 0 ||
             data[0x04D6] != 0 || data[0x04D8] != 0 || Word(data, 0x0388) != world.Width ||
             Word(data, 0x038A) != world.Height || world.Width != world.Height ||
             world.Width != (level == 3 ? 48 : level == 4 ? 56 : 64) ||

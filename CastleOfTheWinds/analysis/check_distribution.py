@@ -1,5 +1,6 @@
 """Build and smoke-test the published app using only the supplied executables."""
 import gzip
+import hashlib
 import json
 import os
 import shutil
@@ -262,10 +263,24 @@ with tempfile.TemporaryDirectory(prefix='cotw-distribution-') as temporary:
                 path = '/api/2/games/' + json.loads(loaded)['id']
                 assert json.loads(loaded)['state']['map'] == json.loads(step)['state']['map']
             check_frame(i)
+        # CASTLE2 1088:03e0 after loading each active-floor fixture, with mirrored blits normalized.
+        frames = []
+        fields = ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'mirrored', 'patternOriginX', 'patternOriginY')
+        for level in range(5, 21):
+            suffix = {5: 'floor', 6: 'level-six'}.get(level, f'level-{level}')
+            original = ROOT / f'evidence/ghidra/episode-2-application-save-active-{suffix}.bin'
+            status, loaded = request(base, '/api/2/games/load', original.read_bytes())
+            assert status == 200 and json.loads(loaded)['state']['level'] == level, (level, loaded[:200])
+            path = '/api/2/games/' + json.loads(loaded)['id']
+            status, scene = request(base, path + '/scene')
+            assert status == 200, (level, scene[:200])
+            frames.append([[op[k] for k in fields] for op in json.loads(scene)['operations']])
+        digest = hashlib.sha256(json.dumps(frames, separators=(',', ':')).encode()).hexdigest()
+        assert digest == 'c95f6a22e54a49af775d68913238f3ac40b15809880b993394f66e16bd9ea742', digest
         print(json.dumps({'result': 'PASS clean published build', 'gameFiles': ['castle1/CASTLE1.EXE',
                       'castle2/CASTLE2.EXE'], 'developmentOraclesEmbedded': False,
                       'developmentStepEndpoint': 404, 'episodeOneCreated': True,
-                      'episodeTwoTownDraws': 1341, 'freshLevelOneDraws': 689, 'stairReturns': 7, 'importedLevelOneDraws': len(draws), 'levelTwoResumeBytes': len(checkpoint), 'levelTwoFrames': len(hallway) + 1 + len(encounter)}))
+                      'activeFloorDrawsSha256': digest, 'episodeTwoTownDraws': 1341, 'freshLevelOneDraws': 689, 'stairReturns': 7, 'importedLevelOneDraws': len(draws), 'levelTwoResumeBytes': len(checkpoint), 'levelTwoFrames': len(hallway) + 1 + len(encounter)}))
     finally:
         process.terminate()
         try:
