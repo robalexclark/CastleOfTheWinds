@@ -1720,6 +1720,8 @@ public sealed class EpisodeTwoStartSession
         this.movementAllowed = movementAllowed;
         this.coldStartConnector = coldStartConnector && !(Word(world.Player.Data, 0x0096) <= 3 &&
             Word(world.Player.Data, 0x4fce) == 0);
+        if (coldStartConnector && Word(world.Player.Data, 0x0096) == 6)
+            ResumeLevelSix();
         this.capturedLevelEightFloor = capturedLevelEightFloor;
         this.capturedLevelNineFloor = capturedLevelNineFloor;
         this.capturedLevelTenFloor = capturedLevelTenFloor;
@@ -1782,6 +1784,12 @@ public sealed class EpisodeTwoStartSession
         }
         if (capturedLevelNineFloor) CaptureLevelNineMovementSource();
         if (capturedLevelTenFloor) CaptureLevelTenMovementSource();
+    }
+
+    void ResumeLevelSix()
+    {
+        capturedLevelSevenFloor = false;
+        capturedLevelSixFloor = true;
     }
 
     public EpisodeTwoSessionSnapshot Snapshot()
@@ -4505,8 +4513,7 @@ public sealed class EpisodeTwoStartSession
         }
         else if (capturedLevelSevenReturn || capturedLevelSevenSouthwestReturn)
         {
-            capturedLevelSevenFloor = false;
-            capturedLevelSixFloor = true;
+            ResumeLevelSix();
         }
         else if (connection.DestinationLevel == 6 && Word(data, 0x0096) == 5)
         {

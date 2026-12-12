@@ -836,11 +836,11 @@ public static class ApplicationSaveSelfTest
                 EpisodeTwoApplicationSaveRecovery.Create(image, nativeSave);
             CompareActiveFloorLoad(managed, state, route, floorLevel, expectedObjects, expectedCaches);
         }
-        if (floorLevel is 7 or 8)
+        if (floorLevel is 6 or 7 or 8)
         {
             // Original cold loader, then all directions from arrival and each walkable neighbour.
             using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-            ushort[] prefixes = floorLevel == 7 ? [0, 3, 4, 5] : [0, 1, 3, 5];
+            ushort[] prefixes = floorLevel is 6 or 7 ? [0, 3, 4, 5] : [0, 1, 3, 5];
             foreach (ushort first in prefixes)
             for (ushort action = 1; action <= 8; action++)
             {
@@ -870,7 +870,8 @@ public static class ApplicationSaveSelfTest
                     if (actor != 0) hash.AppendData(after.Player.Items[actor], 14, 4);
                 }
             }
-            string expected = floorLevel == 7 ? "b41294052ef72c56847427d3e6f2c1176414565e31da7dbc18cfe2f2eeb9c961" :
+            string expected = floorLevel == 6 ? "05c1accd4c31dac397a976af91c9247da5a63d32cd8e6402c0f9a6c0d285545a" :
+                floorLevel == 7 ? "b41294052ef72c56847427d3e6f2c1176414565e31da7dbc18cfe2f2eeb9c961" :
                 "5f7a732e59e40609cbdb1bb6f790974746819dea74e156373c61ccb334eb114f";
             string actual = Convert.ToHexStringLower(hash.GetHashAndReset());
             if (actual != expected) throw new InvalidDataException($"Level {floorLevel} cold movement differs from native: {actual}.");
