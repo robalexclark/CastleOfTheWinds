@@ -35,8 +35,9 @@ internal static class EpisodeTwoApplicationSaveRecovery
         ushort savedActiveLevel = Word(save, stateOffset + 15);
         if (savedActiveLevel is not (<= 2 or >= 5 and <= 20))
             throw new NotSupportedException("Episode Two application-save loading is recovered only for levels zero through two and five through twenty.");
+        bool freshTown = savedActiveLevel == 0 && Word(save, stateOffset) == 0;
         byte[] data = new byte[65536];
-        (coldStart ? image.Relocated(image.Segments[27]) : image.Data(image.Segments[27])).CopyTo(data, 0);
+        (coldStart && !freshTown ? image.Relocated(image.Segments[27]) : image.Data(image.Segments[27])).CopyTo(data, 0);
         var records = new Dictionary<ushort, byte[]>(); ushort nextHandle = 0x6000;
         ushort Allocate(byte[] record)
         {
@@ -52,7 +53,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
         Put(data, 0x4ef0, playerHandle);
         var player = new RecoveredEpisodeTwoNewPlayer(data, playerHandle, records);
         RecoveredEpisodeTwoStartWorld initialWorld;
-        if (savedActiveLevel is 1 or 2 || coldStart && savedActiveLevel == 0)
+        if (freshTown || savedActiveLevel is 1 or 2 || coldStart && savedActiveLevel == 0)
         {
             RecoveredEpisodeTwoStartArea coldArea = EpisodeTwoStartAreaRecovery.Read(image, 0);
             initialWorld = new(player, coldArea.Width, coldArea.Height, coldArea.Start,
@@ -155,8 +156,8 @@ internal static class EpisodeTwoApplicationSaveRecovery
             if (cacheBytes != cache.Length || restored.EffectQueueHandle != 0)
                 throw new NotSupportedException("Episode Two application-save actor or queued-effect caches are not recovered.");
             area = EpisodeTwoStartAreaRecovery.Read(image, 0);
-            if (!restored.Map.AsSpan().SequenceEqual(area.Map) || restored.Objects.Count != 33 ||
-                !restored.Objects.Keys.Order().SequenceEqual(Enumerable.Range(1, 33).Select(index => (byte)index)))
+            if ((!freshTown || restored.Objects.Count <= 33) && (!restored.Map.AsSpan().SequenceEqual(area.Map) || restored.Objects.Count != 33 ||
+                !restored.Objects.Keys.Order().SequenceEqual(Enumerable.Range(1, 33).Select(index => (byte)index))))
                 throw new NotSupportedException("Episode Two start-map rebinding is recovered only for the captured unmodified level-zero layout.");
             byte[] mapTable = cache.AsSpan(16).ToArray();
             _ = LevelMapStorage.Decode(mapTable, out int mapBytes);
@@ -211,6 +212,22 @@ internal static class EpisodeTwoApplicationSaveRecovery
                 items.Records.ToDictionary(pair => pair.Key, pair => pair.Value));
             return new(activePlayer, checked((short)Word(data, 0x038a)), checked((short)Word(data, 0x0388)),
                 new MapPosition(data[0x4e23], data[0x4e22]), objects, objectHandles, savedLevelCaches);
+        }
+        if (freshTown)
+        {
+            if (Word(data, 0x038a) != area!.Width || Word(data, 0x0388) != area.Height ||
+                data[0x4e23] >= area.Width || data[0x4e22] >= area.Height || shopCursor != shopsEnd ||
+                ItemStore.Read32(data, 0x3d0a) != ItemStore.Read32(save, stateOffset + 11) ||
+                Enumerable.Range(0, shopCount).Any(i => ItemStore.Read32(data, shopTableOffset + i * shopRecordLength + 10) != 0) ||
+                area.Objects.Any(o => !objects.TryGetValue(o.Index, out var obj) || !obj.AsSpan().SequenceEqual(o.State.ToArray())))
+                throw new InvalidDataException("Invalid Episode Two fresh town layout.");
+            var objectRecords = objectHandles.Values.ToHashSet();
+            var inventory = items.Records.Where(r => !objectRecords.Contains(r.Key)).ToDictionary();
+            var town = new RecoveredEpisodeTwoStartWorld(new(data, playerHandle, inventory),
+                area.Width, area.Height, area.Start, objects, objectHandles, savedLevelCaches);
+            if (objects.Count > area.Objects.Length)
+                EpisodeTwoLevelTransitionRecovery.RequireReturnedLevelZeroSource(image, town);
+            return town;
         }
         area!.Map.CopyTo(data, 0x0cf2);
         byte[] areaData = image.Data(image.Segments[21]);

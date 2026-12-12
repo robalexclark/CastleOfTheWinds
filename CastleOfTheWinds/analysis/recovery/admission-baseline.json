@@ -6075,7 +6075,7 @@
       "throw new NotSupportedException(\"Detached creature placement on a closed door needs its separate native branch.\");"
     ],
     "Runtime/EpisodeTwoApplicationSavePrefix.cs": [
-      "throw new NotSupportedException(\"Episode Two save writing is recovered only for an imported character.\");",
+      "throw new NotSupportedException(\"Episode Two save writing requires an imported character or a fresh character in town.\");",
       "throw new NotSupportedException(\"Episode Two save writing is recovered only for levels zero through twenty-seven.\");",
       "throw new NotSupportedException(\"Episode Two active-floor save writing is recovered only for levels zero through two and five through twenty.\");",
       "throw new NotSupportedException(\"Episode Two custom player-icon saves are not recovered.\");",

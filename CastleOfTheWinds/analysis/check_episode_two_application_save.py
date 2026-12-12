@@ -1,6 +1,7 @@
 from pathlib import Path
 import sys
-LEVEL_TWO_RESUME = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] == "--check-level-two-resume" else None
+RESUME_SAVE = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] in ("--check-level-two-resume", "--check-fresh-town") else None
+FRESH_TOWN = RESUME_SAVE and sys.argv[1] == "--check-fresh-town"
 MULTICACHE_PROBE = sys.argv[1:] == ["--native-multicache"]
 ACTIVE_LEVEL_PROBE = sys.argv[1:] in (["--native-active-floor"], ["--native-active-floor-cold"],
     ["--native-active-level-six"], ["--native-active-level-six-cold"],
@@ -736,8 +737,8 @@ run_code = '''        if C2_WRITER_PROBE:
                 save_fixture = ROOT / "CastleOfTheWinds/evidence/ghidra/episode-2-application-save-multicache.bin"
                 oracle_fixture = ROOT / "CastleOfTheWinds/evidence/ghidra/episode-2-application-save-multicache-oracle.json"
 
-            if LEVEL_TWO_RESUME:
-                stream = LEVEL_TWO_RESUME.read_bytes()
+            if RESUME_SAVE:
+                stream = RESUME_SAVE.read_bytes()
                 imported_save = bytearray(stream)
             cold_baseline = bytes(namespace["initial_data"])
             cpu.mem_write(data_base, cold_baseline)
@@ -799,8 +800,16 @@ run_code = '''        if C2_WRITER_PROBE:
             cpu.hook_del(cold_rng_call_hook)
             cold_map_build_calls = map_build_calls.copy()
             cold_data = bytes(cpu.mem_read(data_base, 0x10000))
-            if LEVEL_TWO_RESUME:
+            if RESUME_SAVE:
                 assert stopped and file_position[0] == len(stream) and not namespace["status_calls"]
+                if FRESH_TOWN:
+                    assert struct.unpack_from("<H", cold_data, 0x96)[0] == 0 and cold_data[0x4fce] == 0
+                    assert cold_data[0x4e22:0x4e24] == bytes([23, 28])
+                    assert struct.unpack_from("<I", cold_data, 0x3d0a)[0] == 1
+                    assert cold_data[0x4dee:0x4df6] == bytes([45]) * 8
+                    assert len(heap) == 41
+                    print(json.dumps({"nativeFreshTown": len(stream), "sha256": hashlib.sha256(stream).hexdigest()}))
+                    raise SystemExit(0)
                 assert struct.unpack_from("<H", cold_data, 0x96)[0] == 2
                 assert struct.unpack_from("<I", cold_data, 0x3d0a)[0] == 1800
                 assert struct.unpack_from("<h", cold_data, 0x4e02)[0] == 4
@@ -865,5 +874,5 @@ source = source.replace(run_anchor, run_anchor + run_code, 1)
 sys.argv[:] = [str(source_path), "--native-page15-save"]
 exec(compile(source, str(source_path), "exec"), {
     "__file__": str(source_path), "__name__": "__main__", "UC_HOOK_MEM_WRITE": UC_HOOK_MEM_WRITE,
-    "UC_HOOK_CODE": UC_HOOK_CODE, "MULTICACHE_PROBE": MULTICACHE_PROBE, "LEVEL_TWO_RESUME": LEVEL_TWO_RESUME,
+    "UC_HOOK_CODE": UC_HOOK_CODE, "MULTICACHE_PROBE": MULTICACHE_PROBE, "RESUME_SAVE": RESUME_SAVE, "FRESH_TOWN": FRESH_TOWN,
 })

@@ -75,8 +75,13 @@ created = json_request("/api/2/games", {"attributes": [40, 40, 40, 40]})
 game_id = created["id"]
 state = created["state"]
 assert state["level"] == 0 and (state["x"], state["y"]) == (28, 23)
-fresh_save_refusal = json_request(f"/api/2/games/{game_id}/save", expected=409)
-assert fresh_save_refusal["message"] == "Episode Two save writing is recovered only for an imported character."
+fresh_save = download_save(game_id)
+restored = binary_json_request("/api/2/games/load", fresh_save)
+for snapshot in (restored["state"], state):
+    for item in snapshot["equipment"]:
+        item["handle"] = bool(item["handle"])
+assert restored["state"] == state
+game_id = restored["id"]
 
 scene = json_request(f"/api/2/games/{game_id}/scene")
 assert (scene["scene"]["width"], scene["scene"]["height"]) == (48, 48)

@@ -1718,7 +1718,8 @@ public sealed class EpisodeTwoStartSession
         this.world = world;
         this.importedPartOne = importedPartOne;
         this.movementAllowed = movementAllowed;
-        this.coldStartConnector = coldStartConnector;
+        this.coldStartConnector = coldStartConnector && !(Word(world.Player.Data, 0x0096) == 0 &&
+            Word(world.Player.Data, 0x4fce) == 0);
         this.capturedLevelEightFloor = capturedLevelEightFloor;
         this.capturedLevelNineFloor = capturedLevelNineFloor;
         this.capturedLevelTenFloor = capturedLevelTenFloor;
@@ -1803,6 +1804,8 @@ public sealed class EpisodeTwoStartSession
                     caches.Add(Word(world.Player.Data, 0x3dc0), levelOneCache);
                 return EpisodeTwoApplicationSavePrefix.Encode(world, caches, nextGeneratedCacheHandle);
             }
+            if (Word(world.Player.Data, 0x0096) == 0 && Word(world.Player.Data, 0x4fce) == 0 && world.MapObjects.Count > 33)
+                EpisodeTwoLevelTransitionRecovery.RequireReturnedLevelZeroSource(image, world);
             return EpisodeTwoApplicationSavePrefix.Encode(world, generatedFloorCaches, nextGeneratedCacheHandle);
         }
     }

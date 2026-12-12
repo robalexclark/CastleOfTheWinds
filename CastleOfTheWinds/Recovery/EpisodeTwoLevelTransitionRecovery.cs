@@ -624,7 +624,7 @@ public static class EpisodeTwoLevelTransitionRecovery
             ushort handle = checked((ushort)(world.Player.PlayerHandle + (world.Player.Items.Count + mapIndex - 1) * 2));
             map[cell + 2] = mapIndex;
             // The captured seventh return emits this exact record at the 255th object slot.
-            byte[] objectState = seventhReturn && mapIndex == byte.MaxValue ? [0, 0, 0, 0, 0, 0x40, 0xf7, 0x03] : item.State.ToArray();
+            byte[] objectState = ReturnedTownState(item, mapIndex);
             objects.Add(mapIndex, objectState);
             handles.Add(mapIndex, handle);
             Write(data, 0x4A66 + mapIndex * 2, handle);
@@ -734,10 +734,13 @@ public static class EpisodeTwoLevelTransitionRecovery
         }
     }
 
+    static byte[] ReturnedTownState(SceneObject item, byte index) =>
+        index == byte.MaxValue ? [0, 0, 0, 0, 0, 0x40, 0xf7, 0x03] : item.State.ToArray();
+
     static void RequireReturnedObject(byte index, SceneObject item, byte[] data, RecoveredEpisodeTwoStartWorld world)
     {
         ushort handle = checked((ushort)(world.Player.PlayerHandle + (world.Player.Items.Count + index - 1) * 2));
-        if (!world.MapObjects.TryGetValue(index, out byte[]? state) || !state.AsSpan().SequenceEqual(item.State.ToArray()) ||
+        if (!world.MapObjects.TryGetValue(index, out byte[]? state) || !state.AsSpan().SequenceEqual(ReturnedTownState(item, index)) ||
             !world.ObjectHandles.TryGetValue(index, out ushort actualHandle) || actualHandle != handle ||
             Word(data, 0x4A66 + index * 2) != handle)
             throw new NotSupportedException("C2 repeated level-one entry is recovered only from the captured fresh return map.");

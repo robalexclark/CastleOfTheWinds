@@ -566,10 +566,12 @@ public static class ApplicationSaveSelfTest
             throw new InvalidDataException("Native Episode Two save fixture header changed.");
         var fresh = new EpisodeTwoStartSession(episodeTwo, new byte[] { 40, 40, 40, 40 });
         byte[] freshData = fresh.World.Player.Data.ToArray();
-        try { _ = fresh.EncodeApplicationSave(); throw new InvalidDataException("An unrecovered fresh Episode Two save was emitted."); }
-        catch (NotSupportedException ex) when (ex.Message == "Episode Two save writing is recovered only for an imported character.") { }
-        if (!freshData.AsSpan().SequenceEqual(fresh.World.Player.Data))
-            throw new InvalidDataException("Refusing an unrecovered fresh Episode Two save changed player data.");
+        byte[] townSave = fresh.EncodeApplicationSave();
+        var restoredTown = EpisodeTwoApplicationSaveRecovery.CreateCold(episodeTwo, townSave);
+        if (!freshData.AsSpan().SequenceEqual(fresh.World.Player.Data) ||
+            !freshData.AsSpan(0x4dee, 60).SequenceEqual(restoredTown.Player.Data.AsSpan(0x4dee, 60)) ||
+            !freshData.AsSpan(0x0cf2, 0x3000).SequenceEqual(restoredTown.Player.Data.AsSpan(0x0cf2, 0x3000)))
+            throw new InvalidDataException("Fresh Episode Two town save changed the player or map.");
         VerifyEpisodeTwoNativeReloadFixture(episodeOne, episodeTwo, evidenceRoot);
         VerifyEpisodeTwoMultiCacheSave(episodeOne, episodeTwo, evidenceRoot);
         try

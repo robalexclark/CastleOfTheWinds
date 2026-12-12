@@ -80,7 +80,34 @@ with tempfile.TemporaryDirectory(prefix='cotw-distribution-') as temporary:
         assert status == 200 and len(json.loads(town)['operations']) == 1341, town[:200]
         assert request(base, f'/api/2/games/{episode_two_id}')[1] == state_before
         town_route = [1] * 7 + [8, 7, 7] + [8] * 5 + [1] * 10
-        for action in town_route:
+        for index, action in enumerate(town_route):
+            if index in (0, 7):
+                path = f'/api/2/games/{episode_two_id}'
+                prior = json.loads(request(base, path)[1])['state']
+                status, town_save = request(base, path + '/save')
+                assert status == 200, town_save[:200]
+                assert json.loads(request(base, path)[1])['state'] == prior
+                if index == 0:
+                    saved = base_dir / 'town.sav'
+                    saved.write_bytes(town_save)
+                    subprocess.run([sys.executable, str(ROOT / 'analysis/check_episode_two_application_save.py'),
+                                    '--check-fresh-town', str(saved)], check=True)
+                    offset = int.from_bytes(town_save[12:14], 'little')
+                    assert town_save[offset + 56:offset + 64] == bytes(8)
+                else:
+                    process.terminate()
+                    process.wait(timeout=10)
+                    process = launch()
+                    wait_ready()
+                status, loaded = request(base, '/api/2/games/load', town_save)
+                assert status == 200, loaded[:200]
+                episode_two_id = json.loads(loaded)['id']
+                resumed = json.loads(loaded)['state']
+                for snapshot in (prior, resumed):
+                    for item in snapshot['equipment']:
+                        item['handle'] = bool(item['handle'])
+                for key in prior:
+                    assert resumed[key] == prior[key], key
             status, step = request(base, f'/api/2/games/{episode_two_id}/move', {'action': action})
             assert status == 200 and json.loads(step)['moved'], step[:200]
         status, fresh = request(base, f'/api/2/games/{episode_two_id}/scene')
@@ -90,6 +117,13 @@ with tempfile.TemporaryDirectory(prefix='cotw-distribution-') as temporary:
             for action in actions:
                 status, step = request(base, f'/api/2/games/{episode_two_id}/move', {'action': action})
                 assert status == 200 and json.loads(step)['moved'], step[:200]
+            if expected is town:
+                status, returned_save = request(base, f'/api/2/games/{episode_two_id}/save')
+                assert status == 200, (len(json.loads(step)["state"]["objects"]),returned_save[:200])
+                status, loaded = request(base, '/api/2/games/load', returned_save)
+                assert status == 200, loaded[:200]
+                episode_two_id = json.loads(loaded)['id']
+                assert json.loads(loaded)['state']['map'] == json.loads(step)['state']['map']
             status, returned = request(base, f'/api/2/games/{episode_two_id}/scene')
             assert status == 200, returned[:200]
             assert json.loads(returned)['operations'][:-1] == json.loads(expected)['operations'][:-1]
