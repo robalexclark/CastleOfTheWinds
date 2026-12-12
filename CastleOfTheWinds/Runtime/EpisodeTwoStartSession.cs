@@ -1747,13 +1747,19 @@ public sealed class EpisodeTwoStartSession
             foreach (var pair in world.SavedLevelCaches)
                 if (!this.generatedFloorCaches.TryAdd(pair.Key, pair.Value.ToArray()))
                     throw new InvalidDataException($"Duplicate C2 saved-floor cache handle {pair.Key:x4}.");
-        if (coldStartConnector && Word(world.Player.Data, 0x0096) == 1 &&
+        if (coldStartConnector && Word(world.Player.Data, 0x0096) is 1 or 2 &&
             this.generatedFloorCaches.Remove(Word(world.Player.Data, 0x3d9c), out levelZeroCache))
         {
             this.importedPartOne = true;
             this.coldStartConnector = false;
             coldLevelOneMovement = Word(world.Player.Data, 0x3d9c) == 0xa000;
             nextCacheToken = 2;
+            if (Word(world.Player.Data, 0x0096) == 2)
+            {
+                if (!this.generatedFloorCaches.Remove(Word(world.Player.Data, 0x3dc0), out levelOneCache))
+                    throw new InvalidDataException("Missing level-one cache for Episode Two level two.");
+                nextCacheToken = 3;
+            }
         }
         byte[] tiles = terrainDefinitions = image.Data(image.Segments[17]);
         tileRevealMarkers = Enumerable.Range(0, 256).Select(tile => tiles[0xF5 + tile * 4]).ToArray();
@@ -1789,9 +1795,14 @@ public sealed class EpisodeTwoStartSession
             RequireNoPendingLevelUpChoice();
             if (storyPage != 0) throw new NotSupportedException("Episode Two saves are unavailable while a story page is open.");
             if (pendingClairvoyanceTarget || pendingLightTarget || pendingMagicArrowTarget) throw new NotSupportedException("Episode Two saves are unavailable while a target is pending.");
-            if (Word(world.Player.Data, 0x0096) == 1 && levelZeroCache is not null)
-                return EpisodeTwoApplicationSavePrefix.Encode(world, new Dictionary<ushort, byte[]>(generatedFloorCaches)
-                    { [Word(world.Player.Data, 0x3d9c)] = levelZeroCache }, nextGeneratedCacheHandle);
+            if (Word(world.Player.Data, 0x0096) is 1 or 2 && levelZeroCache is not null)
+            {
+                var caches = new Dictionary<ushort, byte[]>(generatedFloorCaches)
+                    { [Word(world.Player.Data, 0x3d9c)] = levelZeroCache };
+                if (Word(world.Player.Data, 0x0096) == 2 && levelOneCache is not null)
+                    caches.Add(Word(world.Player.Data, 0x3dc0), levelOneCache);
+                return EpisodeTwoApplicationSavePrefix.Encode(world, caches, nextGeneratedCacheHandle);
+            }
             return EpisodeTwoApplicationSavePrefix.Encode(world, generatedFloorCaches, nextGeneratedCacheHandle);
         }
     }

@@ -16,8 +16,8 @@ internal static class EpisodeTwoApplicationSavePrefix
             throw new NotSupportedException("Episode Two save writing is recovered only for an imported character.");
         if (activeLevel >= 28)
             throw new NotSupportedException("Episode Two save writing is recovered only for levels zero through twenty-seven.");
-        if (activeLevel is not (0 or 1 or >= 5 and <= 20))
-            throw new NotSupportedException("Episode Two active-floor save writing is recovered only for levels zero, one and five through twenty.");
+        if (activeLevel is not (<= 2 or >= 5 and <= 20))
+            throw new NotSupportedException("Episode Two active-floor save writing is recovered only for levels zero through two and five through twenty.");
         if (data[0x4e29] != 0)
             throw new NotSupportedException("Episode Two custom player-icon saves are not recovered.");
         if (Word(data, 0x4dec) != 0)
@@ -93,6 +93,12 @@ internal static class EpisodeTwoApplicationSavePrefix
         saveData.AsSpan(0x0388, 2).CopyTo(state.AsSpan(29));
         saveData.AsSpan(0x038a, 2).CopyTo(state.AsSpan(31));
         saveData.AsSpan(0x4d66, 2).CopyTo(state.AsSpan(33));
+        if (activeLevel == 2)
+        {
+            // The original loader ignores the tail of the 64-byte state block.
+            "C2R1"u8.CopyTo(state.AsSpan(56));
+            saveData.AsSpan(0x4fca, 4).CopyTo(state.AsSpan(60));
+        }
         output.Write(state);
         output.Write(saveData.AsSpan(0x4f1e, 10)); output.Write(saveData.AsSpan(0x4dec, 2));
         output.Write(new byte[256]);

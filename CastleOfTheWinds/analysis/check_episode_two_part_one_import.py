@@ -30,6 +30,8 @@ def execute_import(save):
             ("OUTPUT", "new-player.json.gz"),
             ("WORLD_OUTPUT", "new-world.json.gz"),
             ("MOVEMENT_OUTPUT", "movement.json.gz"),
+            ("TRANSITION_OUTPUT", "transition.json.gz"),
+            ("LEVEL_TWO_ENTRY_OUTPUT", "entry.json.gz"),
         ):
             source, count = re.subn(rf"^{name} = .*?$", f'{name} = Path(r"{temporary}/{filename}")', source, count=1, flags=re.MULTILINE)
             assert count == 1, f"Could not redirect the Episode Two base harness output {name}."
@@ -145,10 +147,7 @@ def execute_import(save):
                                 '    if module == 2 and ordinal == 69:\n        ret(2, 1)\n        return\n    assert module == 1, ("unexpected imported module", module, ordinal,', 1)
         user_map = 'user_api = {109: ("PEEKMESSAGE", 14, 0), 18: ("SETCAPTURE", 2, 0), 19: ("RELEASECAPTURE", 0, 1),'
         assert user_map in source, "Episode Two user-call shim table changed."
-        old_page_check = 'assert arguments in ([260, 0, 2, 0, 0], [260, 0, 3, 0, 0]), arguments'
-        assert old_page_check in source, "Episode Two story resource shim changed."
-        source = source.replace(old_page_check,
-                                'assert arguments in ([260, 0, 1, 0, 0], [260, 0, 2, 0, 0], [260, 0, 3, 0, 0]), arguments', 1)
+        assert "for page in story_page_data" in source, "Episode Two story resource shim changed."
         namespace = {"__file__": str(HARNESS), "__name__": "<episode-two-import-oracle>"}
         with contextlib.redirect_stdout(io.StringIO()):
             exec(compile(source, str(HARNESS), "exec"), namespace)

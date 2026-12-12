@@ -1,5 +1,6 @@
 from pathlib import Path
 import sys
+LEVEL_TWO_RESUME = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] == "--check-level-two-resume" else None
 MULTICACHE_PROBE = sys.argv[1:] == ["--native-multicache"]
 ACTIVE_LEVEL_PROBE = sys.argv[1:] in (["--native-active-floor"], ["--native-active-floor-cold"],
     ["--native-active-level-six"], ["--native-active-level-six-cold"],
@@ -668,7 +669,7 @@ run_code = '''        if C2_WRITER_PROBE:
             loader_hash = hashlib.sha256(loader_asm.read_bytes()).hexdigest()
             assert c1_hash == "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0"
             assert c2_hash == "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e"
-            assert import_hash == "f550757ee8ffed601b4b78a1c681150fdc076a014688670928d4300f571f73b1"
+            assert import_hash == "cbc4080a21f236fac184ea2c822c96c176c372b47cfa02e361659d077c2a4b54"
             assert part_one_save_hash == "26a9230a3f53f958091ed996afb4b30ba7a438f1e8a366a553febbb1a1e72953"
             assert writer_hash == "d68e2821c3cb1a4b9fecc3ebdf1f777f33385b008e2f6386b73414a27631c020"
             assert loader_hash == "437df8d9c96b05b5138bdb259b98b0988be1a4d608742cdf994aad1970abf059"
@@ -735,6 +736,9 @@ run_code = '''        if C2_WRITER_PROBE:
                 save_fixture = ROOT / "CastleOfTheWinds/evidence/ghidra/episode-2-application-save-multicache.bin"
                 oracle_fixture = ROOT / "CastleOfTheWinds/evidence/ghidra/episode-2-application-save-multicache-oracle.json"
 
+            if LEVEL_TWO_RESUME:
+                stream = LEVEL_TWO_RESUME.read_bytes()
+                imported_save = bytearray(stream)
             cold_baseline = bytes(namespace["initial_data"])
             cpu.mem_write(data_base, cold_baseline)
             cpu.mem_write(0xE0000, bytes(0x10000))
@@ -795,6 +799,18 @@ run_code = '''        if C2_WRITER_PROBE:
             cpu.hook_del(cold_rng_call_hook)
             cold_map_build_calls = map_build_calls.copy()
             cold_data = bytes(cpu.mem_read(data_base, 0x10000))
+            if LEVEL_TWO_RESUME:
+                assert stopped and file_position[0] == len(stream) and not namespace["status_calls"]
+                assert struct.unpack_from("<H", cold_data, 0x96)[0] == 2
+                assert struct.unpack_from("<I", cold_data, 0x3d0a)[0] == 1800
+                assert struct.unpack_from("<h", cold_data, 0x4e02)[0] == 4
+                assert cold_data[0x4e22:0x4e24] == bytes([11, 2])
+                records = [cold_data[p:p+n] for p, n in heap.values()]
+                assert any(len(r) == 38 and r[1] == 19 and r[2] == 28 and r[22:24] == bytes([12, 2]) for r in records)
+                assert any(len(r) == 32 and r[:2] == bytes([3, 5]) and r[10] == 0x22 for r in records)
+                assert any(len(r) == 22 and r[:2] == bytes([18, 2]) and r[10] == 0 and r[18] == 14 for r in records)
+                print(json.dumps({"nativeLevelTwoResume": len(stream), "sha256": hashlib.sha256(stream).hexdigest()}))
+                raise SystemExit(0)
             cold_objects = object_records(cold_data, heap)
             cold_indexes = sorted(cold_objects)
             cold_map = cold_data[0x0cf2:0x3cf2]
@@ -849,5 +865,5 @@ source = source.replace(run_anchor, run_anchor + run_code, 1)
 sys.argv[:] = [str(source_path), "--native-page15-save"]
 exec(compile(source, str(source_path), "exec"), {
     "__file__": str(source_path), "__name__": "__main__", "UC_HOOK_MEM_WRITE": UC_HOOK_MEM_WRITE,
-    "UC_HOOK_CODE": UC_HOOK_CODE, "MULTICACHE_PROBE": MULTICACHE_PROBE,
+    "UC_HOOK_CODE": UC_HOOK_CODE, "MULTICACHE_PROBE": MULTICACHE_PROBE, "LEVEL_TWO_RESUME": LEVEL_TWO_RESUME,
 })

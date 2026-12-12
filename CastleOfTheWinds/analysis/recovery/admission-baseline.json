@@ -82,7 +82,7 @@
     ],
     "Recovery/EpisodeTwoApplicationSaveRecovery.cs": [
       "const string SourceHash = \"a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e\";",
-      "throw new NotSupportedException(\"Episode Two application-save loading is recovered only for levels zero, one and five through twenty.\");",
+      "throw new NotSupportedException(\"Episode Two application-save loading is recovered only for levels zero through two and five through twenty.\");",
       "throw new NotSupportedException(\"This Episode Two save requires an active memory-backed level cache.\");",
       "throw new NotSupportedException(\"Episode Two start-map rebinding is recovered only for the captured unmodified level-zero layout.\");"
     ],
@@ -695,7 +695,7 @@
       "if (image.Sha256 != \"e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0\") throw new NotSupportedException(\"Dungeon generation requires the supplied episode-one image.\");"
     ],
     "Runtime/EpisodeTwoApplicationSavePrefix.cs": [
-      "throw new NotSupportedException(\"Episode Two active-floor save writing is recovered only for levels zero, one and five through twenty.\");"
+      "throw new NotSupportedException(\"Episode Two active-floor save writing is recovered only for levels zero through two and five through twenty.\");"
     ],
     "Runtime/EpisodeTwoDungeonContainerPopulationBuilder.cs": [
       "if (image.Sha256 != \"a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e\" ||",
@@ -5638,7 +5638,7 @@
       "if (text.Contains('%')) throw new NotSupportedException(\"Creature narrative uses an unrecovered format token.\");"
     ],
     "Recovery/EpisodeTwoApplicationSaveRecovery.cs": [
-      "throw new NotSupportedException(\"Episode Two application-save loading is recovered only for levels zero, one and five through twenty.\");",
+      "throw new NotSupportedException(\"Episode Two application-save loading is recovered only for levels zero through two and five through twenty.\");",
       "if (nextHandle > ushort.MaxValue - 2) throw new NotSupportedException(\"Episode Two application-save heap handles are exhausted.\");",
       "throw new NotSupportedException(\"This Episode Two save requires an active memory-backed level cache.\");",
       "if (diskHandle != 0) throw new NotSupportedException(\"Episode Two disk-backed saved caches are not recovered.\");",
@@ -6077,7 +6077,7 @@
     "Runtime/EpisodeTwoApplicationSavePrefix.cs": [
       "throw new NotSupportedException(\"Episode Two save writing is recovered only for an imported character.\");",
       "throw new NotSupportedException(\"Episode Two save writing is recovered only for levels zero through twenty-seven.\");",
-      "throw new NotSupportedException(\"Episode Two active-floor save writing is recovered only for levels zero, one and five through twenty.\");",
+      "throw new NotSupportedException(\"Episode Two active-floor save writing is recovered only for levels zero through two and five through twenty.\");",
       "throw new NotSupportedException(\"Episode Two custom player-icon saves are not recovered.\");",
       "throw new NotSupportedException(\"Episode Two auxiliary lists are not recovered for save writing.\");",
       "throw new NotSupportedException(\"Episode Two open inventory-window saves are not recovered.\");",

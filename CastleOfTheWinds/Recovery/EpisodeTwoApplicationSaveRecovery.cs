@@ -33,8 +33,8 @@ internal static class EpisodeTwoApplicationSaveRecovery
             listsOffset < cacheTableOffset || listsOffset > save.Length - 4)
             throw new InvalidDataException("Invalid Episode Two application-save block offsets.");
         ushort savedActiveLevel = Word(save, stateOffset + 15);
-        if (savedActiveLevel is not (0 or 1 or >= 5 and <= 20))
-            throw new NotSupportedException("Episode Two application-save loading is recovered only for levels zero, one and five through twenty.");
+        if (savedActiveLevel is not (<= 2 or >= 5 and <= 20))
+            throw new NotSupportedException("Episode Two application-save loading is recovered only for levels zero through two and five through twenty.");
         byte[] data = new byte[65536];
         (coldStart ? image.Relocated(image.Segments[27]) : image.Data(image.Segments[27])).CopyTo(data, 0);
         var records = new Dictionary<ushort, byte[]>(); ushort nextHandle = 0x6000;
@@ -52,7 +52,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
         Put(data, 0x4ef0, playerHandle);
         var player = new RecoveredEpisodeTwoNewPlayer(data, playerHandle, records);
         RecoveredEpisodeTwoStartWorld initialWorld;
-        if (savedActiveLevel == 1 || coldStart && savedActiveLevel == 0)
+        if (savedActiveLevel is 1 or 2 || coldStart && savedActiveLevel == 0)
         {
             RecoveredEpisodeTwoStartArea coldArea = EpisodeTwoStartAreaRecovery.Read(image, 0);
             initialWorld = new(player, coldArea.Width, coldArea.Height, coldArea.Start,
@@ -65,6 +65,8 @@ internal static class EpisodeTwoApplicationSaveRecovery
         EpisodeTwoImportRules.ApplyCoreBlocks(data, save.AsSpan(256, InventoryOffset - 256));
         EpisodeTwoImportRules.ApplyFixedFields(data, save.AsSpan(inventoryEnd, 15));
         EpisodeTwoImportRules.ApplyStateBlock(data, save.AsSpan(stateOffset, 64), partOne: false);
+        if (savedActiveLevel == 2 && save.AsSpan(stateOffset + 56, 4).SequenceEqual("C2R1"u8))
+            save.AsSpan(stateOffset + 60, 4).CopyTo(data.AsSpan(0x4fca));
         int auxiliaryBytes = EpisodeTwoImportRules.ApplyAuxiliaryBlock(data, items, save.AsSpan(auxiliaryOffset, auxiliaryEnd - auxiliaryOffset));
         if (auxiliaryOffset + auxiliaryBytes != auxiliaryEnd)
             throw new InvalidDataException("Unexpected bytes after Episode Two application-save auxiliary data.");
@@ -170,6 +172,10 @@ internal static class EpisodeTwoApplicationSaveRecovery
         }
         else
         {
+            if (activeLevel == 2 && (cache.Length < 16 || Word(data, 0x038a) != 25 || Word(data, 0x0388) != 25 ||
+                data[0x4e23] >= 25 || data[0x4e22] >= 25 || !savedLevelCaches.ContainsKey(Word(data, 0x3d9c)) ||
+                !savedLevelCaches.ContainsKey(Word(data, 0x3dc0)) || ItemStore.Read32(data, 0x3d0a) != ItemStore.Read32(cache, 0)))
+                throw new InvalidDataException("Invalid Episode Two level-two cache or connector state.");
             data.AsSpan(0x0cf2, 0x3000).Clear(); data.AsSpan(0x4a66, 512).Clear();
             Put(data, 0x4fd2, 0); Put(data, 0x425a, 0);
             var emptyDestination = initialWorld with
@@ -183,7 +189,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
             if (cacheBytes != cache.Length) throw new InvalidDataException($"C2 active level{activeLevel} cache has trailing bytes.");
             objects = restored.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
             objectHandles = restored.ObjectHandles.ToDictionary(pair => pair.Key, pair => pair.Value);
-            if (coldStart || activeLevel is >= 7 and <= 20) Put(data, 0x3d96 + activeLevel * 36 + 6, 0);
+            if (coldStart || activeLevel == 2 || activeLevel is >= 7 and <= 20) Put(data, 0x3d96 + activeLevel * 36 + 6, 0);
             else savedLevelCaches.Add(activeMemoryHandle, cache);
         }
 

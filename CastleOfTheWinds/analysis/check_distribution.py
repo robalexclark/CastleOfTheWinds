@@ -5,6 +5,7 @@ import os
 import shutil
 import socket
 import subprocess
+import sys
 import tempfile
 import time
 import urllib.error
@@ -47,9 +48,11 @@ with tempfile.TemporaryDirectory(prefix='cotw-distribution-') as temporary:
     base = f'http://127.0.0.1:{port}'
     env = os.environ | {'CASTLE_HTTP_URL': base, 'COTW_DEV_STEP_STATE': '1',
                         'DOTNET_USE_POLLING_FILE_WATCHER': '1', 'Logging__LogLevel__Default': 'Warning'}
-    process = subprocess.Popen(['dotnet', str(publish / 'CastleOfTheWinds.dll'), '--source', str(source)],
-                               cwd=base_dir, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    try:
+    def launch():
+        return subprocess.Popen(['dotnet', str(publish / 'CastleOfTheWinds.dll'), '--source', str(source)],
+                                cwd=base_dir, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def wait_ready():
         for _ in range(100):
             if process.poll() is not None:
                 raise RuntimeError(f'Published process exited with status {process.returncode}')
@@ -58,6 +61,12 @@ with tempfile.TemporaryDirectory(prefix='cotw-distribution-') as temporary:
                 break
             except OSError:
                 time.sleep(0.1)
+        else:
+            raise RuntimeError('Published server did not become ready')
+
+    process = launch()
+    try:
+        wait_ready()
         assert request(base, '/play.html')[0] == 200
         status, player = request(base, '/api/games', {'attributes': [45] * 4, 'female': False})
         assert status == 200 and json.loads(player)['state']['area'] == 0
@@ -152,6 +161,32 @@ with tempfile.TemporaryDirectory(prefix='cotw-distribution-') as temporary:
             assert not turn['moved'] and turn['message'] == expected, step[:200]
             state = turn['state']
             assert state["health"] == [3, 4, 4, 4, -4][i - 1]
+            if i == 2:
+                status, checkpoint = request(base, path + '/save')
+                assert status == 200 and json.loads(request(base, path)[1])['state'] == state
+                saved = base_dir / 'level-two.sav'
+                saved.write_bytes(checkpoint)
+                subprocess.run([sys.executable, str(ROOT / 'analysis/check_episode_two_application_save.py'),
+                                '--check-level-two-resume', str(saved)], check=True)
+                process.terminate()
+                process.wait(timeout=10)
+                process = launch()
+                wait_ready()
+                offset = int.from_bytes(checkpoint[12:14], 'little')
+                assert checkpoint[offset + 56:offset + 60] == b'C2R1'
+                original_layout = checkpoint[:offset + 56] + bytes(8) + checkpoint[offset + 64:]
+                assert request(base, '/api/2/games/load', original_layout)[0] == 200
+                corrupt = bytearray(checkpoint)
+                corrupt[offset + 11] ^= 1
+                assert request(base, '/api/2/games/load', bytes(corrupt))[0] == 400
+                status, loaded = request(base, '/api/2/games/load', saved.read_bytes())
+                assert status == 200, loaded[:200]
+                path = '/api/2/games/' + json.loads(loaded)['id']
+                resumed = json.loads(loaded)['state']
+                for key in ('clock', 'level', 'x', 'y', 'health', 'mana', 'attributes', 'map'):
+                    assert resumed[key] == state[key], key
+                assert request(base, path + '/scene')[0] == 200
+                assert request(base, path + '/save')[0] == 200
             assert (state['x'], state['y'], state['clock']) == (2, 11, 1700 + 50 * i)
         assert state['deathReason'] == 'Killed by a Huge Ogre'
         status, blocked = request(base, path + '/move', {'action': 5})
@@ -170,7 +205,7 @@ with tempfile.TemporaryDirectory(prefix='cotw-distribution-') as temporary:
         print(json.dumps({'result': 'PASS clean published build', 'gameFiles': ['castle1/CASTLE1.EXE',
                       'castle2/CASTLE2.EXE'], 'developmentOraclesEmbedded': False,
                       'developmentStepEndpoint': 404, 'episodeOneCreated': True,
-                      'episodeTwoTownDraws': 1341, 'freshLevelOneDraws': 689, 'stairReturns': 7, 'importedLevelOneDraws': len(draws), 'levelTwoFrames': len(hallway) + 1 + len(encounter)}))
+                      'episodeTwoTownDraws': 1341, 'freshLevelOneDraws': 689, 'stairReturns': 7, 'importedLevelOneDraws': len(draws), 'levelTwoResumeBytes': len(checkpoint), 'levelTwoFrames': len(hallway) + 1 + len(encounter)}))
     finally:
         process.terminate()
         try:
