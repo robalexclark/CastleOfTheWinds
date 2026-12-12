@@ -323,6 +323,9 @@ public static class EpisodeTwoPartOneImportSelfTest
         Require(Convert.ToHexStringLower(importedConnectorDigest.GetHashAndReset()) == ImportedConnectorResultHash,
             "C2 native imported mode1 connector state, cache, calls or heap digest changed.");
 
+        var reloaded = EpisodeTwoApplicationSaveRecovery.CreateCold(games[1], session.EncodeApplicationSave());
+        var corridor = new EpisodeTwoStartSession(games[1], reloaded, importedPartOne: false, showPartOneStory: false,
+            movementAllowed: true, coldStartConnector: true);
         JsonElement importedSteps = modeOneConnector.GetProperty("levelOneSteps");
         Require(importedSteps.GetArrayLength() == 10, "C2 imported mode1 level1 corridor fixture length changed.");
         using IncrementalHash importedMovementDigest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
@@ -336,6 +339,9 @@ public static class EpisodeTwoPartOneImportSelfTest
             Require(action == 1 && nativeReturn == (i < 9 ? 1 : 0),
                 $"C2 imported mode1 native level1 movement result {i} changed.");
             EpisodeTwoMoveResult step = session.Move(action);
+            Require(corridor.Move(action).Moved == step.Moved &&
+                    corridor.EncodeApplicationSave().AsSpan().SequenceEqual(session.EncodeApplicationSave()),
+                $"C2 level1 restart diverged at corridor step {i}.");
             Require(step.Moved == (nativeReturn == 1),
                 $"C2 imported mode1 level1 movement result {i} differs from native.");
             BinaryPrimitives.WriteUInt16LittleEndian(importedActionHeader, action);

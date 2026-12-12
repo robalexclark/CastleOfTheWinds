@@ -402,72 +402,87 @@ print(json.dumps({"operations": len(operations), "apiCounts": {name: sum(call[0]
 
 # Replay the painter from the native mode0 connector result for the fixed 64x40 level1 area.
 PAINT_WIDTH, PAINT_HEIGHT = 64 * 32, 40 * 32
-cpu.mem_write(DATA_BASE, transition_data)
-heap.clear()
-heap.update(transition_heap)
-for allocation in transition_allocations:
-    pointer, length = heap[allocation["handle"]]
-    record = bytes.fromhex(allocation["hex"])
-    assert len(record) == length == allocation["length"]
-    cpu.mem_write(DATA_BASE + pointer, record)
-for state in (brush_by_handle, brush_info, brush_specs, bitmap_by_handle, bitmap_dimensions,
-              icon_by_handle, brush_origins, selected, current_points):
-    state.clear()
-operations.clear()
-calls.clear()
-next_handles.update({"bitmap": 0x5000, "brush": 0x7000, "dc": 0x3100, "icon": 0x4100, "other": 0x4200})
-invoke(1, 0x04CA)
-assert cpu.reg_read(UC_X86_REG_AX) == 1
-cpu.mem_write(DATA_BASE + 0x4EF4, bytes(26 * 2))
-invoke(17, 0x21AA)
-gender_flag = cpu.mem_read(DATA_BASE + 0x4E28, 1)[0]
-player_icon_handle = new_handle("icon")
-icon_by_handle[player_icon_handle] = 0x144 - int(gender_flag == 0)
-cpu.mem_write(DATA_BASE + 0x4E2A, struct.pack("<H", player_icon_handle))
-cpu.mem_write(DATA_BASE + 0x4A64, struct.pack("<H", PAINT_WIDTH // 32))
-cpu.mem_write(DATA_BASE + 0x4E6E, struct.pack("<H", PAINT_HEIGHT // 32))
-cpu.mem_write(DATA_BASE + 0x4EE4, struct.pack("<H", PAINT_WIDTH // 32))
-cpu.mem_write(DATA_BASE + 0x3D06, struct.pack("<H", PAINT_HEIGHT // 32))
-for index in range(1, 20):
-    handle = struct.unpack("<H", cpu.mem_read(DATA_BASE + 0x3D0E + index * 2, 2))[0]
-    assert handle in brush_info, ("unmapped native level1 terrain brush", index, handle)
-    brush_by_handle.setdefault(handle, index)
-    brush_specs[index] = describe_brush(handle, index)
-invoke(17, 0x03E0, (0, 1))
-assert operations
-missing_bitmaps = sorted({operation[1] for operation in operations if operation[0] == 3 and operation[1] not in bitmap_sizes})
-assert not missing_bitmaps, missing_bitmaps
-unknown_operations = [operation for operation in operations if operation[0] in (1, 3, 4) and operation[1] == 0]
-assert not unknown_operations, unknown_operations
-encoded = json.dumps(operations, separators=(",", ":")).encode("ascii")
-native_data = transition_data
-native_objects = []
-allocation_records = {item["handle"]: item["hex"] for item in transition_allocations}
-for index in range(1, 256):
-    handle = struct.unpack_from("<H", native_data, 0x4A66 + index * 2)[0]
-    if handle in allocation_records:
-        native_objects.append({"index": index, "handle": handle, "recordHex": allocation_records[handle]})
-result = {
-    "sourceSha256": SOURCE_HASH,
-    "level": 1,
-    "transitionResultSha256": transition_result["resultSha256"],
-    "mapSha256": hashlib.sha256(native_data[0x0CF2:0x0CF2 + 0x3000]).hexdigest(),
-    "objects": native_objects,
-    "mapObjectCount": sum(native_data[0x0CF2 + (y * 64 + x) * 3 + 2] != 0 for y in range(40) for x in range(64)),
-    "paintRect": [0, 0, PAINT_WIDTH, PAINT_HEIGHT],
-    "operations": operations,
-    "operationCount": len(operations),
-    "simpleOperationSha256": hashlib.sha256(encoded).hexdigest(),
-    "brushes": [brush_specs[key] for key in sorted({operation[1] for operation in operations if operation[0] in (1, 4)})],
-    "seededPresentation": {"genderFlag": gender_flag, "playerIconResource": 0x144 - int(gender_flag == 0),
-                           "syntheticViewportBounds": [0, 0, 64, 40]},
-    "nativeCalls": calls,
-    "instructionSlices": result["instructionSlices"],
-    "emulator": "Unicorn UC_MODE_16 executes the original CASTLE2 level transition, graphics initialization, anchor bitmap load and 1088:03e0 painter. Win16 display, resource handles, PAINTSTRUCT, text metrics and GDI primitives are bounded host shims.",
-    "limitations": ["Fixed level1 map at zero scroll and normal color only.",
-                    "Viewport bounds use a synthetic full-map PAINTSTRUCT rectangle.",
-                    "Original window sizing, scrolling, Windows GDI pixels and browser canvas equivalence are not established."],
-}
+def paint_level_one(transition_data, transition_heap, transition_allocations, transition_result):
+    cpu.mem_write(DATA_BASE, transition_data)
+    heap.clear()
+    heap.update(transition_heap)
+    for allocation in transition_allocations:
+        pointer, length = heap[allocation["handle"]]
+        record = bytes.fromhex(allocation["hex"])
+        assert len(record) == length == allocation["length"]
+        cpu.mem_write(DATA_BASE + pointer, record)
+    for state in (brush_by_handle, brush_info, brush_specs, bitmap_by_handle, bitmap_dimensions,
+                  icon_by_handle, brush_origins, selected, current_points):
+        state.clear()
+    operations.clear()
+    calls.clear()
+    next_handles.update({"bitmap": 0x5000, "brush": 0x7000, "dc": 0x3100, "icon": 0x4100, "other": 0x4200})
+    invoke(1, 0x04CA)
+    assert cpu.reg_read(UC_X86_REG_AX) == 1
+    cpu.mem_write(DATA_BASE + 0x4EF4, bytes(26 * 2))
+    invoke(17, 0x21AA)
+    gender_flag = cpu.mem_read(DATA_BASE + 0x4E28, 1)[0]
+    player_icon_handle = new_handle("icon")
+    icon_by_handle[player_icon_handle] = 0x144 - int(gender_flag == 0)
+    cpu.mem_write(DATA_BASE + 0x4E2A, struct.pack("<H", player_icon_handle))
+    cpu.mem_write(DATA_BASE + 0x4A64, struct.pack("<H", PAINT_WIDTH // 32))
+    cpu.mem_write(DATA_BASE + 0x4E6E, struct.pack("<H", PAINT_HEIGHT // 32))
+    cpu.mem_write(DATA_BASE + 0x4EE4, struct.pack("<H", PAINT_WIDTH // 32))
+    cpu.mem_write(DATA_BASE + 0x3D06, struct.pack("<H", PAINT_HEIGHT // 32))
+    for index in range(1, 20):
+        handle = struct.unpack("<H", cpu.mem_read(DATA_BASE + 0x3D0E + index * 2, 2))[0]
+        assert handle in brush_info, ("unmapped native level1 terrain brush", index, handle)
+        brush_by_handle.setdefault(handle, index)
+        brush_specs[index] = describe_brush(handle, index)
+    invoke(17, 0x03E0, (0, 1))
+    assert operations
+    missing_bitmaps = sorted({operation[1] for operation in operations if operation[0] == 3 and operation[1] not in bitmap_sizes})
+    assert not missing_bitmaps, missing_bitmaps
+    unknown_operations = [operation for operation in operations if operation[0] in (1, 3, 4) and operation[1] == 0]
+    assert not unknown_operations, unknown_operations
+    encoded = json.dumps(operations, separators=(",", ":")).encode("ascii")
+    native_data = transition_data
+    native_objects = []
+    allocation_records = {item["handle"]: item["hex"] for item in transition_allocations}
+    for index in range(1, 256):
+        handle = struct.unpack_from("<H", native_data, 0x4A66 + index * 2)[0]
+        if handle in allocation_records:
+            native_objects.append({"index": index, "handle": handle, "recordHex": allocation_records[handle]})
+    return {
+        "sourceSha256": SOURCE_HASH,
+        "level": 1,
+        "transitionResultSha256": transition_result["resultSha256"],
+        "mapSha256": hashlib.sha256(native_data[0x0CF2:0x0CF2 + 0x3000]).hexdigest(),
+        "objects": native_objects,
+        "mapObjectCount": sum(native_data[0x0CF2 + (y * 64 + x) * 3 + 2] != 0 for y in range(40) for x in range(64)),
+        "paintRect": [0, 0, PAINT_WIDTH, PAINT_HEIGHT],
+        "operations": operations.copy(),
+        "operationCount": len(operations),
+        "simpleOperationSha256": hashlib.sha256(encoded).hexdigest(),
+        "brushes": [brush_specs[key] for key in sorted({operation[1] for operation in operations if operation[0] in (1, 4)})],
+        "seededPresentation": {"genderFlag": gender_flag, "playerIconResource": 0x144 - int(gender_flag == 0),
+                               "syntheticViewportBounds": [0, 0, 64, 40]},
+        "nativeCalls": calls.copy(),
+        "instructionSlices": result["instructionSlices"],
+        "emulator": "Unicorn UC_MODE_16 executes the original CASTLE2 level transition, graphics initialization, anchor bitmap load and 1088:03e0 painter. Win16 display, resource handles, PAINTSTRUCT, text metrics and GDI primitives are bounded host shims.",
+        "limitations": ["Fixed level1 map at zero scroll and normal color only.",
+                        "Viewport bounds use a synthetic full-map PAINTSTRUCT rectangle.",
+                        "Original window sizing, scrolling, Windows GDI pixels and browser canvas equivalence are not established."],
+    }
+
+
+with gzip.open(EVIDENCE / "episode-2-part-one-native-page15-import-oracle.json.gz", "rt") as stream:
+    imported = json.load(stream)["mode1Connector"]
+imported_heap = {}
+pointer = 0x8000
+for allocation in imported["allocations"]:
+    imported_heap[allocation["handle"]] = (pointer, allocation["length"])
+    pointer += (allocation["length"] + 15) & ~15
+assert pointer < 0xe000
+imported_frame = paint_level_one(bytes.fromhex(imported["dataSegment"]), imported_heap, imported["allocations"], imported)
+assert imported_frame["simpleOperationSha256"] == "0f2e806259e65ade28b5c0480e05c4a8facd5bab9e1c7ed81f01942424da32bb"
+result = paint_level_one(transition_data, transition_heap, transition_allocations, transition_result)
+result["importedLevelOne"] = imported_frame
 with gzip.open(LEVEL_ONE_OUTPUT, "wt", encoding="utf-8") as stream:
     json.dump(result, stream, indent=2)
     stream.write("\n")

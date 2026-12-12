@@ -180,6 +180,13 @@ public static class EpisodeTwoSceneGraphicsRecovery
                 expectedObjects = fourthReturn.GetProperty("objects");
                 ValidateOperations(paint);
             }
+            else if (level == 1 && root.TryGetProperty("importedLevelOne", out JsonElement imported) &&
+                imported.GetProperty("mapSha256").GetString() == mapHash)
+            {
+                paint = imported;
+                expectedObjects = imported.GetProperty("objects");
+                ValidateOperations(paint);
+            }
             else if (level == 1 && root.TryGetProperty("reenteredLevelOne", out JsonElement reentered) &&
                 reentered.GetProperty("returnResultSha256").GetString() == LevelOneRepeatDescentResultHash &&
                 reentered.GetProperty("mapSha256").GetString() == mapHash)

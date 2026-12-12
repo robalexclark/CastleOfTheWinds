@@ -319,6 +319,12 @@ public static class ApplicationSaveSelfTest
         ItemStore.Put32(legacy, 32, (uint)first);
         for (int i = 0; i < offsets.Length; i++)
             if (offsets[i] != 0) ItemStore.Put32(legacy, table + i * 4, offsets[i] + (uint)length);
+        using var sceneStream = new GZipStream(File.OpenRead(Path.Combine(evidenceRoot, "episode-2-level1-scene-oracle.json.gz")), CompressionMode.Decompress);
+        using var sceneEvidence = JsonDocument.Parse(sceneStream);
+        var frame = sceneEvidence.RootElement.GetProperty("importedLevelOne");
+        if (frame.GetProperty("transitionResultSha256").GetString() != "9f1dff9ac21f1e9e4059e2f5b17a56f722f9fdddb8e69e9873da5727020a2f57" ||
+            frame.GetProperty("simpleOperationSha256").GetString() != "0f2e806259e65ade28b5c0480e05c4a8facd5bab9e1c7ed81f01942424da32bb")
+            throw new InvalidDataException("Native imported Level 1 scene evidence changed.");
         var expected = EpisodeTwoPartOneImportRecovery.Create(games[0], games[1], winner);
         foreach (var stream in new[] { save, legacy })
         {
@@ -353,6 +359,21 @@ public static class ApplicationSaveSelfTest
                 Word(after.Data, 0x4a34) != unchecked((ushort)(flight - 1)) ||
                 Word(after.Items[Word(after.Data, 0x40c)], 4) != 5)
                 throw new InvalidDataException("Level 1 movement did not dispatch the imported fast effect exactly once.");
+            var saved = resumed.EncodeApplicationSave();
+            byte[] invalid = saved.ToArray();
+            invalid[128 + 0x4e23 - 0x4dee] = 64;
+            try { _ = EpisodeTwoApplicationSaveRecovery.CreateCold(games[1], invalid); throw new InvalidDataException("Accepted an out-of-map Level 1 player."); }
+            catch (InvalidDataException ex) when (ex.Message == "Invalid Episode Two level-one corridor cache.") { }
+            var restoredFloor = EpisodeTwoApplicationSaveRecovery.CreateCold(games[1], saved);
+            var restarted = new EpisodeTwoStartSession(games[1], restoredFloor, importedPartOne: false, showPartOneStory: false,
+                movementAllowed: true, coldStartConnector: true);
+            var scene = restarted.Scene();
+            if (scene.Operations.Count != 635 || !scene.Operations.SequenceEqual(resumed.Scene().Operations) ||
+                scene.Operations[^1].X != 51 * 32 || scene.Operations[^1].Y != 38 * 32)
+                throw new InvalidDataException("Level 1 reload lost the imported corridor or player overlay.");
+            if (!restarted.Move(1).Moved || !resumed.Move(1).Moved ||
+                !restarted.EncodeApplicationSave().AsSpan().SequenceEqual(resumed.EncodeApplicationSave()))
+                throw new InvalidDataException("Level 1 restart diverged from uninterrupted movement.");
         }
         Console.WriteLine($"PASS large multi-floor save ({save.Length} bytes): {caches.Count} caches round-trip with 32-bit timed-effect offset after all cache payloads.");
     }
@@ -659,7 +680,7 @@ public static class ApplicationSaveSelfTest
             _ = unsupportedSession.EncodeApplicationSave();
             throw new InvalidDataException("An unverified active Episode Two floor save was emitted.");
         }
-        catch (NotSupportedException ex) when (ex.Message == "Episode Two active-floor save writing is recovered only for the captured level-five through level-twenty states.") { }
+        catch (NotSupportedException ex) when (ex.Message == "Episode Two active-floor save writing is recovered only for levels zero, one and five through twenty.") { }
         if (!unsupportedBefore.AsSpan().SequenceEqual(unsupportedSession.World.Player.Data))
             throw new InvalidDataException("Refusing an unverified active-floor save mutated the C2 source state.");
         Console.WriteLine("PASS C2 active level-five application save: current occupied cache, side caches, descriptors and native file stream match; encoding leaves the live world unchanged.");

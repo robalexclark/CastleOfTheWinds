@@ -33,8 +33,8 @@ internal static class EpisodeTwoApplicationSaveRecovery
             listsOffset < cacheTableOffset || listsOffset > save.Length - 4)
             throw new InvalidDataException("Invalid Episode Two application-save block offsets.");
         ushort savedActiveLevel = Word(save, stateOffset + 15);
-        if (savedActiveLevel is not (0 or >= 5 and <= 20))
-            throw new NotSupportedException("Episode Two application-save loading is recovered for level zero and the captured level-five through level-twenty routes only.");
+        if (savedActiveLevel is not (0 or 1 or >= 5 and <= 20))
+            throw new NotSupportedException("Episode Two application-save loading is recovered only for levels zero, one and five through twenty.");
         byte[] data = new byte[65536];
         (coldStart ? image.Relocated(image.Segments[27]) : image.Data(image.Segments[27])).CopyTo(data, 0);
         var records = new Dictionary<ushort, byte[]>(); ushort nextHandle = 0x6000;
@@ -52,11 +52,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
         Put(data, 0x4ef0, playerHandle);
         var player = new RecoveredEpisodeTwoNewPlayer(data, playerHandle, records);
         RecoveredEpisodeTwoStartWorld initialWorld;
-        if (savedActiveLevel != 0)
-        {
-            initialWorld = EpisodeTwoStartWorldRecovery.Create(image, player);
-        }
-        else if (coldStart)
+        if (savedActiveLevel == 1 || coldStart && savedActiveLevel == 0)
         {
             RecoveredEpisodeTwoStartArea coldArea = EpisodeTwoStartAreaRecovery.Read(image, 0);
             initialWorld = new(player, coldArea.Width, coldArea.Height, coldArea.Start,
@@ -96,7 +92,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
         int activeDescriptor = 0x3d96 + activeLevel * 36;
         ushort activeMemoryHandle = Word(data, activeDescriptor + 6), activeDiskHandle = Word(data, activeDescriptor + 8);
         if (activeLevel != savedActiveLevel || activeMemoryHandle == 0 || activeDiskHandle != 0)
-            throw new NotSupportedException("This Episode Two save requires an active memory-backed level-zero or captured level-five through level-twenty cache.");
+            throw new NotSupportedException("This Episode Two save requires an active memory-backed level cache.");
 
         var savedLevelCaches = new Dictionary<ushort, byte[]>();
         var seenCacheHandles = new HashSet<ushort>();
@@ -125,7 +121,33 @@ internal static class EpisodeTwoApplicationSaveRecovery
         RecoveredEpisodeTwoStartArea? area = null;
         Dictionary<byte, byte[]> objects;
         Dictionary<byte, ushort> objectHandles;
-        if (activeLevel == 0)
+        if (activeLevel == 1)
+        {
+            area = EpisodeTwoStartAreaRecovery.Read(image, 1);
+            // The connector releases level-zero objects before allocating the two corridor records.
+            ushort next = checked((ushort)(items.NextHandle + EpisodeTwoStartAreaRecovery.Read(image, 0).Objects.Length * 2));
+            ushort handle = Word(data, 0x3d9c) == 0xa000 ? (ushort)0x6056 : next;
+            RestoredLevel restored = LevelStorage.DecodeUnoccupied(cache, _ => { ushort current = handle; handle = checked((ushort)(handle + 2)); return current; }, out int cacheBytes);
+            if (cacheBytes != cache.Length || restored.EffectQueueHandle != 0 || !restored.Map.AsSpan().SequenceEqual(area.Map) ||
+                restored.Objects.Count != area.Objects.Length || !savedLevelCaches.ContainsKey(Word(data, 0x3d9c)) ||
+                Word(data, 0x038a) != area.Width || Word(data, 0x0388) != area.Height ||
+                data[0x4e23] >= area.Width || data[0x4e22] >= area.Height || restored.SavedClock != ItemStore.Read32(data, 0x3d0a))
+                throw new InvalidDataException("Invalid Episode Two level-one corridor cache.");
+            restored.Map.CopyTo(data, 0x0cf2);
+            restored.LocalState.CopyTo(data, 0x4ee6);
+            data.AsSpan(0x4a66, 512).Clear();
+            Put(data, activeDescriptor + 6, 0);
+            objects = restored.Objects.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+            objectHandles = restored.ObjectHandles.ToDictionary(pair => pair.Key, pair => pair.Value);
+            foreach (var item in area.Objects)
+            {
+                if (!objects.TryGetValue(item.Index, out var record) || !record.AsSpan().SequenceEqual(item.State.ToArray()))
+                    throw new InvalidDataException("Invalid Episode Two level-one object.");
+                Put(data, 0x4a66 + item.Index * 2, objectHandles[item.Index]);
+            }
+            items.RestoreNextHandle(next);
+        }
+        else if (activeLevel == 0)
         {
             RestoredLevel restored = LevelStorage.DecodeUnoccupied(cache, items.Allocate, out int cacheBytes);
             if (cacheBytes != cache.Length || restored.EffectQueueHandle != 0)
@@ -166,6 +188,8 @@ internal static class EpisodeTwoApplicationSaveRecovery
         }
 
         int listBytes = EpisodeTwoImportRules.ApplyEpisodeTwoSaveCollections(data, items, save.AsSpan(listsOffset));
+        if (activeLevel == 1 && objectHandles.Values.Any(items.Records.ContainsKey))
+            throw new InvalidDataException("Episode Two corridor object overlaps a player record.");
         if (listsOffset + listBytes != save.Length)
             throw new InvalidDataException("Unexpected bytes after Episode Two application-save lists.");
 
