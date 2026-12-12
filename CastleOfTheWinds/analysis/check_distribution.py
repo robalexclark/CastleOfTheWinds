@@ -122,13 +122,29 @@ with tempfile.TemporaryDirectory(prefix='cotw-distribution-') as temporary:
                 status, step = request(base, path + '/move', {'action': action})
                 assert status == 200 and json.loads(step)['moved'], step[:200]
             check_frame(i)
+        encounter = [7, 7] + [1] * 5 + [7] + [5] * 5
+        status, loaded = request(base, '/api/2/games/load', save)
+        assert status == 200
+        path = '/api/2/games/' + json.loads(loaded)['id']
+        for action in [1] + descent + hallway[:16]:
+            status, step = request(base, path + '/move', {'action': action})
+            assert status == 200 and json.loads(step)['moved'], step[:200]
+        for i, action in enumerate(encounter[:3], 1):
+            status, step = request(base, path + '/move', {'action': action})
+            assert status == 200 and json.loads(step)['moved'], step[:200]
+            state = json.loads(step)['state']
+            assert state['clock'] == 1475 + i * 25
+            assert state['health'] == (3 if i == 3 else 10)
+            status, scene = request(base, path + '/scene')
+            assert status == 200, scene[:200]
+            ogre = [op for op in json.loads(scene)['operations'] if op['resourceId'] == 318]
+            assert ogre and all((op['x'], op['y']) == (64, 448) for op in ogre)
         status, fresh_game = request(base, '/api/2/games', {'attributes': [45] * 4})
         assert status == 200
         path = '/api/2/games/' + json.loads(fresh_game)['id']
         for action in town_route + descent + hallway[:16]:
             status, step = request(base, path + '/move', {'action': action})
             assert status == 200 and json.loads(step)['moved'], step[:200]
-        encounter = [7, 7] + [1] * 5 + [7] + [5] * 5
         for i, action in enumerate(encounter, len(hallway) + 1):
             status, step = request(base, path + '/move', {'action': action})
             assert status == 200 and json.loads(step)['moved'], step[:200]

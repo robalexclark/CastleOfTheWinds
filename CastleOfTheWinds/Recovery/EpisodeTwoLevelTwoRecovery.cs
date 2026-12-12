@@ -245,9 +245,11 @@ internal static class EpisodeTwoLevelTwoRecovery
             (21, 15, 3, 0xd49) or (22, 15, 3, 0xd62) or (23, 15, 3, 0xd7b);
         bool postMeleeWestwardPursuit = random == 0x16027008 && (data[0x4E23], data[0x4E22], action, clock) is
             (23, 15, 7, 0xd7b) or (22, 15, 7, 0xd94) or (21, 15, 7, 0xdad) or (20, 15, 7, 0xdc6);
-        bool wake = data[0x4E23] == 4 && data[0x4E22] == 15 && action == 7 && clock == 0x835 && random == 0x2eda2fb0;
-        bool activeFirst = data[0x4E23] == 3 && data[0x4E22] == 15 && action == 1 && clock == 0x84e && random == 0xc8d41ff1;
-        bool activeSecond = data[0x4E23] == 3 && data[0x4E22] == 14 && action == 1 && clock == 0x867 && random == 0xc8d41ff1;
+        bool wake = data[0x4E23] == 4 && data[0x4E22] == 15 && action == 7 && random == 0x2eda2fb0;
+        bool earlyWake = importedPartOne && data[0x4FCE] == 1 && data[0x4E23] == 4 && data[0x4E22] == 15 && action == 7 && random == 0xc8d41ff1;
+        bool activeFirst = data[0x4E23] == 3 && data[0x4E22] == 15 && action == 1 && random == 0xc8d41ff1;
+        bool loadedWake = data[0x4FCE] == 1 && importedPartOne && (earlyWake || activeFirst);
+        bool activeSecond = data[0x4E23] == 3 && data[0x4E22] == 14 && action == 1 && random == 0xc8d41ff1;
         bool afterAttack = data[0x4E23] == 3 && data[0x4E22] == 13 && action == 1 && clock == 0x880 && random == 0x64dc014d;
         bool cooldownStep = data[0x4E23] == 3 && data[0x4E22] == 12 && action == 1 && clock == 0x899 && random == 0x64dc014d;
         bool cooldownStepTwo = data[0x4E23] == 3 && data[0x4E22] == 11 && action == 1 && clock == 0x8b2 && random == 0x64dc014d;
@@ -271,7 +273,7 @@ internal static class EpisodeTwoLevelTwoRecovery
             (20, 15, 7, 0xbd2) or (19, 15, 7, 0xbeb) or (18, 15, 7, 0xc04) or
             (17, 15, 7, 0xc1d) or (16, 15, 7, 0xc36) or (15, 15, 7, 0xc4f);
         if (image.Sha256 != SourceHash || world.Width != 25 || world.Height != 25 || Word(data, 0x0096) != 2 ||
-                (data[0x4FCE] != 0 && !importedModeOneMovement) || !(corridor || hallway || westReturn || westHallwayApproach || westRoomNorth || westRoomEastStep || westRoomSouthEastStep || northEastFirst || northEastSecond || northEastThird || northEastAttack || westHallwayMelee || easternRoomApproach || easternRoomWake || easternRoomQuiet || easternRoomAttack || creeperPlayerMeleeCandidate || easternRoomCooldown || easternRoomPursuit || easternRoomWestStart || easternRoomWestDue || easternRoomWestWait || easternRoomWestPursuitNext || easternRoomWestWaitAfterWall || easternRoomWestPursuitAfterWall || easternRoomSouthBoundaryWait || easternRoomEastPursuitAfterSouth || easternRoomEastBoundaryWaitAfterSouth || easternRoomEastPursuitAgainAfterSouth || easternRoomEastEdge || easternRoomEastWall || easternRoomSouthExitStart || easternRoomSouthContinuation || easternRoomSouthStart || easternRoomSouthPursuit || easternRoomSouthWait || easternRoomSouthWaitAfterWall || easternRoomSouthPursuitAfterWall || easternRoomEastStart || easternRoomEastWait || easternRoomEastPursuitNext || easternRoomNorthStart || easternRoomNorthWait || easternRoomNorthTargetRefresh || easternRoomNorthWallStop || easternRoomWestAfterWall || playerMeleeCandidate || postMeleeWestwardBump || postMeleeWestwardRepeat || postMeleeWestwardDue || postMeleeWestwardNext || afterPlayerMelee || postMeleePursuit || postMeleeWestwardPursuit || wake || activeFirst || activeSecond || afterAttack || cooldownStep ||
+                (data[0x4FCE] != 0 && !importedModeOneMovement && !loadedWake) || !(corridor || hallway || westReturn || westHallwayApproach || westRoomNorth || westRoomEastStep || westRoomSouthEastStep || northEastFirst || northEastSecond || northEastThird || northEastAttack || westHallwayMelee || easternRoomApproach || easternRoomWake || easternRoomQuiet || easternRoomAttack || creeperPlayerMeleeCandidate || easternRoomCooldown || easternRoomPursuit || easternRoomWestStart || easternRoomWestDue || easternRoomWestWait || easternRoomWestPursuitNext || easternRoomWestWaitAfterWall || easternRoomWestPursuitAfterWall || easternRoomSouthBoundaryWait || easternRoomEastPursuitAfterSouth || easternRoomEastBoundaryWaitAfterSouth || easternRoomEastPursuitAgainAfterSouth || easternRoomEastEdge || easternRoomEastWall || easternRoomSouthExitStart || easternRoomSouthContinuation || easternRoomSouthStart || easternRoomSouthPursuit || easternRoomSouthWait || easternRoomSouthWaitAfterWall || easternRoomSouthPursuitAfterWall || easternRoomEastStart || easternRoomEastWait || easternRoomEastPursuitNext || easternRoomNorthStart || easternRoomNorthWait || easternRoomNorthTargetRefresh || easternRoomNorthWallStop || easternRoomWestAfterWall || playerMeleeCandidate || postMeleeWestwardBump || postMeleeWestwardRepeat || postMeleeWestwardDue || postMeleeWestwardNext || afterPlayerMelee || postMeleePursuit || postMeleeWestwardPursuit || wake || earlyWake || activeFirst || activeSecond || afterAttack || cooldownStep ||
                 cooldownStepTwo || afterChase || westFromChase || southStep || southStepTwo || postMiss || easternPursuit || westernPursuit || southCorridorReturn || levelTwoExitReturn))
             throw new NotSupportedException("C2 level-two movement is recovered only on its captured corridor, east-room route through the west-hallway return, and captured Huge Ogre and Carrion Creeper encounter routes.");
 
@@ -323,9 +325,9 @@ internal static class EpisodeTwoLevelTwoRecovery
             ushort handle = Word(list, 4 + i * 2);
             bool chased = afterChase || westFromChase || southStep || southStepTwo;
             byte expectedX = i == 2 && (easternRoomNorthStart || easternRoomNorthWait) ? (byte)21 : i == 2 && (easternRoomSouthWaitAfterWall || easternRoomSouthPursuitAfterWall) ? (byte)20 : i == 2 && (easternRoomSouthBoundaryWait || easternRoomEastPursuitAfterSouth) ? (byte)19 : i == 2 && (easternRoomEastBoundaryWaitAfterSouth || easternRoomEastPursuitAgainAfterSouth) ? (byte)20 : i == 2 && (easternRoomWestWaitAfterWall || easternRoomWestPursuitAfterWall) ? (byte)21 : i == 2 && (easternRoomEastStart || easternRoomEastWait || easternRoomEastPursuitNext) ? (byte)20 : i == 2 && (easternRoomSouthStart || easternRoomSouthPursuit) ? (byte)21 : i == 2 && easternRoomSouthWait ? (byte)20 : i == 2 && (easternRoomWestWait || easternRoomWestPursuitNext) ? (byte)22 : i == 2 && (easternRoomWestStart || easternRoomWestDue) ? (byte)23 : i == 2 && (easternRoomQuiet || easternRoomAttack || creeperPlayerMeleeCandidate || easternRoomCooldown || easternRoomPursuit) ? (byte)22 : i == 0 && westRoomSouthEastStep ? (byte)3 : i == 0 && (westHallwayApproach || westRoomNorth || westRoomEastStep || westHallwayMelee) ? (byte)2 : i == 0 && (postMeleePursuit || postMeleeWestwardPursuit) ? postMeleeOgrePosition.X : i == 0 && (postMeleeWestwardBump || postMeleeWestwardRepeat || postMeleeWestwardDue || postMeleeWestwardNext) ? (byte)18 : i == 0 && (playerMeleeCandidate || afterPlayerMelee) ? (byte)13 : i == 0 && westernPursuit ? westernPursuitPosition.X : i == 0 && easternPursuit ? easternPursuitPosition.X : i == 0 && postMiss ? pursuitPosition.X : i == 0 && chased ? (byte)3 :
-                i == 0 && (activeFirst || activeSecond || afterAttack || cooldownStep || cooldownStepTwo) ? (byte)2 : xs[i];
+                i == 0 && (earlyWake || activeFirst || activeSecond || afterAttack || cooldownStep || cooldownStepTwo) ? (byte)2 : xs[i];
             byte expectedY = i == 2 && (easternRoomNorthStart || easternRoomNorthWait) ? (byte)12 : i == 2 && (easternRoomSouthWaitAfterWall || easternRoomSouthPursuitAfterWall) ? (byte)9 : i == 2 && (easternRoomSouthBoundaryWait || easternRoomEastPursuitAfterSouth) ? (byte)10 : i == 2 && (easternRoomEastBoundaryWaitAfterSouth || easternRoomEastPursuitAgainAfterSouth) ? (byte)11 : i == 2 && (easternRoomWestWaitAfterWall || easternRoomWestPursuitAfterWall) ? (byte)10 : i == 2 && easternRoomEastStart ? (byte)10 : i == 2 && (easternRoomEastWait || easternRoomEastPursuitNext) ? (byte)11 : i == 2 && (easternRoomSouthStart || easternRoomSouthPursuit) ? (byte)9 : i == 2 && easternRoomSouthWait ? (byte)10 : i == 2 && (easternRoomWestWait || easternRoomWestPursuitNext) ? (byte)10 : i == 2 && (easternRoomWestStart || easternRoomWestDue) ? (byte)11 : i == 2 && (easternRoomQuiet || easternRoomAttack || creeperPlayerMeleeCandidate || easternRoomCooldown || easternRoomPursuit) ? (byte)12 : i == 0 && (westRoomSouthEastStep || westHallwayApproach || westRoomNorth || westRoomEastStep || westHallwayMelee) ? (byte)14 : i == 0 && (postMeleePursuit || postMeleeWestwardPursuit) ? postMeleeOgrePosition.Y : i == 0 && (postMeleeWestwardBump || postMeleeWestwardRepeat || postMeleeWestwardDue || postMeleeWestwardNext) ? (byte)15 : i == 0 && (playerMeleeCandidate || afterPlayerMelee) ? (byte)15 : i == 0 && westernPursuit ? westernPursuitPosition.Y : i == 0 && easternPursuit ? easternPursuitPosition.Y : i == 0 && postMiss ? pursuitPosition.Y : i == 0 && chased ? (byte)13 :
-                i == 0 && (activeFirst || activeSecond || afterAttack || cooldownStep || cooldownStepTwo) ? (byte)14 : ys[i];
+                i == 0 && (earlyWake || activeFirst || activeSecond || afterAttack || cooldownStep || cooldownStepTwo) ? (byte)14 : ys[i];
             if (i == 2 && westReturn) (expectedX, expectedY) = (WestReturnCreeper[westReturnIndex].X, WestReturnCreeper[westReturnIndex].Y);
             if (i == 2 && (westHallwayApproach || westRoomNorth)) (expectedX, expectedY) = (13, 15);
             if (i == 2 && (westRoomEastStep || westRoomSouthEastStep)) (expectedX, expectedY) = (12, 15);
@@ -463,13 +465,15 @@ internal static class EpisodeTwoLevelTwoRecovery
                 throw new NotSupportedException("C2 Carrion Creeper east-room turn differs from the captured adjacent state.");
         }
 
-        if (activeFirst || activeSecond)
+        if (earlyWake || activeFirst || activeSecond)
         {
             byte[] ogre = actors[0];
-            uint expectedClock = 0x87c;
-            byte expectedMemoryY = activeFirst ? (byte)15 : (byte)14;
+            // The wake move schedules the Ogre from the start of that turn.
+            uint elapsed = unchecked(clock - Read32(ogre, 14) + (uint)EntityDelay(ogre, 50));
+            bool timingMatches = elapsed == (earlyWake || activeFirst && !loadedWake ? 25u : 50u);
+            byte expectedMemoryY = data[0x4E22];
             if (ogre[10] != 0x0f || ogre[18] != 1 || ogre[19] != 0 || ogre[20] != 1 || ogre[21] != 3 ||
-                ogre[24] != expectedMemoryY || ogre[25] != 3 || Read32(ogre, 14) != expectedClock ||
+                ogre[24] != expectedMemoryY || ogre[25] != data[0x4E23] || !timingMatches ||
                 !ogre.AsSpan(34, 4).SequenceEqual(new byte[] { 0x06, 0x00, 0x00, 0x41 }) ||
                 Read32(data, 0x4FCA) != 0xc8d41ff1 || actors[1][10] != 0x0e || actors[2][10] != 0x0e ||
                 Read32(actors[1], 14) != clock || Read32(actors[2], 14) != clock)
@@ -2239,12 +2243,13 @@ internal static class EpisodeTwoLevelTwoRecovery
                 throw new NotSupportedException("C2 Huge Ogre western pursuit differs from the captured native hallway turn.");
             return null;
         }
-        if (data[0x4E23] == 3 && data[0x4E22] == 15 && (ogre[10] & 1) == 0)
+        bool earlyWake = importedPartOne && data[0x4FCE] == 1 && data[0x4E23] == 4 && gameRandom == 0x2eda2fb0;
+        if ((data[0x4E23] == 3 || earlyWake) && data[0x4E22] == 15 && (ogre[10] & 1) == 0)
         {
             uint random = Read32(data, 0x4FCA);
             RandomStep wakeRoll = EpisodeTwoRandomRules.Next(random, 2);
             if (action != 7 || random != 0x2eda2fb0 || wakeRoll.Value != 1 || wakeRoll.State != 0xc8d41ff1 ||
-                previousClock != 0x835 || clock != 0x84e ||
+                clock != previousClock + 25 || Read32(ogre, 14) != previousClock ||
                 ogre[22] != 13 || ogre[23] != 1 || ogre[10] != 0x0e)
                 throw new NotSupportedException("C2 Huge Ogre wake outside its captured RNG and movement state is not recovered.");
             Put32(data, 0x4FCA, wakeRoll.State);
@@ -2257,10 +2262,10 @@ internal static class EpisodeTwoLevelTwoRecovery
                 throw new NotSupportedException("C2 Huge Ogre wake relocation is recovered only for its captured empty destination cell.");
             data[oldCell + 2] = 0; data[newCell + 2] = objectIndex;
             ogre[10] |= 1; ogre[21] = Heading(image, 2, 14, ogre[23], ogre[22]);
-            ogre[22] = 14; ogre[23] = 2; ogre[24] = 15; ogre[25] = 3;
+            ogre[22] = 14; ogre[23] = 2; ogre[24] = 15; ogre[25] = data[0x4E23];
             Put32(ogre, 14, unchecked(Read32(ogre, 14) + (uint)EntityDelay(ogre, 50)));
-            if (ogre[10] != 0x0f || ogre[21] != 3 || Read32(ogre, 14) != 0x87c ||
-                ogre[22] != 14 || ogre[23] != 2 || ogre[24] != 15 || ogre[25] != 3 ||
+            if (ogre[10] != 0x0f || ogre[21] != 3 || Read32(ogre, 14) != previousClock + 71 ||
+                ogre[22] != 14 || ogre[23] != 2 || ogre[24] != 15 || ogre[25] != data[0x4E23] ||
                 Read32(data, 0x4FCA) != 0xc8d41ff1)
                 throw new NotSupportedException("C2 Huge Ogre wake result differs from the native capture.");
             return null;
@@ -2311,22 +2316,22 @@ internal static class EpisodeTwoLevelTwoRecovery
             }
 
             ogre[24] = data[0x4E22]; ogre[25] = data[0x4E23];
-            if (data[0x4E23] == 3 && data[0x4E22] == 14)
+            if (data[0x4E23] == 3 && data[0x4E22] is 14 or 15 && Read32(ogre, 14) >= clock)
             {
-                if (action != 1 || clock != 0x867 || Read32(data, 0x4FCA) != 0xc8d41ff1 ||
-                    ogre[24] != 14 || ogre[25] != 3)
+                if (action != (data[0x4E22] == 15 ? 7 : 1) || clock != previousClock + 25 || Read32(ogre, 14) != clock + 21 || Read32(data, 0x4FCA) != 0xc8d41ff1 ||
+                    ogre[24] != data[0x4E22] || ogre[25] != 3)
                     throw new NotSupportedException("C2 Huge Ogre approach action is not recovered.");
                 return null;
             }
-            if (data[0x4E23] == 3 && data[0x4E22] == 13 && Read32(ogre, 14) < clock)
+            if (data[0x4E23] == 3 && data[0x4E22] is 13 or 14 && Read32(ogre, 14) < clock)
             {
-                if (action != 1 || clock != 0x880 || Read32(data, 0x4FCA) != 0xc8d41ff1 ||
-                    ogre[24] != 13 || ogre[25] != 3)
+                if (action != 1 || clock != previousClock + 25 || Read32(ogre, 14) != clock - 4 || Read32(data, 0x4FCA) != 0xc8d41ff1 ||
+                    ogre[24] != data[0x4E22] || ogre[25] != 3)
                     throw new NotSupportedException("C2 Huge Ogre attack action is not recovered.");
                 string message = ExecuteCapturedOgreAttack(image, data, ogre);
                 if (Read32(data, 0x4FCA) != 0x64dc014d || SignedWord(data, 0x4E02) != 3 ||
-                    data[0x4E2E] != 0xf6 || data[0x4E2F] != 0 || Read32(ogre, 14) != 0x8c3 ||
-                    ogre[21] != 1 || ogre[24] != 13 || ogre[25] != 3)
+                    data[0x4E2E] != 0xf6 || data[0x4E2F] != 0 || Read32(ogre, 14) != clock + 67 ||
+                    ogre[21] != (data[0x4E22] == 14 ? 2 : 1) || ogre[24] != data[0x4E22] || ogre[25] != 3)
                     throw new NotSupportedException("C2 Huge Ogre attack result differs from the native capture.");
                 return message;
             }
@@ -2375,7 +2380,7 @@ internal static class EpisodeTwoLevelTwoRecovery
         {
             uint random = Read32(data, 0x4FCA);
             RandomStep wakeRoll = EpisodeTwoRandomRules.Next(random, 2);
-            if (previousClock != 0x81c || clock != 0x835 || random != 0x22dc176b ||
+            if (action != 7 || clock != previousClock + 25 || random != 0x22dc176b ||
                 wakeRoll.Value != 0 || wakeRoll.State != 0x2eda2fb0 || ogre[10] != 0x0e ||
                 ogre[22] != 13 || ogre[23] != 1 || Read32(ogre, 14) != clock ||
                 ogre[24] != 0xff || ogre[25] != 0xff)
