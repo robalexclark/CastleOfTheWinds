@@ -248,11 +248,13 @@ internal static class EpisodeTwoLevelTwoRecovery
         bool wake = data[0x4E23] == 4 && data[0x4E22] == 15 && action == 7 && random == 0x2eda2fb0;
         bool earlyWake = importedPartOne && data[0x4FCE] == 1 && data[0x4E23] == 4 && data[0x4E22] == 15 && action == 7 && random == 0xc8d41ff1;
         bool activeFirst = data[0x4E23] == 3 && data[0x4E22] == 15 && action == 1 && random == 0xc8d41ff1;
+        bool loadedMelee = importedPartOne && data[0x4FCE] == 1 && action == 5 &&
+            data[0x4E23] == 2 && data[0x4E22] == 11 && random is 0x64dc014d or 0x6e4ec123 or 0xe8ae529f or 0xff8a6f42;
         bool loadedHit = importedPartOne && data[0x4FCE] == 1 && random == 0x64dc014d &&
             data[0x4E23] == 3 && data[0x4E22] is >= 12 and <= 14 && action == 1;
         bool loadedChase = importedPartOne && data[0x4FCE] == 1 && random == 0x64dc014d &&
             (data[0x4E23], data[0x4E22], action) is (3, 11, 1) or (3, 10, 7) or (2, 10, 5);
-        bool loadedEncounter = data[0x4FCE] == 1 && importedPartOne && (earlyWake || activeFirst || loadedHit || loadedChase);
+        bool loadedEncounter = data[0x4FCE] == 1 && importedPartOne && (earlyWake || activeFirst || loadedHit || loadedChase || loadedMelee);
         bool activeSecond = data[0x4E23] == 3 && data[0x4E22] == 14 && action == 1 && random == 0xc8d41ff1;
         bool afterAttack = data[0x4E23] == 3 && data[0x4E22] == 13 && action == 1 && clock == 0x880 && random == 0x64dc014d;
         bool cooldownStep = data[0x4E23] == 3 && data[0x4E22] == 12 && action == 1 && clock == 0x899 && random == 0x64dc014d;
@@ -332,6 +334,7 @@ internal static class EpisodeTwoLevelTwoRecovery
                 i == 0 && (loadedHit || earlyWake || activeFirst || activeSecond || afterAttack || cooldownStep || cooldownStepTwo) ? (byte)2 : xs[i];
             byte expectedY = i == 2 && (easternRoomNorthStart || easternRoomNorthWait) ? (byte)12 : i == 2 && (easternRoomSouthWaitAfterWall || easternRoomSouthPursuitAfterWall) ? (byte)9 : i == 2 && (easternRoomSouthBoundaryWait || easternRoomEastPursuitAfterSouth) ? (byte)10 : i == 2 && (easternRoomEastBoundaryWaitAfterSouth || easternRoomEastPursuitAgainAfterSouth) ? (byte)11 : i == 2 && (easternRoomWestWaitAfterWall || easternRoomWestPursuitAfterWall) ? (byte)10 : i == 2 && easternRoomEastStart ? (byte)10 : i == 2 && (easternRoomEastWait || easternRoomEastPursuitNext) ? (byte)11 : i == 2 && (easternRoomSouthStart || easternRoomSouthPursuit) ? (byte)9 : i == 2 && easternRoomSouthWait ? (byte)10 : i == 2 && (easternRoomWestWait || easternRoomWestPursuitNext) ? (byte)10 : i == 2 && (easternRoomWestStart || easternRoomWestDue) ? (byte)11 : i == 2 && (easternRoomQuiet || easternRoomAttack || creeperPlayerMeleeCandidate || easternRoomCooldown || easternRoomPursuit) ? (byte)12 : i == 0 && (westRoomSouthEastStep || westHallwayApproach || westRoomNorth || westRoomEastStep || westHallwayMelee) ? (byte)14 : i == 0 && (postMeleePursuit || postMeleeWestwardPursuit) ? postMeleeOgrePosition.Y : i == 0 && (postMeleeWestwardBump || postMeleeWestwardRepeat || postMeleeWestwardDue || postMeleeWestwardNext) ? (byte)15 : i == 0 && (playerMeleeCandidate || afterPlayerMelee) ? (byte)15 : i == 0 && westernPursuit ? westernPursuitPosition.Y : i == 0 && easternPursuit ? easternPursuitPosition.Y : i == 0 && postMiss ? pursuitPosition.Y : i == 0 && chased ? (byte)13 :
                 i == 0 && (loadedHit || earlyWake || activeFirst || activeSecond || afterAttack || cooldownStep || cooldownStepTwo) ? (byte)14 : ys[i];
+            if (i == 0 && loadedMelee) (expectedX, expectedY) = (2, 12);
             if (i == 2 && westReturn) (expectedX, expectedY) = (WestReturnCreeper[westReturnIndex].X, WestReturnCreeper[westReturnIndex].Y);
             if (i == 2 && (westHallwayApproach || westRoomNorth)) (expectedX, expectedY) = (13, 15);
             if (i == 2 && (westRoomEastStep || westRoomSouthEastStep)) (expectedX, expectedY) = (12, 15);
@@ -469,6 +472,7 @@ internal static class EpisodeTwoLevelTwoRecovery
                 throw new NotSupportedException("C2 Carrion Creeper east-room turn differs from the captured adjacent state.");
         }
 
+        if (loadedMelee) return actors;
         if (earlyWake || activeFirst || activeSecond)
         {
             byte[] ogre = actors[0];
@@ -994,6 +998,18 @@ internal static class EpisodeTwoLevelTwoRecovery
         byte[][] actors, ushort action, uint previousClock)
     {
         byte[] data = world.Player.Data;
+        bool south = data[0x4FCE] == 1 && action == 5 && data[0x4E23] == 2 && data[0x4E22] == 11;
+        // South approach from the page-15 save. Remaining delay is relative to the player's turn.
+        (int Health, int Modifier, int OgreHealth, int Heading, int DefenseModifier, uint Delay) exchange =
+            Read32(data, 0x4FCA) switch
+            {
+                0x64dc014d => (3, 0, 29, 7, 0, 59u),
+                0x6e4ec123 => (3, 0, 29, 7, 0xf6, 9u),
+                0xe8ae529f => (4, 0xf6, 28, 0, 0, 30u),
+                0xff8a6f42 => (4, 0xf6, 28, 0, 0, 51u),
+                _ => default
+            };
+        bool firstSouth = south && exchange.Delay == 59;
         bool initialMelee = data[0x4E23] == 14 && previousClock == 0xc68 && Read32(data, 0x3D0A) == 0xc68 &&
             data[0x4D5B] == 5 && data[0x4D5C] == 3 && data[0x4D5D] == 2 && data[0x4D5E] == 5;
         bool westwardMelee = data[0x4E23] == 19 && previousClock == 0xddf && Read32(data, 0x3D0A) == 0xddf &&
@@ -1015,34 +1031,38 @@ internal static class EpisodeTwoLevelTwoRecovery
             previousClock == 0xdc6 && Read32(data, 0x3D0A) == 0xdc6 && Read32(data, 0x4FCA) == 0xff8a6f42 &&
             data[0x4D5B] == 5 && data[0x4D5C] == 10 && data[0x4D5D] == 2 && data[0x4D5E] == 5;
         bool repeated = repeatWestwardMelee || dueWestwardMelee || postDueLethalMelee;
-        if (image.Sha256 != SourceHash || action != (westHallwayMelee ? (ushort)1 : (ushort)7) || world.Width != 25 || world.Height != 25 ||
-            Word(data, 0x0096) != 2 || data[0x4E22] != 15 || !(initialMelee || westwardMelee || lethalWestwardMelee || repeatWestwardMelee || dueWestwardMelee || postDueLethalMelee || westHallwayMelee) || data[0x4FCE] != 0 ||
+        if (image.Sha256 != SourceHash || action != (south ? 5 : westHallwayMelee ? 1 : 7) || world.Width != 25 || world.Height != 25 ||
+            Word(data, 0x0096) != 2 || south && (exchange.Delay == 0 || Read32(data, 0x3D0A) != previousClock) ||
+            !south && (data[0x4E22] != 15 || !(initialMelee || westwardMelee || lethalWestwardMelee || repeatWestwardMelee || dueWestwardMelee || postDueLethalMelee || westHallwayMelee) || data[0x4FCE] != 0) ||
             Word(data, 0x4E0A) != 1 || Word(data, 0x4E16) != 0 || Word(data, 0x4E2C) != 0 ||
             Word(data, 0x4D66) != 0 || Word(data, 0x00A6) != 0 || Word(data, 0x4E18) != 0 ||
-            Word(data, 0x4E2E) != (repeatWestwardMelee || postDueLethalMelee ? 0x00f6 : 0) || Word(data, 0x4E14) != 0 || SignedWord(data, 0x4E02) != (postDueLethalMelee ? 2 : repeated || westHallwayMelee ? 6 : 5) ||
+            Word(data, 0x4E2E) != (south ? exchange.Modifier : repeatWestwardMelee || postDueLethalMelee ? 0x00f6 : 0) || Word(data, 0x4E14) != 0 || SignedWord(data, 0x4E02) != (south ? exchange.Health : postDueLethalMelee ? 2 : repeated || westHallwayMelee ? 6 : 5) ||
             actors.Length != 3)
             throw new NotSupportedException("C2 player-initiated Huge Ogre melee is recovered only from its captured adjacent level-two state.");
 
         byte[] ogre = actors[0], sleepingTroll = actors[1], thirdCreature = actors[2];
-        const byte objectIndex = 42;
-        int targetCell = westHallwayMelee ? Cell(data[0x4E23], checked((byte)(data[0x4E22] - 1))) :
+        int targetCell = south ? Cell(2, 12) : westHallwayMelee ? Cell(data[0x4E23], checked((byte)(data[0x4E22] - 1))) :
             Cell(checked((byte)(data[0x4E23] - 1)), data[0x4E22]);
+        byte objectIndex = data[targetCell + 2];
         byte[] code = image.Data(image.Segments[15]);
         int speciesOffset = 19 * 0x12;
         ushort defense = Word(code, 0x00BF + speciesOffset);
         ushort listHandle = Word(data, 0x4FD2);
-        if (data[targetCell + 2] != objectIndex || !world.ObjectHandles.TryGetValue(objectIndex, out ushort objectHandle) ||
+        int expectedHealth = south ? exchange.OgreHealth : repeated ? 30 : 31;
+        uint expectedDue = south ? previousClock + exchange.Delay :
+            westHallwayMelee ? 0xddbu : initialMelee ? 0xca5u : postDueLethalMelee ? 0xe96u : repeated ? 0xe4fu : 0xe08u;
+        if (objectIndex == 0 || !world.ObjectHandles.TryGetValue(objectIndex, out ushort objectHandle) ||
             objectHandle != Word(data, 0x4A66 + objectIndex * 2) || !world.MapObjects.TryGetValue(objectIndex, out byte[]? mapObject) ||
             Word(mapObject, 0) != Word(ogre, 28) || !world.Player.Items.TryGetValue(Word(mapObject, 0), out byte[]? linkedOgre) ||
             !ReferenceEquals(linkedOgre, ogre) || !world.Player.Items.TryGetValue(listHandle, out byte[]? list) ||
             Word(list, 0) != 3 || Word(list, 4) != Word(ogre, 28) || Word(list, 6) != Word(sleepingTroll, 28) ||
             Word(list, 8) != Word(thirdCreature, 28) ||
-            ogre.Length != 38 || ogre[1] != 19 || Word(ogre, 2) != (repeated ? 30 : 31) || Word(ogre, 4) != 31 ||
-            ogre[10] != (initialMelee || westHallwayMelee ? 0x0f : 0x87) || ogre[21] != (westHallwayMelee ? 3 : 2) ||
-            ogre[22] != (westHallwayMelee ? 14 : 15) || ogre[23] != (westHallwayMelee ? (byte)2 : (byte)(data[0x4E23] - 1)) ||
-            ogre[26] != (dueWestwardMelee ? 0xf6 : 0) ||
-            Read32(ogre, 14) != (westHallwayMelee ? 0xddbu : initialMelee ? 0xca5u : postDueLethalMelee ? 0xe96u : repeated ? 0xe4fu : 0xe08u) ||
-            (!initialMelee && (ogre[25] != (westHallwayMelee ? 2 : 19) || ogre[24] != 15)) ||
+            ogre.Length != 38 || ogre[1] != 19 || Word(ogre, 2) != expectedHealth || Word(ogre, 4) != (south ? 29 : 31) ||
+            ogre[10] != (initialMelee || westHallwayMelee || firstSouth ? 0x0f : 0x87) || ogre[21] != (south ? exchange.Heading : westHallwayMelee ? 3 : 2) ||
+            ogre[22] != (south ? 12 : westHallwayMelee ? 14 : 15) || ogre[23] != (south || westHallwayMelee ? (byte)2 : (byte)(data[0x4E23] - 1)) ||
+            ogre[26] != (south ? exchange.DefenseModifier : dueWestwardMelee ? 0xf6 : 0) ||
+            Read32(ogre, 14) != expectedDue ||
+            (!initialMelee && (ogre[25] != (south || westHallwayMelee ? 2 : 19) || ogre[24] != (south ? 11 : 15))) ||
             !ogre.AsSpan(34, 4).SequenceEqual(new byte[] { 0x06, 0, 0, 0x41 }) ||
             sleepingTroll.Length != 38 || sleepingTroll[1] != 13 || sleepingTroll[10] != 0x0e || Read32(sleepingTroll, 14) != previousClock ||
             thirdCreature.Length != 38 || thirdCreature[1] != 95 ||
@@ -1056,7 +1076,7 @@ internal static class EpisodeTwoLevelTwoRecovery
         if (threshold < 1) threshold = 1;
         uint initialRandom = Read32(data, 0x4FCA);
         RandomStep hit = EpisodeTwoRandomRules.Next(initialRandom, 100);
-        if (threshold != (dueWestwardMelee ? 35 : 25))
+        if (threshold != (ogre[26] == 0xf6 ? 35 : 25))
             throw new NotSupportedException("C2 Huge Ogre hit chance outside the captured unarmed player state is not recovered.");
         ushort traits = Word(code, 0xCD + speciesOffset);
         ushort name = (ushort)(Word(code, 0xC32 + 19 * 2) & 0x3fff);
@@ -1074,7 +1094,7 @@ internal static class EpisodeTwoLevelTwoRecovery
         }
         else
         {
-            if (Word(data, 0x0090) != 2 || Word(data, 0x0092) != 1 || Word(data, 0x0094) != 0)
+            if (Word(data, 0x0090) != (south ? 4 : 2) || Word(data, 0x0092) != 1 || Word(data, 0x0094) != 0)
                 throw new NotSupportedException("C2 player damage dice are recovered only for the captured unarmed starter attack.");
             damage = unchecked((short)(Word(data, 0x0092) + Word(data, 0x0094)));
             for (int die = 0; die < Word(data, 0x0092); die++)
@@ -1088,9 +1108,12 @@ internal static class EpisodeTwoLevelTwoRecovery
 
             ushort speciesFlags = Word(code, 0xC7 + speciesOffset);
             ushort playerHandle = Word(data, 0x4EF0);
-            if ((speciesFlags & (0x10 | 0x4000)) != 0 || Word(ogre, 2) <= damage || Word(ogre, 2) != (repeated ? 30 : 31) ||
+            if ((speciesFlags & (0x10 | 0x4000)) != 0 || Word(ogre, 2) <= damage || Word(ogre, 2) != expectedHealth ||
                 playerHandle == 0 || !world.Player.Items.TryGetValue(playerHandle, out byte[]? player) ||
-                player.Length <= 0x35 || Word(player, 0x35) != 0)
+                player.Length < 0x37 || (south
+                    ? !world.Player.Items.TryGetValue(Word(player, 0x35), out var equipped) ||
+                      equipped.Length != 22 || equipped[0] != 6 || equipped[1] != 2 || Word(equipped, 18) != 1 || Word(equipped, 20) != 4
+                    : Word(player, 0x35) != 0))
                 throw new NotSupportedException("C2 Huge Ogre immunity, mitigation, lethal damage or equipped-weapon behavior is not recovered.");
 
             var narrative = PlayerAttackNarrativeRules.Choose(true, false, damage, 2, traits,
@@ -1117,7 +1140,8 @@ internal static class EpisodeTwoLevelTwoRecovery
             Put32(sleepingTroll, 14, previousClock + elapsed);
             Put32(thirdCreature, 14, previousClock + elapsed);
         }
-        if (westwardMelee || dueWestwardMelee || lethalWestwardMelee || postDueLethalMelee || westHallwayMelee)
+        bool southCounter = south && Read32(ogre, 14) < previousClock + elapsed;
+        if (southCounter || westwardMelee || dueWestwardMelee || lethalWestwardMelee || postDueLethalMelee || westHallwayMelee)
         {
             ogre[26] = 0;
             string counterattack = ExecuteCapturedOgreAttack(image, data, ogre);
@@ -3432,7 +3456,9 @@ internal static class EpisodeTwoLevelTwoRecovery
         uint initialRandom = Read32(data, 0x4FCA);
         short health = SignedWord(data, 0x4E02);
         bool firstHit = initialRandom == 0xc8d41ff1 && health == 10;
-        bool capturedMiss = initialRandom == 0x64dc014d && health == 3;
+        bool approachMiss = initialRandom == 0x64dc014d && health == 3;
+        bool southMiss = data[0x4FCE] == 1 && data[0x4E23] == 2 && data[0x4E22] == 11 &&
+            health == 4 && initialRandom is 0x08c8af16 or 0x68a99345;
         bool westwardMiss = initialRandom == 0x2e130a5d && health == 6;
         bool postRepeatHit = initialRandom == 0x2f8f472f && health == 6;
         bool defaultRouteLethalHit = initialRandom == 0x80693c54 && health == 5 && data[0x4E23] == 19 && data[0x4E22] == 15 &&
@@ -3468,7 +3494,7 @@ internal static class EpisodeTwoLevelTwoRecovery
         bool westHallwayLethalHit = initialRandom == 0x25113be1 && health == 6 && data[0x4E23] == 2 && data[0x4E22] == 15 &&
             Read32(data, 0x3D0A) == 0xdf8 && Read32(ogre, 14) == 0xddb && Word(ogre, 2) == 30 &&
             data[0x4FCE] == 0 && data.AsSpan(0x4E94, 80).IndexOfAnyExcept((byte)0) < 0;
-        if ((!firstHit && !capturedMiss && !westwardMiss && !postRepeatHit && !defaultRouteLethalHit && !postDueLethalHit && !magicArrowRetaliation && !coldBoltRetaliation && !fireBoltRetaliation && !lightningBoltRetaliation && !coldBallRetaliation && !fireballRetaliation && !ballLightningRetaliation && !hasteMonsterRetaliation && !westHallwayLethalHit) || data[0x4E2E] != 0 || data[0x4E2F] != 0 || SignedWord(data, 0x4E14) != 0)
+        if ((!firstHit && !southMiss && !approachMiss && !westwardMiss && !postRepeatHit && !defaultRouteLethalHit && !postDueLethalHit && !magicArrowRetaliation && !coldBoltRetaliation && !fireBoltRetaliation && !lightningBoltRetaliation && !coldBallRetaliation && !fireballRetaliation && !ballLightningRetaliation && !hasteMonsterRetaliation && !westHallwayLethalHit) || data[0x4E2E] != 0 || data[0x4E2F] != 0 || SignedWord(data, 0x4E14) != 0)
             throw new NotSupportedException("C2 Huge Ogre attack is recovered only for the captured player health, modifiers and RNG state.");
 
         byte[] code = image.Data(image.Segments[15]);
@@ -3481,7 +3507,8 @@ internal static class EpisodeTwoLevelTwoRecovery
         RandomStep hit = EpisodeTwoRandomRules.Next(random, 100); random = hit.State;
         if (hit.Value >= threshold)
         {
-            if (!(capturedMiss && hit.Value == 94 && hit.State == 0xf18af3aa ||
+            if (!(southMiss && (hit.Value, hit.State) is (90, 0xe8ae529fu) or (99, 0xff8a6f42u) ||
+                  approachMiss && hit.Value == 94 && hit.State == 0xf18af3aa ||
                   westwardMiss && hit.Value == 90 && hit.State == 0xe723057a) || threshold != 87)
                 throw new NotSupportedException("C2 Huge Ogre misses are recovered only for the captured attacks.");
             Put32(data, 0x4FCA, random);

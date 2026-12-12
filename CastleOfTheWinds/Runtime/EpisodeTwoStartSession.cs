@@ -3111,7 +3111,9 @@ public sealed class EpisodeTwoStartSession
             uint previousClock = BinaryPrimitives.ReadUInt32LittleEndian(movementWorld.Player.Data.AsSpan(0x3D0A));
             bool runeBlockedByHelm = Word(movementData, 0x4F1E) != 0 && Word(movementData, 0x4F20) == 127 &&
                 Carries(new ItemStore(movementWorld, image), 9, 8);
-            bool playerBumpTarget = levelTwo && action == 7 && movementData[0x4E22] == 15 &&
+            bool playerBumpTarget = levelTwo && importedPartOne && action == 5 &&
+                movementData[0x4E23] == 2 && movementData[0x4E22] == 11 && movementActors[0][22] == 12 ||
+                levelTwo && action == 7 && movementData[0x4E22] == 15 &&
                 (movementData[0x4E23] == 14 && movementData[0x0CF2 + (15 * 64 + 13) * 3 + 2] == 42 ||
                  movementData[0x4E23] == 19 && movementData[0x0CF2 + (15 * 64 + 18) * 3 + 2] == 42) ||
                 levelTwo && action == 1 && movementData[0x4E23] == 2 && movementData[0x4E22] == 15 &&
