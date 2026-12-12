@@ -70,7 +70,8 @@ with tempfile.TemporaryDirectory(prefix='cotw-distribution-') as temporary:
         status, town = request(base, f'/api/2/games/{episode_two_id}/scene')
         assert status == 200 and len(json.loads(town)['operations']) == 1341, town[:200]
         assert request(base, f'/api/2/games/{episode_two_id}')[1] == state_before
-        for action in [1] * 7 + [8, 7, 7] + [8] * 5 + [1] * 10:
+        town_route = [1] * 7 + [8, 7, 7] + [8] * 5 + [1] * 10
+        for action in town_route:
             status, step = request(base, f'/api/2/games/{episode_two_id}/move', {'action': action})
             assert status == 200 and json.loads(step)['moved'], step[:200]
         status, fresh = request(base, f'/api/2/games/{episode_two_id}/scene')
@@ -99,29 +100,43 @@ with tempfile.TemporaryDirectory(prefix='cotw-distribution-') as temporary:
             assert len(draws) == 635 and (draws[-1]['x'], draws[-1]['y']) == (51 * 32, y * 32)
         status, loaded = request(base, "/api/2/games/load", save)
         path = "/api/2/games/" + json.loads(loaded)["id"]
-        for action in [1] + [8] * 15 + [7] + [8] * 23 + [1]:
+        descent = [8] * 15 + [7] + [8] * 23 + [1]
+        for action in [1] + descent:
             status, step = request(base, path + "/move", {"action": action})
             assert status == 200 and json.loads(step)["moved"], step[:200]
         with gzip.open(ROOT / 'evidence/ghidra/episode-2-level2-scene-oracle.json.gz') as stream:
             frames = json.load(stream)['frames']
         hallway = [1] * 9 + [7] * 7 + [3] * 13 + [7] * 6 + [1] * 10
-        for i, action in enumerate([None, *hallway]):
-            if action is not None:
-                status, step = request(base, path + '/move', {'action': action})
-                assert status == 200 and json.loads(step)['moved'], step[:200]
+        def check_frame(i):
             status, scene = request(base, path + '/scene')
             assert status == 200, scene[:200]
             draws2 = json.loads(scene)['operations']
             expected = frames[i]['operations']
-            assert len(draws2) == len(expected)
+            assert len(draws2) == len(expected), (i, len(draws2), len(expected))
             for draw, native in zip(draws2, expected):
                 assert not draw['mirrored'] and len(native) in (6, 8)
                 assert [draw[k] for k in ('kind', 'resourceId', 'x', 'y', 'width', 'height',
                                           'patternOriginX', 'patternOriginY')] == native + [0] * (8 - len(native)), (i, draw, native)
+        for i, action in enumerate([None, *hallway]):
+            if action is not None:
+                status, step = request(base, path + '/move', {'action': action})
+                assert status == 200 and json.loads(step)['moved'], step[:200]
+            check_frame(i)
+        status, fresh_game = request(base, '/api/2/games', {'attributes': [45] * 4})
+        assert status == 200
+        path = '/api/2/games/' + json.loads(fresh_game)['id']
+        for action in town_route + descent + hallway[:16]:
+            status, step = request(base, path + '/move', {'action': action})
+            assert status == 200 and json.loads(step)['moved'], step[:200]
+        encounter = [7, 7] + [1] * 5 + [7] + [5] * 5
+        for i, action in enumerate(encounter, len(hallway) + 1):
+            status, step = request(base, path + '/move', {'action': action})
+            assert status == 200 and json.loads(step)['moved'], step[:200]
+            check_frame(i)
         print(json.dumps({'result': 'PASS clean published build', 'gameFiles': ['castle1/CASTLE1.EXE',
                       'castle2/CASTLE2.EXE'], 'developmentOraclesEmbedded': False,
                       'developmentStepEndpoint': 404, 'episodeOneCreated': True,
-                      'episodeTwoTownDraws': 1341, 'freshLevelOneDraws': 689, 'stairReturns': 7, 'importedLevelOneDraws': len(draws), 'levelTwoFrames': len(hallway) + 1}))
+                      'episodeTwoTownDraws': 1341, 'freshLevelOneDraws': 689, 'stairReturns': 7, 'importedLevelOneDraws': len(draws), 'levelTwoFrames': len(hallway) + 1 + len(encounter)}))
     finally:
         process.terminate()
         try:

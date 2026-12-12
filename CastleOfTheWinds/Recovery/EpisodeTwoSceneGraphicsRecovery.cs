@@ -312,6 +312,8 @@ public static class EpisodeTwoSceneGraphicsRecovery
         byte[] tiles = image.Data(image.Segments[17]), resources = image.Data(image.Segments[27]);
         var cells = new SceneCell[area.Width * area.Height];
         List<SceneObject> objects = [];
+        Dictionary<int, SceneDraw> overlays = [];
+        SceneDraw? visibleActor = null;
         for (int i = 0; i < cells.Length; i++)
         {
             short x = (short)(i % area.Width), y = (short)(i / area.Width);
@@ -320,10 +322,29 @@ public static class EpisodeTwoSceneGraphicsRecovery
             cells[i] = new(area.Map[offset], area.Map[offset + 1], index);
             if (index == 0) continue;
             if (!world.MapObjects.TryGetValue(index, out var record)) return null;
-            if (level == 2 && (Word(record, 2) != 0 && (cells[i].Flags & 2) != 0 || Word(record, 0) != 0 &&
-                (!world.Player.Items.TryGetValue(Word(record, 0), out var actor) ||
-                 EpisodeTwoEntityGraphicsRules.IsVisible(world.Player.Data, new(x, y), actor[1],
-                     image.Data(image.Segments[15]), tiles, mapMode: true)))) return null;
+            if (level == 2)
+            {
+                short left = (short)(x * 32), top = (short)(y * 32);
+                if ((cells[i].Flags & 2) != 0)
+                {
+                    if (!TryReadFloorIcon(image, world.Player.Items, world.Player.Data, Word(record, 2), out ushort icon))
+                        return null;
+                    if (icon != 0) overlays[i] = new(2, icon, left, top, 32, 32);
+                }
+                if (Word(record, 0) != 0)
+                {
+                    if (!world.Player.Items.TryGetValue(Word(record, 0), out var actor)) return null;
+                    byte[] definitions = image.Data(image.Segments[15]);
+                    if (EpisodeTwoEntityGraphicsRules.IsVisible(world.Player.Data, new(x, y), actor[1], definitions, tiles, mapMode: true))
+                    {
+                        // shortcut: multiple actors need roster order and other terrain needs its own redraw.
+                        if (visibleActor != null || cells[i].Terrain != 10 || overlays.ContainsKey(i) ||
+                            EpisodeTwoEntityGraphicsRules.ShouldDraw(world.Player.Data, actor, definitions)) return null;
+                        overlays[i] = new(2, EpisodeTwoEntityGraphicsRules.ReadIconResourceId(definitions, actor[1]), left, top, 32, 32);
+                        visibleActor = overlays[i];
+                    }
+                }
+            }
             objects.Add(new(index, new(x, y), record.ToArray()));
         }
         SceneBrush[] palette = [
@@ -387,7 +408,13 @@ public static class EpisodeTwoSceneGraphicsRecovery
             else if (symbol != 0)
                 draws.Add(new(2, resources[0x4da + symbol], left, top, 32, 32));
             if (bitmap != 0) draws.Add(new(3, resources[0x4e0 + bitmap], left, top, 32, 32));
+            if (overlays.TryGetValue(at, out var overlay)) draws.Add(overlay);
             x += run;
+        }
+        if (visibleActor is { } creature)
+        {
+            draws.Add(new(1, 0x9200, creature.X, creature.Y, 32, 32));
+            draws.Add(creature);
         }
         var used = draws.Where(draw => draw.Kind == 1).Select(draw => draw.ResourceId).ToHashSet();
         return Package(image, world, cells, objects, draws, palette.Where(b => used.Contains(b.Id)).ToDictionary(b => b.Id), [], false);
