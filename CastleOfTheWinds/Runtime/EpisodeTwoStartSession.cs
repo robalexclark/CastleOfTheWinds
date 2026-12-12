@@ -4792,21 +4792,12 @@ public sealed class EpisodeTwoStartSession
         sourceSignature.Slice(0x4186, 0x1a).Clear();
         string normalizedSourceHash = Convert.ToHexStringLower(SHA256.HashData(sourceSignature));
         string sourceHeapHash = HashWorldHeap(stagedWorld);
-        Span<byte> freshStorySignature = stackalloc byte[0x6000];
-        data.AsSpan(0, freshStorySignature.Length).CopyTo(freshStorySignature);
-        // The native instruction trace proves these route-specific bytes are untouched through level-three generation.
-        freshStorySignature.Slice(0x0980, 0x20).Clear();
-        freshStorySignature.Slice(0x0A3A, 2).Clear();
-        freshStorySignature.Slice(0x4186, 0x14).Clear();
-        freshStorySignature.Slice(0x4EF8, 0x28).Clear();
-        string freshStorySourceHash = Convert.ToHexStringLower(SHA256.HashData(freshStorySignature));
         bool directSource = sourceDataHash == "1dd45de35090c5a94cb58181b4184b0d8ad6e942e002ff8c8cc895f95e506fc9" &&
             sourceHeapHash == "8c57648f9f3f2c231b09a24e377948172ead7e9e3b1cf7fd31f9e738e4677b3d";
         bool importedSource = normalizedSourceHash == "1fd83c70dff471663cf938d9cff382aa733495892eb35ed44c06a7ef017b9d4e" &&
             sourceHeapHash == "a234875cb82abc1463e76506a27ba5c5823ffba09dcbb6eb973b6a79c3be9964";
-        bool freshStorySource = stairTransition && data[0x4fce] == 0 &&
-            freshStorySourceHash == "a746e64db7772511c908ad74c63c5ed5697d5ce3cf3d0b5860c211af207beb1a" &&
-            sourceHeapHash == "9cd85bc9f5e8834f3f3a1ce568f7470d761356a69c2307be91fa6b2c2736cacc";
+        bool freshStorySource = sourceLevel == 2 && stairTransition && data[0x4fce] == 0 &&
+            MatchesFreshShadeDescent(stagedWorld, items);
         if (sourceLevel == 2 && !directSource && !importedSource && !freshStorySource)
             throw new NotSupportedException("C2 level-two generated descent is connected only for captured states with an exact native replay.");
         int destinationDescriptor = 0x3d9c + destinationLevel * 36;
@@ -9050,6 +9041,41 @@ public sealed class EpisodeTwoStartSession
         MapObjects = source.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()),
         ObjectHandles = source.ObjectHandles.ToDictionary(pair => pair.Key, pair => pair.Value)
     };
+
+    static bool MatchesFreshShadeDescent(RecoveredEpisodeTwoStartWorld world, ItemStore items)
+    {
+        byte[] data = world.Player.Data;
+        // Native 39- and 77-step corridor routes differ only by elapsed time and synchronized actor clocks.
+        uint clock = ItemStore.Read32(data, 0x3d0a);
+        if (clock < 2926 || clock > 3876 || (clock - 2926) % 50 != 0) return false;
+        uint elapsed = clock - 1;
+        if (data[0x4d5b] != elapsed / 600 || data[0x4d5c] != elapsed / 50 % 12 ||
+            data[0x4d5d] != elapsed / 10 % 5 || data[0x4d5e] != elapsed % 10) return false;
+        Span<byte> freshStorySignature = stackalloc byte[0x6000];
+        data.AsSpan(0, freshStorySignature.Length).CopyTo(freshStorySignature);
+        // The native instruction trace proves these route-specific bytes are untouched through level-three generation.
+        freshStorySignature.Slice(0x0980, 0x20).Clear();
+        freshStorySignature.Slice(0x0A3A, 2).Clear();
+        freshStorySignature.Slice(0x4186, 0x14).Clear();
+        freshStorySignature.Slice(0x4EF8, 0x28).Clear();
+        freshStorySignature.Slice(0x3d0a, 4).Clear();
+        freshStorySignature.Slice(0x4d5b, 4).Clear();
+        string freshStorySourceHash = Convert.ToHexStringLower(SHA256.HashData(freshStorySignature));
+        if (freshStorySourceHash != "f7b63d51fb426ab6967e61bda6d74aab128379ccd730180fadcf1384f07cee74") return false;
+        var records = world.Player.Items.ToDictionary();
+        byte[] roster = items.Record(Word(data, 0x4fd2));
+        if (roster.Length != 10 || Word(roster, 0) != 3) return false;
+        for (int i = 0; i < 3; i++)
+        {
+            ushort handle = Word(roster, 4 + i * 2);
+            if (!records.TryGetValue(handle, out var actor) || actor.Length != 38 || ItemStore.Read32(actor, 14) != clock)
+                return false;
+            records[handle] = actor.ToArray();
+            ItemStore.Put32(records[handle], 14, 0);
+        }
+        return HashWorldHeap(world with { Player = world.Player with { Items = records } }) ==
+            "76e167a88932ce082a762829768a6c72544a632358f11b9261b53696f9891007";
+    }
 
     static string HashWorldHeap(RecoveredEpisodeTwoStartWorld world)
     {

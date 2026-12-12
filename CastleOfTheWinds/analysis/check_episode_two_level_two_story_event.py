@@ -7,6 +7,7 @@ import io
 import json
 import runpy
 import struct
+import sys
 from pathlib import Path
 
 from unicorn import UC_HOOK_CODE, UC_HOOK_INTR, UC_HOOK_MEM_READ, UC_HOOK_MEM_WRITE
@@ -63,7 +64,13 @@ cpu.hook_add(UC_HOOK_MEM_READ | UC_HOOK_MEM_WRITE, capture_unclassified_data_acc
 for start, end in ((0x0A3A, 0x0A3B), (0x4186, 0x4199), (0x4EF8, 0x4F1F)):
     cpu.hook_add(UC_HOOK_MEM_READ | UC_HOOK_MEM_WRITE, capture_entry_difference_access,
                  begin=base + start, end=base + end)
-for action in stair_route["actions"]:
+corridor_steps = int(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] == "--verify-corridor" else None
+actions = stair_route["actions"]
+if corridor_steps is not None:
+    if corridor_steps not in range(39, 78, 2):
+        raise ValueError("Expected an odd corridor length from 39 to 77.")
+    actions = [8] * 15 + [1, 5] * ((corridor_steps - 39) // 2) + [7] + [8] * 23
+for action in actions:
     g["invoke_transition_action"](action)
 g["user_calls"].clear()
 g["invoke_transition_action"](stair_route["stairEntry"]["action"])
@@ -73,7 +80,7 @@ entry_allocations = [dict(handle=handle, length=length,
                     for handle, (pointer, length) in sorted(heap.items())]
 if (data[0x0096:0x0098] != bytes((2, 0)) or
         data[0x0CF2:0x0CF2 + 0x3000].hex() != stair_route["stairEntry"]["map"] or
-        entry_allocations != stair_route["stairEntry"]["allocations"]):
+        (corridor_steps is None and entry_allocations != stair_route["stairEntry"]["allocations"])):
     raise AssertionError("native replay did not reach the captured fresh level-two stair entry")
 source_fixture_sha256 = stair_route["resultSha256"]
 fresh_entry_data = data.hex()
@@ -358,6 +365,26 @@ payload = dict(sourceSha256=SOURCE_HASH, sourceFixtureSha256=source_fixture_sha2
                levelThreeContinuedMoves=level_three_continued_moves,
                levelThreePickup=level_three_pickup,
                levelThreePostPickupMoves=level_three_post_pickup_moves)
+if corridor_steps is not None:
+    reference = json.loads(gzip.decompress(OUTPUT.read_bytes()))["descent"]
+    delta = (77 - corridor_steps) * 25
+    for block, records in (("sourceDataSegment", "sourceAllocations"), ("resultDataSegment", "allocations")):
+        expected = bytearray.fromhex(reference[block])
+        clock = struct.unpack_from("<I", expected, 0x3d0a)[0] - delta
+        struct.pack_into("<I", expected, 0x3d0a, clock)
+        expected[0x4d5b:0x4d5f] = bytes(((clock-1)//600, (clock-1)//50%12, (clock-1)//10%5, (clock-1)%10))
+        assert expected[:0x6000] == bytes.fromhex(payload["descent"][block])[:0x6000], block
+        roster = struct.unpack_from("<H", expected, 0x4fd2)[0]
+        raw = bytes.fromhex(next(r["hex"] for r in reference[records] if r["handle"] == roster))
+        actors = struct.unpack_from(f"<{int.from_bytes(raw[:2], 'little')}H", raw, 4)
+        for record in reference[records]:
+            if record["handle"] in actors:
+                actor = bytearray.fromhex(record["hex"])
+                struct.pack_into("<I", actor, 14, struct.unpack_from("<I", actor, 14)[0] - delta)
+                record["hex"] = actor.hex()
+        assert reference[records] == payload["descent"][records], records
+    print(f"PASS native Shade descent with {corridor_steps} corridor steps")
+    raise SystemExit(0)
 encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
 with OUTPUT.open("wb") as output:
     with gzip.GzipFile(fileobj=output, mode="wb", mtime=0, compresslevel=9) as compressed:

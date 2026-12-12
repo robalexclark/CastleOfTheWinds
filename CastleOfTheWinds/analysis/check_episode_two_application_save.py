@@ -806,7 +806,8 @@ run_code = '''        if C2_WRITER_PROBE:
                 if FRESH_CASE == "--check-fresh-staff":
                     assert struct.unpack_from("<H", cold_data, 0x96)[0] == 3 and cold_data[0x4fce] == 0
                     assert cold_data[0x4e22:0x4e24] == bytes([20, 28])
-                    assert struct.unpack_from("<I", cold_data, 0x3d0a)[0] == 3976
+                    staff_clock = struct.unpack_from("<I", cold_data, 0x3d0a)[0]
+                    assert staff_clock in range(3026, 3977, 50)
                     def loaded_record(offset):
                         pointer, _ = heap[struct.unpack_from("<H", cold_data, offset)[0]]
                         return pointer
@@ -816,6 +817,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     staff = loaded_record(bag + 43)
                     assert cold_data[staff:staff+2] == bytes([4, 1]), cold_data[staff:staff+22].hex()
                     assert namespace["next_pointer"] < 0x10000
+                    print(json.dumps({"staffClock": staff_clock}))
                     raise SystemExit(0)
                 if FRESH_CASE == "--check-level-three":
                     assert struct.unpack_from("<H", cold_data, 0x96)[0] == 3 and cold_data[0x4fce] == 1
