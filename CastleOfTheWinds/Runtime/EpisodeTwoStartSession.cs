@@ -2048,6 +2048,7 @@ public sealed class EpisodeTwoStartSession
             }
             if (currentLevel == 11 && action is >= 1 and <= 8)
             {
+                if (coldStartConnector) return MoveGeneratedDungeonFloor(action);
                 string dataHash = Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0xD000)));
                 string heapHash = HashWorldHeap(world);
                 string secretRouteInput = Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000)));
@@ -5125,6 +5126,7 @@ public sealed class EpisodeTwoStartSession
                 (UsesRecoveredGeneratedActorHandler(actor) ||
                  capturedLevelNineMovementInProgress && Word(data, 0x0096) == 9 && actor[1] == 23 ||
                  allowCapturedLevelNineteenDownStairRoute && actor[1] == 119 ||
+                 coldStartConnector && Word(data, 0x0096) == 11 && actor[1] == 21 ||
                  (capturedLevelElevenSecondMove || capturedLevelElevenThirdMove || capturedLevelElevenThirdMoveBranch ||
                   capturedLevelElevenFourthMove || capturedLevelElevenFourthMoveBranch || capturedLevelTenReturnDown ||
                   capturedLevelElevenSecretRouteTurn) &&
