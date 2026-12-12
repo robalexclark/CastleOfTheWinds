@@ -6,7 +6,7 @@ This dependency-free .NET 10 reconstruction includes a **playable episode-one to
 
 An imported mode1 session follows the captured level1-to-level2 connector and 45 level2 corridor/hallway moves plus the native wall stop. From `(12,5)`, it also follows the captured south-west route through the Huge Ogre's wake, first hit, due chase and miss, then east to the Carrion Creeper's wake and death at `(22,9)`. The 59-action encounter route matches its captured RNG, maps, status, death reason and heap records; movement after death is refused. These routes use the captured opening C1 save with only the winner bit synthesized, and later imported movement remains guarded.
 
-Fresh Episode II characters can save in the starting town. Loading preserves their location, inventory and story progress. The original loader also accepts the C# starting-town save. Fresh characters on later floors still lack save support.
+Fresh Episode II characters can save in town, on the Level 1 corridor and in the Level 2 Ogre encounter. The original loader accepts representative C# saves from all three areas. Fresh characters retain earlier map objects on the active floor, while imported characters store earlier floors in separate caches. The distribution test reloads each stair return and restarts the server during the encounter. Fresh saves beyond Level 2 remain unsupported.
 
 Imported Episode II characters can save on Level 2 and resume in a new C# process. The distribution test saves during the Huge Ogre encounter, loads the file with the original CASTLE2 loader, then continues the fight in a fresh published server. The original loader reallocates handles and normalizes item quantity fields, so a re-save can differ byte for byte.
 

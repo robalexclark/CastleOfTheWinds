@@ -35,9 +35,10 @@ internal static class EpisodeTwoApplicationSaveRecovery
         ushort savedActiveLevel = Word(save, stateOffset + 15);
         if (savedActiveLevel is not (<= 2 or >= 5 and <= 20))
             throw new NotSupportedException("Episode Two application-save loading is recovered only for levels zero through two and five through twenty.");
-        bool freshTown = savedActiveLevel == 0 && Word(save, stateOffset) == 0;
+        bool fresh = savedActiveLevel <= 2 && Word(save, stateOffset) == 0;
+        bool freshTown = fresh && savedActiveLevel == 0;
         byte[] data = new byte[65536];
-        (coldStart && !freshTown ? image.Relocated(image.Segments[27]) : image.Data(image.Segments[27])).CopyTo(data, 0);
+        (coldStart && !fresh ? image.Relocated(image.Segments[27]) : image.Data(image.Segments[27])).CopyTo(data, 0);
         var records = new Dictionary<ushort, byte[]>(); ushort nextHandle = 0x6000;
         ushort Allocate(byte[] record)
         {
@@ -85,7 +86,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
             throw new InvalidDataException("Truncated Episode Two cache tables.");
         var cacheOffsets = new uint[29];
         for (int i = 0; i < cacheOffsets.Length; i++) cacheOffsets[i] = BinaryPrimitives.ReadUInt32LittleEndian(save.AsSpan(cacheTableOffset + i * 4));
-        if (cacheOffsets[0] != timestampsEnd || cacheOffsets[28] != listsOffset ||
+        if (cacheOffsets[fresh ? savedActiveLevel : 0] != timestampsEnd || cacheOffsets[28] != listsOffset ||
             cacheOffsets.Take(28).Where(value => value != 0).Zip(cacheOffsets.Take(28).Where(value => value != 0).Skip(1),
                 (left, right) => right > left).Any(isIncreasing => !isIncreasing))
             throw new InvalidDataException("Invalid Episode Two level-cache offset table.");
@@ -124,7 +125,9 @@ internal static class EpisodeTwoApplicationSaveRecovery
         RecoveredEpisodeTwoStartArea? area = null;
         Dictionary<byte, byte[]> objects;
         Dictionary<byte, ushort> objectHandles;
-        if (activeLevel == 1)
+        if (fresh && savedLevelCaches.Count != 0)
+            throw new InvalidDataException("Unexpected inactive cache for a fresh Episode Two character.");
+        if (activeLevel == 1 && !fresh)
         {
             area = EpisodeTwoStartAreaRecovery.Read(image, 1);
             // The connector releases level-zero objects before allocating the two corridor records.
@@ -150,15 +153,17 @@ internal static class EpisodeTwoApplicationSaveRecovery
             }
             items.RestoreNextHandle(next);
         }
-        else if (activeLevel == 0)
+        else if (activeLevel <= 1)
         {
             RestoredLevel restored = LevelStorage.DecodeUnoccupied(cache, items.Allocate, out int cacheBytes);
             if (cacheBytes != cache.Length || restored.EffectQueueHandle != 0)
                 throw new NotSupportedException("Episode Two application-save actor or queued-effect caches are not recovered.");
-            area = EpisodeTwoStartAreaRecovery.Read(image, 0);
-            if ((!freshTown || restored.Objects.Count <= 33) && (!restored.Map.AsSpan().SequenceEqual(area.Map) || restored.Objects.Count != 33 ||
+            area = EpisodeTwoStartAreaRecovery.Read(image, activeLevel);
+            if (activeLevel == 0 && (!freshTown || restored.Objects.Count <= 33) && (!restored.Map.AsSpan().SequenceEqual(area.Map) || restored.Objects.Count != 33 ||
                 !restored.Objects.Keys.Order().SequenceEqual(Enumerable.Range(1, 33).Select(index => (byte)index))))
                 throw new NotSupportedException("Episode Two start-map rebinding is recovered only for the captured unmodified level-zero layout.");
+            if (fresh && restored.SavedClock != ItemStore.Read32(data, 0x3d0a))
+                throw new InvalidDataException("Fresh Episode Two cache clock differs from the save header.");
             byte[] mapTable = cache.AsSpan(16).ToArray();
             _ = LevelMapStorage.Decode(mapTable, out int mapBytes);
             ushort freeList = Word(mapTable, mapBytes);
@@ -167,15 +172,15 @@ internal static class EpisodeTwoApplicationSaveRecovery
             BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x3d0a), restored.SavedClock);
             data.AsSpan(0x4a66, 512).Clear(); Put(data, 0x4a66, freeList);
             foreach (var pair in restored.ObjectHandles) Put(data, 0x4a66 + pair.Key * 2, pair.Value);
-            data.AsSpan(0x3d9c, 4).Clear();
+            data.AsSpan(activeDescriptor + 6, 4).Clear();
             objects = restored.Objects.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
             objectHandles = restored.ObjectHandles.ToDictionary(pair => pair.Key, pair => pair.Value);
         }
         else
         {
             if (activeLevel == 2 && (cache.Length < 16 || Word(data, 0x038a) != 25 || Word(data, 0x0388) != 25 ||
-                data[0x4e23] >= 25 || data[0x4e22] >= 25 || !savedLevelCaches.ContainsKey(Word(data, 0x3d9c)) ||
-                !savedLevelCaches.ContainsKey(Word(data, 0x3dc0)) || ItemStore.Read32(data, 0x3d0a) != ItemStore.Read32(cache, 0)))
+                data[0x4e23] >= 25 || data[0x4e22] >= 25 || !fresh && (!savedLevelCaches.ContainsKey(Word(data, 0x3d9c)) ||
+                !savedLevelCaches.ContainsKey(Word(data, 0x3dc0))) || ItemStore.Read32(data, 0x3d0a) != ItemStore.Read32(cache, 0)))
                 throw new InvalidDataException("Invalid Episode Two level-two cache or connector state.");
             data.AsSpan(0x0cf2, 0x3000).Clear(); data.AsSpan(0x4a66, 512).Clear();
             Put(data, 0x4fd2, 0); Put(data, 0x425a, 0);
@@ -195,7 +200,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
         }
 
         int listBytes = EpisodeTwoImportRules.ApplyEpisodeTwoSaveCollections(data, items, save.AsSpan(listsOffset));
-        if (activeLevel == 1 && objectHandles.Values.Any(items.Records.ContainsKey))
+        if (!fresh && activeLevel == 1 && objectHandles.Values.Any(items.Records.ContainsKey))
             throw new InvalidDataException("Episode Two corridor object overlaps a player record.");
         if (listsOffset + listBytes != save.Length)
             throw new InvalidDataException("Unexpected bytes after Episode Two application-save lists.");
@@ -208,6 +213,16 @@ internal static class EpisodeTwoApplicationSaveRecovery
                 if (Word(data, descriptor + 10) != 0 || Word(data, descriptor + 12) != 0)
                     throw new NotSupportedException("Episode Two active-floor merchant names and stock are not recovered.");
             }
+            if (fresh && activeLevel == 1)
+            {
+                var objectRecords = objectHandles.Values.ToHashSet();
+                var inventory = items.Records.Where(r => !objectRecords.Contains(r.Key)).ToDictionary();
+                var corridor = new RecoveredEpisodeTwoStartWorld(new(data, playerHandle, inventory),
+                    64, 40, new(data[0x4e23], data[0x4e22]), objects, objectHandles, savedLevelCaches);
+                if (objects.Count == 35) EpisodeTwoLevelTransitionRecovery.RequireLevelOneMovementSource(image, corridor);
+                else EpisodeTwoLevelTransitionRecovery.RequireReenteredLevelOneReturnSource(image, corridor);
+                return corridor;
+            }
             var activePlayer = new RecoveredEpisodeTwoNewPlayer(data, playerHandle,
                 items.Records.ToDictionary(pair => pair.Key, pair => pair.Value));
             return new(activePlayer, checked((short)Word(data, 0x038a)), checked((short)Word(data, 0x0388)),
@@ -217,7 +232,6 @@ internal static class EpisodeTwoApplicationSaveRecovery
         {
             if (Word(data, 0x038a) != area!.Width || Word(data, 0x0388) != area.Height ||
                 data[0x4e23] >= area.Width || data[0x4e22] >= area.Height || shopCursor != shopsEnd ||
-                ItemStore.Read32(data, 0x3d0a) != ItemStore.Read32(save, stateOffset + 11) ||
                 Enumerable.Range(0, shopCount).Any(i => ItemStore.Read32(data, shopTableOffset + i * shopRecordLength + 10) != 0) ||
                 area.Objects.Any(o => !objects.TryGetValue(o.Index, out var obj) || !obj.AsSpan().SequenceEqual(o.State.ToArray())))
                 throw new InvalidDataException("Invalid Episode Two fresh town layout.");

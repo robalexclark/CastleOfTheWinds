@@ -117,13 +117,12 @@ with tempfile.TemporaryDirectory(prefix='cotw-distribution-') as temporary:
             for action in actions:
                 status, step = request(base, f'/api/2/games/{episode_two_id}/move', {'action': action})
                 assert status == 200 and json.loads(step)['moved'], step[:200]
-            if expected is town:
-                status, returned_save = request(base, f'/api/2/games/{episode_two_id}/save')
-                assert status == 200, (len(json.loads(step)["state"]["objects"]),returned_save[:200])
-                status, loaded = request(base, '/api/2/games/load', returned_save)
-                assert status == 200, loaded[:200]
-                episode_two_id = json.loads(loaded)['id']
-                assert json.loads(loaded)['state']['map'] == json.loads(step)['state']['map']
+            status, returned_save = request(base, f'/api/2/games/{episode_two_id}/save')
+            assert status == 200, (len(json.loads(step)["state"]["objects"]),returned_save[:200])
+            status, loaded = request(base, '/api/2/games/load', returned_save)
+            assert status == 200, loaded[:200]
+            episode_two_id = json.loads(loaded)['id']
+            assert json.loads(loaded)['state']['map'] == json.loads(step)['state']['map']
             status, returned = request(base, f'/api/2/games/{episode_two_id}/scene')
             assert status == 200, returned[:200]
             assert json.loads(returned)['operations'][:-1] == json.loads(expected)['operations'][:-1]
@@ -229,12 +228,39 @@ with tempfile.TemporaryDirectory(prefix='cotw-distribution-') as temporary:
         status, fresh_game = request(base, '/api/2/games', {'attributes': [45] * 4})
         assert status == 200
         path = '/api/2/games/' + json.loads(fresh_game)['id']
-        for action in town_route + descent + hallway[:16]:
+        for index, action in enumerate(town_route + descent + hallway[:16], 1):
             status, step = request(base, path + '/move', {'action': action})
             assert status == 200 and json.loads(step)['moved'], step[:200]
+            if index in (len(town_route), len(town_route) + 23):
+                status, checkpoint1 = request(base, path + '/save')
+                assert status == 200, checkpoint1[:200]
+                if index == len(town_route):
+                    saved = base_dir / 'fresh-level-one.sav'
+                    saved.write_bytes(checkpoint1)
+                    subprocess.run([sys.executable, str(ROOT / 'analysis/check_episode_two_application_save.py'),
+                                    '--check-fresh-corridor', str(saved)], check=True)
+                status, loaded = request(base, '/api/2/games/load', checkpoint1)
+                assert status == 200, loaded[:200]
+                path = '/api/2/games/' + json.loads(loaded)['id']
+                assert json.loads(loaded)['state']['map'] == json.loads(step)['state']['map']
         for i, action in enumerate(encounter, len(hallway) + 1):
             status, step = request(base, path + '/move', {'action': action})
             assert status == 200 and json.loads(step)['moved'], step[:200]
+            if i == 48:
+                status, checkpoint2 = request(base, path + '/save')
+                assert status == 200, checkpoint2[:200]
+                saved = base_dir / 'fresh-level-two.sav'
+                saved.write_bytes(checkpoint2)
+                subprocess.run([sys.executable, str(ROOT / 'analysis/check_episode_two_application_save.py'),
+                                '--check-fresh-encounter', str(saved)], check=True)
+                process.terminate()
+                process.wait(timeout=10)
+                process = launch()
+                wait_ready()
+                status, loaded = request(base, '/api/2/games/load', saved.read_bytes())
+                assert status == 200, loaded[:200]
+                path = '/api/2/games/' + json.loads(loaded)['id']
+                assert json.loads(loaded)['state']['map'] == json.loads(step)['state']['map']
             check_frame(i)
         print(json.dumps({'result': 'PASS clean published build', 'gameFiles': ['castle1/CASTLE1.EXE',
                       'castle2/CASTLE2.EXE'], 'developmentOraclesEmbedded': False,

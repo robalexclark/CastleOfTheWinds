@@ -1718,7 +1718,7 @@ public sealed class EpisodeTwoStartSession
         this.world = world;
         this.importedPartOne = importedPartOne;
         this.movementAllowed = movementAllowed;
-        this.coldStartConnector = coldStartConnector && !(Word(world.Player.Data, 0x0096) == 0 &&
+        this.coldStartConnector = coldStartConnector && !(Word(world.Player.Data, 0x0096) <= 2 &&
             Word(world.Player.Data, 0x4fce) == 0);
         this.capturedLevelEightFloor = capturedLevelEightFloor;
         this.capturedLevelNineFloor = capturedLevelNineFloor;
@@ -1748,7 +1748,7 @@ public sealed class EpisodeTwoStartSession
             foreach (var pair in world.SavedLevelCaches)
                 if (!this.generatedFloorCaches.TryAdd(pair.Key, pair.Value.ToArray()))
                     throw new InvalidDataException($"Duplicate C2 saved-floor cache handle {pair.Key:x4}.");
-        if (coldStartConnector && Word(world.Player.Data, 0x0096) is 1 or 2 &&
+        if (this.coldStartConnector && Word(world.Player.Data, 0x0096) is 1 or 2 &&
             this.generatedFloorCaches.Remove(Word(world.Player.Data, 0x3d9c), out levelZeroCache))
         {
             this.importedPartOne = true;
@@ -1804,8 +1804,17 @@ public sealed class EpisodeTwoStartSession
                     caches.Add(Word(world.Player.Data, 0x3dc0), levelOneCache);
                 return EpisodeTwoApplicationSavePrefix.Encode(world, caches, nextGeneratedCacheHandle);
             }
-            if (Word(world.Player.Data, 0x0096) == 0 && Word(world.Player.Data, 0x4fce) == 0 && world.MapObjects.Count > 33)
-                EpisodeTwoLevelTransitionRecovery.RequireReturnedLevelZeroSource(image, world);
+            if (Word(world.Player.Data, 0x4fce) == 0)
+            {
+                ushort level = Word(world.Player.Data, 0x0096);
+                if (level == 0 && world.MapObjects.Count > 33)
+                    EpisodeTwoLevelTransitionRecovery.RequireReturnedLevelZeroSource(image, world);
+                if (level == 1)
+                {
+                    if (world.MapObjects.Count == 35) EpisodeTwoLevelTransitionRecovery.RequireLevelOneMovementSource(image, world);
+                    else EpisodeTwoLevelTransitionRecovery.RequireReenteredLevelOneReturnSource(image, world);
+                }
+            }
             return EpisodeTwoApplicationSavePrefix.Encode(world, generatedFloorCaches, nextGeneratedCacheHandle);
         }
     }
