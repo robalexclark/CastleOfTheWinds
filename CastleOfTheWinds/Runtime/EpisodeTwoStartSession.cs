@@ -3004,6 +3004,7 @@ public sealed class EpisodeTwoStartSession
                 currentLevel == 8 && capturedLevelEightFloor && action is 9 or 10 ||
                 currentLevel == 9 && capturedLevelNineFloor && action is 9 or 10 ||
                 currentLevel == 8 && capturedLevelEightFloor && action is >= 1 and <= 8 ||
+                currentLevel is 7 or 8 && coldStartConnector && action is >= 1 and <= 8 ||
                 currentLevel == 8 && capturedLevelEightFloor && action == 42 ||
                 currentLevel == 6 && (capturedLevelSixFloor || capturedLevelSixFreshEntry) && action is >= 1 and <= 8 ||
                 currentLevel == 7 && capturedLevelSevenFloor && action is >= 1 and <= 8)
@@ -3434,8 +3435,6 @@ public sealed class EpisodeTwoStartSession
              freshLevelSixTwelfth || freshLevelSixThirteenth || freshLevelSixFourteenth || freshLevelSixFifteenth || freshLevelSixSixteenth || freshLevelSixSeventeenth || freshLevelSixEighteenth || freshLevelSixBump);
         if (Word(data, 0x0096) == 6 && !capturedLevelSixFloor && !freshLevelSixMove)
             throw new NotSupportedException("C2 level-six movement requires the captured cached return floor in this session.");
-        if (Word(data, 0x0096) == 7 && !capturedLevelSevenFloor)
-            throw new NotSupportedException("C2 level-seven movement requires the captured generated floor in this session.");
         Span<byte> calendar = stackalloc byte[4];
         data.AsSpan(0x4d5b, 4).CopyTo(calendar);
         var actorTarget = new MapPosition(data[0x4e23], data[0x4e22]);

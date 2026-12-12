@@ -91,7 +91,7 @@ internal static class EpisodeTwoDungeonTrapActions
         byte kind = (byte)(trap[4] & 0x7f);
         return level is >= 3 and <= 5 && (kind is >= 1 and <= 10 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21) ||
             allowCapturedLevelSixPoisonGas && level == 6 && kind == 13 ||
-            level == 9 && kind == 18 || level == 7 && kind == 16 || level == 8 && kind == 17 ||
+            level is 8 or 9 && kind == 18 || level == 7 && kind == 16 || level == 8 && kind == 17 ||
             level == 20 && kind == 6 ||
             level == 13 && kind is 5 or 13 ||
             level == 12 && kind is 2 or 8;
