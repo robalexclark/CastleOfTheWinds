@@ -44,7 +44,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
     {
         byte[] data = world.Player.Data;
         ushort level = Word(data, 0x96);
-        if (level <= 1 && ReadFixedArea(image, world, level) is { } sceneGraphics)
+        if (level <= 2 && ReadFixedArea(image, world, level) is { } sceneGraphics)
             return sceneGraphics;
 #if GAME_DISTRIBUTION
         throw new NotSupportedException("Episode II scene composition still needs native 1088:03e0 recovery in published builds."); // recovery-guard: e2-scene-composition
@@ -259,13 +259,11 @@ public static class EpisodeTwoSceneGraphicsRecovery
 #endif
     }
 
-    static RecoveredSceneGraphics? ReadFixedArea(NeImage image, RecoveredEpisodeTwoStartWorld world, ushort level)
+    static bool BindFixedObjects(RecoveredEpisodeTwoStartWorld world, RecoveredEpisodeTwoStartArea area, NeImage image, ushort level)
     {
-        var area = EpisodeTwoStartAreaRecovery.Read(image, level);
-        if (world.Width != area.Width || world.Height != area.Height) return null;
         // Each crossing appends the destination objects. A cold town load appends town twice.
         int retained = world.MapObjects.Count - area.Objects.Length;
-        if (retained < 0) return null;
+        if (retained < 0) return false;
         if (retained > 0)
         {
             var town = level == 0 ? area : EpisodeTwoStartAreaRecovery.Read(image, 0);
@@ -275,15 +273,15 @@ public static class EpisodeTwoSceneGraphicsRecovery
             if (level == 0 && world.MapObjects.Count == byte.MaxValue)
                 retained = byte.MaxValue / cycle * cycle;
             bool coldTown = level == 0 && retained == town.Objects.Length;
-            if (!coldTown && retained % cycle != (level == 0 ? 0 : town.Objects.Length)) return null;
+            if (!coldTown && retained % cycle != (level == 0 ? 0 : town.Objects.Length)) return false;
             for (int first = 0; first < retained; first += cycle)
             {
-                if (!Bind(town, first)) return null;
+                if (!Bind(town, first)) return false;
                 int next = first + town.Objects.Length;
-                if (next < retained && !Bind(corridor, next)) return null;
+                if (next < retained && !Bind(corridor, next)) return false;
             }
         }
-        if (!Bind(area, retained)) return null;
+        if (!Bind(area, retained)) return false;
 
         bool Bind(RecoveredEpisodeTwoStartArea source, int first)
         {
@@ -299,7 +297,18 @@ public static class EpisodeTwoSceneGraphicsRecovery
             }
             return true;
         }
-        if (!world.Player.Data.AsSpan(0xcf2, area.Map.Length).SequenceEqual(area.Map)) return null;
+        return world.Player.Data.AsSpan(0xcf2, area.Map.Length).SequenceEqual(area.Map);
+    }
+
+    static RecoveredSceneGraphics? ReadFixedArea(NeImage image, RecoveredEpisodeTwoStartWorld world, ushort level)
+    {
+        var area = EpisodeTwoStartAreaRecovery.Read(image, level);
+        if (world.Width != area.Width || world.Height != area.Height) return null;
+        if (level == 2)
+        {
+            world.Player.Data.AsSpan(0xcf2, area.Map.Length).CopyTo(area.Map);
+        }
+        else if (!BindFixedObjects(world, area, image, level)) return null;
         byte[] tiles = image.Data(image.Segments[17]), resources = image.Data(image.Segments[27]);
         var cells = new SceneCell[area.Width * area.Height];
         List<SceneObject> objects = [];
@@ -309,21 +318,41 @@ public static class EpisodeTwoSceneGraphicsRecovery
             int offset = (y * 64 + x) * 3;
             byte index = area.Map[offset + 2];
             cells[i] = new(area.Map[offset], area.Map[offset + 1], index);
-            if (index != 0) objects.Add(new(index, new(x, y), world.MapObjects[index].ToArray()));
+            if (index == 0) continue;
+            if (!world.MapObjects.TryGetValue(index, out var record)) return null;
+            if (level == 2 && (Word(record, 2) != 0 && (cells[i].Flags & 2) != 0 || Word(record, 0) != 0 &&
+                (!world.Player.Items.TryGetValue(Word(record, 0), out var actor) ||
+                 EpisodeTwoEntityGraphicsRules.IsVisible(world.Player.Data, new(x, y), actor[1],
+                     image.Data(image.Segments[15]), tiles, mapMode: true)))) return null;
+            objects.Add(new(index, new(x, y), record.ToArray()));
         }
         SceneBrush[] palette = [
-            new(0x9001, "#c0c0c0", null), new(0x9002, "#808080", null),
+            new(0x9000, "#ffffff", null), new(0x9001, "#c0c0c0", null), new(0x9002, "#808080", null),
             new(0x9102, "#808000", null), new(0x9103, "#008000", null),
-            new(0x9204, null, 180), new(0x9205, null, 181), new(0x9206, null, 182),
+            new(0x9200, null, 2), new(0x9204, null, 180), new(0x9205, null, 181), new(0x9206, null, 182),
             new(0x9208, null, 120), new(0x9209, null, 121), new(0x920a, null, 122), new(0x920b, null, 123)];
         HashSet<byte> buildings = [];
         List<SceneDraw> draws = [];
         // 1088:0756 coalesces plain terrain within one row. Decorated tiles get their own background.
-        for (short y = 0; y < area.Height; y++)
-        for (int x = 0; x < area.Width;)
+        int width = level == 2 ? 64 : area.Width, height = level == 2 ? 40 : area.Height;
+        for (short y = 0; y < height; y++)
+        for (int x = 0; x < width;)
         {
             int at = y * area.Width + x;
+            if (level == 2 && (x >= area.Width || y >= area.Height || (cells[at].Flags & 2) == 0))
+            {
+                int end = width;
+                if (x < area.Width && y < area.Height)
+                {
+                    end = x + 1;
+                    while (end < area.Width && (cells[y * area.Width + end].Flags & 2) == 0) end++;
+                }
+                draws.Add(new(1, 0x9000, (short)(x * 32), (short)(y * 32), (short)((end - x) * 32), 32));
+                x = end;
+                continue;
+            }
             byte tile = cells[at].Terrain;
+            if (level == 2 && tile is not (0 or 1 or 4 or 8 or 9 or 16 or 17 or 97 or >= 132 and <= 139)) return null;
             int definition = 0xf5 + tile * 4;
             short left = (short)(x * 32), top = (short)(y * 32);
             if (tile is >= 103 and <= 128)
@@ -342,14 +371,14 @@ public static class EpisodeTwoSceneGraphicsRecovery
             }
             ushort brush = (tiles[definition] & 0x7f) switch
             {
-                4 => 0x9102, 5 => 0x9103, 6 => 0x9204, 7 => 0x9205, 8 => 0x9206,
+                1 or 11 => 0x9001, 2 => 0x9200, 16 => 0x9000, 4 => 0x9102, 5 or 10 => 0x9103, 6 => 0x9204, 7 => 0x9205, 8 => 0x9206,
                 _ => throw new InvalidDataException("Unknown Episode Two fixed-area brush.")
             };
             int bitmap = tiles[definition + 1] & 0x3f;
             byte symbol = tiles[definition + 2];
             int run = 1;
             if (bitmap == 0 && symbol == 0 && cells[at].ObjectIndex == 0)
-                while (x + run < area.Width && cells[at + run].Terrain == tile && cells[at + run].ObjectIndex == 0) run++;
+                while (x + run < area.Width && cells[at + run] == cells[at]) run++;
             draws.Add(new(1, brush, left, top, (short)(run * 32), 32));
             if (symbol is 33 or 35 or 37 or 39)
                 foreach (var draw in SceneGraphicsRecovery.ReadStatefulSymbol(symbol, left, top))

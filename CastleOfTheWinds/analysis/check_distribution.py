@@ -1,4 +1,5 @@
 """Build and smoke-test the published app using only the supplied executables."""
+import gzip
 import json
 import os
 import shutil
@@ -96,10 +97,30 @@ with tempfile.TemporaryDirectory(prefix='cotw-distribution-') as temporary:
             assert status == 200, scene[:200]
             draws = json.loads(scene)['operations']
             assert len(draws) == 635 and (draws[-1]['x'], draws[-1]['y']) == (51 * 32, y * 32)
+        status, loaded = request(base, "/api/2/games/load", save)
+        path = "/api/2/games/" + json.loads(loaded)["id"]
+        for action in [1] + [8] * 15 + [7] + [8] * 23 + [1]:
+            status, step = request(base, path + "/move", {"action": action})
+            assert status == 200 and json.loads(step)["moved"], step[:200]
+        with gzip.open(ROOT / 'evidence/ghidra/episode-2-level2-scene-oracle.json.gz') as stream:
+            frames = json.load(stream)['frames']
+        for i in range(10):
+            if i:
+                status, step = request(base, path + '/move', {'action': 1})
+                assert status == 200 and json.loads(step)['moved'], step[:200]
+            status, scene = request(base, path + '/scene')
+            assert status == 200, scene[:200]
+            draws2 = json.loads(scene)['operations']
+            expected = frames[i]['operations']
+            assert len(draws2) == len(expected)
+            for draw, native in zip(draws2, expected):
+                assert not draw['mirrored'] and len(native) in (6, 8)
+                assert [draw[k] for k in ('kind', 'resourceId', 'x', 'y', 'width', 'height',
+                                          'patternOriginX', 'patternOriginY')] == native + [0] * (8 - len(native)), (i, draw, native)
         print(json.dumps({'result': 'PASS clean published build', 'gameFiles': ['castle1/CASTLE1.EXE',
                       'castle2/CASTLE2.EXE'], 'developmentOraclesEmbedded': False,
                       'developmentStepEndpoint': 404, 'episodeOneCreated': True,
-                      'episodeTwoTownDraws': 1341, 'freshLevelOneDraws': 689, 'stairReturns': 7, 'importedLevelOneDraws': len(draws)}))
+                      'episodeTwoTownDraws': 1341, 'freshLevelOneDraws': 689, 'stairReturns': 7, 'importedLevelOneDraws': len(draws), 'levelTwoFrames': 10}))
     finally:
         process.terminate()
         try:
