@@ -684,7 +684,7 @@ public static class ApplicationSaveSelfTest
             _ = unsupportedSession.EncodeApplicationSave();
             throw new InvalidDataException("An unverified active Episode Two floor save was emitted.");
         }
-        catch (NotSupportedException ex) when (ex.Message == "Episode Two active-floor save writing is recovered only for levels zero through two and five through twenty.") { }
+        catch (NotSupportedException ex) when (ex.Message == "Episode Two active-floor save writing is recovered only for levels zero through three and five through twenty.") { }
         if (!unsupportedBefore.AsSpan().SequenceEqual(unsupportedSession.World.Player.Data))
             throw new InvalidDataException("Refusing an unverified active-floor save mutated the C2 source state.");
         Console.WriteLine("PASS C2 active level-five application save: current occupied cache, side caches, descriptors and native file stream match; encoding leaves the live world unchanged.");

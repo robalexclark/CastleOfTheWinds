@@ -429,6 +429,18 @@ descent = json_request(f"/api/2/games/{c2_approach_id}/move", {"action": shade_r
 assert "state" in descent and descent["moved"] and \
        (descent["state"]["level"], descent["state"]["width"], descent["state"]["height"]) == (3, 48, 48), descent
 level_three_entry = descent["state"]
+level_three_save = download_save(c2_approach_id)
+level_three_reload = binary_json_request("/api/2/games/load", level_three_save)
+resaved = binary_json_request("/api/2/games/load", download_save(level_three_reload["id"]))
+assert resaved["state"] == level_three_reload["state"]
+
+def check_reloaded_floor(expected, actual):
+    # The loader reallocates object handles. Compare the rendered objects instead.
+    assert expected | {"objects": None} == actual | {"objects": None}
+    assert [o["index"] for o in expected["objects"]] == [o["index"] for o in actual["objects"]]
+    assert json_request(f"/api/2/games/{c2_approach_id}/scene")["operations"] == json_request(f"/api/2/games/{level_three_reload['id']}/scene")["operations"]
+
+check_reloaded_floor(level_three_entry, level_three_reload["state"])
 # A fixed development clock must generate the same floor in a second session.
 try:
     with urllib.request.urlopen(BASE + "/__dev/step-config", timeout=10) as response:
@@ -460,6 +472,8 @@ for action in range(1, 9):
         break
     assert candidate["state"] == before_candidate
 assert floor_move is not None and floor_move["message"] is None
+resumed_move = json_request(f"/api/2/games/{level_three_reload['id']}/move", {"action": floor_move_action})
+check_reloaded_floor(floor_move["state"], resumed_move["state"])
 state = floor_move["state"]
 assert state["level"] == 3 and (state["x"], state["y"]) != (level_three_entry["x"], level_three_entry["y"])
 assert state["clock"] > level_three_entry["clock"] and len(base64.b64decode(state["map"])) == 0x3000

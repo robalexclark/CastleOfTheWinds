@@ -1,6 +1,6 @@
 from pathlib import Path
 import sys
-RESUME_SAVE = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] in ("--check-level-two-resume", "--check-fresh-town", "--check-fresh-corridor", "--check-fresh-encounter") else None
+RESUME_SAVE = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] in ("--check-level-two-resume", "--check-level-three", "--check-fresh-town", "--check-fresh-corridor", "--check-fresh-encounter") else None
 FRESH_CASE = sys.argv[1] if RESUME_SAVE else None
 MULTICACHE_PROBE = sys.argv[1:] == ["--native-multicache"]
 ACTIVE_LEVEL_PROBE = sys.argv[1:] in (["--native-active-floor"], ["--native-active-floor-cold"],
@@ -802,6 +802,12 @@ run_code = '''        if C2_WRITER_PROBE:
             cold_data = bytes(cpu.mem_read(data_base, 0x10000))
             if RESUME_SAVE:
                 assert stopped and file_position[0] == len(stream) and not namespace["status_calls"]
+                if FRESH_CASE == "--check-level-three":
+                    assert struct.unpack_from("<H", cold_data, 0x96)[0] == 3 and cold_data[0x4fce] == 1
+                    assert cold_data[0x4e22:0x4e24] == bytes([41, 26])
+                    assert struct.unpack_from("<I", cold_data, 0x3d0a)[0] == 2350
+                    print(json.dumps({"nativeLevelThree": 3, "bytes": len(stream), "sha256": hashlib.sha256(stream).hexdigest()}))
+                    raise SystemExit(0)
                 if FRESH_CASE in ("--check-fresh-corridor", "--check-fresh-encounter"):
                     level, y, x, clock = (1, 39, 51, 626) if FRESH_CASE == "--check-fresh-corridor" else (2, 14, 3, 2151)
                     assert struct.unpack_from("<H", cold_data, 0x96)[0] == level and cold_data[0x4fce] == 0
