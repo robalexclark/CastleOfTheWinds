@@ -222,8 +222,13 @@ analysis/venv/bin/python analysis/check_application_save.py --check-managed-save
 ```
 
 The probe uses a bounded 128 KiB global arena with paragraph-aligned pointers.
-It checks the native return, location, health, mana and inactive memory-cache
+It checks the native return, location, health, mana, both timed-effect lists and inactive memory-cache
 bytes. It does not establish a Windows desktop launch or a complete campaign.
 The two re-saved files measured 75,030 and 75,219 bytes and each matched all
 21 inactive caches. The large Episode II import regression uses a prepared
 native page 15 fixture. An earned winner remains a separate requirement.
+
+A separate prepared check replaced the empty effect tail of the 75,030-byte
+re-save with the two lists from the native effect-list fixture. After two
+fresh C# loads and saves the original loader restored all three entries
+(two slow and one fast) at file offset 75,026 and all 21 inactive caches.

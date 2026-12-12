@@ -1255,8 +1255,26 @@ if window_contract:
             handle = struct.unpack('<H', cpu.mem_read(data + 0x3d8c + level * 36, 2))[0]
             offset, size, _ = global_blocks[handle]
             assert cpu.mem_read((global_segment << 4) + offset, size) == payload_bytes, level
+        cursor = struct.unpack_from('<I', saved, 32)[0]
+        counts = []
+        for pointer in (0x504, 0x506):
+            present = struct.unpack_from('<H', saved, cursor)[0]
+            cursor += 2
+            handle = struct.unpack('<H', cpu.mem_read(data + pointer, 2))[0]
+            assert bool(handle) == bool(present), hex(pointer)
+            if not present:
+                counts.append(None)
+                continue
+            count = struct.unpack_from('<H', saved, cursor)[0]
+            length = 4 + max(1, count) * 10
+            record = heap_record(handle)
+            assert struct.unpack_from('<HH', record) == (count, count), hex(pointer)
+            assert record[4:length] == saved[cursor + 4:cursor + length], hex(pointer)
+            cursor += length
+            counts.append(count)
+        assert cursor == len(saved), 'Unexpected trailing data after timed effects'
         print(json.dumps(dict(bytes=len(saved), sha256=hashlib.sha256(saved).hexdigest(),
-                              restored=actual, inactiveCachesCompared=len(caches))))
+                              restored=actual, inactiveCachesCompared=len(caches), timedEffectCounts=counts)))
         raise SystemExit(0)
     load_after_queued_tail = None
     if specification.get('loadThroughMenu', False):
