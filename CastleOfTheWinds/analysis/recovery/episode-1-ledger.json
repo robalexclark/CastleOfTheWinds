@@ -9281,8 +9281,8 @@
         "Saved point-target action integration: original composed floor20 plus documented adjacent-floor player-position preparation, then HTTP Begin Open/Close ->native-format disk save ->fresh server load ->real door confirmation ->disk save ->another fresh load. Two native/managed cursor-command comparisons match gameplay data, logical heap, messages and ordered RNG (Open2draws/Close3draws); original0066 host projection executes. Disarm uses original fixed-floor8 prepared trap, HTTP Begin ->disk save/restart ->confirm original1038:04a4(35) without replaying36. Confirmation-only native/managed drivers match HTTP gameplay data/logical heap/messages and each other one ordered RNG draw; clearing and XP survive another process. Shared saved Disarm view hydration is extracted unchanged from the loader. No runtime fixture, campaign or held-out proof; Firefox160 file import and actual canvas clicks verify saved Open/Close/Disarm; no hidden application-state injection. Examine/spell confirmations and broader states remain unverified. Canonical all green on3a5c5b70:933.233/1800s, unchanged clean source/assemblies."
       ],
       "sourceBindings": {
-        "Runtime/NativeApplicationSaveReader.cs": "cc90ac10c3712fe367306cd58b8ead9150c5a7445f81bae8f7929e12330f5c1b",
-        "Runtime/NativeApplicationSavePrefix.cs": "67c7daf3873f42e1e1906a2f13e3e934809d8c48a807c6126edb1bc0b7ff71ce",
+        "Runtime/NativeApplicationSaveReader.cs": "6d99bf8ce76e49d700ab85b8844a0b5084469ee4e80f04e505ef639d8e8b33ef",
+        "Runtime/NativeApplicationSavePrefix.cs": "cde7d9b899f9897ac4978542ea38731594986ed87b919dc65179e7a73d104df3",
         "Runtime/NativeInventoryWindows.cs": "7f10810634659a9f6865714a78b35385e15d7159f55222b44e05abdd1b837585",
         "Game/InventoryStorage.cs": "29248597ceeb622e8ce4251f3ff830d1f2a4aa1e6a3d4c1cf94f1146f9c13f0f"
       },

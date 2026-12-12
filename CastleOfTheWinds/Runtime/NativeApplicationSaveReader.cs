@@ -5,7 +5,7 @@ namespace CastleOfTheWinds.Runtime;
 
 internal sealed record NativeApplicationSaveState(byte[] Data, Dictionary<ushort, byte[]> Items,
     Dictionary<byte, byte[]> CachePayloads, Dictionary<byte, byte[]> MemoryCaches, Dictionary<ushort, byte[]> DiskCaches,
-    uint? RandomState, byte? StoryFlags, NativeInventoryWindows Windows, HashSet<ushort> NameHandles);
+    uint? RandomState, byte? StoryFlags, NativeInventoryWindows Windows, HashSet<ushort> NameHandles, int EffectsOffset, int EffectsLength);
 
 internal static class NativeApplicationSaveReader
 {
@@ -102,8 +102,9 @@ internal static class NativeApplicationSaveReader
         Put(data, 0x4128, windows.Width); Put(data, 0x412a, windows.Height);
 
         int metadataOffset = cacheTableOffset + 23 * 4, timestampsOffset = metadataOffset + 22 * 36;
-        int payloadOffset = timestampsOffset + 22 * 4, effectsOffset = Word(file, 32);
-        if (payloadOffset > file.Length || effectsOffset < payloadOffset || effectsOffset + 4 > file.Length)
+        int payloadOffset = timestampsOffset + 22 * 4;
+        int effectsOffset = BinaryPrimitives.ReadInt32LittleEndian(file.AsSpan(32));
+        if (payloadOffset > file.Length || effectsOffset < payloadOffset || effectsOffset > file.Length - 4)
             throw new InvalidDataException("Invalid native cache/effect offsets."); // recovery-guard: e1-inventory-window-save
         var offsets = new uint[23];
         for (int i = 0; i < offsets.Length; i++) offsets[i] = BinaryPrimitives.ReadUInt32LittleEndian(file.AsSpan(cacheTableOffset + i * 4));
@@ -128,6 +129,7 @@ internal static class NativeApplicationSaveReader
             Put(effects, 2, (ushort)count);
             Put(data, pointer, Allocate(effects)); effectCursor += length;
         }
+        // Earlier C# saves above 64 KiB stored effects before the first cache.
         bool effectsBeforeCaches = effectsOffset < firstCache;
         if (effectsBeforeCaches ? effectCursor != firstCache || offsets[22] != file.Length : effectCursor != file.Length || offsets[22] != effectsOffset)
             throw new InvalidDataException("Native application-save cache and timed-effect boundaries are invalid."); // recovery-guard: e1-inventory-window-save
@@ -182,7 +184,7 @@ internal static class NativeApplicationSaveReader
                 if (index != 0 && !level.Objects.ContainsKey(index)) throw new InvalidDataException("Native level cache map refers to a missing object record."); // recovery-guard: e1-inventory-window-save
             }
         }
-        return new(data, records, caches, memoryCaches, diskCaches, randomState, storyFlags, windows, names);
+        return new(data, records, caches, memoryCaches, diskCaches, randomState, storyFlags, windows, names, effectsOffset, effectCursor - effectsOffset);
 
         void Copy(int target, int length)
         {

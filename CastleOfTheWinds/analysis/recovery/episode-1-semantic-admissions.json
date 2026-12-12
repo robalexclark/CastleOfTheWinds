@@ -1006,7 +1006,7 @@
     },
     {
       "path": "Recovery/EpisodeTwoPartOneImportRecovery.cs",
-      "sha256": "b1065160ef9f88de511e1ebed0d977ab55041b3b873d79487f94bc80419cf841",
+      "sha256": "7ea1ab3cd59beb61f23d3548a02e5488f27993025f52372859c175a2b7e2d19b",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1603,7 +1603,7 @@
     },
     {
       "path": "Runtime/NativeApplicationSavePrefix.cs",
-      "sha256": "67c7daf3873f42e1e1906a2f13e3e934809d8c48a807c6126edb1bc0b7ff71ce",
+      "sha256": "cde7d9b899f9897ac4978542ea38731594986ed87b919dc65179e7a73d104df3",
       "review": "reviewed",
       "notes": [
         "Read end-to-end: native save header, skipped256-byte continuation block, queues, inventory windows and22 cache slots. Required layouts/ownership are structural; saved-phase, forced disk host/allocation restrictions are named missing operations. No runtime evidence lookup."
@@ -1611,7 +1611,7 @@
     },
     {
       "path": "Runtime/NativeApplicationSaveReader.cs",
-      "sha256": "cc90ac10c3712fe367306cd58b8ead9150c5a7445f81bae8f7929e12330f5c1b",
+      "sha256": "6d99bf8ce76e49d700ab85b8844a0b5084469ee4e80f04e505ef639d8e8b33ef",
       "review": "reviewed",
       "notes": [
         "Reviewed name-allocation provenance on save and floor restoration; untyped records remain conservative.",

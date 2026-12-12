@@ -64,6 +64,7 @@ public static class ApplicationSaveSelfTest
         foreach (int level in Enumerable.Range(15, 6))
             VerifyEpisodeTwoActiveGeneratedLevelSaveLoad(games[1], root, level);
         VerifyLiveSession(games[0]);
+        VerifyLargeCacheLayout(games, root);
         VerifyBinaryNameRoundTrip(games[0]);
         VerifyPendingPointTargets(games[0]);
         VerifyInventoryWindows(games[0]);
@@ -162,7 +163,7 @@ public static class ApplicationSaveSelfTest
             if (Word(data, 0x4960 + index * 2) != 0) objects.Add((byte)index, session.MapObject((byte)index).ToArray());
         byte[] expectedCache = LevelStorage.Encode(data, objects, index => Word(data, 0x4960 + index * 2),
             handle => session.ItemRecords.TryGetValue(handle, out byte[]? record) ? record : throw new InvalidDataException($"Live save handle {handle:x4} is unresolved."));
-        VerifyLargeCacheLayout(data, session.ItemRecords);
+
         byte[] save = session.EncodeApplicationSave();
         int table = Word(save, 28);
         uint start = BinaryPrimitives.ReadUInt32LittleEndian(save.AsSpan(table + level * 4));
@@ -282,33 +283,47 @@ public static class ApplicationSaveSelfTest
         Console.WriteLine("PASS native198-byte inventory-window format preserves original ownership, live paths and host dimensions; mismatched-size defaults and malformed paths are explicit.");
     }
 
-    static void VerifyLargeCacheLayout(byte[] sourceData, IReadOnlyDictionary<ushort, byte[]> records)
+    static void VerifyLargeCacheLayout(NeImage[] games, string evidenceRoot)
     {
-        string evidenceRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra"));
+        byte[] winner = File.ReadAllBytes(Path.Combine(evidenceRoot, "application-save-page15-winner-episode-1.bin"));
+        byte[] sourceData = OpeningGameRecovery.Create(games[0], winner.AsSpan(132, 4)).Player.Data;
+        var decoded = NativeApplicationSaveReader.Decode(winner, sourceData);
         byte[] native = File.ReadAllBytes(Path.Combine(evidenceRoot, "application-save-generated-level20-episode-1.bin"));
         int nativeTable = Word(native, 28);
         uint nativeStart = BinaryPrimitives.ReadUInt32LittleEndian(native.AsSpan(nativeTable + 20 * 4));
         uint nativeEnd = BinaryPrimitives.ReadUInt32LittleEndian(native.AsSpan(nativeTable + 22 * 4));
         byte[] largeCache = native.AsSpan(checked((int)nativeStart), checked((int)(nativeEnd - nativeStart))).ToArray();
-        var data = sourceData.ToArray();
-        var caches = new Dictionary<byte, byte[]>();
         for (byte level = 0; level < 18; level++)
         {
-            ItemStore.Put(data, 0x3d8c + level * 36, (ushort)(0x6000 + level * 2));
-            ItemStore.Put(data, 0x3d8e + level * 36, 0);
-            caches.Add(level, largeCache);
+            if (!decoded.CachePayloads.TryAdd(level, largeCache)) continue;
+            ItemStore.Put(decoded.Data, 0x3d8c + level * 36, (ushort)(0x6000 + level * 2));
         }
-        byte[] save = NativeApplicationSavePrefix.Encode(data,
-            handle => records.TryGetValue(handle, out byte[]? record) ? record : throw new InvalidDataException($"Unresolved large-save handle {handle:x4}."), caches);
+        var caches = decoded.CachePayloads;
+        byte[] save = NativeApplicationSavePrefix.Encode(decoded.Data, handle => decoded.Items[handle], caches, decoded.Windows);
         int table = Word(save, 28);
         uint[] offsets = Enumerable.Range(0, 23).Select(index => BinaryPrimitives.ReadUInt32LittleEndian(save.AsSpan(table + index * 4))).ToArray();
-        ushort effectsOffset = Word(save, 32);
+        uint effectsOffset = BinaryPrimitives.ReadUInt32LittleEndian(save.AsSpan(32));
         var restored = NativeApplicationSaveReader.Decode(save, sourceData);
-        if (save.Length <= ushort.MaxValue || effectsOffset >= offsets[0] || offsets[22] != save.Length ||
+        if (effectsOffset <= ushort.MaxValue || effectsOffset != offsets[22] || offsets[0] != table + 23 * 4 + 22 * 40 ||
             restored.CachePayloads.Count != caches.Count || caches.Any(pair =>
                 !restored.CachePayloads.TryGetValue(pair.Key, out byte[]? payload) || !payload.AsSpan().SequenceEqual(pair.Value)))
             throw new InvalidDataException("Large multi-floor save did not keep the timed-effect block addressable and round-trip all floor caches.");
-        Console.WriteLine($"PASS large multi-floor save ({save.Length} bytes): {caches.Count} caches round-trip with timed-effect block before the 32-bit cache payloads.");
+        // Reconstruct the old effects-first stream to cover upgrades without changing a user's file.
+        int first = (int)offsets[0], length = restored.EffectsLength;
+        byte[] legacy = save.ToArray();
+        save.AsSpan((int)effectsOffset).CopyTo(legacy.AsSpan(first));
+        save.AsSpan(first, (int)effectsOffset - first).CopyTo(legacy.AsSpan(first + length));
+        ItemStore.Put32(legacy, 32, (uint)first);
+        for (int i = 0; i < offsets.Length; i++)
+            if (offsets[i] != 0) ItemStore.Put32(legacy, table + i * 4, offsets[i] + (uint)length);
+        var expected = EpisodeTwoPartOneImportRecovery.Create(games[0], games[1], winner);
+        foreach (var stream in new[] { save, legacy })
+        {
+            var imported = EpisodeTwoPartOneImportRecovery.Create(games[0], games[1], stream);
+            if (!expected.Player.Data.AsSpan().SequenceEqual(imported.Player.Data))
+                throw new InvalidDataException("Large winner import changed Episode II player state.");
+        }
+        Console.WriteLine($"PASS large multi-floor save ({save.Length} bytes): {caches.Count} caches round-trip with 32-bit timed-effect offset after all cache payloads.");
     }
 
     static void VerifyManagedLoad(NeImage image, string evidenceRoot)

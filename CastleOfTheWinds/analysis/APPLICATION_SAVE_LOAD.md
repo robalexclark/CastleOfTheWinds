@@ -202,3 +202,28 @@ The native `1098:01fe` writer and preloaded/cold `1098:0e0c` loader are now capt
 | 20 | 86,391 | `bc7374248147dcad7abb387b8e52f7a517c36be9dc0a9a656dab3e99bf1b3d45` | 369 / 368 | 158 |
 
 These are captured native floor states, not arbitrary or naturally walked save states. Windows file selection, disk-backed caches and process-restart persistence remain unverified. Release build succeeds with zero warnings/errors and all518 self-test groups pass.
+
+## Deep Episode I save compatibility
+
+The original writer at 10b0:0999..099d stores both AX and DX at header
+offset 32. The loader consumes the cache payloads sequentially and then
+seeks to that 32-bit position at 10b0:13b4..13c2. Earlier C# files over
+64 KiB put effects before the caches to fit a 16-bit offset. On two Level 20
+files the original loader returned success with the expected player stats
+but shifted the first inactive cache by four bytes. C# still reads the old
+layout. Saving again writes caches first and effects last. Keep the original
+file and use the new copy for the original game.
+
+Run the original Episode I loader in the Win16 test host from the project root
+with a public state response saved alongside the matching C# save.
+
+```sh
+analysis/venv/bin/python analysis/check_application_save.py --check-managed-save game.sav < state.json
+```
+
+The probe uses a bounded 128 KiB global arena with paragraph-aligned pointers.
+It checks the native return, location, health, mana and inactive memory-cache
+bytes. It does not establish a Windows desktop launch or a complete campaign.
+The two re-saved files measured 75,030 and 75,219 bytes and each matched all
+21 inactive caches. The large Episode II import regression uses a prepared
+native page 15 fixture. An earned winner remains a separate requirement.

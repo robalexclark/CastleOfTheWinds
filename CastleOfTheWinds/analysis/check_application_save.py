@@ -7,7 +7,8 @@ from unicorn.x86_const import *
 here = Path(__file__).resolve().parent
 project = here.parent
 workspace = project.parent
-window_contract = sys.argv[1:] == ['--window-contract']
+managed_save = len(sys.argv) == 3 and sys.argv[1] == '--check-managed-save'
+window_contract = managed_save or sys.argv[1:] == ['--window-contract']
 cache_copy_probe = sys.argv[1:] == ['--cache-copy-probe']
 cache_round_trip_probe = sys.argv[1:] == ['--cache-round-trip-probe']
 generated_level_probe = sys.argv[1:] == ['--generated-level-probe']
@@ -68,6 +69,10 @@ allocation_calls = []
 api_calls = []
 local_blocks = {}
 global_segment = 0xe000
+if managed_save:
+    # Deep campaigns need more than one selector for the retained floor caches.
+    global_segment = 0xb000
+    assert max(s['address'] + len(s['data']) for s in segments[:-1]) < global_segment << 4
 global_pointer_next = 0x1000
 global_handle_next = 0x4000
 global_blocks = {}
@@ -356,7 +361,7 @@ def global_storage(size):
     if not 0 < size <= 0xffff:
         raise AssertionError(('unsupported GlobalAlloc size', size))
     offset = (global_pointer_next + 15) & ~15
-    if offset + size > 0x10000:
+    if offset + size > (0x20000 if managed_save else 0x10000):
         raise AssertionError(('Win16 global arena exhausted', size, hex(offset)))
     global_pointer_next = offset + size
     return offset
@@ -409,8 +414,8 @@ def kernel_global_call(cpu, ordinal):
         offset, size, locks = global_blocks[handle]
         global_blocks[handle] = (offset, size, locks + 1)
         global_memory_calls.append(('GlobalLock', handle, size))
-        ret(2, offset)
-        cpu.reg_write(UC_X86_REG_DX, global_segment)
+        ret(2, 0 if managed_save else offset)
+        cpu.reg_write(UC_X86_REG_DX, global_segment + (offset >> 4 if managed_save else 0))
     elif ordinal == 19:
         handle = struct.unpack('<H', cpu.mem_read(args, 2))[0]
         if handle not in global_blocks:
@@ -959,7 +964,7 @@ def window_import(library, name, purge):
 if window_contract:
     # Parameterised development comparison only: stdin -> stdout, no fixtures or
     # evidence writes. Both window procedures execute original WM_CREATE/WM_SIZE.
-    specification = json.load(sys.stdin)
+    specification = {'views': []} if managed_save else json.load(sys.stdin)
     def resolve_inventory_path(path):
         owner = struct.unpack('<H', cpu.mem_read(data + 0x4dea, 2))[0]
         for slot in path:
@@ -1147,6 +1152,8 @@ if window_contract:
             incidental.append([row + meaningful, suffix, 'uninitialized native path stack gap; terminated path and initialized duplicate suffix remain strict'])
     incidental.append([6 + len(views) * 24, 198, 'unused native window-row stack bytes'])
     assert all(native_block[index] == expected_block[index] for index in compared), (native_block.hex(), expected_block.hex())
+    if managed_save:
+        saved = Path(sys.argv[2]).read_bytes()
     virtual_files['COW.SAV'] = bytearray(saved)
     # Unlike legacy captured regressions, never zero the 198-byte descriptors or
     # suppress the native inventory CREATEWINDOW callback on this scoped path.
@@ -1234,6 +1241,23 @@ if window_contract:
         assert window_queued_tail_entries, 'native load did not reach WNDPROC queued tail'
     else:
         assert cpu.reg_read(UC_X86_REG_AX) == 1 and load_stop_reason is None
+    if managed_save:
+        from check_public_save_restart import cache_payloads
+        health, max_health, mana, max_mana = struct.unpack('<HHhH', cpu.mem_read(data + 0x4cfc, 8))
+        y, x = cpu.mem_read(data + 0x4d1c, 2)
+        actual = dict(area=struct.unpack('<H', cpu.mem_read(data + 0x96, 2))[0],
+                      x=x, y=y, health=health, maximumHealth=max_health, mana=mana, maximumMana=max_mana)
+        expected = json.load(sys.stdin)['state']
+        assert actual == {key: expected[key] for key in actual}, actual
+        caches = cache_payloads(saved)
+        caches.pop(actual['area'], None)
+        for level, payload_bytes in caches.items():
+            handle = struct.unpack('<H', cpu.mem_read(data + 0x3d8c + level * 36, 2))[0]
+            offset, size, _ = global_blocks[handle]
+            assert cpu.mem_read((global_segment << 4) + offset, size) == payload_bytes, level
+        print(json.dumps(dict(bytes=len(saved), sha256=hashlib.sha256(saved).hexdigest(),
+                              restored=actual, inactiveCachesCompared=len(caches))))
+        raise SystemExit(0)
     load_after_queued_tail = None
     if specification.get('loadThroughMenu', False):
         load_after_queued_tail = {'data': bytes(cpu.mem_read(data, 65536)).hex(),

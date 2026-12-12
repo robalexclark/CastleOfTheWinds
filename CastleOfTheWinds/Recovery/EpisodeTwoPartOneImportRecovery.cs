@@ -21,7 +21,7 @@ public static class EpisodeTwoPartOneImportRecovery
             throw new NotSupportedException("Only winning characters from game one can be brought forward.");
 
         RecoveredOpeningGame baseline = OpeningGameRecovery.Create(episodeOne, save.Slice(132, 4));
-        _ = NativeApplicationSaveReader.Decode(save, baseline.Player.Data);
+        var decoded = NativeApplicationSaveReader.Decode(save, baseline.Player.Data);
         byte[] data = new byte[65536];
         episodeTwo.Data(episodeTwo.Segments[27]).CopyTo(data, 0);
         save.Slice(128, 128).CopyTo(data.AsSpan(0x4DEE));
@@ -45,9 +45,9 @@ public static class EpisodeTwoPartOneImportRecovery
         int windowOffset = Word(save, 24);
         if (auxiliaryOffset + auxiliaryBytes > Word(save, 20) || windowOffset + 198 > save.Length)
             throw new InvalidDataException("Truncated Episode One inventory-window layout block.");
-        int collectionOffset = Word(save, 32);
-        int collectionBytes = EpisodeTwoImportRules.ApplyEpisodeTwoSaveCollections(data, importItems, save[collectionOffset..]);
-        if (collectionOffset + collectionBytes != save.Length)
+        var collections = save.Slice(decoded.EffectsOffset, decoded.EffectsLength);
+        int collectionBytes = EpisodeTwoImportRules.ApplyEpisodeTwoSaveCollections(data, importItems, collections);
+        if (collectionBytes != collections.Length)
             throw new InvalidDataException("Trailing bytes after Episode One import collections.");
 
         var player = new RecoveredEpisodeTwoNewPlayer(data, Word(data, 0x4EF0), importItems.Records.ToDictionary(item => item.Key, item => item.Value));
