@@ -836,16 +836,17 @@ public static class ApplicationSaveSelfTest
                 EpisodeTwoApplicationSaveRecovery.Create(image, nativeSave);
             CompareActiveFloorLoad(managed, state, route, floorLevel, expectedObjects, expectedCaches);
         }
-        if (floorLevel is 6 or 7 or 8)
+        if (floorLevel is >= 6 and <= 9)
         {
             // Original cold loader, then all directions from arrival and each walkable neighbour.
             using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-            ushort[] prefixes = floorLevel is 6 or 7 ? [0, 3, 4, 5] : [0, 1, 3, 5];
+            ushort[] prefixes = floorLevel == 8 ? [0, 1, 3, 5] : [0, 3, 4, 5];
             foreach (ushort first in prefixes)
             for (ushort action = 1; action <= 8; action++)
             {
                 var resumed = new EpisodeTwoStartSession(image, EpisodeTwoApplicationSaveRecovery.CreateCold(image, nativeSave),
-                    importedPartOne: false, showPartOneStory: false, movementAllowed: true, coldStartConnector: true);
+                    importedPartOne: false, showPartOneStory: false, movementAllowed: true, coldStartConnector: true,
+                    readLocalClock: () => new DateTime(2026, 10, 23, 10, 20, 30));
                 if (first != 0) resumed.Move(first);
                 var result = resumed.Move(action);
                 var after = resumed.World;
@@ -860,22 +861,54 @@ public static class ApplicationSaveSelfTest
                         !restored.Player.Data.AsSpan(0x4f1e, 10).SequenceEqual(segment.AsSpan(0x4f1e, 10)))
                         throw new InvalidDataException("Level 8 slowing glyph did not survive reload.");
                 }
-                hash.AppendData(segment, 0x0cf2, 0x3000);
-                hash.AppendData(segment, 0x3d0a, 4);
-                hash.AppendData(segment, 0x4e22, 2);
-                hash.AppendData(segment, 0x4fca, 4);
-                foreach (var entry in after.MapObjects.OrderBy(pair => pair.Key))
-                {
-                    ushort actor = (ushort)(Word(entry.Value, 0) & 0xfffe);
-                    if (actor != 0) hash.AppendData(after.Player.Items[actor], 14, 4);
-                }
+                AppendMovement(hash, after);
             }
-            string expected = floorLevel == 6 ? "05c1accd4c31dac397a976af91c9247da5a63d32cd8e6402c0f9a6c0d285545a" :
-                floorLevel == 7 ? "b41294052ef72c56847427d3e6f2c1176414565e31da7dbc18cfe2f2eeb9c961" :
-                "5f7a732e59e40609cbdb1bb6f790974746819dea74e156373c61ccb334eb114f";
+            string expected = floorLevel switch
+            {
+                6 => "a8dc142c9e3e33968fc8262f539b53aecb6786ce2f78d21f25b301996ec10f52",
+                7 => "7986f793c715ab8e1a44bbfbcd628283c504f49c5264d2f054c1ac536ec0c0fc",
+                8 => "e5929d4bc63501c4a4e97d7bc842a7b10ec4af9381ccd288f62230e0b14a2305",
+                9 => "cc476608cbac6e7e03c9290ec87fb965fcb3aa6221cbd04f95c7100bdc5d4f23",
+                _ => throw new InvalidDataException()
+            };
             string actual = Convert.ToHexStringLower(hash.GetHashAndReset());
             if (actual != expected) throw new InvalidDataException($"Level {floorLevel} cold movement differs from native: {actual}.");
         }
+        if (floorLevel == 9)
+        {
+            // Native Level 10 generation at each sampled second, including active and inactive arrivals.
+            using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            for (int second = 0; second < 60; second++)
+            {
+                var arrival = new EpisodeTwoStartSession(image, EpisodeTwoApplicationSaveRecovery.CreateCold(image, nativeSave),
+                    importedPartOne: false, showPartOneStory: false, movementAllowed: true, coldStartConnector: true,
+                    readLocalClock: () => new DateTime(2026, 10, 23, 10, 20, second));
+                arrival.Move(4);
+                arrival.Move(2);
+                AppendMovement(hash, arrival.World);
+            }
+            if (Convert.ToHexStringLower(hash.GetHashAndReset()) !=
+                "6e46b5b5adba1711739cdc558f52f7453bcb870c22d4618030d79d24d892e1ef")
+                throw new InvalidDataException("Level 10 trapdoor arrivals differ from native.");
+        }
+
+        static void AppendMovement(IncrementalHash hash, RecoveredEpisodeTwoStartWorld after)
+        {
+            byte[] segment = after.Player.Data;
+            hash.AppendData(segment, 0x0cf2, 0x3000);
+            hash.AppendData(segment, 0x3d0a, 4);
+            hash.AppendData(segment, 0x4e22, 2);
+            hash.AppendData(segment, 0x4fca, 4);
+            foreach (var entry in after.MapObjects.OrderBy(pair => pair.Key))
+            {
+                ushort actor = (ushort)(Word(entry.Value, 0) & 0xfffe);
+                if (actor != 0) hash.AppendData(after.Player.Items[actor], 14, 4);
+            }
+            hash.AppendData(segment, 0x0096, 2);
+            hash.AppendData(segment, 0x4e02, 2);
+            hash.AppendData(segment, 0x4fce, 1);
+        }
+
         if (floorLevel == 8)
         {
             JsonElement[] relocations = loader.GetProperty("loaderHeapRelocations").EnumerateArray().ToArray();

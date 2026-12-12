@@ -32,13 +32,8 @@ internal static class EpisodeTwoGeneratedLevelBuilder
         bool capturedLevelNine = level == 9 && seed == 0xee80d900 &&
             ItemStore.Word(data, 0x3d98 + level * 36) == 11 && items.NextHandle == 0x63fe &&
             logicalHash == "0a70d996f6af3f116995ae55e6a0eb1b51b0ff96fbf3baa600bf59daba1d0ba6";
-        bool capturedLevelTenTrapdoor = level == 10 && seed == 0xee87675e &&
-            ItemStore.Word(data, 0x3d98 + level * 36) == 11 && items.NextHandle == 0x64bc &&
-            items.Records.Count == 8 && logicalHash == "f46d7608aa2ab58568d8b0406ba00cf0dfba64d9baa7bfdb9e3dce9f7488e115";
-        bool capturedLevelTen = level == 10 && ItemStore.Word(data, 0x3d98 + level * 36) == 11 &&
-            (seed == 0xee80d900 && ItemStore.Read32(data, 0x4fca) == 0xe0396f43 &&
-                items.NextHandle == 0x64bc && logicalHash == "ad413d03fb45a0341ba2000c35f93af64fbd73047bdb51ca9b8dac5a54ce851f" ||
-             capturedLevelTenTrapdoor);
+        bool levelTen = level == 10 && ItemStore.Word(data, 0x3d98 + level * 36) == 11 &&
+            items.Records.ContainsKey(ItemStore.Word(data, 0x4ef0));
         bool capturedLevelEleven = level == 11 && seed == 0xee87675e &&
             ItemStore.Word(data, 0x3d98 + level * 36) == 12 && ItemStore.Read32(data, 0x4fca) == 0x4c984b31 &&
             items.NextHandle == 0x654e && items.Records.Count == 8 &&
@@ -83,7 +78,7 @@ internal static class EpisodeTwoGeneratedLevelBuilder
             7 when capturedLevelSeven => 64,
             8 when capturedLevelEight => 64,
             9 when capturedLevelNine => 64,
-            10 when capturedLevelTen => 64,
+            10 when levelTen => 64,
             11 when capturedLevelEleven => 64,
             12 when capturedLevelTwelve => 64,
             13 when capturedLevelThirteen => 64,
@@ -181,7 +176,7 @@ internal static class EpisodeTwoGeneratedLevelBuilder
                 6 when capturedLevelSix => ApplyLevelSixBaseRoom(),
                 8 when capturedLevelEight => EpisodeTwoSpecialRoomBuilder.ApplyLevelEightBaseRoom(
                     image, data, items, objects, handles, ref random),
-                10 when capturedLevelTen => ApplyLevelTenBaseRoom(),
+                10 when levelTen => ApplyLevelTenBaseRoom(),
                 12 when capturedLevelTwelve => EpisodeTwoSpecialRoomBuilder.ApplyLevelTwelveBaseRoom(image, data, items, objects, handles, ref random),
                 14 when capturedLevelFourteen => EpisodeTwoSpecialRoomBuilder.ApplyLevelFourteenBaseRoom(image, data, items, objects, handles, ref random),
                 16 when capturedLevelSixteen => EpisodeTwoSpecialRoomBuilder.ApplyLevelSixteenBaseRoom(image, data, items, objects, handles, ref random),

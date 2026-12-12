@@ -1973,6 +1973,8 @@ public sealed class EpisodeTwoStartSession
                 }
                 return result;
             }
+            if (currentLevel == 9 && coldStartConnector && action is >= 1 and <= 8)
+                return MoveLevelNine(action);
             if (currentLevel == 9 && capturedLevelNineFloor && action is >= 1 and <= 8)
             {
                 if (!IsCapturedLevelNineMovementSource())
@@ -1980,10 +1982,7 @@ public sealed class EpisodeTwoStartSession
                     ClearCapturedLevelNineMovement();
                     throw new NotSupportedException("C2 level-nine movement is recovered only from the captured descent state.");
                 }
-                EpisodeTwoMoveResult result;
-                capturedLevelNineMovementInProgress = true;
-                try { result = MoveGeneratedDungeonFloor(action); }
-                finally { capturedLevelNineMovementInProgress = false; }
+                EpisodeTwoMoveResult result = MoveLevelNine(action);
                 if (!IsCapturedLevelNineMovementSource())
                 {
                     ClearCapturedLevelNineMovement();
@@ -2002,10 +2001,7 @@ public sealed class EpisodeTwoStartSession
                     capturedLevelNineFollowup = false;
                     throw new NotSupportedException("C2 level-nine follow-up movement is recovered only from the captured action-four result state.");
                 }
-                capturedLevelNineMovementInProgress = true;
-                EpisodeTwoMoveResult result;
-                try { result = MoveGeneratedDungeonFloor(action); }
-                finally { capturedLevelNineMovementInProgress = false; }
+                EpisodeTwoMoveResult result = MoveLevelNine(action);
                 if (action == 2 && ItemStore.Word(world.Player.Data, 0x0096) == 10)
                 {
                     capturedLevelTenFloor = true;
@@ -4666,6 +4662,13 @@ public sealed class EpisodeTwoStartSession
         capturedLevelTenDataSha256 == Convert.ToHexStringLower(SHA256.HashData(world.Player.Data.AsSpan(0, 0xD000))) &&
         capturedLevelTenHeapSha256 == HashWorldHeap(world);
 
+    EpisodeTwoMoveResult MoveLevelNine(ushort action)
+    {
+        capturedLevelNineMovementInProgress = true;
+        try { return MoveGeneratedDungeonFloor(action); }
+        finally { capturedLevelNineMovementInProgress = false; }
+    }
+
     void CaptureLevelNineMovementSource()
     {
         capturedLevelNineDataSha256 = Convert.ToHexStringLower(
@@ -4899,6 +4902,7 @@ public sealed class EpisodeTwoStartSession
         var actorMessages = new List<string>();
         if (!RunGeneratedFloorActors(data, stagedWorld, items, actors, new(x, y), actorMessages,
                 out _,
+                levelTenArrival: destinationLevel == 10 && destinationCacheHandle == 0,
                 allowCapturedRandomMoves: destinationCacheHandle != 0,
                 allowCapturedLevelFiveArrivalCaveBearClock: capturedLevelFourDownStair))
             throw new NotSupportedException("C2 generated-floor transition reached an unrecovered actor turn.");
@@ -4942,6 +4946,7 @@ public sealed class EpisodeTwoStartSession
         bool allowCapturedLevelTwentyArrivalAction9 = false, bool preserveLevelTwentyArrivalSpecies24Target = false,
         bool allowCapturedLevelThirteenMixedTargetSentinel = false,
         bool allowCapturedLevelFourteenFrontier = false,
+        bool levelTenArrival = false,
         bool allowCapturedLevelFiveArrivalCaveBearClock = false)
     {
         actorActive = false;
@@ -5016,6 +5021,11 @@ public sealed class EpisodeTwoStartSession
                         preserveTargetOnNoStep: preserveLevelTwentyArrivalSpecies24Target))
                     throw new NotSupportedException($"C2 species24 due turn is unrecovered at ({actor[23]},{actor[22]}), flags 0x{ItemStore.Word(actor, 10):x4}, due 0x{due:x8}, world 0x{now:x8}, RNG 0x{ItemStore.Read32(data, 0x4fca):x8}.");
                 actorActive = true;
+            }
+            else if (levelTenArrival && actor[1] is 22 or 23 or 96 && due >= now)
+            {
+                // Inactive arrivals synchronize to the floor clock. Active ones keep their deadline.
+                if ((actor[10] & 1) == 0) ItemStore.Put32(actor, 14, now);
             }
             else if (actor[1] == 23 && !allowCapturedLevelFiveArrivalCaveBearClock && (actor[10] & 1) == 0 && due >= now)
             {
