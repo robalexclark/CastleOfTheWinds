@@ -12,6 +12,8 @@ Imported Episode II characters can save on Level 2 and resume in a new C# proces
 
 Imported characters can also save and resume on Level 3 after the Shade story. The HTTP check compares the map, player, object indices and drawing operations before and after the first move. Fresh characters on the captured Shade route can also save on Level 3. The managed test reloads at arrival and again after the Staff pickup. It compares gameplay, inventory, drawing operations and brushes through the recorded dragon encounter and death. The final frame uses the captured drawing sequence only when the failed Win16 selection leaves the same operation digest as the corresponding native frame. Other descent states still require an exact native replay.
 
+After a Release build, run `analysis/venv/bin/python analysis/check_episode_two_staff_restart.py` from this directory. It follows the captured 77-step corridor route at the recorded Level 3 generation time, restarts the server twice and checks the Staff in the original CASTLE2 loader under emulation. The recorded route ends in death.
+
 The original format omits the random generator state. For Levels 2 and 3, C# writes the marker `C2R1` at offsets 56–59 of the 64-byte state block and the little-endian generator state at offsets 60–63. The original loader ignores this extension. Untagged files use the normal cold-start generator state. The original game can therefore produce different combat rolls after loading.
 Run from this directory:
 

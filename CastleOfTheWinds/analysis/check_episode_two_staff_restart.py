@@ -1,0 +1,90 @@
+"""Replay the fresh Shade route over public HTTP with two independent cold loads."""
+import gzip
+import hashlib
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from check_public_save_restart import ROOT, request, start_server, stop_server
+
+
+def fixture(name):
+    with gzip.open(ROOT / f'evidence/ghidra/episode-2-{name}-oracle.json.gz') as stream:
+        return json.load(stream)
+
+
+def main():
+    shade = fixture('level-two-story-event')
+    stairs = fixture('level1-stair-route')
+    town = fixture('level-transition')
+    clock = '2026-10-25T10:20:30.400Z'
+    process, base = start_server(clock)
+    try:
+        game = request(base, '/api/2/games', {'attributes': [45] * 4})
+        path = '/api/2/games/' + game['id']
+
+        def move(action):
+            return request(base, path + '/move', {'action': action})
+
+        def restart():
+            nonlocal process, base, path
+            state = request(base, path)['state']
+            draws = request(base, path + '/scene')['operations']
+            save = request(base, path + '/save', binary_response=True)
+            stop_server(process)
+            process = None
+            process, base = start_server(clock)
+            loaded = request(base, '/api/2/games/load', save, 'application/octet-stream')
+            path = '/api/2/games/' + loaded['id']
+            for key in ('level', 'clock', 'x', 'y', 'health', 'mana', 'attributes', 'map'):
+                assert loaded['state'][key] == state[key], key
+            for key in ('bag', 'ground', 'equipment'):
+                for snapshot in (state, loaded['state']):
+                    for item in snapshot[key]:
+                        item['handle'] = bool(item['handle'])
+                assert state[key] == loaded['state'][key], key
+            assert request(base, path + '/scene')['operations'] == draws
+            return save
+
+        for route, connector in ((town['approachActions'], town['connectorAction']),
+                                 (stairs['steps'], stairs['stairEntry']['action'])):
+            for turn in route:
+                assert move(turn['action'])['moved']
+            assert move(connector)['moved']
+        for action in shade['routeActions']:
+            move(action)
+        assert move(7)['state']['story']['page'] == 3
+        assert request(base, path + '/story/advance', {})['story'] is None
+        for action in shade['descent']['routeActions']:
+            move(action)
+        state = move(shade['descent']['action'])['state']
+        assert (state['level'], state['x'], state['y'], state['clock']) == (3, 28, 23, 3901)
+        arrival = restart()
+        for turn in [shade['levelThreeMove'], shade['levelThreeFollowup'], *shade['levelThreeContinuedMoves']]:
+            move(turn['action'])
+        pickup = request(base, path + '/items/get', {})
+        assert pickup['messages'] == ['Staff'] and pickup['state']['clock'] == 3976
+        assert [item['name'] for item in pickup['state']['bag']] == ['Staff']
+        staff = restart()
+        with tempfile.TemporaryDirectory() as directory:
+            saved = Path(directory) / 'staff.sav'
+            saved.write_bytes(staff)
+            subprocess.run([sys.executable, str(ROOT / 'analysis/check_episode_two_application_save.py'),
+                            '--check-fresh-staff', str(saved)], check=True)
+        for turn in shade['levelThreePostPickupMoves']:
+            result = move(turn['action'])
+            assert (result['message'] or '') == '\n'.join(text for _, text in turn['statusCalls'] if text)
+            assert request(base, path + '/scene')['operations']
+        assert result['state']['deathReason'] and result['state']['clock'] == 4076
+        print(json.dumps({'arrivalBytes': len(arrival), 'staffBytes': len(staff),
+                          'staffSha256': hashlib.sha256(staff).hexdigest(), 'freshProcessLoads': 2,
+                          'deathReason': result['state']['deathReason']}))
+    finally:
+        if process is not None:
+            stop_server(process)
+
+
+if __name__ == '__main__':
+    main()
