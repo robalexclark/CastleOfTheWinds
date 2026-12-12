@@ -35,9 +35,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
         ushort savedActiveLevel = Word(save, stateOffset + 15);
         if (savedActiveLevel is not (<= 3 or >= 5 and <= 20))
             throw new NotSupportedException("Episode Two application-save loading is recovered only for levels zero through three and five through twenty.");
-        bool fresh = savedActiveLevel <= 2 && Word(save, stateOffset) == 0;
-        if (savedActiveLevel == 3 && Word(save, stateOffset) != 1)
-            throw new InvalidDataException("Episode Two Level 3 requires an imported character.");
+        bool fresh = savedActiveLevel <= 3 && Word(save, stateOffset) == 0;
         bool freshTown = fresh && savedActiveLevel == 0;
         byte[] data = new byte[65536];
         (coldStart && !fresh ? image.Relocated(image.Segments[27]) : image.Data(image.Segments[27])).CopyTo(data, 0);

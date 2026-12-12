@@ -401,12 +401,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
             if (bitmap == 0 && symbol == 0 && cells[at].ObjectIndex == 0)
                 while (x + run < area.Width && cells[at + run] == cells[at]) run++;
             if (brush != 0) draws.Add(new(1, brush, left, top, (short)(run * 32), 32));
-            if (symbol is 33 or 35 or 37 or 39)
-                foreach (var draw in SceneGraphicsRecovery.ReadStatefulSymbol(symbol, left, top))
-                    draws.Add(draw with { ResourceId = draw.ResourceId switch
-                        { 1 => 0x9001, 2 => 0x9002, 20 => 0x9208, 21 => 0x9209, 22 => 0x920a, 23 => 0x920b, _ => draw.ResourceId } });
-            else if (symbol != 0)
-                draws.Add(new(2, resources[0x4da + symbol], left, top, 32, 32));
+            AddSymbol(draws, resources, symbol, left, top);
             if (bitmap != 0) draws.Add(new(3, resources[0x4e0 + bitmap], left, top, 32, 32));
             if (overlays.TryGetValue(at, out var overlay)) draws.Add(overlay);
             x += run;
@@ -418,6 +413,16 @@ public static class EpisodeTwoSceneGraphicsRecovery
         }
         var used = draws.Where(draw => draw.Kind == 1).Select(draw => draw.ResourceId).ToHashSet();
         return Package(image, world, cells, objects, draws, palette.Where(b => used.Contains(b.Id)).ToDictionary(b => b.Id), [], false);
+    }
+
+    static void AddSymbol(List<SceneDraw> draws, byte[] resources, byte symbol, short left, short top)
+    {
+        if (symbol is 33 or 35 or 37 or 39)
+            foreach (var draw in SceneGraphicsRecovery.ReadStatefulSymbol(symbol, left, top))
+                draws.Add(draw with { ResourceId = draw.ResourceId switch
+                    { 1 => 0x9001, 2 => 0x9002, 20 => 0x9208, 21 => 0x9209, 22 => 0x920a, 23 => 0x920b, _ => draw.ResourceId } });
+        else if (symbol != 0)
+            draws.Add(new(2, resources[0x4da + symbol], left, top, 32, 32));
     }
 
     static RecoveredSceneGraphics Package(NeImage image, RecoveredEpisodeTwoStartWorld world, SceneCell[] cells,
@@ -798,6 +803,14 @@ public static class EpisodeTwoSceneGraphicsRecovery
             if (mirrored)
             {
                 SceneDraw[] draws = recipe.GetProperty("operations").EnumerateArray().Select(ReadOperation).ToArray();
+                // The native Shade arrival composites the floor icon on bitmap 2 before mirroring the actor.
+                if (draws.Length == 1 && draws[0].ResourceId == 0x9200 && floorIcon != 0 && tileIcon is null)
+                {
+                    AddRecipe(recipe, x, y);
+                    AddActorIcon(floorIcon, x, y, false);
+                    AddActorIcon(icon, x, y, true);
+                    return;
+                }
                 if (draws.Length != 2 || draws[0].Kind != 1 || draws[0].Width != 32 || draws[0].Height != 32 ||
                     draws[1].Kind != 2 || draws[1].Width != 32 || draws[1].Height != 32)
                     throw new NotSupportedException("C2 generated-floor mirrored actor composite requires an uncaptured tile pattern.");
@@ -840,6 +853,27 @@ public static class EpisodeTwoSceneGraphicsRecovery
                         Width = checked((short)((x - start) * 32)) };
                     operations.Add(draw);
                     AddBrushes(recipe);
+                    continue;
+                }
+                if (level == 3 && data[0x4fce] == 0 && terrain == 121 && flags is 6 or 7)
+                {
+                    // The retained town building has no draw in the native Level 3 arrival.
+                    x++;
+                    continue;
+                }
+                if (level == 3 && data[0x4fce] == 0 && terrain is 132 or 139 && flags == 6 && data[offset + 2] == 0)
+                {
+                    short left = (short)(x * 32), top = (short)(y * 32);
+                    operations.Add(new(1, 0x9103, left, top, 32, 32));
+                    AddSymbol(operations, data, terrainDefinitions[0xf7 + terrain * 4], left, top);
+                    brushes[0x9103] = new(0x9103, "#008000", null);
+                    if (terrain == 132)
+                    {
+                        brushes[0x9001] = new(0x9001, "#c0c0c0", null);
+                        brushes[0x9002] = new(0x9002, "#808080", null);
+                        brushes[0x9208] = new(0x9208, null, 120);
+                    }
+                    x++;
                     continue;
                 }
                 if (!recipes.TryGetValue((terrain, flags), out JsonElement special))

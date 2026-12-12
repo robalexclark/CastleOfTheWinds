@@ -117,9 +117,28 @@ public static class EpisodeTwoFreshStoryRouteSelfTest
                 MatchesRecords(session.World, ReadAllocations(descent.GetProperty("allocations"))),
             $"C2 fresh level-three descent differs from native at 0x{FirstDifference(session.World.Player.Data, nativeDescent, managedEntry, nativeEntry):X4} or its retained heap.");
         RequireGeneratedScene(session, "natural level-three arrival");
+        var loaded = EpisodeTwoApplicationSaveRecovery.CreateCold(games[1], session.EncodeApplicationSave());
+        var resumed = new EpisodeTwoStartSession(games[1], loaded, importedPartOne: false, showPartOneStory: false,
+            movementAllowed: true, coldStartConnector: true);
+        void CheckReload()
+        {
+            var expected = session.Snapshot();
+            var actual = resumed.Snapshot();
+            Require((actual.Level, actual.X, actual.Y, actual.Health, actual.Mana, actual.Clock) ==
+                    (expected.Level, expected.X, expected.Y, expected.Health, expected.Mana, expected.Clock) &&
+                    actual.Map.AsSpan().SequenceEqual(expected.Map), "Fresh Level 3 reload changed gameplay state.");
+            var original = session.Scene();
+            var restored = resumed.Scene();
+            Require(original.Operations.SequenceEqual(restored.Operations) &&
+                    original.Brushes.OrderBy(b => b.Id).SequenceEqual(restored.Brushes.OrderBy(b => b.Id)),
+                "Fresh Level 3 reload changed native drawing operations or brushes.");
+        }
+        CheckReload();
         RequireSceneStatVariants(session);
         RequireCapturedMove(session, root.GetProperty("levelThreeMove"), managedEntry, nativeEntry,
             "first naturally reached level-three movement");
+        resumed.Move(root.GetProperty("levelThreeMove").GetProperty("action").GetUInt16());
+        CheckReload();
         RequireCapturedMove(session, root.GetProperty("levelThreeFollowup"), managedEntry, nativeEntry,
             "second naturally reached level-three movement");
         foreach (JsonElement step in root.GetProperty("levelThreeContinuedMoves").EnumerateArray())

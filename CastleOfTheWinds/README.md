@@ -10,7 +10,7 @@ Fresh Episode II characters can save in town, on the Level 1 corridor and in the
 
 Imported Episode II characters can save on Level 2 and resume in a new C# process. The distribution test saves during the Huge Ogre encounter, loads the file with the original CASTLE2 loader, then continues the fight in a fresh published server. The original loader reallocates handles and normalizes item quantity fields, so a re-save can differ byte for byte.
 
-Imported characters can also save and resume on Level 3 after the Shade story. The HTTP check compares the map, player, object indices and drawing operations before and after the first move. Fresh Level 3 saves remain disabled because reloading the captured arrival exposed an unsupported mirrored actor tile.
+Imported characters can also save and resume on Level 3 after the Shade story. The HTTP check compares the map, player, object indices and drawing operations before and after the first move. Fresh characters on the captured Shade route can also save on Level 3. The managed test checks a cold reload against the original drawing operations and brushes at arrival and after one move. Other descent states still require an exact native replay.
 
 The original format omits the random generator state. For Levels 2 and 3, C# writes the marker `C2R1` at offsets 56–59 of the 64-byte state block and the little-endian generator state at offsets 60–63. The original loader ignores this extension. Untagged files use the normal cold-start generator state. The original game can therefore produce different combat rolls after loading.
 Run from this directory:

@@ -1718,7 +1718,7 @@ public sealed class EpisodeTwoStartSession
         this.world = world;
         this.importedPartOne = importedPartOne;
         this.movementAllowed = movementAllowed;
-        this.coldStartConnector = coldStartConnector && !(Word(world.Player.Data, 0x0096) <= 2 &&
+        this.coldStartConnector = coldStartConnector && !(Word(world.Player.Data, 0x0096) <= 3 &&
             Word(world.Player.Data, 0x4fce) == 0);
         this.capturedLevelEightFloor = capturedLevelEightFloor;
         this.capturedLevelNineFloor = capturedLevelNineFloor;
