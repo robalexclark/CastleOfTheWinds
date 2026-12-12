@@ -1839,7 +1839,7 @@ public sealed class EpisodeTwoStartSession
             if (pendingClairvoyanceTarget || pendingLightTarget || pendingMagicArrowTarget) throw new NotSupportedException("Choose a map tile for the pending target first.");
             if (!movementAllowed) throw new NotSupportedException("Cold-start Episode Two application-save movement is not yet recovered.");
             ushort currentLevel = Word(data, 0x0096);
-            if (coldStartConnector && currentLevel is >= 13 and <= 18 && action is >= 1 and <= 8)
+            if (coldStartConnector && currentLevel is >= 13 and <= 20 && action is >= 1 and <= 8)
                 return MoveGeneratedDungeonFloor(action);
             if (currentLevel == 14 && action is >= 1 and <= 8 &&
                 (generatedFloorNextHandle is 0x68c6 or 0x68ca))
@@ -4145,8 +4145,8 @@ public sealed class EpisodeTwoStartSession
         }
         if (!actorsAdvanced) AdvanceActors();
         // Native gate summons add actors before the scheduler's second roster scan.
-        if (((allowCapturedLevelTwentySeventhFrontier || allowCapturedLevelTwentyArrivalAction9) &&
-             actorMessages.Any(message => message.EndsWith("opens a gate!", StringComparison.Ordinal))) &&
+        if (Word(data, 0x0096) == 20 &&
+             actorMessages.Any(message => message.EndsWith("opens a gate!", StringComparison.Ordinal)) &&
             !RunGeneratedFloorActors(data, stagedWorld, items, ReadScheduledActors(data, items),
                 new(data[0x4e23], data[0x4e22]), actorMessages, out _,
                 allowCapturedLevelTwentyFirstMove: allowCapturedLevelTwentyFirstMove,
@@ -4993,8 +4993,9 @@ public sealed class EpisodeTwoStartSession
             else if (coldStartConnector && Word(data, 0x0096) == 15 && actor[1] == 118 &&
                      Word(actor, 24) == ushort.MaxValue && due >= now)
                 continue;
-            else if (coldStartConnector && (Word(data, 0x0096), actor[1], actor.Length) is (14, 0, 38) or (15, 22, 42) or (18, 23 or 132, 42) &&
-                     Word(actor, 10) == 14 && due < now &&
+            else if (coldStartConnector && (Word(data, 0x0096), actor[1], actor.Length) is (14, 0, 38) or (15, 22, 42) or
+                     (18, 23 or 132, 42) or (19, 121, 42) or (20, 133, 42) &&
+                     Word(actor, 10) is 14 or 0x10e && due <= now &&
                      Word(actor, 24) == ushort.MaxValue && (Word(actor, 8) == 0 || items.Records.ContainsKey(Word(actor, 8))) &&
                      items.Records.TryGetValue(Word(actor, 28), out byte[]? self) && ReferenceEquals(actor, self))
                 ItemStore.Put32(actor, 14, now);
@@ -5014,6 +5015,7 @@ public sealed class EpisodeTwoStartSession
                 {
                     uint randomBefore = ItemStore.Read32(data, 0x4fca);
                     if (!(allowCapturedLevelTwentyFirstMove || allowCapturedLevelTwentyArrivalAction9 ||
+                          coldStartConnector && Word(data, 0x0096) == 20 ||
                           allowCapturedLevelTwentySecondFrontier ||
                           allowCapturedLevelTwentyThirdFrontier || allowCapturedLevelTwentyFourthFrontier ||
                           allowCapturedLevelTwentyFifthFrontier || allowCapturedLevelTwentySixthFrontier ||
@@ -5139,6 +5141,7 @@ public sealed class EpisodeTwoStartSession
             }
             else if ((actor[10] & 1) != 0 && due < now &&
                 (UsesRecoveredGeneratedActorHandler(actor) || frostGiantOrElemental ||
+                 coldStartConnector && Word(data, 0x0096) == 20 && actor[1] == 133 ||
                  coldStartConnector && Word(data, 0x0096) == 17 && actor[1] == 5 && Word(actor, 24) == ushort.MaxValue ||
                  capturedLevelNineMovementInProgress && Word(data, 0x0096) == 9 && actor[1] == 23 ||
                  allowCapturedLevelNineteenDownStairRoute && actor[1] == 119 ||
@@ -5463,7 +5466,6 @@ public sealed class EpisodeTwoStartSession
     bool RunGeneratedSpecies119DueTurn(byte[] data, RecoveredEpisodeTwoStartWorld stagedWorld,
         ItemStore items, byte[] actor, uint now, List<string> messages)
     {
-        // The caller admits this path only from native-fingerprinted level-twenty movement frontiers.
         bool captured = actor.Length == 46 && actor[1] == 119;
         if (!captured) return false;
 

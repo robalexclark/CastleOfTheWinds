@@ -52,6 +52,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level == 20 && actor.Length == 46 && actor[1] == 119 && actor[18] == 3;
 
     internal static bool SupportsLevelTwentyStoneGiant(ushort level, ReadOnlySpan<byte> actor) =>
+        level == 20 && actor.Length == 42 && actor[1] == 24 && actor[18] == 2 ||
         level == 20 && actor.Length == 46 && actor[1] == 79 && actor[18] == 3 &&
         actor.Slice(34, 12).SequenceEqual(Convert.FromHexString("091204310912040109120421"));
 
@@ -273,7 +274,8 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(levelNineCreature && flags == 0x010f) &&
                 !(levelElevenBullMan && flags == 0x0e) &&
                 !(frostGiantOrElemental && flags is 0x040f or 0x050f or 0x87 or 0x187) &&
-                !(levelTwentyHornedDevil && flags is 0x040f or 0x0487) ||
+                !(levelTwentyStoneGiant && flags is 0x010f or 0x0187) &&
+                !(levelTwentyHornedDevil && flags is 0x040f or 0x0487 or 0x050f or 0x0587) ||
             actor[21] is > 7 and not 0xff || health == 0 || health > maximumHealth ||
             (Word(data, 0x0092) != 0 && Word(data, 0x0090) == 0))
             throw new NotSupportedException($"C2 generated-floor player melee is not recovered for level{level} species{actor[1]} record{actor.Length} flags0x{flags:X4} state0x{data[0x4fce]:X2} damage{Word(data, 0x0092)}d{Word(data, 0x0090)}+{Word(data, 0x0094)}.");

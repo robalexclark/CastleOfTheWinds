@@ -836,16 +836,16 @@ public static class ApplicationSaveSelfTest
                 EpisodeTwoApplicationSaveRecovery.Create(image, nativeSave);
             CompareActiveFloorLoad(managed, state, route, floorLevel, expectedObjects, expectedCaches);
         }
-        if (floorLevel is >= 6 and <= 18)
+        if (floorLevel is >= 6 and <= 20)
         {
             // Original cold loader, then all directions from arrival and each walkable neighbour.
             using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
             ushort[] prefixes = floorLevel switch
             {
-                8 => [0, 1, 3, 5],
+                8 or 19 => [0, 1, 3, 5],
                 10 => [0, 1, 2, 3, 6, 7, 8],
                 11 or 13 or 15 or 17 or 18 => [0, 1, 2, 3, 4, 5, 6, 7, 8],
-                14 => [0, 1, 5],
+                14 or 20 => [0, 1, 5],
                 16 => [0, 1, 2, 3, 4, 5, 8],
                 12 => [0, 1, 2, 5],
                 _ => [0, 3, 4, 5]
@@ -860,6 +860,17 @@ public static class ApplicationSaveSelfTest
                 var result = resumed.Move(action);
                 var after = resumed.World;
                 byte[] segment = after.Player.Data;
+                if (floorLevel == 20 && first == 5 && action is 5 or 6)
+                {
+                    // CASTLE2 reloads the roster in map object order after these Stone Giant encounters.
+                    var loaded = EpisodeTwoApplicationSaveRecovery.CreateCold(image, resumed.EncodeApplicationSave()).Player;
+                    byte[] roster = loaded.Items[Word(loaded.Data, 0x4fd2)];
+                    byte[] positions = Enumerable.Range(0, Word(roster, 0))
+                        .SelectMany(i => loaded.Items[Word(roster, 4 + 2 * i)].AsSpan(22, 2).ToArray()).ToArray();
+                    if (Word(loaded.Data, 0x4e02) != 36 || !positions.AsSpan().SequenceEqual(Convert.FromHexString(
+                        "370b390e370c3b0c3b12210c0324131135271d0c2f0c03251a0c2d25072b3d261f0c3b26350c390c3c0c")))
+                        throw new InvalidDataException("Level 20 health or creature order differs from the original loader.");
+                }
                 if (floorLevel == 18 && (first, action) is (6, 7) or (7, 6) &&
                     result.Message != "You trigger a hidden glyph!")
                     throw new InvalidDataException($"Level 18 glyph differs from native: {result.Message}.");
@@ -902,6 +913,8 @@ public static class ApplicationSaveSelfTest
                 16 => "eb988d2ddafa685e2ced25891d951fe4c014de68caa4e05a1548f9d3c5d12c9f",
                 17 => "0ef0ac30c05985135c52922573f8c3b5f8fd8f0b7081b96e7b7bc5179e8474a7",
                 18 => "3694e135679c2a491eb8767b8a715e7186363d3857b0790a5a4d18fbfb993aef",
+                19 => "655974f4ba0fe3d75f5a393a22b47aa2b38ab8cc7938ecfb7c50c11e77a312bb",
+                20 => "7b28b7dce6f27adcad59501fff6b1d1cfef136e86fe269e350f20aa5c7a8589e",
                 _ => throw new InvalidDataException()
             };
             string actual = Convert.ToHexStringLower(hash.GetHashAndReset());
