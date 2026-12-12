@@ -2509,6 +2509,30 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             self.assertIsNone(approach('/game',(41,39),64,64,20,target_handle=52322))
             self.assertEqual(shots,[(41,39),(42,38)][:expected])
 
+    def test_recorded_move_intercept_keeps_shielded_boss_volley(self):
+        # POST 855. The route requested movement but the movement handler fired instead.
+        for health,hit,expected in [(27,True,1),(24,True,0),(27,False,0)]:
+            player=dict(area=20,x=36,y=36,health=36,maximumHealth=36,mana=14,maximumMana=21,
+                        deathReason=None,story=None,spells=[dict(index=i,canCast=True,manaCost=1) for i in (3,4,5)])
+            view=dict(objects=[dict(position=dict(x=38,y=39),state=[60,96])])
+            shots=[]
+            def read(path,body=None,**kwargs):
+                if path.endswith('/scene'):return dict(scene=view)
+                if body is None:return dict(state=player)
+                player.update(health=health,mana=10 if health==27 else 13,message='The Magic Arrow hit Hrungnir!\r\nHrungnir throws a boulder at you and hits!' if hit else '')
+                return player
+            def cast(prefix,target,boss):
+                shots.append(target)
+                player.update(health=12,mana=12)
+                return player
+            approach=actual('approach_target',request=read,route_to=lambda *a,**k:[8],directions=DIRECTIONS,
+                should_cast_campaign_phase_door=lambda *a:False,boss_withdrawal_step=lambda *a:None,
+                visible_bolt_target=lambda *a,**k:(38,39),has_player_shield=lambda *a:True,actor_within=lambda *a:True,
+                http_request=lambda *a:dict(state=dict(records={'24636':'104a54005a00'})),
+                graphics=graphics(),creature_definitions=b'',cast_training_bolt=cast)
+            self.assertIsNone(approach('/game',(38,39),64,64,20,target_handle=24636))
+            self.assertEqual(shots,[(38,39)]*expected)
+
     def test_recorded_boss_approach_does_not_walk_back_into_withdrawal(self):
         # Replay positions immediately after the first recorded boulder hit.
         state=dict(x=40,y=6,area=20,health=27,maximumHealth=36,mana=18,maximumMana=21,

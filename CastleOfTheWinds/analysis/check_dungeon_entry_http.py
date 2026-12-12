@@ -2326,6 +2326,9 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
                       withdrawal=step_away,auto_phase_door=(planned_retreat and level>=3) or (level==20 and target_handle is not None),
                       training_target_positions=targets,replan_after_rest=planned_retreat,
                       phase_door_positions=phase_door_positions)
+        # A movement request may have fired at the tracked boss instead of stepping.
+        following_boss_shot=(level==20 and target_handle is not None and (state["x"],state["y"])==origin and
+                             "The Magic Arrow hit Hrungnir!" in state.get("message","").splitlines())
         if state['deathReason'] or state['area']!=level:return None
         if target_handle is None and not allow_close_combat and state['health']*2<=state['maximumHealth'] and \
                 (state['x'],state['y'])!=(origin[0]+dx,origin[1]+dy) and actor_within(prefix,state,4):
