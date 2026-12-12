@@ -539,6 +539,26 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertIsNotNone(result)
         self.assertEqual((result['x'],result['y'],index),(16,25,19))
 
+    def test_critical_walk_uses_intermediate_cover_but_does_not_rest_there(self):
+        player=dict(area=20,x=5,y=5,health=17,maximumHealth=36,deathReason=None)
+        view=dict(width=10,height=10,cells=[dict(terrain=0)]*100,
+                  objects=[dict(position=dict(x=0,y=0),state=[1,0])])
+        moves=[]
+        def read(path,body=None,**kwargs):
+            if body is None:return dict(scene=view)
+            moves.append(body['action'])
+            return dict(player,x=6,y=6)
+        def route(prefix,goals,*args,**kwargs):
+            return [4] if (8,8) in goals and not moves else None
+        walk=actual('walk_to_final_floor_safe_recovery',request=read,route_to=route,
+            training_actor_state=lambda *a:(None,None,True),
+            eligible_training_actor_profiles=lambda *a:[((0,0),90,90,74,False)],
+            actor_within=lambda *a:False,ranged_actor_can_interrupt_rest=lambda *a:True,
+            actor_safe=rules.actor_safe,directions=DIRECTIONS,graphics=bytes(300))
+        result=walk('/api/games/test',player)
+        self.assertEqual(moves,[4])
+        self.assertEqual((result['x'],result['y']),(6,6))
+
     def test_final_floor_safe_walk_stops_after_damage(self):
         with gzip.open(Path(__file__).with_name('fixtures')/'area20-manticore-safe-walk.json.gz','rt') as source:
             fixture=json.load(source)
@@ -551,7 +571,8 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             training_actor_state=lambda *a:actor_state,eligible_training_actor_profiles=rules.training_actor_profiles,
             actor_within=lambda *a:False,ranged_actor_can_interrupt_rest=lambda *a:True,actor_safe=rules.actor_safe,
             directions=DIRECTIONS,graphics=graphics())
-        self.assertIsNone(walk('/api/games/test',player))
+        interrupted=walk('/api/games/test',player)
+        self.assertEqual((interrupted['x'],interrupted['health']),(25,29))
         self.assertEqual(moves,[3])
 
     def test_recorded_crowded_final_floor_escapes_before_second_hit(self):
@@ -2941,6 +2962,26 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         result=retreat('/api/games/test',capture['before'])
         self.assertEqual((result['health'],result['mana']),(36,21))
         self.assertEqual(calls,['phase','walk','recover'])
+
+    def test_critical_relocation_rechecks_walk_at_shield_and_phase_reserve(self):
+        player=dict(area=20,x=43,y=45,health=17,maximumHealth=36,mana=4,maximumMana=21,
+                    spells=[dict(index=i,canCast=True,manaCost=1) for i in (4,5)],deathReason=None)
+        landings=iter([(52,49,3),(44,39,2)])
+        walks=[]
+        def phase(prefix):
+            x,y,mana=next(landings,(None,None,None))
+            self.assertIsNotNone(x,'Spent Shield and escape reserve before retrying the walk')
+            return dict(player,x=x,y=y,mana=mana)
+        def walk(prefix,state):
+            walks.append((state['x'],state['y']))
+            if state['mana']==2:return dict(state,y=28)
+        retreat=actual('retreat_final_floor_for_recovery',
+            request=lambda path:dict(scene=dict(width=1,height=1,cells=[dict(terrain=18)])),
+            actor_within=lambda *a:False,ranged_actor_can_interrupt_rest=lambda prefix,state:state['y']>28,
+            cast_phase_door=phase,walk_to_final_floor_safe_recovery=walk,
+            recover_before_hrungnir_locally=lambda prefix,state:dict(state,health=36,mana=21))
+        self.assertEqual(retreat('/api/games/test',player)['mana'],21)
+        self.assertEqual(walks,[(52,49),(44,39)])
 
     def test_recorded_critical_landing_tries_safe_walk_before_third_phase(self):
         with gzip.open(Path(__file__).with_name('fixtures')/'area20-critical-phase-landings.json.gz','rt') as f:

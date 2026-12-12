@@ -3011,9 +3011,11 @@ def avoid_hrungnir_stair_companion(prefix,state):
     return None
 
 def walk_to_final_floor_safe_recovery(prefix,state):
+    # A partial walk has already advanced the game. Reassess threats from its last move.
+    moved=None
     for _ in range(32):
         if not actor_within(prefix,state,4) and not ranged_actor_can_interrupt_rest(prefix,state):return state
-        if actor_within(prefix,state,1):return None
+        if actor_within(prefix,state,1):return moved
         scene=request(prefix+'/scene')['scene'];width,height=scene['width'],scene['height']
         actors=[(obj['position']['x'],obj['position']['y']) for obj in scene['objects'] if any(obj['state'][:2])]
         data,records,_=training_actor_state(prefix,state)
@@ -3023,7 +3025,12 @@ def walk_to_final_floor_safe_recovery(prefix,state):
                if actor_safe((x,y),actors,4) and actor_safe((x,y),ranged,10)}
         excluded={(x+dx,y+dy) for x,y in actors for dx in (-1,0,1) for dy in (-1,0,1)}
         path=route_to(prefix,goals,width,height,allow_doors=True,allow_events=True,excluded_positions=excluded)
-        if not path:return None
+        if not path and state['health']*2<=state['maximumHealth']:
+            # Gain separation inside crowded rooms. Rest still requires full clearance.
+            staging={(x,y) for y in range(height) for x in range(width)
+                     if actor_safe((x,y),actors,2) and actor_safe((x,y),ranged,7)}
+            path=route_to(prefix,staging,width,height,allow_doors=True,allow_events=True,excluded_positions=excluded)
+        if not path:return moved
         dx,dy=directions[path[0]-1];point=(state['x']+dx,state['y']+dy)
         distance=lambda a,b:max(abs(a[0]-b[0]),abs(a[1]-b[1]))
         separation=lambda a,b:(distance(a,b),abs(a[0]-b[0])+abs(a[1]-b[1]))
@@ -3032,11 +3039,12 @@ def walk_to_final_floor_safe_recovery(prefix,state):
                     for actor in actors if distance((state['x'],state['y']),actor)<=2) or
                 any(separation(point,actor)<=separation((state['x'],state['y']),actor)
                     for actor in ranged if distance((state['x'],state['y']),actor)<=10)):
-            return None
+            return moved
         health=state['health'];state=request(prefix+'/move',{'action':path[0]},withdrawal=True)
+        moved=state
         if state['deathReason'] or state['area']!=20:return state
-        if state['health']<health:return None
-    return None
+        if state['health']<health:return moved
+    return moved
 
 def retreat_final_floor_for_recovery(prefix,state,require_safe=False):
     scene=request(prefix+'/scene')['scene']
@@ -3051,10 +3059,12 @@ def retreat_final_floor_for_recovery(prefix,state,require_safe=False):
     phase=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and
                 spell['manaCost']<=state['mana']),None)
     reserve=sum(spell['manaCost'] for spell in state['spells'] if spell['index'] in (4,5) and spell['canCast'])
+    reserve_walk_attempted=False
     if ((state['health']*2<=state['maximumHealth'] and state['mana']<=reserve or
          state['health']*4>=state['maximumHealth']*3 and state['mana']*2<state['maximumMana'] and
          not actor_within(prefix,state,1)) and
             (actor_within(prefix,state,4) or ranged_actor_can_interrupt_rest(prefix,state))):
+        reserve_walk_attempted=state['mana']<=reserve
         safe_walk_attempted=True
         walked=walk_to_final_floor_safe_recovery(prefix,state)
         if walked is not None:
@@ -3109,9 +3119,10 @@ def retreat_final_floor_for_recovery(prefix,state,require_safe=False):
             phase=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and
                         spell['manaCost']<=state['mana']),None)
             reserve=sum(spell['manaCost'] for spell in state['spells'] if spell['index'] in (4,5) and spell['canCast'])
-            if (not safe_walk_attempted and
-                    (state['mana']<=reserve or relocations>0 and not actor_within(prefix,state,2))):
+            if ((not reserve_walk_attempted and state['mana']<=reserve) or
+                    (not safe_walk_attempted and relocations>0 and not actor_within(prefix,state,2))):
                 safe_walk_attempted=True
+                reserve_walk_attempted=state['mana']<=reserve
                 walked=walk_to_final_floor_safe_recovery(prefix,state)
                 if walked is not None:
                     state=walked
