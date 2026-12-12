@@ -2988,11 +2988,10 @@ def ranged_actor_can_interrupt_rest(prefix,state,actor_state=None):
     return any(species in (1,55,74) and max(abs(x-state['x']),abs(y-state['y']))<=10
                for (x,y),_,_,species,_ in eligible_training_actor_profiles(data,records,True))
 
-def recover_wounded_hrungnir_locally(prefix,state):
+def recover_before_hrungnir_locally(prefix,state):
     if actor_within(prefix,state,4) or ranged_actor_can_interrupt_rest(prefix,state):return state
     data,records,_=training_actor_state(prefix,state)
-    if any(species==74 and health<maximum for _,health,maximum,species,_ in
-           eligible_training_actor_profiles(data,records,True)):
+    if any(species==74 for _,_,_,species,_ in eligible_training_actor_profiles(data,records,True)):
         return recover_safely(prefix,state)
     return state
 
@@ -3128,7 +3127,7 @@ def retreat_final_floor_for_recovery(prefix,state,require_safe=False):
             local_recovery_attempted=True
             if walked_for_low_mana and state['health']*4>=state['maximumHealth']*3 and state['mana']*2<state['maximumMana']:
                 state=rest_for_mana(prefix)
-            else:state=recover_wounded_hrungnir_locally(prefix,state)
+            else:state=recover_before_hrungnir_locally(prefix,state)
             if state['deathReason'] or state['area']!=20:return state
             if final_floor_resources_ready(state):return state
         if state['health']*2<=state['maximumHealth']:

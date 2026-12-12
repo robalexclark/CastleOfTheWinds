@@ -22,7 +22,7 @@ def actual(name, **namespace):
     namespace.setdefault('final_floor_boss_wounded',set())
     if name=='retreat_final_floor_for_recovery':
         namespace.setdefault('avoid_hrungnir_stair_companion',lambda prefix,state:state)
-        namespace.setdefault('recover_wounded_hrungnir_locally',lambda prefix,state:state)
+        namespace.setdefault('recover_before_hrungnir_locally',lambda prefix,state:state)
         namespace.setdefault('recover_safely',lambda prefix,state:state)
         namespace.setdefault('walk_to_final_floor_safe_recovery',lambda *a:None)
         namespace.setdefault('training_actor_state',lambda *a:(None,None,None))
@@ -2599,20 +2599,34 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertEqual(moves,list(range(6)));self.assertEqual(rests,[6])
         self.assertEqual((result['health'],result['mana']),(36,21))
 
+    def test_safe_landing_433_recovers_before_unwounded_hrungnir(self):
+        state=dict(area=20,x=48,y=30,health=20,maximumHealth=36,mana=9,maximumMana=21,
+                   deathReason=None,spells=[],useMenu=[dict(handle=24588,enabled=True)])
+        actors=[((40,37),25,25,72,False),((33,40),90,90,74,False)]
+        local=actual('recover_before_hrungnir_locally',training_actor_state=lambda *a:(None,None,False),
+            eligible_training_actor_profiles=lambda *a:actors,actor_within=lambda *a:False,
+            ranged_actor_can_interrupt_rest=lambda *a:False,
+            recover_safely=lambda prefix,state:dict(state,health=36,mana=21))
+        retreat=actual('retreat_final_floor_for_recovery',
+            request=lambda path:dict(scene=dict(width=1,height=1,cells=[dict(terrain=18)])),
+            actor_within=lambda *a:False,ranged_actor_can_interrupt_rest=lambda *a:False,
+            recover_before_hrungnir_locally=local,route_to=lambda *a,**k:self.fail('Skipped safe recovery'))
+        self.assertTrue(rules.final_floor_resources_ready(retreat('/api/games/test',state)))
+
     def test_wounded_hrungnir_prefers_safe_same_floor_recovery(self):
         player=dict(area=20,x=30,y=30,health=22,maximumHealth=36,mana=16,maximumMana=21,deathReason=None)
         actors=[((9,32),66,90,74,False)]
         calls=[]
         def recover(prefix,state):calls.append('rest');return dict(state,health=36,mana=21)
-        local=actual('recover_wounded_hrungnir_locally',training_actor_state=lambda *a:(None,None,False),
+        local=actual('recover_before_hrungnir_locally',training_actor_state=lambda *a:(None,None,False),
             eligible_training_actor_profiles=lambda *a:actors,actor_within=lambda *a:False,
             ranged_actor_can_interrupt_rest=lambda *a:False,recover_safely=recover)
         result=local('/api/games/test',player)
         self.assertEqual((result['health'],result['mana'],calls),(36,21,['rest']))
         actors[:]=[((9,32),90,90,74,False)]
-        self.assertIs(local('/api/games/test',player),player)
-        self.assertEqual(calls,['rest'])
-        threatened=actual('recover_wounded_hrungnir_locally',actor_within=lambda *a:True,
+        self.assertEqual(local('/api/games/test',player)['health'],36)
+        self.assertEqual(calls,['rest','rest'])
+        threatened=actual('recover_before_hrungnir_locally',actor_within=lambda *a:True,
                           ranged_actor_can_interrupt_rest=lambda *a:False,
                           training_actor_state=lambda *a:self.fail('Inspected boss during nearby threat'))
         self.assertIs(threatened('/api/games/test',player),player)
@@ -2625,7 +2639,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         retreat=actual('retreat_final_floor_for_recovery',
             request=lambda path:dict(scene=dict(width=1,height=1,cells=[dict(terrain=18)])),
             actor_within=lambda *a:False,ranged_actor_can_interrupt_rest=lambda *a:False,
-            recover_wounded_hrungnir_locally=local,route_to=lambda *a,**k:self.fail('Moved before local recovery'))
+            recover_before_hrungnir_locally=local,route_to=lambda *a,**k:self.fail('Moved before local recovery'))
         result=retreat('/api/games/test',player)
         self.assertEqual((result['area'],result['health'],calls),(20,36,['recover']))
 
@@ -2903,7 +2917,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             request=lambda path:dict(scene=dict(width=1,height=1,cells=[dict(terrain=18)])),
             actor_within=lambda *a:False,ranged_actor_can_interrupt_rest=lambda prefix,state:state['y']>=30,
             cast_phase_door=lambda *a:self.fail('Spent the remaining escape mana before trying a safe walk'),
-            walk_to_final_floor_safe_recovery=walk,recover_wounded_hrungnir_locally=recover)
+            walk_to_final_floor_safe_recovery=walk,recover_before_hrungnir_locally=recover)
         result=retreat('/api/games/test',player)
         self.assertEqual((result['health'],result['mana']),(36,21))
         self.assertEqual(calls,['walk','recover'])
@@ -2923,7 +2937,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             request=lambda path:dict(scene=dict(width=1,height=1,cells=[dict(terrain=18)])),
             actor_within=lambda *a:False,ranged_actor_can_interrupt_rest=lambda prefix,state:state['x']!=14,
             training_actor_state=lambda *a:(data,records,True),eligible_training_actor_profiles=rules.training_actor_profiles,
-            cast_phase_door=phase,walk_to_final_floor_safe_recovery=walk,recover_wounded_hrungnir_locally=recover)
+            cast_phase_door=phase,walk_to_final_floor_safe_recovery=walk,recover_before_hrungnir_locally=recover)
         result=retreat('/api/games/test',capture['before'])
         self.assertEqual((result['health'],result['mana']),(36,21))
         self.assertEqual(calls,['phase','walk','recover'])
