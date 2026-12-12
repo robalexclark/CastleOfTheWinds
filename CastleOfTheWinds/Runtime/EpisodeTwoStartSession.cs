@@ -1839,6 +1839,8 @@ public sealed class EpisodeTwoStartSession
             if (pendingClairvoyanceTarget || pendingLightTarget || pendingMagicArrowTarget) throw new NotSupportedException("Choose a map tile for the pending target first.");
             if (!movementAllowed) throw new NotSupportedException("Cold-start Episode Two application-save movement is not yet recovered.");
             ushort currentLevel = Word(data, 0x0096);
+            if (coldStartConnector && currentLevel is >= 13 and <= 15 && action is >= 1 and <= 8)
+                return MoveGeneratedDungeonFloor(action);
             if (currentLevel == 14 && action is >= 1 and <= 8 &&
                 (generatedFloorNextHandle is 0x68c6 or 0x68ca))
             {
@@ -3630,6 +3632,7 @@ public sealed class EpisodeTwoStartSession
         if (!EpisodeTwoPlayerMovementRules.MoveGeneratedDungeonFloorStep(data, tileDefinitions, tileRevealMarkers, action,
                 supportedSpikeTrap || randomTrapdoor || capturedFallingTrapdoor, allowFloorObject,
                 allowStoryPageTwelve: destination is { } eventTarget && data[0x0cf2 + (eventTarget.Y * 64 + eventTarget.X) * 3] == 0x0d,
+                coldLoad: coldStartConnector,
                 allowCapturedRouteDoor: capturedLevelTwelveRouteTurn,
                 allowCapturedLevelThirteenMove: Word(data, 0x0096) == 13,
                 allowCapturedLevelNineteenMove: capturedLevelNineteenFirstMove,
@@ -4984,6 +4987,14 @@ public sealed class EpisodeTwoStartSession
                     throw new NotSupportedException($"C2 species97 turn is unrecovered at ({actor[23]},{actor[22]}), flags 0x{ItemStore.Word(actor, 10):x4}, due 0x{due:x8}, world 0x{now:x8}, RNG 0x{ItemStore.Read32(data, 0x4fca):x8}.");
                 actorActive |= manticoreActive;
             }
+            else if (coldStartConnector && Word(data, 0x0096) == 15 && actor[1] == 118 &&
+                     Word(actor, 24) == ushort.MaxValue && due >= now)
+                continue;
+            else if (coldStartConnector && (Word(data, 0x0096), actor[1], actor.Length) is (14, 0, 38) or (15, 22, 42) &&
+                     Word(actor, 10) == 14 && due < now &&
+                     Word(actor, 24) == ushort.MaxValue && (Word(actor, 8) == 0 || items.Records.ContainsKey(Word(actor, 8))) &&
+                     items.Records.TryGetValue(Word(actor, 28), out byte[]? self) && ReferenceEquals(actor, self))
+                ItemStore.Put32(actor, 14, now);
             else if (allowCapturedLevelFourteenFrontier && IsCapturedLevelFourteenInactiveActor(data, actor, due, now))
                 BinaryPrimitives.WriteUInt32LittleEndian(actor.AsSpan(14), now);
             else if (allowCapturedLevelNineteenDownStairRoute && actor[1] == 119 && due >= now)
@@ -5128,6 +5139,7 @@ public sealed class EpisodeTwoStartSession
                  capturedLevelNineMovementInProgress && Word(data, 0x0096) == 9 && actor[1] == 23 ||
                  allowCapturedLevelNineteenDownStairRoute && actor[1] == 119 ||
                  coldStartConnector && Word(data, 0x0096) == 11 && actor[1] == 21 ||
+                 coldStartConnector && Word(data, 0x0096) == 15 && actor[1] == 118 && Word(actor, 24) == ushort.MaxValue ||
                  (capturedLevelElevenSecondMove || capturedLevelElevenThirdMove || capturedLevelElevenThirdMoveBranch ||
                   capturedLevelElevenFourthMove || capturedLevelElevenFourthMoveBranch || capturedLevelTenReturnDown ||
                   capturedLevelElevenSecretRouteTurn) &&

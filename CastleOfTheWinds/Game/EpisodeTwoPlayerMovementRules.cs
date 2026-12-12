@@ -10,13 +10,14 @@ public static class EpisodeTwoPlayerMovementRules
         bool allowCapturedRouteDoor = false,
         bool allowCapturedLevelThirteenMove = false, bool allowCapturedLevelNineteenMove = false,
         bool allowCapturedLevelTwentyMove = false, bool allowCapturedLevelFourteenMove = false,
-        bool advanceCalendar = true,
+        bool advanceCalendar = true, bool coldLoad = false,
         Action<string>? dayEffectExpired = null, Action<ushort>? advanceTimedEffects = null)
     {
         if (data.Length < 0x5000 || tileDefinitions.Length < 256 || action is < 1 or > 8)
             throw new ArgumentException("Expected a C2 world, tile definitions and a direction action.");
         ushort level = Word(data, 0x0096);
         int size = level switch { 3 => 48, 4 => 56, 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 => 64,
+            14 or 15 when coldLoad => 64,
             13 when allowCapturedLevelThirteenMove => 64, 14 when allowCapturedLevelFourteenMove => 64,
             19 when allowCapturedLevelNineteenMove => 64,
             20 when allowCapturedLevelTwentyMove => 64, _ => 0 };

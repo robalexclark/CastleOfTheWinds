@@ -836,7 +836,7 @@ public static class ApplicationSaveSelfTest
                 EpisodeTwoApplicationSaveRecovery.Create(image, nativeSave);
             CompareActiveFloorLoad(managed, state, route, floorLevel, expectedObjects, expectedCaches);
         }
-        if (floorLevel is >= 6 and <= 12)
+        if (floorLevel is >= 6 and <= 15)
         {
             // Original cold loader, then all directions from arrival and each walkable neighbour.
             using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
@@ -844,7 +844,8 @@ public static class ApplicationSaveSelfTest
             {
                 8 => [0, 1, 3, 5],
                 10 => [0, 1, 2, 3, 6, 7, 8],
-                11 => [0, 1, 2, 3, 4, 5, 6, 7, 8],
+                11 or 13 or 15 => [0, 1, 2, 3, 4, 5, 6, 7, 8],
+                14 => [0, 1, 5],
                 12 => [0, 1, 2, 5],
                 _ => [0, 3, 4, 5]
             };
@@ -879,6 +880,9 @@ public static class ApplicationSaveSelfTest
                 10 => "d9a9d31a1760f2b27c81885e2196ec97ff4198617b3668549d33aafaade888a9",
                 11 => "913a3f7ac48c000d6d3d083e90df0185960ac7fe616e983009c47f25fd1dee1e",
                 12 => "7ec04272c73ee60d120d85462c639f3ed67230d902ed904178db6efab55da141",
+                13 => "fd6bd32a9d871b6fca6f911d9c1a128211a879414cdfa5c7057b97f6f7650727",
+                14 => "e16876045cc2ea4bb203e19a43c54dfa5dc5af6fedcca753afdbce27380217f7",
+                15 => "ba992e7486a7989861e422ed049d62518504c7af2d72f939e4709be92c7aebc7",
                 _ => throw new InvalidDataException()
             };
             string actual = Convert.ToHexStringLower(hash.GetHashAndReset());
