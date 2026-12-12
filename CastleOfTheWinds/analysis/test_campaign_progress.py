@@ -93,6 +93,9 @@ class CampaignProgressTest(unittest.TestCase):
                 (13,1,36,False,True,True,'bolt'),
                 (13,1,36,True,False,True,'bolt'),
                 (13,1,36,True,True,False,'phase'),
+                (20,1,55,True,True,True,'phase'),
+                (20,2,55,True,True,True,'bolt'),
+                (19,1,55,True,True,True,'bolt'),
                 (7,1,36,True,True,True,'bolt'),
                 (21,1,36,True,True,True,'bolt')):
             with self.subTest(area=area,distance=distance,species=species,
@@ -110,7 +113,7 @@ class CampaignProgressTest(unittest.TestCase):
                 n=vars(rules).copy();n.update(http_request=http,has_timed_effect=lambda *a:False,
                     has_player_shield=lambda *a:True,creature_definitions=b'',graphics=b'',
                     can_cast_training_bolt=lambda *a:True,
-                    visible_bolt_target=lambda *a,**kw:(43,39),
+                    visible_bolt_target=lambda *a,**kw:None if kw.get('species_filter') is not None else (43,39),
                     cast_training_bolt=lambda *a:'bolt',cast_phase_door=lambda *a:'phase',
                     church_visits={},church_visit_session=None)
                 exec(self.functions('request','reset_church_visit_session'),n)

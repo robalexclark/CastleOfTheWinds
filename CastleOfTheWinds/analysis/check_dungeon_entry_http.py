@@ -891,7 +891,7 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                 any(obj['state'][:2]) and
                 max(abs(obj['position']['x']-player['x']),abs(obj['position']['y']-player['y']))<=1 and
                 bytes.fromhex(dev_state['records'][str(obj['state'][0]|obj['state'][1]<<8)])[1] in
-                ((3,36,53) if player['area']==20 else (3,36))
+                ((3,36,53,55) if player['area']==20 else (3,36))
                 for obj in scene['objects']):
             print('PUBLIC_ADJACENT_HIGH_DAMAGE_ESCAPE',player['health'],player['mana'],flush=True)
             return cast_phase_door(prefix)
