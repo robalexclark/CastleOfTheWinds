@@ -2485,6 +2485,30 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             with self.assertRaisesRegex(StopIteration,action):
                 approach('/game',(16,41),64,64,20,target_handle=53364)
 
+    def test_post_6910_keeps_shooting_visible_wounded_boss_only_with_reserves(self):
+        spells=[dict(index=i,canCast=True,manaCost=1) for i in (3,4,5)]
+        for hp,mana,shield,visible,wounded,expected in [
+                (27,10,True,True,True,2),(26,10,True,True,True,1),(27,2,True,True,True,1),
+                (27,10,False,True,True,1),(27,10,True,False,True,1),(27,10,True,True,False,1)]:
+            player=dict(area=20,x=44,y=38,health=27,maximumHealth=36,mana=11,maximumMana=21,
+                        deathReason=None,story=None,spells=spells)
+            actor=dict(position=dict(x=41,y=39),state=[98,204])
+            view=dict(objects=[actor],cells=[dict(flags=34)]*4096)
+            shots=[]
+            def cast(prefix,target,boss):
+                shots.append(target)
+                actor['position']=dict(x=42,y=38)
+                player.update(health=hp if len(shots)==1 else 15,mana=mana)
+                return player
+            approach=actual('approach_target',request=lambda path:dict(scene=view,state=player),
+                boss_withdrawal_step=lambda *a:3,can_cast_training_bolt=rules.can_cast_training_bolt,
+                visible_bolt_target=lambda *a,**k:None if shots and not visible else (1,1),
+                http_request=lambda *a:dict(state=dict(records={'52322':'104a54005a00' if wounded else '104a5a005a00'})),
+                has_player_shield=lambda *a:shield,actor_within=lambda *a:True,
+                graphics=graphics(),creature_definitions=bytes([3])*2048,cast_training_bolt=cast)
+            self.assertIsNone(approach('/game',(41,39),64,64,20,target_handle=52322))
+            self.assertEqual(shots,[(41,39),(42,38)][:expected])
+
     def test_recorded_boss_approach_does_not_walk_back_into_withdrawal(self):
         # Replay positions immediately after the first recorded boulder hit.
         state=dict(x=40,y=6,area=20,health=27,maximumHealth=36,mana=18,maximumMana=21,

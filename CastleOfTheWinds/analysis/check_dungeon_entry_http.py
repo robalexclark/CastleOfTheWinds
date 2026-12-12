@@ -2147,6 +2147,7 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
     mana_rest_positions=set()
     phase_door_attempted=False
     phase_door_positions=set()
+    following_boss_shot=False
     boss_withdrawal=None
     no_path=secret_progress=blocker_progress=0
     for steps in range(512):
@@ -2201,6 +2202,21 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
                     rested=rest_for_mana(prefix)
                     if rested['deathReason'] or rested['area']!=level:return None
                     if rested['mana']>state['mana'] or rested['health']!=state['health']:continue
+                if following_boss_shot:
+                    following_boss_shot=False
+                    # Keep the entry gate, but do not rest away damage during a shielded volley.
+                    costs={spell['index']:spell['manaCost'] for spell in state['spells'] if spell['canCast']}
+                    if (state['health']*4>=state['maximumHealth']*3 and {3,4,5}<=costs.keys() and
+                            state['mana']>=costs[3]+costs[4]+costs[5]):
+                        dev=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
+                        boss=bytes.fromhex(dev['records'][str(target_handle)])
+                        if (int.from_bytes(boss[2:4],'little')<int.from_bytes(boss[4:6],'little') and
+                                has_player_shield(dev) and visible_bolt_target(state,rendered,dev,creature_definitions,
+                                    {target},graphics=graphics,species_filter=74) is not None):
+                            state=cast_training_bolt(prefix,target,True)
+                            if state['deathReason'] or state['area']!=level:return None
+                            following_boss_shot=True
+                            continue
                 if level==20 and state.get('maximumMana',0)>0 and not final_floor_resources_ready(state):
                     return None
                 if level==20 and any(spell['index'] in (7,3) and spell['canCast'] and spell['manaCost']<=state['mana']
@@ -2214,6 +2230,7 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
                             dev=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
                             if visible_bolt_target(state,rendered,dev,creature_definitions,{target},
                                                    graphics=graphics,species_filter=74) is not None:
+                                following_boss_shot=True
                                 state=cast_training_bolt(prefix,target,True)
                                 if state['deathReason'] or state['area']!=level:return None
                                 continue
