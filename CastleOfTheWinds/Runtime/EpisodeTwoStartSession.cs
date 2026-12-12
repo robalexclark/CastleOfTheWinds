@@ -1839,7 +1839,7 @@ public sealed class EpisodeTwoStartSession
             if (pendingClairvoyanceTarget || pendingLightTarget || pendingMagicArrowTarget) throw new NotSupportedException("Choose a map tile for the pending target first.");
             if (!movementAllowed) throw new NotSupportedException("Cold-start Episode Two application-save movement is not yet recovered.");
             ushort currentLevel = Word(data, 0x0096);
-            if (coldStartConnector && currentLevel is >= 13 and <= 16 && action is >= 1 and <= 8)
+            if (coldStartConnector && currentLevel is >= 13 and <= 17 && action is >= 1 and <= 8)
                 return MoveGeneratedDungeonFloor(action);
             if (currentLevel == 14 && action is >= 1 and <= 8 &&
                 (generatedFloorNextHandle is 0x68c6 or 0x68ca))
@@ -3520,7 +3520,7 @@ public sealed class EpisodeTwoStartSession
                      EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeCapturedMeleeRecords(Word(data, 0x0096), targetRecord) ||
                      Word(data, 0x0096) == 4 && targetRecord[1] == 8 ||
                      Word(data, 0x0096) == 4 && targetRecord.Length == 38 && targetRecord[1] is 29 or 83) ||
-                    EpisodeTwoGeneratedPlayerMeleeActions.SupportsFrostGiant(Word(data, 0x0096), targetRecord) ||
+                    EpisodeTwoGeneratedPlayerMeleeActions.SupportsFrostGiantOrMagmaElemental(Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourteenThief(Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeCarrionCreeper(Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeManticore(Word(data, 0x0096), targetRecord) ||
@@ -4972,8 +4972,8 @@ public sealed class EpisodeTwoStartSession
                 }
             }
             uint due = BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14));
-            bool frostGiant = coldStartConnector && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFrostGiant(Word(data, 0x0096), actor);
-            if (frostGiant && due >= now) continue;
+            bool frostGiantOrElemental = coldStartConnector && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFrostGiantOrMagmaElemental(Word(data, 0x0096), actor);
+            if (frostGiantOrElemental && due >= now) continue;
             if (actor[1] == 1 && (allowCapturedLevelFourteenFrontier ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeSneakThief(Word(data, 0x0096), actor) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourSneakThief(Word(data, 0x0096), actor)))
@@ -5138,10 +5138,11 @@ public sealed class EpisodeTwoStartSession
                 actorActive = true;
             }
             else if ((actor[10] & 1) != 0 && due < now &&
-                (UsesRecoveredGeneratedActorHandler(actor) || frostGiant ||
+                (UsesRecoveredGeneratedActorHandler(actor) || frostGiantOrElemental ||
+                 coldStartConnector && Word(data, 0x0096) == 17 && actor[1] == 5 && Word(actor, 24) == ushort.MaxValue ||
                  capturedLevelNineMovementInProgress && Word(data, 0x0096) == 9 && actor[1] == 23 ||
                  allowCapturedLevelNineteenDownStairRoute && actor[1] == 119 ||
-                 coldStartConnector && Word(data, 0x0096) == 11 && actor[1] == 21 ||
+                 coldStartConnector && Word(data, 0x0096) is 11 or 17 && actor[1] == 21 ||
                  coldStartConnector && Word(data, 0x0096) == 15 && actor[1] == 118 && Word(actor, 24) == ushort.MaxValue ||
                  (capturedLevelElevenSecondMove || capturedLevelElevenThirdMove || capturedLevelElevenThirdMoveBranch ||
                   capturedLevelElevenFourthMove || capturedLevelElevenFourthMoveBranch || capturedLevelTenReturnDown ||
@@ -5152,7 +5153,7 @@ public sealed class EpisodeTwoStartSession
             {
                 bool handled = RunGeneratedDefaultActor(data, stagedWorld, items, actor, actorTarget, now, messages,
                     allowCapturedSpecialDescriptor: capturedLevelTwelveRouteTurn || capturedLevelTwelveFirstMoveTurn || capturedLevelTwelveSecondMoveTurn ||
-                        frostGiant ||
+                        frostGiantOrElemental ||
                         capturedLevelTwelveThirdMoveTurn ||
                         capturedLevelTwelveFourthMoveTurn ||
                         allowCapturedLevelNineteenDownStairRoute && actor[1] == 119 ||
