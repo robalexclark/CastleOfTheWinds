@@ -711,10 +711,15 @@ public static class EpisodeTwoLevelTransitionRecovery
             action == 8 && x == 35 && y == 24 ||
             action == 8 && x == y + 11 && y is >= 1 and <= 23 ||
             action == 1 && x == 12 && y is 0 or 1;
+        ushort daily = Word(data, 0x040c), hourly = Word(data, 0x040e);
+        bool HasQueue(ushort handle) => handle >= 0x6010 && world.Player.Items.TryGetValue(handle, out byte[]? queue) &&
+            queue.Length >= 14 && Word(queue, 0) <= Word(queue, 2) && queue.Length == 4 + Math.Max(1, (int)Word(queue, 0)) * 10;
         if (image.Sha256 != SourceHash || !capturedAction || Word(data, 0x0096) != 1 || data[0x4FCE] != 1 ||
             Word(data, 0x4FD2) != 0 || Word(data, 0x3D9C) != 0xA000 || Word(data, 0x0388) != 40 || Word(data, 0x038A) != 64 ||
             world.Width != 64 || world.Height != 40 ||
-            world.Player.PlayerHandle != 0x6000 || world.Player.Items.Count != 8 || world.MapObjects.Count != area.Objects.Length ||
+            world.Player.PlayerHandle != 0x6000 || world.Player.Items.Count != 8 + (daily == 0 ? 0 : 1) + (hourly == 0 ? 0 : 1) ||
+            daily != 0 && (!HasQueue(daily) || daily == hourly) || hourly != 0 && !HasQueue(hourly) ||
+            world.MapObjects.Count != area.Objects.Length ||
             world.ObjectHandles.Count != area.Objects.Length ||
             Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0CF2, 0x3000))) != ImportedLevelOneMapHash ||
             Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x3D96, 0x3F0))) != "27f8d5a5be663720475aaadb2dd9d22f58ed434dba1ef5d44f0d189fe74086a6")

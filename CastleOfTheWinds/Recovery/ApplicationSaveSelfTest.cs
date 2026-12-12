@@ -328,12 +328,31 @@ public static class ApplicationSaveSelfTest
             var session = new EpisodeTwoStartSession(games[1], imported, importedPartOne: true, showPartOneStory: true);
             session.AdvanceStory();
             var reload = EpisodeTwoApplicationSaveRecovery.CreateCold(games[1], session.EncodeApplicationSave());
+            var resumed = new EpisodeTwoStartSession(games[1], reload, importedPartOne: false, showPartOneStory: false,
+                movementAllowed: true, coldStartConnector: true);
             foreach (int pointer in new[] { 0x40c, 0x40e })
             {
                 byte[] queue = expected.Player.Items[Word(expected.Player.Data, pointer)];
                 if (!queue.AsSpan().SequenceEqual(reload.Player.Items[Word(reload.Player.Data, pointer)]))
                     throw new InvalidDataException("Episode II reload changed imported timed effects.");
             }
+            if (!resumed.Move(1).Moved) throw new InvalidDataException("Imported player could not move after reloading.");
+            var before = resumed.World.Player;
+            byte[] fast = before.Items[Word(before.Data, 0x40e)];
+            byte[] snapshot = before.Data.ToArray();
+            ItemStore.Put(fast, 6, 0xffff);
+            try { _ = resumed.Move(1); throw new InvalidDataException("Unsupported imported effect was silently skipped."); }
+            catch (NotSupportedException ex) when (ex.Message == "This timed effect needs additional effect integration.") { }
+            if (!snapshot.AsSpan().SequenceEqual(resumed.World.Player.Data) || Word(fast, 4) != 30)
+                throw new InvalidDataException("Rejected imported effect consumed a turn.");
+            ItemStore.Put(fast, 6, 62);
+            ushort flight = Word(before.Data, 0x4a34);
+            if (!resumed.Move(1).Moved) throw new InvalidDataException("Imported player could not move on Level 1.");
+            var after = resumed.World.Player;
+            if (Word(after.Items[Word(after.Data, 0x40e)], 4) != 29 ||
+                Word(after.Data, 0x4a34) != unchecked((ushort)(flight - 1)) ||
+                Word(after.Items[Word(after.Data, 0x40c)], 4) != 5)
+                throw new InvalidDataException("Level 1 movement did not dispatch the imported fast effect exactly once.");
         }
         Console.WriteLine($"PASS large multi-floor save ({save.Length} bytes): {caches.Count} caches round-trip with 32-bit timed-effect offset after all cache payloads.");
     }

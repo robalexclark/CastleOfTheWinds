@@ -988,7 +988,7 @@
     },
     {
       "path": "Recovery/EpisodeTwoLevelTransitionRecovery.cs",
-      "sha256": "133dfa8ee1051f73f5d6b13a1f9807a3f7c28ae9390bcabbbe4dbb97dcdceafb",
+      "sha256": "705a958fb085f1b36a77cc30365c52a15b3e7617423c75f1c2b34f91dfd206b0",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1404,7 +1404,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "dffe5430380a4fa2eca2732e623ab135407ed1a4ce4121c80790b17226ef8719",
+      "sha256": "5fca38c2ba5f3dfa5f6f99548982be57674d65cffea169f241585772127a0cc9",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

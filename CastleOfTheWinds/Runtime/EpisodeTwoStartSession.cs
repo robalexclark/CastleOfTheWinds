@@ -3083,7 +3083,8 @@ public sealed class EpisodeTwoStartSession
             string? shadeStoryText = levelTwoShadeStory ? ReadStoryPage(image, 3) : null;
             if (keepStory && !HasFreshKeepStoryState(data))
                 throw new NotSupportedException("The keep's repeat-story branch is not recovered.");
-            RecoveredEpisodeTwoStartWorld movementWorld = levelTwoConnector || levelTwo ? CloneWorld(world) : world;
+            bool fastEffects = levelOne && coldLevelOneMovement && Word(data, 0x040e) != 0;
+            RecoveredEpisodeTwoStartWorld movementWorld = levelTwoConnector || levelTwo || fastEffects ? CloneWorld(world) : world;
             byte[][] movementActors = levelTwo
                 ? EpisodeTwoLevelTwoRecovery.RequireSupportedMovementActors(image, movementWorld, action, importedPartOne)
                 : levelTwoReturnExitStep
@@ -3148,6 +3149,24 @@ public sealed class EpisodeTwoStartSession
                 runeBlockedByHelm: runeBlockedByHelm, allowLevelTwoShadeStory: levelTwoShadeStory || levelTwoShadeStoryReturn,
                 advancePlayerExpiry: deferQueuedExpiry,
                 beforePlayerPositionUpdate: levelTwoArchway ? () => { AdvanceLevelTwoActors(); AdvanceQueuedExpiry(); } : null);
+            if (moved && fastEffects)
+            {
+                ushort elapsed = checked((ushort)(ItemStore.Read32(movementData, 0x3d0a) - previousClock));
+                ushort ticks = EffectHours(data, elapsed);
+                if (ticks != 0)
+                {
+                    var items = new ItemStore(movementWorld, image);
+                    TimedDamageQueue.Advance(movementData, items, 0x040e, ticks, effect =>
+                    {
+                        if (effect.Type == 32) EpisodeTwoCreatureAttackActions.ApplyTimedPoisonGas(movementData, image, effect);
+                        else if (effect.Type == 62)
+                            expiredDayEffectMessage = EpisodeTwoEquipmentEffectRules.ApplyImmediate(movementData,
+                                effect.Type, effect.Parameter, effect.Arg0, effect.Arg1, false);
+                        else throw new NotSupportedException("This timed effect needs additional effect integration."); // recovery-guard: e2-timed-effects
+                    });
+                    movementWorld = CommitItemStore(movementWorld, items);
+                }
+            }
             if (!actorsAdvanced && moved && (levelTwo || levelTwoReturnExitStep || returnedLevelTwoReentry))
                 AdvanceLevelTwoActors();
             if (!levelTwoArchway) AdvanceQueuedExpiry();
