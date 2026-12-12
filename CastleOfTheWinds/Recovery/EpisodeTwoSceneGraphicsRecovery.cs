@@ -322,8 +322,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
         List<SceneObject> objects = [];
         Dictionary<int, SceneDraw> overlays = [];
         SceneDraw? visibleActor = null;
-        byte[]? seenActor = null;
-        int actorCell = -1;
+        Dictionary<int, SceneDraw> actors = [];
         for (int i = 0; i < cells.Length; i++)
         {
             short x = (short)(i % world.Width), y = (short)(i / world.Width);
@@ -347,16 +346,19 @@ public static class EpisodeTwoSceneGraphicsRecovery
                     byte[] definitions = image.Data(image.Segments[15]);
                     if (EpisodeTwoEntityGraphicsRules.IsVisible(world.Player.Data, new(x, y), actor[1], definitions, tiles, mapMode: true))
                     {
-                        // shortcut: multiple visible actors require roster-ordered redraws.
                         bool mirrored = EpisodeTwoEntityGraphicsRules.ShouldDraw(world.Player.Data, actor, definitions);
-                        if (visibleActor != null || (level == 2 && (cells[i].Terrain != 10 || overlays.ContainsKey(i) || mirrored)) ||
-                            (level == 3 && cells[i].Terrain is not (1 or 18))) return null;
-                        visibleActor = new(2, EpisodeTwoEntityGraphicsRules.ReadIconResourceId(definitions, actor[1]), left, top, 32, 32, mirrored);
-                        if (level == 2) overlays[i] = visibleActor.Value;
+                        SceneDraw icon = new(2, EpisodeTwoEntityGraphicsRules.ReadIconResourceId(definitions, actor[1]), left, top, 32, 32, mirrored);
+                        if (level == 2)
+                        {
+                            if (visibleActor != null || cells[i].Terrain != 10 || overlays.ContainsKey(i) || mirrored) return null;
+                            overlays[i] = icon;
+                            visibleActor = icon;
+                        }
                         else
                         {
-                            actorCell = i;
-                            seenActor = actor;
+                            if ((cells[i].Flags & 2) == 0 || cells[i].Terrain is not (1 or 16 or 18)) return null;
+                            if (mirrored && cells[i].Terrain == 16) overlays.Remove(i);
+                            actors.Add(i, icon);
                         }
                     }
                 }
@@ -370,7 +372,8 @@ public static class EpisodeTwoSceneGraphicsRecovery
             new(0x9208, null, 120), new(0x9209, null, 121), new(0x920a, null, 122), new(0x920b, null, 123)];
         HashSet<byte> buildings = [];
         List<SceneDraw> draws = [];
-        List<SceneDraw>? actorDraws = null;
+        Dictionary<int, List<SceneDraw>> repaints = [];
+        List<byte[]> seenActors = [];
         // 1088:0756 coalesces plain terrain within one row. Decorated tiles get their own background.
         int width = level == 2 ? 64 : world.Width, height = level == 2 ? 40 : world.Height;
         for (short y = 0; y < height; y++)
@@ -431,10 +434,10 @@ public static class EpisodeTwoSceneGraphicsRecovery
             AddSymbol(draws, resources, symbol, left, top);
             if (bitmap != 0) draws.Add(new(3, resources[0x4e0 + bitmap], left, top, 32, 32));
             if (overlays.TryGetValue(at, out var overlay)) draws.Add(overlay);
-            if (at == actorCell && visibleActor is { } actor)
+            if (actors.TryGetValue(at, out var actor))
             {
                 draws.Add(actor);
-                actorDraws = draws.GetRange(firstDraw, draws.Count - firstDraw);
+                repaints.Add(at, draws.GetRange(firstDraw, draws.Count - firstDraw));
             }
             x += run;
         }
@@ -443,9 +446,20 @@ public static class EpisodeTwoSceneGraphicsRecovery
             draws.Add(new(1, 0x9200, creature.X, creature.Y, 32, 32));
             draws.Add(creature);
         }
-        else if (actorDraws != null) draws.AddRange(actorDraws);
+        else if (repaints.Count != 0)
+        {
+            // CanComposeGeneratedTerrain verified each roster position against its map link.
+            byte[] roster = world.Player.Items[Word(world.Player.Data, 0x4FD2)];
+            for (int i = 0; i < Word(roster, 0); i++)
+            {
+                byte[] actor = world.Player.Items[Word(roster, 4 + 2 * i)];
+                if (!repaints.TryGetValue(actor[22] * world.Width + actor[23], out var repaint)) continue;
+                draws.AddRange(repaint);
+                seenActors.Add(actor);
+            }
+        }
         var used = draws.Where(draw => draw.Kind == 1).Select(draw => draw.ResourceId).ToHashSet();
-        return Package(image, world, cells, objects, draws, palette.Where(b => used.Contains(b.Id)).ToDictionary(b => b.Id), seenActor == null ? [] : [seenActor], level == 3);
+        return Package(image, world, cells, objects, draws, palette.Where(b => used.Contains(b.Id)).ToDictionary(b => b.Id), seenActors, level == 3);
     }
 
     static void AddSymbol(List<SceneDraw> draws, byte[] resources, byte symbol, short left, short top)

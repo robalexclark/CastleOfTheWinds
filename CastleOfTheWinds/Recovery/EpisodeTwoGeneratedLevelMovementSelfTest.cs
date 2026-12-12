@@ -5591,6 +5591,27 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
             CompareGeneratedScene(actual, frame, world);
             if (!actor.AsSpan().SequenceEqual(expectedAfter))
                 throw new InvalidDataException($"C2 {name} actor draw did not set the native seen bit in record byte 0x0b.");
+            if (name == "actorOverlayScene")
+            {
+                // Native 1088:03e0 paints left to right, then repeats both tiles in roster order.
+                expectedBefore.CopyTo(actor, 0);
+                byte[] roster = items[ItemStore.Word(data, 0x4FD2)];
+                byte[] second = items[ItemStore.Word(roster, 6)];
+                int source = 0x0CF2 + (second[22] * 64 + second[23]) * 3;
+                int target = 0x0CF2 + (22 * 64 + 14) * 3;
+                data[target] = 16;
+                data[target + 1] = 2;
+                data[target + 2] = data[source + 2];
+                data[source + 2] = 0;
+                second[22] = 22;
+                second[23] = 14;
+                var published = EpisodeTwoSceneGraphicsRecovery.ReadExecutableScene(image, world, 3);
+                if (published == null || (actor[11] & second[11] & 1) == 0 ||
+                    !published.Operations.Where(d => d.Kind == 2).Select(d => d.ResourceId)
+                    .SequenceEqual(new ushort[] { 2, 378, 2, 368, 2, 368, 2, 378, 323 }) ||
+                    !published.Operations.SequenceEqual(EpisodeTwoSceneGraphicsRecovery.Read(image, world).Operations))
+                    throw new InvalidDataException("Published Level 3 actor redraw order differs from native.");
+            }
         }
         JsonElement overlap = fixture.RootElement.GetProperty("mirroredActorFloorItemScene");
         byte[] overlapData = new byte[65536];
@@ -5611,7 +5632,9 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
         var overlapWorld = new RecoveredEpisodeTwoStartWorld(overlapPlayer, 48, 48,
             new(overlapData[0x4E23], overlapData[0x4E22]), overlapObjects, overlapHandles);
         RecoveredSceneGraphics overlapScene = EpisodeTwoSceneGraphicsRecovery.Read(image, overlapWorld);
-        if (overlapScene.Operations.Any(draw => draw.Kind == 2 && draw.ResourceId == overlapIcon &&
+        var publishedOverlap = EpisodeTwoSceneGraphicsRecovery.ReadExecutableScene(image, overlapWorld, 3);
+        if (publishedOverlap == null || !publishedOverlap.Operations.SequenceEqual(overlapScene.Operations) ||
+            overlapScene.Operations.Any(draw => draw.Kind == 2 && draw.ResourceId == overlapIcon &&
                 draw.X == 16 * 32 && draw.Y == 22 * 32) ||
             overlap.GetProperty("operations").EnumerateArray().Any(operation => operation[0].GetInt32() == 2 &&
                 operation[1].GetInt32() == overlapIcon && operation[2].GetInt32() == 16 * 32 &&
