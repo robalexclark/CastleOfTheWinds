@@ -356,7 +356,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
         SceneBrush[] palette = [
             new(0x9000, "#ffffff", null), new(0x9001, "#c0c0c0", null), new(0x9002, "#808080", null),
             new(0x9102, "#808000", null), new(0x9103, "#008000", null),
-            new(0x9200, null, 2), new(0x9204, null, 180), new(0x9205, null, 181), new(0x9206, null, 182),
+            new(0x9200, null, 2), new(0x9201, null, 4), new(0x9204, null, 180), new(0x9205, null, 181), new(0x9206, null, 182),
             new(0x9208, null, 120), new(0x9209, null, 121), new(0x920a, null, 122), new(0x920b, null, 123)];
         HashSet<byte> buildings = [];
         List<SceneDraw> draws = [];
@@ -379,7 +379,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                 continue;
             }
             byte tile = cells[at].Terrain;
-            if (level == 2 && tile is not (0 or 1 or 4 or 8 or 9 or 10 or 16 or 17 or 20 or 97 or >= 132 and <= 139)) return null;
+            if (level == 2 && tile is not (0 or 1 or 4 or 8 or 9 or 10 or 11 or 16 or 17 or 19 or 20 or 60 or 74 or 97 or >= 132 and <= 139)) return null;
             int definition = 0xf5 + tile * 4;
             short left = (short)(x * 32), top = (short)(y * 32);
             if (tile is >= 103 and <= 128)
@@ -398,7 +398,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
             }
             ushort brush = (tiles[definition] & 0x7f) switch
             {
-                0 => 0, 1 or 11 => 0x9001, 2 or 12 => 0x9200, 16 => 0x9000, 4 => 0x9102, 5 or 10 => 0x9103, 6 => 0x9204, 7 => 0x9205, 8 => 0x9206,
+                0 => 0, 1 or 11 => 0x9001, 2 or 12 => 0x9200, 3 or 13 => 0x9201, 16 => 0x9000, 4 => 0x9102, 5 or 10 => 0x9103, 6 => 0x9204, 7 => 0x9205, 8 => 0x9206,
                 _ => throw new InvalidDataException("Unknown Episode Two fixed-area brush.")
             };
             int bitmap = tiles[definition + 1] & 0x3f;

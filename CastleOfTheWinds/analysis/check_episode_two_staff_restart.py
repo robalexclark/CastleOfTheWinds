@@ -15,7 +15,7 @@ def fixture(name):
         return json.load(stream)
 
 
-def check_route(steps, restart_level_two=False):
+def check_route(steps, restart_level_two=False, restart_stair=False):
     shade = fixture('level-two-story-event')
     stairs = fixture('level1-stair-route')
     corridor = stairs["actions"] if steps == 77 else [8] * 15 + [1, 5] * ((steps - 39) // 2) + [7] + [8] * 23
@@ -64,6 +64,14 @@ def check_route(steps, restart_level_two=False):
         assert request(base, path + '/story/advance', {})['story'] is None
         for action in shade['descent']['routeActions']:
             move(action)
+        if restart_stair:
+            draws = request(base, path + '/scene')['operations']
+            # Native 1088:03e0 at the same 64 x 40 viewport as the fixed-area renderer.
+            assert len(draws) == 344 and not any(d['mirrored'] for d in draws)
+            fields = ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'patternOriginX', 'patternOriginY')
+            encoded = json.dumps([[d[k] for k in fields] for d in draws], separators=(',', ':')).encode()
+            assert hashlib.sha256(encoded).hexdigest() == '4a0690f7258a8ab72e95aa19ef57d2c570a2e16c83422e1284cda1897c2bf5fa'
+            restart()
         state = move(shade['descent']['action'])['state']
         assert (state['level'], state['x'], state['y'], state['clock']) == (3, 28, 23, 3901 - delta)
         arrival = restart()
@@ -85,7 +93,7 @@ def check_route(steps, restart_level_two=False):
             assert request(base, path + '/scene')['operations']
         assert result['state']['deathReason'] and result['state']['clock'] == 4076 - delta
         report = {'corridorSteps': len(corridor), 'arrivalBytes': len(arrival), 'staffBytes': len(staff),
-                          'staffSha256': hashlib.sha256(staff).hexdigest(), 'freshProcessLoads': 3 if restart_level_two else 2,
+                          'staffSha256': hashlib.sha256(staff).hexdigest(), 'freshProcessLoads': 2 + restart_level_two + restart_stair,
                           'deathReason': result['state']['deathReason']}
         print(json.dumps(report))
         return staff
@@ -99,3 +107,5 @@ if __name__ == '__main__':
         uninterrupted = check_route(steps)
         resumed = check_route(steps, restart_level_two=True)
         assert resumed == uninterrupted, f"Level 2 restart changed the {steps}-step Staff save"
+        at_stair = check_route(steps, restart_stair=True)
+        assert at_stair == uninterrupted, f"Stair restart changed the {steps}-step Staff save"

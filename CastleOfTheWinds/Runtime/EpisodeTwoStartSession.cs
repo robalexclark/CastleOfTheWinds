@@ -9066,6 +9066,7 @@ public sealed class EpisodeTwoStartSession
         {
             "f7b63d51fb426ab6967e61bda6d74aab128379ccd730180fadcf1384f07cee74" => "76e167a88932ce082a762829768a6c72544a632358f11b9261b53696f9891007",
             "d86fc8b65fe6135cb1710ad81077a87b6c49b3e9f702122375a138c1240dbf0e" => "079cd3294ec4ceaf4b8fec2b4eb7e9e8083baac43659eab40eb98502c2fba4ef",
+            "a19de43ab0804a50958c17875512288a66529f1dfda782c62ee17a095476995c" => "5249ff4b92377bd3a4ef5c3fdfff431549ba577f15dd1e5faa5fe6ad411c1a21",
             _ => null
         };
         if (expectedHeap is null) return false;
