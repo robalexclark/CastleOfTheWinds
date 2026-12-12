@@ -2454,6 +2454,37 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                         boss_withdrawal_step=lambda state,target,scene,graphics:2)
         self.assertIsNone(approach('/game',(8,35),64,64,20,target_handle=0x6001))
 
+    def test_dark_corridor_uses_visible_boss_shot_before_withdrawal(self):
+        player=dict(x=19,y=40,area=20,health=30,maximumHealth=36,mana=16,maximumMana=21,
+                    deathReason=None,story=None,spells=[dict(index=3,canCast=True,manaCost=1)])
+        scene=dict(width=64,height=64,cells=[dict(terrain=0,flags=0) for _ in range(4096)],
+                   objects=[dict(position=dict(x=16,y=41),state=[116,208])])
+        for x,y in [(16,41),(17,41),(18,40),(19,40),(20,40)]:
+            scene['cells'][64*y+x]=dict(terrain=1,flags=2)
+        data=bytearray(65536)
+        struct.pack_into('<hh',data,0x412c,640,480)
+        struct.pack_into('<H',data,0x4be8,32)
+        definitions=bytearray(0x800)
+        definitions[0xc2+74*18]=3
+        struct.pack_into('<H',definitions,0x670+2*74,47)
+        dev=dict(data=data.hex(),records={'53364':'104a'})
+        def read(path,body=None,**kwargs):
+            if body is not None:raise StopIteration('withdraw')
+            return dict(scene=scene,operations=operations) if path.endswith('/scene') else dict(state=player)
+        def shoot(prefix,target,boss):
+            self.assertEqual((target,boss),((16,41),True))
+            raise StopIteration('shoot')
+        approach=actual('approach_target',request=read,graphics=graphics(),http_request=lambda path:dict(state=dev),
+            boss_withdrawal_step=rules.boss_withdrawal_step,can_cast_training_bolt=rules.can_cast_training_bolt,
+            visible_bolt_target=rules.visible_bolt_target,creature_definitions=definitions,cast_training_bolt=shoot)
+        icon=dict(kind=2,x=16*32,y=41*32,resourceId=47)
+        for operations,flags,x,action in [([icon],2,19,'shoot'),([],2,19,'withdraw'),
+                                          ([icon],6,19,'withdraw'),([icon],2,18,'withdraw')]:
+            player['x']=x
+            scene['cells'][41*64+16]['flags']=flags
+            with self.assertRaisesRegex(StopIteration,action):
+                approach('/game',(16,41),64,64,20,target_handle=53364)
+
     def test_recorded_boss_approach_does_not_walk_back_into_withdrawal(self):
         # Replay positions immediately after the first recorded boulder hit.
         state=dict(x=40,y=6,area=20,health=27,maximumHealth=36,mana=18,maximumMana=21,

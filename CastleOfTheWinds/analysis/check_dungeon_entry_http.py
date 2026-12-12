@@ -2207,6 +2207,16 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
                                      for spell in state.get('spells',[])):
                     withdraw=boss_withdrawal_step(state,target,scene,graphics)
                     if withdraw is not None:
+                        # Backing out of a dark corridor can lose the only visible shot.
+                        if (scene.get('cells') and scene['cells'][target[1]*width+target[0]].get('flags',0)&6==2
+                                and max(abs(position[0]-target[0]),abs(position[1]-target[1]))==creature_definitions[0xc2+74*18]
+                                and can_cast_training_bolt(state['spells'],state['mana'])):
+                            dev=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
+                            if visible_bolt_target(state,rendered,dev,creature_definitions,{target},
+                                                   graphics=graphics,species_filter=74) is not None:
+                                state=cast_training_bolt(prefix,target,True)
+                                if state['deathReason'] or state['area']!=level:return None
+                                continue
                         state=request(prefix+'/move',{'action':withdraw},withdrawal=True)
                         if state['deathReason'] or state['area']!=level:return None
                         boss_withdrawal=(position,(state['x'],state['y']),target)
