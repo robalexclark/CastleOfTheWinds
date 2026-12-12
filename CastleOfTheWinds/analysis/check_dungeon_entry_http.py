@@ -947,7 +947,7 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
             if combined_threat:
                 recovered=withdraw_for_recovery(prefix,player)
                 if recovered is not None:return recovered
-            if (combined_threat or boss is not None and player['health']*3<=player['maximumHealth']*2 and
+            if (combined_threat or player['health']*3<=player['maximumHealth']*2 and
                     'Hrungnir throws a boulder at you and hits!' in player.get('message','').splitlines()):
                 escaped=escape_with_phase_scroll(prefix,player,dev_state['records'])
                 if escaped is not None:return escaped

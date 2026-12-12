@@ -3292,6 +3292,25 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                     escape_with_phase_scroll=lambda *args:'escaped')
         self.assertEqual(move(prefix+'/move',{'action':3}),'escaped')
 
+    def test_offscreen_boulder_hit_prompts_escape_before_moving(self):
+        prefix='/api/games/test'
+        player=dict(area=20,x=24,y=17,health=18,maximumHealth=36,mana=6,
+                    spells=[dict(index=4,canCast=True,manaCost=1)],
+                    message='Hrungnir throws a boulder at you and hits!')
+        def read(path,body=None,**kwargs):
+            if body is not None:self.fail('Moved after an off-screen boulder hit')
+            if path==prefix:return {'state':player}
+            if path.endswith('/scene'):return {'scene':{'objects':[]}}
+            return {'state':{'records':{},'data':''}}
+        move=actual('request',http_request=read,reset_church_visit_session=lambda *args:None,
+                    has_timed_effect=lambda *args:False,has_player_shield=lambda *args:False,
+                    uncured_adjacent_poisoner=lambda *args:False,melee_immune_target=lambda *args:False,
+                    visible_bolt_target=lambda *args,**kwargs:None,creature_definitions=b'',graphics=b'',
+                    can_cast_training_bolt=lambda *args:False,
+                    native_depth=lambda *args:self.fail('Continued toward the off-screen attacker'),
+                    escape_with_phase_scroll=lambda *args:None,cast_phase_door=lambda *args:'escaped')
+        self.assertEqual(move(prefix+'/move',{'action':3}),'escaped')
+
     def test_escape_before_transferring_a_poison_cure_beside_an_attacker(self):
         prefix='/api/games/test'
         player=dict(bag=[{'handle':7}],mana=1,spells=[dict(index=4,canCast=True,manaCost=1)])
