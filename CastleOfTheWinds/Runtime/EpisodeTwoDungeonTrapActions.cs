@@ -92,6 +92,7 @@ internal static class EpisodeTwoDungeonTrapActions
         return level is >= 3 and <= 5 && (kind is >= 1 and <= 10 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21) ||
             allowCapturedLevelSixPoisonGas && level == 6 && kind == 13 ||
             level is 8 or 9 && kind == 18 || level == 7 && kind == 16 || level == 8 && kind == 17 ||
+            level == 18 && kind is 4 or 10 ||
             level == 20 && kind == 6 ||
             level == 13 && kind is 5 or 13 ||
             level == 12 && kind is 2 or 8;
@@ -396,7 +397,7 @@ internal static class EpisodeTwoDungeonTrapActions
                 removedMapObject = true;
             }
         }
-        else if (kind is 10 or 21)
+        else if (kind == 21 || kind == 10 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) != 18)
         {
             trap[4] = 0x80;
             data[cell] = data[cell] == 0x22 ? (byte)0x25 : (byte)0x40;
@@ -427,7 +428,7 @@ internal static class EpisodeTwoDungeonTrapActions
                 new TimedEffect(unchecked((ushort)(levelClock * 3)), TimedDamageQueue.Damage32, 1, 0, 0));
             effectData.AsSpan(0x040c, 2).CopyTo(data[0x040c..]);
         }
-        else if (kind is 16 or 17 or 18 or 19)
+        else if (kind is 10 or 16 or 17 or 18 or 19)
         {
             trap[4] = 0x80;
             data[cell] = data[cell] == 0x22 ? (byte)0x25 : (byte)0x40;
@@ -437,8 +438,7 @@ internal static class EpisodeTwoDungeonTrapActions
         }
         else if (kind != 1 || hidden) trap[4] |= 0x80;
         trapRecord[4] = trap[4];
-        if (kind is 15 or 16 or 17 or 18 or 19 or 20 || kind == 8 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) == 12 ||
-            kind == 5 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) == 13)
+        if (removedMapObject)
             trapRecord.AsSpan().Clear();
         BinaryPrimitives.WriteUInt32LittleEndian(data[0x4fca..], random);
         if (damage != 0) BinaryPrimitives.WriteInt16LittleEndian(data[0x4e02..], (short)(health - damage));

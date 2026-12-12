@@ -1839,7 +1839,7 @@ public sealed class EpisodeTwoStartSession
             if (pendingClairvoyanceTarget || pendingLightTarget || pendingMagicArrowTarget) throw new NotSupportedException("Choose a map tile for the pending target first.");
             if (!movementAllowed) throw new NotSupportedException("Cold-start Episode Two application-save movement is not yet recovered.");
             ushort currentLevel = Word(data, 0x0096);
-            if (coldStartConnector && currentLevel is >= 13 and <= 17 && action is >= 1 and <= 8)
+            if (coldStartConnector && currentLevel is >= 13 and <= 18 && action is >= 1 and <= 8)
                 return MoveGeneratedDungeonFloor(action);
             if (currentLevel == 14 && action is >= 1 and <= 8 &&
                 (generatedFloorNextHandle is 0x68c6 or 0x68ca))
@@ -4993,7 +4993,7 @@ public sealed class EpisodeTwoStartSession
             else if (coldStartConnector && Word(data, 0x0096) == 15 && actor[1] == 118 &&
                      Word(actor, 24) == ushort.MaxValue && due >= now)
                 continue;
-            else if (coldStartConnector && (Word(data, 0x0096), actor[1], actor.Length) is (14, 0, 38) or (15, 22, 42) &&
+            else if (coldStartConnector && (Word(data, 0x0096), actor[1], actor.Length) is (14, 0, 38) or (15, 22, 42) or (18, 23 or 132, 42) &&
                      Word(actor, 10) == 14 && due < now &&
                      Word(actor, 24) == ushort.MaxValue && (Word(actor, 8) == 0 || items.Records.ContainsKey(Word(actor, 8))) &&
                      items.Records.TryGetValue(Word(actor, 28), out byte[]? self) && ReferenceEquals(actor, self))
