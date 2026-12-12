@@ -132,6 +132,10 @@ public static class EpisodeTwoFreshStoryRouteSelfTest
                 "Fresh Level 3 reload changed bag or floor items.");
             var original = session.Scene();
             var restored = resumed.Scene();
+            var executable = EpisodeTwoSceneGraphicsRecovery.ReadExecutableScene(games[1], resumed.World, 3);
+            Require(executable != null && original.Operations.SequenceEqual(executable.Operations) &&
+                    original.Brushes.SequenceEqual(executable.Brushes) && original.Assets.ToHashSet().SetEquals(executable.Assets),
+                $"Published Level 3 drawing differs at clock {actual.Clock}.");
             Require(original.Operations.SequenceEqual(restored.Operations) &&
                     original.Brushes.SequenceEqual(restored.Brushes),
                 "Fresh Level 3 reload changed native drawing operations or brushes.");
