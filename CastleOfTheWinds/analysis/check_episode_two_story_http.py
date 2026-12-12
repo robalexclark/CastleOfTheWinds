@@ -429,6 +429,22 @@ descent = json_request(f"/api/2/games/{c2_approach_id}/move", {"action": shade_r
 assert "state" in descent and descent["moved"] and \
        (descent["state"]["level"], descent["state"]["width"], descent["state"]["height"]) == (3, 48, 48), descent
 level_three_entry = descent["state"]
+# A fixed development clock must generate the same floor in a second session.
+try:
+    with urllib.request.urlopen(BASE + "/__dev/step-config", timeout=10) as response:
+        fixed_clock = json.load(response)["fixedClock"]
+except urllib.error.HTTPError as error:
+    assert error.code == 404
+    fixed_clock = False
+if fixed_clock:
+    repeat_id = binary_json_request("/api/2/games/load", native_c2_save)["id"]
+    walk(repeat_id, [1] + [turn["action"] for turn in cold_movement["levelTwoApproach"]] +
+         [cold_movement["levelTwoConnectorAction"]] + shade_route["routeActions"] + [7])
+    json_request(f"/api/2/games/{repeat_id}/story/advance", {})
+    walk(repeat_id, shade_route["descent"]["routeActions"])
+    repeat = json_request(f"/api/2/games/{repeat_id}/move", {"action": shade_route["descent"]["action"]})
+    assert repeat["state"] == level_three_entry, "Fixed-clock Episode II floor changed across sessions"
+
 floor_move = None
 floor_move_action = None
 for action in range(1, 9):

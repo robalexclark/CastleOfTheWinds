@@ -159,13 +159,18 @@ app.MapGet("/api/games/{id:guid}", (Guid id) =>
     try { return Results.Ok(SessionResponse(id, session)); }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
 });
+EpisodeTwoStartSession StartEpisodeTwo(RecoveredEpisodeTwoStartWorld world, bool imported = false, bool loaded = false) =>
+    new(games[1], world, importedPartOne: imported, showPartOneStory: imported, movementAllowed: true,
+        coldStartConnector: loaded, readLocalClock: () => timeProvider.GetLocalNow().DateTime, startupTimeZone: startupTimeZone);
+
 app.MapPost("/api/2/games", (EpisodeTwoGameCreation request) =>
 {
     if (request.Attributes is not { Length: 4 } || request.Attributes.Any(value => value is < 20 or > 72))
         return Results.BadRequest(new { Message = "Choose four Episode Two attribute values between 20 and 72." });
     try
     {
-        var session = new EpisodeTwoStartSession(games[1], request.Attributes.Select(value => checked((byte)value)).ToArray());
+        var session = StartEpisodeTwo(EpisodeTwoStartWorldRecovery.Create(games[1],
+            request.Attributes.Select(value => checked((byte)value)).ToArray()));
         Guid id = Guid.NewGuid(); var response = EpisodeTwoSessionResponse(id, session);
         episodeTwoSessions[id] = session;
         return Results.Ok(response);
@@ -180,7 +185,7 @@ app.MapPost("/api/2/games/import", async (HttpRequest request) =>
     try
     {
         RecoveredEpisodeTwoStartWorld world = EpisodeTwoPartOneImportRecovery.Create(games[0], games[1], bytes!);
-        var session = new EpisodeTwoStartSession(games[1], world, showPartOneStory: true);
+        var session = StartEpisodeTwo(world, imported: true);
         Guid id = Guid.NewGuid(); var response = EpisodeTwoSessionResponse(id, session);
         episodeTwoSessions[id] = session;
         return Results.Ok(response);
@@ -196,8 +201,7 @@ app.MapPost("/api/2/games/load", async (HttpRequest request) =>
     try
     {
         RecoveredEpisodeTwoStartWorld world = EpisodeTwoApplicationSaveRecovery.CreateCold(games[1], bytes!);
-        var session = new EpisodeTwoStartSession(games[1], world, importedPartOne: false, showPartOneStory: false,
-            movementAllowed: true, coldStartConnector: true);
+        var session = StartEpisodeTwo(world, loaded: true);
         Guid id = Guid.NewGuid(); var response = EpisodeTwoSessionResponse(id, session);
         episodeTwoSessions[id] = session;
         return Results.Ok(response);
@@ -913,7 +917,7 @@ if (Environment.GetEnvironmentVariable("COTW_DEV_STEP_STATE") == "1")
     string episode1Path = Path.GetFullPath(paths[0]);
     app.MapGet("/__dev/step-config", (HttpContext context) =>
         context.Connection.RemoteIpAddress is { } address && System.Net.IPAddress.IsLoopback(address)
-            ? Results.Json(new { utcNow = timeProvider.GetUtcNow(), startupTimeZone.OffsetSeconds, startupTimeZone.HasDaylight,
+            ? Results.Json(new { utcNow = timeProvider.GetUtcNow(), fixedClock = timeProvider is FixedTimeProvider, startupTimeZone.OffsetSeconds, startupTimeZone.HasDaylight,
                 assemblyPath, episode1Path, episode1Sha256 = games[0].Sha256 })
             : Results.NotFound());
     app.MapGet("/__dev/games/{id:guid}/step-state", (HttpContext context, Guid id) =>
