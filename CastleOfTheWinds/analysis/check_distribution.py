@@ -104,9 +104,10 @@ with tempfile.TemporaryDirectory(prefix='cotw-distribution-') as temporary:
             assert status == 200 and json.loads(step)["moved"], step[:200]
         with gzip.open(ROOT / 'evidence/ghidra/episode-2-level2-scene-oracle.json.gz') as stream:
             frames = json.load(stream)['frames']
-        for i in range(10):
-            if i:
-                status, step = request(base, path + '/move', {'action': 1})
+        hallway = [1] * 9 + [7] * 7 + [3] * 13 + [7] * 6 + [1] * 10
+        for i, action in enumerate([None, *hallway]):
+            if action is not None:
+                status, step = request(base, path + '/move', {'action': action})
                 assert status == 200 and json.loads(step)['moved'], step[:200]
             status, scene = request(base, path + '/scene')
             assert status == 200, scene[:200]
@@ -120,7 +121,7 @@ with tempfile.TemporaryDirectory(prefix='cotw-distribution-') as temporary:
         print(json.dumps({'result': 'PASS clean published build', 'gameFiles': ['castle1/CASTLE1.EXE',
                       'castle2/CASTLE2.EXE'], 'developmentOraclesEmbedded': False,
                       'developmentStepEndpoint': 404, 'episodeOneCreated': True,
-                      'episodeTwoTownDraws': 1341, 'freshLevelOneDraws': 689, 'stairReturns': 7, 'importedLevelOneDraws': len(draws), 'levelTwoFrames': 10}))
+                      'episodeTwoTownDraws': 1341, 'freshLevelOneDraws': 689, 'stairReturns': 7, 'importedLevelOneDraws': len(draws), 'levelTwoFrames': len(hallway) + 1}))
     finally:
         process.terminate()
         try:
