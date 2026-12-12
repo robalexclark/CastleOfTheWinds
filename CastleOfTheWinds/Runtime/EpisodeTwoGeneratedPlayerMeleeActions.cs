@@ -271,7 +271,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(level == 3 && actor[1] == 36 && flags == 0x87) &&
                 !(levelFiveGiantScorpion && flags == 0x87) &&
                 !(levelFiveCapturedMeleeRecord && actor[1] == 93 && flags == 0x87) &&
-                !(levelNineCreature && flags == 0x010f) &&
+                !(levelNineCreature && flags is 0x010f or 0x040f or 0x050f) &&
                 !(levelElevenBullMan && flags == 0x0e) &&
                 !(frostGiantOrElemental && flags is 0x040f or 0x050f or 0x87 or 0x187) &&
                 !(levelTwentyStoneGiant && flags is 0x010f or 0x0187) &&

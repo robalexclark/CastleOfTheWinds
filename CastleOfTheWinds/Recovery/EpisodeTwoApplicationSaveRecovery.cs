@@ -67,7 +67,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
         EpisodeTwoImportRules.ApplyCoreBlocks(data, save.AsSpan(256, InventoryOffset - 256));
         EpisodeTwoImportRules.ApplyFixedFields(data, save.AsSpan(inventoryEnd, 15));
         EpisodeTwoImportRules.ApplyStateBlock(data, save.AsSpan(stateOffset, 64), partOne: false);
-        if (savedActiveLevel is 2 or 3 && save.AsSpan(stateOffset + 56, 4).SequenceEqual("C2R1"u8))
+        if (savedActiveLevel >= 2 && save.AsSpan(stateOffset + 56, 4).SequenceEqual("C2R1"u8))
             save.AsSpan(stateOffset + 60, 4).CopyTo(data.AsSpan(0x4fca));
         int auxiliaryBytes = EpisodeTwoImportRules.ApplyAuxiliaryBlock(data, items, save.AsSpan(auxiliaryOffset, auxiliaryEnd - auxiliaryOffset));
         if (auxiliaryOffset + auxiliaryBytes != auxiliaryEnd)
@@ -198,7 +198,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
             RecoveredEpisodeTwoStartWorld restored = EpisodeTwoLevelCacheRecovery.Decode(cache, emptyDestination, items, out int cacheBytes);
             if (cacheBytes != cache.Length) throw new InvalidDataException($"C2 active level{activeLevel} cache has trailing bytes.");
             // Slot zero is a spare allocation. The cache stores its old handle but no record to rebind.
-            if (fresh && activeLevel == 2) Put(data, 0x4a66, 0);
+            if (fresh && activeLevel == 2 || coldStart && activeLevel >= 5) Put(data, 0x4a66, 0);
             objects = restored.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
             objectHandles = restored.ObjectHandles.ToDictionary(pair => pair.Key, pair => pair.Value);
             if (coldStart || activeLevel is 2 or 3 || activeLevel is >= 7 and <= 20) Put(data, 0x3d96 + activeLevel * 36 + 6, 0);

@@ -661,6 +661,9 @@ public static class ApplicationSaveSelfTest
         comparableNativeSave.AsSpan(188, 2).Clear();
         comparableNativeSave.AsSpan(1431, 256).Clear();
         comparableNativeSave.AsSpan(1861, 192).Clear();
+        int extension = Word(nativeSave, 12) + 56;
+        "C2R1"u8.CopyTo(comparableNativeSave.AsSpan(extension));
+        beforeData.AsSpan(0x4fca, 4).CopyTo(comparableNativeSave.AsSpan(extension + 4));
         if (!managedSave.AsSpan().SequenceEqual(comparableNativeSave))
         {
             int difference = Enumerable.Range(0, Math.Min(managedSave.Length, comparableNativeSave.Length))
@@ -810,6 +813,10 @@ public static class ApplicationSaveSelfTest
         comparableNativeSave.AsSpan(188, 2).Clear();
         comparableNativeSave.AsSpan(1431, 256).Clear();
         comparableNativeSave.AsSpan(1861, 192).Clear();
+        // The original loader ignores this extension. C# preserves the next random draw across restarts.
+        int extension = Word(nativeSave, 12) + 56;
+        "C2R1"u8.CopyTo(comparableNativeSave.AsSpan(extension));
+        beforeData.AsSpan(0x4fca, 4).CopyTo(comparableNativeSave.AsSpan(extension + 4));
         if (!managedSave.AsSpan().SequenceEqual(comparableNativeSave))
         {
             int difference = Enumerable.Range(0, Math.Min(managedSave.Length, comparableNativeSave.Length))
@@ -919,6 +926,72 @@ public static class ApplicationSaveSelfTest
             };
             string actual = Convert.ToHexStringLower(hash.GetHashAndReset());
             if (actual != expected) throw new InvalidDataException($"Level {floorLevel} cold movement differs from native: {actual}.");
+        }
+        string? upstairs = floorLevel switch
+        {
+            6 => "82eb593ba017e3b5497887e5f4f50f497c76bef08a5a9a7ae68d25f7495e8138",
+            7 => "9e3dd3aca622303c0bf9f52ac2128308f7c27495cebf4e356dc343daaa1fe4bb",
+            8 => "41eb64828a585f7032361fd7d55bf434e9538609d69dd20eecef51716af048db",
+            10 => "0abe4fe2346a64859094e461939b3d3a514cefc25b65ffb0ef7a4726c6c3fd26",
+            11 => "e61dfed74f43f763c2d4fddde657d755ce1d3f579d88883c05809ba7c2348e66",
+            12 => "35187193a86b63bd684b85a5c05607b5add320ef82d64a81e2dca6033af7c086",
+            13 => "ee24ff263de04be530cc94f1b2e8b7e33fa2071f41bc56f41bb5aa092a034dbc",
+            14 => "73996545f3276cf55147176324c355ae560de6f386712c9d6931ed6491ad2530",
+            15 => "bfe4d5cc0a8b2648a7aabb3acde821f561f84e82894a682bbc086546dfffef8a",
+            18 => "300ccccd102377fe96dd655be3daa6d34f97ec00b47b6665274ce460171fc698",
+            19 => "221fd882c0f2532d7e40b550d9b16faa37dc2f2a81ae97be6a123ad754904007",
+            9 => "7fc01dd15e9a66306f0a8a207b2df7655af3e625dd4d2269dbaef0618e6af45b",
+            16 => "2ec963d602da6d474023575fb47387cc8feca61a4c0a3a49301a8204d25cf261",
+            17 => "0d6cae4eb3a41f9d48c753cdd2f997fe38550a2b98e088c47e1e8181969ee65b",
+            20 => "79c24fc67cf90eee64778f012fdeaaf19c8b8c944484e8d53a20e573319e53c0",
+            _ => null
+        };
+        if (upstairs != null)
+        {
+            var stairSession = new EpisodeTwoStartSession(image, EpisodeTwoApplicationSaveRecovery.CreateCold(image, nativeSave),
+                importedPartOne: false, showPartOneStory: false, movementAllowed: true, coldStartConnector: true);
+            using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            var climb = stairSession.Move(9);
+            if (floorLevel == 16 && climb.Message != "You hit the Frost Giant!\nThe Frost Giant throws an iceball at you and hits!")
+                throw new InvalidDataException($"Level 16 stair encounter text differs from native: {climb.Message}.");
+            AppendMovement(hash, stairSession.World);
+            if (Convert.ToHexStringLower(hash.GetHashAndReset()) != upstairs)
+                throw new InvalidDataException($"Level {floorLevel} upstairs differs from native.");
+            if (floorLevel is 9 or 16 or 17 or 20)
+            {
+                if (Word(stairSession.World.Player.Data, 0x0096) != floorLevel)
+                    throw new InvalidDataException("Occupied stair should trigger combat.");
+            }
+            else VerifyReturn();
+
+            void VerifyReturn()
+            {
+                string downstairs = floorLevel switch
+                {
+                    6 => "09b484346769db794fe643537d74cb6989f7cfb75bba080bb60de91b895fd5a8",
+                    7 => "a1736af96011a12a3859c2095b7af8503da1bca6dead14d19abc65db873252f0",
+                    8 => "fddbf87b838a82961f6d304527947510b87d5378acd1432a6a257b0290b28c8a",
+                    10 => "c2899e36fffc36be720d0dbb0044063d2b2ea06b731da84a7d67c2009e9ba2d7",
+                    11 => "2f4ef9560a7916d57d151e7ae3c33ef389172c8954d21f07c492f234017de4e0",
+                    12 => "c62c52a9550e775cb7cc83ddc7005c6c65df950c4c260f2cfd7c42326848a9c6",
+                    13 => "ca5b9a9e66a7f255a807a061fcbc2903ae1bdb931ec95a70ae6840b5eeee9880",
+                    14 => "fcb5d70a832ae61adcec96b2be676772516574d9a3839fc97ebf7a0ba0de06b8",
+                    15 => "7547c865b5b6eb7c4815a1ad18da4fc455667a7cc347e8f5da1a7abeaf36aee0",
+                    18 => "31468e955774fd845e95f1611824bc5ab52538949c787fa1b0cb88562e8f77df",
+                    19 => "35348e9234d8d8d938584c7809016785fbfe6289425ec9d2da151616cd486530",
+                    _ => throw new InvalidDataException()
+                };
+                var reloaded = new EpisodeTwoStartSession(image,
+                    EpisodeTwoApplicationSaveRecovery.CreateCold(image, stairSession.EncodeApplicationSave()),
+                    importedPartOne: false, showPartOneStory: false, movementAllowed: true, coldStartConnector: true);
+                foreach (var returning in new[] { stairSession, reloaded })
+                {
+                    returning.Move(10);
+                    AppendMovement(hash, returning.World);
+                    if (Convert.ToHexStringLower(hash.GetHashAndReset()) != downstairs)
+                        throw new InvalidDataException($"Level {floorLevel} return differs from native after reload={returning == reloaded}.");
+                }
+            }
         }
         if (floorLevel == 9)
         {

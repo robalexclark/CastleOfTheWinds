@@ -87,6 +87,7 @@ internal static class EpisodeTwoCreatureAttackActions
         int repeats = damageByte & 15;
         short resistanceIndex = BinaryPrimitives.ReadInt16LittleEndian(code.AsSpan(0x73 + type * 2));
         bool stoneGiantBoulder = actor[1] == 24 && flags == 6 && kind == 0x3b && hitByte == 0 && damageByte == 0xa1;
+        bool iceball = actor[1] == 22 && flags == 4 && kind == 0x3d && hitByte == 0 && damageByte == 0xa1;
         bool dustElementalBuffet = actor[1] == 115 && flags == 4 && kind == 0x40 && hitByte == 0 && damageByte == 0x81;
         bool globParalysis = actor[1] == 66 && flags == 1 && kind == 0x42 && hitByte == 0 && damageByte == 1;
         bool manticoreSpike = actor[1] == 97 && flags == 2 && kind == 0x3f && hitByte == 0 && damageByte == 0x66;
@@ -98,7 +99,7 @@ internal static class EpisodeTwoCreatureAttackActions
         // Native C2 1090:224c case0/1/2 (descriptor indices5..7): a landed hit pushes one type32 record into the
         // day list at DS:040c with remaining = damageByte>>4 and parameter = index-4. It deals no immediate damage.
         bool poisonStrike = type is 5 or 6 or 7;
-        if (type is not (0 or 1 or 5 or 6 or 7 or 20 or 21 or 22 or 28 or 31) && !dustElementalBuffet && !globParalysis && !stoneGiantBoulder && !castleWightTouch && !banditArrow ||
+        if (type is not (0 or 1 or 5 or 6 or 7 or 20 or 21 or 22 or 28 or 31) && !dustElementalBuffet && !globParalysis && !stoneGiantBoulder && !iceball && !castleWightTouch && !banditArrow ||
             (flags & 1) != 0 && !globParalysis && !castleWightTouch ||
             repeats != 1 && (type != 20 || repeats != 2) && !manticoreSpike && !gruesomeTrollDoubleAttack && !gruesomeTrollEmptyDescriptor ||
             resistanceIndex is < -1 or >= 11)

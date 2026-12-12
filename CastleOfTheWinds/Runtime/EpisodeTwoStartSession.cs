@@ -1839,6 +1839,27 @@ public sealed class EpisodeTwoStartSession
             if (pendingClairvoyanceTarget || pendingLightTarget || pendingMagicArrowTarget) throw new NotSupportedException("Choose a map tile for the pending target first.");
             if (!movementAllowed) throw new NotSupportedException("Cold-start Episode Two application-save movement is not yet recovered.");
             ushort currentLevel = Word(data, 0x0096);
+            if (coldStartConnector && currentLevel is >= 5 and <= 20 && action is 9 or 10)
+            {
+                int cell = 0x0cf2 + (data[0x4e22] * 64 + data[0x4e23]) * 3;
+                byte index = data[cell + 2];
+                if (data[cell] == (action == 9 ? 0x12 : 0x13) && index != 0 &&
+                    world.MapObjects.TryGetValue(index, out var occupant) && Word(occupant, 0) != 0)
+                    return BumpGeneratedFloorMelee(CloneWorld(world), index);
+            }
+            if (coldStartConnector && currentLevel is >= 5 and <= 20 && action is 9 or 10 &&
+                EpisodeTwoGeneratedStairRules.FindConnection(data, action) is { } cachedStair &&
+                cachedStair.DestinationLevel is >= 5 and <= 20 && cachedStair.DestinationEntry <= 6 &&
+                generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + cachedStair.DestinationLevel * 36)))
+            {
+                int back = 0x3da2 + cachedStair.DestinationLevel * 36 + cachedStair.DestinationEntry * 4;
+                if (data[back + 2] != currentLevel || data[back + 3] != cachedStair.Index)
+                    throw new InvalidDataException("Cached stair does not link back to the source floor.");
+                var arrival = MoveGeneratedDungeonFloorToLevel(CloneWorld(world), cachedStair.DestinationLevel,
+                    cachedStair.DestinationEntry, null, [], actionAlreadyAdvanced: false, stairTransition: true);
+                if (cachedStair.DestinationLevel == 6) ResumeLevelSix();
+                return arrival;
+            }
             if (coldStartConnector && currentLevel is >= 13 and <= 20 && action is >= 1 and <= 8)
                 return MoveGeneratedDungeonFloor(action);
             if (currentLevel == 14 && action is >= 1 and <= 8 &&
@@ -4845,6 +4866,8 @@ public sealed class EpisodeTwoStartSession
             uint worldClock = ItemStore.Read32(data, 0x3d0a);
             uint savedClock = BinaryPrimitives.ReadUInt32LittleEndian(cache);
             stagedWorld = EpisodeTwoLevelCacheRecovery.Decode(cache, stagedWorld, items, out int consumed);
+            // A serialized spare handle has no corresponding allocation in the restored heap.
+            if (coldStartConnector) ItemStore.Put(data, 0x4a66, (ushort)0);
             if (consumed != cache.Length) throw new InvalidDataException("C2 generated-level cache restore left unread bytes.");
             ItemStore.Put32(data, 0x3d0a, worldClock);
             if (capturedSouthwestReturn)
@@ -5141,6 +5164,7 @@ public sealed class EpisodeTwoStartSession
             }
             else if ((actor[10] & 1) != 0 && due < now &&
                 (UsesRecoveredGeneratedActorHandler(actor) || frostGiantOrElemental ||
+                 coldStartConnector && Word(data, 0x0096) == 9 && actor[1] == 23 ||
                  coldStartConnector && Word(data, 0x0096) == 20 && actor[1] == 133 ||
                  coldStartConnector && Word(data, 0x0096) == 17 && actor[1] == 5 && Word(actor, 24) == ushort.MaxValue ||
                  capturedLevelNineMovementInProgress && Word(data, 0x0096) == 9 && actor[1] == 23 ||
@@ -6843,7 +6867,11 @@ public sealed class EpisodeTwoStartSession
                     : seesPlayerAtHandlerEntry;
                 bool overlappingCapturedHornedDevil = allowCapturedSpecialDescriptor && Word(data, 0x0096) == 20 &&
                     actor[1] == 119 && distance == 0;
+                bool inMeleeRange = coldStartConnector && distance == 0 && actor[1] is 115 or 22 or 113 &&
+                    data[playerCell] is 0x12 or 0x13;
                 if ((visible && distance == 1) || overlappingCapturedHornedDevil)
+                    inMeleeRange = true;
+                if (inMeleeRange)
                 {
                     if (distance == 1 && (actor[11] & 4) != 0)
                     {

@@ -94,7 +94,7 @@ internal static class EpisodeTwoApplicationSavePrefix
         saveData.AsSpan(0x0388, 2).CopyTo(state.AsSpan(29));
         saveData.AsSpan(0x038a, 2).CopyTo(state.AsSpan(31));
         saveData.AsSpan(0x4d66, 2).CopyTo(state.AsSpan(33));
-        if (activeLevel is 2 or 3)
+        if (activeLevel >= 2)
         {
             // The original loader ignores the tail of the 64-byte state block.
             "C2R1"u8.CopyTo(state.AsSpan(56));
