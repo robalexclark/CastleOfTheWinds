@@ -218,7 +218,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
     {
         ushort level = Word(data, 0x0096);
         bool newPlayerLevelThreeDragon = level == 3 && actor.Length == 50 && actor[1] == 36 &&
-            Word(actor, 10) == 0x0f && data[0x4fce] == 0 && Word(data, 0x0092) == 1 &&
+            Word(actor, 10) is 0x0f or 0x010f && data[0x4fce] == 0 && Word(data, 0x0092) == 1 &&
             Word(data, 0x0090) == 2 && Word(data, 0x0094) == 0;
         bool levelTwentyHornedDevil = SupportsLevelTwentyHornedDevil(level, actor);
         bool levelTwentyStoneGiant = SupportsLevelTwentyStoneGiant(level, actor);
@@ -260,7 +260,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         if (image.Sha256 != SourceHash || level is not (3 or 4 or 5) && !levelFourteenThief && !levelEightCreature && !levelSixTroll && !levelSixPlayerMelee && !levelNineCreature && !levelElevenBullMan && !levelTwentyHornedDevil && !levelTwentyStoneGiant ||
             data[0x4FCE] != 1 && !newPlayerLevelThreeDragon && !levelFiveYoungAdultGreenDragon && !levelFiveGiantScorpion && !levelThreeSneakThief && !levelThreeCarrionCreeper && !levelThreeManticore && !levelThreeViper && !levelThreeGlob && !levelThreeGoblinFighter && !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider && !levelThreeAnimatedWoodenStatue && !levelThreeGiantBat && !levelFourGiantBat && !levelThreeCapturedMeleeRecord && !levelFourCapturedMeleeRecord && !levelFiveCapturedMeleeRecord && !capturedReturnedLevelFourMelee ||
             !supportedSpecies && !capturedReturnedLevelFourMelee && !levelFourteenThief && !levelEightCreature && !levelSixTroll && !levelSixPlayerMelee && !levelNineCreature && !levelElevenBullMan && !levelTwentyHornedDevil && !levelTwentyStoneGiant && !levelThreeSneakThief && !levelFourSneakThief && !levelThreeManticore && !levelThreeViper && !levelThreeGlob && !levelThreeGoblinFighter && !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider && !levelThreeAnimatedWoodenStatue && !levelThreeGiantBat && !levelFourGiantBat && !levelThreeCapturedMeleeRecord && !levelFourCapturedMeleeRecord && !levelFiveCapturedMeleeRecord ||
-            flags is not (0x0e or 0x0f) && !(actor[1] == 65 && flags == 0x05) &&
+            !newPlayerLevelThreeDragon && flags is not (0x0e or 0x0f) && !(actor[1] == 65 && flags == 0x05) &&
                 !(level == 3 && actor[1] == 36 && flags == 0x87) &&
                 !(levelFiveGiantScorpion && flags == 0x87) &&
                 !(levelFiveCapturedMeleeRecord && actor[1] == 93 && flags == 0x87) &&

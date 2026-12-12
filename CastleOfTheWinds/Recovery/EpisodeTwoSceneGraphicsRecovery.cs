@@ -106,7 +106,13 @@ public static class EpisodeTwoSceneGraphicsRecovery
             else
             {
                 if (paint.TryGetProperty("nativeSelectObjectTrace", out JsonElement selection) &&
-                    selection.ValueKind != JsonValueKind.Null)
+                    selection.ValueKind != JsonValueKind.Null &&
+                    // The failed SelectObject in managed memory leaves the same draws as the native frame.
+                    !(selection.GetProperty("returnValue").GetInt32() == 0 &&
+                      root.GetProperty("frames").EnumerateArray().Any(frame =>
+                          frame.GetProperty("nativeSelectObjectTrace").ValueKind == JsonValueKind.Null &&
+                          frame.GetProperty("label").GetString() + "-managed-memory" == paint.GetProperty("label").GetString() &&
+                          frame.GetProperty("operationsSha256").GetString() == paint.GetProperty("operationsSha256").GetString())))
                     throw new NotSupportedException($"Episode Two scene {paint.GetProperty("label").GetString()} depends on an unresolved Win16 GDI selection handle.");
                 ValidateGeneratedOperations(paint);
                 JsonElement dimensions = paint.GetProperty("dimensions");
@@ -465,7 +471,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                   "The west-facing Carrion Creeper's compatible-bitmap sequences are normalized from the captured 1088:08fa SRCCOPY parameters as horizontal reflections, preserving whether terrain icon33 is drawn; original Windows bitmap pixels remain unverified.",
                   "The 25 by 25 full-map viewport is synthetic. Other level-two maps, original window sizing, scrolling, Windows GDI pixels and browser equivalence remain unrecovered."],
             _ when composed => ["Native C2 1088:03e0 terrain row fills and visible tile dispatch are composed from original 1088:0756/08fa instruction paths for zero-scroll, normal-color generated maps; visible actors use the recovered standard icon path and native actor-list repaint order.",
-                  "Actor-compatible-bitmap composites are reduced only for the captured fill/tile-icon/mirrored-creature-icon pattern. Floor-content overlays, other composites, unobserved terrain/flag combinations, scrolling, partial invalidation and Windows GDI/browser pixel equivalence remain unrecovered."],
+                  "Actor composites cover captured tile and floor icons beneath mirrored creatures. Other composites, unobserved terrain/flag combinations, scrolling, partial invalidation and Windows GDI/browser pixel equivalence remain unrecovered."],
             _ => ["Native C2 1088:03e0 paint operations cover only exact captured generated-floor states for this level. Other seeds, maps, actor states and positions remain explicitly unsupported.",
                   "The full-map viewport is synthetic; original window sizing, scrolling, Windows GDI pixels and browser equivalence remain unrecovered."]
         };
@@ -855,13 +861,13 @@ public static class EpisodeTwoSceneGraphicsRecovery
                     AddBrushes(recipe);
                     continue;
                 }
-                if (level == 3 && data[0x4fce] == 0 && terrain == 121 && flags is 6 or 7)
+                if (level == 3 && data[0x4fce] is 0 or 4 && terrain == 121 && flags is 6 or 7)
                 {
                     // The retained town building has no draw in the native Level 3 arrival.
                     x++;
                     continue;
                 }
-                if (level == 3 && data[0x4fce] == 0 && terrain is 132 or 139 && flags == 6 && data[offset + 2] == 0)
+                if (level == 3 && data[0x4fce] is 0 or 4 && terrain is 132 or 139 && flags == 6 && data[offset + 2] == 0)
                 {
                     short left = (short)(x * 32), top = (short)(y * 32);
                     operations.Add(new(1, 0x9103, left, top, 32, 32));

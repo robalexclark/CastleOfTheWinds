@@ -105,7 +105,9 @@ internal static class EpisodeTwoFloorPickupActions
             {
                 byte[] bagRecord = items.Record(bag);
                 ushort count = ItemStore.Word(bagRecord, 36), capacity = ItemStore.Word(bagRecord, 38);
-                bagSupported = count == 0 && capacity == 1 || count == 1 && capacity == 1 &&
+                // InventoryStorage restores capacity to count. An empty expandable bag grows on append.
+                bagSupported = count == 0 && (capacity == 1 || capacity == 0 && (bagRecord[9] & 0x40) == 0) ||
+                    count == 1 && capacity == 1 &&
                     EpisodeTwoTableItemNameRecovery.IsCapturedAmulet(items.Record(items.Contents(bag)[0]));
             }
             if (contents.Length > 1)

@@ -124,25 +124,32 @@ public static class EpisodeTwoFreshStoryRouteSelfTest
         {
             var expected = session.Snapshot();
             var actual = resumed.Snapshot();
-            Require((actual.Level, actual.X, actual.Y, actual.Health, actual.Mana, actual.Clock) ==
-                    (expected.Level, expected.X, expected.Y, expected.Health, expected.Mana, expected.Clock) &&
+            Require((actual.Level, actual.X, actual.Y, actual.Health, actual.Mana, actual.Clock, actual.DeathReason) ==
+                    (expected.Level, expected.X, expected.Y, expected.Health, expected.Mana, expected.Clock, expected.DeathReason) &&
                     actual.Map.AsSpan().SequenceEqual(expected.Map), "Fresh Level 3 reload changed gameplay state.");
+            static string Items(ItemView[] items) => JsonSerializer.Serialize(items.Select(i => i with { Handle = 0 }));
+            Require(Items(expected.Bag) == Items(actual.Bag) && Items(expected.Ground) == Items(actual.Ground),
+                "Fresh Level 3 reload changed bag or floor items.");
             var original = session.Scene();
             var restored = resumed.Scene();
             Require(original.Operations.SequenceEqual(restored.Operations) &&
-                    original.Brushes.OrderBy(b => b.Id).SequenceEqual(restored.Brushes.OrderBy(b => b.Id)),
+                    original.Brushes.SequenceEqual(restored.Brushes),
                 "Fresh Level 3 reload changed native drawing operations or brushes.");
         }
         CheckReload();
         RequireSceneStatVariants(session);
-        RequireCapturedMove(session, root.GetProperty("levelThreeMove"), managedEntry, nativeEntry,
-            "first naturally reached level-three movement");
-        resumed.Move(root.GetProperty("levelThreeMove").GetProperty("action").GetUInt16());
-        CheckReload();
-        RequireCapturedMove(session, root.GetProperty("levelThreeFollowup"), managedEntry, nativeEntry,
-            "second naturally reached level-three movement");
+        void CheckMove(JsonElement step)
+        {
+            RequireCapturedMove(session, step, managedEntry, nativeEntry, "fresh Level 3 movement");
+            var result = resumed.Move(step.GetProperty("action").GetUInt16());
+            var messages = step.GetProperty("statusCalls").EnumerateArray().Select(c => c[1].GetString()).Where(m => !string.IsNullOrEmpty(m));
+            Require((result.Message ?? "") == string.Join("\n", messages), "Reloaded Level 3 changed turn messages.");
+            CheckReload();
+        }
+        CheckMove(root.GetProperty("levelThreeMove"));
+        CheckMove(root.GetProperty("levelThreeFollowup"));
         foreach (JsonElement step in root.GetProperty("levelThreeContinuedMoves").EnumerateArray())
-            RequireCapturedMove(session, step, managedEntry, nativeEntry, "continued naturally reached level-three movement");
+            CheckMove(step);
 
         JsonElement pickup = root.GetProperty("levelThreePickup");
         EpisodeTwoPickupResult pickedUp = session.Pickup();
@@ -154,15 +161,20 @@ public static class EpisodeTwoFreshStoryRouteSelfTest
                 MatchesRecords(session.World, ReadAllocations(pickup.GetProperty("allocations"))),
             "C2 floor-item pickup on the naturally reached level-three floor differs from native.");
         RequireGeneratedScene(session, "natural level-three pickup");
+        Require(resumed.Pickup().Messages.SequenceEqual(pickupMessages), "Reloaded Staff pickup changed messages.");
+        CheckReload();
+        var savedStaff = EpisodeTwoApplicationSaveRecovery.CreateCold(games[1], resumed.EncodeApplicationSave());
+        resumed = new EpisodeTwoStartSession(games[1], savedStaff, importedPartOne: false, showPartOneStory: false,
+            movementAllowed: true, coldStartConnector: true);
+        CheckReload();
         JsonElement postPickupMoves = root.GetProperty("levelThreePostPickupMoves");
         for (int i = 0; i < postPickupMoves.GetArrayLength(); i++)
-            RequireCapturedMove(session, postPickupMoves[i], managedEntry, nativeEntry,
-                "naturally reached level-three post-pickup movement", requireScene: i != postPickupMoves.GetArrayLength() - 1);
+            CheckMove(postPickupMoves[i]);
         Console.WriteLine("PASS C2 fresh level-one to level-three route: native stair entry, shade story, return, generated floor, five continued moves, Staff pickup and three post-pickup moves match gameplay data and complete logical heap outside instruction-unaccessed bytes.");
     }
 
     static void RequireCapturedMove(EpisodeTwoStartSession session, JsonElement expected,
-        ReadOnlySpan<byte> managedEntry, ReadOnlySpan<byte> nativeEntry, string label, bool requireScene = true)
+        ReadOnlySpan<byte> managedEntry, ReadOnlySpan<byte> nativeEntry, string label)
     {
         EpisodeTwoSessionSnapshot before = session.Snapshot();
         EpisodeTwoMoveResult moved = session.Move(expected.GetProperty("action").GetUInt16());
@@ -179,19 +191,7 @@ public static class EpisodeTwoFreshStoryRouteSelfTest
         Require(movementMatches && messageMatches && dataDifference < 0 && recordDifference == 0,
             $"C2 {label} differs from native: player movement={movementMatches}, message={messageMatches} " +
             $"(actual {moved.Message ?? "<none>"}; native {expectedMessage ?? "<none>"}), data=0x{dataDifference:X4}, record=0x{recordDifference:X4}.");
-        if (session.Snapshot().Level is >= 3 and <= 5)
-        {
-            if (requireScene) RequireGeneratedScene(session, label);
-            else
-            {
-                try
-                {
-                    session.Scene();
-                    throw new InvalidDataException($"C2 {label} scene unexpectedly rendered with an unresolved Win16 GDI selection handle.");
-                }
-                catch (NotSupportedException ex) when (ex.Message.Contains("unresolved Win16 GDI selection handle", StringComparison.Ordinal)) { }
-            }
-        }
+        RequireGeneratedScene(session, label);
     }
 
     static void RequireGeneratedScene(EpisodeTwoStartSession session, string label)
