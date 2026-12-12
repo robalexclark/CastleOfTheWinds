@@ -1,4 +1,5 @@
 """Replay a pre-ending save composed by the managed suite through public HTTP and a fresh process."""
+from datetime import datetime, timezone
 import hashlib
 import json
 import os
@@ -26,11 +27,11 @@ def port():
         return listener.getsockname()[1]
 
 
-def start_server():
+def start_server(clock=TEST_NOW):
     address = f'http://127.0.0.1:{port()}'
     score_directory=tempfile.TemporaryDirectory(prefix='cotw-score-http-')
     environment = os.environ | {'CASTLE_HTTP_URL': address, 'COTW_DEV_STEP_STATE': '1',
-                                'COTW_TEST_NOW': TEST_NOW, 'COTW_TEST_SCORE_DIRECTORY':score_directory.name, 'Logging__LogLevel__Default': 'Warning',
+                                'COTW_TEST_NOW': clock, 'COTW_TEST_SCORE_DIRECTORY':score_directory.name, 'Logging__LogLevel__Default': 'Warning',
                                 'DOTNET_USE_POLLING_FILE_WATCHER': '1'}
     process = subprocess.Popen(['dotnet', str(DLL), '--source', str(SOURCE)], cwd=ROOT,
                                env=environment, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -161,7 +162,7 @@ def prepare_original_item_use(send, prefix, state, handle):
     return state, entry['selectionIndex']
 
 
-def open_ending_flow(base, save):
+def open_ending_flow(base, save, clock=TEST_NOW):
     # Public flow only: native initial-command parity is asserted by the canonical
     # use_original_item_and_compare helper, not claimed by this restart check.
     loaded = request(base, '/api/games/load', save, 'application/octet-stream')
@@ -200,7 +201,8 @@ def open_ending_flow(base, save):
         raise AssertionError(('Successful Save As response did not resolve Part One', completed))
     scene=request(base,prefix+'/scene')
     terminal=scene['state']
-    if terminal['area'] != 65535 or not terminal['terminal']['winner'] or terminal['terminal']['date'] != 'Victorious this day, 8-7-1993':
+    date = datetime.fromisoformat(clock).astimezone(timezone.utc)
+    if terminal['area'] != 65535 or not terminal['terminal']['winner'] or terminal['terminal']['date'] != f'Victorious this day, {date.month}-{date.day}-{date.year}':
         raise AssertionError(('Public terminal painter did not finalize the winner',terminal))
     if terminal['bag'] or terminal['equipment'] or not terminal['highScores']:
         raise AssertionError('Terminal cleanup/modal projection is incomplete')
@@ -224,6 +226,9 @@ def main():
         raise FileNotFoundError(f'Managed all suite did not produce its composed pre-ending save: {prepared_save}')
     save = prepared_save.read_bytes()
     source_hash = hashlib.sha256(save).hexdigest()
+    ending_path = os.environ.get('COTW_ENDING_SAVE_PATH')
+    clock = os.environ['COTW_TEST_NOW'] if ending_path else TEST_NOW
+    recorded = Path(ending_path).read_bytes() if ending_path else None
 
     first_process = second_process = None
     roundtrip_process = None
@@ -231,10 +236,10 @@ def main():
     effect_process = None
     effect_roundtrip_process = None
     try:
-        first_process, first_base = start_server()
-        first = open_ending_flow(first_base, save)
-        second_process, second_base = start_server()
-        second = open_ending_flow(second_base, save)
+        first_process, first_base = start_server(clock)
+        first = open_ending_flow(first_base, save, clock)
+        second_process, second_base = start_server(clock)
+        second = open_ending_flow(second_base, save, clock)
         for key in ('phase', 'prompt', 'streamSha256'):
             if first[key] != second[key]:
                 raise AssertionError(('Fresh-process ending flow changed ' + key, first[key], second[key]))
@@ -248,8 +253,11 @@ def main():
             raise AssertionError(f'Part One winner text changed: {winner!r}')
         if second['completed']['deathReason'] != winner:
             raise AssertionError('Fresh-process winner text changed')
-        roundtrip_process, roundtrip_base = start_server()
-        reloaded = request(roundtrip_base, '/api/games/load', first['stream'], 'application/octet-stream')
+        if recorded is not None and recorded != first['stream']:
+            raise AssertionError('Recorded ending save differs from the fresh-process replay')
+        ending = first['stream'] if recorded is None else recorded
+        roundtrip_process, roundtrip_base = start_server(clock)
+        reloaded = request(roundtrip_base, '/api/games/load', ending, 'application/octet-stream')
         reloaded_prefix = '/api/games/' + reloaded['id']
         reloaded_state = request(roundtrip_base, reloaded_prefix)['state']
         source_state = first['state']
@@ -316,7 +324,9 @@ def main():
         effect_stream_after=request(effect_roundtrip_base,effect_reloaded_prefix+'/save',binary_response=True)
         if timed_effect_lists(request(effect_roundtrip_base,'/__dev/games/'+effect_reloaded['id']+'/step-state')['state']) != expected_effects:
             raise AssertionError('Re-saved Episode I timed effects changed after fresh-process reload')
-        print(json.dumps({'result': 'PASS prepared public Episode I ending and fresh-process replay',
+        print(json.dumps({'result': ('PASS recorded Episode I ending and fresh-process replay' if recorded is not None
+                                     else 'PASS prepared public Episode I ending and fresh-process replay'),
+            'fixedClock': clock, 'recordedEndingLoaded': recorded is not None,
             'area': first['state']['area'], 'page': first['page']['id'], 'endingPhase': first['phase'],
             'winnerText': winner, 'saveStreamBytes': len(first['stream']),
             'saveStreamSha256': first['streamSha256'], 'preEndingSaveSha256': source_hash,

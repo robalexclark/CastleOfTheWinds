@@ -510,7 +510,8 @@ class CampaignProtocolTests(unittest.TestCase):
         digest=hashlib.sha256(b'actual-save').hexdigest()
         for name in ('pre-ending.sav','ending.sav'):(self.root/'artifacts'/name).write_bytes(b'actual-save')
         proof=self.root/'persistence-proof.log'
-        proof.write_text(json.dumps(dict(freshProcessMatched=True,page=15,saveRoundTrip=True,winnerText='A Total Winner',preEndingSaveSha256=digest)))
+        proof.write_text(json.dumps(dict(freshProcessMatched=True,page=15,saveRoundTrip=True,winnerText='A Total Winner',preEndingSaveSha256=digest,
+            endingPhase='save',saveStreamBytes=11,saveStreamSha256=digest,recordedEndingLoaded=True,fixedClock=PROFILE['fixedClock'])))
         value=dict(result='completed',winner=True,freshProcessPersistence=True,campaignProtocol=dict(caseId='A/D0',protocolSpecSha256=self.binding()['protocolSpecSha256']),
             endingArtifacts={name:dict(bytes=11,sha256=digest) for name in ('pre-ending.sav','ending.sav')},
             persistenceProof=dict(path=str(proof),sha256=hashlib.sha256(proof.read_bytes()).hexdigest()))
@@ -520,6 +521,16 @@ class CampaignProtocolTests(unittest.TestCase):
         (self.root/'artifacts/ending.sav').write_bytes(b'tampered')
         with self.assertRaisesRegex(ValueError,'artifact changed'):self.binding('A/D1')
         (self.root/'artifacts/ending.sav').write_bytes(b'actual-save')
+        good = json.loads(proof.read_text())
+        for field, wrong in [('saveStreamSha256','wrong'), ('saveStreamBytes',12), ('winnerText','other'),
+                             ('fixedClock','wrong'), ('recordedEndingLoaded',False), ('endingPhase','cancel')]:
+            with self.subTest(field=field):
+                proof.write_text(json.dumps(good | {field:wrong}))
+                value['persistenceProof']['sha256']=hashlib.sha256(proof.read_bytes()).hexdigest()
+                report.write_text(json.dumps(value))
+                self.protocol['cases'][0]['result']['sha256']=hashlib.sha256(report.read_bytes()).hexdigest()
+                self.write_board()
+                with self.assertRaisesRegex(ValueError,'ending replay proof'):self.binding('A/D1')
         proof.write_text('tampered')
         with self.assertRaisesRegex(ValueError,'evidence changed'):self.binding('A/D1')
     def test_protocol_profile_and_amendment_refuse_and_stop_is_idempotent(self):

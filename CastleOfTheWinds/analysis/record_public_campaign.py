@@ -181,12 +181,17 @@ def campaign_protocol_binding(board_path, case_id, files):
         proof_raw=proof_path.read_bytes()
         if hashlib.sha256(proof_raw).hexdigest()!=proof.get('sha256'):
             raise ValueError('Prior fresh-process evidence changed')
+        prior_profile = next(x for x in protocol['profiles'] if x['id'] == prior['profileId'])
+        ending = report['endingArtifacts']['ending.sav']
         rows=[]
         for line in proof_raw.decode().splitlines():
             try:rows.append(json.loads(line))
             except ValueError:pass
         if not any(isinstance(row,dict) and row.get('freshProcessMatched') is True and row.get('page')==15 and
-                   row.get('saveRoundTrip') is True and row.get('winnerText') and
+                   row.get('saveRoundTrip') is True and row.get('winnerText')=='A Total Winner' and
+                   row.get('endingPhase')=='save' and row.get('recordedEndingLoaded') is True and
+                   row.get('fixedClock')==prior_profile.get('localDateTime',prior_profile.get('fixedClock')) and
+                   row.get('saveStreamBytes')==ending['bytes'] and row.get('saveStreamSha256')==ending['sha256'] and
                    row.get('preEndingSaveSha256')==report['endingArtifacts']['pre-ending.sav']['sha256']
                    for row in rows):
             raise ValueError('Prior fresh-process evidence lacks ending replay proof')
