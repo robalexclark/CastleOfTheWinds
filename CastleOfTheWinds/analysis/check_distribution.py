@@ -140,17 +140,23 @@ with tempfile.TemporaryDirectory(prefix='cotw-distribution-') as temporary:
             ogre = [op for op in json.loads(scene)['operations'] if op['resourceId'] == 318]
             expected_tile = (2, 14) if i <= 5 else (3, 13) if i <= 8 else (2, 12)
             assert ogre and all((op["x"], op["y"]) == tuple(v * 32 for v in expected_tile) for op in ogre)
-        for i, outcome in enumerate(['missed', 'hit', 'missed', 'hit'], 1):
+        for i, outcome in enumerate(['missed', 'hit', 'missed', 'hit', 'missed'], 1):
             status, step = request(base, path + '/move', {'action': 5})
             assert status == 200, step[:200]
             turn = json.loads(step)
             expected = f'You {outcome} the Huge Ogre!'
             if i in (2, 3):
                 expected += '\nThe Huge Ogre missed you!'
+            if i == 5:
+                expected += '\nThe Huge Ogre hits you!'
             assert not turn['moved'] and turn['message'] == expected, step[:200]
             state = turn['state']
-            assert state["health"] == (3 if i == 1 else 4)
+            assert state["health"] == [3, 4, 4, 4, -4][i - 1]
             assert (state['x'], state['y'], state['clock']) == (2, 11, 1700 + 50 * i)
+        assert state['deathReason'] == 'Killed by a Huge Ogre'
+        status, blocked = request(base, path + '/move', {'action': 5})
+        assert status == 409 and b'dead Episode Two character' in blocked
+        assert json.loads(request(base, path)[1])['state'] == state
         status, fresh_game = request(base, '/api/2/games', {'attributes': [45] * 4})
         assert status == 200
         path = '/api/2/games/' + json.loads(fresh_game)['id']
