@@ -2901,6 +2901,7 @@ public sealed class EpisodeTwoStartSession
             }
             if (currentLevel == 12 && action is >= 1 and <= 8)
             {
+                if (coldStartConnector) return MoveGeneratedDungeonFloor(action);
                 int routeStep = Array.IndexOf(CapturedLevelTwelveRouteStates,
                     Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) + ":" + HashWorldHeap(world));
                 if (routeStep is >= 0 and < 39 && action == CapturedLevelTwelveRouteActions[routeStep])
