@@ -1125,6 +1125,10 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 branch.Snapshot().Level == 0 && branch.Snapshot().X == 20 && branch.Snapshot().Y == 0 &&
                 branch.World.MapObjects.Count == 255 && branch.World.ObjectHandles.Count == 255,
             "Episode Two seventh return differs from the native level-zero map or player state.");
+        var exhaustedScene = branch.Scene();
+        Require(exhaustedScene.Scene.Objects.Count == 11 && exhaustedScene.Scene.Cells[20].ObjectIndex == 0 &&
+                exhaustedScene.Operations.SequenceEqual(returnedScene.Operations),
+            "Seventh return changed town paint or restored an exhausted object slot.");
         int seventhReturnStair = 0x0CF2 + 20 * 3;
         Require(branch.World.Player.Data[seventhReturnStair] == 0x8C && branch.World.Player.Data[seventhReturnStair + 1] == 7 &&
                 branch.World.Player.Data[seventhReturnStair + 2] == 0 &&

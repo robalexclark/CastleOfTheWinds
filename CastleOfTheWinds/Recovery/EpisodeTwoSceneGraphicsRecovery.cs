@@ -263,24 +263,41 @@ public static class EpisodeTwoSceneGraphicsRecovery
     {
         var area = EpisodeTwoStartAreaRecovery.Read(image, level);
         if (world.Width != area.Width || world.Height != area.Height) return null;
-        // A fresh descent retains town object indices. A cold town load allocates a second set.
+        // Each crossing appends the destination objects. A cold town load appends town twice.
         int retained = world.MapObjects.Count - area.Objects.Length;
-        if (retained != 0)
+        if (retained < 0) return null;
+        if (retained > 0)
         {
-            var town = EpisodeTwoStartAreaRecovery.Read(image, 0);
-            if (retained != town.Objects.Length) return null;
-            foreach (var obj in town.Objects)
-            {
-                if (!world.MapObjects.TryGetValue(obj.Index, out var record) || !record.SequenceEqual(obj.State)) return null;
-                if (level == 1) area.Map[(obj.Position.Y * 64 + obj.Position.X) * 3 + 2] = obj.Index;
-            }
+            var town = level == 0 ? area : EpisodeTwoStartAreaRecovery.Read(image, 0);
+            var corridor = level == 1 ? area : EpisodeTwoStartAreaRecovery.Read(image, 1);
             if (level == 1) town.Map.AsSpan(area.Height * 64 * 3).CopyTo(area.Map.AsSpan(area.Height * 64 * 3));
+            int cycle = town.Objects.Length + corridor.Objects.Length;
+            if (level == 0 && world.MapObjects.Count == byte.MaxValue)
+                retained = byte.MaxValue / cycle * cycle;
+            bool coldTown = level == 0 && retained == town.Objects.Length;
+            if (!coldTown && retained % cycle != (level == 0 ? 0 : town.Objects.Length)) return null;
+            for (int first = 0; first < retained; first += cycle)
+            {
+                if (!Bind(town, first)) return null;
+                int next = first + town.Objects.Length;
+                if (next < retained && !Bind(corridor, next)) return null;
+            }
         }
-        foreach (var obj in area.Objects)
+        if (!Bind(area, retained)) return null;
+
+        bool Bind(RecoveredEpisodeTwoStartArea source, int first)
         {
-            byte index = checked((byte)(retained + obj.Index));
-            if (!world.MapObjects.TryGetValue(index, out var state) || !state.SequenceEqual(obj.State)) return null;
-            area.Map[(obj.Position.Y * 64 + obj.Position.X) * 3 + 2] = index;
+            foreach (var obj in source.Objects)
+            {
+                int cell = (obj.Position.Y * 64 + obj.Position.X) * 3 + 2;
+                int slot = first + obj.Index;
+                // At exhaustion the final slot holds the last town record and further cells have no index.
+                if (slot > byte.MaxValue) { area.Map[cell] = 0; continue; }
+                var expected = slot == byte.MaxValue ? source.Objects[^1] : obj;
+                if (!world.MapObjects.TryGetValue((byte)slot, out var state) || !state.SequenceEqual(expected.State)) return false;
+                area.Map[cell] = (byte)slot;
+            }
+            return true;
         }
         if (!world.Player.Data.AsSpan(0xcf2, area.Map.Length).SequenceEqual(area.Map)) return null;
         byte[] tiles = image.Data(image.Segments[17]), resources = image.Data(image.Segments[27]);

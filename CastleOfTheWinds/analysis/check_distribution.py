@@ -74,6 +74,15 @@ with tempfile.TemporaryDirectory(prefix='cotw-distribution-') as temporary:
             assert status == 200 and json.loads(step)['moved'], step[:200]
         status, fresh = request(base, f'/api/2/games/{episode_two_id}/scene')
         assert status == 200 and len(json.loads(fresh)['operations']) == 689, fresh[:200]
+        crossings = [([1, 5], town), ([5, 1], fresh)] * 2 + [([5], town), ([1], fresh)] * 4 + [([5], town)]
+        for actions, expected in crossings:
+            for action in actions:
+                status, step = request(base, f'/api/2/games/{episode_two_id}/move', {'action': action})
+                assert status == 200 and json.loads(step)['moved'], step[:200]
+            status, returned = request(base, f'/api/2/games/{episode_two_id}/scene')
+            assert status == 200, returned[:200]
+            assert json.loads(returned)['operations'][:-1] == json.loads(expected)['operations'][:-1]
+        assert len(json.loads(returned)['scene']['objects']) == 11
         save = (ROOT / 'evidence/ghidra/episode-2-application-save-page15.bin').read_bytes()
         status, loaded = request(base, '/api/2/games/load', save)
         assert status == 200, loaded
@@ -90,7 +99,7 @@ with tempfile.TemporaryDirectory(prefix='cotw-distribution-') as temporary:
         print(json.dumps({'result': 'PASS clean published build', 'gameFiles': ['castle1/CASTLE1.EXE',
                       'castle2/CASTLE2.EXE'], 'developmentOraclesEmbedded': False,
                       'developmentStepEndpoint': 404, 'episodeOneCreated': True,
-                      'episodeTwoTownDraws': 1341, 'freshLevelOneDraws': 689, 'importedLevelOneDraws': len(draws)}))
+                      'episodeTwoTownDraws': 1341, 'freshLevelOneDraws': 689, 'stairReturns': 7, 'importedLevelOneDraws': len(draws)}))
     finally:
         process.terminate()
         try:
