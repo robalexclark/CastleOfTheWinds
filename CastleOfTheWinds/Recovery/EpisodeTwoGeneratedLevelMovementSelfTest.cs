@@ -5450,11 +5450,9 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
             ?? throw new InvalidDataException("C2 generated-scene painter fixture is missing.");
         using GZipStream sceneGzip = new(sceneResource, CompressionMode.Decompress);
         using JsonDocument sceneFixture = JsonDocument.Parse(sceneGzip);
-        foreach (string label in new[] { "level3-additional-source", "level3-shade-story-arrival",
-            "level4-additional-source", "level4-spider-arrival-1", "levelFourStairRoute-4", "level5-independent-1" })
+        foreach (JsonElement input in root.GetProperty("frames").EnumerateArray())
         {
-            JsonElement input = root.GetProperty("frames").EnumerateArray()
-                .Single(frame => frame.GetProperty("label").GetString() == label);
+            string label = input.GetProperty("label").GetString()!;
             JsonElement expected = sceneFixture.RootElement.GetProperty("frames").EnumerateArray()
                 .Single(frame => frame.GetProperty("label").GetString() == label);
             byte[] data = new byte[0x10000];
@@ -5470,6 +5468,13 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
             }
             var world = new RecoveredEpisodeTwoStartWorld(player, (short)ItemStore.Word(data, 0x0388),
                 (short)ItemStore.Word(data, 0x038a), new(data[0x4e23], data[0x4e22]), mapObjects, objectHandles);
+            ushort level = ItemStore.Word(data, 0x0096);
+            var copy = world with { Player = player with { Items = ReadAllocations(input.GetProperty("sourceAllocations")) } };
+            var published = EpisodeTwoSceneGraphicsRecovery.ReadExecutableScene(image, copy, level);
+            if (published == null) throw new InvalidDataException($"Published scene unavailable for {label}.");
+            CompareGeneratedScene(published, expected, world);
+            if (label is not ("level3-additional-source" or "level3-shade-story-arrival" or "level4-additional-source" or
+                "level4-spider-arrival-1" or "levelFourStairRoute-4" or "level5-independent-1")) continue;
             string mapHash = Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0cf2, 0x3000)));
             string actorHash = EpisodeTwoSceneGraphicsRecovery.GeneratedCreatureRecordsHash(world);
             string objectHash = EpisodeTwoSceneGraphicsRecovery.GeneratedMapObjectsHash(world);
@@ -5500,7 +5505,7 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
                 CompareGeneratedScene(composed, expected, world);
             }
         }
-        Console.WriteLine("PASS C2 generated-scene native inputs: captured level3/4/5 frames match; the native level3/4 movement sources match generated composition, and the level-four stair-route compatible-bitmap frame replays.");
+        Console.WriteLine("PASS C2 generated-scene native inputs: all 486 Level 3–5 frames match the published renderer; the native level3/4 movement sources match generated composition, and the level-four stair-route compatible-bitmap frame replays.");
     }
 
     static void CheckGeneratedTerrainMosaics(NeImage image)
