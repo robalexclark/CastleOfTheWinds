@@ -79,6 +79,7 @@ internal static class EpisodeTwoDungeonItemPopulationBuilder
             level == 14 && !(depth == 13 && ItemStore.Read32(data, 0x4f80) == 0xee87675e &&
                 random == 0xc234c09d && items.NextHandle == 0x684c && items.Records.Count == 79 &&
                 items.LogicalStateSha256() == "48f575a47f291296e83588b0f72406faa5bb92bb9df654a7eef894243034f6a1") ||
+            !(data[0x4fce] == 0 && depth == 14) &&
             level == 15 && !(depth == 14 && ItemStore.Read32(data, 0x4f84) == 0xee87675e &&
                 random == 0x0f02d488 && items.NextHandle == 0x6946 && items.Records.Count == 68 &&
                 items.LogicalStateSha256() == "70743eb4c8b2c5578055a2c7f24e3b4090379f6848a2d53db69c9d35acbea696") ||

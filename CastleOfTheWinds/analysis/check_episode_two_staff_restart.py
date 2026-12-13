@@ -802,6 +802,44 @@ def check_full_table_follower(eleven, restart_server, check):
             stop_server(process)
 
 
+def check_fifteen_descent(restart_server, thirteen, check):
+    for second, route, expected, digest, native in (
+        (53, (3, 10), (15, 5, 50, 19576, 2), 'a8a8a9c39ae4b77b1e0a2eb5279d403e4766b40239017dec3ef303cc873f6a2c', '--check-fifteen-entry'),
+        (17, (6, 6, 7, 8, 8, 10), (15, 37, 28, 19676, 2), '88fe6ebcdfe355329098cf7c864dc4c641f921513114f353b5e95774ae673629', '--check-fifteen-west'),
+    ):
+        process, server = start_server(f'1993-08-07T14:23:{second}Z')
+        try:
+            path, _ = load_floor(server, thirteen)
+            for action in (8, 7, 10) + route:
+                landing = request(server, path + '/move', {'action': action})['state']
+            check(landing, expected, digest)
+            frame = request(server, path + '/scene')['operations']
+            saved = request(server, path + '/save', binary_response=True)
+            check_native_floor(saved, native)
+            again, restored = load_floor(restart_server, saved)
+            assert comparable_floor(landing) == comparable_floor(restored)
+            assert frame and request(restart_server, again + '/scene')['operations'] == frame
+            if second == 53:
+                walk, _ = load_floor(restart_server, saved)
+                north = request(restart_server, walk + '/move', {'action': 1})['state']
+                check(north, (15, 5, 49, 19601, 2), '27d47970a24e3ae03335fc90df63fe582cc0f2f5f89e85b476a03b72b727708c')
+
+            # Reload with Level 15 inactive, then descend into its preserved cache.
+            for action in (9, 10):
+                state = request(server, path + '/move', {'action': action})['state']
+                other = request(restart_server, again + '/move', {'action': action})['state']
+                assert state['level'] == (14 if action == 9 else 15)
+                assert state['clock'] == expected[3] + (25 if action == 9 else 50)
+                assert comparable_floor(state) == comparable_floor(other)
+                frame = request(server, path + '/scene')['operations']
+                assert frame and request(restart_server, again + '/scene')['operations'] == frame
+                saved = request(server, path + '/save', binary_response=True)
+                again, restored = load_floor(restart_server, saved)
+                assert comparable_floor(state) == comparable_floor(restored)
+        finally:
+            stop_server(process)
+
+
 def check_fourteen_descent(server, restart_server, thirteen, check):
     path, _ = load_floor(server, thirteen)
     for action in (8, 7, 10):
@@ -865,6 +903,7 @@ def check_thirteen_descent(eleven, restart_server, check):
         check(bear['state'], (13, 54, 48, 19501, 2), 'e9b396cb40552895e64b4c69d0d7e721186361f844f62a0a563a5aa8b3210192')
 
         check_fourteen_descent(server, restart_server, saved, check)
+        check_fifteen_descent(restart_server, saved, check)
 
         # Draw the bear away and return to the cached Level 12.
         for host, game in ((server, path), (restart_server, again)):

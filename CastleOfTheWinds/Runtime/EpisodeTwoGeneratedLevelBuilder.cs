@@ -89,6 +89,7 @@ internal static class EpisodeTwoGeneratedLevelBuilder
             13 or 14 when data[0x4fce] == 0 && ItemStore.Word(data, 0x3d98 + level * 36) == 13 => 64,
             13 when capturedLevelThirteen => 64,
             14 when capturedLevelFourteen => 64,
+            15 when data[0x4fce] == 0 && ItemStore.Word(data, 0x3d98 + level * 36) == 14 => 64,
             15 when capturedLevelFifteen => 64,
             16 when capturedLevelSixteen => 64,
             17 when capturedLevelSeventeen => 64,
@@ -103,6 +104,7 @@ internal static class EpisodeTwoGeneratedLevelBuilder
             (
                 level == 13 && !capturedLevelThirteen || level == 14 && !capturedLevelFourteen ||
                 level is 13 or 14 && ItemStore.Word(data, 0x3d98 + level * 36) != 13) ||
+            !(data[0x4fce] == 0 && ItemStore.Word(data, 0x3d98 + level * 36) == 14) &&
             level == 15 && !capturedLevelFifteen || level == 16 && !capturedLevelSixteen || level == 17 && !capturedLevelSeventeen || level == 18 && !capturedLevelEighteen ||
             level == 19 && !capturedLevelNineteen || level == 20 && !capturedLevelTwenty ||
             world.MapObjects.Count != world.ObjectHandles.Count ||
