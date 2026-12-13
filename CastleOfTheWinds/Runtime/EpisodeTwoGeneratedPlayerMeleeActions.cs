@@ -105,7 +105,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("02280052042a0041"));
 
     internal static bool SupportsLevelThreeTrapdoorSpider(ushort level, ReadOnlySpan<byte> actor) =>
-        level == 3 && actor.Length == 38 && actor[1] == 105 && actor[18] == 1 &&
+        level is 3 or 6 && actor.Length == 38 && actor[1] == 105 && actor[18] == 1 &&
         actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("022a0081"));
 
     internal static bool SupportsLevelThreeAnimatedWoodenStatue(ushort level, ReadOnlySpan<byte> actor) =>
@@ -256,7 +256,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool levelFourCapturedMeleeRecord = SupportsLevelFourCapturedMeleeRecords(level, actor);
         bool levelFiveCapturedMeleeRecord = SupportsLevelFiveCapturedMeleeRecords(level, actor);
         bool levelNineCreature = SupportsLevelNineCreature(level, actor);
-        bool levelSixPlayerMelee = SupportsLevelSixPlayerMelee(level, actor) || level == 6 && levelThreeWildDog;
+        bool levelSixPlayerMelee = SupportsLevelSixPlayerMelee(level, actor) || level == 6 && (levelThreeWildDog || levelThreeTrapdoorSpider);
         bool capturedReturnedLevelFourMelee = SupportsReturnedLevelFourMeleeCreature(level, data, actor);
         bool supportedSpecies = actor.Length is 38 or 50 &&
             (levelThreeSneakThief || levelFourSneakThief ||
@@ -285,7 +285,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(level == 3 && actor[1] == 80 && flags is 0x010e or 0x010f or 0x87 or 0x187) &&
                 !(iceDevil && flags is 0x010f or 0x87 or 0x187) &&
                 !(levelFiveGiantScorpion && flags == 0x87) &&
-                !(level == 6 && levelThreeWildDog && flags == 0x010f) &&
+                !(level == 6 && (levelThreeWildDog || levelThreeTrapdoorSpider) && flags == 0x010f) &&
                 !(level == 5 && actor[1] == 94 && flags is 0x010f or 0x87 or 0x187) &&
                 !(levelFiveCapturedMeleeRecord && actor[1] == 93 && flags == 0x87) &&
                 !(levelNineCreature && flags is 0x010f or 0x040f or 0x050f) &&

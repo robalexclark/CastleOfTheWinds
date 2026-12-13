@@ -340,11 +340,13 @@ def check_fresh_six(base, server, five, fields):
     step = request(base, restored + '/move', {'action': 6})
     assert step['message'] is None
     check(step['state'], (6, 30, 53, 7326, 3), 'b95aec0eafeeba010ddb25279524ed4bbfe83cd16190edb4ff0a038a0ac35604')
-    restored, _ = load_floor(base, six)
-    attack = request(base, restored + '/move', {'action': 2})
-    assert attack['message'] == 'You hit the Wild Dog!\nThe Giant Trapdoor Spider bites you!'
-    check(attack['state'], (6, 31, 52, 7351, 0), 'e1b0db7258709af73978bbddcdc5d6427eba02d78436963cd1ef02d6c7b6989b',
-          'Killed by a Giant Trapdoor Spider')
+    # Climbing into a spider occupying the stairs attacks it before changing floors.
+    for action, target in ((2, 'Wild Dog'), (9, 'Giant Trapdoor Spider')):
+        restored, _ = load_floor(base, six)
+        attack = request(base, restored + '/move', {'action': action})
+        assert attack['message'] == f'You hit the {target}!\nThe Giant Trapdoor Spider bites you!'
+        check(attack['state'], (6, 31, 52, 7351, 0), 'e1b0db7258709af73978bbddcdc5d6427eba02d78436963cd1ef02d6c7b6989b',
+              'Killed by a Giant Trapdoor Spider')
     restored, _ = load_floor(base, six)
     search = request(base, restored + '/move', {'action': 42})
     assert search['message'] == 'The Giant Trapdoor Spider bites you!\nYou are interrupted!'
