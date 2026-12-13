@@ -1494,6 +1494,33 @@ def check_twenty_seven_descent(server, restart_server, path, check):
                 record = vanished.index(bytes.fromhex('10830e00fa004b32'))
                 assert int.from_bytes(vanished[record+14:record+18], 'little') == 38446
                 assert vanished[record+21:record+26] == bytes((5, 46, 8, 11, 35))
+            check_native_floor(saved, '--check-twenty-seven-direct')
+            # The story flags are in the 128-byte player header starting at DS:4dee.
+            first_attack = 128 + 0x4e4b - 0x4dee
+            assert pursuit[first_attack] == 0
+            for introduced in (False, True):
+                fixture = bytearray(pursuit)
+                fixture[first_attack] = int(introduced)
+                duel, _ = load_floor(server, bytes(fixture))
+                blow = request(server, duel + '/move', {'action': 1})
+                assert blow['message'].splitlines() == ['Surtur evades your clumsy blow!', 'Surtur Vanishes!']
+                page = blow['state']['story']
+                if introduced:
+                    assert page is None
+                    closed = blow['state']
+                else:
+                    assert page['page'] == 23 and page['text'].startswith('As you attack Surtur for the first time')
+                    closed = request(server, duel + '/story/advance', {})
+                assert closed['story'] is None
+                check(closed, (27, 35, 11, 38463, 8), '079ea22d1794167b4a2a88e857a87d0fd4c4362b23ab2cbb91076ac4d0bac428')
+                after = request(server, duel + '/save', binary_response=True)
+                assert after[first_attack] == 1
+                start = int.from_bytes(after[12:14], 'little')
+                assert after[start+60:start+64].hex() == 'f875113c'
+                record = after.index(bytes.fromhex('10830e00fa004b32'))
+                assert after[record+10] == 0x87 and after[record+21:record+26] == bytes((5, 38, 2, 11, 35))
+                _, restored = load_floor(restart_server, after)
+                assert comparable_floor(restored) == comparable_floor(closed)
             # Isolated combat test. Keep the unmodified approach for the earned-health branch below.
             check_native_floor(saved, '--check-twenty-seven-survival')
             controlled = bytearray(ready)

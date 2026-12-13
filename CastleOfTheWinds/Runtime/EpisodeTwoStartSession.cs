@@ -3582,6 +3582,7 @@ public sealed class EpisodeTwoStartSession
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelSixTroll(
                         Word(data, 0x0096), targetRecord) ||
                     data[0x4fce] == 0 && Word(data, 0x96) == 13 && EpisodeTwoGeneratedPlayerMeleeActions.IsBrownBear(targetRecord) ||
+                    data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsSurtur(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshDeepDragon(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssWraith(Word(data, 0x96), targetRecord) ||
@@ -4008,9 +4009,14 @@ public sealed class EpisodeTwoStartSession
             throw new NotSupportedException("C2 generated-floor player melee target map object is not recovered.");
         ushort actorHandle = actorHandleOverride ?? Word(mapObject!, 0);
         byte[] actor = items.Record(actorHandle);
-        string? introduction = actor[1] == 132 && Word(data, 0x96) == 18 && data[0x4e42] == 0
-            ? ReadStoryPage(image, 14) : null;
-        if (introduction != null) data[0x4e42] = 1;
+        ushort introductionPage = (Word(data, 0x96), actor[1]) switch
+        {
+            (18, 132) when data[0x4e42] == 0 => 14,
+            (27, 131) when data[0x4e4b] == 0 => 23,
+            _ => 0
+        };
+        string? introduction = introductionPage == 0 ? null : ReadStoryPage(image, introductionPage);
+        if (introduction != null) data[0x4e34 + introductionPage] = 1;
         bool alreadyAlerted = (actor[10] & 0x80) != 0;
         EpisodeTwoGeneratedMeleeResult attack = EpisodeTwoGeneratedPlayerMeleeActions.Run(image, data, actor, items);
         if (!alreadyAlerted) AlertGeneratedActors(data, items, actor);
@@ -4054,7 +4060,7 @@ public sealed class EpisodeTwoStartSession
         ClearLevelSixFreshMovement();
         if (introduction != null)
         {
-            storyPage = 14;
+            storyPage = introductionPage;
             storyText = introduction;
             storyTitle = null;
             return result with { State = ReadState() };
@@ -8964,7 +8970,7 @@ public sealed class EpisodeTwoStartSession
                 storyPage = 0;
                 storyText = storyTitle = null;
             }
-            else if (storyPage is 12 or 14)
+            else if (storyPage is 12 or 14 or 23)
             {
                 storyPage = 0;
                 storyText = storyTitle = null;
