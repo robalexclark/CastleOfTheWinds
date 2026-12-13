@@ -113,6 +113,11 @@ def check_fixed_area_search(layout="staff"):
             loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
             path = '/api/2/games/' + loaded['id']
             assert request(base, path + '/scene')['operations'] == draws
+            before = request(base, path + '/save', binary_response=True)
+            wrong = request(base, path + '/move', {'action': 10})
+            assert wrong['message'] == 'No stairs down here'
+            assert wrong['state'] == loaded['state']
+            assert request(base, path + '/save', binary_response=True) == before
             if layout == 'lit':
                 check_wraith_search(base, path)
             return

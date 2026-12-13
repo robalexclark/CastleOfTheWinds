@@ -1839,7 +1839,7 @@ public sealed class EpisodeTwoStartSession
             if (pendingClairvoyanceTarget || pendingLightTarget || pendingMagicArrowTarget) throw new NotSupportedException("Choose a map tile for the pending target first.");
             if (!movementAllowed) throw new NotSupportedException("Cold-start Episode Two application-save movement is not yet recovered.");
             ushort currentLevel = Word(data, 0x0096);
-            if (currentLevel <= 1 && action is 9 or 10)
+            if (action is 9 or 10)
             {
                 int cell = 0x0cf2 + (data[0x4e22] * 64 + data[0x4e23]) * 3;
                 StairEntry stair = MovementEntryRules.EvaluateStair(action, data[cell], 0, null);
@@ -3062,14 +3062,7 @@ public sealed class EpisodeTwoStartSession
                 return SearchGeneratedDungeonFloor();
             }
             if (Word(data, 0x0096) == 2 && action == 42) return SearchGeneratedDungeonFloor();
-            if (Word(data, 0x0096) == 2 && action is 9 or 10)
-            {
-                int cell = 0x0cf2 + (data[0x4e22] * 64 + data[0x4e23]) * 3;
-                StairEntry stair = MovementEntryRules.EvaluateStair(action, data[cell], 0, null);
-                if (stair.Route == MovementEntryRoute.Stopped)
-                    return new(false, ReadState(), OriginalTextRecovery.Read(image, stair.MessageId));
-                return MoveGeneratedDungeonStair(action);
-            }
+            if (currentLevel == 2 && action is 9 or 10) return MoveGeneratedDungeonStair(action);
             bool keepStory = IsKeepStoryTarget(data, action);
             bool levelTwoShadeStory = IsLevelTwoShadeStoryTarget(world, action);
             bool levelTwoShadeStoryReturn = IsLevelTwoShadeStoryReturnTarget(world, action);
