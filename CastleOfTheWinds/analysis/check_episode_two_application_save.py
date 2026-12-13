@@ -2,6 +2,8 @@ from pathlib import Path
 import sys
 THRONE_APPROACH = (8,) * 4 + (1,) * 19 + (8,) * 3 + (1,)
 LOWER_ROUTES = {
+    **{'--check-twenty-seven-' + spell: THRONE_APPROACH[:-1] + (4, 8) * turns + (1,)
+       for spell, turns in (('lightning', 25), ('whirlwind', 28), ('fire', 55))},
     "--check-twenty-seven-wait": THRONE_APPROACH + (42,),
     "--check-twenty-seven-guard": THRONE_APPROACH + (1,),
     "--check-twenty-seven-retreat": THRONE_APPROACH + (5,),
@@ -1055,7 +1057,7 @@ run_code = '''        if C2_WRITER_PROBE:
                             generators.update(cpu.mem_read(data_base + 0x4fca, 4))
                             assert cpu.reg_read(namespace["UC_X86_REG_CS"]) == data_selector
                             assert cpu.reg_read(namespace["UC_X86_REG_IP"]) == 0xfff0
-                            if level == 27 and step_number == 27:
+                            if level == 27 and step_number == 27 and action == 1:
                                 doorway = bytes(cpu.mem_read(data_base, 65536))
                                 assert struct.unpack_from("<I", doorway, 0x3d0a)[0] == 36538
                                 assert doorway[0x4fca:0x4fce].hex() == "561d25e6"
@@ -1112,6 +1114,22 @@ run_code = '''        if C2_WRITER_PROBE:
                                 b"Killed by a Berserker" if berserker else b"Killed by a Bear-Man")
                             assert namespace["status_calls"] == [[1,
                                 "The Berserker attacks you 2 times and hits you 1 time!" if berserker else "The Bear-Man hits you!"]]
+                        elif crosses_year and len(actions) > 28:
+                            tick, hp, rng, text, digest = {
+                                77: (38388, -20, "178c3721", "Surtur calls lightning down on you!",
+                                     "002c5800284ceb63a753c3a166a37f8bd614165847694921c4a8bdf2467e2d1f"),
+                                83: (38610, -20, "44793a0c", "Surtur summons a whirlwind around you!",
+                                     "72c8b3708061ada5b8cee78cbe7699959cf0e5a82fd185a782a2b14fb484834e"),
+                                137: (40608, -15, "720a761a", "Surtur burns you!",
+                                      "36d5519ec6feae8d2f0bb16d61f1d0286fecc3cbc9f3f1084ecdcbf8f7e8283c")
+                            }[len(actions)]
+                            assert end[0x4fce] == 4 and end[0x4e22:0x4e24] == bytes((11, 35))
+                            assert struct.unpack_from("<h", end, 0x4e02)[0] == hp
+                            assert struct.unpack_from("<I", end, 0x3d0a)[0] == tick
+                            assert end[0x4fca:0x4fce].hex() == rng
+                            assert hashlib.sha256(end[0xcf2:0x3cf2]).hexdigest() == digest
+                            assert namespace["status_calls"] == [[0, "You feel nimbler!"], [1, text]]
+                            assert end[0x4e94:0x4ee4].split(bytes(1))[0] == b"Killed by The Demon Lord Surtur"
                         elif crosses_year and len(actions) == 28 and actions[-1] == 42:
                             assert end[0x4fce] == 4 and end[0x4e22:0x4e24] == bytes((11, 35))
                             assert struct.unpack_from("<h", end, 0x4e02)[0] == -10

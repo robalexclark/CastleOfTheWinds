@@ -86,6 +86,8 @@ internal static class EpisodeTwoCreatureAttackTextRecovery
             1 => 0x217,
             2 => 0x218,
             3 when species == 65 => 0x231,
+            4 when species == 131 => 0x219,
+            36 when species == 131 => 0x417,
             5 or 6 or 7 => 0x21a,
             20 => 0x221,
             21 => 0x222,
@@ -102,7 +104,7 @@ internal static class EpisodeTwoCreatureAttackTextRecovery
         ushort nameId = (ushort)(BinaryPrimitives.ReadUInt16LittleEndian(code.AsSpan(0xc32 + species * 2)) & 0x3fff);
         string template = OriginalTextRecovery.Read(image, templateId);
         string name = OriginalTextRecovery.Read(image, nameId);
-        string determiner = nameId is 0x367 or 0x368 ? ""
+        string determiner = nameId is 0x31f or 0x367 or 0x368 ? ""
             : OriginalTextRecovery.Read(image, template.StartsWith("%t", StringComparison.Ordinal) ? (ushort)0x376 : (ushort)0x377);
         string text = template.Replace("%t%i", determiner + name, StringComparison.Ordinal);
         int verbPosition = text.IndexOf("%i", StringComparison.Ordinal);
@@ -154,7 +156,7 @@ internal static class EpisodeTwoCreatureAttackTextRecovery
         ushort nameId = (ushort)(BinaryPrimitives.ReadUInt16LittleEndian(code.AsSpan(0xc32 + species * 2)) & 0x3fff);
         string template = OriginalTextRecovery.Read(image, templateId);
         string name = OriginalTextRecovery.Read(image, nameId);
-        string determiner = nameId is 0x367 or 0x368 ? ""
+        string determiner = nameId is 0x31f or 0x367 or 0x368 ? ""
             : OriginalTextRecovery.Read(image, template.StartsWith("%t", StringComparison.Ordinal) ? (ushort)0x376 : (ushort)0x377);
         string text = template.Replace("%t%i", determiner + name, StringComparison.Ordinal);
         if (templateId is not (0x1a or 0xd3 or 0xd5) && text.Contains('%'))

@@ -1404,9 +1404,35 @@ def check_twenty_seven_descent(server, restart_server, path, check):
         check(step['state'], (27, 38, 23, 36056, 4), 'ac088332ba15d1fd3d7e9ca81e5b3c2330978b903777642a1cdadb0ea9522e44')
     for branch in ('guard', 'retreat', 'wait'):
         check_native_floor(saved, '--check-twenty-seven-' + branch)
-    for action in (1,) * 8 + (8,) * 3 + (1,):
+    for action in (1,) * 8 + (8,) * 3:
         step = request(server, resumed + '/move', {'action': action})
         assert not step['message']
+    # Vary only movement before opening the door. All three branches start from the same landing.
+    approach = request(server, resumed + '/save', binary_response=True)
+    for spell, turns, before, rng, health, message, digest in (
+            ('lightning', 25, 7, 'a905e662', -20, 'Surtur calls lightning down on you!',
+             '002c5800284ceb63a753c3a166a37f8bd614165847694921c4a8bdf2467e2d1f'),
+            ('whirlwind', 28, 8, '218b4f83', -20, 'Surtur summons a whirlwind around you!',
+             '72c8b3708061ada5b8cee78cbe7699959cf0e5a82fd185a782a2b14fb484834e'),
+            ('fire', 55, 10, 'd7c9f86c', -15, 'Surtur burns you!',
+             '36d5519ec6feae8d2f0bb16d61f1d0286fecc3cbc9f3f1084ecdcbf8f7e8283c')):
+        check_native_floor(saved, '--check-twenty-seven-' + spell)
+        walk, _ = load_floor(server, approach)
+        for action in (4, 8) * turns:
+            step = request(server, walk + '/move', {'action': action})
+            assert not step['message']
+        assert step['state']['health'] == before
+        ready = request(server, walk + '/save', binary_response=True)
+        offset = int.from_bytes(ready[12:14], 'little')
+        assert ready[offset+60:offset+64].hex() == rng
+        again, restored = load_floor(restart_server, ready)
+        assert comparable_floor(restored) == comparable_floor(step['state'])
+        for base, game in ((server, walk), (restart_server, again)):
+            cast = request(base, game + '/move', {'action': 1})
+            assert cast['message'] == message
+            check(cast['state'], (27, 35, 11, 36538 + 74 * turns, health), digest, 'Killed by The Demon Lord Surtur')
+    step = request(server, resumed + '/move', {'action': 1})
+    assert not step['message']
     check(step['state'], (27, 35, 11, 36538, 4), 'd9ab74ab2ab254fb3f9ad082293461647ae497fb5c81a0c300c9f5e428d70954')
     doorway = request(server, resumed + '/save', binary_response=True)
     offset = int.from_bytes(doorway[12:14], 'little')

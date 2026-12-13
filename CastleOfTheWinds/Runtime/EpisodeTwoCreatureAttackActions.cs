@@ -42,7 +42,9 @@ internal static class EpisodeTwoCreatureAttackActions
         ReadOnlySpan<byte> descriptor)
     {
         byte[] code = image.Data(image.Segments[15]);
-        bool supportedActor = actor.Length == 42 && actor[1] is 97 or 121 || actor.Length == 46 && actor[1] is 119 or 120;
+        bool supportedActor = actor.Length == 38 && actor[1] == 131 &&
+            descriptor is [16, 2, 0x10, 0x61] or [14, 8, 0x10, 0x61] or [16, 0x48, 0x10, 0x71] ||
+            actor.Length == 42 && actor[1] is 97 or 121 || actor.Length == 46 && actor[1] is 119 or 120;
         if (data.Length != 0x10000 || !supportedActor || code.Length < 0xaa7 + 49)
             throw new NotSupportedException("C2 descriptor execution requires a recovered actor record and direction table.");
 
@@ -114,7 +116,7 @@ internal static class EpisodeTwoCreatureAttackActions
         // day list at DS:040c with remaining = damageByte>>4 and parameter = index-4. It deals no immediate damage.
         bool poisonStrike = type is 5 or 6 or 7;
         bool slimeAcid = actor[1] == 65 && descriptor is [2, 6, 0, 0xa1];
-        if (type is not (0 or 1 or 5 or 6 or 7 or 20 or 21 or 22 or 28 or 31) && !slimeAcid && !iceDevilFreeze && !dustElementalBuffet && !globParalysis && !giantBoulder && !iceball && !touch && !banditArrow ||
+        if (type is not (0 or 1 or 5 or 6 or 7 or 20 or 21 or 22 or 28 or 31) && !(actor[1] == 131 && type is 4 or 36) && !slimeAcid && !iceDevilFreeze && !dustElementalBuffet && !globParalysis && !giantBoulder && !iceball && !touch && !banditArrow ||
             (flags & 1) != 0 && !globParalysis && !touch ||
             repeats != 1 && (type != 20 || repeats != 2) && !manticoreSpike && !creeperFlurry && !berserkerDoubleAttack && !gruesomeTrollDoubleAttack && !gruesomeTrollEmptyDescriptor ||
             resistanceIndex is < -1 or >= 11)

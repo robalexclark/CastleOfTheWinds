@@ -5830,7 +5830,7 @@ public sealed class EpisodeTwoStartSession
         }
         bool species96AdjacentTurn = actor[1] == 96 && BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14)) < now &&
             distance == 1;
-        if (seesPlayer && !species96AdjacentTurn)
+        if (seesPlayer && !species96AdjacentTurn && actor[1] != 131)
         {
             actor[24] = data[0x4e22];
             actor[25] = data[0x4e23];
@@ -6944,8 +6944,20 @@ public sealed class EpisodeTwoStartSession
         // Segment 16 at 31aa tries a special action before ordinary pursuit.
         if (actor[1] == 131 && due < now && seesPlayerAtHandlerEntry && Word(data, 0x96) == 27)
         {
-            if (Word(actor, 2) < 20 || (actor[10] & 0x80) != 0 && Word(actor, 32) == 0 ||
-                handlerDistance < 5 && Next(100) < 33) return false;
+            if (Word(actor, 2) < 20 || (actor[10] & 0x80) != 0 && Word(actor, 32) == 0) return false;
+            if (handlerDistance < 5 && Next(100) < 33)
+            {
+                // 1078:31bb selects fire, lightning or whirlwind. All three bypass the hit roll.
+                byte[] spell = Next(100) switch
+                {
+                    < 33 => [16, 2, 0x10, 0x61],
+                    < 66 => [14, 8, 0x10, 0x61],
+                    _ => [16, 0x48, 0x10, 0x71]
+                };
+                actor[26] = 0;
+                EpisodeTwoCreatureAttackActions.RunDescriptor(data, actor, image, messages, spell);
+                return true;
+            }
         }
         // Segment 16 at 2e29 and 2e92 checks the adjacent attack before the one-use summon.
         if (due < now && data[0x4fce] == 0 &&

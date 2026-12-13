@@ -946,7 +946,7 @@
     },
     {
       "path": "Recovery/DeathTextRecovery.cs",
-      "sha256": "9e53f8dc056498165f8bc2ff654517f3a78fb34c46987a4c2b759f0563020972",
+      "sha256": "26aff51c65aa906ab569a936cebd84dc138e659f8c34f5a7b7716b7e9361715f",
       "review": "reviewed",
       "notes": "Native creature and reason text formatting, with source table ids rather than world fingerprint."
     },
@@ -970,7 +970,7 @@
     },
     {
       "path": "Recovery/EpisodeTwoCreatureAttackTextRecovery.cs",
-      "sha256": "c248600d4eb9c959d28de904ec38d3f34161046ff31c3fb7c1294cfb71867a45",
+      "sha256": "5ca4b3e901a6f183250081364e08edfd7aad8c0f3de6a0742c6339497639d73e",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1326,7 +1326,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoCreatureAttackActions.cs",
-      "sha256": "b4ff93299cfc9f72a0bbf03db3ea1e26c454d83d084364ded091195e5200e21c",
+      "sha256": "1c864adc9a4f1af37a8826d68ebc1a382010c5c0d9b834e5b46d8f310e4931f0",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1404,7 +1404,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "3f5d06fdb846a143b9f08beaf6e6df45634931943c2c0c837ca38be5794b43ba",
+      "sha256": "2b94783835adeaf0156dd84a0c0634ac0db0aef55c2c8a0eb5f99b0b6dd464fa",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
