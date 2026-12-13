@@ -911,6 +911,43 @@ def check_eighteen_descent(server, restart_server, seventeen, check):
         else:
             assert story is None
 
+    check_nineteen_descent(server, restart_server, saved, check)
+
+
+def check_nineteen_descent(server, restart_server, eighteen, check):
+    check_native_floor(eighteen, '--check-eighteen-stair')
+    path, _ = load_floor(server, eighteen)
+    for action in (3, 4, 5, 2, 6, 6, 7):
+        stair = request(server, path + '/move', {'action': action})['state']
+    check(stair, (18, 35, 8, 23351, 2), 'f89ab5d60f592f52ca5fef43c4c787cea0c1227ccbef68b472a8bf22062795e6')
+    landing = request(server, path + '/move', {'action': 10})['state']
+    check(landing, (19, 19, 20, 23376, 2), '08f27c491f2cffdd017ed3e07de17a61fd2497cabf1cd439e374e424c4be3a14')
+    saved = request(server, path + '/save', binary_response=True)
+    check_native_floor(saved, '--check-nineteen-entry')
+    again, restored = load_floor(restart_server, saved)
+    assert comparable_floor(landing) == comparable_floor(restored)
+    frame = request(restart_server, again + '/scene')['operations']
+    assert frame == request(server, path + '/scene')['operations']
+    draws = [[op[k] for k in ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'mirrored')] for op in frame]
+    assert hashlib.sha256(json.dumps(draws).encode()).hexdigest() == '107984d792b7c6ac374e6467a226ef0a87a2e25f04eafd52a36c59837596095e'
+    for case, action, hp, enemy, attacks in (
+        ('bear', 9, -5, 'Bear-Man', ['hits']),
+        ('dragon', 5, -15, 'Very Old Red Dragon', ['lashes', 'tramples']),
+    ):
+        check_native_floor(saved, '--check-nineteen-' + case)
+        game, _ = load_floor(restart_server, saved)
+        turn = request(restart_server, game + '/move', {'action': action})
+        check(turn['state'], (19, 19, 20, 23426, hp),
+              'a8d43c86bde9c2f7f87dfa499d718f4efb1198c42af7c902afccd958c7de38b6', 'Killed by a ' + enemy)
+        assert turn['message'].splitlines() == [f'You missed the {enemy}!', *[f'The {enemy} {verb} you!' for verb in attacks]]
+    for host, game in ((server, path), (restart_server, again)):
+        for _ in range(10):
+            stair = request(host, game + '/move', {'action': 1})['state']
+        check(stair, (19, 19, 10, 23651, 3), 'f1bd584a2293590221044c4e01d4f03639535439456727cd7868524daca06930')
+        raw = request(host, game + '/save', binary_response=True)
+        offset = struct.unpack_from('<H', raw, 12)[0]
+        assert raw[offset+60:offset+64].hex() == 'd50d0839'
+
 
 def check_sixteen_descent(server, restart_server, fifteen, check):
     path, _ = load_floor(server, fifteen)

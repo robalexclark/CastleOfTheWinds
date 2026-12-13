@@ -553,6 +553,7 @@ internal static class EpisodeTwoSpecialRoomBuilder
             (
             level == 17 && !capturedLevelSeventeen || level == 18 && !capturedLevelEighteenRandomRoom ||
                 level is 17 or 18 && ItemStore.Word(data, 0x3d98 + level * 36) != 15) ||
+            !(data[0x4fce] == 0 && ItemStore.Word(data, 0x3d98 + level * 36) == 16) &&
             level == 19 && !capturedLevelNineteenRandomRoom)
             throw new NotSupportedException($"C2 random special-room placement is unrecovered for level {level}, RNG 0x{random:x8}, next handle 0x{items.NextHandle:x4}, logical state {logicalHash}.");
 
