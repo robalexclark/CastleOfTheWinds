@@ -15,9 +15,10 @@ def fixture(name):
         return json.load(stream)
 
 
-def check_fixed_area_search(lit_stair=False):
+def check_fixed_area_search(layout="staff"):
     town = fixture('level-transition')
-    clock = '1993-08-07T14:22:09+00:00' if lit_stair else '2026-10-25T10:20:30.400Z'
+    clock = {"staff": "2026-10-25T10:20:30.400Z", "lit": "1993-08-07T14:22:09+00:00",
+             "blocked": "1993-08-07T14:22:00+00:00"}[layout]
     process, base = start_server(clock)
     try:
         game = request(base, '/api/2/games', {'attributes': [45] * 4})
@@ -55,14 +56,21 @@ def check_fixed_area_search(lit_stair=False):
         for action in shade['descent']['routeActions']:
             move(action)
         arrival = move(shade['descent']['action'])
-        if lit_stair:
-            assert (arrival['level'], arrival['x'], arrival['y'], arrival['clock']) == (3, 24, 1, 4751)
+        if layout != "staff":
+            if layout == "blocked":
+                # Original dispatcher with only the impossible second connection bypassed.
+                position, count = (34, 21), 892
+                digest = "240a65ad9dd4d5bf072473b9a49408c724fb8a38d1a6094daa06f81ed6634449"
+            else:
+                position, count = (24, 1), 902
+                digest = "0e3edcd3be8a13326b16ca0e87ddd7d2f763f74a242a79185119e42d03392317"
+            assert (arrival['level'], arrival['x'], arrival['y'], arrival['clock']) == (3, *position, 4751)
             # CASTLE2 1088:03e0 with the final mirrored bitmap composite expressed as fill + icon.
             draws = request(base, path + '/scene')['operations']
             fields = ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'patternOriginX', 'patternOriginY', 'mirrored')
             encoded = json.dumps([[op[k] for k in fields] for op in draws], separators=(',', ':')).encode()
-            assert len(draws) == 902
-            assert hashlib.sha256(encoded).hexdigest() == '0e3edcd3be8a13326b16ca0e87ddd7d2f763f74a242a79185119e42d03392317'
+            assert len(draws) == count
+            assert hashlib.sha256(encoded).hexdigest() == digest
             saved = request(base, path + '/save', binary_response=True)
             stop_server(process)
             process = None
@@ -175,7 +183,8 @@ def check_route(steps, restart_level_two=False, restart_stair=False):
 
 if __name__ == '__main__':
     check_fixed_area_search()
-    check_fixed_area_search(lit_stair=True)
+    check_fixed_area_search("lit")
+    check_fixed_area_search("blocked")
     for steps in (39, 59, 77):
         uninterrupted = check_route(steps)
         resumed = check_route(steps, restart_level_two=True)

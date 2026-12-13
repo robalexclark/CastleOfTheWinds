@@ -5,7 +5,7 @@ public static class EpisodeTwoDungeonConnectionRules
     public static void Connect(byte[] data, ReadOnlySpan<byte> tileAppearances,
         ReadOnlySpan<byte> tileFloorClasses, ReadOnlySpan<byte> roomRecord, ushort direction,
         ushort roomWidth, ushort roomHeight, ushort originX, ushort originY,
-        Func<MapPosition, byte, byte> createTrap, ref uint random)
+        Func<MapPosition, byte, byte> createTrap, ref uint random, bool additionalConnection = false)
     {
         if (data.Length != 65536) throw new ArgumentException("Expected the original C2 data segment.");
         if (direction is not (0 or 2 or 4 or 6)) throw new ArgumentOutOfRangeException(nameof(direction));
@@ -30,7 +30,16 @@ public static class EpisodeTwoDungeonConnectionRules
 
         if (roomRecord.IsEmpty && HasNoEmptyTargetEdge(data, mapWidth, mapHeight, direction,
                 roomWidth, roomHeight, originX, originY))
+        {
+            // 1038:1328 retries this same side forever. Keep the existing passage
+            // when the room already has one, without drawing a new random target.
+            if (additionalConnection)
+            {
+                random = state;
+                return;
+            }
             throw new NotSupportedException("C2 native room-connection retry has no empty target edge cell and cannot terminate.");
+        }
 
         ushort startX, startY, targetX, targetY;
         do

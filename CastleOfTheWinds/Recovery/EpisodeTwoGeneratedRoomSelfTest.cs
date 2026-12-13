@@ -3018,6 +3018,10 @@ public static class EpisodeTwoGeneratedRoomSelfTest
         for (int y = 21; y <= 27; y++) data[0x0cf2 + (y * 64 + 28) * 3] = 1;
         byte[] before = data.ToArray();
         uint random = 0x12345678;
+        EpisodeTwoDungeonConnectionRules.Connect(data, new byte[256], new byte[256], [], 2,
+            8, 8, 20, 20, (_, _) => throw new InvalidOperationException(), ref random, additionalConnection: true);
+        if (!data.AsSpan().SequenceEqual(before) || random != 0x12345678)
+            throw new InvalidDataException("Skipping an impossible extra exit changed the map or spent a target roll.");
         try
         {
             EpisodeTwoDungeonConnectionRules.Connect(data, new byte[256], new byte[256], [], 2,

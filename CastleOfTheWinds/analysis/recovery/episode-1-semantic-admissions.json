@@ -266,7 +266,7 @@
     },
     {
       "path": "Game/EpisodeTwoDungeonConnectionRules.cs",
-      "sha256": "baf704c9b348389a0d5f8c27e727361581176695b546ec368f60472dab555166",
+      "sha256": "e69da2094743099f2773763182cc3f60845a0e1e6516bba5fd6f7277c16f3d67",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1362,7 +1362,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoGeneratedLevelBuilder.cs",
-      "sha256": "257af01cef2578a56905b45aae4ba345b6cb358c1cefcd7d09d5f63cda020340",
+      "sha256": "4d3857272930f6fc83a456ff701411f046519a292b18691d12397bf056374fa6",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

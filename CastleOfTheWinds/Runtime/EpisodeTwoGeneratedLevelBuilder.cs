@@ -163,7 +163,7 @@ internal static class EpisodeTwoGeneratedLevelBuilder
         EpisodeTwoDungeonConnectionRules.Connect(data, appearances, floorClasses, [], eastWest ? (ushort)2 : (ushort)0,
             (ushort)roomWidth, (ushort)roomHeight, (ushort)originX, (ushort)originY, CreateTrap, ref random);
         EpisodeTwoDungeonConnectionRules.Connect(data, appearances, floorClasses, [], eastWest ? (ushort)6 : (ushort)4,
-            (ushort)roomWidth, (ushort)roomHeight, (ushort)originX, (ushort)originY, CreateTrap, ref random);
+            (ushort)roomWidth, (ushort)roomHeight, (ushort)originX, (ushort)originY, CreateTrap, ref random, additionalConnection: true);
 
         ushort baseRoom = ItemStore.Word(worldCode, 0x9f + level * 0x24);
         if (baseRoom != 0)
@@ -255,7 +255,7 @@ internal static class EpisodeTwoGeneratedLevelBuilder
                     EpisodeTwoDungeonPassageRules.Carve(data, appearances, floorClasses, [],
                         (ushort)roomHeight, (ushort)roomWidth, (ushort)originY, (ushort)originX, CreateTrap, ref random);
                     EpisodeTwoDungeonConnectionRules.Connect(data, appearances, floorClasses, [], 4,
-                        (ushort)roomHeight, (ushort)roomWidth, (ushort)originY, (ushort)originX, CreateTrap, ref random);
+                        (ushort)roomHeight, (ushort)roomWidth, (ushort)originY, (ushort)originX, CreateTrap, ref random, additionalConnection: true);
                 }
             }
             room++;
