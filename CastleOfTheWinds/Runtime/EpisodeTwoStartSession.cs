@@ -5231,7 +5231,7 @@ public sealed class EpisodeTwoStartSession
             }
             else if (actor[1] == 23 && due >= now)
             {
-                // The Cave Bear observes the player even between movement turns.
+                // The Hill Giant observes the player even between movement turns.
                 if (Word(data, 0x96) == 10 && data[0x4fce] == 0 && (actor[10] & 1) != 0)
                 {
                     var origin = new MapPosition(actor[23], actor[22]);
@@ -6585,7 +6585,7 @@ public sealed class EpisodeTwoStartSession
             pending.Enqueue(destination);
             while (pending.TryDequeue(out var origin))
             {
-                if (origin != destination)
+                if (origin != destination && data[0x0cf2 + (origin.Y * 64 + origin.X) * 3] == 1)
                 {
                     int candidate = 0x0cf2 + (origin.Y * 64 + origin.X) * 3;
                     byte index = data[candidate + 2];
@@ -6603,7 +6603,9 @@ public sealed class EpisodeTwoStartSession
                         next.X < 0 || next.X >= stagedWorld.Width || next.Y < 0 || next.Y >= stagedWorld.Height ||
                         !seen.Add(next)) continue;
                     int adjacent = 0x0cf2 + (next.Y * 64 + next.X) * 3;
-                    if (data[adjacent] == 1 && (data[adjacent + 1] & 1) == 0) pending.Enqueue(next);
+                    // Adjacent stairs can lead to clear floor beyond the landing. Keep the stairs free.
+                    if ((data[adjacent] == 1 || Word(data, 0x96) == 11 && data[adjacent] is 18 or 19) &&
+                        (data[adjacent + 1] & 1) == 0) pending.Enqueue(next);
                 }
             }
         }

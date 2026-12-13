@@ -76,7 +76,7 @@ internal static class EpisodeTwoCreatureAttackTextRecovery
                 : OriginalTextRecovery.Read(image, dragonTemplate.StartsWith("%t", StringComparison.Ordinal) ? (ushort)0x376 : (ushort)0x377);
             return $"{dragonDeterminer}{dragonName} {OriginalTextRecovery.Read(image, 0x266)} you!";
         }
-        bool stoneGiantBoulder = species == 24 && type == 29 && hits == 1 && repeats == 1;
+        bool giantBoulder = species is 23 or 24 && type == 29 && hits == 1 && repeats == 1;
         bool iceball = species == 22 && type == 30 && repeats == 1;
         bool arrow = type == 34;
         if (arrow && (species != 2 || kind != 0x45 || hits is < 0 or > 1 || repeats != 1))
@@ -90,13 +90,13 @@ internal static class EpisodeTwoCreatureAttackTextRecovery
             20 => 0x221,
             21 => 0x222,
             22 => 0x223,
-            29 when stoneGiantBoulder => 0x284,
+            29 when giantBoulder => 0x284,
             30 when iceball => 0x285,
             31 => 0x2af,
             34 => 0x3c4,
             _ => throw new NotSupportedException("C2 attack verb is not recovered.") // recovery-guard: e2-actor-scheduler
         };
-        ushort templateId = stoneGiantBoulder || iceball || arrow && repeats == 1 ? (ushort)0xd4 : repeats == 1 ? hits == 0 ? (ushort)0x1b : (ushort)0x1a
+        ushort templateId = giantBoulder || iceball || arrow && repeats == 1 ? (ushort)0xd4 : repeats == 1 ? hits == 0 ? (ushort)0x1b : (ushort)0x1a
             : hits == 0 ? (ushort)0xd5 : (ushort)0xd3;
         byte[] code = image.Data(image.Segments[15]);
         ushort nameId = (ushort)(BinaryPrimitives.ReadUInt16LittleEndian(code.AsSpan(0xc32 + species * 2)) & 0x3fff);
@@ -114,7 +114,7 @@ internal static class EpisodeTwoCreatureAttackTextRecovery
             if (outcomePosition >= 0)
                 text = text[..outcomePosition] + OriginalTextRecovery.Read(image, hits == 0 ? (ushort)0x3c6 : (ushort)0x216) + text[(outcomePosition + 2)..];
         }
-        if (stoneGiantBoulder)
+        if (giantBoulder)
         {
             int outcomePosition = text.IndexOf("%i", StringComparison.Ordinal);
             if (outcomePosition >= 0)

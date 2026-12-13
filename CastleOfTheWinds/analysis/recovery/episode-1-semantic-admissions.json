@@ -970,7 +970,7 @@
     },
     {
       "path": "Recovery/EpisodeTwoCreatureAttackTextRecovery.cs",
-      "sha256": "f570cdc1a3bf733960258787484a7e4dc69f6f475ffd369d4e87f5f980a5f576",
+      "sha256": "c996237db93e9b0d4158e0abd34cb520a77fca727e5c25983369abf48bedf02a",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1326,7 +1326,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoCreatureAttackActions.cs",
-      "sha256": "59f8cddfc3654276b8258f8a8fafbfc71e6ba733fa3763511c72b2614194c6d9",
+      "sha256": "4f2515beba9968fa8f4aac5228be29d2124f46c64baace1d0d9daf938ae6e69a",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1404,7 +1404,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "42159fe44742c9c9328beb06f1182737ed19829adbda46e85f0c21c6dcf61c7f",
+      "sha256": "14862626c3a353684f07a983a30c9693425da04305f80e2c4265c03d5be2c8aa",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

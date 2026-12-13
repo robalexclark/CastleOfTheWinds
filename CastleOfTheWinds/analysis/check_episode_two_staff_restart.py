@@ -629,7 +629,7 @@ def check_fresh_nine(base, server, eight, check):
     assert bite['message'] == 'The Huge Lizard bites you!'
     check(bite['state'], (11, 21, 59, 19426, -4), 'da9cd78a807e881d1d9e4ad91bd423c3fe5f439131163e6817b0ccb12c70f9d2',
           'Killed by a Huge Lizard')
-    # The Cave Bear's remembered target survives the descent and reload.
+    # The Hill Giant's remembered target survives the descent and reload.
     # Its first divergent move with stale coordinates was at tick 19426.
     pursuit, _ = load_floor(base, eleven)
     for turn, direction in enumerate('33333333463543222222', 1):
@@ -685,15 +685,31 @@ def check_eleven_layouts(healed, restart_server, check):
         # Loading allocates new handles for the same ground items.
         return dict(comparable_floor(value), ground=[dict(item, handle=None) for item in value['ground']])
 
-    for offset, x, y, digest in cases:
-        process, server = start_server(f'1993-08-07T14:{22 + offset // 60:02}:{offset % 60:02}+00:00')
+    layouts = [(f'1993-08-07T14:{22 + offset // 60:02}:{offset % 60:02}+00:00', x, y, 2, digest)
+               for offset, x, y, digest in cases]
+    layouts.extend([
+        ('2026-12-13T10:29:12+00:00', 38, 25, -8, 'a75cbdc44374e8594b1b07bdd7e15178793781ea7c7ac5ca01f36e97fe672b66'),
+        ('2026-12-13T10:29:13+00:00', 21, 49, 2, 'c9b7c0511c6df096093ff210bccb13bfc14f150c915220dbc453bf43feb0d3bb'),
+        ('2026-12-13T10:29:14+00:00', 38, 26, -9, '3292e7e2d24a57976bfff8b87c0a4e976e380bf3cbe88b4c5a224a3c1d549ec1'),
+    ])
+    for clock, x, y, health, digest in layouts:
+        process, server = start_server(clock)
         try:
             path, _ = load_floor(server, healed)
             for action in [int(c) for c in '2282118878888887818877778888888886'] + [10]:
-                state = request(server, path + '/move', {'action': action})['state']
-            check(state, (11, x, y, 19151, 2), digest)
+                result = request(server, path + '/move', {'action': action})
+            state = result['state']
+            check(state, (11, x, y, 19151, health), digest, 'Killed by a Hill Giant' if health <= 0 else None)
             frame = request(server, path + '/scene')['operations']
             assert frame
+            if health <= 0:
+                assert result['message'] == 'The Hill Giant throws a boulder at you and hits!'
+                continue
+            if (x, y) == (21, 49):
+                # Follower, clear stair, resident on landing, untouched trap.
+                tiles = base64.b64decode(state['map'])
+                assert [tiles[i:i+3].hex() for i in (3 * (64 * row + x) for row in range(47, 51))] == [
+                    '0106eb', '130200', '12029c', '2213e6']
             saved = request(server, path + '/save', binary_response=True)
             again, restored = load_floor(restart_server, saved)
             assert comparable(state) == comparable(restored)

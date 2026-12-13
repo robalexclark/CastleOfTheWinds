@@ -86,7 +86,8 @@ internal static class EpisodeTwoCreatureAttackActions
         int type = kind >> 1;
         int repeats = damageByte & 15;
         short resistanceIndex = BinaryPrimitives.ReadInt16LittleEndian(code.AsSpan(0x73 + type * 2));
-        bool stoneGiantBoulder = actor[1] == 24 && flags == 6 && kind == 0x3b && hitByte == 0 && damageByte == 0xa1;
+        bool giantBoulder = actor[1] == 24 && descriptor is [6, 0x3b, 0, 0xa1] ||
+            actor[1] == 23 && descriptor is [4, 0x3b, 0, 0x81];
         bool iceDevilFreeze = actor[1] == 120 && kind == 4 && damageByte == 0x81 &&
             (flags, hitByte) is (4, 0) or (6, 6);
         bool iceball = actor[1] == 22 && flags == 4 && kind == 0x3d && hitByte == 0 && damageByte == 0xa1;
@@ -106,7 +107,7 @@ internal static class EpisodeTwoCreatureAttackActions
         // day list at DS:040c with remaining = damageByte>>4 and parameter = index-4. It deals no immediate damage.
         bool poisonStrike = type is 5 or 6 or 7;
         bool slimeAcid = actor[1] == 65 && descriptor is [2, 6, 0, 0xa1];
-        if (type is not (0 or 1 or 5 or 6 or 7 or 20 or 21 or 22 or 28 or 31) && !slimeAcid && !iceDevilFreeze && !dustElementalBuffet && !globParalysis && !stoneGiantBoulder && !iceball && !touch && !banditArrow ||
+        if (type is not (0 or 1 or 5 or 6 or 7 or 20 or 21 or 22 or 28 or 31) && !slimeAcid && !iceDevilFreeze && !dustElementalBuffet && !globParalysis && !giantBoulder && !iceball && !touch && !banditArrow ||
             (flags & 1) != 0 && !globParalysis && !touch ||
             repeats != 1 && (type != 20 || repeats != 2) && !manticoreSpike && !gruesomeTrollDoubleAttack && !gruesomeTrollEmptyDescriptor ||
             resistanceIndex is < -1 or >= 11)
