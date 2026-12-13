@@ -3579,6 +3579,7 @@ public sealed class EpisodeTwoStartSession
                     Word(data, 0x96) == 8 && data[0x4fce] == 0 && EpisodeTwoCreatureAttackActions.SupportsLevelSixTroll(targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelSixTroll(
                         Word(data, 0x0096), targetRecord) ||
+                    data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshLevelTenShadow(Word(data, 0x96), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelSixPlayerMelee(
                         Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelElevenBullMan(

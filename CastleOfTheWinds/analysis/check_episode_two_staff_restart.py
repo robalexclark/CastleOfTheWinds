@@ -610,11 +610,16 @@ def check_fresh_ten(base, server, nine, check):
         move = request(base, again + '/move', {'action': action})
         assert move['message'] is None
         check(move['state'], (10, 52, y, 10626, 3), digest)
-    again, _ = load_floor(base, ten)
-    hit = request(base, again + '/move', {'action': 3})
-    assert hit['message'] == 'You hit the Wild Dog in the leg!\nThe Wild Dog bites you!\nThe Shadow hits you!'
-    check(hit['state'], (10, 51, 46, 10651, -5), '895780a6ea46f2af81b982d9e797d7362fb3ffb73425d2060c5f221f5a59997d',
-          'Killed by a Shadow')
+    for action, opening in (
+        (3, 'You hit the Wild Dog in the leg!'),
+        (7, 'The Shadow ignores your feeble flailings.'),
+        (8, 'The Shadow ignores your feeble flailings.'),
+    ):
+        again, _ = load_floor(base, ten)
+        hit = request(base, again + '/move', {'action': action})
+        assert hit['message'] == opening + '\nThe Wild Dog bites you!\nThe Shadow hits you!'
+        check(hit['state'], (10, 51, 46, 10651, -5), '895780a6ea46f2af81b982d9e797d7362fb3ffb73425d2060c5f221f5a59997d',
+              'Killed by a Shadow')
     again, _ = load_floor(base, ten)
     back = request(base, again + '/move', {'action': 9})
     assert back['message'] == 'The Gelatinous Glob hits you!'
