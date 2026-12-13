@@ -6526,20 +6526,32 @@ public sealed class EpisodeTwoStartSession
         ushort actorHandle, MapPosition destination)
     {
         int cell = 0x0cf2 + (destination.Y * 64 + destination.X) * 3;
-        if (data[cell] == 0x10 || data[cell + 2] != 0)
+        byte objectIndex = data[cell + 2];
+        byte[] actor = items.Record(actorHandle);
+        // A floor item shares its map record with the arriving creature.
+        if (data[cell] == 0x10 || objectIndex != 0 &&
+            (Word(data, 0x96) != 5 || data[0x4fce] != 0 || data[cell] != 0x13 ||
+             !stagedWorld.MapObjects.TryGetValue(objectIndex, out var existing) ||
+             Word(existing, 0) != 0 || Word(existing, 2) == 0 || (data[cell + 1] & 1) != 0))
             throw new NotSupportedException("C2 stair actor arrival on a special or occupied cell is not recovered.");
-        bool[] occupied = new bool[256];
-        foreach (byte index in stagedWorld.ObjectHandles.Keys) occupied[index] = true;
-        byte objectIndex = MapObjectAllocation.FindFreeSlot(occupied);
-        if (objectIndex == 0) throw new NotSupportedException("C2 stair actor arrival has no free map-object slot.");
-        byte[] actor = items.Record(actorHandle), mapObject = items.AllocateMapObject(out ushort objectHandle);
-        ItemStore.Put(mapObject, 0, actorHandle);
-        var handles = stagedWorld.ObjectHandles.ToDictionary();
-        var objects = stagedWorld.MapObjects.ToDictionary();
-        handles.Add(objectIndex, objectHandle);
-        objects.Add(objectIndex, mapObject);
-        ItemStore.Put(data, 0x4a66 + objectIndex * 2, objectHandle);
-        data[cell + 2] = objectIndex;
+        if (objectIndex != 0)
+            ItemStore.Put(stagedWorld.MapObjects[objectIndex], 0, actorHandle);
+        else
+        {
+            bool[] occupied = new bool[256];
+            foreach (byte index in stagedWorld.ObjectHandles.Keys) occupied[index] = true;
+            objectIndex = MapObjectAllocation.FindFreeSlot(occupied);
+            if (objectIndex == 0) throw new NotSupportedException("C2 stair actor arrival has no free map-object slot.");
+            byte[] mapObject = items.AllocateMapObject(out ushort objectHandle);
+            ItemStore.Put(mapObject, 0, actorHandle);
+            var handles = stagedWorld.ObjectHandles.ToDictionary();
+            var objects = stagedWorld.MapObjects.ToDictionary();
+            handles.Add(objectIndex, objectHandle);
+            objects.Add(objectIndex, mapObject);
+            ItemStore.Put(data, 0x4a66 + objectIndex * 2, objectHandle);
+            data[cell + 2] = objectIndex;
+            stagedWorld = stagedWorld with { ObjectHandles = handles, MapObjects = objects };
+        }
         actor[21] = 0xff;
         actor[22] = checked((byte)destination.Y);
         actor[23] = checked((byte)destination.X);
@@ -6548,7 +6560,7 @@ public sealed class EpisodeTwoStartSession
         BinaryPrimitives.WriteUInt32LittleEndian(actor.AsSpan(14),
             unchecked(BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14)) + delay));
         items.RegisterEntity(actorHandle);
-        return stagedWorld with { ObjectHandles = handles, MapObjects = objects };
+        return stagedWorld;
     }
 
     bool RelocateGeneratedActorToEmptyCell(byte[] data, RecoveredEpisodeTwoStartWorld stagedWorld,

@@ -335,6 +335,27 @@ def check_fresh_six(base, server, five, fields):
         finally:
             stop_server(process)
 
+    # Native actor transfer reuses the landing object's item list.
+    process, host = start_server('1993-08-07T14:22:06+00:00')
+    try:
+        path, _ = load_floor(host, saved)
+        result = request(host, path + '/move', {'action': 9})
+        assert result['message'] == 'The Huge Lizard bites you!'
+        arrival = result['state']
+        check(arrival, (5, 12, 8, 7476, 8), '4acf241287a5d01cdb8869f111e7df3e9beb42cf4f46c0c632ef75dcc8e658c9')
+        assert [item['name'] for item in arrival['ground']] == ['Large Wooden Shield']
+        frame = request(host, path + '/scene')['operations']
+        stream = request(host, path + '/save', binary_response=True)
+        check_native_floor(stream, '--check-six-shield')
+        again, other = load_floor(base, stream)
+        # The loader allocates a new item handle. Compare all other fields.
+        def without_handles(state):
+            return dict(comparable_floor(state), ground=[dict(item, handle=None) for item in state['ground']])
+        assert without_handles(other) == without_handles(arrival)
+        assert request(base, again + '/scene')['operations'] == frame
+    finally:
+        stop_server(process)
+
     upstairs, _ = load_floor(base, saved)
     result = request(base, upstairs + '/move', {'action': 9})
     assert result['message'] is None
