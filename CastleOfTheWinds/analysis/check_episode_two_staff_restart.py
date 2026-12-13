@@ -794,6 +794,34 @@ def check_full_table_follower(eleven, restart_server, check):
             stop_server(process)
 
 
+def check_fourteen_descent(server, restart_server, thirteen, check):
+    path, _ = load_floor(server, thirteen)
+    for action in (8, 7, 10):
+        landing = request(server, path + '/move', {'action': action})['state']
+    check(landing, (14, 7, 23, 19526, 2), '75d15a9154ba93165c7b2bef51dc026881e295eaa118b93ad8757a29b877dda9')
+    frame = request(server, path + '/scene')['operations']
+    saved = request(server, path + '/save', binary_response=True)
+    again, restored = load_floor(restart_server, saved)
+    assert comparable_floor(landing) == comparable_floor(restored)
+    assert frame and request(restart_server, again + '/scene')['operations'] == frame
+    walk, _ = load_floor(restart_server, saved)
+    north = request(restart_server, walk + '/move', {'action': 1})['state']
+    check(north, (14, 7, 22, 19551, 2), 'c11ee27f2d2e4c9d312e1706ee7d70471d11829662e3170b23aec2ab5a3c5e7a')
+
+    for action, expected, digest in (
+        (9, (13, 52, 47, 19551, 2), '69bfb6f8d134d7c67a4a4b855fe1c356abd507dc2cb120a389488adfa429793b'),
+        (10, (14, 7, 23, 19576, 2), '6c70394ed1d0706b632a95bed209875f764ef486ea362052ac567028f665ccf1'),
+    ):
+        for host, game in ((server, path), (restart_server, again)):
+            state = request(host, game + '/move', {'action': action})['state']
+            check(state, expected, digest)
+        frame = request(server, path + '/scene')['operations']
+        assert frame and request(restart_server, again + '/scene')['operations'] == frame
+        saved = request(server, path + '/save', binary_response=True)
+        again, restored = load_floor(restart_server, saved)
+        assert comparable_floor(state) == comparable_floor(restored)
+
+
 def check_thirteen_descent(eleven, restart_server, check):
     process, server = start_server('1993-08-07T14:23:50Z')
     try:
@@ -815,6 +843,8 @@ def check_thirteen_descent(eleven, restart_server, check):
         bear = request(restart_server, blocked + '/move', {'action': 9})
         assert bear['message'] == 'The Brown Bear dodges your clumsy blow!'
         check(bear['state'], (13, 54, 48, 19501, 2), 'e9b396cb40552895e64b4c69d0d7e721186361f844f62a0a563a5aa8b3210192')
+
+        check_fourteen_descent(server, restart_server, saved, check)
 
         # Draw the bear away and return to the cached Level 12.
         for host, game in ((server, path), (restart_server, again)):
