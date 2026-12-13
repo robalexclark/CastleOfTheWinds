@@ -1018,6 +1018,15 @@ def check_twenty_descent(server, restart_server, nineteen, check):
     check(up, (19, 19, 10, 23701, 3), '93b105b54d95abe5739a6d01c83d742d3450a1abc6c8552c8607109d9e5debe3')
     down = request(restart_server, again + '/move', {'action': 10})['state']
     check(down, (20, 38, 31, 23726, 3), '001e4393bf08140d919ca6f48d15762d6c0cd211e67d3028296bf1c2f9c417b0')
+    # A second round trip lets the character slip past the dragon to the southern stairs.
+    for action in (9, 10, *map(int, '5554456656555555677777777777778878')):
+        stair = request(restart_server, again + '/move', {'action': action})['state']
+    check(stair, (20, 20, 44, 24626, 5), '55703c58f1597abe7749c16f5d184a93199317f745323bb821727cf3d895d7ce')
+    southern = request(restart_server, again + '/save', binary_response=True)
+    check_native_floor(southern, '--check-twenty-stair')
+    walk, resumed = load_floor(server, southern)
+    assert comparable_floor(stair) == comparable_floor(resumed)
+    assert request(server, walk + '/scene')['operations'] == request(restart_server, again + '/scene')['operations']
 
 
 def check_sixteen_descent(server, restart_server, fifteen, check):
