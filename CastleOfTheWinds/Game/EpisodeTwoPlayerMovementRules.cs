@@ -11,7 +11,8 @@ public static class EpisodeTwoPlayerMovementRules
         bool allowCapturedLevelThirteenMove = false, bool allowCapturedLevelNineteenMove = false,
         bool allowCapturedLevelTwentyMove = false, bool allowCapturedLevelFourteenMove = false,
         bool advanceCalendar = true, bool coldLoad = false,
-        Action<string>? dayEffectExpired = null, Action<ushort>? advanceTimedEffects = null, Action? advanceMonth = null)
+        Action<string>? dayEffectExpired = null, Action<ushort>? advanceTimedEffects = null, Action? advanceMonth = null,
+        Action<ushort>? advanceDayList = null)
     {
         if (data.Length < 0x5000 || tileDefinitions.Length < 256 || action is < 1 or > 8)
             throw new ArgumentException("Expected a C2 world, tile definitions and a direction action.");
@@ -54,7 +55,7 @@ public static class EpisodeTwoPlayerMovementRules
         if (advanceCalendar)
         {
             AdvanceCalendar(data, elapsed, dayEffectExpired: dayEffectExpired,
-                advanceTimedEffects: advanceTimedEffects, advanceMonth: advanceMonth);
+                advanceTimedEffects: advanceTimedEffects, advanceMonth: advanceMonth, advanceDayList: advanceDayList);
             if (elapsed != 0) data[0x4E2E] = 0;
         }
         data[0x4E24] = data[0x4E22]; data[0x4E25] = data[0x4E23];

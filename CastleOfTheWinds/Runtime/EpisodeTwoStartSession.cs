@@ -3674,6 +3674,8 @@ public sealed class EpisodeTwoStartSession
                     capturedLevelTwentyThirdFrontier || capturedLevelTwentyFourthFrontier || capturedLevelTwentyFifthFrontier || capturedLevelTwentySixthFrontier || capturedLevelTwentySeventhFrontier,
                 advanceCalendar: !randomTrapdoor && !capturedFallingTrapdoor && !deferCalendarUntilTrap && !deferCalendarForPoisonActors,
                 dayEffectExpired: expiryMessages.Add, advanceTimedEffects: advanceTimedEffects,
+                advanceDayList: Word(data, 0x96) == 6 && data[0x4fce] == 0
+                    ? DungeonDayHandler(data, items, expiryMessages) : null,
                 advanceMonth: Word(data, 0x96) == 5 && data[0x4fce] == 0 ? () => AdvanceMonthlyCreatureHealth(data, items) : null))
         {
             if (capturedLevelSixClockSeedFirstMovement && freshLevelSixInitial && action is not (1 or 5))
@@ -4281,20 +4283,11 @@ public sealed class EpisodeTwoStartSession
         }
     }
 
-    EpisodeTwoMoveResult SearchGeneratedDungeonFloor(ushort? elapsedOverride = null,
-        bool allowCapturedLevelFourteenFrontier = false)
+    Action<ushort>? DungeonDayHandler(byte[] data, ItemStore items, List<string> messages)
     {
-        RecoveredEpisodeTwoStartWorld stagedWorld = CloneWorld(world);
-        byte[] data = stagedWorld.Player.Data;
-        var items = new ItemStore(stagedWorld, image);
-        if (generatedFloorNextHandle is ushort nextHandle) items.RestoreNextHandle(nextHandle);
-        var actorTarget = new MapPosition(data[0x4e23], data[0x4e22]);
-        var messages = new List<string>();
-        ushort elapsed = elapsedOverride ?? ActionCostRules.ScaleRatio(600, Word(data, 0x4e1c), Word(data, 0x4e1a));
-        bool interrupted = false;
-        Action<ushort>? advanceDayList = Word(data, 0x0096) is 6 or 7 && Word(data, 0x4ee8) == 0x90
-            ? AdvanceSearchDay : null;
-        void AdvanceSearchDay(ushort days)
+        return Word(data, 0x0096) is 6 or 7 && Word(data, 0x4ee8) == 0x90
+            ? AdvanceDungeonDay : null;
+        void AdvanceDungeonDay(ushort days)
         {
             ushort remaining = Word(data, 0x4ee6), parameter = Word(data, 0x4eea);
             if (remaining == 0) return;
@@ -4314,6 +4307,20 @@ public sealed class EpisodeTwoStartSession
             ItemStore.Put(data, 0x4ee6, 10);
             ItemStore.Put(data, 0x4eea, (ushort)(parameter + 1));
         }
+    }
+
+    EpisodeTwoMoveResult SearchGeneratedDungeonFloor(ushort? elapsedOverride = null,
+        bool allowCapturedLevelFourteenFrontier = false)
+    {
+        RecoveredEpisodeTwoStartWorld stagedWorld = CloneWorld(world);
+        byte[] data = stagedWorld.Player.Data;
+        var items = new ItemStore(stagedWorld, image);
+        if (generatedFloorNextHandle is ushort nextHandle) items.RestoreNextHandle(nextHandle);
+        var actorTarget = new MapPosition(data[0x4e23], data[0x4e22]);
+        var messages = new List<string>();
+        ushort elapsed = elapsedOverride ?? ActionCostRules.ScaleRatio(600, Word(data, 0x4e1c), Word(data, 0x4e1a));
+        bool interrupted = false;
+        var advanceDayList = DungeonDayHandler(data, items, messages);
         Action<ushort>? advanceTimedEffects = Word(data, 0x040c) != 0 ? days =>
         {
             TimedDamageQueue.RequireSupportedEpisodeTwo(data, items, 0x040c, 0x040c);

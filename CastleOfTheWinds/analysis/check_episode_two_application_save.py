@@ -1,6 +1,6 @@
 from pathlib import Path
 import sys
-RESUME_SAVE = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] in ("--check-level-two-resume", "--check-fresh-staff", "--check-level-three", "--check-fresh-town", "--check-fresh-corridor", "--check-fresh-encounter", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry") else None
+RESUME_SAVE = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] in ("--check-level-two-resume", "--check-fresh-staff", "--check-level-three", "--check-fresh-town", "--check-fresh-corridor", "--check-fresh-encounter", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day") else None
 FRESH_CASE = sys.argv[1] if RESUME_SAVE else None
 MULTICACHE_PROBE = sys.argv[1:] == ["--native-multicache"]
 ACTIVE_LEVEL_PROBE = sys.argv[1:] in (["--native-active-floor"], ["--native-active-floor-cold"],
@@ -745,7 +745,7 @@ run_code = '''        if C2_WRITER_PROBE:
             cpu.mem_write(0xE0000, bytes(0x10000))
             heap.clear(); namespace["global_blocks"].clear()
             # Use the generated-floor cold probe heap for the larger fresh Level 3 object graph.
-            namespace["next_handle"], namespace["next_pointer"] = 0x6000, 0xD000 if FRESH_CASE in ("--check-fresh-staff", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry") else 0xF000
+            namespace["next_handle"], namespace["next_pointer"] = 0x6000, 0xD000 if FRESH_CASE in ("--check-fresh-staff", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day") else 0xF000
             namespace["next_global_handle"][0], namespace["next_global_offset"][0] = 0xA000, 0x1000
             writer_active[0] = False
             file_position[0] = 128
@@ -809,6 +809,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     "--check-five": (5, 23, 25, 10, 5301, 22),
                     "--check-five-loot": (5, 21, 34, 10, 5526, 22),
                     "--check-six-entry": (6, 52, 31, 3, 7301, 28),
+                    "--check-six-day": (6, 58, 39, 1, 7776, 28),
                     "--check-five-search": (5, 23, 25, 10, 5901, 22),
                 }
                 if FRESH_CASE in floors:

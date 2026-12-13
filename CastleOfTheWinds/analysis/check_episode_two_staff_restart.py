@@ -340,6 +340,23 @@ def check_fresh_six(base, server, five, fields):
     step = request(base, restored + '/move', {'action': 6})
     assert step['message'] is None
     check(step['state'], (6, 30, 53, 7326, 3), 'b95aec0eafeeba010ddb25279524ed4bbfe83cd16190edb4ff0a038a0ac35604')
+    # The spider catches up just before the Level 6 day-list callback.
+    for action in [6] * 4 + [4] + [3] * 12:
+        bite = request(base, restored + '/move', {'action': action})
+    assert bite['message'] == 'The Giant Trapdoor Spider bites you!'
+    check(bite['state'], (6, 39, 58, 7776, 1), '19d781da7705da9ba2efe42e4f8dbafdb91f3394ac9ecc08a1411fb7bf003669')
+    before_day = request(base, restored + '/save', binary_response=True)
+    check_native_floor(before_day, "--check-six-day")
+    resumed, prior = load_floor(server, before_day)
+    assert comparable_floor(prior) == comparable_floor(bite['state'])
+    for host, game in ((base, restored), (server, resumed)):
+        rollover = request(host, game + '/move', {'action': 3})
+        assert rollover['message'] is None
+        check(rollover['state'], (6, 40, 58, 7801, 2), 'e0e31697a0c9143ed18924113442b55b00303ce6fa75b784776d693cc1cfb46f')
+        for _ in range(2):
+            later = request(host, game + '/move', {'action': 3})
+        check(later['state'], (6, 42, 58, 7851, 2), '2349dad60b1a09c70bc11b8c9ef99419e67cf36cf45c3a8755b1369e48df52b9')
+
     # Climbing into a spider occupying the stairs attacks it before changing floors.
     for action, target in ((2, 'Wild Dog'), (9, 'Giant Trapdoor Spider')):
         restored, _ = load_floor(base, six)
