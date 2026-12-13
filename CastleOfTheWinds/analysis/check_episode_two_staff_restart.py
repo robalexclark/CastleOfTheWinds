@@ -845,6 +845,32 @@ def check_seventeen_descent(server, restart_server, sixteen, check):
     check(up, (16, 13, 53, 21826, 2), 'da7fb876db1aea276663c884a58ceb7719f936b02e5a9fe168203d6013cd1c5d')
     down = request(restart_server, back + '/move', {'action': 10})['state']
     check(down, (17, 26, 18, 21851, 2), 'f2fb0c09c644fea5e2b689fbf2a91e13b1e77344ce606957a16ef6f014d1762b')
+    check_eighteen_descent(server, restart_server, saved, check)
+
+
+def check_eighteen_descent(server, restart_server, seventeen, check):
+    path, _ = load_floor(server, seventeen)
+    # Six trips along the corridor change the timing of the Bear-Man encounter.
+    for action in '223333333' + '73' * 6 + '4443333333322222287777778187887':
+        stair = request(server, path + '/move', {'action': int(action)})['state']
+    check(stair, (17, 39, 7, 23151, 2), '0786f85103805e915bf024d7f74672b231a4f6cab9b1001470b5621cf8e7a115')
+    landing = request(server, path + '/move', {'action': 10})['state']
+    check(landing, (18, 35, 5, 23176, 2), 'a415a8d6e6396fa9c90a3d63591426d5cecb9adda4359569d40ef9b7ddd64105')
+    saved = request(server, path + '/save', binary_response=True)
+    check_native_floor(saved, '--check-eighteen-entry')
+    again, restored = load_floor(restart_server, saved)
+    assert comparable_floor(landing) == comparable_floor(restored)
+    frame = request(restart_server, again + '/scene')['operations']
+    assert frame == request(server, path + '/scene')['operations']
+    draws = [[op[k] for k in ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'mirrored')] for op in frame]
+    assert hashlib.sha256(json.dumps(draws).encode()).hexdigest() == 'ca9e25edf61106a14e087ca2e5598740e61283af3ebbf64a06b41a9603cde7c3'
+    for host, game in ((server, path), (restart_server, again)):
+        attack = request(host, game + '/move', {'action': 9})
+        check(attack['state'], (18, 35, 5, 23226, -6),
+              '2cee64b53d287293a4ec0924b884d96aefe51c980fb288488cd058ef1bea0039', 'Killed by a Hill Giant')
+        assert attack['message'].splitlines() == ['You hit the Hill Giant!',
+                                                  'The Hill Giant throws a boulder at you and hits!']
+        assert len(request(host, game + '/scene')['operations']) == 170
 
 
 def check_sixteen_descent(server, restart_server, fifteen, check):

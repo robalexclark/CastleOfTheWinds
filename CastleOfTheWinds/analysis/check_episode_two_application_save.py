@@ -1,6 +1,6 @@
 from pathlib import Path
 import sys
-RESUME_SAVE = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] in ("--check-level-two-resume", "--check-fresh-staff", "--check-level-three", "--check-fresh-town", "--check-fresh-corridor", "--check-fresh-encounter", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day", "--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east", "--check-twelve-wight", "--check-thirteen-entry", "--check-twelve-follower", "--check-twelve-full", "--check-seventeen-berserker", "--check-seventeen-bear", "--check-seventeen-entry", "--check-sixteen-entry", "--check-fifteen-entry", "--check-fifteen-west", "--check-fourteen-entry", "--check-fourteen-creeper", "--check-fourteen-glyph") else None
+RESUME_SAVE = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] in ("--check-level-two-resume", "--check-fresh-staff", "--check-level-three", "--check-fresh-town", "--check-fresh-corridor", "--check-fresh-encounter", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day", "--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east", "--check-twelve-wight", "--check-thirteen-entry", "--check-twelve-follower", "--check-twelve-full", "--check-eighteen-entry", "--check-seventeen-berserker", "--check-seventeen-bear", "--check-seventeen-entry", "--check-sixteen-entry", "--check-fifteen-entry", "--check-fifteen-west", "--check-fourteen-entry", "--check-fourteen-creeper", "--check-fourteen-glyph") else None
 FRESH_CASE = sys.argv[1] if RESUME_SAVE else None
 ENCOUNTER = FRESH_CASE if FRESH_CASE in ("--check-seventeen-berserker", "--check-seventeen-bear") else None
 if ENCOUNTER:
@@ -749,7 +749,7 @@ run_code = '''        if C2_WRITER_PROBE:
             heap.clear(); namespace["global_blocks"].clear()
             # Use the generated-floor cold probe heap for the larger fresh Level 3 object graph.
             namespace["next_handle"], namespace["next_pointer"] = 0x6000, 0xD000 if FRESH_CASE in ("--check-fresh-staff", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day") else 0xF000
-            if FRESH_CASE in ("--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east", "--check-twelve-wight", "--check-thirteen-entry", "--check-twelve-follower", "--check-twelve-full", "--check-seventeen-entry", "--check-sixteen-entry", "--check-fifteen-entry", "--check-fifteen-west", "--check-fourteen-entry", "--check-fourteen-creeper", "--check-fourteen-glyph"):
+            if FRESH_CASE in ("--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east", "--check-twelve-wight", "--check-thirteen-entry", "--check-twelve-follower", "--check-twelve-full", "--check-eighteen-entry", "--check-seventeen-entry", "--check-sixteen-entry", "--check-fifteen-entry", "--check-fifteen-west", "--check-fourteen-entry", "--check-fourteen-creeper", "--check-fourteen-glyph"):
                 # Use packed allocations from the first record. The fixed 512-byte slots
                 # for handles below 0x6060 leave too little space for these larger floors.
                 namespace["next_handle"], namespace["next_pointer"] = 0x6060, 0x7000
@@ -829,6 +829,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     "--check-eleven-entry": (11, 56, 12, 2, 19151, 58),
                     "--check-twelve-full": (12, 59, 13, 2, 19251, 78),
                     "--check-twelve-follower": (12, 56, 5, 2, 19251, 73),
+                    "--check-eighteen-entry": (18, 5, 35, 2, 23176, 25),
                     "--check-seventeen-entry": (17, 18, 26, 2, 21801, 17),
                     "--check-sixteen-entry": (16, 13, 44, 2, 20451, 14),
                     "--check-fifteen-entry": (15, 50, 5, 2, 19576, 12),
@@ -864,29 +865,40 @@ run_code = '''        if C2_WRITER_PROBE:
                         assert cold_data[poison:poison + 14] == bytes.fromhex(f"01000100{remaining:02x}002000010000000000")
                     if FRESH_CASE == "--check-ten-healed":
                         assert cold_data[0x040c:0x040e] == bytes(2)
-                    if 12 <= level <= 17:
+                    if 12 <= level <= 18:
                         actors = [pointer_at(roster + 4 + i * 2) for i in range(count)]
                         assert len(set(actors)) == count
                         for actor in actors:
                             y, x = cold_data[actor + 22:actor + 24]
                             index = cold_data[0xcf4 + (64 * y + x) * 3]
                             assert index and pointer_at(pointer_at(0x4a66 + 2 * index)) == actor
+                    if level == 18:
+                        assert cold_data[0x40c:0x40e] == bytes(2)
+                        for x, y, species in ((35, 5, 23), (35, 7, 132), (35, 4, 15)):
+                            obj = pointer_at(0x4a66 + 2 * cold_data[0xcf4 + (64*y+x)*3])
+                            assert cold_data[pointer_at(obj)+1] == species
+                            if species == 15:
+                                pile = pointer_at(obj + 2)
+                                assert struct.unpack_from("<H", cold_data, pile + 36)[0] == 1
+                                item = pointer_at(pile + 43)
+                                assert cold_data[item:item+8].hex() == "0401e81c00000000"
                     if level == 13:
                         obj = pointer_at(0x4a66 + 2 * cold_data[0xcf4 + (64 * row + column) * 3])
                         assert cold_data[pointer_at(obj) + 1] == 100
-                    for cached in range(12, level) if 13 <= level <= 17 else ():
+                    for cached in range(12, level) if 13 <= level <= 18 else ():
                         handle = struct.unpack_from("<H", cold_data, 0x3d9c + cached * 36)[0]
                         block = namespace["global_blocks"][handle]
                         table = struct.unpack_from("<I", stream, 28)[0]
                         start, end = struct.unpack_from("<II", stream, table + cached * 4)
                         assert bytes(cpu.mem_read(block["segment"] * 16 + block["offset"], block["length"])) == stream[start:end]
-                    if FRESH_CASE in ("--check-fourteen-creeper", "--check-fourteen-glyph", "--check-seventeen-entry"):
+                    if FRESH_CASE in ("--check-fourteen-creeper", "--check-fourteen-glyph", "--check-seventeen-entry", "--check-eighteen-entry"):
                         # Compare turns only after checking the unmodified native load above.
                         assert cold_data[0x4fca:0x4fce] == cold_baseline[0x4fca:0x4fce]
                         offset = struct.unpack_from("<H", stream, 12)[0]
-                        if level == 17:
+                        if level in (17, 18):
                             # The original rebuilds its roster in map order and ignores both extensions.
-                            assert stream[offset+52:offset+64] == b"C2O1C2R1" + bytes.fromhex("bf267527")
+                            assert stream[offset+52:offset+64] == b"C2O1C2R1" + bytes.fromhex(
+                                "bf267527" if level == 17 else "f769a8f3")
                             order = stream[offset+76:offset+77+count]
                             handles = {}
                             for i, actor in enumerate(actors):
@@ -894,7 +906,7 @@ run_code = '''        if C2_WRITER_PROBE:
                                 handles[cold_data[0xcf4 + (64*y+x)*3]] = cold_data[roster+4+i*2:roster+6+i*2]
                             assert order[0] == count and set(order[1:]) == set(handles)
                             cpu.mem_write(data_base + roster + 4, b"".join(handles[n] for n in order[1:]))
-                            actions = (1, 1)
+                            actions = (1, 1) if level == 17 else (9,)
                             if ENCOUNTER:
                                 berserker = ENCOUNTER == "--check-seventeen-berserker"
                                 actions = map(int, "2233333334443333333322222287777778111888" if berserker else "2233333334443333333322222287777778187887")
@@ -921,6 +933,14 @@ run_code = '''        if C2_WRITER_PROBE:
                                 b"Killed by a Berserker" if berserker else b"Killed by a Bear-Man")
                             assert namespace["status_calls"] == [[1,
                                 "The Berserker attacks you 2 times and hits you 1 time!" if berserker else "The Bear-Man hits you!"]]
+                        elif level == 18:
+                            assert end[0x4fce] == 4 and end[0x4e22:0x4e24] == bytes([5, 35])
+                            assert struct.unpack_from("<h", end, 0x4e02)[0] == -6
+                            assert struct.unpack_from("<I", end, 0x3d0a)[0] == 23226
+                            assert end[0x4fca:0x4fce].hex() == "7996e252"
+                            assert end[0x4e94:0x4ee4].split(bytes(1))[0] == b"Killed by a Hill Giant"
+                            assert namespace["status_calls"] == [[0, "You hit the Hill Giant!"],
+                                [1, "The Hill Giant throws a boulder at you and hits!"]]
                         elif level == 17:
                             assert end[0x4fce] == 0 and end[0x4e22:0x4e24] == bytes([16, 26])
                             assert struct.unpack_from("<h", end, 0x4e02)[0] == 2

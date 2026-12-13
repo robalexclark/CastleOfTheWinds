@@ -12,7 +12,7 @@ internal static class EpisodeTwoApplicationSavePrefix
         byte[] data = world.Player.Data;
         if (data.Length != 65536) throw new ArgumentException("Expected original data segment.", nameof(world));
         ushort activeLevel = Word(data, 0x0096);
-        bool fresh = activeLevel <= 17 && Word(data, 0x4fce) == 0;
+        bool fresh = activeLevel <= 18 && Word(data, 0x4fce) == 0;
         if (!fresh && Word(data, 0x4fce) != 1)
             throw new NotSupportedException("Episode Two save writing requires an imported character or a fresh character on levels zero through three.");
         if (activeLevel >= 28)

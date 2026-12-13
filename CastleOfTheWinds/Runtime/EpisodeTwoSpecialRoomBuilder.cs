@@ -550,7 +550,9 @@ internal static class EpisodeTwoSpecialRoomBuilder
             level == 15 && !capturedLevelFifteen || level == 16 && !capturedLevelSixteenRandomRoom ||
                 level is 15 or 16 && ItemStore.Word(data, 0x3d98 + level * 36) != 14) ||
             !(data[0x4fce] == 0 && ItemStore.Word(data, 0x3d98 + level * 36) == 15) &&
+            (
             level == 17 && !capturedLevelSeventeen || level == 18 && !capturedLevelEighteenRandomRoom ||
+                level is 17 or 18 && ItemStore.Word(data, 0x3d98 + level * 36) != 15) ||
             level == 19 && !capturedLevelNineteenRandomRoom)
             throw new NotSupportedException($"C2 random special-room placement is unrecovered for level {level}, RNG 0x{random:x8}, next handle 0x{items.NextHandle:x4}, logical state {logicalHash}.");
 
@@ -629,10 +631,6 @@ internal static class EpisodeTwoSpecialRoomBuilder
         ushort level = ItemStore.Word(data, 0x0096);
         short mapWidth = checked((short)Math.Min(64, 24 + level * 8)), mapHeight = mapWidth;
         string logicalHash = items.LogicalStateSha256();
-        bool capturedLevelEighteen = level == 18 && ItemStore.Word(data, 0x3d98 + level * 36) == 15 &&
-            ItemStore.Read32(data, 0x4f90) == 0xee87675e && random == 0x5fd6568c &&
-            items.NextHandle == 0x6b56 && items.Records.Count == 8 &&
-            logicalHash == "42ffca343a8ee29a980bdc1635c2723c3710db5629ac3dba434a549081fde707";
         bool capturedLevelTwenty = level == 20 && ItemStore.Word(data, 0x3d98 + level * 36) == 16 &&
             ItemStore.Read32(data, 0x4f98) == 0xee87675e && random == 0x5fd6568c &&
             items.NextHandle == 0x6d68 && items.Records.Count == 9 &&
@@ -660,7 +658,7 @@ internal static class EpisodeTwoSpecialRoomBuilder
             (level == 16 && (
                 ItemStore.Word(data, 0x3d98 + level * 36) != 14 ||
                 !worldCode.AsSpan(tablePointer + 2, 0x1b).SequenceEqual(new byte[] { 23, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 9, 79, 4, 4, 3, 9, 78, 0, 0, 0, 0, 0 }))) ||
-            level == 18 && (!capturedLevelEighteen || !worldCode.AsSpan(tablePointer + 2, 0x1b).SequenceEqual(new byte[] { 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 16, 132, 3, 0, 7, 2, 23, 0, 0, 0, 0, 0 })) ||
+            level == 18 && (ItemStore.Word(data, 0x3d98 + level * 36) != 15 || !worldCode.AsSpan(tablePointer + 2, 0x1b).SequenceEqual(new byte[] { 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 16, 132, 3, 0, 7, 2, 23, 0, 0, 0, 0, 0 })) ||
             level == 19 && !worldCode.AsSpan(tablePointer + 2, 0x1b).SequenceEqual(new byte[] { 24, 0, 9, 3, 3, 4, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }) ||
             level == 20 && (!capturedLevelTwenty || !worldCode.AsSpan(tablePointer + 2, 0x1b).SequenceEqual(new byte[] { 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 16, 133, 3, 0, 7, 2, 24, 0, 0, 0, 0, 0 })))
             throw new NotSupportedException($"C2 level-{expectedLevel} special-room table has unrecovered entries or object state.");
