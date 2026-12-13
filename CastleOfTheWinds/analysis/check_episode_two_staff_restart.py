@@ -947,6 +947,62 @@ def check_nineteen_descent(server, restart_server, eighteen, check):
         raw = request(host, game + '/save', binary_response=True)
         offset = struct.unpack_from('<H', raw, 12)[0]
         assert raw[offset+60:offset+64].hex() == 'd50d0839'
+    check_twenty_descent(server, restart_server, raw, check)
+
+
+def check_twenty_descent(server, restart_server, nineteen, check):
+    path, _ = load_floor(server, nineteen)
+    landing = request(server, path + '/move', {'action': 10})['state']
+    check(landing, (20, 38, 31, 23676, 3), '789574fd63712cb0b35fd52d1228523496fdfc086d037c6e07bdf2601dbbab2d')
+    saved = request(server, path + '/save', binary_response=True)
+    check_native_floor(saved, '--check-twenty-entry')
+    check_native_floor(saved, '--check-twenty-south')
+    again, restored = load_floor(restart_server, saved)
+    assert comparable_floor(landing) == comparable_floor(restored)
+    frame = request(restart_server, again + '/scene')['operations']
+    assert frame == request(server, path + '/scene')['operations']
+    draws = [[op[k] for k in ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'mirrored')] for op in frame]
+    assert hashlib.sha256(json.dumps(draws).encode()).hexdigest() == '9bf8b840d43f45f8ff4ad49f88cd5f9e0ddac5fe580a61f8b10aef3dc9f9a607'
+    for direction, y, clock, mana, rng, digest in (
+        (1, 29, 23776, 1, '8c2d8926', '45389d2d319044df150bd9ab42d698decc26adfc315303af7f59e143f4792ae4'),
+        (5, 34, 23751, 5, '68922cee', '359e8e24b7def20d09b0215c9324284768002ff8c498ab0aeb210dee551a6385'),
+    ):
+        game, _ = load_floor(restart_server, saved)
+        messages = []
+        for _ in range(3):
+            turn = request(restart_server, game + '/move', {'action': direction})
+            messages.extend((turn['message'] or '').splitlines())
+        check(turn['state'], (20, 38, y, clock, 3), digest)
+        assert turn['state']['mana'] == mana
+        touch, resist = 'The Abyss Wraith touches you!', 'You resist the attack!'
+        assert messages == ([touch, 'You lose  Mana', resist, 'You missed the Abyss Wraith!',
+                             touch, 'You feel stupider!', resist] if direction == 1 else [])
+        raw = request(restart_server, game + '/save', binary_response=True)
+        offset = struct.unpack_from('<H', raw, 12)[0]
+        assert raw[offset+60:offset+64].hex() == rng
+        reloaded, resumed = load_floor(server, raw)
+        before, after = comparable_floor(turn['state']), comparable_floor(resumed)
+        if direction == 5:
+            # The ground staff receives a new heap handle on load.
+            for state in (before, after):
+                assert [item['name'] for item in state['ground']] == ['Staff']
+                state['ground'] = [dict(item, handle=None) for item in state['ground']]
+        assert before == after
+        if direction == 5:
+            for host, current in ((restart_server, game), (server, reloaded)):
+                pickup = request(host, current + '/items/get', {})
+                assert pickup['messages'] == ['Staff'] and pickup['state']['clock'] == clock
+                assert not pickup['state']['ground']
+                carried = request(host, current + '/save', binary_response=True)
+                check_native_floor(carried, '--check-twenty-staff')
+                other = server if host == restart_server else restart_server
+                walk, state = load_floor(other, carried)
+                assert [item['name'] for item in state['bag']] == ['Staff']
+                assert request(other, walk + '/items/get', {})['messages'] == ['Floor is Empty!']
+    up = request(restart_server, again + '/move', {'action': 9})['state']
+    check(up, (19, 19, 10, 23701, 3), '93b105b54d95abe5739a6d01c83d742d3450a1abc6c8552c8607109d9e5debe3')
+    down = request(restart_server, again + '/move', {'action': 10})['state']
+    check(down, (20, 38, 31, 23726, 3), '001e4393bf08140d919ca6f48d15762d6c0cd211e67d3028296bf1c2f9c417b0')
 
 
 def check_sixteen_descent(server, restart_server, fifteen, check):

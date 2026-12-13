@@ -530,7 +530,8 @@ internal static class EpisodeTwoSpecialRoomBuilder
              random == 0xf4eac9c6 && items.NextHandle == 0x6c74 && items.Records.Count == 12 &&
                 logicalHash == "9da0a8b371590001115f5e86fa5dadaeacf46810807949a504b5465cdb7f584e");
         if (image.Sha256 != "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e" ||
-            data.Length != 65536 || level is < 3 or > 19 || width != (level is 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 ? 64 : 24 + level * 8) || height != width ||
+            data.Length != 65536 || level is < 3 or > 20 || width != Math.Min(64, 24 + level * 8) || height != width ||
+            level == 20 && (data[0x4fce] != 0 || ItemStore.Word(data, 0x3d98 + level * 36) != 16) ||
             random != ItemStore.Read32(data, 0x4fca) || objects.Any(pair => pair.Key == 0) ||
             objects.Count != objectHandles.Count ||
             level == 8 && !(data[0x4fce] == 0 && ItemStore.Word(data, 0x3d98 + level * 36) == 10 ||
@@ -631,11 +632,6 @@ internal static class EpisodeTwoSpecialRoomBuilder
         roomOrigin = default;
         ushort level = ItemStore.Word(data, 0x0096);
         short mapWidth = checked((short)Math.Min(64, 24 + level * 8)), mapHeight = mapWidth;
-        string logicalHash = items.LogicalStateSha256();
-        bool capturedLevelTwenty = level == 20 && ItemStore.Word(data, 0x3d98 + level * 36) == 16 &&
-            ItemStore.Read32(data, 0x4f98) == 0xee87675e && random == 0x5fd6568c &&
-            items.NextHandle == 0x6d68 && items.Records.Count == 9 &&
-            logicalHash == "8f5315cd6925b0bba0915aa98815f08f93204324e1ac814710488030941e668c";
         if (image.Sha256 != "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e" ||
             data.Length != 65536 || expectedLevel is not (3 or 4 or 6 or 8 or 10 or 12 or 14 or 16 or 18 or 19 or 20) || level != expectedLevel || ItemStore.Word(data, 0x0388) != mapWidth ||
             ItemStore.Word(data, 0x038a) != mapHeight || random != ItemStore.Read32(data, 0x4fca))
@@ -661,7 +657,7 @@ internal static class EpisodeTwoSpecialRoomBuilder
                 !worldCode.AsSpan(tablePointer + 2, 0x1b).SequenceEqual(new byte[] { 23, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 9, 79, 4, 4, 3, 9, 78, 0, 0, 0, 0, 0 }))) ||
             level == 18 && (ItemStore.Word(data, 0x3d98 + level * 36) != 15 || !worldCode.AsSpan(tablePointer + 2, 0x1b).SequenceEqual(new byte[] { 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 16, 132, 3, 0, 7, 2, 23, 0, 0, 0, 0, 0 })) ||
             level == 19 && !worldCode.AsSpan(tablePointer + 2, 0x1b).SequenceEqual(new byte[] { 24, 0, 9, 3, 3, 4, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }) ||
-            level == 20 && (!capturedLevelTwenty || !worldCode.AsSpan(tablePointer + 2, 0x1b).SequenceEqual(new byte[] { 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 16, 133, 3, 0, 7, 2, 24, 0, 0, 0, 0, 0 })))
+            level == 20 && (ItemStore.Word(data, 0x3d98 + level * 36) != 16 || !worldCode.AsSpan(tablePointer + 2, 0x1b).SequenceEqual(new byte[] { 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 16, 133, 3, 0, 7, 2, 24, 0, 0, 0, 0, 0 })))
             throw new NotSupportedException($"C2 level-{expectedLevel} special-room table has unrecovered entries or object state.");
 
         byte[] catalog = image.Data(image.Segments[20]);

@@ -69,6 +69,7 @@ internal static class EpisodeTwoGeneratedLevelBuilder
             ItemStore.Word(data, 0x3d98 + level * 36) == 16 && ItemStore.Read32(data, 0x4fca) == 0x7c2d45e4 &&
             items.NextHandle == 0x6c60 && items.Records.Count == 8 &&
             logicalHash == "5e35bbf503e2374708503eb5fa42aeb0c1a145865f2ed16cfc98a75d3f514810";
+        bool freshTwenty = level == 20 && data[0x4fce] == 0 && ItemStore.Word(data, 0x3d98 + level * 36) == 16;
         bool capturedLevelTwenty = level == 20 && seed == 0xee87675e &&
             ItemStore.Word(data, 0x3d98 + level * 36) == 16 && ItemStore.Read32(data, 0x4fca) == 0xf6df726f &&
             items.NextHandle == 0x6d68 && items.Records.Count == 9 &&
@@ -98,6 +99,7 @@ internal static class EpisodeTwoGeneratedLevelBuilder
             18 when capturedLevelEighteen => 64,
             19 when freshNineteen => 64,
             19 when capturedLevelNineteen => 64,
+            20 when freshTwenty => 64,
             20 when capturedLevelTwenty => 64,
             _ => 0
         };
@@ -111,8 +113,9 @@ internal static class EpisodeTwoGeneratedLevelBuilder
             (
             level == 15 && !capturedLevelFifteen || level == 16 && !capturedLevelSixteen || level == 17 && !capturedLevelSeventeen || level == 18 && !capturedLevelEighteen ||
                 level is >= 15 and <= 18 && ItemStore.Word(data, 0x3d98 + level * 36) != (level <= 16 ? 14 : 15)) ||
-            !freshNineteen &&
+            !(freshNineteen || freshTwenty) && (
             level == 19 && !capturedLevelNineteen || level == 20 && !capturedLevelTwenty ||
+                level is 19 or 20 && ItemStore.Word(data, 0x3d98 + level * 36) != 16) ||
             world.MapObjects.Count != world.ObjectHandles.Count ||
             world.MapObjects.Any(pair => pair.Value.Length != 8 ||
                 !world.ObjectHandles.TryGetValue(pair.Key, out ushort handle) ||
@@ -207,6 +210,7 @@ internal static class EpisodeTwoGeneratedLevelBuilder
                 18 when capturedLevelEighteen => EpisodeTwoSpecialRoomBuilder.ApplyLevelEighteenBaseRoom(image, data, items, objects, handles, ref random),
                 19 when freshNineteen => EpisodeTwoSpecialRoomBuilder.ApplyLevelNineteenBaseRoom(image, data, items, objects, handles, ref random),
                 19 when capturedLevelNineteen => EpisodeTwoSpecialRoomBuilder.ApplyLevelNineteenBaseRoom(image, data, items, objects, handles, ref random),
+                20 when freshTwenty => EpisodeTwoSpecialRoomBuilder.ApplyLevelTwentyBaseRoom(image, data, items, objects, handles, ref random),
                 20 when capturedLevelTwenty => EpisodeTwoSpecialRoomBuilder.ApplyLevelTwentyBaseRoom(image, data, items, objects, handles, ref random),
                 _ => throw new NotSupportedException("C2 level-five base special-room construction is not recovered.")
             };

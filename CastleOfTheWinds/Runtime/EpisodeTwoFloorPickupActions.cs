@@ -55,7 +55,12 @@ internal static class EpisodeTwoFloorPickupActions
             return (world, ["Floor is Empty!"]);
         ushort[] contents = items.Contents(root);
         ushort bag = items.PlayerSlot(13);
-        if (laterGeneratedLevel && (contents.Length != 1 || bag == 0 || ItemStore.Word(items.Record(bag), 36) != 0 || ItemStore.Word(items.Record(bag), 38) != 1))
+        // InventoryStorage restores capacity to count. An empty expandable bag grows on append.
+        byte[]? bagRecord = bag == 0 ? null : items.Record(bag);
+        bool emptyBag = bagRecord != null && ItemStore.Word(bagRecord, 36) == 0 &&
+            (ItemStore.Word(bagRecord, 38) == 1 ||
+             ItemStore.Word(bagRecord, 38) == 0 && (bagRecord[9] & 0x40) == 0);
+        if (laterGeneratedLevel && (contents.Length != 1 || !emptyBag))
             throw new NotSupportedException("C2 level-six-to-twenty Get requires a single-item floor object and an empty one-slot bag.");
         List<string> messages = [];
         string? pickupName = null;
@@ -100,16 +105,9 @@ internal static class EpisodeTwoFloorPickupActions
         }
         else
         {
-            bool bagSupported = false;
-            if (bag != 0)
-            {
-                byte[] bagRecord = items.Record(bag);
-                ushort count = ItemStore.Word(bagRecord, 36), capacity = ItemStore.Word(bagRecord, 38);
-                // InventoryStorage restores capacity to count. An empty expandable bag grows on append.
-                bagSupported = count == 0 && (capacity == 1 || capacity == 0 && (bagRecord[9] & 0x40) == 0) ||
-                    count == 1 && capacity == 1 &&
-                    EpisodeTwoTableItemNameRecovery.IsCapturedAmulet(items.Record(items.Contents(bag)[0]));
-            }
+            bool bagSupported = emptyBag || bagRecord != null && ItemStore.Word(bagRecord, 36) == 1 &&
+                ItemStore.Word(bagRecord, 38) == 1 &&
+                EpisodeTwoTableItemNameRecovery.IsCapturedAmulet(items.Record(items.Contents(bag)[0]));
             if (contents.Length > 1)
             {
                 byte[] first = items.Record(contents[0]), second = items.Record(contents[1]);

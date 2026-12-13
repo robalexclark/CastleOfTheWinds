@@ -100,12 +100,14 @@ internal static class EpisodeTwoCreatureAttackActions
         bool banditArrow = actor[1] == 2 && flags == 2 && kind == 0x45 && hitByte == 0 && damageByte == 0x61;
         bool gruesomeTrollDoubleAttack = actor[1] == 20 && flags == 4 && kind == 0 && hitByte == 0 && damageByte == 0x42 && repeats == 2;
         bool gruesomeTrollEmptyDescriptor = actor[1] == 20 && flags == 4 && kind == 0x61 && hitByte == 0 && damageByte == 0 && repeats == 0;
-        bool attributeTouch = actor[1] == 79 && flags == 9 && kind == 0x12 && hitByte == 4 &&
+        bool attributeTouch = actor[1] == 82 && descriptor is [9, 0x12, 4, 0x11] ||
+            actor[1] == 79 && flags == 9 && kind == 0x12 && hitByte == 4 &&
             damageByte is 0x01 or 0x21 or 0x31 ||
             actor[1] == 77 && descriptor is [5, 0x12, 4, 0x01 or 0x21 or 0x31] ||
             actor[1] == 80 && descriptor is [5, 0x12, 4, 0x11] ||
             actor[1] == 74 && descriptor is [5, 0x12, 2, 0x01 or 0x31];
-        bool manaTouch = actor[1] == 80 && descriptor is [3, 0x1c, 2, 0x41];
+        bool manaTouch = actor[1] == 82 && descriptor is [7, 0x1c, 0, 0x41] ||
+            actor[1] == 80 && descriptor is [3, 0x1c, 2, 0x41];
         bool touch = attributeTouch || manaTouch;
         // Native C2 1090:224c case0/1/2 (descriptor indices5..7): a landed hit pushes one type32 record into the
         // day list at DS:040c with remaining = damageByte>>4 and parameter = index-4. It deals no immediate damage.
