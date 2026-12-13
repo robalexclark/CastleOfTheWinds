@@ -904,7 +904,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     level, row, column, health, clock, count = floors[FRESH_CASE]
                     assert cpu.reg_read(namespace["UC_X86_REG_AX"]) == 1
                     assert namespace["next_pointer"] <= 0xf000
-                    assert cold_data[0x96:0x98] == bytes([level, 0]) and cold_data[0x4fce] == 0
+                    assert cold_data[0x96:0x98] == bytes([level, 0]) and cold_data[0x4fce] == int(level >= 21)
                     assert cold_data[0x4e22:0x4e24] == bytes([row, column])
                     assert struct.unpack_from("<HHHH", cold_data, 0x4e02) == (health, 10, 5, 5)
                     assert struct.unpack_from("<I", cold_data, 0x3d0a)[0] == clock
@@ -1057,7 +1057,7 @@ run_code = '''        if C2_WRITER_PROBE:
                             # selector because the last selector of the import arena is nearly full.
                             namespace["next_global_segment"][0] = 0x6000
                             namespace["next_global_offset"][0] = 0x1000
-                            cpu.mem_write(data_base+0x4fce, bytes([1]))
+                            assert end[0x4fce] == 1
 
                             def stair(action, source_level, tick, health):
                                 segment = segments[4]["address"]
@@ -1086,13 +1086,13 @@ run_code = '''        if C2_WRITER_PROBE:
                             assert namespace["status_calls"] == [[1,
                                 "The Berserker attacks you 2 times and hits you 1 time!" if berserker else "The Bear-Man hits you!"]]
                         elif level == 27:
-                            assert end[0x4fce] == 0 and end[0x4e22:0x4e24] == bytes((42, 38) if actions[0] == 6 else (34, 46))
+                            assert end[0x4fce] == 1 and end[0x4e22:0x4e24] == bytes((42, 38) if actions[0] == 6 else (34, 46))
                             assert struct.unpack_from("<h", end, 0x4e02)[0] == 3
                             assert struct.unpack_from("<I", end, 0x3d0a)[0] == 35649
                             assert end[0x4fca:0x4fce].hex() == "2a6d8a72"
                             assert not namespace["status_calls"]
                         elif level == 26 and alternate_stair:
-                            assert end[0x4fce] == 0 and end[0x4e22:0x4e24] == bytes((10, 6))
+                            assert end[0x4fce] == 1 and end[0x4e22:0x4e24] == bytes((10, 6))
                             assert struct.unpack_from("<h", end, 0x4e02)[0] == 3
                             assert struct.unpack_from("<I", end, 0x3d0a)[0] == 35464
                             assert end[0x4fca:0x4fce].hex() == "590f3606"
@@ -1124,7 +1124,7 @@ run_code = '''        if C2_WRITER_PROBE:
                             assert namespace["status_calls"] == [[1, "You see a door smashed open!"]]
                         elif level == 26:
                             west = actions[0] == 6
-                            assert end[0x4fce] == (0 if west else 4)
+                            assert end[0x4fce] == (1 if west else 4)
                             assert end[0x4e22:0x4e24] == bytes((8, 35) if west else (6, 39))
                             assert struct.unpack_from("<h", end, 0x4e02)[0] == (5 if west else -7)
                             assert struct.unpack_from("<I", end, 0x3d0a)[0] == (31516 if west else 31517)
@@ -1135,7 +1135,7 @@ run_code = '''        if C2_WRITER_PROBE:
                             if not west:
                                 assert end[0x4e94:0x4ee4].split(bytes(1))[0] == b"Killed by an Abyss Fiend"
                         elif level == 25 and 42 in actions:
-                            assert end[0x4fce] == 0 and end[0x4e22:0x4e24] == bytes((16, 4))
+                            assert end[0x4fce] == 1 and end[0x4e22:0x4e24] == bytes((16, 4))
                             assert struct.unpack_from("<h", end, 0x4e02)[0] == 3
                             assert struct.unpack_from("<I", end, 0x3d0a)[0] == 34908
                             assert generators.hexdigest() == "4a180d5c30abfc67e7a0eb24fdaff9583bd26e657c8917813a620dd580eb5d51"
@@ -1149,7 +1149,7 @@ run_code = '''        if C2_WRITER_PROBE:
                             assert namespace["status_calls"][4:] == [[1, "The Necromancer hits you!"]]
                         elif level == 25:
                             east = actions[0] == 2
-                            assert end[0x4fce] == 0 and end[0x4e22:0x4e24] == bytes((7, 39) if east else (21, 26))
+                            assert end[0x4fce] == 1 and end[0x4e22:0x4e24] == bytes((7, 39) if east else (21, 26))
                             assert struct.unpack_from("<h", end, 0x4e02)[0] == (5 if east else 3)
                             assert struct.unpack_from("<I", end, 0x3d0a)[0] == (31331 if east else 30151)
                             assert end[0x4fca:0x4fce].hex() == ("dfdb8b4b" if east else "13b56f99")
@@ -1192,7 +1192,7 @@ run_code = '''        if C2_WRITER_PROBE:
                                 expected = (34 if east else 33, 24, -14 if east else -4, 29926 if east else 29901,
                                             "dc0683d8" if east else "d1ea6bfd", b"Killed by an Old Blue Dragon", messages)
                             y, x, hp, tick, rng, reason, messages = expected
-                            assert end[0x4fce] == (4 if reason else 0) and end[0x4e22:0x4e24] == bytes((y, x))
+                            assert end[0x4fce] == (4 if reason else 1) and end[0x4e22:0x4e24] == bytes((y, x))
                             assert struct.unpack_from("<h", end, 0x4e02)[0] == hp
                             assert struct.unpack_from("<I", end, 0x3d0a)[0] == tick
                             assert end[0x4fca:0x4fce].hex() == rng
@@ -1201,7 +1201,7 @@ run_code = '''        if C2_WRITER_PROBE:
                         elif level == 22:
                             assert [cold_data[a+1] for a in actors][:7] == [134] + [22]*6
                             stair = 42 in actions
-                            assert end[0x4fce] == 0 and end[0x4e22:0x4e24] == bytes((41, 26) if stair else (46, 51))
+                            assert end[0x4fce] == 1 and end[0x4e22:0x4e24] == bytes((41, 26) if stair else (46, 51))
                             assert struct.unpack_from("<h", end, 0x4e02)[0] == (10 if stair else 6)
                             assert struct.unpack_from("<I", end, 0x3d0a)[0] == (28326 if stair else 25401)
                             assert end[0x4fca:0x4fce].hex() == ("ef424447" if stair else "d6967e83")
@@ -1209,7 +1209,7 @@ run_code = '''        if C2_WRITER_PROBE:
                             if stair:
                                 assert generators.hexdigest() == "442a8d24a07ed9ac3607fb880623757825669d5222ed5cf106c0172c79ad3ccd"
                         elif level == 21 and actions[0] == 3:
-                            assert end[0x4fce] == 0 and end[0x4e22:0x4e24] == bytes((23, 38))
+                            assert end[0x4fce] == 1 and end[0x4e22:0x4e24] == bytes((23, 38))
                             assert struct.unpack_from("<h", end, 0x4e02)[0] == 6
                             assert struct.unpack_from("<I", end, 0x3d0a)[0] == 25301
                             assert end[0x4fca:0x4fce].hex() == "3fb2f4d2"
@@ -1217,7 +1217,7 @@ run_code = '''        if C2_WRITER_PROBE:
                         elif level == 21:
                             assert [cold_data[a+1] for a in actors][:6] == [109]*3 + [112]*3
                             north = actions == (1,)
-                            assert end[0x4fce] == 0 and end[0x4e22:0x4e24] == bytes([18 if north else 21, 13])
+                            assert end[0x4fce] == 1 and end[0x4e22:0x4e24] == bytes([18 if north else 21, 13])
                             assert struct.unpack_from("<h", end, 0x4e02)[0] == 5
                             assert struct.unpack_from("<I", end, 0x3d0a)[0] == (24676 if north else 24701)
                             assert end[0x4fca:0x4fce].hex() == ("3c008e8b" if north else "29e5e796")

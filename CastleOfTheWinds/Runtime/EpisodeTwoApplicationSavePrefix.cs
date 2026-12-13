@@ -82,6 +82,13 @@ internal static class EpisodeTwoApplicationSavePrefix
         ushort stateOffset = checked((ushort)output.Position);
         var state = new byte[64];
         saveData.AsSpan(0x4fce, 2).CopyTo(state);
+        // CASTLE2 1098:0217 only saves active play. Segment 8:07e3 needs
+        // that mode to cache the departing floor. Keep fresh origin separately.
+        if (fresh && activeLevel >= 21)
+        {
+            state[0] = 1;
+            "C2F1"u8.CopyTo(state.AsSpan(48));
+        }
         saveData.AsSpan(0x4d58, 7).CopyTo(state.AsSpan(4));
         saveData.AsSpan(0x3d0a, 4).CopyTo(state.AsSpan(11));
         saveData.AsSpan(0x0096, 2).CopyTo(state.AsSpan(15));

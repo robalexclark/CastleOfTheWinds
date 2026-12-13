@@ -33,7 +33,11 @@ internal static class EpisodeTwoApplicationSaveRecovery
             listsOffset < cacheTableOffset || listsOffset > save.Length - 4)
             throw new InvalidDataException("Invalid Episode Two application-save block offsets.");
         ushort savedActiveLevel = Word(save, stateOffset + 15);
-        bool fresh = savedActiveLevel <= 27 && Word(save, stateOffset) == 0;
+        // Older managed saves encoded fresh origin directly as mode zero.
+        bool markedFresh = savedActiveLevel is >= 21 and <= 27 && Word(save, stateOffset) == 1 &&
+            save.AsSpan(stateOffset + 48, 4).SequenceEqual("C2F1"u8) &&
+            save.AsSpan(stateOffset + 56, 4).SequenceEqual("C2R1"u8);
+        bool fresh = markedFresh || (savedActiveLevel <= 27 && Word(save, stateOffset) == 0);
         if (!fresh && savedActiveLevel is not (<= 3 or >= 5 and <= 20))
             throw new NotSupportedException("Episode Two application-save loading is recovered only for levels zero through three and five through twenty.");
         bool freshTown = fresh && savedActiveLevel == 0;
@@ -67,6 +71,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
         EpisodeTwoImportRules.ApplyCoreBlocks(data, save.AsSpan(256, InventoryOffset - 256));
         EpisodeTwoImportRules.ApplyFixedFields(data, save.AsSpan(inventoryEnd, 15));
         EpisodeTwoImportRules.ApplyStateBlock(data, save.AsSpan(stateOffset, 64), partOne: false);
+        if (markedFresh) Put(data, 0x4fce, 0);
         if (savedActiveLevel >= 2 && save.AsSpan(stateOffset + 56, 4).SequenceEqual("C2R1"u8))
             save.AsSpan(stateOffset + 60, 4).CopyTo(data.AsSpan(0x4fca));
         int auxiliaryBytes = EpisodeTwoImportRules.ApplyAuxiliaryBlock(data, items, save.AsSpan(auxiliaryOffset, auxiliaryEnd - auxiliaryOffset));

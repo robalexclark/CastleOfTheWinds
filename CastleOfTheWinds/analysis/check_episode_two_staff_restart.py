@@ -1188,6 +1188,8 @@ def check_lower_descent(server, restart_server, path, check):
     assert hashlib.sha256(floor).hexdigest() == 'bf8cdba863714b83c11d29df20d4c96cc00520722be9369a604390ac21b43614'
     path, landing = load_floor(server, floor)
     check(landing, (24, 24, 34, 29876, 10), 'f1b9808dc50f805bc675401d9b066b96819e400a637f2762699038708a1a523f')
+    # Export the verified legacy fixture through the current writer before native play.
+    floor = request(server, path + '/save', binary_response=True)
     check_native_floor(floor, '--check-twenty-four-entry')
     check_native_floor(floor, '--check-twenty-four-east')
     frame = request(server, path + '/scene')['operations']
@@ -1305,8 +1307,20 @@ def check_twenty_five_descent(server, restart_server, path, check):
     check(landing, (26, 15, 6, 34945, 2), 'd1e5789ab2ce58939549d8ebc7c7db690351a853e601da540a20863a9e3f998f')
     saved = request(server, west + '/save', binary_response=True)
     check_native_floor(saved, '--check-twenty-six-alternate')
+    offset = int.from_bytes(saved[12:14], 'little')
+    assert saved[offset:offset + 2] == bytes((1, 0))
+    assert saved[offset + 48:offset + 52] == b'C2F1'
+    # Before the play-mode fix, fresh saves used mode zero and no origin marker.
+    legacy = bytearray(saved)
+    legacy[offset] = 0
+    legacy[offset + 48:offset + 52] = bytes(4)
+    legacy_path, previous = load_floor(restart_server, bytes(legacy))
+    assert comparable_floor(landing) == comparable_floor(previous)
+    upgraded = request(restart_server, legacy_path + '/save', binary_response=True)
     again, restored = load_floor(restart_server, saved)
     assert comparable_floor(landing) == comparable_floor(restored)
+    # Compare re-exports after the loader has reassigned heap handles.
+    assert upgraded == request(restart_server, again + '/save', binary_response=True)
     frame = request(restart_server, again + '/scene')['operations']
     assert frame == request(server, west + '/scene')['operations']
     draws = [[op[k] for k in ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'mirrored')] for op in frame]
