@@ -28,8 +28,9 @@ public static class EpisodeTwoDungeonConnectionRules
                 direction = (ushort)(mapWidth - roomHeight - originY < originY ? 0 : 4);
         }
 
+        bool reuseBackground = false;
         if (roomRecord.IsEmpty && HasNoEmptyTargetEdge(data, mapWidth, mapHeight, direction,
-                roomWidth, roomHeight, originX, originY))
+                roomWidth, roomHeight, originX, originY, out bool onlyBackground))
         {
             // 1038:1328 retries this same side forever. Keep the existing passage
             // when the room already has one, without drawing a new random target.
@@ -38,7 +39,11 @@ public static class EpisodeTwoDungeonConnectionRules
                 random = state;
                 return;
             }
-            throw new NotSupportedException("C2 native room-connection retry has no empty target edge cell and cannot terminate.");
+            // A fresh Level 3 can inherit plain terrain outside the 25-row fixed area.
+            // Keep the original random target and let Carve replace that one cell.
+            reuseBackground = onlyBackground && Word(data, 0x96) == 3 && data[0x4fce] == 0;
+            if (!reuseBackground)
+                throw new NotSupportedException("C2 native room-connection retry has no empty target edge cell and cannot terminate.");
         }
 
         ushort startX, startY, targetX, targetY;
@@ -53,7 +58,7 @@ public static class EpisodeTwoDungeonConnectionRules
                 _ => throw new InvalidOperationException()
             };
         }
-        while (roomRecord.IsEmpty && data[Offset(data, targetX, targetY)] != 0);
+        while (!reuseBackground && roomRecord.IsEmpty && data[Offset(data, targetX, targetY)] != 0);
 
         EpisodeTwoDungeonCorridorRules.Carve(data, tileAppearances, tileFloorClasses,
             direction, direction, new((short)startX, (short)startY), new((short)targetX, (short)targetY),
@@ -104,8 +109,9 @@ public static class EpisodeTwoDungeonConnectionRules
     }
 
     static bool HasNoEmptyTargetEdge(ReadOnlySpan<byte> data, ushort mapWidth, ushort mapHeight,
-        ushort direction, ushort roomWidth, ushort roomHeight, ushort originX, ushort originY)
+        ushort direction, ushort roomWidth, ushort roomHeight, ushort originX, ushort originY, out bool onlyBackground)
     {
+        onlyBackground = true;
         int count = direction is 0 or 4 ? roomWidth : roomHeight;
         if (count <= 1) return false;
         for (int offset = 1; offset < count; offset++)
@@ -122,8 +128,10 @@ public static class EpisodeTwoDungeonConnectionRules
                 2 or 6 => originY + offset,
                 _ => originY + roomHeight
             };
-            if ((uint)x >= mapWidth || (uint)y >= mapHeight || data[Offset(data, (ushort)x, (ushort)y)] == 0)
-                return false;
+            if ((uint)x >= mapWidth || (uint)y >= mapHeight) return false;
+            int cell = Offset(data, (ushort)x, (ushort)y);
+            if (data[cell] == 0) return false;
+            onlyBackground &= y >= 25 && data[cell] == 4 && data[cell + 1] == 6 && data[cell + 2] == 0;
         }
         return true;
     }

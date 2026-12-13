@@ -3012,6 +3012,32 @@ public static class EpisodeTwoGeneratedRoomSelfTest
 
     static void ReplayNoTerminatingRoomConnectionGuard()
     {
+        byte[] occupied = new byte[65536];
+        ItemStore.Put(occupied, 0x96, 3);
+        ItemStore.Put(occupied, 0x388, 48);
+        ItemStore.Put(occupied, 0x38a, 48);
+        for (int x = 18; x <= 26; x++)
+        {
+            int cell = 0xcf2 + (27 * 64 + x) * 3;
+            occupied[cell] = 4;
+            occupied[cell + 1] = 6;
+        }
+        occupied[0xcf4 + (27 * 64 + 25) * 3] = 1;
+        byte[] original = occupied.ToArray();
+        uint state = 123;
+        try
+        {
+            EpisodeTwoDungeonConnectionRules.Connect(occupied, new byte[256], new byte[256], [], 0,
+                10, 6, 17, 28, (_, _) => throw new InvalidOperationException(), ref state);
+            throw new InvalidDataException("A required exit reused a background edge containing a map object.");
+        }
+        catch (NotSupportedException exception) when (exception.Message ==
+            "C2 native room-connection retry has no empty target edge cell and cannot terminate.")
+        {
+            if (state != 123 || !occupied.AsSpan().SequenceEqual(original))
+                throw new InvalidDataException("Refusing the occupied edge changed the map or random state.");
+        }
+
         byte[] data = new byte[65536];
         BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x0388), 56);
         BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x038a), 56);

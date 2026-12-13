@@ -956,6 +956,25 @@ public static class EpisodeTwoSceneGraphicsRecovery
                     x++;
                     continue;
                 }
+                if (level == 3 && (terrain, flags) is (18, 6) or (19, 46) && data[offset + 2] == 0)
+                {
+                    short left = (short)(x * 32), top = (short)(y * 32);
+                    brushes[0x9000] = new(0x9000, "#ffffff", null);
+                    operations.Add(new(1, 0x9000, left, top, 32, 32));
+                    AddSymbol(operations, data, terrainDefinitions[0xf7 + terrain * 4], left, top);
+                    x++;
+                    continue;
+                }
+                if (level == 3 && terrain == 40 && flags == 6 && data[offset + 2] == 0)
+                {
+                    short left = (short)(x * 32), top = (short)(y * 32);
+                    brushes[0x9001] = new(0x9001, "#c0c0c0", null);
+                    operations.Add(new(1, 0x9001, left, top, 32, 32));
+                    int bitmap = terrainDefinitions[0xf6 + terrain * 4] & 0x3f;
+                    operations.Add(new(3, data[0x51d + bitmap], left, top, 32, 32));
+                    x++;
+                    continue;
+                }
                 if (!recipes.TryGetValue((terrain, flags), out JsonElement special))
                     throw new NotSupportedException($"C2 visible terrain tile {terrain}/{flags} has no native painter recipe.");
                 JsonElement tileRecipe = special;

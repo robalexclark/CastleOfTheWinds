@@ -108,7 +108,8 @@ internal static class EpisodeTwoGeneratedLevelBuilder
         byte[] terrain = image.Data(image.Segments[17]);
         byte[] appearances = Enumerable.Range(0, 256).Select(tile => terrain[0xf6 + tile * 4]).ToArray();
         byte[] floorClasses = Enumerable.Range(0, 256).Select(tile => terrain[0xf5 + tile * 4]).ToArray();
-        var objects = world.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value);
+        // Population can add contents to an inherited object. Keep the map and heap on the same record.
+        var objects = world.ObjectHandles.ToDictionary(pair => pair.Key, pair => items.Record(pair.Value));
         var handles = world.ObjectHandles.ToDictionary(pair => pair.Key, pair => pair.Value);
         if (ItemStore.Word(data, 0x0ce0) == 0) ItemStore.Put(data, 0x0ce0, 1);
         data[0x4fcf] |= 0x80;

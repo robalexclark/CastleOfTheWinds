@@ -94,7 +94,7 @@ def check_ascent(base, path, layout, clock):
 def check_fixed_area_search(layout="staff"):
     town = fixture('level-transition')
     clock = {"staff": "2026-10-25T10:20:30.400Z", "lit": "1993-08-07T14:22:09+00:00",
-             "blocked": "1993-08-07T14:22:00+00:00"}[layout]
+             "background": "1993-08-07T14:22:33+00:00", "blocked": "1993-08-07T14:22:00+00:00"}[layout]
     process, base = start_server(clock)
     try:
         game = request(base, '/api/2/games', {'attributes': [45] * 4})
@@ -133,7 +133,13 @@ def check_fixed_area_search(layout="staff"):
             move(action)
         arrival = move(shade['descent']['action'])
         if layout != "staff":
-            if layout == "blocked":
+            if layout == "background":
+                # Original with the selected background cell cleared and the impossible extra exit skipped.
+                position, count = (37, 18), 909
+                digest = "6a13289099e3a763e0521bbb132a40e2b6539f9e751e701242f5fe7d061aa4c3"
+                assert hashlib.sha256(base64.b64decode(arrival['map'])).hexdigest() == (
+                    "b83ac67f3407dc23e84f89e71dcb322804c6381edb5d52e8716eea84acda3aab")
+            elif layout == "blocked":
                 # Original dispatcher with only the impossible second connection bypassed.
                 position, count = (34, 21), 892
                 digest = "240a65ad9dd4d5bf072473b9a49408c724fb8a38d1a6094daa06f81ed6634449"
@@ -272,6 +278,7 @@ if __name__ == '__main__':
     check_fixed_area_search()
     check_fixed_area_search("lit")
     check_fixed_area_search("blocked")
+    check_fixed_area_search("background")
     for steps in (39, 59, 77):
         uninterrupted = check_route(steps)
         resumed = check_route(steps, restart_level_two=True)
