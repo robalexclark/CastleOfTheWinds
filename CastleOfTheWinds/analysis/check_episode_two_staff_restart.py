@@ -629,6 +629,22 @@ def check_fresh_nine(base, server, eight, check):
     assert bite['message'] == 'The Huge Lizard bites you!'
     check(bite['state'], (11, 21, 59, 19426, -4), 'da9cd78a807e881d1d9e4ad91bd423c3fe5f439131163e6817b0ccb12c70f9d2',
           'Killed by a Huge Lizard')
+    # The Cave Bear's remembered target survives the descent and reload.
+    # Its first divergent move with stale coordinates was at tick 19426.
+    pursuit, _ = load_floor(base, eleven)
+    for turn, direction in enumerate('33333333463543222222', 1):
+        step = request(base, pursuit + '/move', {'action': int(direction)})
+        if turn == 11:
+            assert hashlib.sha256(base64.b64decode(step['state']['map'])).hexdigest() == '138751480b5e6fd9728221d6148e0e7d10574f11823a766ed662f01713fa1efc'
+    check(step['state'], (11, 29, 54, 19651, 2), '55f39d02c55bac23a306cb789d75c8f5221c3a7228f42764e036d547a58c7cc5')
+    miss = request(base, pursuit + '/move', {'action': 2})
+    assert miss['message'] == 'You missed the Gruesome Troll!'
+    check(miss['state'], (11, 29, 54, 19701, 2), 'b902a73e043fee6ba5415e867b6dc25b239bf4ff4f8a57134d02ecca012a94d7')
+    hit = request(base, pursuit + '/move', {'action': 2})
+    assert hit['message'] == ('You hit the Gruesome Troll in the arm!\n'
+                              'The Gruesome Troll attacks you 2 times and hits you 1 time!')
+    check(hit['state'], (11, 29, 54, 19751, -3), 'b957d582604d86caf9de418d6916bda6d5cf16474752f606c9be2ea941365155',
+          'Killed by a Gruesome Troll')
     # Searching on the occupied landing gives the Goblin time to attack.
     waiting, _ = load_floor(server, eleven)
     search = request(server, waiting + '/move', {'action': 42})

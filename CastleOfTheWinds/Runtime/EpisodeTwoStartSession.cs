@@ -3576,7 +3576,7 @@ public sealed class EpisodeTwoStartSession
                         Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelNineCreature(
                         Word(data, 0x0096), targetRecord) ||
-                    Word(data, 0x96) == 8 && data[0x4fce] == 0 && EpisodeTwoCreatureAttackActions.SupportsLevelSixTroll(targetRecord) ||
+                    Word(data, 0x96) is 8 or 11 && data[0x4fce] == 0 && EpisodeTwoCreatureAttackActions.SupportsLevelSixTroll(targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelSixTroll(
                         Word(data, 0x0096), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshLevelTenMelee(Word(data, 0x96), targetRecord) ||
@@ -5231,6 +5231,20 @@ public sealed class EpisodeTwoStartSession
             }
             else if (actor[1] == 23 && due >= now)
             {
+                // The Cave Bear observes the player even between movement turns.
+                if (Word(data, 0x96) == 10 && data[0x4fce] == 0 && (actor[10] & 1) != 0)
+                {
+                    var origin = new MapPosition(actor[23], actor[22]);
+                    byte range = image.Data(image.Segments[15])[0xc1 + actor[1] * 0x12];
+                    int cell = 0x0cf2 + (actorTarget.Y * 64 + actorTarget.X) * 3;
+                    if ((MovementRules.GetDistance(origin, actorTarget) < range || (data[cell + 1] & 4) != 0) &&
+                        VisibilityRules.HasLineOfSight(origin, actorTarget, point =>
+                            (terrainDefinitions[0xf6 + data[0x0cf2 + (point.Y * 64 + point.X) * 3] * 4] & 0x40) == 0))
+                    {
+                        actor[24] = data[0x4e22];
+                        actor[25] = data[0x4e23];
+                    }
+                }
                 if (!allowCapturedLevelFiveArrivalCaveBearClock) continue;
                 if (actor[22] != 8 || actor[23] != 48 || due != 0x1baf)
                     throw new InvalidDataException("C2 captured level-five arrival Cave Bear clock differs from the native fixture.");
