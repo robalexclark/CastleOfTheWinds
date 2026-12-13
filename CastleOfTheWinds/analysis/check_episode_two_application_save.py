@@ -1,7 +1,10 @@
 from pathlib import Path
 import sys
-RESUME_SAVE = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] in ("--check-level-two-resume", "--check-fresh-staff", "--check-level-three", "--check-fresh-town", "--check-fresh-corridor", "--check-fresh-encounter", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day", "--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east", "--check-twelve-wight", "--check-thirteen-entry", "--check-twelve-follower", "--check-twelve-full", "--check-seventeen-entry", "--check-sixteen-entry", "--check-fifteen-entry", "--check-fifteen-west", "--check-fourteen-entry", "--check-fourteen-creeper", "--check-fourteen-glyph") else None
+RESUME_SAVE = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] in ("--check-level-two-resume", "--check-fresh-staff", "--check-level-three", "--check-fresh-town", "--check-fresh-corridor", "--check-fresh-encounter", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day", "--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east", "--check-twelve-wight", "--check-thirteen-entry", "--check-twelve-follower", "--check-twelve-full", "--check-seventeen-berserker", "--check-seventeen-bear", "--check-seventeen-entry", "--check-sixteen-entry", "--check-fifteen-entry", "--check-fifteen-west", "--check-fourteen-entry", "--check-fourteen-creeper", "--check-fourteen-glyph") else None
 FRESH_CASE = sys.argv[1] if RESUME_SAVE else None
+ENCOUNTER = FRESH_CASE if FRESH_CASE in ("--check-seventeen-berserker", "--check-seventeen-bear") else None
+if ENCOUNTER:
+    FRESH_CASE = "--check-seventeen-entry"
 MULTICACHE_PROBE = sys.argv[1:] == ["--native-multicache"]
 ACTIVE_LEVEL_PROBE = sys.argv[1:] in (["--native-active-floor"], ["--native-active-floor-cold"],
     ["--native-active-level-six"], ["--native-active-level-six-cold"],
@@ -892,6 +895,9 @@ run_code = '''        if C2_WRITER_PROBE:
                             assert order[0] == count and set(order[1:]) == set(handles)
                             cpu.mem_write(data_base + roster + 4, b"".join(handles[n] for n in order[1:]))
                             actions = (1, 1)
+                            if ENCOUNTER:
+                                berserker = ENCOUNTER == "--check-seventeen-berserker"
+                                actions = map(int, "2233333334443333333322222287777778111888" if berserker else "2233333334443333333322222287777778187887")
                         else:
                             assert stream[offset+56:offset+64] == b"C2R1" + bytes.fromhex("6e129dce")
                             creeper = FRESH_CASE == "--check-fourteen-creeper"
@@ -906,7 +912,16 @@ run_code = '''        if C2_WRITER_PROBE:
                             assert cpu.reg_read(namespace["UC_X86_REG_CS"]) == data_selector
                             assert cpu.reg_read(namespace["UC_X86_REG_IP"]) == 0xfff0
                         end = bytes(cpu.mem_read(data_base, 65536))
-                        if level == 17:
+                        if ENCOUNTER:
+                            assert end[0x4fce] == 4 and end[0x4e22:0x4e24] == bytes([5, 41] if berserker else [7, 39])
+                            assert struct.unpack_from("<h", end, 0x4e02)[0] == (-10 if berserker else -5)
+                            assert struct.unpack_from("<I", end, 0x3d0a)[0] == 22851
+                            assert end[0x4fca:0x4fce].hex() == ("c59157f3" if berserker else "aeb47582")
+                            assert end[0x4e94:0x4ee4].split(bytes(1))[0] == (
+                                b"Killed by a Berserker" if berserker else b"Killed by a Bear-Man")
+                            assert namespace["status_calls"] == [[1,
+                                "The Berserker attacks you 2 times and hits you 1 time!" if berserker else "The Bear-Man hits you!"]]
+                        elif level == 17:
                             assert end[0x4fce] == 0 and end[0x4e22:0x4e24] == bytes([16, 26])
                             assert struct.unpack_from("<h", end, 0x4e02)[0] == 2
                             assert struct.unpack_from("<I", end, 0x3d0a)[0] == 21851
@@ -1149,5 +1164,5 @@ source = source.replace(run_anchor, run_anchor + run_code, 1)
 sys.argv[:] = [str(source_path), "--native-page15-save"]
 exec(compile(source, str(source_path), "exec"), {
     "__file__": str(source_path), "__name__": "__main__", "UC_HOOK_MEM_WRITE": UC_HOOK_MEM_WRITE,
-    "UC_HOOK_CODE": UC_HOOK_CODE, "MULTICACHE_PROBE": MULTICACHE_PROBE, "RESUME_SAVE": RESUME_SAVE, "FRESH_CASE": FRESH_CASE,
+    "UC_HOOK_CODE": UC_HOOK_CODE, "MULTICACHE_PROBE": MULTICACHE_PROBE, "RESUME_SAVE": RESUME_SAVE, "FRESH_CASE": FRESH_CASE, "ENCOUNTER": ENCOUNTER,
 })

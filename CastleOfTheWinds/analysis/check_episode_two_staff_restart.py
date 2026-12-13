@@ -814,6 +814,20 @@ def check_seventeen_descent(server, restart_server, sixteen, check):
     check(landing, (17, 26, 18, 21801, 2), '552760a95ea0393af1eeb7ff590c05fc0f93cac71a91ae28b3714fbd78bc7877')
     saved = request(server, path + '/save', binary_response=True)
     check_native_floor(saved, '--check-seventeen-entry')
+    for enemy, route, expected, text, digest, draws in (
+        ('Berserker', '2233333334443333333322222287777778111888', (17, 41, 5, 22851, -10),
+         'The Berserker attacks you 2 times and hits you 1 time!',
+         '0511cbbd39e88440914bff0c257642e0cc889a85d6e544eef09bc57256e0d9f7', 197),
+        ('Bear-Man', '2233333334443333333322222287777778187887', (17, 39, 7, 22851, -5),
+         'The Bear-Man hits you!', '65afd33225f87a4ef3f7d7ad250b51ad9b4dbfa3f511474dfd6e604d51cc33b3', 199),
+    ):
+        check_native_floor(saved, '--check-seventeen-' + enemy.lower().split('-')[0])
+        game, _ = load_floor(restart_server, saved)
+        for direction in route:
+            result = request(restart_server, game + '/move', {'action': int(direction)})
+        check(result['state'], expected, digest, 'Killed by a ' + enemy)
+        assert result['message'] == text
+        assert len(request(restart_server, game + '/scene')['operations']) == draws
     again, restored = load_floor(restart_server, saved)
     assert comparable_floor(landing) == comparable_floor(restored)
     assert request(server, path + '/scene')['operations'] == request(restart_server, again + '/scene')['operations']
