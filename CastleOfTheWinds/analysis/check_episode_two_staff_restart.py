@@ -2102,6 +2102,31 @@ def check_fresh_four(base, saved, clock):
         stop_server(process)
 
 
+def check_victory_keep(base, path):
+    # Isolate the original keep dispatcher (1070:2921) without awarding a campaign win.
+    saved = request(base, path + '/save', binary_response=True)
+    copy = bytearray(saved)
+    copy[222] = 1  # DS:4e4c, Surtur defeated
+    game, _ = load_floor(base, bytes(copy))
+    state = request(base, game + '/move', {'action': 8})['state']
+    assert (state['level'], state['x'], state['y'], state['clock']) == (0, 27, 22, 26)
+    story = state['story']
+    assert story['page'] == 25 and not story['hasNext']
+    assert hashlib.sha256(story['text'].encode('latin1')).hexdigest() == (
+        '75dff68c5a8800485f244339c2542ebd54082d288cb2fcfe81ec6890a182ebdc')
+    closed = request(base, game + '/story/advance', {})
+    assert closed['story'] is None
+    after = request(base, game + '/save', binary_response=True)
+    assert after[222:224] == bytes((1, 1)) and after[200] == saved[200]
+    process, other = start_server()
+    try:
+        resumed, restored = load_floor(other, after)
+        assert comparable_floor(restored) == comparable_floor(closed)
+        assert request(other, resumed + '/save', binary_response=True)[222:224] == bytes((1, 1))
+    finally:
+        stop_server(process)
+
+
 def check_fixed_area_search(layout="staff"):
     town = fixture('level-transition')
     clock = {"staff": "2026-10-25T10:20:30.400Z", "lit": "1993-08-07T14:22:09+00:00",
@@ -2110,6 +2135,8 @@ def check_fixed_area_search(layout="staff"):
     try:
         game = request(base, '/api/2/games', {'attributes': [45] * 4})
         path = '/api/2/games/' + game['id']
+        if layout == "blocked":
+            check_victory_keep(base, path)
         for level, start in ((0, 1), (1, 1226)):
             for action, text in ((9, 'No stairs up here'), (10, 'No stairs down here'), (42, None)):
                 result = request(base, path + '/move', {'action': action})

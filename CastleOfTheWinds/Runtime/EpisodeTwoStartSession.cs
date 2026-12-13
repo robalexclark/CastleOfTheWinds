@@ -3155,9 +3155,11 @@ public sealed class EpisodeTwoStartSession
             bool returnedLevelTwoCorridorStep = EpisodeTwoLevelTwoRecovery.IsReturnedLevelTwoCorridorStep(world, action);
             bool levelTwoArchway = IsLevelTwoArchwayEntry(data, action, importedPartOne, returnedLevelTwoArchwayEntry);
             bool levelTwoArchwayReturn = IsLevelTwoArchwayReturn(data, action);
-            string? pageText = keepStory ? ReadStoryPage(image, 2) : null;
+            // 1070:2921 gives the first post-Surtur visit priority over earlier keep events.
+            ushort keepPage = data[0x4e4c] != 0 && data[0x4e4d] == 0 ? (ushort)25 : (ushort)2;
+            string? pageText = keepStory ? ReadStoryPage(image, keepPage) : null;
             string? shadeStoryText = levelTwoShadeStory ? ReadStoryPage(image, 3) : null;
-            if (keepStory && !HasFreshKeepStoryState(data))
+            if (keepStory && keepPage == 2 && !HasFreshKeepStoryState(data))
                 throw new NotSupportedException("The keep's repeat-story branch is not recovered.");
             bool fastEffects = levelOne && coldLevelOneMovement && Word(data, 0x040e) != 0;
             RecoveredEpisodeTwoStartWorld movementWorld = levelTwoConnector || levelTwo || fastEffects ? CloneWorld(world) : world;
@@ -3301,9 +3303,9 @@ public sealed class EpisodeTwoStartSession
             }
             if (moved && keepStory)
             {
-                world.Player.Data[0x4E36] = 1;
+                world.Player.Data[0x4e34 + keepPage] = 1;
                 BinaryPrimitives.WriteUInt16LittleEndian(world.Player.Data.AsSpan(0x023A), 4);
-                storyPage = 2;
+                storyPage = keepPage;
                 storyText = pageText;
             }
             string? movementMessage = levelTwoArchway
@@ -9004,7 +9006,7 @@ public sealed class EpisodeTwoStartSession
                 storyPage = 0;
                 storyText = storyTitle = null;
             }
-            else if (storyPage is 12 or 14 or 23 or 24)
+            else if (storyPage is 12 or 14 or 23 or 24 or 25)
             {
                 storyPage = 0;
                 storyText = storyTitle = null;
