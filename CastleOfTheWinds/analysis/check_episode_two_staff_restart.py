@@ -629,6 +629,15 @@ def check_fresh_ten(base, server, nine, check):
     assert hit['message'] == 'You hit the Walking Corpse!\nThe Walking Corpse hits you!'
     check(hit['state'], (10, 52, 39, 10826, -4), 'ba236d7b607bc811c2c927d6db0de5157c8956eb0719dc5f54347902c1663ae8',
           'Killed by a Walking Corpse')
+    # The stationary Slime attacks only when the player reaches the adjacent tile.
+    again, _ = load_floor(base, ten)
+    for action in [2, 2, 2, 1, 1] + [8] * 9:
+        step = request(base, again + '/move', {'action': action})
+    slime_map = 'bb0d6d5e59fe5bdbbb4ad2450d8407b2abff1d99bba5b69b8e6e326d63d05455'
+    check(step['state'], (10, 45, 32, 10951, 2), slime_map)
+    hit = request(base, again + '/move', {'action': 8})
+    assert hit['message'] == 'The Slime hit you!\nYou are covered with acid!'
+    check(hit['state'], (10, 44, 31, 10976, -6), slime_map, 'Killed by a Slime')
     again, _ = load_floor(base, ten)
     back = request(base, again + '/move', {'action': 9})
     assert back['message'] == 'The Gelatinous Glob hits you!'

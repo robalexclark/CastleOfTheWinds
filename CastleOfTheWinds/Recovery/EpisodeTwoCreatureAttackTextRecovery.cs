@@ -85,6 +85,7 @@ internal static class EpisodeTwoCreatureAttackTextRecovery
         {
             1 => 0x217,
             2 => 0x218,
+            3 when species == 65 => 0x231,
             5 or 6 or 7 => 0x21a,
             20 => 0x221,
             21 => 0x222,

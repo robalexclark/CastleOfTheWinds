@@ -5156,6 +5156,15 @@ public sealed class EpisodeTwoStartSession
                 actor[24] = data[0x4e22];
                 actor[25] = data[0x4e23];
             }
+            else if (actor[1] == 65 && Word(actor, 10) == 5 && due < now &&
+                     actor.Length == 38 && actor[18] == 1 && actor[20] == 1 &&
+                     actor.AsSpan(34) is [2, 6, 0, 0xa1] &&
+                     MovementRules.GetDistance(new(actor[23], actor[22]), actorTarget) == 1)
+            {
+                actor[24] = data[0x4e22];
+                actor[25] = data[0x4e23];
+                EpisodeTwoCreatureAttackActions.Run(data, actor, image, messages, items);
+            }
             else if (IsCapturedSpecies65ClockOnlyTurn(data, actor, due, now))
                 BinaryPrimitives.WriteUInt32LittleEndian(actor.AsSpan(14), now);
             else if ((IsRecoveredC2ThiefCommonTurn(actor) || IsRecoveredC2ThiefSummonClockOnlyTurn(actor)) && due >= now)

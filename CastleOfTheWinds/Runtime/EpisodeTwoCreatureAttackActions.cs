@@ -105,7 +105,8 @@ internal static class EpisodeTwoCreatureAttackActions
         // Native C2 1090:224c case0/1/2 (descriptor indices5..7): a landed hit pushes one type32 record into the
         // day list at DS:040c with remaining = damageByte>>4 and parameter = index-4. It deals no immediate damage.
         bool poisonStrike = type is 5 or 6 or 7;
-        if (type is not (0 or 1 or 5 or 6 or 7 or 20 or 21 or 22 or 28 or 31) && !iceDevilFreeze && !dustElementalBuffet && !globParalysis && !stoneGiantBoulder && !iceball && !touch && !banditArrow ||
+        bool slimeAcid = actor[1] == 65 && descriptor is [2, 6, 0, 0xa1];
+        if (type is not (0 or 1 or 5 or 6 or 7 or 20 or 21 or 22 or 28 or 31) && !slimeAcid && !iceDevilFreeze && !dustElementalBuffet && !globParalysis && !stoneGiantBoulder && !iceball && !touch && !banditArrow ||
             (flags & 1) != 0 && !globParalysis && !touch ||
             repeats != 1 && (type != 20 || repeats != 2) && !manticoreSpike && !gruesomeTrollDoubleAttack && !gruesomeTrollEmptyDescriptor ||
             resistanceIndex is < -1 or >= 11)
@@ -199,6 +200,7 @@ internal static class EpisodeTwoCreatureAttackActions
         if (!perRound && hits != 0)
         {
             messages.Add(EpisodeTwoCreatureAttackTextRecovery.Read(image, actor[1], kind, hits, repeats));
+            if (slimeAcid) messages.Add(OriginalTextRecovery.Read(image, 0x224));
             if (globParalysis) messages.Add("You can't move!");
         }
         else if (!perRound && repeats == 1)
