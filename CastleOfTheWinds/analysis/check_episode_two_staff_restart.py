@@ -1521,6 +1521,47 @@ def check_twenty_seven_descent(server, restart_server, path, check):
                 assert after[record+10] == 0x87 and after[record+21:record+26] == bytes((5, 38, 2, 11, 35))
                 _, restored = load_floor(restart_server, after)
                 assert comparable_floor(restored) == comparable_floor(closed)
+            for case in ('hit', 'defeat', 'progression'):
+                if case != 'progression':
+                    check_native_floor(saved, '--check-twenty-seven-' + case)
+                # Only disposable combat copies receive accuracy, damage and level overrides.
+                fixture = bytearray(pursuit)
+                fixture[168:170] = (100).to_bytes(2, 'little')
+                if case != 'hit':
+                    fixture[170:172] = (12).to_bytes(2, 'little')
+                if case == 'defeat':
+                    fixture[156:158] = (29).to_bytes(2, 'little')
+                duel, _ = load_floor(server, bytes(fixture))
+                blow = request(server, duel + '/move', {'action': 1})
+                result = blow['state']
+                if case == 'progression':
+                    assert blow['message'].splitlines() == ['You hit Surtur!', 'Welcome to Level 2']
+                    for index in range(4):
+                        assert result['story'] is None and result['levelUpChoices'][0]['index'] == index
+                        result = request(server, duel + '/spells/learn', {'index': index})['state']
+                    assert not result['levelUpChoices']
+                elif case == 'hit':
+                    assert blow['message'].splitlines() == ['You hit Surtur!', 'Surtur Vanishes!']
+                else:
+                    assert blow['message'] == 'You hit Surtur!'
+                    check(result, (27, 35, 11, 38463, 8), '8cfa27b10807ae6ce45031d174c1e8757a7d4a4529e7de0df58fe4d35831ce04')
+                assert result['story']['page'] == (23 if case == 'hit' else 24)
+                closed = request(server, duel + '/story/advance', {})
+                assert closed['story'] is None
+                after = request(server, duel + '/save', binary_response=True)
+                start = int.from_bytes(after[12:14], 'little')
+                if case == 'hit':
+                    assert after.count(bytes.fromhex('10830c00fa004b32')) == 1
+                    assert after[start+60:start+64].hex() == 'f875113c'
+                    assert after[first_attack:first_attack+2] == bytes((1, 0))
+                else:
+                    assert after[first_attack:first_attack+2] == bytes((1, 1))
+                    assert after[158:166] == (344).to_bytes(4, 'little') * 2
+                    assert int.from_bytes(after[156:158], 'little') == (5 if case == 'progression' else 29)
+                    if case == 'defeat':
+                        assert after[start+60:start+64].hex() == 'd36e59e7'
+                _, restored = load_floor(restart_server, after)
+                assert comparable_floor(restored) == comparable_floor(closed)
             # Isolated combat test. Keep the unmodified approach for the earned-health branch below.
             check_native_floor(saved, '--check-twenty-seven-survival')
             controlled = bytearray(ready)

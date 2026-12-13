@@ -4058,7 +4058,7 @@ public sealed class EpisodeTwoStartSession
             preserveLevelTwentyArrivalSpecies24Target, allowCapturedLevelFourteenFrontier,
             allowCapturedLevelFiveArrivalCaveBearClock);
         ClearLevelSixFreshMovement();
-        if (introduction != null)
+        if (introduction != null && !(attack.Killed && introductionPage == 23))
         {
             storyPage = introductionPage;
             storyText = introduction;
@@ -4104,6 +4104,12 @@ public sealed class EpisodeTwoStartSession
         byte[] data = stagedWorld.Player.Data;
         byte[]? mapObject = objectIndex == 0 ? null : stagedWorld.MapObjects[objectIndex];
         byte[] actor = items.Record(actorHandle);
+        bool defeatedSurtur = killed && EpisodeTwoGeneratedPlayerMeleeActions.SupportsSurtur(Word(data, 0x96), actor);
+        if (defeatedSurtur)
+        {
+            data[0x4e4c] = 1;
+            deathMessage = null;
+        }
         // Native releases a lethal target's empty map object after the scheduled actor pass.
         byte[]? killedMapObjectToRelease = null;
         ushort killedMapObjectHandle = 0;
@@ -4240,6 +4246,12 @@ public sealed class EpisodeTwoStartSession
         };
         world = stagedWorld;
         generatedFloorNextHandle = items.NextHandle;
+        if (defeatedSurtur)
+        {
+            storyPage = 24;
+            storyText = ReadStoryPage(image, storyPage);
+            storyTitle = null;
+        }
         IEnumerable<string> messages = resumeAfterChoice
             ? initialMessages.Concat(deathMessage is null ? [] : [deathMessage]).Concat(expiryMessages).Concat(actorMessages)
             : expiryMessages.Concat(initialMessages).Concat(deathMessage is null ? [] : [deathMessage]).Concat(actorMessages);
@@ -8970,7 +8982,7 @@ public sealed class EpisodeTwoStartSession
                 storyPage = 0;
                 storyText = storyTitle = null;
             }
-            else if (storyPage is 12 or 14 or 23)
+            else if (storyPage is 12 or 14 or 23 or 24)
             {
                 storyPage = 0;
                 storyText = storyTitle = null;
