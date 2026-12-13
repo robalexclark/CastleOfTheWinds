@@ -6,7 +6,7 @@ from check_browser_ending import Firefox, wait_for
 import check_public_save_restart as api
 
 
-def check(browser, base, path):
+def check(browser, base, path, north_after):
     def read(selector):
         return browser.script(f'return document.querySelector("{selector}").textContent')
 
@@ -51,28 +51,47 @@ def check(browser, base, path):
             assert not read('#message').strip(), read('#message')
 
 
-    for hp in (45, 23, 6, -17):
-        key("s")
+    # Each branch starts from the same download in a new process.
+    health = {
+        None: (45, 23, 6, -17),
+        0: (80, 50, 39, 9, -8),
+        2: (45, 23, 13, 14),
+    }
+    for turn, hp in enumerate(health[north_after]):
+        if turn == north_after:
+            click('[data-action="1"]')
+            wait_for(lambda: ready() and read('#position') == 'Column 8, row 39', 'Leave stair')
+        else:
+            key('s')
         wait_for(lambda: read("#health").startswith(f"Health {hp}/") and (ready() if hp > 0 else
                  browser.script("return document.activeElement.id === 'new-character'")),
-                 f"Ice Devil attack to {hp} HP")
-        message = read("#message")
-        assert ("freezes you!" if hp == 6 else "bites you!") in message, message
-        assert "You are interrupted!" in message, message
-    assert not ready()
+                 f"Ice Devil turn to {hp} HP")
+        message = read("#message").strip()
+        if turn == 2:
+            assert "The Ice Devil freezes you!" in message, message
+        elif hp == 80:
+            assert not message, message
+        elif hp == 14:
+            assert message == "You are interrupted!", message
+        else:
+            assert "The Ice Devil bites you!" in message, message
+        assert ("You are interrupted!" in message) == (turn != north_after), message
+    assert ready() == (hp > 0)
 
 
 def main():
     path = api.ROOT / 'evidence/ghidra/episode-2-application-save-active-level-18.bin'
     with tempfile.TemporaryDirectory() as directory:
-        for stage in range(2):
+        for stage, north_after in enumerate((None, None, 0, 2)):
             folder = Path(directory) / str(stage)
             folder.mkdir()
             process, base = api.start_server()
             try:
                 browser = Firefox(folder)
                 try:
-                    path = check(browser, base, path)
+                    download = check(browser, base, path, north_after)
+                    if stage == 0:
+                        path = download
                 finally:
                     browser.close()
             finally:

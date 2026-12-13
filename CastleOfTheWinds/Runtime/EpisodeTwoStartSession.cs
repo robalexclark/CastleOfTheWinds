@@ -6681,10 +6681,17 @@ public sealed class EpisodeTwoStartSession
         int handlerPlayerCell = 0x0cf2 + (handlerPlayer.Y * 64 + handlerPlayer.X) * 3;
         bool seesPlayerAtHandlerEntry = handlerLineOfSight &&
             (handlerDistance < handlerRange || (data[handlerPlayerCell + 1] & 4) != 0);
-        // Ice Devil, segment 16 at 2b9e. A visible target can trigger a single freeze.
+        // Ice Devil, segment 16 at 2b34 and 2b9e. Check the adjacent freeze first.
+        // Only the second, ranged freeze consumes the one-use counter.
         if (actor[1] == 120 && due < now)
         {
-            if (!seesPlayerAtHandlerEntry || handlerDistance == 1) return false;
+            if (!seesPlayerAtHandlerEntry) return false;
+            if (handlerDistance == 1 && Next(100) < 20)
+            {
+                actor[26] = 0;
+                EpisodeTwoCreatureAttackActions.RunDescriptor(data, actor, image, messages, [4, 4, 0, 0x81]);
+                return true;
+            }
             if (Word(actor, 32) == 0 && Next(100) < 20)
             {
                 actor[26] = 0;

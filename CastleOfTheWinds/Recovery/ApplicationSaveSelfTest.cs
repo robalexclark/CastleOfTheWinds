@@ -1044,6 +1044,37 @@ public static class ApplicationSaveSelfTest
                             if (Convert.ToHexStringLower(hash.GetHashAndReset()) != visitTurns[step])
                                 throw new InvalidDataException($"Level 18 revisit step {step} differs from native after reload={searchSession == resumedSearch}. {actionResult.Message}");
                             _ = run.Scene();
+                            if (step is 3 or 5)
+                            {
+                                // Step north off the stair, then Search next to the Ice Devil.
+                                var adjacent = new EpisodeTwoStartSession(image,
+                                    EpisodeTwoApplicationSaveRecovery.CreateCold(image, run.EncodeApplicationSave()),
+                                    importedPartOne: false, showPartOneStory: false, movementAllowed: true, coldStartConnector: true);
+                                string[] adjacentTurns = step == 5 ?
+                                [
+                                    "a599e11f40bfaa0f5a491966caf4689d17ff2c42851c365c6d05d523a1917c0d",
+                                    "cc39f1c7104c6f25cc1a79c5a0fb75c2ed8f9f3f6c85b8abf7a102baa973c5bb",
+                                ] :
+                                [
+                                    "d935962cc58f37e745cea3aa80189521562ef738b69b292738ec9b9d12015fa0",
+                                    "061165bb9da118942fbdb37ddc8e24079d345ce9829989ac3e73eb4a3cab0007",
+                                    "728ddc012ac2ad2719d14319ca07ef49cface5d972529dccd2afac079d1e73c3",
+                                    "b9724e2b6a2ea29e691be9df2846890c2e94322d1a4970c056b470f0989646b8",
+                                    "9159c1dafb2e7c9824e511499e7ee05f83d405e001b8d35642dc2e4a0a02f95e",
+                                ];
+                                for (int turn = 0; turn < adjacentTurns.Length; turn++)
+                                {
+                                    var result = adjacent.Move((ushort)(turn == 0 ? 1 : 42));
+                                    AppendMovement(hash, adjacent.World);
+                                    if (Convert.ToHexStringLower(hash.GetHashAndReset()) != adjacentTurns[turn])
+                                        throw new InvalidDataException($"Ice Devil turn {turn} differs from native. {result.Message}");
+                                    _ = adjacent.Scene();
+                                    if (searchSession == resumedSearch && turn + 1 < adjacentTurns.Length)
+                                        adjacent = new EpisodeTwoStartSession(image,
+                                            EpisodeTwoApplicationSaveRecovery.CreateCold(image, adjacent.EncodeApplicationSave()),
+                                            importedPartOne: false, showPartOneStory: false, movementAllowed: true, coldStartConnector: true);
+                                }
+                            }
                             if (searchSession == resumedSearch && step + 1 < visitTurns.Length)
                                 run = new EpisodeTwoStartSession(image,
                                     EpisodeTwoApplicationSaveRecovery.CreateCold(image, run.EncodeApplicationSave()),

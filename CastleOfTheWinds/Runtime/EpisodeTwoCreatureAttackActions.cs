@@ -87,7 +87,8 @@ internal static class EpisodeTwoCreatureAttackActions
         int repeats = damageByte & 15;
         short resistanceIndex = BinaryPrimitives.ReadInt16LittleEndian(code.AsSpan(0x73 + type * 2));
         bool stoneGiantBoulder = actor[1] == 24 && flags == 6 && kind == 0x3b && hitByte == 0 && damageByte == 0xa1;
-        bool iceDevilFreeze = actor[1] == 120 && flags == 6 && kind == 4 && hitByte == 6 && damageByte == 0x81;
+        bool iceDevilFreeze = actor[1] == 120 && kind == 4 && damageByte == 0x81 &&
+            (flags, hitByte) is (4, 0) or (6, 6);
         bool iceball = actor[1] == 22 && flags == 4 && kind == 0x3d && hitByte == 0 && damageByte == 0xa1;
         bool dustElementalBuffet = actor[1] == 115 && flags == 4 && kind == 0x40 && hitByte == 0 && damageByte == 0x81;
         bool globParalysis = actor[1] == 66 && flags == 1 && kind == 0x42 && hitByte == 0 && damageByte == 1;

@@ -1326,7 +1326,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoCreatureAttackActions.cs",
-      "sha256": "765d2ced2173831d725a7792a7283f5006fb991888eefeec48c4ad862609bddb",
+      "sha256": "f6d9ebb2f51cdfdbfed848cefda09367b3091ee93ab71323dcd5786084530623",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1404,7 +1404,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "80c926fa114fc143d9aa7ee4cece6f12c32abe6088b922e4e446d7ddda15a6d1",
+      "sha256": "88abda6c10db8f12d7843b7f25c948c1f982f630f214f064c3512a8bb6030c45",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
