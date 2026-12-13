@@ -1409,6 +1409,26 @@ def check_twenty_seven_descent(server, restart_server, path, check):
         assert not step['message']
     # Vary only movement before opening the door.
     approach = request(server, resumed + '/save', binary_response=True)
+    check_native_floor(saved, '--check-twenty-seven-pursuit')
+    walk, _ = load_floor(server, approach)
+    for action in (4, 8) * 77:
+        step = request(server, walk + '/move', {'action': action})
+        assert not step['message']
+    hit = request(server, walk + '/move', {'action': 4})
+    assert hit['message'].splitlines() == ['The Necromancer hits you!'] * 2
+    step = request(server, walk + '/move', {'action': 8})
+    assert not step['message']
+    check(step['state'], (27, 35, 12, 42235, 2), '0ad250a6aa1a57b2907269f523b8a8b9b2948eb80cf9a53c6cd5db3bbeb7c54d')
+    chased = request(server, walk + '/save', binary_response=True)
+    offset = int.from_bytes(chased[12:14], 'little')
+    assert chased[offset+60:offset+64].hex() == '397779e2'
+    again, restored = load_floor(restart_server, chased)
+    assert comparable_floor(restored) == comparable_floor(step['state'])
+    for base, game in ((server, walk), (restart_server, again)):
+        attack = request(base, game + '/move', {'action': 1})
+        assert attack['message'] == 'The Necromancer hits you!'
+        check(attack['state'], (27, 35, 11, 42310, -4), 'a9e329d4e77026cda41445c7e53c071ae4ad755877c66ae5eddf9fcff1daa0bc',
+              'Killed by a Necromancer')
     check_native_floor(saved, '--check-twenty-seven-inside')
     walk, _ = load_floor(server, approach)
     for action in (4, 8) * 20 + (1, 1):

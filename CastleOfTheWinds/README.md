@@ -88,6 +88,8 @@ On Level 27, four northwest steps and nine north steps reach (38, 25) at tick 35
 
 At the Level 27 throne-room door (35, 11), the original dispatcher wakes an Abyss Fiend at tick 36538. The regression follows three branches with 4 HP. Attacking alerts the linked room and ends at −12 HP before daily regeneration. Search ends at −10 HP with an interruption. Stepping south keeps the player alive and draws the pursuing guard over the open door. All 203 drawing operations match the original painter after reload. This covers the boss's ordinary pursuit during the alert.
 
+After 78 southeast and return trips, a Necromancer follows the player to the doorway. It reaches (35, 12), regains sight and attacks within the same scheduled turn. Both continuous play and a fresh load at tick 42235 reproduce the original lethal hit at tick 42310.
+
 With 20 southeast and return trips before opening the door, the player steps inside to (35, 10) at tick 38055. The original and C# agree on the map and random state. After loading this save in another process, the scene still matches and the next northward attack is blocked by an Abyss Fiend before Surtur lands a lethal hit. The 282 scene operations count the visible layers after collapsing the original temporary bitmap flips at (37, 9).
 
 From the same approach at (35, 12), walking southeast and back 25, 28 or 55 times before entering the doorway exercises Surtur’s lightning, whirlwind and fire attacks respectively. The original dispatcher and C# agree on the messages, death record, map, clock and remaining health. Each C# branch repeats after a fresh-process load. These checks cover lethal casts. Surviving a cast, the other boss actions and the Episode II ending remain unverified.

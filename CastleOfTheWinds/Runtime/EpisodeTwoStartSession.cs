@@ -7212,8 +7212,9 @@ public sealed class EpisodeTwoStartSession
                 int distance = MovementRules.GetDistance(origin, player);
                 byte range = creatureCode[0x00bd + actor[1] * 0x12 + 4];
                 int playerCell = 0x0cf2 + (player.Y * 64 + player.X) * 3;
-                // shortcut: refresh per-turn sight only for species98, when broader turn-loop coverage is recovered.
-                bool visible = actor[1] == 98
+                // A Necromancer can regain sight after reaching the last known position in the same turn.
+                bool reacquiring = actor[1] == 5 && Word(data, 0x96) == 27 && !seesPlayerAtHandlerEntry && origin != handlerOrigin;
+                bool visible = actor[1] == 98 || reacquiring
                     ? VisibilityRules.HasLineOfSight(origin, player, point =>
                           (terrainDefinitions[0xf6 + data[0x0cf2 + (point.Y * 64 + point.X) * 3] * 4] & 0x40) == 0) &&
                       (distance < range || (data[playerCell + 1] & 4) != 0)
@@ -7251,7 +7252,7 @@ public sealed class EpisodeTwoStartSession
                         continue;
                     }
                     // Native0874 attacks an adjacent visible player without storing the remembered target.
-                    if (actor[1] != 98)
+                    if (actor[1] != 98 && !reacquiring)
                     {
                         actor[24] = data[0x4e22];
                         actor[25] = data[0x4e23];

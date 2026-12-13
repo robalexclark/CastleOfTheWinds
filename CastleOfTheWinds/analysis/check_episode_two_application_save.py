@@ -2,7 +2,9 @@ from pathlib import Path
 import sys
 THRONE_APPROACH = (8,) * 4 + (1,) * 19 + (8,) * 3 + (1,)
 THRONE_INSIDE = THRONE_APPROACH[:-1] + (4, 8) * 20 + (1, 1, 1)
+THRONE_PURSUIT = THRONE_APPROACH[:-1] + (4, 8) * 78 + (1,)
 LOWER_ROUTES = {
+    "--check-twenty-seven-pursuit": THRONE_PURSUIT,
     **{'--check-twenty-seven-' + spell: THRONE_APPROACH[:-1] + (4, 8) * turns + (1,)
        for spell, turns in (('lightning', 25), ('whirlwind', 28), ('fire', 55))},
     "--check-twenty-seven-inside": THRONE_INSIDE,
@@ -1122,6 +1124,15 @@ run_code = '''        if C2_WRITER_PROBE:
                                 b"Killed by a Berserker" if berserker else b"Killed by a Bear-Man")
                             assert namespace["status_calls"] == [[1,
                                 "The Berserker attacks you 2 times and hits you 1 time!" if berserker else "The Bear-Man hits you!"]]
+                        elif crosses_year and actions == THRONE_PURSUIT:
+                            assert end[0x4fce] == 4 and end[0x4e22:0x4e24] == bytes((11, 35))
+                            assert struct.unpack_from("<h", end, 0x4e02)[0] == -4
+                            assert struct.unpack_from("<I", end, 0x3d0a)[0] == 42310
+                            assert end[actors[13]+21:actors[13]+26] == bytes((0, 12, 35, 255, 35))
+                            assert end[0x4fca:0x4fce].hex() == "2b6868fe"
+                            assert hashlib.sha256(end[0xcf2:0x3cf2]).hexdigest() == "a9e329d4e77026cda41445c7e53c071ae4ad755877c66ae5eddf9fcff1daa0bc"
+                            assert namespace["status_calls"] == [[0, "You feel nimbler!"]] + [[1, "The Necromancer hits you!"]] * 3
+                            assert end[0x4e94:0x4ee4].split(bytes(1))[0] == b"Killed by a Necromancer"
                         elif crosses_year and actions == THRONE_INSIDE:
                             assert end[0x4fce] == 4 and end[0x4e22:0x4e24] == bytes((10, 35))
                             assert struct.unpack_from("<h", end, 0x4e02)[0] == -10
@@ -1636,7 +1647,7 @@ source = source.replace(run_anchor, run_anchor + run_code, 1)
 sys.argv[:] = [str(source_path), "--native-page15-save"]
 exec(compile(source, str(source_path), "exec"), {
     "__file__": str(source_path), "__name__": "__main__", "UC_HOOK_MEM_WRITE": UC_HOOK_MEM_WRITE,
-    "UC_HOOK_CODE": UC_HOOK_CODE, "MULTICACHE_PROBE": MULTICACHE_PROBE, "RESUME_SAVE": RESUME_SAVE, "FRESH_CASE": FRESH_CASE, "ENCOUNTER": ENCOUNTER, "DEEP_ACTIONS": DEEP_ACTIONS, "THRONE_INSIDE": THRONE_INSIDE,
+    "UC_HOOK_CODE": UC_HOOK_CODE, "MULTICACHE_PROBE": MULTICACHE_PROBE, "RESUME_SAVE": RESUME_SAVE, "FRESH_CASE": FRESH_CASE, "ENCOUNTER": ENCOUNTER, "DEEP_ACTIONS": DEEP_ACTIONS, "THRONE_INSIDE": THRONE_INSIDE, "THRONE_PURSUIT": THRONE_PURSUIT,
     "alternate_stair": alternate_stair,
     "throne_route": throne_route,
     "giant_route": giant_route,
