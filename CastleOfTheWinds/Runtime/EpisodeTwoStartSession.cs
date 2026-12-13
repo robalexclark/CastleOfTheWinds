@@ -3634,9 +3634,10 @@ public sealed class EpisodeTwoStartSession
                 ActionCostRules.ScalePercent(actionTime, Word(data, 0x4e1e)), Word(data, 0x4e1c), Word(data, 0x4e1a));
             effectTicks = EffectHours(data, movementElapsed);
         }
-        // Native runs the scorpion's due turn (which may insert another type32 poison) before the day-rollover
-        // effect tick. Defer this level-five calendar phase so the player position and actor records are current first.
-        bool deferCalendarForPoisonActors = supportedPoisonQueue && Word(data, 0x0096) == 5 &&
+        // Due attacks precede poison and regeneration. Poison can set the death state
+        // even when the subsequent regeneration tick leaves a positive health value.
+        bool freshTenMove = Word(data, 0x0096) == 10 && data[0x4fce] == 0;
+        bool deferCalendarForPoisonActors = supportedPoisonQueue && (Word(data, 0x0096) == 5 || freshTenMove) &&
             !deferCalendarUntilTrap && !randomTrapdoor;
         var actorMessages = new List<string>();
         bool actorsAdvanced = false;
@@ -3699,6 +3700,7 @@ public sealed class EpisodeTwoStartSession
                 {
                     AdvanceActors();
                     actorsAdvanced = true;
+                    if (freshTenMove && data[0x4fce] == 4) return;
                     if (data[0x4FCE] == 4 || Word(data, 0x040E) != 0 || Word(data, 0x425A) != 0 ||
                         Word(data, 0x4EE6) != 0 || Word(data, 0x023A) != 0)
                         throw new NotSupportedException("C2 poison day rollover after a lethal actor turn or a new queued action is not recovered.");

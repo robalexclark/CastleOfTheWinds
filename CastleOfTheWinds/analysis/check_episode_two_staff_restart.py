@@ -629,6 +629,21 @@ def check_fresh_ten(base, server, nine, check):
     assert hit['message'] == 'You hit the Walking Corpse!\nThe Walking Corpse hits you!'
     check(hit['state'], (10, 52, 39, 10826, -4), 'ba236d7b607bc811c2c927d6db0de5157c8956eb0719dc5f54347902c1663ae8',
           'Killed by a Walking Corpse')
+    # The original marks poison death before regeneration restores one HP.
+    again, _ = load_floor(base, ten)
+    for action in (2, 2, 2, 8, 1, 1, 8):
+        step = request(base, again + '/move', {'action': action})
+    check(step['state'], (10, 52, 39, 10776, 3), '328793ab82de4c7474cd2ed64a0b2c0493ac13ed293a5761b583c8338938d506')
+    poisoned = request(base, again + '/move', {'action': 8})
+    assert poisoned['message'] == 'The Walking Corpse hits you!'
+    check(poisoned['state'], (10, 51, 38, 10801, 1), '6ac09d8aaec2e82188e1341dae110ec8a8df9fc08ab01bebc00035d367273472',
+          'Killed by a poison')
+    try:
+        request(base, again + '/move', {'action': 8})
+    except RuntimeError as error:
+        assert 'HTTP 409' in str(error) and 'A dead Episode Two character cannot move.' in str(error)
+    else:
+        raise AssertionError('Poison death allowed another move')
     # The stationary Slime attacks only when the player reaches the adjacent tile.
     again, _ = load_floor(base, ten)
     for action in [2, 2, 2, 1, 1] + [8] * 9:
