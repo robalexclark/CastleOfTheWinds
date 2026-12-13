@@ -1196,6 +1196,51 @@ def check_lower_descent(server, restart_server, path, check):
         assert messages == (['The Horned Devil burns you!', 'You are barely missed by an arrow!'] if level == 23 else [])
         assert generators.hexdigest() == generator_digest
         check(turn['state'], expected, digest)
+    check_twenty_five_descent(server, restart_server, path, check)
+
+
+def check_twenty_five_descent(server, restart_server, path, check):
+    landing = request(server, path + '/move', {'action': 10})['state']
+    check(landing, (25, 26, 18, 30076, 3), '3a4e0bf4f79d6cc92938e450e0f4c5cf92e7a9c6ea296114b784db4cbffdfdd3')
+    saved = request(server, path + '/save', binary_response=True)
+    check_native_floor(saved, '--check-twenty-five-entry')
+    check_native_floor(saved, '--check-twenty-five-east')
+    again, restored = load_floor(restart_server, saved)
+    assert comparable_floor(landing) == comparable_floor(restored)
+    frame = request(restart_server, again + '/scene')['operations']
+    assert frame == request(server, path + '/scene')['operations']
+    draws = [[op[k] for k in ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'mirrored')] for op in frame]
+    assert hashlib.sha256(json.dumps(draws).encode()).hexdigest() == 'b8029698a5105564e41031309d62862f9f5f30907bb230002db7d3f635398195'
+    for _ in range(3):
+        south = request(restart_server, again + '/move', {'action': 5})
+        assert not south['message']
+    check(south['state'], (25, 26, 21, 30151, 3), '49c02ca8e9d7b7f1a83541c861a278438fd7ad1093ecf9e19656c582cdfb6d2c')
+    up = request(server, path + '/move', {'action': 9})['state']
+    check(up, (24, 20, 44, 30101, 3), 'bcd97e1c7f8393c443e2e1527e9547d1fc3e58a6311f365357bdb0c28fbc2464')
+    down = request(server, path + '/move', {'action': 10})['state']
+    check(down, (25, 26, 18, 30126, 3), '5e44cd5d475827a42ba3bde8b7c9f2e31096ca71cc278534094e590c47009ab5')
+    walk, _ = load_floor(server, saved)
+    generators = hashlib.sha256()
+    for step, direction in enumerate('2233333334443333333322222287777778187887', 1):
+        turn = request(server, walk + '/move', {'action': int(direction)})
+        if step == 25:
+            assert turn['message'].splitlines() == ['A cloud of gas surrounds you!', 'You feel slower']
+            check(turn['state'], (25, 51, 14, 30738, 4), '5902b39f5a7e56e0b37e71b81356ca6cd40d551f3818514f55ea46e59e82ffdd')
+        else:
+            assert not turn['message']
+        moved = request(server, walk + '/save', binary_response=True)
+        offset = struct.unpack_from('<H', moved, 12)[0]
+        generators.update(moved[offset+60:offset+64])
+        if step == 25:
+            resumed, restored = load_floor(restart_server, moved)
+            assert comparable_floor(turn['state']) == comparable_floor(restored)
+        elif step > 25:
+            other = request(restart_server, resumed + '/move', {'action': int(direction)})
+            assert comparable_floor(turn['state']) == comparable_floor(other['state'])
+            # Opening the door at (44, 10) costs 75 ticks instead of the usual slowed 37.
+            assert other['state']['clock'] == 30738 + (step - 25) * 37 + (38 if step >= 35 else 0)
+    assert generators.hexdigest() == 'a90be9a97030b3a8314e27a6136d2d09a7ff9678bc9c7d9ed61bb1be24d781c7'
+    check(turn['state'], (25, 39, 7, 31331, 5), 'c7651bc45aee8de1e2867486b2a700cbd5658cc337f9e8f1fe7d5d42aae80822')
 
 
 def check_sixteen_descent(server, restart_server, fifteen, check):
