@@ -65,33 +65,33 @@ public static class EpisodeTwoDungeonConnectionRules
         {
             // The original would retry forever. Scan from its rolled target without
             // consuming additional random numbers or crossing objects or special tiles.
-            bool vertical = direction is 0 or 4;
-            int first = (vertical ? originX : originY) + 1;
-            int count = (vertical ? roomWidth : roomHeight) - 1;
-            int rolled = vertical ? targetX : targetY;
-            int stride = direction switch { 0 => -192, 2 => 3, 4 => 192, _ => -3 };
-            int length = vertical ? Math.Abs(startY - targetY) : Math.Abs(startX - targetX);
+            int length = direction is 0 or 4 ? Math.Abs(startY - targetY) : Math.Abs(startX - targetX);
             if (startX >= mapWidth || startY >= mapHeight || length < 2) RefuseBlockedEdge();
+            int rolled = direction is 0 or 4 ? targetX - originX - 1 : targetY - originY - 1;
             bool found = false;
-            for (int i = 0; i < count; i++)
+            for (int side = 0; side < 4 && !found; side++)
             {
-                ushort coordinate = (ushort)(first + (rolled - first + i) % count);
-                if (vertical) startX = targetX = coordinate;
-                else startY = targetY = coordinate;
-                int cell = Offset(data, targetX, targetY);
-                if (targetY < 25 || data[cell] is not (4 or 7) || data[cell + 1] != 6 || data[cell + 2] != 0) continue;
-                found = true;
-                for (int step = 1; step < length; step++)
+                ushort facing = (ushort)((direction + side * 2) % 8);
+                bool vertical = facing is 0 or 4;
+                int count = (vertical ? roomWidth : roomHeight) - 1;
+                int dx = facing switch { 2 => 1, 6 => -1, _ => 0 };
+                int dy = facing switch { 4 => 1, 0 => -1, _ => 0 };
+                for (int i = 0; i < count; i++)
                 {
-                    cell += stride;
-                    if (data[cell] == 1) break;
-                    if (data[cell + 2] != 0 || !(data[cell] == 0 || data[cell] is 4 or 7 && data[cell + 1] == 6))
-                    {
-                        found = false;
-                        break;
-                    }
+                    int offset = 1 + (rolled + i) % count;
+                    int x = originX + (vertical ? offset : dx < 0 ? -1 : roomWidth);
+                    int y = originY + (!vertical ? offset : dy < 0 ? -1 : roomHeight);
+                    int endX = x + dx * length, endY = y + dy * length;
+                    if (x < 1 || y < 25 || x >= mapWidth - 1 || y >= mapHeight - 1 ||
+                        endX < 1 || endY < 1 || endX >= mapWidth - 1 || endY >= mapHeight - 1) continue;
+                    int cell = Offset(data, (ushort)x, (ushort)y);
+                    if (data[cell] is not (4 or 7) || data[cell + 1] != 6 || data[cell + 2] != 0) continue;
+                    if (!ClearCorridor(data, cell, (dy * 64 + dx) * 3, length)) continue;
+                    (startX, startY, targetX, targetY) = ((ushort)endX, (ushort)endY, (ushort)x, (ushort)y);
+                    direction = facing;
+                    found = true;
+                    break;
                 }
-                if (found) break;
             }
             if (!found)
                 RefuseBlockedEdge();
@@ -143,6 +143,18 @@ public static class EpisodeTwoDungeonConnectionRules
             ushort value = unchecked((ushort)(edge - roll - 6));
             return value == 0 ? (ushort)1 : value;
         }
+    }
+
+    static bool ClearCorridor(ReadOnlySpan<byte> data, int cell, int stride, int length)
+    {
+        for (int step = 1; step < length; step++)
+        {
+            cell += stride;
+            if (data[cell] == 1) return true;
+            if (data[cell + 2] != 0 || !(data[cell] == 0 || data[cell] is 4 or 7 && data[cell + 1] == 6))
+                return false;
+        }
+        return true;
     }
 
     static void RefuseBlockedEdge()
