@@ -1,6 +1,7 @@
 from pathlib import Path
 import sys
 LOWER_ROUTES = {
+    "--check-twenty-six-alternate": tuple(map(int, "446667767")),
     "--check-twenty-six-entry": (5, 5, 5),
     "--check-twenty-six-west": (6, 6, 6, 6),
     "--check-twenty-five-entry": (5, 5, 5),
@@ -28,7 +29,7 @@ EIGHTEEN_ROUTES = {"--check-eighteen-stair": (3, 4, 5, 2, 6, 6, 7), "--check-eig
 RESUME_SAVE = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] in (*LOWER_ROUTES, *TWENTY_TWO_ROUTES, *TWENTY_ONE_ROUTES, "--check-twenty-stair", "--check-twenty-staff", *TWENTY_ROUTES, *NINETEEN_ROUTES, *EIGHTEEN_ROUTES, "--check-level-two-resume", "--check-fresh-staff", "--check-level-three", "--check-fresh-town", "--check-fresh-corridor", "--check-fresh-encounter", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day", "--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east", "--check-twelve-wight", "--check-thirteen-entry", "--check-twelve-follower", "--check-twelve-full", "--check-twenty-six-entry", "--check-twenty-five-entry", "--check-twenty-three-entry", "--check-twenty-four-entry", "--check-twenty-two-entry", "--check-twenty-one-entry", "--check-twenty-stair", "--check-twenty-staff", "--check-twenty-entry", "--check-nineteen-entry", "--check-eighteen-entry", "--check-seventeen-berserker", "--check-seventeen-bear", "--check-seventeen-entry", "--check-sixteen-entry", "--check-fifteen-entry", "--check-fifteen-west", "--check-fourteen-entry", "--check-fourteen-creeper", "--check-fourteen-glyph") else None
 FRESH_CASE = sys.argv[1] if RESUME_SAVE else None
 DEEP_ACTIONS = (LOWER_ROUTES | TWENTY_TWO_ROUTES | TWENTY_ONE_ROUTES | TWENTY_ROUTES | NINETEEN_ROUTES | EIGHTEEN_ROUTES).get(FRESH_CASE, (9,))
-alternate_stair = FRESH_CASE == "--check-twenty-four-alternate"
+alternate_stair = FRESH_CASE in ("--check-twenty-four-alternate", "--check-twenty-six-alternate")
 if FRESH_CASE in LOWER_ROUTES:
     FRESH_CASE = FRESH_CASE.rsplit("-", 1)[0] + "-entry"
 if FRESH_CASE in TWENTY_TWO_ROUTES:
@@ -868,7 +869,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     "--check-eleven-entry": (11, 56, 12, 2, 19151, 58),
                     "--check-twelve-full": (12, 59, 13, 2, 19251, 78),
                     "--check-twelve-follower": (12, 56, 5, 2, 19251, 73),
-                    "--check-twenty-six-entry": (26, 4, 39, 5, 31368, 11),
+                    "--check-twenty-six-entry": (26, 6, 15, 2, 34945, 11) if alternate_stair else (26, 4, 39, 5, 31368, 11),
                     "--check-twenty-five-entry": (25, 18, 26, 3, 30076, 6),
                     "--check-twenty-three-entry": (23, 49, 45, 10, 28351, 17),
                     "--check-twenty-four-entry": (24, 31, 38, 1, 29251, 14) if alternate_stair else (24, 34, 24, 10, 29876, 14),
@@ -957,7 +958,7 @@ run_code = '''        if C2_WRITER_PROBE:
                         # Compare turns only after checking the unmodified native load above.
                         assert cold_data[0x4fca:0x4fce] == cold_baseline[0x4fca:0x4fce]
                         offset = struct.unpack_from("<H", stream, 12)[0]
-                        if level == 26:
+                        if level == 26 and not alternate_stair:
                             assert stream[offset+52:offset+64] == bytes(4) + b"C2R1" + bytes.fromhex("4323b0aa")
                             assert [cold_data[a+1] for a in actors] == [121, 40, 127, 45, 127, 52, 24, 115, 119, 15, 119]
                             obj = pointer_at(0x4a66 + 2 * cold_data[0xcf4 + (64*8+39)*3])
@@ -975,11 +976,13 @@ run_code = '''        if C2_WRITER_PROBE:
                             assert stream[offset+52:offset+64] == bytes(4) + b"C2R1" + bytes.fromhex("590f3606")
                             assert [cold_data[a+1] for a in actors] == [133] + [24]*6 + [113, 111, 46, 82, 51, 119, 43, 119, 120, 37, 35]
                             actions = DEEP_ACTIONS
-                        elif level in (17, 18, 19, 21, 22, 23, 24):
+                        elif level in (17, 18, 19, 21, 22, 23, 24, 26):
+                            if level == 26:
+                                assert [cold_data[a+1] for a in actors] == [121, 39, 40, 119, 127, 45, 44, 119, 75, 48, 5]
                             # The original rebuilds its roster in map order and ignores both extensions.
                             assert stream[offset+52:offset+64] == b"C2O1C2R1" + bytes.fromhex(
                                 {17: "bf267527", 18: "f769a8f3", 19: "4cb51d76", 21: "b18e8561", 22: "b18e8561",
-                                 23: "18dc9400", 24: "46cf6ac7" if alternate_stair else "0f8954ec"}[level])
+                                 23: "18dc9400", 24: "46cf6ac7" if alternate_stair else "0f8954ec", 26: "1a286e0b"}[level])
                             order = stream[offset+76:offset+77+count]
                             handles = {}
                             for i, actor in enumerate(actors):
@@ -1022,6 +1025,12 @@ run_code = '''        if C2_WRITER_PROBE:
                                 b"Killed by a Berserker" if berserker else b"Killed by a Bear-Man")
                             assert namespace["status_calls"] == [[1,
                                 "The Berserker attacks you 2 times and hits you 1 time!" if berserker else "The Bear-Man hits you!"]]
+                        elif level == 26 and alternate_stair:
+                            assert end[0x4fce] == 0 and end[0x4e22:0x4e24] == bytes((12, 10))
+                            assert struct.unpack_from("<h", end, 0x4e02)[0] == 2
+                            assert struct.unpack_from("<I", end, 0x3d0a)[0] == 35316
+                            assert end[0x4fca:0x4fce].hex() == "4d0801c8"
+                            assert namespace["status_calls"] == []
                         elif level == 26:
                             west = actions[0] == 6
                             assert end[0x4fce] == (0 if west else 4)

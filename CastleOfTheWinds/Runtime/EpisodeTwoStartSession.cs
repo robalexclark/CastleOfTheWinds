@@ -5191,7 +5191,7 @@ public sealed class EpisodeTwoStartSession
             else if (data[0x4fce] == 0 && due >= now &&
                      EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), actor))
                 ItemStore.Put32(actor, 14, now);
-            else if (data[0x4fce] == 0 && (Word(data, 0x96), actor[1]) is (22, 22 or 134) or (23, 5 or 121) or (24, 5 or 21 or 135) &&
+            else if (data[0x4fce] == 0 && (Word(data, 0x96), actor[1]) is (22, 22 or 134) or (23, 5 or 121) or (24, 5 or 21 or 135) or (26, 5) &&
                      Word(actor, 10) == 14 && Word(actor, 24) == ushort.MaxValue)
                 ItemStore.Put32(actor, 14, now);
             else if (Word(data, 0x96) == 21 && data[0x4fce] == 0 && actor[1] == 0 && (actor[10] & 1) == 0)
@@ -5313,6 +5313,7 @@ public sealed class EpisodeTwoStartSession
             }
             else if ((actor[10] & 1) != 0 && due < now &&
                 (UsesRecoveredGeneratedActorHandler(actor) || frostGiantOrElemental ||
+                 Word(data, 0x96) == 26 && data[0x4fce] == 0 && actor[1] == 5 ||
                  data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), actor) ||
                  Word(data, 0x96) == 21 && data[0x4fce] == 0 && actor[1] == 121 && actor.Length == 42 && Word(actor, 24) == ushort.MaxValue ||
                  Word(data, 0x96) == 12 && data[0x4fce] == 0 && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 ||
@@ -5782,6 +5783,7 @@ public sealed class EpisodeTwoStartSession
         bool allowCapturedLevelNineteenDownStairRoute = false)
     {
         if ((!UsesRecoveredGeneratedActorHandler(actor) && actor[1] != 21 &&
+             !(Word(data, 0x96) == 26 && data[0x4fce] == 0 && actor[1] == 5 && ItemStore.Read32(actor, 14) < now) &&
              !(data[0x4fce] == 0 && ItemStore.Read32(actor, 14) < now && EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), actor)) &&
              !(Word(data, 0x96) == 18 && data[0x4fce] == 0 && actor[1] is 23 or 132 && actor.Length == 42) &&
              !(allowCapturedLevelNineteenDownStairRoute && actor[1] == 119)) ||
@@ -6787,6 +6789,7 @@ public sealed class EpisodeTwoStartSession
               allowCapturedSpecies79MixedSentinel && Word(data, 0x0096) == 20 && actor[1] == 79 ||
               levelFiveGiantScorpionMixedSentinel ||
               // Reaching a remembered target clears only its row. The old column remains valid.
+              Word(data, 0x96) == 26 && data[0x4fce] == 0 && actor[1] is 5 or 39 or 48 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] is 44 or 119 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] == 36 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 20 && data[0x4fce] == 0 && actor[1] is 51 or 82 && actor[24] == 0xff && actor[25] < 64 ||
@@ -7140,6 +7143,7 @@ public sealed class EpisodeTwoStartSession
                         point => CanEnter(point, 0));
                 }
                 else if (actor[24] != 0xff && actor[25] < 64 && (actor[1] == 54 ||
+                    Word(data, 0x96) == 26 && data[0x4fce] == 0 && actor[1] is 39 or 48 ||
                     Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] == 36 ||
                     Word(data, 0x96) == 20 && data[0x4fce] == 0 && actor[1] == 51))
                 {

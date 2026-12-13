@@ -1259,6 +1259,27 @@ def check_twenty_five_descent(server, restart_server, path, check):
     _, restored = load_floor(restart_server, moved)
     assert comparable_floor(turn['state']) == comparable_floor(restored)
 
+    arrival = request(server, west + '/move', {'action': 10})
+    assert arrival['message'] == 'The Necromancer hits you!'
+    landing = arrival['state']
+    check(landing, (26, 15, 6, 34945, 2), 'c0bf0f4ff6a93284c9939bb7f458b7ffaf0d0d0b8c520ba22fcc50bada0c57a2')
+    saved = request(server, west + '/save', binary_response=True)
+    check_native_floor(saved, '--check-twenty-six-alternate')
+    again, restored = load_floor(restart_server, saved)
+    assert comparable_floor(landing) == comparable_floor(restored)
+    frame = request(restart_server, again + '/scene')['operations']
+    assert frame == request(server, west + '/scene')['operations']
+    draws = [[op[k] for k in ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'mirrored')] for op in frame]
+    assert hashlib.sha256(json.dumps(draws).encode()).hexdigest() == '0f05761114b56df41adf31149664b7e6a68ebb5618c4bd261c4573990d0e6dd4'
+    for direction, expected in zip('446667767', (
+            'b2d1a308', '8751a9b2', '4323b0aa', 'a8a319c4', '654c4887', 'ceb815db', 'cc9a7a28', '583d3299', '4d0801c8'), strict=True):
+        turn = request(restart_server, again + '/move', {'action': int(direction)})
+        assert not turn['message']
+        moved = request(restart_server, again + '/save', binary_response=True)
+        offset = struct.unpack_from('<H', moved, 12)[0]
+        assert moved[offset+60:offset+64].hex() == expected
+    check(turn['state'], (26, 10, 12, 35316, 2), '9c51521b9099671e255ae84700cba4f0c2e9c2b6ddaf12054a571e84500e5799')
+
 
 def check_twenty_six_descent(server, restart_server, path, check):
     landing = request(server, path + '/move', {'action': 10})['state']
