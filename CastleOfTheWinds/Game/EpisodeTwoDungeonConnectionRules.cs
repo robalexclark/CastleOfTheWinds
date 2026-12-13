@@ -85,7 +85,7 @@ public static class EpisodeTwoDungeonConnectionRules
                     if (x < 1 || y < 25 || x >= mapWidth - 1 || y >= mapHeight - 1 ||
                         endX < 1 || endY < 1 || endX >= mapWidth - 1 || endY >= mapHeight - 1) continue;
                     int cell = Offset(data, (ushort)x, (ushort)y);
-                    if (data[cell] is not (4 or 7) || data[cell + 1] != 6 || data[cell + 2] != 0) continue;
+                    if (!IsBackground(data, cell) || data[cell + 2] != 0) continue;
                     if (!ClearCorridor(data, cell, (dy * 64 + dx) * 3, length)) continue;
                     (startX, startY, targetX, targetY) = ((ushort)endX, (ushort)endY, (ushort)x, (ushort)y);
                     direction = facing;
@@ -145,13 +145,16 @@ public static class EpisodeTwoDungeonConnectionRules
         }
     }
 
+    static bool IsBackground(ReadOnlySpan<byte> data, int cell) =>
+        data[cell + 1] == 6 && (data[cell] is 4 or 7 || data[cell] == 15 && Word(data, 0x96) == 11);
+
     static bool ClearCorridor(ReadOnlySpan<byte> data, int cell, int stride, int length)
     {
         for (int step = 1; step < length; step++)
         {
             cell += stride;
             if (data[cell] == 1) return true;
-            if (data[cell + 2] != 0 || !(data[cell] == 0 || data[cell] is 4 or 7 && data[cell + 1] == 6))
+            if (data[cell + 2] != 0 || !(data[cell] == 0 || IsBackground(data, cell)))
                 return false;
         }
         return true;

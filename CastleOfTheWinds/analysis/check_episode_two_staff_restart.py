@@ -599,6 +599,7 @@ def check_fresh_nine(base, server, eight, check):
     check_native_floor(healed, '--check-ten-healed')
     _, restored = load_floor(base, healed)
     assert comparable_floor(restored) == comparable_floor(result['state'])
+    check_eleven_layouts(healed, base, check)
     path, _ = load_floor(base, healed)
     for direction in '2282118878888887818877778888888886':
         step = request(base, path + '/move', {'action': int(direction)})
@@ -635,6 +636,38 @@ def check_fresh_nine(base, server, eight, check):
     check(search['state'], (11, 12, 56, 19201, -1), '6bb4de04354f60cd5d56ba3f7fe0b76d874d6b154408c8db96b31e6aa4e21648',
           'Killed by a Goblin')
     check_fresh_ten(base, server, nine, check)
+
+
+def check_eleven_layouts(healed, restart_server, check):
+    # Only second 6 has a native map comparison. Other layouts pin preservation behaviour.
+    cases = (
+        (2, 25, 19, '5686aa16fcaa996655b4fb77d9dd3d59444f9d209791bd2596c050165e06075d'),
+        (6, 31, 40, '80f17a5a7e364baeafa15bcee09542c203d67e0d4ba37c26e9f6480ec4dcf5e1'),
+        (65, 51, 39, '9d3088e28628a52354bd9e5807b5de427626b615e5ba29d0ff55873d9132342b'),
+        (71, 37, 27, '284f50d0ea4cfa227701643728bbcc6fc5c8cda883e03027f957b8ff1d5ab838'),
+        (137, 36, 21, '4f66b21ee2fc737a2fa169ac1973cd7387bece1023cb2a77891e962a8e674f49'),
+        (143, 37, 3, '7646d4a4248d2cf70c17470a09459c8c3fe87d7f217e7e3989658573c80717d7'),
+    )
+
+    def comparable(value):
+        # Loading allocates new handles for the same ground items.
+        return dict(comparable_floor(value), ground=[dict(item, handle=None) for item in value['ground']])
+
+    for offset, x, y, digest in cases:
+        process, server = start_server(f'1993-08-07T14:{22 + offset // 60:02}:{offset % 60:02}+00:00')
+        try:
+            path, _ = load_floor(server, healed)
+            for action in [int(c) for c in '2282118878888887818877778888888886'] + [10]:
+                state = request(server, path + '/move', {'action': action})['state']
+            check(state, (11, x, y, 19151, 2), digest)
+            frame = request(server, path + '/scene')['operations']
+            assert frame
+            saved = request(server, path + '/save', binary_response=True)
+            again, restored = load_floor(restart_server, saved)
+            assert comparable(state) == comparable(restored)
+            assert request(restart_server, again + '/scene')['operations'] == frame
+        finally:
+            stop_server(process)
 
 
 def check_fresh_ten(base, server, nine, check):

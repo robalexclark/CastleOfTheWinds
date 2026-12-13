@@ -5073,6 +5073,7 @@ public sealed class EpisodeTwoStartSession
             bool frostGiantOrElemental = coldStartConnector && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFrostGiantOrMagmaElemental(Word(data, 0x0096), actor);
             if (frostGiantOrElemental && due >= now) continue;
             if (actor[1] == 1 && (allowCapturedLevelFourteenFrontier ||
+                    stairArrival && Word(data, 0x96) == 11 && data[0x4fce] == 0 && (actor[10] & 1) == 0 ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeSneakThief(Word(data, 0x0096), actor) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourSneakThief(Word(data, 0x0096), actor)))
             {
@@ -5141,7 +5142,8 @@ public sealed class EpisodeTwoStartSession
             }
             else if (Word(data, 0x96) == 5 && data[0x4fce] == 0 && actor[1] == 96 && due > now && (actor[10] & 1) != 0)
                 continue;
-            else if (levelTenArrival && actor[1] is 22 or 23 or 96 && due >= now)
+            else if (due >= now && (levelTenArrival && actor[1] is 22 or 23 or 96 ||
+                     stairArrival && Word(data, 0x96) == 11 && data[0x4fce] == 0 && actor[1] is 0 or 5 or 22 or 23 or 118))
             {
                 // Inactive arrivals synchronize to the floor clock. Active ones keep their deadline.
                 if ((actor[10] & 1) == 0) ItemStore.Put32(actor, 14, now);
@@ -5161,7 +5163,8 @@ public sealed class EpisodeTwoStartSession
             else if (actor[1] == 65 && Word(actor, 10) == 5 && due < now &&
                      actor.Length == 38 && actor[18] == 1 && actor[20] == 1 &&
                      actor.AsSpan(34) is [2, 6, 0, 0xa1] &&
-                     MovementRules.GetDistance(new(actor[23], actor[22]), actorTarget) == 1)
+                     (MovementRules.GetDistance(new(actor[23], actor[22]), actorTarget) == 1 ||
+                      stairArrival && Word(data, 0x96) == 11 && actor[23] == actorTarget.X && actor[22] == actorTarget.Y))
             {
                 actor[24] = data[0x4e22];
                 actor[25] = data[0x4e23];
@@ -5320,7 +5323,7 @@ public sealed class EpisodeTwoStartSession
         ItemStore items, byte[] actor, MapPosition actorTarget, uint now, List<string> messages, out bool active)
     {
         active = false;
-        if (Word(data, 0x0096) is not (3 or 4 or 14) || actor.Length != 38 || actor[1] != 1 || actor[18] != 1 ||
+        if (Word(data, 0x0096) is not (3 or 4 or 11 or 14) || actor.Length != 38 || actor[1] != 1 || actor[18] != 1 ||
             !actor.AsSpan(34, 4).SequenceEqual(Convert.FromHexString("02000081"))) return false;
 
         RandomStep Next(ushort bound)
@@ -6553,14 +6556,15 @@ public sealed class EpisodeTwoStartSession
         int cell = 0x0cf2 + (destination.Y * 64 + destination.X) * 3;
         byte objectIndex = data[cell + 2];
         byte[] actor = items.Record(actorHandle);
-        bool freshReturn = Word(data, 0x96) is 5 or 9 && data[0x4fce] == 0 && data[cell] == 0x13;
+        bool freshLanding = data[0x4fce] == 0 && (Word(data, 0x96) is 5 or 9 && data[cell] == 0x13 ||
+            Word(data, 0x96) == 11 && data[cell] == 0x12);
         bool CanShare(byte index) => stagedWorld.MapObjects.TryGetValue(index, out var record) &&
             Word(record, 0) == 0 && Word(record, 2) != 0;
 
         // CASTLE2 can overwrite the resident's map link while retaining it in
         // turn order. Keep the resident and find the nearest connected floor.
-        if (freshReturn && objectIndex != 0 && (data[cell + 1] & 1) == 0 &&
-            stagedWorld.MapObjects.TryGetValue(objectIndex, out var landing) && Word(landing, 0) != 0)
+        if (freshLanding && objectIndex != 0 && stagedWorld.MapObjects.ContainsKey(objectIndex) &&
+            ((data[cell + 1] & 1) != 0 || !CanShare(objectIndex)))
         {
             var seen = new HashSet<MapPosition> { destination };
             var pending = new Queue<MapPosition>();
@@ -6590,7 +6594,7 @@ public sealed class EpisodeTwoStartSession
             }
         }
         if (data[cell] == 0x10 || objectIndex != 0 &&
-            (!freshReturn || !CanShare(objectIndex) || (data[cell + 1] & 1) != 0))
+            (!freshLanding || !CanShare(objectIndex) || (data[cell + 1] & 1) != 0))
             throw new NotSupportedException("C2 stair actor arrival on a special or occupied cell is not recovered.");
         if (objectIndex != 0)
             ItemStore.Put(stagedWorld.MapObjects[objectIndex], 0, actorHandle);
