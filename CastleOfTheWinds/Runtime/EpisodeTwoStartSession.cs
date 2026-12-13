@@ -5082,7 +5082,7 @@ public sealed class EpisodeTwoStartSession
             bool frostGiantOrElemental = coldStartConnector && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFrostGiantOrMagmaElemental(Word(data, 0x0096), actor);
             if (frostGiantOrElemental && due >= now) continue;
             if (actor[1] == 1 && (allowCapturedLevelFourteenFrontier ||
-                    stairArrival && Word(data, 0x96) == 11 && data[0x4fce] == 0 && (actor[10] & 1) == 0 ||
+                    stairArrival && Word(data, 0x96) is 11 or 12 && data[0x4fce] == 0 && (actor[10] & 1) == 0 ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeSneakThief(Word(data, 0x0096), actor) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourSneakThief(Word(data, 0x0096), actor)))
             {
@@ -5171,11 +5171,11 @@ public sealed class EpisodeTwoStartSession
                 actor[24] = data[0x4e22];
                 actor[25] = data[0x4e23];
             }
-            else if (actor[1] == 65 && Word(actor, 10) == 5 && due < now &&
+            else if (actor[1] == 65 && (Word(actor, 10) == 5 || Word(data, 0x96) == 12 && Word(actor, 10) == 0x0105) && due < now &&
                      actor.Length == 38 && actor[18] == 1 && actor[20] == 1 &&
                      actor.AsSpan(34) is [2, 6, 0, 0xa1] &&
                      (MovementRules.GetDistance(new(actor[23], actor[22]), actorTarget) == 1 ||
-                      stairArrival && Word(data, 0x96) == 11 && actor[23] == actorTarget.X && actor[22] == actorTarget.Y))
+                      stairArrival && Word(data, 0x96) is 11 or 12 && actor[23] == actorTarget.X && actor[22] == actorTarget.Y))
             {
                 actor[24] = data[0x4e22];
                 actor[25] = data[0x4e23];
@@ -5351,7 +5351,7 @@ public sealed class EpisodeTwoStartSession
         ItemStore items, byte[] actor, MapPosition actorTarget, uint now, List<string> messages, out bool active)
     {
         active = false;
-        if (Word(data, 0x0096) is not (3 or 4 or 11 or 14) || actor.Length != 38 || actor[1] != 1 || actor[18] != 1 ||
+        if (Word(data, 0x0096) is not (3 or 4 or 11 or 12 or 14) || actor.Length != 38 || actor[1] != 1 || actor[18] != 1 ||
             !actor.AsSpan(34, 4).SequenceEqual(Convert.FromHexString("02000081"))) return false;
 
         RandomStep Next(ushort bound)
@@ -6591,6 +6591,7 @@ public sealed class EpisodeTwoStartSession
 
         // A full table can still accommodate a follower on an item-only tile.
         bool needsSharedSlot = freshLanding && stagedWorld.ObjectHandles.Count == byte.MaxValue;
+        bool IsFloor(byte tile) => tile == 1 || needsSharedSlot && tile == 2;
         // CASTLE2 can overwrite the resident's map link while retaining it in
         // turn order. Keep the resident and find the nearest connected floor.
         if (freshLanding && (objectIndex == 0 ? needsSharedSlot :
@@ -6601,7 +6602,7 @@ public sealed class EpisodeTwoStartSession
             pending.Enqueue(destination);
             while (pending.TryDequeue(out var origin))
             {
-                if (origin != destination && data[0x0cf2 + (origin.Y * 64 + origin.X) * 3] == 1)
+                if (origin != destination && IsFloor(data[0x0cf2 + (origin.Y * 64 + origin.X) * 3]))
                 {
                     int candidate = 0x0cf2 + (origin.Y * 64 + origin.X) * 3;
                     byte index = data[candidate + 2];
@@ -6620,7 +6621,7 @@ public sealed class EpisodeTwoStartSession
                         !seen.Add(next)) continue;
                     int adjacent = 0x0cf2 + (next.Y * 64 + next.X) * 3;
                     // Adjacent stairs can lead to clear floor beyond the landing. Keep the stairs free.
-                    if ((data[adjacent] == 1 || Word(data, 0x96) is 11 or 12 or 13 && data[adjacent] is 18 or 19) &&
+                    if ((IsFloor(data[adjacent]) || Word(data, 0x96) is 11 or 12 or 13 && data[adjacent] is 18 or 19) &&
                         (data[adjacent + 1] & 1) == 0) pending.Enqueue(next);
                 }
             }

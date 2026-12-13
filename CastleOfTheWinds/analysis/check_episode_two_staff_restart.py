@@ -752,22 +752,33 @@ def check_eleven_layouts(healed, restart_server, check):
 
 
 def check_full_table_follower(eleven, restart_server, check):
-    process, server = start_server('1993-08-07T14:23:03Z')
-    try:
-        path, _ = load_floor(server, eleven)
-        for action in (5, 5, 5, 10):
-            landing = request(server, path + '/move', {'action': action})['state']
-        check(landing, (12, 5, 56, 19251, 2), 'f54e957663ff508e6220b9439f6b8f76e775f9a1f31400a766eecf3732cfda60')
-        frame = request(server, path + '/scene')['operations']
-        saved = request(server, path + '/save', binary_response=True)
-        again, restored = load_floor(restart_server, saved)
-        assert comparable_floor(landing) == comparable_floor(restored)
-        assert frame and request(restart_server, again + '/scene')['operations'] == frame
-        for host, game in ((server, path), (restart_server, again)):
-            north = request(host, game + '/move', {'action': 1})['state']
-            check(north, (12, 5, 55, 19276, 2), '1545771f364cf6bae1841184bbe2cf7be5e43a240e4c0bd0dec5e661a2a435c4')
-    finally:
-        stop_server(process)
+    # The slime and manticore attacks kill the player during the arrival turn.
+    for second, x, y, hp, cause, digest in (
+        (1, 43, 31, -2, 'Killed by a Slime', 'f12b9e20d774280a87ee3f48d98e9768379c137a382e9050d35cdf23b46b1c0d'),
+        (3, 5, 56, 2, None, 'f54e957663ff508e6220b9439f6b8f76e775f9a1f31400a766eecf3732cfda60'),
+        (20, 31, 29, 2, None, 'dbc2bc051b435a4cc7d35d4042d241821b520bda716c6de9e8e2f6f9179c5db0'),
+        (29, 56, 56, 2, None, '4001175dbaa44b9741c12fdcabe7cf59ef2c714142d49797643f7f2938b1f2de'),
+        (31, 43, 13, -1, 'Killed by a Manticore', 'cfeade5cc8302599c1b4f6d23ccb677c2b28d0663bc21c7b6243f151af1e69d3'),
+    ):
+        process, server = start_server(f'1993-08-07T14:23:{second:02}Z')
+        try:
+            path, _ = load_floor(server, eleven)
+            for action in (5, 5, 5, 10):
+                landing = request(server, path + '/move', {'action': action})['state']
+            check(landing, (12, x, y, 19251, hp), digest, cause)
+            frame = request(server, path + '/scene')['operations']
+            assert frame
+            if cause is None:
+                saved = request(server, path + '/save', binary_response=True)
+                again, restored = load_floor(restart_server, saved)
+                assert comparable_floor(landing) == comparable_floor(restored)
+                assert request(restart_server, again + '/scene')['operations'] == frame
+                if second == 3:
+                    for host, game in ((server, path), (restart_server, again)):
+                        north = request(host, game + '/move', {'action': 1})['state']
+                        check(north, (12, 5, 55, 19276, 2), '1545771f364cf6bae1841184bbe2cf7be5e43a240e4c0bd0dec5e661a2a435c4')
+        finally:
+            stop_server(process)
 
 
 def check_thirteen_descent(eleven, restart_server, check):
