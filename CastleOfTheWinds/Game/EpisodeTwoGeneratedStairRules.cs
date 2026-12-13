@@ -12,7 +12,7 @@ public static class EpisodeTwoGeneratedStairRules
             throw new ArgumentException("Expected a C2 data segment and a climb-up or climb-down action.");
         ushort level = BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]);
         int x = data[0x4e23], y = data[0x4e22];
-        if (level is < 2 or > 26)
+        if (level is < 2 or > 27)
             throw new ArgumentOutOfRangeException(nameof(data), "Generated stair lookup requires an Episode II dungeon level.");
         if (x >= 64 || y >= 64) return null;
         int cell = 0x0cf2 + (y * 64 + x) * 3;

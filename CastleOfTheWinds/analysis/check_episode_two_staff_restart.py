@@ -1289,6 +1289,41 @@ def check_twenty_five_descent(server, restart_server, path, check):
     assert frame == request(restart_server, again + '/scene')['operations']
     draws = [[op[k] for k in ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'mirrored')] for op in frame]
     assert hashlib.sha256(json.dumps(draws).encode()).hexdigest() == '3cdb00a4dcd4976be16da57e237fb9126aa5cd9fa0840a86fb05c4971d84ef5a'
+    check_twenty_seven_descent(server, restart_server, stairs, check)
+
+
+def check_twenty_seven_descent(server, restart_server, path, check):
+    landing = request(server, path + '/move', {'action': 10})['state']
+    check(landing, (27, 19, 51, 35501, 3), '429ee975db95dc963a078271a1a9312a86a03d9c5040350426bc4bf96409d649')
+    saved = request(server, path + '/save', binary_response=True)
+    check_native_floor(saved, '--check-twenty-seven-entry')
+    check_native_floor(saved, '--check-twenty-seven-west')
+    again, restored = load_floor(restart_server, saved)
+    assert comparable_floor(landing) == comparable_floor(restored)
+    frame = request(restart_server, again + '/scene')['operations']
+    assert frame == request(server, path + '/scene')['operations']
+    draws = [[op[k] for k in ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'mirrored')] for op in frame]
+    assert hashlib.sha256(json.dumps(draws).encode()).hexdigest() == '5f7a476497777d67c212ba5c4d553982423c3f6d7b24a11606c01a4b18fdec8f'
+    for direction, states in [(2, ('570eac0e', 'bd73131a', '38f7b83f', '842e616d')),
+                              (6, ('570eac0e', 'bd73131a', '5a473152', '38f7b83f'))]:
+        walk, _ = load_floor(restart_server, saved)
+        for expected in states:
+            turn = request(restart_server, walk + '/move', {'action': direction})
+            assert not turn['message']
+            moved = request(restart_server, walk + '/save', binary_response=True)
+            offset = struct.unpack_from('<H', moved, 12)[0]
+            assert moved[offset+60:offset+64].hex() == expected
+        if direction == 2:
+            hit = request(restart_server, walk + '/move', {'action': direction})
+            assert hit['message'] == 'The Horned Devil burns you!'
+            check(hit['state'], (27, 24, 46, 35686, -14), '83ace1449bf3333d385df1ac176ed592d9d1259c8bef5a17a2f8d74db2610600',
+                  'Killed by a Horned Devil')
+        else:
+            check(turn['state'], (27, 15, 55, 35649, 3), '69c27c30ffb57db6bbb5e3e08daf42d2a27f2f81d7f96a7d480a23182f62a2d6')
+    up = request(server, path + '/move', {'action': 9})['state']
+    check(up, (26, 6, 10, 35538, 3), '89284be856886663a7d94e03bb73ea7f730a39bce9848b60153d419fc0292880')
+    down = request(server, path + '/move', {'action': 10})['state']
+    check(down, (27, 19, 51, 35575, 3), '2b948f6d578b15f0451b899598f038749e1dbc0e2829f5389821a5f9bc0a2606')
 
 
 def check_twenty_six_descent(server, restart_server, path, check):
