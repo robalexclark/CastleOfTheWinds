@@ -12,12 +12,12 @@ internal static class EpisodeTwoApplicationSavePrefix
         byte[] data = world.Player.Data;
         if (data.Length != 65536) throw new ArgumentException("Expected original data segment.", nameof(world));
         ushort activeLevel = Word(data, 0x0096);
-        bool fresh = activeLevel <= 3 && Word(data, 0x4fce) == 0;
+        bool fresh = activeLevel <= 4 && Word(data, 0x4fce) == 0;
         if (!fresh && Word(data, 0x4fce) != 1)
             throw new NotSupportedException("Episode Two save writing requires an imported character or a fresh character on levels zero through three.");
         if (activeLevel >= 28)
             throw new NotSupportedException("Episode Two save writing is recovered only for levels zero through twenty-seven.");
-        if (activeLevel is not (<= 3 or >= 5 and <= 20))
+        if (!fresh && activeLevel is not (<= 3 or >= 5 and <= 20))
             throw new NotSupportedException("Episode Two active-floor save writing is recovered only for levels zero through three and five through twenty.");
         if (data[0x4e29] != 0)
             throw new NotSupportedException("Episode Two custom player-icon saves are not recovered.");

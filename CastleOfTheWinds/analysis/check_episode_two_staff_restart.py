@@ -156,6 +156,64 @@ def check_ascent(base, path, layout, clock):
         stop_server(process)
 
 
+def check_fresh_four(base, saved, clock):
+    def comparable(state):
+        # Actor and item heap handles are allocated anew by the loader.
+        def object_key(obj):
+            raw = base64.b64decode(obj['state'])
+            return obj['index'], any(raw[:2]), any(raw[2:4]), raw[4:]
+        return dict(state, objects=list(map(object_key, state['objects'])))
+
+    def load(server, stream):
+        game = request(server, '/api/2/games/load', stream, 'application/octet-stream')
+        return '/api/2/games/' + game['id'], game['state']
+
+    path, _ = load(base, saved)
+    for action in [6] * 3 + [7] * 6 + [10]:
+        arrival = request(base, path + '/move', {'action': action})['state']
+    assert (arrival['level'], arrival['x'], arrival['y'], arrival['clock']) == (4, 26, 24, 5001)
+    # CASTLE2 with only the impossible extra room exits skipped on floors three and four.
+    assert hashlib.sha256(base64.b64decode(arrival['map'])).hexdigest() == (
+        '8d29207380e0944535eff884aee07c04092c514f153d488ad1a21daeeaffa5d7')
+    draws = request(base, path + '/scene')['operations']
+    fields = ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'patternOriginX', 'patternOriginY', 'mirrored')
+    encoded = json.dumps([[op[k] for k in fields] for op in draws], separators=(',', ':')).encode()
+    assert len(draws) == 994
+    assert hashlib.sha256(encoded).hexdigest() == 'da9913221c0d2d6079e7be0d35a038a7f0f4b06729ffe35563557bd690f5ed90'
+    floor = request(base, path + '/save', binary_response=True)
+    with tempfile.TemporaryDirectory() as directory:
+        file = Path(directory) / 'four.sav'
+        file.write_bytes(floor)
+        native = subprocess.check_output([sys.executable, str(ROOT / 'analysis/check_episode_two_application_save.py'),
+                                          '--check-fresh-four', str(file)])
+        assert json.loads(native)['sha256'] == hashlib.sha256(floor).hexdigest()
+
+    process, server = start_server(clock)
+    try:
+        for action, message, x, tick, digest in (
+            (3, 'You are barely missed by falling rocks!', 27, 5026,
+             '7b92c8a93e7c39ad72b2688c75e64375f1b195dd99a589b5ed1499c1fe9b5128'),
+            (42, 'You find a trap!', 26, 5601,
+             'd1e15b217f54205dab3cb6ff439c8526fda540c52056808a382915627bd0b76f'),
+        ):
+            restarted, state = load(server, floor)
+            assert comparable(state) == comparable(arrival)
+            assert request(server, restarted + '/scene')['operations'] == draws
+            result = request(server, restarted + '/move', {'action': action})
+            assert result['message'] == message
+            state = result['state']
+            assert (state['x'], state['y'], state['clock'], state['health']) == (x, 24, tick, 10)
+            assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == digest
+            if action == 3:
+                assert comparable(request(base, path + '/move', {'action': action})['state']) == comparable(state)
+            after = request(server, restarted + '/save', binary_response=True)
+            restored, other = load(base, after)
+            assert comparable(other) == comparable(state)
+            assert request(base, restored + '/scene')['operations'] == request(server, restarted + '/scene')['operations']
+    finally:
+        stop_server(process)
+
+
 def check_fixed_area_search(layout="staff"):
     town = fixture('level-transition')
     clock = {"staff": "2026-10-25T10:20:30.400Z", "lit": "1993-08-07T14:22:09+00:00",
@@ -235,6 +293,8 @@ def check_fixed_area_search(layout="staff"):
                 check_wraith_melee(base, saved, clock)
                 game = request(base, '/api/2/games/load', saved, 'application/octet-stream')
                 path = '/api/2/games/' + game['id']
+            elif layout == 'blocked':
+                check_fresh_four(base, saved, clock)
             check_ascent(base, path, layout, clock)
             return
         assert (arrival['level'], arrival['x'], arrival['y'], arrival['clock']) == (3, 28, 23, 4751)

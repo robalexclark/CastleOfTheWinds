@@ -1718,7 +1718,7 @@ public sealed class EpisodeTwoStartSession
         this.world = world;
         this.importedPartOne = importedPartOne;
         this.movementAllowed = movementAllowed;
-        this.coldStartConnector = coldStartConnector && !(Word(world.Player.Data, 0x0096) <= 3 &&
+        this.coldStartConnector = coldStartConnector && !(Word(world.Player.Data, 0x0096) <= 4 &&
             Word(world.Player.Data, 0x4fce) == 0);
         if (coldStartConnector && Word(world.Player.Data, 0x0096) == 6)
             ResumeLevelSix();
@@ -4336,7 +4336,7 @@ public sealed class EpisodeTwoStartSession
                 break;
             }
             // Distant actors can move throughout a loaded-floor Search without interrupting it.
-            if (coldStartConnector) actorActive = false;
+            if (coldStartConnector || Word(data, 0x96) == 4 && data[0x4fce] == 0) actorActive = false;
             if (!allowCapturedLevelFourteenFrontier && (actorActive || HasNearbyScheduledCreature(data, stagedWorld)))
             {
                 messages.Add(OriginalTextRecovery.Read(image, 0x27f));
@@ -4836,8 +4836,10 @@ public sealed class EpisodeTwoStartSession
             Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) == "1d714155a3716d7225b97b418a535b743579e2a1cede5df8eb6bb50af423d55b" &&
             HashWorldHeap(stagedWorld) == "763ac8b2aecbf93325d9f508dd2075354e118490602a6cf10a65fe21e5c1db92";
         bool freshAscent = stairTransition && data[0x4fce] == 0 && Word(data, 0x0096) == 3 && destinationLevel == 2;
+        bool freshDescent = stairTransition && data[0x4fce] == 0 && Word(data, 0x0096) == 3 &&
+            destinationLevel == 4 && destinationEntry is 0 or 1 && Word(data, 0x3d9c + 4 * 36) == 0;
         if ((data[0x4fce] != 1 && Word(data, 0x0096) != 2 && !capturedAlternateSeedStairEntry &&
-             !freshAscent &&
+             !freshAscent && !freshDescent &&
              !capturedLevelThreeSpiderDescent && !capturedLevelFourSpiderReturn &&
              !capturedReturnedLevelThreeDescent && !capturedLevelFourDownStair) ||
             Word(data, 0x3d9c + Word(data, 0x0096) * 36) != 0 ||

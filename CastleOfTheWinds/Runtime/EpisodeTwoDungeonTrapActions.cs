@@ -380,7 +380,7 @@ internal static class EpisodeTwoDungeonTrapActions
             trap[4] &= 0x80;
             data[cell] = data[cell] switch { 0x22 => (byte)0x23, 0x3d => (byte)0x3e, _ => (byte)0xa2 };
             data[cell + 1] &= 0xfe;
-            if (BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) == 13)
+            if (BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is 4 or 13)
             {
                 data[cell + 2] = 0;
                 removedMapObject = true;
