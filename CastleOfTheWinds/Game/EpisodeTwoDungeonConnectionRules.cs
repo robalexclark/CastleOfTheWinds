@@ -34,7 +34,7 @@ public static class EpisodeTwoDungeonConnectionRules
         {
             // 1038:1328 retries this same side forever. Keep the existing passage
             // when the room already has one, without drawing a new random target.
-            if (additionalConnection || hasPassage && Word(data, 0x96) is >= 5 and <= 11 && data[0x4fce] == 0)
+            if (additionalConnection || hasPassage && Word(data, 0x96) is >= 5 and <= 12 && data[0x4fce] == 0)
             {
                 random = state;
                 return;
@@ -42,7 +42,7 @@ public static class EpisodeTwoDungeonConnectionRules
             // A fresh Level 3 can inherit plain terrain outside the 25-row fixed area.
             // Keep the original random target and let Carve replace that one cell.
             reuseBackground = onlyBackground && Word(data, 0x96) == 3 && data[0x4fce] == 0;
-            findBackground = Word(data, 0x96) is >= 5 and <= 11 && data[0x4fce] == 0;
+            findBackground = Word(data, 0x96) is >= 5 and <= 12 && data[0x4fce] == 0;
             if (!reuseBackground && !findBackground)
                 RefuseBlockedEdge();
         }
@@ -93,7 +93,7 @@ public static class EpisodeTwoDungeonConnectionRules
                     break;
                 }
             }
-            if (!found && Word(data, 0x96) == 11)
+            if (!found && Word(data, 0x96) is 11 or 12)
             {
                 // A blocked side may belong to a room already connected on another side.
                 // Check even partially open edges before refusing. No extra target rolls.
@@ -160,7 +160,7 @@ public static class EpisodeTwoDungeonConnectionRules
     }
 
     static bool IsBackground(ReadOnlySpan<byte> data, int cell) =>
-        data[cell + 1] == 6 && (data[cell] is 4 or 7 || data[cell] == 15 && Word(data, 0x96) == 11);
+        data[cell + 1] == 6 && (data[cell] is 4 or 7 || data[cell] == 15 && Word(data, 0x96) is 11 or 12);
 
     static bool ClearCorridor(ReadOnlySpan<byte> data, int cell, int stride, int length)
     {
