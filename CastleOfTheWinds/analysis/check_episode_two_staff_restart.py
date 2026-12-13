@@ -296,6 +296,60 @@ def check_fresh_five(base, server, floor, fields):
         if action == 42:
             check_native_floor(saved, '--check-five-search')
     check_five_combat(base, server, five)
+    check_fresh_six(base, server, five, fields)
+
+
+def check_fresh_six(base, server, five, fields):
+    def check(state, expected, digest, cause=None):
+        assert tuple(state[k] for k in ('level', 'x', 'y', 'clock', 'health')) == expected
+        assert state['deathReason'] == cause
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == digest
+
+    # Two extra steps change the spider's attack schedule before the stairs.
+    route = [int(c) for c in '22222344444444434444444444444556666466777777777777777666666666667811111111111']
+    for detour in ([], [5, 1]):
+        path, _ = load_floor(server, five)
+        for turn, action in enumerate(route[:30] + detour + route[30:], 1):
+            state = request(server, path + '/move', {'action': action})['state']
+            if turn == 27:
+                check(state, (5, 52, 38, 5976, 10), '062a07c6099e4e1cefa745eaf3594620320a7ba627d0f422caaef37afd871b8e')
+            if turn == 28:
+                assert state['clock'] == 6001
+                assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == (
+                    '821272ad74e6a2f0e191331da3e6aaaf37d61503543069a32748868934542637')
+        if detour:
+            check(state, (5, 21, 48, 7276, 10), 'bb564b1b41a529a257001071e3a9fdb7061c22ddba28956c8d525ef476006986')
+        result = request(server, path + '/move', {'action': 10})
+        assert result['message'] == 'The Giant Trapdoor Spider bites you!\nThe Wild Dog bites you!'
+        state = result['state']
+        if not detour:
+            check(state, (6, 31, 52, 7251, -1), '3b14c552b317e3c91d19f602a5b0d7ed7622186bd677ccfc9ff2a3a4c648a4db',
+                  'Killed by a Wild Dog')
+
+    check(state, (6, 31, 52, 7301, 3), '89ef4d72b18f7f22271e82a5c66cf5a8eb41d5cb6d71df6dbf3ed4c3038db22d')
+    assert state['mana'] == 5
+    frame = request(server, path + '/scene')['operations']
+    encoded = json.dumps([[op[k] for k in fields] for op in frame], separators=(',', ':')).encode()
+    assert len(frame) == 1222
+    assert hashlib.sha256(encoded).hexdigest() == 'a79807f9144e7d2adb18850a924dce4a8c44f3e27ee2932fa3aecbe3c764e7ee'
+    six = request(server, path + '/save', binary_response=True)
+    check_native_floor(six, '--check-six-entry')
+    restored, other = load_floor(base, six)
+    assert comparable_floor(other) == comparable_floor(state)
+    assert request(base, restored + '/scene')['operations'] == frame
+    step = request(base, restored + '/move', {'action': 6})
+    assert step['message'] is None
+    check(step['state'], (6, 30, 53, 7326, 3), 'b95aec0eafeeba010ddb25279524ed4bbfe83cd16190edb4ff0a038a0ac35604')
+    restored, _ = load_floor(base, six)
+    attack = request(base, restored + '/move', {'action': 2})
+    assert attack['message'] == 'You hit the Wild Dog!\nThe Giant Trapdoor Spider bites you!'
+    check(attack['state'], (6, 31, 52, 7351, 0), 'e1b0db7258709af73978bbddcdc5d6427eba02d78436963cd1ef02d6c7b6989b',
+          'Killed by a Giant Trapdoor Spider')
+    restored, _ = load_floor(base, six)
+    search = request(base, restored + '/move', {'action': 42})
+    assert search['message'] == 'The Giant Trapdoor Spider bites you!\nYou are interrupted!'
+    check(search['state'], (6, 31, 52, 7351, -5), '3992b4762c145435bd910a7295cab344a962dbd9a24b64de8e948eb3d78ed45c',
+          'Killed by a Giant Trapdoor Spider')
 
 
 def check_five_combat(base, server, five):

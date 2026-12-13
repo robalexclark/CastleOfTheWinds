@@ -171,6 +171,7 @@ internal static class EpisodeTwoDungeonContainerPopulationBuilder
 
     static bool IsCapturedLevelSixInput(byte[] data, ItemStore items, uint random)
         => ItemStore.Word(data, 0x3d98 + 6 * 36) == 9 && (
+            data[0x4fce] == 0 ||
             random == 0xc789c5c8 && items.NextHandle == 0x6116 && items.Records.Count == 129 &&
             items.LogicalStateSha256() == "8568ca62bdcf3d3f65b127c6fd5db02470830182642bbafc5d16d7f79f966066" &&
             Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(data.AsSpan(0, 0x6000))) ==

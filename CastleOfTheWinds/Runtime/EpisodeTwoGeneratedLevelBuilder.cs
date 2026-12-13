@@ -12,6 +12,7 @@ internal static class EpisodeTwoGeneratedLevelBuilder
         ushort level = ItemStore.Word(data, 0x0096);
         ushort width = ItemStore.Word(data, 0x0388), height = ItemStore.Word(data, 0x038a);
         string logicalHash = items.LogicalStateSha256();
+        bool freshSix = level == 6 && data[0x4fce] == 0 && ItemStore.Word(data, 0x3d98 + level * 36) == 9;
         bool capturedLevelSixAlternateSeedSource = level == 6 && ItemStore.Word(data, 0x3d98 + level * 36) == 9 &&
             seed == 0xee87675e && items.NextHandle == 0x6106 && items.Records.Count == 129 &&
             Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(data.AsSpan(0, 0x6000))) ==
@@ -74,6 +75,7 @@ internal static class EpisodeTwoGeneratedLevelBuilder
         ushort expectedWidth = level switch
         {
             < 6 => (ushort)(24 + level * 8),
+            6 when freshSix => 64,
             6 when capturedLevelSix => 64,
             7 when capturedLevelSeven => 64,
             8 when capturedLevelEight => 64,
@@ -174,6 +176,7 @@ internal static class EpisodeTwoGeneratedLevelBuilder
             {
                 3 => EpisodeTwoSpecialRoomBuilder.Apply(image, data, items, objects, handles, ref random),
                 4 => EpisodeTwoSpecialRoomBuilder.ApplyLevelFour(image, data, items, objects, handles, ref random),
+                6 when freshSix => ApplyLevelSixBaseRoom(),
                 6 when capturedLevelSix => ApplyLevelSixBaseRoom(),
                 8 when capturedLevelEight => EpisodeTwoSpecialRoomBuilder.ApplyLevelEightBaseRoom(
                     image, data, items, objects, handles, ref random),
@@ -186,8 +189,8 @@ internal static class EpisodeTwoGeneratedLevelBuilder
                 20 when capturedLevelTwenty => EpisodeTwoSpecialRoomBuilder.ApplyLevelTwentyBaseRoom(image, data, items, objects, handles, ref random),
                 _ => throw new NotSupportedException("C2 level-five base special-room construction is not recovered.")
             };
-            // Fresh generation on floors three and four continues with ordinary rooms after all ten placements fail.
-            if (level is not (3 or 4) || data[0x4fce] != 0)
+            // Fresh generation on floors three, four and six continues with ordinary rooms after all ten placements fail.
+            if (!freshSix && (level is not (3 or 4) || data[0x4fce] != 0))
             {
                 if (!applied && !(capturedReturnedLevelThreeDescent && level == 4 && seed == 0xee87675e))
                     throw new NotSupportedException("C2 generated base special room has no recovered placement.");

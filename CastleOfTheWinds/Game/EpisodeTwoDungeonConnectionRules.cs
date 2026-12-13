@@ -34,7 +34,7 @@ public static class EpisodeTwoDungeonConnectionRules
         {
             // 1038:1328 retries this same side forever. Keep the existing passage
             // when the room already has one, without drawing a new random target.
-            if (additionalConnection || hasPassage && Word(data, 0x96) == 5 && data[0x4fce] == 0)
+            if (additionalConnection || hasPassage && Word(data, 0x96) is 5 or 6 && data[0x4fce] == 0)
             {
                 random = state;
                 return;

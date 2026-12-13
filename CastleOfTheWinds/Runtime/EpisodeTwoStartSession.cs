@@ -1718,9 +1718,9 @@ public sealed class EpisodeTwoStartSession
         this.world = world;
         this.importedPartOne = importedPartOne;
         this.movementAllowed = movementAllowed;
-        this.coldStartConnector = coldStartConnector && !(Word(world.Player.Data, 0x0096) <= 5 &&
+        this.coldStartConnector = coldStartConnector && !(Word(world.Player.Data, 0x0096) <= 6 &&
             Word(world.Player.Data, 0x4fce) == 0);
-        if (coldStartConnector && Word(world.Player.Data, 0x0096) == 6)
+        if (this.coldStartConnector && Word(world.Player.Data, 0x0096) == 6)
             ResumeLevelSix();
         this.capturedLevelEightFloor = capturedLevelEightFloor;
         this.capturedLevelNineFloor = capturedLevelNineFloor;
@@ -1846,6 +1846,8 @@ public sealed class EpisodeTwoStartSession
                 if (stair.Route == MovementEntryRoute.Stopped)
                     return new(false, ReadState(), OriginalTextRecovery.Read(image, stair.MessageId));
             }
+            if (currentLevel == 6 && data[0x4fce] == 0 && action is >= 1 and <= 8 or 42)
+                return MoveGeneratedDungeonFloor(action);
             if (currentLevel == 2 && action is >= 1 and <= 8 && data[0x4fce] == 0 &&
                 generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 3 * 36)))
                 return MoveGeneratedDungeonFloor(action);
@@ -3470,7 +3472,8 @@ public sealed class EpisodeTwoStartSession
              freshLevelSixEighth || freshLevelSixNinth || freshLevelSixTenth || freshLevelSixEleventh ||
              freshLevelSixTwelfth || freshLevelSixThirteenth || freshLevelSixFourteenth || freshLevelSixFifteenth || freshLevelSixSixteenth || freshLevelSixSeventeenth || freshLevelSixEighteenth || freshLevelSixBump);
         if (Word(data, 0x0096) == 6 && !capturedLevelSixFloor && !freshLevelSixMove)
-            throw new NotSupportedException("C2 level-six movement requires the captured cached return floor in this session.");
+            if (data[0x4fce] != 0)
+                throw new NotSupportedException("C2 level-six movement requires the captured cached return floor in this session.");
         Span<byte> calendar = stackalloc byte[4];
         data.AsSpan(0x4d5b, 4).CopyTo(calendar);
         var actorTarget = new MapPosition(data[0x4e23], data[0x4e22]);
@@ -3670,7 +3673,8 @@ public sealed class EpisodeTwoStartSession
                 allowCapturedLevelTwentyMove: capturedLevelTwentyFirstMove || capturedLevelTwentySecondFrontier ||
                     capturedLevelTwentyThirdFrontier || capturedLevelTwentyFourthFrontier || capturedLevelTwentyFifthFrontier || capturedLevelTwentySixthFrontier || capturedLevelTwentySeventhFrontier,
                 advanceCalendar: !randomTrapdoor && !capturedFallingTrapdoor && !deferCalendarUntilTrap && !deferCalendarForPoisonActors,
-                dayEffectExpired: expiryMessages.Add, advanceTimedEffects: advanceTimedEffects))
+                dayEffectExpired: expiryMessages.Add, advanceTimedEffects: advanceTimedEffects,
+                advanceMonth: Word(data, 0x96) == 5 && data[0x4fce] == 0 ? () => AdvanceMonthlyCreatureHealth(data, items) : null))
         {
             if (capturedLevelSixClockSeedFirstMovement && freshLevelSixInitial && action is not (1 or 5))
                 return new(false, ReadState());
@@ -4547,6 +4551,7 @@ public sealed class EpisodeTwoStartSession
             !capturedLevelTwelveToThirteen && !capturedLevelThirteenToTwelve && !capturedLevelNineteenToTwenty)
             throw new NotSupportedException($"C2 generated-level stair transition {Word(data, 0x0096)} to {connection.DestinationLevel} is not recovered; data {Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000)))}, heap {HashWorldHeap(world)}, complete map objects {completeObjectTable}.");
         if (connection.DestinationLevel == 6 && Word(data, 0x0096) == 5 &&
+            !(data[0x4fce] == 0 && completeObjectTable) &&
             !capturedLevelSixAlternateSeedEntry &&
             (Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) !=
                  "3796ded5ea7cd8b7bb2482fa580e8cb28cdff6b78fe8c749abac8cbe83b7069b" ||
@@ -4837,7 +4842,7 @@ public sealed class EpisodeTwoStartSession
             HashWorldHeap(stagedWorld) == "763ac8b2aecbf93325d9f508dd2075354e118490602a6cf10a65fe21e5c1db92";
         bool freshAscent = stairTransition && data[0x4fce] == 0 && Word(data, 0x0096) == 3 && destinationLevel == 2;
         ushort currentLevel = Word(data, 0x0096);
-        bool freshDescent = stairTransition && data[0x4fce] == 0 && currentLevel is 3 or 4 &&
+        bool freshDescent = stairTransition && data[0x4fce] == 0 && currentLevel is 3 or 4 or 5 &&
             destinationLevel == currentLevel + 1 && destinationEntry is 0 or 1 && Word(data, 0x3d9c + destinationLevel * 36) == 0;
         bool freshReturn = stairTransition && data[0x4fce] == 0 && currentLevel is 4 or 5 &&
             destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 && Word(data, 0x3d9c + destinationLevel * 36) == 0;
@@ -6625,6 +6630,7 @@ public sealed class EpisodeTwoStartSession
             !(allowCapturedSpecialDescriptor && Word(data, 0x0096) == 20 && actor[1] == 119 ||
               allowCapturedSpecies79MixedSentinel && Word(data, 0x0096) == 20 && actor[1] == 79 ||
               levelFiveGiantScorpionMixedSentinel ||
+              Word(data, 0x96) is 5 or 6 && actor[1] is 20 or 30 or 94 or 105 && actor[24] == 0xff && actor[25] < 64 ||
               actor[1] == 113 && actor[24] == 0xff && actor[25] < 64)) return false;
         if (!allowCapturedSpecialDescriptor && Enumerable.Range(0, actor[18])
             .Any(index => (actor[36 + index * 4] & 1) != 0) && actor[1] != 120) return false;
@@ -6963,6 +6969,8 @@ public sealed class EpisodeTwoStartSession
                     actor[1] == 119 && distance == 0;
                 bool inMeleeRange = coldStartConnector && distance == 0 && actor[1] is 115 or 22 or 113 or 120 &&
                     data[playerCell] is 0x12 or 0x13;
+                if (distance == 0 && actor[1] == 105 && data[playerCell] == 0x12 &&
+                    Word(data, 0x96) == 6 && data[0x4fce] == 0) inMeleeRange = true;
                 if (distance == 0 && actor[1] == 93 && data[playerCell] == 0x13 &&
                     Word(data, 0x96) == 3 && data[0x4fce] == 0) inMeleeRange = true;
                 if ((visible && distance == 1) || overlappingCapturedHornedDevil)
