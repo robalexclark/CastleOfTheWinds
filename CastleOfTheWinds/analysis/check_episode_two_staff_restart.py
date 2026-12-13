@@ -1242,6 +1242,22 @@ def check_twenty_five_descent(server, restart_server, path, check):
     assert generators.hexdigest() == 'a90be9a97030b3a8314e27a6136d2d09a7ff9678bc9c7d9ed61bb1be24d781c7'
     check(turn['state'], (25, 39, 7, 31331, 5), 'c7651bc45aee8de1e2867486b2a700cbd5658cc337f9e8f1fe7d5d42aae80822')
     check_twenty_six_descent(server, restart_server, walk, check)
+    check_native_floor(saved, '--check-twenty-five-west')
+    west, _ = load_floor(server, saved)
+    generators = hashlib.sha256()
+    messages = []
+    for direction in '2233333334443333333322222287777778111888877777777777777777777777777777777ss76765555555555':
+        turn = request(server, west + '/move', {'action': 42 if direction == 's' else int(direction)})
+        messages.extend((turn['message'] or '').splitlines())
+        moved = request(server, west + '/save', binary_response=True)
+        offset = struct.unpack_from('<H', moved, 12)[0]
+        generators.update(moved[offset+60:offset+64])
+    assert messages == ['A cloud of gas surrounds you!', 'You feel slower', 'You find a secret door!',
+                        'The Horned Devil burns you!']
+    assert generators.hexdigest() == '4a180d5c30abfc67e7a0eb24fdaff9583bd26e657c8917813a620dd580eb5d51'
+    check(turn['state'], (25, 4, 16, 34908, 3), '94cd2eff97cb3047c714c8f415a3d2da73ebb7c392466fc88ea96f2abbde1baf')
+    _, restored = load_floor(restart_server, moved)
+    assert comparable_floor(turn['state']) == comparable_floor(restored)
 
 
 def check_twenty_six_descent(server, restart_server, path, check):

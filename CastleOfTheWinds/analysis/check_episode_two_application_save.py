@@ -4,6 +4,7 @@ LOWER_ROUTES = {
     "--check-twenty-six-entry": (5, 5, 5),
     "--check-twenty-six-west": (6, 6, 6, 6),
     "--check-twenty-five-entry": (5, 5, 5),
+    "--check-twenty-five-west": (*map(int, "2233333334443333333322222287777778111888877777777777777777777777777777777"), 42, 42, *map(int, "76765555555555")),
     "--check-twenty-five-east": tuple(map(int, "2233333334443333333322222287777778187887")),
     "--check-twenty-three-entry": tuple(map(int, "445677777777777777777777666766564333333333333333333333333334")),
     "--check-twenty-three-arrow": tuple(map(int, "3737373737373222188811111118811111")),
@@ -1033,6 +1034,13 @@ run_code = '''        if C2_WRITER_PROBE:
                                 [1, "The Abyss Fiend hits you!"]])
                             if not west:
                                 assert end[0x4e94:0x4ee4].split(bytes(1))[0] == b"Killed by an Abyss Fiend"
+                        elif level == 25 and 42 in actions:
+                            assert end[0x4fce] == 0 and end[0x4e22:0x4e24] == bytes((16, 4))
+                            assert struct.unpack_from("<h", end, 0x4e02)[0] == 3
+                            assert struct.unpack_from("<I", end, 0x3d0a)[0] == 34908
+                            assert generators.hexdigest() == "4a180d5c30abfc67e7a0eb24fdaff9583bd26e657c8917813a620dd580eb5d51"
+                            assert namespace["status_calls"] == [[0, "A cloud of gas surrounds you!"],
+                                [0, "You feel slower"], [0, "You find a secret door!"], [1, "The Horned Devil burns you!"]]
                         elif level == 25:
                             east = actions[0] == 2
                             assert end[0x4fce] == 0 and end[0x4e22:0x4e24] == bytes((7, 39) if east else (21, 26))
