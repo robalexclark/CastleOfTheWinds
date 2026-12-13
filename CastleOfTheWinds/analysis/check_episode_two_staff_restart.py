@@ -1105,6 +1105,97 @@ def check_twenty_two_descent(server, restart_server, previous, check):
         generators.update(moved[offset+60:offset+64])
     assert generators.hexdigest() == '442a8d24a07ed9ac3607fb880623757825669d5222ed5cf106c0172c79ad3ccd'
     check(turn['state'], (22, 26, 41, 28326, 10), '7a02ae38a5b5f00ad5c916ce9158eeafb0bd8db571047b23c4acdcb3013d5f62')
+    # Generate new floors on the same fixed clock as the preceding descents.
+    stair_path, _ = load_floor(server, moved)
+    check_lower_descent(server, restart_server, stair_path, check)
+
+
+def check_lower_descent(server, restart_server, path, check):
+    def descend(expected, digest, frame_digest, cases):
+        landing = request(server, path + '/move', {'action': 10})['state']
+        check(landing, expected, digest)
+        saved = request(server, path + '/save', binary_response=True)
+        for case in cases:
+            check_native_floor(saved, '--check-twenty-' + case)
+        again, restored = load_floor(restart_server, saved)
+        assert comparable_floor(landing) == comparable_floor(restored)
+        frame = request(restart_server, again + '/scene')['operations']
+        assert frame == request(server, path + '/scene')['operations']
+        draws = [[op[k] for k in ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'mirrored')] for op in frame]
+        assert hashlib.sha256(json.dumps(draws).encode()).hexdigest() == frame_digest
+        return saved
+
+    def encounter(saved, route, expected, digest, reason, messages):
+        game, _ = load_floor(restart_server, saved)
+        log = []
+        for action in route:
+            turn = request(restart_server, game + '/move', {'action': int(action)})
+            log.extend((turn['message'] or '').splitlines())
+        check(turn['state'], expected, digest, reason)
+        assert log == messages
+
+    floor = descend((23, 45, 49, 28351, 10), '55abeca7f3b9dfd28186ba9f9946c6e538e6124b60c4523213d37e926c451c5b',
+                    'c414e7c71769f53002852da21a5c8eb7046a4e3d990f709376b75181ac970923',
+                    ('three-entry', 'three-devil', 'three-dragon', 'three-arrow'))
+    previous = floor
+    encounter(floor, '3222188', (23, 47, 43, 28526, -8), '92434b1f201461a1c1c203c1bea50f19572a9113b4442ea72a161bcb7eea64b6',
+              'Killed by a Horned Devil', ['The Horned Devil bites you!', 'The Horned Devil lashes you!',
+                                          'The Horned Devil attacks you 2 times and claws you 1 time!'])
+    encounter(floor, '324444555', (23, 51, 55, 28576, -5), 'f202d1dfc0b9c1567169f7fe84f86d27fd485e8d74c74537788b9b8fcd822ab8',
+              'Killed by a Very Old Green Dragon', ['The Very Old Green Dragon lashes you!', 'The Very Old Green Dragon tramples you!'])
+    up = request(server, path + '/move', {'action': 9})['state']
+    check(up, (22, 26, 41, 28376, 10), 'd0f50a8958be6c083e91c8bf79bd1d4125c6bf7eadd03f8bf9dae8d79dbe3805')
+    down = request(server, path + '/move', {'action': 10})['state']
+    check(down, (23, 45, 49, 28401, 10), '4536b4d9d3825559ef762a0a84fb66e78293857cfaf2a7fe9a523bc719f1c145')
+    path, _ = load_floor(server, floor)
+    generators = hashlib.sha256()
+    for direction in '445677777777777777777777666766564333333333333333333333333334':
+        turn = request(server, path + '/move', {'action': int(direction)})
+        assert not turn['message']
+        moved = request(server, path + '/save', binary_response=True)
+        offset = struct.unpack_from('<H', moved, 12)[0]
+        generators.update(moved[offset+60:offset+64])
+    assert generators.hexdigest() == '5b0d56d54cf12e44ec66e6e7beef9bd4ff1fea223c9f0b84076617016ec68dbe'
+    check(turn['state'], (23, 47, 62, 29851, 10), 'bd3121dd258a21bd58d2a32c6d7743f34fc0d6baef9285a5ad4cabc3621fbab4')
+    floor = descend((24, 24, 34, 29876, 10), 'f1b9808dc50f805bc675401d9b066b96819e400a637f2762699038708a1a523f',
+                    'ded2095621b0b88a9ca6340cd689787f9f29c6ae75963084e427a32e5ed42679', ('four-entry', 'four-east'))
+    hits = ['The Old Blue Dragon lashes you!', 'The Old Blue Dragon tramples you!']
+    encounter(floor, '1', (24, 24, 33, 29901, -4), '4ec7e8bb1282d71b7df9ae4c504c10d5d7dbfcb0b357e0a5a85e3355ec25ce2b',
+              'Killed by an Old Blue Dragon', hits)
+    encounter(floor, '3', (24, 24, 34, 29926, -14), '808369f2b5de5b2abd9e729a419d4a05ec8c49aad42a990b926b257f2e113d02',
+              'Killed by an Old Blue Dragon', ['You miss the Old Blue Dragon by a league!', *hits])
+    up = request(server, path + '/move', {'action': 9})['state']
+    check(up, (23, 47, 62, 29901, 10), '9c9642f6dab0d1e7d1861872b7d9ce639889a422872a406e02b69dc23961b791')
+
+    # The other stair avoids the dragon. Compare every generator state across the trap and month boundary.
+    path, _ = load_floor(server, previous)
+    for level, route, expected, digest, generator_digest in (
+        (23, '3737373737373222188811111118811111', (23, 44, 28, 29226, 1),
+         '50b22e2aa4de27b47639a892608bcf2411caf29125068739325e402b31e1b43e',
+         '8097d9956e2e8c311e01e94954b99ddabbab6aeee42035dad6b4567ec6e51d44'),
+        (24, '55444456666655567777777777778878', (24, 20, 44, 30051, 3),
+         '615fc28d091de271fe3e845f3f59da4b66271d876408209fe8adfa2fc089c283',
+         '4a25b45940682f78cc19a5fa2818354678f57205be2532743111793a2408a2c6'),
+    ):
+        if level == 24:
+            landing = request(server, path + '/move', {'action': 10})['state']
+            check(landing, (24, 38, 31, 29251, 1), '6478d66898f4a79eb27b395c78de8ee385279042c411dc4505dcd129dff8bb4a')
+            saved = request(server, path + '/save', binary_response=True)
+            check_native_floor(saved, '--check-twenty-four-alternate')
+            again, restored = load_floor(restart_server, saved)
+            assert comparable_floor(landing) == comparable_floor(restored)
+            assert request(server, path + '/scene')['operations'] == request(restart_server, again + '/scene')['operations']
+        messages = []
+        generators = hashlib.sha256()
+        for direction in route:
+            turn = request(server, path + '/move', {'action': int(direction)})
+            messages.extend((turn['message'] or '').splitlines())
+            moved = request(server, path + '/save', binary_response=True)
+            offset = struct.unpack_from('<H', moved, 12)[0]
+            generators.update(moved[offset+60:offset+64])
+        assert messages == (['The Horned Devil burns you!', 'You are barely missed by an arrow!'] if level == 23 else [])
+        assert generators.hexdigest() == generator_digest
+        check(turn['state'], expected, digest)
 
 
 def check_sixteen_descent(server, restart_server, fifteen, check):
