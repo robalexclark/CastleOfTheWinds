@@ -752,13 +752,21 @@ def check_eleven_layouts(healed, restart_server, check):
 
 
 def check_full_table_follower(eleven, restart_server, check):
-    # The slime and manticore attacks kill the player during the arrival turn.
+    # Full tables, occupied landings, trapped corridors and lethal arrival turns.
     for second, x, y, hp, cause, digest in (
         (1, 43, 31, -2, 'Killed by a Slime', 'f12b9e20d774280a87ee3f48d98e9768379c137a382e9050d35cdf23b46b1c0d'),
         (3, 5, 56, 2, None, 'f54e957663ff508e6220b9439f6b8f76e775f9a1f31400a766eecf3732cfda60'),
         (20, 31, 29, 2, None, 'dbc2bc051b435a4cc7d35d4042d241821b520bda716c6de9e8e2f6f9179c5db0'),
         (29, 56, 56, 2, None, '4001175dbaa44b9741c12fdcabe7cf59ef2c714142d49797643f7f2938b1f2de'),
         (31, 43, 13, -1, 'Killed by a Manticore', 'cfeade5cc8302599c1b4f6d23ccb677c2b28d0663bc21c7b6243f151af1e69d3'),
+        (7, 13, 59, 2, None, 'a5317789b15a3e9a80ea341b88cd2064833a9e540653b61452de62bbcdf52d08'),
+        (16, 12, 58, -3, 'Killed by a Walking Corpse', '6427ccee515ed19e9ef348153db2c617fea1fd3a43ad9cc0aba9a4e5f48d4c4b'),
+        (17, 35, 49, 2, None, '56d7afde391bd0bef22259c25525d940847d64b57893c061ea6d98ef7826ccb5'),
+        (28, 21, 46, 2, None, '7ade3d3b0c738b477a6507b5d64ec8bd45d9400af5be3ff23edf486578a65bb0'),
+        (35, 34, 26, 2, None, '260da2e71cd93354832edb8bdec2ed05243d28d9983730b8f0ce51e8eec695f3'),
+        (40, 55, 16, 2, None, 'c35438c3ce08407c922d50cd1b8f70e8338d819ea51be2091af9466da0fa9827'),
+        (43, 47, 60, 2, None, '315cdee29587cf14510280a1c6e61ecbb2670e3d38920e6696c4f0f3aa809049'),
+        (48, 53, 62, 2, None, 'dca9ad2a4fe40e2e203475f2bc2eb42a5406660d01507f6dc02c323beec7d746'),
     ):
         process, server = start_server(f'1993-08-07T14:23:{second:02}Z')
         try:
@@ -771,7 +779,12 @@ def check_full_table_follower(eleven, restart_server, check):
             if cause is None:
                 saved = request(server, path + '/save', binary_response=True)
                 again, restored = load_floor(restart_server, saved)
-                assert comparable_floor(landing) == comparable_floor(restored)
+                before, after = comparable_floor(landing), comparable_floor(restored)
+                if second in (43, 48):
+                    # The ground item's heap handle changes when the loader allocates it.
+                    for state in (before, after):
+                        state['ground'] = [dict(item, handle=None) for item in state['ground']]
+                assert before == after
                 assert request(restart_server, again + '/scene')['operations'] == frame
                 if second == 3:
                     for host, game in ((server, path), (restart_server, again)):

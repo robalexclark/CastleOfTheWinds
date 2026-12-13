@@ -131,6 +131,25 @@ internal static class EpisodeTwoDungeonItemPopulationBuilder
                 byte template = EpisodeTwoGeneratedItemSelectionRules.SelectRandomTemplate(templates, depth, ref random);
                 int cell = 0x0cf2 + (position.X * 64 + position.Y) * 3;
                 byte index = data[cell + 2];
+                // A full Level 12 table can still accept an actor on a ground pile.
+                // Continue the selector's scan without drawing another random position.
+                if (index == 0 && level == 12 && data[0x4fce] == 0 && objects.Count == byte.MaxValue)
+                {
+                    for (int offset = 1; offset < 64 * 64; offset++)
+                    {
+                        int next = (position.X * 64 + position.Y + offset) % (64 * 64);
+                        int candidate = 0x0cf2 + next * 3;
+                        byte slot = data[candidate + 2];
+                        if (slot == 0 || data[candidate] is not (1 or 2) || (data[candidate + 1] & 1) != 0 ||
+                            ItemStore.Word(objects[slot], 0) != 0 || ItemStore.Word(objects[slot], 2) == 0) continue;
+                        var shared = new MapPosition((short)(next / 64), (short)(next % 64));
+                        if (VisibleFromPlayer(data, visibility, shared)) continue;
+                        position = shared;
+                        cell = candidate;
+                        index = slot;
+                        break;
+                    }
+                }
                 if (index == 0 && !HasFreeObjectSlot(objects))
                     throw new NotSupportedException("C2 generated floor items are recovered only while a map-object slot is available.");
                 ushort item = EpisodeTwoGeneratedItemFactoryRules.CreateTemplate(templates, template,

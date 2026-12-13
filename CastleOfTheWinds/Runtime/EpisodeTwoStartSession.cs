@@ -6620,6 +6620,10 @@ public sealed class EpisodeTwoStartSession
                         next.X < 0 || next.X >= stagedWorld.Width || next.Y < 0 || next.Y >= stagedWorld.Height ||
                         !seen.Add(next)) continue;
                     int adjacent = 0x0cf2 + (next.Y * 64 + next.X) * 3;
+                    // A trap on a corridor connects the landing to the floor beyond.
+                    // Do not place the follower on it or modify the trap record.
+                    if (Word(data, 0x96) == 12 && data[adjacent] == 0x22 && (data[adjacent + 1] & 1) != 0)
+                        pending.Enqueue(next);
                     // Adjacent stairs can lead to clear floor beyond the landing. Keep the stairs free.
                     if ((IsFloor(data[adjacent]) || Word(data, 0x96) is 11 or 12 or 13 && data[adjacent] is 18 or 19) &&
                         (data[adjacent + 1] & 1) == 0) pending.Enqueue(next);
