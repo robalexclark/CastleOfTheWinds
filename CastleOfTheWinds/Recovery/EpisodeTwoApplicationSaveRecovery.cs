@@ -33,7 +33,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
             listsOffset < cacheTableOffset || listsOffset > save.Length - 4)
             throw new InvalidDataException("Invalid Episode Two application-save block offsets.");
         ushort savedActiveLevel = Word(save, stateOffset + 15);
-        bool fresh = savedActiveLevel <= 4 && Word(save, stateOffset) == 0;
+        bool fresh = savedActiveLevel <= 5 && Word(save, stateOffset) == 0;
         if (!fresh && savedActiveLevel is not (<= 3 or >= 5 and <= 20))
             throw new NotSupportedException("Episode Two application-save loading is recovered only for levels zero through three and five through twenty.");
         bool freshTown = fresh && savedActiveLevel == 0;
@@ -54,7 +54,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
         Put(data, 0x4ef0, playerHandle);
         var player = new RecoveredEpisodeTwoNewPlayer(data, playerHandle, records);
         RecoveredEpisodeTwoStartWorld initialWorld;
-        if (freshTown || savedActiveLevel is 1 or 2 or 3 or 4 || coldStart && savedActiveLevel == 0)
+        if (fresh || savedActiveLevel is 1 or 2 or 3 or 4 || coldStart && savedActiveLevel == 0)
         {
             RecoveredEpisodeTwoStartArea coldArea = EpisodeTwoStartAreaRecovery.Read(image, 0);
             initialWorld = new(player, coldArea.Width, coldArea.Height, coldArea.Start,
@@ -179,9 +179,9 @@ internal static class EpisodeTwoApplicationSaveRecovery
         }
         else
         {
-            if (activeLevel is 2 or 3 or 4)
+            if (activeLevel is 2 or 3 or 4 || fresh && activeLevel == 5)
             {
-                int size = activeLevel == 2 ? 25 : activeLevel == 3 ? 48 : 56;
+                int size = activeLevel == 2 ? 25 : activeLevel == 3 ? 48 : activeLevel == 4 ? 56 : 64;
                 if (cache.Length < 16 || Word(data, 0x038a) != size || Word(data, 0x0388) != size ||
                     data[0x4e23] >= size || data[0x4e22] >= size || ItemStore.Read32(data, 0x3d0a) != ItemStore.Read32(cache, 0) ||
                     !fresh && Enumerable.Range(0, activeLevel).Any(i => !savedLevelCaches.ContainsKey(Word(data, 0x3d9c + 36 * i))))

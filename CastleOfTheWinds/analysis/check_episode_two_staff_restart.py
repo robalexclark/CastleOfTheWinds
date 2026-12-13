@@ -257,19 +257,107 @@ def check_ghost_strength(base, saved, previous):
         assert request(base, path + '/scene')['operations']
 
 
+def check_fresh_five(base, server, floor, fields):
+    def verify(path, state, expected, map_hash, frame_hash):
+        assert tuple(state[k] for k in ('level', 'x', 'y', 'clock', 'health', 'mana')) == (*expected, 10, 5)
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == map_hash
+        frame = request(server, path + '/scene')['operations']
+        encoded = json.dumps([[op[k] for k in fields] for op in frame], separators=(',', ':')).encode()
+        assert hashlib.sha256(encoded).hexdigest() == frame_hash
+        saved = request(server, path + '/save', binary_response=True)
+        restored, other = load_floor(base, saved)
+        assert comparable_floor(other) == comparable_floor(state)
+        assert request(base, restored + '/scene')['operations'] == frame
+        return saved
+
+    path, _ = load_floor(server, floor)
+    for action in [2] + [3] * 10:
+        stair = request(server, path + '/move', {'action': action})['state']
+    assert hashlib.sha256(base64.b64decode(stair['map'])).hexdigest() == (
+        '176dc15b2dec1cd15e1eb816e02f1c6e6f84801a3c980a1257719cf134b5ba36')
+    arrival = request(server, path + '/move', {'action': 10})['state']
+    # CASTLE2 with only the nonterminating room connections bypassed.
+    five = verify(path, arrival, (5, 25, 23, 5301),
+                  'b3f74a6c1deca350564310318cda45abd37421fa6034d109b8d8d765b9ec6a23',
+                  '25ff09b86f967b4874c62444469b29958f45fe2bc793905caa2b4b3833d508ae')
+    check_native_floor(five, '--check-five')
+    for action, expected, map_hash, frame_hash in (
+        (3, (5, 26, 23, 5326), '9ae42cd0e24c15a40aeb9348be4e81d50bcef01dca5145ae12d427ee57a661c9',
+         '3b7a9fa7b6a96c1f7652273c961cb5d8ac477d7d1b107d2bce2efe2dad240310'),
+        (42, (5, 25, 23, 5901), '7fab495fe922c9cb91578035a2bb037ca3a89b32a96cf18044a53913592d8074',
+         'd8ddc781c62db4b08525ec2d6646b54bbf0db9f564a5382a652f321f3fc25b8a'),
+        (9, (4, 37, 23, 5326), '62bf0fe647e4573b397c48164b2321af42fc575564780067f401180007ab3dad',
+         'bee870be5c3dceb991dc81ea9e9ec7740b55b03a7edeba9b565590093194c909'),
+    ):
+        restarted, _ = load_floor(server, five)
+        result = request(server, restarted + '/move', {'action': action})
+        assert result['message'] is None
+        saved = verify(restarted, result['state'], expected, map_hash, frame_hash)
+        if action == 42:
+            check_native_floor(saved, '--check-five-search')
+    check_five_combat(base, server, five)
+
+
+def check_five_combat(base, server, five):
+    path, _ = load_floor(server, five)
+    for action in [2] * 5 + [3] + [4] * 3:
+        state = request(server, path + '/move', {'action': action})['state']
+    assert state['clock'] == 5526
+    assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == (
+        '750695c635b5b7d6e3ef55bfaefd1841d53bd9a1ebd46d65cc8e99e09229443a')
+    loot = request(server, path + '/save', binary_response=True)
+    check_native_floor(loot, '--check-five-loot')
+    path, _ = load_floor(base, loot)
+    request(base, path + '/scene')
+    for _ in range(6):
+        state = request(base, path + '/move', {'action': 4})['state']
+    assert (state['x'], state['y'], state['clock'], state['health']) == (40, 27, 5676, 10)
+    assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == (
+        'd1ac8d8833247eec08e2dd94483eacc2d5508f3349155fb1bd0b3853d80baac1')
+    missed = 'You missed the Wild Dog!\nThe Wild Dog bites you!'
+    hit = 'You hit the Wild Dog!\nThe Wild Dog attacks you 2 times and claws you 2 times!'
+    for tick, hp, message, digest in (
+        (5726, 9, missed, '72ac04e22752b151fac09767e554b5b13e658ba8aff7a23c8bcc020257c2621f'),
+        (5776, 2, hit, '2147d571ef7eae8b501b5feac37a71245b90156f244ddec35f16fc5b7995eff9'),
+        (5826, -4, missed, '78ffa271acc7f42dce2259346904953e57ea4e847ff3d637c17bb2d45cd785b5'),
+    ):
+        saved = request(base, path + '/save', binary_response=True)
+        base, server = server, base
+        path, loaded = load_floor(base, saved)
+        assert comparable_floor(loaded) == comparable_floor(state)
+        assert request(base, path + '/scene')['operations']
+        result = request(base, path + '/move', {'action': 4})
+        assert result['message'] == message
+        state = result['state']
+        assert (state['clock'], state['health']) == (tick, hp)
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == digest
+    assert state['deathReason'] == 'Killed by a Wild Dog'
+
+
+def comparable_floor(state):
+    # Actor and item heap handles are allocated anew by the loader.
+    def object_key(obj):
+        raw = base64.b64decode(obj['state'])
+        return obj['index'], any(raw[:2]), any(raw[2:4]), raw[4:]
+    return dict(state, objects=list(map(object_key, state['objects'])))
+
+
+def load_floor(server, stream):
+    game = request(server, '/api/2/games/load', stream, 'application/octet-stream')
+    return '/api/2/games/' + game['id'], game['state']
+
+
+def check_native_floor(stream, case):
+    with tempfile.TemporaryDirectory() as directory:
+        file = Path(directory) / 'floor.sav'
+        file.write_bytes(stream)
+        native = subprocess.check_output([sys.executable, str(ROOT / 'analysis/check_episode_two_application_save.py'),
+                                          case, str(file)])
+        assert json.loads(native)['sha256'] == hashlib.sha256(stream).hexdigest()
+
+
 def check_fresh_four(base, saved, clock):
-    def comparable(state):
-        # Actor and item heap handles are allocated anew by the loader.
-        def object_key(obj):
-            raw = base64.b64decode(obj['state'])
-            return obj['index'], any(raw[:2]), any(raw[2:4]), raw[4:]
-        return dict(state, objects=list(map(object_key, state['objects'])))
-
-    def load(server, stream):
-        game = request(server, '/api/2/games/load', stream, 'application/octet-stream')
-        return '/api/2/games/' + game['id'], game['state']
-
-    path, _ = load(base, saved)
+    path, _ = load_floor(base, saved)
     for action in [6] * 3 + [7] * 6 + [10]:
         arrival = request(base, path + '/move', {'action': action})['state']
     assert (arrival['level'], arrival['x'], arrival['y'], arrival['clock']) == (4, 26, 24, 5001)
@@ -283,20 +371,13 @@ def check_fresh_four(base, saved, clock):
     assert hashlib.sha256(encoded).hexdigest() == 'da9913221c0d2d6079e7be0d35a038a7f0f4b06729ffe35563557bd690f5ed90'
     floor = request(base, path + '/save', binary_response=True)
 
-    def check_native(stream, case):
-        with tempfile.TemporaryDirectory() as directory:
-            file = Path(directory) / 'four.sav'
-            file.write_bytes(stream)
-            native = subprocess.check_output([sys.executable, str(ROOT / 'analysis/check_episode_two_application_save.py'),
-                                              case, str(file)])
-            assert json.loads(native)['sha256'] == hashlib.sha256(stream).hexdigest()
-
-    check_native(floor, '--check-fresh-four')
+    check_native_floor(floor, '--check-fresh-four')
 
     process, server = start_server(clock)
     try:
+        check_fresh_five(base, server, floor, fields)
         # A fresh ascent regenerates the smaller third floor over the wider fourth floor.
-        climbed, _ = load(server, floor)
+        climbed, _ = load_floor(server, floor)
         result = request(server, climbed + '/move', {'action': 9})
         assert result['message'] == 'The Giant Rat bites you!'
         returned = result['state']
@@ -310,12 +391,12 @@ def check_fresh_four(base, saved, clock):
         assert len(frame) == 937
         assert hashlib.sha256(encoded).hexdigest() == '9f102d8d3e590d6e49988e0329a95470e4515031c3bde262f19f7d5572a80007'
         upstairs = request(server, climbed + '/save', binary_response=True)
-        check_native(upstairs, '--check-four-return')
-        restored, other = load(base, upstairs)
+        check_native_floor(upstairs, '--check-four-return')
+        restored, other = load_floor(base, upstairs)
         assert request(base, restored + '/scene')['operations'] == frame
         # The Mace also receives a new heap handle.
         def without_ground_handles(state):
-            return dict(comparable(state), ground=[dict(item, handle=None) for item in state['ground']])
+            return dict(comparable_floor(state), ground=[dict(item, handle=None) for item in state['ground']])
         assert without_ground_handles(other) == without_ground_handles(returned)
         check_return_moves(base, server, upstairs, fields)
 
@@ -325,8 +406,8 @@ def check_fresh_four(base, saved, clock):
             (42, 'You find a trap!', 26, 5601,
              'd1e15b217f54205dab3cb6ff439c8526fda540c52056808a382915627bd0b76f'),
         ):
-            restarted, state = load(server, floor)
-            assert comparable(state) == comparable(arrival)
+            restarted, state = load_floor(server, floor)
+            assert comparable_floor(state) == comparable_floor(arrival)
             assert request(server, restarted + '/scene')['operations'] == draws
             result = request(server, restarted + '/move', {'action': action})
             assert result['message'] == message
@@ -334,10 +415,10 @@ def check_fresh_four(base, saved, clock):
             assert (state['x'], state['y'], state['clock'], state['health']) == (x, 24, tick, 10)
             assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == digest
             if action == 3:
-                assert comparable(request(base, path + '/move', {'action': action})['state']) == comparable(state)
+                assert comparable_floor(request(base, path + '/move', {'action': action})['state']) == comparable_floor(state)
             after = request(server, restarted + '/save', binary_response=True)
-            restored, other = load(base, after)
-            assert comparable(other) == comparable(state)
+            restored, other = load_floor(base, after)
+            assert comparable_floor(other) == comparable_floor(state)
             assert request(base, restored + '/scene')['operations'] == request(server, restarted + '/scene')['operations']
     finally:
         stop_server(process)

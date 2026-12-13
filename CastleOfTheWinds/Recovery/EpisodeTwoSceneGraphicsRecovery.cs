@@ -44,7 +44,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
     {
         byte[] data = world.Player.Data;
         ushort level = Word(data, 0x96);
-        bool freshDungeon = level == 4 && data[0x4fce] == 0 || level == 3 && HasOffMapActors(world);
+        bool freshDungeon = level is 4 or 5 && data[0x4fce] == 0 || level == 3 && HasOffMapActors(world);
         if ((level <= 2 || freshDungeon || level is >= 6 and <= 20) && ReadExecutableScene(image, world, level) is { } sceneGraphics)
             return sceneGraphics;
 #if GAME_DISTRIBUTION
@@ -408,13 +408,13 @@ public static class EpisodeTwoSceneGraphicsRecovery
             if (level >= 3)
             {
                 if (level == 4 && world.Player.Data[0x4fce] != 0 && tile is not (0 or 1 or 2 or 16 or 17 or 18 or 19 or 34 or >= 38 and <= 41 or 61 or 65 or 68)) return null;
-                if (level >= 5 && tile is not (0 or 1 or 18 or 19 or 34) && !(level is 8 or 9 && tile == 37) &&
+                if (level >= 5 && !(level == 5 && world.Player.Data[0x4fce] == 0) && tile is not (0 or 1 or 18 or 19 or 34) && !(level is 8 or 9 && tile == 37) &&
                     !(level == 16 && tile == 25) &&
                     !(level == 18 && tile == 37) &&
                     !(level == 19 && tile is 38 or 41) &&
                     !(level == 10 && tile is 2 or 16 or 25 or 31 or >= 38 and <= 41 or 61 or >= 65 and <= 68)) return null;
                 if (tile is 121 or 140) { x++; continue; }
-                if ((level == 3 || level == 4 && world.Player.Data[0x4fce] == 0) && tile is not (0 or 1 or 3 or 4 or 7 or 8 or 9 or 11 or 15 or 16 or 17 or 18 or 19 or 25 or 34 or 35 or >= 37 and <= 41 or 60 or 74 or
+                if ((level == 3 || level is 4 or 5 && world.Player.Data[0x4fce] == 0) && tile is not (0 or 1 or 3 or 4 or 7 or 8 or 9 or 11 or 15 or 16 or 17 or 18 or 19 or 25 or 34 or 35 or >= 37 and <= 41 or 60 or 74 or
                                  87 or 88 or 89 or >= 97 and <= 102 or >= 132 and <= 139)) return null;
             }
             int definition = 0xf5 + tile * 4;
@@ -736,13 +736,13 @@ public static class EpisodeTwoSceneGraphicsRecovery
                 if (!actorPositions.TryGetValue(actorHandle, out MapPosition position) ||
                     position.X != x || position.Y != y || !linkedActors.Add(actorHandle)) return false;
             }
-        // Returning from the wider fourth floor retains actors outside the visible 48 by 48 area.
-        if (level == 3 && data[0x4fce] is 0 or 4)
+        // Returning from a wider floor retains actors outside the current map.
+        if (level is 3 or 4 && data[0x4fce] is 0 or 4)
         {
             foreach (var (handle, position) in actorPositions)
             {
                 if (position.X < world.Width && position.Y < world.Height) continue;
-                if (position.X >= 56 || position.Y >= 56) return false;
+                if (position.X >= world.Width + 8 || position.Y >= world.Height + 8) return false;
                 byte index = data[0x0cf4 + (position.Y * 64 + position.X) * 3];
                 if (index == 0 || !world.MapObjects.TryGetValue(index, out var record) ||
                     record.Length != 8 || Word(record, 0) != handle) return false;

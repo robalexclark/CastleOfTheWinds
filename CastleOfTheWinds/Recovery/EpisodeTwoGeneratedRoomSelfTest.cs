@@ -3012,6 +3012,21 @@ public static class EpisodeTwoGeneratedRoomSelfTest
 
     static void ReplayNoTerminatingRoomConnectionGuard()
     {
+        // The required east exit already has a passage at (45,24). Keep the object at (45,25).
+        byte[] inherited = new byte[65536];
+        ItemStore.Put(inherited, 0x96, 5);
+        ItemStore.Put(inherited, 0x388, 64);
+        ItemStore.Put(inherited, 0x38a, 64);
+        for (int y = 24; y <= 30; y++) inherited[0xcf2 + (y * 64 + 45) * 3] = 4;
+        for (int x = 44; x <= 46; x++) inherited[0xcf2 + (24 * 64 + x) * 3] = 1;
+        inherited[0xcf4 + (25 * 64 + 45) * 3] = 21;
+        byte[] initial = inherited.ToArray();
+        uint seed = 123;
+        EpisodeTwoDungeonConnectionRules.Connect(inherited, new byte[256], new byte[256], [], 2,
+            12, 8, 33, 23, (_, _) => throw new InvalidOperationException(), ref seed);
+        if (seed != 123 || !inherited.AsSpan().SequenceEqual(initial))
+            throw new InvalidDataException("Reusing the Level 5 passage altered the map or consumed a target roll.");
+
         byte[] occupied = new byte[65536];
         ItemStore.Put(occupied, 0x96, 3);
         ItemStore.Put(occupied, 0x388, 48);

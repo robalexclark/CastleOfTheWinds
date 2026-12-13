@@ -1718,7 +1718,7 @@ public sealed class EpisodeTwoStartSession
         this.world = world;
         this.importedPartOne = importedPartOne;
         this.movementAllowed = movementAllowed;
-        this.coldStartConnector = coldStartConnector && !(Word(world.Player.Data, 0x0096) <= 4 &&
+        this.coldStartConnector = coldStartConnector && !(Word(world.Player.Data, 0x0096) <= 5 &&
             Word(world.Player.Data, 0x4fce) == 0);
         if (coldStartConnector && Word(world.Player.Data, 0x0096) == 6)
             ResumeLevelSix();
@@ -4336,7 +4336,7 @@ public sealed class EpisodeTwoStartSession
                 break;
             }
             // Distant actors can move throughout a loaded-floor Search without interrupting it.
-            if (coldStartConnector || Word(data, 0x96) == 4 && data[0x4fce] == 0) actorActive = false;
+            if (coldStartConnector || Word(data, 0x96) is 4 or 5 && data[0x4fce] == 0) actorActive = false;
             if (!allowCapturedLevelFourteenFrontier && (actorActive || HasNearbyScheduledCreature(data, stagedWorld)))
             {
                 messages.Add(OriginalTextRecovery.Read(image, 0x27f));
@@ -4836,10 +4836,11 @@ public sealed class EpisodeTwoStartSession
             Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) == "1d714155a3716d7225b97b418a535b743579e2a1cede5df8eb6bb50af423d55b" &&
             HashWorldHeap(stagedWorld) == "763ac8b2aecbf93325d9f508dd2075354e118490602a6cf10a65fe21e5c1db92";
         bool freshAscent = stairTransition && data[0x4fce] == 0 && Word(data, 0x0096) == 3 && destinationLevel == 2;
-        bool freshDescent = stairTransition && data[0x4fce] == 0 && Word(data, 0x0096) == 3 &&
-            destinationLevel == 4 && destinationEntry is 0 or 1 && Word(data, 0x3d9c + 4 * 36) == 0;
-        bool freshReturn = stairTransition && data[0x4fce] == 0 && Word(data, 0x0096) == 4 &&
-            destinationLevel == 3 && destinationEntry is 2 or 3 && Word(data, 0x3d9c + 3 * 36) == 0;
+        ushort currentLevel = Word(data, 0x0096);
+        bool freshDescent = stairTransition && data[0x4fce] == 0 && currentLevel is 3 or 4 &&
+            destinationLevel == currentLevel + 1 && destinationEntry is 0 or 1 && Word(data, 0x3d9c + destinationLevel * 36) == 0;
+        bool freshReturn = stairTransition && data[0x4fce] == 0 && currentLevel is 4 or 5 &&
+            destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 && Word(data, 0x3d9c + destinationLevel * 36) == 0;
         if ((data[0x4fce] != 1 && Word(data, 0x0096) != 2 && !capturedAlternateSeedStairEntry &&
              !freshReturn && !freshAscent && !freshDescent &&
              !capturedLevelThreeSpiderDescent && !capturedLevelFourSpiderReturn &&
@@ -5179,7 +5180,7 @@ public sealed class EpisodeTwoStartSession
             }
             else if (actor[1] == 66)
             {
-                if (!RunGeneratedGlobTurn(data, stagedWorld, actor, messages, out bool globActive))
+                if (!RunGeneratedGlobTurn(data, stagedWorld, actor, messages, out bool globActive, items))
                     throw new NotSupportedException($"C2 generated-floor Glob turn is unrecovered at ({actor[23]},{actor[22]}), flags 0x{ItemStore.Word(actor, 10):x4}, due 0x{due:x8}, world 0x{now:x8}, RNG 0x{ItemStore.Read32(data, 0x4fca):x8}.");
                 actorActive |= globActive;
             }
@@ -5457,7 +5458,7 @@ public sealed class EpisodeTwoStartSession
         actor.AsSpan(18).SequenceEqual(Convert.FromHexString("010001ff3712ffff0003c667fd070a0002000061"));
 
     internal bool RunGeneratedGlobParalysis(byte[] data, RecoveredEpisodeTwoStartWorld stagedWorld,
-        byte[] actor, List<string> messages)
+        byte[] actor, List<string> messages, ItemStore? items = null)
     {
         if (actor.Length != 38 || actor[6] == 0 || actor[21] is > 7 and not 0xff ||
             actor[24] == 0xff != (actor[25] == 0xff)) return false;
@@ -5473,13 +5474,12 @@ public sealed class EpisodeTwoStartSession
             ItemStore.Word(mapObject, 0) != ItemStore.Word(actor, 28))
             return false;
 
-        ItemStore? items = null;
         ushort floorList = ItemStore.Word(mapObject, 2);
         if (floorList != 0)
         {
             ushort loot = ItemStore.Word(actor, 8);
             if (loot == floorList) return false;
-            items = new ItemStore(stagedWorld, image);
+            items ??= new ItemStore(stagedWorld, image);
             byte[] contents = items.Record(floorList);
             ushort floorCount = ItemStore.Word(contents, 36), floorCapacity = ItemStore.Word(contents, 38);
             if (floorCount == 0 || floorCapacity != floorCount ||
@@ -5493,9 +5493,9 @@ public sealed class EpisodeTwoStartSession
             else
             {
                 byte[] destination = items.Record(loot);
-                if (destination.Length != 45 || ItemStore.Word(destination, 36) != 1 ||
-                    ItemStore.Word(destination, 38) != 1 || ItemStore.Word(destination, 43) == 0) return false;
-                _ = items.Record(ItemStore.Word(destination, 43));
+                if (destination.Length < 45 || ItemStore.Word(destination, 36) == 0 ||
+                    destination.Length != 40 + ItemStore.Word(destination, 38) * 5 ||
+                    items.Contents(loot).Contains((ushort)0)) return false;
                 if (stagedWorld.Player.Items is not IDictionary<ushort, byte[]> liveItems ||
                     !liveItems.ContainsKey(loot) || !liveItems.ContainsKey(floorList)) return false;
                 // Native append can partially succeed; test the full merge before touching the live floor list.
@@ -5508,6 +5508,7 @@ public sealed class EpisodeTwoStartSession
                 liveItems.Remove(floorList);
             }
             ItemStore.Put(mapObject, 2, 0);
+            mapObject.CopyTo(items.Record(objectHandle), 0);
         }
 
         if (adjacent && EpisodeTwoCreatureAttackActions.RunGlobParalysis(data, actor, image, messages)) return true;
@@ -5523,7 +5524,7 @@ public sealed class EpisodeTwoStartSession
     }
 
     internal bool RunGeneratedGlobTurn(byte[] data, RecoveredEpisodeTwoStartWorld stagedWorld,
-        byte[] actor, List<string> messages, out bool active)
+        byte[] actor, List<string> messages, out bool active, ItemStore? items = null)
     {
         active = false;
         uint random = ItemStore.Read32(data, 0x4fca);
@@ -5533,7 +5534,7 @@ public sealed class EpisodeTwoStartSession
         if (clockOnly) return true;
         if ((actor[10] & 1) == 0 || BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14)) >=
             BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x3d0a))) return false;
-        active = RunGeneratedGlobParalysis(data, stagedWorld, actor, messages);
+        active = RunGeneratedGlobParalysis(data, stagedWorld, actor, messages, items);
         return active;
     }
 
@@ -6542,9 +6543,9 @@ public sealed class EpisodeTwoStartSession
         ItemStore items, byte[] actor, MapPosition destination, uint? clock = null)
     {
         int width = stagedWorld.Width, height = stagedWorld.Height;
-        // Creatures inherited from the larger fourth floor still take turns beyond the viewport.
-        if (Word(data, 0x96) == 3 && data[0x4fce] == 0 && (actor[23] >= width || actor[22] >= height))
-            width = height = 56;
+        // Creatures inherited from the larger floor still take turns beyond the viewport.
+        if (Word(data, 0x96) is 3 or 4 && data[0x4fce] == 0 && (actor[23] >= width || actor[22] >= height))
+            width = height = width + 8;
         var indices = new byte[height * 64];
         for (int y = 0; y < height; y++)
         for (int x = 0; x < width; x++)

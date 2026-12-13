@@ -1,6 +1,6 @@
 from pathlib import Path
 import sys
-RESUME_SAVE = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] in ("--check-level-two-resume", "--check-fresh-staff", "--check-level-three", "--check-fresh-town", "--check-fresh-corridor", "--check-fresh-encounter", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-fresh-four", "--check-four-return") else None
+RESUME_SAVE = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] in ("--check-level-two-resume", "--check-fresh-staff", "--check-level-three", "--check-fresh-town", "--check-fresh-corridor", "--check-fresh-encounter", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot") else None
 FRESH_CASE = sys.argv[1] if RESUME_SAVE else None
 MULTICACHE_PROBE = sys.argv[1:] == ["--native-multicache"]
 ACTIVE_LEVEL_PROBE = sys.argv[1:] in (["--native-active-floor"], ["--native-active-floor-cold"],
@@ -745,7 +745,7 @@ run_code = '''        if C2_WRITER_PROBE:
             cpu.mem_write(0xE0000, bytes(0x10000))
             heap.clear(); namespace["global_blocks"].clear()
             # Use the generated-floor cold probe heap for the larger fresh Level 3 object graph.
-            namespace["next_handle"], namespace["next_pointer"] = 0x6000, 0xD000 if FRESH_CASE in ("--check-fresh-staff", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-fresh-four", "--check-four-return") else 0xF000
+            namespace["next_handle"], namespace["next_pointer"] = 0x6000, 0xD000 if FRESH_CASE in ("--check-fresh-staff", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot") else 0xF000
             namespace["next_global_handle"][0], namespace["next_global_offset"][0] = 0xA000, 0x1000
             writer_active[0] = False
             file_position[0] = 128
@@ -803,17 +803,40 @@ run_code = '''        if C2_WRITER_PROBE:
             cold_data = bytes(cpu.mem_read(data_base, 0x10000))
             if RESUME_SAVE:
                 assert stopped and file_position[0] == len(stream) and not namespace["status_calls"], (stopped, file_position[0], len(stream), namespace["status_calls"])
-                if FRESH_CASE in ("--check-fresh-four", "--check-four-return"):
-                    returning = FRESH_CASE == "--check-four-return"
+                floors = {
+                    "--check-four-return": (3, 2, 38, 9, 5026, 20),
+                    "--check-fresh-four": (4, 24, 26, 10, 5001, 16),
+                    "--check-five": (5, 23, 25, 10, 5301, 22),
+                    "--check-five-loot": (5, 21, 34, 10, 5526, 22),
+                    "--check-five-search": (5, 23, 25, 10, 5901, 22),
+                }
+                if FRESH_CASE in floors:
+                    level, row, column, health, clock, count = floors[FRESH_CASE]
                     assert cpu.reg_read(namespace["UC_X86_REG_AX"]) == 1
                     assert namespace["next_pointer"] <= 0xf000
-                    assert cold_data[0x96:0x98] == bytes([3 if returning else 4, 0]) and cold_data[0x4fce] == 0
-                    assert cold_data[0x4e22:0x4e24] == bytes([2, 38] if returning else [24, 26])
-                    assert struct.unpack_from("<HHHH", cold_data, 0x4e02) == (9 if returning else 10, 10, 5, 5)
-                    assert struct.unpack_from("<I", cold_data, 0x3d0a)[0] == (5026 if returning else 5001)
-                    roster = heap[struct.unpack_from("<H", cold_data, 0x4fd2)[0]][0]
-                    assert struct.unpack_from("<H", cold_data, roster)[0] == (20 if returning else 16)
-                    print(json.dumps({"nativeFour": True, "sha256": hashlib.sha256(stream).hexdigest()}))
+                    assert cold_data[0x96:0x98] == bytes([level, 0]) and cold_data[0x4fce] == 0
+                    assert cold_data[0x4e22:0x4e24] == bytes([row, column])
+                    assert struct.unpack_from("<HHHH", cold_data, 0x4e02) == (health, 10, 5, 5)
+                    assert struct.unpack_from("<I", cold_data, 0x3d0a)[0] == clock
+
+                    def pointer_at(offset):
+                        return heap[struct.unpack_from("<H", cold_data, offset)[0]][0]
+
+                    roster = pointer_at(0x4fd2)
+                    assert struct.unpack_from("<H", cold_data, roster)[0] == count
+                    if level == 5:
+                        actors = [pointer_at(roster + 4 + i * 2) for i in range(count)]
+                        glob, = [actor for actor in actors if cold_data[actor + 1] == 66]
+                        loot = pointer_at(glob + 8)
+                        expected = ['0704c832', '0a020000']
+                        if clock == 5526:
+                            expected.extend(['0701e803', '07000000', '020eb004', '0e011900'])
+                        if clock == 5901:
+                            expected.extend(['0701e803', '021adc05'])
+                        assert struct.unpack_from("<H", cold_data, loot + 36)[0] == len(expected)
+                        children = [pointer_at(loot + 43 + 5 * i) for i in range(len(expected))]
+                        assert [cold_data[item:item + 4].hex() for item in children] == expected
+                    print(json.dumps({"nativeLevel": level, "sha256": hashlib.sha256(stream).hexdigest()}))
                     raise SystemExit(0)
                 if FRESH_CASE == "--check-ascent":
                     assert cpu.reg_read(namespace["UC_X86_REG_AX"]) == 1

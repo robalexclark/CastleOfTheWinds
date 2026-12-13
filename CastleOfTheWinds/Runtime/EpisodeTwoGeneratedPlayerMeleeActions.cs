@@ -218,6 +218,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
              actor[1] == 14 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("0428003204000061")) ||
              actor[1] == 15 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("0428004204000071")) ||
              actor[1] == 74 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("0512020105120231")) ||
+             actor[1] == 94 && actor[34..] is [2, 0x28, 0, 0x42, 2, 0x2a, 0, 0x61] ||
              actor[1] == 100 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("02280062042a0061")) ||
              actor[1] == 101 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("04280042042a0071"))) ||
          actor.Length == 50 && actor[18] == 4 &&
@@ -284,6 +285,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(level == 3 && actor[1] == 80 && flags is 0x010e or 0x010f or 0x87 or 0x187) &&
                 !(iceDevil && flags is 0x010f or 0x87 or 0x187) &&
                 !(levelFiveGiantScorpion && flags == 0x87) &&
+                !(level == 5 && actor[1] == 94 && flags is 0x010f or 0x87 or 0x187) &&
                 !(levelFiveCapturedMeleeRecord && actor[1] == 93 && flags == 0x87) &&
                 !(levelNineCreature && flags is 0x010f or 0x040f or 0x050f) &&
                 !(levelElevenBullMan && flags == 0x0e) &&

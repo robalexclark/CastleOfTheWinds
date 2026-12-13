@@ -30,11 +30,11 @@ public static class EpisodeTwoDungeonConnectionRules
 
         bool reuseBackground = false;
         if (roomRecord.IsEmpty && HasNoEmptyTargetEdge(data, mapWidth, mapHeight, direction,
-                roomWidth, roomHeight, originX, originY, out bool onlyBackground))
+                roomWidth, roomHeight, originX, originY, out bool onlyBackground, out bool hasPassage))
         {
             // 1038:1328 retries this same side forever. Keep the existing passage
             // when the room already has one, without drawing a new random target.
-            if (additionalConnection)
+            if (additionalConnection || hasPassage && Word(data, 0x96) == 5 && data[0x4fce] == 0)
             {
                 random = state;
                 return;
@@ -109,9 +109,10 @@ public static class EpisodeTwoDungeonConnectionRules
     }
 
     static bool HasNoEmptyTargetEdge(ReadOnlySpan<byte> data, ushort mapWidth, ushort mapHeight,
-        ushort direction, ushort roomWidth, ushort roomHeight, ushort originX, ushort originY, out bool onlyBackground)
+        ushort direction, ushort roomWidth, ushort roomHeight, ushort originX, ushort originY, out bool onlyBackground, out bool hasPassage)
     {
         onlyBackground = true;
+        hasPassage = false;
         int count = direction is 0 or 4 ? roomWidth : roomHeight;
         if (count <= 1) return false;
         for (int offset = 1; offset < count; offset++)
@@ -131,6 +132,12 @@ public static class EpisodeTwoDungeonConnectionRules
             if ((uint)x >= mapWidth || (uint)y >= mapHeight) return false;
             int cell = Offset(data, (ushort)x, (ushort)y);
             if (data[cell] == 0) return false;
+            if (data[cell] == 1 && data[cell + 2] == 0 &&
+                (direction is 0 or 4 ? y > 0 && y + 1 < mapHeight : x > 0 && x + 1 < mapWidth))
+            {
+                int stride = direction switch { 0 => -192, 2 => 3, 4 => 192, _ => -3 };
+                hasPassage |= data[cell - stride] == 1 && data[cell + stride] == 1;
+            }
             onlyBackground &= y >= 25 && data[cell] == 4 && data[cell + 1] == 6 && data[cell + 2] == 0;
         }
         return true;
