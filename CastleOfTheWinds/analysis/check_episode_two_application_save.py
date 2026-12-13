@@ -1,7 +1,7 @@
 from pathlib import Path
 import sys
 LOWER_ROUTES = {
-    "--check-twenty-six-alternate": tuple(map(int, "446667767")),
+    "--check-twenty-six-alternate": tuple(map(int, "4466677677788")),
     "--check-twenty-six-entry": (5, 5, 5),
     "--check-twenty-six-west": (6, 6, 6, 6),
     "--check-twenty-five-entry": (5, 5, 5),
@@ -1026,11 +1026,12 @@ run_code = '''        if C2_WRITER_PROBE:
                             assert namespace["status_calls"] == [[1,
                                 "The Berserker attacks you 2 times and hits you 1 time!" if berserker else "The Bear-Man hits you!"]]
                         elif level == 26 and alternate_stair:
-                            assert end[0x4fce] == 0 and end[0x4e22:0x4e24] == bytes((12, 10))
-                            assert struct.unpack_from("<h", end, 0x4e02)[0] == 2
-                            assert struct.unpack_from("<I", end, 0x3d0a)[0] == 35316
-                            assert end[0x4fca:0x4fce].hex() == "4d0801c8"
-                            assert namespace["status_calls"] == []
+                            assert end[0x4fce] == 0 and end[0x4e22:0x4e24] == bytes((10, 6))
+                            assert struct.unpack_from("<h", end, 0x4e02)[0] == 3
+                            assert struct.unpack_from("<I", end, 0x3d0a)[0] == 35464
+                            assert end[0x4fca:0x4fce].hex() == "590f3606"
+                            assert end[0xcf2 + (64*11+10)*3] == 42
+                            assert namespace["status_calls"] == [[1, "You see a door smashed open!"]]
                         elif level == 26:
                             west = actions[0] == 6
                             assert end[0x4fce] == (0 if west else 4)

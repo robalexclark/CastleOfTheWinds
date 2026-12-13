@@ -7100,7 +7100,8 @@ public sealed class EpisodeTwoStartSession
                 int distance = MovementRules.GetDistance(origin, actorTarget);
                 byte range = creatureCode[0x00bd + actor[1] * 0x12 + 4];
                 int targetCell = 0x0cf2 + (actorTarget.Y * 64 + actorTarget.X) * 3;
-                bool visible = (distance < range || (data[targetCell + 1] & 4) != 0) &&
+                // Species 48 keeps its initial sight result across multiple steps in one scheduled turn.
+                bool visible = actor[1] == 48 ? seesPlayerAtHandlerEntry : (distance < range || (data[targetCell + 1] & 4) != 0) &&
                     VisibilityRules.HasLineOfSight(origin, actorTarget, point =>
                         (terrainDefinitions[0xf6 + data[0x0cf2 + (point.Y * 64 + point.X) * 3] * 4] & 0x40) == 0);
                 bool viewport = origin.X >= BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x3d84)) &&

@@ -1271,14 +1271,24 @@ def check_twenty_five_descent(server, restart_server, path, check):
     assert frame == request(server, west + '/scene')['operations']
     draws = [[op[k] for k in ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'mirrored')] for op in frame]
     assert hashlib.sha256(json.dumps(draws).encode()).hexdigest() == '0f05761114b56df41adf31149664b7e6a68ebb5618c4bd261c4573990d0e6dd4'
-    for direction, expected in zip('446667767', (
-            'b2d1a308', '8751a9b2', '4323b0aa', 'a8a319c4', '654c4887', 'ceb815db', 'cc9a7a28', '583d3299', '4d0801c8'), strict=True):
+    for direction, expected in zip('4466677677788', (
+            'b2d1a308', '8751a9b2', '4323b0aa', 'a8a319c4', '654c4887', 'ceb815db', 'cc9a7a28', '583d3299', '4d0801c8',
+            '9fe1d549', '426a71ef', 'd7c9f86c', '590f3606'), strict=True):
         turn = request(restart_server, again + '/move', {'action': int(direction)})
-        assert not turn['message']
+        if turn['state']['clock'] == 35353:
+            assert turn['message'] == 'You see a door smashed open!'
+        else:
+            assert not turn['message']
         moved = request(restart_server, again + '/save', binary_response=True)
         offset = struct.unpack_from('<H', moved, 12)[0]
         assert moved[offset+60:offset+64].hex() == expected
-    check(turn['state'], (26, 10, 12, 35316, 2), '9c51521b9099671e255ae84700cba4f0c2e9c2b6ddaf12054a571e84500e5799')
+    check(turn['state'], (26, 6, 10, 35464, 3), 'b1e5d0ae354a23b5e7a716f5ecd62ac5a4c09b892eb5613ced975859a067b025')
+    stairs, restored = load_floor(server, moved)
+    assert comparable_floor(turn['state']) == comparable_floor(restored)
+    frame = request(server, stairs + '/scene')['operations']
+    assert frame == request(restart_server, again + '/scene')['operations']
+    draws = [[op[k] for k in ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'mirrored')] for op in frame]
+    assert hashlib.sha256(json.dumps(draws).encode()).hexdigest() == '3cdb00a4dcd4976be16da57e237fb9126aa5cd9fa0840a86fb05c4971d84ef5a'
 
 
 def check_twenty_six_descent(server, restart_server, path, check):
