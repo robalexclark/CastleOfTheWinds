@@ -5144,6 +5144,7 @@ public sealed class EpisodeTwoStartSession
             else if (Word(data, 0x96) == 5 && data[0x4fce] == 0 && actor[1] == 96 && due > now && (actor[10] & 1) != 0)
                 continue;
             else if (due >= now && (levelTenArrival && actor[1] is 22 or 23 or 96 ||
+                     levelTenArrival && actor[1] == 0 && (actor[10] & 1) == 0 ||
                      stairArrival && Word(data, 0x96) is 11 or 12 && data[0x4fce] == 0 && actor[1] is 0 or 5 or 22 or 23 or 118 ||
                      Word(data, 0x96) == 12 && data[0x4fce] == 0 && actor[1] == 22 && (actor[10] & 1) != 0))
             {
