@@ -5057,7 +5057,8 @@ public sealed class EpisodeTwoStartSession
             else if (actor[1] == 120)
             {
                 if (!EpisodeTwoCreatureMovementRules.TryRunSpecies120NoDueTurn(data, actor,
-                        image.Data(image.Segments[15]), terrainDefinitions, out _))
+                        image.Data(image.Segments[15]), terrainDefinitions, out actorActive) &&
+                    !RunGeneratedDefaultActor(data, stagedWorld, items, actor, actorTarget, now, messages))
                     throw new NotSupportedException($"C2 species120 due turn is unrecovered at ({actor[23]},{actor[22]}), flags 0x{ItemStore.Word(actor, 10):x4}, due 0x{due:x8}, world 0x{now:x8}, RNG 0x{ItemStore.Read32(data, 0x4fca):x8}.");
             }
             else if (actor[1] == 24)
@@ -6571,9 +6572,10 @@ public sealed class EpisodeTwoStartSession
             actor[24] == 0xff != (actor[25] == 0xff) && actor[1] is not (24 or 97) && !allowCapturedMixedTargetSentinel &&
             !(allowCapturedSpecialDescriptor && Word(data, 0x0096) == 20 && actor[1] == 119 ||
               allowCapturedSpecies79MixedSentinel && Word(data, 0x0096) == 20 && actor[1] == 79 ||
-              levelFiveGiantScorpionMixedSentinel)) return false;
+              levelFiveGiantScorpionMixedSentinel ||
+              actor[1] == 113 && actor[24] == 0xff && actor[25] < 64)) return false;
         if (!allowCapturedSpecialDescriptor && Enumerable.Range(0, actor[18])
-            .Any(index => (actor[36 + index * 4] & 1) != 0)) return false;
+            .Any(index => (actor[36 + index * 4] & 1) != 0) && actor[1] != 120) return false;
         byte[] creatureCode = image.Data(image.Segments[15]);
         byte[] creatureDefinitions = creatureCode;
         uint random = ItemStore.Read32(data, 0x4fca);
@@ -6678,6 +6680,10 @@ public sealed class EpisodeTwoStartSession
         int handlerPlayerCell = 0x0cf2 + (handlerPlayer.Y * 64 + handlerPlayer.X) * 3;
         bool seesPlayerAtHandlerEntry = handlerLineOfSight &&
             (handlerDistance < handlerRange || (data[handlerPlayerCell + 1] & 4) != 0);
+        // Episode II segment 16, 2b9e-2bb6. Only the ordinary pursuit branch is supported.
+        if (actor[1] == 120 && due < now &&
+            (!seesPlayerAtHandlerEntry || handlerDistance <= 1 || Word(actor, 32) != 0 || Next(100) < 20))
+            return false;
         if (actor[1] == 96 && due < now && MovementRules.GetDistance(
                 new(actor[23], actor[22]), actorTarget) == 1)
         {

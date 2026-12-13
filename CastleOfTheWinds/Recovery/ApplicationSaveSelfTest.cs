@@ -1022,6 +1022,25 @@ public static class ApplicationSaveSelfTest
                     AppendMovement(hash, run.World);
                     if (Convert.ToHexStringLower(hash.GetHashAndReset()) != expectedRepeat)
                         throw new InvalidDataException($"Level {floorLevel} repeated Search differs after reload={run == resumedSearch}: {repeat.Message}.");
+                    if (floorLevel == 18)
+                    {
+                        // Search twice, then revisit the cached Level 17 twice.
+                        string[] stairTurns =
+                        [
+                            "f18f55000f08f5995194133567ed1103c25fb5552403ce43fe0d7bb18bef6313",
+                            "332521e578a2339d4898cf438c42b00345b51e9014972649a0f5d01960643ba3",
+                            "7c5e54f809f170e60713f900087916df4e96a75ac6f53b1f08d77a9c4cd800f4",
+                            "237f9392ed73533ee31823e2bb566febecdcbfcfb4c29b12c0d7772e7964daa9",
+                        ];
+                        for (int step = 0; step < stairTurns.Length; step++)
+                        {
+                            run.Move((ushort)(9 + step % 2));
+                            AppendMovement(hash, run.World);
+                            if (Convert.ToHexStringLower(hash.GetHashAndReset()) != stairTurns[step])
+                                throw new InvalidDataException($"Repeated staircase turn {step} differs from native.");
+                            _ = run.Scene();
+                        }
+                    }
                 }
             }
         }

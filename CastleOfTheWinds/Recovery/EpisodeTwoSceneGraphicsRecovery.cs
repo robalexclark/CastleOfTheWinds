@@ -402,11 +402,11 @@ public static class EpisodeTwoSceneGraphicsRecovery
             if (level >= 3)
             {
                 if (level == 4 && tile is not (0 or 1 or 2 or 16 or 17 or 18 or 19 or 34 or >= 38 and <= 41 or 61 or 65 or 68)) return null;
-                if (level >= 5 && tile is not (0 or 1 or 18 or 34) && !(level is 8 or 9 && tile == 37) &&
+                if (level >= 5 && tile is not (0 or 1 or 18 or 19 or 34) && !(level is 8 or 9 && tile == 37) &&
                     !(level == 16 && tile == 25) &&
-                    !(level == 18 && tile is 19 or 37) &&
+                    !(level == 18 && tile == 37) &&
                     !(level == 19 && tile is 38 or 41) &&
-                    !(level == 10 && tile is 2 or 16 or 19 or 25 or 31 or >= 38 and <= 41 or 61 or >= 65 and <= 68)) return null;
+                    !(level == 10 && tile is 2 or 16 or 25 or 31 or >= 38 and <= 41 or 61 or >= 65 and <= 68)) return null;
                 if (tile is 121 or 140) { x++; continue; }
                 if (level == 3 && tile is not (0 or 1 or 3 or 4 or 7 or 8 or 9 or 11 or 15 or 16 or 17 or 18 or 19 or 25 or 34 or >= 37 and <= 41 or 60 or 74 or
                                  87 or 88 or 89 or >= 97 and <= 102 or >= 132 and <= 139)) return null;

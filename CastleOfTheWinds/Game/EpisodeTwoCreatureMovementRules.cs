@@ -31,7 +31,15 @@ public static class EpisodeTwoCreatureMovementRules
             if (wake.Value != 0) actor[10] |= 1;
         }
         uint now = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x3d0a));
-        if (active && BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14)) < now) return false;
+        // An actor sharing the arrival stair synchronizes without pursuing the player.
+        if (distance == 0 && flags == 0x050f && data[0x0cf2 + (origin.Y * 64 + origin.X) * 3] is 18 or 19)
+        {
+            actor[11] &= 0xfe;
+            BinaryPrimitives.WriteUInt32LittleEndian(actor.AsSpan(14), now);
+            return true;
+        }
+        active = (actor[10] & 1) != 0;
+        if (active) return BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14)) >= now;
         BinaryPrimitives.WriteUInt32LittleEndian(actor.AsSpan(14), now);
         return true;
     }
