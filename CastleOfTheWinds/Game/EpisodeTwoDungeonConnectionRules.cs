@@ -28,7 +28,7 @@ public static class EpisodeTwoDungeonConnectionRules
                 direction = (ushort)(mapWidth - roomHeight - originY < originY ? 0 : 4);
         }
 
-        bool reuseBackground = false;
+        bool reuseBackground = false, findBackground = false;
         if (roomRecord.IsEmpty && HasNoEmptyTargetEdge(data, mapWidth, mapHeight, direction,
                 roomWidth, roomHeight, originX, originY, out bool onlyBackground, out bool hasPassage))
         {
@@ -42,8 +42,9 @@ public static class EpisodeTwoDungeonConnectionRules
             // A fresh Level 3 can inherit plain terrain outside the 25-row fixed area.
             // Keep the original random target and let Carve replace that one cell.
             reuseBackground = onlyBackground && Word(data, 0x96) == 3 && data[0x4fce] == 0;
-            if (!reuseBackground)
-                throw new NotSupportedException("C2 native room-connection retry has no empty target edge cell and cannot terminate.");
+            findBackground = Word(data, 0x96) is 5 or 6 && data[0x4fce] == 0;
+            if (!reuseBackground && !findBackground)
+                RefuseBlockedEdge();
         }
 
         ushort startX, startY, targetX, targetY;
@@ -58,7 +59,43 @@ public static class EpisodeTwoDungeonConnectionRules
                 _ => throw new InvalidOperationException()
             };
         }
-        while (!reuseBackground && roomRecord.IsEmpty && data[Offset(data, targetX, targetY)] != 0);
+        while (!reuseBackground && !findBackground && roomRecord.IsEmpty && data[Offset(data, targetX, targetY)] != 0);
+
+        if (findBackground)
+        {
+            // The original would retry forever. Scan from its rolled target without
+            // consuming additional random numbers or crossing objects or special tiles.
+            bool vertical = direction is 0 or 4;
+            int first = (vertical ? originX : originY) + 1;
+            int count = (vertical ? roomWidth : roomHeight) - 1;
+            int rolled = vertical ? targetX : targetY;
+            int stride = direction switch { 0 => -192, 2 => 3, 4 => 192, _ => -3 };
+            int length = vertical ? Math.Abs(startY - targetY) : Math.Abs(startX - targetX);
+            if (startX >= mapWidth || startY >= mapHeight || length < 2) RefuseBlockedEdge();
+            bool found = false;
+            for (int i = 0; i < count; i++)
+            {
+                ushort coordinate = (ushort)(first + (rolled - first + i) % count);
+                if (vertical) startX = targetX = coordinate;
+                else startY = targetY = coordinate;
+                int cell = Offset(data, targetX, targetY);
+                if (targetY < 25 || data[cell] is not (4 or 7) || data[cell + 1] != 6 || data[cell + 2] != 0) continue;
+                found = true;
+                for (int step = 1; step < length; step++)
+                {
+                    cell += stride;
+                    if (data[cell] == 1) break;
+                    if (data[cell + 2] != 0 || !(data[cell] == 0 || data[cell] is 4 or 7 && data[cell + 1] == 6))
+                    {
+                        found = false;
+                        break;
+                    }
+                }
+                if (found) break;
+            }
+            if (!found)
+                RefuseBlockedEdge();
+        }
 
         EpisodeTwoDungeonCorridorRules.Carve(data, tileAppearances, tileFloorClasses,
             direction, direction, new((short)startX, (short)startY), new((short)targetX, (short)targetY),
@@ -106,6 +143,11 @@ public static class EpisodeTwoDungeonConnectionRules
             ushort value = unchecked((ushort)(edge - roll - 6));
             return value == 0 ? (ushort)1 : value;
         }
+    }
+
+    static void RefuseBlockedEdge()
+    {
+        throw new NotSupportedException("C2 native room-connection retry has no empty target edge cell and cannot terminate.");
     }
 
     static bool HasNoEmptyTargetEdge(ReadOnlySpan<byte> data, ushort mapWidth, ushort mapHeight,

@@ -3027,6 +3027,37 @@ public static class EpisodeTwoGeneratedRoomSelfTest
         if (seed != 123 || !inherited.AsSpan().SequenceEqual(initial))
             throw new InvalidDataException("Reusing the Level 5 passage altered the map or consumed a target roll.");
 
+        // Block every possible corridor one row beyond the target edge. A free
+        // target alone must never authorize cutting through an existing object.
+        foreach (ushort level in new ushort[] { 5, 6 })
+        {
+            byte[] blocked = new byte[65536];
+            ItemStore.Put(blocked, 0x96, level);
+            ItemStore.Put(blocked, 0x388, 64);
+            ItemStore.Put(blocked, 0x38a, 64);
+            for (int x = 25; x <= 36; x++)
+            {
+                int cell = 0xcf2 + (38 * 64 + x) * 3;
+                blocked[cell] = 4;
+                blocked[cell + 1] = 6;
+                blocked[cell - 192 + 2] = (byte)x;
+            }
+            var unchanged = blocked.ToArray();
+            uint roll = 2020096833;
+            try
+            {
+                EpisodeTwoDungeonConnectionRules.Connect(blocked, new byte[256], new byte[256], [], 0,
+                    13, 8, 24, 39, (_, _) => throw new InvalidOperationException(), ref roll);
+                throw new InvalidDataException("A required corridor crossed an occupied cell.");
+            }
+            catch (NotSupportedException exception) when (exception.Message ==
+                "C2 native room-connection retry has no empty target edge cell and cannot terminate.")
+            {
+                if (roll != 2020096833 || !blocked.AsSpan().SequenceEqual(unchanged))
+                    throw new InvalidDataException("Refusing the corridor altered its map or random state.");
+            }
+        }
+
         byte[] occupied = new byte[65536];
         ItemStore.Put(occupied, 0x96, 3);
         ItemStore.Put(occupied, 0x388, 48);

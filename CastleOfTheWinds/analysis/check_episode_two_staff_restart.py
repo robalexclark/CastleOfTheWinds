@@ -313,6 +313,28 @@ def check_fresh_six(base, server, five, fields):
         landing = request(server, clear + '/move', {'action': action})['state']
     check(landing, (6, 31, 52, 7451, 10), 'a9bf5c7ca2e95e49f6f0cdbe5d03d5e42d0afb42b03508f6c4b2757455d50922')
     saved = request(server, clear + '/save', binary_response=True)
+    # These clocks reached a nonterminating occupied edge in the original algorithm.
+    # The hashes pin the port's intentional fallback, not native output.
+    for second, x, y, hp, digest in (
+        (3, 14, 54, 10, 'b6835924a426a9a60ec7c8faebe5d2b13975d3acc75425b43d1af08c56f29cfe'),
+        (4, 59, 1, 10, 'e63ed838058b82ad4315ef561b38dc5f4df89dec83635299f341b33959a7d50e'),
+        (5, 46, 34, 10, 'd4ee7417a15743f05fae458cae109ce842a2b694c4623d0bb3efd1897f5a135c'),
+        (7, 40, 58, 4, 'f31724fe8d163b6552488130002b83d0eb00dbff9470a064c483726612094d97'),
+        (59, 50, 53, 10, '1b588de697da5873de84ace766af7975c5496b29fe2554ee2291fe04ffa111af'),
+    ):
+        process, host = start_server(f'1993-08-07T14:22:{second:02}+00:00')
+        try:
+            path, _ = load_floor(host, saved)
+            arrival = request(host, path + '/move', {'action': 9})['state']
+            check(arrival, (5, x, y, 7476, hp), digest)
+            frame = request(host, path + '/scene')['operations']
+            stream = request(host, path + '/save', binary_response=True)
+            again, other = load_floor(base, stream)
+            assert comparable_floor(other) == comparable_floor(arrival)
+            assert request(base, again + '/scene')['operations'] == frame
+        finally:
+            stop_server(process)
+
     upstairs, _ = load_floor(base, saved)
     result = request(base, upstairs + '/move', {'action': 9})
     assert result['message'] is None
