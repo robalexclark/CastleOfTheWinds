@@ -970,7 +970,7 @@
     },
     {
       "path": "Recovery/EpisodeTwoCreatureAttackTextRecovery.cs",
-      "sha256": "c996237db93e9b0d4158e0abd34cb520a77fca727e5c25983369abf48bedf02a",
+      "sha256": "a3775ec81bd6af610485135d1b12d455d74ba374a2d8154b652631c99ee04ac0",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1012,7 +1012,7 @@
     },
     {
       "path": "Recovery/EpisodeTwoPlayerAttackTextRecovery.cs",
-      "sha256": "02c21e636e417f444660a93a4535f687cd603ed82a84a589c8b67681678f1c44",
+      "sha256": "9d9d427360a4a05271bf6f0dcf34d0b0c767c754742b3c8d1c82a448afd33fec",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1024,7 +1024,7 @@
     },
     {
       "path": "Recovery/EpisodeTwoSceneGraphicsRecovery.cs",
-      "sha256": "bad348b52bc360b6a30772aec22e9cb67069b1d6913b84e2ec60bf47efff0732",
+      "sha256": "1a1f34d7dd1bf266f0b9605d366371528dfb74b1ead8e110cf7a691db3000311",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1326,7 +1326,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoCreatureAttackActions.cs",
-      "sha256": "4f2515beba9968fa8f4aac5228be29d2124f46c64baace1d0d9daf938ae6e69a",
+      "sha256": "49e859954570dcf52a9a0d97f6f12c1141d7d111e2a6bff7f50d833e3c931fc1",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1368,7 +1368,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoGeneratedPlayerMeleeActions.cs",
-      "sha256": "51c6833b4c7c22ccaa9ece5096e3003343a3724748bb5e2e0d883123d55156b1",
+      "sha256": "bd0b4e04d045f6a5089d27d1388e5abb8ecab36eb3e6073d6144332a5b02bcc7",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1404,7 +1404,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "41bd0a47907808c9cda93cfcfdef318c7a752e2dafe6109af97cb47ac0235134",
+      "sha256": "c219eaacc45ddef97c1a544b36458b93144ef95076d8b70f019b9855fc92e6a2",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

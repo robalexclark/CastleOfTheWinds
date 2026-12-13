@@ -28,7 +28,7 @@ internal static class EpisodeTwoCreatureAttackTextRecovery
         }
         if (type is 9 or 14)
         {
-            if (species != 80 && (species is not (74 or 79) || type != 9) || repeats != 1 || hits is < 0 or > 1)
+            if (species != 80 && (species is not (74 or 77 or 79) || type != 9) || repeats != 1 || hits is < 0 or > 1)
                 throw new NotSupportedException("C2 touch text requires one supported creature attack."); // recovery-guard: e2-actor-scheduler
             byte[] wightCode = image.Data(image.Segments[15]);
             ushort wightNameId = (ushort)(BinaryPrimitives.ReadUInt16LittleEndian(wightCode.AsSpan(0xc32 + species * 2)) & 0x3fff);

@@ -1,6 +1,6 @@
 from pathlib import Path
 import sys
-RESUME_SAVE = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] in ("--check-level-two-resume", "--check-fresh-staff", "--check-level-three", "--check-fresh-town", "--check-fresh-corridor", "--check-fresh-encounter", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day", "--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east") else None
+RESUME_SAVE = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] in ("--check-level-two-resume", "--check-fresh-staff", "--check-level-three", "--check-fresh-town", "--check-fresh-corridor", "--check-fresh-encounter", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day", "--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east", "--check-twelve-wight") else None
 FRESH_CASE = sys.argv[1] if RESUME_SAVE else None
 MULTICACHE_PROBE = sys.argv[1:] == ["--native-multicache"]
 ACTIVE_LEVEL_PROBE = sys.argv[1:] in (["--native-active-floor"], ["--native-active-floor-cold"],
@@ -746,7 +746,7 @@ run_code = '''        if C2_WRITER_PROBE:
             heap.clear(); namespace["global_blocks"].clear()
             # Use the generated-floor cold probe heap for the larger fresh Level 3 object graph.
             namespace["next_handle"], namespace["next_pointer"] = 0x6000, 0xD000 if FRESH_CASE in ("--check-fresh-staff", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day") else 0xF000
-            if FRESH_CASE in ("--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east"):
+            if FRESH_CASE in ("--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east", "--check-twelve-wight"):
                 # Use packed allocations from the first record. The fixed 512-byte slots
                 # for handles below 0x6060 leave too little space for these larger floors.
                 namespace["next_handle"], namespace["next_pointer"] = 0x6060, 0x7000
@@ -826,6 +826,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     "--check-eleven-entry": (11, 56, 12, 2, 19151, 58),
                     "--check-twelve-entry": (12, 23, 41, 2, 19251, 68),
                     "--check-twelve-east": (12, 23, 43, 2, 19301, 68),
+                    "--check-twelve-wight": (12, 25, 38, 2, 19326, 68),
                     "--check-five-search": (5, 23, 25, 10, 5901, 22),
                 }
                 if FRESH_CASE in floors:
@@ -844,9 +845,9 @@ run_code = '''        if C2_WRITER_PROBE:
                     assert struct.unpack_from("<H", cold_data, roster)[0] == count
                     if FRESH_CASE in ("--check-six-return", "--check-six-shield", "--check-six-occupied"):
                         assert namespace["next_handle"] <= 0x7000 and namespace["next_pointer"] <= 0xd000
-                    if FRESH_CASE in ("--check-seven-entry", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east"):
+                    if FRESH_CASE in ("--check-seven-entry", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east", "--check-twelve-wight"):
                         poison = pointer_at(0x040c)
-                        remaining = {"--check-eight-day": 7, "--check-nine-entry": 6, "--check-ten-entry": 6, "--check-eleven-entry": 7, "--check-twelve-entry": 6, "--check-twelve-east": 6}.get(FRESH_CASE, 8)
+                        remaining = {"--check-eight-day": 7, "--check-nine-entry": 6, "--check-ten-entry": 6, "--check-eleven-entry": 7, "--check-twelve-entry": 6, "--check-twelve-east": 6, "--check-twelve-wight": 6}.get(FRESH_CASE, 8)
                         assert cold_data[poison:poison + 14] == bytes.fromhex(f"01000100{remaining:02x}002000010000000000")
                     if FRESH_CASE == "--check-ten-healed":
                         assert cold_data[0x040c:0x040e] == bytes(2)
@@ -861,11 +862,34 @@ run_code = '''        if C2_WRITER_PROBE:
                         obj = pointer_at(0x4a66 + 2 * cold_data[0xcf4 + (64 * 29 + 43) * 3])
                         actor = pointer_at(obj)
                         assert cold_data[actor + 1] == 30
-                        assert struct.unpack_from("<I", cold_data, actor + 14)[0] == clock + 25
+                        if FRESH_CASE == "--check-twelve-wight":
+                            assert cold_data[0x4dee:0x4df6] == bytes([45] * 4 + [44, 45, 45, 45])
+                            assert struct.unpack_from("<I", cold_data, actor + 14)[0] == clock
+                        else:
+                            assert struct.unpack_from("<I", cold_data, actor + 14)[0] == clock + 25
                         contents = pointer_at(obj + 2)
                         assert struct.unpack_from("<H", cold_data, contents + 36)[0] == 1
                         item = pointer_at(contents + 43)
                         assert cold_data[item:item + 8].hex() == "0c02c40900000000"
+                        if FRESH_CASE == "--check-twelve-entry":
+                            # Isolate the overlapping actor. A complete native turn stalls
+                            # when the map allocator exhausts its 255 usable slots.
+                            stair = pointer_at(0x4a66 + 2 * cold_data[0xcf4 + (64 * row + column) * 3])
+                            handle = struct.unpack_from("<H", cold_data, stair)[0]
+                            dust = pointer_at(stair)
+                            assert cold_data[dust + 1] == 115
+                            assert cold_data[dust + 22:dust + 24] == bytes([row, column])
+                            cpu.mem_write(data_base + 0x3d0a, struct.pack("<I", clock + 50))
+                            cpu.mem_write(data_base + 0xf800, struct.pack("<7H", 0xfff0, data_selector, 0, 0, 0, 1, handle))
+                            for reg, value in (("CS", segments[15]["address"] >> 4), ("DS", data_selector),
+                                               ("SS", data_selector), ("BP", 0xfc00), ("SP", 0xf800)):
+                                cpu.reg_write(namespace["UC_X86_REG_" + reg], value)
+                            cpu.emu_start(segments[15]["address"] + 0xed4, data_base + 0xfff0, count=3_000_000)
+                            assert cpu.reg_read(namespace["UC_X86_REG_CS"]) == data_selector
+                            assert cpu.reg_read(namespace["UC_X86_REG_IP"]) == 0xfff0
+                            assert namespace["status_calls"] == [[1, "The Dust Elemental buffets you!"]]
+                            assert bytes(cpu.mem_read(data_base + 0x4e02, 2)) == bytes(2)
+                            assert struct.unpack("<I", cpu.mem_read(data_base + dust + 14, 4))[0] == 19307
                     if FRESH_CASE == "--check-six-occupied":
                         actors = [pointer_at(roster + 4 + i * 2) for i in range(count)]
                         positions = {(cold_data[a + 1], cold_data[a + 22], cold_data[a + 23]) for a in actors}

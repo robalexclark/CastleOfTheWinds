@@ -744,12 +744,51 @@ def check_eleven_layouts(healed, restart_server, check):
                 reloaded, restored = load_floor(restart_server, after)
                 assert comparable(restored) == comparable(second)
                 assert frame and request(restart_server, reloaded + '/scene')['operations'] == frame
-                waiting, _ = load_floor(server, twelve)
-                search = request(server, waiting + '/move', {'action': 42})
-                assert search['message'] == 'You are interrupted!'
-                check(search['state'], (12, 41, 23, 19301, 2), '8c193d6c3f989cff436b6c4a89f4b1e341b4d5db00a6dd07357eb68eabac1b83')
+                check_twelve_encounters(server, restart_server, twelve, check)
         finally:
             stop_server(process)
+
+
+def check_twelve_encounters(server, restart_server, twelve, check):
+    path, _ = load_floor(server, twelve)
+    for action in (6, 6, 7):
+        result = request(server, path + '/move', {'action': action})
+    assert result['message'] == 'The Tunnel Wight touches you!\nYou feel weaker!\nYou resist the attack!'
+    weakened = result['state']
+    check(weakened, (12, 38, 25, 19326, 2), '001318b6f1264ac3042db5d19e69d4ec307a0ed3c1372a777df80a59f604fded')
+    assert base64.b64decode(weakened['attributes']) == bytes([45] * 4 + [44, 45, 45, 45])
+    frame = request(server, path + '/scene')['operations']
+    again, restored = load_floor(restart_server, request(server, path + '/save', binary_response=True))
+    assert comparable_floor(restored) == comparable_floor(weakened)
+    assert frame and request(restart_server, again + '/scene')['operations'] == frame
+    for host, game in ((server, path), (restart_server, again)):
+        for _ in range(6):
+            step = request(host, game + '/move', {'action': 6})['state']
+        check(step, (12, 32, 31, 19476, 2), '961f190afc830efe074bfdf1c97cd3e64b1cfbaf3d19caf7bf5d423f09e5e10e')
+        assert step['attributes'] == weakened['attributes']
+
+
+    # The isolated original actor dispatch confirms the stair attack. Complete
+    # turns below exercise C# behaviour after the original allocator stalls.
+    for actions, message, position, cause, digest in (
+        ((42,), 'The Dust Elemental buffets you!\nYou are interrupted!',
+         (41, 23, 19301, -14), 'Dust Elemental', '8c193d6c3f989cff436b6c4a89f4b1e341b4d5db00a6dd07357eb68eabac1b83'),
+        ((9,), 'The Dust Elemental dodges your attack!\nThe Dust Elemental buffets you!',
+         (41, 23, 19301, -3), 'Dust Elemental', '035a59fd7fffa9783573e749cb08cfc7fed00e8bd494a1297fda829953b0cdb3'),
+        ((7, 3), 'You missed the Dust Elemental!\nThe Dust Elemental buffets you!',
+         (40, 23, 19326, -12), 'Dust Elemental', '539a19227e555ad8d92d2c2a6a7147c0ee43e1000c68e3f43e86a0f60cc7a261'),
+        ((5, 5, 5), 'You missed the Gruesome Troll!\nThe Gruesome Troll hits you!',
+         (41, 25, 19351, -6), 'Gruesome Troll', '0c664389b360358d70cdc73ebb9687c4da6a61f501cfb2e79ecfa4af7af6b12f'),
+        ((7, 7, 7), 'You missed the Tunnel Wight!\nThe Young Adult Green Dragon lashes you!\n'
+         'The Young Adult Green Dragon tramples you!', (39, 23, 19351, -13), 'Young Adult Green Dragon',
+         'd2a5e4d75bc05a80fe8fa370abc525bd071f4351156a5b508331eba5e687b9b1'),
+    ):
+        path, _ = load_floor(server, twelve)
+        for action in actions:
+            result = request(server, path + '/move', {'action': action})
+        assert result['message'] == message
+        check(result['state'], (12, *position), digest, 'Killed by a ' + cause)
+        assert request(server, path + '/scene')['operations']
 
 
 def check_fresh_ten(base, server, nine, check):

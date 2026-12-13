@@ -3579,6 +3579,7 @@ public sealed class EpisodeTwoStartSession
                     Word(data, 0x96) is 8 or 11 && data[0x4fce] == 0 && EpisodeTwoCreatureAttackActions.SupportsLevelSixTroll(targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelSixTroll(
                         Word(data, 0x0096), targetRecord) ||
+                    data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshLevelTwelveMelee(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshLevelTenMelee(Word(data, 0x96), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelSixPlayerMelee(
                         Word(data, 0x0096), targetRecord) ||
@@ -7095,6 +7096,8 @@ public sealed class EpisodeTwoStartSession
                     actor[1] == 119 && distance == 0;
                 bool inMeleeRange = coldStartConnector && distance == 0 && actor[1] is 115 or 22 or 113 or 120 &&
                     data[playerCell] is 0x12 or 0x13;
+                if (distance == 0 && actor[1] == 115 && data[playerCell] == 0x12 &&
+                    Word(data, 0x96) == 12 && data[0x4fce] == 0) inMeleeRange = true;
                 if (distance == 0 && actor[1] == 8 && data[playerCell] == 0x12 &&
                     Word(data, 0x96) == 11 && data[0x4fce] == 0) inMeleeRange = true;
                 if (distance == 0 && actor[1] == 20 && data[playerCell] == 0x12 &&
