@@ -293,6 +293,31 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 $"Episode Two transition instruction slice {slice.Name} changed.");
         }
 
+        // Original action dispatcher at the start and just across the northern connector.
+        foreach (bool crossConnector in new[] { false, true })
+        {
+            var probe = new EpisodeTwoStartSession(image, [45, 45, 45, 45]);
+            if (crossConnector)
+            {
+                foreach (ushort direction in approachActions) probe.Move(direction);
+                probe.Move(1);
+            }
+            byte[] expectedData = probe.World.Player.Data.ToArray();
+            foreach (var (input, text) in new[] { (9, "No stairs up here"), (10, "No stairs down here") })
+            {
+                var response = probe.Move((ushort)input);
+                Require(!response.Moved && response.Message == text && probe.World.Player.Data.AsSpan().SequenceEqual(expectedData),
+                    $"Fixed-area stair input {input} should report missing stairs without spending time.");
+            }
+            BinaryPrimitives.WriteUInt32LittleEndian(expectedData.AsSpan(0x3d0a), crossConnector ? 1226u : 601u);
+            expectedData[0x4d5b]++;
+            var search = probe.Move(42);
+            Require(string.IsNullOrEmpty(search.Message) && probe.World.Player.Data.AsSpan().SequenceEqual(expectedData),
+                $"Fixed-area Search differs from the original after connector={crossConnector}.");
+            _ = probe.Scene();
+            _ = probe.EncodeApplicationSave();
+        }
+
         using IncrementalHash digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         var session = new EpisodeTwoStartSession(image, [45, 45, 45, 45]);
         Span<byte> actionBytes = stackalloc byte[2];

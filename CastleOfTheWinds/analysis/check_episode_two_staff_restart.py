@@ -15,6 +15,37 @@ def fixture(name):
         return json.load(stream)
 
 
+def check_fixed_area_search():
+    town = fixture('level-transition')
+    clock = '2026-10-25T10:20:30.400Z'
+    process, base = start_server(clock)
+    try:
+        game = request(base, '/api/2/games', {'attributes': [45] * 4})
+        path = '/api/2/games/' + game['id']
+        for level, start in ((0, 1), (1, 1226)):
+            for action, text in ((9, 'No stairs up here'), (10, 'No stairs down here'), (42, None)):
+                result = request(base, path + '/move', {'action': action})
+                state = result['state']
+                assert result['message'] == text and state['level'] == level
+                assert state['clock'] == start + (600 if action == 42 else 0)
+            draws = request(base, path + '/scene')['operations']
+            saved = request(base, path + '/save', binary_response=True)
+            stop_server(process)
+            process = None
+            process, base = start_server(clock)
+            game = request(base, '/api/2/games/load', saved, 'application/octet-stream')
+            path = '/api/2/games/' + game['id']
+            for key in ('level', 'clock', 'x', 'y', 'health', 'mana', 'map'):
+                assert game['state'][key] == state[key], key
+            assert request(base, path + '/scene')['operations'] == draws
+            directions = [step['action'] for step in town['approachActions']] + [town['connectorAction']]
+            for action in directions if level == 0 else [8]:
+                assert request(base, path + '/move', {'action': action})['moved']
+    finally:
+        if process is not None:
+            stop_server(process)
+
+
 def check_route(steps, restart_level_two=False, restart_stair=False):
     shade = fixture('level-two-story-event')
     stairs = fixture('level1-stair-route')
@@ -103,6 +134,7 @@ def check_route(steps, restart_level_two=False, restart_stair=False):
 
 
 if __name__ == '__main__':
+    check_fixed_area_search()
     for steps in (39, 59, 77):
         uninterrupted = check_route(steps)
         resumed = check_route(steps, restart_level_two=True)

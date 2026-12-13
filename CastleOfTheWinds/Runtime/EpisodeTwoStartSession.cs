@@ -1839,6 +1839,15 @@ public sealed class EpisodeTwoStartSession
             if (pendingClairvoyanceTarget || pendingLightTarget || pendingMagicArrowTarget) throw new NotSupportedException("Choose a map tile for the pending target first.");
             if (!movementAllowed) throw new NotSupportedException("Cold-start Episode Two application-save movement is not yet recovered.");
             ushort currentLevel = Word(data, 0x0096);
+            if (currentLevel <= 1 && action is 9 or 10)
+            {
+                int cell = 0x0cf2 + (data[0x4e22] * 64 + data[0x4e23]) * 3;
+                StairEntry stair = MovementEntryRules.EvaluateStair(action, data[cell], 0, null);
+                if (stair.Route == MovementEntryRoute.Stopped)
+                    return new(false, ReadState(), OriginalTextRecovery.Read(image, stair.MessageId));
+            }
+            if (currentLevel <= 1 && action == 42 && Word(data, 0x4fd2) == 0)
+                return SearchFixedArea();
             if (coldStartConnector && currentLevel is >= 6 and <= 20 && action == 42)
                 return SearchGeneratedDungeonFloor();
             if (coldStartConnector && currentLevel is >= 5 and <= 20 && action is 9 or 10)
@@ -4226,6 +4235,52 @@ public sealed class EpisodeTwoStartSession
         }
     }
 
+    EpisodeTwoMoveResult SearchFixedArea()
+    {
+        var stagedWorld = CloneWorld(world);
+        byte[] data = stagedWorld.Player.Data;
+        var messages = new List<string>();
+        ushort elapsed = ActionCostRules.ScaleRatio(600, Word(data, 0x4e1c), Word(data, 0x4e1a));
+        for (int advanced = 0; advanced < elapsed; advanced += 50)
+            AdvanceCalendar(data, (ushort)Math.Min(50, elapsed - advanced), messages.Add);
+        SearchNearbyTiles(stagedWorld, messages);
+        world = stagedWorld;
+        return new(true, ReadState(), messages.Count == 0 ? null : string.Join("\n", messages));
+    }
+
+    void SearchNearbyTiles(RecoveredEpisodeTwoStartWorld stagedWorld, List<string> messages)
+    {
+        byte[] data = stagedWorld.Player.Data;
+        int y = data[0x4e22], x = data[0x4e23];
+        int top = y == 0 ? 0 : y - 1, left = x == 0 ? 0 : x - 1;
+        int rows = y == 0 || y >= stagedWorld.Height - 1 ? 2 : 3;
+        int columns = x == 0 || x >= stagedWorld.Width - 1 ? 2 : 3;
+        int chance = unchecked((sbyte)data[0x4df3]) / 2 + 40;
+        for (int row = 0; row < rows; row++)
+        for (int column = 0; column < columns; column++)
+        {
+            int cell = 0x0cf2 + ((top + row) * 64 + left + column) * 3;
+            bool hiddenCategory = tileCategories[data[cell]] == 11 && (data[cell + 1] & 0x10) != 0;
+            if (hiddenCategory)
+            {
+                RandomStep roll = EpisodeTwoRandomRules.Next(ItemStore.Read32(data, 0x4fca), 100);
+                ItemStore.Put32(data, 0x4fca, roll.State);
+                if (roll.Value < chance)
+                {
+                    data[cell + 1] &= 0xef;
+                    messages.Add(OriginalTextRecovery.Read(image, 0x23b));
+                }
+                continue;
+            }
+            if (data[cell] != 0x19) continue;
+            RandomStep tileRoll = EpisodeTwoRandomRules.Next(ItemStore.Read32(data, 0x4fca), 100);
+            ItemStore.Put32(data, 0x4fca, tileRoll.State);
+            if (tileRoll.Value >= chance) continue;
+            data[cell] = 0x10;
+            messages.Add(OriginalTextRecovery.Read(image, 0x23c));
+        }
+    }
+
     EpisodeTwoMoveResult SearchGeneratedDungeonFloor(ushort? elapsedOverride = null,
         bool allowCapturedLevelFourteenFrontier = false)
     {
@@ -4305,35 +4360,7 @@ public sealed class EpisodeTwoStartSession
             return new(true, ReadState(), string.Join("\n", messages));
         }
 
-        int y = data[0x4e22], x = data[0x4e23];
-        int top = y == 0 ? 0 : y - 1, left = x == 0 ? 0 : x - 1;
-        int rows = y == 0 || y >= stagedWorld.Height - 1 ? 2 : 3;
-        int columns = x == 0 || x >= stagedWorld.Width - 1 ? 2 : 3;
-        int chance = unchecked((sbyte)data[0x4df3]) / 2 + 40;
-        for (int row = 0; row < rows; row++)
-        for (int column = 0; column < columns; column++)
-        {
-            int cell = 0x0cf2 + ((top + row) * 64 + left + column) * 3;
-            bool hiddenCategory = tileCategories[data[cell]] == 11 && (data[cell + 1] & 0x10) != 0;
-            if (hiddenCategory)
-            {
-                RandomStep roll = EpisodeTwoRandomRules.Next(ItemStore.Read32(data, 0x4fca), 100);
-                ItemStore.Put32(data, 0x4fca, roll.State);
-                if (roll.Value < chance)
-                {
-                    data[cell + 1] &= 0xef;
-                    messages.Add(OriginalTextRecovery.Read(image, 0x23b));
-                }
-                continue;
-            }
-            if (data[cell] != 0x19) continue;
-            RandomStep tileRoll = EpisodeTwoRandomRules.Next(ItemStore.Read32(data, 0x4fca), 100);
-            ItemStore.Put32(data, 0x4fca, tileRoll.State);
-            if (tileRoll.Value >= chance) continue;
-            data[cell] = 0x10;
-            messages.Add(OriginalTextRecovery.Read(image, 0x23c));
-        }
-
+        SearchNearbyTiles(stagedWorld, messages);
         stagedWorld = stagedWorld with
         {
             Player = stagedWorld.Player with { Items = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value) }
