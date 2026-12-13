@@ -3072,7 +3072,7 @@ public sealed class EpisodeTwoStartSession
             if (Word(data, 0x0096) == 2 && action == 42) return SearchGeneratedDungeonFloor();
             if (currentLevel == 2 && action is 9 or 10) return MoveGeneratedDungeonStair(action);
             bool keepStory = IsKeepStoryTarget(data, action);
-            bool levelTwoShadeStory = IsLevelTwoShadeStoryTarget(world, action);
+            bool levelTwoShadeStory = IsLevelTwoShadeStoryTarget(world, action, out byte shadeEvent);
             bool levelTwoShadeStoryReturn = IsLevelTwoShadeStoryReturnTarget(world, action);
             bool levelTwoShadeApproach = IsLevelTwoShadeApproachTarget(world, action);
             bool connector = EpisodeTwoLevelTransitionRecovery.IsConnectorEntry(world, action) ||
@@ -3158,7 +3158,15 @@ public sealed class EpisodeTwoStartSession
             // 1070:2921 gives the first post-Surtur visit priority over earlier keep events.
             ushort keepPage = data[0x4e4c] != 0 && data[0x4e4d] == 0 ? (ushort)25 : (ushort)2;
             string? pageText = keepStory ? ReadStoryPage(image, keepPage) : null;
-            string? shadeStoryText = levelTwoShadeStory ? ReadStoryPage(image, 3) : null;
+            // 1070:196e..19fa checks for the helm on both return events.
+            ushort shadePage = 0;
+            if (levelTwoShadeStory)
+            {
+                if (shadeEvent == 0x54) shadePage = 3;
+                else if (Carries(new ItemStore(world, image), 9, 8)) shadePage = 26;
+                else if (shadeEvent == 0x58) shadePage = 5;
+            }
+            string? shadeStoryText = shadePage != 0 ? ReadStoryPage(image, shadePage) : null;
             if (keepStory && keepPage == 2 && !HasFreshKeepStoryState(data))
                 throw new NotSupportedException("The keep's repeat-story branch is not recovered.");
             bool fastEffects = levelOne && coldLevelOneMovement && Word(data, 0x040e) != 0;
@@ -3288,19 +3296,22 @@ public sealed class EpisodeTwoStartSession
             }
             else if (moved) world = movementWorld;
             string? shadeApproachMessage = moved && levelTwoShadeApproach ? RunLevelTwoShadeApproachEvent() : null;
-            if (moved && levelTwoShadeStory)
+            if (moved && shadePage != 0)
             {
-                int shadeCell = 0x0cf2 + (5 * 64 + 3) * 3;
-                byte shadeIndex = world.Player.Data[shadeCell + 2];
-                byte[] shadeRecord = world.MapObjects[shadeIndex];
-                shadeRecord[5] = 0x58;
-                if (world.Player.Items.TryGetValue(world.ObjectHandles[shadeIndex], out byte[]? heapRecord))
-                    heapRecord[5] = 0x58;
-                world.Player.Data[0x0cf2 + (14 * 64 + 9) * 3] = 0x13;
-                world.Player.Data[0x4e37] = 1;
-                storyPage = 3;
+                if (shadePage is 3 or 5)
+                {
+                    byte shadeIndex = world.Player.Data[0x0cf2 + (5 * 64 + 3) * 3 + 2];
+                    byte nextEvent = shadePage == 3 ? (byte)0x58 : (byte)0x5c;
+                    world.MapObjects[shadeIndex][5] = nextEvent;
+                    if (world.Player.Items.TryGetValue(world.ObjectHandles[shadeIndex], out byte[]? heapRecord))
+                        heapRecord[5] = nextEvent;
+                }
+                if (shadePage == 3) world.Player.Data[0x0cf2 + (14 * 64 + 9) * 3] = 0x13;
+                world.Player.Data[0x4e34 + shadePage] = 1;
+                storyPage = shadePage;
                 storyText = shadeStoryText;
             }
+            else if (moved && levelTwoShadeStory) shadeApproachMessage = "The shade ignores you.";
             if (moved && keepStory)
             {
                 world.Player.Data[0x4e34 + keepPage] = 1;
@@ -9006,7 +9017,7 @@ public sealed class EpisodeTwoStartSession
                 storyPage = 0;
                 storyText = storyTitle = null;
             }
-            else if (storyPage is 12 or 14 or 23 or 24 or 25)
+            else if (storyPage is 5 or 12 or 14 or 23 or 24 or 25 or 26)
             {
                 storyPage = 0;
                 storyText = storyTitle = null;
@@ -9264,12 +9275,23 @@ public sealed class EpisodeTwoStartSession
             Word(data, 0x4A66 + 31 * 2) == world.ObjectHandles[31];
     }
 
-    static bool IsLevelTwoShadeStoryTarget(RecoveredEpisodeTwoStartWorld world, ushort action)
+    static bool IsLevelTwoShadeStoryTarget(RecoveredEpisodeTwoStartWorld world, ushort action, out byte shadeEvent)
     {
+        shadeEvent = 0;
+        if (action != 7) return false;
         byte[] data = world.Player.Data;
         const int eventCell = 0x0cf2 + (5 * 64 + 3) * 3;
         int linkCell = 0x0cf2 + (14 * 64 + 9) * 3;
         byte index = data[eventCell + 2];
+        if (data[0x4e37] == 1)
+        {
+            if (Word(data, 0x0096) != 2 || data[0x4e23] != 4 || data[0x4e22] != 5 ||
+                Word(data, 0x0388) != 25 || Word(data, 0x038a) != 25 ||
+                !IsActiveShade(world, eventCell)) return false;
+            shadeEvent = world.MapObjects[index][5];
+            return true;
+        }
+        shadeEvent = 0x54;
         Span<byte> activeMap = stackalloc byte[25 * 25 * 3];
         int offset = 0;
         for (int y = 0; y < 25; y++)
@@ -9308,11 +9330,17 @@ public sealed class EpisodeTwoStartSession
             Word(data, 0x0388) != 25 || Word(data, 0x038a) != 25 || data[0x4e37] != 1) return false;
         if (x == 11) return data.AsSpan(cell, 3).SequenceEqual(new byte[] { 1, 2, 0 });
         if (x != 3) return data.AsSpan(cell, 3).SequenceEqual(new byte[] { 0x0b, 0x26, 0 });
+        return IsActiveShade(world, cell);
+    }
+
+    static bool IsActiveShade(RecoveredEpisodeTwoStartWorld world, int cell)
+    {
+        byte[] data = world.Player.Data;
         byte index = data[cell + 2];
         return data[cell] == 0x0b && data[cell + 1] == 0x27 && index != 0 &&
             world.ObjectHandles.TryGetValue(index, out ushort handle) && Word(data, 0x4a66 + index * 2) == handle &&
             world.MapObjects.TryGetValue(index, out byte[]? record) &&
-            record.AsSpan().SequenceEqual(new byte[] { 0, 0, 0, 0, 0, 0x58, 0, 0 });
+            record is [0, 0, 0, 0, 0, 0x58 or 0x5c, 0, 0];
     }
 
     static bool IsLevelTwoShadeApproachTarget(RecoveredEpisodeTwoStartWorld world, ushort action)

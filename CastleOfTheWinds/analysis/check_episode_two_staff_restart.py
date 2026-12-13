@@ -2102,6 +2102,52 @@ def check_fresh_four(base, saved, clock):
         stop_server(process)
 
 
+def check_shade_returns(base, path):
+    # Branch from page 3 without changing the game that continues down the stairs.
+    game, _ = load_floor(base, request(base, path + '/save', binary_response=True))
+    assert request(base, game + '/move', {'action': 3})['state']['x'] == 4
+    first = request(base, game + '/save', binary_response=True)
+    hashes = {
+        5: '376e96fbae0f54d28cda4d814fd37b2c3a6af06fc7bbb99659e497093c81ebcd',
+        26: 'b9b7ea6324e083d336115eea75c4b8ff5e0491f9cbe3522100464fdc554adf94',
+    }
+
+    def visit(server, saved, page, helm=False):
+        if helm:
+            # Controlled inventory predicate only, matching the native slot probe.
+            assert saved[1125:1129] == bytes.fromhex('050a204e')
+            saved = saved[:1125] + bytes((9, 8)) + saved[1127:]
+        branch, before = load_floor(server, saved)
+        result = request(server, branch + '/move', {'action': 7})
+        state = result['state']
+        assert (state['x'], state['y'], state['clock']) == (3, 5, before['clock'] + 25)
+        story = state['story']
+        if page:
+            assert story['page'] == page and not story['hasNext']
+            assert hashlib.sha256(story['text'].encode('latin1')).hexdigest() == hashes[page]
+            assert request(server, branch + '/story/advance', {})['story'] is None
+        else:
+            assert story is None and result['message'] == 'The shade ignores you.'
+        after = request(server, branch + '/save', binary_response=True)
+        assert after[201] == 1 and after[203] == (1 if page == 5 else saved[203])
+        assert after[224] == int(helm)
+        return after
+
+    warned = visit(base, first, 5)
+    greeted = visit(base, first, 26, helm=True)
+    process, other = start_server()
+    try:
+        restored, _ = load_floor(other, greeted)
+        assert request(other, restored + '/save', binary_response=True)[224] == 1
+        restored, _ = load_floor(other, warned)
+        assert request(other, restored + '/move', {'action': 3})['state']['x'] == 4
+        repeat = request(other, restored + '/save', binary_response=True)
+        visit(other, repeat, None)
+        visit(other, repeat, 26, helm=True)
+    finally:
+        stop_server(process)
+
+
 def check_victory_keep(base, path):
     # Isolate the original keep dispatcher (1070:2921) without awarding a campaign win.
     saved = request(base, path + '/save', binary_response=True)
@@ -2178,6 +2224,8 @@ def check_fixed_area_search(layout="staff"):
             move(action)
         assert move(7)['story']['page'] == 3
         assert request(base, path + '/story/advance', {})['story'] is None
+        if layout == "blocked":
+            check_shade_returns(base, path)
         for action in shade['descent']['routeActions']:
             move(action)
         arrival = move(shade['descent']['action'])

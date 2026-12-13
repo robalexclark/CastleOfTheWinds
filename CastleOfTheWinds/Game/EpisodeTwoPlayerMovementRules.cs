@@ -212,7 +212,7 @@ public static class EpisodeTwoPlayerMovementRules
             originTile == 1 && data[originCell + 1] == 0 && data[originCell + 2] == 0 &&
             data[levelTwoLinkCell] == 0x14 && data[levelTwoLinkCell + 1] == 0 && data[levelTwoLinkCell + 2] == 0;
         bool levelTwoShadeStoryMove = allowLevelTwoShadeStory && levelTwo && action == 7 && origin.X == 4 && origin.Y == 5 &&
-            originTile == 0x0b && data[originCell + 1] == 0x26 && data[originCell + 2] == 0 && data[0x4e37] == 0;
+            originTile == 0x0b && data[originCell + 1] == 0x26 && data[originCell + 2] == 0;
         bool levelTwoShadeStoryReturnMove = allowLevelTwoShadeStory && levelTwo && action == 3 && origin.Y == 5 &&
             origin.X is >= 3 and <= 11 && data[0x4e37] == 1 &&
             (origin.X == 3 ? originTile == 0x0b && data[originCell + 1] == 0x27 && data[originCell + 2] != 0 :
