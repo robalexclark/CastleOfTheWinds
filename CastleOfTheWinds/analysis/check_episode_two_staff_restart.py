@@ -555,6 +555,76 @@ def check_fresh_eight(base, server, seven, check):
             check(state, (8, 50, 46, 9276, -2), 'ac2bc4b877743df4a9575a5aa34f2cbc9d225d5a8f9c97297da145e3e987bc5b',
                   'Killed by a Gruesome Troll')
 
+    check_fresh_nine(base, server, after_day, check)
+
+
+def check_fresh_nine(base, server, eight, check):
+    path, _ = load_floor(base, eight)
+    for action in [7] * 2 + [6] * 11 + [4] + [3] * 14:
+        step = request(base, path + '/move', {'action': action})
+    check(step['state'], (8, 38, 61, 10401, 3), 'e3758969ea45413eb14ccd77ae35b8ba71a0e2c57387b891c9fc2a9f76bc1191')
+    landing = request(base, path + '/move', {'action': 10})
+    assert landing['message'] is None
+    check(landing['state'], (9, 51, 62, 10426, 3), '22781432b0ebde69d0df2f25376fa601bbb28171c22463919098ef7a0a1750f5')
+    frame = request(base, path + '/scene')['operations']
+    nine = request(base, path + '/save', binary_response=True)
+    check_native_floor(nine, '--check-nine-entry')
+    for action, expected, digest in (
+        (1, (9, 51, 61, 10451, 3), 'fc889094b0542364c6260c86f71898eebd826de4d0f0c8ee8dcbf305f4536a1d'),
+        (42, (9, 51, 62, 11026, 3), '6eff2553848ed03ad8dad67f6a2fc41572cb60a77761f48bc9dcf844e7a2ff47'),
+        (9, (8, 39, 61, 10451, 3), '0717edf0dc9937e66b847cdc56e33d248090cbecd590049ca6a30132adfa8ce8'),
+    ):
+        again, other = load_floor(server, nine)
+        assert comparable_floor(other) == comparable_floor(landing['state'])
+        assert request(server, again + '/scene')['operations'] == frame
+        result = request(server, again + '/move', {'action': action})
+        assert result['message'] is None
+        check(result['state'], expected, digest)
+    check_fresh_ten(base, server, nine, check)
+
+
+def check_fresh_ten(base, server, nine, check):
+    for approach, health, message, cause, digest in (
+        ([3], -4, 'The Shadow hits you!', 'Killed by a Shadow',
+         'f6bef460a69ba6fb7eb3265344dfb032adba6c77a1365e3db63c1898a79fad03'),
+        ([1, 4], -3, 'The Wild Dog bites you!', 'Killed by a Wild Dog',
+         '872b1621c1da8f41db40b2421d95340eef472f02fed887f491dca70df90a1f57'),
+        ([1, 5, 1, 5, 1, 4], 3, None, None,
+         'ae213d8798d8789397e8393b051c02db2dd3ecc8be8af39c026a0f47d48df52a'),
+    ):
+        path, _ = load_floor(server, nine)
+        for action in approach + [10]:
+            result = request(server, path + '/move', {'action': action})
+        assert result['message'] == message
+        check(result['state'], (10, 51, 46, 10451 + len(approach) * 25, health), digest, cause)
+        frame = request(server, path + '/scene')['operations']
+    ten = request(server, path + '/save', binary_response=True)
+    check_native_floor(ten, '--check-ten-entry')
+    for action, y, digest in (
+        (2, 45, '2e2e090b2bc083693ded9795296fc6ffa16e001a6067d88bee3fe8276386dac9'),
+        (4, 47, '060c934616fcf074378c3d9cd4b6b12a144e0df7fc43c81a81b081c4be942d2a'),
+    ):
+        again, other = load_floor(base, ten)
+        assert comparable_floor(other) == comparable_floor(result['state'])
+        assert request(base, again + '/scene')['operations'] == frame
+        move = request(base, again + '/move', {'action': action})
+        assert move['message'] is None
+        check(move['state'], (10, 52, y, 10626, 3), digest)
+    again, _ = load_floor(base, ten)
+    hit = request(base, again + '/move', {'action': 3})
+    assert hit['message'] == 'You hit the Wild Dog in the leg!\nThe Wild Dog bites you!\nThe Shadow hits you!'
+    check(hit['state'], (10, 51, 46, 10651, -5), '895780a6ea46f2af81b982d9e797d7362fb3ffb73425d2060c5f221f5a59997d',
+          'Killed by a Shadow')
+    again, _ = load_floor(base, ten)
+    back = request(base, again + '/move', {'action': 9})
+    assert back['message'] == 'The Gelatinous Glob hits you!'
+    # Keep the follower at (38,5) instead of overwriting the resident Snake.
+    check(back['state'], (9, 38, 2, 10626, 0), '0a9ef0ec8ae616eb61ce046de4251ba9fa508e2f361880aefcea3326a7f6243d',
+          'Killed by a Gelatinous Glob')
+    native = bytearray(base64.b64decode(back['state']['map']))
+    native[(5 * 64 + 38) * 3 + 2] = 0
+    assert hashlib.sha256(native).hexdigest() == '7beced2322fa0b4571beb11d970257fdb4ffcf0418f20eb93c5d4b47aaee367d'
+
 
 def check_five_combat(base, server, five):
     path, _ = load_floor(server, five)

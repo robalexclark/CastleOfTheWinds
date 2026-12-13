@@ -33,7 +33,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
             listsOffset < cacheTableOffset || listsOffset > save.Length - 4)
             throw new InvalidDataException("Invalid Episode Two application-save block offsets.");
         ushort savedActiveLevel = Word(save, stateOffset + 15);
-        bool fresh = savedActiveLevel <= 8 && Word(save, stateOffset) == 0;
+        bool fresh = savedActiveLevel <= 10 && Word(save, stateOffset) == 0;
         if (!fresh && savedActiveLevel is not (<= 3 or >= 5 and <= 20))
             throw new NotSupportedException("Episode Two application-save loading is recovered only for levels zero through three and five through twenty.");
         bool freshTown = fresh && savedActiveLevel == 0;
@@ -179,7 +179,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
         }
         else
         {
-            if (activeLevel is 2 or 3 or 4 || fresh && activeLevel is >= 5 and <= 8)
+            if (activeLevel is 2 or 3 or 4 || fresh && activeLevel is >= 5 and <= 10)
             {
                 int size = activeLevel == 2 ? 25 : activeLevel == 3 ? 48 : activeLevel == 4 ? 56 : 64;
                 if (cache.Length < 16 || Word(data, 0x038a) != size || Word(data, 0x0388) != size ||

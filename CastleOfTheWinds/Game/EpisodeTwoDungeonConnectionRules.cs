@@ -34,7 +34,7 @@ public static class EpisodeTwoDungeonConnectionRules
         {
             // 1038:1328 retries this same side forever. Keep the existing passage
             // when the room already has one, without drawing a new random target.
-            if (additionalConnection || hasPassage && Word(data, 0x96) is >= 5 and <= 8 && data[0x4fce] == 0)
+            if (additionalConnection || hasPassage && Word(data, 0x96) is >= 5 and <= 10 && data[0x4fce] == 0)
             {
                 random = state;
                 return;
@@ -42,7 +42,7 @@ public static class EpisodeTwoDungeonConnectionRules
             // A fresh Level 3 can inherit plain terrain outside the 25-row fixed area.
             // Keep the original random target and let Carve replace that one cell.
             reuseBackground = onlyBackground && Word(data, 0x96) == 3 && data[0x4fce] == 0;
-            findBackground = Word(data, 0x96) is >= 5 and <= 8 && data[0x4fce] == 0;
+            findBackground = Word(data, 0x96) is >= 5 and <= 10 && data[0x4fce] == 0;
             if (!reuseBackground && !findBackground)
                 RefuseBlockedEdge();
         }
