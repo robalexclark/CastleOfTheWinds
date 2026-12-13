@@ -3322,14 +3322,14 @@ public sealed class EpisodeTwoStartSession
     static void AdvanceCalendar(byte[] data, ushort elapsed, Action<string>? dayEffectExpired = null,
         bool allowKnownDayEffectTick = false, Action<ushort>? advancePlayerExpiry = null,
         Action<ushort>? advanceDayList = null, Action? advanceMonth = null, bool allowQueuedSleepAction = false,
-        Action<ushort>? advanceTimedEffects = null)
+        Action<ushort>? advanceTimedEffects = null, Action? advanceYear = null)
     {
         if (!allowQueuedSleepAction) RequireNoGlobParalysisAction(data);
         else if (Word(data, 0x023a) != 0x39)
             throw new NotSupportedException("C2 queued sleep action changed before movement time advanced.");
         EpisodeTwoPlayerMovementRules.AdvanceCalendar(data, elapsed, allowKnownDayEffectTick,
             dayEffectExpired: dayEffectExpired, advancePlayerExpiry: advancePlayerExpiry, advanceDayList: advanceDayList,
-            advanceMonth: advanceMonth, advanceTimedEffects: advanceTimedEffects);
+            advanceMonth: advanceMonth, advanceTimedEffects: advanceTimedEffects, advanceYear: advanceYear);
     }
 
     static void AdvanceDeadActionClock(Span<byte> data, ushort elapsed)
@@ -3652,6 +3652,8 @@ public sealed class EpisodeTwoStartSession
         bool actorsAdvanced = false;
         bool actorRosterDispatched = false;
         bool queuedActionFromActorTurn = false;
+        // Reinforcements retain their initial deadlines until the next action.
+        bool yearElapsed = false;
         void AdvanceActors()
         {
             ushort queuedActionBefore = Word(data, 0x023a);
@@ -3691,7 +3693,8 @@ public sealed class EpisodeTwoStartSession
                 dayEffectExpired: expiryMessages.Add, advanceTimedEffects: advanceTimedEffects,
                 advanceDayList: Word(data, 0x96) is 6 or 7 && data[0x4fce] == 0
                     ? DungeonDayHandler(data, items, expiryMessages) : null,
-                advanceMonth: Word(data, 0x96) is 5 or 20 or 24 && data[0x4fce] == 0 ? () => AdvanceMonthlyCreatureHealth(data, items) : null))
+                advanceMonth: data[0x4fce] == 0 ? () => AdvanceMonthlyCreatureHealth(data, items) : null,
+                advanceYear: data[0x4fce] == 0 ? () => yearElapsed = true : null))
         {
             if (capturedLevelSixClockSeedFirstMovement && freshLevelSixInitial && action is not (1 or 5))
                 return new(false, ReadState());
@@ -3799,6 +3802,7 @@ public sealed class EpisodeTwoStartSession
                 allowQueuedSleepAction: Word(data, 0x023a) == 0x39,
                 advanceTimedEffects: advanceTimedEffects);
         if (!actorsAdvanced) AdvanceActors();
+        if (yearElapsed && data[0x4fce] != 4) AdvanceDungeonYear(stagedWorld, items, expiryMessages);
         // Native leaves sleep queued with an empty actor roster; captured actorful routes consume it.
         bool queuedTimeDispatched = !deadFromTrap &&
             (queuedActionFromActorTurn || actorRosterDispatched && !capturedSleepTrapLeavesWaitQueued) &&
@@ -4347,6 +4351,8 @@ public sealed class EpisodeTwoStartSession
         var actorTarget = new MapPosition(data[0x4e23], data[0x4e22]);
         var messages = new List<string>();
         ushort elapsed = elapsedOverride ?? ActionCostRules.ScaleRatio(600, Word(data, 0x4e1c), Word(data, 0x4e1a));
+        // CASTLE2 runs the annual population pass once after the Search actor loop.
+        bool yearElapsed = false;
         bool interrupted = false;
         var advanceDayList = DungeonDayHandler(data, items, messages);
         Action<ushort>? advanceTimedEffects = Word(data, 0x040c) != 0 ? days =>
@@ -4359,17 +4365,19 @@ public sealed class EpisodeTwoStartSession
         {
             ushort step = (ushort)Math.Min(50, elapsed - advanced);
             ushort effectTicks = EffectHours(data, step);
-            byte[] calendar = data.AsSpan(0x4d5a, 5).ToArray();
+            byte[] calendar = data.AsSpan(0x4d58, 7).ToArray();
+            byte[][] actors = ReadScheduledActors(data, items);
             AdvanceCalendar(data, step, messages.Add, advanceDayList: advanceDayList,
-                advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items), advanceTimedEffects: advanceTimedEffects);
-            if (!RunGeneratedFloorActors(data, stagedWorld, items, ReadScheduledActors(data, items), actorTarget, messages,
+                advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items), advanceTimedEffects: advanceTimedEffects,
+                advanceYear: data[0x4fce] == 0 ? () => yearElapsed = true : null);
+            if (!RunGeneratedFloorActors(data, stagedWorld, items, actors, actorTarget, messages,
                     out bool actorActive, allowCapturedSpecies77: capturedLevelTenFloor,
                     allowCapturedLevelFourteenFrontier: allowCapturedLevelFourteenFrontier))
                 throw new NotSupportedException("C2 generated-floor Search reached an unrecovered scheduled actor turn.");
             AdvanceGeneratedCreatureEffects(data, items, effectTicks);
             if (data[0x4fce] == 4)
             {
-                calendar.CopyTo(data.AsSpan(0x4d5a));
+                calendar.CopyTo(data.AsSpan(0x4d58));
                 messages.Add(OriginalTextRecovery.Read(image, 0x27f));
                 interrupted = true;
                 break;
@@ -4384,6 +4392,7 @@ public sealed class EpisodeTwoStartSession
             }
         }
 
+        if (yearElapsed && data[0x4fce] != 4) AdvanceDungeonYear(stagedWorld, items, messages);
         if (interrupted)
         {
             stagedWorld = stagedWorld with
@@ -9921,6 +9930,36 @@ public sealed class EpisodeTwoStartSession
             return actor.Length == expected.Length && actor.AsSpan(0, 14).SequenceEqual(expected.AsSpan(0, 14)) &&
                 actor.AsSpan(18).SequenceEqual(expected.AsSpan(18));
         });
+    }
+
+    // CASTLE2 1040:0e91 restores drained attributes and mana before reinforcements.
+    void AdvanceDungeonYear(RecoveredEpisodeTwoStartWorld floor, ItemStore items, List<string> messages)
+    {
+        byte[] data = floor.Player.Data;
+        for (int i = 0; i < 4; i++)
+        {
+            int drain = -unchecked((sbyte)data[0x4dfa + i]);
+            if (drain > 0)
+                messages.AddRange(EpisodeTwoItemUseRules.ApplyCreatureAttributeEffect(data, i, (short)Math.Min(5, drain), 2, items));
+        }
+        int mana = Word(data, 0x4e06), maximum = Word(data, 0x4e08);
+        if (mana < maximum)
+            ItemStore.Put(data, 0x4e06, (ushort)Math.Min(maximum, mana + ((data[0x4fcf] & 0x40) != 0 ? 2 : 1)));
+
+        int depth = Word(data, 0x3d98 + Word(data, 0x96) * 36);
+        int limit = Math.Min(depth + 10, 20);
+        int Count() => Word(data, 0x4fd2) == 0 ? 0 : Word(items.Record(Word(data, 0x4fd2)), 0);
+        if (depth == 0 || Count() >= limit) return;
+        uint random = ItemStore.Read32(data, 0x4fca);
+        void Spawn() => EpisodeTwoDungeonItemPopulationBuilder.PlaceActors(image, data, items,
+            (IDictionary<byte, byte[]>)floor.MapObjects, (IDictionary<byte, ushort>)floor.ObjectHandles, ref random, 1);
+        data[0x4fcf] |= 0x80;
+        Spawn();
+        RandomStep extra = EpisodeTwoRandomRules.Next(random, 2);
+        random = extra.State;
+        if (extra.Value != 0 && Count() < limit) Spawn();
+        data[0x4fcf] &= 0x7f;
+        ItemStore.Put32(data, 0x4fca, random);
     }
 
     internal static void AdvanceMonthlyCreatureHealth(byte[] data, ItemStore items)

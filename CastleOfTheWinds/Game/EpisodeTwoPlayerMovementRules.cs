@@ -12,7 +12,7 @@ public static class EpisodeTwoPlayerMovementRules
         bool allowCapturedLevelTwentyMove = false, bool allowCapturedLevelFourteenMove = false,
         bool advanceCalendar = true, bool coldLoad = false,
         Action<string>? dayEffectExpired = null, Action<ushort>? advanceTimedEffects = null, Action? advanceMonth = null,
-        Action<ushort>? advanceDayList = null)
+        Action<ushort>? advanceDayList = null, Action? advanceYear = null)
     {
         if (data.Length < 0x5000 || tileDefinitions.Length < 256 || action is < 1 or > 8)
             throw new ArgumentException("Expected a C2 world, tile definitions and a direction action.");
@@ -56,7 +56,7 @@ public static class EpisodeTwoPlayerMovementRules
         if (advanceCalendar)
         {
             AdvanceCalendar(data, elapsed, dayEffectExpired: dayEffectExpired,
-                advanceTimedEffects: advanceTimedEffects, advanceMonth: advanceMonth, advanceDayList: advanceDayList);
+                advanceTimedEffects: advanceTimedEffects, advanceMonth: advanceMonth, advanceDayList: advanceDayList, advanceYear: advanceYear);
             if (elapsed != 0) data[0x4E2E] = 0;
         }
         data[0x4E24] = data[0x4E22]; data[0x4E25] = data[0x4E23];
@@ -418,7 +418,7 @@ public static class EpisodeTwoPlayerMovementRules
 
     internal static void AdvanceCalendar(Span<byte> data, ushort elapsed, bool allowKnownDayEffectTick = false,
         Action<string>? dayEffectExpired = null, bool runeBlockedByHelm = false, Action<ushort>? advancePlayerExpiry = null,
-        Action<ushort>? advanceDayList = null, Action? advanceMonth = null, Action<ushort>? advanceTimedEffects = null)
+        Action<ushort>? advanceDayList = null, Action? advanceMonth = null, Action<ushort>? advanceTimedEffects = null, Action? advanceYear = null)
     {
         uint clock = BinaryPrimitives.ReadUInt32LittleEndian(data[0x3D0A..]);
         if (uint.MaxValue - clock < elapsed) throw new NotSupportedException("C2 movement clock rollover is not recovered.");
@@ -432,8 +432,8 @@ public static class EpisodeTwoPlayerMovementRules
         int monthCarry = day / 10;
         int month = data[0x4D5A] + monthCarry;
         int years = month / 6;
-        if (data[0x4D5E] > 9 || data[0x4D5D] > 4 || data[0x4D5C] > 11 || data[0x4D58] != 0 ||
-            data[0x4D5B] > 9 || years != 0 || monthCarry != 0 && advanceMonth is null)
+        if (data[0x4D5E] > 9 || data[0x4D5D] > 4 || data[0x4D5C] > 11 || data[0x4D59] >= 24 || data[0x4D5A] >= 6 ||
+            data[0x4D5B] > 9 || years != 0 && advanceYear is null || monthCarry != 0 && advanceMonth is null)
             throw new NotSupportedException("C2 movement into a later calendar month is not recovered.");
         ushort remainingEffect = Word(data, 0x4F1E);
         ushort effectType = Word(data, 0x4F20);
@@ -459,9 +459,8 @@ public static class EpisodeTwoPlayerMovementRules
             throw new NotSupportedException("C2 Slow expiry requires the player-effect message continuation.");
         if (days != 0 &&
             (Word(data, 0x040C) != 0 && advanceTimedEffects is null || Word(data, 0x040E) != 0 ||
-             advancePlayerExpiry is null && (Word(data, 0x4DEC) != 0 || remainingEffect != 0 && !singleKnownDayEffect) || Word(data, 0x425A) != 0 ||
              Word(data, 0x4EE6) != 0 && !capturedLevelSevenBaseRoomEffect && advanceDayList is null ||
-             years != 0 && Word(data, 0x3D98 + level * 0x24) != 0))
+             advancePlayerExpiry is null && (Word(data, 0x4DEC) != 0 || remainingEffect != 0 && !singleKnownDayEffect) || Word(data, 0x425A) != 0))
             throw new NotSupportedException("C2 movement day rollover with active time effects or level spawning is not recovered.");
 
         bool expiredDayEffect = days >= remainingEffect && singleKnownDayEffect;
@@ -517,7 +516,14 @@ public static class EpisodeTwoPlayerMovementRules
         if (monthCarry != 0)
         {
             advanceMonth!();
-            data[0x4D5A] = checked((byte)month);
+            data[0x4D5A] = (byte)(month % 6);
+            if (years != 0)
+            {
+                advanceYear!();
+                int year = data[0x4D59] + years;
+                data[0x4D59] = (byte)(year % 24);
+                data[0x4D58] = unchecked((byte)(data[0x4D58] + year / 24));
+            }
         }
         data[0x4D5E] = (byte)(units % 10);
         data[0x4D5D] = (byte)(tens % 5);

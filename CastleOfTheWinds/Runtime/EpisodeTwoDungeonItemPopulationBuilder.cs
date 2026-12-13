@@ -108,15 +108,23 @@ internal static class EpisodeTwoDungeonItemPopulationBuilder
         if (random != ItemStore.Read32(data, 0x4fca))
             throw new ArgumentException("C2 floor-item population RNG differs from DS:4fca.", nameof(random));
 
+        RandomStep draw = EpisodeTwoRandomRules.Next(random, depth);
+        random = draw.State;
+        ushort attempts = unchecked((ushort)(draw.Value + ItemStore.Word(data, 0x00a0) * ItemStore.Word(data, 0x4d66) + 3));
+        PlaceActors(image, data, items, objects, objectHandles, ref random, attempts);
+    }
+
+    internal static void PlaceActors(NeImage image, byte[] data, ItemStore items,
+        IDictionary<byte, byte[]> objects, IDictionary<byte, ushort> objectHandles, ref uint random, int attempts)
+    {
+        ushort level = ItemStore.Word(data, 0x0096);
+        ushort depth = ItemStore.Word(data, 0x3d98 + level * 0x24);
         byte[] templates = image.Data(image.Segments[16]);
         byte[] visibility = image.Data(image.Segments[17]);
         byte[] definitions = image.Data(image.Segments[11]);
         byte[] kindTables = image.Data(image.Segments[10]);
         byte[] spellPrices = image.Data(image.Segments[27]);
         byte[] contributionTables = image.Data(image.Segments[12]);
-        RandomStep draw = EpisodeTwoRandomRules.Next(random, depth);
-        random = draw.State;
-        ushort attempts = unchecked((ushort)(draw.Value + ItemStore.Word(data, 0x00a0) * ItemStore.Word(data, 0x4d66) + 3));
         try
         {
             for (int attempt = 0; attempt < attempts; attempt++)

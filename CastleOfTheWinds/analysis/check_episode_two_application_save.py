@@ -1,6 +1,9 @@
 from pathlib import Path
 import sys
 LOWER_ROUTES = {
+    "--check-twenty-seven-rollover": (),
+    "--check-twenty-seven-search": (8,) * 4 + (1,) * 9 + (42,),
+    "--check-twenty-seven-year": (8,) * 4 + (1,) * 10,
     "--check-twenty-seven-entry": (2, 2, 2, 2),
     "--check-twenty-seven-west": (6, 6, 6, 6),
     "--check-twenty-six-alternate": tuple(map(int, "4466677677788")),
@@ -875,7 +878,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     "--check-eleven-entry": (11, 56, 12, 2, 19151, 58),
                     "--check-twelve-full": (12, 59, 13, 2, 19251, 78),
                     "--check-twelve-follower": (12, 56, 5, 2, 19251, 73),
-                    "--check-twenty-seven-entry": (27, 38, 42, 3, 35501, 14),
+                    "--check-twenty-seven-entry": (27, 24, 38, 4, 36019, 16) if not DEEP_ACTIONS else (27, 38, 42, 3, 35501, 14),
                     "--check-twenty-six-entry": (26, 6, 15, 2, 34945, 11) if alternate_stair else (26, 4, 39, 5, 31368, 11),
                     "--check-twenty-five-entry": (25, 18, 26, 3, 30076, 6),
                     "--check-twenty-three-entry": (23, 49, 45, 10, 28351, 17),
@@ -929,6 +932,16 @@ run_code = '''        if C2_WRITER_PROBE:
                             y, x = cold_data[actor + 22:actor + 24]
                             index = cold_data[0xcf4 + (64 * y + x) * 3]
                             assert index and pointer_at(pointer_at(0x4a66 + 2 * index)) == actor
+                    if level == 27 and not DEEP_ACTIONS:
+                        assert cold_data[0x4d58:0x4d5f].hex() == "00010000000108"
+                        assert cold_data[0x4df5] == 45 and cold_data[0x4dfd] == 0
+                        assert hashlib.sha256(cold_data[0xcf2:0x3cf2]).hexdigest() == "e6c870711e094924a7f364bdee8e2fcfc6b36ced901b0a35867a627dbdb15c65"
+                        for actor, species, pos, deadline in zip(actors[-2:], (25, 52), ((11, 49), (34, 39)), (36074, 36069)):
+                            assert cold_data[actor+1] == species and cold_data[actor+22:actor+24] == bytes(pos)
+                            assert struct.unpack_from("<I", cold_data, actor + 14)[0] == deadline
+                            assert pointer_at(actor + 8)
+                        print(json.dumps({"nativeLevel": level, "sha256": hashlib.sha256(stream).hexdigest()}))
+                        raise SystemExit(0)
                     if level == 21:
                         # Template 9 places a single kind-19 item at offset (5, 5).
                         obj = pointer_at(0x4a66 + 2 * cold_data[0xcf4 + (64*9+40)*3])
@@ -1021,6 +1034,10 @@ run_code = '''        if C2_WRITER_PROBE:
                             creeper = FRESH_CASE == "--check-fourteen-creeper"
                             actions = (1, 1, 1) if creeper else (5,)
                         cpu.mem_write(data_base + 0x4fca, stream[offset+60:offset+64])
+                        crosses_year = level == 27 and actions[0] == 8
+                        if crosses_year:
+                            cpu.hook_add(UC_HOOK_CODE, trace_cold_rng_call)
+                            before = len(cold_rng_calls)
                         generators = hashlib.sha256()
                         for action in actions:
                             # Search goes through the command dispatcher. The movement entry treats 42 as a wait.
@@ -1085,6 +1102,24 @@ run_code = '''        if C2_WRITER_PROBE:
                                 b"Killed by a Berserker" if berserker else b"Killed by a Bear-Man")
                             assert namespace["status_calls"] == [[1,
                                 "The Berserker attacks you 2 times and hits you 1 time!" if berserker else "The Bear-Man hits you!"]]
+                        elif crosses_year and actions[-1] == 42:
+                            assert end[0x4fce] == 1 and end[0x4e22:0x4e24] == bytes((25, 38))
+                            assert struct.unpack_from("<I", end, 0x3d0a)[0] == 36882
+                            assert end[0x4d58:0x4d5f].hex() == "00010001050301"
+                            assert end[0x4df5] == 45 and end[0x4dfd] == 0 and end[0x4e02] == 5
+                            assert namespace["status_calls"] == [[0, "You feel nimbler!"]]
+                            assert len(cold_rng_calls) - before == 59
+                            assert end[0x4fca:0x4fce].hex() == "319fe685"
+                            assert hashlib.sha256(end[0xcf2:0x3cf2]).hexdigest() == "355597b2209d36c4fb6ba58e37d617ff890084a287fcedf211833a56180e2550"
+                        elif crosses_year:
+                            assert end[0x4fce] == 1 and end[0x4e22:0x4e24] == bytes((24, 38))
+                            assert struct.unpack_from("<I", end, 0x3d0a)[0] == 36019
+                            assert end[0x4d58:0x4d5f].hex() == "00010000000108"
+                            assert end[0x4df5] == 45 and end[0x4dfd] == 0 and end[0x4e02] == 4
+                            assert namespace["status_calls"] == [[0, "You feel nimbler!"]]
+                            assert len(cold_rng_calls) - before == 63
+                            assert end[0x4fca:0x4fce].hex() == "8d94f81d"
+                            assert hashlib.sha256(end[0xcf2:0x3cf2]).hexdigest() == "e6c870711e094924a7f364bdee8e2fcfc6b36ced901b0a35867a627dbdb15c65"
                         elif level == 27:
                             assert end[0x4fce] == 1 and end[0x4e22:0x4e24] == bytes((42, 38) if actions[0] == 6 else (34, 46))
                             assert struct.unpack_from("<h", end, 0x4e02)[0] == 3

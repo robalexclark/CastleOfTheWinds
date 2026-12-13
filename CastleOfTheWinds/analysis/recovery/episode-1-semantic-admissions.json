@@ -368,7 +368,7 @@
     },
     {
       "path": "Game/EpisodeTwoPlayerMovementRules.cs",
-      "sha256": "8f1ea8d60dc840a1bd1d6c76f19565a457c6be68af0ede159884be7f207d2e7e",
+      "sha256": "1ee3f46d4cbe0df00ad3e08e4d6bd9fc326d58b117bb9b3b1decb1ea2d1cdb18",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1338,7 +1338,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoDungeonItemPopulationBuilder.cs",
-      "sha256": "54a2e79cd757cbe805d89ca4ffe8fdf5e47fbf69ff78b1401c84e0e5082fabad",
+      "sha256": "014507ecbf63564628162f0899041050179d779faf997fd7698976a8f963f489",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1404,7 +1404,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "fa855eb87877134081727244ab305afd80931487a1cb1f7495f8dcabefee032c",
+      "sha256": "fb8a64d7de9021d588a8e22adee12ed2db753578c31a8d3446a94be2976fe96e",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

@@ -1370,6 +1370,38 @@ def check_twenty_seven_descent(server, restart_server, path, check):
             check(turn['state'], (27, 46, 34, 35649, 3), '708daf351f7be079285df1ebf3107db5ccace6ede4bbfaa80f266525f8000ddf')
         else:
             check(turn['state'], (27, 38, 42, 35649, 3), '2fcaccfabe2d9645995437f9051548fcbb78bcf54d66501f45805c3337c075bc')
+    check_native_floor(saved, '--check-twenty-seven-year')
+    north, _ = load_floor(restart_server, saved)
+    for action in (8,) * 4 + (1,) * 9:
+        turn = request(restart_server, north + '/move', {'action': action})
+        assert not turn['message']
+    check(turn['state'], (27, 38, 25, 35982, 3), 'efe0ae00bead5c33516a80f67bb5ebd9a69cc42c26b2242280277249078ee10e')
+    check_native_floor(saved, '--check-twenty-seven-search')
+    before_year = request(restart_server, north + '/save', binary_response=True)
+    search, _ = load_floor(server, before_year)
+    waited = request(server, search + '/move', {'action': 42})
+    assert waited['message'] == 'You feel nimbler!'
+    check(waited['state'], (27, 38, 25, 36882, 5), '355597b2209d36c4fb6ba58e37d617ff890084a287fcedf211833a56180e2550')
+    searched = request(server, search + '/save', binary_response=True)
+    offset = int.from_bytes(searched[12:14], 'little')
+    assert searched[offset+4:offset+11].hex() == '00010001050301'
+    assert searched[offset+60:offset+64].hex() == '319fe685'
+    _, restored = load_floor(restart_server, searched)
+    assert comparable_floor(waited['state']) == comparable_floor(restored)
+    turn = request(restart_server, north + '/move', {'action': 1})
+    assert turn['message'] == 'You feel nimbler!'
+    check(turn['state'], (27, 38, 24, 36019, 4), 'e6c870711e094924a7f364bdee8e2fcfc6b36ced901b0a35867a627dbdb15c65')
+    rollover = request(restart_server, north + '/save', binary_response=True)
+    offset = int.from_bytes(rollover[12:14], 'little')
+    assert rollover[offset+60:offset+64].hex() == '8d94f81d'
+    check_native_floor(rollover, '--check-twenty-seven-rollover')
+    resumed, restored = load_floor(server, rollover)
+    assert comparable_floor(turn['state']) == comparable_floor(restored)
+    assert request(server, resumed + '/scene')['operations'] == request(restart_server, north + '/scene')['operations']
+    for base, game in ((server, resumed), (restart_server, north)):
+        step = request(base, game + '/move', {'action': 1})
+        assert not step['message']
+        check(step['state'], (27, 38, 23, 36056, 4), 'ac088332ba15d1fd3d7e9ca81e5b3c2330978b903777642a1cdadb0ea9522e44')
     up = request(server, path + '/move', {'action': 9})['state']
     check(up, (26, 6, 10, 35538, 3), '7009e7211cd7754720f96ae6e8ae6bbb9cbf7c5fa6083864752c349e0405549e')
     down = request(server, path + '/move', {'action': 10})['state']
