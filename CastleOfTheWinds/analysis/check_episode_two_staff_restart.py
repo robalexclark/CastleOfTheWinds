@@ -1847,6 +1847,17 @@ def check_fixed_area_search(layout="staff"):
             for key in ('level', 'clock', 'x', 'y', 'health', 'mana', 'map'):
                 assert game['state'][key] == state[key], key
             assert request(base, path + '/scene')['operations'] == draws
+            # Town and the first corridor predate the C2R1 random-state extension.
+            offset = int.from_bytes(saved[12:14], 'little')
+            assert saved[offset:offset + 2] == bytes((1, 0))
+            assert saved[offset + 48:offset + 64] == b'C2F1' + bytes(12)
+            legacy = bytearray(saved)
+            legacy[offset] = 0
+            legacy[offset + 48:offset + 52] = bytes(4)
+            previous, restored = load_floor(base, bytes(legacy))
+            assert comparable_floor(restored) == comparable_floor(game['state'])
+            assert request(base, previous + '/save', binary_response=True) == request(
+                base, path + '/save', binary_response=True)
             directions = [step['action'] for step in town['approachActions']] + [town['connectorAction']]
             corridor = [8] * 15 + [7] + [8] * 23 + [fixture("level1-stair-route")["stairEntry"]["action"]]
             for action in directions if level == 0 else corridor:

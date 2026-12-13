@@ -84,7 +84,7 @@ internal static class EpisodeTwoApplicationSavePrefix
         saveData.AsSpan(0x4fce, 2).CopyTo(state);
         // CASTLE2 1098:0217 only saves active play. Segment 8:07e3 needs
         // that mode to cache the departing floor. Keep fresh origin separately.
-        if (fresh && activeLevel >= 21)
+        if (fresh)
         {
             state[0] = 1;
             "C2F1"u8.CopyTo(state.AsSpan(48));

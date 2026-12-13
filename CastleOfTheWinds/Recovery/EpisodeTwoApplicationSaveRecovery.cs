@@ -34,9 +34,9 @@ internal static class EpisodeTwoApplicationSaveRecovery
             throw new InvalidDataException("Invalid Episode Two application-save block offsets.");
         ushort savedActiveLevel = Word(save, stateOffset + 15);
         // Older managed saves encoded fresh origin directly as mode zero.
-        bool markedFresh = savedActiveLevel is >= 21 and <= 27 && Word(save, stateOffset) == 1 &&
+        bool markedFresh = savedActiveLevel <= 27 && Word(save, stateOffset) == 1 &&
             save.AsSpan(stateOffset + 48, 4).SequenceEqual("C2F1"u8) &&
-            save.AsSpan(stateOffset + 56, 4).SequenceEqual("C2R1"u8);
+            (savedActiveLevel < 2 || save.AsSpan(stateOffset + 56, 4).SequenceEqual("C2R1"u8));
         bool fresh = markedFresh || (savedActiveLevel <= 27 && Word(save, stateOffset) == 0);
         if (!fresh && savedActiveLevel is not (<= 3 or >= 5 and <= 20))
             throw new NotSupportedException("Episode Two application-save loading is recovered only for levels zero through three and five through twenty.");

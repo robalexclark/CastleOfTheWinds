@@ -904,7 +904,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     level, row, column, health, clock, count = floors[FRESH_CASE]
                     assert cpu.reg_read(namespace["UC_X86_REG_AX"]) == 1
                     assert namespace["next_pointer"] <= 0xf000
-                    assert cold_data[0x96:0x98] == bytes([level, 0]) and cold_data[0x4fce] == int(level >= 21)
+                    assert cold_data[0x96:0x98] == bytes([level, 0]) and cold_data[0x4fce] == 1
                     assert cold_data[0x4e22:0x4e24] == bytes([row, column])
                     assert struct.unpack_from("<HHHH", cold_data, 0x4e02) == (health, 10, 5, 5)
                     assert struct.unpack_from("<I", cold_data, 0x3d0a)[0] == clock
@@ -1236,7 +1236,7 @@ run_code = '''        if C2_WRITER_PROBE:
                                 [1, f"The {dragon} lashes you!"], [1, f"The {dragon} tramples you!"]]
                         elif level == 20:
                             north = DEEP_ACTIONS[0] == 1
-                            assert end[0x4fce] == 0 and end[0x4e22:0x4e24] == bytes([29 if north else 34, 38])
+                            assert end[0x4fce] == 1 and end[0x4e22:0x4e24] == bytes([29 if north else 34, 38])
                             assert struct.unpack_from("<HHH", end, 0x4e02) == (3, 10, 1 if north else 5)
                             assert struct.unpack_from("<I", end, 0x3d0a)[0] == (23776 if north else 23751)
                             assert end[0x4fca:0x4fce].hex() == ("8c2d8926" if north else "68922cee")
@@ -1253,7 +1253,7 @@ run_code = '''        if C2_WRITER_PROBE:
                                        [[0, "You missed the Very Old Red Dragon!"], [1, "The Very Old Red Dragon lashes you!"],
                                         [1, "The Very Old Red Dragon tramples you!"]]),
                             }[DEEP_ACTIONS]
-                            assert end[0x4fce] == (4 if reason else 0)
+                            assert end[0x4fce] == (4 if reason else 1)
                             assert end[0x4e22:0x4e24] == bytes([20 if reason else 10, 19])
                             assert struct.unpack_from("<h", end, 0x4e02)[0] == hp
                             assert struct.unpack_from("<I", end, 0x3d0a)[0] == (23426 if reason else 23651)
@@ -1261,7 +1261,7 @@ run_code = '''        if C2_WRITER_PROBE:
                             assert end[0x4e94:0x4ee4].split(bytes(1))[0] == reason
                             assert namespace["status_calls"] == messages
                         elif level == 18 and len(DEEP_ACTIONS) == 7:
-                            assert end[0x4fce] == 0 and end[0x4e22:0x4e24] == bytes([8, 35])
+                            assert end[0x4fce] == 1 and end[0x4e22:0x4e24] == bytes([8, 35])
                             assert struct.unpack_from("<h", end, 0x4e02)[0] == 2
                             assert struct.unpack_from("<I", end, 0x3d0a)[0] == 23351
                             assert end[0x4fca:0x4fce].hex() == "726d6692"
@@ -1278,7 +1278,7 @@ run_code = '''        if C2_WRITER_PROBE:
                                          [[0, "Utgardhalok blocks your swing!"], [1, "Utgardhalok throws a boulder at you and hits!"]]),
                                 (4, 4, 4, 4): (9, 39, 2, "2edeabad", b"", []),
                             }[DEEP_ACTIONS]
-                            assert end[0x4fce] == (4 if reason else 0) and end[0x4e22:0x4e24] == bytes([row, column])
+                            assert end[0x4fce] == (4 if reason else 1) and end[0x4e22:0x4e24] == bytes([row, column])
                             assert struct.unpack_from("<h", end, 0x4e02)[0] == hp
                             speech = DEEP_ACTIONS == (5, 5)
                             assert end[0x4e42] == int(speech)
@@ -1290,7 +1290,7 @@ run_code = '''        if C2_WRITER_PROBE:
                             assert end[0x4e94:0x4ee4].split(bytes(1))[0] == reason
                             assert namespace["status_calls"] == messages
                         elif level == 17:
-                            assert end[0x4fce] == 0 and end[0x4e22:0x4e24] == bytes([16, 26])
+                            assert end[0x4fce] == 1 and end[0x4e22:0x4e24] == bytes([16, 26])
                             assert struct.unpack_from("<h", end, 0x4e02)[0] == 2
                             assert struct.unpack_from("<I", end, 0x3d0a)[0] == 21851
                             assert end[0x4fca:0x4fce].hex() == "b3f3ccfd"
@@ -1375,7 +1375,7 @@ run_code = '''        if C2_WRITER_PROBE:
                 if FRESH_CASE == "--check-ascent":
                     assert cpu.reg_read(namespace["UC_X86_REG_AX"]) == 1
                     assert namespace["next_pointer"] <= 0xf000
-                    assert cold_data[0x96:0x98] == bytes([2, 0]) and cold_data[0x4fce] == 0
+                    assert cold_data[0x96:0x98] == bytes([2, 0]) and cold_data[0x4fce] == 1
                     assert cold_data[0x4e22:0x4e24] == bytes([14, 9])
                     assert struct.unpack_from("<I", cold_data, 0x3d0a)[0] == 4776
                     assert struct.unpack_from("<HHHH", cold_data, 0x4e02) == (10, 10, 5, 5)
@@ -1393,7 +1393,7 @@ run_code = '''        if C2_WRITER_PROBE:
                 if FRESH_CASE == "--check-wraith":
                     assert cpu.reg_read(namespace["UC_X86_REG_AX"]) == 1
                     assert namespace["next_pointer"] <= 0xf000
-                    assert cold_data[0x96:0x98] == bytes([3, 0]) and cold_data[0x4fce] == 0
+                    assert cold_data[0x96:0x98] == bytes([3, 0]) and cold_data[0x4fce] == 1
                     assert cold_data[0x4e22:0x4e24] == bytes([1, 24])
                     assert cold_data[0x4df3] == 43 and cold_data[0x4df7] == 0xfe
                     assert struct.unpack_from("<HHHH", cold_data, 0x4e02) == (3, 10, 4, 5)
@@ -1425,7 +1425,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     print(json.dumps({"nativeIceDevil": True, "bytes": len(stream), "sha256": hashlib.sha256(stream).hexdigest()}))
                     raise SystemExit(0)
                 if FRESH_CASE == "--check-fresh-staff":
-                    assert struct.unpack_from("<H", cold_data, 0x96)[0] == 3 and cold_data[0x4fce] == 0
+                    assert struct.unpack_from("<H", cold_data, 0x96)[0] == 3 and cold_data[0x4fce] == 1
                     assert cold_data[0x4e22:0x4e24] == bytes([20, 28])
                     staff_clock = struct.unpack_from("<I", cold_data, 0x3d0a)[0]
                     assert staff_clock in range(3026, 3977, 50) or staff_clock == 4826
@@ -1448,7 +1448,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     raise SystemExit(0)
                 if FRESH_CASE in ("--check-fresh-corridor", "--check-fresh-encounter"):
                     level, y, x, clock = (1, 39, 51, 626) if FRESH_CASE == "--check-fresh-corridor" else (2, 14, 3, 2151)
-                    assert struct.unpack_from("<H", cold_data, 0x96)[0] == level and cold_data[0x4fce] == 0
+                    assert struct.unpack_from("<H", cold_data, 0x96)[0] == level and cold_data[0x4fce] == 1
                     assert cold_data[0x4e22:0x4e24] == bytes([y, x])
                     assert struct.unpack_from("<I", cold_data, 0x3d0a)[0] == clock
                     assert len(heap) == (43 if level == 1 else 64)
@@ -1461,7 +1461,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     print(json.dumps({"nativeFreshFloor": level, "bytes": len(stream), "sha256": hashlib.sha256(stream).hexdigest()}))
                     raise SystemExit(0)
                 if FRESH_CASE == "--check-fresh-town":
-                    assert struct.unpack_from("<H", cold_data, 0x96)[0] == 0 and cold_data[0x4fce] == 0
+                    assert struct.unpack_from("<H", cold_data, 0x96)[0] == 0 and cold_data[0x4fce] == 1
                     assert cold_data[0x4e22:0x4e24] == bytes([23, 28])
                     assert struct.unpack_from("<I", cold_data, 0x3d0a)[0] == 1
                     assert cold_data[0x4dee:0x4df6] == bytes([45]) * 8
