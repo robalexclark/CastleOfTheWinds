@@ -872,6 +872,45 @@ def check_eighteen_descent(server, restart_server, seventeen, check):
                                                   'The Hill Giant throws a boulder at you and hits!']
         assert len(request(host, game + '/scene')['operations']) == 170
 
+    giant = 'Killed by a Hill Giant'
+    hit = 'The Hill Giant throws a boulder at you and hits!'
+    for case, route, outcome, cause, messages, digest in (
+        ('north', '1', (35, 5, 23226, -8), giant, ['You hit the Bear-Man!', hit],
+         '9529cd3dec5f0620a0a736600b85b6fd17757262044e3e5d345469d14aef71a7'),
+        ('east', '33', (37, 5, 23226, -9), giant, [hit],
+         'c214b26c131cf5da990f2e5fcbbe835826d22948d5f8670f8d8f3c3eb3b1cd13'),
+        ('speech', '55', (35, 6, 23251, -8), 'Killed by Utgardhalok, The Hill Giant King',
+         ['Utgardhalok blocks your swing!', 'Utgardhalok throws a boulder at you and hits!'],
+         '0bda6c0572cb6155c11996c0f7c61fe141ce8ba321749d7a0b9df47fa4903c3c'),
+        ('king', '45', (36, 7, 23226, -13), 'Killed by Utgardhalok, The Hill Giant King',
+         ['Utgardhalok throws a boulder at you and hits!'],
+         '0bda6c0572cb6155c11996c0f7c61fe141ce8ba321749d7a0b9df47fa4903c3c'),
+        ('southeast', '4444', (39, 9, 23276, 2), None, [],
+         '54abb340120c678d10694437d52e9c025ef7b967e1f0e7bae7dfa26df190873c'),
+    ):
+        check_native_floor(saved, '--check-eighteen-' + case)
+        host = restart_server
+        game, _ = load_floor(host, saved)
+        for index, direction in enumerate(route):
+            turn = request(host, game + '/move', {'action': int(direction)})
+            if not cause:
+                raw = request(host, game + '/save', binary_response=True)
+                offset = struct.unpack_from('<H', raw, 12)[0]
+                assert raw[offset+60:offset+64].hex() == ('e6a38f77', '69d42454', '54aa1a8a', '2edeabad')[index]
+                if index == 1:
+                    game, resumed = load_floor(server, raw)
+                    assert comparable_floor(turn['state']) == comparable_floor(resumed)
+                    host = server
+        check(turn['state'], (18, *outcome), digest, cause)
+        assert (turn['message'] or '').splitlines() == messages
+        story = turn['state']['story']
+        if case == 'speech':
+            assert story['page'] == 14 and 'Shaggy Utgardhalok' in story['text']
+            closed = request(host, game + '/story/advance', {})
+            assert closed['story'] is None and closed['deathReason'] == cause
+        else:
+            assert story is None
+
 
 def check_sixteen_descent(server, restart_server, fifteen, check):
     path, _ = load_floor(server, fifteen)

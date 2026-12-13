@@ -1,7 +1,12 @@
 from pathlib import Path
 import sys
-RESUME_SAVE = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] in ("--check-level-two-resume", "--check-fresh-staff", "--check-level-three", "--check-fresh-town", "--check-fresh-corridor", "--check-fresh-encounter", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day", "--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east", "--check-twelve-wight", "--check-thirteen-entry", "--check-twelve-follower", "--check-twelve-full", "--check-eighteen-entry", "--check-seventeen-berserker", "--check-seventeen-bear", "--check-seventeen-entry", "--check-sixteen-entry", "--check-fifteen-entry", "--check-fifteen-west", "--check-fourteen-entry", "--check-fourteen-creeper", "--check-fourteen-glyph") else None
+EIGHTEEN_ROUTES = {"--check-eighteen-speech": (5, 5), "--check-eighteen-king": (4, 5), "--check-eighteen-southeast": (4, 4, 4, 4),
+                   "--check-eighteen-north": (1,), "--check-eighteen-east": (3, 3)}
+RESUME_SAVE = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] in (*EIGHTEEN_ROUTES, "--check-level-two-resume", "--check-fresh-staff", "--check-level-three", "--check-fresh-town", "--check-fresh-corridor", "--check-fresh-encounter", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day", "--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east", "--check-twelve-wight", "--check-thirteen-entry", "--check-twelve-follower", "--check-twelve-full", "--check-eighteen-entry", "--check-seventeen-berserker", "--check-seventeen-bear", "--check-seventeen-entry", "--check-sixteen-entry", "--check-fifteen-entry", "--check-fifteen-west", "--check-fourteen-entry", "--check-fourteen-creeper", "--check-fourteen-glyph") else None
 FRESH_CASE = sys.argv[1] if RESUME_SAVE else None
+EIGHTEEN_ACTIONS = EIGHTEEN_ROUTES.get(FRESH_CASE, (9,))
+if FRESH_CASE in EIGHTEEN_ROUTES:
+    FRESH_CASE = "--check-eighteen-entry"
 ENCOUNTER = FRESH_CASE if FRESH_CASE in ("--check-seventeen-berserker", "--check-seventeen-bear") else None
 if ENCOUNTER:
     FRESH_CASE = "--check-seventeen-entry"
@@ -906,7 +911,10 @@ run_code = '''        if C2_WRITER_PROBE:
                                 handles[cold_data[0xcf4 + (64*y+x)*3]] = cold_data[roster+4+i*2:roster+6+i*2]
                             assert order[0] == count and set(order[1:]) == set(handles)
                             cpu.mem_write(data_base + roster + 4, b"".join(handles[n] for n in order[1:]))
-                            actions = (1, 1) if level == 17 else (9,)
+                            actions = (1, 1) if level == 17 else EIGHTEEN_ACTIONS
+                            if level == 18 and actions == (5, 5):
+                                namespace["story_page_mode"] = True
+                                namespace["story_page_data"][14] = KING_SPEECH.read_bytes()
                             if ENCOUNTER:
                                 berserker = ENCOUNTER == "--check-seventeen-berserker"
                                 actions = map(int, "2233333334443333333322222287777778111888" if berserker else "2233333334443333333322222287777778187887")
@@ -934,13 +942,29 @@ run_code = '''        if C2_WRITER_PROBE:
                             assert namespace["status_calls"] == [[1,
                                 "The Berserker attacks you 2 times and hits you 1 time!" if berserker else "The Bear-Man hits you!"]]
                         elif level == 18:
-                            assert end[0x4fce] == 4 and end[0x4e22:0x4e24] == bytes([5, 35])
-                            assert struct.unpack_from("<h", end, 0x4e02)[0] == -6
-                            assert struct.unpack_from("<I", end, 0x3d0a)[0] == 23226
-                            assert end[0x4fca:0x4fce].hex() == "7996e252"
-                            assert end[0x4e94:0x4ee4].split(bytes(1))[0] == b"Killed by a Hill Giant"
-                            assert namespace["status_calls"] == [[0, "You hit the Hill Giant!"],
-                                [1, "The Hill Giant throws a boulder at you and hits!"]]
+                            giant = b"Killed by a Hill Giant"
+                            hit = [1, "The Hill Giant throws a boulder at you and hits!"]
+                            row, column, hp, rng, reason, messages = {
+                                (9,): (5, 35, -6, "7996e252", giant, [[0, "You hit the Hill Giant!"], hit]),
+                                (1,): (5, 35, -8, "2fed3ead", giant, [[0, "You hit the Bear-Man!"], hit]),
+                                (3, 3): (5, 37, -9, "6b1d855f", giant, [hit]),
+                                (4, 5): (7, 36, -13, "6b1d855f", b"Killed by Utgardhalok, The Hill Giant King",
+                                         [[1, "Utgardhalok throws a boulder at you and hits!"]]),
+                                (5, 5): (6, 35, -8, "f115aa78", b"Killed by Utgardhalok, The Hill Giant King",
+                                         [[0, "Utgardhalok blocks your swing!"], [1, "Utgardhalok throws a boulder at you and hits!"]]),
+                                (4, 4, 4, 4): (9, 39, 2, "2edeabad", b"", []),
+                            }[EIGHTEEN_ACTIONS]
+                            assert end[0x4fce] == (4 if reason else 0) and end[0x4e22:0x4e24] == bytes([row, column])
+                            assert struct.unpack_from("<h", end, 0x4e02)[0] == hp
+                            speech = EIGHTEEN_ACTIONS == (5, 5)
+                            assert end[0x4e42] == int(speech)
+                            if speech:
+                                assert [call["arguments"][2] for call in namespace["story_page_calls"]
+                                        if call["name"] == "FINDRESOURCE"] == [14]
+                            assert struct.unpack_from("<I", end, 0x3d0a)[0] == (23251 if speech else 23226 if reason else 23276)
+                            assert end[0x4fca:0x4fce].hex() == rng
+                            assert end[0x4e94:0x4ee4].split(bytes(1))[0] == reason
+                            assert namespace["status_calls"] == messages
                         elif level == 17:
                             assert end[0x4fce] == 0 and end[0x4e22:0x4e24] == bytes([16, 26])
                             assert struct.unpack_from("<h", end, 0x4e02)[0] == 2
@@ -1184,5 +1208,6 @@ source = source.replace(run_anchor, run_anchor + run_code, 1)
 sys.argv[:] = [str(source_path), "--native-page15-save"]
 exec(compile(source, str(source_path), "exec"), {
     "__file__": str(source_path), "__name__": "__main__", "UC_HOOK_MEM_WRITE": UC_HOOK_MEM_WRITE,
-    "UC_HOOK_CODE": UC_HOOK_CODE, "MULTICACHE_PROBE": MULTICACHE_PROBE, "RESUME_SAVE": RESUME_SAVE, "FRESH_CASE": FRESH_CASE, "ENCOUNTER": ENCOUNTER,
+    "UC_HOOK_CODE": UC_HOOK_CODE, "MULTICACHE_PROBE": MULTICACHE_PROBE, "RESUME_SAVE": RESUME_SAVE, "FRESH_CASE": FRESH_CASE, "ENCOUNTER": ENCOUNTER, "EIGHTEEN_ACTIONS": EIGHTEEN_ACTIONS,
+    "KING_SPEECH": Path(__file__).resolve().parents[1] / "recovered/episode-2/resource-1075-custom-260.bin",
 })

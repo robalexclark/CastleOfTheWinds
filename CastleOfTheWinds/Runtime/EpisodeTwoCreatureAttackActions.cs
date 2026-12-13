@@ -86,7 +86,8 @@ internal static class EpisodeTwoCreatureAttackActions
         int type = kind >> 1;
         int repeats = damageByte & 15;
         short resistanceIndex = BinaryPrimitives.ReadInt16LittleEndian(code.AsSpan(0x73 + type * 2));
-        bool giantBoulder = actor[1] == 24 && descriptor is [6, 0x3b, 0, 0xa1] ||
+        bool giantBoulder = actor[1] == 132 && descriptor is [6, 0x3b, 0, 0x81] ||
+            actor[1] == 24 && descriptor is [6, 0x3b, 0, 0xa1] ||
             actor[1] == 23 && descriptor is [4, 0x3b, 0, 0x81];
         bool iceDevilFreeze = actor[1] == 120 && kind == 4 && damageByte == 0x81 &&
             (flags, hitByte) is (4, 0) or (6, 6);
@@ -193,7 +194,9 @@ internal static class EpisodeTwoCreatureAttackActions
             if (remaining < 1)
             {
                 data[0x4fce] = 4;
-                ushort nameId = (ushort)(Word(code, 0x0c32 + actor[1] * 2) & 0x3fff);
+                // The next string contains the full name for the death record.
+                ushort entry = Word(code, 0x0c32 + actor[1] * 2);
+                ushort nameId = (ushort)((entry & 0x3fff) + ((entry & 0x4000) != 0 ? 1 : 0));
                 byte[] reason = System.Text.Encoding.Latin1.GetBytes(DeathTextRecovery.ReadReason(image, nameId) + "\0");
                 if (reason.Length > 80) throw new InvalidDataException("C2 creature death reason exceeds its native buffer.");
                 reason.CopyTo(data.AsSpan(0x4e94));

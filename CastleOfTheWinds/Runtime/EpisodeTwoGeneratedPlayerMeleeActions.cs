@@ -48,6 +48,12 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor.Length == 46 && actor[1] == 77 && actor[18] == 3 &&
         actor[34..] is [5, 0x12, 4, 0x31, 5, 0x12, 4, 1, 5, 0x12, 4, 0x21];
 
+    internal static bool SupportsFreshLevelEighteenMelee(ushort level, ReadOnlySpan<byte> actor) =>
+        level == 18 && actor.Length == 42 && actor[18] == 2 &&
+        (actor[1] == 132 && actor[34..] is [8, 0, 0, 0x81, 6, 0x3b, 0, 0x81] ||
+         actor[1] == 23 && actor[34..] is [4, 0, 0, 0x81, 4, 0x3b, 0, 0x81] ||
+         actor[1] == 15 && actor[34..] is [4, 0x28, 0, 0x42, 4, 0, 0, 0x71]);
+
     internal static bool SupportsFreshLevelTwelveMelee(ushort level, ReadOnlySpan<byte> actor) =>
         level == 12 && actor.Length >= 38 && actor.Length == 34 + actor[18] * 4 &&
         (actor[1] == 115 && actor[34..] is [4, 0x40, 0, 0x81] ||
@@ -283,8 +289,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool freshTenTarget = data[0x4fce] == 0 && SupportsFreshLevelTenMelee(level, actor);
         bool freshDeepTarget = data[0x4fce] == 0 && (SupportsFreshLevelTwelveMelee(level, actor) ||
             level == 13 && IsBrownBear(actor) || level == 14 && IsCarrionCreeper(actor) ||
-            level == 18 && actor.Length == 42 && actor[1] == 23 && actor[18] == 2 &&
-            actor[34..] is [4, 0, 0, 0x81, 4, 0x3b, 0, 0x81]);
+            SupportsFreshLevelEighteenMelee(level, actor));
         bool levelSixPlayerMelee = freshTenTarget || freshDeepTarget || SupportsLevelSixPlayerMelee(level, actor) || level is 6 or 8 or 10 && (levelThreeWildDog || levelThreeTrapdoorSpider);
         bool capturedReturnedLevelFourMelee = SupportsReturnedLevelFourMeleeCreature(level, data, actor);
         bool supportedSpecies = actor.Length is 38 or 50 &&

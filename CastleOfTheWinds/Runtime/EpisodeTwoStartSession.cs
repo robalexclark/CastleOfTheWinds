@@ -3537,7 +3537,7 @@ public sealed class EpisodeTwoStartSession
                 stagedWorld.MapObjects.TryGetValue(objectIndex, out byte[]? floorObject) && floorObject.Length >= 8 &&
                 Word(floorObject, 0) == 0)
                 allowFloorObject = true;
-            if (((data[cell + 1] & 1) == 0 || Word(data, 0x96) == 10 && data[0x4fce] == 0) && objectIndex != 0 &&
+            if (((data[cell + 1] & 1) == 0 || (Word(data, 0x96) == 10 || Word(data, 0x96) == 18 && data[cell] == 59) && data[0x4fce] == 0) && objectIndex != 0 &&
                 stagedWorld.MapObjects.TryGetValue(objectIndex, out byte[]? mapObject) && mapObject.Length >= 8 &&
                 Word(mapObject, 0) != 0)
             {
@@ -3582,6 +3582,7 @@ public sealed class EpisodeTwoStartSession
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelSixTroll(
                         Word(data, 0x0096), targetRecord) ||
                     data[0x4fce] == 0 && Word(data, 0x96) == 13 && EpisodeTwoGeneratedPlayerMeleeActions.IsBrownBear(targetRecord) ||
+                    data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshLevelEighteenMelee(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshLevelTwelveMelee(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshLevelTenMelee(Word(data, 0x96), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelSixPlayerMelee(
@@ -3999,6 +4000,9 @@ public sealed class EpisodeTwoStartSession
             throw new NotSupportedException("C2 generated-floor player melee target map object is not recovered.");
         ushort actorHandle = actorHandleOverride ?? Word(mapObject!, 0);
         byte[] actor = items.Record(actorHandle);
+        string? introduction = actor[1] == 132 && Word(data, 0x96) == 18 && data[0x4e42] == 0
+            ? ReadStoryPage(image, 14) : null;
+        if (introduction != null) data[0x4e42] = 1;
         bool alreadyAlerted = (actor[10] & 0x80) != 0;
         EpisodeTwoGeneratedMeleeResult attack = EpisodeTwoGeneratedPlayerMeleeActions.Run(image, data, actor, items);
         if (!alreadyAlerted) AlertGeneratedActors(data, items, actor);
@@ -4040,6 +4044,13 @@ public sealed class EpisodeTwoStartSession
             preserveLevelTwentyArrivalSpecies24Target, allowCapturedLevelFourteenFrontier,
             allowCapturedLevelFiveArrivalCaveBearClock);
         ClearLevelSixFreshMovement();
+        if (introduction != null)
+        {
+            storyPage = 14;
+            storyText = introduction;
+            storyTitle = null;
+            return result with { State = ReadState() };
+        }
         return result;
     }
 
@@ -5102,7 +5113,8 @@ public sealed class EpisodeTwoStartSession
             else if (coldStartConnector && Word(data, 0x0096) == 15 && actor[1] == 118 &&
                      Word(actor, 24) == ushort.MaxValue && due >= now)
                 continue;
-            else if ((coldStartConnector || Word(data, 0x96) is 14 or 16 or 17 or 18 && data[0x4fce] is 0 or 4) && (Word(data, 0x0096), actor[1], actor.Length) is (14, 0, 38) or (15 or 16 or 17, 22, 42) or
+            else if ((coldStartConnector || Word(data, 0x96) is 14 or 16 or 17 && data[0x4fce] is 0 or 4 ||
+                     stairArrival && Word(data, 0x96) == 18 && data[0x4fce] == 0) && (Word(data, 0x0096), actor[1], actor.Length) is (14, 0, 38) or (15 or 16 or 17, 22, 42) or
                      (18, 23 or 132, 42) or (19, 121, 42) or (20, 133, 42) &&
                      Word(actor, 10) is 14 or 0x10e && due <= now &&
                      Word(actor, 24) == ushort.MaxValue && (Word(actor, 8) == 0 || items.Records.ContainsKey(Word(actor, 8))) &&
@@ -5167,6 +5179,8 @@ public sealed class EpisodeTwoStartSession
                     throw new NotSupportedException("C2 inactive Cave Bear no-due turn is not recovered outside the captured level-five arrival actor.");
             }
             else if (TryWakeGeneratedDefaultActor(data, actor, now, allowCapturedLevelNineteenDownStairRoute))
+                continue;
+            else if (Word(data, 0x96) == 18 && data[0x4fce] == 0 && actor[1] == 132 && due >= now)
                 continue;
             else if (IsCapturedEvilWarriorAdjacentShadow(data, actor, due, now))
             {
@@ -5750,6 +5764,7 @@ public sealed class EpisodeTwoStartSession
         bool allowCapturedLevelNineteenDownStairRoute = false)
     {
         if ((!UsesRecoveredGeneratedActorHandler(actor) && actor[1] != 21 &&
+             !(Word(data, 0x96) == 18 && data[0x4fce] == 0 && actor[1] is 23 or 132 && actor.Length == 42) &&
              !(allowCapturedLevelNineteenDownStairRoute && actor[1] == 119)) ||
             actor[1] is 1 or 97 || actor[1] is >= 35 and <= 58) return false;
         int x = actor[23], y = actor[22], playerX = data[0x4e23], playerY = data[0x4e22];
@@ -6757,8 +6772,6 @@ public sealed class EpisodeTwoStartSession
               Word(data, 0x96) is >= 8 and <= 11 && data[0x4fce] == 0 && actor[1] == 83 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) is >= 5 and <= 11 && actor[1] is 20 or 30 or 94 or 105 && actor[24] == 0xff && actor[25] < 64 ||
               actor[1] == 113 && actor[24] == 0xff && actor[25] < 64)) return false;
-        if (!allowCapturedSpecialDescriptor && Enumerable.Range(0, actor[18])
-            .Any(index => (actor[36 + index * 4] & 1) != 0) && actor[1] != 120) return false;
         byte[] creatureCode = image.Data(image.Segments[15]);
         byte[] creatureDefinitions = creatureCode;
         uint random = ItemStore.Read32(data, 0x4fca);
@@ -6878,11 +6891,16 @@ public sealed class EpisodeTwoStartSession
         int handlerPlayerCell = 0x0cf2 + (handlerPlayer.Y * 64 + handlerPlayer.X) * 3;
         bool seesPlayerAtHandlerEntry = handlerLineOfSight &&
             (handlerDistance < handlerRange || (data[handlerPlayerCell + 1] & 4) != 0);
+        // Unseen actors without a remembered target only wander. No attack descriptor runs.
+        bool unseenWander = !seesPlayerAtHandlerEntry && Word(actor, 24) == ushort.MaxValue &&
+            Word(data, 0x96) == 18 && data[0x4fce] == 0 && actor[1] is 76 or 120;
+        if (!allowCapturedSpecialDescriptor && Enumerable.Range(0, actor[18])
+            .Any(index => (actor[36 + index * 4] & 1) != 0) && actor[1] != 120 && !unseenWander) return false;
+        if (actor[1] == 120 && due < now && !seesPlayerAtHandlerEntry && !unseenWander) return false;
         // Ice Devil, segment 16 at 2b34 and 2b9e. Check the adjacent freeze first.
         // Only the second, ranged freeze consumes the one-use counter.
-        if (actor[1] == 120 && due < now)
+        if (actor[1] == 120 && due < now && seesPlayerAtHandlerEntry)
         {
-            if (!seesPlayerAtHandlerEntry) return false;
             if (handlerDistance == 1 && Next(100) < 20)
             {
                 actor[26] = 0;
@@ -7116,6 +7134,8 @@ public sealed class EpisodeTwoStartSession
                     actor[1] == 119 && distance == 0;
                 bool inMeleeRange = coldStartConnector && distance == 0 && actor[1] is 115 or 22 or 113 or 120 &&
                     data[playerCell] is 0x12 or 0x13;
+                if (distance == 0 && actor[1] == 23 && data[playerCell] == 0x12 &&
+                    Word(data, 0x96) == 18 && data[0x4fce] == 0) inMeleeRange = true;
                 if (distance == 0 && actor[1] == 115 && data[playerCell] == 0x12 &&
                     Word(data, 0x96) == 12 && data[0x4fce] == 0) inMeleeRange = true;
                 if (distance == 0 && actor[1] == 8 && data[playerCell] == 0x12 &&
@@ -8836,7 +8856,7 @@ public sealed class EpisodeTwoStartSession
                 storyPage = 0;
                 storyText = storyTitle = null;
             }
-            else if (storyPage == 12)
+            else if (storyPage is 12 or 14)
             {
                 storyPage = 0;
                 storyText = storyTitle = null;
