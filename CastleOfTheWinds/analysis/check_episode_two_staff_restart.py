@@ -465,6 +465,46 @@ def check_fresh_six(base, server, five, fields):
     check(search['state'], (6, 31, 52, 7351, -5), '3992b4762c145435bd910a7295cab344a962dbd9a24b64de8e948eb3d78ed45c',
           'Killed by a Giant Trapdoor Spider')
 
+    check_fresh_seven(base, server, five, route[:30] + [5, 1] + route[30:], check)
+
+
+def check_fresh_seven(base, server, five, route, check):
+    # Delaying the descent changes the encounter order on the northeast route.
+    path, _ = load_floor(server, five)
+    for action in route + [5, 1] * 25 + [10]:
+        state = request(server, path + '/move', {'action': action})['state']
+    check(state, (6, 31, 52, 8551, 10), 'd6f601abe79ee79673db38ece8edaa807f7f0a1eabc023a2daf2147a96b7e7ab')
+    messages = []
+    for action in [2] * 3 + [3] * 15 + [2] + [1] * 5:
+        step = request(server, path + '/move', {'action': action})
+        if step['message']:
+            messages.append(step['message'])
+    assert messages == ['The Viper poisons you!', 'The Viper bites you!', 'The Gruesome Troll hits you!'], messages
+    check(step['state'], (6, 50, 43, 9151, 4), 'f4cdb63f2e38795d35ed609e8d8527d596aeb99e8441303a606f6cc9c8b91f28')
+    stairs = request(server, path + '/save', binary_response=True)
+    resumed, _ = load_floor(base, stairs)
+    for host, game in ((server, path), (base, resumed)):
+        result = request(host, game + '/move', {'action': 10})
+        assert result['message'] is None
+        check(result['state'], (7, 49, 62, 9176, 4), '3cc393b1a33ea82c20bac26ffc5f621245415a12a3a8a31487855af8bcac63f9')
+    frame = request(base, resumed + '/scene')['operations']
+    seven = request(base, resumed + '/save', binary_response=True)
+    check_native_floor(seven, '--check-seven-entry')
+    for action, y, hp, message, digest in (
+        (1, 61, 4, None, 'b66c5f90ad86583b2ca23ea20059af00ee8a136614fa417814f45d40ada446f0'),
+        (9, 62, -5, 'The Gruesome Troll dodges your attack!\nThe Gruesome Troll attacks you 2 times and hits you 2 times!',
+         '1a95f4e6d0f7ef3c8adc185aab853dc1e050696175df74fea27aec6293729b3f'),
+        (42, 62, -1, 'The Gruesome Troll attacks you 2 times and hits you 1 time!\nYou are interrupted!',
+         'cd513b9d76cb3523b39ed9bd4bd751e9fb91374abcb019a3536a8099a1408b73'),
+    ):
+        again, other = load_floor(server, seven)
+        assert comparable_floor(other) == comparable_floor(result['state'])
+        assert request(server, again + '/scene')['operations'] == frame
+        outcome = request(server, again + '/move', {'action': action})
+        assert outcome['message'] == message
+        check(outcome['state'], (7, 49, y, 9201 if action == 1 else 9226, hp), digest,
+              'Killed by a Gruesome Troll' if hp <= 0 else None)
+
 
 def check_five_combat(base, server, five):
     path, _ = load_floor(server, five)

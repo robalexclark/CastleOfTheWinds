@@ -77,6 +77,7 @@ internal static class EpisodeTwoGeneratedLevelBuilder
             < 6 => (ushort)(24 + level * 8),
             6 when freshSix => 64,
             6 when capturedLevelSix => 64,
+            7 when data[0x4fce] == 0 && ItemStore.Word(data, 0x3d98 + level * 36) == 10 => 64,
             7 when capturedLevelSeven => 64,
             8 when capturedLevelEight => 64,
             9 when capturedLevelNine => 64,

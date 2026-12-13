@@ -269,7 +269,8 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool levelUpPending = false;
         ushort experienceAward = 0;
         bool levelEightCreature = SupportsLevelEightCreature(level, actor);
-        bool levelSixTroll = SupportsLevelSixTroll(level, actor);
+        bool levelSixTroll = SupportsLevelSixTroll(level, actor) ||
+            level == 7 && data[0x4fce] == 0 && EpisodeTwoCreatureAttackActions.SupportsLevelSixTroll(actor);
         bool frostGiantOrElemental = SupportsFrostGiantOrMagmaElemental(level, actor);
         bool iceDevil = SupportsIceDevil(actor);
         supportedSpecies |= frostGiantOrElemental || iceDevil;
@@ -286,6 +287,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(level == 3 && actor[1] == 80 && flags is 0x010e or 0x010f or 0x87 or 0x187) &&
                 !(iceDevil && flags is 0x010f or 0x87 or 0x187) &&
                 !(levelFiveGiantScorpion && flags == 0x87) &&
+                !(level == 7 && levelSixTroll && flags is 0x040f or 0x050f) &&
                 !(level == 6 && (levelThreeWildDog || levelThreeTrapdoorSpider) && flags == 0x010f) &&
                 !(level == 5 && actor[1] == 94 && flags is 0x010f or 0x87 or 0x187) &&
                 !(levelFiveCapturedMeleeRecord && actor[1] == 93 && flags == 0x87) &&
