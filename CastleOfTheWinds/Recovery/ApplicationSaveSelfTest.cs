@@ -1078,6 +1078,8 @@ public static class ApplicationSaveSelfTest
                                     if (Convert.ToHexStringLower(hash.GetHashAndReset()) != adjacentTurns[turn])
                                         throw new InvalidDataException($"Ice Devil turn {turn} after step {step}, attack={attack}, differs from native. {result.Message}");
                                     _ = adjacent.Scene();
+                                    if (attack && turn == 1 && searchSession == searching)
+                                        VerifyIceDevilGate(adjacent.EncodeApplicationSave(), hash);
                                     if (searchSession == resumedSearch && turn + 1 < adjacentTurns.Length)
                                         adjacent = new EpisodeTwoStartSession(image,
                                             EpisodeTwoApplicationSaveRecovery.CreateCold(image, adjacent.EncodeApplicationSave()),
@@ -1175,6 +1177,46 @@ public static class ApplicationSaveSelfTest
             if (Convert.ToHexStringLower(hash.GetHashAndReset()) !=
                 "6e46b5b5adba1711739cdc558f52f7453bcb870c22d4618030d79d24d892e1ef")
                 throw new InvalidDataException("Level 10 trapdoor arrivals differ from native.");
+        }
+
+        void VerifyIceDevilGate(byte[] beforeGate, IncrementalHash hash)
+        {
+            // Original Search dispatcher, adjacent alerted Ice Devil. Gate rolls 59 and 60.
+            foreach (var (random, expected, summoned) in new[]
+            {
+                (34567876u, "73f18d61770e97dab4194bd518b50066f5596377f9b23ea5f981a1fb295bb1c0", true),
+                (2469134u, "98a0d6e6295cd965e3863a54bb4acca492468585ba183f4444a28fd1541201bc", false)
+            })
+            {
+                var loaded = EpisodeTwoApplicationSaveRecovery.CreateCold(image, beforeGate);
+                BinaryPrimitives.WriteUInt32LittleEndian(loaded.Player.Data.AsSpan(0x4fca), random);
+                var gate = new EpisodeTwoStartSession(image, loaded, importedPartOne: false,
+                    showPartOneStory: false, movementAllowed: true, coldStartConnector: true);
+                var response = gate.Move(42);
+                AppendMovement(hash, gate.World);
+                if (Convert.ToHexStringLower(hash.GetHashAndReset()) != expected ||
+                    response.Message != (summoned ? "The Ice Devil opens a gate!\n" : "") + "You are interrupted!")
+                    throw new InvalidDataException($"Ice Devil gate {random} differs. {response.Message}");
+                _ = gate.Scene();
+                var restoredGate = EpisodeTwoApplicationSaveRecovery.CreateCold(image, gate.EncodeApplicationSave());
+                AppendMovement(hash, restoredGate);
+                if (Convert.ToHexStringLower(hash.GetHashAndReset()) != expected)
+                    throw new InvalidDataException("Ice Devil gate changed after reload.");
+                var resumedGate = new EpisodeTwoStartSession(image, restoredGate, importedPartOne: false,
+                    showPartOneStory: false, movementAllowed: true, coldStartConnector: true);
+                string nextTurn = summoned
+                    ? "18252f34547631f43cfab966adf4467f98667cd2f47b3f2c23dc383bebf51897"
+                    : "a6c462d5afc8c1523f479ee4309f6dbc1a1389a9d016b95f2c02af2a45dda8e2";
+                foreach (var followup in new[] { gate, resumedGate })
+                {
+                    var afterGate = followup.Move(42);
+                    AppendMovement(hash, followup.World);
+                    if (Convert.ToHexStringLower(hash.GetHashAndReset()) != nextTurn ||
+                        afterGate.Message?.Split("The Ice Devil bites you!").Length != (summoned ? 3 : 1) ||
+                        !summoned && afterGate.Message != "The Ice Devil freezes you!\nYou are interrupted!")
+                        throw new InvalidDataException($"Turn after Ice Devil gate {random} differs. {afterGate.Message}");
+                }
+            }
         }
 
         static void AppendMovement(IncrementalHash hash, RecoveredEpisodeTwoStartWorld after)

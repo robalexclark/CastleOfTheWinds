@@ -5543,77 +5543,7 @@ public sealed class EpisodeTwoStartSession
                 ItemStore.Put32(data, 0x4fca, summon.State);
                 if (summon.Value < 50)
                 {
-                    byte[] templates = image.Data(image.Segments[16]);
-                    int templateOffset = Word(templates, 0x11b8 + actor[1] * 2);
-                    if (templateOffset == 0 || templateOffset + 34 > templates.Length)
-                        throw new NotSupportedException("C2 species119 gate summon has no recovered creature template.");
-                    int templateLength = 34 + templates[templateOffset + 18] * 4;
-                    if (templateOffset + templateLength > templates.Length)
-                        throw new InvalidDataException("C2 species119 gate-summon template is truncated.");
-
-                    MapObjectRecord Resolve(byte index)
-                    {
-                        if (!stagedWorld.MapObjects.TryGetValue(index, out byte[]? record) ||
-                            !stagedWorld.ObjectHandles.TryGetValue(index, out ushort handle) ||
-                            Word(data, 0x4a66 + index * 2) != handle)
-                            throw new NotSupportedException("C2 species119 gate-summon cell references an unresolved map object.");
-                        return new(Word(record, 0), Word(record, 2), record[4], record[5], Word(record, 6));
-                    }
-
-                    MapPosition? point = EpisodeTwoRoomSpawnRules.FindAdjacent(data, terrainDefinitions, 5, origin, Resolve);
-                    uint random = ItemStore.Read32(data, 0x4fca);
-                    point ??= EpisodeTwoRoomSpawnRules.FindRandom(data, terrainDefinitions, 5, Resolve, ref random);
-                    ItemStore.Put32(data, 0x4fca, random);
-                    if (point is not MapPosition destination)
-                        throw new NotSupportedException("C2 species119 gate summon has no recovered free map cell.");
-
-                    ushort depth = Word(data, 0x3d98 + Word(data, 0x0096) * 0x24);
-                    byte[] itemDefinitions = image.Data(image.Segments[11]);
-                    ushort summoned = EntityCreationRules.Create(templates.AsSpan(templateOffset, templateLength), 14,
-                        depth, Word(data, 0x4c60), Word(data, 0x00a8), now, itemDefinitions, ref random,
-                        items.Allocate, items.CreateContainer, (container, child) => items.Append(container, child, false),
-                        items.Free, randomStep: EpisodeTwoRandomRules.Next);
-                    if (summoned == 0)
-                        throw new NotSupportedException("C2 species119 gate summon allocation failed.");
-
-                    byte[] entity = items.Record(summoned);
-                    entity[10] = (byte)((entity[10] | 1) & 0xf7);
-                    entity[21] = 0xff;
-                    entity[22] = checked((byte)destination.Y);
-                    entity[23] = checked((byte)destination.X);
-                    entity[24] = data[0x4e22];
-                    entity[25] = data[0x4e23];
-                    ItemStore.Put(entity, 30, (ushort)1);
-                    ItemStore.Put32(entity, 14, now);
-                    int cell = 0x0cf2 + (destination.Y * 64 + destination.X) * 3;
-                    byte objectIndex = data[cell + 2];
-                    if (objectIndex == 0)
-                    {
-                        var occupied = new bool[256];
-                        foreach (byte index in stagedWorld.MapObjects.Keys) occupied[index] = true;
-                        objectIndex = MapObjectAllocation.FindFreeSlot(occupied);
-                        if (objectIndex == 0) throw new NotSupportedException("C2 species119 gate-summon map-object slots are exhausted.");
-                        byte[] mapObject = new byte[8];
-                        ushort objectHandle = items.Allocate(mapObject);
-                        ((Dictionary<byte, byte[]>)stagedWorld.MapObjects).Add(objectIndex, mapObject);
-                        ((Dictionary<byte, ushort>)stagedWorld.ObjectHandles).Add(objectIndex, objectHandle);
-                        ItemStore.Put(data, 0x4a66 + objectIndex * 2, objectHandle);
-                        data[cell + 2] = objectIndex;
-                    }
-                    if (!stagedWorld.MapObjects.TryGetValue(objectIndex, out byte[]? destinationObject) ||
-                        !stagedWorld.ObjectHandles.TryGetValue(objectIndex, out ushort destinationHandle))
-                        throw new InvalidDataException("C2 species119 gate-summon map object is unresolved.");
-                    ItemStore.Put(destinationObject, 0, summoned);
-                    destinationObject.CopyTo(items.Record(destinationHandle), 0);
-                    items.RegisterEntity(summoned);
-                    messages.Add($"The {OriginalTextRecovery.Read(image,
-                        (ushort)(Word(image.Data(image.Segments[15]), 0x0c32 + actor[1] * 2) & 0x3fff))} opens a gate!");
-                    actor[26] = 0;
-                    actor[10] &= 0xf7;
-                    actor[24] = data[0x4e22];
-                    actor[25] = data[0x4e23];
-                    ItemStore.Put32(actor, 14, unchecked(ItemStore.Read32(actor, 14) + 50));
-                    ItemStore.Put32(data, 0x4fca, random);
+                    SummonDevil(data, stagedWorld, items, actor, origin, now, messages);
                     return true;
                 }
                 ItemStore.Put32(actor, 14, unchecked(ItemStore.Read32(actor, 14) + 50));
@@ -5622,6 +5552,82 @@ public sealed class EpisodeTwoStartSession
         actor[26] = 0;
         return RunGeneratedDefaultActor(data, stagedWorld, items, actor, player, now, messages,
             allowCapturedSpecialDescriptor: true);
+    }
+
+    void SummonDevil(byte[] data, RecoveredEpisodeTwoStartWorld stagedWorld, ItemStore items,
+        byte[] actor, MapPosition origin, uint now, List<string> messages)
+    {
+        byte[] templates = image.Data(image.Segments[16]);
+        int templateOffset = Word(templates, 0x11b8 + actor[1] * 2);
+        if (templateOffset == 0 || templateOffset + 34 > templates.Length)
+            throw new NotSupportedException("C2 devil gate summon has no recovered creature template."); // recovery-guard: e2-actor-scheduler
+        int templateLength = 34 + templates[templateOffset + 18] * 4;
+        if (templateOffset + templateLength > templates.Length)
+            throw new InvalidDataException("C2 devil gate-summon template is truncated.");
+
+        MapObjectRecord Resolve(byte index)
+        {
+            if (!stagedWorld.MapObjects.TryGetValue(index, out byte[]? record) ||
+                !stagedWorld.ObjectHandles.TryGetValue(index, out ushort handle) ||
+                Word(data, 0x4a66 + index * 2) != handle)
+                throw new NotSupportedException("C2 devil gate-summon cell references an unresolved map object."); // recovery-guard: e2-actor-scheduler
+            return new(Word(record, 0), Word(record, 2), record[4], record[5], Word(record, 6));
+        }
+
+        MapPosition? point = EpisodeTwoRoomSpawnRules.FindAdjacent(data, terrainDefinitions, 5, origin, Resolve);
+        uint random = ItemStore.Read32(data, 0x4fca);
+        point ??= EpisodeTwoRoomSpawnRules.FindRandom(data, terrainDefinitions, 5, Resolve, ref random);
+        ItemStore.Put32(data, 0x4fca, random);
+        if (point is not MapPosition destination)
+            throw new NotSupportedException("C2 devil gate summon has no recovered free map cell."); // recovery-guard: e2-actor-scheduler
+
+        ushort depth = Word(data, 0x3d98 + Word(data, 0x0096) * 0x24);
+        byte[] itemDefinitions = image.Data(image.Segments[11]);
+        ushort summoned = EntityCreationRules.Create(templates.AsSpan(templateOffset, templateLength), 14,
+            depth, Word(data, 0x4c60), Word(data, 0x00a8), now, itemDefinitions, ref random,
+            items.Allocate, items.CreateContainer, (container, child) => items.Append(container, child, false),
+            items.Free, randomStep: EpisodeTwoRandomRules.Next);
+        if (summoned == 0)
+            throw new NotSupportedException("C2 devil gate summon allocation failed."); // recovery-guard: e2-actor-scheduler
+
+        byte[] entity = items.Record(summoned);
+        entity[10] = (byte)((entity[10] | 1) & 0xf7);
+        entity[21] = 0xff;
+        entity[22] = checked((byte)destination.Y);
+        entity[23] = checked((byte)destination.X);
+        entity[24] = data[0x4e22];
+        entity[25] = data[0x4e23];
+        ItemStore.Put(entity, 30, (ushort)1);
+        ItemStore.Put32(entity, 14, now);
+        int cell = 0x0cf2 + (destination.Y * 64 + destination.X) * 3;
+        byte objectIndex = data[cell + 2];
+        if (objectIndex == 0)
+        {
+            var occupied = new bool[256];
+            foreach (byte index in stagedWorld.MapObjects.Keys) occupied[index] = true;
+            objectIndex = MapObjectAllocation.FindFreeSlot(occupied);
+            if (objectIndex == 0) throw new NotSupportedException("C2 devil gate-summon map-object slots are exhausted."); // recovery-guard: e2-actor-scheduler
+            byte[] mapObject = new byte[8];
+            ushort objectHandle = items.Allocate(mapObject);
+            ((Dictionary<byte, byte[]>)stagedWorld.MapObjects).Add(objectIndex, mapObject);
+            ((Dictionary<byte, ushort>)stagedWorld.ObjectHandles).Add(objectIndex, objectHandle);
+            ItemStore.Put(data, 0x4a66 + objectIndex * 2, objectHandle);
+            data[cell + 2] = objectIndex;
+        }
+        if (!stagedWorld.MapObjects.TryGetValue(objectIndex, out byte[]? destinationObject) ||
+            !stagedWorld.ObjectHandles.TryGetValue(objectIndex, out ushort destinationHandle))
+            throw new InvalidDataException("C2 devil gate-summon map object is unresolved.");
+        ItemStore.Put(destinationObject, 0, summoned);
+        destinationObject.CopyTo(items.Record(destinationHandle), 0);
+        items.RegisterEntity(summoned);
+        messages.Add($"The {OriginalTextRecovery.Read(image,
+            (ushort)(Word(image.Data(image.Segments[15]), 0x0c32 + actor[1] * 2) & 0x3fff))} opens a gate!");
+        actor[26] = 0;
+        actor[10] &= 0xf7;
+        actor[24] = data[0x4e22];
+        actor[25] = data[0x4e23];
+        ItemStore.Put32(actor, 14, unchecked(ItemStore.Read32(actor, 14) + 50));
+        ItemStore.Put32(data, 0x4fca, random);
     }
 
     static bool UsesRecoveredGeneratedActorHandler(byte[] actor) =>
@@ -6701,7 +6707,19 @@ public sealed class EpisodeTwoStartSession
                 return true;
             }
             // Segment 16 at 2c0a checks for a summon only after the player has attacked.
-            if ((actor[10] & 0x80) != 0 && Word(actor, 30) == 0 && Next(100) < 10) return false;
+            if ((actor[10] & 0x80) != 0 && Word(actor, 30) == 0 && Next(100) < 10)
+            {
+                ItemStore.Put(actor, 30, 1);
+                actor[26] = 0;
+                if (Next(100) < 60)
+                {
+                    SummonDevil(data, stagedWorld, items, actor, handlerOrigin, now, messages);
+                    // Registering the new creature resynchronizes the summoner on the roster rescan.
+                    ItemStore.Put32(actor, 14, now);
+                }
+                else Delay();
+                return true;
+            }
         }
         if (actor[1] == 96 && due < now && MovementRules.GetDistance(
                 new(actor[23], actor[22]), actorTarget) == 1)
