@@ -1035,6 +1035,47 @@ run_code = '''        if C2_WRITER_PROBE:
                             assert cpu.reg_read(namespace["UC_X86_REG_CS"]) == data_selector
                             assert cpu.reg_read(namespace["UC_X86_REG_IP"]) == 0xfff0
                         end = bytes(cpu.mem_read(data_base, 65536))
+                        if level == 26 and alternate_stair or level == 25 and 42 in actions:
+                            # Segment 8:07e3 only caches and clears the departing floor in play mode.
+                            # Run the original dispatcher for generation and cached stairs.
+                            import unicorn
+                            import unicorn.x86_const as regs
+                            def generation_clock(uc, interrupt, _):
+                                assert interrupt == 0x21
+                                function = uc.reg_read(regs.UC_X86_REG_AX) >> 8
+                                if function == 0x2a:
+                                    uc.reg_write(regs.UC_X86_REG_AX, 0x2a06)
+                                    uc.reg_write(regs.UC_X86_REG_CX, 1993)
+                                    uc.reg_write(regs.UC_X86_REG_DX, 0x0807)
+                                else:
+                                    assert function == 0x2c
+                                    uc.reg_write(regs.UC_X86_REG_CX, 0x0e17)
+                                    uc.reg_write(regs.UC_X86_REG_DX, 0x1100)
+                            cpu.hook_add(unicorn.UC_HOOK_INTR, generation_clock)
+                            cpu.hook_add(UC_HOOK_CODE, trace_cold_rng_call)
+                            # Leave the loaded caches intact. New allocations need a free 64 KiB
+                            # selector because the last selector of the import arena is nearly full.
+                            namespace["next_global_segment"][0] = 0x6000
+                            namespace["next_global_offset"][0] = 0x1000
+                            cpu.mem_write(data_base+0x4fce, bytes([1]))
+
+                            def stair(action, source_level, tick, health):
+                                segment = segments[4]["address"]
+                                cpu.mem_write(data_base+0xf800, struct.pack("<3H", 0xfff0, data_selector, action))
+                                for reg, value in (("CS", segment >> 4), ("DS", data_selector),
+                                                   ("SS", data_selector), ("BP", 0xfc00), ("SP", 0xf800)):
+                                    cpu.reg_write(namespace["UC_X86_REG_" + reg], value)
+                                cpu.emu_start(segment+0x4a4, data_base+0xfff0, count=30000000)
+                                assert cpu.reg_read(regs.UC_X86_REG_CS) == data_selector
+                                assert cpu.reg_read(regs.UC_X86_REG_IP) == 0xfff0
+                                result_data = bytes(cpu.mem_read(data_base, 65536))
+                                cache = struct.unpack_from("<H", result_data, 0x3d9c+36*source_level)[0]
+                                assert cache in namespace["global_blocks"]
+                                assert struct.unpack_from("<I", result_data, 0x3d0a)[0] == tick
+                                assert struct.unpack_from("<h", result_data, 0x4e02)[0] == health
+                                assert result_data[0x4fce] == 1
+                                return result_data
+
                         if ENCOUNTER:
                             assert end[0x4fce] == 4 and end[0x4e22:0x4e24] == bytes([5, 41] if berserker else [7, 39])
                             assert struct.unpack_from("<h", end, 0x4e02)[0] == (-10 if berserker else -5)
@@ -1057,37 +1098,8 @@ run_code = '''        if C2_WRITER_PROBE:
                             assert end[0x4fca:0x4fce].hex() == "590f3606"
                             assert end[0xcf2 + (64*11+10)*3] == 42
                             assert namespace["status_calls"] == [[1, "You see a door smashed open!"]]
-                            # Generate independently from the western stairs. Match the cleared input
-                            # used by check_episode_two_generated_level_generator, not a raw Win16 transition.
-                            import unicorn
-                            import unicorn.x86_const as regs
-                            def generation_clock(uc, interrupt, _):
-                                assert interrupt == 0x21
-                                function = uc.reg_read(regs.UC_X86_REG_AX) >> 8
-                                if function == 0x2a:
-                                    uc.reg_write(regs.UC_X86_REG_AX, 0x2a06)
-                                    uc.reg_write(regs.UC_X86_REG_CX, 1993)
-                                    uc.reg_write(regs.UC_X86_REG_DX, 0x0807)
-                                else:
-                                    assert function == 0x2c
-                                    uc.reg_write(regs.UC_X86_REG_CX, 0x0e17)
-                                    uc.reg_write(regs.UC_X86_REG_DX, 0x1100)
-                            def clear_floor(uc, address, size, user):
-                                for start, length in [(0xcf2, 0x3000), (0x4a66, 512), (0x4fd2, 2)]:
-                                    uc.mem_write(data_base+start, bytes(length))
-                            constructor = segments[7]["address"] + 0xc6c
-                            cpu.hook_add(unicorn.UC_HOOK_INTR, generation_clock)
-                            cpu.hook_add(UC_HOOK_CODE, clear_floor, begin=constructor, end=constructor)
                             before = len(cold_rng_calls)
-                            cpu.hook_add(UC_HOOK_CODE, trace_cold_rng_call)
-                            segment = segments[4]["address"]
-                            cpu.mem_write(data_base+0xf800, struct.pack("<3H", 0xfff0, data_selector, 10))
-                            for reg, value in (("CS", segment >> 4), ("DS", data_selector),
-                                               ("SS", data_selector), ("BP", 0xfc00), ("SP", 0xf800)):
-                                cpu.reg_write(namespace["UC_X86_REG_" + reg], value)
-                            cpu.emu_start(segment+0x4a4, data_base+0xfff0, count=30000000)
-                            assert cpu.reg_read(regs.UC_X86_REG_IP) == 0xfff0
-                            generated = bytes(cpu.mem_read(data_base, 65536))
+                            generated = stair(10, 26, 35501, 3)
                             assert len(cold_rng_calls) - before == 633
                             assert generated[0x96:0x98] == bytes((27, 0))
                             assert generated[0x4e22:0x4e24] == bytes((38, 42))
@@ -1101,6 +1113,15 @@ run_code = '''        if C2_WRITER_PROBE:
                             assert generated[treasure:treasure+62] == bytes.fromhex(
                                 "090840420f00000083025500380c00001900000000005d0c0000010000000000"
                                 "230c0000010000000000240c0000010000000000250c0000010000000000")
+                            returned = stair(9, 27, 35538, 3)
+                            assert returned[0x96:0x98] == bytes((26, 0))
+                            assert returned[0x4e22:0x4e24] == bytes((10, 6))
+                            assert hashlib.sha256(returned[0xcf2:0x3cf2]).hexdigest() == "7009e7211cd7754720f96ae6e8ae6bbb9cbf7c5fa6083864752c349e0405549e"
+                            revisited = stair(10, 26, 35575, 3)
+                            assert revisited[0x96:0x98] == bytes((27, 0))
+                            assert revisited[0x4e22:0x4e24] == bytes((38, 42))
+                            assert hashlib.sha256(revisited[0xcf2:0x3cf2]).hexdigest() == "211502610f260f5aa10dd108b95fd2f796305811ebb189f94ec33c8d376c6f60"
+                            assert namespace["status_calls"] == [[1, "You see a door smashed open!"]]
                         elif level == 26:
                             west = actions[0] == 6
                             assert end[0x4fce] == (0 if west else 4)
@@ -1120,6 +1141,12 @@ run_code = '''        if C2_WRITER_PROBE:
                             assert generators.hexdigest() == "4a180d5c30abfc67e7a0eb24fdaff9583bd26e657c8917813a620dd580eb5d51"
                             assert namespace["status_calls"] == [[0, "A cloud of gas surrounds you!"],
                                 [0, "You feel slower"], [0, "You find a secret door!"], [1, "The Horned Devil burns you!"]]
+                            arrival = stair(10, 25, 34945, 2)
+                            assert arrival[0x96:0x98] == bytes((26, 0))
+                            assert arrival[0x4e22:0x4e24] == bytes((6, 15))
+                            assert arrival[0x4fca:0x4fce].hex() == "1a286e0b"
+                            assert hashlib.sha256(arrival[0xcf2:0x3cf2]).hexdigest() == "d1e5789ab2ce58939549d8ebc7c7db690351a853e601da540a20863a9e3f998f"
+                            assert namespace["status_calls"][4:] == [[1, "The Necromancer hits you!"]]
                         elif level == 25:
                             east = actions[0] == 2
                             assert end[0x4fce] == 0 and end[0x4e22:0x4e24] == bytes((7, 39) if east else (21, 26))
