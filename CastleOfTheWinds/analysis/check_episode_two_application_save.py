@@ -14,6 +14,7 @@ LOWER_ROUTES = {
     "--check-twenty-three-devil": tuple(map(int, "3222188")),
     "--check-twenty-three-dragon": tuple(map(int, "324444555")),
     "--check-twenty-four-entry": (1,),
+    "--check-twenty-four-giant": (5,),
     "--check-twenty-four-throne": tuple(map(int, "444566667888877777777777777777777777778111111")),
     "--check-twenty-four-alternate": tuple(map(int, "55444456666655567777777777778878")),
     "--check-twenty-four-east": (3,),
@@ -32,6 +33,7 @@ EIGHTEEN_ROUTES = {"--check-eighteen-stair": (3, 4, 5, 2, 6, 6, 7), "--check-eig
 RESUME_SAVE = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] in (*LOWER_ROUTES, *TWENTY_TWO_ROUTES, *TWENTY_ONE_ROUTES, "--check-twenty-stair", "--check-twenty-staff", *TWENTY_ROUTES, *NINETEEN_ROUTES, *EIGHTEEN_ROUTES, "--check-level-two-resume", "--check-fresh-staff", "--check-level-three", "--check-fresh-town", "--check-fresh-corridor", "--check-fresh-encounter", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day", "--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east", "--check-twelve-wight", "--check-thirteen-entry", "--check-twelve-follower", "--check-twelve-full", "--check-twenty-seven-entry", "--check-twenty-six-entry", "--check-twenty-five-entry", "--check-twenty-three-entry", "--check-twenty-four-entry", "--check-twenty-two-entry", "--check-twenty-one-entry", "--check-twenty-stair", "--check-twenty-staff", "--check-twenty-entry", "--check-nineteen-entry", "--check-eighteen-entry", "--check-seventeen-berserker", "--check-seventeen-bear", "--check-seventeen-entry", "--check-sixteen-entry", "--check-fifteen-entry", "--check-fifteen-west", "--check-fourteen-entry", "--check-fourteen-creeper", "--check-fourteen-glyph") else None
 FRESH_CASE = sys.argv[1] if RESUME_SAVE else None
 DEEP_ACTIONS = (LOWER_ROUTES | TWENTY_TWO_ROUTES | TWENTY_ONE_ROUTES | TWENTY_ROUTES | NINETEEN_ROUTES | EIGHTEEN_ROUTES).get(FRESH_CASE, (9,))
+giant_route = FRESH_CASE == "--check-twenty-four-giant"
 throne_route = FRESH_CASE == "--check-twenty-four-throne"
 alternate_stair = FRESH_CASE in ("--check-twenty-four-alternate", "--check-twenty-six-alternate")
 if FRESH_CASE in LOWER_ROUTES:
@@ -877,7 +879,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     "--check-twenty-six-entry": (26, 6, 15, 2, 34945, 11) if alternate_stair else (26, 4, 39, 5, 31368, 11),
                     "--check-twenty-five-entry": (25, 18, 26, 3, 30076, 6),
                     "--check-twenty-three-entry": (23, 49, 45, 10, 28351, 17),
-                    "--check-twenty-four-entry": (24, 44, 52, 10, 29876, 20) if throne_route else (24, 31, 38, 1, 29251, 14) if alternate_stair else (24, 34, 24, 10, 29876, 14),
+                    "--check-twenty-four-entry": (24, 10, 35, 1, 29251, 20) if giant_route else (24, 44, 52, 10, 29876, 20) if throne_route else (24, 31, 38, 1, 29251, 14) if alternate_stair else (24, 34, 24, 10, 29876, 14),
                     "--check-twenty-two-entry": (22, 49, 51, 6, 25326, 16),
                     "--check-twenty-one-entry": (21, 19, 13, 5, 24651, 21),
                     "--check-twenty-stair": (20, 44, 20, 5, 24626, 18),
@@ -999,7 +1001,7 @@ run_code = '''        if C2_WRITER_PROBE:
                             # The original rebuilds its roster in map order and ignores both extensions.
                             assert stream[offset+52:offset+64] == b"C2O1C2R1" + bytes.fromhex(
                                 {17: "bf267527", 18: "f769a8f3", 19: "4cb51d76", 21: "b18e8561", 22: "b18e8561",
-                                 23: "18dc9400", 24: "c79ab88a" if throne_route else "46cf6ac7" if alternate_stair else "0f8954ec", 26: "1a286e0b"}[level])
+                                 23: "18dc9400", 24: "ad915147" if giant_route else "c79ab88a" if throne_route else "46cf6ac7" if alternate_stair else "0f8954ec", 26: "1a286e0b"}[level])
                             order = stream[offset+76:offset+77+count]
                             handles = {}
                             for i, actor in enumerate(actors):
@@ -1133,7 +1135,10 @@ run_code = '''        if C2_WRITER_PROBE:
                                 assert [cold_data[a+1] for a in actors][:3] == [39, 111, 111]
                             else:
                                 assert [cold_data[a+1] for a in actors][:7] == [135] + [21]*6
-                            if throne_route:
+                            if giant_route:
+                                expected = (11, 35, -16, 29301, "ff17e1cf", b"Killed by a Fire Giant",
+                                            [[1, "The Fire Giant throws a boulder at you and hits!"]])
+                            elif throne_route:
                                 assert generators.hexdigest() == "01b129ff9ad4b3299039d166b0ebe66d7e5f9bb0a6f47c374532bb307eb984c0"
                                 expected = (41, 20, 10, 31001, "f769a8f3", b"", [])
                             elif alternate_stair:
@@ -1503,4 +1508,5 @@ exec(compile(source, str(source_path), "exec"), {
     "UC_HOOK_CODE": UC_HOOK_CODE, "MULTICACHE_PROBE": MULTICACHE_PROBE, "RESUME_SAVE": RESUME_SAVE, "FRESH_CASE": FRESH_CASE, "ENCOUNTER": ENCOUNTER, "DEEP_ACTIONS": DEEP_ACTIONS,
     "alternate_stair": alternate_stair,
     "throne_route": throne_route,
+    "giant_route": giant_route,
 })

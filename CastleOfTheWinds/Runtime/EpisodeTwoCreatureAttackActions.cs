@@ -87,7 +87,8 @@ internal static class EpisodeTwoCreatureAttackActions
         int repeats = damageByte & 15;
         short resistanceIndex = BinaryPrimitives.ReadInt16LittleEndian(code.AsSpan(0x73 + type * 2));
         bool giantBoulder = actor[1] == 132 && descriptor is [6, 0x3b, 0, 0x81] ||
-            actor[1] == 24 && descriptor is [6, 0x3b, 0, 0xa1] ||
+            actor[1] == 21 && descriptor is [4, 0x3b, 0, 0xa1] ||
+            actor[1] is 24 or 135 && descriptor is [6, 0x3b, 0, 0xa1] ||
             actor[1] == 23 && descriptor is [4, 0x3b, 0, 0x81];
         bool iceDevilFreeze = actor[1] == 120 && kind == 4 && damageByte == 0x81 &&
             (flags, hitByte) is (4, 0) or (6, 6);

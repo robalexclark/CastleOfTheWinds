@@ -1212,6 +1212,10 @@ def check_lower_descent(server, restart_server, path, check):
          '4a25b45940682f78cc19a5fa2818354678f57205be2532743111793a2408a2c6'),
     ):
         if level == 24:
+            giant = descend((24, 35, 10, 29251, 1), 'f97f0cd8ae483e1b56d430826cd612b25646c3ff3556910ef36c15148c547339',
+                            '843c556ac4c967873c05eda6cc65565ab5ac53286f5dfa180bb7d70ca93925bd', ('four-giant',))
+            encounter(giant, '5', (24, 35, 11, 29301, -16), '35b20e3ede505a0258955bbe5148db25b86dd469a30a530267b98ce102811fd6',
+                      'Killed by a Fire Giant', ['The Fire Giant throws a boulder at you and hits!'])
             legacy = gzip.decompress((fixtures / 'level24-alternate.sav.gz').read_bytes())
             assert hashlib.sha256(legacy).hexdigest() == 'ec129f579d18fba1632e67c75069bbf043a80dd4f97e29390175bd1d7975eeea'
             path, landing = load_floor(server, legacy)

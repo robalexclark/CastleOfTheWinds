@@ -5327,6 +5327,7 @@ public sealed class EpisodeTwoStartSession
                  capturedLevelNineMovementInProgress && Word(data, 0x0096) == 9 && actor[1] == 23 ||
                  allowCapturedLevelNineteenDownStairRoute && actor[1] == 119 ||
                  Word(data, 0x96) == 16 && data[0x4fce] == 0 && actor[1] == 21 ||
+                 Word(data, 0x96) == 24 && data[0x4fce] == 0 && actor[1] is 21 or 135 ||
                  coldStartConnector && Word(data, 0x0096) is 11 or 17 && actor[1] == 21 ||
                  coldStartConnector && Word(data, 0x0096) == 15 && actor[1] == 118 && Word(actor, 24) == ushort.MaxValue ||
                  (capturedLevelElevenSecondMove || capturedLevelElevenThirdMove || capturedLevelElevenThirdMoveBranch ||
@@ -5787,6 +5788,7 @@ public sealed class EpisodeTwoStartSession
         if ((!UsesRecoveredGeneratedActorHandler(actor) && actor[1] != 21 &&
              !(Word(data, 0x96) is 26 or 27 && data[0x4fce] == 0 && actor[1] == 5 && ItemStore.Read32(actor, 14) < now) &&
              !(data[0x4fce] == 0 && ItemStore.Read32(actor, 14) < now && EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), actor)) &&
+             !(Word(data, 0x96) == 24 && data[0x4fce] == 0 && actor[1] == 135 && ItemStore.Read32(actor, 14) < now) &&
              !(Word(data, 0x96) == 18 && data[0x4fce] == 0 && actor[1] is 23 or 132 && actor.Length == 42) &&
              !(allowCapturedLevelNineteenDownStairRoute && actor[1] == 119)) ||
             actor[1] is 1 or 97 || actor[1] is >= 35 and <= 58) return false;

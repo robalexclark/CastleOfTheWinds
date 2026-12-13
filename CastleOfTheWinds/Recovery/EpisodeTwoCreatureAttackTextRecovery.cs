@@ -76,7 +76,7 @@ internal static class EpisodeTwoCreatureAttackTextRecovery
                 : OriginalTextRecovery.Read(image, dragonTemplate.StartsWith("%t", StringComparison.Ordinal) ? (ushort)0x376 : (ushort)0x377);
             return $"{dragonDeterminer}{dragonName} {OriginalTextRecovery.Read(image, 0x266)} you!";
         }
-        bool giantBoulder = species is 23 or 24 or 132 && type == 29 && hits == 1 && repeats == 1;
+        bool giantBoulder = species is 21 or 23 or 24 or 132 or 135 && type == 29 && hits == 1 && repeats == 1;
         bool iceball = species == 22 && type == 30 && repeats == 1;
         bool arrow = type == 34;
         if (arrow && (species != 2 || kind != 0x45 || hits is < 0 or > 1 || repeats != 1))
