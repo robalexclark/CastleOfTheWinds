@@ -1407,8 +1407,29 @@ def check_twenty_seven_descent(server, restart_server, path, check):
     for action in (1,) * 8 + (8,) * 3:
         step = request(server, resumed + '/move', {'action': action})
         assert not step['message']
-    # Vary only movement before opening the door. All three branches start from the same landing.
+    # Vary only movement before opening the door.
     approach = request(server, resumed + '/save', binary_response=True)
+    check_native_floor(saved, '--check-twenty-seven-inside')
+    walk, _ = load_floor(server, approach)
+    for action in (4, 8) * 20 + (1, 1):
+        step = request(server, walk + '/move', {'action': action})
+        assert not step['message']
+    check(step['state'], (27, 35, 10, 38055, 7), '4f44b77623dadc2c1529b3f66adf3818b7ae7d356a66c4c1ba57099c3855d17e')
+    inside = request(server, walk + '/save', binary_response=True)
+    offset = int.from_bytes(inside[12:14], 'little')
+    assert inside[offset+60:offset+64].hex() == '8261955f'
+    again, restored = load_floor(restart_server, inside)
+    assert comparable_floor(restored) == comparable_floor(step['state'])
+    frame = request(server, walk + '/scene')['operations']
+    assert frame == request(restart_server, again + '/scene')['operations']
+    # The original mirrors the layered cell at (37, 9) through a scratch bitmap twice per frame.
+    draws = [[op[k] for k in ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'mirrored')] for op in frame]
+    assert len(draws) == 282 and hashlib.sha256(json.dumps(draws).encode()).hexdigest() == 'ad75edac089244946817b181d163abf62cc916746699533aa3b4f742941f49e9'
+    for base, game in ((server, walk), (restart_server, again)):
+        attack = request(base, game + '/move', {'action': 1})
+        assert attack['message'].splitlines() == ['The Abyss Fiend blocks your swing!', 'Surtur hits you!']
+        check(attack['state'], (27, 35, 10, 38130, -10), 'af729b0d877c38d3c1c3aa5e862b8d43cf0505344674aafa16d46f599dca06d4',
+              'Killed by The Demon Lord Surtur')
     for spell, turns, before, rng, health, message, digest in (
             ('lightning', 25, 7, 'a905e662', -20, 'Surtur calls lightning down on you!',
              '002c5800284ceb63a753c3a166a37f8bd614165847694921c4a8bdf2467e2d1f'),

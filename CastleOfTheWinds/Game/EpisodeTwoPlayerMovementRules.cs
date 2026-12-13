@@ -45,10 +45,16 @@ public static class EpisodeTwoPlayerMovementRules
         bool capturedRouteDoor = (level is >= 3 and <= 5 || allowCapturedRouteDoor && level == 12 || allowCapturedLevelNineteenMove && level == 19) &&
             (tile == 1 || allowCapturedLevelNineteenMove && level == 19 && tile == 31) &&
             flags == 0x2e && data[cell + 2] == 0;
-        if ((!allowSpikeTrap && !capturedRouteDoor && (data[cell + 2] != 0 && !allowFloorObject || (flags & 0x09) != 0 && flags != 0x2c)) ||
-            (allowSpikeTrap && (tile != 0x22 || data[cell + 2] == 0 || (flags & 1) == 0)) ||
-            (tile == 0x0D && !allowStoryPageTwelve))
-            throw new NotSupportedException("C2 generated-floor movement through objects, events or traps is not recovered.");
+        // The first empty floor square beyond an open door retains the room reveal bit.
+        bool enteringRoom = level == 27 && !allowSpikeTrap && tile == 1 && flags == 0x2e && data[cell + 2] == 0 &&
+            data[0x0cf2 + (64 * y + x) * 3] == 0x11;
+        if (!enteringRoom)
+        {
+            if ((!allowSpikeTrap && !capturedRouteDoor && (data[cell + 2] != 0 && !allowFloorObject || (flags & 0x09) != 0 && flags != 0x2c)) ||
+                (allowSpikeTrap && (tile != 0x22 || data[cell + 2] == 0 || (flags & 1) == 0)) ||
+                (tile == 0x0D && !allowStoryPageTwelve))
+                throw new NotSupportedException("C2 generated-floor movement through objects, events or traps is not recovered.");
+        }
         if (tile != 0x10 && !TerrainRules.CanEnter(2, tile, tileDefinitions[tile], data[0x411F + tile], 0)) return false;
         ushort actionTime = tile == 0x10 ? (ushort)100 : (ushort)50;
         ushort elapsed = ActionCostRules.ScaleRatio(

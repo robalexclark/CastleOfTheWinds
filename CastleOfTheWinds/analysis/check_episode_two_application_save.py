@@ -1,9 +1,11 @@
 from pathlib import Path
 import sys
 THRONE_APPROACH = (8,) * 4 + (1,) * 19 + (8,) * 3 + (1,)
+THRONE_INSIDE = THRONE_APPROACH[:-1] + (4, 8) * 20 + (1, 1, 1)
 LOWER_ROUTES = {
     **{'--check-twenty-seven-' + spell: THRONE_APPROACH[:-1] + (4, 8) * turns + (1,)
        for spell, turns in (('lightning', 25), ('whirlwind', 28), ('fire', 55))},
+    "--check-twenty-seven-inside": THRONE_INSIDE,
     "--check-twenty-seven-wait": THRONE_APPROACH + (42,),
     "--check-twenty-seven-guard": THRONE_APPROACH + (1,),
     "--check-twenty-seven-retreat": THRONE_APPROACH + (5,),
@@ -1057,6 +1059,12 @@ run_code = '''        if C2_WRITER_PROBE:
                             generators.update(cpu.mem_read(data_base + 0x4fca, 4))
                             assert cpu.reg_read(namespace["UC_X86_REG_CS"]) == data_selector
                             assert cpu.reg_read(namespace["UC_X86_REG_IP"]) == 0xfff0
+                            if level == 27 and actions == THRONE_INSIDE and step_number == len(actions) - 1:
+                                room = bytes(cpu.mem_read(data_base, 65536))
+                                assert struct.unpack_from("<I", room, 0x3d0a)[0] == 38055
+                                assert room[0x4fca:0x4fce].hex() == "8261955f"
+                                assert room[actors[9]+22:actors[9]+26] == bytes((9, 35, 10, 35))
+                                assert hashlib.sha256(room[0xcf2:0x3cf2]).hexdigest() == "4f44b77623dadc2c1529b3f66adf3818b7ae7d356a66c4c1ba57099c3855d17e"
                             if level == 27 and step_number == 27 and action == 1:
                                 doorway = bytes(cpu.mem_read(data_base, 65536))
                                 assert struct.unpack_from("<I", doorway, 0x3d0a)[0] == 36538
@@ -1114,6 +1122,15 @@ run_code = '''        if C2_WRITER_PROBE:
                                 b"Killed by a Berserker" if berserker else b"Killed by a Bear-Man")
                             assert namespace["status_calls"] == [[1,
                                 "The Berserker attacks you 2 times and hits you 1 time!" if berserker else "The Bear-Man hits you!"]]
+                        elif crosses_year and actions == THRONE_INSIDE:
+                            assert end[0x4fce] == 4 and end[0x4e22:0x4e24] == bytes((10, 35))
+                            assert struct.unpack_from("<h", end, 0x4e02)[0] == -10
+                            assert struct.unpack_from("<I", end, 0x3d0a)[0] == 38130
+                            assert end[0x4fca:0x4fce].hex() == "1a286e0b"
+                            assert hashlib.sha256(end[0xcf2:0x3cf2]).hexdigest() == "af729b0d877c38d3c1c3aa5e862b8d43cf0505344674aafa16d46f599dca06d4"
+                            assert namespace["status_calls"] == [[0, "You feel nimbler!"],
+                                [0, "The Abyss Fiend blocks your swing!"], [1, "Surtur hits you!"]]
+                            assert end[0x4e94:0x4ee4].split(bytes(1))[0] == b"Killed by The Demon Lord Surtur"
                         elif crosses_year and len(actions) > 28:
                             tick, hp, rng, text, digest = {
                                 77: (38388, -20, "178c3721", "Surtur calls lightning down on you!",
@@ -1619,7 +1636,7 @@ source = source.replace(run_anchor, run_anchor + run_code, 1)
 sys.argv[:] = [str(source_path), "--native-page15-save"]
 exec(compile(source, str(source_path), "exec"), {
     "__file__": str(source_path), "__name__": "__main__", "UC_HOOK_MEM_WRITE": UC_HOOK_MEM_WRITE,
-    "UC_HOOK_CODE": UC_HOOK_CODE, "MULTICACHE_PROBE": MULTICACHE_PROBE, "RESUME_SAVE": RESUME_SAVE, "FRESH_CASE": FRESH_CASE, "ENCOUNTER": ENCOUNTER, "DEEP_ACTIONS": DEEP_ACTIONS,
+    "UC_HOOK_CODE": UC_HOOK_CODE, "MULTICACHE_PROBE": MULTICACHE_PROBE, "RESUME_SAVE": RESUME_SAVE, "FRESH_CASE": FRESH_CASE, "ENCOUNTER": ENCOUNTER, "DEEP_ACTIONS": DEEP_ACTIONS, "THRONE_INSIDE": THRONE_INSIDE,
     "alternate_stair": alternate_stair,
     "throne_route": throne_route,
     "giant_route": giant_route,
