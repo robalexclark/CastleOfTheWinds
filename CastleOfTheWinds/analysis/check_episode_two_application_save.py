@@ -1,7 +1,7 @@
 from pathlib import Path
 import sys
 LOWER_ROUTES = {
-    "--check-twenty-seven-entry": (2, 2, 2, 2, 2),
+    "--check-twenty-seven-entry": (2, 2, 2, 2),
     "--check-twenty-seven-west": (6, 6, 6, 6),
     "--check-twenty-six-alternate": tuple(map(int, "4466677677788")),
     "--check-twenty-six-entry": (5, 5, 5),
@@ -14,6 +14,7 @@ LOWER_ROUTES = {
     "--check-twenty-three-devil": tuple(map(int, "3222188")),
     "--check-twenty-three-dragon": tuple(map(int, "324444555")),
     "--check-twenty-four-entry": (1,),
+    "--check-twenty-four-throne": tuple(map(int, "444566667888877777777777777777777777778111111")),
     "--check-twenty-four-alternate": tuple(map(int, "55444456666655567777777777778878")),
     "--check-twenty-four-east": (3,),
 }
@@ -31,6 +32,7 @@ EIGHTEEN_ROUTES = {"--check-eighteen-stair": (3, 4, 5, 2, 6, 6, 7), "--check-eig
 RESUME_SAVE = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] in (*LOWER_ROUTES, *TWENTY_TWO_ROUTES, *TWENTY_ONE_ROUTES, "--check-twenty-stair", "--check-twenty-staff", *TWENTY_ROUTES, *NINETEEN_ROUTES, *EIGHTEEN_ROUTES, "--check-level-two-resume", "--check-fresh-staff", "--check-level-three", "--check-fresh-town", "--check-fresh-corridor", "--check-fresh-encounter", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day", "--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east", "--check-twelve-wight", "--check-thirteen-entry", "--check-twelve-follower", "--check-twelve-full", "--check-twenty-seven-entry", "--check-twenty-six-entry", "--check-twenty-five-entry", "--check-twenty-three-entry", "--check-twenty-four-entry", "--check-twenty-two-entry", "--check-twenty-one-entry", "--check-twenty-stair", "--check-twenty-staff", "--check-twenty-entry", "--check-nineteen-entry", "--check-eighteen-entry", "--check-seventeen-berserker", "--check-seventeen-bear", "--check-seventeen-entry", "--check-sixteen-entry", "--check-fifteen-entry", "--check-fifteen-west", "--check-fourteen-entry", "--check-fourteen-creeper", "--check-fourteen-glyph") else None
 FRESH_CASE = sys.argv[1] if RESUME_SAVE else None
 DEEP_ACTIONS = (LOWER_ROUTES | TWENTY_TWO_ROUTES | TWENTY_ONE_ROUTES | TWENTY_ROUTES | NINETEEN_ROUTES | EIGHTEEN_ROUTES).get(FRESH_CASE, (9,))
+throne_route = FRESH_CASE == "--check-twenty-four-throne"
 alternate_stair = FRESH_CASE in ("--check-twenty-four-alternate", "--check-twenty-six-alternate")
 if FRESH_CASE in LOWER_ROUTES:
     FRESH_CASE = FRESH_CASE.rsplit("-", 1)[0] + "-entry"
@@ -871,11 +873,11 @@ run_code = '''        if C2_WRITER_PROBE:
                     "--check-eleven-entry": (11, 56, 12, 2, 19151, 58),
                     "--check-twelve-full": (12, 59, 13, 2, 19251, 78),
                     "--check-twelve-follower": (12, 56, 5, 2, 19251, 73),
-                    "--check-twenty-seven-entry": (27, 51, 19, 3, 35501, 7),
+                    "--check-twenty-seven-entry": (27, 38, 42, 3, 35501, 14),
                     "--check-twenty-six-entry": (26, 6, 15, 2, 34945, 11) if alternate_stair else (26, 4, 39, 5, 31368, 11),
                     "--check-twenty-five-entry": (25, 18, 26, 3, 30076, 6),
                     "--check-twenty-three-entry": (23, 49, 45, 10, 28351, 17),
-                    "--check-twenty-four-entry": (24, 31, 38, 1, 29251, 14) if alternate_stair else (24, 34, 24, 10, 29876, 14),
+                    "--check-twenty-four-entry": (24, 44, 52, 10, 29876, 20) if throne_route else (24, 31, 38, 1, 29251, 14) if alternate_stair else (24, 34, 24, 10, 29876, 14),
                     "--check-twenty-two-entry": (22, 49, 51, 6, 25326, 16),
                     "--check-twenty-one-entry": (21, 19, 13, 5, 24651, 21),
                     "--check-twenty-stair": (20, 44, 20, 5, 24626, 18),
@@ -979,16 +981,25 @@ run_code = '''        if C2_WRITER_PROBE:
                             assert stream[offset+52:offset+64] == bytes(4) + b"C2R1" + bytes.fromhex("590f3606")
                             assert [cold_data[a+1] for a in actors] == [133] + [24]*6 + [113, 111, 46, 82, 51, 119, 43, 119, 120, 37, 35]
                             actions = DEEP_ACTIONS
-                        elif level in (17, 18, 19, 21, 22, 23, 24, 26, 27):
-                            if level == 27:
-                                assert [cold_data[a+1] for a in actors] == [126, 0, 112, 46, 52, 57, 119]
-                                assert cold_data[0x3da2+27*36:0x3da2+27*36+16] == bytes.fromhex("17121a0233131a030000000000000000")
+                        elif level == 27:
+                            assert stream[offset+52:offset+64] == bytes(4) + b"C2R1" + bytes.fromhex("2a6d8a72")
+                            assert [cold_data[a+1] for a in actors] == [131] + [21]*4 + [111]*4 + [121]*2 + [114, 39, 5]
+                            assert cold_data[0x3da2+27*36:0x3da2+27*36+16] == bytes.fromhex("362e1a02262a1a030000000000000000")
+                            assert hashlib.sha256(cold_data[0xcf2:0x3cf2]).hexdigest() == "646509b7318f0271e1ad3549f5796f5f0a554c5c0f0efeb164f67efb9563997d"
+                            inventory = pointer_at(actors[0]+8)
+                            assert struct.unpack_from("<H", cold_data, inventory+36)[0] == 1
+                            item = pointer_at(inventory+43)
+                            throne_item = bytes.fromhex("090840420f00000083025500380c00001900000000005d0c0000010000000000"
+                                                        "230c0000010000000000240c0000010000000000250c0000010000000000")
+                            assert cold_data[item:item+62] == throne_item
+                            actions = DEEP_ACTIONS
+                        elif level in (17, 18, 19, 21, 22, 23, 24, 26):
                             if level == 26:
                                 assert [cold_data[a+1] for a in actors] == [121, 39, 40, 119, 127, 45, 44, 119, 75, 48, 5]
                             # The original rebuilds its roster in map order and ignores both extensions.
                             assert stream[offset+52:offset+64] == b"C2O1C2R1" + bytes.fromhex(
                                 {17: "bf267527", 18: "f769a8f3", 19: "4cb51d76", 21: "b18e8561", 22: "b18e8561",
-                                 23: "18dc9400", 24: "46cf6ac7" if alternate_stair else "0f8954ec", 26: "1a286e0b", 27: "61c39db8"}[level])
+                                 23: "18dc9400", 24: "c79ab88a" if throne_route else "46cf6ac7" if alternate_stair else "0f8954ec", 26: "1a286e0b"}[level])
                             order = stream[offset+76:offset+77+count]
                             handles = {}
                             for i, actor in enumerate(actors):
@@ -1032,15 +1043,11 @@ run_code = '''        if C2_WRITER_PROBE:
                             assert namespace["status_calls"] == [[1,
                                 "The Berserker attacks you 2 times and hits you 1 time!" if berserker else "The Bear-Man hits you!"]]
                         elif level == 27:
-                            west = actions[0] == 6
-                            assert end[0x4fce] == (0 if west else 4)
-                            assert end[0x4e22:0x4e24] == bytes((55, 15) if west else (46, 24))
-                            assert struct.unpack_from("<h", end, 0x4e02)[0] == (3 if west else -14)
-                            assert struct.unpack_from("<I", end, 0x3d0a)[0] == (35649 if west else 35686)
-                            assert end[0x4fca:0x4fce].hex() == ("38f7b83f" if west else "8aadcb70")
-                            assert namespace["status_calls"] == ([] if west else [[1, "The Horned Devil burns you!"]])
-                            if not west:
-                                assert end[0x4e94:0x4ee4].split(bytes(1))[0] == b"Killed by a Horned Devil"
+                            assert end[0x4fce] == 0 and end[0x4e22:0x4e24] == bytes((42, 38) if actions[0] == 6 else (34, 46))
+                            assert struct.unpack_from("<h", end, 0x4e02)[0] == 3
+                            assert struct.unpack_from("<I", end, 0x3d0a)[0] == 35649
+                            assert end[0x4fca:0x4fce].hex() == "2a6d8a72"
+                            assert not namespace["status_calls"]
                         elif level == 26 and alternate_stair:
                             assert end[0x4fce] == 0 and end[0x4e22:0x4e24] == bytes((10, 6))
                             assert struct.unpack_from("<h", end, 0x4e02)[0] == 3
@@ -1048,6 +1055,50 @@ run_code = '''        if C2_WRITER_PROBE:
                             assert end[0x4fca:0x4fce].hex() == "590f3606"
                             assert end[0xcf2 + (64*11+10)*3] == 42
                             assert namespace["status_calls"] == [[1, "You see a door smashed open!"]]
+                            # Generate independently from the western stairs. Match the cleared input
+                            # used by check_episode_two_generated_level_generator, not a raw Win16 transition.
+                            import unicorn
+                            import unicorn.x86_const as regs
+                            def generation_clock(uc, interrupt, _):
+                                assert interrupt == 0x21
+                                function = uc.reg_read(regs.UC_X86_REG_AX) >> 8
+                                if function == 0x2a:
+                                    uc.reg_write(regs.UC_X86_REG_AX, 0x2a06)
+                                    uc.reg_write(regs.UC_X86_REG_CX, 1993)
+                                    uc.reg_write(regs.UC_X86_REG_DX, 0x0807)
+                                else:
+                                    assert function == 0x2c
+                                    uc.reg_write(regs.UC_X86_REG_CX, 0x0e17)
+                                    uc.reg_write(regs.UC_X86_REG_DX, 0x1100)
+                            def clear_floor(uc, address, size, user):
+                                for start, length in [(0xcf2, 0x3000), (0x4a66, 512), (0x4fd2, 2)]:
+                                    uc.mem_write(data_base+start, bytes(length))
+                            constructor = segments[7]["address"] + 0xc6c
+                            cpu.hook_add(unicorn.UC_HOOK_INTR, generation_clock)
+                            cpu.hook_add(UC_HOOK_CODE, clear_floor, begin=constructor, end=constructor)
+                            before = len(cold_rng_calls)
+                            cpu.hook_add(UC_HOOK_CODE, trace_cold_rng_call)
+                            segment = segments[4]["address"]
+                            cpu.mem_write(data_base+0xf800, struct.pack("<3H", 0xfff0, data_selector, 10))
+                            for reg, value in (("CS", segment >> 4), ("DS", data_selector),
+                                               ("SS", data_selector), ("BP", 0xfc00), ("SP", 0xf800)):
+                                cpu.reg_write(namespace["UC_X86_REG_" + reg], value)
+                            cpu.emu_start(segment+0x4a4, data_base+0xfff0, count=30000000)
+                            assert cpu.reg_read(regs.UC_X86_REG_IP) == 0xfff0
+                            generated = bytes(cpu.mem_read(data_base, 65536))
+                            assert len(cold_rng_calls) - before == 633
+                            assert generated[0x96:0x98] == bytes((27, 0))
+                            assert generated[0x4e22:0x4e24] == bytes((38, 42))
+                            assert generated[0x4fca:0x4fce].hex() == "2a6d8a72"
+                            assert hashlib.sha256(generated[0xcf2:0x3cf2]).hexdigest() == "646509b7318f0271e1ad3549f5796f5f0a554c5c0f0efeb164f67efb9563997d"
+                            def generated_pointer(offset):
+                                return heap[struct.unpack_from("<H", generated, offset)[0]][0]
+                            boss = generated_pointer(generated_pointer(0x4fd2)+4)
+                            assert generated[boss+1] == 131
+                            treasure = generated_pointer(generated_pointer(boss+8)+43)
+                            assert generated[treasure:treasure+62] == bytes.fromhex(
+                                "090840420f00000083025500380c00001900000000005d0c0000010000000000"
+                                "230c0000010000000000240c0000010000000000250c0000010000000000")
                         elif level == 26:
                             west = actions[0] == 6
                             assert end[0x4fce] == (0 if west else 4)
@@ -1082,7 +1133,10 @@ run_code = '''        if C2_WRITER_PROBE:
                                 assert [cold_data[a+1] for a in actors][:3] == [39, 111, 111]
                             else:
                                 assert [cold_data[a+1] for a in actors][:7] == [135] + [21]*6
-                            if alternate_stair:
+                            if throne_route:
+                                assert generators.hexdigest() == "01b129ff9ad4b3299039d166b0ebe66d7e5f9bb0a6f47c374532bb307eb984c0"
+                                expected = (41, 20, 10, 31001, "f769a8f3", b"", [])
+                            elif alternate_stair:
                                 assert generators.hexdigest() == "4a25b45940682f78cc19a5fa2818354678f57205be2532743111793a2408a2c6"
                                 expected = (44, 20, 3, 30051, "8c2d8926", b"", [])
                             elif level == 23 and actions[0] == 4:
@@ -1448,4 +1502,5 @@ exec(compile(source, str(source_path), "exec"), {
     "__file__": str(source_path), "__name__": "__main__", "UC_HOOK_MEM_WRITE": UC_HOOK_MEM_WRITE,
     "UC_HOOK_CODE": UC_HOOK_CODE, "MULTICACHE_PROBE": MULTICACHE_PROBE, "RESUME_SAVE": RESUME_SAVE, "FRESH_CASE": FRESH_CASE, "ENCOUNTER": ENCOUNTER, "DEEP_ACTIONS": DEEP_ACTIONS,
     "alternate_stair": alternate_stair,
+    "throne_route": throne_route,
 })

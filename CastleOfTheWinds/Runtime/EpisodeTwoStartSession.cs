@@ -5134,7 +5134,7 @@ public sealed class EpisodeTwoStartSession
                 {
                     if (!EpisodeTwoCreatureMovementRules.TryRunSpecies119NoDueTurn(data, actor,
                             image.Data(image.Segments[15]), terrainDefinitions, out _) &&
-                        !(Word(data, 0x96) is 23 or 25 or 26 or 27 && data[0x4fce] == 0 && (actor[10] & 1) != 0 && due < now &&
+                        !(Word(data, 0x96) is >= 23 and <= 27 && data[0x4fce] == 0 && (actor[10] & 1) != 0 && due < now &&
                           RunGeneratedSpecies119DueTurn(data, stagedWorld, items, actor, now, messages)))
                         throw new NotSupportedException($"C2 species119 turn is unrecovered at ({actor[23]},{actor[22]}), flags 0x{ItemStore.Word(actor, 10):x4}, due 0x{due:x8}, world 0x{now:x8}, RNG 0x{ItemStore.Read32(data, 0x4fca):x8}.");
                 }
@@ -5142,7 +5142,7 @@ public sealed class EpisodeTwoStartSession
                 {
                     uint randomBefore = ItemStore.Read32(data, 0x4fca);
                     if (!(allowCapturedLevelTwentyFirstMove || allowCapturedLevelTwentyArrivalAction9 ||
-                          Word(data, 0x96) is 23 or 25 or 26 or 27 && data[0x4fce] == 0 ||
+                          Word(data, 0x96) is >= 23 and <= 27 && data[0x4fce] == 0 ||
                           coldStartConnector && Word(data, 0x0096) == 20 ||
                           allowCapturedLevelTwentySecondFrontier ||
                           allowCapturedLevelTwentyThirdFrontier || allowCapturedLevelTwentyFourthFrontier ||
@@ -5191,10 +5191,12 @@ public sealed class EpisodeTwoStartSession
             else if (data[0x4fce] == 0 && due >= now &&
                      EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), actor))
                 ItemStore.Put32(actor, 14, now);
-            else if (data[0x4fce] == 0 && (Word(data, 0x96), actor[1]) is (22, 22 or 134) or (23, 5 or 121) or (24, 5 or 21 or 135) or (26, 5) &&
+            else if (data[0x4fce] == 0 && (Word(data, 0x96), actor[1]) is (22, 22 or 134) or (23, 5 or 121) or (24, 5 or 21 or 121 or 135) or (26, 5) &&
                      Word(actor, 10) == 14 && Word(actor, 24) == ushort.MaxValue)
                 ItemStore.Put32(actor, 14, now);
-            else if (Word(data, 0x96) is 21 or 27 && data[0x4fce] == 0 && actor[1] == 0 && (actor[10] & 1) == 0)
+            else if (Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] is 131 or 21 or 111 or 121 && (actor[10] & 1) == 0)
+                ItemStore.Put32(actor, 14, now);
+            else if (Word(data, 0x96) is 21 or 24 or 27 && data[0x4fce] == 0 && actor[1] == 0 && (actor[10] & 1) == 0)
                 ItemStore.Put32(actor, 14, now);
             else if (Word(data, 0x96) == 18 && data[0x4fce] == 0 && actor[1] == 132 && due >= now)
                 continue;
@@ -5313,7 +5315,7 @@ public sealed class EpisodeTwoStartSession
             }
             else if ((actor[10] & 1) != 0 && due < now &&
                 (UsesRecoveredGeneratedActorHandler(actor) || frostGiantOrElemental ||
-                 Word(data, 0x96) == 26 && data[0x4fce] == 0 && actor[1] == 5 ||
+                 Word(data, 0x96) is 26 or 27 && data[0x4fce] == 0 && actor[1] == 5 ||
                  data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), actor) ||
                  Word(data, 0x96) == 21 && data[0x4fce] == 0 && actor[1] == 121 && actor.Length == 42 && Word(actor, 24) == ushort.MaxValue ||
                  Word(data, 0x96) == 12 && data[0x4fce] == 0 && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 ||
@@ -5783,7 +5785,7 @@ public sealed class EpisodeTwoStartSession
         bool allowCapturedLevelNineteenDownStairRoute = false)
     {
         if ((!UsesRecoveredGeneratedActorHandler(actor) && actor[1] != 21 &&
-             !(Word(data, 0x96) == 26 && data[0x4fce] == 0 && actor[1] == 5 && ItemStore.Read32(actor, 14) < now) &&
+             !(Word(data, 0x96) is 26 or 27 && data[0x4fce] == 0 && actor[1] == 5 && ItemStore.Read32(actor, 14) < now) &&
              !(data[0x4fce] == 0 && ItemStore.Read32(actor, 14) < now && EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), actor)) &&
              !(Word(data, 0x96) == 18 && data[0x4fce] == 0 && actor[1] is 23 or 132 && actor.Length == 42) &&
              !(allowCapturedLevelNineteenDownStairRoute && actor[1] == 119)) ||
@@ -6920,6 +6922,7 @@ public sealed class EpisodeTwoStartSession
         // Unseen actors without a remembered target only wander. No attack descriptor runs.
         bool unseenWander = !seesPlayerAtHandlerEntry && Word(actor, 24) == ushort.MaxValue &&
             data[0x4fce] == 0 && (Word(data, 0x96) == 18 && actor[1] is 76 or 120 ||
+                Word(data, 0x96) == 24 && actor[1] == 76 ||
                 Word(data, 0x96) == 20 && actor[1] == 120 ||
                 Word(data, 0x96) == 21 && actor[1] == 121);
         if (!allowCapturedSpecialDescriptor && Enumerable.Range(0, actor[18])

@@ -1157,8 +1157,42 @@ def check_lower_descent(server, restart_server, path, check):
         generators.update(moved[offset+60:offset+64])
     assert generators.hexdigest() == '5b0d56d54cf12e44ec66e6e7beef9bd4ff1fea223c9f0b84076617016ec68dbe'
     check(turn['state'], (23, 47, 62, 29851, 10), 'bd3121dd258a21bd58d2a32c6d7743f34fc0d6baef9285a5ad4cabc3621fbab4')
-    floor = descend((24, 24, 34, 29876, 10), 'f1b9808dc50f805bc675401d9b066b96819e400a637f2762699038708a1a523f',
-                    'ded2095621b0b88a9ca6340cd689787f9f29c6ae75963084e427a32e5ed42679', ('four-entry', 'four-east'))
+    descend((24, 52, 44, 29876, 10), '923e4905dff7caa00621af44c885ef1d6b5edaef1a6e2adfbd835685d62ee32c',
+            'd02ac57820b796c1577207c15ff098847e1436eddb363be100368ceb2ba6ceeb', ('four-throne',))
+    generators = hashlib.sha256()
+    for direction in '444566667888877777777777777777777777778111111':
+        turn = request(server, path + '/move', {'action': int(direction)})
+        assert not turn['message']
+        raw = request(server, path + '/save', binary_response=True)
+        offset = struct.unpack_from('<H', raw, 12)[0]
+        generators.update(raw[offset+60:offset+64])
+    assert generators.hexdigest() == '01b129ff9ad4b3299039d166b0ebe66d7e5f9bb0a6f47c374532bb307eb984c0'
+    check(turn['state'], (24, 20, 41, 31001, 10), 'f0ee2da6aac99eb97bd314c1f8262611a5c33fd516119339207806ba9fd945c1')
+    messages = []
+    for direction in 'd2222222222222228777777811188887777777777777777777777777777777737373737s76765555555555d4466677677788d':
+        action = 10 if direction == 'd' else 42 if direction == 's' else int(direction)
+        turn = request(server, path + '/move', {'action': action})
+        messages.extend((turn['message'] or '').splitlines())
+        if action == 10:
+            raw = request(server, path + '/save', binary_response=True)
+            again, restored = load_floor(restart_server, raw)
+            assert comparable_floor(turn['state']) == comparable_floor(restored)
+            assert request(server, path + '/scene')['operations'] == request(restart_server, again + '/scene')['operations']
+    assert messages == ['A cloud of gas surrounds you!', 'You feel slower', 'You find a secret door!',
+                        'The Horned Devil burns you!', 'The Necromancer hits you!', 'You see a door smashed open!']
+    check(turn['state'], (27, 42, 38, 35547, 2), '646509b7318f0271e1ad3549f5796f5f0a554c5c0f0efeb164f67efb9563997d')
+
+    # Keep testing saves from before the correction to kind-six item rolls.
+    fixtures = Path(__file__).parent / 'fixtures'
+    floor = gzip.decompress((fixtures / 'level24-dragon.sav.gz').read_bytes())
+    assert hashlib.sha256(floor).hexdigest() == 'bf8cdba863714b83c11d29df20d4c96cc00520722be9369a604390ac21b43614'
+    path, landing = load_floor(server, floor)
+    check(landing, (24, 24, 34, 29876, 10), 'f1b9808dc50f805bc675401d9b066b96819e400a637f2762699038708a1a523f')
+    check_native_floor(floor, '--check-twenty-four-entry')
+    check_native_floor(floor, '--check-twenty-four-east')
+    frame = request(server, path + '/scene')['operations']
+    draws = [[op[k] for k in ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'mirrored')] for op in frame]
+    assert hashlib.sha256(json.dumps(draws).encode()).hexdigest() == 'ded2095621b0b88a9ca6340cd689787f9f29c6ae75963084e427a32e5ed42679'
     hits = ['The Old Blue Dragon lashes you!', 'The Old Blue Dragon tramples you!']
     encounter(floor, '1', (24, 24, 33, 29901, -4), '4ec7e8bb1282d71b7df9ae4c504c10d5d7dbfcb0b357e0a5a85e3355ec25ce2b',
               'Killed by an Old Blue Dragon', hits)
@@ -1178,7 +1212,9 @@ def check_lower_descent(server, restart_server, path, check):
          '4a25b45940682f78cc19a5fa2818354678f57205be2532743111793a2408a2c6'),
     ):
         if level == 24:
-            landing = request(server, path + '/move', {'action': 10})['state']
+            legacy = gzip.decompress((fixtures / 'level24-alternate.sav.gz').read_bytes())
+            assert hashlib.sha256(legacy).hexdigest() == 'ec129f579d18fba1632e67c75069bbf043a80dd4f97e29390175bd1d7975eeea'
+            path, landing = load_floor(server, legacy)
             check(landing, (24, 38, 31, 29251, 1), '6478d66898f4a79eb27b395c78de8ee385279042c411dc4505dcd129dff8bb4a')
             saved = request(server, path + '/save', binary_response=True)
             check_native_floor(saved, '--check-twenty-four-alternate')
@@ -1201,7 +1237,7 @@ def check_lower_descent(server, restart_server, path, check):
 
 def check_twenty_five_descent(server, restart_server, path, check):
     landing = request(server, path + '/move', {'action': 10})['state']
-    check(landing, (25, 26, 18, 30076, 3), '3a4e0bf4f79d6cc92938e450e0f4c5cf92e7a9c6ea296114b784db4cbffdfdd3')
+    check(landing, (25, 26, 18, 30076, 3), '144836747ef806536f9cf16d66db230010eb18bb29d119842e4f5475b3dc3372')
     saved = request(server, path + '/save', binary_response=True)
     check_native_floor(saved, '--check-twenty-five-entry')
     check_native_floor(saved, '--check-twenty-five-east')
@@ -1214,18 +1250,18 @@ def check_twenty_five_descent(server, restart_server, path, check):
     for _ in range(3):
         south = request(restart_server, again + '/move', {'action': 5})
         assert not south['message']
-    check(south['state'], (25, 26, 21, 30151, 3), '49c02ca8e9d7b7f1a83541c861a278438fd7ad1093ecf9e19656c582cdfb6d2c')
+    check(south['state'], (25, 26, 21, 30151, 3), '15fe84f1680f104c84c3e28a51cda0aa8308ca96569f7e6973509bd4cbea88d4')
     up = request(server, path + '/move', {'action': 9})['state']
     check(up, (24, 20, 44, 30101, 3), 'bcd97e1c7f8393c443e2e1527e9547d1fc3e58a6311f365357bdb0c28fbc2464')
     down = request(server, path + '/move', {'action': 10})['state']
-    check(down, (25, 26, 18, 30126, 3), '5e44cd5d475827a42ba3bde8b7c9f2e31096ca71cc278534094e590c47009ab5')
+    check(down, (25, 26, 18, 30126, 3), 'e686bf4b41ba43799134a9c9723771778a6d91c1779f90bc7a453dc158741819')
     walk, _ = load_floor(server, saved)
     generators = hashlib.sha256()
     for step, direction in enumerate('2233333334443333333322222287777778187887', 1):
         turn = request(server, walk + '/move', {'action': int(direction)})
         if step == 25:
             assert turn['message'].splitlines() == ['A cloud of gas surrounds you!', 'You feel slower']
-            check(turn['state'], (25, 51, 14, 30738, 4), '5902b39f5a7e56e0b37e71b81356ca6cd40d551f3818514f55ea46e59e82ffdd')
+            check(turn['state'], (25, 51, 14, 30738, 4), 'f3c24fd8f4375f898b730ab8e08b7a6bd56fda4f6f9075fd7a82c6a397dcf65e')
         else:
             assert not turn['message']
         moved = request(server, walk + '/save', binary_response=True)
@@ -1240,7 +1276,7 @@ def check_twenty_five_descent(server, restart_server, path, check):
             # Opening the door at (44, 10) costs 75 ticks instead of the usual slowed 37.
             assert other['state']['clock'] == 30738 + (step - 25) * 37 + (38 if step >= 35 else 0)
     assert generators.hexdigest() == 'a90be9a97030b3a8314e27a6136d2d09a7ff9678bc9c7d9ed61bb1be24d781c7'
-    check(turn['state'], (25, 39, 7, 31331, 5), 'c7651bc45aee8de1e2867486b2a700cbd5658cc337f9e8f1fe7d5d42aae80822')
+    check(turn['state'], (25, 39, 7, 31331, 5), 'b9c83a289597aa8b0037fb5f8da731cea1150d750ac61e0fd9fbbacbf9048123')
     check_twenty_six_descent(server, restart_server, walk, check)
     check_native_floor(saved, '--check-twenty-five-west')
     west, _ = load_floor(server, saved)
@@ -1255,14 +1291,14 @@ def check_twenty_five_descent(server, restart_server, path, check):
     assert messages == ['A cloud of gas surrounds you!', 'You feel slower', 'You find a secret door!',
                         'The Horned Devil burns you!']
     assert generators.hexdigest() == '4a180d5c30abfc67e7a0eb24fdaff9583bd26e657c8917813a620dd580eb5d51'
-    check(turn['state'], (25, 4, 16, 34908, 3), '94cd2eff97cb3047c714c8f415a3d2da73ebb7c392466fc88ea96f2abbde1baf')
+    check(turn['state'], (25, 4, 16, 34908, 3), 'd0db8a4b9ba9a891a971fe5ad6189472fb99c4e002cbbfe141c268cd6dc381b9')
     _, restored = load_floor(restart_server, moved)
     assert comparable_floor(turn['state']) == comparable_floor(restored)
 
     arrival = request(server, west + '/move', {'action': 10})
     assert arrival['message'] == 'The Necromancer hits you!'
     landing = arrival['state']
-    check(landing, (26, 15, 6, 34945, 2), 'c0bf0f4ff6a93284c9939bb7f458b7ffaf0d0d0b8c520ba22fcc50bada0c57a2')
+    check(landing, (26, 15, 6, 34945, 2), 'd1e5789ab2ce58939549d8ebc7c7db690351a853e601da540a20863a9e3f998f')
     saved = request(server, west + '/save', binary_response=True)
     check_native_floor(saved, '--check-twenty-six-alternate')
     again, restored = load_floor(restart_server, saved)
@@ -1282,19 +1318,19 @@ def check_twenty_five_descent(server, restart_server, path, check):
         moved = request(restart_server, again + '/save', binary_response=True)
         offset = struct.unpack_from('<H', moved, 12)[0]
         assert moved[offset+60:offset+64].hex() == expected
-    check(turn['state'], (26, 6, 10, 35464, 3), 'b1e5d0ae354a23b5e7a716f5ecd62ac5a4c09b892eb5613ced975859a067b025')
+    check(turn['state'], (26, 6, 10, 35464, 3), '77da404037af0b8a287d21e85a6a54e8012b1fe2ca175024552722595da2afdd')
     stairs, restored = load_floor(server, moved)
     assert comparable_floor(turn['state']) == comparable_floor(restored)
     frame = request(server, stairs + '/scene')['operations']
     assert frame == request(restart_server, again + '/scene')['operations']
     draws = [[op[k] for k in ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'mirrored')] for op in frame]
-    assert hashlib.sha256(json.dumps(draws).encode()).hexdigest() == '3cdb00a4dcd4976be16da57e237fb9126aa5cd9fa0840a86fb05c4971d84ef5a'
+    assert hashlib.sha256(json.dumps(draws).encode()).hexdigest() == 'dfeca4aafd7a41c09c1ccf9fcce66d7ece1309a319eb67cf215f276914e1b0f3'
     check_twenty_seven_descent(server, restart_server, stairs, check)
 
 
 def check_twenty_seven_descent(server, restart_server, path, check):
     landing = request(server, path + '/move', {'action': 10})['state']
-    check(landing, (27, 19, 51, 35501, 3), '429ee975db95dc963a078271a1a9312a86a03d9c5040350426bc4bf96409d649')
+    check(landing, (27, 42, 38, 35501, 3), '646509b7318f0271e1ad3549f5796f5f0a554c5c0f0efeb164f67efb9563997d')
     saved = request(server, path + '/save', binary_response=True)
     check_native_floor(saved, '--check-twenty-seven-entry')
     check_native_floor(saved, '--check-twenty-seven-west')
@@ -1303,32 +1339,28 @@ def check_twenty_seven_descent(server, restart_server, path, check):
     frame = request(restart_server, again + '/scene')['operations']
     assert frame == request(server, path + '/scene')['operations']
     draws = [[op[k] for k in ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'mirrored')] for op in frame]
-    assert hashlib.sha256(json.dumps(draws).encode()).hexdigest() == '5f7a476497777d67c212ba5c4d553982423c3f6d7b24a11606c01a4b18fdec8f'
-    for direction, states in [(2, ('570eac0e', 'bd73131a', '38f7b83f', '842e616d')),
-                              (6, ('570eac0e', 'bd73131a', '5a473152', '38f7b83f'))]:
+    assert hashlib.sha256(json.dumps(draws).encode()).hexdigest() == '7f6238b62135c1771dcd6c16a54b44c6e4f9de7b433d80aea21356b98008fd1c'
+    for direction in (2, 6):
         walk, _ = load_floor(restart_server, saved)
-        for expected in states:
+        for _ in range(4):
             turn = request(restart_server, walk + '/move', {'action': direction})
             assert not turn['message']
             moved = request(restart_server, walk + '/save', binary_response=True)
             offset = struct.unpack_from('<H', moved, 12)[0]
-            assert moved[offset+60:offset+64].hex() == expected
+            assert moved[offset+60:offset+64].hex() == '2a6d8a72'
         if direction == 2:
-            hit = request(restart_server, walk + '/move', {'action': direction})
-            assert hit['message'] == 'The Horned Devil burns you!'
-            check(hit['state'], (27, 24, 46, 35686, -14), '83ace1449bf3333d385df1ac176ed592d9d1259c8bef5a17a2f8d74db2610600',
-                  'Killed by a Horned Devil')
+            check(turn['state'], (27, 46, 34, 35649, 3), '708daf351f7be079285df1ebf3107db5ccace6ede4bbfaa80f266525f8000ddf')
         else:
-            check(turn['state'], (27, 15, 55, 35649, 3), '69c27c30ffb57db6bbb5e3e08daf42d2a27f2f81d7f96a7d480a23182f62a2d6')
+            check(turn['state'], (27, 38, 42, 35649, 3), '2fcaccfabe2d9645995437f9051548fcbb78bcf54d66501f45805c3337c075bc')
     up = request(server, path + '/move', {'action': 9})['state']
-    check(up, (26, 6, 10, 35538, 3), '89284be856886663a7d94e03bb73ea7f730a39bce9848b60153d419fc0292880')
+    check(up, (26, 6, 10, 35538, 3), '7009e7211cd7754720f96ae6e8ae6bbb9cbf7c5fa6083864752c349e0405549e')
     down = request(server, path + '/move', {'action': 10})['state']
-    check(down, (27, 19, 51, 35575, 3), '2b948f6d578b15f0451b899598f038749e1dbc0e2829f5389821a5f9bc0a2606')
+    check(down, (27, 42, 38, 35575, 3), '211502610f260f5aa10dd108b95fd2f796305811ebb189f94ec33c8d376c6f60')
 
 
 def check_twenty_six_descent(server, restart_server, path, check):
     landing = request(server, path + '/move', {'action': 10})['state']
-    check(landing, (26, 39, 4, 31368, 5), '56d32906db31d787a83c8af13910ef88ee1403b611575d96a82f7e6158a101f7')
+    check(landing, (26, 39, 4, 31368, 5), '259a2a4bad238b35b88efb8abd5c599190e1179c3394ef89e5834a3ea5110c4e')
     saved = request(server, path + '/save', binary_response=True)
     check_native_floor(saved, '--check-twenty-six-entry')
     check_native_floor(saved, '--check-twenty-six-west')
@@ -1343,17 +1375,17 @@ def check_twenty_six_descent(server, restart_server, path, check):
         south = request(restart_server, again + '/move', {'action': 5})
         messages.extend((south['message'] or '').splitlines())
     assert messages == ['You missed the Abyss Fiend!', 'The Abyss Fiend hits you!', 'The Abyss Fiend hits you!']
-    check(south['state'], (26, 39, 6, 31517, -7), '4e6ce55779bc825ac5b5122bd41fb2d39fe984682b9dfeb9b1981bd49e792049',
+    check(south['state'], (26, 39, 6, 31517, -7), 'd7211b1babd6340890638527026583532db16ab684ce530c933035ecef8c7714',
           'Killed by an Abyss Fiend')
     up = request(server, path + '/move', {'action': 9})['state']
-    check(up, (25, 39, 7, 31405, 5), '2eff662c0301812683d02c2247c3b20ef3c4942b7a337cbc56337588527ca100')
+    check(up, (25, 39, 7, 31405, 5), 'f8540b38c47f08056d97d217cfc0ef726e3b46b80b6b648e73848f71e4eef973')
     down = request(server, path + '/move', {'action': 10})['state']
-    check(down, (26, 39, 4, 31442, 5), 'a945673d45f1bf237261203fa3ce8b5ac60fb4d595a1195e421535494e7c06c8')
+    check(down, (26, 39, 4, 31442, 5), '91143bd7c99c537fab7a4a9b2ca6d9e13d2ca61cfdabfd062559f5ebebfbad2c')
     walk, _ = load_floor(server, saved)
     for _ in range(4):
         west = request(server, walk + '/move', {'action': 6})
         assert not west['message']
-    check(west['state'], (26, 35, 8, 31516, 5), 'cb2d93a2ee3976a01f868c792a0af16d459b0ab5c21d743c841860e8133f345d')
+    check(west['state'], (26, 35, 8, 31516, 5), '6ec0be3f685afcf98d3b94fbeab4f444cdb9f8ae2a79b4276273da97d0e87316')
     moved = request(server, walk + '/save', binary_response=True)
     offset = struct.unpack_from('<H', moved, 12)[0]
     assert moved[offset+60:offset+64].hex() == '554511fb'

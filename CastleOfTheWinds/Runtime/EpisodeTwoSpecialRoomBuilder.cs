@@ -244,6 +244,17 @@ internal static class EpisodeTwoSpecialRoomBuilder
         uint state = random;
         try
         {
+            // Segment 8:2046 uses a separate throne-room table, outside the two descriptor groups.
+            if (expectedLevel == 27)
+            {
+                for (int entry = 0x216c; entry < 0x216c + 11 * 8; entry += 8)
+                {
+                    short x = checked((short)(origin.X + ItemStore.Word(worldCode, entry + 6)));
+                    short y = checked((short)(origin.Y + ItemStore.Word(worldCode, entry + 4)));
+                    SpawnAt(worldCode[entry], worldCode[entry + 2], 1, new(x, y));
+                }
+                return true;
+            }
             if (expectedLevel is 19 or 26 || expectedLevel == 21 && roomIndex == 0) PopulateFixedRoomItem(image, data, items, objects, objectHandles, origin, row, ref state);
             if (expectedLevel == 12) PopulateLevelTwelveRoomItems(image, data, items, objects, objectHandles, origin, row, ref state);
             if (expectedLevel == 14) PopulateLevelFourteenRoomItems(image, data, items, objects, objectHandles, origin, row, 0, ref state);
@@ -438,7 +449,16 @@ internal static class EpisodeTwoSpecialRoomBuilder
                     throw new NotSupportedException($"C2 level-eight grouped actor creation ended at RNG 0x{state:x8}.");
                 if (actor == 0) continue;
                 byte[] entity = items.Record(actor);
-                entity[10] &= 0xfe;
+                if (expectedLevel == 27 && species == 131)
+                {
+                    ushort inventory = items.CreateContainer();
+                    ushort item = EpisodeTwoDungeonContainerPopulationBuilder.CreateItem(9, 6, depth,
+                        itemDefinitions, data, spellPrices, kindTables, contributionTables, items, ref state, 8);
+                    if (inventory == 0 || item == 0 || !items.Append(inventory, item, false))
+                        throw new InvalidDataException("C2 throne-room inventory allocation failed.");
+                    ItemStore.Put(entity, 8, inventory);
+                }
+                entity[10] &= expectedLevel == 27 ? (byte)0xf6 : (byte)0xfe;
                 entity[22] = 0xff;
                 int cell = 0x0cf2 + (position.Y * 64 + position.X) * 3;
                 byte objectIndex = data[cell + 2];

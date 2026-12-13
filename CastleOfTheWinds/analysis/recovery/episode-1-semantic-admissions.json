@@ -374,7 +374,7 @@
     },
     {
       "path": "Game/EpisodeTwoRandomItemFactoryRules.cs",
-      "sha256": "ec0767deb940eed6723a071fa7f5ac0de1606df574bfa7794d2cc6078cb473f3",
+      "sha256": "73e3ff672785e94c86e7877ad9b44b23c97dd271fd9b503cae5b7840c04576c1",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1398,13 +1398,13 @@
     },
     {
       "path": "Runtime/EpisodeTwoSpecialRoomBuilder.cs",
-      "sha256": "61c85fed0e5e4fd12a481dab76907f9c4303f9c963cf692fe6467be3da5877f7",
+      "sha256": "d8c922e006df4522c942d2ef7e3ae34c9bc25664e02c5b5354b1f2e2c96a194d",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "fa4c154be3c68adc1d04ae15866318b923fd6b85633d6d73e3ee16df515e0d99",
+      "sha256": "b773427331cb8441c00506681a3a1a6f0fdbaaaa19e4af7cf52976046226e17a",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

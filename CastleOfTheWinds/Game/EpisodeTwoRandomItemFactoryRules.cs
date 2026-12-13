@@ -1017,23 +1017,20 @@ public static class EpisodeTwoRandomItemFactoryRules
         }
         else
         {
-            if (amount < 15)
+            if (amount >= 15)
             {
-                if (amount > 9)
-                    addRareEffect = true;
-                else if (amount > 7)
-                {
-                    RandomStep chance = EpisodeTwoRandomRules.Next(random, 100);
-                    random = chance.State;
-                    addRareEffect = chance.Value < 25;
-                }
+                if (!negative) { addExpensiveEffect = true; amount -= 10; }
+                else amount = 14;
             }
-            else if (!negative)
+            // Segment 12:270e tests the remaining points even after buying an expensive effect.
+            if (amount > 9)
+                addRareEffect = true;
+            else if (amount > 7)
             {
-                addExpensiveEffect = true;
-                amount -= 10;
+                RandomStep chance = EpisodeTwoRandomRules.Next(random, 100);
+                random = chance.State;
+                addRareEffect = chance.Value < 25;
             }
-            else { amount = 14; addRareEffect = true; }
 
             if (addRareEffect) amount -= 5;
             effectCount = 1;
