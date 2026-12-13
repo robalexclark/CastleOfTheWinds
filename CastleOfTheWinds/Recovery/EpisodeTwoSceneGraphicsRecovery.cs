@@ -359,7 +359,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                         {
                             if ((cells[i].Flags & 2) == 0)
                             {
-                                if (cells[i].Terrain is not (1 or 32 or 33 or 34) ||
+                                if (cells[i].Terrain is not (1 or 32 or 33 or 34) && !(level == 16 && cells[i].Terrain == 13) ||
                                     (mirrored && cells[i].Terrain is not (1 or 34))) return null;
                             }
                             else if (level == 2)
@@ -411,13 +411,13 @@ public static class EpisodeTwoSceneGraphicsRecovery
             if (level >= 3)
             {
                 if (level == 4 && world.Player.Data[0x4fce] != 0 && tile is not (0 or 1 or 2 or 16 or 17 or 18 or 19 or 34 or >= 38 and <= 41 or 61 or 65 or 68)) return null;
-                if (level >= 5 && !levelFiveStairDeath && !(level == 5 && world.Player.Data[0x4fce] == 0 || level is >= 6 and <= 15 && world.Player.Data[0x4fce] is 0 or 4) && tile is not (0 or 1 or 18 or 19 or 34) && !(level is 8 or 9 && tile == 37) &&
+                if (level >= 5 && !levelFiveStairDeath && !(level == 5 && world.Player.Data[0x4fce] == 0 || level is >= 6 and <= 16 && world.Player.Data[0x4fce] is 0 or 4) && tile is not (0 or 1 or 18 or 19 or 34) && !(level is 8 or 9 && tile == 37) &&
                     !(level == 16 && tile == 25) &&
                     !(level == 18 && tile == 37) &&
                     !(level == 19 && tile is 38 or 41) &&
                     !(level == 10 && tile is 2 or 16 or 25 or 31 or 33 or >= 38 and <= 41 or 61 or >= 65 and <= 68)) return null;
                 if (tile is 121 or 140) { x++; continue; }
-                if (!(level is 11 or 12 && tile is 42 or 61 || level == 12 && tile == 33) && (levelFiveStairDeath || level == 3 || level is 4 or 5 && world.Player.Data[0x4fce] == 0 || level is >= 6 and <= 15 && world.Player.Data[0x4fce] is 0 or 4) && tile is not (0 or 1 or 2 or 3 or 4 or 7 or 8 or 9 or 11 or 15 or 16 or 17 or 18 or 19 or 25 or 34 or 35 or >= 37 and <= 41 or 60 or 74 or
+                if (!(level is 11 or 12 && tile is 42 or 61 || level == 12 && tile == 33 || level == 16 && tile is 13 or 49 or 50) && (levelFiveStairDeath || level == 3 || level is 4 or 5 && world.Player.Data[0x4fce] == 0 || level is >= 6 and <= 16 && world.Player.Data[0x4fce] is 0 or 4) && tile is not (0 or 1 or 2 or 3 or 4 or 7 or 8 or 9 or 11 or 15 or 16 or 17 or 18 or 19 or 25 or 34 or 35 or >= 37 and <= 41 or 60 or 74 or
                                  87 or 88 or 89 or >= 97 and <= 102 or >= 132 and <= 139)) return null;
             }
             int definition = 0xf5 + tile * 4;
@@ -439,6 +439,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
             ushort brush = (tiles[definition] & 0x7f) switch
             {
                 0 => 0, 1 or 11 => 0x9001, 2 or 12 => 0x9200, 3 or 13 => 0x9201, 16 => 0x9000, 4 => 0x9102, 5 or 10 => 0x9103, 6 => 0x9204, 7 => 0x9205, 8 => 0x9206,
+                _ when level == 16 && tile == 13 => 0x9200,
                 _ => throw new InvalidDataException("Unknown Episode Two fixed-area brush.")
             };
             int bitmap = tiles[definition + 1] & 0x3f;

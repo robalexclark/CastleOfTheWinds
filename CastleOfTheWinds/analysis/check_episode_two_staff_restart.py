@@ -802,6 +802,45 @@ def check_full_table_follower(eleven, restart_server, check):
             stop_server(process)
 
 
+def check_sixteen_descent(server, restart_server, fifteen, check):
+    path, _ = load_floor(server, fifteen)
+    for direction in '22222222222222287777778187887':
+        stair = request(server, path + '/move', {'action': int(direction)})['state']
+    check(stair, (15, 39, 7, 20426, 2), 'a6ce0c8a114d2afc443cac38be63dabac76640afed63a2774cfa15f806c8cc11')
+    landing = request(server, path + '/move', {'action': 10})['state']
+    check(landing, (16, 44, 13, 20451, 2), '0cadd749020c2c7c890b00b4c89c6bd4051d8d984d2da051a0f16d321f1f25a1')
+    saved = request(server, path + '/save', binary_response=True)
+    check_native_floor(saved, '--check-sixteen-entry')
+    again, restored = load_floor(restart_server, saved)
+    assert comparable_floor(landing) == comparable_floor(restored)
+    # Original painter operation kinds, resources and rectangles on the same saves.
+    for y, clock, digest in (
+        (13, 20451, '1607cc32941a44d08a3ecb6db31363d92e83d3b45711ba956603d0db3b592b35'),
+        (12, 20476, '8c3c1146fe9bd847feda3d75c9090c9555626aefd9e61c5a8686917c7c7523b6'),
+        (11, 20501, '6a7a79d22ffb11195259c1c2335ef36e64dbef53340d637d0d95f0863b737c56'),
+    ):
+        if y != 13:
+            step = request(restart_server, again + '/move', {'action': 1})['state']
+            assert (step['x'], step['y'], step['clock']) == (44, y, clock)
+            if y == 11:
+                assert step['story']['page'] == 12
+                assert request(restart_server, again + '/story/advance', {})['story'] is None
+        frame = request(restart_server, again + '/scene')['operations']
+        draws = [[op[k] for k in ('kind', 'resourceId', 'x', 'y', 'width', 'height')] for op in frame]
+        assert hashlib.sha256(json.dumps(draws).encode()).hexdigest() == digest
+    after = request(restart_server, again + '/save', binary_response=True)
+    walk, _ = load_floor(server, after)
+    for action in (1, 5):
+        step = request(server, walk + '/move', {'action': action})['state']
+        assert step['story'] is None
+    check(step, (16, 44, 11, 20551, 2), '76955d336ed3fa9a843f7b668cefd406618055983985a0a29361aea4c8fc48a6')
+    up = request(server, path + '/move', {'action': 9})['state']
+    check(up, (15, 39, 7, 20476, 2), '42e36f25bca68eca43ff8e5ec47866347f09cd952946cdf8e9aa1f41eeea5678')
+    back, _ = load_floor(restart_server, request(server, path + '/save', binary_response=True))
+    down = request(restart_server, back + '/move', {'action': 10})['state']
+    check(down, (16, 44, 13, 20501, 2), '7590aedbdb4c50532f225e6db08ffac484593501ac52ff76d1f5596b9a273731')
+
+
 def check_fifteen_descent(restart_server, thirteen, check):
     for second, route, expected, digest, native in (
         (53, (3, 10), (15, 5, 50, 19576, 2), 'a8a8a9c39ae4b77b1e0a2eb5279d403e4766b40239017dec3ef303cc873f6a2c', '--check-fifteen-entry'),
@@ -819,6 +858,8 @@ def check_fifteen_descent(restart_server, thirteen, check):
             again, restored = load_floor(restart_server, saved)
             assert comparable_floor(landing) == comparable_floor(restored)
             assert frame and request(restart_server, again + '/scene')['operations'] == frame
+            if second == 17:
+                check_sixteen_descent(server, restart_server, saved, check)
             if second == 53:
                 walk, _ = load_floor(restart_server, saved)
                 north = request(restart_server, walk + '/move', {'action': 1})['state']
