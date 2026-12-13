@@ -616,6 +616,24 @@ def check_fresh_nine(base, server, eight, check):
     east = request(server, resumed + "/move", {"action": 3})
     assert east["message"] is None
     check(east["state"], (11, 13, 56, 19176, 2), "1f12bc86195a20d265237cb39b8d33573905095cfc8945291447d789774706e2")
+    for _ in range(7):
+        east = request(server, resumed + '/move', {'action': 3})
+        assert east['message'] is None
+    check(east['state'], (11, 20, 56, 19351, 2), '565b15e11cdb926aa52489a5a3bd8b7e92ca5850a9fdbac1e3f8918a23a977d0')
+    dart = request(server, resumed + '/move', {'action': 4})
+    assert dart['message'] == 'You are barely missed by a dart!'
+    check(dart['state'], (11, 21, 57, 19376, 2), '445f3157cdbef0b7bab8a1bd36c8eb6345df929574f465403d9ac2d058da3973')
+    request(server, resumed + '/move', {'action': 5})
+    bite = request(server, resumed + '/move', {'action': 5})
+    assert bite['message'] == 'The Huge Lizard bites you!'
+    check(bite['state'], (11, 21, 59, 19426, -4), 'da9cd78a807e881d1d9e4ad91bd423c3fe5f439131163e6817b0ccb12c70f9d2',
+          'Killed by a Huge Lizard')
+    # Searching on the occupied landing gives the Goblin time to attack.
+    waiting, _ = load_floor(server, eleven)
+    search = request(server, waiting + '/move', {'action': 42})
+    assert search['message'] == 'The Goblin hits you!\nYou are interrupted!'
+    check(search['state'], (11, 12, 56, 19201, -1), '6bb4de04354f60cd5d56ba3f7fe0b76d874d6b154408c8db96b31e6aa4e21648',
+          'Killed by a Goblin')
     check_fresh_ten(base, server, nine, check)
 
 

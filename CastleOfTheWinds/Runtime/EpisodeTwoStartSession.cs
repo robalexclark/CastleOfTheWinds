@@ -6707,7 +6707,8 @@ public sealed class EpisodeTwoStartSession
             !(allowCapturedSpecialDescriptor && Word(data, 0x0096) == 20 && actor[1] == 119 ||
               allowCapturedSpecies79MixedSentinel && Word(data, 0x0096) == 20 && actor[1] == 79 ||
               levelFiveGiantScorpionMixedSentinel ||
-              Word(data, 0x96) == 11 && data[0x4fce] == 0 && actor[1] == 115 && actor[24] == 0xff && actor[25] < 64 ||
+              // Reaching a remembered target clears only its row. The old column remains valid.
+              Word(data, 0x96) == 11 && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < Word(data, 0x038a) ||
               Word(data, 0x96) is >= 8 and <= 11 && data[0x4fce] == 0 && actor[1] == 83 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) is >= 5 and <= 11 && actor[1] is 20 or 30 or 94 or 105 && actor[24] == 0xff && actor[25] < 64 ||
               actor[1] == 113 && actor[24] == 0xff && actor[25] < 64)) return false;
@@ -7057,6 +7058,8 @@ public sealed class EpisodeTwoStartSession
                     actor[1] == 119 && distance == 0;
                 bool inMeleeRange = coldStartConnector && distance == 0 && actor[1] is 115 or 22 or 113 or 120 &&
                     data[playerCell] is 0x12 or 0x13;
+                if (distance == 0 && actor[1] == 8 && data[playerCell] == 0x12 &&
+                    Word(data, 0x96) == 11 && data[0x4fce] == 0) inMeleeRange = true;
                 if (distance == 0 && actor[1] == 20 && data[playerCell] == 0x12 &&
                     Word(data, 0x96) is 7 or 8 && data[0x4fce] == 0) inMeleeRange = true;
                 if (distance == 0 && actor[1] == 105 && data[playerCell] == 0x12 &&
