@@ -294,7 +294,8 @@ public static class EpisodeTwoCreatureMovementRules
         return (terrainDefinitions[0xf6 + terrain * 4] & 0x80) != 0;
     }
 
-    public static MapPosition? ChoosePursuitStep(MapPosition origin, MapPosition target, Func<MapPosition, bool> canEnter)
+    public static MapPosition? ChoosePursuitStep(MapPosition origin, MapPosition target, Func<MapPosition, bool> canEnter,
+        bool verticalFirst = false)
     {
         ArgumentNullException.ThrowIfNull(canEnter);
         if (origin.X is < 0 or > 255 || origin.Y is < 0 or > 255 || target.X is < 0 or > 255 || target.Y is < 0 or > 255)
@@ -311,18 +312,20 @@ public static class EpisodeTwoCreatureMovementRules
         if (dx != 0 && dy != 0 && Try(origin.X + sx, origin.Y + sy, out var diagonal)) return diagonal;
         if (dy != 0 && Try(origin.X, origin.Y + sy, out var vertical)) return vertical;
         if (dx != 0 && Try(origin.X + sx, origin.Y, out var horizontal)) return horizontal;
-        if (dx != 0)
+        MapPosition? Vertical()
         {
-            int side = dy < 0 ? -1 : 1;
-            if (Try(origin.X + sx, origin.Y + side, out var first)) return first;
-            if (Try(origin.X + sx, origin.Y - side, out var second)) return second;
-        }
-        if (dy != 0)
-        {
+            if (dy == 0) return null;
             int side = dx < 0 ? -1 : 1;
             if (Try(origin.X + side, origin.Y + sy, out var first)) return first;
-            if (Try(origin.X - side, origin.Y + sy, out var second)) return second;
+            return Try(origin.X - side, origin.Y + sy, out var second) ? second : null;
         }
-        return null;
+        MapPosition? Horizontal()
+        {
+            if (dx == 0) return null;
+            int side = dy < 0 ? -1 : 1;
+            if (Try(origin.X + sx, origin.Y + side, out var first)) return first;
+            return Try(origin.X + sx, origin.Y - side, out var second) ? second : null;
+        }
+        return verticalFirst ? Vertical() ?? Horizontal() : Horizontal() ?? Vertical();
     }
 }

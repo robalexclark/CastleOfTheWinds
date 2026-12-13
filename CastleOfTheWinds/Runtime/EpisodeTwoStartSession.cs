@@ -5343,6 +5343,7 @@ public sealed class EpisodeTwoStartSession
             else if ((actor[10] & 1) != 0 && due < now &&
                 (UsesRecoveredGeneratedActorHandler(actor) || frostGiantOrElemental ||
                  Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] is 21 or 131 ||
+                 Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] == 118 && actor[0] == 14 && actor[27] == 0 ||
                  Word(data, 0x96) is 26 or 27 && data[0x4fce] == 0 && actor[1] == 5 ||
                  data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), actor) ||
                  Word(data, 0x96) == 21 && data[0x4fce] == 0 && actor[1] == 121 && actor.Length == 42 && Word(actor, 24) == ushort.MaxValue ||
@@ -5734,8 +5735,21 @@ public sealed class EpisodeTwoStartSession
     void SummonDevil(byte[] data, RecoveredEpisodeTwoStartWorld stagedWorld, ItemStore items,
         byte[] actor, MapPosition origin, uint now, List<string> messages)
     {
+        SpawnGateCreature(data, stagedWorld, items, actor[1], origin, now, 1);
+        messages.Add($"The {OriginalTextRecovery.Read(image,
+            (ushort)(Word(image.Data(image.Segments[15]), 0x0c32 + actor[1] * 2) & 0x3fff))} opens a gate!");
+        actor[26] = 0;
+        actor[10] &= 0xf7;
+        actor[24] = data[0x4e22];
+        actor[25] = data[0x4e23];
+        ItemStore.Put32(actor, 14, unchecked(ItemStore.Read32(actor, 14) + 50));
+    }
+
+    void SpawnGateCreature(byte[] data, RecoveredEpisodeTwoStartWorld stagedWorld, ItemStore items,
+        byte species, MapPosition origin, uint now, ushort counter)
+    {
         byte[] templates = image.Data(image.Segments[16]);
-        int templateOffset = Word(templates, 0x11b8 + actor[1] * 2);
+        int templateOffset = Word(templates, 0x11b8 + species * 2);
         if (templateOffset == 0 || templateOffset + 34 > templates.Length)
             throw new NotSupportedException("C2 devil gate summon has no recovered creature template."); // recovery-guard: e2-actor-scheduler
         int templateLength = 34 + templates[templateOffset + 18] * 4;
@@ -5774,7 +5788,7 @@ public sealed class EpisodeTwoStartSession
         entity[23] = checked((byte)destination.X);
         entity[24] = data[0x4e22];
         entity[25] = data[0x4e23];
-        ItemStore.Put(entity, 30, (ushort)1);
+        ItemStore.Put(entity, 30, counter);
         ItemStore.Put32(entity, 14, now);
         int cell = 0x0cf2 + (destination.Y * 64 + destination.X) * 3;
         byte objectIndex = data[cell + 2];
@@ -5797,13 +5811,6 @@ public sealed class EpisodeTwoStartSession
         ItemStore.Put(destinationObject, 0, summoned);
         destinationObject.CopyTo(items.Record(destinationHandle), 0);
         items.RegisterEntity(summoned);
-        messages.Add($"The {OriginalTextRecovery.Read(image,
-            (ushort)(Word(image.Data(image.Segments[15]), 0x0c32 + actor[1] * 2) & 0x3fff))} opens a gate!");
-        actor[26] = 0;
-        actor[10] &= 0xf7;
-        actor[24] = data[0x4e22];
-        actor[25] = data[0x4e23];
-        ItemStore.Put32(actor, 14, unchecked(ItemStore.Read32(actor, 14) + 50));
         ItemStore.Put32(data, 0x4fca, random);
     }
 
@@ -5836,7 +5843,7 @@ public sealed class EpisodeTwoStartSession
         ushort flags = ItemStore.Word(actor, 10);
         if ((flags & 0x201) == 0 && distance < range && seesPlayer)
         {
-            if ((flags & 0x80) != 0) actor[10] |= 1;
+            if ((flags & 0x80) != 0 && actor[1] != 131) actor[10] |= 1;
             else
             {
                 RandomStep wake = EpisodeTwoRandomRules.Next(ItemStore.Read32(data, 0x4FCA), 2);
@@ -6963,7 +6970,7 @@ public sealed class EpisodeTwoStartSession
             .Any(index => (actor[36 + index * 4] & 1) != 0) && actor[1] != 120 && !unseenWander) return false;
         if (actor[1] == 120 && due < now && !seesPlayerAtHandlerEntry && !unseenWander) return false;
         // Segment 16 at 31aa tries a special action before ordinary pursuit.
-        if (actor[1] == 131 && due < now && seesPlayerAtHandlerEntry && Word(data, 0x96) == 27)
+        while (actor[1] == 131 && due < now && seesPlayerAtHandlerEntry && Word(data, 0x96) == 27)
         {
             // 1078:3150 rolls for escape after regeneration, before summons and spell selection.
             if (Word(actor, 2) < 20 && Next(3) != 0)
@@ -6979,8 +6986,9 @@ public sealed class EpisodeTwoStartSession
                 messages.Add(OriginalTextRecovery.Read(image, 0x32c));
                 return true;
             }
-            if ((actor[10] & 0x80) != 0 && Word(actor, 32) == 0) return false;
-            if (handlerDistance < 5 && Next(100) < 33)
+            bool alerted = (actor[10] & 0x80) != 0;
+            bool firstGate = alerted && Word(actor, 32) == 0;
+            if (!firstGate && handlerDistance < 5 && Next(100) < 33)
             {
                 // 1078:31bb selects fire, lightning or whirlwind. All three bypass the hit roll.
                 byte[] spell = Next(100) switch
@@ -6993,6 +7001,18 @@ public sealed class EpisodeTwoStartSession
                 EpisodeTwoCreatureAttackActions.RunDescriptor(data, actor, image, messages, spell);
                 return true;
             }
+            // 1078:3182 forces the first gate. Subsequent gates follow the spell roll.
+            if (!firstGate && (!alerted || Word(actor, 30) == 0 || Next(100) >= 50)) break;
+            if (firstGate) ItemStore.Put(actor, 32, 1);
+            ItemStore.Put(actor, 30, unchecked((ushort)(Word(actor, 30) - 1)));
+            actor[26] = 0;
+            messages.Add(OriginalTextRecovery.Read(image, 0x31f) + " opens a gate!");
+            bool pair = Next(100) < 60;
+            for (int i = 0; i < (pair ? 2 : 1); i++)
+                SpawnGateCreature(data, stagedWorld, items, pair ? (byte)118 : (byte)121, handlerOrigin, now, 0);
+            random = ItemStore.Read32(data, 0x4fca);
+            Delay();
+            due = ItemStore.Read32(actor, 14);
         }
         // Segment 16 at 2e29 and 2e92 checks the adjacent attack before the one-use summon.
         if (due < now && data[0x4fce] == 0 &&
@@ -7310,7 +7330,9 @@ public sealed class EpisodeTwoStartSession
                     var remembered = new MapPosition(actor[25], actor[24]);
                     storedTarget = remembered;
                     destination = EpisodeTwoCreatureMovementRules.ChoosePursuitStep(origin, remembered,
-                        point => CanEnter(point, 1));
+                        point => CanEnter(point, 1),
+                        // 1078:3893 tries the vertical alternatives first for the gate creature's remembered target.
+                        verticalFirst: actor[1] == 118 && Word(data, 0x96) == 27);
                     if (destination is null) actor[24] = 0xff;
                 }
                 else if (actor[21] == 0xff || handlerOriginRequestsRandomMove)

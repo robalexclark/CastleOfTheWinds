@@ -6,6 +6,7 @@ THRONE_PURSUIT = THRONE_APPROACH[:-1] + (4, 8) * 78 + (1,)
 THRONE_SURVIVAL = THRONE_APPROACH[:-1] + (4, 8) * 25 + (1, 1)
 THRONE_ESCAPE = THRONE_SURVIVAL[:-1] + (5,)
 LOWER_ROUTES = {
+    "--check-twenty-seven-gates": THRONE_ESCAPE,
     **{"--check-twenty-seven-" + case: THRONE_SURVIVAL for case in ("direct", "hit", "defeat")},
     "--check-twenty-seven-escape": THRONE_ESCAPE,
     "--check-twenty-seven-survival": THRONE_SURVIVAL,
@@ -51,6 +52,7 @@ EIGHTEEN_ROUTES = {"--check-eighteen-stair": (3, 4, 5, 2, 6, 6, 7), "--check-eig
 RESUME_SAVE = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] in (*LOWER_ROUTES, *TWENTY_TWO_ROUTES, *TWENTY_ONE_ROUTES, "--check-twenty-stair", "--check-twenty-staff", *TWENTY_ROUTES, *NINETEEN_ROUTES, *EIGHTEEN_ROUTES, "--check-level-two-resume", "--check-fresh-staff", "--check-level-three", "--check-fresh-town", "--check-fresh-corridor", "--check-fresh-encounter", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day", "--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east", "--check-twelve-wight", "--check-thirteen-entry", "--check-twelve-follower", "--check-twelve-full", "--check-twenty-seven-entry", "--check-twenty-six-entry", "--check-twenty-five-entry", "--check-twenty-three-entry", "--check-twenty-four-entry", "--check-twenty-two-entry", "--check-twenty-one-entry", "--check-twenty-stair", "--check-twenty-staff", "--check-twenty-entry", "--check-nineteen-entry", "--check-eighteen-entry", "--check-seventeen-berserker", "--check-seventeen-bear", "--check-seventeen-entry", "--check-sixteen-entry", "--check-fifteen-entry", "--check-fifteen-west", "--check-fourteen-entry", "--check-fourteen-creeper", "--check-fourteen-glyph") else None
 FRESH_CASE = sys.argv[1] if RESUME_SAVE else None
 DEEP_ACTIONS = (LOWER_ROUTES | TWENTY_TWO_ROUTES | TWENTY_ONE_ROUTES | TWENTY_ROUTES | NINETEEN_ROUTES | EIGHTEEN_ROUTES).get(FRESH_CASE, (9,))
+gate_attack = FRESH_CASE == "--check-twenty-seven-gates"
 direct_attack = {f"--check-twenty-seven-{case}": case for case in ("direct", "hit", "defeat")}.get(FRESH_CASE)
 giant_route = FRESH_CASE == "--check-twenty-four-giant"
 throne_route = FRESH_CASE == "--check-twenty-four-throne"
@@ -1062,7 +1064,12 @@ run_code = '''        if C2_WRITER_PROBE:
                                 cpu.mem_write(data_base + 0x4e02, struct.pack("<hh", 60, 60))
                             if level == 27 and (actions == THRONE_ESCAPE or direct_attack) and step_number == len(actions) - 1:
                                 assert cpu.mem_read(data_base + actors[0] + 2, 4) == struct.pack("<HH", 250, 250)
-                                cpu.mem_write(data_base + actors[0] + 2, struct.pack("<H", 10))
+                                if gate_attack:
+                                    assert cpu.mem_read(data_base + actors[0] + 10, 1) == bytes([6])
+                                    cpu.mem_write(data_base + actors[0] + 10, bytes([0x86]))
+                                    cpu.mem_write(data_base + 0x4e02, struct.pack("<HH", 60, 60))
+                                else:
+                                    cpu.mem_write(data_base + actors[0] + 2, struct.pack("<H", 10))
                                 if direct_attack:
                                     namespace["story_page_mode"] = True
                                     namespace["story_page_data"][23] = namespace["source"][0xed1b0:0xed4c0]
@@ -1090,6 +1097,17 @@ run_code = '''        if C2_WRITER_PROBE:
                                 assert struct.unpack_from("<I", alive, 0x3d0a)[0] == 38388
                                 assert alive[0x4fca:0x4fce].hex() == "990ff172"
                                 assert hashlib.sha256(alive[0xcf2:0x3cf2]).hexdigest() == "090e2a345a99bd190f732a83fc9fadfac3ef533ebefa156a075f1d9f892b8854"
+                            if gate_attack and step_number == len(actions) - 1:
+                                gated = bytes(cpu.mem_read(data_base, 65536))
+                                assert struct.unpack_from("<h", gated, 0x4e02)[0] == 45
+                                assert gated[0x4fca:0x4fce].hex() == "6d561b73"
+                                assert hashlib.sha256(gated[0xcf2:0x3cf2]).hexdigest() == "2e458f8cc974b87d8214522990049c15ab551b786d9238d7a437b8a0560c555a"
+                                assert struct.unpack_from("<HH", gated, actors[0]+30) == (3, 1)
+                                roster_after = heap[struct.unpack_from("<H", gated, 0x4fd2)[0]][0]
+                                assert struct.unpack_from("<H", gated, roster_after)[0] == 19
+                                summons = [heap[h][0] for h in struct.unpack_from("<3H", gated, roster_after+4+16*2)]
+                                assert [(gated[a+1], gated[a+2], gated[a+22], gated[a+23]) for a in summons] == [
+                                    (118, 67, 6, 36), (118, 71, 7, 36), (121, 108, 8, 36)]
                             if level == 27 and actions == THRONE_INSIDE and step_number == len(actions) - 1:
                                 room = bytes(cpu.mem_read(data_base, 65536))
                                 assert struct.unpack_from("<I", room, 0x3d0a)[0] == 38055
@@ -1175,6 +1193,14 @@ run_code = '''        if C2_WRITER_PROBE:
                             assert struct.unpack_from("<H", end, actors[0]+2)[0] == (12 if hit else 14)
                             text = "You hit Surtur!" if hit else "Surtur evades your clumsy blow!"
                             assert namespace["status_calls"] == [[0, "You feel nimbler!"], [0, text], [1, "Surtur Vanishes!"]]
+                        elif crosses_year and gate_attack:
+                            assert struct.unpack_from("<h", end, 0x4e02)[0] == 46
+                            assert struct.unpack_from("<I", end, 0x3d0a)[0] == 38425
+                            assert end[0x4fca:0x4fce].hex() == "a8a319c4"
+                            assert hashlib.sha256(end[0xcf2:0x3cf2]).hexdigest() == "da3b5b1f78ff2cbeb83235847399719db16de4014c260b25b2533f14128a37dd"
+                            assert [tuple(end[a+22:a+24]) for a in summons] == [(7, 37), (8, 35), (9, 36)]
+                            assert namespace["status_calls"] == [[0, "You feel nimbler!"], [1, "Surtur opens a gate!"],
+                                [1, "Surtur opens a gate!"], [1, "Surtur calls lightning down on you!"]]
                         elif crosses_year and actions == THRONE_ESCAPE:
                             assert end[0x4fce] == 1 and end[0x4e22:0x4e24] == bytes((12, 35))
                             assert struct.unpack_from("<h", end, 0x4e02)[0] == 8
@@ -1717,7 +1743,7 @@ source = source.replace(run_anchor, run_anchor + run_code, 1)
 sys.argv[:] = [str(source_path), "--native-page15-save"]
 exec(compile(source, str(source_path), "exec"), {
     "__file__": str(source_path), "__name__": "__main__", "UC_HOOK_MEM_WRITE": UC_HOOK_MEM_WRITE,
-    "UC_HOOK_CODE": UC_HOOK_CODE, "MULTICACHE_PROBE": MULTICACHE_PROBE, "RESUME_SAVE": RESUME_SAVE, "FRESH_CASE": FRESH_CASE, "ENCOUNTER": ENCOUNTER, "DEEP_ACTIONS": DEEP_ACTIONS, "THRONE_INSIDE": THRONE_INSIDE, "THRONE_PURSUIT": THRONE_PURSUIT, "THRONE_SURVIVAL": THRONE_SURVIVAL, "THRONE_ESCAPE": THRONE_ESCAPE, "direct_attack": direct_attack,
+    "UC_HOOK_CODE": UC_HOOK_CODE, "MULTICACHE_PROBE": MULTICACHE_PROBE, "RESUME_SAVE": RESUME_SAVE, "FRESH_CASE": FRESH_CASE, "ENCOUNTER": ENCOUNTER, "DEEP_ACTIONS": DEEP_ACTIONS, "THRONE_INSIDE": THRONE_INSIDE, "THRONE_PURSUIT": THRONE_PURSUIT, "THRONE_SURVIVAL": THRONE_SURVIVAL, "THRONE_ESCAPE": THRONE_ESCAPE, "direct_attack": direct_attack, "gate_attack": gate_attack,
     "alternate_stair": alternate_stair,
     "throne_route": throne_route,
     "giant_route": giant_route,

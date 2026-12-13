@@ -1467,6 +1467,38 @@ def check_twenty_seven_descent(server, restart_server, path, check):
         offset = int.from_bytes(ready[12:14], 'little')
         assert ready[offset+60:offset+64].hex() == rng
         if spell == 'lightning':
+            # Controlled alert and health fixture. Leave the ordinary lightning branch intact.
+            check_native_floor(saved, '--check-twenty-seven-gates')
+            alert = bytearray(ready)
+            alert[148:152] = bytes((60, 0, 60, 0))
+            boss_index = alert.index(bytes.fromhex('1083fa00fa004b32'))
+            assert alert[boss_index+10] == 6
+            alert[boss_index+10] |= 0x80
+            gates, _ = load_floor(server, bytes(alert))
+            cast = request(server, gates + '/move', {'action': 1})
+            assert cast['message'].splitlines() == ['Surtur opens a gate!'] * 2 + [message]
+            check(cast['state'], (27, 35, 11, 38388, 45), '2e458f8cc974b87d8214522990049c15ab551b786d9238d7a437b8a0560c555a')
+            gated = request(server, gates + '/save', binary_response=True)
+            start = int.from_bytes(gated[12:14], 'little')
+            assert gated[start+60:start+64].hex() == '6d561b73'
+            boss_index = gated.index(bytes.fromhex('1083fa00fa004b32'))
+            assert gated[boss_index+30:boss_index+34] == bytes((3, 0, 1, 0))
+            for species, hp, y in ((118, 67, 6), (118, 71, 7), (121, 108, 8)):
+                prefix = bytes((14, species, hp, 0, hp, 0, 50, 50))
+                assert any(gated[i+21:i+26] == bytes((255, y, 36, 11, 35)) for i in range(len(gated))
+                           if gated.startswith(prefix, i))
+            resumed_gate, restored = load_floor(restart_server, gated)
+            assert comparable_floor(restored) == comparable_floor(cast['state'])
+            for base, game in ((server, gates), (restart_server, resumed_gate)):
+                frame = request(base, game + '/scene')['operations']
+                draws = [[op[k] for k in ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'mirrored')] for op in frame]
+                assert len(draws) == 211 and hashlib.sha256(json.dumps(draws).encode()).hexdigest() == '11e2dec7dcdf056bd03bdbe1b843361671fc330e971533eed76313c0f6627fc3'
+                pursuit_turn = request(base, game + '/move', {'action': 5})
+                assert not pursuit_turn['message']
+                check(pursuit_turn['state'], (27, 35, 12, 38425, 46), 'da3b5b1f78ff2cbeb83235847399719db16de4014c260b25b2533f14128a37dd')
+                moved = request(base, game + '/save', binary_response=True)
+                start = int.from_bytes(moved[12:14], 'little')
+                assert moved[start+60:start+64].hex() == 'a8a319c4'
             # Lower only Surtur's HP in a disposable copy. First he pursues, then he escapes.
             check_native_floor(saved, '--check-twenty-seven-escape')
             wounded = bytearray(ready)
