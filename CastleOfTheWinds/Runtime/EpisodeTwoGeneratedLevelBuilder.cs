@@ -86,6 +86,7 @@ internal static class EpisodeTwoGeneratedLevelBuilder
             11 or 12 when data[0x4fce] == 0 && ItemStore.Word(data, 0x3d98 + level * 36) == 12 => 64,
             11 when capturedLevelEleven => 64,
             12 when capturedLevelTwelve => 64,
+            13 when data[0x4fce] == 0 && ItemStore.Word(data, 0x3d98 + level * 36) == 13 => 64,
             13 when capturedLevelThirteen => 64,
             14 when capturedLevelFourteen => 64,
             15 when capturedLevelFifteen => 64,
@@ -98,6 +99,7 @@ internal static class EpisodeTwoGeneratedLevelBuilder
         };
         if (image.Sha256 != "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e" ||
             data.Length != 65536 || level is < 3 or > 20 || expectedWidth == 0 || width != expectedWidth || height != width ||
+            data[0x4fce] != 0 &&
             level == 13 && !capturedLevelThirteen || level == 14 && !capturedLevelFourteen ||
             level == 15 && !capturedLevelFifteen || level == 16 && !capturedLevelSixteen || level == 17 && !capturedLevelSeventeen || level == 18 && !capturedLevelEighteen ||
             level == 19 && !capturedLevelNineteen || level == 20 && !capturedLevelTwenty ||

@@ -1718,7 +1718,7 @@ public sealed class EpisodeTwoStartSession
         this.world = world;
         this.importedPartOne = importedPartOne;
         this.movementAllowed = movementAllowed;
-        this.coldStartConnector = coldStartConnector && !(Word(world.Player.Data, 0x0096) <= 12 &&
+        this.coldStartConnector = coldStartConnector && !(Word(world.Player.Data, 0x0096) <= 13 &&
             Word(world.Player.Data, 0x4fce) == 0);
         if (this.coldStartConnector && Word(world.Player.Data, 0x0096) == 6)
             ResumeLevelSix();
@@ -1846,7 +1846,7 @@ public sealed class EpisodeTwoStartSession
                 if (stair.Route == MovementEntryRoute.Stopped)
                     return new(false, ReadState(), OriginalTextRecovery.Read(image, stair.MessageId));
             }
-            if (currentLevel is >= 6 and <= 12 && data[0x4fce] == 0 && action is >= 1 and <= 8 or 42)
+            if (currentLevel is >= 6 and <= 13 && data[0x4fce] == 0 && action is >= 1 and <= 8 or 42)
                 return MoveGeneratedDungeonFloor(action);
             if (currentLevel == 2 && action is >= 1 and <= 8 && data[0x4fce] == 0 &&
                 generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 3 * 36)))
@@ -1855,7 +1855,7 @@ public sealed class EpisodeTwoStartSession
                 return SearchFixedArea();
             if (coldStartConnector && currentLevel is >= 6 and <= 20 && action == 42)
                 return SearchGeneratedDungeonFloor();
-            if ((coldStartConnector && currentLevel is >= 5 and <= 20 || currentLevel is >= 6 and <= 12 && data[0x4fce] == 0) && action is 9 or 10)
+            if ((coldStartConnector && currentLevel is >= 5 and <= 20 || currentLevel is >= 6 and <= 13 && data[0x4fce] == 0) && action is 9 or 10)
             {
                 int cell = 0x0cf2 + (data[0x4e22] * 64 + data[0x4e23]) * 3;
                 byte index = data[cell + 2];
@@ -1863,9 +1863,10 @@ public sealed class EpisodeTwoStartSession
                     world.MapObjects.TryGetValue(index, out var occupant) && Word(occupant, 0) != 0)
                     return BumpGeneratedFloorMelee(CloneWorld(world), index);
             }
-            if (data[0x4fce] == 0 && (currentLevel is 8 or 11 && action == 10 || currentLevel is 9 or 10 && action is 9 or 10))
+            if (data[0x4fce] == 0 && (currentLevel is 8 or 11 && action == 10 ||
+                currentLevel == 12 && action == 10 && Word(data, 0x3d9c + 13 * 36) == 0 || currentLevel is 9 or 10 && action is 9 or 10))
                 return MoveGeneratedDungeonStair(action);
-            if (coldStartConnector && currentLevel is >= 5 and <= 20 && action is 9 or 10 &&
+            if ((coldStartConnector || currentLevel is 12 or 13 && data[0x4fce] == 0) && currentLevel is >= 5 and <= 20 && action is 9 or 10 &&
                 EpisodeTwoGeneratedStairRules.FindConnection(data, action) is { } cachedStair &&
                 cachedStair.DestinationLevel is >= 5 and <= 20 && cachedStair.DestinationEntry <= 6 &&
                 generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + cachedStair.DestinationLevel * 36)))
@@ -3491,7 +3492,7 @@ public sealed class EpisodeTwoStartSession
             CapturedLevelSixPoisonGasInputs.Contains($"{levelSixDataHash}:{levelSixHeapHash}");
         bool allowFloorObject = false;
         bool supportedPoisonQueue = Word(data, 0x040c) != 0 && (Word(data, 0x0096) is >= 3 and <= 5 or 13 ||
-            Word(data, 0x0096) is >= 6 and <= 12 && data[0x4fce] == 0);
+            Word(data, 0x0096) is >= 6 and <= 13 && data[0x4fce] == 0);
         Action<ushort>? advanceTimedEffects = supportedPoisonQueue ? days =>
         {
             TimedDamageQueue.RequireSupportedEpisodeTwo(data, items, 0x040c, 0x040c);
@@ -3579,6 +3580,7 @@ public sealed class EpisodeTwoStartSession
                     Word(data, 0x96) is 8 or 11 && data[0x4fce] == 0 && EpisodeTwoCreatureAttackActions.SupportsLevelSixTroll(targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelSixTroll(
                         Word(data, 0x0096), targetRecord) ||
+                    data[0x4fce] == 0 && Word(data, 0x96) == 13 && EpisodeTwoGeneratedPlayerMeleeActions.IsBrownBear(targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshLevelTwelveMelee(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshLevelTenMelee(Word(data, 0x96), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelSixPlayerMelee(
@@ -4562,7 +4564,7 @@ public sealed class EpisodeTwoStartSession
             capturedLevelTenReturnDown && capturedLevelTenReturnDataSha256 ==
                 Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0xD000))) &&
             capturedLevelTenReturnHeapSha256 == HashWorldHeap(world);
-        bool freshLowerFloor = connection.DestinationLevel is >= 7 and <= 12 &&
+        bool freshLowerFloor = connection.DestinationLevel is >= 7 and <= 13 &&
             connection.DestinationLevel == Word(data, 0x0096) + 1 &&
             data[0x4fce] == 0 && completeObjectTable;
         if (connection.DestinationLevel is < 3 or > 6 && !capturedLevelSevenEntry && !capturedLevelSevenSouthwestEntry && !capturedLevelSevenReentry && !capturedSouthwestStairReentry &&
@@ -4863,12 +4865,18 @@ public sealed class EpisodeTwoStartSession
             HashWorldHeap(stagedWorld) == "763ac8b2aecbf93325d9f508dd2075354e118490602a6cf10a65fe21e5c1db92";
         bool freshAscent = stairTransition && data[0x4fce] == 0 && Word(data, 0x0096) == 3 && destinationLevel == 2;
         ushort currentLevel = Word(data, 0x0096);
-        bool freshDescent = stairTransition && data[0x4fce] == 0 && currentLevel is >= 3 and <= 11 &&
+        bool freshDescent = stairTransition && data[0x4fce] == 0 && currentLevel is >= 3 and <= 12 &&
             destinationLevel == currentLevel + 1 && destinationEntry is 0 or 1 && Word(data, 0x3d9c + destinationLevel * 36) == 0;
+        // The inherited object table can already be full on Level 12. Keep the
+        // departing floor in its own cache before populating the next one.
+        bool separateFloors = stairTransition && data[0x4fce] == 0 &&
+            ((currentLevel, destinationLevel) == (12, 13) && destinationEntry is 0 or 1 ||
+             (currentLevel, destinationLevel) == (13, 12) && destinationEntry is 2 or 3 &&
+             generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 12 * 36)));
         bool freshReturn = stairTransition && data[0x4fce] == 0 && currentLevel is 4 or 5 or 6 or 9 or 10 &&
             destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 && Word(data, 0x3d9c + destinationLevel * 36) == 0;
         if ((data[0x4fce] != 1 && Word(data, 0x0096) != 2 && !capturedAlternateSeedStairEntry &&
-             !freshReturn && !freshAscent && !freshDescent &&
+             !freshReturn && !freshAscent && !freshDescent && !separateFloors &&
              !capturedLevelThreeSpiderDescent && !capturedLevelFourSpiderReturn &&
              !capturedReturnedLevelThreeDescent && !capturedLevelFourDownStair) ||
             Word(data, 0x3d9c + Word(data, 0x0096) * 36) != 0 ||
@@ -4917,7 +4925,7 @@ public sealed class EpisodeTwoStartSession
         {
             // Native 1038:0c6c receives this exact source map and transforms it in place.
         }
-        else if (freshAscent || sourceLevel != 2 && data[0x4fce] == 1)
+        else if (freshAscent || separateFloors || sourceLevel != 2 && data[0x4fce] == 1)
         {
             stagedCaches.Add(sourceCacheHandle, EpisodeTwoLevelCacheRecovery.Save(stagedWorld, sourceCacheHandle));
             afterSourceFloorSaved?.Invoke(items);
@@ -4935,7 +4943,7 @@ public sealed class EpisodeTwoStartSession
             uint savedClock = BinaryPrimitives.ReadUInt32LittleEndian(cache);
             stagedWorld = EpisodeTwoLevelCacheRecovery.Decode(cache, stagedWorld, items, out int consumed);
             // A serialized spare handle has no corresponding allocation in the restored heap.
-            if (coldStartConnector) ItemStore.Put(data, 0x4a66, (ushort)0);
+            if (coldStartConnector || separateFloors) ItemStore.Put(data, 0x4a66, (ushort)0);
             if (consumed != cache.Length) throw new InvalidDataException("C2 generated-level cache restore left unread bytes.");
             ItemStore.Put32(data, 0x3d0a, worldClock);
             if (capturedSouthwestReturn)
@@ -4991,7 +4999,7 @@ public sealed class EpisodeTwoStartSession
         if (stairActorHandle is ushort carriedActor)
             stagedWorld = PlaceStairActor(data, stagedWorld, items, carriedActor, new(x, y));
         // Actor routines may resolve newly generated floor inventories through the world.
-        if (freshReturn || freshDescent && destinationLevel is >= 8 and <= 12) stagedWorld = stagedWorld with { Player = stagedWorld.Player with { Items = items.Records } };
+        if (freshReturn || separateFloors || freshDescent && destinationLevel is >= 8 and <= 12) stagedWorld = stagedWorld with { Player = stagedWorld.Player with { Items = items.Records } };
 
         if (destinationCacheHandle != 0) SynchronizeGeneratedFloorActorClocks(data, items);
         var expiryMessages = new List<string>();
@@ -6577,7 +6585,7 @@ public sealed class EpisodeTwoStartSession
         byte objectIndex = data[cell + 2];
         byte[] actor = items.Record(actorHandle);
         bool freshLanding = data[0x4fce] == 0 && (Word(data, 0x96) is 5 or 9 && data[cell] == 0x13 ||
-            Word(data, 0x96) is 11 or 12 && data[cell] == 0x12);
+            Word(data, 0x96) is 11 or 12 or 13 && data[cell] == 0x12);
         bool CanShare(byte index) => stagedWorld.MapObjects.TryGetValue(index, out var record) &&
             Word(record, 0) == 0 && Word(record, 2) != 0;
 
@@ -6610,7 +6618,7 @@ public sealed class EpisodeTwoStartSession
                         !seen.Add(next)) continue;
                     int adjacent = 0x0cf2 + (next.Y * 64 + next.X) * 3;
                     // Adjacent stairs can lead to clear floor beyond the landing. Keep the stairs free.
-                    if ((data[adjacent] == 1 || Word(data, 0x96) is 11 or 12 && data[adjacent] is 18 or 19) &&
+                    if ((data[adjacent] == 1 || Word(data, 0x96) is 11 or 12 or 13 && data[adjacent] is 18 or 19) &&
                         (data[adjacent + 1] & 1) == 0) pending.Enqueue(next);
                 }
             }

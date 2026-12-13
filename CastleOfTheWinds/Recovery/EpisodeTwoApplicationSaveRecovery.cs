@@ -33,7 +33,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
             listsOffset < cacheTableOffset || listsOffset > save.Length - 4)
             throw new InvalidDataException("Invalid Episode Two application-save block offsets.");
         ushort savedActiveLevel = Word(save, stateOffset + 15);
-        bool fresh = savedActiveLevel <= 12 && Word(save, stateOffset) == 0;
+        bool fresh = savedActiveLevel <= 13 && Word(save, stateOffset) == 0;
         if (!fresh && savedActiveLevel is not (<= 3 or >= 5 and <= 20))
             throw new NotSupportedException("Episode Two application-save loading is recovered only for levels zero through three and five through twenty.");
         bool freshTown = fresh && savedActiveLevel == 0;
@@ -86,7 +86,9 @@ internal static class EpisodeTwoApplicationSaveRecovery
             throw new InvalidDataException("Truncated Episode Two cache tables.");
         var cacheOffsets = new uint[29];
         for (int i = 0; i < cacheOffsets.Length; i++) cacheOffsets[i] = BinaryPrimitives.ReadUInt32LittleEndian(save.AsSpan(cacheTableOffset + i * 4));
-        if (cacheOffsets[fresh ? savedActiveLevel : 0] != timestampsEnd || cacheOffsets[28] != listsOffset ||
+        // Payloads are ordered by floor number. A saved Level 12 can precede active Level 13.
+        int firstCache = fresh ? Array.FindIndex(cacheOffsets, offset => offset != 0) : 0;
+        if (firstCache < 0 || cacheOffsets[firstCache] != timestampsEnd || cacheOffsets[28] != listsOffset ||
             cacheOffsets.Take(28).Where(value => value != 0).Zip(cacheOffsets.Take(28).Where(value => value != 0).Skip(1),
                 (left, right) => right > left).Any(isIncreasing => !isIncreasing))
             throw new InvalidDataException("Invalid Episode Two level-cache offset table.");
@@ -125,8 +127,10 @@ internal static class EpisodeTwoApplicationSaveRecovery
         RecoveredEpisodeTwoStartArea? area = null;
         Dictionary<byte, byte[]> objects;
         Dictionary<byte, ushort> objectHandles;
+        int adjacentCache = activeLevel switch { 2 => 3, 12 => 13, 13 => 12, _ => -1 };
         if (fresh && savedLevelCaches.Count != 0 &&
-            !(activeLevel == 2 && savedLevelCaches.Count == 1 && savedLevelCaches.ContainsKey(Word(data, 0x3d9c + 3 * 36))))
+            (adjacentCache < 0 || savedLevelCaches.Count != 1 ||
+             !savedLevelCaches.ContainsKey(Word(data, 0x3d9c + adjacentCache * 36))))
             throw new InvalidDataException("Unexpected inactive cache for a fresh Episode Two character.");
         if (activeLevel == 1 && !fresh)
         {
@@ -179,7 +183,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
         }
         else
         {
-            if (activeLevel is 2 or 3 or 4 || fresh && activeLevel is >= 5 and <= 12)
+            if (activeLevel is 2 or 3 or 4 || fresh && activeLevel is >= 5 and <= 13)
             {
                 int size = activeLevel == 2 ? 25 : activeLevel == 3 ? 48 : activeLevel == 4 ? 56 : 64;
                 if (cache.Length < 16 || Word(data, 0x038a) != size || Word(data, 0x0388) != size ||

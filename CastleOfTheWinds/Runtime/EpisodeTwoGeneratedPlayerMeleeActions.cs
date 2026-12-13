@@ -24,14 +24,17 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
             "c11e41868d31ac717b73e353d9fda509b17f0a0c0a5733e42deff109564482c8" &&
         (actor.SequenceEqual(ReturnedLevelFourShadow) || actor.SequenceEqual(ReturnedLevelFourBronzeStatue));
 
+    internal static bool IsBrownBear(ReadOnlySpan<byte> actor) =>
+        actor.Length == 42 && actor[1] == 100 && actor[18] == 2 &&
+        actor[34..] is [2, 0x28, 0, 0x62, 4, 0x2a, 0, 0x61];
+
     internal static bool SupportsLevelEightCreature(ushort level, ReadOnlySpan<byte> actor) =>
         level == 8 &&
         (actor.Length == 38 && actor[1] == 0 && actor[18] == 1 &&
             actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000061")) ||
          actor.Length == 42 && actor[1] == 97 && actor[18] == 2 && actor[34] == 2 && actor[35] == 0x28 && actor[36] == 0 &&
             actor[37] == 0x32 && actor[38] == 2 && actor[39] == 0x2a && actor[40] == 0 && actor[41] == 0x81 ||
-         actor.Length == 42 && actor[1] == 100 && actor[18] == 2 && actor[34] == 2 && actor[35] == 0x28 && actor[36] == 0 &&
-            actor[37] == 0x62 && actor[38] == 4 && actor[39] == 0x2a && actor[40] == 0 && actor[41] == 0x61);
+         IsBrownBear(actor));
 
     internal static bool SupportsLevelNineCreature(ushort level, ReadOnlySpan<byte> actor) =>
         level == 9 && actor.Length == 38 && actor[18] == 1 &&
@@ -275,8 +278,9 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool levelFiveCapturedMeleeRecord = SupportsLevelFiveCapturedMeleeRecords(level, actor);
         bool levelNineCreature = SupportsLevelNineCreature(level, actor);
         bool freshTenTarget = data[0x4fce] == 0 && SupportsFreshLevelTenMelee(level, actor);
-        bool freshTwelveTarget = data[0x4fce] == 0 && SupportsFreshLevelTwelveMelee(level, actor);
-        bool levelSixPlayerMelee = freshTenTarget || freshTwelveTarget || SupportsLevelSixPlayerMelee(level, actor) || level is 6 or 8 or 10 && (levelThreeWildDog || levelThreeTrapdoorSpider);
+        bool freshDeepTarget = data[0x4fce] == 0 && (SupportsFreshLevelTwelveMelee(level, actor) ||
+            level == 13 && IsBrownBear(actor));
+        bool levelSixPlayerMelee = freshTenTarget || freshDeepTarget || SupportsLevelSixPlayerMelee(level, actor) || level is 6 or 8 or 10 && (levelThreeWildDog || levelThreeTrapdoorSpider);
         bool capturedReturnedLevelFourMelee = SupportsReturnedLevelFourMeleeCreature(level, data, actor);
         bool supportedSpecies = actor.Length is 38 or 50 &&
             (levelThreeSneakThief || levelFourSneakThief ||
@@ -296,7 +300,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         supportedSpecies |= frostGiantOrElemental || iceDevil;
         bool levelElevenBullMan = SupportsLevelElevenBullMan(level, actor);
         if (image.Sha256 != SourceHash || level is not (3 or 4 or 5) && !iceDevil && !frostGiantOrElemental && !levelFourteenThief && !levelEightCreature && !levelSixTroll && !levelSixPlayerMelee && !levelNineCreature && !levelElevenBullMan && !levelTwentyHornedDevil && !levelTwentyStoneGiant ||
-            !freshTwelveTarget && !freshTenTarget && !(levelSixTroll && data[0x4FCE] == 0) &&
+            !freshDeepTarget && !freshTenTarget && !(levelSixTroll && data[0x4FCE] == 0) &&
             data[0x4FCE] != 1 && !newPlayerLevelThreeDragon && !levelFiveYoungAdultGreenDragon && !levelFiveGiantScorpion && !levelThreeSneakThief && !levelThreeCarrionCreeper && !levelThreeManticore && !levelThreeViper && !levelThreeGlob && !levelThreeGoblinFighter && !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider && !levelThreeAnimatedWoodenStatue && !levelThreeGiantBat && !levelFourGiantBat && !levelThreeCapturedMeleeRecord && !levelFourCapturedMeleeRecord && !levelFiveCapturedMeleeRecord && !capturedReturnedLevelFourMelee ||
             !supportedSpecies && !capturedReturnedLevelFourMelee && !levelFourteenThief && !levelEightCreature && !levelSixTroll && !levelSixPlayerMelee && !levelNineCreature && !levelElevenBullMan && !levelTwentyHornedDevil && !levelTwentyStoneGiant && !levelThreeSneakThief && !levelFourSneakThief && !levelThreeManticore && !levelThreeViper && !levelThreeGlob && !levelThreeGoblinFighter && !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider && !levelThreeAnimatedWoodenStatue && !levelThreeGiantBat && !levelFourGiantBat && !levelThreeCapturedMeleeRecord && !levelFourCapturedMeleeRecord && !levelFiveCapturedMeleeRecord ||
             !newPlayerLevelThreeDragon && flags is not (0x0e or 0x0f) && !(actor[1] == 65 && flags == 0x05) &&
@@ -309,7 +313,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(levelFiveGiantScorpion && flags == 0x87) &&
                 !(level is 8 or 10 && data[0x4fce] == 0 && (levelSixTroll || levelThreeWildDog || freshTenTarget) && flags == 0x010f) &&
                 !(level is 7 or 8 or 11 && levelSixTroll && flags is 0x040f or 0x050f) &&
-                !(freshTwelveTarget && flags is 0x010f or 0x040f or 0x050f or 0x87 or 0x187 or 0x487 or 0x587) &&
+                !(freshDeepTarget && flags is 0x010f or 0x040f or 0x050f or 0x87 or 0x187 or 0x487 or 0x587) &&
                 !(level == 11 && levelSixTroll && flags is 0x87 or 0x187 or 0x010f) &&
                 !(level == 6 && (levelThreeWildDog || levelThreeTrapdoorSpider) && flags == 0x010f) &&
                 !(level == 5 && actor[1] == 94 && flags is 0x010f or 0x87 or 0x187) &&

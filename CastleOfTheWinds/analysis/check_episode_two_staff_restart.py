@@ -745,8 +745,43 @@ def check_eleven_layouts(healed, restart_server, check):
                 assert comparable(restored) == comparable(second)
                 assert frame and request(restart_server, reloaded + '/scene')['operations'] == frame
                 check_twelve_encounters(server, restart_server, twelve, check)
+                check_thirteen_descent(saved, restart_server, check)
         finally:
             stop_server(process)
+
+
+def check_thirteen_descent(eleven, restart_server, check):
+    process, server = start_server('1993-08-07T14:23:50Z')
+    try:
+        path, _ = load_floor(server, eleven)
+        for actions, expected, digest in (
+            ((5, 5, 5, 10), (12, 31, 31, 19251, 2), '736f0a75b487aab0f705e42a292fadde0ee43c419954b516c44ee934ee4f616a'),
+            ((6, 7, 8, 8, 8, 8, 8, 10), (13, 54, 48, 19451, 2), 'd75f13dfeed7d41771e777a724d27134adb8fa8d955e22222a9c0296dbe21a52'),
+        ):
+            for action in actions:
+                landing = request(server, path + '/move', {'action': action})['state']
+            check(landing, expected, digest)
+            frame = request(server, path + '/scene')['operations']
+            saved = request(server, path + '/save', binary_response=True)
+            again, restored = load_floor(restart_server, saved)
+            assert comparable_floor(landing) == comparable_floor(restored)
+            assert frame and request(restart_server, again + '/scene')['operations'] == frame
+
+        blocked, _ = load_floor(restart_server, saved)
+        bear = request(restart_server, blocked + '/move', {'action': 9})
+        assert bear['message'] == 'The Brown Bear dodges your clumsy blow!'
+        check(bear['state'], (13, 54, 48, 19501, 2), 'e9b396cb40552895e64b4c69d0d7e721186361f844f62a0a563a5aa8b3210192')
+
+        # Draw the bear away and return to the cached Level 12.
+        for host, game in ((server, path), (restart_server, again)):
+            for action in (1, 1, 1, 6, 5, 4, 9):
+                step = request(host, game + '/move', {'action': action})
+            check(step['state'], (12, 24, 27, 19626, -1),
+                  'd0ed6cec6d5cd769102237bf082f9497401bdb69de877225ac500806d956372c', 'Killed by a Gray Wolf')
+            assert step['message'] == 'The Gray Wolf bites you!'
+            assert request(host, game + '/scene')['operations']
+    finally:
+        stop_server(process)
 
 
 def check_twelve_encounters(server, restart_server, twelve, check):
