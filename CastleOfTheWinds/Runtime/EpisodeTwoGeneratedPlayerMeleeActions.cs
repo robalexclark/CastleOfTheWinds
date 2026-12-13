@@ -48,6 +48,11 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor.Length == 46 && actor[1] == 77 && actor[18] == 3 &&
         actor[34..] is [5, 0x12, 4, 0x31, 5, 0x12, 4, 1, 5, 0x12, 4, 0x21];
 
+    internal static bool SupportsFreshLevelTwentyDragon(ushort level, ReadOnlySpan<byte> actor) =>
+        level == 20 && actor.Length == 50 && actor[18] == 4 && actor[20] == 2 &&
+        (actor[1] == 51 && actor[34..] is [4, 0x28, 0, 0x52, 4, 0x38, 0, 0x61, 6, 0x2c, 0, 0x51, 14, 0x2a, 0, 0x51] ||
+         actor[1] == 43 && actor[34..] is [2, 0x28, 0, 0x52, 2, 0x38, 0, 0x91, 4, 0x2c, 0, 0x61, 10, 0x2a, 0, 0x51]);
+
     internal static bool SupportsAbyssWraith(ushort level, ReadOnlySpan<byte> actor) =>
         level == 20 && actor.Length == 42 && actor[1] == 82 && actor[18] == 2 &&
         actor[34..] is [9, 0x12, 4, 0x11, 7, 0x1c, 0, 0x41];
@@ -301,7 +306,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool freshDeepTarget = data[0x4fce] == 0 && (SupportsFreshLevelTwelveMelee(level, actor) ||
             level == 13 && IsBrownBear(actor) || level == 14 && IsCarrionCreeper(actor) ||
             SupportsFreshLevelEighteenMelee(level, actor) || SupportsFreshLevelNineteenMelee(level, actor) ||
-            SupportsAbyssWraith(level, actor));
+            SupportsAbyssWraith(level, actor) || SupportsFreshLevelTwentyDragon(level, actor));
         bool levelSixPlayerMelee = freshTenTarget || freshDeepTarget || SupportsLevelSixPlayerMelee(level, actor) || level is 6 or 8 or 10 && (levelThreeWildDog || levelThreeTrapdoorSpider);
         bool capturedReturnedLevelFourMelee = SupportsReturnedLevelFourMeleeCreature(level, data, actor);
         bool supportedSpecies = actor.Length is 38 or 50 &&
@@ -335,7 +340,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(levelFiveGiantScorpion && flags == 0x87) &&
                 !(level is 8 or 10 && data[0x4fce] == 0 && (levelSixTroll || levelThreeWildDog || freshTenTarget) && flags == 0x010f) &&
                 !(level is 7 or 8 or 11 && levelSixTroll && flags is 0x040f or 0x050f) &&
-                !(freshDeepTarget && level is 18 or 19 && flags == 0x010e) &&
+                !(freshDeepTarget && level is 18 or 19 or 20 && flags == 0x010e) &&
                 !(freshDeepTarget && flags is 0x010f or 0x040f or 0x050f or 0x87 or 0x187 or 0x487 or 0x587) &&
                 !(level == 11 && levelSixTroll && flags is 0x87 or 0x187 or 0x010f) &&
                 !(level == 6 && (levelThreeWildDog || levelThreeTrapdoorSpider) && flags == 0x010f) &&

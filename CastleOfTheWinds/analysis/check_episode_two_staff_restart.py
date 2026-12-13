@@ -957,6 +957,21 @@ def check_twenty_descent(server, restart_server, nineteen, check):
     saved = request(server, path + '/save', binary_response=True)
     check_native_floor(saved, '--check-twenty-entry')
     check_native_floor(saved, '--check-twenty-south')
+    for case, sequence, dragon, cause, expected, digest in (
+        ('white', '554', 'Very Old White Dragon', 'Killed by a Very Old White Dragon',
+         (20, 38, 33, 23776, -13), 'd9050a43b85758dd90932f1be14bce19c922a2a71ba17d5c9ba5ae1da98f7760'),
+        ('blue', '556777777768888', 'Adult Blue Dragon', 'Killed by an Adult Blue Dragon',
+         (20, 26, 32, 24101, -5), 'e769b6bdea5d24d3067cbfbee3eb47687d75f6037e30c8d218c7e47dfe8b4c61'),
+    ):
+        check_native_floor(saved, '--check-twenty-' + case)
+        game, _ = load_floor(restart_server, saved)
+        for step, action in enumerate(sequence, 1):
+            turn = request(restart_server, game + '/move', {'action': int(action)})
+            if step < len(sequence):
+                assert not turn['message'] and turn['state']['health'] == (4 if step >= 12 else 3)
+        check(turn['state'], expected, digest, cause)
+        assert turn['message'].splitlines() == [f'You missed the {dragon}!',
+            f'The {dragon} lashes you!', f'The {dragon} tramples you!']
     again, restored = load_floor(restart_server, saved)
     assert comparable_floor(landing) == comparable_floor(restored)
     frame = request(restart_server, again + '/scene')['operations']

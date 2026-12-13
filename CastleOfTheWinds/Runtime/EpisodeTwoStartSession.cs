@@ -3582,6 +3582,7 @@ public sealed class EpisodeTwoStartSession
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelSixTroll(
                         Word(data, 0x0096), targetRecord) ||
                     data[0x4fce] == 0 && Word(data, 0x96) == 13 && EpisodeTwoGeneratedPlayerMeleeActions.IsBrownBear(targetRecord) ||
+                    data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshLevelTwentyDragon(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssWraith(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshLevelNineteenMelee(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshLevelEighteenMelee(Word(data, 0x96), targetRecord) ||
@@ -3689,7 +3690,7 @@ public sealed class EpisodeTwoStartSession
                 dayEffectExpired: expiryMessages.Add, advanceTimedEffects: advanceTimedEffects,
                 advanceDayList: Word(data, 0x96) is 6 or 7 && data[0x4fce] == 0
                     ? DungeonDayHandler(data, items, expiryMessages) : null,
-                advanceMonth: Word(data, 0x96) == 5 && data[0x4fce] == 0 ? () => AdvanceMonthlyCreatureHealth(data, items) : null))
+                advanceMonth: Word(data, 0x96) is 5 or 20 && data[0x4fce] == 0 ? () => AdvanceMonthlyCreatureHealth(data, items) : null))
         {
             if (capturedLevelSixClockSeedFirstMovement && freshLevelSixInitial && action is not (1 or 5))
                 return new(false, ReadState());
@@ -6770,6 +6771,7 @@ public sealed class EpisodeTwoStartSession
               allowCapturedSpecies79MixedSentinel && Word(data, 0x0096) == 20 && actor[1] == 79 ||
               levelFiveGiantScorpionMixedSentinel ||
               // Reaching a remembered target clears only its row. The old column remains valid.
+              Word(data, 0x96) == 20 && data[0x4fce] == 0 && actor[1] is 51 or 82 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 19 && data[0x4fce] == 0 && actor[1] == 15 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) is 11 or 12 && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < Word(data, 0x038a) ||
               Word(data, 0x96) is >= 8 and <= 11 && data[0x4fce] == 0 && actor[1] == 83 && actor[24] == 0xff && actor[25] < 64 ||
@@ -7096,7 +7098,8 @@ public sealed class EpisodeTwoStartSession
                     destination = EpisodeTwoCreatureMovementRules.ChoosePursuitStep(origin, actorTarget,
                         point => CanEnter(point, 0));
                 }
-                else if (actor[24] != 0xff && actor[25] < 64 && actor[1] == 54)
+                else if (actor[24] != 0xff && actor[25] < 64 && (actor[1] == 54 ||
+                    Word(data, 0x96) == 20 && data[0x4fce] == 0 && actor[1] == 51))
                 {
                     storedTarget = new MapPosition(actor[25], actor[24]);
                     destination = EpisodeTwoCreatureMovementRules.ChoosePursuitStep(origin, storedTarget.Value,

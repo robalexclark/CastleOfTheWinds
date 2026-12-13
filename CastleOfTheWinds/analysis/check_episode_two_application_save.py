@@ -1,6 +1,8 @@
 from pathlib import Path
 import sys
-TWENTY_ROUTES = {"--check-twenty-entry": (1, 1, 1), "--check-twenty-south": (5, 5, 5)}
+TWENTY_ROUTES = {"--check-twenty-white": (5, 5, 4),
+                 "--check-twenty-blue": tuple(map(int, "556777777768888")),
+                 "--check-twenty-entry": (1, 1, 1), "--check-twenty-south": (5, 5, 5)}
 NINETEEN_ROUTES = {"--check-nineteen-entry": (1,) * 10, "--check-nineteen-bear": (9,), "--check-nineteen-dragon": (5,)}
 EIGHTEEN_ROUTES = {"--check-eighteen-stair": (3, 4, 5, 2, 6, 6, 7), "--check-eighteen-speech": (5, 5), "--check-eighteen-king": (4, 5), "--check-eighteen-southeast": (4, 4, 4, 4),
                    "--check-eighteen-north": (1,), "--check-eighteen-east": (3, 3)}
@@ -961,6 +963,18 @@ run_code = '''        if C2_WRITER_PROBE:
                                 b"Killed by a Berserker" if berserker else b"Killed by a Bear-Man")
                             assert namespace["status_calls"] == [[1,
                                 "The Berserker attacks you 2 times and hits you 1 time!" if berserker else "The Bear-Man hits you!"]]
+                        elif level == 20 and DEEP_ACTIONS[-1] in (4, 8):
+                            white = DEEP_ACTIONS[-1] == 4
+                            dragon = "Very Old White Dragon" if white else "Adult Blue Dragon"
+                            assert end[0x4fce] == 4
+                            assert end[0x4e22:0x4e24] == bytes((33, 38) if white else (32, 26))
+                            assert struct.unpack_from("<h", end, 0x4e02)[0] == (-13 if white else -5)
+                            assert struct.unpack_from("<I", end, 0x3d0a)[0] == (23776 if white else 24101)
+                            assert end[0x4fca:0x4fce].hex() == ("a2b67fdb" if white else "5fa7dd50")
+                            assert end[0x4e94:0x4ee4].split(bytes(1))[0] == (
+                                "Killed by " + ("a " if white else "an ") + dragon).encode()
+                            assert namespace["status_calls"] == [[0, f"You missed the {dragon}!"],
+                                [1, f"The {dragon} lashes you!"], [1, f"The {dragon} tramples you!"]]
                         elif level == 20:
                             north = DEEP_ACTIONS[0] == 1
                             assert end[0x4fce] == 0 and end[0x4e22:0x4e24] == bytes([29 if north else 34, 38])
