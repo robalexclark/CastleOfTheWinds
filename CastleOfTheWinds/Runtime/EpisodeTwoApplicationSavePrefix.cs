@@ -21,8 +21,6 @@ internal static class EpisodeTwoApplicationSavePrefix
             throw new NotSupportedException("Episode Two active-floor save writing is recovered only for levels zero through three and five through twenty.");
         if (data[0x4e29] != 0)
             throw new NotSupportedException("Episode Two custom player-icon saves are not recovered.");
-        if (Word(data, 0x4dec) != 0)
-            throw new NotSupportedException("Episode Two auxiliary lists are not recovered for save writing.");
         if (Word(data, 0x4dc2) != 0)
             throw new NotSupportedException("Episode Two open inventory-window saves are not recovered.");
 
@@ -126,7 +124,8 @@ internal static class EpisodeTwoApplicationSavePrefix
             else "C2O1"u8.CopyTo(state.AsSpan(52));
         }
         output.Write(state);
-        output.Write(saveData.AsSpan(0x4f1e, 10)); output.Write(saveData.AsSpan(0x4dec, 2));
+        output.Write(saveData.AsSpan(0x4f1e, 10));
+        NativeApplicationSavePrefix.WriteTimedEffectList(output, saveData, 0x4dec, Record);
         output.Write(order);
 
         ushort shopsOffset = checked((ushort)output.Position);

@@ -129,19 +129,22 @@ internal static class NativeApplicationSavePrefix
 
     internal static void WriteTimedEffects(Stream output, ReadOnlySpan<byte> data, int first, Func<ushort, byte[]> record)
     {
-        for (int pointerOffset = first; pointerOffset <= first + 2; pointerOffset += 2)
-        {
-            output.Write(data.Slice(pointerOffset, 2));
-            ushort handle = Word(data, pointerOffset);
-            if (handle == 0) continue;
-            byte[] effects = record(handle);
-            ArgumentNullException.ThrowIfNull(effects); // recovery-guard: e1-inventory-window-save
-            if (effects.Length < 4) throw new InvalidDataException("Application-save timed effect-list header is truncated."); // recovery-guard: e1-inventory-window-save
-            int count = Word(effects, 0);
-            if (count > Word(effects, 2)) throw new InvalidDataException("Application-save timed effect count exceeds its capacity."); // recovery-guard: e1-inventory-window-save
-            int length = checked(Math.Max(1, count) * 10 + 4);
-            if (effects.Length < length) throw new InvalidDataException("Application-save timed effect-list entries are truncated."); // recovery-guard: e1-inventory-window-save
-            output.Write(effects.AsSpan(0, length));
-        }
+        WriteTimedEffectList(output, data, first, record);
+        WriteTimedEffectList(output, data, first + 2, record);
+    }
+
+    internal static void WriteTimedEffectList(Stream output, ReadOnlySpan<byte> data, int pointerOffset, Func<ushort, byte[]> record)
+    {
+        output.Write(data.Slice(pointerOffset, 2));
+        ushort handle = Word(data, pointerOffset);
+        if (handle == 0) return;
+        byte[] effects = record(handle);
+        ArgumentNullException.ThrowIfNull(effects); // recovery-guard: e1-inventory-window-save
+        if (effects.Length < 4) throw new InvalidDataException("Application-save timed effect-list header is truncated."); // recovery-guard: e1-inventory-window-save
+        int count = Word(effects, 0);
+        if (count > Word(effects, 2)) throw new InvalidDataException("Application-save timed effect count exceeds its capacity."); // recovery-guard: e1-inventory-window-save
+        int length = checked(Math.Max(1, count) * 10 + 4);
+        if (effects.Length < length) throw new InvalidDataException("Application-save timed effect-list entries are truncated."); // recovery-guard: e1-inventory-window-save
+        output.Write(effects.AsSpan(0, length));
     }
 }

@@ -1012,13 +1012,13 @@
     },
     {
       "path": "Recovery/EpisodeTwoPlayerAttackTextRecovery.cs",
-      "sha256": "5845a3c8dd3c8007c04eb1b5904b5d39c8a79a0a6bd38a3ef6896c2ce5e0fad5",
+      "sha256": "7ffd9cb7b20b9b22fd845e297aec3bf7d3f4961e23398455cf2f5808ff4fa9db",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
     {
       "path": "Recovery/EpisodeTwoQuantityNameRecovery.cs",
-      "sha256": "416d67a720df585a44f2ef5f4061478891cb696f4cd91c24227eddcfef44144c",
+      "sha256": "f152156a10222367b581032253e18c3c11e988e59043a3b250cfff75eb6475db",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1320,7 +1320,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoApplicationSavePrefix.cs",
-      "sha256": "09789bb7747d9c394d92c6bca0e30e6b82658b3945540588c2e43c5fb9e29120",
+      "sha256": "96e30d93273acb7f8fed4ce33f5a554a074ef00dd41c5955b43e562bc2b3083c",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1356,7 +1356,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoFloorPickupActions.cs",
-      "sha256": "1f3380ca13c16c556f5c3c34e4accb499d407a92150cf82e0a5299ac81469a5b",
+      "sha256": "214a5220f0fb1225a83b8a51c9ae1dc377e4458bd9ec55c30ecd24d7c124d47e",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1368,7 +1368,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoGeneratedPlayerMeleeActions.cs",
-      "sha256": "6d21585a3ac6b59dcc904011a402d747bb5488809fb32841508862f7ea1bf6c4",
+      "sha256": "fd01f448d937ff84471e9c1a9114ca28c1fb6bb3a5cb3434779138615be5b4cb",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1404,7 +1404,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "1c4fcb8b2bff851f932a82a5b867a68afc0e5bdc1db006c38116b19cb45d2a1c",
+      "sha256": "aa28c025a58d0cb37a5b89407451e751048a5a5600cd5088f38f75268192d586",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1603,7 +1603,7 @@
     },
     {
       "path": "Runtime/NativeApplicationSavePrefix.cs",
-      "sha256": "2c3b2714846692c3be0e2bc8b5cb47d400ad2a9dc32fd3ce190cfc5927e3a223",
+      "sha256": "03f4014a3689f057c75b2a7676829d755b3b7b2cd67fbfc9cfc18721f812b278",
       "review": "reviewed",
       "notes": [
         "Read end-to-end: native save header, skipped256-byte continuation block, queues, inventory windows and22 cache slots. Required layouts/ownership are structural; saved-phase, forced disk host/allocation restrictions are named missing operations. No runtime evidence lookup."

@@ -3597,6 +3597,7 @@ public sealed class EpisodeTwoStartSession
                     data[0x4fce] == 0 && Word(data, 0x96) == 13 && EpisodeTwoGeneratedPlayerMeleeActions.IsBrownBear(targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsSurtur(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFireElemental(Word(data, 0x96), targetRecord) ||
+                    data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsReturningHornedDevil(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsNecromancer(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFireGiant(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), targetRecord) ||
@@ -7206,8 +7207,9 @@ public sealed class EpisodeTwoStartSession
                 int distance = MovementRules.GetDistance(origin, actorTarget);
                 byte range = creatureCode[0x00bd + actor[1] * 0x12 + 4];
                 int targetCell = 0x0cf2 + (actorTarget.Y * 64 + actorTarget.X) * 3;
-                // Species 48 keeps its initial sight result across multiple steps in one scheduled turn.
-                bool visible = actor[1] == 48 ? seesPlayerAtHandlerEntry : (distance < range || (data[targetCell + 1] & 4) != 0) &&
+                // These dragons keep their initial sight result across multiple steps in one scheduled turn.
+                bool retainSight = actor[1] == 48 || actor[1] == 39 && Word(data, 0x96) == 26;
+                bool visible = retainSight ? seesPlayerAtHandlerEntry : (distance < range || (data[targetCell + 1] & 4) != 0) &&
                     VisibilityRules.HasLineOfSight(origin, actorTarget, point =>
                         (terrainDefinitions[0xf6 + data[0x0cf2 + (point.Y * 64 + point.X) * 3] * 4] & 0x40) == 0);
                 bool viewport = origin.X >= BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x3d84)) &&
@@ -7250,6 +7252,7 @@ public sealed class EpisodeTwoStartSession
                         point => CanEnter(point, 0));
                 }
                 else if (actor[24] != 0xff && actor[25] < 64 && (actor[1] == 54 ||
+                    Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] == 44 ||
                     Word(data, 0x96) == 26 && data[0x4fce] == 0 && actor[1] is 39 or 48 ||
                     Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] == 36 ||
                     Word(data, 0x96) == 20 && data[0x4fce] == 0 && actor[1] == 51))

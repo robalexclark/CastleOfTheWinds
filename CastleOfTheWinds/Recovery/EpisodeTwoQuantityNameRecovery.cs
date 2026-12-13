@@ -10,7 +10,7 @@ internal static class EpisodeTwoQuantityNameRecovery
     public static string ReadBaseName(NeImage image, ReadOnlySpan<byte> item)
     {
         if (image.Sha256 != SourceHash) throw new InvalidDataException("C2 quantity names require the supplied Episode Two executable.");
-        if (item.Length < 22 || item[0] != 18 || item[9] != 9 || item[10] != 0x10 || item[1] is < 1 or > 4)
+        if (item.Length < 22 || item[0] != 18 || item[9] != 9 || item[10] is not (0 or 0x10) || item[1] is < 1 or > 4)
             throw new ArgumentException("Expected a native Episode Two denomination record.", nameof(item));
         string denomination = item[1] switch
         {

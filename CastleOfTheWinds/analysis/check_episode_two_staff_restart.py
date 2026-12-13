@@ -2193,14 +2193,93 @@ def check_helm_return(base, stream):
             continue
         assert digest.hexdigest() == 'f07a5ab86a0d110732a481af124dc67ff0463aadc6b36a0f87cd85a8f21eaacd'
         assert (state['x'], state['y'], state['health'], state['clock']) == (42, 38, 37, 40657)
-        # Managed cached ascent. Native comparison above ends on the Level 27 stairs.
+        # Original cached ascent, including the active map and random state.
         up = request(base, game + '/move', {'action': 9})['state']
         assert (up['level'], up['x'], up['y'], up['clock']) == (26, 6, 10, 40694)
         assert [item['name'] for item in up['bag']] == ['Large Bag', 'Helm of Storms']
         saved = request(base, game + '/save', binary_response=True)
+        assert hashlib.sha256(base64.b64decode(up['map'])).hexdigest() == (
+            '4b5d5ba8e963033c1049e4a1977d397c87e6a8847c3f0c8662c1e885c5d8741a')
+        offset = int.from_bytes(saved[12:14], 'little')
+        assert saved[offset+60:offset+64].hex() == '7d262d78'
         _, restored = load_floor(base, saved)
         assert restored['map'] == up['map']
         assert [item['name'] for item in restored['bag']] == ['Large Bag', 'Helm of Storms']
+        check_helm_level_26(base, saved)
+
+
+def check_helm_level_26(base, stream):
+    game, _ = load_floor(base, stream)
+    digest = hashlib.sha256()
+    # Original dispatcher from the cold Level 26 save, including the RNG after every turn.
+    for action in map(int, '4433332333222288'):
+        result = request(base, game + '/move', {'action': action})
+        state = result['state']
+        saved = request(base, game + '/save', binary_response=True)
+        offset = int.from_bytes(saved[12:14], 'little')
+        row = (state['clock'], state['health'], state['x'], state['y'],
+               (result['message'] or '').splitlines(), hashlib.sha256(base64.b64decode(state['map'])).hexdigest(),
+               saved[offset+60:offset+64].hex())
+        digest.update(json.dumps(row).encode())
+        if state['clock'] == 40954:
+            assert [item['name'] for item in state['ground']] == ['44 pieces of Gold']
+            gold = saved
+    assert digest.hexdigest() == '80182a1e6dedd2e6ad096098d974b430ac8b28b46dad448e63360bc0baa3a63b'
+    assert (state['x'], state['y'], state['health']) == (15, 6, 14)
+    check_helm_level_25(base, game)
+
+    # Branch before leaving the dropped coins. The loaded pack already contains the helm.
+    branch, _ = load_floor(base, gold)
+    assert gold[1504:1506] == bytes((18, 3)) and gold[1522:1526] == bytes(4)
+    pickup = request(base, branch + '/items/get', {})
+    assert pickup['messages'] == ['44 pieces of Gold']
+    assert hashlib.sha256(base64.b64decode(pickup['state']['map'])).hexdigest() == (
+        'a236cd712f7c73ca3ef838279c3072ec210798882d1b74697ae58ed70deb1c9c')
+    collected = request(base, branch + '/save', binary_response=True)
+    assert collected[1522:1526] == (44).to_bytes(4, 'little')
+    process, other = start_server()
+    try:
+        again, restored = load_floor(other, collected)
+        assert not restored['ground']
+        assert request(other, again + '/items/get', {})['messages'] == ['Floor is Empty!']
+        assert request(other, again + '/save', binary_response=True)[1522:1526] == (44).to_bytes(4, 'little')
+    finally:
+        stop_server(process)
+
+
+def check_helm_level_25(base, game):
+    # The campaign cache already cleared the Old Blue Dragon's remembered row on the outbound trip.
+    route = [9] + [1]*13 + [2] + [3]*39 + [5]*8 + [3]*8 + [5] + [6]*6 + [7]*8 + [8]*3 + [7]*7 + [6]*2
+    digest = hashlib.sha256()
+    process = None
+    try:
+        for action in route:
+            result = request(base, game + '/move', {'action': action})
+            state = result['state']
+            saved = request(base, game + '/save', binary_response=True)
+            offset = int.from_bytes(saved[12:14], 'little')
+            row = (state['clock'], state['health'], state['x'], state['y'],
+                   (result['message'] or '').splitlines(), hashlib.sha256(base64.b64decode(state['map'])).hexdigest(),
+                   saved[offset+60:offset+64].hex())
+            digest.update(json.dumps(row).encode())
+            if state['clock'] == 44153:
+                assert result['message'].splitlines() == ['A cloud of gas surrounds you!', 'You feel slower']
+                auxiliary = int.from_bytes(saved[16:20], 'little')
+                end = int.from_bytes(saved[20:24], 'little') - 256
+                assert saved[auxiliary+12:end].hex() == '0100010016004000ceff00000000'
+                process, base = start_server()
+                game, restored = load_floor(base, saved)
+                assert restored['map'] == state['map'] and restored['clock'] == 44153
+        assert process is not None
+        assert digest.hexdigest() == 'a9b39e41374075689d6a527ea3ccd842185405cf7d55a852c76bc76e865d5019'
+        up = request(base, game + '/move', {'action': 9})['state']
+        assert (up['level'], up['x'], up['y'], up['clock'], up['health']) == (24, 20, 44, 45453, 13)
+        assert hashlib.sha256(base64.b64decode(up['map'])).hexdigest() == (
+            'ed701f2448f6058dd339a266ccb3a2f48463fdd656284be5e4eac3206ff0c236')
+        assert [item['name'] for item in up['bag']] == ['Large Bag', 'Helm of Storms']
+    finally:
+        if process is not None:
+            stop_server(process)
 
 
 def check_shade_returns(base, path):

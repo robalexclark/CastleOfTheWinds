@@ -63,6 +63,8 @@ internal static class EpisodeTwoFloorPickupActions
             throw new NotSupportedException("C2 level-six-to-twenty Get requires a single-item floor object and an empty one-slot bag.");
         List<string> messages = [];
         string? pickupName = null;
+        bool pursePickup = level is >= 21 and <= 27 && data[0x4fce] == 0 && items.PlayerSlot(14) != 0 &&
+            contents.Length == 1 && items.Record(contents[0]) is { Length: >= 22 } currency && currency[0] == 18;
         if (throneRoom && bag != 0 && ItemStore.Word(mapObject, 0) == 0 && (mapObject[5] & 0xfc) == 0 &&
             contents.All(handle => EpisodeTwoTableItemNameRecovery.IsGetNameSupported(items.Record(handle), data)))
         {
@@ -82,11 +84,11 @@ internal static class EpisodeTwoFloorPickupActions
                     throw new InvalidDataException("Failed to return rejected loot to the floor.");
             }
         }
-        else if (level is < 2 or > 5 && !laterGeneratedLevel)
+        else if (level is < 2 or > 5 && !laterGeneratedLevel && !pursePickup)
             throw new NotSupportedException("C2 Get is recovered for levels two through five and supported single-item records on levels six through twenty.");
         else if (contents.Length == 1 && items.Record(contents[0]) is { Length: >= 22 } coin && coin[0] == 18)
         {
-            if (coin[1] is < 1 or > 4 || coin[9] != 9 || coin[10] != 0x10)
+            if (coin[1] is < 1 or > 4 || coin[9] != 9 || coin[10] is not (0 or 0x10))
                 throw new NotSupportedException("C2 Get supports captured ordinary currency denominations only.");
             ushort purse = items.PlayerSlot(14);
             pickupName = EpisodeTwoQuantityNameRecovery.ReadBaseName(image, coin);
