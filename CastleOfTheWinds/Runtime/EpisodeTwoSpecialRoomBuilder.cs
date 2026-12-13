@@ -533,7 +533,8 @@ internal static class EpisodeTwoSpecialRoomBuilder
             data.Length != 65536 || level is < 3 or > 19 || width != (level is 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 ? 64 : 24 + level * 8) || height != width ||
             random != ItemStore.Read32(data, 0x4fca) || objects.Any(pair => pair.Key == 0) ||
             objects.Count != objectHandles.Count ||
-            level == 8 && !(ItemStore.Word(data, 0x3d98 + level * 36) == 10 &&
+            level == 8 && !(data[0x4fce] == 0 && ItemStore.Word(data, 0x3d98 + level * 36) == 10 ||
+                ItemStore.Word(data, 0x3d98 + level * 36) == 10 &&
                 ItemStore.Read32(data, 0x4f68) == 0xee80d900 && random == 0x34ab26e2 &&
                 items.NextHandle == 0x6360 && items.Records.Count == 20 &&
                 items.LogicalStateSha256() == "b5ed983400ab2b8a50718d7305a90f53ba27228d4dacd68bf83713bb62df04d1") ||

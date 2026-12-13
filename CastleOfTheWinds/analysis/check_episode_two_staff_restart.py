@@ -505,6 +505,56 @@ def check_fresh_seven(base, server, five, route, check):
         check(outcome['state'], (7, 49, y, 9201 if action == 1 else 9226, hp), digest,
               'Killed by a Gruesome Troll' if hp <= 0 else None)
 
+    check_fresh_eight(base, server, seven, check)
+
+
+def check_fresh_eight(base, server, seven, check):
+    path, _ = load_floor(server, seven)
+    stair = request(server, path + '/move', {'action': 3})
+    check(stair['state'], (7, 50, 62, 9201, 4), '537406181072ece286c47c2671e79ddc670192b2e103b448a9785dbf33ac52d5')
+    arrival = request(server, path + '/move', {'action': 10})
+    assert arrival['message'] is None
+    check(arrival['state'], (8, 50, 46, 9226, 4), 'b5b93ad20388b3b81f317a24051aaba3bc5d8bf720505a0e6e4914e04d8d6eb6')
+    frame = request(server, path + '/scene')['operations']
+    eight = request(server, path + '/save', binary_response=True)
+    check_native_floor(eight, '--check-eight-entry')
+    for action in (1, 2, 3, 4, 5, 9, 42):
+        again, other = load_floor(base, eight)
+        assert comparable_floor(other) == comparable_floor(arrival['state'])
+        assert request(base, again + '/scene')['operations'] == frame
+        result = request(base, again + '/move', {'action': action})
+        state = result['state']
+        if action == 4:
+            assert result['message'] is None
+            check(state, (8, 51, 47, 9251, 4), '935c705e46930042f1f2d49b217a97e5769b9627dbdbdaf3329f123d980291d5')
+            step = request(base, again + '/save', binary_response=True)
+            resumed, restored = load_floor(server, step)
+            assert comparable_floor(restored) == comparable_floor(state)
+            for turn, move in enumerate([4, 5] + [7] * 16, 1):
+                walk = request(server, resumed + '/move', {'action': move})
+                assert walk['message'] == ('The Wild Dog bites you!' if turn == 3 else None)
+                if turn == 14:
+                    check(walk['state'], (8, 40, 49, 9601, 3),
+                          '0779d7d77e20ce7af7f4fba94593269f167ee6d456ae1fe5d787e0f4cf12eb2d')
+            check(walk['state'], (8, 36, 49, 9701, 3), 'c144660b04bd6072a916a029949229506486b7c3a785220e3f22b2ec55b47f57')
+            after_day = request(server, resumed + '/save', binary_response=True)
+            check_native_floor(after_day, '--check-eight-day')
+            _, later = load_floor(base, after_day)
+            assert comparable_floor(later) == comparable_floor(walk['state'])
+        elif action == 3:
+            assert result['message'] == 'The Gruesome Troll hits you!\nThe Wild Dog bites you!'
+            check(state, (8, 51, 46, 9251, -5), '98dd82a72369ad3cbfab441e6f4c1b855657a22f89460c4821ec5cb387514653',
+                  'Killed by a Wild Dog')
+        elif action == 42:
+            assert result['message'] == 'The Gruesome Troll hits you!\nYou are interrupted!'
+            check(state, (8, 50, 46, 9276, -2), 'c6d76fc3d1bee39fe73f8a72be8a369399fe747c6520f6ce00e9ece4750deecc',
+                  'Killed by a Gruesome Troll')
+        else:
+            target = 'Gruesome Troll' if action in (1, 9) else 'Wild Dog'
+            assert result['message'] == f'You missed the {target}!\nThe Gruesome Troll hits you!'
+            check(state, (8, 50, 46, 9276, -2), 'ac2bc4b877743df4a9575a5aa34f2cbc9d225d5a8f9c97297da145e3e987bc5b',
+                  'Killed by a Gruesome Troll')
+
 
 def check_five_combat(base, server, five):
     path, _ = load_floor(server, five)

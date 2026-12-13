@@ -22,7 +22,8 @@ internal static class EpisodeTwoDungeonContainerPopulationBuilder
                 ItemStore.Read32(data, 0x4f64) == 0xee87675e && random == 0x932b9e72 &&
                 items.NextHandle == 0x62c6 && items.Records.Count == 9 &&
                 items.LogicalStateSha256() == "9dca8b59d1a619c105a0278ca3964e4197a5ecc7e289ac0185b58f6c4423fc98") ||
-            level == 8 && !(depth == 10 && ItemStore.Read32(data, 0x4f64 + 4) == 0xee80d900 &&
+            level == 8 && !(depth == 10 && data[0x4fce] == 0 ||
+                depth == 10 && ItemStore.Read32(data, 0x4f64 + 4) == 0xee80d900 &&
                 random == 0x0bee17dc && items.NextHandle == 0x6364 && items.Records.Count == 20 &&
                 items.LogicalStateSha256() == "f9a212cfa61fe6bb0328867128f6c57e188efa225fc951447d974b3622f62d6e") ||
             level == 9 && !(depth == 11 && ItemStore.Read32(data, 0x4f6c) == 0xee80d900 &&

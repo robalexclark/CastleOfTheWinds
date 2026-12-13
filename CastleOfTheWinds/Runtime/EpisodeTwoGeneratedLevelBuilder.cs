@@ -77,7 +77,7 @@ internal static class EpisodeTwoGeneratedLevelBuilder
             < 6 => (ushort)(24 + level * 8),
             6 when freshSix => 64,
             6 when capturedLevelSix => 64,
-            7 when data[0x4fce] == 0 && ItemStore.Word(data, 0x3d98 + level * 36) == 10 => 64,
+            7 or 8 when data[0x4fce] == 0 && ItemStore.Word(data, 0x3d98 + level * 36) == 10 => 64,
             7 when capturedLevelSeven => 64,
             8 when capturedLevelEight => 64,
             9 when capturedLevelNine => 64,
@@ -179,6 +179,8 @@ internal static class EpisodeTwoGeneratedLevelBuilder
                 4 => EpisodeTwoSpecialRoomBuilder.ApplyLevelFour(image, data, items, objects, handles, ref random),
                 6 when freshSix => ApplyLevelSixBaseRoom(),
                 6 when capturedLevelSix => ApplyLevelSixBaseRoom(),
+                8 when data[0x4fce] == 0 => EpisodeTwoSpecialRoomBuilder.ApplyLevelEightBaseRoom(
+                    image, data, items, objects, handles, ref random),
                 8 when capturedLevelEight => EpisodeTwoSpecialRoomBuilder.ApplyLevelEightBaseRoom(
                     image, data, items, objects, handles, ref random),
                 10 when levelTen => ApplyLevelTenBaseRoom(),
@@ -190,8 +192,8 @@ internal static class EpisodeTwoGeneratedLevelBuilder
                 20 when capturedLevelTwenty => EpisodeTwoSpecialRoomBuilder.ApplyLevelTwentyBaseRoom(image, data, items, objects, handles, ref random),
                 _ => throw new NotSupportedException("C2 level-five base special-room construction is not recovered.")
             };
-            // Fresh generation on floors three, four and six continues with ordinary rooms after all ten placements fail.
-            if (!freshSix && (level is not (3 or 4) || data[0x4fce] != 0))
+            // Fresh generation on floors three, four, six and eight continues with ordinary rooms after all ten placements fail.
+            if (!freshSix && (level is not (3 or 4 or 8) || data[0x4fce] != 0))
             {
                 if (!applied && !(capturedReturnedLevelThreeDescent && level == 4 && seed == 0xee87675e))
                     throw new NotSupportedException("C2 generated base special room has no recovered placement.");
