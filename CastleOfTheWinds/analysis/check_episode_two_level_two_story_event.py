@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 from unicorn import UC_HOOK_CODE, UC_HOOK_INTR, UC_HOOK_MEM_READ, UC_HOOK_MEM_WRITE
-from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_CS, UC_X86_REG_CX, UC_X86_REG_DS,
+from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_BP, UC_X86_REG_CS, UC_X86_REG_CX, UC_X86_REG_DS,
                                UC_X86_REG_DX, UC_X86_REG_IP, UC_X86_REG_SP, UC_X86_REG_SS)
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -65,11 +65,30 @@ for start, end in ((0x0A3A, 0x0A3B), (0x4186, 0x4199), (0x4EF8, 0x4F1F)):
     cpu.hook_add(UC_HOOK_MEM_READ | UC_HOOK_MEM_WRITE, capture_entry_difference_access,
                  begin=base + start, end=base + end)
 corridor_steps = int(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] == "--verify-corridor" else None
+verify_search = sys.argv[1:] == ["--verify-search"]
+if verify_search:
+    corridor_steps = 39
+
+def search():
+    # Movement entry alone does not dispatch Search.
+    entry = next(segment["address"] for segment in g["segments"]
+                 if segment["original"][0x4a4:0x4a9] == bytes.fromhex("1e58904555"))
+    cpu.mem_write(base + 0xe000, struct.pack("<HHH", g["WORLD_STOP"], g["movement_selector"], 42))
+    for register, value in ((UC_X86_REG_CS, entry >> 4), (UC_X86_REG_DS, 0xd000),
+                            (UC_X86_REG_SS, 0xd000), (UC_X86_REG_BP, 0xe800), (UC_X86_REG_SP, 0xe000)):
+        cpu.reg_write(register, value)
+    cpu.emu_start(entry + 0x4a4, 0, count=30_000_000)
+    assert cpu.reg_read(UC_X86_REG_IP) == g["WORLD_STOP"] and cpu.reg_read(UC_X86_REG_SP) == 0xe006
+
 actions = stair_route["actions"]
 if corridor_steps is not None:
     if corridor_steps not in range(39, 78, 2):
         raise ValueError("Expected an odd corridor length from 39 to 77.")
     actions = [8] * 15 + [1, 5] * ((corridor_steps - 39) // 2) + [7] + [8] * 23
+if verify_search:
+    # This fixture begins on Level 1. Both fixed-area searches cost 600 ticks.
+    search()
+    search()
 for action in actions:
     g["invoke_transition_action"](action)
 g["user_calls"].clear()
@@ -86,6 +105,8 @@ source_fixture_sha256 = stair_route["resultSha256"]
 fresh_entry_data = data.hex()
 fresh_entry_allocations = entry_allocations
 data = bytearray(data)
+if verify_search:
+    search()
 route_actions = [1] * 19 + [7] * 8
 shade_approach_event = None
 route_steps = []
@@ -367,7 +388,7 @@ payload = dict(sourceSha256=SOURCE_HASH, sourceFixtureSha256=source_fixture_sha2
                levelThreePostPickupMoves=level_three_post_pickup_moves)
 if corridor_steps is not None:
     reference = json.loads(gzip.decompress(OUTPUT.read_bytes()))["descent"]
-    delta = (77 - corridor_steps) * 25
+    delta = (77 - corridor_steps) * 25 - (1800 if verify_search else 0)
     for block, records in (("sourceDataSegment", "sourceAllocations"), ("resultDataSegment", "allocations")):
         expected = bytearray.fromhex(reference[block])
         clock = struct.unpack_from("<I", expected, 0x3d0a)[0] - delta
@@ -383,7 +404,7 @@ if corridor_steps is not None:
                 struct.pack_into("<I", actor, 14, struct.unpack_from("<I", actor, 14)[0] - delta)
                 record["hex"] = actor.hex()
         assert reference[records] == payload["descent"][records], records
-    print(f"PASS native Shade descent with {corridor_steps} corridor steps")
+    print(f"PASS native Shade descent with {corridor_steps} corridor steps and {3 if verify_search else 0} searches")
     raise SystemExit(0)
 encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
 with OUTPUT.open("wb") as output:

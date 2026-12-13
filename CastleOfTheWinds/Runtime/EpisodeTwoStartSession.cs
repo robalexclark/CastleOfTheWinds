@@ -9185,12 +9185,12 @@ public sealed class EpisodeTwoStartSession
         ObjectHandles = source.ObjectHandles.ToDictionary(pair => pair.Key, pair => pair.Value)
     };
 
-    static bool MatchesFreshShadeDescent(RecoveredEpisodeTwoStartWorld world, ItemStore items)
+    bool MatchesFreshShadeDescent(RecoveredEpisodeTwoStartWorld world, ItemStore items)
     {
         byte[] data = world.Player.Data;
-        // Native 39- and 77-step corridor routes differ only by elapsed time and synchronized actor clocks.
+        // Search and corridor detours shift the clock and all three actor deadlines together within the first month.
         uint clock = ItemStore.Read32(data, 0x3d0a);
-        if (clock < 2926 || clock > 3876 || (clock - 2926) % 50 != 0) return false;
+        if (clock < 2926 || clock > 6000 || (clock - 2926) % 50 != 0) return false;
         uint elapsed = clock - 1;
         if (data[0x4d5b] != elapsed / 600 || data[0x4d5c] != elapsed / 50 % 12 ||
             data[0x4d5d] != elapsed / 10 % 5 || data[0x4d5e] != elapsed % 10) return false;
@@ -9224,7 +9224,29 @@ public sealed class EpisodeTwoStartSession
             records[handle] = actor.ToArray();
             ItemStore.Put32(records[handle], 14, 0);
         }
-        return HashWorldHeap(world with { Player = world.Player with { Items = records } }) == expectedHeap;
+        bool MatchesHeap() => HashWorldHeap(world with { Player = world.Player with { Items = records } }) == expectedHeap;
+        if (MatchesHeap()) return true;
+
+        // A town or corridor reload decodes the starting inventory in slot order.
+        // Compare every decoded record before substituting the original allocation
+        // layout in the verification copy. Never rewrite the live player's items.
+        var initial = EpisodeTwoNewPlayerRecovery.Create(image, data.AsSpan(0x4dee, 4));
+        if (initial.PlayerHandle != world.Player.PlayerHandle) return false;
+        byte[] inventory = InventoryStorage.Encode(initial.PlayerHandle, handle => initial.Items[handle]);
+        ushort next = initial.PlayerHandle;
+        var decoded = new Dictionary<ushort, byte[]>();
+        InventoryStorage.Decode(inventory, record =>
+        {
+            ushort handle = next;
+            next += 2;
+            decoded.Add(handle, record);
+            return handle;
+        }, out _);
+        foreach (var (handle, record) in decoded)
+            if (!records.TryGetValue(handle, out var actual) || !actual.AsSpan().SequenceEqual(record))
+                return false;
+        foreach (var handle in decoded.Keys) records[handle] = initial.Items[handle];
+        return MatchesHeap();
     }
 
     static string HashWorldHeap(RecoveredEpisodeTwoStartWorld world)

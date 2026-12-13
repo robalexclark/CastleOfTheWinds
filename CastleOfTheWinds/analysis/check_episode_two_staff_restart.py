@@ -39,8 +39,33 @@ def check_fixed_area_search():
                 assert game['state'][key] == state[key], key
             assert request(base, path + '/scene')['operations'] == draws
             directions = [step['action'] for step in town['approachActions']] + [town['connectorAction']]
-            for action in directions if level == 0 else [8]:
+            corridor = [8] * 15 + [7] + [8] * 23 + [fixture("level1-stair-route")["stairEntry"]["action"]]
+            for action in directions if level == 0 else corridor:
                 assert request(base, path + '/move', {'action': action})['moved']
+        shade = fixture('level-two-story-event')
+
+        def move(action):
+            return request(base, path + '/move', {'action': action})['state']
+
+        assert move(42)['clock'] == 3426
+        for action in shade['routeActions']:
+            move(action)
+        assert move(7)['story']['page'] == 3
+        assert request(base, path + '/story/advance', {})['story'] is None
+        for action in shade['descent']['routeActions']:
+            move(action)
+        arrival = move(shade['descent']['action'])
+        assert (arrival['level'], arrival['x'], arrival['y'], arrival['clock']) == (3, 28, 23, 4751)
+        for turn in [shade['levelThreeMove'], shade['levelThreeFollowup'], *shade['levelThreeContinuedMoves']]:
+            move(turn['action'])
+        pickup = request(base, path + '/items/get', {})
+        assert pickup['messages'] == ['Staff'] and pickup['state']['clock'] == 4826
+        with tempfile.TemporaryDirectory() as directory:
+            staff = Path(directory) / 'staff.sav'
+            staff.write_bytes(request(base, path + '/save', binary_response=True))
+            native = subprocess.run([sys.executable, str(ROOT / 'analysis/check_episode_two_application_save.py'),
+                                     '--check-fresh-staff', str(staff)], check=True, stdout=subprocess.PIPE)
+            assert json.loads(native.stdout)['staffClock'] == 4826
     finally:
         if process is not None:
             stop_server(process)

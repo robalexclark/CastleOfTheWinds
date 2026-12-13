@@ -831,7 +831,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     assert struct.unpack_from("<H", cold_data, 0x96)[0] == 3 and cold_data[0x4fce] == 0
                     assert cold_data[0x4e22:0x4e24] == bytes([20, 28])
                     staff_clock = struct.unpack_from("<I", cold_data, 0x3d0a)[0]
-                    assert staff_clock in range(3026, 3977, 50)
+                    assert staff_clock in range(3026, 3977, 50) or staff_clock == 4826
                     def loaded_record(offset):
                         pointer, _ = heap[struct.unpack_from("<H", cold_data, offset)[0]]
                         return pointer
