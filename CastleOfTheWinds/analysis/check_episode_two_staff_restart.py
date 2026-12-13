@@ -737,6 +737,17 @@ def check_eleven_layouts(healed, restart_server, check):
                     east = request(host, game + '/move', {'action': 3})['state']
                     check(east, (12, 42, 23, 19276, 2), '8fe4b858936f5d482f8a0aa7215b0122eb749f0affffd0de4c6bb955a54f83b7')
                     assert request(host, game + '/scene')['operations']
+                    second = request(host, game + '/move', {'action': 3})['state']
+                    check(second, (12, 43, 23, 19301, 2), '5885e181860b44a727225bef58b01d97da35c837fe15fbd63d70ef2cd901506f')
+                frame = request(server, path + '/scene')['operations']
+                after = request(server, path + '/save', binary_response=True)
+                reloaded, restored = load_floor(restart_server, after)
+                assert comparable(restored) == comparable(second)
+                assert frame and request(restart_server, reloaded + '/scene')['operations'] == frame
+                waiting, _ = load_floor(server, twelve)
+                search = request(server, waiting + '/move', {'action': 42})
+                assert search['message'] == 'You are interrupted!'
+                check(search['state'], (12, 41, 23, 19301, 2), '8c193d6c3f989cff436b6c4a89f4b1e341b4d5db00a6dd07357eb68eabac1b83')
         finally:
             stop_server(process)
 

@@ -5271,6 +5271,7 @@ public sealed class EpisodeTwoStartSession
             }
             else if ((actor[10] & 1) != 0 && due < now &&
                 (UsesRecoveredGeneratedActorHandler(actor) || frostGiantOrElemental ||
+                 Word(data, 0x96) == 12 && data[0x4fce] == 0 && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 ||
                  actor[1] == 23 && (coldStartConnector && Word(data, 0x96) == 9 ||
                     data[0x4fce] == 0 && Word(data, 0x96) is 9 or 10 or 11 or 12) ||
                  coldStartConnector && Word(data, 0x0096) == 20 && actor[1] == 133 ||
@@ -6769,8 +6770,10 @@ public sealed class EpisodeTwoStartSession
             BinaryPrimitives.WriteUInt32LittleEndian(actor.AsSpan(14), unchecked(
                 BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14)) + amount));
         }
+        bool allocationBlocked = false;
         bool Relocate(MapPosition destination)
         {
+            allocationBlocked = false;
             int oldCell = 0x0cf2 + (actor[22] * 64 + actor[23]) * 3;
             int newCell = 0x0cf2 + (destination.Y * 64 + destination.X) * 3;
             if (data[newCell] == 0x10)
@@ -6794,9 +6797,6 @@ public sealed class EpisodeTwoStartSession
                 !stagedWorld.MapObjects.TryGetValue(sourceIndex, out byte[]? sourceObject) ||
                 sourceHandle != ItemStore.Word(data, 0x4a66 + sourceIndex * 2) ||
                 ItemStore.Word(sourceObject, 0) != ItemStore.Word(actor, 28)) return false;
-            if (destinationIndex == 0) return RelocateGeneratedActorToEmptyCell(data, stagedWorld, items, actor, destination);
-            if (!stagedWorld.MapObjects.TryGetValue(destinationIndex, out byte[]? destinationObject) ||
-                ItemStore.Word(destinationObject, 0) != 0) return false;
             ushort contents = ItemStore.Word(sourceObject, 2), count = 0;
             if (contents != 0)
             {
@@ -6806,6 +6806,20 @@ public sealed class EpisodeTwoStartSession
             }
             bool discardSource = new MapObjectRecord(0, contents, sourceObject[4], sourceObject[5],
                 ItemStore.Word(sourceObject, 6), count).IsDiscardable;
+            if (destinationIndex == 0)
+            {
+                // A shared origin cannot donate its slot. Avoid retrying a full table
+                // or orphaning the actor. Keep both records intact and spend the move.
+                if (!discardSource && stagedWorld.MapObjects.Count == byte.MaxValue)
+                {
+                    allocationBlocked = true;
+                    Delay();
+                    return true;
+                }
+                return RelocateGeneratedActorToEmptyCell(data, stagedWorld, items, actor, destination);
+            }
+            if (!stagedWorld.MapObjects.TryGetValue(destinationIndex, out byte[]? destinationObject) ||
+                ItemStore.Word(destinationObject, 0) != 0) return false;
             if (discardSource)
             {
                 if (stagedWorld.ObjectHandles is not Dictionary<byte, ushort> handles ||
@@ -7150,7 +7164,7 @@ public sealed class EpisodeTwoStartSession
             }
 
             if (destination is { } move && !Relocate(move)) return false;
-            if (destination is { } moved && storedTarget == moved) actor[24] = 0xff;
+            if (destination is { } moved && storedTarget == moved && !allocationBlocked) actor[24] = 0xff;
             if (destination is null) Delay();
             due = BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14));
         }
