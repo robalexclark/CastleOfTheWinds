@@ -150,6 +150,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
              actor[1] == 104 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("022a0081")) ||
              actor[1] == 115 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04400081"))) ||
          actor.Length == 42 && (actor[1] == 2 && actor[18] == 2 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("0400004102450061")) ||
+                                actor[1] == 80 && actor[18] == 2 && actor[34..] is [5, 0x12, 4, 0x11, 3, 0x1c, 2, 0x41] ||
                                 actor[1] == 20 && actor[18] == 2 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("0400004204000061")) ||
                                 actor[1] == 14 && actor[18] == 2 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("0428003204000061")) ||
                                 actor[1] == 101 && actor[18] == 2 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("04280042042a0071")) ||
@@ -274,6 +275,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
             !supportedSpecies && !capturedReturnedLevelFourMelee && !levelFourteenThief && !levelEightCreature && !levelSixTroll && !levelSixPlayerMelee && !levelNineCreature && !levelElevenBullMan && !levelTwentyHornedDevil && !levelTwentyStoneGiant && !levelThreeSneakThief && !levelFourSneakThief && !levelThreeManticore && !levelThreeViper && !levelThreeGlob && !levelThreeGoblinFighter && !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider && !levelThreeAnimatedWoodenStatue && !levelThreeGiantBat && !levelFourGiantBat && !levelThreeCapturedMeleeRecord && !levelFourCapturedMeleeRecord && !levelFiveCapturedMeleeRecord ||
             !newPlayerLevelThreeDragon && flags is not (0x0e or 0x0f) && !(actor[1] == 65 && flags == 0x05) &&
                 !(level == 3 && actor[1] == 36 && flags == 0x87) &&
+                !(level == 3 && actor[1] == 80 && flags is 0x010e or 0x010f or 0x87 or 0x187) &&
                 !(iceDevil && flags is 0x010f or 0x87 or 0x187) &&
                 !(levelFiveGiantScorpion && flags == 0x87) &&
                 !(levelFiveCapturedMeleeRecord && actor[1] == 93 && flags == 0x87) &&

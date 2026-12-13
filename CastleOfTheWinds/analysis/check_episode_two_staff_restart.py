@@ -51,6 +51,71 @@ def check_wraith_search(base, path):
                     assert json.loads(native.stdout)['sha256'] == hashlib.sha256(saved).hexdigest()
 
 
+def check_wraith_melee(base, saved, clock):
+    # CASTLE2 movement dispatch from the lit stair and from the tile south of it.
+    miss = 'You missed the Pale Wraith!'
+    dodge = 'The Pale Wraith dodges your clumsy blow!'
+    bite = 'The Wild Dog bites you!'
+    east = [(miss, 10, 45, None, 'bb2de55c'), (dodge, 8, 43, bite, '64755d04'),
+            (miss, 1, 43, 'The Wild Dog attacks you 2 times and claws you 2 times!', '2939d378'),
+            ('The Pale Wraith ignores your feeble flailings.', -3, 40, bite, None)]
+    northeast = [('The Pale Wraith ignores your puny attack.', 10, 45, None, 'b784ceda'),
+                 (dodge, 9, 44, bite, '3c647222'),
+                 (miss, 5, 44, 'The Wild Dog attacks you 2 times and claws you 1 time!', 'a12ec0cd'),
+                 (miss, -1, 41, bite, None)]
+    for action, turns in ((3, east), (2, northeast)):
+        server = base
+        path = '/api/2/games/' + request(base, '/api/2/games/load', saved, 'application/octet-stream')['id']
+        if action == 2:
+            assert request(server, path + '/move', {'action': 5})['state']['clock'] == 4776
+        process = None
+        try:
+            for turn, (attack, hp, intelligence, dog, rng) in enumerate(turns):
+                result = request(server, path + '/move', {'action': action})
+                state = result['state']
+                messages = [attack, 'The Pale Wraith touches you!',
+                            'You feel stupider!' if turn % 2 else 'You lose  Mana', 'You resist the attack!']
+                if dog:
+                    messages.append(dog)
+                if action == 2 and hp < 1:
+                    messages.append('The Bandit fires an arrow at you and hits!')
+                assert result['message'].splitlines() == messages
+                assert (state['x'], state['y']) == (24, 1 if action == 3 else 2)
+                assert state['clock'] == (4801 if action == 3 else 4826) + 50 * turn
+                assert (state['health'], state['mana']) == (hp, 4 if turn < 2 else 2)
+                assert base64.b64decode(state['attributes'])[5] == intelligence
+                killer = 'Wild Dog' if action == 3 else 'Bandit'
+                assert state['deathReason'] == ('Killed by a ' + killer if hp < 1 else None)
+                scene = request(server, path + '/scene')['operations']
+                if rng:
+                    snapshot = request(server, path + '/save', binary_response=True)
+                    offset = int.from_bytes(snapshot[12:14], 'little')
+                    assert snapshot[offset + 60:offset + 64] == bytes.fromhex(rng)
+                if turn == 1:
+                    process, server = start_server(clock)
+                    game = request(server, '/api/2/games/load', snapshot, 'application/octet-stream')
+                    path = '/api/2/games/' + game['id']
+                    assert request(server, path + '/scene')['operations'] == scene
+        finally:
+            if process is not None:
+                stop_server(process)
+
+    # Separate synthetic hit case. CASTLE2 and C# both receive +100 to hit at DS:4e16.
+    sample = bytearray(saved)
+    struct.pack_into('<H', sample, 128 + 0x4e16 - 0x4dee, 100)
+    game = request(base, '/api/2/games/load', sample, 'application/octet-stream')
+    path = '/api/2/games/' + game['id']
+    hit = request(base, path + '/move', {'action': 3})
+    assert hit['message'].splitlines() == [
+        'You smite the Pale Wraith, driving it back a step.', 'The Pale Wraith touches you!',
+        'You lose  Mana', 'You resist the attack!']
+    after = request(base, path + '/save', binary_response=True)
+    offset = int.from_bytes(after[12:14], 'little')
+    assert after[offset + 60:offset + 64] == bytes.fromhex('b784ceda')
+    assert saved.count(bytes.fromhex('09502d002d003232')) == 1
+    assert after.count(bytes.fromhex('09502c002d003232')) == 1  # 44 of 45 HP
+
+
 def check_ascent(base, path, layout, clock):
     def level_three_cache(save):
         table = struct.unpack_from('<I', save, 28)[0]
@@ -167,6 +232,7 @@ def check_fixed_area_search(layout="staff"):
             assert request(base, path + '/save', binary_response=True) == before
             if layout == 'lit':
                 check_wraith_search(base, path)
+                check_wraith_melee(base, saved, clock)
                 game = request(base, '/api/2/games/load', saved, 'application/octet-stream')
                 path = '/api/2/games/' + game['id']
             check_ascent(base, path, layout, clock)
