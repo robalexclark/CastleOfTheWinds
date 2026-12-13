@@ -42,7 +42,7 @@ internal static class EpisodeTwoCreatureAttackActions
         ReadOnlySpan<byte> descriptor)
     {
         byte[] code = image.Data(image.Segments[15]);
-        bool supportedActor = actor.Length == 42 && actor[1] == 97 || actor.Length == 46 && actor[1] is 119 or 120;
+        bool supportedActor = actor.Length == 42 && actor[1] is 97 or 121 || actor.Length == 46 && actor[1] is 119 or 120;
         if (data.Length != 0x10000 || !supportedActor || code.Length < 0xaa7 + 49)
             throw new NotSupportedException("C2 descriptor execution requires a recovered actor record and direction table.");
 

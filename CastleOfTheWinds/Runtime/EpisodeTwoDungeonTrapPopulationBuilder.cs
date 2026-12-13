@@ -9,10 +9,10 @@ internal static class EpisodeTwoDungeonTrapPopulationBuilder
         IDictionary<byte, byte[]> objects, IDictionary<byte, ushort> objectHandles, ref uint random)
     {
         ushort level = ItemStore.Word(data, 0x0096);
-        ushort depth = level <= 25 ? ItemStore.Word(data, 0x3d98 + level * 36) : (ushort)0;
+        ushort depth = level <= 26 ? ItemStore.Word(data, 0x3d98 + level * 36) : (ushort)0;
         if (image.Sha256 != "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e" ||
-            data.Length != 65536 || level is < 3 or > 25 ||
-            level is >= 21 and <= 25 && (data[0x4fce] != 0 || depth != (level + 1) / 2 + 6) ||
+            data.Length != 65536 || level is < 3 or > 26 ||
+            level is >= 21 and <= 26 && (data[0x4fce] != 0 || depth != (level + 1) / 2 + 6) ||
             ItemStore.Word(data, 0x0388) != Math.Min(64, 24 + level * 8) ||
             ItemStore.Word(data, 0x038a) != Math.Min(64, 24 + level * 8) ||
             level == 6 && !(depth == 9 && (

@@ -197,7 +197,7 @@ internal static class EpisodeTwoSpecialRoomBuilder
         ushort level = ItemStore.Word(data, 0x0096);
         byte[] worldCode = image.Data(image.Segments[7]);
         ushort tablePointer = ItemStore.Word(worldCode, 0x9f + level * 0x24);
-        ushort expectedTemplate = expectedLevel switch { 10 => 2, 12 => 18, 14 => 19, 16 => 23, 18 or 20 or 22 or 24 => 17, 23 => 21, 19 => 24, 21 => (ushort)(roomIndex == 0 ? 9 : 21), _ => 8 };
+        ushort expectedTemplate = expectedLevel switch { 10 => 2, 12 => 18, 14 => 19, 16 => 23, 18 or 20 or 22 or 24 => 17, 23 => 21, 26 => 16, 19 => 24, 21 => (ushort)(roomIndex == 0 ? 9 : 21), _ => 8 };
         if (tablePointer == 0 || ItemStore.Word(worldCode, tablePointer) != (level == 21 ? 2 : 1) ||
             ItemStore.Word(worldCode, tablePointer + 2 + roomIndex * 0x1b) != expectedTemplate || ItemStore.Word(data, 0x4d66) != 0)
             throw new NotSupportedException($"C2 level-{level} special-room spawn table variant is not recovered.");
@@ -217,6 +217,7 @@ internal static class EpisodeTwoSpecialRoomBuilder
             19 => row.SequenceEqual(new byte[] { 24, 0, 9, 3, 3, 4, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }),
             20 => row.SequenceEqual(new byte[] { 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 16, 133, 3, 0, 7, 2, 24, 0, 0, 0, 0, 0 }),
             23 => row.SequenceEqual(new byte[] { 21, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4, 39, 4, 4, 3, 13, 111, 0, 0, 0, 0, 0 }),
+            26 => row.SequenceEqual(new byte[] { 16, 0, 6, 17, 4, 4, 0, 0, 0, 0, 6, 0, 0, 0, 1, 14, 121, 5, 5, 0, 0, 0, 0, 0, 0, 0, 0 }),
             24 => row.SequenceEqual(new byte[] { 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 16, 135, 3, 0, 7, 2, 21, 0, 0, 0, 0, 0 }),
             22 => row.SequenceEqual(new byte[] { 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 16, 134, 3, 0, 7, 2, 22, 0, 0, 0, 0, 0 }),
             21 => row.SequenceEqual(roomIndex == 0
@@ -242,14 +243,14 @@ internal static class EpisodeTwoSpecialRoomBuilder
         uint state = random;
         try
         {
-            if (expectedLevel == 19 || expectedLevel == 21 && roomIndex == 0) PopulateFixedRoomItem(image, data, items, objects, objectHandles, origin, row, ref state);
+            if (expectedLevel is 19 or 26 || expectedLevel == 21 && roomIndex == 0) PopulateFixedRoomItem(image, data, items, objects, objectHandles, origin, row, ref state);
             if (expectedLevel == 12) PopulateLevelTwelveRoomItems(image, data, items, objects, objectHandles, origin, row, ref state);
             if (expectedLevel == 14) PopulateLevelFourteenRoomItems(image, data, items, objects, objectHandles, origin, row, 0, ref state);
             if (expectedLevel == 14) PopulateLevelFourteenRoomItems(image, data, items, objects, objectHandles, origin, row, 1, ref state);
-            if (expectedLevel is 8 or 14 or 16 or 18 or 20 or 22 or 23 or 24)
+            if (expectedLevel is 8 or 14 or 16 or 18 or 20 or 22 or 23 or 24 or 26)
             {
-                int xOffset = expectedLevel is 14 or 16 or 18 or 20 or 22 or 23 or 24 ? row[18] : row[17];
-                int yOffset = expectedLevel is 14 or 16 or 18 or 20 or 22 or 23 or 24 ? row[17] : row[18];
+                int xOffset = expectedLevel is 14 or 16 or 18 or 20 or 22 or 23 or 24 or 26 ? row[18] : row[17];
+                int yOffset = expectedLevel is 14 or 16 or 18 or 20 or 22 or 23 or 24 or 26 ? row[17] : row[18];
                 SpawnAt(row[15], row[16], row[14], new((short)(origin.X + xOffset), (short)(origin.Y + yOffset)));
                 if (state != 0x1ead3d59)
                     if (expectedLevel == 8)
@@ -541,8 +542,8 @@ internal static class EpisodeTwoSpecialRoomBuilder
              random == 0xf4eac9c6 && items.NextHandle == 0x6c74 && items.Records.Count == 12 &&
                 logicalHash == "9da0a8b371590001115f5e86fa5dadaeacf46810807949a504b5465cdb7f584e");
         if (image.Sha256 != "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e" ||
-            data.Length != 65536 || level is < 3 or > 25 || width != Math.Min(64, 24 + level * 8) || height != width ||
-            level is >= 21 and <= 25 && (data[0x4fce] != 0 || ItemStore.Word(data, 0x3d98 + level * 36) != (level + 1) / 2 + 6) ||
+            data.Length != 65536 || level is < 3 or > 26 || width != Math.Min(64, 24 + level * 8) || height != width ||
+            level is >= 21 and <= 26 && (data[0x4fce] != 0 || ItemStore.Word(data, 0x3d98 + level * 36) != (level + 1) / 2 + 6) ||
             level == 20 && (data[0x4fce] != 0 || ItemStore.Word(data, 0x3d98 + level * 36) != 16) ||
             random != ItemStore.Read32(data, 0x4fca) || objects.Any(pair => pair.Key == 0) ||
             objects.Count != objectHandles.Count ||
@@ -650,13 +651,13 @@ internal static class EpisodeTwoSpecialRoomBuilder
         ushort level = ItemStore.Word(data, 0x0096);
         short mapWidth = checked((short)Math.Min(64, 24 + level * 8)), mapHeight = mapWidth;
         if (image.Sha256 != "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e" ||
-            data.Length != 65536 || expectedLevel is not (3 or 4 or 6 or 8 or 10 or 12 or 14 or 16 or 18 or 19 or 20 or 21 or 22 or 23 or 24) || level != expectedLevel || ItemStore.Word(data, 0x0388) != mapWidth ||
+            data.Length != 65536 || expectedLevel is not (3 or 4 or 6 or 8 or 10 or 12 or 14 or 16 or 18 or 19 or 20 or 21 or 22 or 23 or 24 or 26) || level != expectedLevel || ItemStore.Word(data, 0x0388) != mapWidth ||
             ItemStore.Word(data, 0x038a) != mapHeight || random != ItemStore.Read32(data, 0x4fca))
             throw new NotSupportedException($"C2 special-room application is recovered only for captured descriptors.");
 
         byte[] worldCode = image.Data(image.Segments[7]);
         int tableOffset = 0x9f + level * 0x24;
-        ushort templateIndex = level switch { 3 => 20, 4 or 8 => 8, 6 => 14, 10 => 2, 12 => 18, 14 => 19, 16 => 23, 18 or 20 or 22 or 24 => 17, 23 => 21, 19 => 24, 21 => (ushort)(roomIndex == 0 ? 9 : 21), _ => 0 };
+        ushort templateIndex = level switch { 3 => 20, 4 or 8 => 8, 6 => 14, 10 => 2, 12 => 18, 14 => 19, 16 => 23, 18 or 20 or 22 or 24 => 17, 23 => 21, 26 => 16, 19 => 24, 21 => (ushort)(roomIndex == 0 ? 9 : 21), _ => 0 };
         ushort tablePointer = ItemStore.Word(worldCode, tableOffset);
         if (tablePointer == 0 || tablePointer + roomIndex * 0x1b + 0x1d > worldCode.Length ||
             ItemStore.Word(worldCode, tablePointer) != (level == 21 ? 2 : 1) ||

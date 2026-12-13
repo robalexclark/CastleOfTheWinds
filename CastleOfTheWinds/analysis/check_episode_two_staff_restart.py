@@ -1241,6 +1241,40 @@ def check_twenty_five_descent(server, restart_server, path, check):
             assert other['state']['clock'] == 30738 + (step - 25) * 37 + (38 if step >= 35 else 0)
     assert generators.hexdigest() == 'a90be9a97030b3a8314e27a6136d2d09a7ff9678bc9c7d9ed61bb1be24d781c7'
     check(turn['state'], (25, 39, 7, 31331, 5), 'c7651bc45aee8de1e2867486b2a700cbd5658cc337f9e8f1fe7d5d42aae80822')
+    check_twenty_six_descent(server, restart_server, walk, check)
+
+
+def check_twenty_six_descent(server, restart_server, path, check):
+    landing = request(server, path + '/move', {'action': 10})['state']
+    check(landing, (26, 39, 4, 31368, 5), '56d32906db31d787a83c8af13910ef88ee1403b611575d96a82f7e6158a101f7')
+    saved = request(server, path + '/save', binary_response=True)
+    check_native_floor(saved, '--check-twenty-six-entry')
+    check_native_floor(saved, '--check-twenty-six-west')
+    again, restored = load_floor(restart_server, saved)
+    assert comparable_floor(landing) == comparable_floor(restored)
+    frame = request(restart_server, again + '/scene')['operations']
+    assert frame == request(server, path + '/scene')['operations']
+    draws = [[op[k] for k in ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'mirrored')] for op in frame]
+    assert hashlib.sha256(json.dumps(draws).encode()).hexdigest() == 'c29cf88176b0c22e075937321a460aa942180c146860075391fa3f1493f9d650'
+    messages = []
+    for _ in range(3):
+        south = request(restart_server, again + '/move', {'action': 5})
+        messages.extend((south['message'] or '').splitlines())
+    assert messages == ['You missed the Abyss Fiend!', 'The Abyss Fiend hits you!', 'The Abyss Fiend hits you!']
+    check(south['state'], (26, 39, 6, 31517, -7), '4e6ce55779bc825ac5b5122bd41fb2d39fe984682b9dfeb9b1981bd49e792049',
+          'Killed by an Abyss Fiend')
+    up = request(server, path + '/move', {'action': 9})['state']
+    check(up, (25, 39, 7, 31405, 5), '2eff662c0301812683d02c2247c3b20ef3c4942b7a337cbc56337588527ca100')
+    down = request(server, path + '/move', {'action': 10})['state']
+    check(down, (26, 39, 4, 31442, 5), 'a945673d45f1bf237261203fa3ce8b5ac60fb4d595a1195e421535494e7c06c8')
+    walk, _ = load_floor(server, saved)
+    for _ in range(4):
+        west = request(server, walk + '/move', {'action': 6})
+        assert not west['message']
+    check(west['state'], (26, 35, 8, 31516, 5), 'cb2d93a2ee3976a01f868c792a0af16d459b0ab5c21d743c841860e8133f345d')
+    moved = request(server, walk + '/save', binary_response=True)
+    offset = struct.unpack_from('<H', moved, 12)[0]
+    assert moved[offset+60:offset+64].hex() == '554511fb'
 
 
 def check_sixteen_descent(server, restart_server, fifteen, check):
