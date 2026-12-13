@@ -3,7 +3,9 @@ import sys
 THRONE_APPROACH = (8,) * 4 + (1,) * 19 + (8,) * 3 + (1,)
 THRONE_INSIDE = THRONE_APPROACH[:-1] + (4, 8) * 20 + (1, 1, 1)
 THRONE_PURSUIT = THRONE_APPROACH[:-1] + (4, 8) * 78 + (1,)
+THRONE_SURVIVAL = THRONE_APPROACH[:-1] + (4, 8) * 25 + (1, 1)
 LOWER_ROUTES = {
+    "--check-twenty-seven-survival": THRONE_SURVIVAL,
     "--check-twenty-seven-pursuit": THRONE_PURSUIT,
     **{'--check-twenty-seven-' + spell: THRONE_APPROACH[:-1] + (4, 8) * turns + (1,)
        for spell, turns in (('lightning', 25), ('whirlwind', 28), ('fire', 55))},
@@ -1050,6 +1052,10 @@ run_code = '''        if C2_WRITER_PROBE:
                             before = len(cold_rng_calls)
                         generators = hashlib.sha256()
                         for step_number, action in enumerate(actions, 1):
+                            if level == 27 and actions == THRONE_SURVIVAL and step_number == len(actions) - 1:
+                                # Controlled combat fixture only. Match the managed copy just before the cast.
+                                assert cpu.mem_read(data_base + 0x4e02, 4) == struct.pack("<hh", 7, 10)
+                                cpu.mem_write(data_base + 0x4e02, struct.pack("<hh", 60, 60))
                             # Search goes through the command dispatcher. The movement entry treats 42 as a wait.
                             segment = segments[4 if action == 42 else 5]["address"]
                             cpu.mem_write(data_base + 0xf800, struct.pack("<3H", 0xfff0, data_selector, action))
@@ -1061,6 +1067,12 @@ run_code = '''        if C2_WRITER_PROBE:
                             generators.update(cpu.mem_read(data_base + 0x4fca, 4))
                             assert cpu.reg_read(namespace["UC_X86_REG_CS"]) == data_selector
                             assert cpu.reg_read(namespace["UC_X86_REG_IP"]) == 0xfff0
+                            if level == 27 and actions == THRONE_SURVIVAL and step_number == len(actions) - 1:
+                                alive = bytes(cpu.mem_read(data_base, 65536))
+                                assert alive[0x4fce] == 1 and struct.unpack_from("<h", alive, 0x4e02)[0] == 33
+                                assert struct.unpack_from("<I", alive, 0x3d0a)[0] == 38388
+                                assert alive[0x4fca:0x4fce].hex() == "990ff172"
+                                assert hashlib.sha256(alive[0xcf2:0x3cf2]).hexdigest() == "090e2a345a99bd190f732a83fc9fadfac3ef533ebefa156a075f1d9f892b8854"
                             if level == 27 and actions == THRONE_INSIDE and step_number == len(actions) - 1:
                                 room = bytes(cpu.mem_read(data_base, 65536))
                                 assert struct.unpack_from("<I", room, 0x3d0a)[0] == 38055
@@ -1124,6 +1136,15 @@ run_code = '''        if C2_WRITER_PROBE:
                                 b"Killed by a Berserker" if berserker else b"Killed by a Bear-Man")
                             assert namespace["status_calls"] == [[1,
                                 "The Berserker attacks you 2 times and hits you 1 time!" if berserker else "The Bear-Man hits you!"]]
+                        elif crosses_year and actions == THRONE_SURVIVAL:
+                            assert end[0x4fce] == 4 and end[0x4e22:0x4e24] == bytes((11, 35))
+                            assert struct.unpack_from("<h", end, 0x4e02)[0] == -6
+                            assert struct.unpack_from("<I", end, 0x3d0a)[0] == 38463
+                            assert end[0x4fca:0x4fce].hex() == "e24d2b4d"
+                            assert hashlib.sha256(end[0xcf2:0x3cf2]).hexdigest() == "035ca6066b2be364412a1b643da647ecb861ee48d6de10140dc73c1f4dcfffa2"
+                            assert namespace["status_calls"] == [[0, "You feel nimbler!"], [1, "Surtur calls lightning down on you!"],
+                                [0, "You miss the Abyss Fiend by a league!"], [1, "Surtur burns you!"]] + [[1, "The Abyss Fiend hits you!"]] * 2
+                            assert end[0x4e94:0x4ee4].split(bytes(1))[0] == b"Killed by an Abyss Fiend"
                         elif crosses_year and actions == THRONE_PURSUIT:
                             assert end[0x4fce] == 4 and end[0x4e22:0x4e24] == bytes((11, 35))
                             assert struct.unpack_from("<h", end, 0x4e02)[0] == -4
@@ -1647,7 +1668,7 @@ source = source.replace(run_anchor, run_anchor + run_code, 1)
 sys.argv[:] = [str(source_path), "--native-page15-save"]
 exec(compile(source, str(source_path), "exec"), {
     "__file__": str(source_path), "__name__": "__main__", "UC_HOOK_MEM_WRITE": UC_HOOK_MEM_WRITE,
-    "UC_HOOK_CODE": UC_HOOK_CODE, "MULTICACHE_PROBE": MULTICACHE_PROBE, "RESUME_SAVE": RESUME_SAVE, "FRESH_CASE": FRESH_CASE, "ENCOUNTER": ENCOUNTER, "DEEP_ACTIONS": DEEP_ACTIONS, "THRONE_INSIDE": THRONE_INSIDE, "THRONE_PURSUIT": THRONE_PURSUIT,
+    "UC_HOOK_CODE": UC_HOOK_CODE, "MULTICACHE_PROBE": MULTICACHE_PROBE, "RESUME_SAVE": RESUME_SAVE, "FRESH_CASE": FRESH_CASE, "ENCOUNTER": ENCOUNTER, "DEEP_ACTIONS": DEEP_ACTIONS, "THRONE_INSIDE": THRONE_INSIDE, "THRONE_PURSUIT": THRONE_PURSUIT, "THRONE_SURVIVAL": THRONE_SURVIVAL,
     "alternate_stair": alternate_stair,
     "throne_route": throne_route,
     "giant_route": giant_route,

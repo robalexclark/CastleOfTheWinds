@@ -1466,6 +1466,27 @@ def check_twenty_seven_descent(server, restart_server, path, check):
         ready = request(server, walk + '/save', binary_response=True)
         offset = int.from_bytes(ready[12:14], 'little')
         assert ready[offset+60:offset+64].hex() == rng
+        if spell == 'lightning':
+            # Isolated combat test. Keep the unmodified approach for the earned-health branch below.
+            check_native_floor(saved, '--check-twenty-seven-survival')
+            controlled = bytearray(ready)
+            assert controlled[148:152] == bytes((7, 0, 10, 0))
+            controlled[148:152] = bytes((60, 0, 60, 0))
+            survivor, _ = load_floor(server, bytes(controlled))
+            cast = request(server, survivor + '/move', {'action': 1})
+            assert cast['message'] == message
+            check(cast['state'], (27, 35, 11, 38388, 33), '090e2a345a99bd190f732a83fc9fadfac3ef533ebefa156a075f1d9f892b8854')
+            struck = request(server, survivor + '/save', binary_response=True)
+            start = int.from_bytes(struck[12:14], 'little')
+            assert struck[start+60:start+64].hex() == '990ff172'
+            restarted, restored = load_floor(restart_server, struck)
+            assert comparable_floor(restored) == comparable_floor(cast['state'])
+            for base, game in ((server, survivor), (restart_server, restarted)):
+                hit = request(base, game + '/move', {'action': 1})
+                assert hit['message'].splitlines() == ['You miss the Abyss Fiend by a league!', 'Surtur burns you!',
+                                                       'The Abyss Fiend hits you!', 'The Abyss Fiend hits you!']
+                check(hit['state'], (27, 35, 11, 38463, -6), '035ca6066b2be364412a1b643da647ecb861ee48d6de10140dc73c1f4dcfffa2',
+                      'Killed by an Abyss Fiend')
         again, restored = load_floor(restart_server, ready)
         assert comparable_floor(restored) == comparable_floor(step['state'])
         for base, game in ((server, walk), (restart_server, again)):
