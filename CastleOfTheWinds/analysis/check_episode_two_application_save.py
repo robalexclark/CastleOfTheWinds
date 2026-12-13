@@ -1,6 +1,6 @@
 from pathlib import Path
 import sys
-RESUME_SAVE = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] in ("--check-level-two-resume", "--check-fresh-staff", "--check-level-three", "--check-fresh-town", "--check-fresh-corridor", "--check-fresh-encounter") else None
+RESUME_SAVE = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] in ("--check-level-two-resume", "--check-fresh-staff", "--check-level-three", "--check-fresh-town", "--check-fresh-corridor", "--check-fresh-encounter", "--check-ice-devil") else None
 FRESH_CASE = sys.argv[1] if RESUME_SAVE else None
 MULTICACHE_PROBE = sys.argv[1:] == ["--native-multicache"]
 ACTIVE_LEVEL_PROBE = sys.argv[1:] in (["--native-active-floor"], ["--native-active-floor-cold"],
@@ -745,7 +745,7 @@ run_code = '''        if C2_WRITER_PROBE:
             cpu.mem_write(0xE0000, bytes(0x10000))
             heap.clear(); namespace["global_blocks"].clear()
             # Use the generated-floor cold probe heap for the larger fresh Level 3 object graph.
-            namespace["next_handle"], namespace["next_pointer"] = 0x6000, 0xD000 if FRESH_CASE == "--check-fresh-staff" else 0xF000
+            namespace["next_handle"], namespace["next_pointer"] = 0x6000, 0xD000 if FRESH_CASE in ("--check-fresh-staff", "--check-ice-devil") else 0xF000
             namespace["next_global_handle"][0], namespace["next_global_offset"][0] = 0xA000, 0x1000
             writer_active[0] = False
             file_position[0] = 128
@@ -803,6 +803,30 @@ run_code = '''        if C2_WRITER_PROBE:
             cold_data = bytes(cpu.mem_read(data_base, 0x10000))
             if RESUME_SAVE:
                 assert stopped and file_position[0] == len(stream) and not namespace["status_calls"], (stopped, file_position[0], len(stream), namespace["status_calls"])
+                if FRESH_CASE == "--check-ice-devil":
+                    assert cpu.reg_read(namespace["UC_X86_REG_AX"]) == 1
+                    assert namespace["next_pointer"] <= 0xf000
+                    assert cold_data[0x96:0x98] == bytes([18, 0])
+                    assert cold_data[0x4e22:0x4e24] == bytes([39, 8])
+                    assert struct.unpack_from("<H", cold_data, 0x4e02)[0] == 12
+                    assert struct.unpack_from("<I", cold_data, 0x3d0a)[0] == 0x12da
+                    # Only the managed loader restores the C2R1 generator extension.
+                    assert cold_data[0x4fca:0x4fce] == cold_baseline[0x4fca:0x4fce]
+                    state_offset = struct.unpack_from("<H", stream, 12)[0]
+                    assert stream[state_offset+56:state_offset+64] == b"C2R1" + bytes.fromhex("6a247ed8")
+                    assert hashlib.sha256(cold_data[0xcf2:0x3cf2]).hexdigest() == "0cdcf15d04cb2ada0f7e9518adb5ecee588aceee6df9902aaa76820f51a6eafc"
+                    def record_at(offset):
+                        pointer, size = heap[struct.unpack_from("<H", cold_data, offset)[0]]
+                        return cold_data[pointer:pointer+size], pointer
+                    index = cold_data[0xcf4 + (40 * 64 + 8) * 3]
+                    _, obj = record_at(0x4a66 + index * 2)
+                    devil, _ = record_at(obj)
+                    # Rendering marks the creature seen. Its self handle is rebound on load.
+                    assert devil[28:30] == cold_data[obj:obj+2]
+                    assert devil[:28].hex() == "0e785a005a003232000087010000f312000003000300280827080000"
+                    assert devil[30:].hex() == "00000100022800a2042a014106380051"
+                    print(json.dumps({"nativeIceDevil": True, "bytes": len(stream), "sha256": hashlib.sha256(stream).hexdigest()}))
+                    raise SystemExit(0)
                 if FRESH_CASE == "--check-fresh-staff":
                     assert struct.unpack_from("<H", cold_data, 0x96)[0] == 3 and cold_data[0x4fce] == 0
                     assert cold_data[0x4e22:0x4e24] == bytes([20, 28])

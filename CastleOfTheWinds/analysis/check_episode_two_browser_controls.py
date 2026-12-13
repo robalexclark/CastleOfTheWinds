@@ -1,4 +1,8 @@
 """Check Episode II dungeon controls through Firefox with original saves and a fresh server."""
+import hashlib
+import json
+import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -84,6 +88,9 @@ def check(browser, base, path, north_after, attack):
             assert "The Ice Devil bites you!" in message, message
         assert ("You are interrupted!" in message) == (not attack and turn != north_after), message
     assert ready() == (hp > 0)
+    if attack:
+        click('#save-character')
+        return browser.download(set())
 
 
 def main():
@@ -99,6 +106,14 @@ def main():
                     download = check(browser, base, path, north_after, attack)
                     if stage == 0:
                         path = download
+                    if attack:
+                        result = subprocess.run(
+                            [sys.executable, str(api.ROOT / "analysis/check_episode_two_application_save.py"),
+                             "--check-ice-devil", str(download)], check=True, stdout=subprocess.PIPE, text=True)
+                        data = download.read_bytes()
+                        assert json.loads(result.stdout) == {
+                            "nativeIceDevil": True, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+                        print(result.stdout.strip(), file=sys.stderr)
                 finally:
                     browser.close()
             finally:
