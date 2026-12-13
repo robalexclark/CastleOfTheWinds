@@ -1,6 +1,6 @@
 from pathlib import Path
 import sys
-RESUME_SAVE = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] in ("--check-level-two-resume", "--check-fresh-staff", "--check-level-three", "--check-fresh-town", "--check-fresh-corridor", "--check-fresh-encounter", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day", "--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed") else None
+RESUME_SAVE = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] in ("--check-level-two-resume", "--check-fresh-staff", "--check-level-three", "--check-fresh-town", "--check-fresh-corridor", "--check-fresh-encounter", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day", "--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed", "--check-eleven-entry") else None
 FRESH_CASE = sys.argv[1] if RESUME_SAVE else None
 MULTICACHE_PROBE = sys.argv[1:] == ["--native-multicache"]
 ACTIVE_LEVEL_PROBE = sys.argv[1:] in (["--native-active-floor"], ["--native-active-floor-cold"],
@@ -746,7 +746,7 @@ run_code = '''        if C2_WRITER_PROBE:
             heap.clear(); namespace["global_blocks"].clear()
             # Use the generated-floor cold probe heap for the larger fresh Level 3 object graph.
             namespace["next_handle"], namespace["next_pointer"] = 0x6000, 0xD000 if FRESH_CASE in ("--check-fresh-staff", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day") else 0xF000
-            if FRESH_CASE in ("--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed"):
+            if FRESH_CASE in ("--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed", "--check-eleven-entry"):
                 # Use packed allocations from the first record. The fixed 512-byte slots
                 # for handles below 0x6060 leave too little space for these larger floors.
                 namespace["next_handle"], namespace["next_pointer"] = 0x6060, 0x7000
@@ -823,6 +823,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     "--check-nine-entry": (9, 62, 51, 3, 10426, 50),
                     "--check-ten-entry": (10, 46, 51, 3, 10601, 54),
                     "--check-ten-healed": (10, 46, 51, 10, 18276, 54),
+                    "--check-eleven-entry": (11, 56, 12, 2, 19151, 58),
                     "--check-five-search": (5, 23, 25, 10, 5901, 22),
                 }
                 if FRESH_CASE in floors:
@@ -841,9 +842,9 @@ run_code = '''        if C2_WRITER_PROBE:
                     assert struct.unpack_from("<H", cold_data, roster)[0] == count
                     if FRESH_CASE in ("--check-six-return", "--check-six-shield", "--check-six-occupied"):
                         assert namespace["next_handle"] <= 0x7000 and namespace["next_pointer"] <= 0xd000
-                    if FRESH_CASE in ("--check-seven-entry", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry"):
+                    if FRESH_CASE in ("--check-seven-entry", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-eleven-entry"):
                         poison = pointer_at(0x040c)
-                        remaining = {"--check-eight-day": 7, "--check-nine-entry": 6, "--check-ten-entry": 6}.get(FRESH_CASE, 8)
+                        remaining = {"--check-eight-day": 7, "--check-nine-entry": 6, "--check-ten-entry": 6, "--check-eleven-entry": 7}.get(FRESH_CASE, 8)
                         assert cold_data[poison:poison + 14] == bytes.fromhex(f"01000100{remaining:02x}002000010000000000")
                     if FRESH_CASE == "--check-ten-healed":
                         assert cold_data[0x040c:0x040e] == bytes(2)

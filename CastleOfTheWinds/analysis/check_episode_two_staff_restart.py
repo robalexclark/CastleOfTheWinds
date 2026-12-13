@@ -599,6 +599,23 @@ def check_fresh_nine(base, server, eight, check):
     check_native_floor(healed, '--check-ten-healed')
     _, restored = load_floor(base, healed)
     assert comparable_floor(restored) == comparable_floor(result['state'])
+    path, _ = load_floor(base, healed)
+    for direction in '2282118878888887818877778888888886':
+        step = request(base, path + '/move', {'action': int(direction)})
+    assert step['message'] == 'The Brown Bear bites you!'
+    check(step['state'], (10, 26, 20, 19126, 2), 'f3e9a20f5cc20a3ad3dda8d8ae985eac1783062a2012fab5e0d30d82c7143950')
+    landing = request(base, path + '/move', {'action': 10})
+    assert landing['message'] is None
+    check(landing['state'], (11, 12, 56, 19151, 2), '3301bfb3bb2da089e60bcef64a3a7ae34818e0c89a81b88f84210dc570406699')
+    frame = request(base, path + '/scene')['operations']
+    eleven = request(base, path + '/save', binary_response=True)
+    check_native_floor(eleven, '--check-eleven-entry')
+    resumed, restored = load_floor(server, eleven)
+    assert comparable_floor(restored) == comparable_floor(landing['state'])
+    assert request(server, resumed + '/scene')['operations'] == frame
+    east = request(server, resumed + "/move", {"action": 3})
+    assert east["message"] is None
+    check(east["state"], (11, 13, 56, 19176, 2), "1f12bc86195a20d265237cb39b8d33573905095cfc8945291447d789774706e2")
     check_fresh_ten(base, server, nine, check)
 
 
