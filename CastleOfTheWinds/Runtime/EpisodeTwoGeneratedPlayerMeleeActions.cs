@@ -48,6 +48,10 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor.Length == 46 && actor[1] == 77 && actor[18] == 3 &&
         actor[34..] is [5, 0x12, 4, 0x31, 5, 0x12, 4, 1, 5, 0x12, 4, 0x21];
 
+    internal static bool SupportsFireGiant(ushort level, ReadOnlySpan<byte> actor) =>
+        level == 27 && actor.Length == 42 && actor[1] == 21 && actor[18] == 2 && actor[20] == 1 &&
+        actor[34..] is [10, 0, 0, 0x61, 4, 0x3b, 0, 0xa1];
+
     internal static bool SupportsSurtur(ushort level, ReadOnlySpan<byte> actor) =>
         level == 27 && actor.Length == 38 && actor[1] == 131 && actor[18] == 1 &&
         actor[34..] is [6, 0, 0, 0xa1];
@@ -315,7 +319,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool freshDeepTarget = data[0x4fce] == 0 && (SupportsFreshLevelTwelveMelee(level, actor) ||
             level == 13 && IsBrownBear(actor) || level == 14 && IsCarrionCreeper(actor) ||
             SupportsFreshLevelEighteenMelee(level, actor) || SupportsFreshLevelNineteenMelee(level, actor) ||
-            SupportsSurtur(level, actor) || SupportsAbyssWraith(level, actor) || SupportsAbyssFiend(level, actor) || SupportsFreshDeepDragon(level, actor));
+            SupportsFireGiant(level, actor) || SupportsSurtur(level, actor) || SupportsAbyssWraith(level, actor) || SupportsAbyssFiend(level, actor) || SupportsFreshDeepDragon(level, actor));
         bool levelSixPlayerMelee = freshTenTarget || freshDeepTarget || SupportsLevelSixPlayerMelee(level, actor) || level is 6 or 8 or 10 && (levelThreeWildDog || levelThreeTrapdoorSpider);
         bool capturedReturnedLevelFourMelee = SupportsReturnedLevelFourMeleeCreature(level, data, actor);
         bool supportedSpecies = actor.Length is 38 or 50 &&
@@ -350,7 +354,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(level is 8 or 10 && data[0x4fce] == 0 && (levelSixTroll || levelThreeWildDog || freshTenTarget) && flags == 0x010f) &&
                 !(level is 7 or 8 or 11 && levelSixTroll && flags is 0x040f or 0x050f) &&
                 !(freshDeepTarget && level is 18 or 19 or 20 && flags == 0x010e) &&
-                !(level == 27 && (SupportsAbyssFiend(level, actor) || SupportsSurtur(level, actor)) && flags is 7 or 0x107) &&
+                !(level == 27 && (SupportsFireGiant(level, actor) || SupportsAbyssFiend(level, actor) || SupportsSurtur(level, actor)) && flags is 7 or 0x107) &&
                 !(freshDeepTarget && flags is 0x010f or 0x040f or 0x050f or 0x87 or 0x187 or 0x487 or 0x587) &&
                 !(level == 11 && levelSixTroll && flags is 0x87 or 0x187 or 0x010f) &&
                 !(level == 6 && (levelThreeWildDog || levelThreeTrapdoorSpider) && flags == 0x010f) &&
@@ -438,7 +442,8 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
             message = EpisodeTwoPlayerAttackTextRecovery.ReadGeneratedMelee(image, (byte)species, actor, narrative.Message);
             if (killed)
             {
-                deathMessage = EpisodeTwoPlayerAttackTextRecovery.ReadGeneratedMelee(image, (byte)species, actor, 0x1D);
+                deathMessage = EpisodeTwoPlayerAttackTextRecovery.ReadGeneratedMelee(image, (byte)species, actor,
+                    species == 21 ? (ushort)0x73 : (ushort)0x1d);
                 message += "\n" + deathMessage;
             }
             random = narrative.RandomState;

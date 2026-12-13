@@ -1594,6 +1594,8 @@ def check_twenty_seven_descent(server, restart_server, path, check):
                         assert after[start+60:start+64].hex() == 'd36e59e7'
                 _, restored = load_floor(restart_server, after)
                 assert comparable_floor(restored) == comparable_floor(closed)
+                if case == 'progression':
+                    check_fire_giants(restart_server, after)
             # Isolated combat test. Keep the unmodified approach for the earned-health branch below.
             check_native_floor(saved, '--check-twenty-seven-survival')
             controlled = bytearray(ready)
@@ -2100,6 +2102,36 @@ def check_fresh_four(base, saved, clock):
             assert request(base, restored + '/scene')['operations'] == request(server, restarted + '/scene')['operations']
     finally:
         stop_server(process)
+
+
+def check_fire_giants(base, after):
+    # Disposable post-Surtur copy. Two northward attacks clear the Abyss Fiend.
+    fixture = bytearray(after)
+    fixture[148:152] = bytes((200, 0, 200, 0))
+    fixture[170:172] = (100).to_bytes(2, 'little')
+    game, _ = load_floor(base, bytes(fixture))
+    for hp in (154, 114):
+        assert request(base, game + '/move', {'action': 1})['state']['health'] == hp
+    saved = request(base, game + '/save', binary_response=True)
+    game, _ = load_floor(base, saved)
+    # Original dispatcher from that cold save. Each giant occupies the loot square in turn.
+    for clock, hp, attack, burns, hits, digest, random in (
+        (38688, 71, 'You pound the Fire Giant until it stops moving.', 1, 4,
+         'c724e038b29baabffc891dc7ce3d6ed753b5e01907de9b2dfc3a282e8160d666', '0f8954ec'),
+        (38763, 11, 'You hit the Fire Giant!', 3, 2,
+         '47c6f0e74b7091dc496d59a711e7f51840308f5cfdcdb6154999efb2f3b725fa', 'c1bead01'),
+    ):
+        result = request(base, game + '/move', {'action': 1})
+        state = result['state']
+        assert result['message'].splitlines() == (
+            [attack, 'The Fire Giant falls dead with a mighty crash!'] +
+            ['The Fire Elemental burns you!'] * burns + ['The Abyss Fiend hits you!'] * hits)
+        assert (state['x'], state['y'], state['clock'], state['health']) == (35, 11, clock, hp)
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == digest
+        saved = request(base, game + '/save', binary_response=True)
+        offset = int.from_bytes(saved[12:14], 'little')
+        assert saved[offset+60:offset+64].hex() == random
+        assert saved.count(bytes.fromhex('090840420f')) == 1
 
 
 def check_shade_returns(base, path):
