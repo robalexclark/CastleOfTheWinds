@@ -1027,6 +1027,41 @@ def check_twenty_descent(server, restart_server, nineteen, check):
     walk, resumed = load_floor(server, southern)
     assert comparable_floor(stair) == comparable_floor(resumed)
     assert request(server, walk + '/scene')['operations'] == request(restart_server, again + '/scene')['operations']
+    check_twenty_one_descent(server, restart_server, walk, check)
+
+
+def check_twenty_one_descent(server, restart_server, path, check):
+    landing = request(server, path + '/move', {'action': 10})['state']
+    check(landing, (21, 13, 19, 24651, 5), 'bf6c3d39f0f027530980e2a94eb912ba60567a8c6f17fbcf22736f1b874a5bcd')
+    saved = request(server, path + '/save', binary_response=True)
+    effects = struct.unpack_from('<I', saved, 32)[0]
+    assert effects > 65535 and saved[effects:] == bytes(4)
+    check_native_floor(saved, '--check-twenty-one-entry')
+    again, restored = load_floor(restart_server, saved)
+    assert comparable_floor(landing) == comparable_floor(restored)
+    frame = request(restart_server, again + '/scene')['operations']
+    assert frame == request(server, path + '/scene')['operations']
+    draws = [[op[k] for k in ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'mirrored')] for op in frame]
+    assert hashlib.sha256(json.dumps(draws).encode()).hexdigest() == '538fd32bd8aeee2a4c0c4c8b1d51b6cc20659e4e8fbd6aee8b1ab7e57eacb092'
+    north = request(restart_server, again + '/move', {'action': 1})
+    assert not north['message']
+    check(north['state'], (21, 13, 18, 24676, 5), '6fb2d3fb1829b5c74c66cc9905b61f6d490b2be1015033abc3b207c2f42ab533')
+    moved = request(restart_server, again + '/save', binary_response=True)
+    offset = struct.unpack_from('<H', moved, 12)[0]
+    assert moved[offset+60:offset+64].hex() == '3c008e8b'
+    up = request(server, path + '/move', {'action': 9})['state']
+    check(up, (20, 20, 44, 24676, 5), '8adc8cc4cb0b29641c419421e1e54f7cec876a9388907fa2d75ce983bf44831d')
+    down = request(server, path + '/move', {'action': 10})['state']
+    check(down, (21, 13, 19, 24701, 5), '1fecd28842ac5c8e34ce5764b82409dc398b45e30084f925e44c37f3479db99f')
+    check_native_floor(saved, '--check-twenty-one-south')
+    walk, _ = load_floor(restart_server, saved)
+    for _ in range(2):
+        south = request(restart_server, walk + '/move', {'action': 5})
+        assert not south['message']
+    check(south['state'], (21, 13, 21, 24701, 5), '23cd57226297ae1d406ed29f6d034a47966925792f68332df9035ee9feb9d15c')
+    moved = request(restart_server, walk + '/save', binary_response=True)
+    offset = struct.unpack_from('<H', moved, 12)[0]
+    assert moved[offset+60:offset+64].hex() == '29e5e796'
 
 
 def check_sixteen_descent(server, restart_server, fifteen, check):

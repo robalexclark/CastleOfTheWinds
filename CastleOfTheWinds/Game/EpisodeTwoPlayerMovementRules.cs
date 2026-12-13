@@ -19,7 +19,7 @@ public static class EpisodeTwoPlayerMovementRules
         ushort level = Word(data, 0x0096);
         int size = level switch { 2 when data[0x4fce] == 0 && Word(data, 0x3d9c + 3 * 36) != 0 => 25,
             3 => 48, 4 => 56, 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 => 64,
-            >= 14 and <= 20 when data[0x4fce] == 0 => 64,
+            >= 14 and <= 21 when data[0x4fce] == 0 => 64,
             >= 14 and <= 20 when coldLoad => 64,
             13 when allowCapturedLevelThirteenMove => 64, 14 when allowCapturedLevelFourteenMove => 64,
             19 when allowCapturedLevelNineteenMove => 64,

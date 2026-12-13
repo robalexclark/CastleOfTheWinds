@@ -180,20 +180,28 @@ internal static class EpisodeTwoSpecialRoomBuilder
         return true;
     }
 
+    internal static bool ApplyLevelTwentyOneRooms(NeImage image, byte[] data, ItemStore items,
+        IDictionary<byte, byte[]> objects, IDictionary<byte, ushort> objectHandles, ref uint random)
+    {
+        bool first = ApplyBaseRoom(image, data, items, objects, objectHandles, ref random, 21);
+        bool second = ApplyBaseRoom(image, data, items, objects, objectHandles, ref random, 21, 1);
+        return first && second;
+    }
+
     static bool ApplyBaseRoom(NeImage image, byte[] data, ItemStore items,
         IDictionary<byte, byte[]> objects, IDictionary<byte, ushort> objectHandles, ref uint random,
-        ushort expectedLevel)
+        ushort expectedLevel, int roomIndex = 0)
     {
-        if (!ApplyCapturedRoom(image, data, items, objects, objectHandles, ref random, expectedLevel, out MapPosition origin))
+        if (!ApplyRoomDescriptor(image, data, items, objects, objectHandles, ref random, expectedLevel, out MapPosition origin, roomIndex))
             return false;
         ushort level = ItemStore.Word(data, 0x0096);
         byte[] worldCode = image.Data(image.Segments[7]);
         ushort tablePointer = ItemStore.Word(worldCode, 0x9f + level * 0x24);
-        ushort expectedTemplate = expectedLevel switch { 10 => 2, 12 => 18, 14 => 19, 16 => 23, 18 or 20 => 17, 19 => 24, _ => 8 };
-        if (tablePointer == 0 || ItemStore.Word(worldCode, tablePointer) != 1 ||
-            ItemStore.Word(worldCode, tablePointer + 2) != expectedTemplate || ItemStore.Word(data, 0x4d66) != 0)
+        ushort expectedTemplate = expectedLevel switch { 10 => 2, 12 => 18, 14 => 19, 16 => 23, 18 or 20 => 17, 19 => 24, 21 => (ushort)(roomIndex == 0 ? 9 : 21), _ => 8 };
+        if (tablePointer == 0 || ItemStore.Word(worldCode, tablePointer) != (level == 21 ? 2 : 1) ||
+            ItemStore.Word(worldCode, tablePointer + 2 + roomIndex * 0x1b) != expectedTemplate || ItemStore.Word(data, 0x4d66) != 0)
             throw new NotSupportedException($"C2 level-{level} special-room spawn table variant is not recovered.");
-        ReadOnlySpan<byte> row = worldCode.AsSpan(tablePointer + 2, 0x1b);
+        ReadOnlySpan<byte> row = worldCode.AsSpan(tablePointer + 2 + roomIndex * 0x1b, 0x1b);
         bool supportedRow = expectedLevel switch
         {
             4 => row[14] == 6 && row[15] == 3 && row[16] == 29 && row[19] == 3 &&
@@ -208,6 +216,9 @@ internal static class EpisodeTwoSpecialRoomBuilder
             18 => row.SequenceEqual(new byte[] { 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 16, 132, 3, 0, 7, 2, 23, 0, 0, 0, 0, 0 }),
             19 => row.SequenceEqual(new byte[] { 24, 0, 9, 3, 3, 4, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }),
             20 => row.SequenceEqual(new byte[] { 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 16, 133, 3, 0, 7, 2, 24, 0, 0, 0, 0, 0 }),
+            21 => row.SequenceEqual(roomIndex == 0
+                ? new byte[] { 9, 0, 19, 0, 5, 5, 0, 0, 0, 0, 0, 0, 0, 0, 4, 13, 109, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }
+                : new byte[] { 21, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 13, 112, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }),
             _ => false
         };
         if (!supportedRow)
@@ -223,12 +234,12 @@ internal static class EpisodeTwoSpecialRoomBuilder
         EpisodeTwoSpecialRoomAsset asset = EpisodeTwoSpecialRoomCatalogRules.Read(
             image.Data(image.Segments[20]), expectedTemplate);
         int left = origin.X, top = origin.Y + (expectedLevel == 16 ? 1 : 0);
-        int right = left + (expectedLevel is 18 or 19 or 20 ? asset.Header[1] : 7);
-        int bottom = top + (expectedLevel is 18 or 19 or 20 ? asset.Header[0] : 7);
+        int right = left + (expectedLevel is >= 18 and <= 21 ? asset.Header[1] : 7);
+        int bottom = top + (expectedLevel is >= 18 and <= 21 ? asset.Header[0] : 7);
         uint state = random;
         try
         {
-            if (expectedLevel == 19) PopulateLevelNineteenRoomItem(image, data, items, objects, objectHandles, origin, row, ref state);
+            if (expectedLevel == 19 || expectedLevel == 21 && roomIndex == 0) PopulateFixedRoomItem(image, data, items, objects, objectHandles, origin, row, ref state);
             if (expectedLevel == 12) PopulateLevelTwelveRoomItems(image, data, items, objects, objectHandles, origin, row, ref state);
             if (expectedLevel == 14) PopulateLevelFourteenRoomItems(image, data, items, objects, objectHandles, origin, row, 0, ref state);
             if (expectedLevel == 14) PopulateLevelFourteenRoomItems(image, data, items, objects, objectHandles, origin, row, 1, ref state);
@@ -254,13 +265,10 @@ internal static class EpisodeTwoSpecialRoomBuilder
         finally { random = state; ItemStore.Put32(data, 0x4fca, random); }
         return true;
 
-        static void PopulateLevelNineteenRoomItem(NeImage image, byte[] data, ItemStore items,
+        static void PopulateFixedRoomItem(NeImage image, byte[] data, ItemStore items,
             IDictionary<byte, byte[]> objects, IDictionary<byte, ushort> objectHandles,
             MapPosition origin, ReadOnlySpan<byte> descriptor, ref uint state)
         {
-            if (!descriptor.SequenceEqual(new byte[]
-                { 24, 0, 9, 3, 3, 4, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }))
-                throw new NotSupportedException("C2 level-nineteen room item requires the captured native descriptor.");
             int cell = 0x0cf4 + ((origin.Y + descriptor[4]) * 64 + origin.X + descriptor[5]) * 3;
             byte index = data[cell];
             if (index == 0)
@@ -268,7 +276,7 @@ internal static class EpisodeTwoSpecialRoomBuilder
                 bool[] occupied = new bool[256];
                 foreach (byte existing in objects.Keys) occupied[existing] = true;
                 index = MapObjectAllocation.FindFreeSlot(occupied);
-                if (index == 0) throw new NotSupportedException("C2 level-nineteen room item has no free map-object slot.");
+                if (index == 0) throw new InvalidDataException("C2 fixed room item has no free map-object slot.");
                 byte[] mapObject = items.AllocateMapObject(out ushort handle);
                 objects.Add(index, mapObject);
                 objectHandles.Add(index, handle);
@@ -276,20 +284,20 @@ internal static class EpisodeTwoSpecialRoomBuilder
                 data[cell] = index;
             }
             if (!objects.TryGetValue(index, out byte[]? target) || target.Length != 8 || ItemStore.Word(target, 2) != 0)
-                throw new InvalidDataException("C2 level-nineteen room item target is unresolved or occupied.");
+                throw new InvalidDataException("C2 fixed room item target is unresolved or occupied.");
             ushort container = items.CreateContainer();
-            if (container == 0) throw new NotSupportedException("C2 level-nineteen room item container allocation failed.");
+            if (container == 0) throw new InvalidDataException("C2 fixed room item container allocation failed.");
             ItemStore.Put(target, 2, container);
             byte[] itemDefinitions = image.Data(image.Segments[11]);
             byte[] kindTables = image.Data(image.Segments[10]);
             byte[] spellPrices = image.Data(image.Segments[27]);
             byte[] contributions = image.Data(image.Segments[12]);
             ushort item = EpisodeTwoDungeonContainerPopulationBuilder.CreateItem(
-                descriptor[2], ItemStore.Word(descriptor, 10), ItemStore.Word(data, 0x3d98 + 19 * 36),
+                descriptor[2], ItemStore.Word(descriptor, 10), ItemStore.Word(data, 0x3d98 + ItemStore.Word(data, 0x96) * 36),
                 itemDefinitions, data, spellPrices, kindTables, contributions, items, ref state,
                 descriptor[3]);
             if (item == 0 || !items.Append(container, item, false))
-                throw new NotSupportedException("C2 level-nineteen room item insertion failed.");
+                throw new InvalidDataException("C2 fixed room item insertion failed.");
         }
 
         static void PopulateLevelTwelveRoomItems(NeImage image, byte[] data, ItemStore items,
@@ -530,7 +538,8 @@ internal static class EpisodeTwoSpecialRoomBuilder
              random == 0xf4eac9c6 && items.NextHandle == 0x6c74 && items.Records.Count == 12 &&
                 logicalHash == "9da0a8b371590001115f5e86fa5dadaeacf46810807949a504b5465cdb7f584e");
         if (image.Sha256 != "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e" ||
-            data.Length != 65536 || level is < 3 or > 20 || width != Math.Min(64, 24 + level * 8) || height != width ||
+            data.Length != 65536 || level is < 3 or > 21 || width != Math.Min(64, 24 + level * 8) || height != width ||
+            level == 21 && (data[0x4fce] != 0 || ItemStore.Word(data, 0x3d98 + level * 36) != 17) ||
             level == 20 && (data[0x4fce] != 0 || ItemStore.Word(data, 0x3d98 + level * 36) != 16) ||
             random != ItemStore.Read32(data, 0x4fca) || objects.Any(pair => pair.Key == 0) ||
             objects.Count != objectHandles.Count ||
@@ -628,21 +637,27 @@ internal static class EpisodeTwoSpecialRoomBuilder
     internal static bool ApplyCapturedRoom(NeImage image, byte[] data, ItemStore items,
         IDictionary<byte, byte[]> objects, IDictionary<byte, ushort> objectHandles, ref uint random,
         ushort expectedLevel, out MapPosition roomOrigin)
+        => ApplyRoomDescriptor(image, data, items, objects, objectHandles, ref random, expectedLevel, out roomOrigin, 0);
+
+    static bool ApplyRoomDescriptor(NeImage image, byte[] data, ItemStore items,
+        IDictionary<byte, byte[]> objects, IDictionary<byte, ushort> objectHandles, ref uint random,
+        ushort expectedLevel, out MapPosition roomOrigin, int roomIndex)
     {
         roomOrigin = default;
         ushort level = ItemStore.Word(data, 0x0096);
         short mapWidth = checked((short)Math.Min(64, 24 + level * 8)), mapHeight = mapWidth;
         if (image.Sha256 != "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e" ||
-            data.Length != 65536 || expectedLevel is not (3 or 4 or 6 or 8 or 10 or 12 or 14 or 16 or 18 or 19 or 20) || level != expectedLevel || ItemStore.Word(data, 0x0388) != mapWidth ||
+            data.Length != 65536 || expectedLevel is not (3 or 4 or 6 or 8 or 10 or 12 or 14 or 16 or 18 or 19 or 20 or 21) || level != expectedLevel || ItemStore.Word(data, 0x0388) != mapWidth ||
             ItemStore.Word(data, 0x038a) != mapHeight || random != ItemStore.Read32(data, 0x4fca))
             throw new NotSupportedException($"C2 special-room application is recovered only for captured descriptors.");
 
         byte[] worldCode = image.Data(image.Segments[7]);
         int tableOffset = 0x9f + level * 0x24;
-        ushort templateIndex = level switch { 3 => 20, 4 or 8 => 8, 6 => 14, 10 => 2, 12 => 18, 14 => 19, 16 => 23, 18 or 20 => 17, 19 => 24, _ => 0 };
+        ushort templateIndex = level switch { 3 => 20, 4 or 8 => 8, 6 => 14, 10 => 2, 12 => 18, 14 => 19, 16 => 23, 18 or 20 => 17, 19 => 24, 21 => (ushort)(roomIndex == 0 ? 9 : 21), _ => 0 };
         ushort tablePointer = ItemStore.Word(worldCode, tableOffset);
-        if (tablePointer == 0 || tablePointer + 0x1d > worldCode.Length ||
-            ItemStore.Word(worldCode, tablePointer) != 1 || ItemStore.Word(worldCode, tablePointer + 2) != templateIndex ||
+        if (tablePointer == 0 || tablePointer + roomIndex * 0x1b + 0x1d > worldCode.Length ||
+            ItemStore.Word(worldCode, tablePointer) != (level == 21 ? 2 : 1) ||
+            ItemStore.Word(worldCode, tablePointer + 2 + roomIndex * 0x1b) != templateIndex ||
             (level == 3 && worldCode.AsSpan(tablePointer + 4, 0x19).IndexOfAnyExcept((byte)0) >= 0) ||
             (level == 6 && !worldCode.AsSpan(tablePointer + 16, 11)
                 .SequenceEqual(new byte[] { 1, 16, 136, 5, 5, 5, 2, 19, 0, 0, 0 })) ||
