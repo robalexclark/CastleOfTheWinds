@@ -1016,29 +1016,38 @@ public static class ApplicationSaveSelfTest
                     20 => "acf36c3216ac2e35d84d3edbe56d2c8ba1c64cf3da32a03417605903bcc13108",
                     _ => throw new InvalidDataException()
                 };
-                foreach (var run in new[] { searching, resumedSearch })
+                foreach (var searchSession in new[] { searching, resumedSearch })
                 {
+                    var run = searchSession;
                     var repeat = run.Move(42);
                     AppendMovement(hash, run.World);
                     if (Convert.ToHexStringLower(hash.GetHashAndReset()) != expectedRepeat)
                         throw new InvalidDataException($"Level {floorLevel} repeated Search differs after reload={run == resumedSearch}: {repeat.Message}.");
                     if (floorLevel == 18)
                     {
-                        // Search twice, then revisit the cached Level 17 twice.
-                        string[] stairTurns =
+                        // Search twice, revisit Level 17 twice, then Search until the Ice Devil kills the player.
+                        string[] visitTurns =
                         [
                             "f18f55000f08f5995194133567ed1103c25fb5552403ce43fe0d7bb18bef6313",
                             "332521e578a2339d4898cf438c42b00345b51e9014972649a0f5d01960643ba3",
                             "7c5e54f809f170e60713f900087916df4e96a75ac6f53b1f08d77a9c4cd800f4",
                             "237f9392ed73533ee31823e2bb566febecdcbfcfb4c29b12c0d7772e7964daa9",
+                            "c09d2623b9f49f0979accc93b5cdebdb3b7c3963cf22382d9dd1104a482e5c7b",
+                            "7b5eccdd409f08d9962e51e8067e3c2e774be0c62a9a3914bdfa6af04f987c21",
+                            "47a7473b9e550034bc7108913fddf8dff186ea02d976155c20891c054ac1ca36",
+                            "36fa48ac0e161daadbce5a236088c402a7e94bd29c76da8f7c983bf177d3c00a",
                         ];
-                        for (int step = 0; step < stairTurns.Length; step++)
+                        for (int step = 0; step < visitTurns.Length; step++)
                         {
-                            run.Move((ushort)(9 + step % 2));
+                            var actionResult = run.Move((ushort)(step < 4 ? 9 + step % 2 : 42));
                             AppendMovement(hash, run.World);
-                            if (Convert.ToHexStringLower(hash.GetHashAndReset()) != stairTurns[step])
-                                throw new InvalidDataException($"Repeated staircase turn {step} differs from native.");
+                            if (Convert.ToHexStringLower(hash.GetHashAndReset()) != visitTurns[step])
+                                throw new InvalidDataException($"Level 18 revisit step {step} differs from native after reload={searchSession == resumedSearch}. {actionResult.Message}");
                             _ = run.Scene();
+                            if (searchSession == resumedSearch && step + 1 < visitTurns.Length)
+                                run = new EpisodeTwoStartSession(image,
+                                    EpisodeTwoApplicationSaveRecovery.CreateCold(image, run.EncodeApplicationSave()),
+                                    importedPartOne: false, showPartOneStory: false, movementAllowed: true, coldStartConnector: true);
                         }
                     }
                 }

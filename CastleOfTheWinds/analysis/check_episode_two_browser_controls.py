@@ -51,6 +51,17 @@ def check(browser, base, path):
             assert not read('#message').strip(), read('#message')
 
 
+    for hp in (45, 23, 6, -17):
+        key("s")
+        wait_for(lambda: read("#health").startswith(f"Health {hp}/") and (ready() if hp > 0 else
+                 browser.script("return document.activeElement.id === 'new-character'")),
+                 f"Ice Devil attack to {hp} HP")
+        message = read("#message")
+        assert ("freezes you!" if hp == 6 else "bites you!") in message, message
+        assert "You are interrupted!" in message, message
+    assert not ready()
+
+
 def main():
     path = api.ROOT / 'evidence/ghidra/episode-2-application-save-active-level-18.bin'
     with tempfile.TemporaryDirectory() as directory:
@@ -66,7 +77,7 @@ def main():
                     browser.close()
             finally:
                 api.stop_server(process)
-    print('PASS Episode II Firefox Search, save, fresh-process reload and stairs')
+    print('PASS Episode II Firefox Search, save, fresh-process reload, stairs and Ice Devil attacks')
 
 
 if __name__ == '__main__':

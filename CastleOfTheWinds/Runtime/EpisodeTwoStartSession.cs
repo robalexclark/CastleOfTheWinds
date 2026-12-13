@@ -4937,7 +4937,7 @@ public sealed class EpisodeTwoStartSession
         byte[][] actors = ReadScheduledActors(data, items);
         var actorMessages = new List<string>();
         if (!RunGeneratedFloorActors(data, stagedWorld, items, actors, new(x, y), actorMessages,
-                out _,
+                out _, stairArrival: true,
                 levelTenArrival: destinationLevel == 10 && destinationCacheHandle == 0,
                 allowCapturedRandomMoves: destinationCacheHandle != 0,
                 allowCapturedLevelFiveArrivalCaveBearClock: capturedLevelFourDownStair))
@@ -4983,6 +4983,7 @@ public sealed class EpisodeTwoStartSession
         bool allowCapturedLevelThirteenMixedTargetSentinel = false,
         bool allowCapturedLevelFourteenFrontier = false,
         bool levelTenArrival = false,
+        bool stairArrival = false,
         bool allowCapturedLevelFiveArrivalCaveBearClock = false)
     {
         actorActive = false;
@@ -5057,7 +5058,7 @@ public sealed class EpisodeTwoStartSession
             else if (actor[1] == 120)
             {
                 if (!EpisodeTwoCreatureMovementRules.TryRunSpecies120NoDueTurn(data, actor,
-                        image.Data(image.Segments[15]), terrainDefinitions, out actorActive) &&
+                        image.Data(image.Segments[15]), terrainDefinitions, out actorActive, stairArrival) &&
                     !RunGeneratedDefaultActor(data, stagedWorld, items, actor, actorTarget, now, messages))
                     throw new NotSupportedException($"C2 species120 due turn is unrecovered at ({actor[23]},{actor[22]}), flags 0x{ItemStore.Word(actor, 10):x4}, due 0x{due:x8}, world 0x{now:x8}, RNG 0x{ItemStore.Read32(data, 0x4fca):x8}.");
             }
@@ -6680,10 +6681,18 @@ public sealed class EpisodeTwoStartSession
         int handlerPlayerCell = 0x0cf2 + (handlerPlayer.Y * 64 + handlerPlayer.X) * 3;
         bool seesPlayerAtHandlerEntry = handlerLineOfSight &&
             (handlerDistance < handlerRange || (data[handlerPlayerCell + 1] & 4) != 0);
-        // Episode II segment 16, 2b9e-2bb6. Only the ordinary pursuit branch is supported.
-        if (actor[1] == 120 && due < now &&
-            (!seesPlayerAtHandlerEntry || handlerDistance <= 1 || Word(actor, 32) != 0 || Next(100) < 20))
-            return false;
+        // Ice Devil, segment 16 at 2b9e. A visible target can trigger a single freeze.
+        if (actor[1] == 120 && due < now)
+        {
+            if (!seesPlayerAtHandlerEntry || handlerDistance == 1) return false;
+            if (Word(actor, 32) == 0 && Next(100) < 20)
+            {
+                actor[26] = 0;
+                EpisodeTwoCreatureAttackActions.RunDescriptor(data, actor, image, messages, [6, 4, 6, 0x81]);
+                ItemStore.Put(actor, 32, 1);
+                return true;
+            }
+        }
         if (actor[1] == 96 && due < now && MovementRules.GetDistance(
                 new(actor[23], actor[22]), actorTarget) == 1)
         {
@@ -6880,7 +6889,7 @@ public sealed class EpisodeTwoStartSession
                     : seesPlayerAtHandlerEntry;
                 bool overlappingCapturedHornedDevil = allowCapturedSpecialDescriptor && Word(data, 0x0096) == 20 &&
                     actor[1] == 119 && distance == 0;
-                bool inMeleeRange = coldStartConnector && distance == 0 && actor[1] is 115 or 22 or 113 &&
+                bool inMeleeRange = coldStartConnector && distance == 0 && actor[1] is 115 or 22 or 113 or 120 &&
                     data[playerCell] is 0x12 or 0x13;
                 if ((visible && distance == 1) || overlappingCapturedHornedDevil)
                     inMeleeRange = true;

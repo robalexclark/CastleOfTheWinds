@@ -5,7 +5,7 @@ using System.Buffers.Binary;
 public static class EpisodeTwoCreatureMovementRules
 {
     public static bool TryRunSpecies120NoDueTurn(byte[] data, byte[] actor,
-        byte[] creatureDefinitions, byte[] terrainDefinitions, out bool active)
+        byte[] creatureDefinitions, byte[] terrainDefinitions, out bool active, bool stairArrival)
     {
         active = false;
         if (data.Length != 65536 || actor.Length < 38 || creatureDefinitions.Length < 0xbd + 121 * 0x12 ||
@@ -32,7 +32,7 @@ public static class EpisodeTwoCreatureMovementRules
         }
         uint now = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x3d0a));
         // An actor sharing the arrival stair synchronizes without pursuing the player.
-        if (distance == 0 && flags == 0x050f && data[0x0cf2 + (origin.Y * 64 + origin.X) * 3] is 18 or 19)
+        if (stairArrival && distance == 0 && flags == 0x050f && data[0x0cf2 + (origin.Y * 64 + origin.X) * 3] is 18 or 19)
         {
             actor[11] &= 0xfe;
             BinaryPrimitives.WriteUInt32LittleEndian(actor.AsSpan(14), now);

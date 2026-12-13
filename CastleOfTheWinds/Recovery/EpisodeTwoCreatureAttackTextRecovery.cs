@@ -84,6 +84,7 @@ internal static class EpisodeTwoCreatureAttackTextRecovery
         ushort verb = type switch
         {
             1 => 0x217,
+            2 => 0x218,
             5 or 6 or 7 => 0x21a,
             20 => 0x221,
             21 => 0x222,
