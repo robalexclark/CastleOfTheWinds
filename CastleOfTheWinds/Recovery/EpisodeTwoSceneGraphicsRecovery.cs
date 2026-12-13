@@ -44,7 +44,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
     {
         byte[] data = world.Player.Data;
         ushort level = Word(data, 0x96);
-        bool freshDungeon = level is 4 or 5 && data[0x4fce] == 0 || level == 3 && HasOffMapActors(world);
+        bool freshDungeon = level is 4 or 5 && data[0x4fce] == 0 || IsLevelFiveStairDeath(data, level) || level == 3 && HasOffMapActors(world);
         if ((level <= 2 || freshDungeon || level is >= 6 and <= 20) && ReadExecutableScene(image, world, level) is { } sceneGraphics)
             return sceneGraphics;
 #if GAME_DISTRIBUTION
@@ -385,6 +385,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
         List<SceneDraw> draws = [];
         Dictionary<int, List<SceneDraw>> repaints = [];
         List<byte[]> seenActors = [];
+        bool levelFiveStairDeath = IsLevelFiveStairDeath(world.Player.Data, level);
         // 1088:0756 coalesces plain terrain within one row. Decorated tiles get their own background.
         int width = level == 2 ? 64 : world.Width, height = level == 2 ? 40 : world.Height;
         for (short y = 0; y < height; y++)
@@ -408,13 +409,13 @@ public static class EpisodeTwoSceneGraphicsRecovery
             if (level >= 3)
             {
                 if (level == 4 && world.Player.Data[0x4fce] != 0 && tile is not (0 or 1 or 2 or 16 or 17 or 18 or 19 or 34 or >= 38 and <= 41 or 61 or 65 or 68)) return null;
-                if (level >= 5 && !(level == 5 && world.Player.Data[0x4fce] == 0 || level == 6 && world.Player.Data[0x4fce] is 0 or 4) && tile is not (0 or 1 or 18 or 19 or 34) && !(level is 8 or 9 && tile == 37) &&
+                if (level >= 5 && !levelFiveStairDeath && !(level == 5 && world.Player.Data[0x4fce] == 0 || level == 6 && world.Player.Data[0x4fce] is 0 or 4) && tile is not (0 or 1 or 18 or 19 or 34) && !(level is 8 or 9 && tile == 37) &&
                     !(level == 16 && tile == 25) &&
                     !(level == 18 && tile == 37) &&
                     !(level == 19 && tile is 38 or 41) &&
                     !(level == 10 && tile is 2 or 16 or 25 or 31 or >= 38 and <= 41 or 61 or >= 65 and <= 68)) return null;
                 if (tile is 121 or 140) { x++; continue; }
-                if ((level == 3 || level is 4 or 5 && world.Player.Data[0x4fce] == 0 || level == 6 && world.Player.Data[0x4fce] is 0 or 4) && tile is not (0 or 1 or 2 or 3 or 4 or 7 or 8 or 9 or 11 or 15 or 16 or 17 or 18 or 19 or 25 or 34 or 35 or >= 37 and <= 41 or 60 or 74 or
+                if ((levelFiveStairDeath || level == 3 || level is 4 or 5 && world.Player.Data[0x4fce] == 0 || level == 6 && world.Player.Data[0x4fce] is 0 or 4) && tile is not (0 or 1 or 2 or 3 or 4 or 7 or 8 or 9 or 11 or 15 or 16 or 17 or 18 or 19 or 25 or 34 or 35 or >= 37 and <= 41 or 60 or 74 or
                                  87 or 88 or 89 or >= 97 and <= 102 or >= 132 and <= 139)) return null;
             }
             int definition = 0xf5 + tile * 4;
@@ -686,6 +687,10 @@ public static class EpisodeTwoSceneGraphicsRecovery
         }
         return fixture;
     }
+
+    static bool IsLevelFiveStairDeath(byte[] data, ushort level) =>
+        level == 5 && data[0x4fce] == 4 && data[0x4e22] < 64 && data[0x4e23] < 64 &&
+        data[0xcf2 + (data[0x4e22] * 64 + data[0x4e23]) * 3] == 0x13;
 
     static bool HasOffMapActors(RecoveredEpisodeTwoStartWorld world)
     {

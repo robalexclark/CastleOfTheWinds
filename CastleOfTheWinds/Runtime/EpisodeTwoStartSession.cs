@@ -5126,6 +5126,8 @@ public sealed class EpisodeTwoStartSession
                     throw new NotSupportedException($"C2 species24 due turn is unrecovered at ({actor[23]},{actor[22]}), flags 0x{ItemStore.Word(actor, 10):x4}, due 0x{due:x8}, world 0x{now:x8}, RNG 0x{ItemStore.Read32(data, 0x4fca):x8}.");
                 actorActive = true;
             }
+            else if (Word(data, 0x96) == 5 && data[0x4fce] == 0 && actor[1] == 96 && due > now && (actor[10] & 1) != 0)
+                continue;
             else if (levelTenArrival && actor[1] is 22 or 23 or 96 && due >= now)
             {
                 // Inactive arrivals synchronize to the floor clock. Active ones keep their deadline.
@@ -6528,11 +6530,44 @@ public sealed class EpisodeTwoStartSession
         int cell = 0x0cf2 + (destination.Y * 64 + destination.X) * 3;
         byte objectIndex = data[cell + 2];
         byte[] actor = items.Record(actorHandle);
-        // A floor item shares its map record with the arriving creature.
+        bool freshReturn = Word(data, 0x96) == 5 && data[0x4fce] == 0 && data[cell] == 0x13;
+        bool CanShare(byte index) => stagedWorld.MapObjects.TryGetValue(index, out var record) &&
+            Word(record, 0) == 0 && Word(record, 2) != 0;
+
+        // CASTLE2 can overwrite the resident's map link while retaining it in
+        // turn order. Keep the resident and find the nearest connected floor.
+        if (freshReturn && objectIndex != 0 && (data[cell + 1] & 1) == 0 &&
+            stagedWorld.MapObjects.TryGetValue(objectIndex, out var landing) && Word(landing, 0) != 0)
+        {
+            var seen = new HashSet<MapPosition> { destination };
+            var pending = new Queue<MapPosition>();
+            pending.Enqueue(destination);
+            while (pending.TryDequeue(out var origin))
+            {
+                if (origin != destination)
+                {
+                    int candidate = 0x0cf2 + (origin.Y * 64 + origin.X) * 3;
+                    byte index = data[candidate + 2];
+                    if (index == 0 || CanShare(index))
+                    {
+                        destination = origin;
+                        cell = candidate;
+                        objectIndex = index;
+                        break;
+                    }
+                }
+                for (ushort action = 1; action <= 8; action++)
+                {
+                    if (MovementRules.GetDestination(action, origin) is not MapPosition next ||
+                        next.X < 0 || next.X >= stagedWorld.Width || next.Y < 0 || next.Y >= stagedWorld.Height ||
+                        !seen.Add(next)) continue;
+                    int adjacent = 0x0cf2 + (next.Y * 64 + next.X) * 3;
+                    if (data[adjacent] == 1 && (data[adjacent + 1] & 1) == 0) pending.Enqueue(next);
+                }
+            }
+        }
         if (data[cell] == 0x10 || objectIndex != 0 &&
-            (Word(data, 0x96) != 5 || data[0x4fce] != 0 || data[cell] != 0x13 ||
-             !stagedWorld.MapObjects.TryGetValue(objectIndex, out var existing) ||
-             Word(existing, 0) != 0 || Word(existing, 2) == 0 || (data[cell + 1] & 1) != 0))
+            (!freshReturn || !CanShare(objectIndex) || (data[cell + 1] & 1) != 0))
             throw new NotSupportedException("C2 stair actor arrival on a special or occupied cell is not recovered.");
         if (objectIndex != 0)
             ItemStore.Put(stagedWorld.MapObjects[objectIndex], 0, actorHandle);

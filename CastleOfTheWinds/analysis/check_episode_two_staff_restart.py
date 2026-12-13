@@ -335,26 +335,42 @@ def check_fresh_six(base, server, five, fields):
         finally:
             stop_server(process)
 
-    # Native actor transfer reuses the landing object's item list.
-    process, host = start_server('1993-08-07T14:22:06+00:00')
-    try:
-        path, _ = load_floor(host, saved)
-        result = request(host, path + '/move', {'action': 9})
-        assert result['message'] == 'The Huge Lizard bites you!'
-        arrival = result['state']
-        check(arrival, (5, 12, 8, 7476, 8), '4acf241287a5d01cdb8869f111e7df3e9beb42cf4f46c0c632ef75dcc8e658c9')
-        assert [item['name'] for item in arrival['ground']] == ['Large Wooden Shield']
-        frame = request(host, path + '/scene')['operations']
-        stream = request(host, path + '/save', binary_response=True)
-        check_native_floor(stream, '--check-six-shield')
-        again, other = load_floor(base, stream)
-        # The loader allocates a new item handle. Compare all other fields.
-        def without_handles(state):
-            return dict(comparable_floor(state), ground=[dict(item, handle=None) for item in state['ground']])
-        assert without_handles(other) == without_handles(arrival)
-        assert request(base, again + '/scene')['operations'] == frame
-    finally:
-        stop_server(process)
+    # The original can leave two creatures on one stair with only one map link.
+    # Keep both creatures mapped, along with any items already on the stairs.
+    for second, x, y, hp, item, digest in (
+        (1, 38, 2, 6, 'Mace', '74683158f8f5c8a26204942316a7d8c1ae600b08c20d53f8293fc716e00e22d9'),
+        (6, 12, 8, 8, 'Large Wooden Shield', '4acf241287a5d01cdb8869f111e7df3e9beb42cf4f46c0c632ef75dcc8e658c9'),
+        (11, 38, 2, 10, 'Mace', '5bb270ec841cce8278e2ef3e7795cfbfeb44e17f7f53979e0c4b408b048985e4'),
+        (29, 38, 2, 0, None, '6735973643234dfcbf8ecac5358d8fa2dab8719d326ef03ff36dcea4af426a9f'),
+        (55, 12, 7, 10, 'Suit of Studded Leather Armor', 'fb74379658da45a0c66b545c5e9801d83459711c48fc17a7622235cd7fa1697b'),
+        (57, 12, 7, 10, 'Suit of Studded Leather Armor', '34765d89b3aa743af36172d408bb0b281d07569411905e425f012a8752ed17d5'),
+    ):
+        process, host = start_server(f'1993-08-07T14:22:{second:02}+00:00')
+        try:
+            path, _ = load_floor(host, saved)
+            result = request(host, path + '/move', {'action': 9})
+            arrival = result['state']
+            check(arrival, (5, x, y, 7476, hp), digest, 'Killed by a Large Snake' if not hp else None)
+            frame = request(host, path + '/scene')['operations']
+            if not hp:
+                assert len(frame) == 1265
+                assert result['message'] == 'The Gelatinous Glob hits you!\nThe Large Snake bites you!'
+                continue
+            assert [entry['name'] for entry in arrival['ground']] == [item]
+            stream = request(host, path + '/save', binary_response=True)
+            if second == 6:
+                assert result['message'] == 'The Huge Lizard bites you!'
+                check_native_floor(stream, '--check-six-shield')
+            if second == 1:
+                check_native_floor(stream, '--check-six-occupied')
+            again, other = load_floor(base, stream)
+            # The loader allocates a new item handle. Compare all other fields.
+            def without_handles(state):
+                return dict(comparable_floor(state), ground=[dict(entry, handle=None) for entry in state['ground']])
+            assert without_handles(other) == without_handles(arrival)
+            assert request(base, again + '/scene')['operations'] == frame
+        finally:
+            stop_server(process)
 
     upstairs, _ = load_floor(base, saved)
     result = request(base, upstairs + '/move', {'action': 9})
