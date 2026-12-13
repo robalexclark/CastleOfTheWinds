@@ -3558,7 +3558,7 @@ public sealed class EpisodeTwoStartSession
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsIceDevil(targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsFrostGiantOrMagmaElemental(Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourteenThief(Word(data, 0x0096), targetRecord) ||
-                    EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeCarrionCreeper(Word(data, 0x0096), targetRecord) ||
+                    (Word(data, 0x96) == 3 || Word(data, 0x96) == 14 && data[0x4fce] == 0) && EpisodeTwoGeneratedPlayerMeleeActions.IsCarrionCreeper(targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeManticore(Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeViper(Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeWildDog(Word(data, 0x0096), targetRecord) ||
@@ -5101,7 +5101,7 @@ public sealed class EpisodeTwoStartSession
             else if (coldStartConnector && Word(data, 0x0096) == 15 && actor[1] == 118 &&
                      Word(actor, 24) == ushort.MaxValue && due >= now)
                 continue;
-            else if ((coldStartConnector || Word(data, 0x96) == 14 && data[0x4fce] == 0) && (Word(data, 0x0096), actor[1], actor.Length) is (14, 0, 38) or (15, 22, 42) or
+            else if ((coldStartConnector || Word(data, 0x96) == 14 && data[0x4fce] is 0 or 4) && (Word(data, 0x0096), actor[1], actor.Length) is (14, 0, 38) or (15, 22, 42) or
                      (18, 23 or 132, 42) or (19, 121, 42) or (20, 133, 42) &&
                      Word(actor, 10) is 14 or 0x10e && due <= now &&
                      Word(actor, 24) == ushort.MaxValue && (Word(actor, 8) == 0 || items.Records.ContainsKey(Word(actor, 8))) &&

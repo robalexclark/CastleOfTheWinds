@@ -94,6 +94,7 @@ internal static class EpisodeTwoDungeonTrapActions
             level is 8 or 9 && kind == 18 || level == 7 && kind == 16 || level == 8 && kind == 17 ||
             level == 18 && kind is 4 or 10 ||
             (level == 20 || level == 11 && data[0x4fce] == 0) && kind == 6 ||
+            level == 14 && data[0x4fce] == 0 && kind == 19 ||
             level == 13 && kind is 5 or 13 ||
             level == 12 && kind is 2 or 8;
     }
@@ -108,7 +109,8 @@ internal static class EpisodeTwoDungeonTrapActions
         int cell = Cell(position);
         if (data[cell + 2] != index || !objects.TryGetValue(index, out byte[]? trap) ||
             trap.Length < 5 || (trap[4] & 0x7f) is not (1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21) ||
-            (((trap[4] & 0x7f) is 19 or 20) && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is not (3 or 4 or 5)) ||
+            (((trap[4] & 0x7f) is 19 or 20) && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is not (3 or 4 or 5) &&
+                !(data[0x4fce] == 0 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) == 14 && (trap[4] & 0x7f) == 19)) ||
             ((trap[4] & 0x7f) == 16 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is not (>= 3 and <= 5 or 7 or 8)) ||
             ((trap[4] & 0x7f) == 17 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is not (>= 3 and <= 5 or 8)) ||
             ((trap[4] & 0x7f) == 13 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is not (>= 3 and <= 5 or 13) &&

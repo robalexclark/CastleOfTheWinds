@@ -95,7 +95,10 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000081"));
 
     internal static bool SupportsLevelThreeCarrionCreeper(ushort level, ReadOnlySpan<byte> actor) =>
-        level == 3 && actor.Length == 38 && actor[1] == 95 && actor[18] == 1 &&
+        level == 3 && IsCarrionCreeper(actor);
+
+    internal static bool IsCarrionCreeper(ReadOnlySpan<byte> actor) =>
+        actor.Length == 38 && actor[1] == 95 && actor[18] == 1 &&
         actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000026"));
 
     internal static bool SupportsLevelThreeManticore(ushort level, ReadOnlySpan<byte> actor) =>
@@ -279,7 +282,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool levelNineCreature = SupportsLevelNineCreature(level, actor);
         bool freshTenTarget = data[0x4fce] == 0 && SupportsFreshLevelTenMelee(level, actor);
         bool freshDeepTarget = data[0x4fce] == 0 && (SupportsFreshLevelTwelveMelee(level, actor) ||
-            level == 13 && IsBrownBear(actor));
+            level == 13 && IsBrownBear(actor) || level == 14 && IsCarrionCreeper(actor));
         bool levelSixPlayerMelee = freshTenTarget || freshDeepTarget || SupportsLevelSixPlayerMelee(level, actor) || level is 6 or 8 or 10 && (levelThreeWildDog || levelThreeTrapdoorSpider);
         bool capturedReturnedLevelFourMelee = SupportsReturnedLevelFourMeleeCreature(level, data, actor);
         bool supportedSpecies = actor.Length is 38 or 50 &&

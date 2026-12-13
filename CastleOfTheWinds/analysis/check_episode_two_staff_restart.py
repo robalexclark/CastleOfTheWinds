@@ -812,6 +812,18 @@ def check_fourteen_descent(server, restart_server, thirteen, check):
     again, restored = load_floor(restart_server, saved)
     assert comparable_floor(landing) == comparable_floor(restored)
     assert frame and request(restart_server, again + '/scene')['operations'] == frame
+    for actions, expected, digest, cause, message in (
+        ((1, 1, 1), (14, 7, 21, 19626, 0), '710558459994496f9edec65762c2b2bcd574c34031dec24e216c8208ad616ca4',
+         'Killed by a Carrion Creeper', 'You barely hit the Carrion Creeper.\nThe Carrion Creeper attacks you 6 times and hits you 1 time!'),
+        ((5,), (14, 7, 24, 19551, -11), '7c39870ac8c524ced09e0cc0a1eaf16ee77172e932567a9929b8e8f399e4c76e',
+         'Killed by a glyph of warding', 'You trigger a hidden glyph!'),
+    ):
+        encounter, _ = load_floor(restart_server, saved)
+        for action in actions:
+            step = request(restart_server, encounter + '/move', {'action': action})
+        check(step['state'], expected, digest, cause)
+        assert step['message'] == message
+        assert request(restart_server, encounter + '/scene')['operations']
     walk, _ = load_floor(restart_server, saved)
     north = request(restart_server, walk + '/move', {'action': 1})['state']
     check(north, (14, 7, 22, 19551, 2), 'c11ee27f2d2e4c9d312e1706ee7d70471d11829662e3170b23aec2ab5a3c5e7a')

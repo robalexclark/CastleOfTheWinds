@@ -1,6 +1,6 @@
 from pathlib import Path
 import sys
-RESUME_SAVE = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] in ("--check-level-two-resume", "--check-fresh-staff", "--check-level-three", "--check-fresh-town", "--check-fresh-corridor", "--check-fresh-encounter", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day", "--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east", "--check-twelve-wight", "--check-thirteen-entry", "--check-twelve-follower", "--check-twelve-full", "--check-fourteen-entry") else None
+RESUME_SAVE = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] in ("--check-level-two-resume", "--check-fresh-staff", "--check-level-three", "--check-fresh-town", "--check-fresh-corridor", "--check-fresh-encounter", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day", "--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east", "--check-twelve-wight", "--check-thirteen-entry", "--check-twelve-follower", "--check-twelve-full", "--check-fourteen-entry", "--check-fourteen-creeper", "--check-fourteen-glyph") else None
 FRESH_CASE = sys.argv[1] if RESUME_SAVE else None
 MULTICACHE_PROBE = sys.argv[1:] == ["--native-multicache"]
 ACTIVE_LEVEL_PROBE = sys.argv[1:] in (["--native-active-floor"], ["--native-active-floor-cold"],
@@ -746,7 +746,7 @@ run_code = '''        if C2_WRITER_PROBE:
             heap.clear(); namespace["global_blocks"].clear()
             # Use the generated-floor cold probe heap for the larger fresh Level 3 object graph.
             namespace["next_handle"], namespace["next_pointer"] = 0x6000, 0xD000 if FRESH_CASE in ("--check-fresh-staff", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day") else 0xF000
-            if FRESH_CASE in ("--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east", "--check-twelve-wight", "--check-thirteen-entry", "--check-twelve-follower", "--check-twelve-full", "--check-fourteen-entry"):
+            if FRESH_CASE in ("--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east", "--check-twelve-wight", "--check-thirteen-entry", "--check-twelve-follower", "--check-twelve-full", "--check-fourteen-entry", "--check-fourteen-creeper", "--check-fourteen-glyph"):
                 # Use packed allocations from the first record. The fixed 512-byte slots
                 # for handles below 0x6060 leave too little space for these larger floors.
                 namespace["next_handle"], namespace["next_pointer"] = 0x6060, 0x7000
@@ -833,6 +833,8 @@ run_code = '''        if C2_WRITER_PROBE:
                     "--check-twelve-wight": (12, 25, 38, 2, 19326, 68),
                     "--check-five-search": (5, 23, 25, 10, 5901, 22),
                 }
+                for encounter in ("--check-fourteen-creeper", "--check-fourteen-glyph"):
+                    floors[encounter] = floors["--check-fourteen-entry"]
                 if FRESH_CASE in floors:
                     level, row, column, health, clock, count = floors[FRESH_CASE]
                     assert cpu.reg_read(namespace["UC_X86_REG_AX"]) == 1
@@ -849,9 +851,9 @@ run_code = '''        if C2_WRITER_PROBE:
                     assert struct.unpack_from("<H", cold_data, roster)[0] == count
                     if FRESH_CASE in ("--check-six-return", "--check-six-shield", "--check-six-occupied"):
                         assert namespace["next_handle"] <= 0x7000 and namespace["next_pointer"] <= 0xd000
-                    if FRESH_CASE in ("--check-seven-entry", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east", "--check-twelve-wight", "--check-thirteen-entry", "--check-twelve-follower", "--check-twelve-full", "--check-fourteen-entry"):
+                    if FRESH_CASE in ("--check-seven-entry", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east", "--check-twelve-wight", "--check-thirteen-entry", "--check-twelve-follower", "--check-twelve-full", "--check-fourteen-entry", "--check-fourteen-creeper", "--check-fourteen-glyph"):
                         poison = pointer_at(0x040c)
-                        remaining = {"--check-eight-day": 7, "--check-nine-entry": 6, "--check-ten-entry": 6, "--check-eleven-entry": 7, "--check-twelve-entry": 6, "--check-twelve-east": 6, "--check-twelve-wight": 6, "--check-thirteen-entry": 6, "--check-twelve-follower": 6, "--check-twelve-full": 6, "--check-fourteen-entry": 6}.get(FRESH_CASE, 8)
+                        remaining = {"--check-eight-day": 7, "--check-nine-entry": 6, "--check-ten-entry": 6, "--check-eleven-entry": 7, "--check-twelve-entry": 6, "--check-twelve-east": 6, "--check-twelve-wight": 6, "--check-thirteen-entry": 6, "--check-twelve-follower": 6, "--check-twelve-full": 6, "--check-fourteen-entry": 6, "--check-fourteen-creeper": 6, "--check-fourteen-glyph": 6}.get(FRESH_CASE, 8)
                         assert cold_data[poison:poison + 14] == bytes.fromhex(f"01000100{remaining:02x}002000010000000000")
                     if FRESH_CASE == "--check-ten-healed":
                         assert cold_data[0x040c:0x040e] == bytes(2)
@@ -871,6 +873,31 @@ run_code = '''        if C2_WRITER_PROBE:
                         table = struct.unpack_from("<I", stream, 28)[0]
                         start, end = struct.unpack_from("<II", stream, table + cached * 4)
                         assert bytes(cpu.mem_read(block["segment"] * 16 + block["offset"], block["length"])) == stream[start:end]
+                    if FRESH_CASE in ("--check-fourteen-creeper", "--check-fourteen-glyph"):
+                        # Original load ignores C2R1. Align only the generator for the turn comparison.
+                        assert cold_data[0x4fca:0x4fce] == cold_baseline[0x4fca:0x4fce]
+                        offset = struct.unpack_from("<H", stream, 12)[0]
+                        assert stream[offset+56:offset+64] == b"C2R1" + bytes.fromhex("6e129dce")
+                        cpu.mem_write(data_base + 0x4fca, stream[offset+60:offset+64])
+                        creeper = FRESH_CASE == "--check-fourteen-creeper"
+                        for action in ((1, 1, 1) if creeper else (5,)):
+                            cpu.mem_write(data_base + 0xf800, struct.pack("<3H", 0xfff0, data_selector, action))
+                            for reg, value in (("CS", segments[5]["address"] >> 4), ("DS", data_selector),
+                                               ("SS", data_selector), ("BP", 0xfc00), ("SP", 0xf800)):
+                                cpu.reg_write(namespace["UC_X86_REG_" + reg], value)
+                            cpu.emu_start(segments[5]["address"], data_base + 0xfff0, count=3000000)
+                            assert cpu.reg_read(namespace["UC_X86_REG_CS"]) == data_selector
+                            assert cpu.reg_read(namespace["UC_X86_REG_IP"]) == 0xfff0
+                        end = bytes(cpu.mem_read(data_base, 65536))
+                        assert end[0x4fce] == 4 and end[0x4e22:0x4e24] == bytes([21 if creeper else 24, 7])
+                        assert struct.unpack_from("<h", end, 0x4e02)[0] == (0 if creeper else -11)
+                        assert struct.unpack_from("<I", end, 0x3d0a)[0] == (19626 if creeper else 19551)
+                        assert end[0x4e94:0x4ee4].split(bytes(1))[0] == (
+                            b"Killed by a Carrion Creeper" if creeper else b"Killed by a glyph of warding")
+                        assert namespace["status_calls"] == (
+                            [[0, "You barely hit the Carrion Creeper."],
+                             [1, "The Carrion Creeper attacks you 6 times and hits you 1 time!"]]
+                            if creeper else [[0, "You trigger a hidden glyph!"]])
                     if FRESH_CASE in ("--check-twelve-follower", "--check-twelve-full"):
                         piles = ([(1, 53, 115, "0800000000000000")] if FRESH_CASE == "--check-twelve-follower"
                                  else [(24, 23, 8, "020b900100000000"), (56, 2, 115, "0105e80300000000")])
