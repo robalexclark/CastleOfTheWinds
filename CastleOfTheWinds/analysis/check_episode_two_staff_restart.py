@@ -629,6 +629,14 @@ def check_fresh_ten(base, server, nine, check):
     assert hit['message'] == 'You hit the Walking Corpse!\nThe Walking Corpse hits you!'
     check(hit['state'], (10, 52, 39, 10826, -4), 'ba236d7b607bc811c2c927d6db0de5157c8956eb0719dc5f54347902c1663ae8',
           'Killed by a Walking Corpse')
+    for direction, target in ((1, 'Gruesome Troll'), (3, 'Viper')):
+        again, _ = load_floor(base, ten)
+        request(base, again + '/move', {'action': 2})
+        hit = request(base, again + '/move', {'action': direction})
+        assert hit['message'] == (f'You hit the {target}!\nThe Viper poisons you!\n'
+                                  'The Wild Dog attacks you 2 times and claws you 1 time!\nThe Wild Dog bites you!')
+        check(hit['state'], (10, 52, 45, 10676, 0), '866f25326f968d63103ecafa2c38a9730853ec7e978e4f666e0faf0f9df6c065',
+              'Killed by a Wild Dog')
     # The original marks poison death before regeneration restores one HP.
     again, _ = load_floor(base, ten)
     for action in (2, 2, 2, 8, 1, 1, 8):
