@@ -914,7 +914,7 @@ run_code = '''        if C2_WRITER_PROBE:
                             actions = (1, 1) if level == 17 else EIGHTEEN_ACTIONS
                             if level == 18 and actions == (5, 5):
                                 namespace["story_page_mode"] = True
-                                namespace["story_page_data"][14] = KING_SPEECH.read_bytes()
+                                namespace["story_page_data"][14] = namespace["source"][0xec520:0xec700]
                             if ENCOUNTER:
                                 berserker = ENCOUNTER == "--check-seventeen-berserker"
                                 actions = map(int, "2233333334443333333322222287777778111888" if berserker else "2233333334443333333322222287777778187887")
@@ -1209,5 +1209,4 @@ sys.argv[:] = [str(source_path), "--native-page15-save"]
 exec(compile(source, str(source_path), "exec"), {
     "__file__": str(source_path), "__name__": "__main__", "UC_HOOK_MEM_WRITE": UC_HOOK_MEM_WRITE,
     "UC_HOOK_CODE": UC_HOOK_CODE, "MULTICACHE_PROBE": MULTICACHE_PROBE, "RESUME_SAVE": RESUME_SAVE, "FRESH_CASE": FRESH_CASE, "ENCOUNTER": ENCOUNTER, "EIGHTEEN_ACTIONS": EIGHTEEN_ACTIONS,
-    "KING_SPEECH": Path(__file__).resolve().parents[1] / "recovered/episode-2/resource-1075-custom-260.bin",
 })
