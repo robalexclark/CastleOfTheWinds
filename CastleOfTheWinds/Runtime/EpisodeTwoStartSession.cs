@@ -6589,10 +6589,12 @@ public sealed class EpisodeTwoStartSession
         bool CanShare(byte index) => stagedWorld.MapObjects.TryGetValue(index, out var record) &&
             Word(record, 0) == 0 && Word(record, 2) != 0;
 
+        // A full table can still accommodate a follower on an item-only tile.
+        bool needsSharedSlot = freshLanding && stagedWorld.ObjectHandles.Count == byte.MaxValue;
         // CASTLE2 can overwrite the resident's map link while retaining it in
         // turn order. Keep the resident and find the nearest connected floor.
-        if (freshLanding && objectIndex != 0 && stagedWorld.MapObjects.ContainsKey(objectIndex) &&
-            ((data[cell + 1] & 1) != 0 || !CanShare(objectIndex)))
+        if (freshLanding && (objectIndex == 0 ? needsSharedSlot :
+            stagedWorld.MapObjects.ContainsKey(objectIndex) && ((data[cell + 1] & 1) != 0 || !CanShare(objectIndex))))
         {
             var seen = new HashSet<MapPosition> { destination };
             var pending = new Queue<MapPosition>();
@@ -6603,7 +6605,7 @@ public sealed class EpisodeTwoStartSession
                 {
                     int candidate = 0x0cf2 + (origin.Y * 64 + origin.X) * 3;
                     byte index = data[candidate + 2];
-                    if (index == 0 || CanShare(index))
+                    if (index == 0 ? !needsSharedSlot : CanShare(index))
                     {
                         destination = origin;
                         cell = candidate;

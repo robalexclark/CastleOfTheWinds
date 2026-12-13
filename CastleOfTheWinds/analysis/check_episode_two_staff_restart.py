@@ -745,9 +745,29 @@ def check_eleven_layouts(healed, restart_server, check):
                 assert comparable(restored) == comparable(second)
                 assert frame and request(restart_server, reloaded + '/scene')['operations'] == frame
                 check_twelve_encounters(server, restart_server, twelve, check)
+                check_full_table_follower(saved, restart_server, check)
                 check_thirteen_descent(saved, restart_server, check)
         finally:
             stop_server(process)
+
+
+def check_full_table_follower(eleven, restart_server, check):
+    process, server = start_server('1993-08-07T14:23:03Z')
+    try:
+        path, _ = load_floor(server, eleven)
+        for action in (5, 5, 5, 10):
+            landing = request(server, path + '/move', {'action': action})['state']
+        check(landing, (12, 5, 56, 19251, 2), 'f54e957663ff508e6220b9439f6b8f76e775f9a1f31400a766eecf3732cfda60')
+        frame = request(server, path + '/scene')['operations']
+        saved = request(server, path + '/save', binary_response=True)
+        again, restored = load_floor(restart_server, saved)
+        assert comparable_floor(landing) == comparable_floor(restored)
+        assert frame and request(restart_server, again + '/scene')['operations'] == frame
+        for host, game in ((server, path), (restart_server, again)):
+            north = request(host, game + '/move', {'action': 1})['state']
+            check(north, (12, 5, 55, 19276, 2), '1545771f364cf6bae1841184bbe2cf7be5e43a240e4c0bd0dec5e661a2a435c4')
+    finally:
+        stop_server(process)
 
 
 def check_thirteen_descent(eleven, restart_server, check):
