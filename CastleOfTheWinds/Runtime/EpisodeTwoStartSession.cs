@@ -4851,7 +4851,7 @@ public sealed class EpisodeTwoStartSession
         ushort currentLevel = Word(data, 0x0096);
         bool freshDescent = stairTransition && data[0x4fce] == 0 && currentLevel is 3 or 4 or 5 &&
             destinationLevel == currentLevel + 1 && destinationEntry is 0 or 1 && Word(data, 0x3d9c + destinationLevel * 36) == 0;
-        bool freshReturn = stairTransition && data[0x4fce] == 0 && currentLevel is 4 or 5 &&
+        bool freshReturn = stairTransition && data[0x4fce] == 0 && currentLevel is 4 or 5 or 6 &&
             destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 && Word(data, 0x3d9c + destinationLevel * 36) == 0;
         if ((data[0x4fce] != 1 && Word(data, 0x0096) != 2 && !capturedAlternateSeedStairEntry &&
              !freshReturn && !freshAscent && !freshDescent &&

@@ -1,6 +1,6 @@
 from pathlib import Path
 import sys
-RESUME_SAVE = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] in ("--check-level-two-resume", "--check-fresh-staff", "--check-level-three", "--check-fresh-town", "--check-fresh-corridor", "--check-fresh-encounter", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day") else None
+RESUME_SAVE = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] in ("--check-level-two-resume", "--check-fresh-staff", "--check-level-three", "--check-fresh-town", "--check-fresh-corridor", "--check-fresh-encounter", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day", "--check-six-return") else None
 FRESH_CASE = sys.argv[1] if RESUME_SAVE else None
 MULTICACHE_PROBE = sys.argv[1:] == ["--native-multicache"]
 ACTIVE_LEVEL_PROBE = sys.argv[1:] in (["--native-active-floor"], ["--native-active-floor-cold"],
@@ -746,6 +746,10 @@ run_code = '''        if C2_WRITER_PROBE:
             heap.clear(); namespace["global_blocks"].clear()
             # Use the generated-floor cold probe heap for the larger fresh Level 3 object graph.
             namespace["next_handle"], namespace["next_pointer"] = 0x6000, 0xD000 if FRESH_CASE in ("--check-fresh-staff", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day") else 0xF000
+            if FRESH_CASE == "--check-six-return":
+                # Use packed allocations from the first record. The fixed 512-byte slots
+                # for handles below 0x6060 leave too little space for the 39-actor floor.
+                namespace["next_handle"], namespace["next_pointer"] = 0x6060, 0x7000
             namespace["next_global_handle"][0], namespace["next_global_offset"][0] = 0xA000, 0x1000
             writer_active[0] = False
             file_position[0] = 128
@@ -810,6 +814,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     "--check-five-loot": (5, 21, 34, 10, 5526, 22),
                     "--check-six-entry": (6, 52, 31, 3, 7301, 28),
                     "--check-six-day": (6, 58, 39, 1, 7776, 28),
+                    "--check-six-return": (5, 62, 50, 10, 7476, 39),
                     "--check-five-search": (5, 23, 25, 10, 5901, 22),
                 }
                 if FRESH_CASE in floors:
@@ -826,7 +831,9 @@ run_code = '''        if C2_WRITER_PROBE:
 
                     roster = pointer_at(0x4fd2)
                     assert struct.unpack_from("<H", cold_data, roster)[0] == count
-                    if level == 5:
+                    if FRESH_CASE == "--check-six-return":
+                        assert namespace["next_handle"] <= 0x7000 and namespace["next_pointer"] <= 0xd000
+                    if level == 5 and FRESH_CASE != "--check-six-return":
                         actors = [pointer_at(roster + 4 + i * 2) for i in range(count)]
                         glob, = [actor for actor in actors if cold_data[actor + 1] == 66]
                         loot = pointer_at(glob + 8)

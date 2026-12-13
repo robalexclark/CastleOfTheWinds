@@ -307,6 +307,23 @@ def check_fresh_six(base, server, five, fields):
 
     # Two extra steps change the spider's attack schedule before the stairs.
     route = [int(c) for c in '22222344444444434444444444444556666466777777777777777666666666667811111111111']
+    # Delaying the descent by three round trips leaves the staircase unoccupied.
+    clear, _ = load_floor(server, five)
+    for action in route[:30] + [5, 1] + route[30:] + [5, 1] * 3 + [10]:
+        landing = request(server, clear + '/move', {'action': action})['state']
+    check(landing, (6, 31, 52, 7451, 10), 'a9bf5c7ca2e95e49f6f0cdbe5d03d5e42d0afb42b03508f6c4b2757455d50922')
+    saved = request(server, clear + '/save', binary_response=True)
+    upstairs, _ = load_floor(base, saved)
+    result = request(base, upstairs + '/move', {'action': 9})
+    assert result['message'] is None
+    check(result['state'], (5, 50, 62, 7476, 10), 'c869aee92ddd21b22f885882f776fcf4bfea70bfb4f533047bbe031e0b33e32d')
+    frame = request(base, upstairs + '/scene')['operations']
+    returned = request(base, upstairs + '/save', binary_response=True)
+    check_native_floor(returned, '--check-six-return')
+    again, other = load_floor(server, returned)
+    assert comparable_floor(other) == comparable_floor(result['state'])
+    assert request(server, again + '/scene')['operations'] == frame
+
     for detour in ([], [5, 1]):
         path, _ = load_floor(server, five)
         for turn, action in enumerate(route[:30] + detour + route[30:], 1):
