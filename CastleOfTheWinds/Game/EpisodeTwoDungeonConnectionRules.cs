@@ -93,6 +93,20 @@ public static class EpisodeTwoDungeonConnectionRules
                     break;
                 }
             }
+            if (!found && Word(data, 0x96) == 11)
+            {
+                // A blocked side may belong to a room already connected on another side.
+                // Check even partially open edges before refusing. No extra target rolls.
+                for (int side = 1; side < 4; side++)
+                {
+                    ushort facing = (ushort)((direction + side * 2) % 8);
+                    HasNoEmptyTargetEdge(data, mapWidth, mapHeight, facing, roomWidth, roomHeight,
+                        originX, originY, out _, out bool connected);
+                    if (!connected) continue;
+                    random = state;
+                    return;
+                }
+            }
             if (!found)
                 RefuseBlockedEdge();
         }
@@ -172,6 +186,7 @@ public static class EpisodeTwoDungeonConnectionRules
         hasPassage = false;
         int count = direction is 0 or 4 ? roomWidth : roomHeight;
         if (count <= 1) return false;
+        bool blocked = true;
         for (int offset = 1; offset < count; offset++)
         {
             int x = direction switch
@@ -188,7 +203,7 @@ public static class EpisodeTwoDungeonConnectionRules
             };
             if ((uint)x >= mapWidth || (uint)y >= mapHeight) return false;
             int cell = Offset(data, (ushort)x, (ushort)y);
-            if (data[cell] == 0) return false;
+            if (data[cell] == 0) blocked = false;
             if (data[cell] == 1 && data[cell + 2] == 0 &&
                 (direction is 0 or 4 ? y > 0 && y + 1 < mapHeight : x > 0 && x + 1 < mapWidth))
             {
@@ -197,7 +212,7 @@ public static class EpisodeTwoDungeonConnectionRules
             }
             onlyBackground &= y >= 25 && data[cell] == 4 && data[cell + 1] == 6 && data[cell + 2] == 0;
         }
-        return true;
+        return blocked;
     }
 
     static ushort AddSigned(ReadOnlySpan<byte> roomRecord, int offset, ushort origin)

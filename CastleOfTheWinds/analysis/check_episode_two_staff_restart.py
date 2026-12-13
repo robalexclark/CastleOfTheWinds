@@ -691,7 +691,13 @@ def check_eleven_layouts(healed, restart_server, check):
         ('2026-12-13T10:29:12+00:00', 38, 25, -8, 'a75cbdc44374e8594b1b07bdd7e15178793781ea7c7ac5ca01f36e97fe672b66'),
         ('2026-12-13T10:29:13+00:00', 21, 49, 2, 'c9b7c0511c6df096093ff210bccb13bfc14f150c915220dbc453bf43feb0d3bb'),
         ('2026-12-13T10:29:14+00:00', 38, 26, -9, '3292e7e2d24a57976bfff8b87c0a4e976e380bf3cbe88b4c5a224a3c1d549ec1'),
+        ('2026-12-13T10:34:13+00:00', 37, 4, 0, '5b2142b50dda8115975312551b9c5f9fcccdcff3be94e75a72da7fef12c501a5'),
     ])
+    deaths = {
+        (38, 25): ('Hill Giant', 'throws a boulder at you and hits!'),
+        (38, 26): ('Hill Giant', 'throws a boulder at you and hits!'),
+        (37, 4): ('Giant Rat', 'bites you!'),
+    }
     for clock, x, y, health, digest in layouts:
         process, server = start_server(clock)
         try:
@@ -699,11 +705,12 @@ def check_eleven_layouts(healed, restart_server, check):
             for action in [int(c) for c in '2282118878888887818877778888888886'] + [10]:
                 result = request(server, path + '/move', {'action': action})
             state = result['state']
-            check(state, (11, x, y, 19151, health), digest, 'Killed by a Hill Giant' if health <= 0 else None)
+            death = deaths.get((x, y))
+            check(state, (11, x, y, 19151, health), digest, f'Killed by a {death[0]}' if death else None)
             frame = request(server, path + '/scene')['operations']
             assert frame
-            if health <= 0:
-                assert result['message'] == 'The Hill Giant throws a boulder at you and hits!'
+            if death:
+                assert result['message'] == f'The {death[0]} {death[1]}'
                 continue
             if (x, y) == (21, 49):
                 # Follower, clear stair, resident on landing, untouched trap.
