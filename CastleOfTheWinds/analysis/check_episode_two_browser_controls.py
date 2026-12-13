@@ -6,7 +6,7 @@ from check_browser_ending import Firefox, wait_for
 import check_public_save_restart as api
 
 
-def check(browser, base, path, north_after):
+def check(browser, base, path, north_after, attack):
     def read(selector):
         return browser.script(f'return document.querySelector("{selector}").textContent')
 
@@ -57,17 +57,24 @@ def check(browser, base, path, north_after):
         0: (80, 50, 39, 9, -8),
         2: (45, 23, 13, 14),
     }
-    for turn, hp in enumerate(health[north_after]):
+    for turn, hp in enumerate((80, 56, 24, 12) if attack else health[north_after]):
         if turn == north_after:
             click('[data-action="1"]')
             wait_for(lambda: ready() and read('#position') == 'Column 8, row 39', 'Leave stair')
+        elif attack:
+            click('[data-action="5"]')
         else:
             key('s')
         wait_for(lambda: read("#health").startswith(f"Health {hp}/") and (ready() if hp > 0 else
                  browser.script("return document.activeElement.id === 'new-character'")),
                  f"Ice Devil turn to {hp} HP")
         message = read("#message").strip()
-        if turn == 2:
+        if attack and turn:
+            assert read('#position') == 'Column 8, row 39'
+            expected = "The Ice Devil blocks your swing!" if turn == 2 else "You missed the Ice Devil!"
+            assert message.startswith(expected), message
+            assert ("freezes you!" if turn == 3 else "bites you!") in message, message
+        elif turn == 2:
             assert "The Ice Devil freezes you!" in message, message
         elif hp == 80:
             assert not message, message
@@ -75,21 +82,21 @@ def check(browser, base, path, north_after):
             assert message == "You are interrupted!", message
         else:
             assert "The Ice Devil bites you!" in message, message
-        assert ("You are interrupted!" in message) == (turn != north_after), message
+        assert ("You are interrupted!" in message) == (not attack and turn != north_after), message
     assert ready() == (hp > 0)
 
 
 def main():
     path = api.ROOT / 'evidence/ghidra/episode-2-application-save-active-level-18.bin'
     with tempfile.TemporaryDirectory() as directory:
-        for stage, north_after in enumerate((None, None, 0, 2)):
+        for stage, (north_after, attack) in enumerate(((None, False), (None, False), (0, False), (2, False), (0, True))):
             folder = Path(directory) / str(stage)
             folder.mkdir()
             process, base = api.start_server()
             try:
                 browser = Firefox(folder)
                 try:
-                    download = check(browser, base, path, north_after)
+                    download = check(browser, base, path, north_after, attack)
                     if stage == 0:
                         path = download
                 finally:

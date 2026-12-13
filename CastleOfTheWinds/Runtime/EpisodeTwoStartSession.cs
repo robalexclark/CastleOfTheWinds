@@ -3543,6 +3543,7 @@ public sealed class EpisodeTwoStartSession
                      EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeCapturedMeleeRecords(Word(data, 0x0096), targetRecord) ||
                      Word(data, 0x0096) == 4 && targetRecord[1] == 8 ||
                      Word(data, 0x0096) == 4 && targetRecord.Length == 38 && targetRecord[1] is 29 or 83) ||
+                    EpisodeTwoGeneratedPlayerMeleeActions.SupportsIceDevil(targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsFrostGiantOrMagmaElemental(Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourteenThief(Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeCarrionCreeper(Word(data, 0x0096), targetRecord) ||
@@ -6699,6 +6700,8 @@ public sealed class EpisodeTwoStartSession
                 ItemStore.Put(actor, 32, 1);
                 return true;
             }
+            // Segment 16 at 2c0a checks for a summon only after the player has attacked.
+            if ((actor[10] & 0x80) != 0 && Word(actor, 30) == 0 && Next(100) < 10) return false;
         }
         if (actor[1] == 96 && due < now && MovementRules.GetDistance(
                 new(actor[23], actor[22]), actorTarget) == 1)

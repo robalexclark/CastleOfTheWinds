@@ -1044,13 +1044,22 @@ public static class ApplicationSaveSelfTest
                             if (Convert.ToHexStringLower(hash.GetHashAndReset()) != visitTurns[step])
                                 throw new InvalidDataException($"Level 18 revisit step {step} differs from native after reload={searchSession == resumedSearch}. {actionResult.Message}");
                             _ = run.Scene();
-                            if (step is 3 or 5)
+                            if (step == 3) VerifyAdjacent(true);
+                            if (step is 3 or 5) VerifyAdjacent(false);
+
+                            void VerifyAdjacent(bool attack)
                             {
-                                // Step north off the stair, then Search next to the Ice Devil.
+                                // Step north off the stair, then attack south or Search next to the Ice Devil.
                                 var adjacent = new EpisodeTwoStartSession(image,
                                     EpisodeTwoApplicationSaveRecovery.CreateCold(image, run.EncodeApplicationSave()),
                                     importedPartOne: false, showPartOneStory: false, movementAllowed: true, coldStartConnector: true);
-                                string[] adjacentTurns = step == 5 ?
+                                string[] adjacentTurns = attack ?
+                                [
+                                    "d935962cc58f37e745cea3aa80189521562ef738b69b292738ec9b9d12015fa0",
+                                    "972f050df5786da4d70ee2b93620aaf98d876b6ffe3710357f9b4544300ff108",
+                                    "57019dc130a0146ec3c5be4f738c798ce42ccc47dc055dc27c6182a6ec3afa76",
+                                    "e7e10a1500a242c13c1f3d3b7d36ed0faba7c34220e6bbdbf46d94a0c00fad27",
+                                ] : step == 5 ?
                                 [
                                     "a599e11f40bfaa0f5a491966caf4689d17ff2c42851c365c6d05d523a1917c0d",
                                     "cc39f1c7104c6f25cc1a79c5a0fb75c2ed8f9f3f6c85b8abf7a102baa973c5bb",
@@ -1064,10 +1073,10 @@ public static class ApplicationSaveSelfTest
                                 ];
                                 for (int turn = 0; turn < adjacentTurns.Length; turn++)
                                 {
-                                    var result = adjacent.Move((ushort)(turn == 0 ? 1 : 42));
+                                    var result = adjacent.Move((ushort)(turn == 0 ? 1 : attack ? 5 : 42));
                                     AppendMovement(hash, adjacent.World);
                                     if (Convert.ToHexStringLower(hash.GetHashAndReset()) != adjacentTurns[turn])
-                                        throw new InvalidDataException($"Ice Devil turn {turn} differs from native. {result.Message}");
+                                        throw new InvalidDataException($"Ice Devil turn {turn} after step {step}, attack={attack}, differs from native. {result.Message}");
                                     _ = adjacent.Scene();
                                     if (searchSession == resumedSearch && turn + 1 < adjacentTurns.Length)
                                         adjacent = new EpisodeTwoStartSession(image,
