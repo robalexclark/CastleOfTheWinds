@@ -100,9 +100,27 @@ internal static class EpisodeTwoApplicationSavePrefix
             "C2R1"u8.CopyTo(state.AsSpan(56));
             saveData.AsSpan(0x4fca, 4).CopyTo(state.AsSpan(60));
         }
+        // A default-icon save has 256 unused bytes. Store map indices, never live heap handles.
+        var order = new byte[256];
+        ushort rosterHandle = Word(data, 0x4fd2);
+        if (activeLevel >= 5 && rosterHandle != 0)
+        {
+            byte[] roster = Record(rosterHandle);
+            var indices = world.MapObjects.Where(pair => Word(pair.Value, 0) != 0)
+                .ToDictionary(pair => (ushort)(Word(pair.Value, 0) & 0xfffe), pair => pair.Key);
+            if (Word(roster, 0) != indices.Count || roster.Length < 4 + 2 * indices.Count)
+                throw new InvalidDataException("Creature roster and map disagree.");
+            order[0] = checked((byte)indices.Count);
+            for (int i = 0; i < order[0]; i++)
+                if (!indices.Remove(Word(roster, 4 + 2 * i), out order[i + 1]))
+                    throw new InvalidDataException("Duplicate or unmapped creature in the turn order.");
+            if (Enumerable.Range(1, order[0]).All(i => i == 1 || order[i - 1] < order[i]))
+                Array.Clear(order);
+            else "C2O1"u8.CopyTo(state.AsSpan(52));
+        }
         output.Write(state);
         output.Write(saveData.AsSpan(0x4f1e, 10)); output.Write(saveData.AsSpan(0x4dec, 2));
-        output.Write(new byte[256]);
+        output.Write(order);
 
         ushort shopsOffset = checked((ushort)output.Position);
         output.Write(saveData.AsSpan(0x42a, 12 * 14));

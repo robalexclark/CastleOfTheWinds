@@ -199,6 +199,22 @@ internal static class EpisodeTwoApplicationSaveRecovery
             if (cacheBytes != cache.Length) throw new InvalidDataException($"C2 active level{activeLevel} cache has trailing bytes.");
             // Slot zero is a spare allocation. The cache stores its old handle but no record to rebind.
             if (fresh && activeLevel == 2 || coldStart && activeLevel >= 5) Put(data, 0x4a66, 0);
+            if (activeLevel >= 5 && save.AsSpan(stateOffset + 52, 8).SequenceEqual("C2O1C2R1"u8))
+            {
+                ReadOnlySpan<byte> order = save.AsSpan(auxiliaryEnd, 256);
+                ushort rosterHandle = Word(data, 0x4fd2);
+                if (order[0] == 0 || !items.Records.TryGetValue(rosterHandle, out byte[]? roster) ||
+                    Word(roster, 0) != order[0] || roster.Length < 4 + order[0] * 2)
+                    throw new InvalidDataException("Invalid saved creature count.");
+                var remaining = Enumerable.Range(0, order[0]).Select(i => Word(roster, 4 + 2 * i)).ToHashSet();
+                for (int i = 0; i < order[0]; i++)
+                {
+                    if (!restored.MapObjects.TryGetValue(order[i + 1], out var obj) ||
+                        !remaining.Remove((ushort)(Word(obj, 0) & 0xfffe)))
+                        throw new InvalidDataException("Invalid saved creature order.");
+                    Put(roster, 4 + 2 * i, (ushort)(Word(obj, 0) & 0xfffe));
+                }
+            }
             objects = restored.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
             objectHandles = restored.ObjectHandles.ToDictionary(pair => pair.Key, pair => pair.Value);
             if (coldStart || activeLevel is 2 or 3 || activeLevel is >= 7 and <= 20) Put(data, 0x3d96 + activeLevel * 36 + 6, 0);

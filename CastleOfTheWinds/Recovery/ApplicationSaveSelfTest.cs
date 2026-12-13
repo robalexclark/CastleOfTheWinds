@@ -661,6 +661,7 @@ public static class ApplicationSaveSelfTest
         comparableNativeSave.AsSpan(188, 2).Clear();
         comparableNativeSave.AsSpan(1431, 256).Clear();
         comparableNativeSave.AsSpan(1861, 192).Clear();
+        ExpectTurnOrder(comparableNativeSave, world);
         int extension = Word(nativeSave, 12) + 56;
         "C2R1"u8.CopyTo(comparableNativeSave.AsSpan(extension));
         beforeData.AsSpan(0x4fca, 4).CopyTo(comparableNativeSave.AsSpan(extension + 4));
@@ -691,6 +692,20 @@ public static class ApplicationSaveSelfTest
         if (!unsupportedBefore.AsSpan().SequenceEqual(unsupportedSession.World.Player.Data))
             throw new InvalidDataException("Refusing an unverified active-floor save mutated the C2 source state.");
         Console.WriteLine("PASS C2 active level-five application save: current occupied cache, side caches, descriptors and native file stream match; encoding leaves the live world unchanged.");
+    }
+
+    static void ExpectTurnOrder(byte[] expected, RecoveredEpisodeTwoStartWorld world)
+    {
+        ushort handle = Word(world.Player.Data, 0x4fd2);
+        if (handle == 0) return;
+        byte[] roster = world.Player.Items[handle];
+        byte[] order = Enumerable.Range(0, Word(roster, 0)).Select(i =>
+            world.MapObjects.Single(pair => (Word(pair.Value, 0) & 0xfffe) == Word(roster, 4 + 2 * i)).Key).ToArray();
+        if (order.SequenceEqual(order.Order())) return;
+        "C2O1"u8.CopyTo(expected.AsSpan(Word(expected, 12) + 52));
+        int start = Word(expected, 20) - 256;
+        expected[start] = checked((byte)order.Length);
+        order.CopyTo(expected, start + 1);
     }
 
     static void VerifyEpisodeTwoActiveGeneratedLevelSaveLoad(NeImage image, string evidenceRoot, int floorLevel)
@@ -814,6 +829,7 @@ public static class ApplicationSaveSelfTest
         comparableNativeSave.AsSpan(1431, 256).Clear();
         comparableNativeSave.AsSpan(1861, 192).Clear();
         // The original loader ignores this extension. C# preserves the next random draw across restarts.
+        ExpectTurnOrder(comparableNativeSave, world);
         int extension = Word(nativeSave, 12) + 56;
         "C2R1"u8.CopyTo(comparableNativeSave.AsSpan(extension));
         beforeData.AsSpan(0x4fca, 4).CopyTo(comparableNativeSave.AsSpan(extension + 4));
@@ -870,7 +886,10 @@ public static class ApplicationSaveSelfTest
                 if (floorLevel == 20 && first == 5 && action is 5 or 6)
                 {
                     // CASTLE2 reloads the roster in map object order after these Stone Giant encounters.
-                    var loaded = EpisodeTwoApplicationSaveRecovery.CreateCold(image, resumed.EncodeApplicationSave()).Player;
+                    byte[] untagged = resumed.EncodeApplicationSave();
+                    untagged.AsSpan(Word(untagged, 12) + 52, 12).Clear();
+                    untagged.AsSpan(Word(untagged, 20) - 256, 256).Clear();
+                    var loaded = EpisodeTwoApplicationSaveRecovery.CreateCold(image, untagged).Player;
                     byte[] roster = loaded.Items[Word(loaded.Data, 0x4fd2)];
                     byte[] positions = Enumerable.Range(0, Word(roster, 0))
                         .SelectMany(i => loaded.Items[Word(roster, 4 + 2 * i)].AsSpan(22, 2).ToArray()).ToArray();
@@ -926,6 +945,85 @@ public static class ApplicationSaveSelfTest
             };
             string actual = Convert.ToHexStringLower(hash.GetHashAndReset());
             if (actual != expected) throw new InvalidDataException($"Level {floorLevel} cold movement differs from native: {actual}.");
+        }
+        if (floorLevel is >= 6 and <= 20)
+        {
+            var searching = new EpisodeTwoStartSession(image, EpisodeTwoApplicationSaveRecovery.CreateCold(image, nativeSave),
+                importedPartOne: false, showPartOneStory: false, movementAllowed: true, coldStartConnector: true);
+            var search = searching.Move(42);
+            using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            AppendMovement(hash, searching.World);
+            string expectedSearch = floorLevel switch
+            {
+                6 => "c286dee973c5adb1054d8964727c0f5704dbc9534d25354c8e665f946a67da29",
+                7 => "37c47af5747908cce60a48ef2de2451e655dc94e95bbd0047ef1f82eaa1bc389",
+                8 => "3df57b2865e30785fa21b27dbf144665a74ab5cfa90d511bbd0073453cd9f21a",
+                9 => "5694da4697e1de95012149e78275e40466a3add9b840c1570adf450bd45311fa",
+                10 => "5f4b40a3b31daaaf196dc1aa6ab444f3a11e87139d17bf4ca4050cdc44df2726",
+                11 => "f496c52174db4258f85dca22a63951993eee1af68a4fd985dc88e2abadedaadb",
+                12 => "028803d86d9d64d78149aff348b4b6ba39653e102fcdb90266395b8f12e66069",
+                13 => "c05cd0407975f4aaca11118f5af39f8f1b852bfe5a845d4d67ff6e57627d9245",
+                14 => "cc94165b12dd202f09e88e52c25d4d7d2d0a7f2033017b9649de5583d9c67caf",
+                15 => "d9943c48d346c36cb0e2e99cec90af43c7520665593eecfb7dcba6db0db1810a",
+                16 => "4a7149c4a6bae1d0b146641b7eb63c33b478f23c6d601de56ef32c31215253a5",
+                17 => "123c7b9df600e4c2991c56ffbfdcc8f3f3a461a25e06c0554ed23a5b889352f1",
+                18 => "c373b74e40ef03df97e79948f3736b905f7f0c42e837d08f9a5253246daa65af",
+                19 => "a9e75b6f5cd9ca3d0bff2fc17723e4c99686d4faf775a53ea2ed9371b66641b1",
+                20 => "6b65ca357f3f3a3e29044c06b2c0a3e204985077c0a87674346a85b6818c82e9",
+                _ => throw new InvalidDataException()
+            };
+            if (Convert.ToHexStringLower(hash.GetHashAndReset()) != expectedSearch)
+                throw new InvalidDataException($"Level {floorLevel} Search differs from native: {search.Message}.");
+            if (floorLevel == 18)
+            {
+                var restored = EpisodeTwoApplicationSaveRecovery.CreateCold(image, searching.EncodeApplicationSave());
+                if (search.Message != "You find a trap!" || restored.Player.Data[10824] != 0x23)
+                    throw new InvalidDataException("Level 18 Search did not preserve the revealed trap.");
+            }
+            if (floorLevel != 9)
+            {
+                byte[] checkpoint = searching.EncodeApplicationSave();
+                if (floorLevel == 8)
+                {
+                    byte[] duplicate = checkpoint.ToArray();
+                    int order = Word(duplicate, 20) - 256;
+                    duplicate[order + 2] = duplicate[order + 1];
+                    try
+                    {
+                        EpisodeTwoApplicationSaveRecovery.CreateCold(image, duplicate);
+                        throw new InvalidOperationException("A duplicate creature in the saved order was accepted.");
+                    }
+                    catch (InvalidDataException ex) when (ex.Message == "Invalid saved creature order.") { }
+                }
+                var resumedSearch = new EpisodeTwoStartSession(image,
+                    EpisodeTwoApplicationSaveRecovery.CreateCold(image, checkpoint),
+                    importedPartOne: false, showPartOneStory: false, movementAllowed: true, coldStartConnector: true);
+                string expectedRepeat = floorLevel switch
+                {
+                    6 => "7d46ab97e8439f9e339490316d13a33e5dbb6a2f191720af7a87f7dfe78d9448",
+                    7 => "b451ef80d8691797c3ad721621fb3e3d1eff1a18ecc0468f2e8c4930c8e9ae02",
+                    8 => "9829e6a86e9fc8be20f099ac6986a41b7521709719d21837f288132cc81cb894",
+                    10 => "3e3f03379903292694e858853d7c74118e3c54b84b2497a5dba6d97409761518",
+                    11 => "7ce3c46a21e9b28a120d4e2ca658fe51166bc745ede0b266dfe62fe40b03d9a3",
+                    12 => "199c3c8c7da3bee47680ed268792f78c942509b102f6f16313dd5ed5f3d56ef3",
+                    13 => "8b575f611e76af1cd6cad43ebb7637053f64b6322928f5d52f4cd7e387e6e0f4",
+                    14 => "638bc8f684011dc00ded2ece00c21038bd5b2bfb421ee6f1d3baa6a07a7cd539",
+                    15 => "0c69e2a2e5148030f0ddd964f04174ced39e1aad904f5fd93a864465ac3fcb23",
+                    16 => "839416ef6dfeaf6cbdb440c3e07cd7a9a00707c6ba43d8cf7380f3c7f0231d0e",
+                    17 => "22dd9729ee8338e6e6292355bcc3b5ff9c28a3b91a6ae29e4b90c99d8b9da9f2",
+                    18 => "e73c4140b202eee05e6686ffd765f4126f659e91748190be1beb53de219fabfa",
+                    19 => "cdb28571a3a168ee17322efc3fc0985134afd153662c128f0efa7adc619f0e80",
+                    20 => "acf36c3216ac2e35d84d3edbe56d2c8ba1c64cf3da32a03417605903bcc13108",
+                    _ => throw new InvalidDataException()
+                };
+                foreach (var run in new[] { searching, resumedSearch })
+                {
+                    var repeat = run.Move(42);
+                    AppendMovement(hash, run.World);
+                    if (Convert.ToHexStringLower(hash.GetHashAndReset()) != expectedRepeat)
+                        throw new InvalidDataException($"Level {floorLevel} repeated Search differs after reload={run == resumedSearch}: {repeat.Message}.");
+                }
+            }
         }
         string? upstairs = floorLevel switch
         {

@@ -1839,6 +1839,8 @@ public sealed class EpisodeTwoStartSession
             if (pendingClairvoyanceTarget || pendingLightTarget || pendingMagicArrowTarget) throw new NotSupportedException("Choose a map tile for the pending target first.");
             if (!movementAllowed) throw new NotSupportedException("Cold-start Episode Two application-save movement is not yet recovered.");
             ushort currentLevel = Word(data, 0x0096);
+            if (coldStartConnector && currentLevel is >= 6 and <= 20 && action == 42)
+                return SearchGeneratedDungeonFloor();
             if (coldStartConnector && currentLevel is >= 5 and <= 20 && action is 9 or 10)
             {
                 int cell = 0x0cf2 + (data[0x4e22] * 64 + data[0x4e23]) * 3;
@@ -4234,9 +4236,12 @@ public sealed class EpisodeTwoStartSession
         var messages = new List<string>();
         ushort elapsed = elapsedOverride ?? ActionCostRules.ScaleRatio(600, Word(data, 0x4e1c), Word(data, 0x4e1a));
         bool interrupted = false;
-        Action<ushort>? advanceDayList = (capturedLevelSixFreshEntry || capturedLevelSixSearchFollowupsRemaining > 0) && Word(data, 0x0096) == 6 ? days =>
+        Action<ushort>? advanceDayList = Word(data, 0x0096) is 6 or 7 && Word(data, 0x4ee8) == 0x90
+            ? AdvanceSearchDay : null;
+        void AdvanceSearchDay(ushort days)
         {
             ushort remaining = Word(data, 0x4ee6), parameter = Word(data, 0x4eea);
+            if (remaining == 0) return;
             if (days != 1 || Word(data, 0x4ee8) != 0x90 || Word(data, 0x4eec) != 0 || Word(data, 0x4eee) != 0)
                 throw new NotSupportedException("C2 level-six Search reached an unrecovered day-list event.");
             if (parameter == 1 && remaining is >= 2 and <= 10)
@@ -4252,7 +4257,7 @@ public sealed class EpisodeTwoStartSession
             if (Word(data, 0x038c) == 0) messages.Add(OriginalTextRecovery.Read(image, parameter == 0 ? (ushort)0x39d : (ushort)0x39e));
             ItemStore.Put(data, 0x4ee6, 10);
             ItemStore.Put(data, 0x4eea, (ushort)(parameter + 1));
-        } : null;
+        }
         Action<ushort>? advanceTimedEffects = Word(data, 0x040c) != 0 ? days =>
         {
             TimedDamageQueue.RequireSupportedEpisodeTwo(data, items, 0x040c, 0x040c);
@@ -4278,6 +4283,8 @@ public sealed class EpisodeTwoStartSession
                 interrupted = true;
                 break;
             }
+            // Distant actors can move throughout a loaded-floor Search without interrupting it.
+            if (coldStartConnector) actorActive = false;
             if (!allowCapturedLevelFourteenFrontier && (actorActive || HasNearbyScheduledCreature(data, stagedWorld)))
             {
                 messages.Add(OriginalTextRecovery.Read(image, 0x27f));
