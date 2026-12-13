@@ -15,9 +15,9 @@ def fixture(name):
         return json.load(stream)
 
 
-def check_fixed_area_search():
+def check_fixed_area_search(lit_stair=False):
     town = fixture('level-transition')
-    clock = '2026-10-25T10:20:30.400Z'
+    clock = '1993-08-07T14:22:09+00:00' if lit_stair else '2026-10-25T10:20:30.400Z'
     process, base = start_server(clock)
     try:
         game = request(base, '/api/2/games', {'attributes': [45] * 4})
@@ -55,6 +55,21 @@ def check_fixed_area_search():
         for action in shade['descent']['routeActions']:
             move(action)
         arrival = move(shade['descent']['action'])
+        if lit_stair:
+            assert (arrival['level'], arrival['x'], arrival['y'], arrival['clock']) == (3, 24, 1, 4751)
+            # CASTLE2 1088:03e0 with the final mirrored bitmap composite expressed as fill + icon.
+            draws = request(base, path + '/scene')['operations']
+            fields = ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'patternOriginX', 'patternOriginY', 'mirrored')
+            encoded = json.dumps([[op[k] for k in fields] for op in draws], separators=(',', ':')).encode()
+            assert len(draws) == 902
+            assert hashlib.sha256(encoded).hexdigest() == '0e3edcd3be8a13326b16ca0e87ddd7d2f763f74a242a79185119e42d03392317'
+            saved = request(base, path + '/save', binary_response=True)
+            stop_server(process)
+            process = None
+            process, base = start_server(clock)
+            loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
+            assert request(base, '/api/2/games/' + loaded['id'] + '/scene')['operations'] == draws
+            return
         assert (arrival['level'], arrival['x'], arrival['y'], arrival['clock']) == (3, 28, 23, 4751)
         for turn in [shade['levelThreeMove'], shade['levelThreeFollowup'], *shade['levelThreeContinuedMoves']]:
             move(turn['action'])
@@ -160,6 +175,7 @@ def check_route(steps, restart_level_two=False, restart_stair=False):
 
 if __name__ == '__main__':
     check_fixed_area_search()
+    check_fixed_area_search(lit_stair=True)
     for steps in (39, 59, 77):
         uninterrupted = check_route(steps)
         resumed = check_route(steps, restart_level_two=True)

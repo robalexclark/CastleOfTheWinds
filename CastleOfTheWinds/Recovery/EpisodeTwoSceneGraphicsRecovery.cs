@@ -823,6 +823,8 @@ public static class EpisodeTwoSceneGraphicsRecovery
         var recipes = fixture.GetProperty("tiles").EnumerateArray()
             .Where(tile => tile.GetProperty("level").GetUInt16() == level)
             .ToDictionary(tile => (tile.GetProperty("terrain").GetByte(), tile.GetProperty("flags").GetByte()));
+        // CASTLE2 1088:089e paints the lit down stair with the same white fill and icon 5.
+        if (level == 3) recipes.TryAdd((19, 38), recipes[(19, 34)]);
         var objectRecipes = fixture.GetProperty("mapObjectOverrides").EnumerateArray()
             .Where(tile => tile.GetProperty("level").GetUInt16() == level)
             .ToDictionary(tile => (tile.GetProperty("terrain").GetByte(), tile.GetProperty("flags").GetByte(),
@@ -983,6 +985,14 @@ public static class EpisodeTwoSceneGraphicsRecovery
             int x = cell % 64, y = cell / 64;
             int offset = 0x0CF2 + cell * 3;
             byte terrain = data[offset], flags = data[offset + 1], objectIndex = data[offset + 2];
+            if (level == 3 && terrain == 1 && flags == 32 && mirrored)
+            {
+                // 1088:08fa composites a visible reversed actor over a blank unexplored square.
+                brushes[0x9000] = new(0x9000, "#ffffff", null);
+                operations.Add(new(1, 0x9000, (short)(x * 32), (short)(y * 32), 32, 32));
+                AddActorIcon(icon, x, y, true);
+                continue;
+            }
             if ((flags & 2) == 0 || !recipes.TryGetValue((terrain, flags), out JsonElement recipe))
                 throw new NotSupportedException("C2 visible actor repaint requires an uncaptured terrain tile recipe.");
             ushort? tileIcon = null;
