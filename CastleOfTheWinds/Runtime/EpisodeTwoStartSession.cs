@@ -6724,6 +6724,8 @@ public sealed class EpisodeTwoStartSession
         }
         bool CanEnter(MapPosition point, ushort mode)
         {
+            // A wander step may cross the edge. Reject it before indexing the map.
+            if (point.X < 0 || point.Y < 0 || point.X >= 64 || point.Y >= 64) return false;
             int cell = 0x0cf2 + (point.Y * 64 + point.X) * 3;
             byte index = data[cell + 2];
             ushort? first = null;

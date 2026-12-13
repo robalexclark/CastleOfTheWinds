@@ -580,6 +580,25 @@ def check_fresh_nine(base, server, eight, check):
         result = request(server, again + '/move', {'action': action})
         assert result['message'] is None
         check(result['state'], expected, digest)
+    # A wandering actor probes beyond the map during the second Search.
+    # After six poison ticks, normal regeneration can restore all ten HP.
+    recovering, _ = load_floor(server, nine)
+    for turn in range(1, 14):
+        result = request(server, recovering + '/move', {'action': 42})
+        assert result['message'] is None
+        state = result['state']
+        assert (state['clock'], state['health'], state['deathReason']) == (10426 + turn * 600, max(3, turn - 3), None)
+        if turn == 2:
+            check(state, (9, 51, 62, 11626, 3), '1ab7d1c872a6e8d42602da0ee1643662a5c7f663d8eaa0660aa6492865190872')
+    check(state, (9, 51, 62, 18226, 10), '18b5b8f75fcd153a2a836472370b47754d3d28d9983a313432759a54bf1906c2')
+    for action in (3, 10):
+        result = request(server, recovering + '/move', {'action': action})
+        assert result['message'] is None
+    check(result['state'], (10, 51, 46, 18276, 10), '959ac5162c284d146f729f755417db022cfe8abbc2838deb8d80d06dd63dd51e')
+    healed = request(server, recovering + '/save', binary_response=True)
+    check_native_floor(healed, '--check-ten-healed')
+    _, restored = load_floor(base, healed)
+    assert comparable_floor(restored) == comparable_floor(result['state'])
     check_fresh_ten(base, server, nine, check)
 
 
