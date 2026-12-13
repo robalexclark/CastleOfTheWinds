@@ -348,9 +348,9 @@ public static class EpisodeTwoSceneGraphicsRecovery
                     {
                         bool mirrored = EpisodeTwoEntityGraphicsRules.ShouldDraw(world.Player.Data, actor, definitions);
                         SceneDraw icon = new(2, EpisodeTwoEntityGraphicsRules.ReadIconResourceId(definitions, actor[1]), left, top, 32, 32, mirrored);
-                        if (level == 2)
+                        if (level == 2 && cells[i].Terrain != 20)
                         {
-                            if (visibleActor != null || cells[i].Terrain != 10 || overlays.ContainsKey(i) || mirrored) return null;
+                            if (actors.Count != 0 || visibleActor != null || cells[i].Terrain != 10 || overlays.ContainsKey(i) || mirrored) return null;
                             overlays[i] = icon;
                             visibleActor = icon;
                         }
@@ -360,6 +360,10 @@ public static class EpisodeTwoSceneGraphicsRecovery
                             {
                                 if (cells[i].Terrain is not (1 or 32 or 33) ||
                                     (mirrored && cells[i].Terrain != 1)) return null;
+                            }
+                            else if (level == 2)
+                            {
+                                if (!mirrored || overlays.ContainsKey(i) || visibleActor != null) return null;
                             }
                             else if (cells[i].Terrain is not (1 or 2 or 16 or 18 or 19 or 61)) return null;
                             if (mirrored && cells[i].Terrain is 16 or 19) overlays.Remove(i);

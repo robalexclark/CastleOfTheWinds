@@ -16,7 +16,8 @@ public static class EpisodeTwoPlayerMovementRules
         if (data.Length < 0x5000 || tileDefinitions.Length < 256 || action is < 1 or > 8)
             throw new ArgumentException("Expected a C2 world, tile definitions and a direction action.");
         ushort level = Word(data, 0x0096);
-        int size = level switch { 3 => 48, 4 => 56, 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 => 64,
+        int size = level switch { 2 when data[0x4fce] == 0 && Word(data, 0x3d9c + 3 * 36) != 0 => 25,
+            3 => 48, 4 => 56, 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 => 64,
             >= 14 and <= 20 when coldLoad => 64,
             13 when allowCapturedLevelThirteenMove => 64, 14 when allowCapturedLevelFourteenMove => 64,
             19 when allowCapturedLevelNineteenMove => 64,

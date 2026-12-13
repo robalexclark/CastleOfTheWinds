@@ -3631,6 +3631,13 @@ internal static class EpisodeTwoLevelTwoRecovery
             Word(data, 0x4E26) != 1 || data[0x4FCE] == 1 && Word(data, 0x3DC0) == 0)
             throw new NotSupportedException("C2 level-two construction is recovered only after the captured object34 or imported object1 connector move.");
 
+        return BuildArea(image, world, new ItemStore(world, image), returnedReentry);
+    }
+
+    internal static RecoveredEpisodeTwoStartWorld BuildArea(NeImage image, RecoveredEpisodeTwoStartWorld world,
+        ItemStore items, bool returnedReentry, bool fromBelow = false)
+    {
+        byte[] data = world.Player.Data;
         RecoveredEpisodeTwoStartArea area = EpisodeTwoStartAreaRecovery.Read(image, 2);
         byte[] code = image.Data(image.Segments[23]);
         if (code.Length < 0x238 || Word(code, 0x210) != 2 || Word(code, 0x212) != 3 ||
@@ -3640,7 +3647,7 @@ internal static class EpisodeTwoLevelTwoRecovery
 
         var objects = world.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
         var handles = world.ObjectHandles.ToDictionary(pair => pair.Key, pair => pair.Value);
-        var items = new ItemStore(world, image);
+
         byte[] map = data.AsSpan(0x0CF2, 0x3000).ToArray();
         if (data[0x4FCE] == 1)
         {
@@ -3750,6 +3757,11 @@ internal static class EpisodeTwoLevelTwoRecovery
         int entityCount = Word(list, 0);
         for (int i = 0; i < entityCount; i++) Put32(items.Record(Word(list, 4 + i * 2)), 14, clock);
 
+        if (fromBelow)
+        {
+            map.CopyTo(data, 0x0CF2);
+            return new(world.Player, area.Width, area.Height, area.Start, objects, handles);
+        }
         for (int y = Math.Max(0, area.Start.Y - Word(data, 0x4E26)); y <= Math.Min(area.Height - 1, area.Start.Y + Word(data, 0x4E26)); y++)
         for (int x = Math.Max(0, area.Start.X - Word(data, 0x4E26)); x <= Math.Min(area.Width - 1, area.Start.X + Word(data, 0x4E26)); x++)
             map[(y * 64 + x) * 3 + 1] |= 2;

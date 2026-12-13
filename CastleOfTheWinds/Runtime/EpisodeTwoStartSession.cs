@@ -1846,6 +1846,9 @@ public sealed class EpisodeTwoStartSession
                 if (stair.Route == MovementEntryRoute.Stopped)
                     return new(false, ReadState(), OriginalTextRecovery.Read(image, stair.MessageId));
             }
+            if (currentLevel == 2 && action is >= 1 and <= 8 && data[0x4fce] == 0 &&
+                generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 3 * 36)))
+                return MoveGeneratedDungeonFloor(action);
             if (currentLevel <= 1 && action == 42 && Word(data, 0x4fd2) == 0)
                 return SearchFixedArea();
             if (coldStartConnector && currentLevel is >= 6 and <= 20 && action == 42)
@@ -4399,6 +4402,10 @@ public sealed class EpisodeTwoStartSession
         EpisodeTwoStairConnection connection = EpisodeTwoGeneratedStairRules.FindConnection(world.Player.Data, action)
             ?? throw new NotSupportedException("C2 generated-level climb actions require the matching recorded stair and connection.");
         byte[] data = world.Player.Data;
+        if (action == 9 && Word(data, 0x0096) == 3 && data[0x4fce] == 0 &&
+            connection.DestinationLevel == 2 && connection.DestinationEntry == 2 && Word(data, 0x3de4) == 0)
+            return MoveGeneratedDungeonFloorToLevel(CloneWorld(world), 2, connection.DestinationEntry,
+                null, [], actionAlreadyAdvanced: false, stairTransition: true);
         bool capturedLevelNineteenToTwenty = connection.DestinationLevel == 20 && Word(data, 0x0096) == 19 &&
             action == 10 && Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) ==
                 "a1e8b66d562415597f565f8207fc103e7116474cce0df7247e7871064ef891a6" &&
@@ -4828,7 +4835,9 @@ public sealed class EpisodeTwoStartSession
             destinationLevel == 4 && generatedFloorNextHandle == 0x610e && completeObjectTable &&
             Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) == "1d714155a3716d7225b97b418a535b743579e2a1cede5df8eb6bb50af423d55b" &&
             HashWorldHeap(stagedWorld) == "763ac8b2aecbf93325d9f508dd2075354e118490602a6cf10a65fe21e5c1db92";
+        bool freshAscent = stairTransition && data[0x4fce] == 0 && Word(data, 0x0096) == 3 && destinationLevel == 2;
         if ((data[0x4fce] != 1 && Word(data, 0x0096) != 2 && !capturedAlternateSeedStairEntry &&
+             !freshAscent &&
              !capturedLevelThreeSpiderDescent && !capturedLevelFourSpiderReturn &&
              !capturedReturnedLevelThreeDescent && !capturedLevelFourDownStair) ||
             Word(data, 0x3d9c + Word(data, 0x0096) * 36) != 0 ||
@@ -4877,7 +4886,7 @@ public sealed class EpisodeTwoStartSession
         {
             // Native 1038:0c6c receives this exact source map and transforms it in place.
         }
-        else if (sourceLevel != 2 && data[0x4fce] == 1)
+        else if (freshAscent || sourceLevel != 2 && data[0x4fce] == 1)
         {
             stagedCaches.Add(sourceCacheHandle, EpisodeTwoLevelCacheRecovery.Save(stagedWorld, sourceCacheHandle));
             afterSourceFloorSaved?.Invoke(items);
@@ -4901,6 +4910,11 @@ public sealed class EpisodeTwoStartSession
             if (capturedSouthwestReturn)
                 AdvanceSouthwestCachedDayEvent(data, items, savedClock, worldClock);
             ItemStore.Put(data, destinationDescriptor, (ushort)0);
+        }
+        else if (freshAscent)
+        {
+            // Keep the departing floor separate so the fixed-area constructor cannot overwrite its actors.
+            stagedWorld = EpisodeTwoLevelTwoRecovery.BuildArea(image, stagedWorld, items, false, fromBelow: true);
         }
         else
         {

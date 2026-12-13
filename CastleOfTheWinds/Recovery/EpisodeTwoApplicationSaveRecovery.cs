@@ -125,7 +125,8 @@ internal static class EpisodeTwoApplicationSaveRecovery
         RecoveredEpisodeTwoStartArea? area = null;
         Dictionary<byte, byte[]> objects;
         Dictionary<byte, ushort> objectHandles;
-        if (fresh && savedLevelCaches.Count != 0)
+        if (fresh && savedLevelCaches.Count != 0 &&
+            !(activeLevel == 2 && savedLevelCaches.Count == 1 && savedLevelCaches.ContainsKey(Word(data, 0x3d9c + 3 * 36))))
             throw new InvalidDataException("Unexpected inactive cache for a fresh Episode Two character.");
         if (activeLevel == 1 && !fresh)
         {

@@ -3,6 +3,7 @@ import base64
 import gzip
 import hashlib
 import json
+import struct
 import subprocess
 import sys
 import tempfile
@@ -48,6 +49,46 @@ def check_wraith_search(base, path):
                     native = subprocess.run([sys.executable, str(ROOT / 'analysis/check_episode_two_application_save.py'),
                                              '--check-wraith', str(sample)], check=True, stdout=subprocess.PIPE)
                     assert json.loads(native.stdout)['sha256'] == hashlib.sha256(saved).hexdigest()
+
+
+def check_ascent(base, path, layout, clock):
+    def level_three_cache(save):
+        table = struct.unpack_from('<I', save, 28)[0]
+        offsets = struct.unpack_from('<29I', save, table)
+        assert offsets[2] < offsets[3] < offsets[28]
+        return save[offsets[3]:offsets[28]]
+
+    climb = request(base, path + '/move', {'action': 9})
+    state = climb['state']
+    assert climb['message'] is None
+    assert (state['level'], state['x'], state['y'], state['clock']) == (2, 9, 14, 4776)
+    draws = request(base, path + '/scene')['operations']
+    save = request(base, path + '/save', binary_response=True)
+    cache = level_three_cache(save)
+    if layout == 'lit':
+        assert [(op['resourceId'], op['mirrored']) for op in draws[-3:]] == [(35, False), (372, True), (323, False)]
+        assert b'C2R1' + bytes.fromhex('b784ceda') in save
+        with tempfile.TemporaryDirectory() as directory:
+            sample = Path(directory) / 'ascent.sav'
+            sample.write_bytes(save)
+            native = subprocess.run([sys.executable, str(ROOT / 'analysis/check_episode_two_application_save.py'),
+                                     '--check-ascent', str(sample)], check=True, stdout=subprocess.PIPE)
+            assert json.loads(native.stdout)['sha256'] == hashlib.sha256(save).hexdigest()
+
+    process, cold = start_server(clock)
+    try:
+        loaded = request(cold, '/api/2/games/load', save, 'application/octet-stream')
+        resumed = '/api/2/games/' + loaded['id']
+        assert request(cold, resumed + '/scene')['operations'] == draws
+        for server, game in ((base, path), (cold, resumed)):
+            assert request(server, game + '/move', {'action': 10})['message'] == 'No stairs down here'
+            step = request(server, game + '/move', {'action': 5})
+            s = step['state']
+            assert (s['x'], s['y'], s['clock'], step['message']) == (9, 15, 4801, None)
+            assert level_three_cache(request(server, game + '/save', binary_response=True)) == cache
+        assert request(base, path + '/scene')['operations'] == request(cold, resumed + '/scene')['operations']
+    finally:
+        stop_server(process)
 
 
 def check_fixed_area_search(layout="staff"):
@@ -120,6 +161,9 @@ def check_fixed_area_search(layout="staff"):
             assert request(base, path + '/save', binary_response=True) == before
             if layout == 'lit':
                 check_wraith_search(base, path)
+                game = request(base, '/api/2/games/load', saved, 'application/octet-stream')
+                path = '/api/2/games/' + game['id']
+            check_ascent(base, path, layout, clock)
             return
         assert (arrival['level'], arrival['x'], arrival['y'], arrival['clock']) == (3, 28, 23, 4751)
         for turn in [shade['levelThreeMove'], shade['levelThreeFollowup'], *shade['levelThreeContinuedMoves']]:
