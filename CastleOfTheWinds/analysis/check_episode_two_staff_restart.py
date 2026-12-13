@@ -156,6 +156,107 @@ def check_ascent(base, path, layout, clock):
         stop_server(process)
 
 
+def check_return_moves(base, server, upstairs, fields):
+    # Independent CASTLE2 turns after the climb, including both fatal outcomes.
+    arrow = 'The Bandit fires an arrow at you and hits!'
+    bite = 'The Giant Rat bites you!'
+    cases = [
+        (3, 38, 2, 5076, -3, 'Large Snake',
+         ['You hit the Large Snake!', arrow, bite, bite, 'The Large Snake bites you!', 'The Large Snake bites you!'],
+         'b155c1beb0345f26edae897cb19c0ffea1d958872afe8ab3b0c6ca2a7cb6f354',
+         '6a0d782a9e9f7280c4df6bc6a4b440040e13d547ed58c92344fd2bf8d1578c72'),
+        (4, 39, 3, 5051, 5, None,
+         ['You fell into a pit!', arrow, bite, 'The Eerie Ghost touches you!', 'You feel clumsier!',
+          'You resist the attack!', bite],
+         'f065d49963ac64eedef72f7d8380a9c82db9a9a8388289b7f893617e01598a54',
+         'bff6d5ec3837783796daf75955ce82fee476fdb286b6aad5c1d1c94791963936'),
+        (5, 38, 2, 5076, 4, None, ['You hit the Bandit!', arrow, bite, bite],
+         '9e49cb2d086e094dc3fd5c9e748876aeffe3466dfa8e13d097aef94021fac0ae',
+         'fe441ee9d7d63b3febd20cc9338c0be67ad5f291c820865077cc11526ed670d5'),
+        (6, 38, 2, 5076, 0, 'White Wolf',
+         ['You hit the White Wolf!', arrow, bite, bite, 'The White Wolf bites you!'],
+         'a4a53213c2d55d857866af06a4f67d3129144959bf8a401d4380bda728152f7a',
+         'a4e3c9451bbd95532dfc1e95fe3e7bc2794204380cc87702eed5bf3bf7d4ef70'),
+        (7, 37, 2, 5051, 7, None, ['You are sprayed with acid!', arrow, bite],
+         'f81b232702694cb53867b79856a4044851ccd40e8900e38cd0fbde260afcf135',
+         '0dcfa5f744680ce08ae65d4ee61ed92b62616de8279ff3eaf5838831f0549cfc'),
+    ]
+    for action, x, y, clock, hp, killer, messages, map_hash, paint_hash in cases:
+        game = request(base, '/api/2/games/load', upstairs, 'application/octet-stream')
+        path = '/api/2/games/' + game['id']
+        result = request(base, path + '/move', {'action': action})
+        state = result['state']
+        assert result['message'].splitlines() == messages
+        assert (state['x'], state['y'], state['clock'], state['health'], state['mana']) == (x, y, clock, hp, 5)
+        assert state['deathReason'] == ('Killed by a ' + killer if killer else None)
+        assert base64.b64decode(state['attributes']) == bytes([45] * 7 + [43 if action == 4 else 45])
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == map_hash
+        frame = request(base, path + '/scene')['operations']
+        encoded = json.dumps([[op[k] for k in fields] for op in frame], separators=(',', ':')).encode()
+        assert hashlib.sha256(encoded).hexdigest() == paint_hash
+        if hp > 0:
+            saved = request(base, path + '/save', binary_response=True)
+            loaded = request(server, '/api/2/games/load', saved, 'application/octet-stream')
+            for key in ('level', 'x', 'y', 'clock', 'health', 'mana', 'attributes', 'map'):
+                assert loaded['state'][key] == state[key], (action, key)
+            assert request(server, '/api/2/games/' + loaded['id'] + '/scene')['operations'] == frame
+            # Compare turns taken after reloading the three surviving branches.
+            hit = 'The Bandit hits you!'
+            rat_hit = ['You hit the Giant Rat!', hit]
+            followups = {
+                4: [
+                    (2, -2, 43, 5101, 'Bandit', ['You missed the Eerie Ghost!', hit], map_hash),
+                    (3, 4, 43, 5076, None, [bite], 'b9af9a322f8365298d081fab5247534549de3fd6ea83f5a22baeb23e67b34bdb'),
+                    (4, 4, 43, 5076, None, [bite], '3026bbe20476a06d858045ec40f8fe62627b12ff1bbf9a9e6956e455f4ceb7e0'),
+                    (5, 0, 43, 5101, 'Bandit', rat_hit, map_hash),
+                    (8, 0, 43, 5101, 'Bandit', rat_hit, map_hash),
+                ],
+                5: [(5, 1, 44, 5126, None,
+                     ['You missed the Bandit!', 'The Bandit missed you!', bite, bite, 'The Eerie Ghost touches you!',
+                      'You feel clumsier!', 'You resist the attack!'],
+                     '33fdf55b04f5a92ded62dbb52f76f978f53be3c5c611fb2cb664413c7625dddf')],
+                7: [(3, 0, 45, 5101, 'Giant Rat', ['You missed the Giant Rat!', hit, bite, bite],
+                     '3ae7a7b46d8e0fae5694113508677ec1c4f9fe89372fc24184d30889889f8932')],
+            }
+            for move, health, dexterity, tick, cause, text, digest in followups[action]:
+                branch = request(server, '/api/2/games/load', saved, 'application/octet-stream')
+                turn = request(server, '/api/2/games/' + branch['id'] + '/move', {'action': move})
+                after = turn['state']
+                assert turn['message'].splitlines() == text
+                assert (after['health'], after['clock']) == (health, tick)
+                assert after['deathReason'] == ('Killed by a ' + cause if cause else None)
+                assert base64.b64decode(after['attributes'])[-1] == dexterity
+                assert hashlib.sha256(base64.b64decode(after['map'])).hexdigest() == digest
+                if action == 4 and move in (3, 4):
+                    branch_path = '/api/2/games/' + branch['id']
+                    weakened = request(server, branch_path + '/save', binary_response=True)
+                    check_ghost_strength(base, weakened, move)
+
+
+def check_ghost_strength(base, saved, previous):
+    # The Ghost's other touch reduces strength without resetting the earlier dexterity loss.
+    bite = 'The Giant Rat bites you!'
+    touch = ['The Giant Rat missed you!', 'The Eerie Ghost touches you!', 'You feel weaker!',
+             'You resist the attack!', bite]
+    for action in ((1, 6) if previous == 3 else (1,)):
+        branch = request(base, '/api/2/games/load', saved, 'application/octet-stream')
+        path = '/api/2/games/' + branch['id']
+        result = request(base, path + '/move', {'action': action})
+        state = result['state']
+        if previous == 3:
+            target = 'Eerie Ghost' if action == 1 else 'Giant Rat'
+            assert result['message'].splitlines() == [f'You missed the {target}!', bite, *touch, bite]
+            assert (state['health'], state['clock'], state['deathReason']) == (0, 5126, 'Killed by a Giant Rat')
+            digest = '4aee0726e43f1b3f56af4a82db6473d00a307a0e3073bdcc8bff76fd4042c61e'
+        else:
+            assert result['message'].splitlines() == touch
+            assert (state['health'], state['clock'], state['deathReason']) == (2, 5101, None)
+            digest = '9b78c6813e854e0eed11bba8b91decd2c9f9c194ecde8a6f0d45d5a7f34bc8f1'
+        assert base64.b64decode(state['attributes'])[4:] == bytes([44 if previous == 3 else 43, 45, 45, 43])
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == digest
+        assert request(base, path + '/scene')['operations']
+
+
 def check_fresh_four(base, saved, clock):
     def comparable(state):
         # Actor and item heap handles are allocated anew by the loader.
@@ -216,6 +317,7 @@ def check_fresh_four(base, saved, clock):
         def without_ground_handles(state):
             return dict(comparable(state), ground=[dict(item, handle=None) for item in state['ground']])
         assert without_ground_handles(other) == without_ground_handles(returned)
+        check_return_moves(base, server, upstairs, fields)
 
         for action, message, x, tick, digest in (
             (3, 'You are barely missed by falling rocks!', 27, 5026,

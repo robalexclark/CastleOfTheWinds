@@ -6542,6 +6542,9 @@ public sealed class EpisodeTwoStartSession
         ItemStore items, byte[] actor, MapPosition destination, uint? clock = null)
     {
         int width = stagedWorld.Width, height = stagedWorld.Height;
+        // Creatures inherited from the larger fourth floor still take turns beyond the viewport.
+        if (Word(data, 0x96) == 3 && data[0x4fce] == 0 && (actor[23] >= width || actor[22] >= height))
+            width = height = 56;
         var indices = new byte[height * 64];
         for (int y = 0; y < height; y++)
         for (int x = 0; x < width; x++)
@@ -6563,7 +6566,7 @@ public sealed class EpisodeTwoStartSession
         }
         byte[] code = image.Data(image.Segments[15]);
         EntityRelocation relocation = EntityRelocationRules.Commit(
-            new MapPosition(actor[23], actor[22]), destination, stagedWorld.Width, stagedWorld.Height,
+            new MapPosition(actor[23], actor[22]), destination, (short)width, (short)height,
             ItemStore.Word(actor, 28), actor[21], clock ?? ItemStore.Read32(actor, 14), actor[7], actor[6],
             indices, records, code.AsSpan(0x0aa7, 49));
         if (!relocation.Success || stagedWorld.ObjectHandles is not Dictionary<byte, ushort> handles ||

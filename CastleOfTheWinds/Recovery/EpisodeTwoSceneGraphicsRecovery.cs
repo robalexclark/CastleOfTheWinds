@@ -44,7 +44,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
     {
         byte[] data = world.Player.Data;
         ushort level = Word(data, 0x96);
-        bool freshDungeon = data[0x4fce] == 0 && (level == 4 || level == 3 && HasOffMapActors(world));
+        bool freshDungeon = level == 4 && data[0x4fce] == 0 || level == 3 && HasOffMapActors(world);
         if ((level <= 2 || freshDungeon || level is >= 6 and <= 20) && ReadExecutableScene(image, world, level) is { } sceneGraphics)
             return sceneGraphics;
 #if GAME_DISTRIBUTION
@@ -359,16 +359,16 @@ public static class EpisodeTwoSceneGraphicsRecovery
                         {
                             if ((cells[i].Flags & 2) == 0)
                             {
-                                if (cells[i].Terrain is not (1 or 32 or 33) ||
-                                    (mirrored && cells[i].Terrain != 1)) return null;
+                                if (cells[i].Terrain is not (1 or 32 or 33 or 34) ||
+                                    (mirrored && cells[i].Terrain is not (1 or 34))) return null;
                             }
                             else if (level == 2)
                             {
                                 if (!mirrored || overlays.ContainsKey(i) || visibleActor != null) return null;
                             }
-                            else if (cells[i].Terrain is not (1 or 2 or 16 or 18 or 19 or 61)) return null;
+                            else if (cells[i].Terrain is not (1 or 2 or 16 or 18 or 19 or 34 or 61)) return null;
                             if (mirrored && cells[i].Terrain is 16 or 19 &&
-                                !(level == 3 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 19)) overlays.Remove(i);
+                                !(level == 3 && world.Player.Data[0x4fce] is 0 or 4 && cells[i].Terrain == 19)) overlays.Remove(i);
                             actors.Add(i, icon);
                         }
                     }
@@ -486,7 +486,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                 {
                     // 1088:08fa uses a blank backing for a mirrored actor on unexplored floor.
                     draws.Add(new(1, icon.Mirrored ? (ushort)0x9000 : (ushort)0x9200, icon.X, icon.Y, 32, 32));
-                    AddSymbol(draws, resources, tiles[0xf7 + cells[cell].Terrain * 4], icon.X, icon.Y);
+                    if (cells[cell].Terrain != 34) AddSymbol(draws, resources, tiles[0xf7 + cells[cell].Terrain * 4], icon.X, icon.Y);
                     draws.Add(icon);
                 }
                 seenActors.Add(actor);
@@ -737,7 +737,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                     position.X != x || position.Y != y || !linkedActors.Add(actorHandle)) return false;
             }
         // Returning from the wider fourth floor retains actors outside the visible 48 by 48 area.
-        if (level == 3 && data[0x4fce] == 0)
+        if (level == 3 && data[0x4fce] is 0 or 4)
         {
             foreach (var (handle, position) in actorPositions)
             {
