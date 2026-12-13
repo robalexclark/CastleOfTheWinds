@@ -5480,7 +5480,7 @@ public sealed class EpisodeTwoStartSession
             uint relocationRandom = ItemStore.Read32(data, 0x4fca);
             (int x, int y) = EpisodeTwoTeleportRules.FindDestination(data, tileDefinitions, tileCategories,
                 stagedWorld.MapObjects, origin.X, origin.Y, ref relocationRandom, generatedDungeon: true,
-                capturedLevelFourteenThiefEscape: true);
+                allowLevelFourteenThiefEscape: true);
             if (!RelocateGeneratedActorToEmptyCell(data, stagedWorld, items, actor, new((short)x, (short)y), now))
                 throw new NotSupportedException("Episode II Thief escape relocation is not recovered for this captured destination.");
             ItemStore.Put32(data, 0x4fca, relocationRandom);
@@ -5795,6 +5795,9 @@ public sealed class EpisodeTwoStartSession
     internal bool TryWakeGeneratedDefaultActor(byte[] data, byte[] actor, uint now,
         bool allowCapturedLevelNineteenDownStairRoute = false)
     {
+        // 1078:30e2 heals Surtur before the wake check, even while asleep.
+        if (actor[1] == 131 && Word(data, 0x96) == 27 && Word(actor, 2) < Word(actor, 4))
+            ItemStore.Put(actor, 2, (ushort)Math.Min(Word(actor, 4), Word(actor, 2) + 2));
         if ((!UsesRecoveredGeneratedActorHandler(actor) && actor[1] != 21 &&
              !(Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] == 131 && ItemStore.Read32(actor, 14) < now) &&
              !(Word(data, 0x96) is 26 or 27 && data[0x4fce] == 0 && actor[1] == 5 && ItemStore.Read32(actor, 14) < now) &&
@@ -6944,7 +6947,21 @@ public sealed class EpisodeTwoStartSession
         // Segment 16 at 31aa tries a special action before ordinary pursuit.
         if (actor[1] == 131 && due < now && seesPlayerAtHandlerEntry && Word(data, 0x96) == 27)
         {
-            if (Word(actor, 2) < 20 || (actor[10] & 0x80) != 0 && Word(actor, 32) == 0) return false;
+            // 1078:3150 rolls for escape after regeneration, before summons and spell selection.
+            if (Word(actor, 2) < 20 && Next(3) != 0)
+            {
+                // 1078:4b7e uses the dungeon teleport search and pays the relocation cost.
+                var (x, y) = EpisodeTwoTeleportRules.FindDestination(data, tileDefinitions, tileCategories,
+                    stagedWorld.MapObjects, actor[23], actor[22], ref random, generatedDungeon: true);
+                actor[26] = 0;
+                if (!RelocateGeneratedActorToEmptyCell(data, stagedWorld, items, actor, new((short)x, (short)y))) return false;
+                // 1078:4a92 sets the extra cost to zero, scaled to the minimum one tick.
+                ItemStore.Put32(actor, 14, unchecked(ItemStore.Read32(actor, 14) + ActionCostRules.ScaleEntity(0, actor[7], actor[6])));
+                ItemStore.Put32(data, 0x4fca, random);
+                messages.Add(OriginalTextRecovery.Read(image, 0x32c));
+                return true;
+            }
+            if ((actor[10] & 0x80) != 0 && Word(actor, 32) == 0) return false;
             if (handlerDistance < 5 && Next(100) < 33)
             {
                 // 1078:31bb selects fire, lightning or whirlwind. All three bypass the hit roll.

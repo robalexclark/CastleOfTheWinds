@@ -1467,6 +1467,33 @@ def check_twenty_seven_descent(server, restart_server, path, check):
         offset = int.from_bytes(ready[12:14], 'little')
         assert ready[offset+60:offset+64].hex() == rng
         if spell == 'lightning':
+            # Lower only Surtur's HP in a disposable copy. First he pursues, then he escapes.
+            check_native_floor(saved, '--check-twenty-seven-escape')
+            wounded = bytearray(ready)
+            boss = bytes.fromhex('1083fa00fa004b32')
+            assert wounded.count(boss) == 1
+            index = wounded.index(boss)
+            wounded[index+2:index+4] = bytes((10, 0))
+            chase, _ = load_floor(server, bytes(wounded))
+            chase_step = request(server, chase + '/move', {'action': 1})
+            assert not chase_step['message']
+            check(chase_step['state'], (27, 35, 11, 38388, 7), 'fc59b2208fd3cd16c9e3f7f90ddc5ea4e3606703be2bf342ab35e8c4831d2aa4')
+            pursuit = request(server, chase + '/save', binary_response=True)
+            assert pursuit.count(bytes.fromhex('10830c00fa004b32')) == 1
+            start = int.from_bytes(pursuit[12:14], 'little')
+            assert pursuit[start+60:start+64].hex() == 'a0978fe6'
+            reloaded, restored = load_floor(restart_server, pursuit)
+            assert comparable_floor(restored) == comparable_floor(chase_step['state'])
+            for base, game in ((server, chase), (restart_server, reloaded)):
+                escape = request(base, game + '/move', {'action': 5})
+                assert escape['message'] == 'Surtur Vanishes!'
+                check(escape['state'], (27, 35, 12, 38425, 8), 'e76e14cd3897060329874013667c435d645292a1ac026133085ba24ae8b926c8')
+                vanished = request(base, game + '/save', binary_response=True)
+                start = int.from_bytes(vanished[12:14], 'little')
+                assert vanished[start+60:start+64].hex() == '7d176198'
+                record = vanished.index(bytes.fromhex('10830e00fa004b32'))
+                assert int.from_bytes(vanished[record+14:record+18], 'little') == 38446
+                assert vanished[record+21:record+26] == bytes((5, 46, 8, 11, 35))
             # Isolated combat test. Keep the unmodified approach for the earned-health branch below.
             check_native_floor(saved, '--check-twenty-seven-survival')
             controlled = bytearray(ready)

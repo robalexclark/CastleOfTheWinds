@@ -4,7 +4,9 @@ THRONE_APPROACH = (8,) * 4 + (1,) * 19 + (8,) * 3 + (1,)
 THRONE_INSIDE = THRONE_APPROACH[:-1] + (4, 8) * 20 + (1, 1, 1)
 THRONE_PURSUIT = THRONE_APPROACH[:-1] + (4, 8) * 78 + (1,)
 THRONE_SURVIVAL = THRONE_APPROACH[:-1] + (4, 8) * 25 + (1, 1)
+THRONE_ESCAPE = THRONE_SURVIVAL[:-1] + (5,)
 LOWER_ROUTES = {
+    "--check-twenty-seven-escape": THRONE_ESCAPE,
     "--check-twenty-seven-survival": THRONE_SURVIVAL,
     "--check-twenty-seven-pursuit": THRONE_PURSUIT,
     **{'--check-twenty-seven-' + spell: THRONE_APPROACH[:-1] + (4, 8) * turns + (1,)
@@ -1056,6 +1058,9 @@ run_code = '''        if C2_WRITER_PROBE:
                                 # Controlled combat fixture only. Match the managed copy just before the cast.
                                 assert cpu.mem_read(data_base + 0x4e02, 4) == struct.pack("<hh", 7, 10)
                                 cpu.mem_write(data_base + 0x4e02, struct.pack("<hh", 60, 60))
+                            if level == 27 and actions == THRONE_ESCAPE and step_number == len(actions) - 1:
+                                assert cpu.mem_read(data_base + actors[0] + 2, 4) == struct.pack("<HH", 250, 250)
+                                cpu.mem_write(data_base + actors[0] + 2, struct.pack("<H", 10))
                             # Search goes through the command dispatcher. The movement entry treats 42 as a wait.
                             segment = segments[4 if action == 42 else 5]["address"]
                             cpu.mem_write(data_base + 0xf800, struct.pack("<3H", 0xfff0, data_selector, action))
@@ -1136,6 +1141,16 @@ run_code = '''        if C2_WRITER_PROBE:
                                 b"Killed by a Berserker" if berserker else b"Killed by a Bear-Man")
                             assert namespace["status_calls"] == [[1,
                                 "The Berserker attacks you 2 times and hits you 1 time!" if berserker else "The Bear-Man hits you!"]]
+                        elif crosses_year and actions == THRONE_ESCAPE:
+                            assert end[0x4fce] == 1 and end[0x4e22:0x4e24] == bytes((12, 35))
+                            assert struct.unpack_from("<h", end, 0x4e02)[0] == 8
+                            assert struct.unpack_from("<I", end, 0x3d0a)[0] == 38425
+                            assert end[actors[0]+2:actors[0]+6] == struct.pack("<HH", 14, 250)
+                            assert struct.unpack_from("<I", end, actors[0]+14)[0] == 38446
+                            assert end[actors[0]+21:actors[0]+26] == bytes((5, 46, 8, 11, 35))
+                            assert end[0x4fca:0x4fce].hex() == "7d176198"
+                            assert hashlib.sha256(end[0xcf2:0x3cf2]).hexdigest() == "e76e14cd3897060329874013667c435d645292a1ac026133085ba24ae8b926c8"
+                            assert namespace["status_calls"] == [[0, "You feel nimbler!"], [1, "Surtur Vanishes!"]]
                         elif crosses_year and actions == THRONE_SURVIVAL:
                             assert end[0x4fce] == 4 and end[0x4e22:0x4e24] == bytes((11, 35))
                             assert struct.unpack_from("<h", end, 0x4e02)[0] == -6
@@ -1668,7 +1683,7 @@ source = source.replace(run_anchor, run_anchor + run_code, 1)
 sys.argv[:] = [str(source_path), "--native-page15-save"]
 exec(compile(source, str(source_path), "exec"), {
     "__file__": str(source_path), "__name__": "__main__", "UC_HOOK_MEM_WRITE": UC_HOOK_MEM_WRITE,
-    "UC_HOOK_CODE": UC_HOOK_CODE, "MULTICACHE_PROBE": MULTICACHE_PROBE, "RESUME_SAVE": RESUME_SAVE, "FRESH_CASE": FRESH_CASE, "ENCOUNTER": ENCOUNTER, "DEEP_ACTIONS": DEEP_ACTIONS, "THRONE_INSIDE": THRONE_INSIDE, "THRONE_PURSUIT": THRONE_PURSUIT, "THRONE_SURVIVAL": THRONE_SURVIVAL,
+    "UC_HOOK_CODE": UC_HOOK_CODE, "MULTICACHE_PROBE": MULTICACHE_PROBE, "RESUME_SAVE": RESUME_SAVE, "FRESH_CASE": FRESH_CASE, "ENCOUNTER": ENCOUNTER, "DEEP_ACTIONS": DEEP_ACTIONS, "THRONE_INSIDE": THRONE_INSIDE, "THRONE_PURSUIT": THRONE_PURSUIT, "THRONE_SURVIVAL": THRONE_SURVIVAL, "THRONE_ESCAPE": THRONE_ESCAPE,
     "alternate_stair": alternate_stair,
     "throne_route": throne_route,
     "giant_route": giant_route,
