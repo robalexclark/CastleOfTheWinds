@@ -3597,6 +3597,7 @@ public sealed class EpisodeTwoStartSession
                     data[0x4fce] == 0 && Word(data, 0x96) == 13 && EpisodeTwoGeneratedPlayerMeleeActions.IsBrownBear(targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsSurtur(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFireElemental(Word(data, 0x96), targetRecord) ||
+                    data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsNecromancer(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFireGiant(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshDeepDragon(Word(data, 0x96), targetRecord) ||
@@ -6847,6 +6848,7 @@ public sealed class EpisodeTwoStartSession
               allowCapturedSpecies79MixedSentinel && Word(data, 0x0096) == 20 && actor[1] == 79 ||
               levelFiveGiantScorpionMixedSentinel ||
               // Reaching a remembered target clears only its row. The old column remains valid.
+              Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] is 111 or 121 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 26 && data[0x4fce] == 0 && actor[1] is 5 or 39 or 48 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] is 44 or 119 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] == 36 && actor[24] == 0xff && actor[25] < 64 ||

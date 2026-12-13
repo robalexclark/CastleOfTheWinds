@@ -2169,8 +2169,38 @@ def check_fire_giants(base, after):
         assert retry['messages'] == ["There's no room in your Small Pack"]
         assert retry['state'] == restored
         assert request(other, resumed + '/save', binary_response=True).count(bytes.fromhex('090840420f')) == 1
+        check_helm_return(other, stream)
     finally:
         stop_server(process)
+
+
+def check_helm_return(base, stream):
+    # Original dispatcher from the post-pickup save, including the doorway Necromancer.
+    for fight in (False, True):
+        game, _ = load_floor(base, stream)
+        digest = hashlib.sha256()
+        route = [5] * 3 + [4] * 3 + [5] * 19
+        route += [3] + [5] * 4 + [4] * 4 + [1] * 4 if fight else [5]
+        for action in route:
+            result = request(base, game + '/move', {'action': action})
+            state = result['state']
+            row = (state['clock'], state['health'], state['x'], state['y'],
+                   (result['message'] or '').splitlines(), hashlib.sha256(base64.b64decode(state['map'])).hexdigest())
+            digest.update(json.dumps(row).encode())
+        if not fight:
+            assert state['deathReason'] == 'Killed by an Ancient White Dragon'
+            assert digest.hexdigest() == '3983e8504bc4d8edb30de516a168fa3eac9341a0372c4c2e7ca4002b52128180'
+            continue
+        assert digest.hexdigest() == 'f07a5ab86a0d110732a481af124dc67ff0463aadc6b36a0f87cd85a8f21eaacd'
+        assert (state['x'], state['y'], state['health'], state['clock']) == (42, 38, 37, 40657)
+        # Managed cached ascent. Native comparison above ends on the Level 27 stairs.
+        up = request(base, game + '/move', {'action': 9})['state']
+        assert (up['level'], up['x'], up['y'], up['clock']) == (26, 6, 10, 40694)
+        assert [item['name'] for item in up['bag']] == ['Large Bag', 'Helm of Storms']
+        saved = request(base, game + '/save', binary_response=True)
+        _, restored = load_floor(base, saved)
+        assert restored['map'] == up['map']
+        assert [item['name'] for item in restored['bag']] == ['Large Bag', 'Helm of Storms']
 
 
 def check_shade_returns(base, path):
