@@ -637,6 +637,7 @@ def check_fresh_nine(base, server, eight, check):
         if turn == 11:
             assert hashlib.sha256(base64.b64decode(step['state']['map'])).hexdigest() == '138751480b5e6fd9728221d6148e0e7d10574f11823a766ed662f01713fa1efc'
     check(step['state'], (11, 29, 54, 19651, 2), '55f39d02c55bac23a306cb789d75c8f5221c3a7228f42764e036d547a58c7cc5')
+    before_troll = request(base, pursuit + '/save', binary_response=True)
     miss = request(base, pursuit + '/move', {'action': 2})
     assert miss['message'] == 'You missed the Gruesome Troll!'
     check(miss['state'], (11, 29, 54, 19701, 2), 'b902a73e043fee6ba5415e867b6dc25b239bf4ff4f8a57134d02ecca012a94d7')
@@ -645,6 +646,21 @@ def check_fresh_nine(base, server, eight, check):
                               'The Gruesome Troll attacks you 2 times and hits you 1 time!')
     check(hit['state'], (11, 29, 54, 19751, -3), 'b957d582604d86caf9de418d6916bda6d5cf16474752f606c9be2ea941365155',
           'Killed by a Gruesome Troll')
+    for retreat, expected, digest in (
+        (2, (11, 28, 55, 19776, -1), '477e2e9cfff68d2b38515cb33db5425baa8821fed7532e06d8273ca52f26317e'),
+        (3, (11, 27, 56, 19851, -3), '80cee5171f77e255f34753bb4a74bcc99a1ee8cc31788fb4e2e4adc53601bb95'),
+    ):
+        retry, _ = load_floor(server, before_troll)
+        for direction in [6] * retreat + [2]:
+            request(server, retry + '/move', {'action': direction})
+        if retreat == 3:
+            rollover = request(server, retry + '/move', {'action': 2})
+            assert rollover['message'] == 'You missed the Gruesome Troll!'
+            check(rollover['state'], (11, 27, 56, 19801, 2), '07c8d49699706be6bf99ffed6da7f08f28d797ec4d833c86101762291db10bbb')
+        reply = request(server, retry + '/move', {'action': 2})
+        assert reply['message'] == ('You missed the Gruesome Troll!\n'
+                                    'The Gruesome Troll attacks you 2 times and hits you 1 time!')
+        check(reply['state'], expected, digest, 'Killed by a Gruesome Troll')
     # Searching on the occupied landing gives the Goblin time to attack.
     waiting, _ = load_floor(server, eleven)
     search = request(server, waiting + '/move', {'action': 42})
