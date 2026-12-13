@@ -1,6 +1,10 @@
 from pathlib import Path
 import sys
+THRONE_APPROACH = (8,) * 4 + (1,) * 19 + (8,) * 3 + (1,)
 LOWER_ROUTES = {
+    "--check-twenty-seven-wait": THRONE_APPROACH + (42,),
+    "--check-twenty-seven-guard": THRONE_APPROACH + (1,),
+    "--check-twenty-seven-retreat": THRONE_APPROACH + (5,),
     "--check-twenty-seven-rollover": (),
     "--check-twenty-seven-search": (8,) * 4 + (1,) * 9 + (42,),
     "--check-twenty-seven-year": (8,) * 4 + (1,) * 10,
@@ -1039,7 +1043,7 @@ run_code = '''        if C2_WRITER_PROBE:
                             cpu.hook_add(UC_HOOK_CODE, trace_cold_rng_call)
                             before = len(cold_rng_calls)
                         generators = hashlib.sha256()
-                        for action in actions:
+                        for step_number, action in enumerate(actions, 1):
                             # Search goes through the command dispatcher. The movement entry treats 42 as a wait.
                             segment = segments[4 if action == 42 else 5]["address"]
                             cpu.mem_write(data_base + 0xf800, struct.pack("<3H", 0xfff0, data_selector, action))
@@ -1051,6 +1055,12 @@ run_code = '''        if C2_WRITER_PROBE:
                             generators.update(cpu.mem_read(data_base + 0x4fca, 4))
                             assert cpu.reg_read(namespace["UC_X86_REG_CS"]) == data_selector
                             assert cpu.reg_read(namespace["UC_X86_REG_IP"]) == 0xfff0
+                            if level == 27 and step_number == 27:
+                                doorway = bytes(cpu.mem_read(data_base, 65536))
+                                assert struct.unpack_from("<I", doorway, 0x3d0a)[0] == 36538
+                                assert doorway[0x4fca:0x4fce].hex() == "561d25e6"
+                                assert doorway[actors[10]+22:actors[10]+26] == bytes((10, 35, 11, 35))
+                                assert hashlib.sha256(doorway[0xcf2:0x3cf2]).hexdigest() == "d9ab74ab2ab254fb3f9ad082293461647ae497fb5c81a0c300c9f5e428d70954"
                         end = bytes(cpu.mem_read(data_base, 65536))
                         if level == 26 and alternate_stair or level == 25 and 42 in actions:
                             # Segment 8:07e3 only caches and clears the departing floor in play mode.
@@ -1102,6 +1112,30 @@ run_code = '''        if C2_WRITER_PROBE:
                                 b"Killed by a Berserker" if berserker else b"Killed by a Bear-Man")
                             assert namespace["status_calls"] == [[1,
                                 "The Berserker attacks you 2 times and hits you 1 time!" if berserker else "The Bear-Man hits you!"]]
+                        elif crosses_year and len(actions) == 28 and actions[-1] == 42:
+                            assert end[0x4fce] == 4 and end[0x4e22:0x4e24] == bytes((11, 35))
+                            assert struct.unpack_from("<h", end, 0x4e02)[0] == -10
+                            assert struct.unpack_from("<I", end, 0x3d0a)[0] == 36588
+                            assert end[0x4fca:0x4fce].hex() == "178c3721"
+                            assert end[0xcf2:0x3cf2] == doorway[0xcf2:0x3cf2]
+                            assert namespace["status_calls"] == [[0, "You feel nimbler!"], [1, "The Abyss Fiend hits you!"],
+                                [1, "The Abyss Fiend hits you!"], [0, "You are interrupted!"]]
+                            assert end[0x4e94:0x4ee4].split(bytes(1))[0] == b"Killed by an Abyss Fiend"
+                        elif crosses_year and len(actions) == 28:
+                            attack = actions[-1] == 1
+                            assert end[0x4fce] == (4 if attack else 1)
+                            assert end[0x4e22:0x4e24] == bytes((11 if attack else 12, 35))
+                            assert struct.unpack_from("<h", end, 0x4e02)[0] == (-12 if attack else 4)
+                            assert struct.unpack_from("<I", end, 0x3d0a)[0] == (36613 if attack else 36575)
+                            assert end[0x4fca:0x4fce].hex() == ("7d176198" if attack else "dfdb8b4b")
+                            assert hashlib.sha256(end[0xcf2:0x3cf2]).hexdigest() == (
+                                "d95f29ec436e547fd4a62f20245714ddfde3d9f2dfa3f43a224c68a371f7f25d" if attack else
+                                "e0581cb49e1759f71b8fe5384387a140b0e9d4e58dff8fd00f3640e0f9e680fe")
+                            assert namespace["status_calls"] == [[0, "You feel nimbler!"]] + (
+                                [[0, "You missed the Abyss Fiend!"], [1, "The Abyss Fiend hits you!"],
+                                 [1, "The Abyss Fiend hits you!"]] if attack else [])
+                            if attack:
+                                assert end[0x4e94:0x4ee4].split(bytes(1))[0] == b"Killed by an Abyss Fiend"
                         elif crosses_year and actions[-1] == 42:
                             assert end[0x4fce] == 1 and end[0x4e22:0x4e24] == bytes((25, 38))
                             assert struct.unpack_from("<I", end, 0x3d0a)[0] == 36882

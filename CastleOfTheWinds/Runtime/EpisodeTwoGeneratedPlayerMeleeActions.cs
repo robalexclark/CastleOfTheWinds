@@ -49,7 +49,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor[34..] is [5, 0x12, 4, 0x31, 5, 0x12, 4, 1, 5, 0x12, 4, 0x21];
 
     internal static bool SupportsAbyssFiend(ushort level, ReadOnlySpan<byte> actor) =>
-        level == 26 && actor.Length == 42 && actor[1] == 121 && actor[18] == 2 && actor[20] == 2 &&
+        level is 26 or 27 && actor.Length == 42 && actor[1] == 121 && actor[18] == 2 && actor[20] == 2 &&
         actor[34..] is [4, 0, 4, 0x41, 4, 0, 6, 0x61];
 
     internal static bool SupportsFreshDeepDragon(ushort level, ReadOnlySpan<byte> actor) =>
@@ -346,6 +346,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(level is 8 or 10 && data[0x4fce] == 0 && (levelSixTroll || levelThreeWildDog || freshTenTarget) && flags == 0x010f) &&
                 !(level is 7 or 8 or 11 && levelSixTroll && flags is 0x040f or 0x050f) &&
                 !(freshDeepTarget && level is 18 or 19 or 20 && flags == 0x010e) &&
+                !(level == 27 && SupportsAbyssFiend(level, actor) && flags is 7 or 0x107) &&
                 !(freshDeepTarget && flags is 0x010f or 0x040f or 0x050f or 0x87 or 0x187 or 0x487 or 0x587) &&
                 !(level == 11 && levelSixTroll && flags is 0x87 or 0x187 or 0x010f) &&
                 !(level == 6 && (levelThreeWildDog || levelThreeTrapdoorSpider) && flags == 0x010f) &&

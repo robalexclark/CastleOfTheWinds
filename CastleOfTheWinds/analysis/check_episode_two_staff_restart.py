@@ -1402,6 +1402,38 @@ def check_twenty_seven_descent(server, restart_server, path, check):
         step = request(base, game + '/move', {'action': 1})
         assert not step['message']
         check(step['state'], (27, 38, 23, 36056, 4), 'ac088332ba15d1fd3d7e9ca81e5b3c2330978b903777642a1cdadb0ea9522e44')
+    for branch in ('guard', 'retreat', 'wait'):
+        check_native_floor(saved, '--check-twenty-seven-' + branch)
+    for action in (1,) * 8 + (8,) * 3 + (1,):
+        step = request(server, resumed + '/move', {'action': action})
+        assert not step['message']
+    check(step['state'], (27, 35, 11, 36538, 4), 'd9ab74ab2ab254fb3f9ad082293461647ae497fb5c81a0c300c9f5e428d70954')
+    doorway = request(server, resumed + '/save', binary_response=True)
+    offset = int.from_bytes(doorway[12:14], 'little')
+    assert doorway[offset+60:offset+64].hex() == '561d25e6'
+    for base, game in ((server, resumed), (restart_server, load_floor(restart_server, doorway)[0])):
+        attack = request(base, game + '/move', {'action': 1})
+        assert attack['message'].splitlines() == ['You missed the Abyss Fiend!'] + ['The Abyss Fiend hits you!'] * 2
+        check(attack['state'], (27, 35, 11, 36613, -12), 'd95f29ec436e547fd4a62f20245714ddfde3d9f2dfa3f43a224c68a371f7f25d',
+              'Killed by an Abyss Fiend')
+    waiting, _ = load_floor(restart_server, doorway)
+    interrupted = request(restart_server, waiting + '/move', {'action': 42})
+    assert interrupted['message'].splitlines() == ['The Abyss Fiend hits you!'] * 2 + ['You are interrupted!']
+    check(interrupted['state'], (27, 35, 11, 36588, -10), 'd9ab74ab2ab254fb3f9ad082293461647ae497fb5c81a0c300c9f5e428d70954',
+          'Killed by an Abyss Fiend')
+    retreat, _ = load_floor(restart_server, doorway)
+    step = request(restart_server, retreat + '/move', {'action': 5})
+    assert not step['message']
+    check(step['state'], (27, 35, 12, 36575, 4), 'e0581cb49e1759f71b8fe5384387a140b0e9d4e58dff8fd00f3640e0f9e680fe')
+    south = request(restart_server, retreat + '/save', binary_response=True)
+    offset = int.from_bytes(south[12:14], 'little')
+    assert south[offset+60:offset+64].hex() == 'dfdb8b4b'
+    again, restored = load_floor(server, south)
+    assert comparable_floor(step['state']) == comparable_floor(restored)
+    frame = request(server, again + '/scene')['operations']
+    assert frame == request(restart_server, retreat + '/scene')['operations']
+    draws = [[op[k] for k in ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'mirrored')] for op in frame]
+    assert len(draws) == 203 and hashlib.sha256(json.dumps(draws).encode()).hexdigest() == '709118b7f5028bbadf5fb88d8cc996abde0919cf2e5c696c44858e53d076aaef'
     up = request(server, path + '/move', {'action': 9})['state']
     check(up, (26, 6, 10, 35538, 3), '7009e7211cd7754720f96ae6e8ae6bbb9cbf7c5fa6083864752c349e0405549e')
     down = request(server, path + '/move', {'action': 10})['state']

@@ -4183,7 +4183,7 @@ public sealed class EpisodeTwoStartSession
         }
         // Native runs the due actor turns before the day-rollover poison tick, so the scorpion's inserted
         // type32 poison is expanded in the same boundary that ends the melee turn.
-        bool freshDeepMelee = Word(data, 0x0096) is 10 or 11 or 19 && data[0x4fce] == 0;
+        bool freshDeepMelee = Word(data, 0x0096) is 10 or 11 or 19 or 27 && data[0x4fce] == 0;
         bool deferCalendarForPoisonActors = (Word(data, 0x0096) == 5 || freshDeepMelee) && Word(data, 0x040c) != 0;
         Action<ushort>? advanceTimedEffects = deferCalendarForPoisonActors ? days =>
         {
@@ -4191,7 +4191,7 @@ public sealed class EpisodeTwoStartSession
             TimedDamageQueue.Advance(data, items, 0x040c, days,
                 effect => EpisodeTwoCreatureAttackActions.ApplyTimedPoisonGas(data, image, effect));
         } : null;
-        if (deferCalendarForPoisonActors || freshDeepMelee && Word(data, 0x96) == 19)
+        if (deferCalendarForPoisonActors || freshDeepMelee && Word(data, 0x96) is 19 or 27)
         {
             if (elapsed != 0) data[0x4e2e] = 0;
             AdvanceCalendar(data, elapsed, dayEffectExpired: expiryMessages.Add,
@@ -5324,6 +5324,7 @@ public sealed class EpisodeTwoStartSession
             }
             else if ((actor[10] & 1) != 0 && due < now &&
                 (UsesRecoveredGeneratedActorHandler(actor) || frostGiantOrElemental ||
+                 Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] is 21 or 131 ||
                  Word(data, 0x96) is 26 or 27 && data[0x4fce] == 0 && actor[1] == 5 ||
                  data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), actor) ||
                  Word(data, 0x96) == 21 && data[0x4fce] == 0 && actor[1] == 121 && actor.Length == 42 && Word(actor, 24) == ushort.MaxValue ||
@@ -5795,6 +5796,7 @@ public sealed class EpisodeTwoStartSession
         bool allowCapturedLevelNineteenDownStairRoute = false)
     {
         if ((!UsesRecoveredGeneratedActorHandler(actor) && actor[1] != 21 &&
+             !(Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] == 131 && ItemStore.Read32(actor, 14) < now) &&
              !(Word(data, 0x96) is 26 or 27 && data[0x4fce] == 0 && actor[1] == 5 && ItemStore.Read32(actor, 14) < now) &&
              !(data[0x4fce] == 0 && ItemStore.Read32(actor, 14) < now && EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), actor)) &&
              !(Word(data, 0x96) == 24 && data[0x4fce] == 0 && actor[1] == 135 && ItemStore.Read32(actor, 14) < now) &&
@@ -6939,6 +6941,12 @@ public sealed class EpisodeTwoStartSession
         if (!allowCapturedSpecialDescriptor && Enumerable.Range(0, actor[18])
             .Any(index => (actor[36 + index * 4] & 1) != 0) && actor[1] != 120 && !unseenWander) return false;
         if (actor[1] == 120 && due < now && !seesPlayerAtHandlerEntry && !unseenWander) return false;
+        // Segment 16 at 31aa tries a special action before ordinary pursuit.
+        if (actor[1] == 131 && due < now && seesPlayerAtHandlerEntry && Word(data, 0x96) == 27)
+        {
+            if (Word(actor, 2) < 20 || (actor[10] & 0x80) != 0 && Word(actor, 32) == 0 ||
+                handlerDistance < 5 && Next(100) < 33) return false;
+        }
         // Segment 16 at 2e29 and 2e92 checks the adjacent attack before the one-use summon.
         if (due < now && data[0x4fce] == 0 &&
             EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), actor))
