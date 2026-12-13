@@ -1,4 +1,5 @@
 """Replay the fresh Shade route over public HTTP with independent cold loads."""
+import base64
 import gzip
 import hashlib
 import json
@@ -13,6 +14,40 @@ from check_public_save_restart import ROOT, request, start_server, stop_server
 def fixture(name):
     with gzip.open(ROOT / f'evidence/ghidra/episode-2-{name}-oracle.json.gz') as stream:
         return json.load(stream)
+
+
+def check_wraith_search(base, path):
+    # Four original CASTLE2 searches from the lit stair, including the fatal bite.
+    bite = 'The Wild Dog bites you!'
+    claws = 'The Wild Dog attacks you 2 times and claws you 1 time!'
+    turns = [(10, 45, None, 'bb2de55c'), (5, 43, bite, '39cb0fbc'),
+             (3, 43, claws, 'be048903'), (-1, 41, bite, None)]
+    for turn, (hp, intelligence, dog, rng) in enumerate(turns):
+        result = request(base, path + '/move', {'action': 42})
+        state = result['state']
+        effect = 'You feel stupider!' if turn % 2 else 'You lose  Mana'
+        messages = ['The Pale Wraith touches you!', effect, 'You resist the attack!']
+        if dog:
+            messages.append(dog)
+        assert result['message'].splitlines() == messages + ['You are interrupted!']
+        assert (state['clock'], state['health'], state['mana']) == (4801 + 50 * turn, hp, 4)
+        assert base64.b64decode(state['attributes']) == bytes([45] * 5 + [intelligence, 45, 45])
+        assert state['deathReason'] == ('Killed by a Wild Dog' if hp < 1 else None)
+        draws = request(base, path + '/scene')['operations']
+        x = 864 if turn < 2 else 832
+        assert [(op['resourceId'], op['x'], op['y'], op['patternOriginY']) for op in draws[-3:]] == [
+            (0x9200, x, 32, 6), (318, x, 32, 0), (323, 768, 32, 0)]
+        if rng:
+            saved = request(base, path + '/save', binary_response=True)
+            offset = int.from_bytes(saved[12:14], 'little')
+            assert saved[offset + 52:offset + 64] == b'C2O1C2R1' + bytes.fromhex(rng)
+            if turn == 2:
+                with tempfile.TemporaryDirectory() as directory:
+                    sample = Path(directory) / 'wraith.sav'
+                    sample.write_bytes(saved)
+                    native = subprocess.run([sys.executable, str(ROOT / 'analysis/check_episode_two_application_save.py'),
+                                             '--check-wraith', str(sample)], check=True, stdout=subprocess.PIPE)
+                    assert json.loads(native.stdout)['sha256'] == hashlib.sha256(saved).hexdigest()
 
 
 def check_fixed_area_search(layout="staff"):
@@ -76,7 +111,10 @@ def check_fixed_area_search(layout="staff"):
             process = None
             process, base = start_server(clock)
             loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
-            assert request(base, '/api/2/games/' + loaded['id'] + '/scene')['operations'] == draws
+            path = '/api/2/games/' + loaded['id']
+            assert request(base, path + '/scene')['operations'] == draws
+            if layout == 'lit':
+                check_wraith_search(base, path)
             return
         assert (arrival['level'], arrival['x'], arrival['y'], arrival['clock']) == (3, 28, 23, 4751)
         for turn in [shade['levelThreeMove'], shade['levelThreeFollowup'], *shade['levelThreeContinuedMoves']]:

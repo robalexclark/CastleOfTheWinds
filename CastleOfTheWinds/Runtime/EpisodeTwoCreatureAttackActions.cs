@@ -96,13 +96,16 @@ internal static class EpisodeTwoCreatureAttackActions
         bool banditArrow = actor[1] == 2 && flags == 2 && kind == 0x45 && hitByte == 0 && damageByte == 0x61;
         bool gruesomeTrollDoubleAttack = actor[1] == 20 && flags == 4 && kind == 0 && hitByte == 0 && damageByte == 0x42 && repeats == 2;
         bool gruesomeTrollEmptyDescriptor = actor[1] == 20 && flags == 4 && kind == 0x61 && hitByte == 0 && damageByte == 0 && repeats == 0;
-        bool castleWightTouch = actor[1] == 79 && flags == 9 && kind == 0x12 && hitByte == 4 &&
-            damageByte is 0x01 or 0x21 or 0x31;
+        bool attributeTouch = actor[1] == 79 && flags == 9 && kind == 0x12 && hitByte == 4 &&
+            damageByte is 0x01 or 0x21 or 0x31 ||
+            actor[1] == 80 && descriptor is [5, 0x12, 4, 0x11];
+        bool manaTouch = actor[1] == 80 && descriptor is [3, 0x1c, 2, 0x41];
+        bool touch = attributeTouch || manaTouch;
         // Native C2 1090:224c case0/1/2 (descriptor indices5..7): a landed hit pushes one type32 record into the
         // day list at DS:040c with remaining = damageByte>>4 and parameter = index-4. It deals no immediate damage.
         bool poisonStrike = type is 5 or 6 or 7;
-        if (type is not (0 or 1 or 5 or 6 or 7 or 20 or 21 or 22 or 28 or 31) && !iceDevilFreeze && !dustElementalBuffet && !globParalysis && !stoneGiantBoulder && !iceball && !castleWightTouch && !banditArrow ||
-            (flags & 1) != 0 && !globParalysis && !castleWightTouch ||
+        if (type is not (0 or 1 or 5 or 6 or 7 or 20 or 21 or 22 or 28 or 31) && !iceDevilFreeze && !dustElementalBuffet && !globParalysis && !stoneGiantBoulder && !iceball && !touch && !banditArrow ||
+            (flags & 1) != 0 && !globParalysis && !touch ||
             repeats != 1 && (type != 20 || repeats != 2) && !manticoreSpike && !gruesomeTrollDoubleAttack && !gruesomeTrollEmptyDescriptor ||
             resistanceIndex is < -1 or >= 11)
             throw new NotSupportedException($"C2 creature attack descriptor is outside the recovered ordinary type set: species{actor[1]}, descriptor {Convert.ToHexString(descriptor)}.");
@@ -111,7 +114,7 @@ internal static class EpisodeTwoCreatureAttackActions
 
         int hits = 0;
         ushort warning = 0;
-        bool perRound = castleWightTouch || poisonStrike;
+        bool perRound = touch || poisonStrike;
         for (int repeat = 0; repeat < repeats; repeat++)
         {
             bool hit = (hitByte & 0xf0) != 0;
@@ -150,34 +153,11 @@ internal static class EpisodeTwoCreatureAttackActions
                 continue;
             }
 
-            if (castleWightTouch)
-            {
-                int wightAmount = flags >> 1;
-                for (int die = 0; die < flags >> 1; die++)
-                {
-                    RandomStep roll = EpisodeTwoRandomRules.Next(
-                        BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x4fca)), 3);
-                    BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x4fca), roll.State);
-                    wightAmount += roll.Value;
-                }
-                short wightResistance = resistanceIndex == -1 ? (short)0 : unchecked((short)Word(data, 0x4a1e + resistanceIndex * 2));
-                if (wightResistance != 0)
-                {
-                    warning = wightResistance > 0 ? (ushort)0x159 : (ushort)0x316;
-                    wightAmount = wightResistance > 0 ? unchecked((short)wightAmount) >> (wightResistance & 31)
-                        : unchecked((ushort)(wightAmount << (-wightResistance & 31)));
-                }
-                messages.AddRange(EpisodeTwoItemUseRules.ApplyCreatureAttributeEffect(data, damageByte >> 4,
-                    unchecked((short)-wightAmount), unchecked((ushort)(hitByte & 15)),
-                    items ?? throw new NotSupportedException("C2 creature attribute attacks require the player inventory.")));
-                continue;
-            }
-
             int amount = flags >> 1;
             for (int die = 0; die < flags >> 1; die++)
             {
                 RandomStep roll = EpisodeTwoRandomRules.Next(
-                    BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x4fca)), (ushort)(damageByte >> 4));
+                    BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x4fca)), attributeTouch ? (ushort)3 : (ushort)(damageByte >> 4));
                 BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x4fca), roll.State);
                 amount += roll.Value;
             }
@@ -188,6 +168,19 @@ internal static class EpisodeTwoCreatureAttackActions
                 amount = resistance > 0 ? unchecked((short)amount) >> (resistance & 31)
                     : unchecked((ushort)(amount << (-resistance & 31)));
             }
+            if (manaTouch)
+            {
+                messages.Add(EpisodeTwoEquipmentEffectRules.ApplyImmediate(data, 12, unchecked((ushort)-amount), 0, 0, false)!);
+                continue;
+            }
+            if (attributeTouch)
+            {
+                messages.AddRange(EpisodeTwoItemUseRules.ApplyCreatureAttributeEffect(data, damageByte >> 4,
+                    unchecked((short)-amount), unchecked((ushort)(hitByte & 15)),
+                    items ?? throw new NotSupportedException("C2 creature attribute attacks require the player inventory.")));
+                continue;
+            }
+
             short health = unchecked((short)Word(data, 0x4e02));
             short remaining = unchecked((short)(health - amount));
             BinaryPrimitives.WriteInt16LittleEndian(data.AsSpan(0x4e02), remaining);

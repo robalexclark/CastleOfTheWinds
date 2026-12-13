@@ -964,13 +964,13 @@
     },
     {
       "path": "Recovery/EpisodeTwoApplicationSaveRecovery.cs",
-      "sha256": "b9ba0d6c01c5b8a79cc37efdfa6b1b448dcf10e4de860654f0d1d66796626d01",
+      "sha256": "bd26fca245a5abf6be28fc1cac0e5423cb9592db96c3cbdc63d2f7dbda74d4e1",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
     {
       "path": "Recovery/EpisodeTwoCreatureAttackTextRecovery.cs",
-      "sha256": "2a848de1e1f5cdafdd3fcaaac25f4b89156819abab8f5bb0df6c7bf1b7747602",
+      "sha256": "116f6e268b37481d75e9c76f4a94560b9b8e08fbff9e262cd1a0d01eeba0478e",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1024,7 +1024,7 @@
     },
     {
       "path": "Recovery/EpisodeTwoSceneGraphicsRecovery.cs",
-      "sha256": "394f547c5892f77e9b082f55cb19978fafb61fd27e7f9bcb99fc7ee8778badc3",
+      "sha256": "58992264002e43adee0ce84a3e5b4e965844e764684f6d51325a4bae8f1305b2",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1320,13 +1320,13 @@
     },
     {
       "path": "Runtime/EpisodeTwoApplicationSavePrefix.cs",
-      "sha256": "77cc408bf712be1a086140e4adbc736b19612599837ee7ef14383f03c148ed66",
+      "sha256": "71b41deed001991a491320505cc92b2939c1e5e1d6051c3205a53774c8f32fc9",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
     {
       "path": "Runtime/EpisodeTwoCreatureAttackActions.cs",
-      "sha256": "f6d9ebb2f51cdfdbfed848cefda09367b3091ee93ab71323dcd5786084530623",
+      "sha256": "c47cf2c2cd8588c52e5288b8255608297d4db9a00730e7f2ae0b2defb3fa6043",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

@@ -26,10 +26,10 @@ internal static class EpisodeTwoCreatureAttackTextRecovery
                 throw new NotSupportedException("C2 paralysis attack text is recovered only for the captured single-hit Glob attack.");
             return "The Gelatinous Glob paralyzes you!";
         }
-        if (type == 9)
+        if (type is 9 or 14)
         {
-            if (species != 79 || repeats != 1 || hits is < 0 or > 1)
-                throw new NotSupportedException("C2 type-9 touch text is recovered only for the captured Castle Wight attack.");
+            if (species != 80 && (species != 79 || type != 9) || repeats != 1 || hits is < 0 or > 1)
+                throw new NotSupportedException("C2 touch text requires one Castle Wight or Pale Wraith attack."); // recovery-guard: e2-actor-scheduler
             byte[] wightCode = image.Data(image.Segments[15]);
             ushort wightNameId = (ushort)(BinaryPrimitives.ReadUInt16LittleEndian(wightCode.AsSpan(0xc32 + species * 2)) & 0x3fff);
             ushort wightTemplateId = hits == 0 ? (ushort)0x1b : (ushort)0x1a;
@@ -41,7 +41,7 @@ internal static class EpisodeTwoCreatureAttackTextRecovery
             int wightVerbPosition = wightText.IndexOf("%i", StringComparison.Ordinal);
             if (wightVerbPosition >= 0)
                 wightText = wightText[..wightVerbPosition] + OriginalTextRecovery.Read(image, 0x392) + wightText[(wightVerbPosition + 2)..];
-            if (wightText.Contains('%')) throw new NotSupportedException("C2 type-9 touch text has an unrecovered format token.");
+            if (wightText.Contains('%')) throw new NotSupportedException("C2 touch text has an unrecovered format token."); // recovery-guard: e2-actor-scheduler
             return wightText;
         }
         if (type == 0)

@@ -25,7 +25,7 @@ The stair regression climbs from Levels 6–8, 10–15, 18 and 19, then returns 
 
 Search after loading Levels 6–20 is checked against the original game's first turn and every surviving second turn. Level 18 reveals a trap that stays visible on reload. Level 9 ends in death on the first Search.
 
-The original loader rebuilds creature turns in map order. This can change which creature gets the next random roll. On Levels 5–20, when the order differs, C# marks state bytes 52–55 with `C2O1` and uses the 256-byte default icon area before the shops for a count followed by map object indices. C# rejects duplicate or unresolved entries. Custom icon saves remain unsupported. The original loader ignores the order extension and keeps its own turn order.
+The original loader rebuilds creature turns in map order. This can change which creature gets the next random roll. On Level 3 and Levels 5–20, when the order differs, C# marks state bytes 52–55 with `C2O1` and uses the 256-byte default icon area before the shops for a count followed by map object indices. C# rejects duplicate or unresolved entries. Custom icon saves remain unsupported. The original loader ignores the order extension and keeps its own turn order.
 
 The original format omits the random generator state. For Levels 2, 3 and 5–20, C# writes the marker `C2R1` at offsets 56–59 of the 64-byte state block and the little-endian generator state at offsets 60–63. The original loader ignores this extension. Untagged files use the normal cold-start generator state. The original game can therefore produce different combat rolls after loading.
 Run from this directory:

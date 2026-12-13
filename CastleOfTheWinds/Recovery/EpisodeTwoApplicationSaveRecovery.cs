@@ -199,7 +199,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
             if (cacheBytes != cache.Length) throw new InvalidDataException($"C2 active level{activeLevel} cache has trailing bytes.");
             // Slot zero is a spare allocation. The cache stores its old handle but no record to rebind.
             if (fresh && activeLevel == 2 || coldStart && activeLevel >= 5) Put(data, 0x4a66, 0);
-            if (activeLevel >= 5 && save.AsSpan(stateOffset + 52, 8).SequenceEqual("C2O1C2R1"u8))
+            if (activeLevel >= 3 && save.AsSpan(stateOffset + 52, 8).SequenceEqual("C2O1C2R1"u8))
             {
                 ReadOnlySpan<byte> order = save.AsSpan(auxiliaryEnd, 256);
                 ushort rosterHandle = Word(data, 0x4fd2);

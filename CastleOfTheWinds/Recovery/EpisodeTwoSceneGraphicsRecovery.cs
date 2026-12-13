@@ -985,9 +985,16 @@ public static class EpisodeTwoSceneGraphicsRecovery
             int x = cell % 64, y = cell / 64;
             int offset = 0x0CF2 + cell * 3;
             byte terrain = data[offset], flags = data[offset + 1], objectIndex = data[offset + 2];
-            if (level == 3 && terrain == 1 && flags == 32 && mirrored)
+            if (level == 3 && terrain == 1 && flags == 32)
             {
-                // 1088:08fa composites a visible reversed actor over a blank unexplored square.
+                // 1088:08fa uses white for reversed icons and a patterned brush for ordinary icons.
+                if (!mirrored)
+                {
+                    brushes[0x9200] = new(0x9200, null, 2);
+                    operations.Add(new(1, 0x9200, (short)(x * 32), (short)(y * 32), 32, 32, PatternOriginY: 6));
+                    AddActorIcon(icon, x, y, false);
+                    continue;
+                }
                 brushes[0x9000] = new(0x9000, "#ffffff", null);
                 operations.Add(new(1, 0x9000, (short)(x * 32), (short)(y * 32), 32, 32));
                 AddActorIcon(icon, x, y, true);

@@ -103,7 +103,7 @@ internal static class EpisodeTwoApplicationSavePrefix
         // A default-icon save has 256 unused bytes. Store map indices, never live heap handles.
         var order = new byte[256];
         ushort rosterHandle = Word(data, 0x4fd2);
-        if (activeLevel >= 5 && rosterHandle != 0)
+        if (activeLevel >= 3 && rosterHandle != 0)
         {
             byte[] roster = Record(rosterHandle);
             var indices = world.MapObjects.Where(pair => Word(pair.Value, 0) != 0)
