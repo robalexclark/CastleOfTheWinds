@@ -470,6 +470,8 @@ public static class EpisodeTwoPlayerMovementRules
         if (days != 0)
         {
             advancePlayerExpiry?.Invoke(checked((ushort)days));
+            // A lethal scheduled attack ends the turn before poison, regeneration and date changes.
+            if (advancePlayerExpiry is not null && data[0x4fce] == 4) return;
             advanceTimedEffects?.Invoke(checked((ushort)days));
             if (capturedLevelSevenBaseRoomEffect) BinaryPrimitives.WriteUInt16LittleEndian(data[0x4EE6..], 0);
             else advanceDayList?.Invoke(checked((ushort)days));

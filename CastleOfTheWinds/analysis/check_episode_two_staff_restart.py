@@ -620,6 +620,15 @@ def check_fresh_ten(base, server, nine, check):
         assert hit['message'] == opening + '\nThe Wild Dog bites you!\nThe Shadow hits you!'
         check(hit['state'], (10, 51, 46, 10651, -5), '895780a6ea46f2af81b982d9e797d7362fb3ffb73425d2060c5f221f5a59997d',
               'Killed by a Shadow')
+    # A Walking Corpse occupies the trap. Its fatal reply precedes day rollover.
+    again, _ = load_floor(base, ten)
+    for action in (2, 2, 2, 1, 1, 8, 8):
+        step = request(base, again + '/move', {'action': action})
+    check(step['state'], (10, 52, 39, 10776, 3), 'ee29fa726fc6f136be8540bb56a76fc51633fa15b23f9136da24d3e771eb101a')
+    hit = request(base, again + '/move', {'action': 7})
+    assert hit['message'] == 'You hit the Walking Corpse!\nThe Walking Corpse hits you!'
+    check(hit['state'], (10, 52, 39, 10826, -4), 'ba236d7b607bc811c2c927d6db0de5157c8956eb0719dc5f54347902c1663ae8',
+          'Killed by a Walking Corpse')
     again, _ = load_floor(base, ten)
     back = request(base, again + '/move', {'action': 9})
     assert back['message'] == 'The Gelatinous Glob hits you!'

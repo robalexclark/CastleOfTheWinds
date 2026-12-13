@@ -3535,7 +3535,7 @@ public sealed class EpisodeTwoStartSession
                 stagedWorld.MapObjects.TryGetValue(objectIndex, out byte[]? floorObject) && floorObject.Length >= 8 &&
                 Word(floorObject, 0) == 0)
                 allowFloorObject = true;
-            if ((data[cell + 1] & 1) == 0 && objectIndex != 0 &&
+            if (((data[cell + 1] & 1) == 0 || Word(data, 0x96) == 10 && data[0x4fce] == 0) && objectIndex != 0 &&
                 stagedWorld.MapObjects.TryGetValue(objectIndex, out byte[]? mapObject) && mapObject.Length >= 8 &&
                 Word(mapObject, 0) != 0)
             {
@@ -3579,7 +3579,7 @@ public sealed class EpisodeTwoStartSession
                     Word(data, 0x96) == 8 && data[0x4fce] == 0 && EpisodeTwoCreatureAttackActions.SupportsLevelSixTroll(targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelSixTroll(
                         Word(data, 0x0096), targetRecord) ||
-                    data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshLevelTenShadow(Word(data, 0x96), targetRecord) ||
+                    data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshLevelTenUndead(Word(data, 0x96), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelSixPlayerMelee(
                         Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelElevenBullMan(
@@ -4158,7 +4158,8 @@ public sealed class EpisodeTwoStartSession
         }
         // Native runs the due actor turns before the day-rollover poison tick, so the scorpion's inserted
         // type32 poison is expanded in the same boundary that ends the melee turn.
-        bool deferCalendarForPoisonActors = Word(data, 0x0096) == 5 && Word(data, 0x040c) != 0;
+        bool freshTenMelee = Word(data, 0x0096) == 10 && data[0x4fce] == 0;
+        bool deferCalendarForPoisonActors = (Word(data, 0x0096) == 5 || freshTenMelee) && Word(data, 0x040c) != 0;
         Action<ushort>? advanceTimedEffects = deferCalendarForPoisonActors ? days =>
         {
             TimedDamageQueue.RequireSupportedEpisodeTwo(data, items, 0x040c, 0x040c);
@@ -4172,6 +4173,7 @@ public sealed class EpisodeTwoStartSession
                 advancePlayerExpiry: days =>
                 {
                     AdvanceActors();
+                    if (freshTenMelee && data[0x4fce] == 4) return;
                     if (data[0x4FCE] == 4 || Word(data, 0x040E) != 0 || Word(data, 0x425A) != 0 ||
                         Word(data, 0x4EE6) != 0 || Word(data, 0x023A) != 0)
                         throw new NotSupportedException("C2 melee poison day rollover after a lethal actor turn or a new queued action is not recovered.");
