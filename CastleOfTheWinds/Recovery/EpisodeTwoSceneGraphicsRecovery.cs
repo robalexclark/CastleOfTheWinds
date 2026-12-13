@@ -367,7 +367,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                                 if (!mirrored || overlays.ContainsKey(i) || visibleActor != null) return null;
                             }
                             else if (cells[i].Terrain is not (1 or 2 or 16 or 18 or 19 or 34 or 61) &&
-                                !(level == 11 && world.Player.Data[0x4fce] is 0 or 4 && cells[i].Terrain is 3 or 4 or 99) &&
+                                !(level == 11 && world.Player.Data[0x4fce] is 0 or 4 && cells[i].Terrain is 3 or 4 or 41 or 99) &&
                                 !(level == 12 && world.Player.Data[0x4fce] is 0 or 4 && cells[i].Terrain is 4 or 33)) return null;
                             if (mirrored && cells[i].Terrain is 16 or 19 &&
                                 !(level == 3 && world.Player.Data[0x4fce] is 0 or 4 && cells[i].Terrain == 19)) overlays.Remove(i);

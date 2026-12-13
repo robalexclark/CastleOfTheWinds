@@ -689,6 +689,7 @@ def check_eleven_layouts(healed, restart_server, check):
     layouts = [(f'1993-08-07T14:{22 + offset // 60:02}:{offset % 60:02}+00:00', x, y, 2, digest)
                for offset, x, y, digest in cases]
     layouts.extend([
+        ('2026-12-13T14:16:33+00:00', 22, 60, 2, '3bae962b7eb6a7f7ff5cac5f230fcc275792118ec1363f8255a918408ca17294'),
         ('2026-12-13T10:29:12+00:00', 38, 25, -8, 'a75cbdc44374e8594b1b07bdd7e15178793781ea7c7ac5ca01f36e97fe672b66'),
         ('2026-12-13T10:29:13+00:00', 21, 49, 2, 'c9b7c0511c6df096093ff210bccb13bfc14f150c915220dbc453bf43feb0d3bb'),
         ('2026-12-13T10:29:14+00:00', 38, 26, -9, '3292e7e2d24a57976bfff8b87c0a4e976e380bf3cbe88b4c5a224a3c1d549ec1'),
@@ -713,6 +714,13 @@ def check_eleven_layouts(healed, restart_server, check):
             if death:
                 assert result['message'] == f'The {death[0]} {death[1]}'
                 continue
+            if (x, y) == (22, 60):
+                # Original 1088:03e0 paints the actor over terrain 41 on both passes.
+                cell = 3 * (60 * 64 + 24)
+                assert base64.b64decode(state['map'])[cell] == 41
+                assert [(op['kind'], op['resourceId'], op['mirrored']) for op in frame
+                        if (op['x'], op['y']) == (768, 1920)] == [
+                    (1, 0x9001, False), (3, 21, False), (2, 381, False)] * 2
             if (x, y) == (21, 49):
                 # Follower, clear stair, resident on landing, untouched trap.
                 tiles = base64.b64decode(state['map'])
