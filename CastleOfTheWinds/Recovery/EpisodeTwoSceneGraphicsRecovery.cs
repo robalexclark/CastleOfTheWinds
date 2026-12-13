@@ -44,7 +44,8 @@ public static class EpisodeTwoSceneGraphicsRecovery
     {
         byte[] data = world.Player.Data;
         ushort level = Word(data, 0x96);
-        if ((level <= 2 || level == 4 && data[0x4fce] == 0 || level is >= 6 and <= 20) && ReadExecutableScene(image, world, level) is { } sceneGraphics)
+        bool freshDungeon = data[0x4fce] == 0 && (level == 4 || level == 3 && HasOffMapActors(world));
+        if ((level <= 2 || freshDungeon || level is >= 6 and <= 20) && ReadExecutableScene(image, world, level) is { } sceneGraphics)
             return sceneGraphics;
 #if GAME_DISTRIBUTION
         if (level is >= 3 and <= 5 && ReadExecutableScene(image, world, level) is { } dungeon) return dungeon;
@@ -366,7 +367,8 @@ public static class EpisodeTwoSceneGraphicsRecovery
                                 if (!mirrored || overlays.ContainsKey(i) || visibleActor != null) return null;
                             }
                             else if (cells[i].Terrain is not (1 or 2 or 16 or 18 or 19 or 61)) return null;
-                            if (mirrored && cells[i].Terrain is 16 or 19) overlays.Remove(i);
+                            if (mirrored && cells[i].Terrain is 16 or 19 &&
+                                !(level == 3 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 19)) overlays.Remove(i);
                             actors.Add(i, icon);
                         }
                     }
@@ -476,6 +478,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
             for (int i = 0; i < Word(roster, 0); i++)
             {
                 byte[] actor = world.Player.Items[Word(roster, 4 + 2 * i)];
+                if (actor[22] >= world.Height || actor[23] >= world.Width) continue;
                 int cell = actor[22] * world.Width + actor[23];
                 if (!actors.TryGetValue(cell, out var icon)) continue;
                 if (repaints.TryGetValue(cell, out var repaint)) draws.AddRange(repaint);
@@ -684,6 +687,16 @@ public static class EpisodeTwoSceneGraphicsRecovery
         return fixture;
     }
 
+    static bool HasOffMapActors(RecoveredEpisodeTwoStartWorld world)
+    {
+        if (!world.Player.Items.TryGetValue(Word(world.Player.Data, 0x4fd2), out var roster) ||
+            roster.Length < 4 || roster.Length < 4 + Word(roster, 0) * 2) return false;
+        for (int i = 0; i < Word(roster, 0); i++)
+            if (world.Player.Items.TryGetValue(Word(roster, 4 + i * 2), out var actor) && actor.Length >= 24 &&
+                (actor[22] >= world.Height || actor[23] >= world.Width)) return true;
+        return false;
+    }
+
     static bool CanComposeGeneratedTerrain(NeImage image, RecoveredEpisodeTwoStartWorld world)
     {
         byte[] data = world.Player.Data;
@@ -723,6 +736,19 @@ public static class EpisodeTwoSceneGraphicsRecovery
                 if (!actorPositions.TryGetValue(actorHandle, out MapPosition position) ||
                     position.X != x || position.Y != y || !linkedActors.Add(actorHandle)) return false;
             }
+        // Returning from the wider fourth floor retains actors outside the visible 48 by 48 area.
+        if (level == 3 && data[0x4fce] == 0)
+        {
+            foreach (var (handle, position) in actorPositions)
+            {
+                if (position.X < world.Width && position.Y < world.Height) continue;
+                if (position.X >= 56 || position.Y >= 56) return false;
+                byte index = data[0x0cf4 + (position.Y * 64 + position.X) * 3];
+                if (index == 0 || !world.MapObjects.TryGetValue(index, out var record) ||
+                    record.Length != 8 || Word(record, 0) != handle) return false;
+                linkedActors.Add(handle);
+            }
+        }
         return linkedActors.SetEquals(actorPositions.Keys);
     }
 
@@ -803,6 +829,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
             {
                 ushort handle = Word(actorList, 4 + index * 2);
                 byte[] actor = world.Player.Items[handle];
+                if (actor[22] >= world.Height || actor[23] >= world.Width) continue;
                 int cell = actorCells[handle], x = cell % 64, y = cell / 64;
                 if (!EpisodeTwoEntityGraphicsRules.IsVisible(data, new((short)x, (short)y), actor[1],
                         creatureDefinitions, terrainDefinitions, mapMode: true)) continue;

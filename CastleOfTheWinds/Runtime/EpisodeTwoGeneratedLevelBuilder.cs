@@ -186,8 +186,8 @@ internal static class EpisodeTwoGeneratedLevelBuilder
                 20 when capturedLevelTwenty => EpisodeTwoSpecialRoomBuilder.ApplyLevelTwentyBaseRoom(image, data, items, objects, handles, ref random),
                 _ => throw new NotSupportedException("C2 level-five base special-room construction is not recovered.")
             };
-            // The fresh fourth floor continues with ordinary rooms after all ten placements fail.
-            if (level != 4 || data[0x4fce] != 0)
+            // Fresh generation on floors three and four continues with ordinary rooms after all ten placements fail.
+            if (level is not (3 or 4) || data[0x4fce] != 0)
             {
                 if (!applied && !(capturedReturnedLevelThreeDescent && level == 4 && seed == 0xee87675e))
                     throw new NotSupportedException("C2 generated base special room has no recovered placement.");

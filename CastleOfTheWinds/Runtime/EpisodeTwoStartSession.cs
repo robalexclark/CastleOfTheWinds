@@ -4838,8 +4838,10 @@ public sealed class EpisodeTwoStartSession
         bool freshAscent = stairTransition && data[0x4fce] == 0 && Word(data, 0x0096) == 3 && destinationLevel == 2;
         bool freshDescent = stairTransition && data[0x4fce] == 0 && Word(data, 0x0096) == 3 &&
             destinationLevel == 4 && destinationEntry is 0 or 1 && Word(data, 0x3d9c + 4 * 36) == 0;
+        bool freshReturn = stairTransition && data[0x4fce] == 0 && Word(data, 0x0096) == 4 &&
+            destinationLevel == 3 && destinationEntry is 2 or 3 && Word(data, 0x3d9c + 3 * 36) == 0;
         if ((data[0x4fce] != 1 && Word(data, 0x0096) != 2 && !capturedAlternateSeedStairEntry &&
-             !freshAscent && !freshDescent &&
+             !freshReturn && !freshAscent && !freshDescent &&
              !capturedLevelThreeSpiderDescent && !capturedLevelFourSpiderReturn &&
              !capturedReturnedLevelThreeDescent && !capturedLevelFourDownStair) ||
             Word(data, 0x3d9c + Word(data, 0x0096) * 36) != 0 ||
@@ -4961,6 +4963,8 @@ public sealed class EpisodeTwoStartSession
 
         if (stairActorHandle is ushort carriedActor)
             stagedWorld = PlaceStairActor(data, stagedWorld, items, carriedActor, new(x, y));
+        // Actor routines may resolve newly generated floor inventories through the world.
+        if (freshReturn) stagedWorld = stagedWorld with { Player = stagedWorld.Player with { Items = items.Records } };
 
         if (destinationCacheHandle != 0) SynchronizeGeneratedFloorActorClocks(data, items);
         var expiryMessages = new List<string>();
@@ -6955,6 +6959,8 @@ public sealed class EpisodeTwoStartSession
                     actor[1] == 119 && distance == 0;
                 bool inMeleeRange = coldStartConnector && distance == 0 && actor[1] is 115 or 22 or 113 or 120 &&
                     data[playerCell] is 0x12 or 0x13;
+                if (distance == 0 && actor[1] == 93 && data[playerCell] == 0x13 &&
+                    Word(data, 0x96) == 3 && data[0x4fce] == 0) inMeleeRange = true;
                 if ((visible && distance == 1) || overlappingCapturedHornedDevil)
                     inMeleeRange = true;
                 if (inMeleeRange)

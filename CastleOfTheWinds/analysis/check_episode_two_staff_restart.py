@@ -181,15 +181,42 @@ def check_fresh_four(base, saved, clock):
     assert len(draws) == 994
     assert hashlib.sha256(encoded).hexdigest() == 'da9913221c0d2d6079e7be0d35a038a7f0f4b06729ffe35563557bd690f5ed90'
     floor = request(base, path + '/save', binary_response=True)
-    with tempfile.TemporaryDirectory() as directory:
-        file = Path(directory) / 'four.sav'
-        file.write_bytes(floor)
-        native = subprocess.check_output([sys.executable, str(ROOT / 'analysis/check_episode_two_application_save.py'),
-                                          '--check-fresh-four', str(file)])
-        assert json.loads(native)['sha256'] == hashlib.sha256(floor).hexdigest()
+
+    def check_native(stream, case):
+        with tempfile.TemporaryDirectory() as directory:
+            file = Path(directory) / 'four.sav'
+            file.write_bytes(stream)
+            native = subprocess.check_output([sys.executable, str(ROOT / 'analysis/check_episode_two_application_save.py'),
+                                              case, str(file)])
+            assert json.loads(native)['sha256'] == hashlib.sha256(stream).hexdigest()
+
+    check_native(floor, '--check-fresh-four')
 
     process, server = start_server(clock)
     try:
+        # A fresh ascent regenerates the smaller third floor over the wider fourth floor.
+        climbed, _ = load(server, floor)
+        result = request(server, climbed + '/move', {'action': 9})
+        assert result['message'] == 'The Giant Rat bites you!'
+        returned = result['state']
+        assert (returned['level'], returned['x'], returned['y'], returned['clock'],
+                returned['health'], returned['mana']) == (3, 38, 2, 5026, 9, 5)
+        assert hashlib.sha256(base64.b64decode(returned['map'])).hexdigest() == (
+            '0c89781e92f1569ecac907002ce04529d95b1c0e8d5df609c78b908e589f3f81')
+        assert [item['name'] for item in returned['ground']] == ['Mace']
+        frame = request(server, climbed + '/scene')['operations']
+        encoded = json.dumps([[op[k] for k in fields] for op in frame], separators=(',', ':')).encode()
+        assert len(frame) == 937
+        assert hashlib.sha256(encoded).hexdigest() == '9f102d8d3e590d6e49988e0329a95470e4515031c3bde262f19f7d5572a80007'
+        upstairs = request(server, climbed + '/save', binary_response=True)
+        check_native(upstairs, '--check-four-return')
+        restored, other = load(base, upstairs)
+        assert request(base, restored + '/scene')['operations'] == frame
+        # The Mace also receives a new heap handle.
+        def without_ground_handles(state):
+            return dict(comparable(state), ground=[dict(item, handle=None) for item in state['ground']])
+        assert without_ground_handles(other) == without_ground_handles(returned)
+
         for action, message, x, tick, digest in (
             (3, 'You are barely missed by falling rocks!', 27, 5026,
              '7b92c8a93e7c39ad72b2688c75e64375f1b195dd99a589b5ed1499c1fe9b5128'),
