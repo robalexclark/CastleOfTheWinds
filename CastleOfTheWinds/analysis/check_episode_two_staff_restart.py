@@ -324,6 +324,18 @@ def check_fresh_six(base, server, five, fields):
     assert comparable_floor(other) == comparable_floor(result['state'])
     assert request(server, again + '/scene')['operations'] == frame
 
+    # Heading northeast instead leads to a Wild Dog and Gruesome Troll.
+    corridor, _ = load_floor(base, saved)
+    for action in [2] * 3 + [3] * 15 + [2] + [1] * 3:
+        approach = request(base, corridor + '/move', {'action': action})
+    check(approach['state'], (6, 50, 45, 8001, 10), '7ace7a7c352bbb9b5808f16b637c5ed9d22bfedda0b5a906d29412acdbc5e2f5')
+    attack = request(base, corridor + '/move', {'action': 1})
+    assert attack['message'] == ('You hit the Gruesome Troll!\n'
+                                 'The Wild Dog attacks you 2 times and claws you 2 times!\n'
+                                 'The Gruesome Troll hits you!')
+    check(attack['state'], (6, 50, 45, 8051, -3), 'b727d20e7dd0b47700ae12c190ddb2c2cfbc50240321417f6d2d4bcf39f6823e',
+          'Killed by a Gruesome Troll')
+
     for detour in ([], [5, 1]):
         path, _ = load_floor(server, five)
         for turn, action in enumerate(route[:30] + detour + route[30:], 1):
