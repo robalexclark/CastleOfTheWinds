@@ -1062,6 +1062,49 @@ def check_twenty_one_descent(server, restart_server, path, check):
     moved = request(restart_server, walk + '/save', binary_response=True)
     offset = struct.unpack_from('<H', moved, 12)[0]
     assert moved[offset+60:offset+64].hex() == '29e5e796'
+    check_twenty_two_descent(server, restart_server, saved, check)
+
+
+def check_twenty_two_descent(server, restart_server, previous, check):
+    check_native_floor(previous, '--check-twenty-one-east')
+    path, _ = load_floor(server, previous)
+    for action in '33333343433333333333333345':
+        stair = request(server, path + '/move', {'action': int(action)})['state']
+    check(stair, (21, 38, 23, 25301, 6), '77af531b0cb7dbedfce4f4bfb0048b02900ee95b1a94e35510741bc8a0a5a0f1')
+    landing = request(server, path + '/move', {'action': 10})['state']
+    check(landing, (22, 51, 49, 25326, 6), 'd9dc180e1d9edc168a0138f2af1874a28e1de01420ead8e01f944d60b1670cea')
+    saved = request(server, path + '/save', binary_response=True)
+    check_native_floor(saved, '--check-twenty-two-entry')
+    check_native_floor(saved, '--check-twenty-two-stair')
+    again, restored = load_floor(restart_server, saved)
+    assert comparable_floor(landing) == comparable_floor(restored)
+    frame = request(restart_server, again + '/scene')['operations']
+    assert frame == request(server, path + '/scene')['operations']
+    draws = [[op[k] for k in ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'mirrored')] for op in frame]
+    assert hashlib.sha256(json.dumps(draws).encode()).hexdigest() == 'b5e956c2007562c4627f9e3153bda1c2d938b53391c175a586d1423be6a1cd7b'
+    for _ in range(3):
+        north = request(restart_server, again + '/move', {'action': 1})
+        assert not north['message']
+    check(north['state'], (22, 51, 46, 25401, 6), 'f6f000f4c41e8496ab3c770b174ec84d988a138c01508ee217303d2710a13eff')
+    moved = request(restart_server, again + '/save', binary_response=True)
+    offset = struct.unpack_from('<H', moved, 12)[0]
+    assert moved[offset+60:offset+64].hex() == 'd6967e83'
+    up = request(server, path + '/move', {'action': 9})['state']
+    check(up, (21, 38, 23, 25351, 6), '96801ce17565d8de0782e8e7c57a161b164a25c39087754e1f9056a70adab91b')
+    down = request(server, path + '/move', {'action': 10})['state']
+    check(down, (22, 51, 49, 25376, 6), 'e5b1e1424082c6391aff4d18a69d3e32bdbb6a528b5540eefaf36de9d8dc35a0')
+
+    walk, _ = load_floor(restart_server, saved)
+    generators = hashlib.sha256()
+    route = (*map(int, '55444566666678888888887777777777777777777777777777811'), 42, 42, *map(int, '23222222333333332'))
+    for step, action in enumerate(route, 1):
+        turn = request(restart_server, walk + '/move', {'action': action})
+        assert turn['message'] == ('You find a secret door!' if step == 55 else None)
+        moved = request(restart_server, walk + '/save', binary_response=True)
+        offset = struct.unpack_from('<H', moved, 12)[0]
+        generators.update(moved[offset+60:offset+64])
+    assert generators.hexdigest() == '442a8d24a07ed9ac3607fb880623757825669d5222ed5cf106c0172c79ad3ccd'
+    check(turn['state'], (22, 26, 41, 28326, 10), '7a02ae38a5b5f00ad5c916ce9158eeafb0bd8db571047b23c4acdcb3013d5f62')
 
 
 def check_sixteen_descent(server, restart_server, fifteen, check):
