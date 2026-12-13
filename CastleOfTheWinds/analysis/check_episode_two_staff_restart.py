@@ -2134,6 +2134,45 @@ def check_fire_giants(base, after):
         assert saved.count(bytes.fromhex('090840420f')) == 1
 
 
+    # Reset only the controlled character's health and level in a separate copy.
+    # Level 29 keeps the original dispatcher out of the spell selection dialog.
+    fixture = bytearray(saved)
+    fixture[148:152] = (311).to_bytes(2, 'little') + (500).to_bytes(2, 'little')
+    fixture[156:158] = (29).to_bytes(2, 'little')
+    branch, _ = load_floor(base, bytes(fixture))
+    for clock, hp, digest, rng in (
+        (38838, 274, '072a725b0597f474f2f4a4afd69b168adda8afaf3a01ef164e4761567c132d24', '7099106f'),
+        (38913, 236, '8d66b44a9dab3a1e261a5a357fda8b84044a3fa678f0b8708af859a0babf18c2', 'a15ab2ba'),
+        (38988, 195, '19d9aba005a4fa497c6a1ff3d852340772d072855e22f366ea0009e0993a89f3', '74ef3e0d'),
+        (39063, 168, '7ba33239e0ad05d2ef1505e81446661aaa36591c40c44e412689c3e42aa5317e', 'd57ce9ec'),
+        (39138, 131, '5574e36d545d6136a0b4c1b7b6784ac41dcfae647d4ea0ddb1db6715fbeede06', 'aeb47582'),
+        (39175, 106, 'b667fcfd01be2119b0e2348660555a39c39ff93be22b89c5ca76223191e0c1fe', 'b5e25b96'),
+    ):
+        state = request(base, branch + '/move', {'action': 1})['state']
+        assert (state['clock'], state['health']) == (clock, hp)
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == digest
+        stream = request(base, branch + '/save', binary_response=True)
+        offset = int.from_bytes(stream[12:14], 'little')
+        assert stream[offset+60:offset+64].hex() == rng
+    assert (state['x'], state['y']) == (35, 10)
+    pickup = request(base, branch + '/items/get', {})
+    assert pickup['messages'] == ['Large Bag', "There's no room in your Small Pack", 'Helm of Storms']
+    stream = request(base, branch + '/save', binary_response=True)
+    process, other = start_server()
+    try:
+        resumed, restored = load_floor(other, stream)
+        for screen in (pickup['state'], restored):
+            assert [item['name'] for item in screen['bag']] == ['Large Bag', 'Helm of Storms']
+            assert [item['name'] for item in screen['ground']] == ['Large Wooden Shield']
+            assert screen['map'] == state['map'] and screen['clock'] == 39175
+        retry = request(other, resumed + '/items/get', {})
+        assert retry['messages'] == ["There's no room in your Small Pack"]
+        assert retry['state'] == restored
+        assert request(other, resumed + '/save', binary_response=True).count(bytes.fromhex('090840420f')) == 1
+    finally:
+        stop_server(process)
+
+
 def check_shade_returns(base, path):
     # Branch from page 3 without changing the game that continues down the stairs.
     game, _ = load_floor(base, request(base, path + '/save', binary_response=True))

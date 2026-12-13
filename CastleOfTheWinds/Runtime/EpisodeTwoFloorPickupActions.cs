@@ -45,8 +45,7 @@ internal static class EpisodeTwoFloorPickupActions
             return (world, ["Floor is Empty!"]);
         ushort level = ItemStore.Word(data, 0x0096);
         bool laterGeneratedLevel = level is >= 6 and <= 20;
-        if (level is < 2 or > 5 && !laterGeneratedLevel)
-            throw new NotSupportedException("C2 Get is recovered for levels two through five and supported single-item records on levels six through twenty.");
+        bool throneRoom = level == 27 && data[0x4fce] == 0 && data[0x4e4c] != 0;
         if (!world.MapObjects.TryGetValue(index, out byte[]? mapObject) ||
             !world.ObjectHandles.TryGetValue(index, out ushort objectHandle))
             throw new NotSupportedException("C2 Get requires a recovered floor-object record.");
@@ -64,7 +63,28 @@ internal static class EpisodeTwoFloorPickupActions
             throw new NotSupportedException("C2 level-six-to-twenty Get requires a single-item floor object and an empty one-slot bag.");
         List<string> messages = [];
         string? pickupName = null;
-        if (contents.Length == 1 && items.Record(contents[0]) is { Length: >= 22 } coin && coin[0] == 18)
+        if (throneRoom && bag != 0 && ItemStore.Word(mapObject, 0) == 0 && (mapObject[5] & 0xfc) == 0 &&
+            contents.All(handle => EpisodeTwoTableItemNameRecovery.IsGetNameSupported(items.Record(handle), data)))
+        {
+            // The original walks the pile backwards. A rejected item stays on the floor.
+            foreach (ushort handle in contents.Reverse())
+            {
+                string name = EpisodeTwoTableItemNameRecovery.ReadGetName(image, items.Record(handle), data, items);
+                items.Remove(root, handle);
+                if (items.Append(bag, handle, message: id =>
+                {
+                    string text = OriginalTextRecovery.Read(image, id);
+                    if (id is 0x2bd or 0x2be)
+                        text += EpisodeTwoTableItemNameRecovery.ReadName(image, items.Record(items.Admission(bag, handle).FailedContainer), data);
+                    messages.Add(text);
+                })) messages.Add(name);
+                else if (!items.Append(root, handle, false))
+                    throw new InvalidDataException("Failed to return rejected loot to the floor.");
+            }
+        }
+        else if (level is < 2 or > 5 && !laterGeneratedLevel)
+            throw new NotSupportedException("C2 Get is recovered for levels two through five and supported single-item records on levels six through twenty.");
+        else if (contents.Length == 1 && items.Record(contents[0]) is { Length: >= 22 } coin && coin[0] == 18)
         {
             if (coin[1] is < 1 or > 4 || coin[9] != 9 || coin[10] != 0x10)
                 throw new NotSupportedException("C2 Get supports captured ordinary currency denominations only.");

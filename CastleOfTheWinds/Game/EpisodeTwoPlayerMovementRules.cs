@@ -45,9 +45,9 @@ public static class EpisodeTwoPlayerMovementRules
         bool capturedRouteDoor = (level is >= 3 and <= 5 || allowCapturedRouteDoor && level == 12 || allowCapturedLevelNineteenMove && level == 19) &&
             (tile == 1 || allowCapturedLevelNineteenMove && level == 19 && tile == 31) &&
             flags == 0x2e && data[cell + 2] == 0;
-        // The first empty floor square beyond an open door retains the room reveal bit.
-        bool enteringRoom = level == 27 && !allowSpikeTrap && tile == 1 && flags == 0x2e && data[cell + 2] == 0 &&
-            data[0x0cf2 + (64 * y + x) * 3] == 0x11;
+        // The threshold and occupied loot squares retain the room reveal bit.
+        bool enteringRoom = level == 27 && !allowSpikeTrap && tile == 1 && flags == 0x2e && (allowFloorObject ||
+            data[cell + 2] == 0 && data[0x0cf2 + (64 * y + x) * 3] == 0x11);
         if (!enteringRoom)
         {
             if ((!allowSpikeTrap && !capturedRouteDoor && (data[cell + 2] != 0 && !allowFloorObject || (flags & 0x09) != 0 && flags != 0x2c)) ||
