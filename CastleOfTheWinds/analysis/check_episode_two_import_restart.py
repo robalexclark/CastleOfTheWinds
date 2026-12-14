@@ -510,6 +510,32 @@ def check_escape(base, other, fourteen, game):
     state = compare(base, game, other, landing)
     assert state['mana'] == native['mana'] == 4
     assert_matches_native(base, game, state, native, 28250, health=2)
+    check_bear_man(other, fifteen)
+
+
+def check_bear_man(base, fifteen):
+    native = check_native_floor(fifteen, '--check-import-bear-man')
+    for render in (False, True):
+        game = '/api/2/games/' + request(base, '/api/2/games/load', fifteen, 'application/octet-stream')['id']
+        for command, turn in zip("HH566", native['combat'], strict=True):
+            if command == 'H':
+                result = request(base, game + '/spells/cast', {'index': 0})
+                assert result['messages'] == ['You feel healthier!']
+            else:
+                result = request(base, game + '/move', {'action': int(command)})
+            state = result['state']
+            if render:
+                request(base, game + '/scene')
+            if turn['clock'] == 28375:
+                assert result['message'] == 'The Bear-Man hits you!'
+            if turn['health'] > 0:
+                assert_matches_native(base, game, state, turn, turn['clock'], health=turn['health'])
+        assert result['message'] == ('You hit the Bear-Man!\n'
+                                     'The Bear-Man attacks you 2 times and claws you 2 times!')
+        assert state['deathReason'] == 'Killed by a Bear-Man'
+        assert state['clock'] == native['clock'] == 28425
+        assert state['health'] == native['health'] == -4
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == native['map']
 
 
 def check_north_door(base, other, fourteen):

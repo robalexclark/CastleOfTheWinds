@@ -122,6 +122,9 @@ the player slip past the statue with 1 HP. At (46,49) the clock, map, RNG,
 the Level 15 save with fifteen inactive caches and nine linked actors in
 natural order. The live and restarted sessions agree at (45,24) and on
 the first southward step at tick 28250, which also matches CASTLE2.
+Two healing casts restore 17 HP. Moving south and southwest leaves 6 HP
+after a Bear-Man hit. The player strikes back and dies from two claw hits
+at tick 28425 with -4 HP in both engines, with or without C# rendering.
 The western route reaches the stairs with 7 HP and 7 mana at tick 23675.
 CASTLE2 loads the Level 13 arrival with thirteen inactive caches and thirteen
 linked actors. After stepping south, map, RNG, health and mana match at tick
