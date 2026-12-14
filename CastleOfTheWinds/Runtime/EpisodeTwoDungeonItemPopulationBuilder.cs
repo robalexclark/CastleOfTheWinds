@@ -21,10 +21,7 @@ internal static class EpisodeTwoDungeonItemPopulationBuilder
             level == 9 && (depth != 11 || data[0x4fce] > 1) ||
             level == 10 && depth != 11 ||
             level == 11 && (depth != 12 || data[0x4fce] > 1) ||
-            !(data[0x4fce] == 0 && depth == 12) &&
-            level == 12 && !(depth == 12 && ItemStore.Read32(data, 0x4f78) == 0xee87675e &&
-                random == 0x3362813b && items.NextHandle == 0x66a0 && items.Records.Count == 76 &&
-                items.LogicalStateSha256() == "4bb135a83efc8251b47facb48280a482676a9d0135a29e1a9ed1aadd445a7c55") ||
+            level == 12 && (depth != 12 || data[0x4fce] > 1) ||
             !(data[0x4fce] == 0 && depth == 13) &&
             level == 13 && !(depth == 13 && ItemStore.Read32(data, 0x4f7c) == 0xee87675e &&
                 random == 0x9b77f6fc && items.NextHandle == 0x6774 && items.Records.Count == 65 &&

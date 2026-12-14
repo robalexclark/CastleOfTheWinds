@@ -1,4 +1,4 @@
-"""Prepared native page-15 import through the Shade to Levels 4 through 11 with restarts."""
+"""Prepared native page-15 import through the Shade to Levels 4 through 12 with restarts."""
 import base64
 import hashlib
 
@@ -308,12 +308,33 @@ def check_eleven(base, saved):
         restored = request(other, '/api/2/games/load', eleven, 'application/octet-stream')
         path = '/api/2/games/' + restored['id']
         compare(base, game, other, path)
+        north = request(other, '/api/2/games/load', eleven, 'application/octet-stream')
         for _ in range(2):
+            result = request(other, '/api/2/games/' + north['id'] + '/move', {'action': 1})
+            assert result['moved']
+        assert result['state']['clock'] == 20175
+        for command in "566677777777777765555555555666687777777788888SS777777811111":
             for host, session in ((base, game), (other, path)):
-                assert request(host, session + '/move', {'action': 1})['moved']
+                step = request(host, session + '/move', {'action': 42 if command == 'S' else int(command)})
+                if command != 'S':
+                    assert step['moved']
             after = compare(base, game, other, path)
+        assert after['mana'] == native['mana'] == 7
         for host, session in ((base, game), (other, path)):
-            assert_matches_native(host, session, after, native, 20175)
+            assert_matches_native(host, session, after, native, 22775)
+        arrival = request(other, path + '/move', {'action': 10})['state']
+        assert (arrival['level'], arrival['clock'], arrival['mana']) == (12, 22800, 7)
+        twelve = request(other, path + '/save', binary_response=True)
+        native = check_native_floor(twelve, '--check-import-twelve')
+        restored = request(base, '/api/2/games/load', twelve, 'application/octet-stream')
+        landing = '/api/2/games/' + restored['id']
+        compare(base, landing, other, path)
+        for host, session in ((base, landing), (other, path)):
+            assert request(host, session + '/move', {'action': 1})['moved']
+        after = compare(base, landing, other, path)
+        assert after['mana'] == native['mana'] == 7
+        for host, session in ((base, landing), (other, path)):
+            assert_matches_native(host, session, after, native, 22825)
     finally:
         stop_server(process)
 
@@ -427,7 +448,7 @@ def check():
             stop_server(second)
     finally:
         stop_server(process)
-    print('PASS prepared Episode II import, Level 4 Bandit, Level 5 native movement, cached stair round trip and Level 6 through 11 restarts')
+    print('PASS prepared Episode II import, Level 4 Bandit, Level 5 native movement, cached stair round trip and Level 6 through 12 restarts')
 
 
 if __name__ == '__main__':

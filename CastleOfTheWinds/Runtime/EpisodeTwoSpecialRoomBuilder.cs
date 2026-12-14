@@ -571,7 +571,7 @@ internal static class EpisodeTwoSpecialRoomBuilder
             random != ItemStore.Read32(data, 0x4fca) || objects.Any(pair => pair.Key == 0) ||
             objects.Count != objectHandles.Count ||
             level == 8 && (data[0x4fce] > 1 || ItemStore.Word(data, 0x3d98 + level * 36) != 10) ||
-            !(((level is 11 or 12 && data[0x4fce] == 0) || (level == 11 && data[0x4fce] == 1)) && ItemStore.Word(data, 0x3d98 + level * 36) == 12) && (
+            !(level is 11 or 12 && data[0x4fce] is 0 or 1 && ItemStore.Word(data, 0x3d98 + level * 36) == 12) && (
                 level == 11 && !capturedLevelEleven || level == 12 && !capturedLevelTwelve ||
                 level == 12 && ItemStore.Word(data, 0x3d98 + level * 36) != 12) ||
             !(data[0x4fce] == 0 && ItemStore.Word(data, 0x3d98 + level * 36) == 13) &&

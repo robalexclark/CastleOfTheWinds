@@ -1024,7 +1024,7 @@
     },
     {
       "path": "Recovery/EpisodeTwoSceneGraphicsRecovery.cs",
-      "sha256": "650cb565bbea183a86bef8f755b3e77956edddef50759995e8a6e3d681bf4e9f",
+      "sha256": "35081673145d2aaffbbc53c04c46f77a26b41b8be1fa40e7846ed20caa89b06a",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1332,25 +1332,25 @@
     },
     {
       "path": "Runtime/EpisodeTwoDungeonContainerPopulationBuilder.cs",
-      "sha256": "3219444992613f69d5771e14bd0b011273ebc3e3871a7350e5df1a5812c2a4d0",
+      "sha256": "e4aaddb82a6cc6bf836e21c6b33f513461b8bffe13f0bcda7ce4e56078252d9e",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
     {
       "path": "Runtime/EpisodeTwoDungeonItemPopulationBuilder.cs",
-      "sha256": "17556d5e1fac9cf4ee2ae5f629f62ff19f895e8d2176e0cbfc4af99b1d7c576c",
+      "sha256": "82c5adcc2f44ce841962f227c23a718609d4cae9ca373f4bb9b3ba962f1d9638",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
     {
       "path": "Runtime/EpisodeTwoDungeonTrapActions.cs",
-      "sha256": "45c1425512c572276dd6ad29362b1696452499375a56f349a5dee0957633d690",
+      "sha256": "d80a472ff5b4fa451c20140e04c6473e9249a290e1a9b31838cf134a4925ada7",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
     {
       "path": "Runtime/EpisodeTwoDungeonTrapPopulationBuilder.cs",
-      "sha256": "bcfc40d1a5d81104f148ff5d2fb8eb2092e7c07f70a5fc3c5c5f3067ea84fa14",
+      "sha256": "bece6b421b55e96126600b314ef5ec9692891e869474cdf88c8d1a9835fba198",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1362,7 +1362,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoGeneratedLevelBuilder.cs",
-      "sha256": "24e9081cc00cc5980c5a8f6aada645878360f5d348f6ecb8bef74960795c8c31",
+      "sha256": "b752bb70a439251646a46526b7dbd6ceb90c64f70a2fbf359d76a86218739e7e",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1398,13 +1398,13 @@
     },
     {
       "path": "Runtime/EpisodeTwoSpecialRoomBuilder.cs",
-      "sha256": "c11c95f3a015b28beef825ff6f9abbba68cb1b95412ba3c15faa599ae0c18f95",
+      "sha256": "777dd3693e425d7282cda62e58b86df961957c1e9168794f6bb0e52b1f0e6601",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "65806fff682a974c865be20206bbc5226da9e9dea6d622772357464282afd472",
+      "sha256": "e392cab173e9ad373ecd04f865b8eba2dfbc25395c6ddb8fef1614befce0689b",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
