@@ -2484,6 +2484,29 @@ def check_helm_ascent(base, stream):
     assert hashlib.sha256(base64.b64decode(fatal['map'])).hexdigest() == (
         'cb57639825008e89f6274132a89dfeb04344f6688c3363cf86401ebb8e819c15')
 
+    # The other Level 9 stair bypasses the interrupted searches. Reload on every floor.
+    stream = nine
+    for level, route, expected, landing in (
+        (9, '33333322333333433333333333333ss333335555555555556667777777777776555555555566666666433333333333333323244445559',
+         'f25df8f8f1ee6de84e314fb3cc413a87aa0cede3cd29e08ad1519d986f19543a', (91415, 15, 43, 14)),
+        (8, '6666666645555433333444s5666655577777777777787777777777776667777777775555559',
+         'd1bbb6e6118bca5bc95f82618f2da248c77622d45e09b74189270ca53f0c9bbd', (93940, 19, 11, 14)),
+        (7, '33333322333333433333333333333ss33333555555555559',
+         '76fc12f56a87082794ad226ae3b55e6a841af08382b5a84ed683b9592df3cde4', (96365, 10, 54, 3)),
+        (6, '79', 'a9a28a49844ad7bec3f7c0caeee097825f6be8ade3103b471c7042d1e0f2adf6', (96415, 10, 4, 31)),
+        (5, '55555543324ss334444433333333332221111111111222234443333322219',
+         'd7b1541f4c5c92ea42e70a3875781b9f87352c62dd0012e2402088730299a165', (99140, 14, 2, 37)),
+        (4, '23444443333333333333333333333333349',
+         '6324cb95fcfa79d5fd5c4b63942152e6a32c1970c9272e4365832fb65cdd45fd', (100015, 15, 24, 46)),
+        (3, '1122119', 'afc507cedb5ab102157ca072a51ca59058cf134d83ace421d025ba468c07e123', (100215, 16, 9, 14)),
+    ):
+        actions = [42 if key == 's' else int(key) for key in route]
+        stream, arrival = check_helm_floor(base, stream, level, actions, expected)
+        assert (arrival['clock'], arrival['health'], arrival['x'], arrival['y']) == landing
+    _, restored = load_floor(base, stream)
+    for key in ('level', 'clock', 'health', 'x', 'y', 'map', 'bag'):
+        assert restored[key] == arrival[key], key
+
     # Earlier diagnostic landing before the dragon pursuit correction.
     alternate = gzip.decompress((Path(__file__).parent / 'fixtures/level20-dragons.sav.gz').read_bytes())
     assert hashlib.sha256(alternate).hexdigest() == 'c46f21141fc64786d8d95ab0998ce8c47bfb64b47a665c7444dc8de6c635bf1e'

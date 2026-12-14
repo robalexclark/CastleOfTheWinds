@@ -40,6 +40,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level == 9 && actor.Length == 38 && actor[18] == 1 &&
         (actor[1] == 12 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04000041")) ||
          actor[1] == 65 && actor[34..] is [2, 6, 0, 0xa1] ||
+         actor[1] == 83 && actor[34..] is [4, 0, 0, 0x41] ||
          actor[1] == 115 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04400081")));
 
     internal static bool SupportsLevelSixTroll(ushort level, ReadOnlySpan<byte> actor) =>
@@ -369,11 +370,12 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         supportedSpecies |= frostGiantOrElemental || iceDevil;
         bool levelElevenBullMan = SupportsLevelElevenBullMan(level, actor);
         if (image.Sha256 != SourceHash || level is not (3 or 4 or 5) && !iceDevil && !frostGiantOrElemental && !levelFourteenThief && !levelEightCreature && !levelSixTroll && !levelSixPlayerMelee && !levelNineCreature && !levelElevenBullMan && !levelTwentyHornedDevil && !levelTwentyStoneGiant ||
-            !(levelNineCreature && actor[1] == 65 && data[0x4fce] == 0) && !freshDeepTarget && !freshTenTarget && !(levelSixTroll && data[0x4FCE] == 0) &&
+            !(levelNineCreature && actor[1] is 65 or 83 && data[0x4fce] == 0) && !freshDeepTarget && !freshTenTarget && !(levelSixTroll && data[0x4FCE] == 0) &&
             data[0x4FCE] != 1 && !newPlayerLevelThreeDragon && !levelFiveYoungAdultGreenDragon && !levelFiveGiantScorpion && !levelThreeSneakThief && !levelThreeCarrionCreeper && !levelThreeManticore && !levelThreeViper && !levelThreeGlob && !levelThreeGoblinFighter && !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider && !levelThreeAnimatedWoodenStatue && !levelThreeGiantBat && !levelFourGiantBat && !levelThreeCapturedMeleeRecord && !levelFourCapturedMeleeRecord && !levelFiveCapturedMeleeRecord && !capturedReturnedLevelFourMelee ||
             !supportedSpecies && !capturedReturnedLevelFourMelee && !levelFourteenThief && !levelEightCreature && !levelSixTroll && !levelSixPlayerMelee && !levelNineCreature && !levelElevenBullMan && !levelTwentyHornedDevil && !levelTwentyStoneGiant && !levelThreeSneakThief && !levelFourSneakThief && !levelThreeManticore && !levelThreeViper && !levelThreeGlob && !levelThreeGoblinFighter && !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider && !levelThreeAnimatedWoodenStatue && !levelThreeGiantBat && !levelFourGiantBat && !levelThreeCapturedMeleeRecord && !levelFourCapturedMeleeRecord && !levelFiveCapturedMeleeRecord ||
             !newPlayerLevelThreeDragon && flags is not (0x0e or 0x0f) && !(actor[1] == 65 && flags == 0x05) &&
                 !(levelNineCreature && actor[1] == 65 && flags == 0x85) &&
+                !(levelNineCreature && actor[1] == 83 && flags == 0x87) &&
                 // Rendering the landing marks visible opponents as seen before the next attack.
                 !(level == 3 && actor[1] is 2 or 29 or 74 or 93 or 99 && flags is 0x010e or 0x010f) &&
                 !(level == 3 && actor[1] == 2 && flags is 0x87 or 0x187) &&

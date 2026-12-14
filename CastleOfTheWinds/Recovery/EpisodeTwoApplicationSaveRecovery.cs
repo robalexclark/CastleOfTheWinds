@@ -138,8 +138,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
         int deepest = 12 + savedLevelCaches.Count;
         if (fresh && (savedLevelCaches.Count != 0 || activeLevel >= 14) && !(activeLevel switch
             {
-                2 => savedLevelCaches.Count == 1 && HasCache(3),
-                >= 8 and <= 11 => savedLevelCaches.Count <= 27 - activeLevel &&
+                >= 2 and <= 11 => savedLevelCaches.Count <= 27 - activeLevel &&
                     Enumerable.Range(activeLevel + 1, savedLevelCaches.Count).All(HasCache),
                 >= 12 and <= 27 => activeLevel <= deepest && deepest <= 27 &&
                     Enumerable.Range(12, deepest - 11).All(level => level == activeLevel || HasCache(level)),

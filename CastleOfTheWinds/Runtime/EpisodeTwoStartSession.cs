@@ -1863,7 +1863,8 @@ public sealed class EpisodeTwoStartSession
                     world.MapObjects.TryGetValue(index, out var occupant) && Word(occupant, 0) != 0)
                     return BumpGeneratedFloorMelee(CloneWorld(world), index);
             }
-            if (data[0x4fce] == 0 && (currentLevel is 11 or 12 && action == 9 && Word(data, 0x3d9c + (currentLevel - 1) * 36) == 0 ||
+            if (data[0x4fce] == 0 && (currentLevel is 7 or 8 && action == 9 && generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + (currentLevel + 1) * 36)) ||
+                currentLevel is 11 or 12 && action == 9 && Word(data, 0x3d9c + (currentLevel - 1) * 36) == 0 ||
                 currentLevel is 8 or 11 && action == 10 ||
                 currentLevel is >= 12 and <= 26 && action == 10 && Word(data, 0x3d9c + (currentLevel + 1) * 36) == 0 || currentLevel is 9 or 10 && action is 9 or 10))
                 return MoveGeneratedDungeonStair(action);
@@ -3717,7 +3718,7 @@ public sealed class EpisodeTwoStartSession
                     capturedLevelTwentyThirdFrontier || capturedLevelTwentyFourthFrontier || capturedLevelTwentyFifthFrontier || capturedLevelTwentySixthFrontier || capturedLevelTwentySeventhFrontier,
                 advanceCalendar: !randomTrapdoor && !capturedFallingTrapdoor && !deferCalendarUntilTrap && !deferCalendarForPoisonActors,
                 dayEffectExpired: expiryMessages.Add, advanceTimedEffects: advanceTimedEffects,
-                advanceDayList: Word(data, 0x96) is 6 or 7 && data[0x4fce] == 0
+                advanceDayList: data[0x4fce] == 0
                     ? DungeonDayHandler(data, items, expiryMessages) : null,
                 advanceMonth: data[0x4fce] == 0 ? () => AdvanceMonthlyCreatureHealth(data, items) : null,
                 advanceYear: data[0x4fce] == 0 ? () => yearElapsed = true : null))
@@ -4362,7 +4363,8 @@ public sealed class EpisodeTwoStartSession
 
     Action<ushort>? DungeonDayHandler(byte[] data, ItemStore items, List<string> messages)
     {
-        return Word(data, 0x0096) is 6 or 7 && Word(data, 0x4ee8) == 0x90
+        return (Word(data, 0x0096) is 6 or 7 || Word(data, 0x96) == 5 && data[0x4fce] == 0 &&
+            generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 6 * 36))) && Word(data, 0x4ee8) == 0x90
             ? AdvanceDungeonDay : null;
         void AdvanceDungeonDay(ushort days)
         {
@@ -4638,7 +4640,7 @@ public sealed class EpisodeTwoStartSession
             connection.DestinationLevel == Word(data, 0x0096) + 1 &&
             data[0x4fce] == 0 && completeObjectTable;
         if (connection.DestinationLevel is < 3 or > 6 && !capturedLevelSevenEntry && !capturedLevelSevenSouthwestEntry && !capturedLevelSevenReentry && !capturedSouthwestStairReentry &&
-            !freshLowerFloor && !(Word(data, 0x96) is >= 9 and <= 12 && connection.DestinationLevel == Word(data, 0x96) - 1 && data[0x4fce] == 0 && completeObjectTable) &&
+            !freshLowerFloor && !(Word(data, 0x96) is >= 8 and <= 12 && connection.DestinationLevel == Word(data, 0x96) - 1 && data[0x4fce] == 0 && completeObjectTable) &&
             !capturedLevelEightEntry && !capturedLevelNineDescent && !capturedLevelNineToTen && !capturedLevelTenToEleven &&
             !capturedLevelElevenToTen && !capturedLevelTenReturnToEleven && !capturedLevelElevenToTwelve &&
             !capturedLevelTwelveToThirteen && !capturedLevelThirteenToTwelve && !capturedLevelNineteenToTwenty)
@@ -4652,7 +4654,8 @@ public sealed class EpisodeTwoStartSession
              !completeObjectTable))
             throw new NotSupportedException("C2 level-six stair entry is recovered only for the captured level-five source state and complete map-object table.");
         if (connection.DestinationLevel == 6 && Word(data, 0x0096) == 7 && !capturedLevelSevenReturn && !capturedLevelSevenSouthwestReturn)
-            throw new NotSupportedException("C2 level-seven up-stair return is recovered only for its captured floor and matching level-six cache.");
+            if (!(data[0x4fce] == 0 && completeObjectTable && generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 8 * 36))))
+                throw new NotSupportedException("C2 level-seven up-stair return is recovered only for its captured floor and matching level-six cache.");
         EpisodeTwoMoveResult result = MoveGeneratedDungeonFloorToLevel(CloneWorld(world), connection.DestinationLevel,
             connection.DestinationEntry, capturedLevelFourDownStair ? capturedLevelFourDownStairSeed :
             capturedLevelTenToEleven || capturedLevelNineteenToTwenty ? ItemStore.Read32(data, 0x4f60) :
@@ -4940,7 +4943,7 @@ public sealed class EpisodeTwoStartSession
         // The inherited object table can already be full on Level 12. Keep the
         // departing floor in its own cache before populating the next one.
         bool separateFloors = stairTransition && data[0x4fce] == 0 &&
-            (currentLevel is 9 or 10 && destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 &&
+            (currentLevel is >= 4 and <= 10 && destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 &&
              generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + (currentLevel + 1) * 36)) ||
              currentLevel is 11 or 12 && destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 ||
              currentLevel is >= 12 and <= 26 && destinationLevel == currentLevel + 1 && destinationEntry is 0 or 1 ||
@@ -6900,7 +6903,7 @@ public sealed class EpisodeTwoStartSession
               Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] is 44 or 119 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] == 36 && actor[24] == 0xff && actor[25] < 64 ||
               (Word(data, 0x96) == 20 && actor[1] is 37 or 51 or 82 || Word(data, 0x96) == 21 && actor[1] == 82) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
-              (Word(data, 0x96), actor[1]) is (19, 15) or (17, 23) or (16, 95) or (15, 3) or (9, 12) or (8, 129) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
+              (Word(data, 0x96), actor[1]) is (19, 15) or (17, 23) or (16, 95) or (15, 3) or (9, 12) or (8, 129) or (7, 104) or (5, 8) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) is 11 or 12 && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < Word(data, 0x038a) ||
               Word(data, 0x96) is >= 8 and <= 11 && data[0x4fce] == 0 && actor[1] == 83 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) is >= 5 and <= 11 && actor[1] is 20 or 30 or 94 or 105 && actor[24] == 0xff && actor[25] < 64 ||

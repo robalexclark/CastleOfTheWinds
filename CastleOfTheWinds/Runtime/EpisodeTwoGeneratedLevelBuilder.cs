@@ -228,7 +228,9 @@ internal static class EpisodeTwoGeneratedLevelBuilder
             }
             if (level == 6)
             {
-                if (ItemStore.Word(data, 0x425a) != 0 || data.AsSpan(0x4ee6, 10).ContainsAnyExcept((byte)0))
+                // An expired base-room timer retains its callback when returning from Level 7.
+                if (ItemStore.Word(data, 0x425a) != 0 || ItemStore.Word(data, 0x4ee6) != 0 ||
+                    ItemStore.Word(data, 0x4ee8) is not (0 or 0x90) || data.AsSpan(0x4eea, 6).ContainsAnyExcept((byte)0))
                     throw new NotSupportedException("C2 level-six base-room state effect requires its captured empty effect queue.");
                 ItemStore.Put(data, 0x4ee6, 1);
                 ItemStore.Put(data, 0x4ee8, 0x90);
