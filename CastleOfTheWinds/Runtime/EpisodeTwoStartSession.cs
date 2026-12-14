@@ -5526,7 +5526,7 @@ public sealed class EpisodeTwoStartSession
                  Word(data, 0x96) is 26 or 27 && data[0x4fce] == 0 && actor[1] == 5 ||
                  data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), actor) ||
                  Word(data, 0x96) == 21 && data[0x4fce] == 0 && actor[1] == 121 && actor.Length == 42 && Word(actor, 24) == ushort.MaxValue ||
-                 Word(data, 0x96) == 12 && data[0x4fce] == 0 && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 ||
+                 (Word(data, 0x96), data[0x4fce]) is (12, 0) or (19, 1) && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 ||
                  Word(data, 0x96) == 17 && data[0x4fce] == 0 && actor[1] == 23 && actor.Length == 42 && actor[18] == 2 ||
                  Word(data, 0x96) == 18 && data[0x4fce] == 0 && actor[1] is 23 or 132 && actor.Length == 42 && actor[18] == 2 ||
                  actor[1] == 23 && (coldStartConnector && Word(data, 0x96) == 9 ||
@@ -7163,10 +7163,11 @@ public sealed class EpisodeTwoStartSession
             (handlerDistance < handlerRange || (data[handlerPlayerCell + 1] & 4) != 0);
         // Unseen actors without a remembered target only wander. No attack descriptor runs.
         bool unseenWander = !seesPlayerAtHandlerEntry && Word(actor, 24) == ushort.MaxValue &&
-            data[0x4fce] == 0 && (Word(data, 0x96) == 18 && actor[1] is 76 or 120 ||
+            ((data[0x4fce] == 1 && Word(data, 0x96) == 19 && actor[1] == 120) ||
+             data[0x4fce] == 0 && (Word(data, 0x96) == 18 && actor[1] is 76 or 120 ||
                 Word(data, 0x96) is 20 or 24 && actor[1] == 76 ||
                 Word(data, 0x96) == 20 && actor[1] == 120 ||
-                Word(data, 0x96) == 21 && actor[1] == 121);
+                Word(data, 0x96) == 21 && actor[1] == 121));
         if (!allowCapturedSpecialDescriptor && Enumerable.Range(0, actor[18])
             .Any(index => (actor[36 + index * 4] & 1) != 0) && actor[1] != 120 && !unseenWander) return false;
         if (actor[1] == 120 && due < now && !seesPlayerAtHandlerEntry && !unseenWander) return false;

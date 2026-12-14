@@ -154,8 +154,10 @@ processes at tick 33525, including the map, health, mana and RNG.
 Four steps from the Level 18 landing reach (50,49) at tick 33600.
 CASTLE2 loads the Level 19 arrival at (23,54) with nineteen inactive
 caches and six linked actors. The first southward move agrees after
-restart at tick 33650 with 17 HP and zero mana. A second northeast
-move on the alternate path still stops on the species 22 turn.
+restart at tick 33650 with 17 HP and zero mana. The northeast route
+now matches all 38 CASTLE2 moves through the dart at (34,49), two doors
+and recovery from 16 to 17 HP. The stairs at (30,30) reload in a second
+process at tick 34625.
 The western route reaches the stairs with 7 HP and 7 mana at tick 23675.
 CASTLE2 loads the Level 13 arrival with thirteen inactive caches and thirteen
 linked actors. After stepping south, map, RNG, health and mana match at tick

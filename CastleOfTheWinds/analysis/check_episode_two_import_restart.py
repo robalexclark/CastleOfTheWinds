@@ -629,6 +629,24 @@ def check_eighteen(base, other, eighteen):
     assert (arrival['level'], arrival['x'], arrival['y'], arrival['clock']) == (19, 23, 54, 33625)
     nineteen = request(base, game + '/save', binary_response=True)
     check_south_restart(base, game, other, nineteen, '--check-import-nineteen', 33650)
+    check_northeast(base, other, nineteen)
+
+
+def check_northeast(base, other, nineteen):
+    native = check_native_floor(nineteen, '--check-import-stairs19')
+    game = '/api/2/games/' + request(base, '/api/2/games/load', nineteen, 'application/octet-stream')['id']
+    messages = []
+    for command, turn in zip("22344333332111123333211118888888888111", native['combat'], strict=True):
+        result = request(base, game + '/move', {'action': int(command)})
+        messages.extend((result['message'] or '').splitlines())
+        state = result['state']
+        assert_matches_native(base, game, state, turn, turn['clock'], health=turn['health'])
+        request(base, game + '/scene')
+    assert messages == ['You are hit by a dart!']
+    assert (state['x'], state['y'], state['clock'], state['health']) == (30, 30, 34625, 17)
+    saved = request(base, game + '/save', binary_response=True)
+    landing = '/api/2/games/' + request(other, '/api/2/games/load', saved, 'application/octet-stream')['id']
+    compare(base, game, other, landing)
 
 
 def check_south_restart(base, game, other, saved, option, tick):
