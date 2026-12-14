@@ -4315,6 +4315,7 @@ public sealed class EpisodeTwoStartSession
         // Native runs the due actor turns before the day-rollover poison tick, so the scorpion's inserted
         // type32 poison is expanded in the same boundary that ends the melee turn.
         bool freshDeepMelee = Word(data, 0x0096) is 9 or 10 or 11 or 12 or 16 or 19 or 27 && data[0x4fce] == 0;
+        bool importedMelee = Word(data, 0x96) == 13 && data[0x4fce] == 1;
         bool deferCalendarForPoisonActors = (Word(data, 0x0096) == 5 || freshDeepMelee) && Word(data, 0x040c) != 0;
         Action<ushort>? advanceTimedEffects = deferCalendarForPoisonActors ? days =>
         {
@@ -4322,20 +4323,20 @@ public sealed class EpisodeTwoStartSession
             TimedDamageQueue.Advance(data, items, 0x040c, days,
                 effect => EpisodeTwoCreatureAttackActions.ApplyTimedPoisonGas(data, image, effect));
         } : null;
-        if (deferCalendarForPoisonActors || freshDeepMelee && Word(data, 0x96) is 9 or 16 or 19 or 27)
+        if (importedMelee || deferCalendarForPoisonActors || freshDeepMelee && Word(data, 0x96) is 9 or 16 or 19 or 27)
         {
             if (elapsed != 0) data[0x4e2e] = 0;
             AdvanceCalendar(data, elapsed, dayEffectExpired: expiryMessages.Add,
                 advancePlayerExpiry: days =>
                 {
                     AdvanceActors();
-                    if (freshDeepMelee && data[0x4fce] == 4) return;
+                    if ((freshDeepMelee || importedMelee) && data[0x4fce] == 4) return;
                     if (data[0x4FCE] == 4 || Word(data, 0x040E) != 0 || Word(data, 0x425A) != 0 ||
                         Word(data, 0x4EE6) != 0 || Word(data, 0x023A) != 0)
                         throw new NotSupportedException("C2 melee poison day rollover after a lethal actor turn or a new queued action is not recovered.");
                     expiryMessages.AddRange(PlayerExpiryQueue.AdvanceEpisodeTwo(data, items, days, Carries(items, 9, 8)));
                 }, advanceTimedEffects: advanceTimedEffects,
-                advanceMonth: freshDeepMelee ? () => AdvanceMonthlyCreatureHealth(data, items) : null);
+                advanceMonth: freshDeepMelee || importedMelee ? () => AdvanceMonthlyCreatureHealth(data, items) : null);
         }
         else
         {
@@ -5994,6 +5995,7 @@ public sealed class EpisodeTwoStartSession
         if (actor[1] == 131 && Word(data, 0x96) == 27 && Word(actor, 2) < Word(actor, 4))
             ItemStore.Put(actor, 2, (ushort)Math.Min(Word(actor, 4), Word(actor, 2) + 2));
         if ((!UsesRecoveredGeneratedActorHandler(actor) && actor[1] != 21 &&
+             !(Word(data, 0x96) == 13 && data[0x4fce] == 1 && actor[1] == 118 && ItemStore.Read32(actor, 14) < now) &&
              !(Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] == 131 && ItemStore.Read32(actor, 14) < now) &&
              !(Word(data, 0x96) is 26 or 27 && data[0x4fce] == 0 && actor[1] == 5 && ItemStore.Read32(actor, 14) < now) &&
              !(data[0x4fce] == 0 && ItemStore.Read32(actor, 14) < now && EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), actor)) &&
@@ -7016,6 +7018,7 @@ public sealed class EpisodeTwoStartSession
               allowCapturedSpecies79MixedSentinel && Word(data, 0x0096) == 20 && actor[1] == 79 ||
               levelFiveGiantScorpionMixedSentinel ||
               // Reaching a remembered target clears only its row. The old column remains valid.
+              data[0x4fce] == 1 && Word(data, 0x96) == 13 && actor[1] == 25 && actor[24] == 0xff && actor[25] < 64 ||
               data[0x4fce] == 1 && (Word(data, 0x96) == 7 || Word(data, 0x96) is 8 or 9 && actor[1] == 83 || Word(data, 0x96) == 10 && actor[1] is 96 or 100) && actor[24] == 0xff && actor[25] < Word(data, 0x0388) ||
               Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] is 111 or 121 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 26 && data[0x4fce] == 0 && actor[1] is 5 or 39 or 48 && actor[24] == 0xff && actor[25] < 64 ||

@@ -87,6 +87,10 @@ The next northward move matches the original miss text, both counterattacks
 and death at tick 23775 with -27 HP, with and without scene rendering.
 CASTLE2 selects melee text using the equipped item class from segment 12
 at 0x460 + 13 times the subtype. Only an empty slot defaults to class 2.
+The southern route matches CASTLE2 through tick 24050 at (40,61) with 8 HP.
+At the same month boundary, turning north to attack instead ends at tick
+24025 with -3 HP. The lethal counterattack precedes regeneration.
+Casting Heal Minor Wounds on arrival still refuses the active creature roster.
 This is a prepared import and does not establish an earned winner.
 
 ## Historical reports (process IDs and run states below are archival)

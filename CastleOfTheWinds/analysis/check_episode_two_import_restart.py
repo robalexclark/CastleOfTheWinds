@@ -357,6 +357,25 @@ def check_eleven(base, saved):
         assert after['mana'] == native['mana'] == 7
         assert_matches_native(base, landing, after, native, 23725, health=7)
 
+        for option, route in (('--check-import-month', '55556655437777'),
+                              ('--check-import-counter', '555566554311')):
+            native = check_native_floor(thirteen, option)
+            loaded = request(base, '/api/2/games/load', thirteen, 'application/octet-stream')
+            south = '/api/2/games/' + loaded['id']
+            for command, turn in zip(route, native['combat'], strict=True):
+                result = request(base, south + '/move', {'action': int(command)})
+                state = result['state']
+                request(base, south + '/scene')
+                if state['deathReason']:
+                    assert state['deathReason'] == 'Killed by an Air Elemental'
+                    assert result['message'] == 'You missed the Air Elemental!\nThe Air Elemental buffets you!'
+                    assert state['clock'] == turn['clock'] == 24025
+                    assert state['health'] == turn['health'] == -3
+                    assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == turn['map']
+                else:
+                    assert result['moved']
+                    assert_matches_native(base, south, state, turn, turn['clock'], health=turn['health'])
+
         native = check_native_floor(thirteen, "--check-import-buffet")
         for render in (False, True):
             loaded = request(base, '/api/2/games/load', thirteen, 'application/octet-stream')
