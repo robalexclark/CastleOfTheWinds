@@ -5385,6 +5385,12 @@ public sealed class EpisodeTwoStartSession
                 if (!(Word(data, 0x96) == 6 && data[0x4fce] == 0) && (actor[22] != 8 || actor[23] != 48 || due != now))
                     throw new NotSupportedException("C2 inactive Cave Bear no-due turn is not recovered outside the captured level-five arrival actor.");
             }
+            // 1078 inactive thief on a newly generated trapdoor landing. Outside
+            // wake range the original only advances its overdue clock.
+            else if (levelTenArrival && actor[1] == 0 && actor.Length == 38 && Word(actor, 10) == 14 &&
+                     Word(actor, 24) == ushort.MaxValue && due < now &&
+                     MovementRules.GetDistance(new(actor[23], actor[22]), actorTarget) >= image.Data(image.Segments[15])[0xbd + 4])
+                ItemStore.Put32(actor, 14, now);
             else if (TryWakeGeneratedDefaultActor(data, actor, now, allowCapturedLevelNineteenDownStairRoute))
                 continue;
             else if (data[0x4fce] == 0 && due >= now &&

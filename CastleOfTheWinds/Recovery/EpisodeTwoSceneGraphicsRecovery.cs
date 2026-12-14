@@ -362,7 +362,8 @@ public static class EpisodeTwoSceneGraphicsRecovery
                         {
                             if ((cells[i].Flags & 2) == 0)
                             {
-                                bool hiddenFloor = level == 6 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 10 && !mirrored;
+                                bool hiddenFloor = !mirrored && (level == 6 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 10 ||
+                                    level == 10 && cells[i].Terrain == 18 && cells[i].Flags == 44);
                                 if (!hiddenFloor && cells[i].Terrain is not (1 or 32 or 33 or 34) && !(level == 16 && cells[i].Terrain == 13) ||
                                     (mirrored && cells[i].Terrain is not (1 or 34) && !(level == 27 && cells[i].Terrain == 32 || level == 22 && cells[i].Terrain is 32 or 33))) return null;
                             }
@@ -518,7 +519,8 @@ public static class EpisodeTwoSceneGraphicsRecovery
                     // Regenerated smaller floors retain off-map actors and use the unshifted repaint.
                     short originY = level == 3 && !icon.Mirrored && cells[cell].Terrain == 1 &&
                         cells[cell].Flags == 32 && !HasOffMapActors(world) ? (short)6 : (short)0;
-                    draws.Add(new(1, icon.Mirrored ? (ushort)0x9000 : (ushort)0x9200, icon.X, icon.Y, 32, 32, PatternOriginY: originY));
+                    bool whiteBacking = icon.Mirrored || level == 10 && cells[cell].Terrain == 18;
+                    draws.Add(new(1, whiteBacking ? (ushort)0x9000 : (ushort)0x9200, icon.X, icon.Y, 32, 32, PatternOriginY: originY));
                     if (!(level == 6 && cells[cell].Terrain == 10) && cells[cell].Terrain != 34 && !(icon.Mirrored && cells[cell].Terrain is 32 or 33)) AddSymbol(draws, resources, tiles[0xf7 + cells[cell].Terrain * 4], icon.X, icon.Y);
                     draws.Add(icon);
                 }

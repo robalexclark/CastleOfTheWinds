@@ -2887,23 +2887,29 @@ def check_trapdoor_scenes():
     # the two terrain-33 symbols and the inactive species-0 clock update.
     original = (ROOT / 'evidence/ghidra/episode-2-application-save-active-level-9.bin').read_bytes()
     fields = ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'mirrored', 'patternOriginX', 'patternOriginY')
-    for second, x, y, map_hash, draws_hash in (
+    for second, x, y, map_hash, draws_hash, actions, tick, count in (
         (20, 9, 55, 'b27768c5ffaa570c055f110d0b219e6a0be37730dd2561c140a6b223cc89e4c5',
-         'fc840001c82fa55d69cf3d3a183ad2da6cbe43762df83c03526f095a5cfdc95d'),
+         'fc840001c82fa55d69cf3d3a183ad2da6cbe43762df83c03526f095a5cfdc95d', (4, 2), 2101, 75),
         (54, 20, 7, '697f4b5b8d443fd10f4d4d2b04dc250f3401ba81ba7fb4e82347678ddafb7723',
-         'c63f5d5d1c2b8c9b4a2cd39b650277f2aa2267366b08ff53f4fb9516c862c456'),
+         'c63f5d5d1c2b8c9b4a2cd39b650277f2aa2267366b08ff53f4fb9516c862c456', (4, 2), 2101, 75),
+        # Two east moves trigger the slowing glyph before the trapdoor.
+        (5, 50, 9, '5a90452091b35f46dfcdc97716524883d0882623232d678155d22c73c385c4e6',
+         '2bf141f9e317b67d5d3e080c6e51416de1a5f64eff9286ef963bc78f2ef06ee5', (3, 3), 2125, 78),
+        (43, 37, 26, '2d86058137e5fd97cdaba24659bc7044785e08bed7f398c6bafcf00f6bf31acc',
+         'faebb3ba55647b43ba508c9a7b94e554646d0fc22f771f5fea99efe0acc6cb77', (3, 3), 2125, 80),
     ):
-        process, server = start_server(f'2026-12-13T12:13:{second}Z')
+        minute = '2026-12-14T21:02' if actions == (3, 3) else '2026-12-13T12:13'
+        process, server = start_server(f'{minute}:{second:02d}Z')
         try:
             path, _ = load_floor(server, original)
-            for action in (4, 2):
+            for action in actions:
                 result = request(server, path + '/move', {'action': action})
             state = result['state']
-            assert tuple(state[k] for k in ('level', 'x', 'y', 'clock')) == (10, x, y, 2101)
+            assert tuple(state[k] for k in ('level', 'x', 'y', 'clock')) == (10, x, y, tick)
             assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == map_hash
             frame = request(server, path + '/scene')['operations']
             draws = [[op[key] for key in fields] for op in frame]
-            assert len(draws) == 75
+            assert len(draws) == count
             assert hashlib.sha256(json.dumps(draws, separators=(',', ':')).encode()).hexdigest() == draws_hash
             saved = request(server, path + '/save', binary_response=True)
         finally:
@@ -2911,6 +2917,12 @@ def check_trapdoor_scenes():
         process, server = start_server()
         try:
             again, restored = load_floor(server, saved)
+            if second == 43:
+                # The native landing has one potion. Its heap address changes on reload.
+                for floor in (state, restored):
+                    assert [item['name'] for item in floor['ground']] == ['A Potion']
+                    assert floor['ground'][0]['handle'] > 0
+                    floor['ground'][0]['handle'] = True
             assert comparable_floor(restored) == comparable_floor(state)
             assert request(server, again + '/scene')['operations'] == frame
         finally:

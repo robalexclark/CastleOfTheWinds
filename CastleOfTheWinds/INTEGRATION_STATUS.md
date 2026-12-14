@@ -1480,3 +1480,16 @@ The native comparison restores the C# roster order and RNG from the stream,
 applies the original landing painter's seen flags and checks the map, RNG,
 health, messages and time after each action. Firefox also checks the three
 moves and a fresh-process reload. This covers one route on the sixth floor.
+
+### Level 9 slowing glyph and trapdoor
+
+Two east moves from the active Level 9 application save hit a slowing
+glyph and fall to Level 10 at tick 2125. The older southeast then northeast
+case arrives at tick 2101. The extra time matters for inactive thieves.
+With the clock at 2026-12-14 21:02:05 UTC, CASTLE2 advances the distant
+thief's deadline from 2121 to 2125. At second 43 the original draws a
+white background, stair icon 4 and actor icon 363 at (38,5). The four
+trapdoor cases in check_episode_two_staff_restart.py compare map and draw
+hashes and fresh-process persistence. A diagnostic sweep over all 60
+seconds of that minute and 32 movement paths completed without HTTP
+refusals. The sweep checks availability, not native parity for every path.
