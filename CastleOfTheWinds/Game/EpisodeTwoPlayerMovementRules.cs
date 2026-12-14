@@ -49,7 +49,9 @@ public static class EpisodeTwoPlayerMovementRules
         bool enteringRoom = (level == 27 || level == 7 && data[0x4fce] == 0 && data[cell + 2] == 0) && !allowSpikeTrap && tile == 1 && flags == 0x2e && (allowFloorObject ||
             data[cell + 2] == 0 && data[0x0cf2 + (64 * y + x) * 3] == 0x11);
         bool markedRoom = level == 18 && allowFloorObject && tile == 0x3b && flags == 0x27;
-        if (!enteringRoom && !markedRoom)
+        bool returnArch = level == 2 && tile == 0x61 && flags == 7 && destination.Value.X == 12 &&
+            destination.Value.Y is 23 or 24 && data[cell + 2] == 25 - destination.Value.Y;
+        if (!enteringRoom && !markedRoom && !returnArch)
         {
             if ((!allowSpikeTrap && !capturedRouteDoor && (data[cell + 2] != 0 && !allowFloorObject || (flags & 0x09) != 0 && flags != 0x2c)) ||
                 (allowSpikeTrap && (tile != 0x22 || data[cell + 2] == 0 || (flags & 1) == 0)) ||
@@ -116,8 +118,9 @@ public static class EpisodeTwoPlayerMovementRules
             data[originCell + 1] == 7 && (data[originCell + 2] is 2 or 35 || allowRepeatedLevelOneReturn && data[originCell + 2] is 70 or 105 or 140 or 175 or 210 or 245);
         bool repeatedLevelOneReturn = allowRepeatedLevelOneReturn && levelOne && action == 5 && origin.X == 51 && origin.Y == 39 &&
             originTile == 0x8C && data[originCell + 1] == 7 && data[originCell + 2] is 105 or 140 or 175 or 210 or 245;
-        bool returnedDescentStart = allowReturnedDescent && levelZero && action == 5 && origin.X == 20 && origin.Y == 0 &&
-            originTile == 0x8C && data[originCell + 1] == 7 && data[originCell + 2] == 64;
+        bool returnedDescentStart = levelZero && action == 5 && origin.X == 20 && origin.Y == 0 &&
+            originTile == 0x8C && data[originCell + 1] == 7 && (allowReturnedDescent && data[originCell + 2] == 64 ||
+                data[0x4fce] == 0 && data[originCell + 2] == 29 && Word(data, 0x3dc0) != 0);
         bool repeatedReturnApproach = allowRepeatedReturnStep && levelZero && action == 5 && origin.X == 20 && origin.Y == 0 &&
             originTile == 0x8C && data[originCell + 1] == 7 && data[originCell + 2] == 99;
         bool coldConnectorStep = allowColdConnectorStep && levelZero &&
@@ -406,7 +409,9 @@ public static class EpisodeTwoPlayerMovementRules
         ushort elapsed = ActionCostRules.ScaleRatio(
             ActionCostRules.ScalePercent(actionTime, Word(data, 0x4E1E)), Word(data, 0x4E1C), Word(data, 0x4E1A));
         AdvanceCalendar(data, elapsed, allowKnownDayEffectTick, dayEffectExpired, runeBlockedByHelm,
-            advancePlayerExpiry: advancePlayerExpiry);
+            advancePlayerExpiry: advancePlayerExpiry,
+            // Monthly creature healing has no recipients in the empty return town.
+            advanceMonth: levelZero && Word(data, 0x3dc0) != 0 && Word(data, 0x4fd2) == 0 ? static () => { } : null);
         beforePlayerPositionUpdate?.Invoke();
 
         if (elapsed != 0) data[0x4E2E] = 0;

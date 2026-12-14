@@ -1817,7 +1817,7 @@ public sealed class EpisodeTwoStartSession
                 ushort level = Word(world.Player.Data, 0x0096);
                 if (level == 0 && world.MapObjects.Count > 33)
                     EpisodeTwoLevelTransitionRecovery.RequireReturnedLevelZeroSource(image, world);
-                if (level == 1)
+                if (level == 1 && !generatedFloorCaches.ContainsKey(Word(world.Player.Data, 0x3de4)))
                 {
                     if (world.MapObjects.Count == 35) EpisodeTwoLevelTransitionRecovery.RequireLevelOneMovementSource(image, world);
                     else EpisodeTwoLevelTransitionRecovery.RequireReenteredLevelOneReturnSource(image, world);
@@ -1846,6 +1846,9 @@ public sealed class EpisodeTwoStartSession
                 if (stair.Route == MovementEntryRoute.Stopped)
                     return new(false, ReadState(), OriginalTextRecovery.Read(image, stair.MessageId));
             }
+            if (currentLevel == 1 && data[0x4fce] == 0 && action is >= 1 and <= 8 &&
+                generatedFloorCaches.ContainsKey(Word(data, 0x3de4)))
+                return MoveReturnCorridor(action);
             if (currentLevel is >= 6 and <= 27 && data[0x4fce] == 0 && action is >= 1 and <= 8 or 42)
                 return MoveGeneratedDungeonFloor(action);
             if (currentLevel == 2 && action is >= 1 and <= 8 && data[0x4fce] == 0 &&
@@ -3397,6 +3400,53 @@ public sealed class EpisodeTwoStartSession
         return true;
     }
 
+    EpisodeTwoMoveResult MoveReturnCorridor(ushort action)
+    {
+        var staged = CloneWorld(world);
+        byte[] data = staged.Player.Data;
+        var origin = new MapPosition(data[0x4e23], data[0x4e22]);
+        var next = MovementRules.GetBoundedDestination(action, origin, staged.Width, staged.Height, 0)?.Position;
+        if (next is not MapPosition point) return new(false, ReadState(), null);
+        int cell = 0xcf2 + 3 * (64 * point.Y + point.X);
+        bool exit = point == new MapPosition(51, 39) && data[cell] == 0x8c && data[cell + 2] == 2;
+        if (!exit && (data[cell + 2] != 0 || !TerrainRules.CanEnter(2, data[cell], tileDefinitions[data[cell]], data[0x411f + data[cell]], 0)))
+            return new(false, ReadState(), null);
+        ushort elapsed = ActionCostRules.ScaleRatio(ActionCostRules.ScalePercent(50, Word(data, 0x4e1e)),
+            Word(data, 0x4e1c), Word(data, 0x4e1a));
+        AdvanceCalendar(data, elapsed);
+        data[0x4e24] = data[0x4e22]; data[0x4e25] = data[0x4e23];
+        data[0x4e22] = (byte)point.Y; data[0x4e23] = (byte)point.X;
+        data[0x4e2e] = 0;
+        EpisodeTwoPhaseDoorRules.UpdateViewport(data, point.X, point.Y, staged.Width, staged.Height);
+        world = exit ? EnterReturnArea(staged, 0, new(20, 0)) : staged;
+        return new(true, ReadState(), null);
+    }
+
+    RecoveredEpisodeTwoStartWorld EnterReturnArea(RecoveredEpisodeTwoStartWorld departing, ushort level, MapPosition arrival)
+    {
+        byte[] data = departing.Player.Data;
+        if (Word(data, 0x3d9c + level * 36) != 0 || nextGeneratedCacheHandle is 0 or > 0xfffc)
+            throw new InvalidDataException("C2 fixed-area return requires an uncached destination and a free cache handle.");
+        var area = EpisodeTwoStartAreaRecovery.Read(image, level);
+        var items = new ItemStore(departing, image);
+        byte[] cache = EpisodeTwoLevelCacheRecovery.Save(departing, nextGeneratedCacheHandle);
+        var cleared = EpisodeTwoLevelCacheRecovery.ClearActiveFloor(departing, items);
+        area.Map.CopyTo(data, 0xcf2);
+        var objects = area.Objects.ToDictionary(o => o.Index, o => o.State.ToArray());
+        var handles = objects.ToDictionary(pair => pair.Key, pair => items.Allocate(pair.Value));
+        foreach (var pair in handles) ItemStore.Put(data, 0x4a66 + 2 * pair.Key, pair.Value);
+        ItemStore.Put(data, 0x96, level);
+        ItemStore.Put(data, 0x388, (ushort)area.Height);
+        ItemStore.Put(data, 0x38a, (ushort)area.Width);
+        data[0x4e24] = data[0x4e22]; data[0x4e25] = data[0x4e23];
+        data[0x4e22] = (byte)arrival.Y; data[0x4e23] = (byte)arrival.X;
+        EpisodeTwoPhaseDoorRules.UpdateViewport(data, arrival.X, arrival.Y, area.Width, area.Height);
+        generatedFloorCaches.Add(nextGeneratedCacheHandle, cache);
+        nextGeneratedCacheHandle += 2;
+        generatedFloorNextHandle = items.NextHandle;
+        return new(cleared.Player, area.Width, area.Height, arrival, objects, handles);
+    }
+
     EpisodeTwoMoveResult MoveGeneratedDungeonFloor(ushort action, bool capturedLevelNineteenFirstMove = false,
         bool capturedLevelNineteenDownStairRoute = false, bool capturedLevelTwentyFirstMove = false,
         bool capturedLevelTwentySecondFrontier = false, bool capturedLevelTwentyThirdFrontier = false,
@@ -3507,6 +3557,7 @@ public sealed class EpisodeTwoStartSession
             CapturedLevelSixPoisonGasInputs.Contains($"{levelSixDataHash}:{levelSixHeapHash}");
         bool allowFloorObject = false;
         bool markedRoom = false;
+        bool returnArch = false;
         bool supportedPoisonQueue = Word(data, 0x040c) != 0 && (Word(data, 0x0096) is >= 3 and <= 5 or 13 ||
             Word(data, 0x0096) is >= 6 and <= 27 && data[0x4fce] == 0);
         Action<ushort>? advanceTimedEffects = supportedPoisonQueue ? days =>
@@ -3632,7 +3683,11 @@ public sealed class EpisodeTwoStartSession
                         allowCapturedLevelFiveArrivalCaveBearClock: allowCapturedLevelFiveArrivalCaveBearClock);
             }
             // The marked Level 18 room tile remains passable after its occupant leaves.
-            if (Word(data, 0x96) == 18 && data[0x4fce] == 0 && data[cell] == 0x3b && data[cell + 1] == 0x27 &&
+            if (Word(data, 0x96) == 2 && data[0x4fce] == 0 && target.X == 12 && target.Y is 23 or 24 &&
+                data[cell] == 0x61 && data[cell + 1] == 7 && objectIndex == 25 - target.Y &&
+                generatedFloorCaches.ContainsKey(Word(data, 0x3e08)))
+                returnArch = true;
+            else if (Word(data, 0x96) == 18 && data[0x4fce] == 0 && data[cell] == 0x3b && data[cell + 1] == 0x27 &&
                 stagedWorld.MapObjects.TryGetValue(objectIndex, out byte[]? marker) &&
                 marker is [0, 0, 0, 0, 14, 0, 0, 0])
                 markedRoom = allowFloorObject = true;
@@ -3842,8 +3897,13 @@ public sealed class EpisodeTwoStartSession
         {
             Player = stagedWorld.Player with { Items = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value) }
         };
+        if (returnArch && data[0x4fce] == 0 && data[0x4e22] == 24)
+            stagedWorld = EnterReturnArea(stagedWorld, 1, new(12, 0));
+        else
+            generatedFloorNextHandle = items.NextHandle;
+        if (returnArch && data[0x4e22] == 23 && data[0x4e24] == 22)
+            actorMessages.Insert(0, "You feel a sense of relief as you pass under the archway!");
         world = stagedWorld;
-        generatedFloorNextHandle = items.NextHandle;
         if (storyPageTwelve)
         {
             storyPage = 12;

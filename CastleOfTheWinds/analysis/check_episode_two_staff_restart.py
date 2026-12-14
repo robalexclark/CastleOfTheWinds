@@ -2507,6 +2507,36 @@ def check_helm_ascent(base, stream):
     for key in ('level', 'clock', 'health', 'x', 'y', 'map', 'bag'):
         assert restored[key] == arrival[key], key
 
+    # Return from the controlled Surtur fight with the actual carried Helm and story flags.
+    corridor, _ = check_helm_floor(base, stream, 2, '433' + '5' * 9,
+        'ffd77cc337acb4769c15fcc8c705fcc9eaaa427541173aec07e8bfc0f6848a42')
+    town, _ = check_helm_floor(base, corridor, 1, '4' * 39,
+        '381e36dcaf2bc7253713f87cd7224460458a07d8266fc1b6ffea4fdf585a49e2')
+    approach, _ = check_helm_floor(base, town, 0, '5' * 15 + '3' * 8 + '5' * 8,
+        '722f76382d5cdea32237753a53e181957fb71d89d1806f63389720947f5f12a8', ascend=False)
+    assert approach[222:224] == bytes((1, 0))
+    game, _ = load_floor(base, approach)
+    visit = request(base, game + '/move', {'action': 8})['state']
+    assert (visit['clock'], visit['health'], visit['x'], visit['y']) == (102315, 19, 27, 22)
+    assert visit['story']['page'] == 25 and not visit['story']['hasNext']
+    assert hashlib.sha256(visit['story']['text'].encode('latin1')).hexdigest() == (
+        '75dff68c5a8800485f244339c2542ebd54082d288cb2fcfe81ec6890a182ebdc')
+    closed = request(base, game + '/story/advance', {})
+    assert closed['story'] is None
+    saved = request(base, game + '/save', binary_response=True)
+    assert saved[222:224] == bytes((1, 1))
+    check_native_floor(saved, '--check-helm-town')
+    process, cold = start_server()
+    try:
+        resumed, restored = load_floor(cold, saved)
+        assert comparable_floor(restored) == comparable_floor(closed)
+        assert [item['name'] for item in restored['bag']] == ['Large Bag', 'Helm of Storms']
+        again = request(cold, resumed + '/save', binary_response=True)
+        assert again[222:224] == bytes((1, 1))
+        assert again[int.from_bytes(again[12:14], 'little')+60:][:4].hex() == '20496bac'
+    finally:
+        stop_server(process)
+
     # Earlier diagnostic landing before the dragon pursuit correction.
     alternate = gzip.decompress((Path(__file__).parent / 'fixtures/level20-dragons.sav.gz').read_bytes())
     assert hashlib.sha256(alternate).hexdigest() == 'c46f21141fc64786d8d95ab0998ce8c47bfb64b47a665c7444dc8de6c635bf1e'

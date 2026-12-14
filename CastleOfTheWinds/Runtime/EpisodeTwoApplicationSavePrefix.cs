@@ -27,7 +27,9 @@ internal static class EpisodeTwoApplicationSavePrefix
         byte[] saveData = data.ToArray();
         int activeDescriptor = 0x3d96 + activeLevel * 36;
         ushort existingActiveHandle = Word(saveData, activeDescriptor + 6);
-        ushort activeHandle = activeLevel == 0 ? (ushort)0xa000 : existingActiveHandle != 0 ? existingActiveHandle : activeCacheHandle;
+        // On return to town the first cache handle already belongs to a dungeon floor.
+        ushort activeHandle = activeLevel == 0 && Word(data, 0x3dc0) == 0
+            ? (ushort)0xa000 : existingActiveHandle != 0 ? existingActiveHandle : activeCacheHandle;
         if (activeHandle == 0 || Word(saveData, activeDescriptor + 8) != 0)
             throw new NotSupportedException("Episode Two active-floor save requires a memory-backed cache handle.");
         Put(saveData, activeDescriptor + 6, activeHandle);
@@ -99,7 +101,7 @@ internal static class EpisodeTwoApplicationSavePrefix
         saveData.AsSpan(0x0388, 2).CopyTo(state.AsSpan(29));
         saveData.AsSpan(0x038a, 2).CopyTo(state.AsSpan(31));
         saveData.AsSpan(0x4d66, 2).CopyTo(state.AsSpan(33));
-        if (activeLevel >= 2)
+        if (activeLevel >= 2 || fresh && Word(data, 0x3de4) != 0)
         {
             // The original loader ignores the tail of the 64-byte state block.
             "C2R1"u8.CopyTo(state.AsSpan(56));

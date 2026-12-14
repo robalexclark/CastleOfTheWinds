@@ -72,7 +72,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
         EpisodeTwoImportRules.ApplyFixedFields(data, save.AsSpan(inventoryEnd, 15));
         EpisodeTwoImportRules.ApplyStateBlock(data, save.AsSpan(stateOffset, 64), partOne: false);
         if (markedFresh) Put(data, 0x4fce, 0);
-        if (savedActiveLevel >= 2 && save.AsSpan(stateOffset + 56, 4).SequenceEqual("C2R1"u8))
+        if ((savedActiveLevel >= 2 || markedFresh) && save.AsSpan(stateOffset + 56, 4).SequenceEqual("C2R1"u8))
             save.AsSpan(stateOffset + 60, 4).CopyTo(data.AsSpan(0x4fca));
         int auxiliaryBytes = EpisodeTwoImportRules.ApplyAuxiliaryBlock(data, items, save.AsSpan(auxiliaryOffset, auxiliaryEnd - auxiliaryOffset));
         if (auxiliaryOffset + auxiliaryBytes != auxiliaryEnd)
@@ -138,7 +138,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
         int deepest = 12 + savedLevelCaches.Count;
         if (fresh && (savedLevelCaches.Count != 0 || activeLevel >= 14) && !(activeLevel switch
             {
-                >= 2 and <= 11 => savedLevelCaches.Count <= 27 - activeLevel &&
+                <= 11 => savedLevelCaches.Count <= 27 - activeLevel &&
                     Enumerable.Range(activeLevel + 1, savedLevelCaches.Count).All(HasCache),
                 >= 12 and <= 27 => activeLevel <= deepest && deepest <= 27 &&
                     Enumerable.Range(12, deepest - 11).All(level => level == activeLevel || HasCache(level)),
@@ -259,7 +259,14 @@ internal static class EpisodeTwoApplicationSaveRecovery
                 var inventory = items.Records.Where(r => !objectRecords.Contains(r.Key)).ToDictionary();
                 var corridor = new RecoveredEpisodeTwoStartWorld(new(data, playerHandle, inventory),
                     64, 40, new(data[0x4e23], data[0x4e22]), objects, objectHandles, savedLevelCaches);
-                if (objects.Count == 35) EpisodeTwoLevelTransitionRecovery.RequireLevelOneMovementSource(image, corridor);
+                if (HasCache(2))
+                {
+                    if (Word(data, 0x38a) != 64 || Word(data, 0x388) != 40 || data[0x4e23] >= 64 || data[0x4e22] >= 40 ||
+                        !data.AsSpan(0xcf2, 0x3000).SequenceEqual(area!.Map) || objects.Count != area.Objects.Length ||
+                        area.Objects.Any(o => !objects.TryGetValue(o.Index, out var obj) || !obj.AsSpan().SequenceEqual(o.State.ToArray())))
+                        throw new InvalidDataException("Invalid Episode Two return corridor.");
+                }
+                else if (objects.Count == 35) EpisodeTwoLevelTransitionRecovery.RequireLevelOneMovementSource(image, corridor);
                 else EpisodeTwoLevelTransitionRecovery.RequireReenteredLevelOneReturnSource(image, corridor);
                 return corridor;
             }
