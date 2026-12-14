@@ -10,7 +10,7 @@ coverage; its counts are not a percentage completion estimate for the game.
 | --- | --- | --- |
 | Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
 | Episode II import | Prepared native page 15 import through Level 23 and restart | Level 23 traversal onward and deep imported saves |
-| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 3, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
+| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 4, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Self-contained Linux x64 preview, both episodes in Firefox with searchable offline help | Complete campaign validation |
 
@@ -23,6 +23,29 @@ The live character and save retain the selected attributes. Firefox 162
 reached Level 3 at clock 2951 with 11 HP and 5 mana. The downloaded save
 reopened in a fresh process and movement advanced the clock to 2976.
 This covers the opening only. The generated landing varies with the clock.
+
+The recorded Firefox Level 3 download in `analysis/fixtures/fresh-shade3.sav.gz`
+continues north to the stairs. Firefox on the self-contained build descended
+to Level 4 at clock 3001 and reloaded the download in a fresh process.
+The independent `check_shade_landing.py` uses the test clock. It repeats
+the descent, picks up the War Hammer on the next stair and reaches Level 5
+at 7 HP. CASTLE2 loaded both saves and verified 16 and 24 actor links,
+respectively. Both floors matched their C# state and scene after restart.
+
+Two intentional differences now cover fresh Level 4. Where CASTLE2 can
+retry an occupied edge forever, the existing corridor rule preserves a
+passage or searches for a clear background route without cutting through
+objects. An arriving follower can share an item tile or move to connected
+floor instead of overwriting a resident. These are save integrity fixes.
+They do not establish original generation parity for the affected layout.
+
+The second browser fixture `shade-terrain4.sav.gz` reproduced a renderer
+refusal. CASTLE2 drew cell (49,3) with brush 37377. The executable renderer
+now handles terrain 61 there and the packaged game reopens the save.
+Melee against the surrounding creatures is still unsupported. Separate
+system-clock starts encountered an occupied special-room decoration and
+a Level 3 rendering failure after reload. The complete fresh browser
+campaign and a repeatable pass across generated layouts remain open.
 
 The Level 22 cloak route now also checks a delayed descent. After 57
 Search commands upstairs, the imported character reaches Level 23 at

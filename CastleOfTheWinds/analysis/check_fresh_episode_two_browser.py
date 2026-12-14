@@ -1,4 +1,5 @@
 """Fresh Episode II controls on an extracted Linux release, without development endpoints."""
+import gzip
 import hashlib
 import json
 import subprocess
@@ -34,22 +35,49 @@ def run(package, folder, saved=None):
                     'id': browser.element('css selector', '#load-save'), 'text': str(path)})
                 browser.click('css selector', '#load-character')
                 wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Reload')
+                wait_for(lambda: browser.script("return !document.querySelector('#viewport').hidden"), 'Render saved floor')
+                if expected is None:
+                    return descend_from_shade(browser)
                 assert visible_state(browser) == expected
+                if expected['level'] == 'Level 4':
+                    print('PASS Level 4 Firefox reload', expected)
+                    return
                 # The real clock generates a different landing each run.
                 for direction in range(1, 9):
                     browser.click('css selector', f'[data-action="{direction}"]')
                     wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Move after reload')
                     current = visible_state(browser)
                     if current['position'] != expected['position']:
-                        assert current['level'] == 'Level 3' and current['clock'] != expected['clock']
+                        assert current['level'] == expected['level'] and current['clock'] != expected['clock']
                         break
                 else:
-                    raise AssertionError('No exit from the Level 3 landing')
+                    raise AssertionError('No exit from the landing')
                 print('PASS fresh Episode II Firefox descent, save, restart and movement', visible_state(browser))
             finally:
                 browser.close()
         finally:
             server.terminate()
+
+
+def descend_from_shade(browser):
+    for action, level, clock in [(1, 3, 2976), (10, 4, 3001)]:
+        browser.click('css selector', f'[data-action="{action}"]')
+        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Finish stair move')
+        state = visible_state(browser)
+        assert state['level'] == f'Level {level}' and state['clock'] == f'Clock {clock}', state
+    browser.click('css selector', '#save-character')
+    path = browser.download(set())
+    print('Level 4 generated on the system clock', state, hashlib.sha256(path.read_bytes()).hexdigest())
+    return path, state
+
+
+def check_landing(package, output):
+    path = output / 'shade3.sav'
+    fixture = Path(__file__).with_name('fixtures') / 'fresh-shade3.sav.gz'
+    path.write_bytes(gzip.decompress(fixture.read_bytes()))
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == 'f3b15de088a94f9d8a8992e9ebe310e9b181ba94482da5820dad5b3bb3d15ae3'
+    fourth = run(package, output / 'descent', (path, None))
+    run(package, output / 'fourth', fourth)
 
 
 def visible_state(browser):
@@ -101,3 +129,4 @@ if __name__ == '__main__':
     output.mkdir()
     save = run(package, output / 'create')
     run(package, output / 'restart', save)
+    check_landing(package, output)

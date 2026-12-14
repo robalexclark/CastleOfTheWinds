@@ -1,0 +1,53 @@
+"""Fixed-clock companion to the live Firefox descent from the Level 3 download."""
+import gzip
+from pathlib import Path
+
+from check_episode_two_staff_restart import check_native_floor
+from check_public_save_restart import request, start_server, stop_server
+
+
+def check_terrain():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-terrain4.sav.gz').read_bytes())
+    process, base = start_server()
+    try:
+        loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
+        draws = request(base, '/api/2/games/' + loaded['id'] + '/scene')['operations']
+        # CASTLE2 1088:03e0 after native reload. Cell (49,3) is patterned floor.
+        assert [(d['kind'], d['resourceId'], d['width'], d['height']) for d in draws
+                if (d['x'], d['y']) == (1568, 96)] == [(1, 37377, 32, 32)]
+    finally:
+        stop_server(process)
+
+
+def check():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('fresh-shade3.sav.gz').read_bytes())
+    for level, actions, case in [(4, [1, 10], '--check-shade-four'),
+                                 (5, [4, 5, 6, 6, 'get', 10], '--check-shade-five'),
+                                 (5, [], None)]:
+        process, base = start_server()
+        try:
+            loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
+            game = '/api/2/games/' + loaded['id']
+            if level == 5:
+                for key in ('level', 'x', 'y', 'clock', 'health', 'mana', 'attributes', 'map'):
+                    assert loaded['state'][key] == state[key], key
+                assert request(base, game + '/scene')['operations'] == draws
+            if case is None:
+                return
+            for action in actions:
+                if action == 'get':
+                    assert [item['name'] for item in state['ground']] == ['War Hammer']
+                    state = request(base, game + '/items/get', {})['state']
+                else:
+                    state = request(base, game + '/move', {'action': action})['state']
+            assert state['level'] == level
+            draws = request(base, game + '/scene')['operations']
+            saved = request(base, game + '/save', binary_response=True)
+            print(check_native_floor(saved, case))
+        finally:
+            stop_server(process)
+
+
+if __name__ == '__main__':
+    check_terrain()
+    check()
