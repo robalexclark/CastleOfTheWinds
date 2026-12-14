@@ -25,6 +25,10 @@ on Level 19 and returned directly to Level 20 after Shield. After 331 gameplay
 commands and one load it stopped at (43,45) with 21 HP, zero mana and
 Hrungnir at (35,41) with 90/90 HP. Nine successive Phase Door casts followed
 a Cold Bolt against a Huge Ogre. No town handoff, ending or acceptance.
+The recorded map at POST 1285 offered no safe step at (34,40). At POST
+1318 the existing pathfinder allowed action 3 from (43,46), but the ranged
+retreat remembered the blocked walk. It now rechecks cover after each
+subsequent ranged relocation within the existing seven-cast loop.
 Keep D1–D3 reserved. A new window requires separate authorization after the
 replay and clean gate pass.
 

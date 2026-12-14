@@ -3136,6 +3136,7 @@ def retreat_final_floor_for_recovery(prefix,state,require_safe=False):
                 continue
             if phase is None:return None
             state=cast_phase_door(prefix);relocations+=1
+            safe_walk_attempted=False
             if state['deathReason'] or state['area']!=20:return state
             continue
         if (require_safe and final_floor_resources_ready(state) and not actor_within(prefix,state,4) and

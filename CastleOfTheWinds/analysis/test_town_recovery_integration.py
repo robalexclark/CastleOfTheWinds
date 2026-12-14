@@ -3001,6 +3001,28 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertEqual(calls[:5],['phase','phase','phase','heal','rest'])
         self.assertLessEqual(calls.count('phase'),7)
 
+    def test_ranged_retreat_rechecks_cover_after_a_blocked_landing(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-ranged-recovery-terminal.json.gz','rt') as f:
+            player=dict(json.load(f),health=21,maximumHealth=36,mana=8,bag=[],useMenu=[])
+        landings=[(34,40,7),(43,46,6)]
+        walks=[]
+        def phase(prefix):
+            self.assertTrue(landings,"Cast again despite a path to cover")
+            x,y,mana=landings.pop(0)
+            return dict(player,x=x,y=y,mana=mana)
+        def walk(prefix,state):
+            walks.append((state['x'],state['y']))
+            if state['x']==43:return dict(state,x=48)
+        retreat=actual('retreat_final_floor_for_recovery',
+            request=lambda path:dict(scene=dict(width=1,height=1,cells=[dict(terrain=18)])),
+            eligible_training_actor_profiles=lambda *a:[((35,41),90,90,74,0)],
+            actor_within=lambda *a:False,ranged_actor_can_interrupt_rest=lambda prefix,state:state['x']!=48,
+            cast_phase_door=phase,walk_to_final_floor_safe_recovery=walk,
+            final_floor_resources_ready=lambda state:state['x']==48)
+        result=retreat('/api/games/test',dict(player,x=40,y=36),require_safe=True)
+        self.assertEqual(walks,[(34,40),(43,46)])
+        self.assertEqual(result['mana'],6)
+
     def test_recorded_ranged_recovery_walks_to_safety_after_relocation_bound(self):
         with gzip.open(Path(__file__).with_name('fixtures')/'area20-ranged-recovery-terminal.json.gz','rt') as f:
             player=json.load(f)
