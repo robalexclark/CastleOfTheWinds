@@ -186,6 +186,13 @@ rendering. North of the landing a glyph reduces current Strength from
 45 to 33. The pursuing actor crosses the spent glyph. After restart
 at (56,39), Search is interrupted at tick 35650 with 13 HP, matching
 CASTLE2. Imported saves above Level 22 remain guarded.
+A dragon that loses sight of the player follows its remembered target
+at (53,50). This preserves the Berserker counterattack at tick 35650.
+A southern detour avoids both attacks. At tick 36000 the year changes,
+restoring five Constitution and one mana. The lightning glyph and dart
+leave 5 HP. Reloading at (35,43) preserves both the damage and recovery.
+Immediate healing matches CASTLE2 through the fatal Ice Devil attack
+at (30,25) at tick 36625.
 The western route reaches the stairs with 7 HP and 7 mana at tick 23675.
 CASTLE2 loads the Level 13 arrival with thirteen inactive caches and thirteen
 linked actors. After stepping south, map, RNG, health and mana match at tick

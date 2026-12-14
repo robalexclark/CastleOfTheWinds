@@ -671,7 +671,45 @@ def check_ice_devil_escape(base, other, nineteen):
     check_fatal_encounter(other, saved, '--check-import-berserker22', '66666', (35600, -6),
                           [miss, 'The Berserker attacks you 2 times and hits you 2 times!',
                            miss, 'The Berserker attacks you 2 times and hits you 1 time!'], 'a Berserker')
+    check_fatal_encounter(other, saved, "--check-import-pursuit22", "555566777", (35650, -3),
+                          ["The Berserker attacks you 2 times and hits you 2 times!"], "a Berserker")
     check_strength_glyph(base, other, saved)
+    check_west_escape(base, other, saved)
+
+
+def check_west_escape(base, other, saved):
+    native = check_native_floor(saved, '--check-import-escape22')
+    game = '/api/2/games/' + request(base, '/api/2/games/load', saved, 'application/octet-stream')['id']
+    messages = []
+    sessions = [(base, game)]
+    for command, turn in zip('465485666787777777688888888H888881111111111111', native['combat'], strict=True):
+        for host, session in sessions:
+            if command == 'H':
+                result = request(host, session + '/spells/cast', {'index': 0})
+                assert result['messages'] == ['You feel healthier!']
+            else:
+                result = request(host, session + '/move', {'action': int(command)})
+                if host == base:
+                    messages.extend((result['message'] or '').splitlines())
+        state = result['state']
+        if turn['health'] > 0:
+            assert_matches_native(host, session, state, turn, turn['clock'], health=turn['health'])
+        if turn['clock'] == 36125:
+            assert (state['x'], state['y'], state['health'], state['mana']) == (35, 43, 5, 1)
+            assert base64.b64decode(state['attributes'])[6] == 37
+            checkpoint = request(base, game + '/save', binary_response=True)
+            landing = '/api/2/games/' + request(other, '/api/2/games/load', checkpoint, 'application/octet-stream')['id']
+            sessions.append((other, landing))
+        if len(sessions) == 2:
+            compare(base, game, other, landing)
+        else:
+            request(base, game + '/scene')
+    assert len(sessions) == 2 and state['deathReason'] == 'Killed by an Ice Devil'
+    assert (state['clock'], state['health']) == (native['clock'], native['health']) == (36625, -18)
+    assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == native['map']
+    assert messages == ['You feel hardier!', 'You trigger a hidden glyph!', 'You are hit by Lightning!',
+                        'You are hit by a dart!', 'The Ice Devil freezes you!', 'The Ice Devil bites you!',
+                        'The Ice Devil lashes you!', 'The Ice Devil attacks you 2 times and claws you 1 time!']
 
 
 def check_strength_glyph(base, other, saved):
