@@ -56,6 +56,29 @@ def check_six():
                 stop_server(process)
 
 
+def check_southeast_turns():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-turn6.sav.gz').read_bytes())
+    turns = check_native_floor(saved, '--check-shade-turn6')['turns']
+    assert len(turns) == 3
+    process, base = start_server()
+    try:
+        loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
+        game = '/api/2/games/' + loaded['id']
+        for i, turn in enumerate(turns, 1):
+            request(base, game + '/scene')
+            result = request(base, game + '/move', {'action': 4})
+            state = result['state']
+            assert (state['x'], state['y']) == (18 + i, 2 + i)
+            assert (state['health'], state['clock']) == (turn['health'], turn['clock'])
+            assert not result['message'] and not turn['messages']
+            assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == turn['map']
+            current = request(base, game + '/save', binary_response=True)
+            offset = int.from_bytes(current[12:14], 'little') + 60
+            assert current[offset:offset + 4].hex() == turn['rng']
+    finally:
+        stop_server(process)
+
+
 def check_elemental():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-elemental3.sav.gz').read_bytes())
     process, base = start_server()
@@ -139,6 +162,7 @@ def check():
 if __name__ == '__main__':
     check_render_five()
     check_six()
+    check_southeast_turns()
     check_melee()
     check_elemental()
     check_terrain()

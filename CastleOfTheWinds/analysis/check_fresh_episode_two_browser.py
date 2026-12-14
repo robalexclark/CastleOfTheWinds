@@ -40,6 +40,17 @@ def run(package, folder, saved=None):
                 assert message == f'Loaded {path.name}.', message
                 if expected is None:
                     return descend_from_shade(browser)
+                if expected == 'shade-turn6':
+                    for i in range(1, 4):
+                        browser.click('css selector', '[data-action="4"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"),
+                                 'Southeast movement')
+                        state = visible_state(browser)
+                        assert state['position'] == f'Column {18 + i}, row {2 + i}', state
+                        assert state['clock'] == f'Clock {3176 + i * 25}' and state['health'] == 'Health 3/11'
+                        assert not browser.script("return document.querySelector('#message').textContent.trim()")
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), state
                 if expected == 'shade-render5':
                     state = visible_state(browser)
                     assert (state['level'], state['health'], state['clock']) == ('Level 5', 'Health 3/11', 'Clock 3101')
@@ -102,7 +113,15 @@ def descend_from_shade(browser):
     return path, state
 
 
+def check_southeast(package, output):
+    path = output / 'shade-turn6.sav'
+    path.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-turn6.sav.gz').read_bytes()))
+    moved = run(package, output / 'southeast', (path, 'shade-turn6'))
+    run(package, output / 'southeast-restart', moved)
+
+
 def check_landing(package, output):
+    check_southeast(package, output)
     fifth = output / 'shade-render5.sav'
     fifth.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-render5.sav.gz').read_bytes()))
     sixth = run(package, output / 'fifth', (fifth, 'shade-render5'))

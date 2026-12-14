@@ -5280,6 +5280,7 @@ public sealed class EpisodeTwoStartSession
                 Word(data, 0x96) == 17 && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64);
             if (frostGiantOrElemental && due >= now) continue;
             if (actor[1] == 1 && (allowCapturedLevelFourteenFrontier ||
+                    Word(data, 0x96) == 6 && data[0x4fce] == 0 ||
                     stairArrival && Word(data, 0x96) is 11 or 12 && data[0x4fce] == 0 && (actor[10] & 1) == 0 ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeSneakThief(Word(data, 0x0096), actor) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourSneakThief(Word(data, 0x0096), actor)))
@@ -5597,7 +5598,7 @@ public sealed class EpisodeTwoStartSession
         ItemStore items, byte[] actor, MapPosition actorTarget, uint now, List<string> messages, out bool active)
     {
         active = false;
-        if (Word(data, 0x0096) is not (3 or 4 or 11 or 12 or 14) || actor.Length != 38 || actor[1] != 1 || actor[18] != 1 ||
+        if (Word(data, 0x0096) is not (3 or 4 or 6 or 11 or 12 or 14) || actor.Length != 38 || actor[1] != 1 || actor[18] != 1 ||
             !actor.AsSpan(34, 4).SequenceEqual(Convert.FromHexString("02000081"))) return false;
 
         RandomStep Next(ushort bound)
@@ -7037,7 +7038,7 @@ public sealed class EpisodeTwoStartSession
               Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] is 44 or 119 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] == 36 && actor[24] == 0xff && actor[25] < 64 ||
               (Word(data, 0x96) == 20 && actor[1] is 37 or 51 or 82 || Word(data, 0x96) == 21 && actor[1] == 82) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
-              (Word(data, 0x96), actor[1]) is (19, 15) or (17, 23) or (16, 95) or (15, 3) or (9, 12) or (8, 129) or (7, 104) or (5, 8) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
+              (Word(data, 0x96), actor[1]) is (19, 15) or (17, 23) or (16, 95) or (15, 3) or (9, 12) or (8, 129) or (7, 104) or (6, 10) or (5, 8) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) is 11 or 12 && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < Word(data, 0x038a) ||
               Word(data, 0x96) is >= 8 and <= 11 && data[0x4fce] == 0 && actor[1] == 83 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) is >= 5 and <= 11 && actor[1] is 20 or 30 or 94 or 105 && actor[24] == 0xff && actor[25] < 64 ||

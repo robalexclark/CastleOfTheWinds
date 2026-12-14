@@ -1469,3 +1469,14 @@ native 1088:03e0. These checks do not certify every actor turn.
 A diagnostic sweep of 1993-08-07 14:22:00–59 UTC from the same Level 5
 download produced 57 saved arrivals and three Slime deaths (03, 22, 25).
 The sweep is separate from campaign and acceptance evidence.
+
+### Level 6 southeast movement
+
+The saved Firefox landing in analysis/fixtures/shade-turn6.sav.gz reaches
+(21,5) at tick 3251 after three southeast moves. The first turn needs the
+Sneak Thief's adjacent theft roll. On the third turn species 10 has cleared
+the remembered row but retained column 40. The original moves it east.
+The native comparison restores the C# roster order and RNG from the stream,
+applies the original landing painter's seen flags and checks the map, RNG,
+health, messages and time after each action. Firefox also checks the three
+moves and a fresh-process reload. This covers one route on the sixth floor.
