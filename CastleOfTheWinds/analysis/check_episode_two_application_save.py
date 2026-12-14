@@ -49,7 +49,7 @@ TWENTY_ROUTES = {"--check-twenty-white": (5, 5, 4),
 NINETEEN_ROUTES = {"--check-nineteen-entry": (1,) * 10, "--check-nineteen-bear": (9,), "--check-nineteen-dragon": (5,)}
 EIGHTEEN_ROUTES = {"--check-eighteen-stair": (3, 4, 5, 2, 6, 6, 7), "--check-eighteen-speech": (5, 5), "--check-eighteen-king": (4, 5), "--check-eighteen-southeast": (4, 4, 4, 4),
                    "--check-eighteen-north": (1,), "--check-eighteen-east": (3, 3)}
-RESUME_SAVE = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] in (*LOWER_ROUTES, *TWENTY_TWO_ROUTES, *TWENTY_ONE_ROUTES, "--check-twenty-stair", "--check-twenty-staff", *TWENTY_ROUTES, *NINETEEN_ROUTES, *EIGHTEEN_ROUTES, "--check-level-two-resume", "--check-fresh-staff", "--check-level-three", "--check-fresh-town", "--check-fresh-corridor", "--check-fresh-encounter", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-import-creeper", "--check-import-west", "--check-import-heal", "--check-import-fatal-heal", "--check-import-month", "--check-import-counter", "--check-import-buffet", "--check-import-thirteen", "--check-import-twelve", "--check-import-eleven", "--check-import-east", "--check-import-ten", "--check-import-alternate", "--check-import-lightning", "--check-import-nine", "--check-import-eight", "--check-import-door", "--check-import-north", "--check-import-seven", "--check-import-six", "--check-import-five", "--check-import-four", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day", "--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-helm-shade", "--check-helm-town", "--check-eight-helm", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east", "--check-twelve-wight", "--check-thirteen-entry", "--check-twelve-follower", "--check-twelve-full", "--check-twenty-seven-entry", "--check-twenty-six-entry", "--check-twenty-five-entry", "--check-twenty-three-entry", "--check-twenty-four-entry", "--check-twenty-two-entry", "--check-twenty-one-entry", "--check-twenty-stair", "--check-twenty-staff", "--check-twenty-entry", "--check-nineteen-entry", "--check-eighteen-entry", "--check-seventeen-berserker", "--check-seventeen-bear", "--check-seventeen-entry", "--check-sixteen-entry", "--check-fifteen-entry", "--check-fifteen-west", "--check-fourteen-entry", "--check-fourteen-creeper", "--check-fourteen-glyph") else None
+RESUME_SAVE = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] in (*LOWER_ROUTES, *TWENTY_TWO_ROUTES, *TWENTY_ONE_ROUTES, "--check-twenty-stair", "--check-twenty-staff", *TWENTY_ROUTES, *NINETEEN_ROUTES, *EIGHTEEN_ROUTES, "--check-level-two-resume", "--check-fresh-staff", "--check-level-three", "--check-fresh-town", "--check-fresh-corridor", "--check-fresh-encounter", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-import-southwest", "--check-import-far", "--check-import-creeper", "--check-import-west", "--check-import-heal", "--check-import-fatal-heal", "--check-import-month", "--check-import-counter", "--check-import-buffet", "--check-import-thirteen", "--check-import-twelve", "--check-import-eleven", "--check-import-east", "--check-import-ten", "--check-import-alternate", "--check-import-lightning", "--check-import-nine", "--check-import-eight", "--check-import-door", "--check-import-north", "--check-import-seven", "--check-import-six", "--check-import-five", "--check-import-four", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day", "--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-helm-shade", "--check-helm-town", "--check-eight-helm", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east", "--check-twelve-wight", "--check-thirteen-entry", "--check-twelve-follower", "--check-twelve-full", "--check-twenty-seven-entry", "--check-twenty-six-entry", "--check-twenty-five-entry", "--check-twenty-three-entry", "--check-twenty-four-entry", "--check-twenty-two-entry", "--check-twenty-one-entry", "--check-twenty-stair", "--check-twenty-staff", "--check-twenty-entry", "--check-nineteen-entry", "--check-eighteen-entry", "--check-seventeen-berserker", "--check-seventeen-bear", "--check-seventeen-entry", "--check-sixteen-entry", "--check-fifteen-entry", "--check-fifteen-west", "--check-fourteen-entry", "--check-fourteen-creeper", "--check-fourteen-glyph") else None
 FRESH_CASE = sys.argv[1] if RESUME_SAVE else None
 DEEP_ACTIONS = (LOWER_ROUTES | TWENTY_TWO_ROUTES | TWENTY_ONE_ROUTES | TWENTY_ROUTES | NINETEEN_ROUTES | EIGHTEEN_ROUTES).get(FRESH_CASE, (9,))
 gate_attack = FRESH_CASE == "--check-twenty-seven-gates"
@@ -816,7 +816,7 @@ run_code = '''        if C2_WRITER_PROBE:
             heap.clear(); namespace["global_blocks"].clear()
             # Use the generated-floor cold probe heap for the larger fresh Level 3 object graph.
             namespace["next_handle"], namespace["next_pointer"] = 0x6000, 0xD000 if FRESH_CASE in ("--check-fresh-staff", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day") else 0xF000
-            if FRESH_CASE in ("--check-import-creeper", "--check-import-west", "--check-import-heal", "--check-import-fatal-heal", "--check-import-month", "--check-import-counter", "--check-import-buffet", "--check-import-thirteen", "--check-import-twelve", "--check-import-eleven", "--check-import-east", "--check-import-ten", "--check-import-alternate", "--check-import-lightning", "--check-import-nine", "--check-import-eight", "--check-import-door", "--check-import-north", "--check-import-seven", "--check-import-six", "--check-import-five", "--check-import-four", "--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-helm-shade", "--check-helm-town", "--check-eight-helm", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east", "--check-twelve-wight", "--check-thirteen-entry", "--check-twelve-follower", "--check-twelve-full", "--check-twenty-seven-entry", "--check-twenty-six-entry", "--check-twenty-five-entry", "--check-twenty-three-entry", "--check-twenty-four-entry", "--check-twenty-two-entry", "--check-twenty-one-entry", "--check-twenty-stair", "--check-twenty-staff", "--check-twenty-entry", "--check-nineteen-entry", "--check-eighteen-entry", "--check-seventeen-entry", "--check-sixteen-entry", "--check-fifteen-entry", "--check-fifteen-west", "--check-fourteen-entry", "--check-fourteen-creeper", "--check-fourteen-glyph"):
+            if FRESH_CASE in ("--check-import-southwest", "--check-import-far", "--check-import-creeper", "--check-import-west", "--check-import-heal", "--check-import-fatal-heal", "--check-import-month", "--check-import-counter", "--check-import-buffet", "--check-import-thirteen", "--check-import-twelve", "--check-import-eleven", "--check-import-east", "--check-import-ten", "--check-import-alternate", "--check-import-lightning", "--check-import-nine", "--check-import-eight", "--check-import-door", "--check-import-north", "--check-import-seven", "--check-import-six", "--check-import-five", "--check-import-four", "--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-helm-shade", "--check-helm-town", "--check-eight-helm", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east", "--check-twelve-wight", "--check-thirteen-entry", "--check-twelve-follower", "--check-twelve-full", "--check-twenty-seven-entry", "--check-twenty-six-entry", "--check-twenty-five-entry", "--check-twenty-three-entry", "--check-twenty-four-entry", "--check-twenty-two-entry", "--check-twenty-one-entry", "--check-twenty-stair", "--check-twenty-staff", "--check-twenty-entry", "--check-nineteen-entry", "--check-eighteen-entry", "--check-seventeen-entry", "--check-sixteen-entry", "--check-fifteen-entry", "--check-fifteen-west", "--check-fourteen-entry", "--check-fourteen-creeper", "--check-fourteen-glyph"):
                 # Use packed allocations from the first record. The fixed 512-byte slots
                 # for handles below 0x6060 leave too little space for these larger floors.
                 namespace["next_handle"], namespace["next_pointer"] = 0x6060, 0x7000
@@ -880,7 +880,7 @@ run_code = '''        if C2_WRITER_PROBE:
             cold_data = bytes(cpu.mem_read(data_base, 0x10000))
             if RESUME_SAVE:
                 assert stopped and file_position[0] == len(stream) and not namespace["status_calls"], (stopped, file_position[0], len(stream), namespace["status_calls"])
-                if FRESH_CASE in ("--check-import-four", "--check-import-five", "--check-import-six", "--check-import-seven", "--check-import-north", "--check-import-door", "--check-import-eight", "--check-import-nine", "--check-import-lightning", "--check-import-alternate", "--check-import-ten", "--check-import-east", "--check-import-eleven", "--check-import-twelve", "--check-import-creeper", "--check-import-west", "--check-import-heal", "--check-import-fatal-heal", "--check-import-month", "--check-import-counter", "--check-import-buffet", "--check-import-thirteen"):
+                if FRESH_CASE in ("--check-import-four", "--check-import-five", "--check-import-six", "--check-import-seven", "--check-import-north", "--check-import-door", "--check-import-eight", "--check-import-nine", "--check-import-lightning", "--check-import-alternate", "--check-import-ten", "--check-import-east", "--check-import-eleven", "--check-import-twelve", "--check-import-southwest", "--check-import-far", "--check-import-creeper", "--check-import-west", "--check-import-heal", "--check-import-fatal-heal", "--check-import-month", "--check-import-counter", "--check-import-buffet", "--check-import-thirteen"):
                     assert cpu.reg_read(namespace["UC_X86_REG_AX"]) == 1
                     def ptr(offset):
                         return heap[struct.unpack_from("<H", cold_data, offset)[0]][0]
@@ -890,10 +890,13 @@ run_code = '''        if C2_WRITER_PROBE:
                     lightning = FRESH_CASE == "--check-import-lightning"
                     alternate = FRESH_CASE == "--check-import-alternate"
                     east = FRESH_CASE == "--check-import-east"
-                    if FRESH_CASE in ("--check-import-thirteen", "--check-import-buffet", "--check-import-heal", "--check-import-fatal-heal", "--check-import-month", "--check-import-counter"):
+                    if FRESH_CASE == "--check-import-far":
+                        level, position, tick, stats, size = 13, (24, 45), 24100, (17, 17, 7, 9), 13
+                        digest = "a68eb814043e72a0f3fc5fd048be9e207ff1c4ba43f1aa1c8db6ba4408f32842"
+                    elif FRESH_CASE in ("--check-import-thirteen", "--check-import-buffet", "--check-import-heal", "--check-import-fatal-heal", "--check-import-month", "--check-import-counter"):
                         level, position, tick, stats, size = 13, (52, 44), 23700, (7, 17, 7, 9), 13
                         digest = "0b3a4395b401b01b06bd728d3bdd9f9a121a6347de7592e29b98a3e53b6d07f0"
-                    elif FRESH_CASE in ("--check-import-twelve", "--check-import-creeper", "--check-import-west"):
+                    elif FRESH_CASE in ("--check-import-twelve", "--check-import-southwest", "--check-import-creeper", "--check-import-west"):
                         level, position, tick, stats, size = 12, (29, 29), 22800, (17, 17, 7, 9), 6
                         digest = "254b43c8e4f60303f715d3cc47d779238526df6ef0bc30eb9573ab98028c48ab"
                     elif FRESH_CASE == "--check-import-eleven":
@@ -981,11 +984,13 @@ run_code = '''        if C2_WRITER_PROBE:
                     north = FRESH_CASE == "--check-import-north"
                     door = FRESH_CASE == "--check-import-door"
                     if level == 13:
-                        commands = {"--check-import-heal": "H", "--check-import-fatal-heal": "1H",
+                        commands = {"--check-import-far": "566677777777777765555555555666687777777788888SS777777711", "--check-import-heal": "H", "--check-import-fatal-heal": "1H",
                                     "--check-import-buffet": "11", "--check-import-month": "55556655437777",
                                     "--check-import-counter": "555566554311"}.get(FRESH_CASE, "5")
                     elif level == 12:
-                        commands = "55555555546555546555" if FRESH_CASE == "--check-import-creeper" else "5555555567767777778887877811111111" if FRESH_CASE == "--check-import-west" else "1"
+                        commands = {"--check-import-southwest": "555555555555555777777777777777777767765555555443344",
+                                    "--check-import-creeper": "55555555546555546555",
+                                    "--check-import-west": "5555555567767777778887877811111111"}.get(FRESH_CASE, "1")
                     elif level == 11:
                         commands = "566677777777777765555555555666687777777788888SS777777811111"
                     elif east:
@@ -1027,7 +1032,13 @@ run_code = '''        if C2_WRITER_PROBE:
                     after = bytes(cpu.mem_read(data_base, 65536))
                     assert after[0x96] == level
                     if level == 13:
-                        if commands.endswith("H"):
+                        if FRESH_CASE == "--check-import-far":
+                            assert after[0x4e22:0x4e24] == bytes((35, 4))
+                            assert namespace["status_calls"] == [[0, "You find a secret door!"]]
+                            shadow = next(a for a in actors if after[a+1] == 83)
+                            assert after[shadow+24:shadow+26] == bytes((255, 25))
+                            assert after[0xcf2 + (37*64 + 10)*3] == 17
+                        elif commands.endswith("H"):
                             buffet = [1, "The Air Elemental buffets you!"]
                             healed = [1, "You feel healthier!"]
                             assert after[0x4e06:0x4e08] == bytes((6, 0))
@@ -1057,7 +1068,9 @@ run_code = '''        if C2_WRITER_PROBE:
                         else:
                             assert after[0x4e22:0x4e24] == bytes((53, 44))
                     elif level == 12:
-                        if FRESH_CASE == "--check-import-creeper":
+                        if FRESH_CASE == "--check-import-southwest":
+                            assert after[0x4e22:0x4e24] == bytes((57, 12))
+                        elif FRESH_CASE == "--check-import-creeper":
                             assert after[0x4e22:0x4e24] == bytes((48, 29))
                             assert namespace["status_calls"] == [
                                 [1, "The Carrion Creeper attacks you 6 times and hits you 6 times!"],

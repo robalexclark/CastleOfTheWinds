@@ -336,6 +336,7 @@ def check_eleven(base, saved):
         for host, session in ((base, landing), (other, path)):
             assert_matches_native(host, session, after, native, 22825)
 
+        check_southwest(base, other, twelve)
         check_import_creeper(other, twelve)
         native = check_native_floor(twelve, '--check-import-west')
         loaded = request(other, '/api/2/games/load', twelve, 'application/octet-stream')
@@ -421,6 +422,34 @@ def check_eleven(base, saved):
             request(base, north + '/scene')
     finally:
         stop_server(process)
+
+
+def check_southwest(base, other, twelve):
+    native = check_native_floor(twelve, '--check-import-southwest')
+    loaded = request(base, '/api/2/games/load', twelve, 'application/octet-stream')
+    game = '/api/2/games/' + loaded['id']
+    for command in "555555555555555777777777777777777767765555555443344":
+        state = request(base, game + '/move', {'action': int(command)})['state']
+        request(base, game + '/scene')
+    assert (state['x'], state['y']) == (12, 57)
+    assert_matches_native(base, game, state, native, 24075)
+    arrival = request(base, game + '/move', {'action': 10})['state']
+    assert (arrival['level'], arrival['x'], arrival['y'], arrival['clock']) == (13, 45, 24, 24100)
+    saved = request(base, game + '/save', binary_response=True)
+    native = check_native_floor(saved, '--check-import-far')
+    restored = request(other, '/api/2/games/load', saved, 'application/octet-stream')
+    landing = '/api/2/games/' + restored['id']
+    compare(base, game, other, landing)
+    commands = "566677777777777765555555555666687777777788888SS777777711"
+    for command, turn in zip(commands, native['combat'], strict=True):
+        for host, session in ((base, game), (other, landing)):
+            result = request(host, session + '/move', {'action': 42 if command == 'S' else int(command)})
+            if turn['clock'] == 26425:
+                assert result['message'] == 'You find a secret door!'
+        state = compare(base, game, other, landing)
+        assert_matches_native(base, game, state, turn, turn['clock'])
+    assert (state['x'], state['y'], state['clock']) == (4, 35, 26675)
+    assert state['mana'] == native['mana'] == 7
 
 
 def check_import_creeper(base, twelve):

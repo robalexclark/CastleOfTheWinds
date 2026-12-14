@@ -96,6 +96,14 @@ On the alternate southern route a Carrion Creeper hits six times at (29,48).
 The map, RNG and 5 HP match CASTLE2 at tick 23275. Moving south again
 misses the Creeper. Three hits kill the character at exactly zero HP at
 tick 23325 in both engines, with and without rendering in C#.
+Following the western corridor around the Creeper reaches (12,57) at tick
+24075 with 17 HP. CASTLE2 loads the alternate Level 13 landing at (45,24)
+with thirteen caches and thirteen linked actors. Both C# sessions render
+the diagonal corridors and pass the Shadow after it clears its target row
+but retains column 25. Two searches reveal the secret door at (10,37).
+Every turn through (4,35) matches native clock, HP, map and RNG. At tick
+26675 the player has 17 HP and 7 mana. The next encounter is a Magma
+Elemental. The alternate northern passage contains a mana glyph at (8,31).
 The western route reaches the stairs with 7 HP and 7 mana at tick 23675.
 CASTLE2 loads the Level 13 arrival with thirteen inactive caches and thirteen
 linked actors. After stepping south, map, RNG, health and mana match at tick
