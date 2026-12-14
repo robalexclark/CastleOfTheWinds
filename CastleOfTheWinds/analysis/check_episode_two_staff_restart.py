@@ -2351,6 +2351,43 @@ def check_helm_ascent(base, stream):
     _, restored = load_floor(base, fourteen)
     assert comparable_floor(restored) == comparable_floor(arrival)
 
+    stream = seventeen
+    for level, route, expected in (
+        (17, '34434543333334666666777777778887777777669', '469338a64a7b8af4ad0a47982798b6b28df84e7bf6adafa844ba9b00c91ebb5a'),
+        (16, '34443444322322222222222222222228888111111111111112222229', 'ff4497af36ac43c295f9d49e952da600aee04452b39be2958193440ed0bf3f57'),
+        (15, '344345433333346666666666666669', '6c2f850305bbcaaa2af937b6c8a2e2f1b0635f011716390d8d777febc2c76030'),
+        (14, '443229', 'f8cf7c6ed65f277872a35818b89826adea3bf8a5d2010204662e6ad6eb866ba3'),
+        (13, '3734' + '84' * 14 + '9', '0008984c693f641a0bcedc292e372771eb3eb38f0032597a9fd884d699c38fe0'),
+    ):
+        if level == 16:
+            game, _ = load_floor(base, stream)
+            for _ in range(2):
+                lethal = request(base, game + '/move', {'action': 4})
+            fatal = lethal['state']
+            assert (fatal['clock'], fatal['health'], fatal['deathReason']) == (65990, 0, 'Killed by a Carrion Creeper')
+            assert lethal['message'].splitlines() == [
+                'You hit the Eerie Ghost!', 'The Eerie Ghost is destroyed!',
+                'The Carrion Creeper attacks you 6 times and hits you 2 times!']
+            assert hashlib.sha256(base64.b64decode(fatal['map'])).hexdigest() == (
+                '343b9287c492e00f0f286735f381095b6c9dfdec92ec090448ade7fefa53a191')
+        if level == 13:
+            # Vacating the bear's tile leaves two linked spare records in the live session.
+            live, _ = load_floor(base, stream)
+            request(base, live + '/move', {'action': 3})
+            cold, _ = load_floor(base, request(base, live + '/save', binary_response=True))
+            for action in (3, 4, 9):
+                a, b = [request(base, game + '/move', {'action': action}) for game in (live, cold)]
+                assert comparable_floor(a['state']) == comparable_floor(b['state'])
+                assert a['message'] == b['message']
+            fatal = a['state']
+            assert (fatal['clock'], fatal['health'], fatal['deathReason']) == (68390, -3, 'Killed by a Gray Wolf')
+            assert hashlib.sha256(base64.b64decode(fatal['map'])).hexdigest() == (
+                'a985a05ac4916d478b54af037e36ea8bbec2807912211a91eac8d5e3fd173d87')
+        stream, arrival = check_helm_floor(base, stream, level, route, expected)
+    assert (arrival['clock'], arrival['health'], arrival['x'], arrival['y']) == (69140, 4, 24, 27)
+    _, restored = load_floor(base, stream)
+    assert comparable_floor(restored) == comparable_floor(arrival)
+
     # Earlier diagnostic landing before the dragon pursuit correction.
     alternate = gzip.decompress((Path(__file__).parent / 'fixtures/level20-dragons.sav.gz').read_bytes())
     assert hashlib.sha256(alternate).hexdigest() == 'c46f21141fc64786d8d95ab0998ce8c47bfb64b47a665c7444dc8de6c635bf1e'

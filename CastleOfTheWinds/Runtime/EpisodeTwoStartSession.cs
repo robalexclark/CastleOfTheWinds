@@ -3607,7 +3607,7 @@ public sealed class EpisodeTwoStartSession
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssWraith(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshLevelNineteenMelee(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshLevelEighteenMelee(Word(data, 0x96), targetRecord) ||
-                    data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshLevelTwelveMelee(Word(data, 0x96), targetRecord) ||
+                    data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshLevelTwelveOrThirteenMelee(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshLevelTenMelee(Word(data, 0x96), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelSixPlayerMelee(
                         Word(data, 0x0096), targetRecord) ||
@@ -6842,9 +6842,14 @@ public sealed class EpisodeTwoStartSession
                 handle = ItemStore.Word(data, 0x4a66);
                 if (handle != 0)
                 {
-                    if (!items.Records.TryGetValue(handle, out byte[]? freeRecord) || freeRecord.Length != 8 ||
-                        freeRecord.AsSpan().ContainsAnyExcept((byte)0)) return false;
-                    ItemStore.Put(data, 0x4a66, (ushort)0);
+                    if (handles.ContainsValue(handle) || !items.Records.TryGetValue(handle, out byte[]? freeRecord) || freeRecord.Length != 8 ||
+                        freeRecord.AsSpan(2).ContainsAnyExcept((byte)0)) return false;
+                    // A melee kill links the released map record to the previous spare in its first word.
+                    ushort next = Word(freeRecord, 0);
+                    if (next != 0 && (next == handle || handles.ContainsValue(next) ||
+                        !items.Records.TryGetValue(next, out byte[]? spare) || spare.Length != 8 ||
+                        spare.AsSpan(2).ContainsAnyExcept((byte)0))) return false;
+                    ItemStore.Put(data, 0x4a66, next);
                     freeRecord.AsSpan().Clear();
                 }
                 else handle = items.Allocate(new byte[8]);

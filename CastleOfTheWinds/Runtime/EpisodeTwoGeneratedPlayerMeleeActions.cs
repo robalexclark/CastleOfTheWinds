@@ -95,8 +95,9 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
          actor[1] == 23 && actor[34..] is [4, 0, 0, 0x81, 4, 0x3b, 0, 0x81] ||
          actor[1] == 15 && actor[34..] is [4, 0x28, 0, 0x42, 4, 0, 0, 0x71]);
 
-    internal static bool SupportsFreshLevelTwelveMelee(ushort level, ReadOnlySpan<byte> actor) =>
-        level == 12 && actor.Length >= 38 && actor.Length == 34 + actor[18] * 4 &&
+    internal static bool SupportsFreshLevelTwelveOrThirteenMelee(ushort level, ReadOnlySpan<byte> actor) =>
+        actor.Length >= 38 && actor.Length == 34 + actor[18] * 4 &&
+        (level == 12 || level == 13 && actor[1] == 115) &&
         (actor[1] == 115 && actor[34..] is [4, 0x40, 0, 0x81] ||
          EpisodeTwoCreatureAttackActions.SupportsLevelSixTroll(actor) || IsTunnelWight(actor));
 
@@ -335,7 +336,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool levelFiveCapturedMeleeRecord = SupportsLevelFiveCapturedMeleeRecords(level, actor);
         bool levelNineCreature = SupportsLevelNineCreature(level, actor);
         bool freshTenTarget = data[0x4fce] == 0 && SupportsFreshLevelTenMelee(level, actor);
-        bool freshDeepTarget = data[0x4fce] == 0 && (SupportsFreshLevelTwelveMelee(level, actor) ||
+        bool freshDeepTarget = data[0x4fce] == 0 && (SupportsFreshLevelTwelveOrThirteenMelee(level, actor) ||
             level == 13 && IsBrownBear(actor) || level is 14 or 16 && IsCarrionCreeper(actor) || level == 16 && IsEerieGhost(actor) ||
             SupportsFreshLevelEighteenMelee(level, actor) || SupportsFreshLevelNineteenMelee(level, actor) ||
             SupportsReturningHornedDevil(level, actor) || SupportsNecromancer(level, actor) || SupportsFireElemental(level, actor) || SupportsFireGiant(level, actor) || SupportsSurtur(level, actor) || SupportsAbyssWraith(level, actor) || SupportsAbyssFiend(level, actor) || SupportsFreshDeepDragon(level, actor));
