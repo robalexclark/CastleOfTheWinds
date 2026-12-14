@@ -92,6 +92,10 @@ The southern route reveals a secret door and triggers a mana glyph at
 (4,36). At tick 22775 both engines reach the stairs with 17 HP and 7 mana.
 CASTLE2 loads the Level 12 arrival with twelve inactive caches and six
 linked actors. The map and RNG after stepping north match at tick 22825.
+On the alternate southern route a Carrion Creeper hits six times at (29,48).
+The map, RNG and 5 HP match CASTLE2 at tick 23275. Moving south again
+misses the Creeper. Three hits kill the character at exactly zero HP at
+tick 23325 in both engines, with and without rendering in C#.
 The western route reaches the stairs with 7 HP and 7 mana at tick 23675.
 CASTLE2 loads the Level 13 arrival with thirteen inactive caches and thirteen
 linked actors. After stepping south, map, RNG, health and mana match at tick

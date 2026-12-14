@@ -336,6 +336,7 @@ def check_eleven(base, saved):
         for host, session in ((base, landing), (other, path)):
             assert_matches_native(host, session, after, native, 22825)
 
+        check_import_creeper(other, twelve)
         native = check_native_floor(twelve, '--check-import-west')
         loaded = request(other, '/api/2/games/load', twelve, 'application/octet-stream')
         west = '/api/2/games/' + loaded['id']
@@ -420,6 +421,28 @@ def check_eleven(base, saved):
             request(base, north + '/scene')
     finally:
         stop_server(process)
+
+
+def check_import_creeper(base, twelve):
+    native = check_native_floor(twelve, '--check-import-creeper')
+    for render in (False, True):
+        loaded = request(base, '/api/2/games/load', twelve, 'application/octet-stream')
+        game = '/api/2/games/' + loaded['id']
+        for command in "5555555554655554655":
+            result = request(base, game + '/move', {'action': int(command)})
+            if render:
+                request(base, game + '/scene')
+        assert result['message'] == 'The Carrion Creeper attacks you 6 times and hits you 6 times!'
+        assert_matches_native(base, game, result['state'], native['combat'][0], 23275, health=5)
+        result = request(base, game + '/move', {'action': 5})
+        assert result['message'] == ('You missed the Carrion Creeper!\n'
+                                     'The Carrion Creeper attacks you 6 times and hits you 3 times!')
+        state = result['state']
+        assert state['deathReason'] == 'Killed by a Carrion Creeper'
+        assert state['clock'] == native['clock'] == 23325
+        assert state['health'] == native['health'] == 0
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == native['map']
+        request(base, game + '/scene')
 
 
 def assert_matches_native(base, game, state, native, clock, health=17):
