@@ -357,6 +357,29 @@ def check_eleven(base, saved):
         assert after['mana'] == native['mana'] == 7
         assert_matches_native(base, landing, after, native, 23725, health=7)
 
+        for fatal in (False, True):
+            native = check_native_floor(thirteen, '--check-import-fatal-heal' if fatal else '--check-import-heal')
+            loaded = request(base, '/api/2/games/load', thirteen, 'application/octet-stream')
+            caster = '/api/2/games/' + loaded['id']
+            if fatal:
+                assert request(base, caster + '/move', {'action': 1})['state']['health'] == 1
+                request(base, caster + '/scene')
+            cast = request(base, caster + '/spells/cast', {'index': 0})
+            assert cast['messages'] == ['You feel healthier!'] + ['The Air Elemental buffets you!'] * (2 if fatal else 1)
+            state = cast['state']
+            assert state['mana'] == native['mana'] == 6
+            request(base, caster + '/scene')
+            if fatal:
+                assert state['deathReason'] == 'Killed by an Air Elemental'
+                assert state['health'] == native['health'] == -19
+                assert state['clock'] == native['clock'] == 23775
+                assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == native['map']
+            else:
+                assert_matches_native(base, caster, state, native, 23750, health=9)
+                saved = request(base, caster + '/save', binary_response=True)
+                restored = request(other, '/api/2/games/load', saved, 'application/octet-stream')
+                compare(base, caster, other, '/api/2/games/' + restored['id'])
+
         for option, route in (('--check-import-month', '55556655437777'),
                               ('--check-import-counter', '555566554311')):
             native = check_native_floor(thirteen, option)

@@ -8973,7 +8973,7 @@ public sealed class EpisodeTwoStartSession
             if (index is 0 or 14 or 27 or 30)
             {
                 short health = SignedWord(data, 0x4E02), maximumHealth = SignedWord(data, 0x4E04);
-                if (health < 0 || maximumHealth <= 0 || health > maximumHealth || Word(data, 0x4E2E) != 0)
+                if (health < 0 || maximumHealth <= 0 || health > maximumHealth || Word(data, 0x96) < 3 && Word(data, 0x4E2E) != 0)
                     throw new NotSupportedException("This C2 healing spell player state is not recovered.");
             }
             else if (index == 11 && Word(data, 0x4E0A) > 0xFFF0)
@@ -9024,6 +9024,7 @@ public sealed class EpisodeTwoStartSession
                 world = stagedWorld with { Player = stagedWorld.Player with { Items = items.Records.Where(pair => !pendingObjects.Contains(pair.Key)).ToDictionary(pair => pair.Key, pair => pair.Value) } };
                 return new(ReadState(), overdrawMessages.Concat(["Command Pending: Magic Spell..."]).ToArray());
             }
+            bool dungeonHealing = index is 0 or 14 or 27 or 30 && Word(data, 0x96) >= 3 && data[0x4fce] != 4;
             if (data[0x4FCE] == 4)
             {
                 if (index != 0 || castingTime != 50)
@@ -9037,7 +9038,7 @@ public sealed class EpisodeTwoStartSession
                     !EpisodeTwoLevelTwoRecovery.TryRunClockOnlyDefaultActors(image, data, ReadScheduledActors(data, items)))
                     throw new NotSupportedException("C2 fatal spell overdraw requires inactive, non-waking default-dispatch creatures.");
             }
-            else
+            else if (!dungeonHealing)
             {
                 AdvanceCalendar(data, checked((ushort)castingTime));
                 if (!startLevelWithoutRoster &&
@@ -9149,15 +9150,35 @@ public sealed class EpisodeTwoStartSession
             else
                 EpisodeTwoItemUseRules.ApplyLevitationSpell(data, Word(data, 0x4E0A));
 
-            HashSet<ushort> objectHandles = stagedWorld.ObjectHandles.Values.ToHashSet();
-            world = stagedWorld with
+            // CASTLE2 applies healing before the scheduled responses, including lethal attacks.
+            if (dungeonHealing)
             {
-                Player = stagedWorld.Player with
+                if (generatedFloorNextHandle is ushort nextHandle) items.RestoreNextHandle(nextHandle);
+                overdrawMessages.Add("You feel healthier!");
+                ushort elapsed = checked((ushort)castingTime);
+                ushort ticks = EffectHours(data, elapsed);
+                bool advanced = false;
+                void AdvanceActors()
                 {
-                    Items = items.Records.Where(pair => !objectHandles.Contains(pair.Key))
-                        .ToDictionary(pair => pair.Key, pair => pair.Value)
+                    if (!RunGeneratedFloorActors(data, stagedWorld, items, ReadScheduledActors(data, items),
+                        new(data[0x4e23], data[0x4e22]), overdrawMessages, out _))
+                        throw new NotSupportedException("C2 healing reached an unsupported creature turn."); // recovery-guard: e2-actor-scheduler
+                    advanced = true;
                 }
-            };
+                AdvanceCalendar(data, elapsed, overdrawMessages.Add,
+                    advancePlayerExpiry: days =>
+                    {
+                        AdvanceActors();
+                        if (data[0x4fce] != 4)
+                            overdrawMessages.AddRange(PlayerExpiryQueue.AdvanceEpisodeTwo(data, items, days, Carries(items, 9, 8)));
+                    }, advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items));
+                if (!advanced) AdvanceActors();
+                AdvanceGeneratedCreatureEffects(data, items, ticks);
+                world = CommitItemStore(stagedWorld, items);
+                if (generatedFloorNextHandle is not null) generatedFloorNextHandle = items.NextHandle;
+                return new(ReadState(), overdrawMessages.ToArray());
+            }
+            world = CommitItemStore(stagedWorld, items);
             return new(ReadState(), overdrawMessages.Concat(index switch
             {
                 0 or 14 or 27 or 30 => ["You feel healthier!"],
