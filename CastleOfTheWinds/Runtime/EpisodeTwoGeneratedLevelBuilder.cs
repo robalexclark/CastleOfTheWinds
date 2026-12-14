@@ -16,7 +16,7 @@ internal static class EpisodeTwoGeneratedLevelBuilder
         ushort level = ItemStore.Word(data, 0x0096);
         ushort width = ItemStore.Word(data, 0x0388), height = ItemStore.Word(data, 0x038a);
         string logicalHash = items.LogicalStateSha256();
-        bool importedDescent = level is >= 6 and <= 14 && data[0x4fce] == 1 && world.MapObjects.Count == 0 &&
+        bool importedDescent = level is >= 6 and <= 15 && data[0x4fce] == 1 && world.MapObjects.Count == 0 &&
             floorCaches != null && Enumerable.Range(2, level - 2).All(floor =>
                 floorCaches.ContainsKey(ItemStore.Word(data, 0x3d9c + floor * 36)));
         bool generateSix = level == 6 && (data[0x4fce] == 0 || importedDescent) &&
@@ -99,7 +99,7 @@ internal static class EpisodeTwoGeneratedLevelBuilder
             13 or 14 when (data[0x4fce] == 0 || importedDescent) && ItemStore.Word(data, 0x3d98 + level * 36) == 13 => 64,
             13 when capturedLevelThirteen => 64,
             14 when capturedLevelFourteen => 64,
-            15 or 16 when data[0x4fce] == 0 && ItemStore.Word(data, 0x3d98 + level * 36) == 14 => 64,
+            15 or 16 when (data[0x4fce] == 0 || importedDescent) && ItemStore.Word(data, 0x3d98 + level * 36) == 14 => 64,
             15 when capturedLevelFifteen => 64,
             16 when capturedLevelSixteen => 64,
             17 or 18 when data[0x4fce] == 0 && ItemStore.Word(data, 0x3d98 + level * 36) == 15 => 64,
@@ -121,7 +121,7 @@ internal static class EpisodeTwoGeneratedLevelBuilder
             (
                 level == 13 && !capturedLevelThirteen || level == 14 && !capturedLevelFourteen ||
                 level is 13 or 14 && ItemStore.Word(data, 0x3d98 + level * 36) != 13) ||
-            !(level is >= 15 and <= 18 && data[0x4fce] == 0 && ItemStore.Word(data, 0x3d98 + level * 36) == (level >= 17 ? 15 : 14)) &&
+            !(level is >= 15 and <= 18 && (data[0x4fce] == 0 || importedDescent) && ItemStore.Word(data, 0x3d98 + level * 36) == (level >= 17 ? 15 : 14)) &&
             (
             level == 15 && !capturedLevelFifteen || level == 16 && !capturedLevelSixteen || level == 17 && !capturedLevelSeventeen || level == 18 && !capturedLevelEighteen ||
                 level is >= 15 and <= 18 && ItemStore.Word(data, 0x3d98 + level * 36) != (level <= 16 ? 14 : 15)) ||

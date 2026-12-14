@@ -1,4 +1,4 @@
-"""Prepared native page-15 import through the Shade to Levels 4 through 14 with restarts."""
+"""Prepared native page-15 import through the Shade to Levels 4 through 15 with restarts."""
 import base64
 import hashlib
 
@@ -470,6 +470,10 @@ def check_southwest(base, other, twelve):
     assert state['mana'] == native['mana'] == 5
     assert_matches_native(base, game, state, native, 27275)
     check_statue(other, fourteen, native)
+    check_north_door(base, other, fourteen)
+    check_escape(base, other, fourteen, game)
+    game = "/api/2/games/" + request(base, "/api/2/games/load", fourteen, "application/octet-stream")["id"]
+    assert request(base, game + "/move", {"action": 5})["moved"]
     pursuit = check_native_floor(fourteen, '--check-import-pursuit')
     for command, turn in zip("555622356772235", pursuit['combat'][1:], strict=True):
         for host, session in ((base, game), (other, landing)):
@@ -479,6 +483,51 @@ def check_southwest(base, other, twelve):
         state = compare(base, game, other, landing)
         assert_matches_native(base, game, state, turn, turn['clock'], health=turn['health'])
     assert (state['x'], state['y'], state['health'], state['clock']) == (62, 45, 12, 27650)
+
+
+def check_escape(base, other, fourteen, game):
+    native = check_native_floor(fourteen, '--check-import-escape14')
+    commands = "555562235677113H56778776678877776445"
+    for command, turn in zip(commands[1:], native['combat'][1:], strict=True):
+        if command == 'H':
+            cast = request(base, game + '/spells/cast', {'index': 0})
+            assert cast['messages'] == ['You feel healthier!', 'The Animated Iron Statue hits you!']
+            state = cast['state']
+        else:
+            state = request(base, game + '/move', {'action': int(command)})['state']
+        request(base, game + '/scene')
+        assert_matches_native(base, game, state, turn, turn['clock'], health=turn['health'])
+    assert (state['x'], state['y'], state['health'], state['clock']) == (46, 49, 2, 28200)
+    assert state['mana'] == native['mana'] == 4
+    arrival = request(base, game + '/move', {'action': 10})['state']
+    assert (arrival['level'], arrival['x'], arrival['y'], arrival['clock']) == (15, 45, 24, 28225)
+    fifteen = request(base, game + '/save', binary_response=True)
+    native = check_native_floor(fifteen, '--check-import-fifteen')
+    landing = '/api/2/games/' + request(other, '/api/2/games/load', fifteen, 'application/octet-stream')['id']
+    compare(base, game, other, landing)
+    for host, session in ((base, game), (other, landing)):
+        assert request(host, session + '/move', {'action': 5})['moved']
+    state = compare(base, game, other, landing)
+    assert state['mana'] == native['mana'] == 4
+    assert_matches_native(base, game, state, native, 28250, health=2)
+
+
+def check_north_door(base, other, fourteen):
+    native = check_native_floor(fourteen, '--check-import-door14')
+    game = '/api/2/games/' + request(base, '/api/2/games/load', fourteen, 'application/octet-stream')['id']
+    for turn in native['combat']:
+        state = request(base, game + '/move', {'action': 1})['state']
+        request(base, game + '/scene')
+        assert_matches_native(base, game, state, turn, turn['clock'])
+        if state['clock'] == 27500:
+            assert base64.b64decode(state['map'])[(30*64+60)*3] == 16
+            saved = request(base, game + '/save', binary_response=True)
+            landing = '/api/2/games/' + request(other, '/api/2/games/load', saved, 'application/octet-stream')['id']
+            compare(base, game, other, landing)
+    assert request(other, landing + '/move', {'action': 1})['moved']
+    opened = compare(base, game, other, landing)
+    assert (opened['x'], opened['y'], opened['clock']) == (60, 30, 27550)
+    assert base64.b64decode(opened['map'])[(30*64+60)*3] == 17
 
 
 def check_statue(base, fourteen, native):
@@ -632,7 +681,7 @@ def check():
             stop_server(second)
     finally:
         stop_server(process)
-    print('PASS prepared Episode II import, Level 4 Bandit, Level 5 native movement, cached stair round trip and Level 6 through 14 restarts')
+    print('PASS prepared Episode II import, Level 4 Bandit, Level 5 native movement, cached stair round trip and Level 6 through 15 restarts')
 
 
 if __name__ == '__main__':
