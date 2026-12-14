@@ -29,6 +29,31 @@ The recorded map at POST 1285 offered no safe step at (34,40). At POST
 1318 the existing pathfinder allowed action 3 from (43,46), but the ranged
 retreat remembered the blocked walk. It now rechecks cover after each
 subsequent ranged relocation within the existing seven-cast loop.
+
+### Earned Level 20 replay at b3500cc1
+
+The committed route in `~/.local/state/cotw/diagnostics/area20-baseline-b3500cc1`
+stopped after 287 gameplay commands and one load. Hrungnir moved from
+(38,36) to (23,40) and remained at 90/90 HP. The Amulet of Kings (5,10)
+remained in his sixth inventory slot. The actor, inventory and amulet
+handles changed from 24636/24638/24650 to 25478/25480/25492 across floors.
+
+At POST 919 the controller resumed on Level 19 with Shield and 11 mana.
+It descended at 925 beside a Manticore. Phase Door at 926 spent one mana,
+leaving 10 against an engagement minimum of 11. At 962 the rest at (40,19)
+restored 36/36 HP and 21/21 mana. CASTLE1 and C# agreed through 48,659
+random draws for this rest. The exact stop was “resources recovered on
+Level20 but bounded boss re-entry exhausted”. The ordinary retry was spent
+and there was no boss damage to qualify for the progress retry.
+
+The sibling `area20-reserve2-b3500cc1` tested a safe rest before returning
+from Level 19. Mana rose from 11 to 21. After Shield and two relocations
+the player had 5 HP. Using the potion ended in a Manticore death at -2 HP,
+matching CASTLE1. The experiment remains outside the controller. The first
+scratch setup (`area20-reserve-b3500cc1`) failed to locate the executable
+before gameplay. Each run used a separate checkpoint copy. No acceptance
+attempt was registered or resumed.
+
 Keep D1–D3 reserved. A new window requires separate authorization after the
 replay and clean gate pass.
 
