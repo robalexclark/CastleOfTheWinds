@@ -10,7 +10,7 @@ public static class EpisodeTwoPlayerMovementRules
         bool allowCapturedRouteDoor = false,
         bool allowCapturedLevelThirteenMove = false, bool allowCapturedLevelNineteenMove = false,
         bool allowCapturedLevelTwentyMove = false, bool allowCapturedLevelFourteenMove = false,
-        bool advanceCalendar = true, bool coldLoad = false,
+        bool advanceCalendar = true, bool coldLoad = false, bool allowShadeEvent = false,
         Action<string>? dayEffectExpired = null, Action<ushort>? advanceTimedEffects = null, Action? advanceMonth = null,
         Action<ushort>? advanceDayList = null, Action? advanceYear = null)
     {
@@ -51,7 +51,7 @@ public static class EpisodeTwoPlayerMovementRules
         bool markedRoom = level == 18 && allowFloorObject && tile == 0x3b && flags == 0x27;
         bool returnArch = level == 2 && tile == 0x61 && flags == 7 && destination.Value.X == 12 &&
             destination.Value.Y is 23 or 24 && data[cell + 2] == 25 - destination.Value.Y;
-        if (!enteringRoom && !markedRoom && !returnArch)
+        if (!enteringRoom && !markedRoom && !returnArch && !allowShadeEvent)
         {
             if ((!allowSpikeTrap && !capturedRouteDoor && (data[cell + 2] != 0 && !allowFloorObject || (flags & 0x09) != 0 && flags != 0x2c)) ||
                 (allowSpikeTrap && (tile != 0x22 || data[cell + 2] == 0 || (flags & 1) == 0)) ||

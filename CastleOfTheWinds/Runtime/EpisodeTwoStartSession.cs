@@ -1846,6 +1846,10 @@ public sealed class EpisodeTwoStartSession
                 if (stair.Route == MovementEntryRoute.Stopped)
                     return new(false, ReadState(), OriginalTextRecovery.Read(image, stair.MessageId));
             }
+            if (currentLevel == 0 && data[0x4fce] == 0 && generatedFloorCaches.ContainsKey(Word(data, 0x3dc0)) &&
+                (action == 4 && data[0x4e23] == 27 && data[0x4e22] == 22 && data[0x4e4d] == 1 ||
+                 action == 1 && data[0x4e23] == 20 && data[0x4e22] == 1))
+                return MoveReturnCorridor(action);
             if (currentLevel == 1 && data[0x4fce] == 0 && action is >= 1 and <= 8 &&
                 generatedFloorCaches.ContainsKey(Word(data, 0x3de4)))
                 return MoveReturnCorridor(action);
@@ -3167,9 +3171,7 @@ public sealed class EpisodeTwoStartSession
             ushort shadePage = 0;
             if (levelTwoShadeStory)
             {
-                if (shadeEvent == 0x54) shadePage = 3;
-                else if (Carries(new ItemStore(world, image), 9, 8)) shadePage = 26;
-                else if (shadeEvent == 0x58) shadePage = 5;
+                shadePage = ShadePage(shadeEvent, new ItemStore(world, image));
             }
             string? shadeStoryText = shadePage != 0 ? ReadStoryPage(image, shadePage) : null;
             if (keepStory && keepPage == 2 && !HasFreshKeepStoryState(data))
@@ -3303,18 +3305,7 @@ public sealed class EpisodeTwoStartSession
             string? shadeApproachMessage = moved && levelTwoShadeApproach ? RunLevelTwoShadeApproachEvent() : null;
             if (moved && shadePage != 0)
             {
-                if (shadePage is 3 or 5)
-                {
-                    byte shadeIndex = world.Player.Data[0x0cf2 + (5 * 64 + 3) * 3 + 2];
-                    byte nextEvent = shadePage == 3 ? (byte)0x58 : (byte)0x5c;
-                    world.MapObjects[shadeIndex][5] = nextEvent;
-                    if (world.Player.Items.TryGetValue(world.ObjectHandles[shadeIndex], out byte[]? heapRecord))
-                        heapRecord[5] = nextEvent;
-                }
-                if (shadePage == 3) world.Player.Data[0x0cf2 + (14 * 64 + 9) * 3] = 0x13;
-                world.Player.Data[0x4e34 + shadePage] = 1;
-                storyPage = shadePage;
-                storyText = shadeStoryText;
+                OpenShadePage(shadePage, shadeStoryText);
             }
             else if (moved && levelTwoShadeStory) shadeApproachMessage = "The shade ignores you.";
             if (moved && keepStory)
@@ -3375,6 +3366,8 @@ public sealed class EpisodeTwoStartSession
     {
         ushort action = Word(data, 0x023a);
         if (action == 0) return false;
+        // The keep leaves command 4 set across ordinary movement. It schedules no waiting time.
+        if (action == 4 && Word(data, 0x023c) == 0 && data[0x4e4d] == 1 && Word(data, 0x96) == 2) return false;
         if (action != 0x39) throw new NotSupportedException($"C2 queued action 0x{action:x4} is not recovered.");
         ushort elapsed = Word(data, 0x023c);
         byte[] calendar = data.AsSpan(0x4d5b, 5).ToArray();
@@ -3409,7 +3402,9 @@ public sealed class EpisodeTwoStartSession
         if (next is not MapPosition point) return new(false, ReadState(), null);
         int cell = 0xcf2 + 3 * (64 * point.Y + point.X);
         bool exit = point == new MapPosition(51, 39) && data[cell] == 0x8c && data[cell + 2] == 2;
-        if (!exit && (data[cell + 2] != 0 || !TerrainRules.CanEnter(2, data[cell], tileDefinitions[data[cell]], data[0x411f + data[cell]], 0)))
+        bool leaveTown = point == new MapPosition(20, 0) && data[cell] == 0x8c && data[cell + 2] == 29;
+        bool dungeon = point == new MapPosition(12, 0) && data[cell] == 0x8e && data[cell + 2] == 1;
+        if (!exit && !leaveTown && !dungeon && (data[cell + 2] != 0 || !TerrainRules.CanEnter(2, data[cell], tileDefinitions[data[cell]], data[0x411f + data[cell]], 0)))
             return new(false, ReadState(), null);
         ushort elapsed = ActionCostRules.ScaleRatio(ActionCostRules.ScalePercent(50, Word(data, 0x4e1e)),
             Word(data, 0x4e1c), Word(data, 0x4e1a));
@@ -3418,23 +3413,39 @@ public sealed class EpisodeTwoStartSession
         data[0x4e22] = (byte)point.Y; data[0x4e23] = (byte)point.X;
         data[0x4e2e] = 0;
         EpisodeTwoPhaseDoorRules.UpdateViewport(data, point.X, point.Y, staged.Width, staged.Height);
-        world = exit ? EnterReturnArea(staged, 0, new(20, 0)) : staged;
+        world = exit ? EnterReturnArea(staged, 0, new(20, 0)) :
+            leaveTown ? EnterReturnArea(staged, 1, new(51, 39)) :
+            dungeon ? EnterReturnArea(staged, 2, new(12, 24)) : staged;
         return new(true, ReadState(), null);
     }
 
     RecoveredEpisodeTwoStartWorld EnterReturnArea(RecoveredEpisodeTwoStartWorld departing, ushort level, MapPosition arrival)
     {
         byte[] data = departing.Player.Data;
-        if (Word(data, 0x3d9c + level * 36) != 0 || nextGeneratedCacheHandle is 0 or > 0xfffc)
-            throw new InvalidDataException("C2 fixed-area return requires an uncached destination and a free cache handle.");
+        int descriptor = 0x3d9c + level * 36;
+        ushort handle = Word(data, descriptor);
+        if (nextGeneratedCacheHandle is 0 or > 0xfffc)
+            throw new InvalidDataException("C2 fixed-area cache handle space exhausted.");
         var area = EpisodeTwoStartAreaRecovery.Read(image, level);
         var items = new ItemStore(departing, image);
         byte[] cache = EpisodeTwoLevelCacheRecovery.Save(departing, nextGeneratedCacheHandle);
         var cleared = EpisodeTwoLevelCacheRecovery.ClearActiveFloor(departing, items);
-        area.Map.CopyTo(data, 0xcf2);
-        var objects = area.Objects.ToDictionary(o => o.Index, o => o.State.ToArray());
-        var handles = objects.ToDictionary(pair => pair.Key, pair => items.Allocate(pair.Value));
-        foreach (var pair in handles) ItemStore.Put(data, 0x4a66 + 2 * pair.Key, pair.Value);
+        if (handle != 0)
+        {
+            uint now = ItemStore.Read32(data, 0x3d0a);
+            cleared = EpisodeTwoLevelCacheRecovery.Decode(generatedFloorCaches[handle], cleared, items, out _);
+            ItemStore.Put32(data, 0x3d0a, now);
+            ItemStore.Put(data, 0x4a66, 0);
+            ItemStore.Put(data, descriptor, 0);
+        }
+        else
+        {
+            area.Map.CopyTo(data, 0xcf2);
+            var objects = area.Objects.ToDictionary(o => o.Index, o => o.State.ToArray());
+            var handles = objects.ToDictionary(pair => pair.Key, pair => items.Allocate(pair.Value));
+            foreach (var pair in handles) ItemStore.Put(data, 0x4a66 + 2 * pair.Key, pair.Value);
+            cleared = cleared with { MapObjects = objects, ObjectHandles = handles };
+        }
         ItemStore.Put(data, 0x96, level);
         ItemStore.Put(data, 0x388, (ushort)area.Height);
         ItemStore.Put(data, 0x38a, (ushort)area.Width);
@@ -3442,9 +3453,10 @@ public sealed class EpisodeTwoStartSession
         data[0x4e22] = (byte)arrival.Y; data[0x4e23] = (byte)arrival.X;
         EpisodeTwoPhaseDoorRules.UpdateViewport(data, arrival.X, arrival.Y, area.Width, area.Height);
         generatedFloorCaches.Add(nextGeneratedCacheHandle, cache);
+        if (handle != 0) generatedFloorCaches.Remove(handle);
         nextGeneratedCacheHandle += 2;
         generatedFloorNextHandle = items.NextHandle;
-        return new(cleared.Player, area.Width, area.Height, arrival, objects, handles);
+        return cleared with { Width = area.Width, Height = area.Height, Start = arrival };
     }
 
     EpisodeTwoMoveResult MoveGeneratedDungeonFloor(ushort action, bool capturedLevelNineteenFirstMove = false,
@@ -3558,6 +3570,11 @@ public sealed class EpisodeTwoStartSession
         bool allowFloorObject = false;
         bool markedRoom = false;
         bool returnArch = false;
+        bool shadeApproach = IsLevelTwoShadeApproachTarget(stagedWorld, action);
+        bool shadeVisit = Word(data, 0x96) == 2 && data[0x4e37] == 1 && action == 7 &&
+            actorTarget == new MapPosition(4, 5) && IsActiveShade(stagedWorld, 0xcf2 + (5 * 64 + 3) * 3);
+        ushort shadePage = shadeVisit ? ShadePage(stagedWorld.MapObjects[data[0xcf4 + (5 * 64 + 3) * 3]][5], items) : (ushort)0;
+        string? shadeText = shadePage != 0 ? ReadStoryPage(image, shadePage) : null;
         bool supportedPoisonQueue = Word(data, 0x040c) != 0 && (Word(data, 0x0096) is >= 3 and <= 5 or 13 ||
             Word(data, 0x0096) is >= 6 and <= 27 && data[0x4fce] == 0);
         Action<ushort>? advanceTimedEffects = supportedPoisonQueue ? days =>
@@ -3691,7 +3708,7 @@ public sealed class EpisodeTwoStartSession
                 stagedWorld.MapObjects.TryGetValue(objectIndex, out byte[]? marker) &&
                 marker is [0, 0, 0, 0, 14, 0, 0, 0])
                 markedRoom = allowFloorObject = true;
-            else if ((data[cell + 1] & 1) != 0)
+            else if ((data[cell + 1] & 1) != 0 && !shadeApproach && !shadeVisit)
             {
                 supportedSpikeTrap = EpisodeTwoDungeonTrapActions.Supports(data, tileCategories, stagedWorld.MapObjects,
                     target, out trapIndex, capturedLevelSixPoisonGas);
@@ -3764,6 +3781,7 @@ public sealed class EpisodeTwoStartSession
         if (!EpisodeTwoPlayerMovementRules.MoveGeneratedDungeonFloorStep(data, tileDefinitions, tileRevealMarkers, action,
                 supportedSpikeTrap || randomTrapdoor || capturedFallingTrapdoor, allowFloorObject,
                 allowStoryPageTwelve: destination is { } eventTarget && data[0x0cf2 + (eventTarget.Y * 64 + eventTarget.X) * 3] == 0x0d,
+                allowShadeEvent: shadeApproach || shadeVisit,
                 coldLoad: coldStartConnector,
                 allowCapturedRouteDoor: capturedLevelTwelveRouteTurn,
                 allowCapturedLevelThirteenMove: Word(data, 0x0096) == 13,
@@ -3901,9 +3919,14 @@ public sealed class EpisodeTwoStartSession
             stagedWorld = EnterReturnArea(stagedWorld, 1, new(12, 0));
         else
             generatedFloorNextHandle = items.NextHandle;
+        if (returnArch && data[0x4e22] == 23 && data[0x4e24] == 24)
+            actorMessages.Insert(0, "You feel a chill run down your spine as you pass under the archway!");
         if (returnArch && data[0x4e22] == 23 && data[0x4e24] == 22)
             actorMessages.Insert(0, "You feel a sense of relief as you pass under the archway!");
         world = stagedWorld;
+        if (shadeApproach) actorMessages.Insert(0, RunLevelTwoShadeApproachEvent());
+        if (shadePage != 0) OpenShadePage(shadePage, shadeText);
+        else if (shadeVisit) actorMessages.Insert(0, "The shade ignores you.");
         if (storyPageTwelve)
         {
             storyPage = 12;
@@ -9399,6 +9422,25 @@ public sealed class EpisodeTwoStartSession
             Word(data, 0x4A66 + 31 * 2) == world.ObjectHandles[31];
     }
 
+    static ushort ShadePage(byte shadeEvent, ItemStore items) => shadeEvent == 0x54 ? (ushort)3 :
+        Carries(items, 9, 8) ? (ushort)26 : shadeEvent == 0x58 ? (ushort)5 : (ushort)0;
+
+    void OpenShadePage(ushort shadePage, string? shadeStoryText)
+    {
+        if (shadePage is 3 or 5)
+        {
+            byte shadeIndex = world.Player.Data[0x0cf2 + (5 * 64 + 3) * 3 + 2];
+            byte nextEvent = shadePage == 3 ? (byte)0x58 : (byte)0x5c;
+            world.MapObjects[shadeIndex][5] = nextEvent;
+            if (world.Player.Items.TryGetValue(world.ObjectHandles[shadeIndex], out byte[]? heapRecord))
+                heapRecord[5] = nextEvent;
+        }
+        if (shadePage == 3) world.Player.Data[0x0cf2 + (14 * 64 + 9) * 3] = 0x13;
+        world.Player.Data[0x4e34 + shadePage] = 1;
+        storyPage = shadePage;
+        storyText = shadeStoryText;
+    }
+
     static bool IsLevelTwoShadeStoryTarget(RecoveredEpisodeTwoStartWorld world, ushort action, out byte shadeEvent)
     {
         shadeEvent = 0;
@@ -9464,7 +9506,7 @@ public sealed class EpisodeTwoStartSession
         return data[cell] == 0x0b && data[cell + 1] == 0x27 && index != 0 &&
             world.ObjectHandles.TryGetValue(index, out ushort handle) && Word(data, 0x4a66 + index * 2) == handle &&
             world.MapObjects.TryGetValue(index, out byte[]? record) &&
-            record is [0, 0, 0, 0, 0, 0x58 or 0x5c, 0, 0];
+            record is [0, 0, 0, 0, 0, 0x54 or 0x58 or 0x5c, 0, 0];
     }
 
     static bool IsLevelTwoShadeApproachTarget(RecoveredEpisodeTwoStartWorld world, ushort action)

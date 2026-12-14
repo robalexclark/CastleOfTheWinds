@@ -2537,6 +2537,37 @@ def check_helm_ascent(base, stream):
     finally:
         stop_server(process)
 
+    # Leave the keep after restart. The rebuilt throne room still has the first greeting.
+    corridor, _ = check_helm_floor(base, again, 0, '4' + '1' * 8 + '7' * 8 + '1' * 15,
+        '798da5bd2d50709c6e443136a786820eaa957586d9ff4914faa9214db6a289f0', destination=1)
+    dungeon, _ = check_helm_floor(base, corridor, 1, '8' * 39,
+        'e21796d492c3c123f126a56082fe8a79b6bff203d616263d4afdcfd26af7b804', destination=2)
+    throne, _ = check_helm_floor(base, dungeon, 2, '1' * 19 + '7' * 8,
+        '1b4b93d3704bfd24271cbece1b201c2158738ebd39e5869f8388e3e756e56ea5', ascend=False)
+    game, _ = load_floor(base, throne)
+    greeting = request(base, game + '/move', {'action': 7})['state']
+    assert greeting['story']['page'] == 3 and greeting['clock'] == 104790
+    assert request(base, game + '/story/advance', {})['story'] is None
+    assert request(base, game + '/move', {'action': 3})['state']['x'] == 4
+    visit = request(base, game + '/move', {'action': 7})['state']
+    assert (visit['clock'], visit['health'], visit['x'], visit['y']) == (104840, 23, 3, 5)
+    assert visit['story']['page'] == 26 and not visit['story']['hasNext']
+    assert hashlib.sha256(visit['story']['text'].encode('latin1')).hexdigest() == (
+        'b9b7ea6324e083d336115eea75c4b8ff5e0491f9cbe3522100464fdc554adf94')
+    closed = request(base, game + '/story/advance', {})
+    assert closed['story'] is None
+    final = request(base, game + '/save', binary_response=True)
+    assert final[222:225] == bytes((1, 1, 1))
+    check_native_floor(final, '--check-helm-shade')
+    process, cold = start_server()
+    try:
+        resumed, restored = load_floor(cold, final)
+        assert comparable_floor(restored) == comparable_floor(closed)
+        assert [item['name'] for item in restored['bag']] == ['Large Bag', 'Helm of Storms']
+        assert request(cold, resumed + '/save', binary_response=True)[222:225] == bytes((1, 1, 1))
+    finally:
+        stop_server(process)
+
     # Earlier diagnostic landing before the dragon pursuit correction.
     alternate = gzip.decompress((Path(__file__).parent / 'fixtures/level20-dragons.sav.gz').read_bytes())
     assert hashlib.sha256(alternate).hexdigest() == 'c46f21141fc64786d8d95ab0998ce8c47bfb64b47a665c7444dc8de6c635bf1e'
@@ -2544,7 +2575,7 @@ def check_helm_ascent(base, stream):
     assert (fought['clock'], fought['health'], fought['x'], fought['y']) == (54045, 15, 19, 10)
 
 
-def check_helm_floor(base, stream, level, route, expected, *, ascend=True):
+def check_helm_floor(base, stream, level, route, expected, *, ascend=True, destination=None):
     game, start = load_floor(base, stream)
     assert start['level'] == level
     digest = hashlib.sha256()
@@ -2570,7 +2601,7 @@ def check_helm_floor(base, stream, level, route, expected, *, ascend=True):
             assert hashlib.sha256(base64.b64decode(fatal['map'])).hexdigest() == (
                 '48c853e278e69b6c12e0ecd0c1108c4f9cf66c42c369137b4c59a844325bf26c')
     assert digest.hexdigest() == expected, level
-    assert state['level'] == (level - 1 if ascend else level)
+    assert state['level'] == (destination if destination is not None else level - int(ascend))
     assert [item['name'] for item in state['bag']] == ['Large Bag', 'Helm of Storms']
     if level == 21:
         assert (state['clock'], state['health'], state['x'], state['y']) == (52637, 12, 20, 44)
