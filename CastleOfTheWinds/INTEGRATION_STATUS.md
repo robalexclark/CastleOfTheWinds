@@ -9,7 +9,7 @@ coverage; its counts are not a percentage completion estimate for the game.
 | Workstream | Verified | Remaining proof |
 | --- | --- | --- |
 | Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
-| Episode II import | Prepared native page 15 import through Level 13 and restart | Level 13 combat onward and deep imported saves |
+| Episode II import | Prepared native page 15 import through Level 13 and restart | Level 13 traversal onward and deep imported saves |
 | Episode II fresh | Controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Framework-dependent published smoke test | Offline help, browser equivalents and self-contained Linux x64 Firefox release |
@@ -82,7 +82,11 @@ linked actors. The map and RNG after stepping north match at tick 22825.
 The western route reaches the stairs with 7 HP and 7 mana at tick 23675.
 CASTLE2 loads the Level 13 arrival with thirteen inactive caches and thirteen
 linked actors. After stepping south, map, RNG, health and mana match at tick
-23725. Moving north still encounters an unsupported species 109 attack.
+23725. Moving north instead leaves 1 HP after an Air Elemental attack.
+The next northward move matches the original miss text, both counterattacks
+and death at tick 23775 with -27 HP, with and without scene rendering.
+CASTLE2 selects melee text using the equipped item class from segment 12
+at 0x460 + 13 times the subtype. Only an empty slot defaults to class 2.
 This is a prepared import and does not establish an earned winner.
 
 ## Historical reports (process IDs and run states below are archival)

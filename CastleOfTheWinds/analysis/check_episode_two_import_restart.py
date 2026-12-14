@@ -356,6 +356,26 @@ def check_eleven(base, saved):
         after = compare(base, landing, other, west)
         assert after['mana'] == native['mana'] == 7
         assert_matches_native(base, landing, after, native, 23725, health=7)
+
+        native = check_native_floor(thirteen, "--check-import-buffet")
+        for render in (False, True):
+            loaded = request(base, '/api/2/games/load', thirteen, 'application/octet-stream')
+            north = '/api/2/games/' + loaded['id']
+            result = request(base, north + '/move', {'action': 1})
+            buffet = 'The Air Elemental buffets you!'
+            assert result['message'] == buffet
+            assert_matches_native(base, north, result['state'], native['combat'][0], 23725, health=1)
+            if render:
+                request(base, north + '/scene')
+            result = request(base, north + '/move', {'action': 1})
+            miss = 'You stumble and miss the Air Elemental, cleaving the air.'
+            assert result['message'] == '\n'.join((miss, buffet, buffet))
+            state = result['state']
+            assert state['deathReason'] == 'Killed by an Air Elemental'
+            assert state['clock'] == native['clock'] == 23775
+            assert state['health'] == native['health'] == -27
+            assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == native['map']
+            request(base, north + '/scene')
     finally:
         stop_server(process)
 

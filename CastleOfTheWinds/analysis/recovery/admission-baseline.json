@@ -87,7 +87,7 @@
       "throw new NotSupportedException(\"Episode Two start-map rebinding is recovered only for the captured unmodified level-zero layout.\");"
     ],
     "Recovery/EpisodeTwoCreatureAttackTextRecovery.cs": [
-      "throw new NotSupportedException(\"C2 Dust Elemental buffet text is recovered only for its captured single-hit attack.\");",
+      "throw new NotSupportedException(\"C2 elemental buffet text is recovered only for its captured single-hit attack.\");",
       "throw new NotSupportedException(\"C2 paralysis attack text is recovered only for the captured single-hit Glob attack.\");",
       "throw new NotSupportedException(\"C2 type-9 touch text is recovered only for the captured Castle Wight attack.\");",
       "throw new NotSupportedException(\"C2 Bandit arrow text is recovered only for its captured single-attack outcomes.\");"
@@ -5649,7 +5649,7 @@
       "throw new NotSupportedException(\"Episode Two cold-load start-position search found no native-valid floor cell.\");"
     ],
     "Recovery/EpisodeTwoCreatureAttackTextRecovery.cs": [
-      "throw new NotSupportedException(\"C2 Dust Elemental buffet text is recovered only for its captured single-hit attack.\");",
+      "throw new NotSupportedException(\"C2 elemental buffet text is recovered only for its captured single-hit attack.\");",
       "throw new NotSupportedException(\"C2 paralysis attack text is recovered only for the captured single-hit Glob attack.\");",
       "throw new NotSupportedException(\"C2 type-9 touch text is recovered only for the captured Castle Wight attack.\");",
       "if (wightText.Contains('%')) throw new NotSupportedException(\"C2 type-9 touch text has an unrecovered format token.\");",

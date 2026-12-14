@@ -105,6 +105,10 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
          actor[1] == 115 && actor[34..] is [4, 0x40, 0, 0x81] ||
          EpisodeTwoCreatureAttackActions.SupportsLevelSixTroll(actor) || IsTunnelWight(actor));
 
+    internal static bool SupportsImportedAirElemental(byte[] data, ReadOnlySpan<byte> actor) =>
+        data[0x4fce] == 1 && ItemStore.Word(data, 0x96) == 13 && actor.Length == 38 &&
+        actor[1] == 109 && actor[18] == 1 && actor[34..] is [4, 0x40, 0, 0xa1];
+
     internal static bool SupportsLevelTenBullMan(ushort level, ReadOnlySpan<byte> actor) =>
         level == 10 && actor.Length == 42 && actor[1] == 16 && actor[18] == 2 &&
         actor[34..] is [4, 0, 0, 0x52, 4, 0, 0, 0x81];
@@ -359,7 +363,8 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
             level == 13 && IsBrownBear(actor) || level is 14 or 16 && IsCarrionCreeper(actor) || level is 13 or 16 && IsEerieGhost(actor) ||
             SupportsFreshLevelEighteenMelee(level, actor) || SupportsFreshLevelNineteenMelee(level, actor) ||
             SupportsReturningHornedDevil(level, actor) || SupportsNecromancer(level, actor) || SupportsFireElemental(level, actor) || SupportsFireGiant(level, actor) || SupportsSurtur(level, actor) || SupportsAbyssWraith(level, actor) || SupportsAbyssFiend(level, actor) || SupportsFreshDeepDragon(level, actor));
-        bool levelSixPlayerMelee = SupportsLevelTenBullMan(level, actor) || freshTenTarget || freshDeepTarget || SupportsLevelSixPlayerMelee(level, actor) || level is 6 or 8 or 10 && (levelThreeWildDog || levelThreeTrapdoorSpider);
+        bool importedAirElemental = SupportsImportedAirElemental(data, actor);
+        bool levelSixPlayerMelee = importedAirElemental || SupportsLevelTenBullMan(level, actor) || freshTenTarget || freshDeepTarget || SupportsLevelSixPlayerMelee(level, actor) || level is 6 or 8 or 10 && (levelThreeWildDog || levelThreeTrapdoorSpider);
         bool capturedReturnedLevelFourMelee = SupportsReturnedLevelFourMeleeCreature(level, data, actor);
         bool importedGoblin = SupportsImportedGoblin(data, actor);
         bool stairOpponent = level == 4 && data[0x4fce] == 1 && actor.Length == 42 && actor[1] == 2 &&
@@ -387,6 +392,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
             data[0x4FCE] != 1 && !newPlayerLevelThreeDragon && !levelFiveYoungAdultGreenDragon && !levelFiveGiantScorpion && !levelThreeSneakThief && !levelThreeCarrionCreeper && !levelThreeManticore && !levelThreeViper && !levelThreeGlob && !levelThreeGoblinFighter && !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider && !levelThreeAnimatedWoodenStatue && !levelThreeGiantBat && !levelFourGiantBat && !levelThreeCapturedMeleeRecord && !levelFourCapturedMeleeRecord && !levelFiveCapturedMeleeRecord && !capturedReturnedLevelFourMelee ||
             !supportedSpecies && !capturedReturnedLevelFourMelee && !levelFourteenThief && !levelEightCreature && !levelSixTroll && !levelSixPlayerMelee && !levelNineCreature && !levelElevenBullMan && !levelTwentyHornedDevil && !levelTwentyStoneGiant && !levelThreeSneakThief && !levelFourSneakThief && !levelThreeManticore && !levelThreeViper && !levelThreeGlob && !levelThreeGoblinFighter && !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider && !levelThreeAnimatedWoodenStatue && !levelThreeGiantBat && !levelFourGiantBat && !levelThreeCapturedMeleeRecord && !levelFourCapturedMeleeRecord && !levelFiveCapturedMeleeRecord ||
             !newPlayerLevelThreeDragon && flags is not (0x0e or 0x0f) && !(actor[1] == 65 && flags == 0x05) &&
+                !(importedAirElemental && flags == 0x10f) &&
                 !(levelNineCreature && actor[1] == 65 && flags == 0x85) &&
                 !(SupportsLevelTenBullMan(level, actor) && flags is 0x87 or 0x187 or 0x10f) &&
                 !(levelNineCreature && actor[1] == 83 && flags is 0x87 or 0x0187) &&
@@ -440,12 +446,14 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         RandomStep hit = EpisodeTwoRandomRules.Next(random, 100);
         random = hit.State;
         ushort traits = Word(code, 0x00CD + speciesOffset);
+        ushort weapon = items.PlayerSlot(2);
+        byte weaponClass = weapon == 0 ? (byte)2 : image.Data(image.Segments[12])[0x460 + items.Record(weapon)[1] * 13];
         short damage = 0;
         string message;
         string? deathMessage = null;
         if (hit.Value >= threshold)
         {
-            var narrative = PlayerAttackNarrativeRules.Choose(false, false, 0, 2, traits,
+            var narrative = PlayerAttackNarrativeRules.Choose(false, false, 0, weaponClass, traits,
                 code.AsSpan(0x5766, 35 * 5), random, EpisodeTwoRandomRules.Next);
             message = EpisodeTwoPlayerAttackTextRecovery.ReadGeneratedMelee(image, (byte)species, actor, narrative.Message);
             random = narrative.RandomState;
@@ -486,7 +494,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                     if ((int)total > (int)ItemStore.Read32(data, 0x4E10)) ItemStore.Put32(data, 0x4E10, total);
                 }
             }
-            var narrative = PlayerAttackNarrativeRules.Choose(true, killed, damage, 2, traits,
+            var narrative = PlayerAttackNarrativeRules.Choose(true, killed, damage, weaponClass, traits,
                 code.AsSpan(0x5815, 40 * 5), random, EpisodeTwoRandomRules.Next);
             message = EpisodeTwoPlayerAttackTextRecovery.ReadGeneratedMelee(image, (byte)species, actor, narrative.Message);
             if (killed)
