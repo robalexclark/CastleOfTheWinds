@@ -14,6 +14,13 @@ coverage; its counts are not a percentage completion estimate for the game.
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Self-contained Linux x64 preview, both episodes in Firefox with searchable offline help | Complete campaign validation |
 
+On the prepared Level 23 import, moving east and searching four times
+reproduced a ranged Ice Devil hit outside the nearby-object check. Search
+continued to 39875 and 7 HP. CASTLE2 stopped at 39425 with 6 HP. The
+regression compares each turn's clock, HP, map and saved generator state.
+Search now stops on reported creature damage even when the attacker is
+distant. The Level 5 alt194 case still permits silent health changes.
+
 The last registered B/D0 at 8e6c933c is sealed as unmatched-stop. The early
 Phase Door scratch replay at 1512a174 ended on Level 14 after six town returns.
 In the original trace the controller restored 36 HP and 21 mana on Level 19
@@ -69,8 +76,12 @@ stop only. The replay still needs an earned ending and persistence proof.
 The six snapshots from POSTs 3691–3696 in `area20-stair-cover.json.gz`
 reproduce the retreat after the second relocation. Walking toward the
 stairs brought the wounded boss back into range. A single cover recheck
-now selects southwest at (15,10) instead of casting Phase Door. This
-checks the decision only. The resulting turn has yet to be verified.
+now selects southwest at (15,10) instead of casting Phase Door. The
+separate step diagnostic `sw-5f88860c` matched CASTLE1 for all seven draws,
+moving to (14,11) with Hrungnir at (26,15). Health rest restored 36 HP.
+Full mana rest also restored Hrungnir to 90 HP. Interrupting each mana
+rest after one advance instead yielded 9 mana after 64 rests. Neither
+branch reproduces the timed HTTP interrupt or proves an earned ending.
 
 The live `area20-stair-cover-ff3c3c9c` diagnostic diverged on the first
 healing item. Its animation took 48 frames instead of 47, with 14,418

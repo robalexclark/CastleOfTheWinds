@@ -4515,6 +4515,8 @@ public sealed class EpisodeTwoStartSession
             AdvanceCalendar(data, step, messages.Add, advanceDayList: advanceDayList,
                 advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items), advanceTimedEffects: advanceTimedEffects,
                 advanceYear: data[0x4fce] == 0 || data[0x4fce] == 1 && Word(data, 0x96) == 22 ? () => yearElapsed = true : null);
+            ushort healthBefore = Word(data, 0x4e02);
+            int messagesBefore = messages.Count;
             if (!RunGeneratedFloorActors(data, stagedWorld, items, actors, actorTarget, messages,
                     out bool actorActive, allowCapturedSpecies77: capturedLevelTenFloor,
                     allowCapturedLevelFourteenFrontier: allowCapturedLevelFourteenFrontier))
@@ -4528,6 +4530,8 @@ public sealed class EpisodeTwoStartSession
             }
             // Distant actors can move throughout a loaded-floor Search without interrupting it.
             if (coldStartConnector || Word(data, 0x96) is 4 or 5 or 9 && data[0x4fce] == 0) actorActive = false;
+            // A ranged hit interrupts Search even when the attacker is outside sight.
+            actorActive |= messages.Count > messagesBefore && Word(data, 0x4e02) < healthBefore;
             if (!allowCapturedLevelFourteenFrontier && (actorActive || HasNearbyScheduledCreature(data, stagedWorld)))
             {
                 interrupted = true;
