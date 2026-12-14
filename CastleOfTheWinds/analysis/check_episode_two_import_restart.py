@@ -107,10 +107,20 @@ def check_seven(base, game, saved):
         loaded = request(other, '/api/2/games/load', saved, 'application/octet-stream')
         path = '/api/2/games/' + loaded['id']
         compare(base, game, other, path)
+        native = check_native_floor(saved, '--check-import-north')
+        for step in range(1, 10):
+            for host, session in ((base, game), (other, path)):
+                assert request(host, session + '/move', {'action': 1})['moved']
+            after = compare(base, game, other, path)
+            assert (after['x'], after['y']) == (45, 24 - step)
+            assert after['clock'] == 8650 + step * 25 + (25 if step >= 8 else 0)
+        assert after['clock'] == native['clock'] == 8900
+        assert after['health'] == native['health'] == 14
+        assert hashlib.sha256(base64.b64decode(after['map'])).hexdigest() == native['map']
         for host, session in ((base, game), (other, path)):
-            assert request(host, session + '/move', {'action': 1})['moved']
-        after = compare(base, game, other, path)
-        assert (after['clock'], after['x'], after['y']) == (8675, 45, 23)
+            result = request(host, session + '/save', binary_response=True)
+            offset = int.from_bytes(result[12:14], 'little')
+            assert result[offset+60:offset+64].hex() == native['rng']
     finally:
         stop_server(process)
 

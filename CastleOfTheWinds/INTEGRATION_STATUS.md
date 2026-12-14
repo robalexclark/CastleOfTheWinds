@@ -39,8 +39,9 @@ restarted C# sessions render the same scene and step onto a potion at tick
 8625. Reload assigns new item handles, so the comparison checks unique
 nonzero handles within each session and compares all other ground item fields.
 Taking the east stair instead reaches Level 7 at tick 8650. CASTLE2 loads
-seven cached floors and eight linked actors. A northward step matches across
-a C# restart. A separate attempt to go upstairs on the occupied entry tile
+seven cached floors and eight linked actors. Nine steps north through a door match across
+a C# restart, including scene operations after each step. At tick 8900
+the map, player health and RNG match CASTLE2. A separate attempt to go upstairs on the occupied entry tile
 produces the same clock, player health, map and RNG as native combat at tick
 8700 after restoring the saved actor order and RNG.
 This is a prepared import and does not establish an earned winner.

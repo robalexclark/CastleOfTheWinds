@@ -416,7 +416,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                 if (level == 4 && world.Player.Data[0x4fce] != 0 && tile is not (0 or 1 or 2 or 16 or 17 or 18 or 19 or 34 or >= 38 and <= 41 or 61 or 65 or 68)) return null;
                 if (level >= 5 && !levelFiveStairDeath && !(level == 5 && world.Player.Data[0x4fce] == 0 || level is >= 6 and <= 27 && world.Player.Data[0x4fce] is 0 or 4) && tile is not (0 or 1 or 18 or 19 or 34) && !(level is 8 or 9 && tile == 37) &&
                     !(level == 6 && world.Player.Data[0x4fce] == 1 && tile is 2 or 16 or 57) &&
-                    !(level == 7 && world.Player.Data[0x4fce] == 1 && tile is 38 or 41) &&
+                    !(level == 7 && world.Player.Data[0x4fce] == 1 && tile is 2 or 16 or 17 or 25 or 38 or 41) &&
                     !(level == 16 && tile == 25) &&
                     !(level == 18 && tile == 37) &&
                     !(level == 19 && tile is 38 or 41) &&
