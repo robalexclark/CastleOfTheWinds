@@ -1,4 +1,4 @@
-"""Prepared native page-15 import through the Shade to Levels 4 through 9 with restarts."""
+"""Prepared native page-15 import through the Shade to Levels 4 through 10 with restarts."""
 import base64
 import hashlib
 
@@ -200,7 +200,7 @@ def check_eight(base, game, saved, native):
         arrival = request(base, game + '/move', {'action': 10})['state']
         assert (arrival['level'], arrival['health'], arrival['clock']) == (9, 15, 16550)
         alternate = request(base, game + '/save', binary_response=True)
-        check_native_floor(alternate, '--check-import-alternate')
+        native = check_native_floor(alternate, '--check-import-alternate')
         restored = request(other, '/api/2/games/load', alternate, 'application/octet-stream')
         landing = '/api/2/games/' + restored['id']
         compare(base, game, other, landing)
@@ -208,6 +208,9 @@ def check_eight(base, game, saved, native):
             assert request(host, session + '/move', {'action': 1})['moved']
         after = compare(base, game, other, landing)
         assert (after['clock'], after['x'], after['y']) == (16575, 45, 23)
+        # Start the southern route at the saved landing, before the northward restart check.
+        southern = request(other, "/api/2/games/load", alternate, "application/octet-stream")
+        check_ten(other, "/api/2/games/" + southern["id"], native)
         # Revisit both cached floors on a separate branch of the arrival save.
         branch = request(other, '/api/2/games/load', saved, 'application/octet-stream')
         stairs = '/api/2/games/' + branch['id']
@@ -217,6 +220,39 @@ def check_eight(base, game, saved, native):
             snapshot = request(other, stairs + '/save', binary_response=True)
             restored = request(base, '/api/2/games/load', snapshot, 'application/octet-stream')
             compare(other, stairs, base, '/api/2/games/' + restored['id'])
+    finally:
+        stop_server(process)
+
+
+def check_ten(base, game, native):
+    for command in "566677777777777765555555555666687777777788888S777777811111":
+        result = request(base, game + '/move', {'action': 42 if command == 'S' else int(command)})
+        if command == 'S':
+            assert 'secret door' in result['message']
+        else:
+            assert result['moved']
+        request(base, game + '/scene')
+    state = result['state']
+    assert (state['x'], state['y']) == (4, 31)
+    assert state['clock'] == native['clock'] == 18600
+    assert state['health'] == native['health'] == 17
+    assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == native['map']
+    before = request(base, game + '/save', binary_response=True)
+    offset = int.from_bytes(before[12:14], 'little')
+    assert before[offset+60:offset+64].hex() == native['rng']
+    arrival = request(base, game + '/move', {'action': 10})['state']
+    assert (arrival['level'], arrival['clock'], arrival['health']) == (10, 18625, 17)
+    ten = request(base, game + '/save', binary_response=True)
+    check_native_floor(ten, '--check-import-ten')
+    process, other = start_server()
+    try:
+        loaded = request(other, '/api/2/games/load', ten, 'application/octet-stream')
+        path = '/api/2/games/' + loaded['id']
+        compare(base, game, other, path)
+        for host, session in ((base, game), (other, path)):
+            assert request(host, session + '/move', {'action': 1})['moved']
+        after = compare(base, game, other, path)
+        assert (after['clock'], after['x'], after['y']) == (18650, 6, 2)
     finally:
         stop_server(process)
 
@@ -321,7 +357,7 @@ def check():
             stop_server(second)
     finally:
         stop_server(process)
-    print('PASS prepared Episode II import, Level 4 Bandit, Level 5 native movement, cached stair round trip and Level 6 through 9 restarts')
+    print('PASS prepared Episode II import, Level 4 Bandit, Level 5 native movement, cached stair round trip and Level 6 through 10 restarts')
 
 
 if __name__ == '__main__':

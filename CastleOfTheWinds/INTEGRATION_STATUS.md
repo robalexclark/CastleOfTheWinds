@@ -9,7 +9,7 @@ coverage; its counts are not a percentage completion estimate for the game.
 | Workstream | Verified | Remaining proof |
 | --- | --- | --- |
 | Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
-| Episode II import | Prepared native page 15 import through Level 9 and restart | Level 10 onward and deep imported saves |
+| Episode II import | Prepared native page 15 import through Level 10 and restart | Level 11 onward and deep imported saves |
 | Episode II fresh | Controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Framework-dependent published smoke test | Offline help, browser equivalents and self-contained Linux x64 Firefox release |
@@ -61,6 +61,11 @@ After the lightning glyph and a search, the Level 8 map, position, health,
 clock and RNG agree at tick 15500. Continuing on Level 8 before the first
 descent also permits the stairs at (14,11). CASTLE2 loads this alternate
 Level 9 landing at (45,24) with 15 HP and seven linked actors.
+From this landing a southward route reveals the door at (10,37). At the
+stairs at (4,31), the clock, health, map and RNG match CASTLE2 at tick
+18600. CASTLE2 loads the Level 10 arrival with ten inactive caches and
+twelve linked actors. Live and restarted C# sessions agree on the landing
+and the northward step to (6,2) at tick 18650.
 This is a prepared import and does not establish an earned winner.
 
 ## Historical reports (process IDs and run states below are archival)
