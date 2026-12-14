@@ -6,13 +6,18 @@ namespace CastleOfTheWinds.Runtime;
 internal static class EpisodeTwoGeneratedLevelBuilder
 {
     public static RecoveredEpisodeTwoStartWorld Create(NeImage image, RecoveredEpisodeTwoStartWorld world,
+        ItemStore items, uint seed, bool returned = false) => Create(image, world, null, items, seed, returned);
+
+    public static RecoveredEpisodeTwoStartWorld Create(NeImage image, RecoveredEpisodeTwoStartWorld world,
+        IReadOnlyDictionary<ushort, byte[]>? floorCaches,
         ItemStore items, uint seed, bool capturedReturnedLevelThreeDescent = false)
     {
         byte[] data = world.Player.Data;
         ushort level = ItemStore.Word(data, 0x0096);
         ushort width = ItemStore.Word(data, 0x0388), height = ItemStore.Word(data, 0x038a);
         string logicalHash = items.LogicalStateSha256();
-        bool generateSix = level == 6 && (data[0x4fce] == 0 || data[0x4fce] == 1 && world.MapObjects.Count == 0) && ItemStore.Word(data, 0x3d98 + level * 36) == 9;
+        bool generateSix = level == 6 && (data[0x4fce] == 0 || data[0x4fce] == 1 && world.MapObjects.Count == 0 &&
+            floorCaches != null && Enumerable.Range(2, 4).All(floor => floorCaches.ContainsKey(ItemStore.Word(data, 0x3d9c + floor * 36)))) && ItemStore.Word(data, 0x3d98 + level * 36) == 9;
         bool capturedLevelSixAlternateSeedSource = level == 6 && ItemStore.Word(data, 0x3d98 + level * 36) == 9 &&
             seed == 0xee87675e && items.NextHandle == 0x6106 && items.Records.Count == 129 &&
             Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(data.AsSpan(0, 0x6000))) ==

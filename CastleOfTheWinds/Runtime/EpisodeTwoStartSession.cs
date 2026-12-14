@@ -5130,7 +5130,7 @@ public sealed class EpisodeTwoStartSession
         else
         {
             uint seed = generationSeed ?? StartupClockRules.Sample(readLocalClock, startupTimeZone);
-            stagedWorld = EpisodeTwoGeneratedLevelBuilder.Create(image, stagedWorld, items, seed,
+            stagedWorld = EpisodeTwoGeneratedLevelBuilder.Create(image, stagedWorld, stagedCaches, items, seed,
                 capturedReturnedLevelThreeDescent);
         }
 
