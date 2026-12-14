@@ -3504,6 +3504,7 @@ public sealed class EpisodeTwoStartSession
         bool capturedLevelSixPoisonGas = capturedLevelSixFreshEntry &&
             CapturedLevelSixPoisonGasInputs.Contains($"{levelSixDataHash}:{levelSixHeapHash}");
         bool allowFloorObject = false;
+        bool markedRoom = false;
         bool supportedPoisonQueue = Word(data, 0x040c) != 0 && (Word(data, 0x0096) is >= 3 and <= 5 or 13 ||
             Word(data, 0x0096) is >= 6 and <= 27 && data[0x4fce] == 0);
         Action<ushort>? advanceTimedEffects = supportedPoisonQueue ? days =>
@@ -3627,7 +3628,12 @@ public sealed class EpisodeTwoStartSession
                         allowCapturedLevelFourteenFrontier: capturedLevelFourteenFrontier,
                         allowCapturedLevelFiveArrivalCaveBearClock: allowCapturedLevelFiveArrivalCaveBearClock);
             }
-            if ((data[cell + 1] & 1) != 0)
+            // The marked Level 18 room tile remains passable after its occupant leaves.
+            if (Word(data, 0x96) == 18 && data[0x4fce] == 0 && data[cell] == 0x3b && data[cell + 1] == 0x27 &&
+                stagedWorld.MapObjects.TryGetValue(objectIndex, out byte[]? marker) &&
+                marker is [0, 0, 0, 0, 14, 0, 0, 0])
+                markedRoom = allowFloorObject = true;
+            else if ((data[cell + 1] & 1) != 0)
             {
                 supportedSpikeTrap = EpisodeTwoDungeonTrapActions.Supports(data, tileCategories, stagedWorld.MapObjects,
                     target, out trapIndex, capturedLevelSixPoisonGas);
@@ -3664,7 +3670,7 @@ public sealed class EpisodeTwoStartSession
         // Due attacks precede poison and regeneration. Poison can set the death state
         // even when the subsequent regeneration tick leaves a positive health value.
         bool freshDeepMove = Word(data, 0x0096) is 10 or 11 && data[0x4fce] == 0;
-        bool deferCalendarForPoisonActors = supportedPoisonQueue && (Word(data, 0x0096) == 5 || freshDeepMove) &&
+        bool deferCalendarForPoisonActors = (markedRoom || supportedPoisonQueue && (Word(data, 0x0096) == 5 || freshDeepMove)) &&
             !deferCalendarUntilTrap && !randomTrapdoor;
         var actorMessages = new List<string>();
         bool actorsAdvanced = false;
@@ -3730,7 +3736,7 @@ public sealed class EpisodeTwoStartSession
                 {
                     AdvanceActors();
                     actorsAdvanced = true;
-                    if (freshDeepMove && data[0x4fce] == 4) return;
+                    if ((freshDeepMove || markedRoom) && data[0x4fce] == 4) return;
                     if (data[0x4FCE] == 4 || Word(data, 0x040E) != 0 || Word(data, 0x425A) != 0 ||
                         Word(data, 0x4EE6) != 0 || Word(data, 0x023A) != 0)
                         throw new NotSupportedException("C2 poison day rollover after a lethal actor turn or a new queued action is not recovered.");
@@ -5077,7 +5083,8 @@ public sealed class EpisodeTwoStartSession
         // Actor routines may resolve newly generated floor inventories through the world.
         if (freshReturn || separateFloors || freshDescent && destinationLevel is >= 8 and <= 12) stagedWorld = stagedWorld with { Player = stagedWorld.Player with { Items = items.Records } };
 
-        if (destinationCacheHandle != 0) SynchronizeGeneratedFloorActorClocks(data, items);
+        if (destinationCacheHandle != 0) SynchronizeGeneratedFloorActorClocks(data, items,
+            destinationLevel == 17 ? stairActorHandle : null);
         var expiryMessages = new List<string>();
         if (!actionAlreadyAdvanced)
         {
@@ -6687,11 +6694,20 @@ public sealed class EpisodeTwoStartSession
             .SequenceEqual(new byte[] { 0x05, 0x12, 0x04, 0x31, 0x05, 0x12, 0x04, 0x01 }) &&
         MovementRules.GetDistance(new(actor[23], actor[22]), new(data[0x4e23], data[0x4e22])) > 1;
 
-    static void SynchronizeGeneratedFloorActorClocks(byte[] data, ItemStore items)
+    static void SynchronizeGeneratedFloorActorClocks(byte[] data, ItemStore items, ushort? follower = null)
     {
         uint now = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x3d0a));
         foreach (byte[] actor in ReadScheduledActors(data, items))
+        {
+            // The Hill Giant keeps the travel delay added by PlaceStairActor on the return to Level 17.
+            if (actor[1] == 23 && Word(actor, 28) == follower)
+            {
+                actor[24] = actor[22];
+                actor[25] = actor[23];
+                continue;
+            }
             BinaryPrimitives.WriteUInt32LittleEndian(actor.AsSpan(14), now);
+        }
     }
 
     static RecoveredEpisodeTwoStartWorld PlaceStairActor(byte[] data, RecoveredEpisodeTwoStartWorld stagedWorld, ItemStore items,
@@ -7359,7 +7375,9 @@ public sealed class EpisodeTwoStartSession
                     actor[24] = data[0x4e22];
                     actor[25] = data[0x4e23];
                     destination = EpisodeTwoCreatureMovementRules.ChoosePursuitStep(origin, player,
-                        point => CanEnter(point, 0));
+                        point => CanEnter(point, 0),
+                        // CASTLE2 1078:38ad tries both sides of the row toward the player first.
+                        verticalFirst: Word(data, 0x96) == 18 && actor[1] is 23 or 132);
                     if (destination is null && !preserveTargetOnNoStep) actor[24] = 0xff;
                 }
                 else if (actor[24] != 0xff && actor[25] < 64)

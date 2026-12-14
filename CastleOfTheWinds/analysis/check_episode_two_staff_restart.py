@@ -2300,6 +2300,34 @@ def check_helm_ascent(base, stream):
     _, restored = load_floor(base, stream)
     assert comparable_floor(restored) == comparable_floor(state)
 
+    # From the same Level 19 landing, compare two shorter routes with the original deaths.
+    direct, _ = load_floor(base, stream)
+    for _ in range(9):
+        fatal = request(base, direct + '/move', {'action': 5})['state']
+    assert (fatal['clock'], fatal['health'], fatal['deathReason']) == (54228, -9, 'Killed by a Very Old Red Dragon')
+    assert hashlib.sha256(base64.b64decode(fatal['map'])).hexdigest() == (
+        '712e482d55aec7d174c4d857faeb5dea3f182c1929729994876ac26a88018a37')
+
+    south = '555755555555'
+    short, landing = check_helm_floor(base, stream, 19, south + '15159',
+        '23e66e8d44ca0675851b85a894b7f2b070cf356b8ffe07b815c642109051eef5')
+    assert (landing['clock'], landing['health']) == (54600, 1)
+    game, _ = load_floor(base, short)
+    fatal = request(base, game + '/move', {'action': 1})['state']
+    assert (fatal['clock'], fatal['health'], fatal['deathReason']) == (54637, -13, 'Killed by a Hill Giant')
+    assert hashlib.sha256(base64.b64decode(fatal['map'])).hexdigest() == (
+        'b19aa1017b1aa88bdc2c980e4460f847d1b5730c657221db291201343d4bafbb')
+
+    # Recover by walking on the cleared corridor before facing both giants.
+    recovered, landing = check_helm_floor(base, stream, 19, south + '15' * 159 + '9',
+        '58e7165c4b57176365632cc9e7fb4856a5e873d09d8306a88214d36806512e35')
+    assert (landing['clock'], landing['health']) == (64790, 11)
+    seventeen, arrival = check_helm_floor(base, recovered, 18, '1119',
+        '74984461258e53c1883c02e9fd553d067296e1731b5573b9bcd153f6b76c889d')
+    assert (arrival['clock'], arrival['health'], arrival['x'], arrival['y']) == (64890, 1, 39, 7)
+    _, restored = load_floor(base, seventeen)
+    assert comparable_floor(restored) == comparable_floor(arrival)
+
     # Earlier diagnostic landing before the dragon pursuit correction.
     alternate = gzip.decompress((Path(__file__).parent / 'fixtures/level20-dragons.sav.gz').read_bytes())
     assert hashlib.sha256(alternate).hexdigest() == 'c46f21141fc64786d8d95ab0998ce8c47bfb64b47a665c7444dc8de6c635bf1e'
