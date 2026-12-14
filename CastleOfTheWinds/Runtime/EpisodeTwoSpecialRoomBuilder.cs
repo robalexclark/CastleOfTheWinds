@@ -241,6 +241,9 @@ internal static class EpisodeTwoSpecialRoomBuilder
         int left = origin.X, top = origin.Y + (expectedLevel == 16 ? 1 : 0);
         int right = left + (expectedLevel is >= 18 and <= 24 or 27 ? asset.Header[1] : 7);
         int bottom = top + (expectedLevel is >= 18 and <= 24 or 27 ? asset.Header[0] : 7);
+        // Only the descent fixture has fixed intermediate RNG and placement checks.
+        bool checkLevelEightDescent = expectedLevel == 8 &&
+            (data[0x4fce] != 0 || ItemStore.Word(data, 0x3d9c + 9 * 36) == 0);
         uint state = random;
         try
         {
@@ -264,9 +267,8 @@ internal static class EpisodeTwoSpecialRoomBuilder
                 int xOffset = expectedLevel is 14 or 16 or 18 or 20 or 22 or 23 or 24 or 26 ? row[18] : row[17];
                 int yOffset = expectedLevel is 14 or 16 or 18 or 20 or 22 or 23 or 24 or 26 ? row[17] : row[18];
                 SpawnAt(row[15], row[16], row[14], new((short)(origin.X + xOffset), (short)(origin.Y + yOffset)));
-                if (state != 0x1ead3d59)
-                    if (expectedLevel == 8)
-                        throw new NotSupportedException($"C2 level-eight fixed room actor ended at RNG 0x{state:x8}, expected native 0x1ead3d59.");
+                if (checkLevelEightDescent && state != 0x1ead3d59)
+                    throw new NotSupportedException($"C2 level-eight fixed room actor ended at RNG 0x{state:x8}, expected native 0x1ead3d59.");
             }
             else
                 SpawnGroup(row[15], row[16], row[14]);
@@ -414,7 +416,7 @@ internal static class EpisodeTwoSpecialRoomBuilder
                         return new(ItemStore.Word(record, 0), ItemStore.Word(record, 2), record[4], record[5], ItemStore.Word(record, 6));
                     }, ref state);
                 if (point is not MapPosition position) continue;
-                if (expectedLevel == 8 && species == 98 &&
+                if (checkLevelEightDescent && species == 98 &&
                     (i == 0 ? position != new MapPosition(8, 13) || state != 0x6f1cf935 :
                         position != new MapPosition(8, 11) || state != 0x807cd8d1))
                     throw new NotSupportedException($"C2 level-eight grouped actor {i + 1} placement was ({position.X},{position.Y}) at RNG 0x{state:x8}.");
@@ -444,7 +446,7 @@ internal static class EpisodeTwoSpecialRoomBuilder
                     createCurrencyItem: (int denomination, ushort worldLevel, ref uint stateRandom) =>
                         EpisodeTwoCurrencyFactoryRules.Create(denomination, worldLevel, data, itemDefinitions, ref stateRandom),
                     genericSpeciesZeroLoot: expectedLevel == 14 && species == 0);
-                if (expectedLevel == 8 && species == 98 && state !=
+                if (checkLevelEightDescent && species == 98 && state !=
                     (creationState == 0x6f1cf935 ? 0x9cbb654bu : 0x83c81d47u))
                     throw new NotSupportedException($"C2 level-eight grouped actor creation ended at RNG 0x{state:x8}.");
                 if (actor == 0) continue;

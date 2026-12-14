@@ -2457,6 +2457,33 @@ def check_helm_ascent(base, stream):
     assert hashlib.sha256(base64.b64decode(fatal['map'])).hexdigest() == (
         '867f240307be828d254704c784701da42635df02d1316326a1f754873737318b')
 
+    # Pass south of the Slime, cross the fire glyph and search the eastern wall.
+    route = [3] * 6 + [2, 2] + [3] * 6 + [4] + [3] * 14 + [42, 42] + [3] * 5 + [5] * 11 + [9]
+    eight, arrival = check_helm_floor(base, nine, 9, route,
+        '3d6145735c8890656e3cfda4fb6a7a83cdb6ad12eb44990b84e7f4dd3b5273ee')
+    assert (arrival['clock'], arrival['health'], arrival['x'], arrival['y']) == (89865, 18, 14, 11)
+    check_native_floor(eight, '--check-eight-helm')
+    route = [2, 2, 2, 3, 3, 42, 42] + list(map(int, '33444333323344')) + [42]
+    before, interrupted = check_helm_floor(base, eight, 8, route,
+        '92f0d4d412ba0ee5fdd71099827c33932176fa96958137917dfc5ab5165ca810', ascend=False)
+    assert (interrupted['clock'], interrupted['health']) == (91640, 5)
+    game, _ = load_floor(base, before)
+    fatal = request(base, game + '/move', {'action': 42})['state']
+    assert (fatal['clock'], fatal['health'], fatal['deathReason']) == (91690, 0, 'Killed by an Evil Warrior')
+    assert hashlib.sha256(base64.b64decode(fatal['map'])).hexdigest() == (
+        '14792df33e489079fb38c8627d14274e00717bdd990defe8f4a50ddb36018208')
+
+    # The empty Intelligence glyph record must disappear before Search and reload.
+    route = [2, 2, 2, 3, 3, 42, 3, 3, 4, 4, 4] + [3] * 9 + [42]
+    before, interrupted = check_helm_floor(base, eight, 8, route,
+        '243b843e79fd08af2b1abb43dc022bc7abe0419a746df1b2b51f400e62455f95', ascend=False)
+    assert base64.b64decode(interrupted['map'])[3 * (64 * 11 + 32) + 2] == 0
+    game, _ = load_floor(base, before)
+    fatal = request(base, game + '/move', {'action': 42})['state']
+    assert (fatal['clock'], fatal['health'], fatal['deathReason']) == (91090, -4, 'Killed by an Evil Warrior')
+    assert hashlib.sha256(base64.b64decode(fatal['map'])).hexdigest() == (
+        'cb57639825008e89f6274132a89dfeb04344f6688c3363cf86401ebb8e819c15')
+
     # Earlier diagnostic landing before the dragon pursuit correction.
     alternate = gzip.decompress((Path(__file__).parent / 'fixtures/level20-dragons.sav.gz').read_bytes())
     assert hashlib.sha256(alternate).hexdigest() == 'c46f21141fc64786d8d95ab0998ce8c47bfb64b47a665c7444dc8de6c635bf1e'
