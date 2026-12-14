@@ -44,7 +44,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
     {
         byte[] data = world.Player.Data;
         ushort level = Word(data, 0x96);
-        bool freshDungeon = level is 4 or 5 && data[0x4fce] == 0 || IsLevelFiveStairDeath(data, level) || level == 3 && HasOffMapActors(world);
+        bool freshDungeon = level is 4 or 5 && data[0x4fce] == 0 || level == 4 && data[0x4fce] == 4 || IsLevelFiveStairDeath(data, level) || level == 3 && HasOffMapActors(world);
         if ((level <= 2 || freshDungeon || level is >= 6 and <= 27) && ReadExecutableScene(image, world, level) is { } sceneGraphics)
             return sceneGraphics;
 #if GAME_DISTRIBUTION
@@ -417,7 +417,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
             if (level == 2 && tile is not (0 or 1 or 4 or 8 or 9 or 10 or 11 or 16 or 17 or 19 or 20 or 60 or 74 or 97 or >= 132 and <= 139)) return null;
             if (level >= 3)
             {
-                if (level == 4 && world.Player.Data[0x4fce] != 0 && tile is not (0 or 1 or 2 or 16 or 17 or 18 or 19 or 34 or >= 38 and <= 41 or 61 or 65 or 68)) return null;
+                if (level == 4 && world.Player.Data[0x4fce] is not (0 or 4) && tile is not (0 or 1 or 2 or 16 or 17 or 18 or 19 or 34 or >= 38 and <= 41 or 61 or 65 or 68)) return null;
                 if (level >= 5 && !levelFiveStairDeath && !(level == 5 && world.Player.Data[0x4fce] == 0 || level is >= 6 and <= 27 && world.Player.Data[0x4fce] is 0 or 4) && tile is not (0 or 1 or 18 or 19 or 34) && !(level is 8 or 9 && tile == 37) &&
                     !(level == 23 && world.Player.Data[0x4fce] == 1 && tile is 16 or 17 or 25) &&
                     !(level == 22 && world.Player.Data[0x4fce] == 1 && tile is 16 or 17 or 25 or >= 37 and <= 41) &&
@@ -440,7 +440,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                     !(level == 19 && tile is 38 or 41) &&
                     !(level == 10 && tile is 2 or 16 or 17 or 25 or 31 or 33 or >= 38 and <= 41 or 61 or >= 65 and <= 68)) return null;
                 if (tile is 121 or 140) { x++; continue; }
-                if (!(level == 21 && tile == 103 || level == 10 && tile is 61 or >= 65 and <= 68 || level is 4 or 24 && tile == 61 || level == 26 && tile is 42 or 61 or 70 || level == 23 && tile == 31 || level is 18 or 24 or 27 && tile == 59 || level is 11 or 12 && tile is 42 or 61 || level == 12 && tile == 33 || level == 16 && tile is 13 or 43 or 49 or 50) && (levelFiveStairDeath || level == 3 || level is 4 or 5 && world.Player.Data[0x4fce] == 0 || level is >= 6 and <= 27 && world.Player.Data[0x4fce] is 0 or 4) && tile is not (0 or 1 or 2 or 3 or 4 or 7 or 8 or 9 or 11 or 15 or 16 or 17 or 18 or 19 or 25 or 34 or 35 or >= 37 and <= 41 or 60 or 74 or
+                if (!(level == 21 && tile == 103 || level == 10 && tile is 61 or >= 65 and <= 68 || level is 4 or 24 && tile == 61 || level == 4 && world.Player.Data[0x4fce] == 4 && tile is 65 or 68 || level == 26 && tile is 42 or 61 or 70 || level == 23 && tile == 31 || level is 18 or 24 or 27 && tile == 59 || level is 11 or 12 && tile is 42 or 61 || level == 12 && tile == 33 || level == 16 && tile is 13 or 43 or 49 or 50) && (levelFiveStairDeath || level == 3 || level == 4 && world.Player.Data[0x4fce] is 0 or 4 || level == 5 && world.Player.Data[0x4fce] == 0 || level is >= 6 and <= 27 && world.Player.Data[0x4fce] is 0 or 4) && tile is not (0 or 1 or 2 or 3 or 4 or 7 or 8 or 9 or 11 or 15 or 16 or 17 or 18 or 19 or 25 or 34 or 35 or >= 37 and <= 41 or 60 or 74 or
                                  87 or 88 or 89 or >= 97 and <= 102 or >= 132 and <= 139)) return null;
             }
             int definition = 0xf5 + tile * 4;

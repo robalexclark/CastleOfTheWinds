@@ -42,7 +42,13 @@ They do not establish original generation parity for the affected layout.
 The second browser fixture `shade-terrain4.sav.gz` reproduced a renderer
 refusal. CASTLE2 drew cell (49,3) with brush 37377. The executable renderer
 now handles terrain 61 there and the packaged game reopens the save.
-Melee against the surrounding creatures is still unsupported. Separate
+On this landing the player shares the stair with a Smirking Sneak Thief.
+The four attacks from east through southwest now resolve after painting
+the opponents. Each matches CASTLE2 at clock 3051 with −3 HP, including
+the two final hits from the thief, ordered messages and map bytes.
+The comparison restores the saved generator and roster order after
+original load and sets the seen flags observed during native repaint.
+Firefox showed the fatal result for each direction. Separate
 system-clock starts encountered an occupied special-room decoration and
 a fatal Level 3 encounter after reload. The latter download is preserved
 in `shade-elemental3.sav.gz`. The published build drew the scene, then

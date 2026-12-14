@@ -1,5 +1,7 @@
 """Fixed-clock companion to the live Firefox descent from the Level 3 download."""
+import base64
 import gzip
+import hashlib
 from pathlib import Path
 
 from check_episode_two_staff_restart import check_native_floor
@@ -20,6 +22,26 @@ def check_elemental():
         assert result['state']['deathReason'] == 'Killed by a Dust Elemental'
         assert result['state']['health'] == -1
         assert request(base, game + '/scene')['operations']
+    finally:
+        stop_server(process)
+
+
+def check_melee():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-terrain4.sav.gz').read_bytes())
+    process, base = start_server()
+    try:
+        for action in range(3, 7):
+            native = check_native_floor(saved, f'--check-shade-melee{action}')
+            loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
+            game = '/api/2/games/' + loaded['id']
+            request(base, game + '/scene')
+            result = request(base, game + '/move', {'action': action})
+            state = result['state']
+            assert result['message'].splitlines() == native['messages'], result['message']
+            assert state["deathReason"] == "Killed by a Smirking Sneak Thief"
+            assert (state['clock'], state['health']) == (native['clock'], native['health']) == (3051, -3)
+            assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == native['map']
+            assert request(base, game + '/scene')['operations']
     finally:
         stop_server(process)
 
@@ -67,6 +89,7 @@ def check():
 
 
 if __name__ == '__main__':
+    check_melee()
     check_elemental()
     check_terrain()
     check()
