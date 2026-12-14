@@ -1,4 +1,4 @@
-"""Prepared native page-15 import through the Shade to Levels 4 through 16 with restarts."""
+"""Prepared native page-15 import through the Shade to Levels 4 through 17 with restarts."""
 import base64
 import hashlib
 
@@ -563,6 +563,48 @@ def check_blade(base, other, sixteen):
     saved = request(base, game + '/save', binary_response=True)
     landing = '/api/2/games/' + request(other, '/api/2/games/load', saved, 'application/octet-stream')['id']
     compare(base, game, other, landing)
+    arrival = request(base, game + '/move', {'action': 10})['state']
+    assert (arrival['level'], arrival['x'], arrival['y'], arrival['clock']) == (17, 44, 52, 31350)
+    seventeen = request(base, game + '/save', binary_response=True)
+    native = check_native_floor(seventeen, '--check-import-seventeen')
+    landing = '/api/2/games/' + request(other, '/api/2/games/load', seventeen, 'application/octet-stream')['id']
+    compare(base, game, other, landing)
+    for host, session in ((base, game), (other, landing)):
+        assert request(host, session + '/move', {'action': 5})['moved']
+    state = compare(base, game, other, landing)
+    assert state['mana'] == native['mana'] == 2
+    assert_matches_native(base, game, state, native, 31375, health=5)
+    check_red_dragon(other, seventeen)
+
+
+def check_red_dragon(base, seventeen):
+    hits = ['The Very Old Red Dragon lashes you!', 'The Very Old Red Dragon tramples you!']
+    for option, commands, death, messages in (
+            ('--check-import-dragon17', '55', (31425, -18), ['You missed the Very Old Red Dragon!', *hits]),
+            ('--check-import-search17', 'HH118777SS', (31850, 0),
+             ['You feel healthier!', 'You feel healthier!', 'You trigger a hidden glyph!',
+              'You are interrupted!', *hits, 'You are interrupted!'])):
+        native = check_native_floor(seventeen, option)
+        for render in (False, True):
+            game = '/api/2/games/' + request(base, '/api/2/games/load', seventeen, 'application/octet-stream')['id']
+            seen = []
+            for command, turn in zip(commands, native['combat'], strict=True):
+                if command == 'H':
+                    result = request(base, game + '/spells/cast', {'index': 0})
+                    seen.extend(result['messages'])
+                else:
+                    result = request(base, game + '/move', {'action': 42 if command == 'S' else int(command)})
+                    seen.extend((result['message'] or '').splitlines())
+                state = result['state']
+                if render:
+                    request(base, game + '/scene')
+                if turn['health'] > 0:
+                    assert_matches_native(base, game, state, turn, turn['clock'], health=turn['health'])
+            assert seen == messages
+            assert state['deathReason'] == 'Killed by a Very Old Red Dragon'
+            assert (state['clock'], state['health']) == (native['clock'], native['health']) == death
+            assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == native['map']
+
 
 
 def check_bear_man(base, fifteen):
@@ -759,7 +801,7 @@ def check():
             stop_server(second)
     finally:
         stop_server(process)
-    print('PASS prepared Episode II import, Level 4 Bandit, Level 5 native movement, cached stair round trip and Level 6 through 16 restarts')
+    print('PASS prepared Episode II import, Level 4 Bandit, Level 5 native movement, cached stair round trip and Level 6 through 17 restarts')
 
 
 if __name__ == '__main__':

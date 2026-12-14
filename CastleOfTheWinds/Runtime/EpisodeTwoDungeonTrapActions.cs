@@ -96,6 +96,7 @@ internal static class EpisodeTwoDungeonTrapActions
             level == 20 && kind == 6 ||
             level == 7 && data[0x4fce] == 0 && kind == 15 ||
             level == 9 && data[0x4fce] == 0 && kind is 4 or 10 or 15 ||
+            level == 17 && data[0x4fce] == 1 && kind == 10 ||
             level == 16 && data[0x4fce] == 1 && kind is 7 or 19 or 21 ||
             level is 11 or 13 && data[0x4fce] == 1 && kind == 20 ||
             level == 11 && data[0x4fce] == 0 && kind is 6 or 15 ||
@@ -409,7 +410,7 @@ internal static class EpisodeTwoDungeonTrapActions
                 removedMapObject = true;
             }
         }
-        else if (kind == 21 || kind == 10 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) != 18)
+        else if (kind == 21 || kind == 10 && ItemStore.Word(data, 0x96) is not (17 or 18))
         {
             trap[4] = 0x80;
             data[cell] = data[cell] == 0x22 ? (byte)0x25 : (byte)0x40;

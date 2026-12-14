@@ -1888,7 +1888,7 @@ public sealed class EpisodeTwoStartSession
                 if (cachedStair.DestinationLevel == 6) ResumeLevelSix();
                 return arrival;
             }
-            if (currentLevel is 8 or 9 or >= 12 and <= 15 && data[0x4fce] == 1 && action == 10 &&
+            if (currentLevel is 8 or 9 or >= 12 and <= 16 && data[0x4fce] == 1 && action == 10 &&
                 EpisodeTwoGeneratedStairRules.FindConnection(data, action) is { } descent && descent.DestinationLevel == currentLevel + 1)
                 return MoveGeneratedDungeonStair(action);
             if (coldStartConnector && currentLevel is >= 13 and <= 20 && action is >= 1 and <= 8)
@@ -3660,6 +3660,7 @@ public sealed class EpisodeTwoStartSession
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeGiantBat(Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsImportedGoblin(data, targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsImportedBearMan(data, targetRecord) ||
+                    EpisodeTwoGeneratedPlayerMeleeActions.SupportsImportedRedDragon(data, targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsImportedIronStatue(data, targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsImportedCreeper(data, targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsImportedAirElemental(data, targetRecord) ||
@@ -4732,7 +4733,7 @@ public sealed class EpisodeTwoStartSession
             capturedLevelTenReturnDown && capturedLevelTenReturnDataSha256 ==
                 Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0xD000))) &&
             capturedLevelTenReturnHeapSha256 == HashWorldHeap(world);
-        bool importedLowerDescent = connection.DestinationLevel is >= 7 and <= 16 &&
+        bool importedLowerDescent = connection.DestinationLevel is >= 7 and <= 17 &&
             connection.DestinationLevel == Word(data, 0x96) + 1 && data[0x4fce] == 1 && action == 10 && completeObjectTable &&
             Enumerable.Range(2, connection.DestinationLevel - 3).All(floor =>
                 generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + floor * 36)));
@@ -5280,6 +5281,8 @@ public sealed class EpisodeTwoStartSession
             }
             uint due = BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14));
             bool frostGiantOrElemental = coldStartConnector && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFrostGiantOrMagmaElemental(Word(data, 0x0096), actor);
+            bool defaultSpecies118 = actor[1] == 118 && (coldStartConnector && Word(data, 0x96) == 15 ||
+                data[0x4fce] is 0 or 1 && Word(data, 0x96) is 11 or 13 || data[0x4fce] == 1 && Word(data, 0x96) == 17);
             if (frostGiantOrElemental && due >= now) continue;
             if (actor[1] == 1 && (allowCapturedLevelFourteenFrontier ||
                     stairArrival && Word(data, 0x96) is 11 or 12 && data[0x4fce] == 0 && (actor[10] & 1) == 0 ||
@@ -5298,7 +5301,7 @@ public sealed class EpisodeTwoStartSession
                     throw new NotSupportedException($"C2 species97 turn is unrecovered at ({actor[23]},{actor[22]}), flags 0x{ItemStore.Word(actor, 10):x4}, due 0x{due:x8}, world 0x{now:x8}, RNG 0x{ItemStore.Read32(data, 0x4fca):x8}.");
                 actorActive |= manticoreActive;
             }
-            else if ((coldStartConnector && Word(data, 0x0096) == 15 || data[0x4fce] is 0 or 1 && Word(data, 0x96) is 11 or 13) && actor[1] == 118 &&
+            else if (defaultSpecies118 &&
                      Word(actor, 24) == ushort.MaxValue && due >= now)
                 continue;
             else if ((coldStartConnector || Word(data, 0x96) is 14 or 16 or 17 && data[0x4fce] is 0 or 4 ||
@@ -5532,7 +5535,7 @@ public sealed class EpisodeTwoStartSession
                  Word(data, 0x96) == 16 && data[0x4fce] == 0 && actor[1] == 21 ||
                  Word(data, 0x96) == 24 && data[0x4fce] == 0 && actor[1] is 21 or 135 ||
                  coldStartConnector && Word(data, 0x0096) is 11 or 17 && actor[1] == 21 ||
-                 (coldStartConnector && Word(data, 0x0096) == 15 || data[0x4fce] is 0 or 1 && Word(data, 0x96) is 11 or 13) && actor[1] == 118 && Word(actor, 24) == ushort.MaxValue ||
+                 defaultSpecies118 && Word(actor, 24) == ushort.MaxValue ||
                  (capturedLevelElevenSecondMove || capturedLevelElevenThirdMove || capturedLevelElevenThirdMoveBranch ||
                   capturedLevelElevenFourthMove || capturedLevelElevenFourthMoveBranch || capturedLevelTenReturnDown ||
                   capturedLevelElevenSecretRouteTurn) &&
@@ -5998,7 +6001,7 @@ public sealed class EpisodeTwoStartSession
         if (actor[1] == 131 && Word(data, 0x96) == 27 && Word(actor, 2) < Word(actor, 4))
             ItemStore.Put(actor, 2, (ushort)Math.Min(Word(actor, 4), Word(actor, 2) + 2));
         if ((!UsesRecoveredGeneratedActorHandler(actor) && actor[1] != 21 &&
-             !(Word(data, 0x96) == 13 && data[0x4fce] == 1 && actor[1] == 118 && ItemStore.Read32(actor, 14) < now) &&
+             !(Word(data, 0x96) is 13 or 17 && data[0x4fce] == 1 && actor[1] == 118 && ItemStore.Read32(actor, 14) < now) &&
              !(Word(data, 0x96) == 14 && data[0x4fce] == 1 && actor[1] is 0 or 118 && Word(actor, 10) is 14 or 0x10e && Word(actor, 24) == ushort.MaxValue) &&
              !(Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] == 131 && ItemStore.Read32(actor, 14) < now) &&
              !(Word(data, 0x96) is 26 or 27 && data[0x4fce] == 0 && actor[1] == 5 && ItemStore.Read32(actor, 14) < now) &&
