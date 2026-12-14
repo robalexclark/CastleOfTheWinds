@@ -36,8 +36,18 @@ def run(package, folder, saved=None):
                 browser.click('css selector', '#load-character')
                 wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Reload')
                 wait_for(lambda: browser.script("return !document.querySelector('#viewport').hidden"), 'Render saved floor')
+                message = browser.script("return document.querySelector('#message').textContent")
+                assert message == f'Loaded {path.name}.', message
                 if expected is None:
                     return descend_from_shade(browser)
+                if expected == 'shade-render5':
+                    state = visible_state(browser)
+                    assert (state['level'], state['health'], state['clock']) == ('Level 5', 'Health 3/11', 'Clock 3101')
+                    colors = browser.script("""const ctx = document.querySelector('#scene').getContext('2d');
+                        return new Set(new Uint32Array(ctx.getImageData(928,896,32,32).data.buffer)).size""")
+                    assert colors > 1, 'Missing creature on the Level 5 floor'
+                    print('PASS Level 5 Firefox terrain and creature reload')
+                    return
                 assert visible_state(browser) == expected
                 if expected['level'] == 'Level 4':
                     print('PASS Level 4 Firefox reload', expected)
@@ -75,6 +85,9 @@ def descend_from_shade(browser):
 
 
 def check_landing(package, output):
+    fifth = output / 'shade-render5.sav'
+    fifth.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-render5.sav.gz').read_bytes()))
+    run(package, output / 'fifth', (fifth, 'shade-render5'))
     path = output / 'shade3.sav'
     fixture = Path(__file__).with_name('fixtures') / 'fresh-shade3.sav.gz'
     path.write_bytes(gzip.decompress(fixture.read_bytes()))

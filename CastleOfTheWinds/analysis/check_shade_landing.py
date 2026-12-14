@@ -8,6 +8,22 @@ from check_episode_two_staff_restart import check_native_floor
 from check_public_save_restart import request, start_server, stop_server
 
 
+def check_render_five():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-render5.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == '5a442dc4934defc9ff320925653880ff8a658f718c9c23327114e33455641805'
+    print(check_native_floor(saved, '--check-shade-render5'))
+    process, base = start_server()
+    try:
+        loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
+        game = '/api/2/games/' + loaded['id']
+        draws = request(base, game + '/scene')['operations']
+        # Terrain 4 under the mirrored creature, both initial draw and roster repaint.
+        assert [(d['kind'], d['resourceId'], d['mirrored']) for d in draws
+                if (d['x'], d['y']) == (29 * 32, 28 * 32)] == [(1, 0x9103, False), (2, 313, True)] * 2
+    finally:
+        stop_server(process)
+
+
 def check_elemental():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-elemental3.sav.gz').read_bytes())
     process, base = start_server()
@@ -89,6 +105,7 @@ def check():
 
 
 if __name__ == '__main__':
+    check_render_five()
     check_melee()
     check_elemental()
     check_terrain()

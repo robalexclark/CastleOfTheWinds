@@ -10,7 +10,7 @@ coverage; its counts are not a percentage completion estimate for the game.
 | --- | --- | --- |
 | Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
 | Episode II import | Prepared native page 15 import through Level 23 and restart | Level 23 traversal onward and deep imported saves |
-| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 4, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
+| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 5, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Self-contained Linux x64 preview, both episodes in Firefox with searchable offline help | Complete campaign validation |
 
@@ -1437,3 +1437,13 @@ empty placement and repeats it with separate map and heap copies, link
 sentinels, unchanged allocation cursor and the same random draw. This
 isolates the refusal seen on the fresh Level 3 descent. The original
 system-clock run did not record a reproducible seed.
+
+### Level 5 terrain and creature reload
+
+The system-clock Firefox download in analysis/fixtures/shade-render5.sav.gz
+had reached Level 5 at tick 3101 with 3 HP, but the renderer rejected the
+visible creature on terrain 4 at (29,28). The original loader verifies
+all 26 actor links. The landing check verifies the terrain and mirrored
+icon 313 in both drawing passes. The packaged Firefox check loads that
+same download and checks the success message and painted canvas. This
+covers a restart from the saved descent, with no campaign completion credit.
