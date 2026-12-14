@@ -100,6 +100,7 @@ internal static class EpisodeTwoCreatureAttackActions
         bool manticoreSpike = actor[1] == 97 && flags == 2 && kind == 0x3f && hitByte == 0 && damageByte == 0x66;
         bool creeperFlurry = actor[1] == 95 && descriptor is [2, 0, 0, 0x26];
         bool berserkerDoubleAttack = actor[1] == 4 && descriptor is [4, 0, 0, 0x62];
+        bool bullManDoubleAttack = actor[1] == 16 && descriptor is [4, 0, 0, 0x52];
         bool banditArrow = actor[1] == 2 && flags == 2 && kind == 0x45 && hitByte == 0 && damageByte == 0x61;
         bool gruesomeTrollDoubleAttack = actor[1] == 20 && flags == 4 && kind == 0 && hitByte == 0 && damageByte == 0x42 && repeats == 2;
         bool gruesomeTrollEmptyDescriptor = actor[1] == 20 && flags == 4 && kind == 0x61 && hitByte == 0 && damageByte == 0 && repeats == 0;
@@ -118,7 +119,7 @@ internal static class EpisodeTwoCreatureAttackActions
         bool slimeAcid = actor[1] == 65 && descriptor is [2, 6, 0, 0xa1];
         if (type is not (0 or 1 or 5 or 6 or 7 or 20 or 21 or 22 or 28 or 31) && !(actor[1] == 131 && type is 4 or 36) && !slimeAcid && !iceDevilFreeze && !dustElementalBuffet && !globParalysis && !giantBoulder && !iceball && !touch && !banditArrow ||
             (flags & 1) != 0 && !globParalysis && !touch ||
-            repeats != 1 && (type != 20 || repeats != 2) && !manticoreSpike && !creeperFlurry && !berserkerDoubleAttack && !gruesomeTrollDoubleAttack && !gruesomeTrollEmptyDescriptor ||
+            repeats != 1 && (type != 20 || repeats != 2) && !manticoreSpike && !creeperFlurry && !berserkerDoubleAttack && !bullManDoubleAttack && !gruesomeTrollDoubleAttack && !gruesomeTrollEmptyDescriptor ||
             resistanceIndex is < -1 or >= 11)
             throw new NotSupportedException($"C2 creature attack descriptor is outside the recovered ordinary type set: species{actor[1]}, descriptor {Convert.ToHexString(descriptor)}.");
 

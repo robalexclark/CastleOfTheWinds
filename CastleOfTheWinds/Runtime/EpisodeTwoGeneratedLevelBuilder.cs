@@ -16,7 +16,7 @@ internal static class EpisodeTwoGeneratedLevelBuilder
         ushort level = ItemStore.Word(data, 0x0096);
         ushort width = ItemStore.Word(data, 0x0388), height = ItemStore.Word(data, 0x038a);
         string logicalHash = items.LogicalStateSha256();
-        bool importedDescent = level is >= 6 and <= 9 && data[0x4fce] == 1 && world.MapObjects.Count == 0 &&
+        bool importedDescent = level is >= 6 and <= 11 && data[0x4fce] == 1 && world.MapObjects.Count == 0 &&
             floorCaches != null && Enumerable.Range(2, level - 2).All(floor =>
                 floorCaches.ContainsKey(ItemStore.Word(data, 0x3d9c + floor * 36)));
         bool generateSix = level == 6 && (data[0x4fce] == 0 || importedDescent) &&
@@ -93,7 +93,7 @@ internal static class EpisodeTwoGeneratedLevelBuilder
             9 when (data[0x4fce] == 0 || importedDescent) && ItemStore.Word(data, 0x3d98 + level * 36) == 11 => 64,
             9 when capturedLevelNine => 64,
             10 when levelTen => 64,
-            11 or 12 when data[0x4fce] == 0 && ItemStore.Word(data, 0x3d98 + level * 36) == 12 => 64,
+            11 or 12 when (data[0x4fce] == 0 || importedDescent) && ItemStore.Word(data, 0x3d98 + level * 36) == 12 => 64,
             11 when capturedLevelEleven => 64,
             12 when capturedLevelTwelve => 64,
             13 or 14 when data[0x4fce] == 0 && ItemStore.Word(data, 0x3d98 + level * 36) == 13 => 64,

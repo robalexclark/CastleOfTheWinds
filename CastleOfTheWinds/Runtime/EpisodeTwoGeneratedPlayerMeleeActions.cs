@@ -105,6 +105,10 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
          actor[1] == 115 && actor[34..] is [4, 0x40, 0, 0x81] ||
          EpisodeTwoCreatureAttackActions.SupportsLevelSixTroll(actor) || IsTunnelWight(actor));
 
+    internal static bool SupportsLevelTenBullMan(ushort level, ReadOnlySpan<byte> actor) =>
+        level == 10 && actor.Length == 42 && actor[1] == 16 && actor[18] == 2 &&
+        actor[34..] is [4, 0, 0, 0x52, 4, 0, 0, 0x81];
+
     internal static bool SupportsFreshLevelTenMelee(ushort level, ReadOnlySpan<byte> actor) =>
         level == 10 && (IsViper(actor) || EpisodeTwoCreatureAttackActions.SupportsLevelSixTroll(actor) ||
         actor.Length == 38 && actor[18] == 1 &&
@@ -355,7 +359,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
             level == 13 && IsBrownBear(actor) || level is 14 or 16 && IsCarrionCreeper(actor) || level is 13 or 16 && IsEerieGhost(actor) ||
             SupportsFreshLevelEighteenMelee(level, actor) || SupportsFreshLevelNineteenMelee(level, actor) ||
             SupportsReturningHornedDevil(level, actor) || SupportsNecromancer(level, actor) || SupportsFireElemental(level, actor) || SupportsFireGiant(level, actor) || SupportsSurtur(level, actor) || SupportsAbyssWraith(level, actor) || SupportsAbyssFiend(level, actor) || SupportsFreshDeepDragon(level, actor));
-        bool levelSixPlayerMelee = freshTenTarget || freshDeepTarget || SupportsLevelSixPlayerMelee(level, actor) || level is 6 or 8 or 10 && (levelThreeWildDog || levelThreeTrapdoorSpider);
+        bool levelSixPlayerMelee = SupportsLevelTenBullMan(level, actor) || freshTenTarget || freshDeepTarget || SupportsLevelSixPlayerMelee(level, actor) || level is 6 or 8 or 10 && (levelThreeWildDog || levelThreeTrapdoorSpider);
         bool capturedReturnedLevelFourMelee = SupportsReturnedLevelFourMeleeCreature(level, data, actor);
         bool importedGoblin = SupportsImportedGoblin(data, actor);
         bool stairOpponent = level == 4 && data[0x4fce] == 1 && actor.Length == 42 && actor[1] == 2 &&
@@ -384,6 +388,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
             !supportedSpecies && !capturedReturnedLevelFourMelee && !levelFourteenThief && !levelEightCreature && !levelSixTroll && !levelSixPlayerMelee && !levelNineCreature && !levelElevenBullMan && !levelTwentyHornedDevil && !levelTwentyStoneGiant && !levelThreeSneakThief && !levelFourSneakThief && !levelThreeManticore && !levelThreeViper && !levelThreeGlob && !levelThreeGoblinFighter && !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider && !levelThreeAnimatedWoodenStatue && !levelThreeGiantBat && !levelFourGiantBat && !levelThreeCapturedMeleeRecord && !levelFourCapturedMeleeRecord && !levelFiveCapturedMeleeRecord ||
             !newPlayerLevelThreeDragon && flags is not (0x0e or 0x0f) && !(actor[1] == 65 && flags == 0x05) &&
                 !(levelNineCreature && actor[1] == 65 && flags == 0x85) &&
+                !(SupportsLevelTenBullMan(level, actor) && flags is 0x87 or 0x187 or 0x10f) &&
                 !(levelNineCreature && actor[1] == 83 && flags is 0x87 or 0x0187) &&
                 // Rendering the landing marks visible opponents as seen before the next attack.
                 !(level == 3 && actor[1] is 2 or 29 or 74 or 93 or 99 && flags is 0x010e or 0x010f) &&

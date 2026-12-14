@@ -1,4 +1,4 @@
-"""Prepared native page-15 import through the Shade to Levels 4 through 10 with restarts."""
+"""Prepared native page-15 import through the Shade to Levels 4 through 11 with restarts."""
 import base64
 import hashlib
 
@@ -240,6 +240,7 @@ def check_ten(base, game, native):
     before = request(base, game + '/save', binary_response=True)
     offset = int.from_bytes(before[12:14], 'little')
     assert before[offset+60:offset+64].hex() == native['rng']
+    check_eleven(base, before)
     arrival = request(base, game + '/move', {'action': 10})['state']
     assert (arrival['level'], arrival['clock'], arrival['health']) == (10, 18625, 17)
     ten = request(base, game + '/save', binary_response=True)
@@ -265,8 +266,65 @@ def check_ten(base, game, native):
             result = request(host, session + '/save', binary_response=True)
             offset = int.from_bytes(result[12:14], 'little')
             assert result[offset+60:offset+64].hex() == native['rng']
+        for turn in native['combat']:
+            for host, session in ((base, game), (other, path)):
+                attack = request(host, session + '/move', {'action': 6})
+                if turn['health'] == 1:
+                    assert 'Bull-Man attacks you 2 times and hits you 2 times' in attack['message']
+                if turn['health'] > 0:
+                    result = request(host, session + '/save', binary_response=True)
+                    offset = int.from_bytes(result[12:14], 'little')
+                    assert result[offset+60:offset+64].hex() == turn['rng']
+            after = compare(base, game, other, path)
+            assert (after['clock'], after['health']) == (turn['clock'], turn['health'])
+            assert hashlib.sha256(base64.b64decode(after['map'])).hexdigest() == turn['map']
+        assert 'Brown Bear' in after['deathReason']
     finally:
         stop_server(process)
+
+
+def check_eleven(base, saved):
+    # Walk past the western stairs and descend through the other entrance.
+    loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
+    game = '/api/2/games/' + loaded['id']
+    for command in "555554332111111111111111111111112345":
+        assert request(base, game + '/move', {'action': int(command)})['moved']
+        request(base, game + '/scene')
+    state = request(base, game + '/move', {'action': 10})['state']
+    assert (state['level'], state['x'], state['y'], state['clock']) == (10, 60, 41, 19525)
+    ten = request(base, game + '/save', binary_response=True)
+    native = check_native_floor(ten, '--check-import-east')
+    for command in "5466678776678877776445":
+        step = request(base, game + '/move', {'action': int(command)})
+        assert step['moved']
+        request(base, game + '/scene')
+    assert_matches_native(base, game, step['state'], native, 20100)
+    state = request(base, game + '/move', {'action': 10})['state']
+    assert (state['level'], state['x'], state['y'], state['clock']) == (11, 45, 24, 20125)
+    eleven = request(base, game + '/save', binary_response=True)
+    native = check_native_floor(eleven, '--check-import-eleven')
+    process, other = start_server()
+    try:
+        restored = request(other, '/api/2/games/load', eleven, 'application/octet-stream')
+        path = '/api/2/games/' + restored['id']
+        compare(base, game, other, path)
+        for _ in range(2):
+            for host, session in ((base, game), (other, path)):
+                assert request(host, session + '/move', {'action': 1})['moved']
+            after = compare(base, game, other, path)
+        for host, session in ((base, game), (other, path)):
+            assert_matches_native(host, session, after, native, 20175)
+    finally:
+        stop_server(process)
+
+
+def assert_matches_native(base, game, state, native, clock):
+    assert state['clock'] == native['clock'] == clock
+    assert state['health'] == native['health'] == 17
+    assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == native['map']
+    result = request(base, game + '/save', binary_response=True)
+    offset = int.from_bytes(result[12:14], 'little')
+    assert result[offset+60:offset+64].hex() == native['rng']
 
 
 def check_shadow(base, saved):
@@ -369,7 +427,7 @@ def check():
             stop_server(second)
     finally:
         stop_server(process)
-    print('PASS prepared Episode II import, Level 4 Bandit, Level 5 native movement, cached stair round trip and Level 6 through 10 restarts')
+    print('PASS prepared Episode II import, Level 4 Bandit, Level 5 native movement, cached stair round trip and Level 6 through 11 restarts')
 
 
 if __name__ == '__main__':
