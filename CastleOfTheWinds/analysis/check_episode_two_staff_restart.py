@@ -1021,8 +1021,11 @@ def check_twenty_descent(server, restart_server, nineteen, check):
     # A second round trip lets the character slip past the dragon to the southern stairs.
     for action in (9, 10, *map(int, '5554456656555555677777777777778878')):
         stair = request(restart_server, again + '/move', {'action': action})['state']
-    check(stair, (20, 20, 44, 24626, 5), '55703c58f1597abe7749c16f5d184a93199317f745323bb821727cf3d895d7ce')
+    check(stair, (20, 20, 44, 24626, 5), '308c1a4af99aa08bcb8e5f4535f8cd3db804fe6d95dca4d205e4e3ef7da7d4f3')
     southern = request(restart_server, again + '/save', binary_response=True)
+    # CASTLE2 1078:2bb3 rolls for a ranged freeze outside wake range before the last two moves.
+    offset = int.from_bytes(southern[12:14], 'little')
+    assert southern[offset+60:offset+64].hex() == 'ac31f349'
     check_native_floor(southern, '--check-twenty-stair')
     walk, resumed = load_floor(server, southern)
     assert comparable_floor(stair) == comparable_floor(resumed)
@@ -1050,7 +1053,7 @@ def check_twenty_one_descent(server, restart_server, path, check):
     offset = struct.unpack_from('<H', moved, 12)[0]
     assert moved[offset+60:offset+64].hex() == '3c008e8b'
     up = request(server, path + '/move', {'action': 9})['state']
-    check(up, (20, 20, 44, 24676, 5), '8adc8cc4cb0b29641c419421e1e54f7cec876a9388907fa2d75ce983bf44831d')
+    check(up, (20, 20, 44, 24676, 5), '4db70fcb2527b13a01b1f3b97885868ad5b50a4fe4ae638c49c931891cd8f00c')
     down = request(server, path + '/move', {'action': 10})['state']
     check(down, (21, 13, 19, 24701, 5), '1fecd28842ac5c8e34ce5764b82409dc398b45e30084f925e44c37f3479db99f')
     check_native_floor(saved, '--check-twenty-one-south')
@@ -2277,9 +2280,48 @@ def check_helm_level_25(base, game):
         assert hashlib.sha256(base64.b64decode(up['map'])).hexdigest() == (
             'ed701f2448f6058dd339a266ccb3a2f48463fdd656284be5e4eac3206ff0c236')
         assert [item['name'] for item in up['bag']] == ['Large Bag', 'Helm of Storms']
+        check_helm_ascent(base, request(base, game + '/save', binary_response=True))
     finally:
         if process is not None:
             stop_server(process)
+
+
+def check_helm_ascent(base, stream):
+    # Native cold loads at each landing. Compare every turn, including the cached population rolls.
+    for level, route, expected in (
+        (24, '434433333333333321112222218888119', 'ef54dd8260db47c96329f980a670be3709c0e430da2575f8311a62af4d60b842'),
+        (23, '555554475555555444566673737373737379', '777b8c10d13c2526deb1d6e3e3eef93a983448713a2b345068949c10399c1d1b'),
+        (22, '677777777666666765543333333333333333333333333333344444444432222221888119', 'b00506b52b53aad899e0dab5ec1e43fda2b794dce2fc0878343b5a2039b5d48a'),
+        (21, '18777777777777777878777777379', '460825e3dcaf7b175edd6e38550a725c7a30b0640f42ba0a44c32f8e687aac1b'),
+    ):
+        game, start = load_floor(base, stream)
+        assert start['level'] == level
+        digest = hashlib.sha256()
+        for action in map(int, route):
+            result = request(base, game + '/move', {'action': action})
+            state = result['state']
+            stream = request(base, game + '/save', binary_response=True)
+            offset = int.from_bytes(stream[12:14], 'little')
+            row = (state['clock'], state['health'], state['x'], state['y'],
+                   (result['message'] or '').splitlines(), hashlib.sha256(base64.b64decode(state['map'])).hexdigest(),
+                   stream[offset+60:offset+64].hex())
+            digest.update(json.dumps(row).encode())
+            if state['clock'] == 47453:
+                branch, _ = load_floor(base, stream)
+                fatal = request(base, branch + '/move', {'action': 5})['state']
+                assert fatal['deathReason'] == 'Killed by a Horned Devil' and fatal['health'] == -9
+            if state['clock'] == 48603:
+                assert result['message'] == 'You feel faster'
+            if state['clock'] == 52526:
+                branch, _ = load_floor(base, stream)
+                fatal = request(base, branch + '/move', {'action': 9})['state']
+                assert fatal['deathReason'] == 'Killed by an Ice Devil' and fatal['health'] == -1
+                assert hashlib.sha256(base64.b64decode(fatal['map'])).hexdigest() == (
+                    '48c853e278e69b6c12e0ecd0c1108c4f9cf66c42c369137b4c59a844325bf26c')
+        assert digest.hexdigest() == expected, level
+        assert state['level'] == level - 1
+        assert [item['name'] for item in state['bag']] == ['Large Bag', 'Helm of Storms']
+    assert (state['clock'], state['health'], state['x'], state['y']) == (52637, 12, 20, 44)
 
 
 def check_shade_returns(base, path):

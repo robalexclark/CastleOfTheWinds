@@ -74,7 +74,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
          level == 26 && actor[1] == 48 && actor[34..] is [2, 0x28, 0, 0x42, 2, 0x38, 0, 0x81, 2, 0x2c, 0, 0xa1, 8, 0x2a, 0, 0x41] ||
          level == 27 && actor[1] == 52 && actor[34..] is [4, 0x28, 0, 0x72, 4, 0x38, 0, 0x71, 6, 0x2c, 0, 0x61, 16, 0x2a, 0, 0x51] ||
          level == 20 && actor[1] == 51 && actor[34..] is [4, 0x28, 0, 0x52, 4, 0x38, 0, 0x61, 6, 0x2c, 0, 0x51, 14, 0x2a, 0, 0x51] ||
-         level == 20 && actor[1] == 43 && actor[34..] is [2, 0x28, 0, 0x52, 2, 0x38, 0, 0x91, 4, 0x2c, 0, 0x61, 10, 0x2a, 0, 0x51] ||
+         level is 20 or 22 && actor[1] == 43 && actor[34..] is [2, 0x28, 0, 0x52, 2, 0x38, 0, 0x91, 4, 0x2c, 0, 0x61, 10, 0x2a, 0, 0x51] ||
          level is 24 or 25 && actor[1] == 44 && actor[34..] is [4, 0x28, 0, 0x32, 2, 0x38, 0, 0xb1, 4, 0x2c, 0, 0x71, 12, 0x2a, 0, 0x51]);
 
     internal static bool SupportsAbyssWraith(ushort level, ReadOnlySpan<byte> actor) =>
@@ -117,7 +117,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor[34..] is [2, 0x28, 0, 0xa2, 4, 0x2a, 1, 0x41, 6, 0x38, 0, 0x51];
 
     internal static bool SupportsReturningHornedDevil(ushort level, ReadOnlySpan<byte> actor) =>
-        level == 25 && actor.Length == 46 && actor[1] == 119 && actor[18] == 3 && actor[20] == 3 &&
+        level is 23 or 25 && actor.Length == 46 && actor[1] == 119 && actor[18] == 3 && actor[20] == 3 &&
         actor[34..] is [4, 0x28, 0, 0x62, 2, 0x2a, 1, 0x81, 2, 0x38, 0, 0xa1];
 
     internal static bool SupportsLevelTwentyHornedDevil(ushort level, ReadOnlySpan<byte> actor) =>

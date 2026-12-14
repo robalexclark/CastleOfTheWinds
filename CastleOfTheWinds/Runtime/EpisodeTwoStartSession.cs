@@ -3814,7 +3814,8 @@ public sealed class EpisodeTwoStartSession
                     Word(data, 0x425A) != 0 || Word(data, 0x4EE6) != 0 || Word(data, 0x023A) != 0)
                     throw new NotSupportedException("C2 movement expiry after a lethal actor turn or a new timed or queued action is not recovered.");
                 expiryMessages.AddRange(PlayerExpiryQueue.AdvanceEpisodeTwo(data, items, days, Carries(items, 9, 8)));
-            });
+            }, advanceMonth: data[0x4fce] == 0 ? () => AdvanceMonthlyCreatureHealth(data, items) : null,
+                advanceYear: data[0x4fce] == 0 ? () => yearElapsed = true : null);
         else if (supportedSpikeTrap)
             AdvanceCalendar(data, movementElapsed, expiryMessages.Add,
                 allowQueuedSleepAction: Word(data, 0x023a) == 0x39,
@@ -5006,6 +5007,21 @@ public sealed class EpisodeTwoStartSession
             if (coldStartConnector || separateFloors) ItemStore.Put(data, 0x4a66, (ushort)0);
             if (consumed != cache.Length) throw new InvalidDataException("C2 generated-level cache restore left unread bytes.");
             ItemStore.Put32(data, 0x3d0a, worldClock);
+            // CASTLE2 1038:0a63..0aee replenishes cached dungeons before placing the player.
+            if (Word(data, destinationDescriptor - 6) == 2 && worldClock > savedClock && Word(data, 0x4fd2) != 0)
+            {
+                int limit = Math.Min(20, Word(data, destinationDescriptor - 4) + 10);
+                int count = Word(items.Record(Word(data, 0x4fd2)), 0);
+                int attempts = Math.Min(limit - count, (int)((worldClock - savedClock) / 18000));
+                if (attempts > 0)
+                {
+                    uint random = ItemStore.Read32(data, 0x4fca);
+                    EpisodeTwoDungeonItemPopulationBuilder.PlaceActors(image, data, items,
+                        (IDictionary<byte, byte[]>)stagedWorld.MapObjects,
+                        (IDictionary<byte, ushort>)stagedWorld.ObjectHandles, ref random, attempts);
+                    ItemStore.Put32(data, 0x4fca, random);
+                }
+            }
             if (capturedSouthwestReturn)
                 AdvanceSouthwestCachedDayEvent(data, items, savedClock, worldClock);
             ItemStore.Put(data, destinationDescriptor, (ushort)0);
@@ -5222,8 +5238,8 @@ public sealed class EpisodeTwoStartSession
                      stairArrival && Word(data, 0x96) is 11 or 12 or 14 or 16 or 17 && data[0x4fce] == 0 && actor[1] is 0 or 5 or 22 or 23 or 118 ||
                      Word(data, 0x96) == 12 && data[0x4fce] == 0 && actor[1] == 22 && (actor[10] & 1) != 0))
             {
-                // Inactive arrivals synchronize to the floor clock. Active ones keep their deadline.
-                if ((actor[10] & 1) == 0) ItemStore.Put32(actor, 14, now);
+                // Inactive arrivals and the Abyss Fiend synchronize to the floor clock.
+                if ((actor[10] & 1) == 0 || !stairArrival && actor[1] == 121) ItemStore.Put32(actor, 14, now);
             }
             else if (actor[1] == 23 && !allowCapturedLevelFiveArrivalCaveBearClock && (actor[10] & 1) == 0 && due >= now)
             {
@@ -5235,7 +5251,7 @@ public sealed class EpisodeTwoStartSession
             else if (data[0x4fce] == 0 && due >= now &&
                      EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), actor))
                 ItemStore.Put32(actor, 14, now);
-            else if (data[0x4fce] == 0 && (Word(data, 0x96), actor[1]) is (22, 22 or 134) or (23, 5 or 121) or (24, 5 or 21 or 121 or 135) or (26, 5) &&
+            else if (data[0x4fce] == 0 && (Word(data, 0x96), actor[1]) is (20, 121) or (22, 22 or 134) or (23, 5 or 121) or (24, 5 or 21 or 121 or 135) or (26, 5) &&
                      Word(actor, 10) == 14 && Word(actor, 24) == ushort.MaxValue)
                 ItemStore.Put32(actor, 14, now);
             else if (Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] is 131 or 21 or 111 or 121 && (actor[10] & 1) == 0)
@@ -6853,7 +6869,7 @@ public sealed class EpisodeTwoStartSession
               Word(data, 0x96) == 26 && data[0x4fce] == 0 && actor[1] is 5 or 39 or 48 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] is 44 or 119 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] == 36 && actor[24] == 0xff && actor[25] < 64 ||
-              Word(data, 0x96) == 20 && data[0x4fce] == 0 && actor[1] is 51 or 82 && actor[24] == 0xff && actor[25] < 64 ||
+              (Word(data, 0x96) == 20 && actor[1] is 37 or 51 or 82 || Word(data, 0x96) == 21 && actor[1] == 82) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 19 && data[0x4fce] == 0 && actor[1] == 15 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) is 11 or 12 && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < Word(data, 0x038a) ||
               Word(data, 0x96) is >= 8 and <= 11 && data[0x4fce] == 0 && actor[1] == 83 && actor[24] == 0xff && actor[25] < 64 ||
@@ -6981,7 +6997,7 @@ public sealed class EpisodeTwoStartSession
         // Unseen actors without a remembered target only wander. No attack descriptor runs.
         bool unseenWander = !seesPlayerAtHandlerEntry && Word(actor, 24) == ushort.MaxValue &&
             data[0x4fce] == 0 && (Word(data, 0x96) == 18 && actor[1] is 76 or 120 ||
-                Word(data, 0x96) == 24 && actor[1] == 76 ||
+                Word(data, 0x96) is 20 or 24 && actor[1] == 76 ||
                 Word(data, 0x96) == 20 && actor[1] == 120 ||
                 Word(data, 0x96) == 21 && actor[1] == 121);
         if (!allowCapturedSpecialDescriptor && Enumerable.Range(0, actor[18])
@@ -7056,7 +7072,8 @@ public sealed class EpisodeTwoStartSession
         }
         // Ice Devil, segment 16 at 2b34 and 2b9e. Check the adjacent freeze first.
         // Only the second, ranged freeze consumes the one-use counter.
-        if (actor[1] == 120 && due < now && seesPlayerAtHandlerEntry)
+        // 1078:2acc stores line of sight separately from the range used to wake the Ice Devil.
+        if (actor[1] == 120 && due < now && handlerLineOfSight)
         {
             if (handlerDistance == 1 && Next(100) < 20)
             {
@@ -7255,7 +7272,7 @@ public sealed class EpisodeTwoStartSession
                     Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] == 44 ||
                     Word(data, 0x96) == 26 && data[0x4fce] == 0 && actor[1] is 39 or 48 ||
                     Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] == 36 ||
-                    Word(data, 0x96) == 20 && data[0x4fce] == 0 && actor[1] == 51))
+                    Word(data, 0x96) == 20 && data[0x4fce] == 0 && actor[1] is 37 or 51))
                 {
                     storedTarget = new MapPosition(actor[25], actor[24]);
                     destination = EpisodeTwoCreatureMovementRules.ChoosePursuitStep(origin, storedTarget.Value,
