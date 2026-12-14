@@ -117,6 +117,53 @@ def check_elemental():
         stop_server(process)
 
 
+def check_healing():
+    landing = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('fresh-shade3.sav.gz').read_bytes())
+    for route, case in [('45', 'heal4'), ('6555', 'healstair4'), ('6555', 'heal5')]:
+        process, base = start_server()
+        try:
+            loaded = request(base, '/api/2/games/load', landing, 'application/octet-stream')
+            game = '/api/2/games/' + loaded['id']
+            for action in (1, 10, 'get', *map(int, route)):
+                request(base, game + '/scene')
+                if action == 'get':
+                    request(base, game + '/items/get', {})
+                else:
+                    state = request(base, game + '/move', {'action': action})['state']
+            request(base, game + '/scene')
+            if case == 'heal5':
+                request(base, game + '/items/take-to-free-hand', {})
+                state = request(base, game + '/move', {'action': 10})['state']
+                request(base, game + '/scene')
+                assert state['freeHand']['name'] == 'War Hammer'
+            assert state['health'] == 7 and len(state['bag']) == 1
+            before = request(base, game + '/save', binary_response=True)
+            native = check_native_floor(before, '--check-shade-' + case)
+            result = request(base, game + '/items/use', {'handle': state['bag'][0]['handle']})
+            state = result['state']
+            assert result['messages'] == native['messages'], result['messages']
+            assert (state['health'], state['clock']) == (native['health'], native['clock'])
+            assert not state['bag']
+            assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == native['map']
+            if case == 'heal4':
+                assert state['deathReason'] == 'Killed by a Manticore'
+                continue
+            saved = request(base, game + '/save', binary_response=True)
+            offset = int.from_bytes(saved[12:14], 'little') + 60
+            assert saved[offset:offset+4].hex() == native['rng']
+        finally:
+            stop_server(process)
+        process, base = start_server()
+        try:
+            restored = request(base, '/api/2/games/load', saved, 'application/octet-stream')['state']
+            for key in ('health', 'clock', 'level', 'x', 'y', 'attributes', 'bag', 'map'):
+                assert restored[key] == state[key], key
+            if case == 'heal5':
+                assert restored['freeHand']['name'] == 'War Hammer'
+        finally:
+            stop_server(process)
+
+
 def check_melee():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-terrain4.sav.gz').read_bytes())
     process, base = start_server()
@@ -184,6 +231,7 @@ if __name__ == '__main__':
     check_six()
     check_southeast_turns()
     check_melee()
+    check_healing()
     check_elemental()
     check_terrain()
     check()

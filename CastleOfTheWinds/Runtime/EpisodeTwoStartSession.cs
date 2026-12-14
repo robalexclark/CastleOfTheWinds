@@ -5282,7 +5282,8 @@ public sealed class EpisodeTwoStartSession
                 Word(data, 0x96) == 17 && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64);
             if (frostGiantOrElemental && due >= now) continue;
             if (actor[1] == 1 && (allowCapturedLevelFourteenFrontier ||
-                    Word(data, 0x96) == 6 && data[0x4fce] == 0 ||
+                    data[0x4fce] == 0 && (Word(data, 0x96) == 6 ||
+                        Word(data, 0x96) == 5 && actor[22] == data[0x4e22] && actor[23] == data[0x4e23]) ||
                     stairArrival && Word(data, 0x96) is 11 or 12 && data[0x4fce] == 0 && (actor[10] & 1) == 0 ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeSneakThief(Word(data, 0x0096), actor) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourSneakThief(Word(data, 0x0096), actor)))
@@ -5606,7 +5607,7 @@ public sealed class EpisodeTwoStartSession
         ItemStore items, byte[] actor, MapPosition actorTarget, uint now, List<string> messages, out bool active)
     {
         active = false;
-        if (Word(data, 0x0096) is not (3 or 4 or 6 or 11 or 12 or 14) || actor.Length != 38 || actor[1] != 1 || actor[18] != 1 ||
+        if (Word(data, 0x0096) is not (3 or 4 or 5 or 6 or 11 or 12 or 14) || actor.Length != 38 || actor[1] != 1 || actor[18] != 1 ||
             !actor.AsSpan(34, 4).SequenceEqual(Convert.FromHexString("02000081"))) return false;
 
         RandomStep Next(ushort bound)
@@ -7350,9 +7351,12 @@ public sealed class EpisodeTwoStartSession
                     if (distance != 1 || !canSeePlayer) return false;
                     actor[24] = data[0x4e22];
                     actor[25] = data[0x4e23];
+                    uint previousDue = due;
                     EpisodeTwoManticoreAttacks.Run(data, actor, image, messages);
                     due = BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14));
-                    return data[0x4fce] == 4 || due >= now;
+                    if (data[0x4fce] == 4 || due >= now) return true;
+                    if (due <= previousDue) return false;
+                    continue;
                 }
                 bool visible = VisibilityRules.HasLineOfSight(origin, player, point =>
                     (terrainDefinitions[0xf6 + data[0x0cf2 + (point.Y * 64 + point.X) * 3] * 4] & 0x40) == 0);
@@ -7495,7 +7499,7 @@ public sealed class EpisodeTwoStartSession
                     data[playerCell] is 0x12 or 0x13;
                 // A pursuing thief can arrive on the same stair as the fresh player.
                 if (distance == 0 && actor[1] == 1 && data[playerCell] == 0x12 &&
-                    Word(data, 0x96) == 4 && data[0x4fce] == 0) inMeleeRange = true;
+                    Word(data, 0x96) is 4 or 5 && data[0x4fce] == 0) inMeleeRange = true;
                 if (distance == 0 && actor[1] == 15 && data[playerCell] == 0x12 &&
                     Word(data, 0x96) == 19 && data[0x4fce] == 0) inMeleeRange = true;
                 if (distance == 0 && actor[1] == 23 && data[playerCell] == 0x12 &&
@@ -8210,7 +8214,12 @@ public sealed class EpisodeTwoStartSession
             ushort currentHp = Word(world.Player.Data, 0x4E02), maxHp = Word(world.Player.Data, 0x4E04);
             string healingDataHash = Convert.ToHexStringLower(SHA256.HashData(world.Player.Data.AsSpan(0, 0x6000)));
             string healingHeapHash = HashWorldHeap(world);
-            bool generatedFloorActorfulHealing = healingItem && generatedFloorShape &&
+            // The browser selects a carried potion by handle. Native slot 15 uses
+            // the open container, which is unset after loading a fresh character.
+            bool freshHealingPotion = generatedFloorShape && !generatedFloorEmptyActorList &&
+                EpisodeTwoItemUseRules.IsHealMediumWoundsPotion(source.Record(handle)) &&
+                Word(source.Record(source.PlayerHandle), 0x3F) == 0;
+            bool generatedFloorActorfulHealing = freshHealingPotion || healingItem && generatedFloorShape &&
                 (level, healingDataHash, healingHeapHash) is
                     (3, "93d08caa84af65ce0fd142c08b5957d20be6bc88e9c00dd5c90312c5b7b07ba2", "52ff65a996c12da04e47b59d052455464aa7b88f607ebfb1805d819a2c21f5b0") or
                     (3, "93d08caa84af65ce0fd142c08b5957d20be6bc88e9c00dd5c90312c5b7b07ba2", "51d0663c94e01dba60563aad399713c77519517b99f665e0319acb0b4c21bcb3") or
@@ -8294,7 +8303,7 @@ public sealed class EpisodeTwoStartSession
                 world.Player.Data.AsSpan(0x4D5A, 5).SequenceEqual(new byte[] { 0, 3, 0, 2, 5 }) ||
                 generatedFloorActorfulShieldFourthRepeat || generatedFloorActorfulShieldFifthRepeat || generatedFloorActorfulShieldSixthRepeat;
             if (!(level == 2 && world.Width == 25 && world.Height == 25 && !type102Potion && !trueSightPotion && !invisibilityPotion && !speedPotion && !resistancePotion || generatedTeleportTarget || generatedFloorWater || generatedFloorHealing || generatedFloorMana || generatedFloorPoison || generatedFloorAttributeChange || generatedFloorRestoreAttribute || generatedFloorMapScroll || generatedFloorSpellBook || generatedFloorObjectDetection || generatedFloorTrapDetection || generatedFloorMonsterDetection || generatedFloorLevitation || generatedFloorSpeed || generatedFloorResistance || generatedFloorResistanceStack || generatedFloorResistanceThirdStack || generatedFloorBlindness || generatedFloorBlindnessStack || generatedFloorTrueSight || generatedFloorInvisibility || generatedFloorTrueSightStack || generatedFloorInvisibilityStack || generatedFloorShield || generatedFloorShieldRepeat) ||
-                Word(source.Record(source.PlayerHandle), 0x3F) != bag || world.Player.Data[0x4FCE] != 0)
+                !freshHealingPotion && Word(source.Record(source.PlayerHandle), 0x3F) != bag || world.Player.Data[0x4FCE] != 0)
                 throw new NotSupportedException("C2 item use is recovered only for level two, captured generated-floor water/healing/mana/poison-cure/attribute-change/restore-attribute/spell-learning-book/map-scroll/object-detection/trap-detection/monster-detection/levitation/resistance/blindness/true-sight/invisibility cases on levels3-5, and captured Scroll of Teleport routes on levels3-5.");
 
             RecoveredEpisodeTwoStartWorld stagedWorld = CloneWorld(world);
@@ -8447,7 +8456,7 @@ public sealed class EpisodeTwoStartSession
                 if (!actorfulItemUse && Word(data, 0x4FD2) != 0 ||
                     !RunGeneratedFloorActors(data, stagedWorld, items, actors,
                         new(data[0x4E23], data[0x4E22]), generatedFloorActorMessages, out _) ||
-                    (generatedFloorActorfulShieldSixthRepeat
+                    !freshHealingPotion && (generatedFloorActorfulShieldSixthRepeat
                         ? level == 3
                             ? !generatedFloorActorMessages.SequenceEqual(["The Gray Wolf attacks you 2 times and claws you 2 times!", "The Gray Wolf bites you!"])
                             : generatedFloorActorMessages.Count != 0

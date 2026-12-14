@@ -1547,3 +1547,23 @@ terrain 46 with flags 32. It fills the backing with brush 0x9000 and
 mirrors icon 317 without symbol 33. Both final frame checks verify those
 operations. These branches exercise the same Level 6 save as the west
 passage and do not establish a route to Level 7.
+
+### Fresh healing potion and pursuit on Levels 4 and 5
+
+From fresh-shade3.sav.gz, go north, descend and pick up the potion on the
+arrival stair. The browser selects the carried item by handle. The original
+comparison opens the bag and calls the item-use routine at segment 10
+offset 0x1538 with slot 15. Both start with the same saved actor order
+and random state. The potion heals before creatures act for 100 ticks.
+
+* Southeast then south leaves 7 HP. Drinking here ends at tick 3151
+  with a lethal Manticore bite after its claws hit twice.
+* Southwest then three south moves reach the down stair at 7 HP.
+  Drinking here ends at tick 3201 with 6 HP and a purse message.
+* Take the War Hammer into the free hand on that stair and descend
+  before drinking. The Sneak Thief sharing the Level 5 arrival stair
+  hits four times. The character finishes at tick 3226 with 3 HP.
+
+The two surviving cases compare the saved generator with CASTLE2 and
+reload in fresh processes. The Level 5 restart also checks the free hand.
+These test-clock routes use the public API after the Firefox Level 3 save.
