@@ -674,14 +674,17 @@ def check_ice_devil_escape(base, other, nineteen):
     check_fatal_encounter(other, saved, "--check-import-pursuit22", "555566777", (35650, -3),
                           ["The Berserker attacks you 2 times and hits you 2 times!"], "a Berserker")
     check_strength_glyph(base, other, saved)
-    check_west_escape(base, other, saved)
-    check_west_escape(base, other, saved, delayed_heal=True)
+    for route in ('escape22', 'cloak22', 'hall22'):
+        check_west_escape(base, other, saved, route)
 
 
-def check_west_escape(base, other, saved, delayed_heal=False):
-    option = '--check-import-cloak22' if delayed_heal else '--check-import-escape22'
-    commands = ('4654856667877777776888888888888H81111111111111112222222287777777766777777777' if delayed_heal else
-                '465485666787777777688888888H888881111111111111')
+def check_west_escape(base, other, saved, route):
+    option = '--check-import-' + route
+    commands, restart_tick = {
+        'escape22': ('465485666787777777688888888H888881111111111111', 36125),
+        'cloak22': ('4654856667877777776888888888888H81111111111111112222222287777777766777777777', 36800),
+        'hall22': ('4654856667877777776888888888888H3333333222333237S1111112333333', 36650),
+    }[route]
     native = check_native_floor(saved, option)
     game = '/api/2/games/' + request(base, '/api/2/games/load', saved, 'application/octet-stream')['id']
     messages = []
@@ -692,7 +695,7 @@ def check_west_escape(base, other, saved, delayed_heal=False):
                 result = request(host, session + '/spells/cast', {'index': 0})
                 assert result['messages'] == ['You feel healthier!']
             else:
-                result = request(host, session + '/move', {'action': int(command)})
+                result = request(host, session + '/move', {'action': 42 if command == 'S' else int(command)})
                 if host == base:
                     messages.extend((result['message'] or '').splitlines())
         state = result['state']
@@ -701,8 +704,8 @@ def check_west_escape(base, other, saved, delayed_heal=False):
         if turn['clock'] == 36125:
             assert (state['x'], state['y'], state['health'], state['mana']) == (35, 43, 5, 1)
             assert base64.b64decode(state['attributes'])[6] == 37
-        if turn['clock'] == (36800 if delayed_heal else 36125):
-            if delayed_heal:
+        if turn['clock'] == restart_tick:
+            if route == 'cloak22':
                 assert [item['name'] for item in state['ground']] == ['A Cloak']
             checkpoint = request(base, game + '/save', binary_response=True)
             landing = '/api/2/games/' + request(other, '/api/2/games/load', checkpoint, 'application/octet-stream')['id']
@@ -712,7 +715,12 @@ def check_west_escape(base, other, saved, delayed_heal=False):
         else:
             request(base, game + '/scene')
     assert len(sessions) == 2
-    if delayed_heal:
+    if route == 'hall22':
+        assert (state['x'], state['y'], state['clock'], state['health']) == (51, 28, 37625, 15)
+        assert messages == ['You feel hardier!', 'You trigger a hidden glyph!', 'You are hit by Lightning!',
+                            'You are hit by a dart!', 'You find a secret door!']
+        return
+    if route == 'cloak22':
         assert (state['x'], state['y'], state['clock'], state['health']) == (18, 16, 37400, 15)
         assert messages == ['You feel hardier!', 'You trigger a hidden glyph!', 'You are hit by Lightning!',
                             'You are hit by a dart!', 'You trigger a hidden glyph!', 'You are hit by Cold!']

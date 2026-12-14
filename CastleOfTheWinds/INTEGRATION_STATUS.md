@@ -191,6 +191,9 @@ at (53,50). This preserves the Berserker counterattack at tick 35650.
 A southern detour avoids both attacks. At tick 36000 the year changes,
 restoring five Constitution and one mana. The lightning glyph and dart
 leave 5 HP. Reloading at (35,43) preserves both the damage and recovery.
+The eastern detour reaches (44,35) at tick 36650. After reload, Search
+reveals the door at (44,34). Both processes render the concealed door
+and follow CASTLE2 through the hallway to (51,28) at tick 37625 with 15 HP.
 Immediate healing matches CASTLE2 through the fatal Ice Devil attack
 at (30,25) at tick 36625.
 Waiting four more moves before healing avoids that death. A second
