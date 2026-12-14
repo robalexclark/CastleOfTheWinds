@@ -678,7 +678,7 @@ public static class ApplicationSaveSelfTest
                 : $"Managed C2 active-floor save differs from native at {difference} ({managedSave[difference]:x2} vs {comparableNativeSave[difference]:x2}); table offsets native/managed={nativeTableOffset}/{managedTableOffset}, handles={managedCacheHandles}, table={Convert.ToHexStringLower(managedSave.AsSpan(managedTableOffset, 16))}, bytes={nativeSave.Length}/{managedSave.Length}.");
         }
         byte[] unsupportedData = data.ToArray();
-        BinaryPrimitives.WriteUInt16LittleEndian(unsupportedData.AsSpan(0x0096), 21);
+        BinaryPrimitives.WriteUInt16LittleEndian(unsupportedData.AsSpan(0x0096), 22);
         byte[] unsupportedBefore = unsupportedData.ToArray();
         var unsupportedPlayer = player with { Data = unsupportedData };
         var unsupportedWorld = world with { Player = unsupportedPlayer };
@@ -688,7 +688,7 @@ public static class ApplicationSaveSelfTest
             _ = unsupportedSession.EncodeApplicationSave();
             throw new InvalidDataException("An unverified active Episode Two floor save was emitted.");
         }
-        catch (NotSupportedException ex) when (ex.Message == "Episode Two active-floor save writing is recovered only for levels zero through twenty.") { }
+        catch (NotSupportedException ex) when (ex.Message == "Episode Two active-floor save writing is recovered only for levels zero through twenty-one.") { }
         if (!unsupportedBefore.AsSpan().SequenceEqual(unsupportedSession.World.Player.Data))
             throw new InvalidDataException("Refusing an unverified active-floor save mutated the C2 source state.");
         Console.WriteLine("PASS C2 active level-five application save: current occupied cache, side caches, descriptors and native file stream match; encoding leaves the live world unchanged.");

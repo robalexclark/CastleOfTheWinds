@@ -1,4 +1,4 @@
-"""Prepared native page-15 import through the Shade to Levels 4 through 20 with restarts."""
+"""Prepared native page-15 import through the Shade to Levels 4 through 21 with restarts."""
 import base64
 import hashlib
 
@@ -660,6 +660,13 @@ def check_water_elemental(base, other, nineteen):
     for action in (4, 5, 6, 6):
         assert request(base, game + '/move', {'action': action})['moved']
     compare(base, game, other, landing)
+    arrival = request(base, game + "/move", {"action": 10})["state"]
+    assert (arrival["level"], arrival["x"], arrival["y"], arrival["clock"]) == (21, 45, 57, 35250)
+    saved = request(base, game + "/save", binary_response=True)
+    landing = "/api/2/games/" + request(other, "/api/2/games/load", saved, "application/octet-stream")["id"]
+    compare(base, game, other, landing)
+    check_fatal_encounter(other, saved, "--check-import-west21", "11", (35300, -1),
+                          ["The Ice Devil freezes you!"], "an Ice Devil")
 
 
 def check_northeast(base, other, nineteen):
@@ -916,7 +923,7 @@ def check():
             stop_server(second)
     finally:
         stop_server(process)
-    print('PASS prepared Episode II import, Level 4 Bandit, Level 5 native movement, cached stair round trip and Level 6 through 20 restarts')
+    print('PASS prepared Episode II import, Level 4 Bandit, Level 5 native movement, cached stair round trip and Level 6 through 21 restarts')
 
 
 if __name__ == '__main__':

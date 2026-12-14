@@ -9,7 +9,7 @@ coverage; its counts are not a percentage completion estimate for the game.
 | Workstream | Verified | Remaining proof |
 | --- | --- | --- |
 | Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
-| Episode II import | Prepared native page 15 import through Level 20 and restart | Level 20 traversal onward and deep imported saves |
+| Episode II import | Prepared native page 15 import through Level 21 and restart | Level 21 traversal onward and deep imported saves |
 | Episode II fresh | Controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Self-contained Linux x64 preview, both episodes in Firefox with searchable offline help | Complete campaign validation |
@@ -171,6 +171,11 @@ The other Level 19 staircase is reachable after a Water Elemental
 buffet leaves 4 HP. CASTLE2 loads this alternate Level 20 landing
 with eleven linked actors. Four moves reach (50,49) at tick 35225
 in both the live and restarted sessions.
+The western descent reaches Level 21 at (45,57) with 4 HP. CASTLE2
+loads the 90,673-byte save with twenty-one inactive caches and twelve
+linked actors. After one step north, the second triggers a fatal Ice
+Devil freeze at tick 35300 with -1 HP. The death scene renders after
+restart. Imported saves above Level 21 remain guarded.
 The western route reaches the stairs with 7 HP and 7 mana at tick 23675.
 CASTLE2 loads the Level 13 arrival with thirteen inactive caches and thirteen
 linked actors. After stepping south, map, RNG, health and mana match at tick
