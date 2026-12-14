@@ -5366,7 +5366,7 @@ public sealed class EpisodeTwoStartSession
                     actor[25] = data[0x4e23];
                 }
             }
-            else if (Word(data, 0x96) == 5 && data[0x4fce] == 0 && actor[1] == 96 && due > now && (actor[10] & 1) != 0)
+            else if (Word(data, 0x96) is 5 or 6 && data[0x4fce] == 0 && actor[1] == 96 && due > now && (actor[10] & 1) != 0)
                 continue;
             else if (due >= now && (levelTenArrival && actor[1] is 22 or 23 or 96 ||
                      levelTenArrival && actor[1] == 0 && (actor[10] & 1) == 0 ||
@@ -5381,7 +5381,7 @@ public sealed class EpisodeTwoStartSession
             }
             else if (actor[1] == 23 && !allowCapturedLevelFiveArrivalCaveBearClock && (actor[10] & 1) == 0 && due >= now)
             {
-                if (actor[22] != 8 || actor[23] != 48 || due != now)
+                if (!(Word(data, 0x96) == 6 && data[0x4fce] == 0) && (actor[22] != 8 || actor[23] != 48 || due != now))
                     throw new NotSupportedException("C2 inactive Cave Bear no-due turn is not recovered outside the captured level-five arrival actor.");
             }
             else if (TryWakeGeneratedDefaultActor(data, actor, now, allowCapturedLevelNineteenDownStairRoute))
@@ -5498,7 +5498,7 @@ public sealed class EpisodeTwoStartSession
             else if (actor[1] == 23 && !allowCapturedLevelFiveArrivalCaveBearClock && (actor[10] & 1) == 0 && due < now)
             {
                 // After the wake check an inactive Hill Giant synchronizes without taking a turn.
-                bool freshLowerFloor = Word(data, 0x96) is 11 or 12 or 21 && data[0x4fce] == 0;
+                bool freshLowerFloor = Word(data, 0x96) is 6 or 11 or 12 or 21 && data[0x4fce] == 0;
                 if (!freshLowerFloor && (Word(data, 0x0096) != 5 || actor[22] != 8 || actor[23] != 48 ||
                     due != now - 0x25 && due != now - 0x4b))
                     throw new NotSupportedException("C2 inactive Cave Bear due clock sync is only recovered at its captured floor coordinate and clock offsets.");
@@ -6861,13 +6861,13 @@ public sealed class EpisodeTwoStartSession
         byte objectIndex = data[cell + 2];
         byte[] actor = items.Record(actorHandle);
         bool freshLanding = data[0x4fce] == 0 && (Word(data, 0x96) is 5 or 9 && data[cell] == 0x13 ||
-            Word(data, 0x96) is 4 or (>= 11 and <= 27) && data[cell] == 0x12);
+            Word(data, 0x96) is 4 or 6 or (>= 11 and <= 27) && data[cell] == 0x12);
         bool CanShare(byte index) => stagedWorld.MapObjects.TryGetValue(index, out var record) &&
             Word(record, 0) == 0 && Word(record, 2) != 0;
 
         // A full table can still accommodate a follower on an item-only tile.
         bool needsSharedSlot = freshLanding && stagedWorld.ObjectHandles.Count == byte.MaxValue;
-        bool IsFloor(byte tile) => tile == 1 || (needsSharedSlot || Word(data, 0x96) == 18) && tile == 2;
+        bool IsFloor(byte tile) => tile == 1 || (needsSharedSlot || Word(data, 0x96) is 6 or 18) && tile == 2;
         // CASTLE2 can overwrite the resident's map link while retaining it in
         // turn order. Keep the resident and find the nearest connected floor.
         if (freshLanding && (objectIndex == 0 ? needsSharedSlot :
@@ -6901,7 +6901,7 @@ public sealed class EpisodeTwoStartSession
                     if (Word(data, 0x96) == 12 && data[adjacent] == 0x22 && (data[adjacent + 1] & 1) != 0)
                         pending.Enqueue(next);
                     // Adjacent stairs can lead to clear floor beyond the landing. Keep the stairs free.
-                    if ((IsFloor(data[adjacent]) || Word(data, 0x96) is >= 11 and <= 27 && data[adjacent] is 18 or 19) &&
+                    if ((IsFloor(data[adjacent]) || Word(data, 0x96) is 6 or (>= 11 and <= 27) && data[adjacent] is 18 or 19) &&
                         (data[adjacent + 1] & 1) == 0) pending.Enqueue(next);
                 }
             }

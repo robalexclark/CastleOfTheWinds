@@ -362,7 +362,8 @@ public static class EpisodeTwoSceneGraphicsRecovery
                         {
                             if ((cells[i].Flags & 2) == 0)
                             {
-                                if (cells[i].Terrain is not (1 or 32 or 33 or 34) && !(level == 16 && cells[i].Terrain == 13) ||
+                                bool hiddenFloor = level == 6 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 10 && !mirrored;
+                                if (!hiddenFloor && cells[i].Terrain is not (1 or 32 or 33 or 34) && !(level == 16 && cells[i].Terrain == 13) ||
                                     (mirrored && cells[i].Terrain is not (1 or 34) && !(level == 27 && cells[i].Terrain == 32 || level == 22 && cells[i].Terrain is 32 or 33))) return null;
                             }
                             else if (level == 2)
@@ -374,7 +375,8 @@ public static class EpisodeTwoSceneGraphicsRecovery
                                 !(level == 6 && world.Player.Data[0x4fce] == 1 && cells[i].Terrain == 57) &&
                                 !(level == 26 && cells[i].Terrain == 70) &&
                                 !(level is 18 or 24 or 27 && cells[i].Terrain is 59 or 60) &&
-                                !(level == 5 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 4) &&
+                                !(level is 5 or 6 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 4) &&
+                                !(level == 6 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 46) &&
                                 !(level == 11 && world.Player.Data[0x4fce] is 0 or 4 && cells[i].Terrain is 3 or 4 or 41 or 99) &&
                                 !(level == 12 && world.Player.Data[0x4fce] is 0 or 4 && cells[i].Terrain is 4 or 33)) return null;
                             if (mirrored && cells[i].Terrain is 16 or 19 &&
@@ -441,7 +443,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                     !(level == 19 && tile is 38 or 41) &&
                     !(level == 10 && tile is 2 or 16 or 17 or 25 or 31 or 33 or >= 38 and <= 41 or 61 or >= 65 and <= 68)) return null;
                 if (tile is 121 or 140) { x++; continue; }
-                if (!(level == 21 && tile == 103 || level == 10 && tile is 61 or >= 65 and <= 68 || level is 4 or 24 && tile == 61 || level == 4 && world.Player.Data[0x4fce] == 4 && tile is 65 or 68 || level == 26 && tile is 42 or 61 or 70 || level == 23 && tile == 31 || level is 18 or 24 or 27 && tile == 59 || level is 11 or 12 && tile is 42 or 61 || level == 12 && tile == 33 || level == 16 && tile is 13 or 43 or 49 or 50) && (levelFiveStairDeath || level == 3 || level == 4 && world.Player.Data[0x4fce] is 0 or 4 || level == 5 && world.Player.Data[0x4fce] == 0 || level is >= 6 and <= 27 && world.Player.Data[0x4fce] is 0 or 4) && tile is not (0 or 1 or 2 or 3 or 4 or 7 or 8 or 9 or 11 or 15 or 16 or 17 or 18 or 19 or 25 or 34 or 35 or >= 37 and <= 41 or 60 or 74 or
+                if (!(level == 21 && tile == 103 || level == 10 && tile is 61 or >= 65 and <= 68 || level is 4 or 24 && tile == 61 || level == 6 && world.Player.Data[0x4fce] is 0 or 4 && tile is 10 or 46 or 61 || level == 4 && world.Player.Data[0x4fce] == 4 && tile is 65 or 68 || level == 26 && tile is 42 or 61 or 70 || level == 23 && tile == 31 || level is 18 or 24 or 27 && tile == 59 || level is 11 or 12 && tile is 42 or 61 || level == 12 && tile == 33 || level == 16 && tile is 13 or 43 or 49 or 50) && (levelFiveStairDeath || level == 3 || level == 4 && world.Player.Data[0x4fce] is 0 or 4 || level == 5 && world.Player.Data[0x4fce] == 0 || level is >= 6 and <= 27 && world.Player.Data[0x4fce] is 0 or 4) && tile is not (0 or 1 or 2 or 3 or 4 or 7 or 8 or 9 or 11 or 15 or 16 or 17 or 18 or 19 or 25 or 34 or 35 or >= 37 and <= 41 or 60 or 74 or
                                  87 or 88 or 89 or >= 97 and <= 102 or >= 132 and <= 139)) return null;
             }
             int definition = 0xf5 + tile * 4;
@@ -517,7 +519,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                     short originY = level == 3 && !icon.Mirrored && cells[cell].Terrain == 1 &&
                         cells[cell].Flags == 32 && !HasOffMapActors(world) ? (short)6 : (short)0;
                     draws.Add(new(1, icon.Mirrored ? (ushort)0x9000 : (ushort)0x9200, icon.X, icon.Y, 32, 32, PatternOriginY: originY));
-                    if (cells[cell].Terrain != 34 && !(icon.Mirrored && cells[cell].Terrain is 32 or 33)) AddSymbol(draws, resources, tiles[0xf7 + cells[cell].Terrain * 4], icon.X, icon.Y);
+                    if (!(level == 6 && cells[cell].Terrain == 10) && cells[cell].Terrain != 34 && !(icon.Mirrored && cells[cell].Terrain is 32 or 33)) AddSymbol(draws, resources, tiles[0xf7 + cells[cell].Terrain * 4], icon.X, icon.Y);
                     draws.Add(icon);
                 }
                 seenActors.Add(actor);

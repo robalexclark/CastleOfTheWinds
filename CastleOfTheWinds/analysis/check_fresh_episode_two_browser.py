@@ -47,10 +47,10 @@ def run(package, folder, saved=None):
                         return new Set(new Uint32Array(ctx.getImageData(928,896,32,32).data.buffer)).size""")
                     assert colors > 1, 'Missing creature on the Level 5 floor'
                     print('PASS Level 5 Firefox terrain and creature reload')
-                    return
+                    return descend_from_fifth(browser)
                 assert visible_state(browser) == expected
-                if expected['level'] == 'Level 4':
-                    print('PASS Level 4 Firefox reload', expected)
+                if expected['level'] in ('Level 4', 'Level 6'):
+                    print('PASS Firefox reload', expected)
                     return
                 # The real clock generates a different landing each run.
                 for direction in range(1, 9):
@@ -72,6 +72,24 @@ def run(package, folder, saved=None):
             server.terminate()
 
 
+def descend_from_fifth(browser):
+    previous = browser.script("return document.querySelector('#scene').toDataURL()")
+    for action, level, tick in [(5, 5, 3126), (5, 5, 3151), (10, 6, 3176)]:
+        browser.click('css selector', f'[data-action="{action}"]')
+        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled || "
+                                        "document.activeElement.id === 'new-character'"), 'Level 6 approach')
+        message = browser.script("return document.querySelector('#message').textContent")
+        state = visible_state(browser)
+        assert state['level'] == f'Level {level}' and state['clock'] == f'Clock {tick}', (message, state)
+        assert not browser.script("return document.activeElement.id === 'new-character'"), message
+        assert not browser.script("return document.querySelector('#viewport').hidden"), message
+    assert browser.script("return document.querySelector('#scene').toDataURL()") != previous, message
+    browser.click('css selector', '#save-character')
+    path = browser.download(set())
+    print('Level 6 download', hashlib.sha256(path.read_bytes()).hexdigest())
+    return path, state
+
+
 def descend_from_shade(browser):
     for action, level, clock in [(1, 3, 2976), (10, 4, 3001)]:
         browser.click('css selector', f'[data-action="{action}"]')
@@ -87,7 +105,8 @@ def descend_from_shade(browser):
 def check_landing(package, output):
     fifth = output / 'shade-render5.sav'
     fifth.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-render5.sav.gz').read_bytes()))
-    run(package, output / 'fifth', (fifth, 'shade-render5'))
+    sixth = run(package, output / 'fifth', (fifth, 'shade-render5'))
+    run(package, output / 'sixth', sixth)
     path = output / 'shade3.sav'
     fixture = Path(__file__).with_name('fixtures') / 'fresh-shade3.sav.gz'
     path.write_bytes(gzip.decompress(fixture.read_bytes()))

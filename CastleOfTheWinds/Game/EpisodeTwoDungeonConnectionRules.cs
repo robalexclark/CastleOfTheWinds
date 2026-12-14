@@ -93,7 +93,7 @@ public static class EpisodeTwoDungeonConnectionRules
                     break;
                 }
             }
-            if (!found && Word(data, 0x96) is 11 or 12)
+            if (!found && Word(data, 0x96) is 6 or 11 or 12)
             {
                 // A blocked side may belong to a room already connected on another side.
                 // Check even partially open edges before refusing. No extra target rolls.

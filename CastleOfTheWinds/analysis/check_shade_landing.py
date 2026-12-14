@@ -24,6 +24,38 @@ def check_render_five():
         stop_server(process)
 
 
+def check_six():
+    landing = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-render5.sav.gz').read_bytes())
+    for second, case in [(1, 'follower'), (9, 'render'), (23, 'passage'), (27, 'visible'), (31, 'hidden')]:
+        clock = f'1993-08-07T14:22:{second:02d}+00:00'
+        saved = landing
+        for restart in (False, True):
+            process, base = start_server(clock)
+            try:
+                loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
+                game = '/api/2/games/' + loaded['id']
+                if restart:
+                    for key in ('level', 'x', 'y', 'clock', 'health', 'mana', 'attributes', 'map'):
+                        assert loaded['state'][key] == state[key], (case, key)
+                    assert request(base, game + '/scene')['operations'] == frame
+                    continue
+                for action in (5, 5, 10):
+                    request(base, game + '/scene')
+                    state = request(base, game + '/move', {'action': action})['state']
+                assert (state['level'], state['clock'], state['health']) == (6, 3176, 3)
+                frame = request(base, game + '/scene')['operations']
+                # Native 1088:03e0 paints the explored terrain icon twice but omits
+                # the terrain symbol behind the actor on an unexplored cell.
+                if case in ('visible', 'hidden'):
+                    x, y, expected = ((22, 10, [0x9200, 33, 317] * 2) if case == 'visible'
+                                      else (21, 11, [0x9200, 317]))
+                    assert [d['resourceId'] for d in frame if (d['x'], d['y']) == (32*x, 32*y)] == expected
+                saved = request(base, game + '/save', binary_response=True)
+                print(check_native_floor(saved, f'--check-shade-{case}6'))
+            finally:
+                stop_server(process)
+
+
 def check_elemental():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-elemental3.sav.gz').read_bytes())
     process, base = start_server()
@@ -106,6 +138,7 @@ def check():
 
 if __name__ == '__main__':
     check_render_five()
+    check_six()
     check_melee()
     check_elemental()
     check_terrain()

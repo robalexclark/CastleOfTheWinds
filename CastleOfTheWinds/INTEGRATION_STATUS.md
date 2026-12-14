@@ -10,7 +10,7 @@ coverage; its counts are not a percentage completion estimate for the game.
 | --- | --- | --- |
 | Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
 | Episode II import | Prepared native page 15 import through Level 23 and restart | Level 23 traversal onward and deep imported saves |
-| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 5, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
+| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 6, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Self-contained Linux x64 preview, both episodes in Firefox with searchable offline help | Complete campaign validation |
 
@@ -1447,3 +1447,25 @@ all 26 actor links. The landing check verifies the terrain and mirrored
 icon 313 in both drawing passes. The packaged Firefox check loads that
 same download and checks the success message and painted canvas. This
 covers a restart from the saved descent, with no campaign completion credit.
+
+### Fresh Level 6 descent
+
+From shade-render5.sav.gz, two south moves and Down reach Level 6.
+The packaged Firefox download at tick 3176, column 18 row 2, retained
+3/11 HP and 5/5 mana across process restart. Its SHA-256 was
+`68ab95f71e0adf3874ab034a5e082b32fa4b0b16079ee19363b744c067877e3f`.
+This continues a saved character across builds.
+
+The fresh Level 6 generator now applies the existing safe differences for
+occupied stairs and blocked room edges. Keep the resident linked, place
+the follower on connected floor, and reuse a verified passage on another
+edge when the original retry cannot terminate. No extra random draw is
+taken for that fallback. The scheduler defers active species 96 before its
+deadline and synchronizes inactive species 23 after its wake check when due.
+The original loader validates all actor links on five fixed-clock layouts
+in check_shade_landing.py. The two terrain cases also check draws against
+native 1088:03e0. These checks do not certify every actor turn.
+
+A diagnostic sweep of 1993-08-07 14:22:00–59 UTC from the same Level 5
+download produced 57 saved arrivals and three Slime deaths (03, 22, 25).
+The sweep is separate from campaign and acceptance evidence.
