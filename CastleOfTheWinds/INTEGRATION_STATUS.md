@@ -140,6 +140,12 @@ match at tick 31375 with 5 HP. Another step attacks the Very Old Red Dragon
 and ends at -18 HP. On a separate route two heals precede the glyph at
 (44,50). The dragon interrupts Search twice, killing the player at exactly
 zero HP at tick 31850. Both deaths match with and without rendering.
+A northwest detour crosses the spent glyph as the dragon follows. The
+pursuer at (20,48) can follow remembered coordinates and clear only its
+target row. Search reveals the west door at tick 33125. The glyph at
+(8,31) slows movement to 37 ticks per tile. A separate process reloads
+that save and agrees through (8,13) at tick 34053 with 17 HP. The next
+diagonal tile is a trapdoor. Its Level 20 destination is still unsupported.
 The western route reaches the stairs with 7 HP and 7 mana at tick 23675.
 CASTLE2 loads the Level 13 arrival with thirteen inactive caches and thirteen
 linked actors. After stepping south, map, RNG, health and mana match at tick

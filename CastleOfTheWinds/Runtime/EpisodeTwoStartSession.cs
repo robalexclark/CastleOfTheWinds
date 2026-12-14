@@ -5283,6 +5283,8 @@ public sealed class EpisodeTwoStartSession
             bool frostGiantOrElemental = coldStartConnector && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFrostGiantOrMagmaElemental(Word(data, 0x0096), actor);
             bool defaultSpecies118 = actor[1] == 118 && (coldStartConnector && Word(data, 0x96) == 15 ||
                 data[0x4fce] is 0 or 1 && Word(data, 0x96) is 11 or 13 || data[0x4fce] == 1 && Word(data, 0x96) == 17);
+            bool species118Turn = defaultSpecies118 && (Word(actor, 24) == ushort.MaxValue ||
+                Word(data, 0x96) == 17 && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64);
             if (frostGiantOrElemental && due >= now) continue;
             if (actor[1] == 1 && (allowCapturedLevelFourteenFrontier ||
                     stairArrival && Word(data, 0x96) is 11 or 12 && data[0x4fce] == 0 && (actor[10] & 1) == 0 ||
@@ -5301,8 +5303,7 @@ public sealed class EpisodeTwoStartSession
                     throw new NotSupportedException($"C2 species97 turn is unrecovered at ({actor[23]},{actor[22]}), flags 0x{ItemStore.Word(actor, 10):x4}, due 0x{due:x8}, world 0x{now:x8}, RNG 0x{ItemStore.Read32(data, 0x4fca):x8}.");
                 actorActive |= manticoreActive;
             }
-            else if (defaultSpecies118 &&
-                     Word(actor, 24) == ushort.MaxValue && due >= now)
+            else if (species118Turn && due >= now)
                 continue;
             else if ((coldStartConnector || Word(data, 0x96) is 14 or 16 or 17 && data[0x4fce] is 0 or 4 ||
                      stairArrival && Word(data, 0x96) == 18 && data[0x4fce] == 0) && (Word(data, 0x0096), actor[1], actor.Length) is (14, 0, 38) or (15 or 16 or 17, 22, 42) or
@@ -5535,7 +5536,7 @@ public sealed class EpisodeTwoStartSession
                  Word(data, 0x96) == 16 && data[0x4fce] == 0 && actor[1] == 21 ||
                  Word(data, 0x96) == 24 && data[0x4fce] == 0 && actor[1] is 21 or 135 ||
                  coldStartConnector && Word(data, 0x0096) is 11 or 17 && actor[1] == 21 ||
-                 defaultSpecies118 && Word(actor, 24) == ushort.MaxValue ||
+                 species118Turn ||
                  (capturedLevelElevenSecondMove || capturedLevelElevenThirdMove || capturedLevelElevenThirdMoveBranch ||
                   capturedLevelElevenFourthMove || capturedLevelElevenFourthMoveBranch || capturedLevelTenReturnDown ||
                   capturedLevelElevenSecretRouteTurn) &&
@@ -7025,7 +7026,7 @@ public sealed class EpisodeTwoStartSession
               allowCapturedSpecies79MixedSentinel && Word(data, 0x0096) == 20 && actor[1] == 79 ||
               levelFiveGiantScorpionMixedSentinel ||
               // Reaching a remembered target clears only its row. The old column remains valid.
-              data[0x4fce] == 1 && (Word(data, 0x96), actor[1]) is (13, 25 or 83) or (14, 127) && actor[24] == 0xff && actor[25] < 64 ||
+              data[0x4fce] == 1 && (Word(data, 0x96), actor[1]) is (13, 25 or 83) or (14, 127) or (17, 118) && actor[24] == 0xff && actor[25] < 64 ||
               data[0x4fce] == 1 && (Word(data, 0x96) == 7 || Word(data, 0x96) is 8 or 9 && actor[1] == 83 || Word(data, 0x96) == 10 && actor[1] is 96 or 100) && actor[24] == 0xff && actor[25] < Word(data, 0x0388) ||
               Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] is 111 or 121 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 26 && data[0x4fce] == 0 && actor[1] is 5 or 39 or 48 && actor[24] == 0xff && actor[25] < 64 ||

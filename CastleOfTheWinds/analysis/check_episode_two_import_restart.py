@@ -575,6 +575,36 @@ def check_blade(base, other, sixteen):
     assert state['mana'] == native['mana'] == 2
     assert_matches_native(base, game, state, native, 31375, health=5)
     check_red_dragon(other, seventeen)
+    check_slow_glyph(base, other, seventeen)
+
+
+def check_slow_glyph(base, other, seventeen):
+    native = check_native_floor(seventeen, '--check-import-slow17')
+    game = '/api/2/games/' + request(base, '/api/2/games/load', seventeen, 'application/octet-stream')['id']
+    landing = None
+    messages = []
+    for command, turn in zip("HH1187887767777777777777778222287777777788888S777111111111111111111111111", native['combat'], strict=True):
+        if command == 'H':
+            result = request(base, game + '/spells/cast', {'index': 0})
+            messages.extend(result['messages'])
+        else:
+            action = {'action': 42 if command == 'S' else int(command)}
+            result = request(base, game + '/move', action)
+            messages.extend((result['message'] or '').splitlines())
+            if landing:
+                request(other, landing + '/move', action)
+        state = result['state']
+        assert_matches_native(base, game, state, turn, turn['clock'], health=turn['health'])
+        if state['clock'] == 33387:
+            saved = request(base, game + '/save', binary_response=True)
+            landing = '/api/2/games/' + request(other, '/api/2/games/load', saved, 'application/octet-stream')['id']
+        if landing:
+            compare(base, game, other, landing)
+        else:
+            request(base, game + '/scene')
+    assert landing and (state['x'], state['y'], state['clock'], state['health']) == (8, 13, 34053, 17)
+    assert messages == ['You feel healthier!', 'You feel healthier!', 'You trigger a hidden glyph!',
+                        'You find a secret door!', 'You trigger a hidden glyph!', 'You feel slower']
 
 
 def check_red_dragon(base, seventeen):
