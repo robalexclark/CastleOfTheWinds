@@ -360,7 +360,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                             if ((cells[i].Flags & 2) == 0)
                             {
                                 if (cells[i].Terrain is not (1 or 32 or 33 or 34) && !(level == 16 && cells[i].Terrain == 13) ||
-                                    (mirrored && cells[i].Terrain is not (1 or 34) && !(level == 27 && cells[i].Terrain == 32))) return null;
+                                    (mirrored && cells[i].Terrain is not (1 or 34) && !(level == 27 && cells[i].Terrain == 32 || level == 22 && cells[i].Terrain is 32 or 33))) return null;
                             }
                             else if (level == 2)
                             {
@@ -510,7 +510,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                 {
                     // 1088:08fa uses a blank backing for a mirrored actor on unexplored floor.
                     draws.Add(new(1, icon.Mirrored ? (ushort)0x9000 : (ushort)0x9200, icon.X, icon.Y, 32, 32));
-                    if (cells[cell].Terrain != 34 && !(icon.Mirrored && cells[cell].Terrain == 32)) AddSymbol(draws, resources, tiles[0xf7 + cells[cell].Terrain * 4], icon.X, icon.Y);
+                    if (cells[cell].Terrain != 34 && !(icon.Mirrored && cells[cell].Terrain is 32 or 33)) AddSymbol(draws, resources, tiles[0xf7 + cells[cell].Terrain * 4], icon.X, icon.Y);
                     draws.Add(icon);
                 }
                 seenActors.Add(actor);

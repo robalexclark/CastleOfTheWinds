@@ -221,6 +221,10 @@ A second C# process reloads the 102,742-byte save with 8 HP.
 Moving west from this position attacks the Very Old Green Dragon.
 It avoids the blow and the Ice Devil kills the player at tick 38100
 with -9 HP. Both live and reloaded sessions match CASTLE2.
+On the northern Level 22 branch, a Frost Giant wakes at tick 37050.
+After reload at (45,8), the Ice Devil freezes the player to 2 HP. A wake
+check precedes the fatal iceball at (47,6), tick 37100, with -6 HP. Both
+rendered and headless runs match CASTLE2 on the map and damage.
 The western route reaches the stairs with 7 HP and 7 mana at tick 23675.
 CASTLE2 loads the Level 13 arrival with thirteen inactive caches and thirteen
 linked actors. After stepping south, map, RNG, health and mana match at tick

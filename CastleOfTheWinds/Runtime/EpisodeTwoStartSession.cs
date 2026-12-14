@@ -5369,7 +5369,7 @@ public sealed class EpisodeTwoStartSession
                      Word(data, 0x96) == 21 && data[0x4fce] <= 1 && actor[1] is 0 or 23 or 121 ||
                      stairArrival && Word(data, 0x96) == 18 && data[0x4fce] <= 1 && actor[1] is 23 or 132 && (actor[10] & 1) == 0 ||
                      stairArrival && Word(data, 0x96) is 11 or 12 or 14 or 16 or 17 && data[0x4fce] == 0 && actor[1] is 0 or 5 or 22 or 23 or 118 ||
-                     Word(data, 0x96) == 19 && data[0x4fce] == 1 && actor[1] == 22 && (actor[10] & 1) != 0 ||
+                     Word(data, 0x96) is 19 or 22 && data[0x4fce] == 1 && actor[1] == 22 && (actor[10] & 1) != 0 ||
                      Word(data, 0x96) == 12 && data[0x4fce] == 0 && actor[1] == 22 && (actor[10] & 1) != 0))
             {
                 // Inactive arrivals and the Abyss Fiend synchronize to the floor clock.
@@ -5510,10 +5510,10 @@ public sealed class EpisodeTwoStartSession
             }
             else if ((actor[10] & 1) != 0 && due < now &&
                 (UsesRecoveredGeneratedActorHandler(actor) || frostGiantOrElemental ||
+                 IsImportedFrostGiant(data, actor) ||
                  Word(data, 0x96) == 22 && data[0x4fce] == 1 && actor.Length == 42 && actor[18] == 2 &&
                     actor[24] == data[0x4e22] && actor[25] == data[0x4e23] &&
-                    (actor[1] == 134 && actor.AsSpan(34) is [12, 0, 0, 0x61, 6, 0x3d, 0, 0xa1] ||
-                     actor[1] == 22 && actor.AsSpan(34) is [8, 0, 0, 0x61, 4, 0x3d, 0, 0xa1]) ||
+                    actor[1] == 134 && actor.AsSpan(34) is [12, 0, 0, 0x61, 6, 0x3d, 0, 0xa1] ||
                  Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] is 21 or 131 ||
                  Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] == 118 && actor[0] == 14 && actor[27] == 0 ||
                  Word(data, 0x96) is 26 or 27 && data[0x4fce] == 0 && actor[1] == 5 ||
@@ -5987,6 +5987,10 @@ public sealed class EpisodeTwoStartSession
         ItemStore.Put32(data, 0x4fca, random);
     }
 
+    static bool IsImportedFrostGiant(byte[] data, byte[] actor) =>
+        data[0x4fce] == 1 && Word(data, 0x96) == 22 && actor.Length == 42 && actor[1] == 22 &&
+        actor[18] == 2 && actor.AsSpan(34) is [8, 0, 0, 0x61, 4, 0x3d, 0, 0xa1];
+
     static bool UsesRecoveredGeneratedActorHandler(byte[] actor) =>
         actor[1] is not (0 or 5 or >= 21 and <= 24 or 66 or >= 118 and <= 121 or 131 or >= 132 and <= 136);
 
@@ -5996,7 +6000,8 @@ public sealed class EpisodeTwoStartSession
         // 1078:30e2 heals Surtur before the wake check, even while asleep.
         if (actor[1] == 131 && Word(data, 0x96) == 27 && Word(actor, 2) < Word(actor, 4))
             ItemStore.Put(actor, 2, (ushort)Math.Min(Word(actor, 4), Word(actor, 2) + 2));
-        if ((!UsesRecoveredGeneratedActorHandler(actor) && actor[1] != 21 &&
+        if ((!UsesRecoveredGeneratedActorHandler(actor) && !IsImportedFrostGiant(data, actor) && actor[1] != 21 &&
+             !(Word(data, 0x96) == 22 && data[0x4fce] == 1 && actor[1] == 134 && actor.Length == 42) &&
              !(Word(data, 0x96) is 13 or 17 or 21 && data[0x4fce] == 1 && actor[1] == 118 && ItemStore.Read32(actor, 14) < now) &&
              !(Word(data, 0x96) == 14 && data[0x4fce] == 1 && actor[1] is 0 or 118 && Word(actor, 10) is 14 or 0x10e && Word(actor, 24) == ushort.MaxValue) &&
              !(Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] == 131 && ItemStore.Read32(actor, 14) < now) &&

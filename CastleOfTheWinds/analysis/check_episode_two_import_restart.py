@@ -674,7 +674,7 @@ def check_ice_devil_escape(base, other, nineteen):
     check_fatal_encounter(other, saved, "--check-import-pursuit22", "555566777", (35650, -3),
                           ["The Berserker attacks you 2 times and hits you 2 times!"], "a Berserker")
     check_strength_glyph(base, other, saved)
-    for route in ('escape22', 'cloak22', 'hall22', 'east22'):
+    for route in ('escape22', 'cloak22', 'hall22', 'east22', 'ridge22'):
         check_level_22_route(base, other, saved, route)
 
 
@@ -683,6 +683,7 @@ def check_level_22_route(base, other, saved, route):
     commands, restart_tick = {
         'escape22': ('465485666787777777688888888H888881111111111111', 36125),
         'cloak22': ('4654856667877777776888888888888H81111111111111112222222287777777766777777777', 36800),
+        'ridge22': ('4654856667877777776888888888888H811111111111111122222222222222222', 37050),
         'east22': ('447442111111111111SH5', 35875),
         'hall22': ('4654856667877777776888888888888H3333333222333237S1111112333333', 36650),
     }[route]
@@ -718,6 +719,13 @@ def check_level_22_route(base, other, saved, route):
         else:
             request(base, game + '/scene')
     assert len(sessions) == 2
+    if route == 'ridge22':
+        assert (state['x'], state['y']) == (47, 6)
+        assert state['deathReason'] == 'Killed by a Frost Giant'
+        assert (state['clock'], state['health']) == (native['clock'], native['health']) == (37100, -6)
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == native['map']
+        assert messages[-2:] == ['The Ice Devil freezes you!', 'The Frost Giant throws an iceball at you and hits!']
+        return
     if route == 'east22':
         assert state['deathReason'] == 'Killed by a Water Elemental'
         assert (state['clock'], state['health']) == (native['clock'], native['health']) == (36225, -9)
