@@ -225,7 +225,7 @@
         "analysis/check_episode_two_import_restart.py"
       ],
       "missingOperations": [
-        "Imported active floors above Level 22, disk caches, shop stock, custom icons and inventory windows."
+        "Imported active floors above Level 23, disk caches, shop stock, custom icons and inventory windows."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "1512a174",

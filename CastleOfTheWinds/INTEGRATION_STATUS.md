@@ -9,7 +9,7 @@ coverage; its counts are not a percentage completion estimate for the game.
 | Workstream | Verified | Remaining proof |
 | --- | --- | --- |
 | Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
-| Episode II import | Prepared native page 15 import through Level 22 and restart | Level 22 traversal onward and deep imported saves |
+| Episode II import | Prepared native page 15 import through Level 23 and restart | Level 23 traversal onward and deep imported saves |
 | Episode II fresh | Controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Self-contained Linux x64 preview, both episodes in Firefox with searchable offline help | Complete campaign validation |
@@ -185,7 +185,7 @@ tick 35600 after two Berserker counterattacks. Both match with and without
 rendering. North of the landing a glyph reduces current Strength from
 45 to 33. The pursuing actor crosses the spent glyph. After restart
 at (56,39), Search is interrupted at tick 35650 with 13 HP, matching
-CASTLE2. Imported saves above Level 22 remain guarded.
+CASTLE2. Imported saves above Level 23 remain guarded.
 A dragon that loses sight of the player follows its remembered target
 at (53,50). This preserves the Berserker counterattack at tick 35650.
 A southern detour avoids both attacks. At tick 36000 the year changes,
@@ -199,6 +199,15 @@ At (35,18) the cold glyph shares a map record with a cloak. CASTLE2
 retains its item link when the glyph fires. The C# save reloads with
 the cloak on the ground at tick 36800. All 76 commands match through
 the stairs at (18,16) at tick 37400 with 15 HP.
+Descending reaches Level 23 at (27,55) at tick 37425 with 15 HP and no mana.
+CASTLE2 loads the 102,710-byte save with 23 inactive caches and 15 linked
+actors. Going west reaches (16,53) on move 12, where the Ice Devil kills
+the player at tick 37725 with -8 HP. After twelve extra moves the player
+can begin Search there. The Ice Devil interrupts it at tick 38075 with
+-10 HP. Both outcomes match with and without rendering.
+Taking ten extra moves instead leaves the character alive at (16,52).
+The freeze and interrupted Search match CASTLE2 through tick 38050.
+A second C# process reloads the 102,742-byte save with 8 HP.
 The western route reaches the stairs with 7 HP and 7 mana at tick 23675.
 CASTLE2 loads the Level 13 arrival with thirteen inactive caches and thirteen
 linked actors. After stepping south, map, RNG, health and mana match at tick

@@ -1,4 +1,4 @@
-"""Prepared native page-15 import through the Shade to Levels 4 through 22 with restarts."""
+"""Prepared native page-15 import through the Shade to Levels 4 through 23 with restarts."""
 import base64
 import hashlib
 
@@ -639,7 +639,7 @@ def follow_import_route(base, saved, option, commands):
     game = '/api/2/games/' + request(base, '/api/2/games/load', saved, 'application/octet-stream')['id']
     messages = []
     for command, turn in zip(commands, native['combat'], strict=True):
-        result = request(base, game + '/move', {'action': int(command)})
+        result = request(base, game + '/move', {'action': 42 if command == 'S' else int(command)})
         messages.extend((result['message'] or '').splitlines())
         state = result['state']
         assert_matches_native(base, game, state, turn, turn['clock'], health=turn['health'])
@@ -716,6 +716,26 @@ def check_west_escape(base, other, saved, delayed_heal=False):
         assert (state['x'], state['y'], state['clock'], state['health']) == (18, 16, 37400, 15)
         assert messages == ['You feel hardier!', 'You trigger a hidden glyph!', 'You are hit by Lightning!',
                             'You are hit by a dart!', 'You trigger a hidden glyph!', 'You are hit by Cold!']
+        for host, session in sessions:
+            arrival = request(host, session + '/move', {'action': 10})['state']
+            assert (arrival['level'], arrival['x'], arrival['y'], arrival['clock']) == (23, 27, 55, 37425)
+        compare(base, game, other, landing)
+        twenty_three = request(base, game + '/save', binary_response=True)
+        reloaded = '/api/2/games/' + request(other, '/api/2/games/load', twenty_three, 'application/octet-stream')['id']
+        compare(base, game, other, reloaded)
+        hits = ['The Ice Devil bites you!', 'The Ice Devil lashes you!',
+                'The Ice Devil attacks you 2 times and claws you 1 time!']
+        check_fatal_encounter(other, twenty_three, '--check-import-direct23', '777777777781',
+                              (37725, -8), hits, 'an Ice Devil')
+        check_fatal_encounter(other, twenty_three, '--check-import-search23', '773737373737377777777781S',
+                              (38075, -10), hits + ['You are interrupted!'], 'an Ice Devil')
+        survivor, state, messages = follow_import_route(base, twenty_three, '--check-import-freeze23',
+                                                        '77373737373777777777811S')
+        assert messages == ['The Ice Devil freezes you!', 'You are interrupted!']
+        assert (state['clock'], state['health']) == (38050, 8)
+        interrupted = request(base, survivor + '/save', binary_response=True)
+        resumed = '/api/2/games/' + request(other, '/api/2/games/load', interrupted, 'application/octet-stream')['id']
+        compare(base, survivor, other, resumed)
         return
     assert state['deathReason'] == 'Killed by an Ice Devil'
     assert (state['clock'], state['health']) == (native['clock'], native['health']) == (36625, -18)
@@ -1024,7 +1044,7 @@ def check():
             stop_server(second)
     finally:
         stop_server(process)
-    print('PASS prepared Episode II import, Level 4 Bandit, Level 5 native movement, cached stair round trip and Level 6 through 22 restarts')
+    print('PASS prepared Episode II import, Level 4 Bandit, Level 5 native movement, cached stair round trip and Level 6 through 23 restarts')
 
 
 if __name__ == '__main__':
