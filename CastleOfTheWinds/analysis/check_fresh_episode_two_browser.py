@@ -45,7 +45,10 @@ def run(package, folder, saved=None):
                 # The real clock generates a different landing each run.
                 for direction in range(1, 9):
                     browser.click('css selector', f'[data-action="{direction}"]')
-                    wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Move after reload')
+                    wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled || "
+                                                    "document.activeElement.id === 'new-character'"), 'Move after reload')
+                    if browser.script("return document.activeElement.id === 'new-character'"):
+                        raise AssertionError(browser.script("return document.querySelector('#message').textContent"))
                     current = visible_state(browser)
                     if current['position'] != expected['position']:
                         assert current['level'] == expected['level'] and current['clock'] != expected['clock']

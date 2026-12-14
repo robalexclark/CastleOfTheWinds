@@ -44,8 +44,14 @@ refusal. CASTLE2 drew cell (49,3) with brush 37377. The executable renderer
 now handles terrain 61 there and the packaged game reopens the save.
 Melee against the surrounding creatures is still unsupported. Separate
 system-clock starts encountered an occupied special-room decoration and
-a Level 3 rendering failure after reload. The complete fresh browser
-campaign and a repeatable pass across generated layouts remain open.
+a fatal Level 3 encounter after reload. The latter download is preserved
+in `shade-elemental3.sav.gz`. The published build drew the scene, then
+the Large Snake and Dust Elemental killed the character on the east step.
+Firefox now reports that death explicitly. The development renderer
+previously refused the mirrored actor at (38,4). Without an exact native
+frame it now uses the executable renderer, which draws the mirrored
+creature twice as observed in the original paint and roster repaint.
+The complete fresh browser campaign and a repeatable pass across generated layouts remain open.
 
 The Level 22 cloak route now also checks a delayed descent. After 57
 Search commands upstairs, the imported character reaches Level 23 at

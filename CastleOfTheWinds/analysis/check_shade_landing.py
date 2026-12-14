@@ -6,6 +6,24 @@ from check_episode_two_staff_restart import check_native_floor
 from check_public_save_restart import request, start_server, stop_server
 
 
+def check_elemental():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-elemental3.sav.gz').read_bytes())
+    process, base = start_server()
+    try:
+        loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
+        game = '/api/2/games/' + loaded['id']
+        draws = request(base, game + '/scene')['operations']
+        # Native full paint and roster repaint both mirror the creature on (38,4).
+        assert [(d['kind'], d['resourceId'], d['mirrored']) for d in draws
+                if (d['x'], d['y']) == (1216, 128)] == [(1, 37376, False), (2, 367, True)] * 2
+        result = request(base, game + '/move', {'action': 3})
+        assert result['state']['deathReason'] == 'Killed by a Dust Elemental'
+        assert result['state']['health'] == -1
+        assert request(base, game + '/scene')['operations']
+    finally:
+        stop_server(process)
+
+
 def check_terrain():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-terrain4.sav.gz').read_bytes())
     process, base = start_server()
@@ -49,5 +67,6 @@ def check():
 
 
 if __name__ == '__main__':
+    check_elemental()
     check_terrain()
     check()

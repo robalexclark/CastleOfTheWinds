@@ -97,6 +97,9 @@ public static class EpisodeTwoSceneGraphicsRecovery
                 throw new NotSupportedException("Episode Two generated-floor scene frame is ambiguous without its native map-object and floor-buffer state.");
             if (paint.ValueKind == JsonValueKind.Undefined)
             {
+                // Preserve the recorded actor visibility updates for exact native frames.
+                if (level == 3 && data[0x4fce] is 0 or 4 && ReadExecutableScene(image, world, level) is { } freshScene)
+                    return freshScene;
                 if (!CanComposeGeneratedTerrain(image, world))
                     throw new NotSupportedException("C2 generated-floor scenes require an exact native painter frame or zero-scroll normal-color terrain with supported floor lists and actor links.");
                 using JsonDocument terrainFixture = ReadGeneratedTerrainFixture(image);
