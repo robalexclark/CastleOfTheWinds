@@ -469,6 +469,27 @@ def check_southwest(base, other, twelve):
     state = compare(base, game, other, landing)
     assert state['mana'] == native['mana'] == 5
     assert_matches_native(base, game, state, native, 27275)
+    check_statue(other, fourteen, native)
+
+
+def check_statue(base, fourteen, native):
+    for render in (False, True):
+        game = '/api/2/games/' + request(base, '/api/2/games/load', fourteen, 'application/octet-stream')['id']
+        for command, turn in zip("546666", native['combat'], strict=True):
+            result = request(base, game + '/move', {'action': int(command)})
+            state = result['state']
+            if render:
+                request(base, game + '/scene')
+            if turn['clock'] == 27400:
+                assert result['message'] == 'You hit the Animated Iron Statue!\nThe Animated Iron Statue hits you!'
+            if turn['health'] > 0:
+                assert_matches_native(base, game, state, turn, turn['clock'], health=turn['health'])
+        assert result['message'] == ('The Animated Iron Statue barely deflects your strike.\n'
+                                     'The Animated Iron Statue hits you!')
+        assert state['deathReason'] == 'Killed by an Animated Iron Statue'
+        assert state['clock'] == turn['clock'] == 27450
+        assert state['health'] == turn['health'] == -4
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == turn['map']
 
 
 def check_import_creeper(base, twelve):

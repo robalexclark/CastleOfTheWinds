@@ -3659,6 +3659,7 @@ public sealed class EpisodeTwoStartSession
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeAnimatedWoodenStatue(Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeGiantBat(Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsImportedGoblin(data, targetRecord) ||
+                    EpisodeTwoGeneratedPlayerMeleeActions.SupportsImportedIronStatue(data, targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsImportedCreeper(data, targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsImportedAirElemental(data, targetRecord) ||
                     data[0x4fce] == 1 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelTenBullMan(Word(data, 0x96), targetRecord) ||

@@ -109,7 +109,10 @@ stairs at (11,14) with 17 HP and identical maps and RNG. CASTLE2 loads
 the Level 14 arrival at (60,41) with fourteen inactive caches and eleven
 linked actors. Live and restarted C# sessions render the same landing and
 southward step. Map, health, mana, clock and RNG match CASTLE2 at tick
-27275. The fifth move on the southwest route still rejects an occupied tile.
+27275. On the southwest route the Animated Iron Statue hits back at tick
+27400, leaving 11 HP. It deflects the next strike and kills the character
+at tick 27450 with -4 HP. Both exchanges match CASTLE2 with and without
+scene rendering.
 The western route reaches the stairs with 7 HP and 7 mana at tick 23675.
 CASTLE2 loads the Level 13 arrival with thirteen inactive caches and thirteen
 linked actors. After stepping south, map, RNG, health and mana match at tick

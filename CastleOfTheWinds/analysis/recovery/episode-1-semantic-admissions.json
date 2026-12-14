@@ -1012,7 +1012,7 @@
     },
     {
       "path": "Recovery/EpisodeTwoPlayerAttackTextRecovery.cs",
-      "sha256": "033f63ab25f1b9b3bde191ab45bfabf9709718205153e19b013403ce85ec46b6",
+      "sha256": "f163f4693edfed6e1186ad895953d17b6dfc3090c885926b003af5e5bddb23f1",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1368,7 +1368,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoGeneratedPlayerMeleeActions.cs",
-      "sha256": "66472edcf4bf21f721e3acdf44f31ae42ad34ebf8af063e2304708ff17ad84e5",
+      "sha256": "b438163730120a6aed66ca7f2874796cc615614c8b38d1d1da0303bc982de86a",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1404,7 +1404,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "8194176bcd8aa51aa8b956d89851007c361546df79f988f99812aa89110e4f8b",
+      "sha256": "ee84462b49d36b053d8e78603724b7c9e866479aa02782dd56f62a3e637ffb13",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

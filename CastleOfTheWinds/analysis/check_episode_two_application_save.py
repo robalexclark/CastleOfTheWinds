@@ -987,7 +987,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     north = FRESH_CASE == "--check-import-north"
                     door = FRESH_CASE == "--check-import-door"
                     if level == 14:
-                        commands = "5"
+                        commands = "546666"
                     elif level == 13:
                         commands = {"--check-import-glyph": "566677777777777765555555555666687777777788888SS7771111111111111111111111112345",
                                     "--check-import-far": "566677777777777765555555555666687777777788888SS777777711", "--check-import-heal": "H", "--check-import-fatal-heal": "1H",
@@ -1027,7 +1027,9 @@ run_code = '''        if C2_WRITER_PROBE:
                         cpu.emu_start(segment + (0xe4 if command == "H" else 0x4a4 if action == 42 else 0), data_base + 0xfff0, count=30000000)
                         assert cpu.reg_read(namespace["UC_X86_REG_CS"]) == data_selector
                         assert cpu.reg_read(namespace["UC_X86_REG_IP"]) == 0xfff0
-                        if FRESH_CASE == "--check-import-creeper" and index >= 18 or level == 13 or level == 10 and not east and index >= len(commands) - 3:
+                        if level == 14 and index == 0:
+                            landing_step = bytes(cpu.mem_read(data_base, 65536))
+                        if level == 14 or FRESH_CASE == "--check-import-creeper" and index >= 18 or level == 13 or level == 10 and not east and index >= len(commands) - 3:
                             turn = bytes(cpu.mem_read(data_base, 65536))
                             combat.append(dict(clock=struct.unpack_from("<I", turn, 0x3d0a)[0],
                                                health=struct.unpack_from("<h", turn, 0x4e02)[0],
@@ -1038,6 +1040,12 @@ run_code = '''        if C2_WRITER_PROBE:
                     after = bytes(cpu.mem_read(data_base, 65536))
                     assert after[0x96] == level
                     if level == 14:
+                        assert namespace["status_calls"] == [
+                            [0, "You hit the Animated Iron Statue!"], [1, "The Animated Iron Statue hits you!"],
+                            [0, "The Animated Iron Statue barely deflects your strike."], [1, "The Animated Iron Statue hits you!"]]
+                        assert [turn["health"] for turn in combat] == [17, 17, 17, 17, 11, -4]
+                        assert after[0x4e94:0x4ee4].split(bytes(1))[0] == b"Killed by an Animated Iron Statue"
+                        after = landing_step
                         assert after[0x4e22:0x4e24] == bytes((42, 60))
                         for species in (0, 118):
                             actor = next(a for a in actors if after[a+1] == species)
