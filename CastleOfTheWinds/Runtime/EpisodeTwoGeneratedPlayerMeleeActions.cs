@@ -145,6 +145,9 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level == 14 && actor.Length == 38 && actor[1] == 1 && actor[18] == 1 &&
         actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000081"));
 
+    internal static bool IsEerieGhost(ReadOnlySpan<byte> actor) =>
+        actor.Length == 42 && actor[1] == 74 && actor[18] == 2 && actor[34..] is [5, 0x12, 2, 1, 5, 0x12, 2, 0x31];
+
     internal static bool SupportsLevelThreeCarrionCreeper(ushort level, ReadOnlySpan<byte> actor) =>
         level == 3 && IsCarrionCreeper(actor);
 
@@ -226,7 +229,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
              actor[1] == 106 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("020a0081")) ||
              actor[1] == 104 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("022a0081")) ||
              actor[1] == 115 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04400081"))) ||
-         actor.Length == 42 && actor[1] == 74 && actor[18] == 2 && actor[34..] is [5, 0x12, 2, 1, 5, 0x12, 2, 0x31] ||
+         IsEerieGhost(actor) ||
          actor.Length == 42 && (actor[1] == 2 && actor[18] == 2 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("0400004102450061")) ||
                                 actor[1] == 80 && actor[18] == 2 && actor[34..] is [5, 0x12, 4, 0x11, 3, 0x1c, 2, 0x41] ||
                                 actor[1] == 20 && actor[18] == 2 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("0400004204000061")) ||
@@ -333,7 +336,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool levelNineCreature = SupportsLevelNineCreature(level, actor);
         bool freshTenTarget = data[0x4fce] == 0 && SupportsFreshLevelTenMelee(level, actor);
         bool freshDeepTarget = data[0x4fce] == 0 && (SupportsFreshLevelTwelveMelee(level, actor) ||
-            level == 13 && IsBrownBear(actor) || level == 14 && IsCarrionCreeper(actor) ||
+            level == 13 && IsBrownBear(actor) || level is 14 or 16 && IsCarrionCreeper(actor) || level == 16 && IsEerieGhost(actor) ||
             SupportsFreshLevelEighteenMelee(level, actor) || SupportsFreshLevelNineteenMelee(level, actor) ||
             SupportsReturningHornedDevil(level, actor) || SupportsNecromancer(level, actor) || SupportsFireElemental(level, actor) || SupportsFireGiant(level, actor) || SupportsSurtur(level, actor) || SupportsAbyssWraith(level, actor) || SupportsAbyssFiend(level, actor) || SupportsFreshDeepDragon(level, actor));
         bool levelSixPlayerMelee = freshTenTarget || freshDeepTarget || SupportsLevelSixPlayerMelee(level, actor) || level is 6 or 8 or 10 && (levelThreeWildDog || levelThreeTrapdoorSpider);
@@ -459,7 +462,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
             if (killed)
             {
                 deathMessage = EpisodeTwoPlayerAttackTextRecovery.ReadGeneratedMelee(image, (byte)species, actor,
-                    species == 21 ? (ushort)0x73 : (ushort)0x1d);
+                    species == 74 ? (ushort)0x72 : species == 21 ? (ushort)0x73 : (ushort)0x1d);
                 message += "\n" + deathMessage;
             }
             random = narrative.RandomState;

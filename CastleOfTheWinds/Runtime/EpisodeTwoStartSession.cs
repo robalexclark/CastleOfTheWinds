@@ -3573,7 +3573,8 @@ public sealed class EpisodeTwoStartSession
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsIceDevil(targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsFrostGiantOrMagmaElemental(Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourteenThief(Word(data, 0x0096), targetRecord) ||
-                    (Word(data, 0x96) == 3 || Word(data, 0x96) == 14 && data[0x4fce] == 0) && EpisodeTwoGeneratedPlayerMeleeActions.IsCarrionCreeper(targetRecord) ||
+                    (Word(data, 0x96) == 3 || Word(data, 0x96) is 14 or 16 && data[0x4fce] == 0) && EpisodeTwoGeneratedPlayerMeleeActions.IsCarrionCreeper(targetRecord) ||
+                    Word(data, 0x96) == 16 && data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.IsEerieGhost(targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeManticore(Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeViper(Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeWildDog(Word(data, 0x0096), targetRecord) ||
@@ -4219,7 +4220,7 @@ public sealed class EpisodeTwoStartSession
         }
         // Native runs the due actor turns before the day-rollover poison tick, so the scorpion's inserted
         // type32 poison is expanded in the same boundary that ends the melee turn.
-        bool freshDeepMelee = Word(data, 0x0096) is 10 or 11 or 19 or 27 && data[0x4fce] == 0;
+        bool freshDeepMelee = Word(data, 0x0096) is 10 or 11 or 16 or 19 or 27 && data[0x4fce] == 0;
         bool deferCalendarForPoisonActors = (Word(data, 0x0096) == 5 || freshDeepMelee) && Word(data, 0x040c) != 0;
         Action<ushort>? advanceTimedEffects = deferCalendarForPoisonActors ? days =>
         {
@@ -4227,7 +4228,7 @@ public sealed class EpisodeTwoStartSession
             TimedDamageQueue.Advance(data, items, 0x040c, days,
                 effect => EpisodeTwoCreatureAttackActions.ApplyTimedPoisonGas(data, image, effect));
         } : null;
-        if (deferCalendarForPoisonActors || freshDeepMelee && Word(data, 0x96) is 19 or 27)
+        if (deferCalendarForPoisonActors || freshDeepMelee && Word(data, 0x96) is 16 or 19 or 27)
         {
             if (elapsed != 0) data[0x4e2e] = 0;
             AdvanceCalendar(data, elapsed, dayEffectExpired: expiryMessages.Add,
@@ -4239,7 +4240,8 @@ public sealed class EpisodeTwoStartSession
                         Word(data, 0x4EE6) != 0 || Word(data, 0x023A) != 0)
                         throw new NotSupportedException("C2 melee poison day rollover after a lethal actor turn or a new queued action is not recovered.");
                     expiryMessages.AddRange(PlayerExpiryQueue.AdvanceEpisodeTwo(data, items, days, Carries(items, 9, 8)));
-                }, advanceTimedEffects: advanceTimedEffects);
+                }, advanceTimedEffects: advanceTimedEffects,
+                advanceMonth: freshDeepMelee ? () => AdvanceMonthlyCreatureHealth(data, items) : null);
         }
         else
         {
@@ -5002,6 +5004,7 @@ public sealed class EpisodeTwoStartSession
         int levelDescriptor = 0x3da0 + destinationLevel * 36;
         ItemStore.Put(data, 0x0388, data[levelDescriptor]);
         ItemStore.Put(data, 0x038a, data[levelDescriptor + 1]);
+        int replenishmentAttempts = 0;
         if (destinationCacheHandle != 0)
         {
             if (!stagedCaches.Remove(destinationCacheHandle, out byte[]? cache))
@@ -5013,20 +5016,11 @@ public sealed class EpisodeTwoStartSession
             if (coldStartConnector || separateFloors) ItemStore.Put(data, 0x4a66, (ushort)0);
             if (consumed != cache.Length) throw new InvalidDataException("C2 generated-level cache restore left unread bytes.");
             ItemStore.Put32(data, 0x3d0a, worldClock);
-            // CASTLE2 1038:0a63..0aee replenishes cached dungeons before placing the player.
             if (Word(data, destinationDescriptor - 6) == 2 && worldClock > savedClock && Word(data, 0x4fd2) != 0)
             {
                 int limit = Math.Min(20, Word(data, destinationDescriptor - 4) + 10);
                 int count = Word(items.Record(Word(data, 0x4fd2)), 0);
-                int attempts = Math.Min(limit - count, (int)((worldClock - savedClock) / 18000));
-                if (attempts > 0)
-                {
-                    uint random = ItemStore.Read32(data, 0x4fca);
-                    EpisodeTwoDungeonItemPopulationBuilder.PlaceActors(image, data, items,
-                        (IDictionary<byte, byte[]>)stagedWorld.MapObjects,
-                        (IDictionary<byte, ushort>)stagedWorld.ObjectHandles, ref random, attempts);
-                    ItemStore.Put32(data, 0x4fca, random);
-                }
+                replenishmentAttempts = Math.Min(limit - count, (int)((worldClock - savedClock) / 18000));
             }
             if (capturedSouthwestReturn)
                 AdvanceSouthwestCachedDayEvent(data, items, savedClock, worldClock);
@@ -5071,6 +5065,15 @@ public sealed class EpisodeTwoStartSession
             throw new InvalidDataException("C2 generated-floor stair entry lies outside the loaded map.");
         data[0x4e24] = data[0x4e22]; data[0x4e25] = data[0x4e23];
         data[0x4e23] = x; data[0x4e22] = y;
+        // CASTLE2 1038:0a63..0aee replenishes the cache using visibility from the arrival tile.
+        if (replenishmentAttempts > 0)
+        {
+            uint random = ItemStore.Read32(data, 0x4fca);
+            EpisodeTwoDungeonItemPopulationBuilder.PlaceActors(image, data, items,
+                (IDictionary<byte, byte[]>)stagedWorld.MapObjects,
+                (IDictionary<byte, ushort>)stagedWorld.ObjectHandles, ref random, replenishmentAttempts);
+            ItemStore.Put32(data, 0x4fca, random);
+        }
         VisibilityRules.MarkNearby(data.AsSpan(0x0cf2, stagedWorld.Height * 64 * 3), stagedWorld.Width,
             stagedWorld.Height, new(x, y), Word(data, 0x4e26));
         int cell = 0x0cf2 + (y * 64 + x) * 3;
@@ -5344,7 +5347,7 @@ public sealed class EpisodeTwoStartSession
             else if (actor[1] == 23 && due >= now)
             {
                 // The Hill Giant observes the player even between movement turns.
-                if (Word(data, 0x96) == 10 && data[0x4fce] == 0 && (actor[10] & 1) != 0)
+                if (Word(data, 0x96) is 10 or 17 && data[0x4fce] == 0 && (actor[10] & 1) != 0)
                 {
                     var origin = new MapPosition(actor[23], actor[22]);
                     byte range = image.Data(image.Segments[15])[0xc1 + actor[1] * 0x12];
@@ -5388,6 +5391,7 @@ public sealed class EpisodeTwoStartSession
                  data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), actor) ||
                  Word(data, 0x96) == 21 && data[0x4fce] == 0 && actor[1] == 121 && actor.Length == 42 && Word(actor, 24) == ushort.MaxValue ||
                  Word(data, 0x96) == 12 && data[0x4fce] == 0 && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 ||
+                 Word(data, 0x96) == 17 && data[0x4fce] == 0 && actor[1] == 23 && actor.Length == 42 && actor[18] == 2 ||
                  Word(data, 0x96) == 18 && data[0x4fce] == 0 && actor[1] is 23 or 132 && actor.Length == 42 && actor[18] == 2 ||
                  actor[1] == 23 && (coldStartConnector && Word(data, 0x96) == 9 ||
                     data[0x4fce] == 0 && Word(data, 0x96) is 9 or 10 or 11 or 12) ||
@@ -6886,7 +6890,7 @@ public sealed class EpisodeTwoStartSession
               Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] is 44 or 119 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] == 36 && actor[24] == 0xff && actor[25] < 64 ||
               (Word(data, 0x96) == 20 && actor[1] is 37 or 51 or 82 || Word(data, 0x96) == 21 && actor[1] == 82) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
-              Word(data, 0x96) == 19 && data[0x4fce] == 0 && actor[1] == 15 && actor[24] == 0xff && actor[25] < 64 ||
+              (Word(data, 0x96), actor[1]) is (19, 15) or (17, 23) or (16, 95) or (15, 3) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) is 11 or 12 && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < Word(data, 0x038a) ||
               Word(data, 0x96) is >= 8 and <= 11 && data[0x4fce] == 0 && actor[1] == 83 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) is >= 5 and <= 11 && actor[1] is 20 or 30 or 94 or 105 && actor[24] == 0xff && actor[25] < 64 ||
