@@ -1,4 +1,4 @@
-"""Prepared native page-15 import through the Shade to Levels 4 through 19 with restarts."""
+"""Prepared native page-15 import through the Shade to Levels 4 through 20 with restarts."""
 import base64
 import hashlib
 
@@ -647,6 +647,10 @@ def check_northeast(base, other, nineteen):
     saved = request(base, game + '/save', binary_response=True)
     landing = '/api/2/games/' + request(other, '/api/2/games/load', saved, 'application/octet-stream')['id']
     compare(base, game, other, landing)
+    arrival = request(base, game + "/move", {"action": 10})["state"]
+    assert (arrival["level"], arrival["x"], arrival["y"], arrival["clock"]) == (20, 60, 24, 34650)
+    twenty = request(base, game + "/save", binary_response=True)
+    check_south_restart(base, game, other, twenty, "--check-import-twenty", 34675)
 
 
 def check_south_restart(base, game, other, saved, option, tick):
@@ -884,7 +888,7 @@ def check():
             stop_server(second)
     finally:
         stop_server(process)
-    print('PASS prepared Episode II import, Level 4 Bandit, Level 5 native movement, cached stair round trip and Level 6 through 19 restarts')
+    print('PASS prepared Episode II import, Level 4 Bandit, Level 5 native movement, cached stair round trip and Level 6 through 20 restarts')
 
 
 if __name__ == '__main__':

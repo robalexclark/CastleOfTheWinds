@@ -567,7 +567,7 @@ internal static class EpisodeTwoSpecialRoomBuilder
         if (image.Sha256 != "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e" ||
             data.Length != 65536 || level is < 3 or > 27 || width != Math.Min(64, 24 + level * 8) || height != width ||
             level is >= 21 and <= 27 && (data[0x4fce] != 0 || ItemStore.Word(data, 0x3d98 + level * 36) != (level + 1) / 2 + 6) ||
-            level == 20 && (data[0x4fce] != 0 || ItemStore.Word(data, 0x3d98 + level * 36) != 16) ||
+            level == 20 && (data[0x4fce] > 1 || ItemStore.Word(data, 0x3d98 + level * 36) != 16) ||
             random != ItemStore.Read32(data, 0x4fca) || objects.Any(pair => pair.Key == 0) ||
             objects.Count != objectHandles.Count ||
             level == 8 && (data[0x4fce] > 1 || ItemStore.Word(data, 0x3d98 + level * 36) != 10) ||
