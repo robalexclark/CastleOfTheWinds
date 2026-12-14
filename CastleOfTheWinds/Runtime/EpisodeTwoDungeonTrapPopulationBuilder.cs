@@ -15,40 +15,7 @@ internal static class EpisodeTwoDungeonTrapPopulationBuilder
             level is >= 21 and <= 27 && (data[0x4fce] != 0 || depth != (level + 1) / 2 + 6) ||
             ItemStore.Word(data, 0x0388) != Math.Min(64, 24 + level * 8) ||
             ItemStore.Word(data, 0x038a) != Math.Min(64, 24 + level * 8) ||
-            level == 6 && !(depth == 9 && (
-                data[0x4fce] == 0 ||
-                ItemStore.Read32(data, 0x4f60) == 0xee87675e && random == 0xfa107452 &&
-                items.NextHandle == 0x6186 && items.Records.Count == 185 &&
-                items.LogicalStateSha256() == "f4cb0d4f05f69fc731ebe701685cd6a1500b0bcefcdd5242775b8ac400fe4604" &&
-                Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(data.AsSpan(0, 0x6000))) ==
-                    "9d68f8e18109a9c7cd29aebf13cbca4c75b43309155e3545b9127b660b035325" ||
-                ItemStore.Read32(data, 0x4f60) == 0xee87675e && random == 0x81cc954a &&
-                items.NextHandle == 0x61b4 && items.Records.Count == 149 &&
-                items.LogicalStateSha256() == "f3ca1d569a305b4fc579e95e1c4fd1077532b83ff435083691ec2bae5645f7b7" ||
-                ItemStore.Read32(data, 0x4f60) == 0xee87675e && random == 0xe9b24e43 &&
-                items.NextHandle == 0x62b4 && items.Records.Count == 91 &&
-                items.LogicalStateSha256() == "a6f463abad50c60c4d3dc33088a3cb4059fb8e1c88b28d19d76b1bf76c6f4506" ||
-                ItemStore.Read32(data, 0x4f60) == 0xee891662 && random == 0x27bef0fb &&
-                items.NextHandle == 0x6292 && items.Records.Count == 74 &&
-                items.LogicalStateSha256() == "4d15933968adc8ef666579b3debcd590969d7d52ac9af04c3f3cee3542c7a4a6" ||
-                ItemStore.Read32(data, 0x4f60) == 0xee8a37f0 && random == 0x969a87d5 &&
-                items.NextHandle == 0x62c8 && items.Records.Count == 98 &&
-                items.LogicalStateSha256() == "382cbd15f2ad460ced3cd75330ee012cb30bdda98a136ef92a27c9a6de70e27f" ||
-                ItemStore.Read32(data, 0x4f60) == 0xee8a3dd0 && random == 0xee4aca00 &&
-                items.NextHandle == 0x629a && items.Records.Count == 74 &&
-                items.LogicalStateSha256() == "c9a3cf0a97f0341b1e334bb6e750a038e848edee667646d388b431b42c192bff" ||
-                ItemStore.Read32(data, 0x4f60) == 0xee98d1f2 && random == 0x14af5dad &&
-                items.NextHandle == 0x62b8 && items.Records.Count == 89 &&
-                items.LogicalStateSha256() == "74c62f1e02ba09caad3fcc14f6d526160417232529a4d1fd305a418b5300a32d" ||
-                ItemStore.Read32(data, 0x4f60) == 0xee9c7e3e && random == 0xfa7e5a52 &&
-                items.NextHandle == 0x62ba && items.Records.Count == 86 &&
-                items.LogicalStateSha256() == "1d60e2cadf7c8d7429200c9698d1240aa1835da39e1e3f7ce50f287d3b72d01a" ||
-                ItemStore.Read32(data, 0x4f60) == 0xee80d900 && random == 0x73300b50 &&
-                items.NextHandle == 0x62c8 && items.Records.Count == 96 &&
-                items.LogicalStateSha256() == "4b3f8fd51414a6865b448b2d5b581d116321b272baa9099d0ccebfcb73a038a0" ||
-                ItemStore.Read32(data, 0x4f60) == 0xee94b542 && random == 0x1f810db8 &&
-                items.NextHandle == 0x62c6 && items.Records.Count == 94 &&
-                items.LogicalStateSha256() == "c290b872d7dd8b4c00a35df90e7a8cb3d076260439edfd3c03d3f0b1c6ff377d")) ||
+            level == 6 && (depth != 9 || data[0x4fce] > 1) ||
             level == 7 && !(depth == 10 && data[0x4fce] == 0 ||
                 depth == 10 && ItemStore.Read32(data, 0x4f64) == 0xee80d900 &&
                 random == 0xdf95d8ca && items.NextHandle == 0x633c && items.Records.Count == 68 &&

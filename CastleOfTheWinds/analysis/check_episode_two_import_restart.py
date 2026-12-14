@@ -1,4 +1,4 @@
-"""Prepared native page-15 import through the Shade to Level 4 and 5 restarts."""
+"""Prepared native page-15 import through the Shade to Level 4, 5 and 6 restarts."""
 import base64
 import hashlib
 
@@ -10,6 +10,9 @@ def compare(base, game, other, loaded):
     live = request(base, game)['state']
     restored = request(other, loaded)['state']
     # Loading rebinds object handles. Compare slot identity and rendered contents.
+    for state in (live, restored):
+        handles = [item.pop("handle") for item in state["ground"]]
+        assert all(handles) and len(handles) == len(set(handles))
     assert live | {'objects': None} == restored | {'objects': None}
     assert [o['index'] for o in live['objects']] == [o['index'] for o in restored['objects']]
     assert request(base, game + '/scene')['operations'] == request(other, loaded + '/scene')['operations']
@@ -27,7 +30,7 @@ def check_bandit_descent(base, game):
         state = request(base, game + '/move', {'action': action})['state']
     assert (state['level'], state['clock']) == (5, 5950)
     saved = request(base, game + '/save', binary_response=True)
-    check_native_floor(saved, '--check-import-five')
+    native = check_native_floor(saved, '--check-import-five')
     process, other = start_server()
     try:
         loaded = request(other, '/api/2/games/load', saved, 'application/octet-stream')
@@ -44,6 +47,37 @@ def check_bandit_descent(base, game):
         for host, session in ((base, game), (other, path)):
             assert request(host, session + '/move', {'action': 1})['moved']
         assert compare(base, game, other, path)['clock'] == 5975
+        # Continue the restarted character across the month boundary and teleport trap.
+        for command in "111877677777777777777776687777777788888SS77777781111111":
+            step = request(other, path + '/move', {'action': 42 if command == 'S' else int(command)})
+            state = step['state']
+            assert not state['deathReason']
+        assert [state['y'], state['x']] == native['position'] == [31, 4]
+        assert state['clock'] == native['clock'] == 8575
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == native['map']
+        before = request(other, path + '/save', binary_response=True)
+        offset = int.from_bytes(before[12:14], 'little')
+        assert before[offset+4:offset+11].hex() == native['calendar']
+        assert before[offset+60:offset+64].hex() == native['rng']
+        arrived = request(other, path + '/move', {'action': 10})['state']
+        assert (arrived['level'], arrived['clock']) == (6, 8600)
+        six = request(other, path + '/save', binary_response=True)
+        check_native_floor(six, '--check-import-six')
+        check_six(other, path, six)
+    finally:
+        stop_server(process)
+
+
+def check_six(base, game, saved):
+    process, other = start_server()
+    try:
+        loaded = request(other, '/api/2/games/load', saved, 'application/octet-stream')
+        path = '/api/2/games/' + loaded['id']
+        compare(base, game, other, path)
+        for host, session in ((base, game), (other, path)):
+            assert request(host, session + '/move', {'action': 5})['moved']
+        after = compare(base, game, other, path)
+        assert after['clock'] == 8625 and [item['name'] for item in after['ground']] == ['A Potion']
     finally:
         stop_server(process)
 
@@ -104,7 +138,7 @@ def check():
             stop_server(second)
     finally:
         stop_server(process)
-    print('PASS prepared Episode II import, Level 4 Bandit, Level 5 restart and cached stair round trip')
+    print('PASS prepared Episode II import, Level 4 Bandit, Level 5 native movement, cached stair round trip and Level 6 restart')
 
 
 if __name__ == '__main__':

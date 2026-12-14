@@ -3793,7 +3793,7 @@ public sealed class EpisodeTwoStartSession
                 dayEffectExpired: expiryMessages.Add, advanceTimedEffects: advanceTimedEffects,
                 advanceDayList: data[0x4fce] == 0
                     ? DungeonDayHandler(data, items, expiryMessages) : null,
-                advanceMonth: data[0x4fce] == 0 ? () => AdvanceMonthlyCreatureHealth(data, items) : null,
+                advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items),
                 advanceYear: data[0x4fce] == 0 ? () => yearElapsed = true : null))
         {
             if (capturedLevelSixClockSeedFirstMovement && freshLevelSixInitial && action is not (1 or 5))
@@ -3896,12 +3896,12 @@ public sealed class EpisodeTwoStartSession
                     Word(data, 0x425A) != 0 || Word(data, 0x4EE6) != 0 || Word(data, 0x023A) != 0)
                     throw new NotSupportedException("C2 movement expiry after a lethal actor turn or a new timed or queued action is not recovered.");
                 expiryMessages.AddRange(PlayerExpiryQueue.AdvanceEpisodeTwo(data, items, days, Carries(items, 9, 8)));
-            }, advanceMonth: data[0x4fce] == 0 ? () => AdvanceMonthlyCreatureHealth(data, items) : null,
+            }, advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items),
                 advanceYear: data[0x4fce] == 0 ? () => yearElapsed = true : null);
         else if (supportedSpikeTrap)
             AdvanceCalendar(data, movementElapsed, expiryMessages.Add,
                 allowQueuedSleepAction: Word(data, 0x023a) == 0x39,
-                advanceTimedEffects: advanceTimedEffects);
+                advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items), advanceTimedEffects: advanceTimedEffects);
         if (!actorsAdvanced) AdvanceActors();
         if (yearElapsed && data[0x4fce] != 4) AdvanceDungeonYear(stagedWorld, items, expiryMessages);
         // Native leaves sleep queued with an empty actor roster; captured actorful routes consume it.
@@ -4728,7 +4728,10 @@ public sealed class EpisodeTwoStartSession
             !capturedLevelElevenToTen && !capturedLevelTenReturnToEleven && !capturedLevelElevenToTwelve &&
             !capturedLevelTwelveToThirteen && !capturedLevelThirteenToTwelve && !capturedLevelNineteenToTwenty)
             throw new NotSupportedException($"C2 generated-level stair transition {Word(data, 0x0096)} to {connection.DestinationLevel} is not recovered; data {Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000)))}, heap {HashWorldHeap(world)}, complete map objects {completeObjectTable}.");
-        if (connection.DestinationLevel == 6 && Word(data, 0x0096) == 5 &&
+        bool importedSixDescent = connection.DestinationLevel == 6 && Word(data, 0x0096) == 5 &&
+            data[0x4fce] == 1 && action == 10 && completeObjectTable &&
+            Enumerable.Range(2, 3).All(floor => generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + floor * 36)));
+        if (connection.DestinationLevel == 6 && Word(data, 0x0096) == 5 && !importedSixDescent &&
             !(data[0x4fce] == 0 && completeObjectTable) &&
             !capturedLevelSixAlternateSeedEntry &&
             (Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) !=
@@ -4755,6 +4758,11 @@ public sealed class EpisodeTwoStartSession
         }
         else if (capturedLevelSevenReturn || capturedLevelSevenSouthwestReturn)
         {
+            ResumeLevelSix();
+        }
+        else if (importedSixDescent)
+        {
+            // A complete imported cache supports the same movement as reloading the arrival save.
             ResumeLevelSix();
         }
         else if (connection.DestinationLevel == 6 && Word(data, 0x0096) == 5)

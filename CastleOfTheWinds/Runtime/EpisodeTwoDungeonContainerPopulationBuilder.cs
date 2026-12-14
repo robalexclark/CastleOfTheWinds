@@ -15,7 +15,7 @@ internal static class EpisodeTwoDungeonContainerPopulationBuilder
             level is >= 21 and <= 27 && (data[0x4fce] != 0 || depth != (level + 1) / 2 + 6) ||
             ItemStore.Word(data, 0x0388) != Math.Min(64, 24 + level * 8) ||
             ItemStore.Word(data, 0x038a) != Math.Min(64, 24 + level * 8) || ItemStore.Word(data, 0x4d66) != 0 ||
-            level == 6 && !IsCapturedLevelSixInput(data, items, random) ||
+            level == 6 && (depth != 9 || data[0x4fce] > 1) ||
             level == 7 && !(depth == 10 && data[0x4fce] == 0 ||
                 depth == 10 && ItemStore.Read32(data, 0x4f64) == 0xee80d900 &&
                 random == 0x785ed97a && items.NextHandle == 0x62ca && items.Records.Count == 11 &&
@@ -182,42 +182,4 @@ internal static class EpisodeTwoDungeonContainerPopulationBuilder
         foreach (byte index in objects.Keys) occupied[index] = true;
         return occupied;
     }
-
-    static bool IsCapturedLevelSixInput(byte[] data, ItemStore items, uint random)
-        => ItemStore.Word(data, 0x3d98 + 6 * 36) == 9 && (
-            data[0x4fce] == 0 ||
-            random == 0xc789c5c8 && items.NextHandle == 0x6116 && items.Records.Count == 129 &&
-            items.LogicalStateSha256() == "8568ca62bdcf3d3f65b127c6fd5db02470830182642bbafc5d16d7f79f966066" &&
-            Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(data.AsSpan(0, 0x6000))) ==
-                "2ec0e83552a39e2bf212870fdafd5487053ec093c87e977efd4ad9c762b18461" ||
-            ItemStore.Read32(data, 0x4f60) == 0xee87675e && random == 0x76c9d909 &&
-            items.NextHandle == 0x612a && items.Records.Count == 141 && items.LogicalStateSha256() ==
-                "e42192735ccad9ce312493480c0b41547678b7cb34e6dce815ae5ae7cb31ade8" ||
-            ItemStore.Read32(data, 0x4f60) == 0xee87675e && random == 0x61d5ec2b &&
-            items.NextHandle == 0x612c && items.Records.Count == 81 && items.LogicalStateSha256() ==
-                "d0ea932b2c3d0e062aa8cafeaaf79529b3f010d093bf06de7360c52d4401d369" ||
-            ItemStore.Read32(data, 0x4f60) == 0xee87675e && random == 0x61d5ec2b &&
-            items.NextHandle == 0x6230 && items.Records.Count == 25 && items.LogicalStateSha256() ==
-                "e9c4928db492d641abb46b7c69fdb54a28c71fe778a861fbb307ac7e2b76c987" ||
-            ItemStore.Read32(data, 0x4f60) == 0xee891662 && random == 0xecede4d8 &&
-            items.NextHandle == 0x6232 && items.Records.Count == 26 && items.LogicalStateSha256() ==
-                "9bbe87dc8ce5ecf51262a3a442c4fdbef3740f1119805fb51293729316659155" ||
-            ItemStore.Read32(data, 0x4f60) == 0xee8a37f0 && random == 0x653f37ce &&
-            items.NextHandle == 0x623e && items.Records.Count == 30 && items.LogicalStateSha256() ==
-                "a5a2a03b7b3769d03449aa4b1e46becffa455eec6d13c4e4f7627cd2be96742a" ||
-            ItemStore.Read32(data, 0x4f60) == 0xee8a3dd0 && random == 0x6def70d4 &&
-            items.NextHandle == 0x6238 && items.Records.Count == 25 && items.LogicalStateSha256() ==
-                "5d66f9fea2fb9b26c86ecf63a3cf5763e88b6dab0fecc63ef5548439b8ebd33e" ||
-            ItemStore.Read32(data, 0x4f60) == 0xee98d1f2 && random == 0xba76eb47 &&
-            items.NextHandle == 0x623c && items.Records.Count == 27 && items.LogicalStateSha256() ==
-                "0ef6c5b07a059b2060510ea717a6763967839afa25672d420f9737c16b8b1ede" ||
-            ItemStore.Read32(data, 0x4f60) == 0xee9c7e3e && random == 0xb0cade0d &&
-            items.NextHandle == 0x624c && items.Records.Count == 31 && items.LogicalStateSha256() ==
-                "cee9b971e7aff41c77654f8fe3d3d34d5055eeb3e05763efa2fbc548b329d522" ||
-            ItemStore.Read32(data, 0x4f60) == 0xee80d900 && random == 0xabad0264 &&
-            items.NextHandle == 0x623c && items.Records.Count == 27 && items.LogicalStateSha256() ==
-                "83d35688dd3650ae2189304aaa8bf0011c2c75a7e2cb7cc059a914766e924f5b" ||
-            ItemStore.Read32(data, 0x4f60) == 0xee94b542 && random == 0xf1134dca &&
-            items.NextHandle == 0x6240 && items.Records.Count == 27 && items.LogicalStateSha256() ==
-                "a2e6143213ac6dc3ca4c7c13141481d2ccf60e7817dfc989948e7fe1b01af103");
 }
