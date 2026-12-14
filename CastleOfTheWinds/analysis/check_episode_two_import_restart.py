@@ -1,4 +1,4 @@
-"""Prepared native page-15 import through the Shade to Levels 4 through 15 with restarts."""
+"""Prepared native page-15 import through the Shade to Levels 4 through 16 with restarts."""
 import base64
 import hashlib
 
@@ -511,6 +511,37 @@ def check_escape(base, other, fourteen, game):
     assert state['mana'] == native['mana'] == 4
     assert_matches_native(base, game, state, native, 28250, health=2)
     check_bear_man(other, fifteen)
+    check_north_fifteen(base, other, fifteen)
+
+
+def check_north_fifteen(base, other, fifteen):
+    native = check_native_floor(fifteen, '--check-import-north15')
+    game = '/api/2/games/' + request(base, '/api/2/games/load', fifteen, 'application/octet-stream')['id']
+    commands = "HH11111111878S87777777777777777877777887776665"
+    for command, turn in zip(commands, native['combat'], strict=True):
+        if command == 'H':
+            result = request(base, game + '/spells/cast', {'index': 0})
+            assert result['messages'] == ['You feel healthier!']
+        else:
+            result = request(base, game + '/move', {'action': 42 if command == 'S' else int(command)})
+            if command == 'S':
+                assert result['message'] == 'You find a secret door!'
+        state = result['state']
+        request(base, game + '/scene')
+        assert_matches_native(base, game, state, turn, turn['clock'], health=turn['health'])
+    assert (state['x'], state['y'], state['health'], state['clock']) == (11, 14, 17, 30075)
+    assert state['mana'] == native['mana'] == 2
+    arrival = request(base, game + '/move', {'action': 10})['state']
+    assert (arrival['level'], arrival['x'], arrival['y'], arrival['clock']) == (16, 20, 4, 30100)
+    sixteen = request(base, game + '/save', binary_response=True)
+    native = check_native_floor(sixteen, '--check-import-sixteen')
+    landing = '/api/2/games/' + request(other, '/api/2/games/load', sixteen, 'application/octet-stream')['id']
+    compare(base, game, other, landing)
+    for host, session in ((base, game), (other, landing)):
+        assert request(host, session + '/move', {'action': 5})['moved']
+    state = compare(base, game, other, landing)
+    assert state['mana'] == native['mana'] == 2
+    assert_matches_native(base, game, state, native, 30125)
 
 
 def check_bear_man(base, fifteen):
@@ -707,7 +738,7 @@ def check():
             stop_server(second)
     finally:
         stop_server(process)
-    print('PASS prepared Episode II import, Level 4 Bandit, Level 5 native movement, cached stair round trip and Level 6 through 15 restarts')
+    print('PASS prepared Episode II import, Level 4 Bandit, Level 5 native movement, cached stair round trip and Level 6 through 16 restarts')
 
 
 if __name__ == '__main__':

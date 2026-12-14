@@ -578,7 +578,7 @@ internal static class EpisodeTwoSpecialRoomBuilder
             (
                 level == 13 && !capturedLevelThirteen || level == 14 && !capturedLevelFourteen ||
                 level is 13 or 14 && ItemStore.Word(data, 0x3d98 + level * 36) != 13) ||
-            !((data[0x4fce] == 0 || level == 15 && data[0x4fce] == 1) && ItemStore.Word(data, 0x3d98 + level * 36) == 14) &&
+            !(data[0x4fce] <= 1 && ItemStore.Word(data, 0x3d98 + level * 36) == 14) &&
             (
             level == 15 && !capturedLevelFifteen || level == 16 && !capturedLevelSixteenRandomRoom ||
                 level is 15 or 16 && ItemStore.Word(data, 0x3d98 + level * 36) != 14) ||
