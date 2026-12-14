@@ -500,7 +500,15 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
     def test_recorded_final_floor_ranged_recovery_replays_to_safe_tile(self):
         with gzip.open(Path(__file__).with_name('fixtures')/'area20-ranged-recovery-replay.json.gz','rt') as source:
             fixture=json.load(source)
-        frames=fixture['frames'];actions=fixture['actions'];index=0
+        self.replay_cover(fixture['frames'],fixture['actions'])
+
+    def test_wounded_boss_retreat_rechecks_cover_after_stair_progress(self):
+        # area20-return-cover-16c77284, POSTs 3691–3696. Assert the replacement move only.
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-stair-cover.json.gz','rt') as source:
+            self.replay_cover(json.load(source),[3,6,2,3,3,6],retreat=True)
+
+    def replay_cover(self,frames,actions,retreat=False):
+        index=0
         def actor_state(*args):
             frame=frames[index]
             return bytes.fromhex(frame['data']),{int(h):bytes.fromhex(r) for h,r in frame['records'].items()},True
@@ -516,12 +524,14 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             return dict(width=64,height=64,cells=cells,objects=objects)
         def player():
             data,_,_=actor_state()
-            return dict(area=20,x=data[0x4d1d],y=data[0x4d1c],health=24,deathReason=None)
+            return dict(area=20,x=data[0x4d1d],y=data[0x4d1c],health=21 if retreat else 24,deathReason=None,
+                        maximumHealth=36,mana=7,maximumMana=21,spells=[dict(index=4,canCast=True,manaCost=1)])
         def read(path,body=None,**kwargs):
             nonlocal index
             if path.endswith('/scene'):return dict(scene=scene())
             if body is not None:
                 self.assertTrue(kwargs['withdrawal']);self.assertEqual(body['action'],actions[index]);index+=1
+                if index==len(frames):raise StopIteration('replacement move')
                 return player()
             return dict(state=player())
         def nearby(prefix,state,radius):
@@ -529,13 +539,29 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             return any(max(abs(point[0]-state['x']),abs(point[1]-state['y']))<=radius for point,*_ in actors)
         ranged=actual('ranged_actor_can_interrupt_rest',training_actor_state=actor_state,
                       eligible_training_actor_profiles=rules.training_actor_profiles)
-        route=actual('route_to',request=read,deque=deque,directions=DIRECTIONS,graphics=graphics(),
+        tiles=graphics()
+        tiles[0x10e+17*4]=tiles[0x10e+18*4]=0x80  # Open door and up stair.
+        route=actual('route_to',request=read,deque=deque,directions=DIRECTIONS,graphics=tiles,
                      actor_safe=rules.actor_safe,is_recovery_town=rules.is_recovery_town)
         route.__globals__['route_to']=route
         walk=actual('walk_to_final_floor_safe_recovery',request=read,route_to=route,
             training_actor_state=actor_state,eligible_training_actor_profiles=rules.training_actor_profiles,
             actor_within=nearby,ranged_actor_can_interrupt_rest=ranged,actor_safe=rules.actor_safe,
-            directions=DIRECTIONS,graphics=graphics())
+            directions=DIRECTIONS,graphics=tiles)
+        if retreat:
+            casts=[]
+            def phase(prefix):
+                self.assertFalse(casts,'Recast Phase Door instead of stepping southwest')
+                casts.append(1)
+                return player()
+            recover=actual('retreat_final_floor_for_recovery',request=read,actor_within=nearby,
+                training_actor_state=actor_state,eligible_training_actor_profiles=rules.training_actor_profiles,
+                ranged_actor_can_interrupt_rest=ranged,cast_phase_door=phase,walk_to_final_floor_safe_recovery=walk,
+                route_to=route)
+            with self.assertRaisesRegex(StopIteration,'replacement move'):
+                recover('/api/games/test',dict(player(),x=17,y=12))
+            self.assertEqual(index,len(actions))
+            return
         result=walk('/api/games/test',player())
         self.assertIsNotNone(result)
         self.assertEqual((result['x'],result['y'],index),(16,25,19))

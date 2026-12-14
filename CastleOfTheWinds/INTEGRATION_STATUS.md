@@ -66,6 +66,21 @@ His hit killed the player at -3 HP, matching CASTLE1 at POST 3729.
 The diagnostic ended at 1,983 gameplay commands. This clears the earlier
 stop only. The replay still needs an earned ending and persistence proof.
 
+The six snapshots from POSTs 3691–3696 in `area20-stair-cover.json.gz`
+reproduce the retreat after the second relocation. Walking toward the
+stairs brought the wounded boss back into range. A single cover recheck
+now selects southwest at (15,10) instead of casting Phase Door. This
+checks the decision only. The resulting turn has yet to be verified.
+
+The live `area20-stair-cover-ff3c3c9c` diagnostic diverged on the first
+healing item. Its animation took 48 frames instead of 47, with 14,418
+random draws instead of 14,121. The fixed startup clock leaves animations
+on system time. After one load and 931 gameplay commands, the player
+survived at (38,19) with 36 HP and 16 mana. Hrungnir remained at (40,38)
+with 90 HP. The bounded re-entry stop recurred before the wounded-boss
+case. The 76,720-byte terminal save and trace are hashed in the diagnostic
+directory. No winner or acceptance evidence was produced.
+
 Keep D1–D3 reserved. A new window requires separate authorization after the
 replay and clean gate pass.
 

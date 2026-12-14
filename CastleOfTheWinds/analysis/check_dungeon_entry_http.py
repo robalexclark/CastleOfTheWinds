@@ -3094,6 +3094,7 @@ def retreat_final_floor_for_recovery(prefix,state,require_safe=False):
                 spell['manaCost']<=state['mana']),None)
     reserve=sum(spell['manaCost'] for spell in state['spells'] if spell['index'] in (4,5) and spell['canCast'])
     reserve_walk_attempted=False
+    stair_progress=False;stair_cover_rechecked=False
     if ((state['health']*2<=state['maximumHealth'] and state['mana']<=reserve or
          state['health']*4>=state['maximumHealth']*3 and state['mana']*2<state['maximumMana'] and
          not actor_within(prefix,state,1)) and
@@ -3118,11 +3119,16 @@ def retreat_final_floor_for_recovery(prefix,state,require_safe=False):
                 ranged_actor_can_interrupt_rest(prefix,state)):
             phase=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and
                         spell['manaCost']<=state['mana']),None)
-            if relocations and not safe_walk_attempted:
+            # A stair step can bring the wounded boss back into range after a successful walk.
+            recheck=(safe_walk_attempted and stair_progress and not stair_cover_rechecked and
+                     game_id in final_floor_boss_wounded)
+            if relocations and (not safe_walk_attempted or recheck):
                 data,records,_=training_actor_state(prefix,state)
                 if any(species==74 and max(abs(x-state['x']),abs(y-state['y']))<=10
                        for (x,y),_,_,species,_ in eligible_training_actor_profiles(data,records,True)):
                     safe_walk_attempted=True
+                    if recheck:stair_cover_rechecked=True
+                    stair_progress=False
                     walked=walk_to_final_floor_safe_recovery(prefix,state)
                     if walked is not None:
                         state=walked
@@ -3322,7 +3328,9 @@ def retreat_final_floor_for_recovery(prefix,state,require_safe=False):
                     continue
             break
         previous_health=state['health']
+        origin=(state['x'],state['y'])
         state=request(prefix+'/move',{'action':path[0]},withdrawal=True)
+        stair_progress=(state['x'],state['y'])!=origin
         if state['deathReason'] or state['area']!=20:return state
         if (state['health']<previous_health and state['health']*4<state['maximumHealth']*3 and
                 relocations<7 and (actor_within(prefix,state,4) or ranged_actor_can_interrupt_rest(prefix,state)) and
