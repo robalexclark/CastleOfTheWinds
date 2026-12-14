@@ -9,7 +9,7 @@ coverage; its counts are not a percentage completion estimate for the game.
 | Workstream | Verified | Remaining proof |
 | --- | --- | --- |
 | Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
-| Episode II import | Prepared native page 15 import through Level 16 and restart | Level 16 traversal onward and deep imported saves |
+| Episode II import | Prepared native page 15 import through Level 16 and restart | Level 17 descent onward and deep imported saves |
 | Episode II fresh | Controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Self-contained Linux x64 preview, both episodes in Firefox with searchable offline help | Complete campaign validation |
@@ -130,6 +130,10 @@ the Blue Dragon to reach (11,14) at tick 30075 with 17 HP and 2 mana.
 CASTLE2 loads the Level 16 arrival at (20,4) with sixteen inactive caches
 and nine linked actors. The live and restarted games agree after moving
 south. Map, health, mana, clock and RNG match CASTLE2 at tick 30125.
+On Level 16 the scything blade at (48,10) leaves 12 HP. Two glyphs reduce
+health to 4 and Constitution to 32. The original removes both empty glyph
+objects. Map, RNG, health and clock agree on all 48 moves through the
+down stair at (30,26), where a second process restores 5 HP at tick 31325.
 The western route reaches the stairs with 7 HP and 7 mana at tick 23675.
 CASTLE2 loads the Level 13 arrival with thirteen inactive caches and thirteen
 linked actors. After stepping south, map, RNG, health and mana match at tick

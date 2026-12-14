@@ -542,6 +542,27 @@ def check_north_fifteen(base, other, fifteen):
     state = compare(base, game, other, landing)
     assert state['mana'] == native['mana'] == 2
     assert_matches_native(base, game, state, native, 30125)
+    check_blade(base, other, sixteen)
+
+
+def check_blade(base, other, sixteen):
+    native = check_native_floor(sixteen, '--check-import-blade')
+    game = '/api/2/games/' + request(base, '/api/2/games/load', sixteen, 'application/octet-stream')['id']
+    messages = []
+    for command, turn in zip("333333434443333333333333333346666666666666666668", native['combat'], strict=True):
+        result = request(base, game + '/move', {'action': int(command)})
+        messages.extend((result['message'] or '').splitlines())
+        state = result['state']
+        request(base, game + '/scene')
+        assert_matches_native(base, game, state, turn, turn['clock'], health=turn['health'])
+    assert messages == ['You see a door open!', 'You are hit by a scything blade!',
+                        'You trigger a hidden glyph!', 'You trigger a hidden glyph!',
+                        'You feel frailer!', 'You lose  Constitution']
+    assert (state['x'], state['y'], state['health'], state['clock']) == (30, 26, 5, 31325)
+    assert base64.b64decode(state['attributes'])[6] == 32
+    saved = request(base, game + '/save', binary_response=True)
+    landing = '/api/2/games/' + request(other, '/api/2/games/load', saved, 'application/octet-stream')['id']
+    compare(base, game, other, landing)
 
 
 def check_bear_man(base, fifteen):
