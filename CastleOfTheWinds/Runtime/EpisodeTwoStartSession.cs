@@ -1888,7 +1888,7 @@ public sealed class EpisodeTwoStartSession
                 if (cachedStair.DestinationLevel == 6) ResumeLevelSix();
                 return arrival;
             }
-            if (currentLevel is 8 or 9 or >= 12 and <= 17 && data[0x4fce] == 1 && action == 10 &&
+            if (currentLevel is 8 or 9 or >= 12 and <= 18 && data[0x4fce] == 1 && action == 10 &&
                 EpisodeTwoGeneratedStairRules.FindConnection(data, action) is { } descent && descent.DestinationLevel == currentLevel + 1)
                 return MoveGeneratedDungeonStair(action);
             if (coldStartConnector && currentLevel is >= 13 and <= 20 && action is >= 1 and <= 8)
@@ -4733,7 +4733,7 @@ public sealed class EpisodeTwoStartSession
             capturedLevelTenReturnDown && capturedLevelTenReturnDataSha256 ==
                 Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0xD000))) &&
             capturedLevelTenReturnHeapSha256 == HashWorldHeap(world);
-        bool importedLowerDescent = connection.DestinationLevel is >= 7 and <= 18 &&
+        bool importedLowerDescent = connection.DestinationLevel is >= 7 and <= 19 &&
             connection.DestinationLevel == Word(data, 0x96) + 1 && data[0x4fce] == 1 && action == 10 && completeObjectTable &&
             Enumerable.Range(2, connection.DestinationLevel - 3).All(floor =>
                 generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + floor * 36)));
@@ -5331,6 +5331,7 @@ public sealed class EpisodeTwoStartSession
                     uint randomBefore = ItemStore.Read32(data, 0x4fca);
                     if (!(allowCapturedLevelTwentyFirstMove || allowCapturedLevelTwentyArrivalAction9 ||
                           Word(data, 0x96) is >= 23 and <= 27 && data[0x4fce] == 0 ||
+                          Word(data, 0x96) == 19 && data[0x4fce] == 1 ||
                           coldStartConnector && Word(data, 0x0096) == 20 ||
                           allowCapturedLevelTwentySecondFrontier ||
                           allowCapturedLevelTwentyThirdFrontier || allowCapturedLevelTwentyFourthFrontier ||
@@ -5379,6 +5380,7 @@ public sealed class EpisodeTwoStartSession
                      Word(data, 0x96) == 21 && data[0x4fce] == 0 && actor[1] is 0 or 23 or 121 ||
                      stairArrival && Word(data, 0x96) == 18 && data[0x4fce] <= 1 && actor[1] is 23 or 132 && (actor[10] & 1) == 0 ||
                      stairArrival && Word(data, 0x96) is 11 or 12 or 14 or 16 or 17 && data[0x4fce] == 0 && actor[1] is 0 or 5 or 22 or 23 or 118 ||
+                     Word(data, 0x96) == 19 && data[0x4fce] == 1 && actor[1] == 22 && (actor[10] & 1) != 0 ||
                      Word(data, 0x96) == 12 && data[0x4fce] == 0 && actor[1] == 22 && (actor[10] & 1) != 0))
             {
                 // Inactive arrivals and the Abyss Fiend synchronize to the floor clock.

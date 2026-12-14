@@ -16,7 +16,7 @@ internal static class EpisodeTwoGeneratedLevelBuilder
         ushort level = ItemStore.Word(data, 0x0096);
         ushort width = ItemStore.Word(data, 0x0388), height = ItemStore.Word(data, 0x038a);
         string logicalHash = items.LogicalStateSha256();
-        bool importedDescent = level is >= 6 and <= 18 && data[0x4fce] == 1 && world.MapObjects.Count == 0 &&
+        bool importedDescent = level is >= 6 and <= 19 && data[0x4fce] == 1 && world.MapObjects.Count == 0 &&
             floorCaches != null && Enumerable.Range(2, level - 2).All(floor =>
                 floorCaches.ContainsKey(ItemStore.Word(data, 0x3d9c + floor * 36)));
         bool generateSix = level == 6 && (data[0x4fce] == 0 || importedDescent) &&
@@ -72,7 +72,7 @@ internal static class EpisodeTwoGeneratedLevelBuilder
             ItemStore.Word(data, 0x3d98 + level * 36) == 15 && ItemStore.Read32(data, 0x4fca) == 0x8c03f420 &&
             items.NextHandle == 0x6b56 && items.Records.Count == 8 &&
             logicalHash == "6881d85ce2816fcad2a04299aaa9f90ac8a9d610d2d077bfb0f2b373d22f0985";
-        bool freshNineteen = level == 19 && data[0x4fce] == 0 && ItemStore.Word(data, 0x3d98 + level * 36) == 16;
+        bool generatedNineteen = level == 19 && (data[0x4fce] == 0 || importedDescent) && ItemStore.Word(data, 0x3d98 + level * 36) == 16;
         bool capturedLevelNineteen = level == 19 && seed == 0xee87675e &&
             ItemStore.Word(data, 0x3d98 + level * 36) == 16 && ItemStore.Read32(data, 0x4fca) == 0x7c2d45e4 &&
             items.NextHandle == 0x6c60 && items.Records.Count == 8 &&
@@ -105,7 +105,7 @@ internal static class EpisodeTwoGeneratedLevelBuilder
             17 or 18 when (data[0x4fce] == 0 || importedDescent) && ItemStore.Word(data, 0x3d98 + level * 36) == 15 => 64,
             17 when capturedLevelSeventeen => 64,
             18 when capturedLevelEighteen => 64,
-            19 when freshNineteen => 64,
+            19 when generatedNineteen => 64,
             19 when capturedLevelNineteen => 64,
             27 when data[0x4fce] == 0 && ItemStore.Word(data, 0x3d98 + level * 36) == 20 => 64,
             25 or 26 when data[0x4fce] == 0 && ItemStore.Word(data, 0x3d98 + level * 36) == 19 => 64,
@@ -125,7 +125,7 @@ internal static class EpisodeTwoGeneratedLevelBuilder
             (
             level == 15 && !capturedLevelFifteen || level == 16 && !capturedLevelSixteen || level == 17 && !capturedLevelSeventeen || level == 18 && !capturedLevelEighteen ||
                 level is >= 15 and <= 18 && ItemStore.Word(data, 0x3d98 + level * 36) != (level <= 16 ? 14 : 15)) ||
-            !(freshNineteen || freshTwenty) && (
+            !(generatedNineteen || freshTwenty) && (
             level == 19 && !capturedLevelNineteen || level == 20 && !capturedLevelTwenty ||
                 level is 19 or 20 && ItemStore.Word(data, 0x3d98 + level * 36) != 16) ||
             world.MapObjects.Count != world.ObjectHandles.Count ||
@@ -220,7 +220,7 @@ internal static class EpisodeTwoGeneratedLevelBuilder
                 16 when capturedLevelSixteen => EpisodeTwoSpecialRoomBuilder.ApplyLevelSixteenBaseRoom(image, data, items, objects, handles, ref random),
                 18 when data[0x4fce] == 0 || importedDescent => EpisodeTwoSpecialRoomBuilder.ApplyLevelEighteenBaseRoom(image, data, items, objects, handles, ref random),
                 18 when capturedLevelEighteen => EpisodeTwoSpecialRoomBuilder.ApplyLevelEighteenBaseRoom(image, data, items, objects, handles, ref random),
-                19 when freshNineteen => EpisodeTwoSpecialRoomBuilder.ApplyLevelNineteenBaseRoom(image, data, items, objects, handles, ref random),
+                19 when generatedNineteen => EpisodeTwoSpecialRoomBuilder.ApplyLevelNineteenBaseRoom(image, data, items, objects, handles, ref random),
                 19 when capturedLevelNineteen => EpisodeTwoSpecialRoomBuilder.ApplyLevelNineteenBaseRoom(image, data, items, objects, handles, ref random),
                 22 or 23 or 24 or 26 or 27 => EpisodeTwoSpecialRoomBuilder.ApplyBaseRoom(image, data, items, objects, handles, ref random, level),
                 21 => EpisodeTwoSpecialRoomBuilder.ApplyLevelTwentyOneRooms(image, data, items, objects, handles, ref random),
@@ -275,7 +275,7 @@ internal static class EpisodeTwoGeneratedLevelBuilder
         int room = 1;
         while (room < roomCount)
         {
-            if (!freshNineteen && level == 19 && room == 1 && random != 0x8028252b)
+            if (!generatedNineteen && level == 19 && room == 1 && random != 0x8028252b)
                 throw new NotSupportedException($"C2 level-nineteen first ordinary room begins at RNG 0x{random:x8}, expected native 0x8028252b.");
             ushort roomKind = Next(10);
             if (roomKind == 0)
