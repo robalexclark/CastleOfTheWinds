@@ -1493,3 +1493,17 @@ trapdoor cases in check_episode_two_staff_restart.py compare map and draw
 hashes and fresh-process persistence. A diagnostic sweep over all 60
 seconds of that minute and 32 movement paths completed without HTTP
 refusals. The sweep checks availability, not native parity for every path.
+
+### Level 6 room encounters
+
+The native replay now covers eight moves from shade-turn6.sav.gz to
+(24,5) at tick 3376. Species 14 reaches (19,3) and clears its target row
+while retaining column 19, just as species 10 retained column 40. The
+fresh sixth floor accepts that state for creatures using ordinary pursuit.
+The published Firefox movement check saves and reloads after move eight.
+
+Separate native comparisons cover attacks on the Manticore and Sneak
+Thief, a hit followed by the purse message, and two interrupted Searches.
+The second Search ends at tick 3476 with a fatal Manticore bite and -3 HP.
+An attack that ends the game or advances its deadline to the current
+tick completes that turn. The death branch is diagnostic only.

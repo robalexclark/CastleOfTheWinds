@@ -3693,6 +3693,7 @@ public sealed class EpisodeTwoStartSession
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshLevelEighteenMelee(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshLevelTwelveOrThirteenMelee(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshLevelTenMelee(Word(data, 0x96), targetRecord) ||
+                    data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshSixOpponent(Word(data, 0x96), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelSixPlayerMelee(
                         Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelElevenBullMan(
@@ -7044,7 +7045,11 @@ public sealed class EpisodeTwoStartSession
               Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] is 44 or 119 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] == 36 && actor[24] == 0xff && actor[25] < 64 ||
               (Word(data, 0x96) == 20 && actor[1] is 37 or 51 or 82 || Word(data, 0x96) == 21 && actor[1] == 82) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
-              (Word(data, 0x96), actor[1]) is (19, 15) or (17, 23) or (16, 95) or (15, 3) or (9, 12) or (8, 129) or (7, 104) or (6, 10) or (5, 8) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
+              (Word(data, 0x96), actor[1]) is (19, 15) or (17, 23) or (16, 95) or (15, 3) or (9, 12) or (8, 129) or (7, 104) or (5, 8) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
+              // The default pursuit step clears only the row on arrival. The next
+              // turn may still hold the previous column, including after a reload.
+              Word(data, 0x96) == 6 && data[0x4fce] == 0 && UsesRecoveredGeneratedActorHandler(actor) &&
+                  actor[24] == 0xff && actor[25] < Word(data, 0x0388) ||
               Word(data, 0x96) is 11 or 12 && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < Word(data, 0x038a) ||
               Word(data, 0x96) is >= 8 and <= 11 && data[0x4fce] == 0 && actor[1] == 83 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) is >= 5 and <= 11 && actor[1] is 20 or 30 or 94 or 105 && actor[24] == 0xff && actor[25] < 64 ||
@@ -7346,20 +7351,12 @@ public sealed class EpisodeTwoStartSession
                     actor[25] = data[0x4e23];
                     EpisodeTwoManticoreAttacks.Run(data, actor, image, messages);
                     due = BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14));
-                    return due > now;
+                    return data[0x4fce] == 4 || due >= now;
                 }
                 bool visible = VisibilityRules.HasLineOfSight(origin, player, point =>
                     (terrainDefinitions[0xf6 + data[0x0cf2 + (point.Y * 64 + point.X) * 3] * 4] & 0x40) == 0);
                 int playerCell = 0x0cf2 + (player.Y * 64 + player.X) * 3;
                 bool targetAvailable = distance < range || (data[playerCell + 1] & 4) != 0;
-                if (distance <= 1)
-                {
-                    if (!visible) return false;
-                    actor[24] = data[0x4e22];
-                    actor[25] = data[0x4e23];
-                    EpisodeTwoManticoreAttacks.Run(data, actor, image, messages);
-                    return true;
-                }
                 if (visible && targetAvailable)
                 {
                     actor[24] = data[0x4e22];

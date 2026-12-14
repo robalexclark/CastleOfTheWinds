@@ -49,8 +49,16 @@ TWENTY_ROUTES = {"--check-twenty-white": (5, 5, 4),
 NINETEEN_ROUTES = {"--check-nineteen-entry": (1,) * 10, "--check-nineteen-bear": (9,), "--check-nineteen-dragon": (5,)}
 EIGHTEEN_ROUTES = {"--check-eighteen-stair": (3, 4, 5, 2, 6, 6, 7), "--check-eighteen-speech": (5, 5), "--check-eighteen-king": (4, 5), "--check-eighteen-southeast": (4, 4, 4, 4),
                    "--check-eighteen-north": (1,), "--check-eighteen-east": (3, 3)}
+SHADE_TURNS = {
+    "--check-shade-search6": (4, 4, 4, 2, 2, 3, 5, 5, 42, 42),
+    "--check-shade-turn6": (4, 4, 4, 2, 2, 3, 5, 5),
+    "--check-shade-manticore6": (2,),
+    "--check-shade-stair6": (9,),
+    "--check-shade-thief6": (4, 4, 4, 8),
+    "--check-shade-purse6": (4, 4, 4, 3, 7),
+}
 SHADE_SIX = {
-    "--check-shade-turn6": (6, 2, 18, 3, 3176, 32),
+    **dict.fromkeys(SHADE_TURNS, (6, 2, 18, 3, 3176, 32)),
     "--check-shade-visible6": (6, 9, 22, 3, 3176, 37),
     "--check-shade-hidden6": (6, 9, 22, 3, 3176, 31),
     "--check-shade-follower6": (6, 14, 33, 3, 3176, 32),
@@ -1527,7 +1535,7 @@ run_code = '''        if C2_WRITER_PROBE:
                             y, x = cold_data[actor + 22:actor + 24]
                             index = cold_data[0xcf4 + (64 * y + x) * 3]
                             assert index and pointer_at(pointer_at(0x4a66 + 2 * index)) == actor
-                    if FRESH_CASE in SHADE_MELEE or FRESH_CASE == "--check-shade-turn6":
+                    if FRESH_CASE in SHADE_MELEE or FRESH_CASE in SHADE_TURNS:
                         offset = struct.unpack_from("<H", stream, 12)[0]
                         assert stream[offset+52:offset+60] == b"C2O1C2R1"
                         order = struct.unpack_from("<H", stream, 20)[0] - 256
@@ -1537,11 +1545,11 @@ run_code = '''        if C2_WRITER_PROBE:
                         assert {heap[h][0] for h in handles} == set(actors)
                         cpu.mem_write(data_base + roster + 4, struct.pack(f"<{count}H", *handles))
                         cpu.mem_write(data_base + 0x4fca, stream[offset+60:offset+64])
-                        if FRESH_CASE == "--check-shade-turn6":
+                        if FRESH_CASE in SHADE_TURNS:
                             # Seen bits from original 1088:03e0 at the Level 6 landing.
                             assert hashlib.sha256(stream).hexdigest() == "68ab95f71e0adf3874ab034a5e082b32fa4b0b16079ee19363b744c067877e3f"
                             seen = {(19, 1), (18, 1), (18, 2)}
-                            actions = (4, 4, 4)
+                            actions = SHADE_TURNS[FRESH_CASE]
                         else:
                             # CASTLE2 1088:03e0 marks these actors seen on the recorded landing.
                             assert hashlib.sha256(stream).hexdigest() == "88a25f278899e3681c3fe3068afb90bec74f51bc2831b2df6c7ef9c4b37dbc97"
@@ -1553,21 +1561,22 @@ run_code = '''        if C2_WRITER_PROBE:
                                 cpu.mem_write(data_base + actor + 11, bytes([cold_data[actor+11] | 1]))
                         turns = []
                         for action in actions:
-                            segment = segments[5]["address"]
+                            namespace["status_calls"].clear()
+                            segment = segments[4 if action == 42 else 5]["address"]
                             cpu.mem_write(data_base + 0xf800, struct.pack("<3H", 0xfff0, data_selector, action))
                             for reg, value in (("CS", segment >> 4), ("DS", data_selector),
                                                ("SS", data_selector), ("BP", 0xfc00), ("SP", 0xf800)):
                                 cpu.reg_write(namespace["UC_X86_REG_" + reg], value)
-                            cpu.emu_start(segment, data_base + 0xfff0, count=30000000)
+                            cpu.emu_start(segment + (0x4a4 if action == 42 else 0), data_base + 0xfff0, count=30000000)
                             assert cpu.reg_read(namespace["UC_X86_REG_CS"]) == data_selector
                             assert cpu.reg_read(namespace["UC_X86_REG_IP"]) == 0xfff0
                             after = bytes(cpu.mem_read(data_base, 65536))
-                            turns.append(dict(nativeLevel=level, sha256=hashlib.sha256(stream).hexdigest(),
+                            turns.append(dict(action=action, x=after[0x4e23], y=after[0x4e22], nativeLevel=level, sha256=hashlib.sha256(stream).hexdigest(),
                                 clock=struct.unpack_from("<I", after, 0x3d0a)[0], health=struct.unpack_from("<h", after, 0x4e02)[0],
                                 messages=[text for _, text in namespace["status_calls"]], rng=after[0x4fca:0x4fce].hex(),
                                 map=hashlib.sha256(after[0xcf2:0x3cf2]).hexdigest()))
                         result = turns[-1].copy()
-                        if len(turns) > 1:
+                        if FRESH_CASE in SHADE_TURNS:
                             result["turns"] = turns
                         print(json.dumps(result))
                         raise SystemExit(0)
@@ -2376,6 +2385,7 @@ exec(compile(source, str(source_path), "exec"), {
     "alternate_stair": alternate_stair,
     "SHADE_MELEE": SHADE_MELEE,
     "SHADE_SIX": SHADE_SIX,
+    "SHADE_TURNS": SHADE_TURNS,
     "throne_route": throne_route,
     "giant_route": giant_route,
 })

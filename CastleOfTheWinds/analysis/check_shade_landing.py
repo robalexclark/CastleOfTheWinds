@@ -58,20 +58,29 @@ def check_six():
 
 def check_southeast_turns():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-turn6.sav.gz').read_bytes())
-    turns = check_native_floor(saved, '--check-shade-turn6')['turns']
-    assert len(turns) == 3
+    for case, actions in [('search', '44422355SS'), ('turn', '44422355'), ('manticore', '2'), ('stair', '9'),
+                          ('thief', '4448'), ('purse', '44437')]:
+        turns = check_native_floor(saved, f'--check-shade-{case}6')['turns']
+        assert [t['action'] for t in turns] == [42 if k == 'S' else int(k) for k in actions]
+        replay_turns(saved, turns)
+
+
+def replay_turns(saved, turns):
     process, base = start_server()
     try:
         loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
         game = '/api/2/games/' + loaded['id']
-        for i, turn in enumerate(turns, 1):
+        for turn in turns:
             request(base, game + '/scene')
-            result = request(base, game + '/move', {'action': 4})
+            result = request(base, game + '/move', {'action': turn['action']})
             state = result['state']
-            assert (state['x'], state['y']) == (18 + i, 2 + i)
+            assert (state['x'], state['y']) == (turn['x'], turn['y'])
             assert (state['health'], state['clock']) == (turn['health'], turn['clock'])
-            assert not result['message'] and not turn['messages']
+            assert (result['message'] or '').splitlines() == turn['messages']
             assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == turn['map']
+            if state['health'] <= 0:
+                assert state['deathReason'] and turn is turns[-1]
+                break
             current = request(base, game + '/save', binary_response=True)
             offset = int.from_bytes(current[12:14], 'little') + 60
             assert current[offset:offset + 4].hex() == turn['rng']

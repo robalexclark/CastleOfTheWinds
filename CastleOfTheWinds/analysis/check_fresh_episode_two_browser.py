@@ -41,14 +41,17 @@ def run(package, folder, saved=None):
                 if expected is None:
                     return descend_from_shade(browser)
                 if expected == 'shade-turn6':
-                    for i in range(1, 4):
-                        browser.click('css selector', '[data-action="4"]')
+                    route = [(4, 19, 3), (4, 20, 4), (4, 21, 5), (2, 22, 4),
+                             (2, 23, 3), (3, 24, 3), (5, 24, 4), (5, 24, 5)]
+                    for i, (action, x, y) in enumerate(route, 1):
+                        browser.click('css selector', f'[data-action="{action}"]')
                         wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"),
-                                 'Southeast movement')
+                                 'Level 6 movement')
                         state = visible_state(browser)
-                        assert state['position'] == f'Column {18 + i}, row {2 + i}', state
+                        assert state['position'] == f'Column {x}, row {y}', state
                         assert state['clock'] == f'Clock {3176 + i * 25}' and state['health'] == 'Health 3/11'
-                        assert not browser.script("return document.querySelector('#message').textContent.trim()")
+                        message = browser.script("return document.querySelector('#message').textContent.trim()")
+                        assert message == ('The Smirking Sneak Thief missed you!' if i == len(route) else ''), message
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
                 if expected == 'shade-render5':
