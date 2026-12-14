@@ -9,7 +9,7 @@ coverage; its counts are not a percentage completion estimate for the game.
 | Workstream | Verified | Remaining proof |
 | --- | --- | --- |
 | Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
-| Episode II import | Prepared native page 15 import through Level 12 and restart | Level 13 onward and deep imported saves |
+| Episode II import | Prepared native page 15 import through Level 13 and restart | Level 13 combat onward and deep imported saves |
 | Episode II fresh | Controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Framework-dependent published smoke test | Offline help, browser equivalents and self-contained Linux x64 Firefox release |
@@ -79,6 +79,10 @@ The southern route reveals a secret door and triggers a mana glyph at
 (4,36). At tick 22775 both engines reach the stairs with 17 HP and 7 mana.
 CASTLE2 loads the Level 12 arrival with twelve inactive caches and six
 linked actors. The map and RNG after stepping north match at tick 22825.
+The western route reaches the stairs with 7 HP and 7 mana at tick 23675.
+CASTLE2 loads the Level 13 arrival with thirteen inactive caches and thirteen
+linked actors. After stepping south, map, RNG, health and mana match at tick
+23725. Moving north still encounters an unsupported species 109 attack.
 This is a prepared import and does not establish an earned winner.
 
 ## Historical reports (process IDs and run states below are archival)
