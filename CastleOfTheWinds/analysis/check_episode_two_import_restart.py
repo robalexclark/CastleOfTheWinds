@@ -1,4 +1,4 @@
-"""Prepared native page-15 import through the Shade to Levels 4 through 17 with restarts."""
+"""Prepared native page-15 import through the Shade to Levels 4 through 18 with restarts."""
 import base64
 import hashlib
 
@@ -575,15 +575,16 @@ def check_blade(base, other, sixteen):
     assert state['mana'] == native['mana'] == 2
     assert_matches_native(base, game, state, native, 31375, health=5)
     check_red_dragon(other, seventeen)
-    check_slow_glyph(base, other, seventeen)
+    check_level_seventeen(base, other, seventeen, '--check-import-slow17', 'HH1187887767777777777777778222287777777788888S777111111111111111111111111')
+    check_level_seventeen(base, other, seventeen, '--check-import-west17', 'HH1187887767777777777777778222287777777788888S7777777111111')
 
 
-def check_slow_glyph(base, other, seventeen):
-    native = check_native_floor(seventeen, '--check-import-slow17')
+def check_level_seventeen(base, other, seventeen, option, commands):
+    native = check_native_floor(seventeen, option)
     game = '/api/2/games/' + request(base, '/api/2/games/load', seventeen, 'application/octet-stream')['id']
     landing = None
     messages = []
-    for command, turn in zip("HH1187887767777777777777778222287777777788888S777111111111111111111111111", native['combat'], strict=True):
+    for command, turn in zip(commands, native['combat'], strict=True):
         if command == 'H':
             result = request(base, game + '/spells/cast', {'index': 0})
             messages.extend(result['messages'])
@@ -602,9 +603,24 @@ def check_slow_glyph(base, other, seventeen):
             compare(base, game, other, landing)
         else:
             request(base, game + '/scene')
-    assert landing and (state['x'], state['y'], state['clock'], state['health']) == (8, 13, 34053, 17)
-    assert messages == ['You feel healthier!', 'You feel healthier!', 'You trigger a hidden glyph!',
-                        'You find a secret door!', 'You trigger a hidden glyph!', 'You feel slower']
+    expected = ['You feel healthier!', 'You feel healthier!', 'You trigger a hidden glyph!', 'You find a secret door!']
+    if option == '--check-import-slow17':
+        assert landing and (state['x'], state['y'], state['clock'], state['health']) == (8, 13, 34053, 17)
+        assert messages == expected + ['You trigger a hidden glyph!', 'You feel slower']
+        return
+    assert messages == expected
+    assert (state['x'], state['y'], state['clock'], state['health'], state['mana']) == (4, 31, 33475, 17, 0)
+    arrival = request(base, game + '/move', {'action': 10})['state']
+    assert (arrival['level'], arrival['x'], arrival['y'], arrival['clock']) == (18, 51, 45, 33500)
+    eighteen = request(base, game + '/save', binary_response=True)
+    native = check_native_floor(eighteen, '--check-import-eighteen')
+    landing = '/api/2/games/' + request(other, '/api/2/games/load', eighteen, 'application/octet-stream')['id']
+    compare(base, game, other, landing)
+    for host, session in ((base, game), (other, landing)):
+        assert request(host, session + '/move', {'action': 5})['moved']
+    state = compare(base, game, other, landing)
+    assert state['mana'] == native['mana'] == 0
+    assert_matches_native(base, game, state, native, 33525, health=17)
 
 
 def check_red_dragon(base, seventeen):
@@ -831,7 +847,7 @@ def check():
             stop_server(second)
     finally:
         stop_server(process)
-    print('PASS prepared Episode II import, Level 4 Bandit, Level 5 native movement, cached stair round trip and Level 6 through 17 restarts')
+    print('PASS prepared Episode II import, Level 4 Bandit, Level 5 native movement, cached stair round trip and Level 6 through 18 restarts')
 
 
 if __name__ == '__main__':

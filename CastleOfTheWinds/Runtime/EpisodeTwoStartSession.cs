@@ -1888,7 +1888,7 @@ public sealed class EpisodeTwoStartSession
                 if (cachedStair.DestinationLevel == 6) ResumeLevelSix();
                 return arrival;
             }
-            if (currentLevel is 8 or 9 or >= 12 and <= 16 && data[0x4fce] == 1 && action == 10 &&
+            if (currentLevel is 8 or 9 or >= 12 and <= 17 && data[0x4fce] == 1 && action == 10 &&
                 EpisodeTwoGeneratedStairRules.FindConnection(data, action) is { } descent && descent.DestinationLevel == currentLevel + 1)
                 return MoveGeneratedDungeonStair(action);
             if (coldStartConnector && currentLevel is >= 13 and <= 20 && action is >= 1 and <= 8)
@@ -4733,7 +4733,7 @@ public sealed class EpisodeTwoStartSession
             capturedLevelTenReturnDown && capturedLevelTenReturnDataSha256 ==
                 Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0xD000))) &&
             capturedLevelTenReturnHeapSha256 == HashWorldHeap(world);
-        bool importedLowerDescent = connection.DestinationLevel is >= 7 and <= 17 &&
+        bool importedLowerDescent = connection.DestinationLevel is >= 7 and <= 18 &&
             connection.DestinationLevel == Word(data, 0x96) + 1 && data[0x4fce] == 1 && action == 10 && completeObjectTable &&
             Enumerable.Range(2, connection.DestinationLevel - 3).All(floor =>
                 generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + floor * 36)));
@@ -5306,7 +5306,7 @@ public sealed class EpisodeTwoStartSession
             else if (species118Turn && due >= now)
                 continue;
             else if ((coldStartConnector || Word(data, 0x96) is 14 or 16 or 17 && data[0x4fce] is 0 or 4 ||
-                     stairArrival && Word(data, 0x96) == 18 && data[0x4fce] == 0) && (Word(data, 0x0096), actor[1], actor.Length) is (14, 0, 38) or (15 or 16 or 17, 22, 42) or
+                     stairArrival && Word(data, 0x96) == 18 && data[0x4fce] <= 1) && (Word(data, 0x0096), actor[1], actor.Length) is (14, 0, 38) or (15 or 16 or 17, 22, 42) or
                      (18, 23 or 132, 42) or (19, 121, 42) or (20, 133, 42) &&
                      Word(actor, 10) is 14 or 0x10e && due <= now &&
                      Word(actor, 24) == ushort.MaxValue && (Word(actor, 8) == 0 || items.Records.ContainsKey(Word(actor, 8))) &&
@@ -5377,7 +5377,7 @@ public sealed class EpisodeTwoStartSession
             else if (due >= now && (levelTenArrival && actor[1] is 22 or 23 or 96 ||
                      levelTenArrival && actor[1] == 0 && (actor[10] & 1) == 0 ||
                      Word(data, 0x96) == 21 && data[0x4fce] == 0 && actor[1] is 0 or 23 or 121 ||
-                     stairArrival && Word(data, 0x96) == 18 && data[0x4fce] == 0 && actor[1] is 23 or 132 && (actor[10] & 1) == 0 ||
+                     stairArrival && Word(data, 0x96) == 18 && data[0x4fce] <= 1 && actor[1] is 23 or 132 && (actor[10] & 1) == 0 ||
                      stairArrival && Word(data, 0x96) is 11 or 12 or 14 or 16 or 17 && data[0x4fce] == 0 && actor[1] is 0 or 5 or 22 or 23 or 118 ||
                      Word(data, 0x96) == 12 && data[0x4fce] == 0 && actor[1] == 22 && (actor[10] & 1) != 0))
             {
@@ -5401,7 +5401,7 @@ public sealed class EpisodeTwoStartSession
                 ItemStore.Put32(actor, 14, now);
             else if (Word(data, 0x96) is 21 or 24 or 27 && data[0x4fce] == 0 && actor[1] == 0 && (actor[10] & 1) == 0)
                 ItemStore.Put32(actor, 14, now);
-            else if (Word(data, 0x96) == 18 && data[0x4fce] == 0 && actor[1] == 132 && due >= now)
+            else if (Word(data, 0x96) == 18 && data[0x4fce] <= 1 && actor[1] == 132 && due >= now)
                 continue;
             else if (IsCapturedEvilWarriorAdjacentShadow(data, actor, due, now))
             {

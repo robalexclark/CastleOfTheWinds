@@ -9,7 +9,7 @@ coverage; its counts are not a percentage completion estimate for the game.
 | Workstream | Verified | Remaining proof |
 | --- | --- | --- |
 | Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
-| Episode II import | Prepared native page 15 import through Level 17 and restart | Level 17 traversal onward and deep imported saves |
+| Episode II import | Prepared native page 15 import through Level 18 and restart | Level 18 traversal onward and deep imported saves |
 | Episode II fresh | Controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Self-contained Linux x64 preview, both episodes in Firefox with searchable offline help | Complete campaign validation |
@@ -146,6 +146,11 @@ target row. Search reveals the west door at tick 33125. The glyph at
 (8,31) slows movement to 37 ticks per tile. A separate process reloads
 that save and agrees through (8,13) at tick 34053 with 17 HP. The next
 diagonal tile is a trapdoor. Its Level 20 destination is still unsupported.
+Continuing west from the secret door instead reaches (4,31) at tick 33475
+with 17 HP and zero mana. The descent lands at (51,45) on Level 18.
+CASTLE2 loads all eighteen inactive caches and eleven linked actors.
+After restoring turn order and RNG, the southward move matches both C#
+processes at tick 33525, including the map, health, mana and RNG.
 The western route reaches the stairs with 7 HP and 7 mana at tick 23675.
 CASTLE2 loads the Level 13 arrival with thirteen inactive caches and thirteen
 linked actors. After stepping south, map, RNG, health and mana match at tick
