@@ -54,6 +54,13 @@ map, health, clock and RNG match CASTLE2 at tick 14350. CASTLE2 loads the
 Level 9 save with nine cached floors and seven linked actors. The C# scene
 and southward step match after reload. A separate Level 8 to 7 to 8 round
 trip checks both cached floors with saves and reloads.
+On the Level 9 landing at (44,52), four attacks against the Shadow end in
+death at tick 14575 in both engines. The test covers saves before and after
+painting the creature. Returning upstairs instead brings the Shadow along.
+After the lightning glyph and a search, the Level 8 map, position, health,
+clock and RNG agree at tick 15500. Continuing on Level 8 before the first
+descent also permits the stairs at (14,11). CASTLE2 loads this alternate
+Level 9 landing at (45,24) with 15 HP and seven linked actors.
 This is a prepared import and does not establish an earned winner.
 
 ## Historical reports (process IDs and run states below are archival)

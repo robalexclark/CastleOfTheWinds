@@ -179,7 +179,12 @@ def check_eight(base, game, saved, native):
         arrival = request(other, path + '/move', {'action': 10})['state']
         assert (arrival['level'], arrival['clock'], arrival['health']) == (9, 14375, 12)
         nine = request(other, path + '/save', binary_response=True)
-        check_native_floor(nine, '--check-import-nine')
+        check_shadow(base, nine)
+        # Rendering marks visible creatures as seen. Exercise both saved flag states.
+        request(other, path + "/scene")
+        seen = request(other, path + "/save", binary_response=True)
+        assert seen != nine
+        check_shadow(base, seen)
         restored = request(base, '/api/2/games/load', nine, 'application/octet-stream')
         landing = '/api/2/games/' + restored['id']
         compare(other, path, base, landing)
@@ -187,6 +192,22 @@ def check_eight(base, game, saved, native):
             assert request(host, session + '/move', {'action': 5})['moved']
         after = compare(other, path, base, landing)
         assert (after['clock'], after['health'], after['x'], after['y']) == (14400, 13, 44, 53)
+        # Continue the live Level 8 branch to the other stairs before descending.
+        for command in "22228777777777666S77787777777888S766668":
+            state = request(base, game + '/move', {'action': 42 if command == 'S' else int(command)})['state']
+            request(base, game + '/scene')
+        assert (state['x'], state['y'], state['clock']) == (14, 11, 16525)
+        arrival = request(base, game + '/move', {'action': 10})['state']
+        assert (arrival['level'], arrival['health'], arrival['clock']) == (9, 15, 16550)
+        alternate = request(base, game + '/save', binary_response=True)
+        check_native_floor(alternate, '--check-import-alternate')
+        restored = request(other, '/api/2/games/load', alternate, 'application/octet-stream')
+        landing = '/api/2/games/' + restored['id']
+        compare(base, game, other, landing)
+        for host, session in ((base, game), (other, landing)):
+            assert request(host, session + '/move', {'action': 1})['moved']
+        after = compare(base, game, other, landing)
+        assert (after['clock'], after['x'], after['y']) == (16575, 45, 23)
         # Revisit both cached floors on a separate branch of the arrival save.
         branch = request(other, '/api/2/games/load', saved, 'application/octet-stream')
         stairs = '/api/2/games/' + branch['id']
@@ -198,6 +219,50 @@ def check_eight(base, game, saved, native):
             compare(other, stairs, base, '/api/2/games/' + restored['id'])
     finally:
         stop_server(process)
+
+
+def check_shadow(base, saved):
+    def branch():
+        loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
+        return '/api/2/games/' + loaded['id']
+
+    native = check_native_floor(saved, '--check-import-nine')
+    fight = branch()
+    for health in (10, 6, 1, -4):
+        state = request(base, fight + '/move', {'action': 1})['state']
+        assert state['health'] == health
+        request(base, fight + '/scene')
+    assert state['deathReason'] == 'Killed by a Shadow'
+    assert state['clock'] == native['clock'] == 14575
+    assert state['health'] == native['health']
+    assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == native['map']
+
+    retreat = branch()
+    for command in "5555555557777":
+        state = request(base, retreat + '/move', {'action': int(command)})['state']
+        request(base, retreat + '/scene')
+    assert (state['x'], state['y'], state['clock']) == (40, 61, 14700)
+
+    stairs = branch()
+    for command in "9222287777777776":
+        state = request(base, stairs + '/move', {'action': int(command)})['state']
+        request(base, stairs + '/scene')
+    assert (state['level'], state['clock']) == (8, 14775)
+    before = request(base, stairs + '/save', binary_response=True)
+    native = check_native_floor(before, '--check-import-lightning')
+    for command in "66S77":
+        step = request(base, stairs + '/move', {'action': 42 if command == 'S' else int(command)})
+        state = step['state']
+        request(base, stairs + '/scene')
+        if state['clock'] == 14800:
+            assert 'Lightning' in step['message'] and state['health'] == 8
+    assert state['clock'] == native['clock'] == 15500
+    assert state['health'] == native['health'] == 9
+    assert [state['y'], state['x']] == native['position'] == [12, 32]
+    assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == native['map']
+    result = request(base, stairs + '/save', binary_response=True)
+    offset = int.from_bytes(result[12:14], 'little')
+    assert result[offset+60:offset+64].hex() == native['rng']
 
 
 def check():
