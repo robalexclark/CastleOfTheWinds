@@ -1863,7 +1863,7 @@ public sealed class EpisodeTwoStartSession
                     world.MapObjects.TryGetValue(index, out var occupant) && Word(occupant, 0) != 0)
                     return BumpGeneratedFloorMelee(CloneWorld(world), index);
             }
-            if (data[0x4fce] == 0 && (currentLevel == 12 && action == 9 && Word(data, 0x3d9c + 11 * 36) == 0 ||
+            if (data[0x4fce] == 0 && (currentLevel is 11 or 12 && action == 9 && Word(data, 0x3d9c + (currentLevel - 1) * 36) == 0 ||
                 currentLevel is 8 or 11 && action == 10 ||
                 currentLevel is >= 12 and <= 26 && action == 10 && Word(data, 0x3d9c + (currentLevel + 1) * 36) == 0 || currentLevel is 9 or 10 && action is 9 or 10))
                 return MoveGeneratedDungeonStair(action);
@@ -4221,7 +4221,7 @@ public sealed class EpisodeTwoStartSession
         }
         // Native runs the due actor turns before the day-rollover poison tick, so the scorpion's inserted
         // type32 poison is expanded in the same boundary that ends the melee turn.
-        bool freshDeepMelee = Word(data, 0x0096) is 10 or 11 or 12 or 16 or 19 or 27 && data[0x4fce] == 0;
+        bool freshDeepMelee = Word(data, 0x0096) is 9 or 10 or 11 or 12 or 16 or 19 or 27 && data[0x4fce] == 0;
         bool deferCalendarForPoisonActors = (Word(data, 0x0096) == 5 || freshDeepMelee) && Word(data, 0x040c) != 0;
         Action<ushort>? advanceTimedEffects = deferCalendarForPoisonActors ? days =>
         {
@@ -4229,7 +4229,7 @@ public sealed class EpisodeTwoStartSession
             TimedDamageQueue.Advance(data, items, 0x040c, days,
                 effect => EpisodeTwoCreatureAttackActions.ApplyTimedPoisonGas(data, image, effect));
         } : null;
-        if (deferCalendarForPoisonActors || freshDeepMelee && Word(data, 0x96) is 16 or 19 or 27)
+        if (deferCalendarForPoisonActors || freshDeepMelee && Word(data, 0x96) is 9 or 16 or 19 or 27)
         {
             if (elapsed != 0) data[0x4e2e] = 0;
             AdvanceCalendar(data, elapsed, dayEffectExpired: expiryMessages.Add,
@@ -4638,7 +4638,7 @@ public sealed class EpisodeTwoStartSession
             connection.DestinationLevel == Word(data, 0x0096) + 1 &&
             data[0x4fce] == 0 && completeObjectTable;
         if (connection.DestinationLevel is < 3 or > 6 && !capturedLevelSevenEntry && !capturedLevelSevenSouthwestEntry && !capturedLevelSevenReentry && !capturedSouthwestStairReentry &&
-            !freshLowerFloor && !(Word(data, 0x96) is 9 or 10 or 12 && connection.DestinationLevel == Word(data, 0x96) - 1 && data[0x4fce] == 0 && completeObjectTable) &&
+            !freshLowerFloor && !(Word(data, 0x96) is >= 9 and <= 12 && connection.DestinationLevel == Word(data, 0x96) - 1 && data[0x4fce] == 0 && completeObjectTable) &&
             !capturedLevelEightEntry && !capturedLevelNineDescent && !capturedLevelNineToTen && !capturedLevelTenToEleven &&
             !capturedLevelElevenToTen && !capturedLevelTenReturnToEleven && !capturedLevelElevenToTwelve &&
             !capturedLevelTwelveToThirteen && !capturedLevelThirteenToTwelve && !capturedLevelNineteenToTwenty)
@@ -4940,7 +4940,9 @@ public sealed class EpisodeTwoStartSession
         // The inherited object table can already be full on Level 12. Keep the
         // departing floor in its own cache before populating the next one.
         bool separateFloors = stairTransition && data[0x4fce] == 0 &&
-            (currentLevel == 12 && destinationLevel == 11 && destinationEntry is 2 or 3 ||
+            (currentLevel == 10 && destinationLevel == 9 && destinationEntry is 2 or 3 &&
+             generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 11 * 36)) ||
+             currentLevel is 11 or 12 && destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 ||
              currentLevel is >= 12 and <= 26 && destinationLevel == currentLevel + 1 && destinationEntry is 0 or 1 ||
              currentLevel is >= 13 and <= 27 && destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 &&
              generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + destinationLevel * 36)));
@@ -5186,7 +5188,7 @@ public sealed class EpisodeTwoStartSession
                     throw new NotSupportedException($"C2 species97 turn is unrecovered at ({actor[23]},{actor[22]}), flags 0x{ItemStore.Word(actor, 10):x4}, due 0x{due:x8}, world 0x{now:x8}, RNG 0x{ItemStore.Read32(data, 0x4fca):x8}.");
                 actorActive |= manticoreActive;
             }
-            else if (coldStartConnector && Word(data, 0x0096) == 15 && actor[1] == 118 &&
+            else if ((coldStartConnector && Word(data, 0x0096) == 15 || data[0x4fce] == 0 && Word(data, 0x96) == 11) && actor[1] == 118 &&
                      Word(actor, 24) == ushort.MaxValue && due >= now)
                 continue;
             else if ((coldStartConnector || Word(data, 0x96) is 14 or 16 or 17 && data[0x4fce] is 0 or 4 ||
@@ -5277,7 +5279,8 @@ public sealed class EpisodeTwoStartSession
                 actor[24] = data[0x4e22];
                 actor[25] = data[0x4e23];
             }
-            else if (actor[1] == 65 && (Word(actor, 10) == 5 || Word(data, 0x96) == 12 && Word(actor, 10) == 0x0105) && due < now &&
+            else if (actor[1] == 65 && (Word(actor, 10) == 5 ||
+                     Word(data, 0x96) == 9 && data[0x4fce] == 0 && Word(actor, 10) == 0x85 || Word(data, 0x96) == 12 && Word(actor, 10) == 0x0105) && due < now &&
                      actor.Length == 38 && actor[18] == 1 && actor[20] == 1 &&
                      actor.AsSpan(34) is [2, 6, 0, 0xa1] &&
                      (MovementRules.GetDistance(new(actor[23], actor[22]), actorTarget) == 1 ||
@@ -5404,7 +5407,7 @@ public sealed class EpisodeTwoStartSession
                  Word(data, 0x96) == 16 && data[0x4fce] == 0 && actor[1] == 21 ||
                  Word(data, 0x96) == 24 && data[0x4fce] == 0 && actor[1] is 21 or 135 ||
                  coldStartConnector && Word(data, 0x0096) is 11 or 17 && actor[1] == 21 ||
-                 coldStartConnector && Word(data, 0x0096) == 15 && actor[1] == 118 && Word(actor, 24) == ushort.MaxValue ||
+                 (coldStartConnector && Word(data, 0x0096) == 15 || data[0x4fce] == 0 && Word(data, 0x96) == 11) && actor[1] == 118 && Word(actor, 24) == ushort.MaxValue ||
                  (capturedLevelElevenSecondMove || capturedLevelElevenThirdMove || capturedLevelElevenThirdMoveBranch ||
                   capturedLevelElevenFourthMove || capturedLevelElevenFourthMoveBranch || capturedLevelTenReturnDown ||
                   capturedLevelElevenSecretRouteTurn) &&

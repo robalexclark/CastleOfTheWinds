@@ -93,7 +93,8 @@ internal static class EpisodeTwoDungeonTrapActions
             allowCapturedLevelSixPoisonGas && level == 6 && kind == 13 ||
             level is 8 or 9 && kind == 18 || level == 7 && kind == 16 || level == 8 && kind == 17 ||
             level == 18 && kind is 4 or 10 ||
-            (level == 20 || level == 11 && data[0x4fce] == 0) && kind == 6 ||
+            level == 20 && kind == 6 ||
+            level == 11 && data[0x4fce] == 0 && kind is 6 or 15 ||
             level == 14 && data[0x4fce] == 0 && kind == 19 ||
             level == 17 && data[0x4fce] == 0 && kind == 21 ||
             level == 13 && kind is 5 or 13 ||

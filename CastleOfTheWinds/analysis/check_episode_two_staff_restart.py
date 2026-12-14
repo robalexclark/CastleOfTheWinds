@@ -2435,6 +2435,28 @@ def check_helm_ascent(base, stream):
     for key in ('level', 'clock', 'health', 'x', 'y', 'map', 'bag'):
         assert restored[key] == arrival[key], key
 
+    # The first Search misses the hidden door. The second reveals the east passage.
+    route = [2, 2] + [3] * 13 + [4] + [3] * 13 + [42, 42] + [3] * 5 + [5] * 11 + [9]
+    ten, arrival = check_helm_floor(base, eleven, 11, route,
+        '80ccc3300b340bcafd266c509f10b921edcaaecd4524aa526c785d821ce6e6cb')
+    assert (arrival['clock'], arrival['health'], arrival['x'], arrival['y']) == (86790, 22, 46, 49)
+    _, restored = load_floor(base, ten)
+    for key in ('level', 'clock', 'health', 'x', 'y', 'map', 'bag'):
+        assert restored[key] == arrival[key], key
+
+    nine, arrival = check_helm_floor(base, ten, 10, '1888243333333333343221119',
+        '0e7a906a0125615af6d48a1010903abf2359a7dd670b3eeab883d90a39b73f49')
+    assert (arrival['clock'], arrival['health'], arrival['x'], arrival['y']) == (87440, 22, 11, 14)
+    # The Slime survives both hits. The second exchange crosses the day boundary.
+    before, hurt = check_helm_floor(base, nine, 9, '223333',
+        'b9e099f4b57ef02b3072f8b17a34e81153a604bd4018fbd7d736fdbd957b3e12', ascend=False)
+    assert (hurt['clock'], hurt['health']) == (87640, 5)
+    game, _ = load_floor(base, before)
+    fatal = request(base, game + '/move', {'action': 3})['state']
+    assert (fatal['clock'], fatal['health'], fatal['deathReason']) == (87690, -1, 'Killed by a Goblin Fighter')
+    assert hashlib.sha256(base64.b64decode(fatal['map'])).hexdigest() == (
+        '867f240307be828d254704c784701da42635df02d1316326a1f754873737318b')
+
     # Earlier diagnostic landing before the dragon pursuit correction.
     alternate = gzip.decompress((Path(__file__).parent / 'fixtures/level20-dragons.sav.gz').read_bytes())
     assert hashlib.sha256(alternate).hexdigest() == 'c46f21141fc64786d8d95ab0998ce8c47bfb64b47a665c7444dc8de6c635bf1e'
