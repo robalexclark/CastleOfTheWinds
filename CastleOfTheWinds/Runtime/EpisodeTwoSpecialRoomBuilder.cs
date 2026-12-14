@@ -792,8 +792,13 @@ internal static class EpisodeTwoSpecialRoomBuilder
             byte tile = room.Template[entry + 2];
             int x = origin.X + room.Template[entry + 1], y = origin.Y + room.Template[entry];
             int cell = Cell(x, y);
-            if (value != 0 && data[cell + 2] != 0)
-                throw new NotSupportedException("C2 special-room decoration over an existing map object is not recovered.");
+            byte existing = data[cell + 2];
+            if (value != 0 && existing != 0 &&
+                (!objects.TryGetValue(existing, out byte[]? record) || record.Length != 8 ||
+                 !objectHandles.TryGetValue(existing, out ushort handle) ||
+                 handle != ItemStore.Word(data, 0x4a66 + existing * 2) ||
+                 !record.AsSpan().SequenceEqual(items.Record(handle))))
+                throw new InvalidDataException("C2 special-room decoration has an unresolved map object.");
             if (value == 0xff)
             {
                 int category = visibility[0xf7 + tile * 4];
@@ -832,11 +837,15 @@ internal static class EpisodeTwoSpecialRoomBuilder
             int cell = Cell(x, y);
             data[cell] = tile;
             if (value == 0) continue;
-            byte objectIndex = AllocateObject();
+            // Native 1038:22ee replaces the index and strands the previous record.
+            // Keep its links and overwrite only the decoration word.
+            byte objectIndex = data[cell + 2];
+            if (objectIndex == 0) objectIndex = AllocateObject();
             data[cell + 1] |= 1;
             if (data[cell] == 0x22) data[cell + 1] |= 0x10;
             data[cell + 2] = objectIndex;
             ItemStore.Put(objects[objectIndex], 4, value);
+            ItemStore.Put(items.Record(objectHandles[objectIndex]), 4, value);
         }
 
         int Cell(int x, int y)

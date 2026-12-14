@@ -1398,7 +1398,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoSpecialRoomBuilder.cs",
-      "sha256": "8993c1cc7a2abdb26343e896088ef71829b3785966ae7b6d985163d6bf3032e5",
+      "sha256": "c9b2c1067703b4328541db98dcead31f0951d269a8d872719abdf0357c20cf42",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

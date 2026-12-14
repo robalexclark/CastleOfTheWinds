@@ -3004,6 +3004,24 @@ public static class EpisodeTwoGeneratedRoomSelfTest
                     !store.Records.TryGetValue(pair.Key, out byte[]? record) || !record.AsSpan().SequenceEqual(pair.Value)) ||
                 ItemStore.Word(store.Record(allocatedHandle), 4) == 0)
                 throw new InvalidDataException($"C2 template{templateIndex} random decoration differs from original 1038:22ee: return {trace.GetProperty("nativeReturn").GetInt32()}, map object {data[cell + 2]}, stored value {(allocatedHandle == 0 ? 0 : ItemStore.Word(store.Record(allocatedHandle), 4))}, RNG {random:x8}/{trace.GetProperty("randomAfter").GetUInt32():x8}.");
+
+            // Reapply over an occupied tile. Link sentinels must survive the redraw.
+            byte indexBefore = data[cell + 2];
+            byte[] occupied = store.Record(allocatedHandle);
+            occupied[0] = 1;
+            occupied[2] = 2;
+            occupied[6] = 3;
+            byte[] expected = occupied.ToArray();
+            ItemStore.Put(occupied, 4, 0);
+            objects[indexBefore] = occupied.ToArray();
+            random = setup.GetProperty("seed").GetUInt32();
+            EpisodeTwoSpecialRoomBuilder.ApplyMap(image, data, store, objects, handles, asset,
+                new((short)originX, (short)originY), setup.GetProperty("light").GetInt32() != 0, ref random);
+            if (data[cell + 2] != indexBefore || !occupied.AsSpan().SequenceEqual(expected) ||
+                !objects[indexBefore].AsSpan().SequenceEqual(expected) ||
+                store.NextHandle != trace.GetProperty("nextHandleAfter").GetUInt16() ||
+                random != trace.GetProperty("randomAfter").GetUInt32())
+                throw new InvalidDataException($"C2 template{templateIndex} occupied decoration lost links or drifted.");
             replayed++;
         }
         if (replayed != 2) throw new InvalidDataException("C2 random special-room category5/category9 fixtures are incomplete.");

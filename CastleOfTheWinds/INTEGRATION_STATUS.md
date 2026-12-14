@@ -1424,3 +1424,16 @@ The preceding05c66fc0 source passed its full gate in875.7871685028076 seconds:
 publish checks. This additional controller correction needs its own combined
 gate before campaign admission. The registered8c90c84d attempt remains
 independent and its outcomes and budgets are preserved.
+
+### Episode II occupied decorations
+
+Repeating the native 1038:22ee placement for templates 12 and 17 on
+their own occupied cells changed map index 1 to 2 and allocated another
+record, leaving the previous one behind. The C# port intentionally reuses
+the validated index and handle to preserve links. It writes the decoration
+word at offset 4 in both the map and save heap. Subsequent allocation IDs
+can therefore differ. ReplayRandomSpecialRoomDecoration checks the original
+empty placement and repeats it with separate map and heap copies, link
+sentinels, unchanged allocation cursor and the same random draw. This
+isolates the refusal seen on the fresh Level 3 descent. The original
+system-clock run did not record a reproducible seed.
