@@ -1507,3 +1507,15 @@ Thief, a hit followed by the purse message, and two interrupted Searches.
 The second Search ends at tick 3476 with a fatal Manticore bite and -3 HP.
 An attack that ends the game or advances its deadline to the current
 tick completes that turn. The death branch is diagnostic only.
+
+### Level 6 south door
+
+From the same Firefox landing, southeast and seven south moves reach
+(19,10) at tick 3401 with 3 HP. Opening the door costs an extra 25 ticks.
+Firefox downloaded this position and reopened it in a fresh process.
+Continuing south is fatal at tick 3426 in CASTLE2. Attacking diagonally
+from (19,9) instead misses and leaves the player at -1 HP on the same
+tick. The fresh Level 6 melee path now recognizes the existing Carrion
+Creeper attack record. Turning east at (19,9) exposes an actor on terrain
+10 at (21,9). The scene check requests the final frame on surviving routes.
+These are landing regressions. The character has yet to reach Level 7.

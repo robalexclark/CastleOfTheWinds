@@ -40,18 +40,22 @@ def run(package, folder, saved=None):
                 assert message == f'Loaded {path.name}.', message
                 if expected is None:
                     return descend_from_shade(browser)
-                if expected == 'shade-turn6':
+                if expected in ('shade-turn6', 'shade-exit6'):
+                    south = expected == 'shade-exit6'
                     route = [(4, 19, 3), (4, 20, 4), (4, 21, 5), (2, 22, 4),
                              (2, 23, 3), (3, 24, 3), (5, 24, 4), (5, 24, 5)]
+                    if south:
+                        route = [(4, 19, 3)] + [(5, 19, y) for y in range(4, 11)]
                     for i, (action, x, y) in enumerate(route, 1):
                         browser.click('css selector', f'[data-action="{action}"]')
                         wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"),
                                  'Level 6 movement')
                         state = visible_state(browser)
                         assert state['position'] == f'Column {x}, row {y}', state
-                        assert state['clock'] == f'Clock {3176 + i * 25}' and state['health'] == 'Health 3/11'
+                        clock = 3176 + i * 25 + (25 if south and y >= 6 else 0)  # Open door
+                        assert state['clock'] == f'Clock {clock}' and state['health'] == 'Health 3/11'
                         message = browser.script("return document.querySelector('#message').textContent.trim()")
-                        assert message == ('The Smirking Sneak Thief missed you!' if i == len(route) else ''), message
+                        assert message == ('The Smirking Sneak Thief missed you!' if not south and i == len(route) else ''), message
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
                 if expected == 'shade-render5':
@@ -121,6 +125,8 @@ def check_southeast(package, output):
     path.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-turn6.sav.gz').read_bytes()))
     moved = run(package, output / 'southeast', (path, 'shade-turn6'))
     run(package, output / 'southeast-restart', moved)
+    exited = run(package, output / 'south', (path, 'shade-exit6'))
+    run(package, output / 'south-restart', exited)
 
 
 def check_landing(package, output):

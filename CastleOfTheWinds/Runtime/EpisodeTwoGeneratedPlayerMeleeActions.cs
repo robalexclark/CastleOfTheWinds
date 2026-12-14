@@ -144,7 +144,8 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
          actor[1] == 73 && actor[34..] is [2, 0, 0, 0x81]));
 
     internal static bool SupportsFreshSixOpponent(ushort level, ReadOnlySpan<byte> actor) =>
-        level == 6 && (actor.Length == 38 && actor[1] == 1 && actor[18] == 1 &&
+        level == 6 && (IsCarrionCreeper(actor) ||
+                       actor.Length == 38 && actor[1] == 1 && actor[18] == 1 &&
                        actor[34..] is [2, 0, 0, 0x81] ||
                        actor.Length == 42 && actor[1] == 97 && actor[18] == 2 &&
                        actor[34..] is [2, 0x28, 0, 0x32, 2, 0x2a, 0, 0x81]);

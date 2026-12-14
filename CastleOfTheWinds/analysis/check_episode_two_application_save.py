@@ -52,6 +52,9 @@ EIGHTEEN_ROUTES = {"--check-eighteen-stair": (3, 4, 5, 2, 6, 6, 7), "--check-eig
 SHADE_TURNS = {
     "--check-shade-search6": (4, 4, 4, 2, 2, 3, 5, 5, 42, 42),
     "--check-shade-turn6": (4, 4, 4, 2, 2, 3, 5, 5),
+    "--check-shade-creeper6": (4, 5, 5, 5, 5, 5, 5, 4),
+    "--check-shade-east6": (4, 5, 5, 5, 5, 5, 5, 3),
+    "--check-shade-exit6": (4, 5, 5, 5, 5, 5, 5, 5, 5),
     "--check-shade-manticore6": (2,),
     "--check-shade-stair6": (9,),
     "--check-shade-thief6": (4, 4, 4, 8),

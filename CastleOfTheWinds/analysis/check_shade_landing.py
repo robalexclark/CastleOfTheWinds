@@ -58,7 +58,8 @@ def check_six():
 
 def check_southeast_turns():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-turn6.sav.gz').read_bytes())
-    for case, actions in [('search', '44422355SS'), ('turn', '44422355'), ('manticore', '2'), ('stair', '9'),
+    for case, actions in [('east', '45555553'), ('creeper', '45555554'), ('exit', '455555555'),
+                          ('search', '44422355SS'), ('turn', '44422355'), ('manticore', '2'), ('stair', '9'),
                           ('thief', '4448'), ('purse', '44437')]:
         turns = check_native_floor(saved, f'--check-shade-{case}6')['turns']
         assert [t['action'] for t in turns] == [42 if k == 'S' else int(k) for k in actions]
@@ -81,6 +82,8 @@ def replay_turns(saved, turns):
             if state['health'] <= 0:
                 assert state['deathReason'] and turn is turns[-1]
                 break
+            if turn is turns[-1]:
+                request(base, game + '/scene')
             current = request(base, game + '/save', binary_response=True)
             offset = int.from_bytes(current[12:14], 'little') + 60
             assert current[offset:offset + 4].hex() == turn['rng']
