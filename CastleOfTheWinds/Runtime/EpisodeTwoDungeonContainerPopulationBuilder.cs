@@ -16,13 +16,7 @@ internal static class EpisodeTwoDungeonContainerPopulationBuilder
             ItemStore.Word(data, 0x0388) != Math.Min(64, 24 + level * 8) ||
             ItemStore.Word(data, 0x038a) != Math.Min(64, 24 + level * 8) || ItemStore.Word(data, 0x4d66) != 0 ||
             level == 6 && (depth != 9 || data[0x4fce] > 1) ||
-            level == 7 && !(depth == 10 && data[0x4fce] == 0 ||
-                depth == 10 && ItemStore.Read32(data, 0x4f64) == 0xee80d900 &&
-                random == 0x785ed97a && items.NextHandle == 0x62ca && items.Records.Count == 11 &&
-                items.LogicalStateSha256() == "5b5aff21f4398cf4ff1a71ee7708c76396060432f52017e03aabc3c1d2637159" ||
-                ItemStore.Read32(data, 0x4f64) == 0xee87675e && random == 0x932b9e72 &&
-                items.NextHandle == 0x62c6 && items.Records.Count == 9 &&
-                items.LogicalStateSha256() == "9dca8b59d1a619c105a0278ca3964e4197a5ecc7e289ac0185b58f6c4423fc98") ||
+            level == 7 && (depth != 10 || data[0x4fce] > 1) ||
             level == 8 && !(depth == 10 && data[0x4fce] == 0 ||
                 depth == 10 && ItemStore.Read32(data, 0x4f64 + 4) == 0xee80d900 &&
                 random == 0x0bee17dc && items.NextHandle == 0x6364 && items.Records.Count == 20 &&

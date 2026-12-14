@@ -9,7 +9,7 @@ coverage; its counts are not a percentage completion estimate for the game.
 | Workstream | Verified | Remaining proof |
 | --- | --- | --- |
 | Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
-| Episode II import | Prepared native page 15 import through Level 6 and restart | Level 7 onward and deep imported saves |
+| Episode II import | Prepared native page 15 import through Level 7 and restart | Level 8 onward and deep imported saves |
 | Episode II fresh | Controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Framework-dependent published smoke test | Offline help, browser equivalents and self-contained Linux x64 Firefox release |
@@ -38,6 +38,11 @@ at tick 8600 with six cached floors and twelve actor links. Continuous and
 restarted C# sessions render the same scene and step onto a potion at tick
 8625. Reload assigns new item handles, so the comparison checks unique
 nonzero handles within each session and compares all other ground item fields.
+Taking the east stair instead reaches Level 7 at tick 8650. CASTLE2 loads
+seven cached floors and eight linked actors. A northward step matches across
+a C# restart. A separate attempt to go upstairs on the occupied entry tile
+produces the same clock, player health, map and RNG as native combat at tick
+8700 after restoring the saved actor order and RNG.
 This is a prepared import and does not establish an earned winner.
 
 ## Historical reports (process IDs and run states below are archival)

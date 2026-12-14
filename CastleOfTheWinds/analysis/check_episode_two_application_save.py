@@ -49,7 +49,7 @@ TWENTY_ROUTES = {"--check-twenty-white": (5, 5, 4),
 NINETEEN_ROUTES = {"--check-nineteen-entry": (1,) * 10, "--check-nineteen-bear": (9,), "--check-nineteen-dragon": (5,)}
 EIGHTEEN_ROUTES = {"--check-eighteen-stair": (3, 4, 5, 2, 6, 6, 7), "--check-eighteen-speech": (5, 5), "--check-eighteen-king": (4, 5), "--check-eighteen-southeast": (4, 4, 4, 4),
                    "--check-eighteen-north": (1,), "--check-eighteen-east": (3, 3)}
-RESUME_SAVE = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] in (*LOWER_ROUTES, *TWENTY_TWO_ROUTES, *TWENTY_ONE_ROUTES, "--check-twenty-stair", "--check-twenty-staff", *TWENTY_ROUTES, *NINETEEN_ROUTES, *EIGHTEEN_ROUTES, "--check-level-two-resume", "--check-fresh-staff", "--check-level-three", "--check-fresh-town", "--check-fresh-corridor", "--check-fresh-encounter", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-import-six", "--check-import-five", "--check-import-four", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day", "--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-helm-shade", "--check-helm-town", "--check-eight-helm", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east", "--check-twelve-wight", "--check-thirteen-entry", "--check-twelve-follower", "--check-twelve-full", "--check-twenty-seven-entry", "--check-twenty-six-entry", "--check-twenty-five-entry", "--check-twenty-three-entry", "--check-twenty-four-entry", "--check-twenty-two-entry", "--check-twenty-one-entry", "--check-twenty-stair", "--check-twenty-staff", "--check-twenty-entry", "--check-nineteen-entry", "--check-eighteen-entry", "--check-seventeen-berserker", "--check-seventeen-bear", "--check-seventeen-entry", "--check-sixteen-entry", "--check-fifteen-entry", "--check-fifteen-west", "--check-fourteen-entry", "--check-fourteen-creeper", "--check-fourteen-glyph") else None
+RESUME_SAVE = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] in (*LOWER_ROUTES, *TWENTY_TWO_ROUTES, *TWENTY_ONE_ROUTES, "--check-twenty-stair", "--check-twenty-staff", *TWENTY_ROUTES, *NINETEEN_ROUTES, *EIGHTEEN_ROUTES, "--check-level-two-resume", "--check-fresh-staff", "--check-level-three", "--check-fresh-town", "--check-fresh-corridor", "--check-fresh-encounter", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-import-seven", "--check-import-six", "--check-import-five", "--check-import-four", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day", "--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-helm-shade", "--check-helm-town", "--check-eight-helm", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east", "--check-twelve-wight", "--check-thirteen-entry", "--check-twelve-follower", "--check-twelve-full", "--check-twenty-seven-entry", "--check-twenty-six-entry", "--check-twenty-five-entry", "--check-twenty-three-entry", "--check-twenty-four-entry", "--check-twenty-two-entry", "--check-twenty-one-entry", "--check-twenty-stair", "--check-twenty-staff", "--check-twenty-entry", "--check-nineteen-entry", "--check-eighteen-entry", "--check-seventeen-berserker", "--check-seventeen-bear", "--check-seventeen-entry", "--check-sixteen-entry", "--check-fifteen-entry", "--check-fifteen-west", "--check-fourteen-entry", "--check-fourteen-creeper", "--check-fourteen-glyph") else None
 FRESH_CASE = sys.argv[1] if RESUME_SAVE else None
 DEEP_ACTIONS = (LOWER_ROUTES | TWENTY_TWO_ROUTES | TWENTY_ONE_ROUTES | TWENTY_ROUTES | NINETEEN_ROUTES | EIGHTEEN_ROUTES).get(FRESH_CASE, (9,))
 gate_attack = FRESH_CASE == "--check-twenty-seven-gates"
@@ -816,7 +816,7 @@ run_code = '''        if C2_WRITER_PROBE:
             heap.clear(); namespace["global_blocks"].clear()
             # Use the generated-floor cold probe heap for the larger fresh Level 3 object graph.
             namespace["next_handle"], namespace["next_pointer"] = 0x6000, 0xD000 if FRESH_CASE in ("--check-fresh-staff", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day") else 0xF000
-            if FRESH_CASE in ("--check-import-six", "--check-import-five", "--check-import-four", "--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-helm-shade", "--check-helm-town", "--check-eight-helm", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east", "--check-twelve-wight", "--check-thirteen-entry", "--check-twelve-follower", "--check-twelve-full", "--check-twenty-seven-entry", "--check-twenty-six-entry", "--check-twenty-five-entry", "--check-twenty-three-entry", "--check-twenty-four-entry", "--check-twenty-two-entry", "--check-twenty-one-entry", "--check-twenty-stair", "--check-twenty-staff", "--check-twenty-entry", "--check-nineteen-entry", "--check-eighteen-entry", "--check-seventeen-entry", "--check-sixteen-entry", "--check-fifteen-entry", "--check-fifteen-west", "--check-fourteen-entry", "--check-fourteen-creeper", "--check-fourteen-glyph"):
+            if FRESH_CASE in ("--check-import-seven", "--check-import-six", "--check-import-five", "--check-import-four", "--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-helm-shade", "--check-helm-town", "--check-eight-helm", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east", "--check-twelve-wight", "--check-thirteen-entry", "--check-twelve-follower", "--check-twelve-full", "--check-twenty-seven-entry", "--check-twenty-six-entry", "--check-twenty-five-entry", "--check-twenty-three-entry", "--check-twenty-four-entry", "--check-twenty-two-entry", "--check-twenty-one-entry", "--check-twenty-stair", "--check-twenty-staff", "--check-twenty-entry", "--check-nineteen-entry", "--check-eighteen-entry", "--check-seventeen-entry", "--check-sixteen-entry", "--check-fifteen-entry", "--check-fifteen-west", "--check-fourteen-entry", "--check-fourteen-creeper", "--check-fourteen-glyph"):
                 # Use packed allocations from the first record. The fixed 512-byte slots
                 # for handles below 0x6060 leave too little space for these larger floors.
                 namespace["next_handle"], namespace["next_pointer"] = 0x6060, 0x7000
@@ -880,14 +880,17 @@ run_code = '''        if C2_WRITER_PROBE:
             cold_data = bytes(cpu.mem_read(data_base, 0x10000))
             if RESUME_SAVE:
                 assert stopped and file_position[0] == len(stream) and not namespace["status_calls"], (stopped, file_position[0], len(stream), namespace["status_calls"])
-                if FRESH_CASE in ("--check-import-four", "--check-import-five", "--check-import-six"):
+                if FRESH_CASE in ("--check-import-four", "--check-import-five", "--check-import-six", "--check-import-seven"):
                     assert cpu.reg_read(namespace["UC_X86_REG_AX"]) == 1
                     def ptr(offset):
                         return heap[struct.unpack_from("<H", cold_data, offset)[0]][0]
                     roster = ptr(0x4fd2)
                     count = struct.unpack_from("<H", cold_data, roster)[0]
                     actors = [ptr(roster + 4 + 2*i) for i in range(count)]
-                    if FRESH_CASE == "--check-import-six":
+                    if FRESH_CASE == "--check-import-seven":
+                        level, position, tick, stats, size = 7, (24, 45), 8650, (14, 17, 9, 9), 8
+                        digest = "16acf70ebd5dd58e9dfd0512543f67b20af68edb27afdd9a61ed9ae2c2e8575c"
+                    elif FRESH_CASE == "--check-import-six":
                         level, position, tick, stats, size = 6, (3, 53), 8600, (17, 17, 9, 9), 12
                         digest = "67988da109c018d02605452bc68ddec9602cfb080cf26301d6d7056c48dbf462"
                     elif FRESH_CASE == "--check-import-five":
@@ -903,7 +906,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     assert hashlib.sha256(cold_data[0xcf2:0x3cf2]).hexdigest() == digest
                     caches = {struct.unpack_from("<H", cold_data, 0x3d9c + i * 36)[0] for i in range(level)}
                     assert len(caches) == level and caches == set(namespace["global_blocks"])
-                    assert len(set(actors)) == count == size
+                    assert len(set(actors)) == count == size, count
                     for actor in actors:
                         y, x = cold_data[actor + 22:actor + 24]
                         index = cold_data[0xcf4 + (64 * y + x) * 3]
@@ -932,12 +935,12 @@ run_code = '''        if C2_WRITER_PROBE:
                                           "rng": after[0x4fca:0x4fce].hex(),
                                           "map": hashlib.sha256(after[0xcf2:0x3cf2]).hexdigest()}))
                         raise SystemExit(0)
-                    assert any(cold_data[a+1] == 2 and cold_data[a+22:a+24] == bytes((42, 36)) for a in actors)
+                    actor = next(a for a in actors if cold_data[a+22:a+24] == bytes(position))
+                    assert cold_data[actor+1] == (8 if level == 7 else 2)
                     # Only after verifying the original load, restore managed turn order and RNG.
                     offset = struct.unpack_from("<H", stream, 12)[0]
                     assert stream[offset+52:offset+60] == b"C2O1C2R1"
                     cpu.mem_write(data_base + 0x4fca, stream[offset+60:offset+64])
-                    actor = next(a for a in actors if cold_data[a+22:a+24] == bytes((42, 36)))
                     order = struct.unpack_from("<H", stream, 20)[0] - 256
                     assert stream[order] == count
                     handles = [struct.pack("<H", struct.unpack_from("<H", cold_data, ptr(0x4a66+i*2))[0] & 0xfffe) for i in stream[order+1:order+1+count]]
@@ -952,10 +955,14 @@ run_code = '''        if C2_WRITER_PROBE:
                     assert cpu.reg_read(namespace["UC_X86_REG_CS"]) == data_selector
                     assert cpu.reg_read(namespace["UC_X86_REG_IP"]) == 0xfff0
                     after = bytes(cpu.mem_read(data_base, 65536))
-                    assert after[0x96] == 4 and after[0x4e22:0x4e24] == bytes((42, 36))
-                    assert struct.unpack_from("<HH", after, actor+2) == (24, 24)
-                    assert struct.unpack_from("<H", after, actor+10)[0] == 0x487
-                    print(json.dumps({"nativeLevel": 4, "sha256": hashlib.sha256(stream).hexdigest(),
+                    assert after[0x96] == level and after[0x4e22:0x4e24] == bytes(position)
+                    if level == 4:
+                        assert struct.unpack_from("<HH", after, actor+2) == (24, 24)
+                        assert struct.unpack_from("<H", after, actor+10)[0] == 0x487
+                    else:
+                        assert struct.unpack_from("<HH", after, actor+2) == (2, 4)
+                        assert struct.unpack_from("<H", after, actor+10)[0] == 0x587
+                    print(json.dumps({"nativeLevel": level, "sha256": hashlib.sha256(stream).hexdigest(),
                                       "clock": struct.unpack_from("<I", after, 0x3d0a)[0],
                                       "health": struct.unpack_from("<h", after, 0x4e02)[0],
                                       "rng": after[0x4fca:0x4fce].hex(),
