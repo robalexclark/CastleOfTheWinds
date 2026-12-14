@@ -16,7 +16,7 @@ internal static class EpisodeTwoGeneratedLevelBuilder
         ushort level = ItemStore.Word(data, 0x0096);
         ushort width = ItemStore.Word(data, 0x0388), height = ItemStore.Word(data, 0x038a);
         string logicalHash = items.LogicalStateSha256();
-        bool importedDescent = level is >= 6 and <= 13 && data[0x4fce] == 1 && world.MapObjects.Count == 0 &&
+        bool importedDescent = level is >= 6 and <= 14 && data[0x4fce] == 1 && world.MapObjects.Count == 0 &&
             floorCaches != null && Enumerable.Range(2, level - 2).All(floor =>
                 floorCaches.ContainsKey(ItemStore.Word(data, 0x3d9c + floor * 36)));
         bool generateSix = level == 6 && (data[0x4fce] == 0 || importedDescent) &&
@@ -214,7 +214,7 @@ internal static class EpisodeTwoGeneratedLevelBuilder
                 10 when levelTen => ApplyLevelTenBaseRoom(),
                 12 when data[0x4fce] == 0 || importedDescent => EpisodeTwoSpecialRoomBuilder.ApplyLevelTwelveBaseRoom(image, data, items, objects, handles, ref random),
                 12 when capturedLevelTwelve => EpisodeTwoSpecialRoomBuilder.ApplyLevelTwelveBaseRoom(image, data, items, objects, handles, ref random),
-                14 when data[0x4fce] == 0 => EpisodeTwoSpecialRoomBuilder.ApplyLevelFourteenBaseRoom(image, data, items, objects, handles, ref random),
+                14 when data[0x4fce] == 0 || importedDescent => EpisodeTwoSpecialRoomBuilder.ApplyLevelFourteenBaseRoom(image, data, items, objects, handles, ref random),
                 14 when capturedLevelFourteen => EpisodeTwoSpecialRoomBuilder.ApplyLevelFourteenBaseRoom(image, data, items, objects, handles, ref random),
                 16 when data[0x4fce] == 0 => EpisodeTwoSpecialRoomBuilder.ApplyLevelSixteenBaseRoom(image, data, items, objects, handles, ref random),
                 16 when capturedLevelSixteen => EpisodeTwoSpecialRoomBuilder.ApplyLevelSixteenBaseRoom(image, data, items, objects, handles, ref random),

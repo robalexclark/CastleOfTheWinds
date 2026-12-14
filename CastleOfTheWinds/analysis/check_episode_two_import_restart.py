@@ -1,4 +1,4 @@
-"""Prepared native page-15 import through the Shade to Levels 4 through 13 with restarts."""
+"""Prepared native page-15 import through the Shade to Levels 4 through 14 with restarts."""
 import base64
 import hashlib
 
@@ -436,20 +436,39 @@ def check_southwest(base, other, twelve):
     arrival = request(base, game + '/move', {'action': 10})['state']
     assert (arrival['level'], arrival['x'], arrival['y'], arrival['clock']) == (13, 45, 24, 24100)
     saved = request(base, game + '/save', binary_response=True)
-    native = check_native_floor(saved, '--check-import-far')
-    restored = request(other, '/api/2/games/load', saved, 'application/octet-stream')
-    landing = '/api/2/games/' + restored['id']
+    for option, commands, endpoint in (
+            ('--check-import-far', "566677777777777765555555555666687777777788888SS777777711", (4, 35, 26675, 7)),
+            ('--check-import-glyph', "566677777777777765555555555666687777777788888SS7771111111111111111111111112345", (11, 14, 27225, 5))):
+        native = check_native_floor(saved, option)
+        restored = request(other, '/api/2/games/load', saved, 'application/octet-stream')
+        landing = '/api/2/games/' + restored['id']
+        if option == '--check-import-far':
+            branch = '/api/2/games/' + request(base, '/api/2/games/load', saved, 'application/octet-stream')['id']
+        else:
+            branch = game
+        compare(base, branch, other, landing)
+        for command, turn in zip(commands, native['combat'], strict=True):
+            for host, session in ((base, branch), (other, landing)):
+                result = request(host, session + '/move', {'action': 42 if command == 'S' else int(command)})
+                if turn['clock'] == 26425:
+                    assert result['message'] == 'You find a secret door!'
+                if option == '--check-import-glyph' and turn['clock'] == 26675:
+                    assert result['message'] == 'You trigger a hidden glyph!\nYou lose  Mana'
+            state = compare(base, branch, other, landing)
+            assert_matches_native(base, branch, state, turn, turn['clock'])
+        assert (state['x'], state['y'], state['clock'], state['mana']) == endpoint
+        assert state['mana'] == native['mana']
+    arrival = request(base, game + '/move', {'action': 10})['state']
+    assert (arrival['level'], arrival['x'], arrival['y'], arrival['clock']) == (14, 60, 41, 27250)
+    fourteen = request(base, game + '/save', binary_response=True)
+    native = check_native_floor(fourteen, '--check-import-fourteen')
+    landing = '/api/2/games/' + request(other, '/api/2/games/load', fourteen, 'application/octet-stream')['id']
     compare(base, game, other, landing)
-    commands = "566677777777777765555555555666687777777788888SS777777711"
-    for command, turn in zip(commands, native['combat'], strict=True):
-        for host, session in ((base, game), (other, landing)):
-            result = request(host, session + '/move', {'action': 42 if command == 'S' else int(command)})
-            if turn['clock'] == 26425:
-                assert result['message'] == 'You find a secret door!'
-        state = compare(base, game, other, landing)
-        assert_matches_native(base, game, state, turn, turn['clock'])
-    assert (state['x'], state['y'], state['clock']) == (4, 35, 26675)
-    assert state['mana'] == native['mana'] == 7
+    for host, session in ((base, game), (other, landing)):
+        assert request(host, session + '/move', {'action': 5})['moved']
+    state = compare(base, game, other, landing)
+    assert state['mana'] == native['mana'] == 5
+    assert_matches_native(base, game, state, native, 27275)
 
 
 def check_import_creeper(base, twelve):
@@ -583,7 +602,7 @@ def check():
             stop_server(second)
     finally:
         stop_server(process)
-    print('PASS prepared Episode II import, Level 4 Bandit, Level 5 native movement, cached stair round trip and Level 6 through 13 restarts')
+    print('PASS prepared Episode II import, Level 4 Bandit, Level 5 native movement, cached stair round trip and Level 6 through 14 restarts')
 
 
 if __name__ == '__main__':

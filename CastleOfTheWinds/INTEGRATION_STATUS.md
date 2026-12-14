@@ -9,7 +9,7 @@ coverage; its counts are not a percentage completion estimate for the game.
 | Workstream | Verified | Remaining proof |
 | --- | --- | --- |
 | Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
-| Episode II import | Prepared native page 15 import through Level 13 and restart | Level 13 traversal onward and deep imported saves |
+| Episode II import | Prepared native page 15 import through Level 14 and restart | Level 14 traversal onward and deep imported saves |
 | Episode II fresh | Controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Self-contained Linux x64 preview, both episodes in Firefox with searchable offline help | Complete campaign validation |
@@ -104,6 +104,12 @@ but retains column 25. Two searches reveal the secret door at (10,37).
 Every turn through (4,35) matches native clock, HP, map and RNG. At tick
 26675 the player has 17 HP and 7 mana. The next encounter is a Magma
 Elemental. The alternate northern passage contains a mana glyph at (8,31).
+The glyph takes mana from 7 to 5. At tick 27225 both engines reach the
+stairs at (11,14) with 17 HP and identical maps and RNG. CASTLE2 loads
+the Level 14 arrival at (60,41) with fourteen inactive caches and eleven
+linked actors. Live and restarted C# sessions render the same landing and
+southward step. Map, health, mana, clock and RNG match CASTLE2 at tick
+27275. The fifth move on the southwest route still rejects an occupied tile.
 The western route reaches the stairs with 7 HP and 7 mana at tick 23675.
 CASTLE2 loads the Level 13 arrival with thirteen inactive caches and thirteen
 linked actors. After stepping south, map, RNG, health and mana match at tick
