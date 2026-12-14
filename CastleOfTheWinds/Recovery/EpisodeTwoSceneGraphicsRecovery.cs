@@ -512,7 +512,9 @@ public static class EpisodeTwoSceneGraphicsRecovery
                 else
                 {
                     // 1088:08fa uses a blank backing for a mirrored actor on unexplored floor.
-                    short originY = level == 3 && !icon.Mirrored && cells[cell].Terrain == 1 && cells[cell].Flags == 32 ? (short)6 : (short)0;
+                    // Regenerated smaller floors retain off-map actors and use the unshifted repaint.
+                    short originY = level == 3 && !icon.Mirrored && cells[cell].Terrain == 1 &&
+                        cells[cell].Flags == 32 && !HasOffMapActors(world) ? (short)6 : (short)0;
                     draws.Add(new(1, icon.Mirrored ? (ushort)0x9000 : (ushort)0x9200, icon.X, icon.Y, 32, 32, PatternOriginY: originY));
                     if (cells[cell].Terrain != 34 && !(icon.Mirrored && cells[cell].Terrain is 32 or 33)) AddSymbol(draws, resources, tiles[0xf7 + cells[cell].Terrain * 4], icon.X, icon.Y);
                     draws.Add(icon);
