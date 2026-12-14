@@ -95,8 +95,8 @@ internal static class EpisodeTwoCreatureAttackActions
         bool iceDevilFreeze = actor[1] == 120 && kind == 4 && damageByte == 0x81 &&
             (flags, hitByte) is (4, 0) or (6, 6);
         bool iceball = actor[1] == 22 && flags == 4 && kind == 0x3d && hitByte == 0 && damageByte == 0xa1;
-        bool elementalBuffet = flags == 4 && kind == 0x40 && hitByte == 0 &&
-            (actor[1], damageByte) is (109, 0xa1) or (115, 0x81);
+        bool elementalBuffet = kind == 0x40 && hitByte == 0 &&
+            (actor[1], flags, damageByte) is (109, 4, 0xa1) or (115, 4, 0x81) or (112, 10, 0x61);
         bool globParalysis = actor[1] == 66 && flags == 1 && kind == 0x42 && hitByte == 0 && damageByte == 1;
         bool manticoreSpike = actor[1] == 97 && flags == 2 && kind == 0x3f && hitByte == 0 && damageByte == 0x66;
         bool creeperFlurry = actor[1] == 95 && descriptor is [2, 0, 0, 0x26];

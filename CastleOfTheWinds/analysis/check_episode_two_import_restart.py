@@ -630,18 +630,40 @@ def check_eighteen(base, other, eighteen):
     nineteen = request(base, game + '/save', binary_response=True)
     check_south_restart(base, game, other, nineteen, '--check-import-nineteen', 33650)
     check_northeast(base, other, nineteen)
+    check_water_elemental(base, other, nineteen)
 
 
-def check_northeast(base, other, nineteen):
-    native = check_native_floor(nineteen, '--check-import-stairs19')
-    game = '/api/2/games/' + request(base, '/api/2/games/load', nineteen, 'application/octet-stream')['id']
+def follow_import_route(base, saved, option, commands):
+    native = check_native_floor(saved, option)
+    game = '/api/2/games/' + request(base, '/api/2/games/load', saved, 'application/octet-stream')['id']
     messages = []
-    for command, turn in zip("22344333332111123333211118888888888111", native['combat'], strict=True):
+    for command, turn in zip(commands, native['combat'], strict=True):
         result = request(base, game + '/move', {'action': int(command)})
         messages.extend((result['message'] or '').splitlines())
         state = result['state']
         assert_matches_native(base, game, state, turn, turn['clock'], health=turn['health'])
         request(base, game + '/scene')
+    return game, state, messages
+
+
+def check_water_elemental(base, other, nineteen):
+    game, state, messages = follow_import_route(base, nineteen, '--check-import-west19',
+                                                '2234433333211112333321877777777777777777777777777787666888')
+    assert messages == ['You are hit by a dart!', 'The Water Elemental buffets you!']
+    assert (state['x'], state['y'], state['clock'], state['health']) == (4, 44, 35100, 4)
+    arrival = request(base, game + '/move', {'action': 10})['state']
+    assert (arrival['level'], arrival['x'], arrival['y'], arrival['clock']) == (20, 51, 45, 35125)
+    saved = request(base, game + '/save', binary_response=True)
+    landing, state, messages = follow_import_route(other, saved, '--check-import-west20', '4566')
+    assert not messages
+    assert (state['x'], state['y'], state['clock'], state['health']) == (50, 49, 35225, 4)
+    for action in (4, 5, 6, 6):
+        assert request(base, game + '/move', {'action': action})['moved']
+    compare(base, game, other, landing)
+
+
+def check_northeast(base, other, nineteen):
+    game, state, messages = follow_import_route(base, nineteen, '--check-import-stairs19', '22344333332111123333211118888888888111')
     assert messages == ['You are hit by a dart!']
     assert (state['x'], state['y'], state['clock'], state['health']) == (30, 30, 34625, 17)
     saved = request(base, game + '/save', binary_response=True)

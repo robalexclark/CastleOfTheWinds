@@ -16,9 +16,10 @@ internal static class EpisodeTwoCreatureAttackTextRecovery
         int type = kind >> 1;
         if (type == 32)
         {
-            if (species is not (109 or 115) || hits != 1 || repeats != 1)
+            if (species is not (109 or 112 or 115) || hits != 1 || repeats != 1)
                 throw new NotSupportedException("C2 elemental buffet text is recovered only for its captured single-hit attack.");
-            return species == 109 ? "The Air Elemental buffets you!" : "The Dust Elemental buffets you!";
+            string element = species switch { 109 => "Air", 112 => "Water", _ => "Dust" };
+            return $"The {element} Elemental buffets you!";
         }
         if (type == 33)
         {

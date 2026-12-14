@@ -167,6 +167,10 @@ On the northern route, opening the door at (49,10) draws a Stone Giant
 boulder at tick 35200. The next attack misses and the counterattack
 kills the player at tick 35250. The 22 moves match CASTLE2 with and
 without rendering, including the fall from 17 to 2 to -12 HP.
+The other Level 19 staircase is reachable after a Water Elemental
+buffet leaves 4 HP. CASTLE2 loads this alternate Level 20 landing
+with eleven linked actors. Four moves reach (50,49) at tick 35225
+in both the live and restarted sessions.
 The western route reaches the stairs with 7 HP and 7 mana at tick 23675.
 CASTLE2 loads the Level 13 arrival with thirteen inactive caches and thirteen
 linked actors. After stepping south, map, RNG, health and mana match at tick
