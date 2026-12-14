@@ -11,10 +11,12 @@
 #gameplay-options label{display:block;margin:12px 0}
 #character-details,#character-attributes{position:fixed;inset:8vh max(6vw,calc((100vw - 520px)/2));z-index:12;overflow:auto;padding:20px;background:#c0c0c0;border:3px outset white;box-shadow:4px 4px #244242}#character-details[hidden],#character-attributes[hidden]{display:none}#character-attributes{z-index:13}#character-details-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}#character-details-fields dd{margin:0}#character-details h2{font-size:18px}
 </style>
+<link rel="stylesheet" href="/help.css">
+<script defer src="/help.js"></script>
 </head>
 <body>
 <div class="window">
-<header><h1>Castle of the Winds — Reconstructed opening</h1><a href="/">Resource workbench</a></header>
+<header><h1>Castle of the Winds — Reconstructed opening</h1><a href="/">Resource workbench</a><button type="button" id="open-help" data-episode="1" aria-haspopup="dialog">Help (F1)</button></header>
 <main>
 <p><label for="load-save">Load native save <input id="load-save" type="file" accept=".sav,application/octet-stream"></label></p>
 <form id="creation">

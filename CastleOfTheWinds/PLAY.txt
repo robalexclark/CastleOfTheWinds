@@ -10,6 +10,10 @@ Keep the terminal open while playing. Open Firefox and choose an episode.
 Episode I    http://127.0.0.1:5080/play.html
 Episode II   http://127.0.0.1:5080/episode-two.html
 
+Press F1 or choose Help to search the original Windows manuals offline.
+Some Windows commands differ from the browser controls. Ordering information
+is historical only. Close Help or press Escape to return to the game.
+
 Save before quitting. Firefox downloads a .sav file. Keep a copy of earlier
 saves because some actions and later floors are still incomplete. To resume,
 start the game again and load the downloaded file in the appropriate episode.

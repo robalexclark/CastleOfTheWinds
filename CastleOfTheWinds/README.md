@@ -168,6 +168,12 @@ Export requires a new directory and writes episode-one `opening-map.json` and `o
 
 For a framework-dependent distribution, publish with `dotnet publish -c Release -p:GameDistribution=true -o <new-directory>`. The output contains the app, browser assets, and the supplied executables under `castwind/`; it omits the recovery test harness and debug symbols. Run the published app from that directory. If the game files are stored elsewhere, pass `--source /absolute/path/to/castwind`, containing `castle1/CASTLE1.EXE` and `castle2/CASTLE2.EXE`.
 
+### Offline help
+
+Press F1 or choose Help in either episode. Search checks the topic titles and text in that episode. Select a topic to read it and press Escape to return. The historical Windows commands may differ from the browser controls. Original order information is preserved as read-only text.
+
+The checked-in topic files come from the supplied CASTLE1.HLP and CASTLE2.HLP files. To regenerate them, put the `helpdeco` executable from [helpdeco revision 7852737](https://github.com/pmachapman/helpdeco/tree/785273788af17fde4fba7df7162d547f8645d7d8) on PATH and run `python3 analysis/export_winhelp.py`. This converter targets those two files only. It keeps paragraphs and inline bitmaps and replaces WinHelp navigation with a searchable list. Neither publishing nor playing needs helpdeco.
+
 ### Linux x64 preview
 
 From this project directory run `analysis/package-linux-x64.sh /absolute/path/to/new-directory` with the SDK, analysis venv and Firefox installed. The script archives a clean self-contained publish, extracts it and tests both episodes in Firefox before writing the archive and SHA-256 checksum. The test runs the game with an empty PATH and verifies the loaded runtime in the process memory map. Players only need the extracted folder and a compatible Linux desktop with Firefox. See [PLAY.txt](PLAY.txt).

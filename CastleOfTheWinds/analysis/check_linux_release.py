@@ -9,6 +9,35 @@ from check_browser_ending import Firefox, wait_for
 from check_episode_two_browser_controls import check as check_episode_two
 
 
+def check_help(browser, episode):
+    if episode == 1:
+        browser.command('WebDriver:ElementSendKeys', {
+            'id': browser.element('css selector', '#scene'), 'text': '\ue031'})
+    else:
+        browser.click('css selector', '#open-help')
+    count = 109 if episode == 1 else 128
+    wait_for(lambda: browser.script('return document.querySelector("#game-help[open] select")?.length') == count,
+             'Local help topics')
+
+    def search(term):
+        field = browser.element('css selector', '#game-help input')
+        browser.command('WebDriver:ElementClear', {'id': field})
+        browser.command('WebDriver:ElementSendKeys', {'id': field, 'text': term})
+
+    search('extra-dimensional portal')
+    assert browser.script('return document.querySelector("#game-help select").selectedOptions[0].text') == 'Phase Door'
+    search('Giant Ant' if episode == 1 else 'Ice Devil')
+    wait_for(lambda: browser.script('return document.querySelector("#game-help article img")?.naturalWidth'),
+             'Bestiary illustration')
+    search('Order Information')
+    assert browser.script('return document.querySelector("#game-help article strong").textContent').startswith('Historical')
+    assert not browser.script('return !!document.querySelector("#game-help article :is(a,button,input,form)")')
+    search('no-such-topic')
+    assert browser.script('return document.querySelector("#game-help select").length') == 0
+    browser.click('css selector', '#game-help button')
+    assert not browser.script('return document.querySelector("#game-help").open')
+
+
 def main(package):
     for name in ('castle1/CASTLE1.EXE', 'castle2/CASTLE2.EXE'):
         assert (package / 'castwind' / name).read_bytes() == (api.SOURCE / name).read_bytes()
@@ -40,6 +69,7 @@ def main(package):
                         state = api.request(base, prefix)['state']
                         cells = api.request(base, prefix + '/scene')['scene']['cells']
                         if not stage:
+                            check_help(browser, 1)
                             original, original_cells = state, cells
                             browser.click('css selector', '#save-game')
                             first = browser.download(set()).rename(folder.parent / 'episode-one.sav')
@@ -48,6 +78,8 @@ def main(package):
                             for key in ('area', 'x', 'y', 'clock', 'health', 'mana', 'attributes', 'level'):
                                 assert state[key] == original[key], key
                         second = check_episode_two(browser, base, second, None, False)
+                        if not stage:
+                            check_help(browser, 2)
                         print(f'PASS Firefox {browser.version} both episodes, stage {stage + 1}')
                     finally:
                         browser.close()

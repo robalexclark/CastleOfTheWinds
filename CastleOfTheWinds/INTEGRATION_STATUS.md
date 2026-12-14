@@ -12,7 +12,7 @@ coverage; its counts are not a percentage completion estimate for the game.
 | Episode II import | Prepared native page 15 import through Level 13 and restart | Level 13 traversal onward and deep imported saves |
 | Episode II fresh | Controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
-| Delivery | Self-contained Linux x64 preview, both episodes in Firefox | Offline help, browser equivalents and complete campaign validation |
+| Delivery | Self-contained Linux x64 preview, both episodes in Firefox with searchable offline help | Window and inventory arrangement controls and complete campaign validation |
 
 The last registered B/D0 at 8e6c933c is sealed as unmatched-stop. The early
 Phase Door scratch replay at 1512a174 ended on Level 14 after six town returns.
@@ -107,6 +107,15 @@ Episode I character and a Level 18 Episode II character. The latter also
 exercised Search, stairs and Ice Devil combat. Both inputs were prepared.
 The local archive SHA-256 is
 `2183259309799f6abc0651538541aa0d581edd7fa511223cf88cc67c0372bf68`.
+
+## Browser help
+
+The packaged Firefox check opens local help via F1 in Episode I and the Help
+button in Episode II. It checks 109 and 128 topics respectively, searches
+inside Phase Door, renders a bestiary bitmap and verifies that historical
+ordering text has no interactive ordering controls. The help index replaces
+the old WinHelp jumps. The historical instructions describe original features,
+including some that still need browser equivalents.
 
 ## Historical reports (process IDs and run states below are archival)
 

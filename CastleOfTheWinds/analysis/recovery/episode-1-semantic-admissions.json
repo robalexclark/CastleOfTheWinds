@@ -1873,7 +1873,7 @@
     },
     {
       "path": "wwwroot/episode-two.html",
-      "sha256": "a4f19c107bad765dc14df5c08c926e54fa77500b126fcbde286b4c01cce956ec",
+      "sha256": "f14f1687c53cc4932410f119acf13f10c9641f1cd4f8427ea93fffa173aa02e7",
       "review": "excluded",
       "notes": "Reviewed fatal scalar attribute4..7 merchant owner transition; prepared original-command comparisons pass and operation guards remain. Reviewed fatal world32/world106 and timed32 phase2 transition integration; strict prepared native comparisons pass and existing guards remain. Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1882,6 +1882,18 @@
       "sha256": "d44953e9beff3cbed3bb4805037c44f934ebcdc12545d6296cfb7aea767ce6b9",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "wwwroot/help.css",
+      "sha256": "28956c1b3bb8c053009f67eb0ecca4554c6aaaccb5dc8ef3ce478071b799223d",
+      "review": "reviewed",
+      "notes": "Local help presentation and topic filtering only. Episode selection chooses static text. No gameplay admission or session commands."
+    },
+    {
+      "path": "wwwroot/help.js",
+      "sha256": "94930dd23dc32b663779b765919bcf44ff5b8a55f000144a10cae8fcebe658eb",
+      "review": "reviewed",
+      "notes": "Local help presentation and topic filtering only. Episode selection chooses static text. No gameplay admission or session commands."
     },
     {
       "path": "wwwroot/index.html",
@@ -1897,7 +1909,7 @@
     },
     {
       "path": "wwwroot/play.html",
-      "sha256": "49316f260423dcbcf5411c023af9b348ab90a9ff130697d96efa36456bdb29cc",
+      "sha256": "36b58c0163064f9a671eda04c0056500a6c7ba6fa683c9192550d55bbb41a2d1",
       "review": "reviewed",
       "notes": "Reviewed revised player guidance and static controls, original command ids and creation attribute/difficulty domains; no captured route, fixture or oracle call. Reviewed request-scoped rest interruption and deferred input; request identity is session coordination, not gameplay-state admission."
     },

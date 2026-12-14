@@ -1,0 +1,18 @@
+#open-help { white-space: nowrap; }
+#game-help { width: min(54rem, 88vw); background: silver; border: 3px outset white; padding: .5rem; }
+#game-help::backdrop { background: #10282880; }
+#game-help h2 { margin: 0; font-size: 1.1rem; color: white; }
+#game-help label { display: inline-block; margin: .7rem; }
+#game-help input { width: min(22rem, 45vw); }
+#game-help > div { display: grid; grid-template-columns: 32% 1fr; gap: .5rem; margin-bottom: .5rem; }
+#game-help select, #game-help article { background: white; border: 2px inset white; min-width: 0; height: 52vh; box-sizing: border-box; }
+#game-help article { padding: 1rem; overflow: auto; line-height: 1.45; overflow-wrap: anywhere; }
+#game-help p { margin: 0 0 .65rem; white-space: pre-wrap; }
+#game-help p:first-child { color: navy; font-weight: bold; }
+#game-help img { float: left; margin: 0 .6rem .4rem 0; }
+#game-help strong { display: block; padding: .6rem; background: #fff2bd; margin-bottom: 1rem; }
+@media (max-width: 620px) {
+    #game-help > div { grid-template-columns: 100%; }
+    #game-help select { height: 16vh; }
+    #game-help article { height: 40vh; }
+}
