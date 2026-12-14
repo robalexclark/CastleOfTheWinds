@@ -54,6 +54,18 @@ scratch setup (`area20-reserve-b3500cc1`) failed to locate the executable
 before gameplay. Each run used a separate checkpoint copy. No acceptance
 attempt was registered or resumed.
 
+The follow-up `area20-return-cover-16c77284` used the same checkpoint and
+one load. After the local Level 19 return, the route now seeks cover inside
+the existing relocation loop when a ranged threat prevents a mana rest.
+POST 962 matched the baseline at (40,19), 36 HP and 21 mana. Shield was
+restored and the approach continued without another re-entry allowance.
+After town recovery, three Magic Arrows hit Hrungnir. At POST 3696 the
+player had 21 HP, 7 mana and a usable Elixir of Heal Medium Wounds at
+(15,10). Hrungnir had 73/90 HP at (25,16). Phase Door landed at (24,17).
+His hit killed the player at -3 HP, matching CASTLE1 at POST 3729.
+The diagnostic ended at 1,983 gameplay commands. This clears the earlier
+stop only. The replay still needs an earned ending and persistence proof.
+
 Keep D1–D3 reserved. A new window requires separate authorization after the
 replay and clean gate pass.
 

@@ -3898,6 +3898,14 @@ def finish_public_part_one(prefix,state):
                     unreachable_items.append((point,'no Phase Door or scroll available'))
                     break
             if state['deathReason'] or state['area']!=20:return blocked(f'death or floor transition relocating toward {label}')
+            # After a local Level 19 return, seek cover before spending the last boss retry.
+            if (boss_route and game_id in final_floor_retreat_resume_attempted and
+                    state['health']*4>=state['maximumHealth']*3 and state['mana']*2<state['maximumMana'] and
+                    not actor_within(prefix,state,1) and ranged_actor_can_interrupt_rest(prefix,state)):
+                walked=walk_to_final_floor_safe_recovery(prefix,state)
+                if walked is not None:
+                    state=walked
+                    if state['deathReason'] or state['area']!=20:return blocked('interrupted seeking cover after Hrungnir relocation')
             if (boss_route and (shield_recovery_required or state['health']*4<state['maximumHealth']*3 or
                                 state['mana']*4<state['maximumMana']*3) and
                     not actor_within(prefix,state,4) and not ranged_actor_can_interrupt_rest(prefix,state)):

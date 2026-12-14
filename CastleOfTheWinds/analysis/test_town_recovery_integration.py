@@ -1936,6 +1936,41 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         with self.assertRaisesRegex(StopIteration,'recovered before retry'):finish('/api/games/test',player)
         self.assertEqual(calls,['approach','health','mana','shield','approach'])
 
+    def test_recorded_manticore_landing_recovers_inside_relocation_budget(self):
+        # area20-baseline-b3500cc1, POST 925 through 962.
+        player=dict(area=20,x=36,y=9,mana=11,maximumMana=21,health=36,maximumHealth=36,
+                    deathReason=None,spells=[dict(index=i,canCast=True,manaCost=1) for i in (4,5)])
+        view=dict(width=64,height=64,cells=[],objects=[dict(position=dict(x=23,y=40),state=[134,99,0,0])])
+        calls=[]
+        def approach(*args,**kwargs):
+            calls.append(('approach',player['mana']))
+            if len(calls)>1:raise StopIteration('retry')
+        def phase(prefix):
+            player.update(x=37,y=16,mana=10)
+            return player
+        def cover(prefix,state):
+            calls.append('cover')
+            player.update(x=40,y=19)
+            return player
+        def recover(prefix,state):
+            calls.append('rest')
+            player.update(mana=21)
+            return player
+        def shield(prefix):
+            calls.append('shield')
+            player.update(mana=20)
+            return player
+        finish=actual('finish_public_part_one',
+            request=lambda path:dict(scene=view) if path.endswith('/scene') else dict(state=player),
+            actor_within=lambda *a:False,ranged_actor_can_interrupt_rest=lambda p,s:s['x']!=40,
+            collect_floor_healing=lambda p,s,l:s,http_request=lambda path:dict(state=dict(records={'25478':'104a5a005a00'})),
+            has_player_shield=lambda *a:'rest' not in calls,should_refresh_final_floor=lambda *a:False,
+            final_floor_refresh_attempted={'test'},final_floor_retreat_resume_attempted={'test'},
+            nearest_campaign_target_order=lambda targets,*a:list(targets),approach_target=approach,
+            cast_phase_door=phase,walk_to_final_floor_safe_recovery=cover,recover_safely=recover,cast_shield=shield)
+        with self.assertRaisesRegex(StopIteration,'retry'):finish('/api/games/test',player)
+        self.assertEqual(calls,[('approach',11),'cover','rest','shield',('approach',20)])
+
     def test_recorded_safe_landing_shields_before_unnecessary_mana_rest(self):
         with gzip.open(Path(__file__).with_name('fixtures')/'area20-safe-shield-before-interruption.json.gz','rt') as f:
             fixture=json.load(f)
