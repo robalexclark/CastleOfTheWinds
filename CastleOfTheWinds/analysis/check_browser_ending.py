@@ -227,14 +227,14 @@ def main():
             browser = Firefox(directory)
             browser.load(base, directory / 'container-windows.sav')
             assert browser.script('return document.querySelectorAll(".other-container").length') == 2
-            browser.click('css selector', '.other-container button')
+            browser.click('xpath', "(//section[@class='other-container']/button)[1]")
             wait_for(lambda: browser.script('return !!document.querySelector("#container-items button")'),
                      'Select parent pane containing the nested bag')
             browser.click('css selector', '#container-close')
             wait_for(lambda: browser.script('return document.querySelector("#container-inventory").hidden'),
                      'Close selected pane')
             assert browser.script('return document.querySelectorAll(".other-container").length') == 2
-            browser.click('css selector', '.other-container button')
+            browser.click('xpath', "(//section[@class='other-container']/button)[1]")
             wait_for(lambda: browser.script('return !document.querySelector("#container-inventory").hidden'),
                      'Select nested bag after closing its parent')
             assert browser.script('return document.querySelectorAll(".other-container").length') == 1
