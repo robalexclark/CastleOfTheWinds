@@ -28,6 +28,7 @@ def actual(name, **namespace):
         namespace.setdefault('training_actor_state',lambda *a:(None,None,None))
         namespace.setdefault('eligible_training_actor_profiles',lambda *a:[])
     if name=='finish_public_part_one':
+        namespace.setdefault('final_floor_retreat_resume_attempted',set())
         namespace.setdefault('stage_toward_final_boss',lambda prefix,state,handle:state)
         namespace.setdefault('final_floor_reentry_attempted',{'test'})
         namespace.setdefault('final_floor_last_retreat_attempted',{'test'})
@@ -1705,17 +1706,25 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         view=dict(width=64,height=64,cells=[],objects=[dict(position=dict(x=38,y=36),state=[60,96,0,0])])
         calls=[]
         def read(path):return dict(scene=view) if path.endswith('/scene') else dict(state=recovered)
-        def to_town(prefix,state):calls.append('town');return town
+        recover_on_way=False
+        def to_town(prefix,state,*,resume_final_floor):
+            calls.append(resume_final_floor)
+            return dict(state,mana=20) if recover_on_way and resume_final_floor else town
         finish=actual('finish_public_part_one',actor_within=lambda *a:False,
             collect_floor_healing=lambda prefix,state,level:state,request=read,
             http_request=lambda path:dict(state=dict(records={'24636':'104a5a005a00'},data='00')),
             has_player_shield=lambda *a:False,can_cast_training_bolt=lambda *a:False,
             should_refresh_final_floor=lambda *a:False,final_floor_refresh_attempted=set(),
             nearest_campaign_target_order=lambda targets,*a:list(targets),approach_target=lambda *a,**k:None,
-            retreat_to_town=to_town,is_recovery_town=lambda area:area==7,
+            retreat_to_town=to_town,is_recovery_town=lambda area:area==7,campaign_poison_requires_town=lambda *a:False,
             continue_public_campaign_from_floor=lambda prefix,state:('resumed',state['area']))
         with contextlib.redirect_stdout(io.StringIO()):result=finish('/api/games/test',initial)
-        self.assertEqual((result,calls),(('resumed',7),['town']))
+        self.assertEqual((result,calls),(('resumed',7),[True]))
+        recover_on_way=True;calls.clear()
+        with contextlib.redirect_stdout(io.StringIO()):result=finish('/api/games/test',initial)
+        self.assertEqual((result,calls),(('resumed',19),[True]))
+        with contextlib.redirect_stdout(io.StringIO()):result=finish('/api/games/test',initial)
+        self.assertEqual((result,calls),(('resumed',7),[True,False]))
         recovered['mana']=19;calls.clear()
         with contextlib.redirect_stdout(io.StringIO()):result=finish('/api/games/test',initial)
         self.assertEqual((result,calls),(('resumed',19),[]))
@@ -2238,6 +2247,30 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             approach_target=lambda *a,**k:(dict(player,x=1),view,1),avoid_hrungnir_stair_companion=avoid)
         with self.assertRaisesRegex(StopIteration,'checked stair follower'):finish('/api/games/test',player)
 
+    def test_recorded_level19_recovery_before_ascent(self):
+        # area20-early-1512a174, POSTs 458–465. Shield costs one mana after the rest.
+        for resume,poison,mana,expected in ((True,False,20,19),(False,False,20,7),
+                                            (True,True,20,7),(True,False,5,7)):
+            with self.subTest(resume=resume,poison=poison,mana=mana):
+                initial=dict(area=19,x=14,y=37,health=36,maximumHealth=36,mana=5,
+                             maximumMana=21,deathReason=None,spells=[])
+                recovered=dict(initial,y=40,mana=mana)
+                cells=[dict(terrain=1)]*(64*41)
+                cells[40*64+14]=dict(terrain=18)
+                scene=dict(width=64,cells=cells,objects=[])
+                def request(path,body=None):
+                    if path.endswith('/scene'):return dict(scene=scene)
+                    self.assertEqual(body,{'action':9})
+                    return dict(recovered,area=7)
+                retreat=actual('retreat_to_town',request=request,is_recovery_town=is_recovery_town,
+                    collect_floor_healing=lambda prefix,current,*a,**k:current,
+                    ready_healing_potion=lambda prefix,current:current,
+                    campaign_poison_requires_town=lambda *a:poison,
+                    approach_stair_with_phase_door=lambda *a,**k:(recovered,scene,3))
+                with contextlib.redirect_stdout(io.StringIO()):
+                    result=retreat('/api/games/test',initial,resume_final_floor=resume)
+                self.assertEqual(result['area'],expected)
+
     def test_interrupted_final_floor_mana_refresh_returns_to_town_before_resuming(self):
         for mana,destination,expected in ((3,7,7),(15,7,19),(3,18,None)):
             with self.subTest(mana=mana,destination=destination):
@@ -2250,7 +2283,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                     if path.endswith('/scene'):return dict(scene=scene)
                     if body is not None:current.update(area=19,health=33,mana=mana)
                     return dict(current) if body is not None else dict(state=dict(current))
-                def retreat(prefix,state):
+                def retreat(prefix,state,*,resume_final_floor):
                     self.assertEqual(state['area'],19)
                     calls.append('town')
                     current.update(area=destination)
@@ -2283,7 +2316,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             if path.endswith('/scene'):return dict(scene=scene)
             if body is not None:current.update(area=19,health=36,mana=15)
             return dict(current) if body is not None else dict(state=dict(current))
-        def retreat(prefix,state):calls.append('town');return dict(state,area=7)
+        def retreat(prefix,state,*,resume_final_floor):calls.append('town');return dict(state,area=7)
         finish=actual('finish_public_part_one',request=request,
             http_request=lambda *a:dict(state=dict(records={})),
             collect_floor_healing=lambda prefix,state,level:state,
@@ -2309,7 +2342,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                     if body is not None:current.update(area=19,health=36,mana=mana)
                     return dict(current) if body is not None else dict(state=dict(current))
                 def shield(prefix):calls.append('shield');current['mana']-=1;return dict(current)
-                def retreat(prefix,state):calls.append('town');current['area']=7;return dict(current)
+                def retreat(prefix,state,*,resume_final_floor):calls.append('town');current['area']=7;return dict(current)
                 finish=actual('finish_public_part_one',request=request,
                     http_request=lambda *a:dict(state=dict(records={})),
                     collect_floor_healing=lambda prefix,state,level:state,

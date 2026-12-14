@@ -16,6 +16,15 @@ coverage; its counts are not a percentage completion estimate for the game.
 
 The last registered B/D0 at 8e6c933c is sealed as unmatched-stop. The early
 Phase Door scratch replay at 1512a174 ended on Level 14 after six town returns.
+In the original trace the controller restored 36 HP and 21 mana on Level 19
+at POST 459 but continued up at POST 465. The final-floor retreat now
+rechecks resources before ascending and can resume locally once per game.
+The follow-up scratch experiment in `area20-local-c6310c9f` retained the
+diagnostic-only early Phase Door changes. It diverged at item use, recovered
+on Level 19 and returned directly to Level 20 after Shield. After 331 gameplay
+commands and one load it stopped at (43,45) with 21 HP, zero mana and
+Hrungnir at (35,41) with 90/90 HP. Nine successive Phase Door casts followed
+a Cold Bolt against a Huge Ogre. No town handoff, ending or acceptance.
 Keep D1–D3 reserved. A new window requires separate authorization after the
 replay and clean gate pass.
 

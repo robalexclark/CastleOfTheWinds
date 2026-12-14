@@ -74,6 +74,7 @@ death_comparisons=[]
 last_stair_comparison=None
 step_comparison_diagnostic={}
 final_floor_refresh_attempted=set()
+final_floor_retreat_resume_attempted=set()
 final_floor_shield_recovery_attempted=set()
 final_floor_reentry_attempted=set()
 final_floor_last_retreat_attempted=set()
@@ -2536,7 +2537,7 @@ def ready_healing_potion(prefix,state):
             state,_=prepare_original_item_use(transfer_item_and_compare,prefix,state,potion['handle'])
     return state
 
-def retreat_to_town(prefix,state):
+def retreat_to_town(prefix,state,*,resume_final_floor=False):
     while state['area']>2 and not is_recovery_town(state['area']):
         level=state['area']
         print('PUBLIC_RETREAT_START',level,(state['x'],state['y']),state['health'],state['mana'],flush=True)
@@ -2578,6 +2579,9 @@ def retreat_to_town(prefix,state):
             if level==20:
                 state=approached[0]
                 continue
+            if (resume_final_floor and level==19 and final_floor_resources_ready(approached[0]) and
+                    not campaign_poison_requires_town(prefix,approached[0])):
+                return approached[0]
             state=request(prefix+'/move',{'action':9})
             if state['deathReason'] or state['area']==level:return state
             continue
@@ -3565,18 +3569,29 @@ def stage_toward_final_boss(prefix,state,target_handle):
     return state
 
 def finish_public_part_one(prefix,state):
+    game_id=prefix.split('/')[-1]
+    def retreat_after_interruption(current):
+        retry=game_id not in final_floor_retreat_resume_attempted
+        recovered=retreat_to_town(prefix,current,resume_final_floor=retry)
+        if recovered['deathReason']:return None
+        if is_recovery_town(recovered['area']):return recovered
+        if (retry and recovered['area']==19 and final_floor_resources_ready(recovered) and
+                not campaign_poison_requires_town(prefix,recovered)):
+            final_floor_retreat_resume_attempted.add(game_id)
+            print('PUBLIC_FINAL_FLOOR_RETREAT_RECOVERED',recovered['health'],recovered['mana'],flush=True)
+            return recovered
+
     def blocked(reason):
         current=request(prefix)['state']
         if current['area']==19 and not current['deathReason']:
             if final_floor_resources_ready(current):
                 return continue_public_campaign_from_floor(prefix,current)
-            current=retreat_to_town(prefix,current)
-            if not current['deathReason'] and is_recovery_town(current['area']):
-                return continue_public_campaign_from_floor(prefix,current)
+            recovered=retreat_after_interruption(current)
+            if recovered is not None:return continue_public_campaign_from_floor(prefix,recovered)
+            current=request(prefix)['state']
             reason='could not reach town after partial Level19 recovery'
         print('INCOMPLETE Part One ending: '+reason+f' (area {current["area"]}, health {current["health"]}, death {current["deathReason"]})')
         return None
-    game_id=prefix.split('/')[-1]
     interrupted_arrival_rest=False
     if state['mana']<=0 and actor_within(prefix,state,4):
         nearby=training_actor_profiles(prefix,state)
@@ -3730,9 +3745,8 @@ def finish_public_part_one(prefix,state):
                              state.get('clock')==previous_clock)):break
             if not final_floor_resources_ready(state):
                 print('PUBLIC_FINAL_FLOOR_TOWN_RECOVERY',state['mana'],state['maximumMana'],flush=True)
-                state=retreat_to_town(prefix,state)
-                if state['deathReason'] or not is_recovery_town(state['area']):
-                    return blocked('could not reach town after interrupted Level19 mana recovery')
+                state=retreat_after_interruption(state)
+                if state is None:return blocked('could not reach town after interrupted Level19 mana recovery')
                 return continue_public_campaign_from_floor(prefix,state)
             if state['mana']>0:
                 state=ready_final_floor_scroll(prefix,state)
