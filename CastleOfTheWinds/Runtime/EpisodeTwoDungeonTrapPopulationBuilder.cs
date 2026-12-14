@@ -18,10 +18,8 @@ internal static class EpisodeTwoDungeonTrapPopulationBuilder
             level == 6 && (depth != 9 || data[0x4fce] > 1) ||
             level == 7 && (depth != 10 || data[0x4fce] > 1) ||
             level == 8 && (depth != 10 || data[0x4fce] > 1) ||
-            level == 9 && !(depth == 11 && data[0x4fce] == 0 ||
-                depth == 11 && ItemStore.Read32(data, 0x4f6c) == 0xee80d900 &&
-                random == 0xabe5aea7 && items.NextHandle == 0x64a6 && items.Records.Count == 89)
-            || level == 10 && depth != 11 ||
+            level == 9 && (depth != 11 || data[0x4fce] > 1) ||
+            level == 10 && depth != 11 ||
             level == 11 && !(depth == 12 && data[0x4fce] == 0 ||
                 depth == 12 && ItemStore.Read32(data, 0x4f74) == 0xee87675e &&
                 random == 0xae27c5a4 && items.NextHandle == 0x6604 && items.Records.Count == 95 &&

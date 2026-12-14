@@ -1888,6 +1888,9 @@ public sealed class EpisodeTwoStartSession
                 if (cachedStair.DestinationLevel == 6) ResumeLevelSix();
                 return arrival;
             }
+            if (currentLevel == 8 && data[0x4fce] == 1 && action == 10 &&
+                EpisodeTwoGeneratedStairRules.FindConnection(data, action) is { DestinationLevel: 9 })
+                return MoveGeneratedDungeonStair(action);
             if (coldStartConnector && currentLevel is >= 13 and <= 20 && action is >= 1 and <= 8)
                 return MoveGeneratedDungeonFloor(action);
             if (currentLevel == 14 && action is >= 1 and <= 8 &&
@@ -4720,7 +4723,7 @@ public sealed class EpisodeTwoStartSession
             capturedLevelTenReturnDown && capturedLevelTenReturnDataSha256 ==
                 Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0xD000))) &&
             capturedLevelTenReturnHeapSha256 == HashWorldHeap(world);
-        bool importedLowerDescent = connection.DestinationLevel is 7 or 8 &&
+        bool importedLowerDescent = connection.DestinationLevel is >= 7 and <= 9 &&
             connection.DestinationLevel == Word(data, 0x96) + 1 && data[0x4fce] == 1 && action == 10 && completeObjectTable &&
             Enumerable.Range(2, connection.DestinationLevel - 3).All(floor =>
                 generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + floor * 36)));

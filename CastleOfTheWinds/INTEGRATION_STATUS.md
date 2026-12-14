@@ -9,7 +9,7 @@ coverage; its counts are not a percentage completion estimate for the game.
 | Workstream | Verified | Remaining proof |
 | --- | --- | --- |
 | Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
-| Episode II import | Prepared native page 15 import through Level 8 and restart | Level 9 onward and deep imported saves |
+| Episode II import | Prepared native page 15 import through Level 9 and restart | Level 10 onward and deep imported saves |
 | Episode II fresh | Controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Framework-dependent published smoke test | Offline help, browser equivalents and self-contained Linux x64 Firefox release |
@@ -49,6 +49,11 @@ reveal the western door. At tick 10525 the map, RNG, health and clock match
 CASTLE2. The import descends at (11,14) and CASTLE2 loads the Level 8 save
 with eight cached floors and eight linked actors. The C# landing scene and
 first northward step at tick 11400 match across a process restart.
+Both sessions find two secret doors and reach the stairs at (43,14). The
+map, health, clock and RNG match CASTLE2 at tick 14350. CASTLE2 loads the
+Level 9 save with nine cached floors and seven linked actors. The C# scene
+and southward step match after reload. A separate Level 8 to 7 to 8 round
+trip checks both cached floors with saves and reloads.
 This is a prepared import and does not establish an earned winner.
 
 ## Historical reports (process IDs and run states below are archival)
