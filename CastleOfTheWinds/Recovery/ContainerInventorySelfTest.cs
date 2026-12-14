@@ -226,7 +226,11 @@ public static class ContainerInventorySelfTest
         Require(restored.Snapshot().Container is { Handle: var active, ParentHandle: var parent } && active == restoredRight && parent == restoredBag,
             "Sibling windows were interpreted as a navigation stack.");
         ushort[] identities = Enumerable.Range(0, 4).Select(index => ItemStore.Word(restored.Data, 0x4b60 + index * 17)).ToArray();
-        restored.OpenContainer(restoredLeft); restored.OpenContainer(restoredChild);
+        Require(restored.Snapshot().OtherContainers!.Select(pane => pane.Handle).SequenceEqual(new[] { restoredLeft, restoredChild }),
+            "Inactive container panes did not follow restored window order.");
+        restored.OpenContainer(restoredChild);
+        Require(restored.InventoryWindows.Views.Count == 4 && restored.Snapshot().OtherContainers!.Last().Handle == restoredRight,
+            "Focusing the nested pane duplicated a window or hid its sibling.");
         Require(restored.Snapshot().Container?.ParentHandle == restoredLeft, "Restored child lost its actual parent.");
         restored.CloseContainer();
         Require(restored.InventoryWindows.Views.Count == 3 && ItemStore.Word(restored.Data, 0x4b60 + 17) == identities[2] &&

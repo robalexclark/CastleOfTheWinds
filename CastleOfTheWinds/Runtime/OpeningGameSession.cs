@@ -14,6 +14,7 @@ public sealed record ProjectileView(int ResourceIndex, short X, short Y);
 public sealed record CastingView(Guid Id, string Phase, int Sequence, short X, short Y, SpellPixelView[] Points, string? Title = null, string? Text = null, int SpellIndex = 0, SpellArcView[]? Arcs = null, bool Appearing = false, ProjectileView? Projectile = null, ushort? ItemHandle = null);
 public sealed record ItemView(ushort Handle, string Name, uint Price, bool CanEquip = false, bool CanSell = false,
     bool CanUse = false, ushort[]? EquipmentSlots = null, bool CanIdentify = false, uint IdentificationFee = 0, bool CanOpen = false, ushort? InventorySlot = null, bool CanName = false);
+public sealed record ContainerPane(ushort Handle, string Name, string[] Items);
 public sealed record ContainerInventoryView(ushort Handle, string Name, ushort? ParentHandle, ItemView[] Items, ushort SlotCount = 0, bool FixedSlots = false);
 public sealed record GearView(ushort Slot, string Label, ushort Handle, string Name, bool CanRemove, bool CanOpen = false, bool CanName = false, ushort[]? EquipmentSlots = null, bool CanIdentify = false, uint IdentificationFee = 0, bool CanSell = false, uint Price = 0);
 public sealed record MerchantView(ushort Type, string Name, ItemView[] Stock);
@@ -32,7 +33,7 @@ public sealed record MerchantPurchaseView(ushort Handle, uint Price, string Titl
 public sealed record ItemSelectionConfirmationView(string Title, string Text);
 
 public sealed record OpeningSnapshot(short X, short Y, short Health, short MaximumHealth, short Mana, short MaximumMana,
-    ushort Level, uint Clock, int[] Calendar, int[] Attributes, bool Female, string Message, uint Wallet, uint Bank, MerchantView? Merchant, ItemView[] Bag, SpellView[] Spells, GearView[] Equipment, ushort Area, StoryView? Story, SpellChoiceView? SpellChoice, string? DeathReason, ItemView[] Ground, CastingView? Casting = null, PartOneEndingView? Ending = null, MerchantIdentificationView? Identification = null, ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null, ChurchView? Church = null, ContainerInventoryView? Container = null, BankDepositView? BankDeposit = null, JunkSaleView? JunkSale = null, UseMenuView[]? UseMenu = null, QuantitySelectionView? QuantitySelection = null, MerchantPurchaseView? Purchase = null, ItemSelectionConfirmationView? SelectionConfirmation = null, DisarmTargetView? Disarm = null, TerminalView? Terminal = null, HighScoreView? HighScores = null, ExamineTargetView? Examine = null, NameObjectView? NameObject = null, GameplayOptionsView? GameplayOptions = null, ReviewStoryView? StoryReview = null, StoryTextWindow[]? StoryWindows = null, bool StoryMainEnabled = true, CharacterDetailsView? CharacterDetails = null, SpellMenuView? SpellMenu = null, int[]? SpellShortcuts = null, TargetCursorView? Cursor = null, DoorTargetView? Door = null, string? CommandMessage = null, ItemView? Purse = null);
+    ushort Level, uint Clock, int[] Calendar, int[] Attributes, bool Female, string Message, uint Wallet, uint Bank, MerchantView? Merchant, ItemView[] Bag, SpellView[] Spells, GearView[] Equipment, ushort Area, StoryView? Story, SpellChoiceView? SpellChoice, string? DeathReason, ItemView[] Ground, CastingView? Casting = null, PartOneEndingView? Ending = null, MerchantIdentificationView? Identification = null, ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null, ChurchView? Church = null, ContainerInventoryView? Container = null, BankDepositView? BankDeposit = null, JunkSaleView? JunkSale = null, UseMenuView[]? UseMenu = null, QuantitySelectionView? QuantitySelection = null, MerchantPurchaseView? Purchase = null, ItemSelectionConfirmationView? SelectionConfirmation = null, DisarmTargetView? Disarm = null, TerminalView? Terminal = null, HighScoreView? HighScores = null, ExamineTargetView? Examine = null, NameObjectView? NameObject = null, GameplayOptionsView? GameplayOptions = null, ReviewStoryView? StoryReview = null, StoryTextWindow[]? StoryWindows = null, bool StoryMainEnabled = true, CharacterDetailsView? CharacterDetails = null, SpellMenuView? SpellMenu = null, int[]? SpellShortcuts = null, TargetCursorView? Cursor = null, DoorTargetView? Door = null, string? CommandMessage = null, ItemView? Purse = null, ContainerPane[]? OtherContainers = null);
 
 public sealed partial class OpeningGameSession
 {
@@ -1543,7 +1544,8 @@ public sealed partial class OpeningGameSession
             //inventory/object-list child. Ownership alone must not bypass a
             //parent container's opening event.
             ushort bag = items.PlayerSlot(13);
-            bool visible = Enumerable.Range(0, 15).Any(slot => items.PlayerSlot(slot) == handle) ||
+            bool visible = inventoryWindows.Any(view => !view.Ground && view.Owner == handle) ||
+                Enumerable.Range(0, 15).Any(slot => items.PlayerSlot(slot) == handle) ||
                 bag != 0 && items.Contents(bag).Contains(handle) ||
                 openContainers.Count != 0 && AccessibleContainer(openContainers[^1]) &&
                     (openContainers[^1] == handle || items.Contents(openContainers[^1]).Contains(handle));
@@ -3215,6 +3217,10 @@ public sealed partial class OpeningGameSession
             selectorExitConfirmation ? new(System.Text.Encoding.Latin1.GetString(Data.Slice(0xb8, Data[0xb8..].IndexOf((byte)0))), OriginalTextRecovery.Read(image, 0x37b)) : null, disarming, Examine: HasExamineTarget ? new(Data[0x4d1d], Data[0x4d1c]) : null, NameObject: nameObject, GameplayOptions: optionsOpen ? new(OptionOffsets.ToArray().Select(offset => Word(offset) != 0).ToArray()) : null, StoryReview: storyReview, StoryWindows: storyWindows.ToArray(), StoryMainEnabled: storyMainEnabled, CharacterDetails: characterDetailsOpen ? ReadCharacterDetails() : null, SpellMenu: spellMenuOpen ? ReadSpellMenu() : null, SpellShortcuts: SpellShortcutSlots(), Cursor: HasDoorTarget || HasExamineTarget || disarming is not null || casting is { Phase: "target" } ?
                 new(Word(0x3d84), Word(0x4be8), levels.CursorClient?.X, levels.CursorClient?.Y) : null,
             Door: HasDoorTarget ? new(Word(0x32a), Position.X, Position.Y) : null, CommandMessage: commandMessage,
+            OtherContainers: inventoryWindows
+                .Where(view => !view.Ground && view.Owner != bagHandle && view.Owner != container?.Handle && AccessibleContainer(view.Owner))
+                .Select(view => new ContainerPane(view.Owner, ItemName(view.Owner),
+                    items.Contents(view.Owner).Where(child => child != 0).Select(child => ItemName(child)).ToArray())).ToArray(),
             Purse: purseHandle != 0
                 ? new ItemView(purseHandle, ItemName(purseHandle), 0, CanOpen: (items.Record(purseHandle)[9] & 128) != 0)
                 : null);

@@ -12,7 +12,7 @@ coverage; its counts are not a percentage completion estimate for the game.
 | Episode II import | Prepared native page 15 import through Level 13 and restart | Level 13 traversal onward and deep imported saves |
 | Episode II fresh | Controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
-| Delivery | Self-contained Linux x64 preview, both episodes in Firefox with searchable offline help | Simultaneous container views and complete campaign validation |
+| Delivery | Self-contained Linux x64 preview, both episodes in Firefox with searchable offline help | Complete campaign validation |
 
 The last registered B/D0 at 8e6c933c is sealed as unmatched-stop. The early
 Phase Door scratch replay at 1512a174 ended on Level 14 after six town returns.
@@ -126,9 +126,9 @@ The local archive SHA-256 is
 Both episodes have adjustable map height and status width, Arrange All,
 a scrollable description pane with up to 29 earlier messages, and inventory
 tiling. Narrow screens stack the readouts. Layout choices last until reload.
-Episode I presents one active container and a Back command alongside the bag.
-Tiling applies to the available panels. Simultaneous independent container
-views remain open work.
+Episode I shows accessible open containers alongside the bag. Select a pane
+to work with its items. Closing a parent leaves open child panes available.
+Arrange inventory tiles all visible panes.
 
 ## Browser help
 

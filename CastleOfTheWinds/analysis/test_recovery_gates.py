@@ -271,7 +271,7 @@ state.church.selectingRemoveCurseTarget=false;context.trade('service',{id:204},'
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const source=fs.readFileSync(process.argv[1],'utf8'),nodes=new Map(),calls=[];
 function element(){return {children:[],attributes:{},listeners:{},append(child){this.children.push(child);},replaceChildren(){this.children=[];},setAttribute(k,v){this.attributes[k]=v;},addEventListener(k,v){this.listeners[k]=v;}};}
-const document={getElementById(id){if(!nodes.has(id))nodes.set(id,element());return nodes.get(id);},createElement(){return element();}};
+const document={querySelectorAll(){return [];},getElementById(id){if(!nodes.has(id))nodes.set(id,element());return nodes.get(id);},createElement(){return element();}};
 const context={document,moving:false,state:{container:{name:'Chest',parentHandle:123,items:[{handle:456,name:'Bag',canOpen:true}]}},trade(...args){calls.push(args);}};
 vm.createContext(context);vm.runInContext(source.slice(source.indexOf('function modalStory()'),source.indexOf('async function saveGame()')),context);
 context.drawContainerInventory();

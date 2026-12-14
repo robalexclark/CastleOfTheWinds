@@ -213,7 +213,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='cotw-browser-ending-') as temporary:
         directory = Path(temporary)
         groups, prepared = directory / 'groups.json', directory / 'pre-ending.sav'
-        groups.write_text(json.dumps(['BurnedTownEntryStorySelfTest', 'WorldEffectContinuationSelfTest']))
+        groups.write_text(json.dumps(['BurnedTownEntryStorySelfTest', 'WorldEffectContinuationSelfTest', 'ContainerInventorySelfTest']))
         import os
         with (directory / 'prepare.log').open('w') as output:
             subprocess.run(['dotnet', str(assembly), '--self-test', '--suite', 'all',
@@ -225,6 +225,19 @@ def main():
         browser = None
         try:
             browser = Firefox(directory)
+            browser.load(base, directory / 'container-windows.sav')
+            assert browser.script('return document.querySelectorAll(".other-container").length') == 2
+            browser.click('css selector', '.other-container button')
+            wait_for(lambda: browser.script('return !!document.querySelector("#container-items button")'),
+                     'Select parent pane containing the nested bag')
+            browser.click('css selector', '#container-close')
+            wait_for(lambda: browser.script('return document.querySelector("#container-inventory").hidden'),
+                     'Close selected pane')
+            assert browser.script('return document.querySelectorAll(".other-container").length') == 2
+            browser.click('css selector', '.other-container button')
+            wait_for(lambda: browser.script('return !document.querySelector("#container-inventory").hidden'),
+                     'Select nested bag after closing its parent')
+            assert browser.script('return document.querySelectorAll(".other-container").length') == 1
             game = browser.load(base, prepared)
             prefix = '/api/games/' + game
             assert request(base, prefix)['state']['area'] == 20

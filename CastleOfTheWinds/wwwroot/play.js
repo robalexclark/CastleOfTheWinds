@@ -36,6 +36,19 @@ function addSellButton(entry,item){
 }
 function drawContainerInventory(){
  const panel=document.getElementById('container-inventory'),view=state.container;panel.hidden=!view;
+ for(const old of document.querySelectorAll('.other-container'))old.remove();
+ for(const pane of state.otherContainers||[]){
+  const section=document.createElement('section');section.className='other-container';
+  const title=document.createElement('h2');title.textContent=pane.name;
+  const focus=document.createElement('button');focus.type='button';focus.textContent='Select';
+  focus.setAttribute('aria-label',`Select ${pane.name}`);focus.disabled=inventoryBlocked();
+  focus.addEventListener('click',()=>trade('container/open',{handle:pane.handle},'items'));
+  const list=document.createElement('ul');
+  for(const name of pane.items.length?pane.items:['This container is empty.']){
+   const entry=document.createElement('li');entry.textContent=name;list.append(entry);
+  }
+  section.append(title,focus,list);panel.before(section);
+ }
  if(!view)return;
  document.getElementById('container-name').textContent=view.name;
  document.getElementById('container-back').disabled=inventoryBlocked()||view.parentHandle===null;
