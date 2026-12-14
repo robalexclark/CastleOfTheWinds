@@ -9822,6 +9822,19 @@ public sealed class EpisodeTwoStartSession
         freshStorySignature.Slice(0x4EF8, 0x28).Clear();
         freshStorySignature.Slice(0x3d0a, 4).Clear();
         freshStorySignature.Slice(0x4d5b, 4).Clear();
+        // Verify creation-dependent fields before comparing the captured route.
+        // Only the comparison copy uses the reference character's values.
+        var attributes = data.AsSpan(0x4dee, 4);
+        RecoveredEpisodeTwoNewPlayer initial;
+        try { initial = EpisodeTwoNewPlayerRecovery.Create(image, attributes); }
+        catch (ArgumentException) { return false; }
+        var reference = EpisodeTwoNewPlayerRecovery.Create(image, [45, 45, 45, 45]);
+        foreach (var (offset, length) in new[] { (0x4dee, 8), (0x4e02, 8), (0x4e14, 6) })
+        {
+            var field = freshStorySignature.Slice(offset, length);
+            if (!field.SequenceEqual(initial.Data.AsSpan(offset, length))) return false;
+            reference.Data.AsSpan(offset, length).CopyTo(field);
+        }
         string freshStorySourceHash = Convert.ToHexStringLower(SHA256.HashData(freshStorySignature));
         // A cold load reallocates inventory and actor handles. Keep each data segment paired with its heap.
         string? expectedHeap = freshStorySourceHash switch
@@ -9843,13 +9856,20 @@ public sealed class EpisodeTwoStartSession
             records[handle] = actor.ToArray();
             ItemStore.Put32(records[handle], 14, 0);
         }
-        bool MatchesHeap() => HashWorldHeap(world with { Player = world.Player with { Items = records } }) == expectedHeap;
+        bool MatchesHeap()
+        {
+            if (!records.TryGetValue(world.Player.PlayerHandle, out var player) || player.Length < 24 ||
+                !player.AsSpan(20, 4).SequenceEqual(initial.Items[initial.PlayerHandle].AsSpan(20, 4))) return false;
+            var copy = player.ToArray();
+            reference.Items[reference.PlayerHandle].AsSpan(20, 4).CopyTo(copy.AsSpan(20));
+            var comparison = new Dictionary<ushort, byte[]>(records) { [world.Player.PlayerHandle] = copy };
+            return HashWorldHeap(world with { Player = world.Player with { Items = comparison } }) == expectedHeap;
+        }
         if (MatchesHeap()) return true;
 
         // A town or corridor reload decodes the starting inventory in slot order.
         // Compare every decoded record before substituting the original allocation
         // layout in the verification copy. Never rewrite the live player's items.
-        var initial = EpisodeTwoNewPlayerRecovery.Create(image, data.AsSpan(0x4dee, 4));
         if (initial.PlayerHandle != world.Player.PlayerHandle) return false;
         byte[] inventory = InventoryStorage.Encode(initial.PlayerHandle, handle => initial.Items[handle]);
         ushort next = initial.PlayerHandle;

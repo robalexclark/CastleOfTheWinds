@@ -1,0 +1,103 @@
+"""Fresh Episode II controls on an extracted Linux release, without development endpoints."""
+import hashlib
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+from check_browser_ending import Firefox, wait_for
+from check_public_save_restart import port, request
+
+
+def run(package, folder, saved=None):
+    folder.mkdir()
+    base = f'http://127.0.0.1:{port()}'
+    env = {'CASTLE_HTTP_URL': base, 'HOME': str(folder), 'PATH': '', 'DOTNET_ROOT': str(folder),
+           'Logging__LogLevel__Default': 'Warning'}
+    with subprocess.Popen([package / 'CastleOfTheWinds'], cwd=folder, env=env) as server:
+        try:
+            def ready():
+                if server.poll() is not None:
+                    raise RuntimeError('Game exited during startup')
+                try:
+                    return request(base, '/api/episodes')
+                except OSError:
+                    return False
+            wait_for(ready, 'Game startup')
+            browser = Firefox(folder)
+            try:
+                if saved is None:
+                    return play(browser, base)
+                path, expected = saved
+                browser.command('WebDriver:Navigate', {'url': base + '/episode-two.html'})
+                browser.command('WebDriver:ElementSendKeys', {
+                    'id': browser.element('css selector', '#load-save'), 'text': str(path)})
+                browser.click('css selector', '#load-character')
+                wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Reload')
+                assert visible_state(browser) == expected
+                # The real clock generates a different landing each run.
+                for direction in range(1, 9):
+                    browser.click('css selector', f'[data-action="{direction}"]')
+                    wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Move after reload')
+                    current = visible_state(browser)
+                    if current['position'] != expected['position']:
+                        assert current['level'] == 'Level 3' and current['clock'] != expected['clock']
+                        break
+                else:
+                    raise AssertionError('No exit from the Level 3 landing')
+                print('PASS fresh Episode II Firefox descent, save, restart and movement', visible_state(browser))
+            finally:
+                browser.close()
+        finally:
+            server.terminate()
+
+
+def visible_state(browser):
+    return browser.script("""return Object.fromEntries(['level','health','mana','position','clock','bag','equipment','spells']
+        .map(id=>[id,document.getElementById(id).textContent]))""")
+
+
+def play(browser, base):
+    def click(selector):
+        browser.click('css selector', selector)
+
+    def snapshot():
+        return browser.script("""return Object.fromEntries(['level','health','mana','position','clock','message']
+            .map(id=>[id,document.getElementById(id).textContent]))""")
+
+    browser.command('WebDriver:Navigate', {'url': base + '/episode-two.html'})
+    attributes = [60, 60, 60, 50]
+    for index, value in enumerate(attributes, 1):
+        field = browser.element('css selector', f'.attributes label:nth-child({index}) input')
+        browser.command('WebDriver:ElementClear', {'id': field})
+        browser.command('WebDriver:ElementSendKeys', {'id': field, 'text': str(value)})
+    assert browser.script("return [...document.querySelectorAll('.attributes input')].map(e=>e.valueAsNumber)") == attributes
+    print(json.dumps(dict(firefox=browser.version, attributes=attributes)), flush=True)
+    click('#begin')
+    wait_for(lambda: browser.script("return !document.querySelector('#begin').disabled"), 'Character creation')
+    print(snapshot(), flush=True)
+    assert snapshot()['level'] == 'Level 0'
+    for level, actions in [(1, [1]*7+[8,7,7]+[8]*5+[1]*10), (2, [8]*15+[7]+[8]*23+[1]),
+                           (2, [1]*19+[7]*9), (3, [3]*9+[5]*10+[7]*3+[1,10])]:
+        for action in actions:
+            before = snapshot()
+            click(f'[data-action="{action}"]')
+            wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled || !document.querySelector('#story').hidden"), 'Finish move')
+            after = snapshot()
+            print(action, after, flush=True)
+            assert after['clock'] != before['clock'] or after['level'] != before['level'], after
+        assert after['level'] == f'Level {level}'
+        if actions[-1] == 7:
+            click('#continue-story')
+    click('#save-character')
+    path = browser.download(set())
+    print(path.name, path.stat().st_size, hashlib.sha256(path.read_bytes()).hexdigest())
+    return path, visible_state(browser)
+
+
+if __name__ == '__main__':
+    package = Path(sys.argv[1]).resolve(strict=True)
+    output = Path(sys.argv[2]).resolve()
+    output.mkdir()
+    save = run(package, output / 'create')
+    run(package, output / 'restart', save)

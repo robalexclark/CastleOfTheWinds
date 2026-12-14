@@ -10,9 +10,19 @@ coverage; its counts are not a percentage completion estimate for the game.
 | --- | --- | --- |
 | Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
 | Episode II import | Prepared native page 15 import through Level 23 and restart | Level 23 traversal onward and deep imported saves |
-| Episode II fresh | Controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
+| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 3, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Self-contained Linux x64 preview, both episodes in Firefox with searchable offline help | Complete campaign validation |
+
+The packaged Firefox test `analysis/check_fresh_episode_two_browser.py`
+creates a 60/60/60/50 character using the normal Episode II form and walks
+through the Shade story. The old Level 2 stair check only recognized the
+reference character. The check now validates character-dependent fields
+against the creation rules before comparing copies with the reference.
+The live character and save retain the selected attributes. Firefox 162
+reached Level 3 at clock 2951 with 11 HP and 5 mana. The downloaded save
+reopened in a fresh process and movement advanced the clock to 2976.
+This covers the opening only. The generated landing varies with the clock.
 
 The Level 22 cloak route now also checks a delayed descent. After 57
 Search commands upstairs, the imported character reaches Level 23 at
