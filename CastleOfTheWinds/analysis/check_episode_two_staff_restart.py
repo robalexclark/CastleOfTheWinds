@@ -2293,35 +2293,51 @@ def check_helm_ascent(base, stream):
         (23, '555554475555555444566673737373737379', '777b8c10d13c2526deb1d6e3e3eef93a983448713a2b345068949c10399c1d1b'),
         (22, '677777777666666765543333333333333333333333333333344444444432222221888119', 'b00506b52b53aad899e0dab5ec1e43fda2b794dce2fc0878343b5a2039b5d48a'),
         (21, '18777777777777777878777777379', '460825e3dcaf7b175edd6e38550a725c7a30b0640f42ba0a44c32f8e687aac1b'),
+        (20, '43443333333333333211111121111111119', '756ac21ce7ce7b3aeb49c46d5add5d3ab79dc2aad67166e371e61b8f94183028'),
     ):
-        game, start = load_floor(base, stream)
-        assert start['level'] == level
-        digest = hashlib.sha256()
-        for action in map(int, route):
-            result = request(base, game + '/move', {'action': action})
-            state = result['state']
-            stream = request(base, game + '/save', binary_response=True)
-            offset = int.from_bytes(stream[12:14], 'little')
-            row = (state['clock'], state['health'], state['x'], state['y'],
-                   (result['message'] or '').splitlines(), hashlib.sha256(base64.b64decode(state['map'])).hexdigest(),
-                   stream[offset+60:offset+64].hex())
-            digest.update(json.dumps(row).encode())
-            if state['clock'] == 47453:
-                branch, _ = load_floor(base, stream)
-                fatal = request(base, branch + '/move', {'action': 5})['state']
-                assert fatal['deathReason'] == 'Killed by a Horned Devil' and fatal['health'] == -9
-            if state['clock'] == 48603:
-                assert result['message'] == 'You feel faster'
-            if state['clock'] == 52526:
-                branch, _ = load_floor(base, stream)
-                fatal = request(base, branch + '/move', {'action': 9})['state']
-                assert fatal['deathReason'] == 'Killed by an Ice Devil' and fatal['health'] == -1
-                assert hashlib.sha256(base64.b64decode(fatal['map'])).hexdigest() == (
-                    '48c853e278e69b6c12e0ecd0c1108c4f9cf66c42c369137b4c59a844325bf26c')
-        assert digest.hexdigest() == expected, level
-        assert state['level'] == level - 1
-        assert [item['name'] for item in state['bag']] == ['Large Bag', 'Helm of Storms']
-    assert (state['clock'], state['health'], state['x'], state['y']) == (52637, 12, 20, 44)
+        stream, state = check_helm_floor(base, stream, level, route, expected)
+    assert (state['clock'], state['health'], state['x'], state['y']) == (53895, 14, 19, 10)
+    _, restored = load_floor(base, stream)
+    assert comparable_floor(restored) == comparable_floor(state)
+
+    # Earlier diagnostic landing before the dragon pursuit correction.
+    alternate = gzip.decompress((Path(__file__).parent / 'fixtures/level20-dragons.sav.gz').read_bytes())
+    assert hashlib.sha256(alternate).hexdigest() == 'c46f21141fc64786d8d95ab0998ce8c47bfb64b47a665c7444dc8de6c635bf1e'
+    _, fought = check_helm_floor(base, alternate, 20, '4344333333333333321111112211111111119', 'ccc4a47d7a78b6aed497cc19140304ce19b8d904997d37578947a97a20dbfa9c')
+    assert (fought['clock'], fought['health'], fought['x'], fought['y']) == (54045, 15, 19, 10)
+
+
+def check_helm_floor(base, stream, level, route, expected):
+    game, start = load_floor(base, stream)
+    assert start['level'] == level
+    digest = hashlib.sha256()
+    for action in map(int, route):
+        result = request(base, game + '/move', {'action': action})
+        state = result['state']
+        stream = request(base, game + '/save', binary_response=True)
+        offset = int.from_bytes(stream[12:14], 'little')
+        row = (state['clock'], state['health'], state['x'], state['y'],
+               (result['message'] or '').splitlines(), hashlib.sha256(base64.b64decode(state['map'])).hexdigest(),
+               stream[offset+60:offset+64].hex())
+        digest.update(json.dumps(row).encode())
+        if state['clock'] == 47453:
+            branch, _ = load_floor(base, stream)
+            fatal = request(base, branch + '/move', {'action': 5})['state']
+            assert fatal['deathReason'] == 'Killed by a Horned Devil' and fatal['health'] == -9
+        if state['clock'] == 48603:
+            assert result['message'] == 'You feel faster'
+        if state['clock'] == 52526:
+            branch, _ = load_floor(base, stream)
+            fatal = request(base, branch + '/move', {'action': 9})['state']
+            assert fatal['deathReason'] == 'Killed by an Ice Devil' and fatal['health'] == -1
+            assert hashlib.sha256(base64.b64decode(fatal['map'])).hexdigest() == (
+                '48c853e278e69b6c12e0ecd0c1108c4f9cf66c42c369137b4c59a844325bf26c')
+    assert digest.hexdigest() == expected, level
+    assert state['level'] == level - 1
+    assert [item['name'] for item in state['bag']] == ['Large Bag', 'Helm of Storms']
+    if level == 21:
+        assert (state['clock'], state['health'], state['x'], state['y']) == (52637, 12, 20, 44)
+    return stream, state
 
 
 def check_shade_returns(base, path):

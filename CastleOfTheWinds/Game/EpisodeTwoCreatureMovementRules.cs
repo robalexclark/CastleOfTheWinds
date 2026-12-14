@@ -39,7 +39,11 @@ public static class EpisodeTwoCreatureMovementRules
             return true;
         }
         active = (actor[10] & 1) != 0;
-        if (active) return BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14)) >= now;
+        if (active)
+        {
+            if (BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14)) < now) return false;
+            if (stairArrival || BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x96)) != 20 || data[0x4fce] != 0) return true;
+        }
         BinaryPrimitives.WriteUInt32LittleEndian(actor.AsSpan(14), now);
         return true;
     }
