@@ -651,6 +651,9 @@ def check_northeast(base, other, nineteen):
     assert (arrival["level"], arrival["x"], arrival["y"], arrival["clock"]) == (20, 60, 24, 34650)
     twenty = request(base, game + "/save", binary_response=True)
     check_south_restart(base, game, other, twenty, "--check-import-twenty", 34675)
+    check_fatal_encounter(base, twenty, '--check-import-giant20', '1187777787878111111111', (35250, -12),
+                          ['The Stone Giant throws a boulder at you and hits!', 'You missed the Stone Giant!',
+                           'The Stone Giant hits you!'], 'a Stone Giant')
 
 
 def check_south_restart(base, game, other, saved, option, tick):
@@ -671,27 +674,30 @@ def check_red_dragon(base, seventeen):
             ('--check-import-search17', 'HH118777SS', (31850, 0),
              ['You feel healthier!', 'You feel healthier!', 'You trigger a hidden glyph!',
               'You are interrupted!', *hits, 'You are interrupted!'])):
-        native = check_native_floor(seventeen, option)
-        for render in (False, True):
-            game = '/api/2/games/' + request(base, '/api/2/games/load', seventeen, 'application/octet-stream')['id']
-            seen = []
-            for command, turn in zip(commands, native['combat'], strict=True):
-                if command == 'H':
-                    result = request(base, game + '/spells/cast', {'index': 0})
-                    seen.extend(result['messages'])
-                else:
-                    result = request(base, game + '/move', {'action': 42 if command == 'S' else int(command)})
-                    seen.extend((result['message'] or '').splitlines())
-                state = result['state']
-                if render:
-                    request(base, game + '/scene')
-                if turn['health'] > 0:
-                    assert_matches_native(base, game, state, turn, turn['clock'], health=turn['health'])
-            assert seen == messages
-            assert state['deathReason'] == 'Killed by a Very Old Red Dragon'
-            assert (state['clock'], state['health']) == (native['clock'], native['health']) == death
-            assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == native['map']
+        check_fatal_encounter(base, seventeen, option, commands, death, messages, 'a Very Old Red Dragon')
 
+
+def check_fatal_encounter(base, saved, option, commands, death, messages, killer):
+    native = check_native_floor(saved, option)
+    for render in (False, True):
+        game = '/api/2/games/' + request(base, '/api/2/games/load', saved, 'application/octet-stream')['id']
+        seen = []
+        for command, turn in zip(commands, native['combat'], strict=True):
+            if command == 'H':
+                result = request(base, game + '/spells/cast', {'index': 0})
+                seen.extend(result['messages'])
+            else:
+                result = request(base, game + '/move', {'action': 42 if command == 'S' else int(command)})
+                seen.extend((result['message'] or '').splitlines())
+            state = result['state']
+            if render:
+                request(base, game + '/scene')
+            if turn['health'] > 0:
+                assert_matches_native(base, game, state, turn, turn['clock'], health=turn['health'])
+        assert seen == messages
+        assert state['deathReason'] == f'Killed by {killer}'
+        assert (state['clock'], state['health']) == (native['clock'], native['health']) == death
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == native['map']
 
 
 def check_bear_man(base, fifteen):

@@ -7163,7 +7163,7 @@ public sealed class EpisodeTwoStartSession
             (handlerDistance < handlerRange || (data[handlerPlayerCell + 1] & 4) != 0);
         // Unseen actors without a remembered target only wander. No attack descriptor runs.
         bool unseenWander = !seesPlayerAtHandlerEntry && Word(actor, 24) == ushort.MaxValue &&
-            ((data[0x4fce] == 1 && Word(data, 0x96) == 19 && actor[1] == 120) ||
+            ((data[0x4fce] == 1 && Word(data, 0x96) is 19 or 20 && actor[1] == 120) ||
              data[0x4fce] == 0 && (Word(data, 0x96) == 18 && actor[1] is 76 or 120 ||
                 Word(data, 0x96) is 20 or 24 && actor[1] == 76 ||
                 Word(data, 0x96) == 20 && actor[1] == 120 ||

@@ -163,6 +163,10 @@ CASTLE2 loads all twenty inactive caches and ten linked actors. Both
 C# processes match the original southward step at tick 34675 with
 17 HP and zero mana. This prepared import is independent of the
 Episode I final-floor replay.
+On the northern route, opening the door at (49,10) draws a Stone Giant
+boulder at tick 35200. The next attack misses and the counterattack
+kills the player at tick 35250. The 22 moves match CASTLE2 with and
+without rendering, including the fall from 17 to 2 to -12 HP.
 The western route reaches the stairs with 7 HP and 7 mana at tick 23675.
 CASTLE2 loads the Level 13 arrival with thirteen inactive caches and thirteen
 linked actors. After stepping south, map, RNG, health and mana match at tick
