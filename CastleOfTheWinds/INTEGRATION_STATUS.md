@@ -20,7 +20,11 @@ Search commands upstairs, the imported character reaches Level 23 at
 returned HTTP 409 at the year boundary. Both now match CASTLE2 through
 the first mana recovery and Constitution restoration message at 72225
 and 72000 respectively. The movement comparison includes the following
-step at 72025. This prepared import is separate from an earned campaign.
+step at 72025. In a separate branch the player spends that mana healing
+from 7 to 15 HP. At 72600 the Ice Devil attacks before daily regeneration.
+C# previously awarded one extra HP before the lethal attack. Both engines
+now end at −1 HP with matching maps and attack messages.
+This prepared import is separate from an earned campaign.
 
 On the prepared Level 23 import, moving east and searching four times
 reproduced a ranged Ice Devil hit outside the nearby-object check. Search

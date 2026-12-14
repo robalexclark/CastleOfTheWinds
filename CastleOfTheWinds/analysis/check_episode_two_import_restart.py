@@ -654,6 +654,25 @@ def check_year_boundary(base, saved):
         assert messages == ['You feel hardier!']
         assert (state['clock'], state['health'], state['mana']) == (clock, 17, 1)
 
+    # The final melee crosses a day boundary. Death precedes daily healing.
+    native = check_native_floor(saved, '--check-import-yearfight23')
+    game = '/api/2/games/' + request(base, '/api/2/games/load', saved, 'application/octet-stream')['id']
+    for command, turn in zip('S7777777777H8', native['combat'][:-1], strict=True):
+        if command == 'H':
+            result = request(base, game + '/spells/cast', {'index': 0})
+            assert result['message'] == 'You feel healthier!'
+        else:
+            result = request(base, game + '/move', {'action': 42 if command == 'S' else int(command)})
+        assert_matches_native(base, game, result['state'], turn, turn['clock'], health=turn['health'])
+    result = request(base, game + '/move', {'action': 1})
+    state = result['state']
+    assert (state['clock'], state['health']) == (native['clock'], native['health']) == (72600, -1)
+    assert state['deathReason'] == 'Killed by an Ice Devil'
+    assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == native['map']
+    assert result['message'].splitlines() == ['The Ice Devil blocks your clumsy blow!',
+        'The Ice Devil bites you!', 'The Ice Devil lashes you!',
+        'The Ice Devil attacks you 2 times and claws you 1 time!']
+
 
 def check_hidden_door(base, saved):
     _, state, messages = follow_import_route(base, saved, '--check-import-door23', '773737373737777777778113')
