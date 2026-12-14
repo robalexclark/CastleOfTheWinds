@@ -647,6 +647,13 @@ def follow_import_route(base, saved, option, commands):
     return game, state, messages
 
 
+def check_hidden_door(base, saved):
+    _, state, messages = follow_import_route(base, saved, '--check-import-door23', '773737373737777777778113')
+    assert messages == ['The Ice Devil freezes you!']
+    assert (state['x'], state['y'], state['clock'], state['health']) == (16, 52, 38000, 8)
+    assert base64.b64decode(state['map'])[(52 * 64 + 17) * 3] == 25
+
+
 def check_east_search(base, saved):
     _, state, messages = follow_import_route(base, saved, '--check-import-east23', '3SSSS')
     assert messages == ['The Ice Devil freezes you!', 'You are interrupted!']
@@ -762,6 +769,7 @@ def check_level_22_route(base, other, saved, route):
                               (37725, -8), hits, 'an Ice Devil')
         check_fatal_encounter(other, twenty_three, '--check-import-search23', '773737373737377777777781S',
                               (38075, -10), hits + ['You are interrupted!'], 'an Ice Devil')
+        check_hidden_door(base, twenty_three)
         check_east_search(base, twenty_three)
         survivor, state, messages = follow_import_route(base, twenty_three, '--check-import-freeze23',
                                                         '77373737373777777777811S')
