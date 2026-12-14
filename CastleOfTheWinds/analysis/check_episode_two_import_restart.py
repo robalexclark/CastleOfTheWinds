@@ -647,6 +647,14 @@ def follow_import_route(base, saved, option, commands):
     return game, state, messages
 
 
+def check_year_boundary(base, saved):
+    for case, actions, clock in (('--check-import-year23', 'S', 72225),
+                                 ('--check-import-yearwalk23', '37' * 7 + '3', 72025)):
+        _, state, messages = follow_import_route(base, saved, case, actions)
+        assert messages == ['You feel hardier!']
+        assert (state['clock'], state['health'], state['mana']) == (clock, 17, 1)
+
+
 def check_hidden_door(base, saved):
     _, state, messages = follow_import_route(base, saved, '--check-import-door23', '773737373737777777778113')
     assert messages == ['The Ice Devil freezes you!']
@@ -756,6 +764,14 @@ def check_level_22_route(base, other, saved, route):
         assert (state['x'], state['y'], state['clock'], state['health']) == (18, 16, 37400, 15)
         assert messages == ['You feel hardier!', 'You trigger a hidden glyph!', 'You are hit by Lightning!',
                             'You are hit by a dart!', 'You trigger a hidden glyph!', 'You are hit by Cold!']
+        # Stay upstairs until the first Search downstairs will cross the year.
+        stairs = request(base, game + '/save', binary_response=True)
+        waiting = '/api/2/games/' + request(other, '/api/2/games/load', stairs, 'application/octet-stream')['id']
+        for _ in range(57):
+            waited = request(other, waiting + '/move', {'action': 42})['state']
+        assert waited['clock'] == 71600
+        request(other, waiting + '/move', {'action': 10})
+        check_year_boundary(base, request(other, waiting + '/save', binary_response=True))
         for host, session in sessions:
             arrival = request(host, session + '/move', {'action': 10})['state']
             assert (arrival['level'], arrival['x'], arrival['y'], arrival['clock']) == (23, 27, 55, 37425)

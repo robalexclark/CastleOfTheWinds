@@ -3808,7 +3808,7 @@ public sealed class EpisodeTwoStartSession
                 advanceDayList: data[0x4fce] == 0
                     ? DungeonDayHandler(data, items, expiryMessages) : null,
                 advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items),
-                advanceYear: data[0x4fce] == 0 || data[0x4fce] == 1 && Word(data, 0x96) == 22 ? () => yearElapsed = true : null))
+                advanceYear: data[0x4fce] == 0 || data[0x4fce] == 1 && Word(data, 0x96) is 22 or 23 ? () => yearElapsed = true : null))
         {
             if (capturedLevelSixClockSeedFirstMovement && freshLevelSixInitial && action is not (1 or 5))
                 return new(false, ReadState());
@@ -4514,7 +4514,7 @@ public sealed class EpisodeTwoStartSession
             byte[][] actors = ReadScheduledActors(data, items);
             AdvanceCalendar(data, step, messages.Add, advanceDayList: advanceDayList,
                 advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items), advanceTimedEffects: advanceTimedEffects,
-                advanceYear: data[0x4fce] == 0 || data[0x4fce] == 1 && Word(data, 0x96) == 22 ? () => yearElapsed = true : null);
+                advanceYear: data[0x4fce] == 0 || data[0x4fce] == 1 && Word(data, 0x96) is 22 or 23 ? () => yearElapsed = true : null);
             ushort healthBefore = Word(data, 0x4e02);
             int messagesBefore = messages.Count;
             if (!RunGeneratedFloorActors(data, stagedWorld, items, actors, actorTarget, messages,

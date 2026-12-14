@@ -14,6 +14,14 @@ coverage; its counts are not a percentage completion estimate for the game.
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Self-contained Linux x64 preview, both episodes in Firefox with searchable offline help | Complete campaign validation |
 
+The Level 22 cloak route now also checks a delayed descent. After 57
+Search commands upstairs, the imported character reaches Level 23 at
+71625 with 17 HP and zero mana. Search and ordinary movement previously
+returned HTTP 409 at the year boundary. Both now match CASTLE2 through
+the first mana recovery and Constitution restoration message at 72225
+and 72000 respectively. The movement comparison includes the following
+step at 72025. This prepared import is separate from an earned campaign.
+
 On the prepared Level 23 import, moving east and searching four times
 reproduced a ranged Ice Devil hit outside the nearby-object check. Search
 continued to 39875 and 7 HP. CASTLE2 stopped at 39425 with 6 HP. The
