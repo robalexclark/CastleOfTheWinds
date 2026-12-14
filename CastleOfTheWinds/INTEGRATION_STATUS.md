@@ -66,6 +66,10 @@ stairs at (4,31), the clock, health, map and RNG match CASTLE2 at tick
 18600. CASTLE2 loads the Level 10 arrival with ten inactive caches and
 twelve linked actors. Live and restarted C# sessions agree on the landing
 and the northward step to (6,2) at tick 18650.
+On the eastern route, both C# sessions render the same 53 steps through
+the room. At (47,9) the map, health, clock and RNG match CASTLE2 at tick
+20000. Native species 16 occupies the next corridor tile at (46,10).
+The imported melee collision there remains unsupported.
 This is a prepared import and does not establish an earned winner.
 
 ## Historical reports (process IDs and run states below are archival)

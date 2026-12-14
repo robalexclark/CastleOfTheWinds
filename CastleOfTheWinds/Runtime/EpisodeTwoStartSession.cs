@@ -5344,6 +5344,21 @@ public sealed class EpisodeTwoStartSession
                     throw new NotSupportedException($"C2 species24 due turn is unrecovered at ({actor[23]},{actor[22]}), flags 0x{ItemStore.Word(actor, 10):x4}, due 0x{due:x8}, world 0x{now:x8}, RNG 0x{ItemStore.Read32(data, 0x4fca):x8}.");
                 actorActive = true;
             }
+            else if (Word(data, 0x96) == 10 && data[0x4fce] == 1 && actor[1] == 96 && due >= now && (actor[10] & 1) != 0)
+            {
+                // Sight updates the remembered position even before the next movement deadline.
+                var origin = new MapPosition(actor[23], actor[22]);
+                var player = new MapPosition(data[0x4e23], data[0x4e22]);
+                int cell = 0x0cf2 + (player.Y * 64 + player.X) * 3;
+                byte range = image.Data(image.Segments[15])[0xbd + actor[1] * 18 + 4];
+                if ((MovementRules.GetDistance(origin, player) < range || (data[cell + 1] & 4) != 0) &&
+                    VisibilityRules.HasLineOfSight(origin, player, point =>
+                        (terrainDefinitions[0xf6 + data[0x0cf2 + (point.Y * 64 + point.X) * 3] * 4] & 0x40) == 0))
+                {
+                    actor[24] = data[0x4e22];
+                    actor[25] = data[0x4e23];
+                }
+            }
             else if (Word(data, 0x96) == 5 && data[0x4fce] == 0 && actor[1] == 96 && due > now && (actor[10] & 1) != 0)
                 continue;
             else if (due >= now && (levelTenArrival && actor[1] is 22 or 23 or 96 ||
@@ -6996,7 +7011,7 @@ public sealed class EpisodeTwoStartSession
               allowCapturedSpecies79MixedSentinel && Word(data, 0x0096) == 20 && actor[1] == 79 ||
               levelFiveGiantScorpionMixedSentinel ||
               // Reaching a remembered target clears only its row. The old column remains valid.
-              data[0x4fce] == 1 && (Word(data, 0x96) == 7 || Word(data, 0x96) is 8 or 9 && actor[1] == 83) && actor[24] == 0xff && actor[25] < Word(data, 0x0388) ||
+              data[0x4fce] == 1 && (Word(data, 0x96) == 7 || Word(data, 0x96) is 8 or 9 && actor[1] == 83 || Word(data, 0x96) == 10 && actor[1] is 96 or 100) && actor[24] == 0xff && actor[25] < Word(data, 0x0388) ||
               Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] is 111 or 121 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 26 && data[0x4fce] == 0 && actor[1] is 5 or 39 or 48 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] is 44 or 119 && actor[24] == 0xff && actor[25] < 64 ||

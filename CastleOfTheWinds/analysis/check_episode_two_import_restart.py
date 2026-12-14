@@ -243,16 +243,28 @@ def check_ten(base, game, native):
     arrival = request(base, game + '/move', {'action': 10})['state']
     assert (arrival['level'], arrival['clock'], arrival['health']) == (10, 18625, 17)
     ten = request(base, game + '/save', binary_response=True)
-    check_native_floor(ten, '--check-import-ten')
+    native = check_native_floor(ten, '--check-import-ten')
     process, other = start_server()
     try:
         loaded = request(other, '/api/2/games/load', ten, 'application/octet-stream')
         path = '/api/2/games/' + loaded['id']
         compare(base, game, other, path)
+        north = request(other, '/api/2/games/load', ten, 'application/octet-stream')
+        step = request(other, '/api/2/games/' + north['id'] + '/move', {'action': 1})
+        after = step['state']
+        assert step['moved'] and (after['clock'], after['x'], after['y']) == (18650, 6, 2)
+        # The eastern route passes a pursuing creature before its next movement deadline.
+        for command in "22333333434433333333333333333333333333333333334667766":
+            for host, session in ((base, game), (other, path)):
+                assert request(host, session + '/move', {'action': int(command)})['moved']
+            after = compare(base, game, other, path)
+        assert after['clock'] == native['clock'] == 20000
+        assert after['health'] == native['health'] == 17
+        assert hashlib.sha256(base64.b64decode(after['map'])).hexdigest() == native['map']
         for host, session in ((base, game), (other, path)):
-            assert request(host, session + '/move', {'action': 1})['moved']
-        after = compare(base, game, other, path)
-        assert (after['clock'], after['x'], after['y']) == (18650, 6, 2)
+            result = request(host, session + '/save', binary_response=True)
+            offset = int.from_bytes(result[12:14], 'little')
+            assert result[offset+60:offset+64].hex() == native['rng']
     finally:
         stop_server(process)
 

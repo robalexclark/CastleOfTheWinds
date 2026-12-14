@@ -928,7 +928,7 @@ run_code = '''        if C2_WRITER_PROBE:
                         y, x = cold_data[actor + 22:actor + 24]
                         index = cold_data[0xcf4 + (64 * y + x) * 3]
                         assert index and ptr(ptr(0x4a66 + 2 * index)) == actor
-                    if level in (6, 10):
+                    if level == 6:
                         print(json.dumps({"nativeLevel": level, "actors": count, "sha256": hashlib.sha256(stream).hexdigest()}))
                         raise SystemExit(0)
                     if level == 5 or lightning:
@@ -967,7 +967,9 @@ run_code = '''        if C2_WRITER_PROBE:
                     cpu.mem_write(data_base + roster + 4, b"".join(handles))
                     north = FRESH_CASE == "--check-import-north"
                     door = FRESH_CASE == "--check-import-door"
-                    if alternate:
+                    if level == 10:
+                        commands = "22333333434433333333333333333333333333333333334667766"
+                    elif alternate:
                         commands = "566677777777777765555555555666687777777788888S777777811111"
                     elif level == 9:
                         actor = next(a for a in actors if cold_data[a+22:a+24] == bytes((51, 44)))
@@ -992,7 +994,10 @@ run_code = '''        if C2_WRITER_PROBE:
                             health_trace.append(int.from_bytes(cpu.mem_read(data_base + 0x4e02, 2), "little", signed=True))
                     after = bytes(cpu.mem_read(data_base, 65536))
                     assert after[0x96] == level
-                    if alternate:
+                    if level == 10:
+                        assert after[0x4e22:0x4e24] == bytes((9, 47))
+                        assert any(after[a+1] == 16 and after[a+22:a+24] == bytes((10, 46)) for a in actors)
+                    elif alternate:
                         assert after[0x4e22:0x4e24] == bytes((31, 4))
                     elif level == 8:
                         assert after[0x4e22:0x4e24] == bytes((14, 43))
@@ -1013,7 +1018,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     elif level == 4:
                         assert struct.unpack_from("<HH", after, actor+2) == (24, 24)
                         assert struct.unpack_from("<H", after, actor+10)[0] == 0x487
-                    else:
+                    elif level == 7:
                         assert struct.unpack_from("<HH", after, actor+2) == (2, 4)
                         assert struct.unpack_from("<H", after, actor+10)[0] == 0x587
                     print(json.dumps({"nativeLevel": level, "sha256": hashlib.sha256(stream).hexdigest(),
