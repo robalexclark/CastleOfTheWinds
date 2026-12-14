@@ -12,7 +12,7 @@ coverage; its counts are not a percentage completion estimate for the game.
 | Episode II import | Prepared native page 15 import through Level 13 and restart | Level 13 traversal onward and deep imported saves |
 | Episode II fresh | Controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
-| Delivery | Framework-dependent published smoke test | Offline help, browser equivalents and self-contained Linux x64 Firefox release |
+| Delivery | Self-contained Linux x64 preview, both episodes in Firefox | Offline help, browser equivalents and complete campaign validation |
 
 The last registered B/D0 at 8e6c933c is sealed as unmatched-stop. The early
 Phase Door scratch replay at 1512a174 ended on Level 14 after six town returns.
@@ -96,6 +96,17 @@ Casting after one northward step instead ends at tick 23775 with -19 HP.
 Both outcomes match CASTLE2. Other healing tiers use the same dungeon
 scheduler but have no active Level 13 comparison yet.
 This is a prepared import and does not establish an earned winner.
+
+## Linux x64 preview
+
+The extracted archive built from game revision `773a9a67` passed
+`analysis/check_linux_release.py` on Fedora 45 with Firefox 162.0.
+The two server processes loaded the packaged runtime with an empty PATH
+and an unrelated working directory. Firefox saved and reloaded an original
+Episode I character and a Level 18 Episode II character. The latter also
+exercised Search, stairs and Ice Devil combat. Both inputs were prepared.
+The local archive SHA-256 is
+`2183259309799f6abc0651538541aa0d581edd7fa511223cf88cc67c0372bf68`.
 
 ## Historical reports (process IDs and run states below are archival)
 

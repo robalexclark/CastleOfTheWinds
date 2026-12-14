@@ -1,0 +1,17 @@
+Castle of the Winds for Linux x64
+Development preview
+
+Extract the whole folder somewhere writable. Keep the supplied castwind
+folder beside the game. The .NET runtime is included.
+
+Open a terminal in this folder and run ./CastleOfTheWinds
+Keep the terminal open while playing. Open Firefox and choose an episode.
+
+Episode I    http://127.0.0.1:5080/play.html
+Episode II   http://127.0.0.1:5080/episode-two.html
+
+Save before quitting. Firefox downloads a .sav file. Keep a copy of earlier
+saves because some actions and later floors are still incomplete. To resume,
+start the game again and load the downloaded file in the appropriate episode.
+
+Press Ctrl+C in the terminal to stop the game. Unsaved sessions will be lost.

@@ -166,7 +166,13 @@ dotnet run -- --export recovered-new
 
 Export requires a new directory and writes episode-one `opening-map.json` and `opening-scene.json`, manifests, ASCII candidates with file offsets, raw resource payloads, BMP/ICO wrappers, raw segments and relocation tables. Export paths are relative to this project directory when using `dotnet run`, even with `--project` from its parent. `recovered/` contains the initial completed export.
 
-For a standalone distribution, publish with `dotnet publish -c Release -p:GameDistribution=true -o <new-directory>`. The output contains the app, browser assets, and the supplied executables under `castwind/`; it omits the recovery test harness and debug symbols. Run the published app from that directory. If the game files are stored elsewhere, pass `--source /absolute/path/to/castwind`, containing `castle1/CASTLE1.EXE` and `castle2/CASTLE2.EXE`.
+For a framework-dependent distribution, publish with `dotnet publish -c Release -p:GameDistribution=true -o <new-directory>`. The output contains the app, browser assets, and the supplied executables under `castwind/`; it omits the recovery test harness and debug symbols. Run the published app from that directory. If the game files are stored elsewhere, pass `--source /absolute/path/to/castwind`, containing `castle1/CASTLE1.EXE` and `castle2/CASTLE2.EXE`.
+
+### Linux x64 preview
+
+From this project directory run `analysis/package-linux-x64.sh /absolute/path/to/new-directory` with the SDK, analysis venv and Firefox installed. The script archives a clean self-contained publish, extracts it and tests both episodes in Firefox before writing the archive and SHA-256 checksum. The test runs the game with an empty PATH and verifies the loaded runtime in the process memory map. Players only need the extracted folder and a compatible Linux desktop with Firefox. See [PLAY.txt](PLAY.txt).
+
+The archive includes the supplied original executables for local use. The browser checks use prepared saves and do not establish campaign completion.
 
 ## Evidence and current limits
 
