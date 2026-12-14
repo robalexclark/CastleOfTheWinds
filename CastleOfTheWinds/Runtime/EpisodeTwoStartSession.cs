@@ -3661,7 +3661,7 @@ public sealed class EpisodeTwoStartSession
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsImportedGoblin(data, targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsImportedBerserker(data, targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsImportedBearMan(data, targetRecord) ||
-                    EpisodeTwoGeneratedPlayerMeleeActions.SupportsImportedRedDragon(data, targetRecord) ||
+                    EpisodeTwoGeneratedPlayerMeleeActions.SupportsImportedDragon(data, targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsImportedIronStatue(data, targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsImportedCreeper(data, targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsImportedAirElemental(data, targetRecord) ||

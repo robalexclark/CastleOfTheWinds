@@ -736,6 +736,14 @@ def check_west_escape(base, other, saved, delayed_heal=False):
         interrupted = request(base, survivor + '/save', binary_response=True)
         resumed = '/api/2/games/' + request(other, '/api/2/games/load', interrupted, 'application/octet-stream')['id']
         compare(base, survivor, other, resumed)
+        native = check_native_floor(twenty_three, '--check-import-dragon23')
+        for host, session in ((base, survivor), (other, resumed)):
+            result = request(host, session + '/move', {'action': 7})
+            assert result['message'].splitlines() == ['The Very Old Green Dragon avoids your blow.'] + hits
+            state = result['state']
+            assert state['deathReason'] == 'Killed by an Ice Devil'
+            assert (state['clock'], state['health']) == (native['clock'], native['health']) == (38100, -9)
+            assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == native['map']
         return
     assert state['deathReason'] == 'Killed by an Ice Devil'
     assert (state['clock'], state['health']) == (native['clock'], native['health']) == (36625, -18)

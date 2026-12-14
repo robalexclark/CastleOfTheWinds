@@ -112,8 +112,10 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         data[0x4fce] == 1 && ItemStore.Word(data, 0x96) == 22 && actor.Length == 38 &&
         actor[1] == 4 && actor[18] == 1 && actor[34..] is [4, 0, 0, 0x62];
 
-    internal static bool SupportsImportedRedDragon(byte[] data, ReadOnlySpan<byte> actor) =>
-        data[0x4fce] == 1 && ItemStore.Word(data, 0x96) == 17 && IsVeryOldRedDragon(actor);
+    internal static bool SupportsImportedDragon(byte[] data, ReadOnlySpan<byte> actor) =>
+        data[0x4fce] == 1 && (ItemStore.Word(data, 0x96) == 17 && IsVeryOldRedDragon(actor) ||
+            ItemStore.Word(data, 0x96) == 23 && actor.Length == 50 && actor[1] == 57 && actor[18] == 4 && actor[20] == 2 &&
+            actor[34..] is [4, 0x28, 0, 0x52, 4, 0x38, 0, 0x61, 6, 0x2c, 0, 0x51, 14, 0x2a, 0, 0x51]);
 
     internal static bool SupportsImportedBearMan(byte[] data, ReadOnlySpan<byte> actor) =>
         data[0x4fce] == 1 && ItemStore.Word(data, 0x96) == 15 && actor.Length == 42 &&
@@ -387,7 +389,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool importedAirElemental = SupportsImportedAirElemental(data, actor);
         bool importedCreeperOrStatue = SupportsImportedCreeper(data, actor) || SupportsImportedIronStatue(data, actor);
         bool importedBerserker = SupportsImportedBerserker(data, actor);
-        bool importedBearOrDragon = SupportsImportedBearMan(data, actor) || SupportsImportedRedDragon(data, actor);
+        bool importedBearOrDragon = SupportsImportedBearMan(data, actor) || SupportsImportedDragon(data, actor);
         bool levelSixPlayerMelee = importedBerserker || importedBearOrDragon || importedCreeperOrStatue || importedAirElemental || SupportsLevelTenBullMan(level, actor) || freshTenTarget || freshDeepTarget || SupportsLevelSixPlayerMelee(level, actor) || level is 6 or 8 or 10 && (levelThreeWildDog || levelThreeTrapdoorSpider);
         bool capturedReturnedLevelFourMelee = SupportsReturnedLevelFourMeleeCreature(level, data, actor);
         bool importedGoblin = SupportsImportedGoblin(data, actor);

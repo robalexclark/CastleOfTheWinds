@@ -208,6 +208,9 @@ can begin Search there. The Ice Devil interrupts it at tick 38075 with
 Taking ten extra moves instead leaves the character alive at (16,52).
 The freeze and interrupted Search match CASTLE2 through tick 38050.
 A second C# process reloads the 102,742-byte save with 8 HP.
+Moving west from this position attacks the Very Old Green Dragon.
+It avoids the blow and the Ice Devil kills the player at tick 38100
+with -9 HP. Both live and reloaded sessions match CASTLE2.
 The western route reaches the stairs with 7 HP and 7 mana at tick 23675.
 CASTLE2 loads the Level 13 arrival with thirteen inactive caches and thirteen
 linked actors. After stepping south, map, RNG, health and mana match at tick
