@@ -4514,7 +4514,7 @@ public sealed class EpisodeTwoStartSession
             byte[][] actors = ReadScheduledActors(data, items);
             AdvanceCalendar(data, step, messages.Add, advanceDayList: advanceDayList,
                 advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items), advanceTimedEffects: advanceTimedEffects,
-                advanceYear: data[0x4fce] == 0 ? () => yearElapsed = true : null);
+                advanceYear: data[0x4fce] == 0 || data[0x4fce] == 1 && Word(data, 0x96) == 22 ? () => yearElapsed = true : null);
             if (!RunGeneratedFloorActors(data, stagedWorld, items, actors, actorTarget, messages,
                     out bool actorActive, allowCapturedSpecies77: capturedLevelTenFloor,
                     allowCapturedLevelFourteenFrontier: allowCapturedLevelFourteenFrontier))
@@ -4523,7 +4523,6 @@ public sealed class EpisodeTwoStartSession
             if (data[0x4fce] == 4)
             {
                 calendar.CopyTo(data.AsSpan(0x4d58));
-                messages.Add(OriginalTextRecovery.Read(image, 0x27f));
                 interrupted = true;
                 break;
             }
@@ -4531,25 +4530,14 @@ public sealed class EpisodeTwoStartSession
             if (coldStartConnector || Word(data, 0x96) is 4 or 5 or 9 && data[0x4fce] == 0) actorActive = false;
             if (!allowCapturedLevelFourteenFrontier && (actorActive || HasNearbyScheduledCreature(data, stagedWorld)))
             {
-                messages.Add(OriginalTextRecovery.Read(image, 0x27f));
                 interrupted = true;
                 break;
             }
         }
 
         if (yearElapsed && data[0x4fce] != 4) AdvanceDungeonYear(stagedWorld, items, messages);
-        if (interrupted)
-        {
-            stagedWorld = stagedWorld with
-            {
-                Player = stagedWorld.Player with { Items = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value) }
-            };
-            world = stagedWorld;
-            if (generatedFloorNextHandle is not null) generatedFloorNextHandle = items.NextHandle;
-            return new(true, ReadState(), string.Join("\n", messages));
-        }
-
-        SearchNearbyTiles(stagedWorld, messages);
+        if (interrupted) messages.Add(OriginalTextRecovery.Read(image, 0x27f));
+        else SearchNearbyTiles(stagedWorld, messages);
         stagedWorld = stagedWorld with
         {
             Player = stagedWorld.Player with { Items = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value) }

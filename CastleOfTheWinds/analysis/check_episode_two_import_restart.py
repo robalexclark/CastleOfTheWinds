@@ -674,15 +674,16 @@ def check_ice_devil_escape(base, other, nineteen):
     check_fatal_encounter(other, saved, "--check-import-pursuit22", "555566777", (35650, -3),
                           ["The Berserker attacks you 2 times and hits you 2 times!"], "a Berserker")
     check_strength_glyph(base, other, saved)
-    for route in ('escape22', 'cloak22', 'hall22'):
-        check_west_escape(base, other, saved, route)
+    for route in ('escape22', 'cloak22', 'hall22', 'east22'):
+        check_level_22_route(base, other, saved, route)
 
 
-def check_west_escape(base, other, saved, route):
+def check_level_22_route(base, other, saved, route):
     option = '--check-import-' + route
     commands, restart_tick = {
         'escape22': ('465485666787777777688888888H888881111111111111', 36125),
         'cloak22': ('4654856667877777776888888888888H81111111111111112222222287777777766777777777', 36800),
+        'east22': ('447442111111111111S', 35875),
         'hall22': ('4654856667877777776888888888888H3333333222333237S1111112333333', 36650),
     }[route]
     native = check_native_floor(saved, option)
@@ -701,7 +702,7 @@ def check_west_escape(base, other, saved, route):
         state = result['state']
         if turn['health'] > 0:
             assert_matches_native(host, session, state, turn, turn['clock'], health=turn['health'])
-        if turn['clock'] == 36125:
+        if route != 'east22' and turn['clock'] == 36125:
             assert (state['x'], state['y'], state['health'], state['mana']) == (35, 43, 5, 1)
             assert base64.b64decode(state['attributes'])[6] == 37
         if turn['clock'] == restart_tick:
@@ -715,6 +716,11 @@ def check_west_escape(base, other, saved, route):
         else:
             request(base, game + '/scene')
     assert len(sessions) == 2
+    if route == 'east22':
+        assert (state['x'], state['y'], state['clock'], state['health'], state['mana']) == (60, 35, 36125, 2, 1)
+        assert messages == ['The Very Old Blue Dragon lashes you!', 'The Very Old Blue Dragon tramples you!',
+                            'You feel hardier!', 'You are interrupted!']
+        return
     if route == 'hall22':
         assert (state['x'], state['y'], state['clock'], state['health']) == (51, 28, 37625, 15)
         assert messages == ['You feel hardier!', 'You trigger a hidden glyph!', 'You are hit by Lightning!',

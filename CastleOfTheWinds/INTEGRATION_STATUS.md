@@ -186,6 +186,10 @@ rendering. North of the landing a glyph reduces current Strength from
 45 to 33. The pursuing actor crosses the spent glyph. After restart
 at (56,39), Search is interrupted at tick 35650 with 13 HP, matching
 CASTLE2. Imported saves above Level 23 remain guarded.
+An eastern escape past the Blue Dragon reaches (60,35) with 1 HP.
+Reloading at tick 35875 and searching across the year boundary restores
+five Constitution and one mana before the interruption message. Both
+sessions match CASTLE2 at tick 36125 with 2 HP.
 A dragon that loses sight of the player follows its remembered target
 at (53,50). This preserves the Berserker counterattack at tick 35650.
 A southern detour avoids both attacks. At tick 36000 the year changes,
