@@ -1750,14 +1750,14 @@ public sealed class EpisodeTwoStartSession
             foreach (var pair in world.SavedLevelCaches)
                 if (!this.generatedFloorCaches.TryAdd(pair.Key, pair.Value.ToArray()))
                     throw new InvalidDataException($"Duplicate C2 saved-floor cache handle {pair.Key:x4}.");
-        if (this.coldStartConnector && Word(world.Player.Data, 0x0096) is 1 or 2 or 3 &&
+        if (this.coldStartConnector && Word(world.Player.Data, 0x0096) is >= 1 and <= 4 &&
             this.generatedFloorCaches.Remove(Word(world.Player.Data, 0x3d9c), out levelZeroCache))
         {
             this.importedPartOne = true;
             this.coldStartConnector = false;
             coldLevelOneMovement = Word(world.Player.Data, 0x3d9c) == 0xa000;
             nextCacheToken = 2;
-            if (Word(world.Player.Data, 0x0096) is 2 or 3)
+            if (Word(world.Player.Data, 0x0096) is >= 2 and <= 4)
             {
                 if (!this.generatedFloorCaches.Remove(Word(world.Player.Data, 0x3dc0), out levelOneCache))
                     throw new InvalidDataException("Missing level-one cache for Episode Two dungeon.");
@@ -1804,11 +1804,11 @@ public sealed class EpisodeTwoStartSession
             RequireNoPendingLevelUpChoice();
             if (storyPage != 0) throw new NotSupportedException("Episode Two saves are unavailable while a story page is open.");
             if (pendingClairvoyanceTarget || pendingLightTarget || pendingMagicArrowTarget) throw new NotSupportedException("Episode Two saves are unavailable while a target is pending.");
-            if (Word(world.Player.Data, 0x0096) is 1 or 2 or 3 && levelZeroCache is not null)
+            if (Word(world.Player.Data, 0x0096) is >= 1 and <= 4 && levelZeroCache is not null)
             {
                 var caches = new Dictionary<ushort, byte[]>(generatedFloorCaches)
                     { [Word(world.Player.Data, 0x3d9c)] = levelZeroCache };
-                if (Word(world.Player.Data, 0x0096) is 2 or 3 && levelOneCache is not null)
+                if (Word(world.Player.Data, 0x0096) is >= 2 and <= 4 && levelOneCache is not null)
                     caches.Add(Word(world.Player.Data, 0x3dc0), levelOneCache);
                 return EpisodeTwoApplicationSavePrefix.Encode(world, caches, nextGeneratedCacheHandle);
             }
@@ -5057,20 +5057,17 @@ public sealed class EpisodeTwoStartSession
                 Player = stagedWorld.Player with { Items = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value) }
             };
         }
-        string sourceDataHash = Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000)));
-        Span<byte> sourceSignature = stackalloc byte[0x6000];
-        data.AsSpan(0, sourceSignature.Length).CopyTo(sourceSignature);
-        sourceSignature.Slice(0x4186, 0x1a).Clear();
-        string normalizedSourceHash = Convert.ToHexStringLower(SHA256.HashData(sourceSignature));
-        string sourceHeapHash = HashWorldHeap(stagedWorld);
-        bool directSource = sourceDataHash == "1dd45de35090c5a94cb58181b4184b0d8ad6e942e002ff8c8cc895f95e506fc9" &&
-            sourceHeapHash == "8c57648f9f3f2c231b09a24e377948172ead7e9e3b1cf7fd31f9e738e4677b3d";
-        bool importedSource = normalizedSourceHash == "1fd83c70dff471663cf938d9cff382aa733495892eb35ed44c06a7ef017b9d4e" &&
-            sourceHeapHash == "a234875cb82abc1463e76506a27ba5c5823ffba09dcbb6eb973b6a79c3be9964";
+        bool importedSource = sourceLevel == 2 && stairTransition && destinationLevel == 3 && data[0x4fce] == 1 &&
+            Word(data, 0x3d9c) != 0 && Word(data, 0x3dc0) != 0 && Word(data, 0x3d9c) != Word(data, 0x3dc0) &&
+            stagedWorld.MapObjects.Count == stagedWorld.ObjectHandles.Count &&
+            stagedWorld.MapObjects.All(pair => stagedWorld.ObjectHandles.TryGetValue(pair.Key, out ushort handle) &&
+                Word(data, 0x4a66 + pair.Key * 2) == handle && items.Record(handle).AsSpan().SequenceEqual(pair.Value)) &&
+            EpisodeTwoGeneratedStairRules.FindConnection(data, 10) is { DestinationLevel: 3 } stair &&
+            stair.DestinationEntry == destinationEntry;
         bool freshStorySource = sourceLevel == 2 && stairTransition && data[0x4fce] == 0 &&
             MatchesFreshShadeDescent(stagedWorld, items);
-        if (sourceLevel == 2 && !directSource && !importedSource && !freshStorySource)
-            throw new NotSupportedException("C2 level-two generated descent is connected only for captured states with an exact native replay.");
+        if (sourceLevel == 2 && !importedSource && !freshStorySource)
+            throw new NotSupportedException("C2 level-two descent requires a supported fresh state or consistent imported stair and cache records."); // recovery-guard: e2-application-save
         int destinationDescriptor = 0x3d9c + destinationLevel * 36;
         ushort destinationCacheHandle = Word(data, destinationDescriptor);
         Dictionary<ushort, byte[]> stagedCaches = generatedFloorCaches.ToDictionary(pair => pair.Key, pair => pair.Value);

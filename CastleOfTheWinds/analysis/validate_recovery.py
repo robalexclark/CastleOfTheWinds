@@ -465,6 +465,7 @@ def main():
             phase('public-save-restart', [str(native_python), str(ROOT / 'analysis/check_public_save_restart.py')], env=validation_env)
             phase('public-chapters', [str(native_python), str(ROOT / 'analysis/check_public_chapters.py')], env=validation_env)
             phase('public-temple', [str(native_python), str(ROOT / 'analysis/check_church_dialog_http.py')], env=validation_env)
+            phase('episode-two-import-restart', [str(native_python), str(ROOT / 'analysis/check_episode_two_import_restart.py')], env=validation_env)
             phase('clean-distribution', [str(native_python), str(ROOT / 'analysis/check_distribution.py')])
         code = 0
     except subprocess.TimeoutExpired:

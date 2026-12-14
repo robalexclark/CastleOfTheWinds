@@ -4,7 +4,28 @@ The faithful browser port is incomplete. Complete Episode I before Episode II.
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
-## Latest verified milestone and active work
+## Current completion dashboard
+
+| Workstream | Verified | Remaining proof |
+| --- | --- | --- |
+| Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
+| Episode II import | Prepared native page 15 import through Level 4, restart, movement and resave | Occupied return stair, Level 5 continuation, native Level 4 reload and deep imported saves |
+| Episode II fresh | Controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
+| Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
+| Delivery | Framework-dependent published smoke test | Offline help, browser equivalents and self-contained Linux x64 Firefox release |
+
+The last registered B/D0 at 8e6c933c is sealed as unmatched-stop. The early
+Phase Door scratch replay at 1512a174 ended on Level 14 after six town returns.
+Keep D1–D3 reserved. A new window requires separate authorization after the
+replay and clean gate pass.
+
+Run `analysis/venv/bin/python analysis/check_episode_two_import_restart.py`
+after a Release build. This fixture checks the imported Level 4 landing at
+tick 3125, then a northwest step and a second save/load. It compares object
+indices and drawing operations because the loader reassigns object handles.
+This is a prepared import and does not establish an earned winner.
+
+## Historical reports (process IDs and run states below are archival)
 
 The active registered run is now `candidate-126cdcaa-admission2/B/D0`, owned by
 3884648/3884677. Candidate126cdcaa passed its full gate in793.077 seconds:

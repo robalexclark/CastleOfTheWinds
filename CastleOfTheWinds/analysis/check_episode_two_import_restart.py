@@ -1,0 +1,61 @@
+"""Prepared native page-15 import through the Shade to a cold Level 4 restart."""
+from check_episode_two_staff_restart import fixture
+from check_public_save_restart import NATIVE_PAGE15_SAVE, request, start_server, stop_server
+
+
+def compare(base, game, other, loaded):
+    live = request(base, game)['state']
+    restored = request(other, loaded)['state']
+    # Loading rebinds object handles. Compare slot identity and rendered contents.
+    assert live | {'objects': None} == restored | {'objects': None}
+    assert [o['index'] for o in live['objects']] == [o['index'] for o in restored['objects']]
+    assert request(base, game + '/scene')['operations'] == request(other, loaded + '/scene')['operations']
+    return live
+
+
+def check():
+    imported = fixture('part-one-native-page15-import')
+    shade = fixture('level-two-story-event')
+    process, base = start_server()
+    try:
+        session = request(base, '/api/2/games/import', NATIVE_PAGE15_SAVE.read_bytes(), 'application/octet-stream')
+        game = '/api/2/games/' + session['id']
+
+        def walk(actions):
+            for action in actions:
+                state = request(base, game + '/move', {'action': action})['state']
+                assert not state['deathReason']
+            return state
+
+        assert session['state']['story']['page'] == 1
+        request(base, game + '/story/advance', {})
+        visit = walk([1, *imported['mode1Connector']['approachActions'], 1,
+                      *imported['mode1LevelTwoConnector']['routeActions'], 1, *shade['routeActions'], 7])
+        assert visit['story']['page'] == 3
+        request(base, game + '/story/advance', {})
+        entry = walk([*([3] * 9), *([5] * 10), 7, 7, 7, 1, 10])
+        assert (entry['level'], entry['clock']) == (3, 2950)
+        floor = walk([5, 5, 5, 5, 6, 7, 10])
+        assert (floor['level'], floor['x'], floor['y'], floor['clock']) == (4, 36, 42, 3125)
+        saved = request(base, game + '/save', binary_response=True)
+        second, other = start_server()
+        try:
+            restored = request(other, '/api/2/games/load', saved, 'application/octet-stream')
+            loaded = '/api/2/games/' + restored['id']
+            compare(base, game, other, loaded)
+            for host, path in ((base, game), (other, loaded)):
+                assert request(host, path + '/move', {'action': 8})['moved']
+            moved = compare(base, game, other, loaded)
+            assert (moved['level'], moved['x'], moved['y'], moved['clock']) == (4, 35, 41, 3150)
+            again = request(other, loaded + '/save', binary_response=True)
+            reload_id = request(base, '/api/2/games/load', again, 'application/octet-stream')['id']
+            compare(base, game, base, '/api/2/games/' + reload_id)
+        finally:
+            stop_server(second)
+    finally:
+        stop_server(process)
+    print('PASS prepared Episode II import, Level 4 restart, movement and resave')
+
+
+if __name__ == '__main__':
+    check()

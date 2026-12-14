@@ -201,6 +201,37 @@
       "knownDivergences": [
         "Shared type0x20 damage insertion/ticking is used for recovered C2 poison and trap paths; unknown callback types refuse before mutation."
       ]
+    },
+    {
+      "id": "e2-application-save",
+      "nativeSegment": "1098",
+      "nativeAddress": "0e0c",
+      "routine": "EpisodeTwoApplicationSaveRecovery",
+      "entryPoints": [
+        "1098:0e0c",
+        "1098:01fe"
+      ],
+      "callers": [
+        "EpisodeTwoStartSession.EncodeApplicationSave",
+        "EpisodeTwoApplicationSaveRecovery.CreateCold"
+      ],
+      "status": "captured-only",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/check_episode_two_application_save.py",
+        "Runtime/EpisodeTwoApplicationSavePrefix.cs"
+      ],
+      "owningTests": [
+        "analysis/check_episode_two_import_restart.py"
+      ],
+      "missingOperations": [
+        "Imported active floors above Level 20, disk caches, shop stock, custom icons and inventory windows."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": "1512a174",
+      "knownDivergences": [
+        "Managed saves retain generator state and actor ordering in spare fields."
+      ]
     }
   ]
 }

@@ -345,7 +345,7 @@ general: 0, captured-only: 50, stub: 0, not-started: 0
 
 ## Episode 2
 
-general: 0, captured-only: 4, stub: 2, not-started: 0
+general: 0, captured-only: 5, stub: 2, not-started: 0
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -355,3 +355,4 @@ general: 0, captured-only: 4, stub: 2, not-started: 0
 | e2-actor-scheduler | 1040:0bb6 | Episode Two actor scheduler | captured-only | 1040:0bb6 due-actor scheduling and native actor dispatch for all valid creature states and floor configurations. |
 | e2-player-expiry | 1068:02e4 | Episode Two player expiry queue and callbacks | stub | 1068:070a player expiry callbacks and their valid producers, including Rune of Return level transitions and queued rollover on arbitrary floors. |
 | e2-timed-effects | 1080:070a | Episode Two timed-damage queue callbacks | stub | Determine semantics and provenance of Episode Two timed queue callback type0x21 and any other C2-only timed effect record types. |
+| e2-application-save | 1098:0e0c | EpisodeTwoApplicationSaveRecovery | captured-only | Imported active floors above Level 20, disk caches, shop stock, custom icons and inventory windows. |
