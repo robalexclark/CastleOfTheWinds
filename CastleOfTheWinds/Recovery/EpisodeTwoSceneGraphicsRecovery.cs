@@ -362,10 +362,11 @@ public static class EpisodeTwoSceneGraphicsRecovery
                         {
                             if ((cells[i].Flags & 2) == 0)
                             {
-                                bool hiddenFloor = !mirrored && (level == 6 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 10 ||
-                                    level == 10 && cells[i].Terrain == 18 && cells[i].Flags == 44);
+                                bool hiddenFloor = level == 6 && world.Player.Data[0x4fce] == 0 && mirrored && cells[i].Terrain == 46 && cells[i].Flags == 32 ||
+                                    !mirrored && (level == 6 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 10 ||
+                                                  level == 10 && cells[i].Terrain == 18 && cells[i].Flags == 44);
                                 if (!hiddenFloor && cells[i].Terrain is not (1 or 32 or 33 or 34) && !(level == 16 && cells[i].Terrain == 13) ||
-                                    (mirrored && cells[i].Terrain is not (1 or 34) && !(level == 27 && cells[i].Terrain == 32 || level == 22 && cells[i].Terrain is 32 or 33))) return null;
+                                    (!hiddenFloor && mirrored && cells[i].Terrain is not (1 or 34) && !(level == 27 && cells[i].Terrain == 32 || level == 22 && cells[i].Terrain is 32 or 33))) return null;
                             }
                             else if (level == 2)
                             {
@@ -521,7 +522,9 @@ public static class EpisodeTwoSceneGraphicsRecovery
                         cells[cell].Flags == 32 && !HasOffMapActors(world) ? (short)6 : (short)0;
                     bool whiteBacking = icon.Mirrored || level == 10 && cells[cell].Terrain == 18;
                     draws.Add(new(1, whiteBacking ? (ushort)0x9000 : (ushort)0x9200, icon.X, icon.Y, 32, 32, PatternOriginY: originY));
-                    if (!(level == 6 && cells[cell].Terrain == 10) && cells[cell].Terrain != 34 && !(icon.Mirrored && cells[cell].Terrain is 32 or 33)) AddSymbol(draws, resources, tiles[0xf7 + cells[cell].Terrain * 4], icon.X, icon.Y);
+                    bool blankFloor = level == 6 && (cells[cell].Terrain == 10 || icon.Mirrored && cells[cell].Terrain == 46);
+                    if (!blankFloor && cells[cell].Terrain != 34 && !(icon.Mirrored && cells[cell].Terrain is 32 or 33))
+                        AddSymbol(draws, resources, tiles[0xf7 + cells[cell].Terrain * 4], icon.X, icon.Y);
                     draws.Add(icon);
                 }
                 seenActors.Add(actor);

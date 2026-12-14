@@ -1532,3 +1532,18 @@ From (22,10) the northeast and east attacks exercise the Giant Scorpion
 and Walking Corpse. C# accepts their single-attack records on the fresh
 sixth floor. Both branches and the west passage match the original
 turns in check_shade_landing.py. No campaign completion is claimed.
+
+### Level 6 poisoned melee and unexplored floor
+
+The scorpion poison queue and a one-day dungeon event are both pending
+at tick 3551. A melee miss against the Carrion Creeper at (23,13) ends
+at tick 3601 with zero HP. The native turn ends after the counterattack,
+before either queue advances. Fresh Level 6 melee now uses the same
+dungeon day handler as movement and advances the actors first.
+
+On two surviving branches at tick 3576, CASTLE2's 1088:03e0 painter
+renders the pursuing creature at (20,12) or (20,13) over unexplored
+terrain 46 with flags 32. It fills the backing with brush 0x9000 and
+mirrors icon 317 without symbol 33. Both final frame checks verify those
+operations. These branches exercise the same Level 6 save as the west
+passage and do not establish a route to Level 7.

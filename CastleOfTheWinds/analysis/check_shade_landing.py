@@ -58,17 +58,19 @@ def check_six():
 
 def check_southeast_turns():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-turn6.sav.gz').read_bytes())
-    for case, actions in [('scorpion', '4555554432'), ('corpse', '4555554433'),
+    for case, actions in [('hiddenstep', '455555443555668'), ('hiddenwest', '455555443554667'),
+                          ('poison', '455555443555411'),
+                          ('scorpion', '4555554432'), ('corpse', '4555554433'),
                           ('west', '45555544356666777777778'),
                           ('east', '45555553'), ('creeper', '45555554'), ('exit', '455555555'),
                           ('search', '44422355SS'), ('turn', '44422355'), ('manticore', '2'), ('stair', '9'),
                           ('thief', '4448'), ('purse', '44437')]:
         turns = check_native_floor(saved, f'--check-shade-{case}6')['turns']
         assert [t['action'] for t in turns] == [42 if k == 'S' else int(k) for k in actions]
-        replay_turns(saved, turns)
+        replay_turns(saved, turns, hidden_row={'hiddenstep': 12, 'hiddenwest': 13}.get(case))
 
 
-def replay_turns(saved, turns):
+def replay_turns(saved, turns, hidden_row=None):
     process, base = start_server()
     try:
         loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
@@ -85,7 +87,11 @@ def replay_turns(saved, turns):
                 assert state['deathReason'] and turn is turns[-1]
                 break
             if turn is turns[-1]:
-                request(base, game + '/scene')
+                frame = request(base, game + '/scene')['operations']
+                if hidden_row is not None:
+                    # Native 1088:03e0 mirrors icon 317 on a blank white backing.
+                    assert [(d['kind'], d['resourceId'], d['mirrored']) for d in frame
+                            if (d['x'], d['y']) == (640, hidden_row * 32)] == [(1, 0x9000, False), (2, 317, True)]
             current = request(base, game + '/save', binary_response=True)
             offset = int.from_bytes(current[12:14], 'little') + 60
             assert current[offset:offset + 4].hex() == turn['rng']

@@ -50,6 +50,9 @@ NINETEEN_ROUTES = {"--check-nineteen-entry": (1,) * 10, "--check-nineteen-bear":
 EIGHTEEN_ROUTES = {"--check-eighteen-stair": (3, 4, 5, 2, 6, 6, 7), "--check-eighteen-speech": (5, 5), "--check-eighteen-king": (4, 5), "--check-eighteen-southeast": (4, 4, 4, 4),
                    "--check-eighteen-north": (1,), "--check-eighteen-east": (3, 3)}
 SHADE_TURNS = {
+    "--check-shade-hiddenstep6": (4, 5, 5, 5, 5, 5, 4, 4, 3, 5, 5, 5, 6, 6, 8),
+    "--check-shade-hiddenwest6": (4, 5, 5, 5, 5, 5, 4, 4, 3, 5, 5, 4, 6, 6, 7),
+    "--check-shade-poison6": (4, 5, 5, 5, 5, 5, 4, 4, 3, 5, 5, 5, 4, 1, 1),
     "--check-shade-scorpion6": (4, 5, 5, 5, 5, 5, 4, 4, 3, 2),
     "--check-shade-corpse6": (4, 5, 5, 5, 5, 5, 4, 4, 3, 3),
     "--check-shade-west6": (4, 5, 5, 5, 5, 5, 4, 4, 3, 5, 6, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 7, 8),

@@ -4320,7 +4320,7 @@ public sealed class EpisodeTwoStartSession
         }
         // Native runs the due actor turns before the day-rollover poison tick, so the scorpion's inserted
         // type32 poison is expanded in the same boundary that ends the melee turn.
-        bool freshDeepMelee = Word(data, 0x0096) is 9 or 10 or 11 or 12 or 16 or 19 or 27 && data[0x4fce] == 0;
+        bool freshDeepMelee = Word(data, 0x0096) is 6 or 9 or 10 or 11 or 12 or 16 or 19 or 27 && data[0x4fce] == 0;
         bool importedMelee = Word(data, 0x96) is 13 or 23 && data[0x4fce] == 1;
         bool deferCalendarForPoisonActors = (Word(data, 0x0096) == 5 || freshDeepMelee) && Word(data, 0x040c) != 0;
         Action<ushort>? advanceTimedEffects = deferCalendarForPoisonActors ? days =>
@@ -4329,7 +4329,8 @@ public sealed class EpisodeTwoStartSession
             TimedDamageQueue.Advance(data, items, 0x040c, days,
                 effect => EpisodeTwoCreatureAttackActions.ApplyTimedPoisonGas(data, image, effect));
         } : null;
-        if (importedMelee || deferCalendarForPoisonActors || freshDeepMelee && Word(data, 0x96) is 9 or 16 or 19 or 27)
+        var meleeDayList = freshDeepMelee ? DungeonDayHandler(data, items, expiryMessages) : null;
+        if (meleeDayList is not null || importedMelee || deferCalendarForPoisonActors || freshDeepMelee && Word(data, 0x96) is 9 or 16 or 19 or 27)
         {
             if (elapsed != 0) data[0x4e2e] = 0;
             AdvanceCalendar(data, elapsed, dayEffectExpired: expiryMessages.Add,
@@ -4338,10 +4339,10 @@ public sealed class EpisodeTwoStartSession
                     AdvanceActors();
                     if ((freshDeepMelee || importedMelee) && data[0x4fce] == 4) return;
                     if (data[0x4FCE] == 4 || Word(data, 0x040E) != 0 || Word(data, 0x425A) != 0 ||
-                        Word(data, 0x4EE6) != 0 || Word(data, 0x023A) != 0)
+                        Word(data, 0x4EE6) != 0 && meleeDayList is null || Word(data, 0x023A) != 0)
                         throw new NotSupportedException("C2 melee poison day rollover after a lethal actor turn or a new queued action is not recovered.");
                     expiryMessages.AddRange(PlayerExpiryQueue.AdvanceEpisodeTwo(data, items, days, Carries(items, 9, 8)));
-                }, advanceTimedEffects: advanceTimedEffects,
+                }, advanceTimedEffects: advanceTimedEffects, advanceDayList: meleeDayList,
                 advanceMonth: freshDeepMelee || importedMelee ? () => AdvanceMonthlyCreatureHealth(data, items) : null);
         }
         else
