@@ -9,7 +9,7 @@ coverage; its counts are not a percentage completion estimate for the game.
 | Workstream | Verified | Remaining proof |
 | --- | --- | --- |
 | Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
-| Episode II import | Prepared native page 15 import through Level 4, restart, movement and resave | Clearing the occupied return stair, Level 5 continuation and deep imported saves |
+| Episode II import | Prepared native page 15 import through Level 5 and cached return | Level 6 onward and deep imported saves |
 | Episode II fresh | Controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Framework-dependent published smoke test | Offline help, browser equivalents and self-contained Linux x64 Firefox release |
@@ -27,6 +27,10 @@ The original CASTLE2 loader verifies the landing map, four inactive caches,
 all 13 actor links and the Bandit on the up stair at (36,42). After restoring
 the managed turn order and RNG, the original up-stair command and C# both
 resolve a miss at tick 3175 with matching map, health and generator state.
+After 38 further stair attacks the character learns Heal Minor Wounds and
+reaches Level 5 at tick 5950. CASTLE2 loads the four actor links and five
+inactive caches. C# verifies a fresh restart, northward step and a separate
+Level 5 to 4 to 5 round trip across tick 6000 with resaves on both floors.
 This is a prepared import and does not establish an earned winner.
 
 ## Historical reports (process IDs and run states below are archival)

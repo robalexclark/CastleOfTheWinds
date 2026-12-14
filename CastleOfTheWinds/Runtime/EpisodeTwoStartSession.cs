@@ -1804,11 +1804,11 @@ public sealed class EpisodeTwoStartSession
             RequireNoPendingLevelUpChoice();
             if (storyPage != 0) throw new NotSupportedException("Episode Two saves are unavailable while a story page is open.");
             if (pendingClairvoyanceTarget || pendingLightTarget || pendingMagicArrowTarget) throw new NotSupportedException("Episode Two saves are unavailable while a target is pending.");
-            if (Word(world.Player.Data, 0x0096) is >= 1 and <= 4 && levelZeroCache is not null)
+            if (Word(world.Player.Data, 0x0096) >= 1 && levelZeroCache is not null)
             {
                 var caches = new Dictionary<ushort, byte[]>(generatedFloorCaches)
                     { [Word(world.Player.Data, 0x3d9c)] = levelZeroCache };
-                if (Word(world.Player.Data, 0x0096) is >= 2 and <= 4 && levelOneCache is not null)
+                if (Word(world.Player.Data, 0x0096) >= 2 && levelOneCache is not null)
                     caches.Add(Word(world.Player.Data, 0x3dc0), levelOneCache);
                 return EpisodeTwoApplicationSavePrefix.Encode(world, caches, nextGeneratedCacheHandle);
             }
@@ -5098,6 +5098,7 @@ public sealed class EpisodeTwoStartSession
                 throw new NotSupportedException("C2 generated-level cache handle has no session-owned floor payload.");
             uint worldClock = ItemStore.Read32(data, 0x3d0a);
             uint savedClock = BinaryPrimitives.ReadUInt32LittleEndian(cache);
+            stagedWorld = stagedWorld with { Width = data[levelDescriptor + 1], Height = data[levelDescriptor] };
             stagedWorld = EpisodeTwoLevelCacheRecovery.Decode(cache, stagedWorld, items, out int consumed);
             // A serialized spare handle has no corresponding allocation in the restored heap.
             if (coldStartConnector || separateFloors) ItemStore.Put(data, 0x4a66, (ushort)0);
@@ -5180,7 +5181,8 @@ public sealed class EpisodeTwoStartSession
         {
             ushort elapsed = ActionCostRules.ScaleRatio(
                 ActionCostRules.ScalePercent(50, Word(data, 0x4e1e)), Word(data, 0x4e1c), Word(data, 0x4e1a));
-            AdvanceCalendar(data, elapsed, expiryMessages.Add);
+            AdvanceCalendar(data, elapsed, expiryMessages.Add,
+                advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items));
             if (elapsed != 0) data[0x4e2e] = 0;
         }
         byte[][] actors = ReadScheduledActors(data, items);

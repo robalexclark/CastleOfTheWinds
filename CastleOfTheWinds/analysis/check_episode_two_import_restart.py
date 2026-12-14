@@ -1,4 +1,4 @@
-"""Prepared native page-15 import through the Shade to a cold Level 4 restart."""
+"""Prepared native page-15 import through the Shade to Level 4 and 5 restarts."""
 import base64
 import hashlib
 
@@ -14,6 +14,38 @@ def compare(base, game, other, loaded):
     assert [o['index'] for o in live['objects']] == [o['index'] for o in restored['objects']]
     assert request(base, game + '/scene')['operations'] == request(other, loaded + '/scene')['operations']
     return live
+
+
+def check_bandit_descent(base, game):
+    for _ in range(38):
+        state = request(base, game + '/move', {'action': 9})['state']
+        assert state['level'] == 4 and not state['deathReason']
+    assert state['clock'] == 5025 and state['levelUpChoices'][0]['name'] == 'Heal Minor Wounds'
+    learned = request(base, game + '/spells/learn', {'index': 0})
+    assert 'The Bandit is dead!' in learned['messages']
+    for action in [8, *([7] * 29), 8, 8, 8, 8, 10]:
+        state = request(base, game + '/move', {'action': action})['state']
+    assert (state['level'], state['clock']) == (5, 5950)
+    saved = request(base, game + '/save', binary_response=True)
+    check_native_floor(saved, '--check-import-five')
+    process, other = start_server()
+    try:
+        loaded = request(other, '/api/2/games/load', saved, 'application/octet-stream')
+        path = '/api/2/games/' + loaded['id']
+        compare(base, game, other, path)
+        branch = request(other, '/api/2/games/load', saved, 'application/octet-stream')
+        branch_path = '/api/2/games/' + branch['id']
+        for action, level, size, clock in ((9, 4, 56, 5975), (10, 5, 64, 6000)):
+            returned = request(other, branch_path + '/move', {'action': action})['state']
+            assert (returned["level"], returned["width"], returned["height"], returned["clock"]) == (level, size, size, clock)
+            stream = request(other, branch_path + '/save', binary_response=True)
+            resumed = request(base, '/api/2/games/load', stream, 'application/octet-stream')
+            compare(other, branch_path, base, '/api/2/games/' + resumed['id'])
+        for host, session in ((base, game), (other, path)):
+            assert request(host, session + '/move', {'action': 1})['moved']
+        assert compare(base, game, other, path)['clock'] == 5975
+    finally:
+        stop_server(process)
 
 
 def check():
@@ -60,6 +92,7 @@ def check():
             after = request(other, path + '/save', binary_response=True)
             offset = int.from_bytes(after[12:14], 'little')
             assert after[offset+60:offset+64].hex() == native['rng']
+            check_bandit_descent(other, path)
             for host, path in ((base, game), (other, loaded)):
                 assert request(host, path + '/move', {'action': 8})['moved']
             moved = compare(base, game, other, loaded)
@@ -71,7 +104,7 @@ def check():
             stop_server(second)
     finally:
         stop_server(process)
-    print('PASS prepared Episode II import, Level 4 restart, movement and resave')
+    print('PASS prepared Episode II import, Level 4 Bandit, Level 5 restart and cached stair round trip')
 
 
 if __name__ == '__main__':
