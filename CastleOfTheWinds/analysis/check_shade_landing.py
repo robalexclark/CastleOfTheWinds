@@ -58,7 +58,9 @@ def check_six():
 
 def check_southeast_turns():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-turn6.sav.gz').read_bytes())
-    for case, actions in [('east', '45555553'), ('creeper', '45555554'), ('exit', '455555555'),
+    for case, actions in [('scorpion', '4555554432'), ('corpse', '4555554433'),
+                          ('west', '45555544356666777777778'),
+                          ('east', '45555553'), ('creeper', '45555554'), ('exit', '455555555'),
                           ('search', '44422355SS'), ('turn', '44422355'), ('manticore', '2'), ('stair', '9'),
                           ('thief', '4448'), ('purse', '44437')]:
         turns = check_native_floor(saved, f'--check-shade-{case}6')['turns']

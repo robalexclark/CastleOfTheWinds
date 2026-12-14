@@ -1519,3 +1519,16 @@ tick. The fresh Level 6 melee path now recognizes the existing Carrion
 Creeper attack record. Turning east at (19,9) exposes an actor on terrain
 10 at (21,9). The scene check requests the final frame on surviving routes.
 These are landing regressions. The character has yet to reach Level 7.
+
+### Level 6 eastern encounters and west passage
+
+The 23-move west passage replay crosses the scorpion's poison attack,
+leaves the room through (18,15) and reaches (9,14) at tick 3801 with
+2 HP. The stair symbol there has no corresponding Level 6 connection.
+The native descriptor at 0x3e7a points down to Level 7 at (30,25) and
+(33,20). The replay stops before attempting to descend.
+
+From (22,10) the northeast and east attacks exercise the Giant Scorpion
+and Walking Corpse. C# accepts their single-attack records on the fresh
+sixth floor. Both branches and the west passage match the original
+turns in check_shade_landing.py. No campaign completion is claimed.
