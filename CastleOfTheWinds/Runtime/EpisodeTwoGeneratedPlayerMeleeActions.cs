@@ -98,7 +98,9 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
     internal static bool SupportsFreshLevelTwelveOrThirteenMelee(ushort level, ReadOnlySpan<byte> actor) =>
         actor.Length >= 38 && actor.Length == 34 + actor[18] * 4 &&
         (level == 12 || level == 13 && actor[1] == 115) &&
-        (actor[1] == 115 && actor[34..] is [4, 0x40, 0, 0x81] ||
+        (IsViper(actor) || IsGrayWolf(actor) || IsWildDog(actor) ||
+         actor[1] == 8 && actor[34..] is [2, 0, 0, 0x31] || actor[1] == 83 && actor[34..] is [4, 0, 0, 0x41] ||
+         actor[1] == 115 && actor[34..] is [4, 0x40, 0, 0x81] ||
          EpisodeTwoCreatureAttackActions.SupportsLevelSixTroll(actor) || IsTunnelWight(actor));
 
     internal static bool SupportsFreshLevelTenMelee(ushort level, ReadOnlySpan<byte> actor) =>
@@ -176,11 +178,17 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04000041"));
 
     internal static bool SupportsLevelThreeWildDog(ushort level, ReadOnlySpan<byte> actor) =>
-        level is 3 or 6 or 8 or 10 && actor.Length == 42 && actor[1] == 94 && actor[18] == 2 &&
+        level is 3 or 6 or 8 or 10 && IsWildDog(actor);
+
+    static bool IsWildDog(ReadOnlySpan<byte> actor) =>
+        actor.Length == 42 && actor[1] == 94 && actor[18] == 2 &&
         actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("02280042022a0061"));
 
     internal static bool SupportsLevelThreeGrayWolf(ushort level, ReadOnlySpan<byte> actor) =>
-        level == 3 && actor.Length == 42 && actor[1] == 98 && actor[18] == 2 &&
+        level == 3 && IsGrayWolf(actor);
+
+    static bool IsGrayWolf(ReadOnlySpan<byte> actor) =>
+        actor.Length == 42 && actor[1] == 98 && actor[18] == 2 &&
         actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("02280052042a0041"));
 
     internal static bool SupportsLevelThreeTrapdoorSpider(ushort level, ReadOnlySpan<byte> actor) =>
@@ -337,7 +345,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool levelNineCreature = SupportsLevelNineCreature(level, actor);
         bool freshTenTarget = data[0x4fce] == 0 && SupportsFreshLevelTenMelee(level, actor);
         bool freshDeepTarget = data[0x4fce] == 0 && (SupportsFreshLevelTwelveOrThirteenMelee(level, actor) ||
-            level == 13 && IsBrownBear(actor) || level is 14 or 16 && IsCarrionCreeper(actor) || level == 16 && IsEerieGhost(actor) ||
+            level == 13 && IsBrownBear(actor) || level is 14 or 16 && IsCarrionCreeper(actor) || level is 13 or 16 && IsEerieGhost(actor) ||
             SupportsFreshLevelEighteenMelee(level, actor) || SupportsFreshLevelNineteenMelee(level, actor) ||
             SupportsReturningHornedDevil(level, actor) || SupportsNecromancer(level, actor) || SupportsFireElemental(level, actor) || SupportsFireGiant(level, actor) || SupportsSurtur(level, actor) || SupportsAbyssWraith(level, actor) || SupportsAbyssFiend(level, actor) || SupportsFreshDeepDragon(level, actor));
         bool levelSixPlayerMelee = freshTenTarget || freshDeepTarget || SupportsLevelSixPlayerMelee(level, actor) || level is 6 or 8 or 10 && (levelThreeWildDog || levelThreeTrapdoorSpider);
@@ -463,7 +471,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
             if (killed)
             {
                 deathMessage = EpisodeTwoPlayerAttackTextRecovery.ReadGeneratedMelee(image, (byte)species, actor,
-                    species == 74 ? (ushort)0x72 : species == 21 ? (ushort)0x73 : (ushort)0x1d);
+                    species is 74 or 77 or 83 ? (ushort)0x72 : species == 21 ? (ushort)0x73 : (ushort)0x1d);
                 message += "\n" + deathMessage;
             }
             random = narrative.RandomState;

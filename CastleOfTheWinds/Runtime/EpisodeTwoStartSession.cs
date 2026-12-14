@@ -3574,7 +3574,7 @@ public sealed class EpisodeTwoStartSession
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsFrostGiantOrMagmaElemental(Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourteenThief(Word(data, 0x0096), targetRecord) ||
                     (Word(data, 0x96) == 3 || Word(data, 0x96) is 14 or 16 && data[0x4fce] == 0) && EpisodeTwoGeneratedPlayerMeleeActions.IsCarrionCreeper(targetRecord) ||
-                    Word(data, 0x96) == 16 && data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.IsEerieGhost(targetRecord) ||
+                    Word(data, 0x96) is 13 or 16 && data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.IsEerieGhost(targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeManticore(Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeViper(Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeWildDog(Word(data, 0x0096), targetRecord) ||
@@ -4220,7 +4220,7 @@ public sealed class EpisodeTwoStartSession
         }
         // Native runs the due actor turns before the day-rollover poison tick, so the scorpion's inserted
         // type32 poison is expanded in the same boundary that ends the melee turn.
-        bool freshDeepMelee = Word(data, 0x0096) is 10 or 11 or 16 or 19 or 27 && data[0x4fce] == 0;
+        bool freshDeepMelee = Word(data, 0x0096) is 10 or 11 or 12 or 16 or 19 or 27 && data[0x4fce] == 0;
         bool deferCalendarForPoisonActors = (Word(data, 0x0096) == 5 || freshDeepMelee) && Word(data, 0x040c) != 0;
         Action<ushort>? advanceTimedEffects = deferCalendarForPoisonActors ? days =>
         {

@@ -2371,6 +2371,7 @@ def check_helm_ascent(base, stream):
             assert hashlib.sha256(base64.b64decode(fatal['map'])).hexdigest() == (
                 '343b9287c492e00f0f286735f381095b6c9dfdec92ec090448ade7fefa53a191')
         if level == 13:
+            thirteen = stream
             # Vacating the bear's tile leaves two linked spare records in the live session.
             live, _ = load_floor(base, stream)
             request(base, live + '/move', {'action': 3})
@@ -2388,6 +2389,32 @@ def check_helm_ascent(base, stream):
     _, restored = load_floor(base, stream)
     assert comparable_floor(restored) == comparable_floor(arrival)
 
+    # Both attack orders are fatal on the poisoned landing.
+    for route, hp, cause, digest in (
+        ('4', -1, 'Killed by a Viper', '32f410dfec0cdfd8a42e89d05b6aac3ae63f122547e0746442d0884fbfb417ca'),
+        ('34', -7, 'Killed by a Dust Elemental', '0a02fb39141cff86bdae20d80edc75a3621896eed6c8fd8e7e5a2ebdb2885e0b'),
+    ):
+        game, _ = load_floor(base, stream)
+        for action in map(int, route):
+            state = request(base, game + '/move', {'action': action})['state']
+        assert (state['health'], state['deathReason']) == (hp, cause)
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == digest
+
+    recovered, arrival = check_helm_floor(base, thirteen, 13, '3734' + '84' * 57 + '814' + '84' * 133 + '9',
+        '7458a4cfb67f935719c0f1d9175a21492e634c137fcdd808441bdde0a11ef8c4')
+    assert (arrival['clock'], arrival['health']) == (78040, 19)
+    for route, expected, hp, cause, digest in (
+        ('32443', 'f5e9d9671f153a0a4a649c17ef4d40407d1243a84d7dc08d5792c5c9a31cf65d',
+         -5, 'Killed by an Evil Warrior', '7498f64f2e314f7daa96247be9121c05c89e44140ae2c9b64664b428be56ff18'),
+        ('3242', '8ae08eb9eeabb5df4db0d2b1caaed672dc86679cd09ed613e9ecb106b0162ee6',
+         0, 'Killed by a Shadow', '3444e4b1381d733582d9b58fd35fa77d1ca3bcdc209c6013ea9911464a4ae8ab'),
+    ):
+        before, _ = check_helm_floor(base, recovered, 12, route, expected, ascend=False)
+        game, _ = load_floor(base, before)
+        fatal = request(base, game + '/move', {'action': 4})['state']
+        assert (fatal['health'], fatal['deathReason']) == (hp, cause)
+        assert hashlib.sha256(base64.b64decode(fatal['map'])).hexdigest() == digest
+
     # Earlier diagnostic landing before the dragon pursuit correction.
     alternate = gzip.decompress((Path(__file__).parent / 'fixtures/level20-dragons.sav.gz').read_bytes())
     assert hashlib.sha256(alternate).hexdigest() == 'c46f21141fc64786d8d95ab0998ce8c47bfb64b47a665c7444dc8de6c635bf1e'
@@ -2395,7 +2422,7 @@ def check_helm_ascent(base, stream):
     assert (fought['clock'], fought['health'], fought['x'], fought['y']) == (54045, 15, 19, 10)
 
 
-def check_helm_floor(base, stream, level, route, expected):
+def check_helm_floor(base, stream, level, route, expected, *, ascend=True):
     game, start = load_floor(base, stream)
     assert start['level'] == level
     digest = hashlib.sha256()
@@ -2421,7 +2448,7 @@ def check_helm_floor(base, stream, level, route, expected):
             assert hashlib.sha256(base64.b64decode(fatal['map'])).hexdigest() == (
                 '48c853e278e69b6c12e0ecd0c1108c4f9cf66c42c369137b4c59a844325bf26c')
     assert digest.hexdigest() == expected, level
-    assert state['level'] == level - 1
+    assert state['level'] == (level - 1 if ascend else level)
     assert [item['name'] for item in state['bag']] == ['Large Bag', 'Helm of Storms']
     if level == 21:
         assert (state['clock'], state['health'], state['x'], state['y']) == (52637, 12, 20, 44)
