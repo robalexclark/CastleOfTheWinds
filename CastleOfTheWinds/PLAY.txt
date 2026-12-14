@@ -10,6 +10,11 @@ Keep the terminal open while playing. Open Firefox and choose an episode.
 Episode I    http://127.0.0.1:5080/play.html
 Episode II   http://127.0.0.1:5080/episode-two.html
 
+Open Windows to adjust map height and status width. Arrange All restores
+the default sizes. Scroll the description pane to review recent messages.
+Use Arrange inventory to tile the visible panels, or enable Auto Arrange
+to keep them tiled when you open and close containers.
+
 Press F1 or choose Help to search the original Windows manuals offline.
 Some Windows commands differ from the browser controls. Ordering information
 is historical only. Close Help or press Escape to return to the game.

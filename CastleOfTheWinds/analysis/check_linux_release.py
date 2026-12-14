@@ -9,6 +9,40 @@ from check_browser_ending import Firefox, wait_for
 from check_episode_two_browser_controls import check as check_episode_two
 
 
+def check_windows(browser, episode):
+    def click(selector):
+        browser.click('css selector', selector)
+
+    def layout():
+        return browser.script("""
+            const map = document.querySelector('#viewport');
+            const status = document.querySelector('#readouts .statusbar');
+            return [getComputedStyle(map).maxHeight, status.clientWidth,
+                document.querySelector('#clock, #time').textContent];
+        """)
+
+    click('#window-menu summary')
+    original = layout()
+    for selector in ('#map-height', '#status-width'):
+        browser.command('WebDriver:ElementSendKeys', {
+            'id': browser.element('css selector', selector), 'text': '\ue011'})
+    resized = layout()
+    assert resized[0] != original[0] and resized[1] < original[1] and resized[2] == original[2]
+    click('#arrange-all')
+    assert layout() == original
+    click('#tile-items')
+    assert browser.script('return getComputedStyle(document.querySelector(".items")).display') == 'grid'
+    click('#auto-arrange')
+    if episode == 1:
+        click('#bag summary')
+        assert browser.script('return document.querySelector(".items").classList.contains("tiled")')
+        click('#bag summary')
+    click('#auto-arrange')
+    assert not browser.script('return document.querySelector(".items").classList.contains("tiled")')
+    click('#window-menu summary')
+    assert layout() == original
+
+
 def check_help(browser, episode):
     if episode == 1:
         browser.command('WebDriver:ElementSendKeys', {
@@ -69,6 +103,7 @@ def main(package):
                         state = api.request(base, prefix)['state']
                         cells = api.request(base, prefix + '/scene')['scene']['cells']
                         if not stage:
+                            check_windows(browser, 1)
                             check_help(browser, 1)
                             original, original_cells = state, cells
                             browser.click('css selector', '#save-game')
@@ -79,6 +114,7 @@ def main(package):
                                 assert state[key] == original[key], key
                         second = check_episode_two(browser, base, second, None, False)
                         if not stage:
+                            check_windows(browser, 2)
                             check_help(browser, 2)
                         print(f'PASS Firefox {browser.version} both episodes, stage {stage + 1}')
                     finally:

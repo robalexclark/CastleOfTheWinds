@@ -1,0 +1,17 @@
+#window-menu { margin: .5rem 0; }
+#window-menu summary { cursor: pointer; font-weight: bold; color: navy; }
+#window-menu label { display: inline-flex; align-items: center; gap: .4rem; margin: .4rem; }
+#window-menu input[type=range] { width: 8rem; }
+#tile-items[aria-pressed=true] { border-style: inset; background: #dedede; }
+#readouts { display: grid; grid-template-columns: minmax(0, 1fr) var(--status-width, 40%); margin-top: .5rem; }
+#readouts .statusbar { margin: 0; align-content: center; overflow: auto; }
+#description { min-height: 3rem; max-height: 9rem; overflow: auto; background: white; border: 2px inset white; padding: .6rem; overflow-wrap: anywhere; }
+#description p { white-space: pre-wrap; margin: 0 0 .25rem; }
+#message-history { color: #535353; }
+#description #message { margin: 0; }
+.items.tiled { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,18rem),1fr)); gap: .6rem; margin-top: .6rem; }
+.items.tiled > :is(section,details) { min-width: 0; padding: .6rem; background: #dedede; border: 2px inset white; overflow: auto; max-height: 45vh; }
+@media (max-width: 620px) {
+    #readouts { grid-template-columns: 100%; }
+    #window-menu label:has(#status-width) { display: none; }
+}
