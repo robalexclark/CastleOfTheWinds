@@ -1863,7 +1863,8 @@ public sealed class EpisodeTwoStartSession
                     world.MapObjects.TryGetValue(index, out var occupant) && Word(occupant, 0) != 0)
                     return BumpGeneratedFloorMelee(CloneWorld(world), index);
             }
-            if (data[0x4fce] == 0 && (currentLevel is 8 or 11 && action == 10 ||
+            if (data[0x4fce] == 0 && (currentLevel == 12 && action == 9 && Word(data, 0x3d9c + 11 * 36) == 0 ||
+                currentLevel is 8 or 11 && action == 10 ||
                 currentLevel is >= 12 and <= 26 && action == 10 && Word(data, 0x3d9c + (currentLevel + 1) * 36) == 0 || currentLevel is 9 or 10 && action is 9 or 10))
                 return MoveGeneratedDungeonStair(action);
             if ((coldStartConnector || currentLevel is >= 12 and <= 27 && data[0x4fce] == 0) && currentLevel is >= 5 and <= 27 && action is 9 or 10 &&
@@ -4637,7 +4638,7 @@ public sealed class EpisodeTwoStartSession
             connection.DestinationLevel == Word(data, 0x0096) + 1 &&
             data[0x4fce] == 0 && completeObjectTable;
         if (connection.DestinationLevel is < 3 or > 6 && !capturedLevelSevenEntry && !capturedLevelSevenSouthwestEntry && !capturedLevelSevenReentry && !capturedSouthwestStairReentry &&
-            !freshLowerFloor && !(Word(data, 0x96) is 9 or 10 && connection.DestinationLevel == Word(data, 0x96) - 1 && data[0x4fce] == 0 && completeObjectTable) &&
+            !freshLowerFloor && !(Word(data, 0x96) is 9 or 10 or 12 && connection.DestinationLevel == Word(data, 0x96) - 1 && data[0x4fce] == 0 && completeObjectTable) &&
             !capturedLevelEightEntry && !capturedLevelNineDescent && !capturedLevelNineToTen && !capturedLevelTenToEleven &&
             !capturedLevelElevenToTen && !capturedLevelTenReturnToEleven && !capturedLevelElevenToTwelve &&
             !capturedLevelTwelveToThirteen && !capturedLevelThirteenToTwelve && !capturedLevelNineteenToTwenty)
@@ -4939,7 +4940,8 @@ public sealed class EpisodeTwoStartSession
         // The inherited object table can already be full on Level 12. Keep the
         // departing floor in its own cache before populating the next one.
         bool separateFloors = stairTransition && data[0x4fce] == 0 &&
-            (currentLevel is >= 12 and <= 26 && destinationLevel == currentLevel + 1 && destinationEntry is 0 or 1 ||
+            (currentLevel == 12 && destinationLevel == 11 && destinationEntry is 2 or 3 ||
+             currentLevel is >= 12 and <= 26 && destinationLevel == currentLevel + 1 && destinationEntry is 0 or 1 ||
              currentLevel is >= 13 and <= 27 && destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 &&
              generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + destinationLevel * 36)));
         bool freshReturn = stairTransition && data[0x4fce] == 0 && currentLevel is 4 or 5 or 6 or 9 or 10 &&
@@ -6933,6 +6935,8 @@ public sealed class EpisodeTwoStartSession
                 BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14)) + amount));
         }
         bool allocationBlocked = false;
+        int blockedWanders = 0;
+        bool retryWander = false;
         bool Relocate(MapPosition destination)
         {
             allocationBlocked = false;
@@ -6970,12 +6974,12 @@ public sealed class EpisodeTwoStartSession
                 ItemStore.Word(sourceObject, 6), count).IsDiscardable;
             if (destinationIndex == 0)
             {
-                // A shared origin cannot donate its slot. Avoid retrying a full table
-                // or orphaning the actor. Keep both records intact and spend the move.
+                // CASTLE2 1078:3c69 returns without advancing the deadline on allocation failure.
+                // Only random wandering can select a different square on a retry.
                 if (!discardSource && stagedWorld.MapObjects.Count == byte.MaxValue)
                 {
                     allocationBlocked = true;
-                    Delay();
+                    if (!retryWander || ++blockedWanders >= 8) Delay();
                     return true;
                 }
                 return RelocateGeneratedActorToEmptyCell(data, stagedWorld, items, actor, destination);
@@ -7158,6 +7162,7 @@ public sealed class EpisodeTwoStartSession
         while (due < now)
         {
             actor[26] = 0;
+            retryWander = false;
             MapPosition? storedTarget = null;
             MapPosition? destination;
             if (actor[1] is 0 or 96)
@@ -7386,7 +7391,8 @@ public sealed class EpisodeTwoStartSession
                     destination = EpisodeTwoCreatureMovementRules.ChoosePursuitStep(origin, player,
                         point => CanEnter(point, 0),
                         // CASTLE2 1078:38ad tries both sides of the row toward the player first.
-                        verticalFirst: Word(data, 0x96) == 18 && actor[1] is 23 or 132);
+                        verticalFirst: Word(data, 0x96) == 18 && actor[1] is 23 or 132 ||
+                            Word(data, 0x96) == 12 && actor[1] == 115);
                     if (destination is null && !preserveTargetOnNoStep) actor[24] = 0xff;
                 }
                 else if (actor[24] != 0xff && actor[25] < 64)
@@ -7401,6 +7407,7 @@ public sealed class EpisodeTwoStartSession
                 }
                 else if (actor[21] == 0xff || handlerOriginRequestsRandomMove)
                 {
+                    retryWander = Word(data, 0x96) == 12 && data[0x4fce] == 0 && actor[1] == 80;
                     destination = null;
                     for (int attempt = 0; attempt < 3; attempt++)
                     {

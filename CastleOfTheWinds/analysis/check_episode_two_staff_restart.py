@@ -2415,6 +2415,26 @@ def check_helm_ascent(base, stream):
         assert (fatal['health'], fatal['deathReason']) == (hp, cause)
         assert hashlib.sha256(base64.b64decode(fatal['map'])).hexdigest() == digest
 
+    # More recovery time changes which wandering creatures exhaust the map slots.
+    rested, landing = check_helm_floor(base, thirteen, 13, '3734' + '84' * 57 + '814' + '84' * 253 + '9',
+        '0a681c7bf7c183f129199fa92dfd22f8d91c73425817e2a84c61589b548bde20')
+    assert (landing['clock'], landing['health']) == (84040, 29)
+    before, _ = check_helm_floor(base, rested, 12, '32424',
+        'fabfdeca8fc92180901d2bebf6d340d8831d6298fb74abde55872f1b34cffde3', ascend=False)
+    game, _ = load_floor(base, before)
+    fatal = request(base, game + '/move', {'action': 3})['state']
+    assert (fatal['clock'], fatal['health'], fatal['deathReason']) == (84340, -8, 'Killed by an Evil Warrior')
+    assert hashlib.sha256(base64.b64decode(fatal['map'])).hexdigest() == (
+        '6072301d2d40a11f1f42a9762e45329075fbe0f9d216537f3d42c1ed2e6bc499')
+
+    # Original dispatcher with the Episode II test clock, 1993-08-07 14:22:09 UTC.
+    eleven, arrival = check_helm_floor(base, rested, 12, '46444433239',
+        'd6f83e8f7baac84fb7161c5177f962903e76e9b031a3b501b81f526925980de7')
+    assert (arrival['clock'], arrival['health'], arrival['x'], arrival['y']) == (84340, 26, 11, 14)
+    _, restored = load_floor(base, eleven)
+    for key in ('level', 'clock', 'health', 'x', 'y', 'map', 'bag'):
+        assert restored[key] == arrival[key], key
+
     # Earlier diagnostic landing before the dragon pursuit correction.
     alternate = gzip.decompress((Path(__file__).parent / 'fixtures/level20-dragons.sav.gz').read_bytes())
     assert hashlib.sha256(alternate).hexdigest() == 'c46f21141fc64786d8d95ab0998ce8c47bfb64b47a665c7444dc8de6c635bf1e'
