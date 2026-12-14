@@ -3664,7 +3664,7 @@ public sealed class EpisodeTwoStartSession
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsImportedDragon(data, targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsImportedIronStatue(data, targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsImportedCreeper(data, targetRecord) ||
-                    EpisodeTwoGeneratedPlayerMeleeActions.SupportsImportedAirElemental(data, targetRecord) ||
+                    EpisodeTwoGeneratedPlayerMeleeActions.SupportsImportedElemental(data, targetRecord) ||
                     data[0x4fce] == 1 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelTenBullMan(Word(data, 0x96), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourGiantBat(Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeCapturedMeleeRecords(Word(data, 0x0096), targetRecord) ||
@@ -5510,6 +5510,10 @@ public sealed class EpisodeTwoStartSession
             }
             else if ((actor[10] & 1) != 0 && due < now &&
                 (UsesRecoveredGeneratedActorHandler(actor) || frostGiantOrElemental ||
+                 Word(data, 0x96) == 22 && data[0x4fce] == 1 && actor.Length == 42 && actor[18] == 2 &&
+                    actor[24] == data[0x4e22] && actor[25] == data[0x4e23] &&
+                    (actor[1] == 134 && actor.AsSpan(34) is [12, 0, 0, 0x61, 6, 0x3d, 0, 0xa1] ||
+                     actor[1] == 22 && actor.AsSpan(34) is [8, 0, 0, 0x61, 4, 0x3d, 0, 0xa1]) ||
                  Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] is 21 or 131 ||
                  Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] == 118 && actor[0] == 14 && actor[27] == 0 ||
                  Word(data, 0x96) is 26 or 27 && data[0x4fce] == 0 && actor[1] == 5 ||

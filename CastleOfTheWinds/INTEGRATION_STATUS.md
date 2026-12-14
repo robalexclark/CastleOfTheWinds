@@ -190,6 +190,9 @@ An eastern escape past the Blue Dragon reaches (60,35) with 1 HP.
 Reloading at tick 35875 and searching across the year boundary restores
 five Constitution and one mana before the interruption message. Both
 sessions match CASTLE2 at tick 36125 with 2 HP.
+Healing restores the player to 10 HP. The next southward attack misses
+the Water Elemental. Its counterattack ends the run at tick 36225 with
+-9 HP. The map and messages match CASTLE2 across the restart.
 A dragon that loses sight of the player follows its remembered target
 at (53,50). This preserves the Berserker counterattack at tick 35650.
 A southern detour avoids both attacks. At tick 36000 the year changes,

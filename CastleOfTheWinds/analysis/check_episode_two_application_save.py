@@ -1025,7 +1025,7 @@ run_code = '''        if C2_WRITER_PROBE:
                                     "--check-import-freeze23": "77373737373777777777811S",
                                     "--check-import-direct23": "777777777781",
                                     "--check-import-search23": "773737373737377777777781S",
-                                    "--check-import-east22": "447442111111111111S",
+                                    "--check-import-east22": "447442111111111111SH5",
                                     "--check-import-hall22": "4654856667877777776888888888888H3333333222333237S1111112333333",
                                     "--check-import-cloak22": "4654856667877777776888888888888H81111111111111112222222287777777766777777777",
                                     "--check-import-escape22": "465485666787777777688888888H888881111111111111",
@@ -1097,6 +1097,8 @@ run_code = '''        if C2_WRITER_PROBE:
                         if (13 <= level <= 23 or FRESH_CASE == "--check-import-creeper" and index >= 18 or
                                 level == 10 and not east and index >= len(commands) - 3):
                             turn = bytes(cpu.mem_read(data_base, 65536))
+                            if FRESH_CASE == "--check-import-east22" and command == "S":
+                                assert struct.unpack_from("<H", turn, 0x4e06)[0] == 1
                             combat.append(dict(clock=struct.unpack_from("<I", turn, 0x3d0a)[0],
                                                health=struct.unpack_from("<h", turn, 0x4e02)[0],
                                                rng=turn[0x4fca:0x4fce].hex(),
@@ -1138,8 +1140,9 @@ run_code = '''        if C2_WRITER_PROBE:
                     elif FRESH_CASE == "--check-import-east22":
                         assert after[0x4e22:0x4e24] == bytes((35, 60))
                         assert namespace["status_calls"] == [[1, "The Very Old Blue Dragon lashes you!"],
-                            [1, "The Very Old Blue Dragon tramples you!"], [0, "You feel hardier!"], [0, "You are interrupted!"]]
-                        assert struct.unpack_from("<H", after, 0x4e06)[0] == 1
+                            [1, "The Very Old Blue Dragon tramples you!"], [0, "You feel hardier!"], [0, "You are interrupted!"],
+                            [1, "You feel healthier!"], [0, "You missed the Water Elemental!"], [1, "The Water Elemental buffets you!"]]
+                        assert [turn["health"] for turn in combat[-3:]] == [2, 10, -9]
                     elif FRESH_CASE == "--check-import-hall22":
                         assert after[0x4e22:0x4e24] == bytes((28, 51))
                         cell = 0xcf2 + (34*64+44)*3
