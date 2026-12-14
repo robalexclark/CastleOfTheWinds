@@ -1,4 +1,4 @@
-"""Prepared native page-15 import through the Shade to Levels 4 through 7 with restarts."""
+"""Prepared native page-15 import through the Shade to Levels 4 through 8 with restarts."""
 import base64
 import hashlib
 
@@ -121,6 +121,46 @@ def check_seven(base, game, saved):
             result = request(host, session + '/save', binary_response=True)
             offset = int.from_bytes(result[12:14], 'little')
             assert result[offset+60:offset+64].hex() == native['rng']
+        native = check_native_floor(saved, '--check-import-door')
+        for command in "887S444SS":
+            step = request(other, path + '/move', {'action': 42 if command == 'S' else int(command)})
+            after = step['state']
+            request(other, path + '/scene')
+            if after['clock'] == 9175:
+                assert 'interrupted' in step['message']
+            if after['clock'] == 9325:
+                assert 'Goblin is dead' in step['message']
+        assert after['clock'] == native['clock'] == 10525
+        assert after['health'] == native['health'] == 14
+        assert 'secret door' in step['message']
+        assert hashlib.sha256(base64.b64decode(after['map'])).hexdigest() == native['map']
+        result = request(other, path + '/save', binary_response=True)
+        offset = int.from_bytes(result[12:14], 'little')
+        assert result[offset+60:offset+64].hex() == native['rng']
+        for command in "7777777777777777787777766777777":
+            state = request(other, path + '/move', {'action': int(command)})['state']
+            request(other, path + '/scene')
+            assert not state['deathReason']
+        assert (state['x'], state['y'], state['clock']) == (11, 14, 11350)
+        arrival = request(other, path + '/move', {'action': 10})['state']
+        assert (arrival['level'], arrival['clock'], arrival['health']) == (8, 11375, 7)
+        eight = request(other, path + '/save', binary_response=True)
+        check_native_floor(eight, '--check-import-eight')
+        check_eight(other, path, eight)
+    finally:
+        stop_server(process)
+
+
+def check_eight(base, game, saved):
+    process, other = start_server()
+    try:
+        loaded = request(other, '/api/2/games/load', saved, 'application/octet-stream')
+        path = '/api/2/games/' + loaded['id']
+        compare(base, game, other, path)
+        for host, session in ((base, game), (other, path)):
+            assert request(host, session + '/move', {'action': 1})['moved']
+        after = compare(base, game, other, path)
+        assert (after['clock'], after['x'], after['y']) == (11400, 4, 46)
     finally:
         stop_server(process)
 
@@ -181,7 +221,7 @@ def check():
             stop_server(second)
     finally:
         stop_server(process)
-    print('PASS prepared Episode II import, Level 4 Bandit, Level 5 native movement, cached stair round trip and Level 6 and 7 restarts')
+    print('PASS prepared Episode II import, Level 4 Bandit, Level 5 native movement, cached stair round trip and Level 6 through 8 restarts')
 
 
 if __name__ == '__main__':

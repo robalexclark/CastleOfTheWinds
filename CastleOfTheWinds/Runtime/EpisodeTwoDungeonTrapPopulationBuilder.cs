@@ -17,10 +17,7 @@ internal static class EpisodeTwoDungeonTrapPopulationBuilder
             ItemStore.Word(data, 0x038a) != Math.Min(64, 24 + level * 8) ||
             level == 6 && (depth != 9 || data[0x4fce] > 1) ||
             level == 7 && (depth != 10 || data[0x4fce] > 1) ||
-            level == 8 && !(depth == 10 && data[0x4fce] == 0 ||
-                depth == 10 && ItemStore.Read32(data, 0x4f68) == 0xee80d900 &&
-                random == 0xf94a7b75 && items.NextHandle == 0x63ee && items.Records.Count == 89 &&
-                items.LogicalStateSha256() == "f137687648a52b468408ac9963bbe1ded4c488215e175e4f443eb7fe62eb4e13") ||
+            level == 8 && (depth != 10 || data[0x4fce] > 1) ||
             level == 9 && !(depth == 11 && data[0x4fce] == 0 ||
                 depth == 11 && ItemStore.Read32(data, 0x4f6c) == 0xee80d900 &&
                 random == 0xabe5aea7 && items.NextHandle == 0x64a6 && items.Records.Count == 89)

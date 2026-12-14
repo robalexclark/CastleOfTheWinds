@@ -243,7 +243,7 @@ internal static class EpisodeTwoSpecialRoomBuilder
         int bottom = top + (expectedLevel is >= 18 and <= 24 or 27 ? asset.Header[0] : 7);
         // Only the descent fixture has fixed intermediate RNG and placement checks.
         bool checkLevelEightDescent = expectedLevel == 8 &&
-            (data[0x4fce] != 0 || ItemStore.Word(data, 0x3d9c + 9 * 36) == 0);
+            (data[0x4fce] == 0 ? ItemStore.Word(data, 0x3d9c + 9 * 36) == 0 : ItemStore.Read32(data, 0x4f68) == 0xee80d900);
         uint state = random;
         try
         {
@@ -570,11 +570,7 @@ internal static class EpisodeTwoSpecialRoomBuilder
             level == 20 && (data[0x4fce] != 0 || ItemStore.Word(data, 0x3d98 + level * 36) != 16) ||
             random != ItemStore.Read32(data, 0x4fca) || objects.Any(pair => pair.Key == 0) ||
             objects.Count != objectHandles.Count ||
-            level == 8 && !(data[0x4fce] == 0 && ItemStore.Word(data, 0x3d98 + level * 36) == 10 ||
-                ItemStore.Word(data, 0x3d98 + level * 36) == 10 &&
-                ItemStore.Read32(data, 0x4f68) == 0xee80d900 && random == 0x34ab26e2 &&
-                items.NextHandle == 0x6360 && items.Records.Count == 20 &&
-                items.LogicalStateSha256() == "b5ed983400ab2b8a50718d7305a90f53ba27228d4dacd68bf83713bb62df04d1") ||
+            level == 8 && (data[0x4fce] > 1 || ItemStore.Word(data, 0x3d98 + level * 36) != 10) ||
             !(level is 11 or 12 && data[0x4fce] == 0 && ItemStore.Word(data, 0x3d98 + level * 36) == 12) && (
                 level == 11 && !capturedLevelEleven || level == 12 && !capturedLevelTwelve ||
                 level == 12 && ItemStore.Word(data, 0x3d98 + level * 36) != 12) ||

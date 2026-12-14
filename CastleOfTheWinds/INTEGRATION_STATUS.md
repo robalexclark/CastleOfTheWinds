@@ -9,7 +9,7 @@ coverage; its counts are not a percentage completion estimate for the game.
 | Workstream | Verified | Remaining proof |
 | --- | --- | --- |
 | Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
-| Episode II import | Prepared native page 15 import through Level 7 and restart | Level 8 onward and deep imported saves |
+| Episode II import | Prepared native page 15 import through Level 8 and restart | Level 9 onward and deep imported saves |
 | Episode II fresh | Controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Framework-dependent published smoke test | Offline help, browser equivalents and self-contained Linux x64 Firefox release |
@@ -44,6 +44,11 @@ a C# restart, including scene operations after each step. At tick 8900
 the map, player health and RNG match CASTLE2. A separate attempt to go upstairs on the occupied entry tile
 produces the same clock, player health, map and RNG as native combat at tick
 8700 after restoring the saved actor order and RNG.
+After the Goblin interrupts a search, three attacks and two more searches
+reveal the western door. At tick 10525 the map, RNG, health and clock match
+CASTLE2. The import descends at (11,14) and CASTLE2 loads the Level 8 save
+with eight cached floors and eight linked actors. The C# landing scene and
+first northward step at tick 11400 match across a process restart.
 This is a prepared import and does not establish an earned winner.
 
 ## Historical reports (process IDs and run states below are archival)

@@ -3652,6 +3652,7 @@ public sealed class EpisodeTwoStartSession
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeTrapdoorSpider(Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeAnimatedWoodenStatue(Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeGiantBat(Word(data, 0x0096), targetRecord) ||
+                    EpisodeTwoGeneratedPlayerMeleeActions.SupportsImportedGoblin(data, targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourGiantBat(Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeCapturedMeleeRecords(Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourCapturedMeleeRecords(Word(data, 0x0096), targetRecord) ||
@@ -4719,14 +4720,15 @@ public sealed class EpisodeTwoStartSession
             capturedLevelTenReturnDown && capturedLevelTenReturnDataSha256 ==
                 Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0xD000))) &&
             capturedLevelTenReturnHeapSha256 == HashWorldHeap(world);
-        bool importedSevenDescent = connection.DestinationLevel == 7 && Word(data, 0x0096) == 6 &&
-            data[0x4fce] == 1 && action == 10 && completeObjectTable &&
-            Enumerable.Range(2, 4).All(floor => generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + floor * 36)));
+        bool importedLowerDescent = connection.DestinationLevel is 7 or 8 &&
+            connection.DestinationLevel == Word(data, 0x96) + 1 && data[0x4fce] == 1 && action == 10 && completeObjectTable &&
+            Enumerable.Range(2, connection.DestinationLevel - 3).All(floor =>
+                generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + floor * 36)));
         bool freshLowerFloor = connection.DestinationLevel is >= 7 and <= 27 &&
             connection.DestinationLevel == Word(data, 0x0096) + 1 &&
             data[0x4fce] == 0 && completeObjectTable;
         if (connection.DestinationLevel is < 3 or > 6 && !capturedLevelSevenEntry && !capturedLevelSevenSouthwestEntry && !capturedLevelSevenReentry && !capturedSouthwestStairReentry &&
-            !importedSevenDescent && !freshLowerFloor && !(Word(data, 0x96) is >= 8 and <= 12 && connection.DestinationLevel == Word(data, 0x96) - 1 && data[0x4fce] == 0 && completeObjectTable) &&
+            !importedLowerDescent && !freshLowerFloor && !(Word(data, 0x96) is >= 8 and <= 12 && connection.DestinationLevel == Word(data, 0x96) - 1 && data[0x4fce] == 0 && completeObjectTable) &&
             !capturedLevelEightEntry && !capturedLevelNineDescent && !capturedLevelNineToTen && !capturedLevelTenToEleven &&
             !capturedLevelElevenToTen && !capturedLevelTenReturnToEleven && !capturedLevelElevenToTwelve &&
             !capturedLevelTwelveToThirteen && !capturedLevelThirteenToTwelve && !capturedLevelNineteenToTwenty)
