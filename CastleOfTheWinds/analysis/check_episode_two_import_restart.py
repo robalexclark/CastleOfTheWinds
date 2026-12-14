@@ -1,5 +1,5 @@
 """Prepared native page-15 import through the Shade to a cold Level 4 restart."""
-from check_episode_two_staff_restart import fixture
+from check_episode_two_staff_restart import check_native_floor, fixture
 from check_public_save_restart import NATIVE_PAGE15_SAVE, request, start_server, stop_server
 
 
@@ -38,6 +38,7 @@ def check():
         floor = walk([5, 5, 5, 5, 6, 7, 10])
         assert (floor['level'], floor['x'], floor['y'], floor['clock']) == (4, 36, 42, 3125)
         saved = request(base, game + '/save', binary_response=True)
+        check_native_floor(saved, "--check-import-four")
         second, other = start_server()
         try:
             restored = request(other, '/api/2/games/load', saved, 'application/octet-stream')
