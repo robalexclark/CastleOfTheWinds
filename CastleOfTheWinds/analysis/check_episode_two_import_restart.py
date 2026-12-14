@@ -1,4 +1,7 @@
 """Prepared native page-15 import through the Shade to a cold Level 4 restart."""
+import base64
+import hashlib
+
 from check_episode_two_staff_restart import check_native_floor, fixture
 from check_public_save_restart import NATIVE_PAGE15_SAVE, request, start_server, stop_server
 
@@ -38,12 +41,25 @@ def check():
         floor = walk([5, 5, 5, 5, 6, 7, 10])
         assert (floor['level'], floor['x'], floor['y'], floor['clock']) == (4, 36, 42, 3125)
         saved = request(base, game + '/save', binary_response=True)
-        check_native_floor(saved, "--check-import-four")
+        native = check_native_floor(saved, "--check-import-four")
         second, other = start_server()
         try:
             restored = request(other, '/api/2/games/load', saved, 'application/octet-stream')
             loaded = '/api/2/games/' + restored['id']
             compare(base, game, other, loaded)
+            # Separate branch so the northwest movement below still starts on arrival.
+            branch = request(other, '/api/2/games/load', saved, 'application/octet-stream')
+            path = '/api/2/games/' + branch['id']
+            attack = request(other, path + '/move', {'action': 9})
+            assert attack['message'] == 'You missed the Bandit!'
+            state = attack['state']
+            assert (state['level'], state['x'], state['y']) == (4, 36, 42)
+            assert state['clock'] == native['clock'] == 3175
+            assert state['health'] == native['health'] == 7
+            assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == native['map']
+            after = request(other, path + '/save', binary_response=True)
+            offset = int.from_bytes(after[12:14], 'little')
+            assert after[offset+60:offset+64].hex() == native['rng']
             for host, path in ((base, game), (other, loaded)):
                 assert request(host, path + '/move', {'action': 8})['moved']
             moved = compare(base, game, other, loaded)

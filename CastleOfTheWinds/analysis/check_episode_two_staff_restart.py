@@ -2036,7 +2036,9 @@ def check_native_floor(stream, case):
         file.write_bytes(stream)
         native = subprocess.check_output([sys.executable, str(ROOT / 'analysis/check_episode_two_application_save.py'),
                                           case, str(file)])
-        assert json.loads(native)['sha256'] == hashlib.sha256(stream).hexdigest()
+        result = json.loads(native)
+        assert result['sha256'] == hashlib.sha256(stream).hexdigest()
+        return result
 
 
 def check_fresh_four(base, saved, clock):

@@ -352,6 +352,9 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
             SupportsReturningHornedDevil(level, actor) || SupportsNecromancer(level, actor) || SupportsFireElemental(level, actor) || SupportsFireGiant(level, actor) || SupportsSurtur(level, actor) || SupportsAbyssWraith(level, actor) || SupportsAbyssFiend(level, actor) || SupportsFreshDeepDragon(level, actor));
         bool levelSixPlayerMelee = freshTenTarget || freshDeepTarget || SupportsLevelSixPlayerMelee(level, actor) || level is 6 or 8 or 10 && (levelThreeWildDog || levelThreeTrapdoorSpider);
         bool capturedReturnedLevelFourMelee = SupportsReturnedLevelFourMeleeCreature(level, data, actor);
+        bool stairOpponent = level == 4 && data[0x4fce] == 1 && actor.Length == 42 && actor[1] == 2 &&
+            actor[18] == 2 && actor[34..] is [4, 0, 0, 0x41, 2, 0x45, 0, 0x61] &&
+            actor[22] == data[0x4e22] && actor[23] == data[0x4e23];
         bool supportedSpecies = actor.Length is 38 or 50 &&
             (levelThreeSneakThief || levelFourSneakThief ||
              level == 3 && actor[1] == 36 ||
@@ -367,7 +370,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
             level is 7 or 8 or 11 && data[0x4fce] == 0 && EpisodeTwoCreatureAttackActions.SupportsLevelSixTroll(actor);
         bool frostGiantOrElemental = SupportsFrostGiantOrMagmaElemental(level, actor);
         bool iceDevil = SupportsIceDevil(actor);
-        supportedSpecies |= frostGiantOrElemental || iceDevil;
+        supportedSpecies |= stairOpponent || frostGiantOrElemental || iceDevil;
         bool levelElevenBullMan = SupportsLevelElevenBullMan(level, actor);
         if (image.Sha256 != SourceHash || level is not (3 or 4 or 5) && !iceDevil && !frostGiantOrElemental && !levelFourteenThief && !levelEightCreature && !levelSixTroll && !levelSixPlayerMelee && !levelNineCreature && !levelElevenBullMan && !levelTwentyHornedDevil && !levelTwentyStoneGiant ||
             !(levelNineCreature && actor[1] is 65 or 83 && data[0x4fce] == 0) && !freshDeepTarget && !freshTenTarget && !(levelSixTroll && data[0x4FCE] == 0) &&
@@ -378,6 +381,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(levelNineCreature && actor[1] == 83 && flags == 0x87) &&
                 // Rendering the landing marks visible opponents as seen before the next attack.
                 !(level == 3 && actor[1] is 2 or 29 or 74 or 93 or 99 && flags is 0x010e or 0x010f) &&
+                !(stairOpponent && flags is 0x040f or 0x0487) &&
                 !(level == 3 && actor[1] == 2 && flags is 0x87 or 0x187) &&
                 !(level == 3 && actor[1] == 36 && flags == 0x87) &&
                 !(level == 3 && actor[1] == 80 && flags is 0x010e or 0x010f or 0x87 or 0x187) &&

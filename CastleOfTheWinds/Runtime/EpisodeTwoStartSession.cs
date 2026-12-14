@@ -1862,7 +1862,7 @@ public sealed class EpisodeTwoStartSession
                 return SearchFixedArea();
             if (coldStartConnector && currentLevel is >= 6 and <= 20 && action == 42)
                 return SearchGeneratedDungeonFloor();
-            if ((coldStartConnector && currentLevel is >= 5 and <= 27 || currentLevel is >= 6 and <= 27 && data[0x4fce] == 0) && action is 9 or 10)
+            if ((currentLevel == 4 && importedPartOne || coldStartConnector && currentLevel is >= 5 and <= 27 || currentLevel is >= 6 and <= 27 && data[0x4fce] == 0) && action is 9 or 10)
             {
                 int cell = 0x0cf2 + (data[0x4e22] * 64 + data[0x4e23]) * 3;
                 byte index = data[cell + 2];

@@ -900,7 +900,33 @@ run_code = '''        if C2_WRITER_PROBE:
                         index = cold_data[0xcf4 + (64 * y + x) * 3]
                         assert index and ptr(ptr(0x4a66 + 2 * index)) == actor
                     assert any(cold_data[a+1] == 2 and cold_data[a+22:a+24] == bytes((42, 36)) for a in actors)
-                    print(json.dumps({"nativeLevel": 4, "sha256": hashlib.sha256(stream).hexdigest()}))
+                    # Only after verifying the original load, restore managed turn order and RNG.
+                    offset = struct.unpack_from("<H", stream, 12)[0]
+                    assert stream[offset+52:offset+60] == b"C2O1C2R1"
+                    cpu.mem_write(data_base + 0x4fca, stream[offset+60:offset+64])
+                    actor = next(a for a in actors if cold_data[a+22:a+24] == bytes((42, 36)))
+                    order = struct.unpack_from("<H", stream, 20)[0] - 256
+                    assert stream[order] == count
+                    handles = [struct.pack("<H", struct.unpack_from("<H", cold_data, ptr(0x4a66+i*2))[0] & 0xfffe) for i in stream[order+1:order+1+count]]
+                    assert {heap[int.from_bytes(h, "little")][0] for h in handles} == set(actors)
+                    cpu.mem_write(data_base + roster + 4, b"".join(handles))
+                    segment = segments[5]["address"]
+                    cpu.mem_write(data_base + 0xf800, struct.pack("<3H", 0xfff0, data_selector, 9))
+                    for reg, value in (("CS", segment >> 4), ("DS", data_selector),
+                                       ("SS", data_selector), ("BP", 0xfc00), ("SP", 0xf800)):
+                        cpu.reg_write(namespace["UC_X86_REG_" + reg], value)
+                    cpu.emu_start(segment, data_base + 0xfff0, count=3000000)
+                    assert cpu.reg_read(namespace["UC_X86_REG_CS"]) == data_selector
+                    assert cpu.reg_read(namespace["UC_X86_REG_IP"]) == 0xfff0
+                    after = bytes(cpu.mem_read(data_base, 65536))
+                    assert after[0x96] == 4 and after[0x4e22:0x4e24] == bytes((42, 36))
+                    assert struct.unpack_from("<HH", after, actor+2) == (24, 24)
+                    assert struct.unpack_from("<H", after, actor+10)[0] == 0x487
+                    print(json.dumps({"nativeLevel": 4, "sha256": hashlib.sha256(stream).hexdigest(),
+                                      "clock": struct.unpack_from("<I", after, 0x3d0a)[0],
+                                      "health": struct.unpack_from("<h", after, 0x4e02)[0],
+                                      "rng": after[0x4fca:0x4fce].hex(),
+                                      "map": hashlib.sha256(after[0xcf2:0x3cf2]).hexdigest()}))
                     raise SystemExit(0)
                 assert stopped and file_position[0] == len(stream) and not namespace["status_calls"], (stopped, file_position[0], len(stream), namespace["status_calls"])
                 if FRESH_CASE == "--check-helm-shade":
