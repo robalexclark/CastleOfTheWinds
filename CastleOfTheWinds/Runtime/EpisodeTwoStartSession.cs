@@ -1888,10 +1888,10 @@ public sealed class EpisodeTwoStartSession
                 if (cachedStair.DestinationLevel == 6) ResumeLevelSix();
                 return arrival;
             }
-            if (currentLevel is 8 or 9 or >= 12 and <= 20 && data[0x4fce] == 1 && action == 10 &&
+            if (currentLevel is 8 or 9 or >= 12 and <= 21 && data[0x4fce] == 1 && action == 10 &&
                 EpisodeTwoGeneratedStairRules.FindConnection(data, action) is { } descent && descent.DestinationLevel == currentLevel + 1)
                 return MoveGeneratedDungeonStair(action);
-            if (coldStartConnector && currentLevel is >= 13 and <= 21 && action is >= 1 and <= 8)
+            if (coldStartConnector && currentLevel is >= 13 and <= 22 && action is >= 1 and <= 8)
                 return MoveGeneratedDungeonFloor(action);
             if (currentLevel == 14 && action is >= 1 and <= 8 &&
                 (generatedFloorNextHandle is 0x68c6 or 0x68ca))
@@ -3659,6 +3659,7 @@ public sealed class EpisodeTwoStartSession
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeAnimatedWoodenStatue(Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeGiantBat(Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsImportedGoblin(data, targetRecord) ||
+                    EpisodeTwoGeneratedPlayerMeleeActions.SupportsImportedBerserker(data, targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsImportedBearMan(data, targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsImportedRedDragon(data, targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsImportedIronStatue(data, targetRecord) ||
@@ -4733,7 +4734,7 @@ public sealed class EpisodeTwoStartSession
             capturedLevelTenReturnDown && capturedLevelTenReturnDataSha256 ==
                 Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0xD000))) &&
             capturedLevelTenReturnHeapSha256 == HashWorldHeap(world);
-        bool importedLowerDescent = connection.DestinationLevel is >= 7 and <= 21 &&
+        bool importedLowerDescent = connection.DestinationLevel is >= 7 and <= 22 &&
             connection.DestinationLevel == Word(data, 0x96) + 1 && data[0x4fce] == 1 && action == 10 && completeObjectTable &&
             Enumerable.Range(2, connection.DestinationLevel - 3).All(floor =>
                 generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + floor * 36)));
@@ -5331,7 +5332,7 @@ public sealed class EpisodeTwoStartSession
                     uint randomBefore = ItemStore.Read32(data, 0x4fca);
                     if (!(allowCapturedLevelTwentyFirstMove || allowCapturedLevelTwentyArrivalAction9 ||
                           Word(data, 0x96) is >= 23 and <= 27 && data[0x4fce] == 0 ||
-                          Word(data, 0x96) == 19 && data[0x4fce] == 1 ||
+                          Word(data, 0x96) is 19 or 22 && data[0x4fce] == 1 ||
                           coldStartConnector && Word(data, 0x0096) == 20 ||
                           allowCapturedLevelTwentySecondFrontier ||
                           allowCapturedLevelTwentyThirdFrontier || allowCapturedLevelTwentyFourthFrontier ||
@@ -5396,7 +5397,7 @@ public sealed class EpisodeTwoStartSession
             else if (data[0x4fce] == 0 && due >= now &&
                      EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), actor))
                 ItemStore.Put32(actor, 14, now);
-            else if (data[0x4fce] == 0 && (Word(data, 0x96), actor[1]) is (20, 121) or (22, 22 or 134) or (23, 5 or 121) or (24, 5 or 21 or 121 or 135) or (26, 5) &&
+            else if ((data[0x4fce] == 0 || data[0x4fce] == 1 && Word(data, 0x96) == 22) && (Word(data, 0x96), actor[1]) is (20, 121) or (22, 22 or 134) or (23, 5 or 121) or (24, 5 or 21 or 121 or 135) or (26, 5) &&
                      Word(actor, 10) == 14 && Word(actor, 24) == ushort.MaxValue)
                 ItemStore.Put32(actor, 14, now);
             else if (Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] is 131 or 21 or 111 or 121 && (actor[10] & 1) == 0)
@@ -7163,7 +7164,7 @@ public sealed class EpisodeTwoStartSession
             (handlerDistance < handlerRange || (data[handlerPlayerCell + 1] & 4) != 0);
         // Unseen actors without a remembered target only wander. No attack descriptor runs.
         bool unseenWander = !seesPlayerAtHandlerEntry && Word(actor, 24) == ushort.MaxValue &&
-            ((data[0x4fce] == 1 && Word(data, 0x96) is 19 or 20 && actor[1] == 120) ||
+            ((data[0x4fce] == 1 && Word(data, 0x96) is 19 or 20 or 22 && actor[1] == 120) ||
              data[0x4fce] == 0 && (Word(data, 0x96) == 18 && actor[1] is 76 or 120 ||
                 Word(data, 0x96) is 20 or 24 && actor[1] == 76 ||
                 Word(data, 0x96) == 20 && actor[1] == 120 ||

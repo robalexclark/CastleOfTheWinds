@@ -1,4 +1,4 @@
-"""Prepared native page-15 import through the Shade to Levels 4 through 21 with restarts."""
+"""Prepared native page-15 import through the Shade to Levels 4 through 22 with restarts."""
 import base64
 import hashlib
 
@@ -631,6 +631,7 @@ def check_eighteen(base, other, eighteen):
     check_south_restart(base, game, other, nineteen, '--check-import-nineteen', 33650)
     check_northeast(base, other, nineteen)
     check_water_elemental(base, other, nineteen)
+    check_ice_devil_escape(base, other, nineteen)
 
 
 def follow_import_route(base, saved, option, commands):
@@ -644,6 +645,32 @@ def follow_import_route(base, saved, option, commands):
         assert_matches_native(base, game, state, turn, turn['clock'], health=turn['health'])
         request(base, game + '/scene')
     return game, state, messages
+
+
+def check_ice_devil_escape(base, other, nineteen):
+    game, state, messages = follow_import_route(base, nineteen, '--check-import-direct19',
+                                                '2234433333211112333321877777777777777777777777777787777777')
+    assert messages == ['You are hit by a dart!']
+    assert (state['x'], state['y'], state['health']) == (4, 44, 17)
+    for host, target, level, commands in ((base, other, 20, '4566'), (other, base, 21, '288811')):
+        arrival = request(host, game + '/move', {'action': 10})['state']
+        assert arrival['level'] == level and arrival['health'] == 17
+        saved = request(host, game + '/save', binary_response=True)
+        game, state, messages = follow_import_route(target, saved, f'--check-import-direct{level}', commands)
+        assert messages == ([] if level == 20 else ['The Ice Devil freezes you!'])
+    assert (state['x'], state['y'], state['clock'], state['health']) == (43, 51, 35400, 13)
+    arrival = request(base, game + '/move', {'action': 10})['state']
+    assert (arrival['level'], arrival['x'], arrival['y'], arrival['clock']) == (22, 56, 44, 35425)
+    saved = request(base, game + '/save', binary_response=True)
+    landing = '/api/2/games/' + request(other, '/api/2/games/load', saved, 'application/octet-stream')['id']
+    compare(base, game, other, landing)
+    check_fatal_encounter(other, saved, '--check-import-direct22', '443', (35500, -3),
+                          ['The Very Old Blue Dragon lashes you!', 'The Very Old Blue Dragon tramples you!'],
+                          'a Very Old Blue Dragon')
+    miss = 'You missed the Berserker!'
+    check_fatal_encounter(other, saved, '--check-import-berserker22', '66666', (35600, -6),
+                          [miss, 'The Berserker attacks you 2 times and hits you 2 times!',
+                           miss, 'The Berserker attacks you 2 times and hits you 1 time!'], 'a Berserker')
 
 
 def check_water_elemental(base, other, nineteen):
@@ -923,7 +950,7 @@ def check():
             stop_server(second)
     finally:
         stop_server(process)
-    print('PASS prepared Episode II import, Level 4 Bandit, Level 5 native movement, cached stair round trip and Level 6 through 21 restarts')
+    print('PASS prepared Episode II import, Level 4 Bandit, Level 5 native movement, cached stair round trip and Level 6 through 22 restarts')
 
 
 if __name__ == '__main__':

@@ -108,6 +108,10 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor.Length == 50 && actor[1] == 39 && actor[18] == 4 && actor[20] == 2 &&
         actor[34..] is [4, 0x28, 0, 0x62, 4, 0x38, 0, 0x71, 6, 0x2c, 0, 0x61, 14, 0x2a, 0, 0x61];
 
+    internal static bool SupportsImportedBerserker(byte[] data, ReadOnlySpan<byte> actor) =>
+        data[0x4fce] == 1 && ItemStore.Word(data, 0x96) == 22 && actor.Length == 38 &&
+        actor[1] == 4 && actor[18] == 1 && actor[34..] is [4, 0, 0, 0x62];
+
     internal static bool SupportsImportedRedDragon(byte[] data, ReadOnlySpan<byte> actor) =>
         data[0x4fce] == 1 && ItemStore.Word(data, 0x96) == 17 && IsVeryOldRedDragon(actor);
 
@@ -382,8 +386,9 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
             SupportsReturningHornedDevil(level, actor) || SupportsNecromancer(level, actor) || SupportsFireElemental(level, actor) || SupportsFireGiant(level, actor) || SupportsSurtur(level, actor) || SupportsAbyssWraith(level, actor) || SupportsAbyssFiend(level, actor) || SupportsFreshDeepDragon(level, actor));
         bool importedAirElemental = SupportsImportedAirElemental(data, actor);
         bool importedCreeperOrStatue = SupportsImportedCreeper(data, actor) || SupportsImportedIronStatue(data, actor);
+        bool importedBerserker = SupportsImportedBerserker(data, actor);
         bool importedBearOrDragon = SupportsImportedBearMan(data, actor) || SupportsImportedRedDragon(data, actor);
-        bool levelSixPlayerMelee = importedBearOrDragon || importedCreeperOrStatue || importedAirElemental || SupportsLevelTenBullMan(level, actor) || freshTenTarget || freshDeepTarget || SupportsLevelSixPlayerMelee(level, actor) || level is 6 or 8 or 10 && (levelThreeWildDog || levelThreeTrapdoorSpider);
+        bool levelSixPlayerMelee = importedBerserker || importedBearOrDragon || importedCreeperOrStatue || importedAirElemental || SupportsLevelTenBullMan(level, actor) || freshTenTarget || freshDeepTarget || SupportsLevelSixPlayerMelee(level, actor) || level is 6 or 8 or 10 && (levelThreeWildDog || levelThreeTrapdoorSpider);
         bool capturedReturnedLevelFourMelee = SupportsReturnedLevelFourMeleeCreature(level, data, actor);
         bool importedGoblin = SupportsImportedGoblin(data, actor);
         bool stairOpponent = level == 4 && data[0x4fce] == 1 && actor.Length == 42 && actor[1] == 2 &&
@@ -411,6 +416,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
             data[0x4FCE] != 1 && !newPlayerLevelThreeDragon && !levelFiveYoungAdultGreenDragon && !levelFiveGiantScorpion && !levelThreeSneakThief && !levelThreeCarrionCreeper && !levelThreeManticore && !levelThreeViper && !levelThreeGlob && !levelThreeGoblinFighter && !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider && !levelThreeAnimatedWoodenStatue && !levelThreeGiantBat && !levelFourGiantBat && !levelThreeCapturedMeleeRecord && !levelFourCapturedMeleeRecord && !levelFiveCapturedMeleeRecord && !capturedReturnedLevelFourMelee ||
             !supportedSpecies && !capturedReturnedLevelFourMelee && !levelFourteenThief && !levelEightCreature && !levelSixTroll && !levelSixPlayerMelee && !levelNineCreature && !levelElevenBullMan && !levelTwentyHornedDevil && !levelTwentyStoneGiant && !levelThreeSneakThief && !levelFourSneakThief && !levelThreeManticore && !levelThreeViper && !levelThreeGlob && !levelThreeGoblinFighter && !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider && !levelThreeAnimatedWoodenStatue && !levelThreeGiantBat && !levelFourGiantBat && !levelThreeCapturedMeleeRecord && !levelFourCapturedMeleeRecord && !levelFiveCapturedMeleeRecord ||
             !newPlayerLevelThreeDragon && flags is not (0x0e or 0x0f) && !(actor[1] == 65 && flags == 0x05) &&
+                !(importedBerserker && flags is 0x10f or 0x87 or 0x187) &&
                 !(importedBearOrDragon && flags == 0x10f) &&
                 !(importedAirElemental && flags == 0x10f) &&
                 !(SupportsImportedIronStatue(data, actor) && flags == 0x10e) &&

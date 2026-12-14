@@ -9,7 +9,7 @@ coverage; its counts are not a percentage completion estimate for the game.
 | Workstream | Verified | Remaining proof |
 | --- | --- | --- |
 | Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
-| Episode II import | Prepared native page 15 import through Level 21 and restart | Level 21 traversal onward and deep imported saves |
+| Episode II import | Prepared native page 15 import through Level 22 and restart | Level 22 traversal onward and deep imported saves |
 | Episode II fresh | Controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Self-contained Linux x64 preview, both episodes in Firefox with searchable offline help | Complete campaign validation |
@@ -175,7 +175,14 @@ The western descent reaches Level 21 at (45,57) with 4 HP. CASTLE2
 loads the 90,673-byte save with twenty-one inactive caches and twelve
 linked actors. After one step north, the second triggers a fatal Ice
 Devil freeze at tick 35300 with -1 HP. The death scene renders after
-restart. Imported saves above Level 21 remain guarded.
+restart. Taking the direct westward path on Level 19 avoids the Water
+Elemental attack. The character arrives on Level 21 with 17 HP, survives
+the freeze and reaches the stairs at (43,51) with 13 HP at tick 35400.
+CASTLE2 loads the 97,677-byte Level 22 save with twenty-two inactive
+caches and twenty-five linked actors. The Very Old Blue Dragon kills the
+player at tick 35500 on the southeast path. The southwest path ends at
+tick 35600 after two Berserker counterattacks. Both match with and without
+rendering. Imported saves above Level 22 remain guarded.
 The western route reaches the stairs with 7 HP and 7 mana at tick 23675.
 CASTLE2 loads the Level 13 arrival with thirteen inactive caches and thirteen
 linked actors. After stepping south, map, RNG, health and mana match at tick
