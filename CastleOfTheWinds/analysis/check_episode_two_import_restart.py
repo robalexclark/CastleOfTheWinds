@@ -671,6 +671,29 @@ def check_ice_devil_escape(base, other, nineteen):
     check_fatal_encounter(other, saved, '--check-import-berserker22', '66666', (35600, -6),
                           [miss, 'The Berserker attacks you 2 times and hits you 2 times!',
                            miss, 'The Berserker attacks you 2 times and hits you 1 time!'], 'a Berserker')
+    check_strength_glyph(base, other, saved)
+
+
+def check_strength_glyph(base, other, saved):
+    native = check_native_floor(saved, '--check-import-glyph22')
+    game = '/api/2/games/' + request(base, '/api/2/games/load', saved, 'application/octet-stream')['id']
+    for index, turn in enumerate(native['combat'][:-1]):
+        result = request(base, game + '/move', {'action': 1})
+        if index == 0:
+            assert result['message'].splitlines() == ['You trigger a hidden glyph!', 'You feel weaker!', 'You lose  Strength']
+        else:
+            assert not result['message']
+        assert_matches_native(base, game, result['state'], turn, turn['clock'], health=13)
+        request(base, game + '/scene')
+    glyph = request(base, game + '/save', binary_response=True)
+    landing = '/api/2/games/' + request(other, '/api/2/games/load', glyph, 'application/octet-stream')['id']
+    state = compare(base, game, other, landing)
+    assert (state['x'], state['y'], state['clock']) == (56, 39, 35550)
+    assert base64.b64decode(state['attributes'])[4] == 33
+    for host, session in ((base, game), (other, landing)):
+        result = request(host, session + '/move', {'action': 42})
+        assert result['message'] == 'You are interrupted!'
+    assert_matches_native(base, game, compare(base, game, other, landing), native, 35650, health=13)
 
 
 def check_water_elemental(base, other, nineteen):

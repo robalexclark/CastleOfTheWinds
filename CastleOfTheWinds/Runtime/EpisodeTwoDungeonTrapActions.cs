@@ -98,6 +98,7 @@ internal static class EpisodeTwoDungeonTrapActions
             level == 9 && data[0x4fce] == 0 && kind is 4 or 10 or 15 ||
             level == 19 && data[0x4fce] == 1 && kind == 6 ||
             level == 17 && data[0x4fce] == 1 && kind is 10 or 18 ||
+            level == 22 && data[0x4fce] == 1 && kind == 21 ||
             level == 16 && data[0x4fce] == 1 && kind is 7 or 19 or 21 ||
             level is 11 or 13 && data[0x4fce] == 1 && kind == 20 ||
             level == 11 && data[0x4fce] == 0 && kind is 6 or 15 ||
@@ -416,7 +417,7 @@ internal static class EpisodeTwoDungeonTrapActions
             trap[4] = 0x80;
             data[cell] = data[cell] == 0x22 ? (byte)0x25 : (byte)0x40;
             data[cell + 1] &= 0xfe;
-            if (kind == 21 && ItemStore.Word(data, 0x96) is 8 or 16 && ItemStore.Word(trap, 0) == 0 && ItemStore.Word(trap, 2) == 0)
+            if (kind == 21 && ItemStore.Word(data, 0x96) is 8 or 16 or 22 && ItemStore.Word(trap, 0) == 0 && ItemStore.Word(trap, 2) == 0)
             {
                 data[cell + 2] = 0;
                 removedMapObject = true;

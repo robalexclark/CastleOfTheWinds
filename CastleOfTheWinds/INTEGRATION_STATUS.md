@@ -182,7 +182,10 @@ CASTLE2 loads the 97,677-byte Level 22 save with twenty-two inactive
 caches and twenty-five linked actors. The Very Old Blue Dragon kills the
 player at tick 35500 on the southeast path. The southwest path ends at
 tick 35600 after two Berserker counterattacks. Both match with and without
-rendering. Imported saves above Level 22 remain guarded.
+rendering. North of the landing a glyph reduces current Strength from
+45 to 33. The pursuing actor crosses the spent glyph. After restart
+at (56,39), Search is interrupted at tick 35650 with 13 HP, matching
+CASTLE2. Imported saves above Level 22 remain guarded.
 The western route reaches the stairs with 7 HP and 7 mana at tick 23675.
 CASTLE2 loads the Level 13 arrival with thirteen inactive caches and thirteen
 linked actors. After stepping south, map, RNG, health and mana match at tick
