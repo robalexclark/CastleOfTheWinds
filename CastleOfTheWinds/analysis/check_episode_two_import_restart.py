@@ -675,14 +675,18 @@ def check_ice_devil_escape(base, other, nineteen):
                           ["The Berserker attacks you 2 times and hits you 2 times!"], "a Berserker")
     check_strength_glyph(base, other, saved)
     check_west_escape(base, other, saved)
+    check_west_escape(base, other, saved, delayed_heal=True)
 
 
-def check_west_escape(base, other, saved):
-    native = check_native_floor(saved, '--check-import-escape22')
+def check_west_escape(base, other, saved, delayed_heal=False):
+    option = '--check-import-cloak22' if delayed_heal else '--check-import-escape22'
+    commands = ('4654856667877777776888888888888H81111111111111112222222287777777766777777777' if delayed_heal else
+                '465485666787777777688888888H888881111111111111')
+    native = check_native_floor(saved, option)
     game = '/api/2/games/' + request(base, '/api/2/games/load', saved, 'application/octet-stream')['id']
     messages = []
     sessions = [(base, game)]
-    for command, turn in zip('465485666787777777688888888H888881111111111111', native['combat'], strict=True):
+    for command, turn in zip(commands, native['combat'], strict=True):
         for host, session in sessions:
             if command == 'H':
                 result = request(host, session + '/spells/cast', {'index': 0})
@@ -697,6 +701,9 @@ def check_west_escape(base, other, saved):
         if turn['clock'] == 36125:
             assert (state['x'], state['y'], state['health'], state['mana']) == (35, 43, 5, 1)
             assert base64.b64decode(state['attributes'])[6] == 37
+        if turn['clock'] == (36800 if delayed_heal else 36125):
+            if delayed_heal:
+                assert [item['name'] for item in state['ground']] == ['A Cloak']
             checkpoint = request(base, game + '/save', binary_response=True)
             landing = '/api/2/games/' + request(other, '/api/2/games/load', checkpoint, 'application/octet-stream')['id']
             sessions.append((other, landing))
@@ -704,7 +711,13 @@ def check_west_escape(base, other, saved):
             compare(base, game, other, landing)
         else:
             request(base, game + '/scene')
-    assert len(sessions) == 2 and state['deathReason'] == 'Killed by an Ice Devil'
+    assert len(sessions) == 2
+    if delayed_heal:
+        assert (state['x'], state['y'], state['clock'], state['health']) == (18, 16, 37400, 15)
+        assert messages == ['You feel hardier!', 'You trigger a hidden glyph!', 'You are hit by Lightning!',
+                            'You are hit by a dart!', 'You trigger a hidden glyph!', 'You are hit by Cold!']
+        return
+    assert state['deathReason'] == 'Killed by an Ice Devil'
     assert (state['clock'], state['health']) == (native['clock'], native['health']) == (36625, -18)
     assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == native['map']
     assert messages == ['You feel hardier!', 'You trigger a hidden glyph!', 'You are hit by Lightning!',

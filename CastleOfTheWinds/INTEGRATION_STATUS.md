@@ -193,6 +193,12 @@ restoring five Constitution and one mana. The lightning glyph and dart
 leave 5 HP. Reloading at (35,43) preserves both the damage and recovery.
 Immediate healing matches CASTLE2 through the fatal Ice Devil attack
 at (30,25) at tick 36625.
+Waiting four more moves before healing avoids that death. A second
+dragon and the Ice Devil pursue their last known targets.
+At (35,18) the cold glyph shares a map record with a cloak. CASTLE2
+retains its item link when the glyph fires. The C# save reloads with
+the cloak on the ground at tick 36800. All 76 commands match through
+the stairs at (18,16) at tick 37400 with 15 HP.
 The western route reaches the stairs with 7 HP and 7 mana at tick 23675.
 CASTLE2 loads the Level 13 arrival with thirteen inactive caches and thirteen
 linked actors. After stepping south, map, RNG, health and mana match at tick
