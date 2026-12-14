@@ -112,7 +112,9 @@ southward step. Map, health, mana, clock and RNG match CASTLE2 at tick
 27275. On the southwest route the Animated Iron Statue hits back at tick
 27400, leaving 11 HP. It deflects the next strike and kills the character
 at tick 27450 with -4 HP. Both exchanges match CASTLE2 with and without
-scene rendering.
+scene rendering. On a separate route the statue reaches the remembered
+player position and clears only the target row. Both C# sessions match
+CASTLE2 through the retreat to (62,45) at tick 27650 with 12 HP.
 The western route reaches the stairs with 7 HP and 7 mana at tick 23675.
 CASTLE2 loads the Level 13 arrival with thirteen inactive caches and thirteen
 linked actors. After stepping south, map, RNG, health and mana match at tick

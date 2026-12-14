@@ -470,6 +470,15 @@ def check_southwest(base, other, twelve):
     assert state['mana'] == native['mana'] == 5
     assert_matches_native(base, game, state, native, 27275)
     check_statue(other, fourteen, native)
+    pursuit = check_native_floor(fourteen, '--check-import-pursuit')
+    for command, turn in zip("555622356772235", pursuit['combat'][1:], strict=True):
+        for host, session in ((base, game), (other, landing)):
+            result = request(host, session + '/move', {'action': int(command)})
+            if turn['clock'] == 27550:
+                assert result['message'] == 'The Animated Iron Statue hits you!'
+        state = compare(base, game, other, landing)
+        assert_matches_native(base, game, state, turn, turn['clock'], health=turn['health'])
+    assert (state['x'], state['y'], state['health'], state['clock']) == (62, 45, 12, 27650)
 
 
 def check_statue(base, fourteen, native):
