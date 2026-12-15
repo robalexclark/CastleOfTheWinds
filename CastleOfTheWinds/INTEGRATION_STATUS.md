@@ -24,7 +24,7 @@ wait. Firefox descended to Level 18 at (52,6) with 12/18 HP and 3/9 mana
 and reloaded the download in a fresh process. CASTLE2 and C# both move
 north to (52,5) at tick 24401 from that save.
 
-## Episode II trained character through Level 26
+## Episode II trained character through Level 27
 
 Packaged Firefox checkpoint runs continued from the Level 18 download.
 Following the east wall avoided the Old Green Dragon. On Level 19 the
@@ -57,8 +57,13 @@ reaches the stairs at (33,58) after 83 commands. All 60 fixed-clock
 C# descents entered Level 26 after extending inactive Wizard and Cave
 Bear arrival handling. Packaged Firefox descended, downloaded and reloaded
 at (55,36), tick 33751 with 18/18 HP and 0/9 mana.
+CASTLE2 and C# matched on 67 moves to the Level 26 stairs. The hidden
+glyph cost six HP. Firefox descended and reloaded Level 27 at (59,9),
+tick 35451. Both engines matched on another 35 commands through two
+secret doors. Firefox saved and reloaded at (30,6), tick 38126 with
+12/18 HP and 1/9 mana.
 
-The Level 19–26 downloads came from successive builds. The native comparisons
+The Level 19–27 downloads came from successive builds. The native comparisons
 cover the recorded floor commands. Fixed-clock descent tests use separate
 layouts. A single published-build campaign remains open.
 

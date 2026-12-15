@@ -835,6 +835,14 @@ def check_deep_arrivals():
     east25 = check_native_floor(trained25, "--check-shade-east25")["turns"]
     assert (east25[-1]["x"], east25[-1]["y"]) == (30, 55)
     replay_turns(trained25, east25)
+    healed26 = gzip.decompress((fixtures / "shade-healed26.sav.gz").read_bytes())
+    corridor = check_native_floor(healed26, "--check-shade-healed26")["turns"]
+    assert (corridor[-1]["x"], corridor[-1]["y"], corridor[-1]["health"]) == (23, 35, 12)
+    check_trained_descent(replay_turns(healed26, corridor), 0, (27, 53, 31, 35451), (12, 0))
+    healed27 = gzip.decompress((fixtures / "shade-healed27.sav.gz").read_bytes())
+    doors27 = check_native_floor(healed27, "--check-shade-healed27")["turns"]
+    assert [t["messages"] for t in doors27 if t["action"] == 42] == [[], ["You find a secret door!"], ["You find a secret door!"]]
+    replay_turns(healed27, doors27)
     trained26 = gzip.decompress((fixtures / "shade-trained26.sav.gz").read_bytes())
     for case, hp in (("glyph", -3), ("slow", -20), ("heal", -13), ("up", -15)):
         turns = check_native_floor(trained26, "--check-shade-trained26-" + case)["turns"]
