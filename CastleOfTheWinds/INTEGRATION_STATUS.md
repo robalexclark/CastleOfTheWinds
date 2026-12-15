@@ -63,6 +63,13 @@ tick 35451. Both engines matched on another 35 commands through two
 secret doors. Firefox saved and reloaded at (30,6), tick 38126 with
 12/18 HP and 1/9 mana.
 
+From that download CASTLE2 and C# agree for 54 commands. A dart at
+(42,25) costs two HP. Packaged Firefox saved and reloaded after Search
+at (44,33), tick 40051 with 10/18 HP and 1/9 mana. Opening the secret
+door east lets Surtur hit twice, ending at −23 HP. A separate C# probe
+healed before searching twice, survived entry at 8 HP and stopped on
+unsupported scene composition at (45,33). That branch needs comparison.
+
 The Level 19–27 downloads came from successive builds. The native comparisons
 cover the recorded floor commands. Fixed-clock descent tests use separate
 layouts. A single published-build campaign remains open.
