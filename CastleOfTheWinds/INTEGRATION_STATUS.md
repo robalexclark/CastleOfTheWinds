@@ -10,7 +10,7 @@ coverage; its counts are not a percentage completion estimate for the game.
 | --- | --- | --- |
 | Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
 | Episode II import | Prepared native page 15 import through Level 23 and restart | Level 23 traversal onward and deep imported saves |
-| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 18 via a Level 15 trapdoor, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
+| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 19 via the Level 15 trapdoor and Level 18 dragon detour, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Self-contained Linux x64 preview, both episodes in Firefox with searchable offline help | Complete campaign validation |
 
@@ -2278,3 +2278,22 @@ landed at (56,4). A new process reloaded the Level 18 download
 `30ff861f5fd8aad044d034b8a51aff30bdf715225ba586a61c53addc25c82e29`
 with 11/11 HP, 3/5 mana, scroll, armor and amulet intact. This is
 checkpoint evidence. The full browser campaign remains open.
+
+### Level 18 dragon pursuit and Level 19 stairs
+
+The Very Old Red Dragon pursues its remembered position after losing
+sight of the player. On arrival it clears the row and retains the column.
+The Very Old Blue Dragon uses the same attack descriptors as species 51.
+From the archived Level 18 Firefox download, CASTLE2 and Release agree
+on both fatal approaches (9 and 12 actions) and the 20-action route
+around the dragons to (55,16). The comparisons cover position, health,
+clock, messages, map and surviving RNG. Firefox reproduced the first
+death and disabled saving.
+
+The packaged live-clock route reached Level 19 (39,13) at tick 27526
+and reloaded in a new process with 11/11 HP, 3/5 mana and armor.
+Five more Firefox moves reached the down stair (44,16) at tick 27651.
+The save SHA-256 is
+`27844b65f9abe6fb8639506fe7df2e6354e0773507a9f259710bcdf24cb4c6be`.
+The next descent refused an inactive Cave Bear. A separate fixed-clock
+Level 19 arrival refused species 118. Both arrival cases remain open.

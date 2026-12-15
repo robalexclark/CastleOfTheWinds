@@ -7078,7 +7078,7 @@ public sealed class EpisodeTwoStartSession
               Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] is 44 or 119 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] == 36 && actor[24] == 0xff && actor[25] < 64 ||
               (Word(data, 0x96) == 20 && actor[1] is 37 or 51 or 82 || Word(data, 0x96) == 21 && actor[1] == 82) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
-              (Word(data, 0x96), actor[1]) is (14, 0 or 66) or (13, 83 or 99) or (19, 15) or (17, 23) or (16, 95) or (15, 3) or (9, 12) or (8, 129) or (7, 104) or (5, 8 or 10) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
+              (Word(data, 0x96), actor[1]) is (14, 0 or 66) or (13, 83 or 99) or (19, 15) or (18, 39) or (17, 23) or (16, 95) or (15, 3) or (9, 12) or (8, 129) or (7, 104) or (5, 8 or 10) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
               // The default pursuit step clears only the row on arrival. The next
               // turn may still hold the previous column, including after a reload.
               Word(data, 0x96) is >= 6 and <= 10 && data[0x4fce] == 0 && UsesRecoveredGeneratedActorHandler(actor) &&
@@ -7486,6 +7486,7 @@ public sealed class EpisodeTwoStartSession
                 else if (actor[24] != 0xff && actor[25] < 64 && (actor[1] == 54 ||
                     Word(data, 0x96) == 10 && data[0x4fce] == 0 && actor[1] == 48 ||
                     Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] == 44 ||
+                    Word(data, 0x96) == 18 && data[0x4fce] == 0 && actor[1] == 39 ||
                     Word(data, 0x96) == 26 && data[0x4fce] == 0 && actor[1] is 39 or 48 ||
                     Word(data, 0x96) == 22 && data[0x4fce] == 1 && actor[1] is 45 or 48 ||
                     Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] == 36 ||

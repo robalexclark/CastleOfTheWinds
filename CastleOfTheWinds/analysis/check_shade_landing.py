@@ -505,6 +505,21 @@ def check_armor_return(saved):
         stop_server(process)
 
 
+def check_blue_dragon(saved):
+    turns = check_native_floor(saved, "--check-shade-stairs18")["turns"]
+    assert (turns[-1]["x"], turns[-1]["y"], turns[-1]["health"], turns[-1]["clock"]) == (55, 16, 11, 27501)
+    replay_turns(saved, turns)
+    for route, hp, tick in (("blue18", -3, 27251), ("detour18", 0, 27326)):
+        turns = check_native_floor(saved, "--check-shade-" + route)["turns"]
+        assert (turns[-1]["health"], turns[-1]["clock"]) == (hp, tick)
+        assert turns[-1]["messages"] == [
+            "You missed the Very Old Blue Dragon!",
+            "The Very Old Blue Dragon lashes you!",
+            "The Very Old Blue Dragon tramples you!",
+        ]
+        replay_turns(saved, turns)
+
+
 def check_white_dragons(saved):
     for route, age, hp, tick in (("north15", "Old", -6, 24851), ("east15", "Young", 0, 25301)):
         turns = check_native_floor(saved, "--check-shade-" + route)["turns"]
@@ -615,6 +630,7 @@ def check_south_stairs():
     print(check_native_floor(fixture("live15"), "--check-shade-live15"))
     check_white_dragons(fixture("live15"))
     check_armor_return(fixture("live15"))
+    check_blue_dragon(fixture("live18"))
     check_east_fourteen(fixture("live14"))
     check_west_twelve(fixture("live12"))
     check_north_thirteen(fixture("live13"))
