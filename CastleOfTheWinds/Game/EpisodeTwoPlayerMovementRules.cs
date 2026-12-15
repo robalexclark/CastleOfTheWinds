@@ -51,6 +51,8 @@ public static class EpisodeTwoPlayerMovementRules
             !allowSpikeTrap && tile == 1 && flags == 0x2e && (allowFloorObject ||
             data[cell + 2] == 0 && data[0x0cf2 + (64 * y + x) * 3] == 0x11 ||
             level is 10 or 26 && data[0x4fce] is 0 or 1 && data[0x0cf2 + (64 * y + x) * 3] == 1);
+        enteringRoom |= level == 27 && data[0x4fce] == 0 && !allowSpikeTrap && tile is 1 or 33 &&
+            flags == 0x2e && data[cell + 2] == 0 && data[0x0cf2 + (64 * y + x) * 3] == 1;
         bool markedRoom = allowFloorObject && (level == 18 && tile == 0x3b && flags == 0x27 ||
             level == 10 && data[0x4fce] == 0 && tile == 1 && flags == 0x37);
         bool returnArch = level == 2 && tile == 0x61 && flags == 7 && destination.Value.X == 12 &&

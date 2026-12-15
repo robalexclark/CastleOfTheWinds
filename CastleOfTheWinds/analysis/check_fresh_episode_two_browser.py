@@ -336,6 +336,12 @@ def run(package, folder, saved=None):
                     assert state['level'] == 'Level 9', state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
+                if expected == "fire27":
+                    browser.click("css selector", '[data-action="6"]')
+                    wait_for(lambda: visible_state(browser)["clock"] == "Clock 32301" and browser.script("return document.activeElement.id === 'new-character'"), "Level 27 Fire Elemental")
+                    message = browser.script("return document.querySelector('#message').textContent")
+                    assert message.splitlines() == ["The Fire Elemental burns you!", "Killed by a Fire Elemental"], message
+                    return
                 if expected == 'devil26':
                     for tick in (29751, 29776, 29826):
                         browser.click('css selector', '[data-action="3"]')

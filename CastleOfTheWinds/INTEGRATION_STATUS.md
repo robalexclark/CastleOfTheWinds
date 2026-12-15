@@ -2541,4 +2541,12 @@ Two Searches expose the secret door. Rendering terrain 33 on Level 27
 allows the last step to (15,41). All 18 actions match CASTLE2. Packaged
 Firefox saved and restarted with 11/11 HP and 3/5 mana at tick 32276.
 SHA-256 `5c1e215cbf46aa46a6e8b0479491c4877abab0e70ba73baf0038c3254f41d42c`.
-The following southwest move still refuses in Release.
+The following southwest move was recovered in the encounter below.
+
+### Fresh Level 27 Fire Elemental
+
+Moving west onto terrain 33 or southwest onto terrain 1 from (15,41)
+enters the room. Both 19-action CASTLE2 comparisons end at tick 32301
+with -2 HP. Packaged Firefox also reported death by Fire Elemental
+after loading the eastern save and stepping southwest. This character
+needs another approach or better protection before entering the room.
