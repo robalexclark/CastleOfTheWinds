@@ -505,6 +505,30 @@ def check_armor_return(saved):
         stop_server(process)
 
 
+def check_deep_arrivals():
+    # CASTLE2 segment 4:04a4, action 10, with DOS time 1993-08-07 14:22:ss.
+    fixtures = Path(__file__).with_name("fixtures")
+    for turn in json.loads((fixtures / "shade-arrivals.json").read_text()):
+        level = turn["nativeLevel"]
+        saved = gzip.decompress((fixtures / f"shade-down{level-1}.sav.gz").read_bytes())
+        assert hashlib.sha256(saved).hexdigest() == turn["sha256"]
+        landing = replay_turns(saved, [turn], clock=f'1993-08-07T14:22:{turn["second"]:02}+00:00')
+        for species, x, y, flags, due in turn["actors"]:
+            # LevelStorage writes the actor verbatim, including the due tick at offset 14.
+            positions = [i for i in range(1, len(landing) - 24) if landing[i+1] == species
+                         and landing[i+22:i+24] == bytes([y, x]) and landing[i+10] == flags]
+            assert len(positions) == 1, (turn, species, positions)
+            i = positions[0]
+            assert int.from_bytes(landing[i+14:i+18], "little") == due == turn["clock"]
+        process, base = start_server()
+        try:
+            state = request(base, "/api/2/games/load", landing, "application/octet-stream")["state"]
+            assert (state["level"], state["x"], state["y"], state["clock"]) == (level, turn["x"], turn["y"], turn["clock"])
+            assert hashlib.sha256(base64.b64decode(state["map"])).hexdigest() == turn["map"]
+        finally:
+            stop_server(process)
+
+
 def check_blue_dragon(saved):
     turns = check_native_floor(saved, "--check-shade-stairs18")["turns"]
     assert (turns[-1]["x"], turns[-1]["y"], turns[-1]["health"], turns[-1]["clock"]) == (55, 16, 11, 27501)
@@ -631,6 +655,7 @@ def check_south_stairs():
     check_white_dragons(fixture("live15"))
     check_armor_return(fixture("live15"))
     check_blue_dragon(fixture("live18"))
+    check_deep_arrivals()
     check_east_fourteen(fixture("live14"))
     check_west_twelve(fixture("live12"))
     check_north_thirteen(fixture("live13"))
