@@ -1567,3 +1567,19 @@ and random state. The potion heals before creatures act for 100 ticks.
 The two surviving cases compare the saved generator with CASTLE2 and
 reload in fresh processes. The Level 5 restart also checks the free hand.
 These test-clock routes use the public API after the Firefox Level 3 save.
+
+### Leaving a shared Level 5 stair
+
+The fresh thief follower now runs its own turn when the player steps off
+the arrival stair. In shade-render5 the first south move previously saved
+random bytes 23e9d15f. CASTLE2 saves 0878114d, then 42375bef after
+the second south move. The corrected route matches both maps and random
+states. This changes the five generated Level 6 restart saves. Existing
+Firefox downloads remain separate replay inputs.
+
+Carrying the potion instead of drinking it on the Level 5 arrival stair
+allows north, northeast twice, northwest and eight north moves to (57,39).
+Species 10 reaches (40,7), clears its target row and retains column 40.
+The native comparison covers all twelve moves through tick 3426 at 2 HP.
+A public API diagnostic descended to Level 6 at (51,3) with the potion.
+A Giant Trapdoor Spider blocked the passage south at (53,12).

@@ -5283,7 +5283,8 @@ public sealed class EpisodeTwoStartSession
             if (frostGiantOrElemental && due >= now) continue;
             if (actor[1] == 1 && (allowCapturedLevelFourteenFrontier ||
                     data[0x4fce] == 0 && (Word(data, 0x96) == 6 ||
-                        Word(data, 0x96) == 5 && actor[22] == data[0x4e22] && actor[23] == data[0x4e23]) ||
+                        Word(data, 0x96) == 5 && (actor[11] & 4) != 0 &&
+                        data[0xcf2 + (actor[22] * 64 + actor[23]) * 3] == 0x12) ||
                     stairArrival && Word(data, 0x96) is 11 or 12 && data[0x4fce] == 0 && (actor[10] & 1) == 0 ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeSneakThief(Word(data, 0x0096), actor) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourSneakThief(Word(data, 0x0096), actor)))
@@ -7047,7 +7048,7 @@ public sealed class EpisodeTwoStartSession
               Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] is 44 or 119 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] == 36 && actor[24] == 0xff && actor[25] < 64 ||
               (Word(data, 0x96) == 20 && actor[1] is 37 or 51 or 82 || Word(data, 0x96) == 21 && actor[1] == 82) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
-              (Word(data, 0x96), actor[1]) is (19, 15) or (17, 23) or (16, 95) or (15, 3) or (9, 12) or (8, 129) or (7, 104) or (5, 8) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
+              (Word(data, 0x96), actor[1]) is (19, 15) or (17, 23) or (16, 95) or (15, 3) or (9, 12) or (8, 129) or (7, 104) or (5, 8 or 10) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
               // The default pursuit step clears only the row on arrival. The next
               // turn may still hold the previous column, including after a reload.
               Word(data, 0x96) == 6 && data[0x4fce] == 0 && UsesRecoveredGeneratedActorHandler(actor) &&

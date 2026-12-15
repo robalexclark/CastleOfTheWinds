@@ -12,6 +12,9 @@ def check_render_five():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-render5.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == '5a442dc4934defc9ff320925653880ff8a658f718c9c23327114e33455641805'
     print(check_native_floor(saved, '--check-shade-render5'))
+    turns = check_native_floor(saved, '--check-shade-south5')['turns']
+    assert [t['action'] for t in turns] == [5, 5]
+    replay_turns(saved, turns)
     process, base = start_server()
     try:
         loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
@@ -138,6 +141,10 @@ def check_healing():
                 assert state['freeHand']['name'] == 'War Hammer'
             assert state['health'] == 7 and len(state['bag']) == 1
             before = request(base, game + '/save', binary_response=True)
+            if case == 'heal5':
+                turns = check_native_floor(before, '--check-shade-north5')['turns']
+                assert [t['action'] for t in turns] == [1, 2, 2, 8] + [1] * 8
+                replay_turns(before, turns)
             native = check_native_floor(before, '--check-shade-' + case)
             result = request(base, game + '/items/use', {'handle': state['bag'][0]['handle']})
             state = result['state']

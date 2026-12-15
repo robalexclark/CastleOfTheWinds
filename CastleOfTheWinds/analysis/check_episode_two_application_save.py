@@ -55,6 +55,8 @@ SHADE_POTIONS = {
     "--check-shade-healstair4": ((4, 8, 40, 7, 3101, 16), {(40, 6), (42, 6), (40, 7)}),
 }
 SHADE_TURNS = {
+    "--check-shade-south5": (5, 5),
+    "--check-shade-north5": (1, 2, 2, 8) + (1,) * 8,
     "--check-shade-hiddenstep6": (4, 5, 5, 5, 5, 5, 4, 4, 3, 5, 5, 5, 6, 6, 8),
     "--check-shade-hiddenwest6": (4, 5, 5, 5, 5, 5, 4, 4, 3, 5, 5, 4, 6, 6, 7),
     "--check-shade-poison6": (4, 5, 5, 5, 5, 5, 4, 4, 3, 5, 5, 5, 4, 1, 1),
@@ -73,6 +75,8 @@ SHADE_TURNS = {
 }
 SHADE_SIX = {
     **dict.fromkeys(SHADE_TURNS, (6, 2, 18, 3, 3176, 32)),
+    "--check-shade-south5": (5, 42, 24, 3, 3101, 26),
+    "--check-shade-north5": SHADE_POTIONS["--check-shade-heal5"][0],
     "--check-shade-visible6": (6, 9, 22, 3, 3176, 37),
     "--check-shade-hidden6": (6, 9, 22, 3, 3176, 31),
     "--check-shade-follower6": (6, 14, 33, 3, 3176, 32),
@@ -1570,6 +1574,14 @@ run_code = '''        if C2_WRITER_PROBE:
                             cpu.mem_write(data_base + player + 63, cold_data[player+108:player+110])
                             seen = SHADE_POTIONS[FRESH_CASE][1]  # 1088:03e0 after reload
                             actions = (15,)
+                        elif FRESH_CASE == "--check-shade-south5":
+                            # Seen flags from the original 1088:03e0 on shade-render5.
+                            seen = {(30, 26), (25, 36), (28, 38), (26, 36), (30, 29),
+                                    (25, 37), (31, 27), (30, 30), (24, 42), (29, 28)}
+                            actions = SHADE_TURNS[FRESH_CASE]
+                        elif FRESH_CASE == "--check-shade-north5":
+                            seen = SHADE_POTIONS["--check-shade-heal5"][1]
+                            actions = SHADE_TURNS[FRESH_CASE]
                         elif FRESH_CASE in SHADE_TURNS:
                             # Seen bits from original 1088:03e0 at the Level 6 landing.
                             assert hashlib.sha256(stream).hexdigest() == "68ab95f71e0adf3874ab034a5e082b32fa4b0b16079ee19363b744c067877e3f"
