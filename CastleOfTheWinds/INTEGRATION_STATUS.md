@@ -2327,3 +2327,15 @@ A retry from the same Level 20 save reached (54,10) and reloaded
 `102e6c7dfdfba30d83425f7ecc82b54d26d1989856fa7a961b2694de8ab2bd3e`
 with 9/11 HP, 3/5 mana, armor, amulet and scroll. The second southwest
 move on this floor refused a due turn for species 120 at (51,1).
+
+### Level 22 Ice Devils
+
+The archived Firefox landing now matches CASTLE2 across four routes
+(46 turns). An unseen Ice Devil wanders without a remembered target.
+The northern pursuit retains the last target after losing sight.
+Four southwest moves end in freezing damage at tick 28026. Delaying
+and engaging the southern Ice Devil ends at -16 HP. The northern
+rock trap route can end in freezing damage or reach (44,5) with
+5 HP at tick 28351. The latter door faces a wall. Neither route
+has reached the next stairs. These comparisons used the Release
+command path and the original executable.

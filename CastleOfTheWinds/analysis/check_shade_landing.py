@@ -529,6 +529,24 @@ def check_deep_arrivals():
             stop_server(process)
 
 
+def check_ice_twenty_two(saved):
+    turns = check_native_floor(saved, "--check-shade-door22")["turns"]
+    assert (turns[-1]["x"], turns[-1]["y"], turns[-1]["health"]) == (44, 5, 5)
+    replay_turns(saved, turns)
+    turns = check_native_floor(saved, "--check-shade-bump22")["turns"]
+    assert turns[-1]["messages"][0] == "You missed the Ice Devil!"
+    assert turns[-1]["health"] == -16
+    replay_turns(saved, turns)
+    turns = check_native_floor(saved, "--check-shade-rocks22")["turns"]
+    assert turns[-1]["messages"] == ["You are hit by falling rocks!", "The Ice Devil freezes you!"]
+    assert turns[-1]["health"] == -7
+    replay_turns(saved, turns)
+    turns = check_native_floor(saved, "--check-shade-ice22")["turns"]
+    assert turns[-1]["messages"] == ["The Ice Devil freezes you!"]
+    assert (turns[-1]["clock"], turns[-1]["health"]) == (28026, -6)
+    replay_turns(saved, turns)
+
+
 def check_fall_twenty(saved):
     turns = check_native_floor(saved, "--check-shade-fall20")["turns"]
     assert turns[-2]["messages"] == ["You fell into a pool of water!"]
@@ -672,6 +690,7 @@ def check_south_stairs():
     check_blue_dragon(fixture("live18"))
     check_deep_arrivals()
     check_fall_twenty(fixture("live20"))
+    check_ice_twenty_two(fixture("live22"))
     check_east_fourteen(fixture("live14"))
     check_west_twelve(fixture("live12"))
     check_north_thirteen(fixture("live13"))

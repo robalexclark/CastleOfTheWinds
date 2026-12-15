@@ -7217,12 +7217,12 @@ public sealed class EpisodeTwoStartSession
             ((data[0x4fce] == 1 && Word(data, 0x96) is 19 or 20 or 22 or 23 && actor[1] == 120) ||
              data[0x4fce] == 0 && (Word(data, 0x96) == 18 && actor[1] is 76 or 120 ||
                 Word(data, 0x96) is 20 or 24 && actor[1] == 76 ||
-                Word(data, 0x96) == 20 && actor[1] == 120 ||
+                Word(data, 0x96) is 20 or 22 && actor[1] == 120 ||
                 Word(data, 0x96) == 21 && actor[1] == 121));
         if (!allowCapturedSpecialDescriptor && Enumerable.Range(0, actor[18])
             .Any(index => (actor[36 + index * 4] & 1) != 0) && actor[1] != 120 && !unseenWander) return false;
         if (actor[1] == 120 && due < now && !seesPlayerAtHandlerEntry && !unseenWander &&
-            !(Word(data, 0x96) == 22 && data[0x4fce] == 1 && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64)) return false;
+            !(Word(data, 0x96) == 22 && data[0x4fce] is 0 or 1 && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64)) return false;
         // Segment 16 at 31aa tries a special action before ordinary pursuit.
         while (actor[1] == 131 && due < now && seesPlayerAtHandlerEntry && Word(data, 0x96) == 27)
         {
