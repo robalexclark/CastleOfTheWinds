@@ -135,14 +135,15 @@ internal static class EpisodeTwoApplicationSaveRecovery
         bool HasCache(int level) => savedLevelCaches.ContainsKey(Word(data, 0x3d9c + level * 36));
         bool ValidDeepCaches()
         {
-            int previous = 11;
-            for (int level = 12; level <= 27; level++)
+            int first = HasCache(7) ? 7 : 12;
+            int previous = first - 1;
+            for (int level = first; level <= 27; level++)
             {
                 if (level != activeLevel && !HasCache(level)) continue;
                 if (level > previous + 1)
                 {
                     // Only a triggered random trapdoor can skip one or two unvisited floors.
-                    if (previous == 11 || level > previous + 3) return false;
+                    if (previous < 12 || level > previous + 3) return false;
                     byte[] source = previous == activeLevel ? cache : savedLevelCaches[Word(data, 0x3d9c + previous * 36)];
                     ushort handle = 1;
                     var floor = LevelStorage.Decode(source, _ => handle++, _ => { }, out int consumed);
@@ -152,12 +153,13 @@ internal static class EpisodeTwoApplicationSaveRecovery
                 }
                 previous = level;
             }
-            return !Enumerable.Range(0, 12).Any(HasCache);
+            return !Enumerable.Range(0, first).Any(HasCache);
         }
         if (fresh && (savedLevelCaches.Count != 0 || activeLevel >= 14) && !(activeLevel switch
             {
                 1 or 2 when HasCache(0) => savedLevelCaches.Count == 27 &&
                     Enumerable.Range(0, 28).All(level => level == activeLevel || HasCache(level)),
+                >= 8 and <= 11 when HasCache(7) => ValidDeepCaches(),
                 <= 11 => savedLevelCaches.Count <= 27 - activeLevel &&
                     Enumerable.Range(activeLevel + 1, savedLevelCaches.Count).All(HasCache),
                 >= 12 and <= 27 => ValidDeepCaches(),

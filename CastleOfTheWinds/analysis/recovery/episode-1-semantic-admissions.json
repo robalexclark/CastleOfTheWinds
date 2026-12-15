@@ -964,7 +964,7 @@
     },
     {
       "path": "Recovery/EpisodeTwoApplicationSaveRecovery.cs",
-      "sha256": "2e5167480b82421072365caa5f31e3939ddf286ff6e1af9a8a40d5ed749cf888",
+      "sha256": "1fedd875fd72976d62b60d5c880eba31f1078877018a9ba0fc849b7ff47a4289",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1398,13 +1398,13 @@
     },
     {
       "path": "Runtime/EpisodeTwoSpecialRoomBuilder.cs",
-      "sha256": "c9b2c1067703b4328541db98dcead31f0951d269a8d872719abdf0357c20cf42",
+      "sha256": "14903fab560b9f0185d2159fad5841627de07917dc63803a7755e66e0283e8f7",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "31eaab2a81930c591a7d66f13aa24f3538143c4c2531c76ba336f5a5e7172ad6",
+      "sha256": "0534999e131072c1cf54fc56e7fe5e2b74f7c2df920b39a4549d3bf3afe77b49",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

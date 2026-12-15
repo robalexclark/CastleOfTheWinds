@@ -648,8 +648,6 @@ def check_trained_armor():
         stop_server(process)
     for case in ('bracers6', 'protected6'):
         replay_turns(equipped, check_native_floor(equipped, '--check-shade-' + case)['turns'])
-    trained7 = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-trained7.sav.gz").read_bytes())
-    check_native_floor(trained7, '--check-shade-trained7')
     landing = replay_turns(trained, check_native_floor(trained, "--check-shade-trained6")["turns"])
     process, base = start_server()
     try:
@@ -696,9 +694,25 @@ def check_deep_arrivals():
     devil = check_native_floor(east26, "--check-shade-devil26")["turns"]
     assert [turn["health"] for turn in devil] == [11, 3, -28]
     replay_turns(east26, devil)
-    for turn in json.loads((fixtures / "shade-arrivals.json").read_text()):
+    legacy = gzip.decompress((fixtures / "shade-legacy8.sav.gz").read_bytes())
+    check_native_floor(legacy, "--check-shade-north8")
+    process, base = start_server()
+    try:
+        state = request(base, "/api/2/games/load", legacy, "application/octet-stream")["state"]
+        assert (state["level"], state["x"], state["y"], state["clock"]) == (8, 55, 10, 4701)
+    finally:
+        stop_server(process)
+    trained8 = gzip.decompress((fixtures / "shade-trained8.sav.gz").read_bytes())
+    check_native_floor(trained8, "--check-shade-trained8")
+    trained7 = gzip.decompress((fixtures / "shade-trained7.sav.gz").read_bytes())
+    stairs7 = replay_turns(trained7, check_native_floor(trained7, "--check-shade-trained7")["turns"])
+    arrivals = json.loads((fixtures / "shade-trained-arrivals.json").read_text())
+    arrivals.extend(json.loads((fixtures / "shade-arrivals.json").read_text()))
+    for turn in arrivals:
         level = turn["nativeLevel"]
-        if level == 27:
+        if level == 8:
+            saved = stairs7
+        elif level == 27:
             saved = stairs26
         elif level == 26:
             saved = stairs25
@@ -717,15 +731,23 @@ def check_deep_arrivals():
             assert len(positions) == 1, (turn, species, positions)
             i = positions[0]
             assert int.from_bytes(landing[i+14:i+18], "little") == due
+            if level == 8:
+                continue
             delay = 30 if level == 24 and species in (22, 23) and flags == 15 else 0
             if level == 27 and species == 78 and flags == 15:
                 delay = 25
             assert due == turn["clock"] + delay
         process, base = start_server()
         try:
-            state = request(base, "/api/2/games/load", landing, "application/octet-stream")["state"]
+            loaded = request(base, "/api/2/games/load", landing, "application/octet-stream")
+            state = loaded["state"]
             assert (state["level"], state["x"], state["y"], state["clock"]) == (level, turn["x"], turn["y"], turn["clock"])
             assert hashlib.sha256(base64.b64decode(state["map"])).hexdigest() == turn["map"]
+            if level == 8:
+                game = "/api/2/games/" + loaded["id"]
+                for action, expected in ((9, (7, 14, 57, 9051)), (10, (8, turn["x"], turn["y"], 9076))):
+                    state = request(base, game + "/move", {"action": action})["state"]
+                    assert (state["level"], state["x"], state["y"], state["clock"]) == expected
         finally:
             stop_server(process)
 
@@ -1253,7 +1275,7 @@ def check_north_passage(landing):
             saved = request(base, game + '/save', binary_response=True)
             level = state['level']
             assert level == next(expected_levels)
-            print(check_native_floor(saved, f'--check-shade-north{level}'))
+            print(check_native_floor(saved, '--check-shade-separated8' if level == 8 else '--check-shade-north7'))
             other, address = start_server()
             try:
                 reopened = request(address, '/api/2/games/load', saved, 'application/octet-stream')

@@ -2635,3 +2635,18 @@ at (9,62) on Level 7 with 17/18 HP and 8/9 mana. CASTLE2 verified the
 60/60/60/50 profile, 15 XP, learned healing, gear and 29 actor links.
 Download SHA-256
 `5413b5d9ca8b707a48cc5979e511c480b968720ef4e3ebfdc3aed3160b3da9d2`.
+
+### Episode II trained character, Level 7 to 8
+
+CASTLE2 stores Level 7 before generating Level 8. Reusing the old terrain
+changed room connections and the random sequence. The fresh route now caches
+the departing floor and applies the recorded special-room checks only at the
+recorded seed. The legacy Level 8 download format remains readable.
+
+The trained Level 7 Firefox save reaches (14,57) in five northeast moves.
+At 14:22:00 and 14:22:09 the original descents land at (35,21) and (3,51)
+respectively. The regression compares the map, random state and actor
+deadlines, then reloads and takes both stairs. A separate Linux x64 Firefox
+run landed at (26,45), clock 9026, HP 18/18, mana 8/9. Firefox reloaded
+the download and CASTLE2 loaded its six actors, level, experience and gear.
+This verifies a segment of the fresh campaign. Both complete campaigns remain open.

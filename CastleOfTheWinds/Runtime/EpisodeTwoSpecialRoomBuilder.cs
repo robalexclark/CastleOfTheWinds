@@ -242,8 +242,8 @@ internal static class EpisodeTwoSpecialRoomBuilder
         int right = left + (expectedLevel is >= 18 and <= 24 or 27 ? asset.Header[1] : 7);
         int bottom = top + (expectedLevel is >= 18 and <= 24 or 27 ? asset.Header[0] : 7);
         // Only the descent fixture has fixed intermediate RNG and placement checks.
-        bool checkLevelEightDescent = expectedLevel == 8 &&
-            (data[0x4fce] == 0 ? ItemStore.Word(data, 0x3d9c + 9 * 36) == 0 : ItemStore.Read32(data, 0x4f68) == 0xee80d900);
+        bool checkLevelEightDescent = expectedLevel == 8 && ItemStore.Read32(data, 0x4f68) == 0xee80d900 &&
+            (data[0x4fce] != 0 || ItemStore.Word(data, 0x3d9c + 9 * 36) == 0);
         uint state = random;
         try
         {

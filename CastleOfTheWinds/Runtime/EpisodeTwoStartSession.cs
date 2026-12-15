@@ -1875,7 +1875,7 @@ public sealed class EpisodeTwoStartSession
                 currentLevel is 8 or 11 && action == 10 ||
                 currentLevel is >= 12 and <= 26 && action == 10 && Word(data, 0x3d9c + (currentLevel + 1) * 36) == 0 || currentLevel is 9 or 10 && action is 9 or 10))
                 return MoveGeneratedDungeonStair(action);
-            if ((coldStartConnector || currentLevel is >= 12 and <= 27 && data[0x4fce] == 0) && currentLevel is >= 5 and <= 27 && action is 9 or 10 &&
+            if ((coldStartConnector || currentLevel is >= 7 and <= 27 && data[0x4fce] == 0) && currentLevel is >= 5 and <= 27 && action is 9 or 10 &&
                 EpisodeTwoGeneratedStairRules.FindConnection(data, action) is { } cachedStair &&
                 cachedStair.DestinationLevel is >= 5 and <= 27 && cachedStair.DestinationEntry <= 6 &&
                 generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + cachedStair.DestinationLevel * 36)))
@@ -5069,8 +5069,8 @@ public sealed class EpisodeTwoStartSession
             (currentLevel is >= 4 and <= 10 && destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 &&
              generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + (currentLevel + 1) * 36)) ||
              currentLevel is 11 or 12 && destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 ||
-             currentLevel is >= 12 and <= 26 && destinationLevel == currentLevel + 1 && destinationEntry is 0 or 1 ||
-             currentLevel is >= 13 and <= 27 && destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 &&
+             (currentLevel == 7 || currentLevel is >= 8 and <= 11 && generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 7 * 36)) || currentLevel is >= 12 and <= 26) && destinationLevel == currentLevel + 1 && destinationEntry is 0 or 1 ||
+             currentLevel is >= 8 and <= 27 && destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 &&
              generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + destinationLevel * 36)));
         separateFloors |= !stairTransition && destinationEntry is null && data[0x4fce] == 0 &&
             currentLevel is >= 12 and <= 26 && destinationLevel > currentLevel && destinationLevel <= 27 &&

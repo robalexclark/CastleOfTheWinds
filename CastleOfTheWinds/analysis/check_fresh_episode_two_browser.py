@@ -38,10 +38,13 @@ def run(package, folder, saved=None):
                 wait_for(lambda: browser.script("return !document.querySelector('#viewport').hidden"), 'Render saved floor')
                 message = browser.script("return document.querySelector('#message').textContent")
                 assert message == f'Loaded {path.name}.', message
-                if expected in ('alt15', 'fall18', 'stairs18', 'stairs19', 'fall22', 'stairs23', 'safe23', 'east24', 'stairs25', 'east26', 'stairs26', 'door27', 'east27', 'dog5', 'trained6', 'cursed6', 'batfight6', 'brace6', 'trained7'):
+                if expected in ('alt15', 'fall18', 'stairs18', 'stairs19', 'fall22', 'stairs23', 'safe23', 'east24', 'stairs25', 'east26', 'stairs26', 'door27', 'east27', 'dog5', 'trained6', 'cursed6', 'batfight6', 'brace6', 'trained7', 'trained8'):
                     if expected == 'brace6':
                         actions = (7, 8, 8)
                         level, tick = 'Level 6', 'Clock 8626'
+                    elif expected == 'trained8':
+                        actions = (2,) * 5 + (10,)
+                        level, tick = 'Level 8', 'Clock 9026'
                     elif expected == 'trained7':
                         actions = (4, 4, 4, 4, 5, 5, 6, 6, 7, 10)
                         level, tick = 'Level 7', 'Clock 8876'
@@ -117,8 +120,8 @@ def run(package, folder, saved=None):
                         state = visible_state(browser)
                         gear, hp = ('Bracers: Enchanted Bracers of Defense', 17) if expected == 'brace6' else ('Armor: Cursed Suit of Studded Leather Armor', 18)
                         assert gear in state['equipment'] and state['health'] == f'Health {hp}/18' and state['bag'] == 'Empty', state
-                    elif expected in ('trained6', 'trained7'):
-                        if expected == 'trained7':
+                    elif expected in ('trained6', 'trained7', 'trained8'):
+                        if expected in ('trained7', 'trained8'):
                             assert 'Enchanted Bracers of Defense' in state['equipment'], state
                         # The live clock changes the landing and any immediate attacks.
                         assert (state["level"], state["clock"]) == (level, tick), state
