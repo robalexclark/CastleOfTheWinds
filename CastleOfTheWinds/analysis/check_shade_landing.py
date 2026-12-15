@@ -515,16 +515,29 @@ def check_armor_return(saved):
         stop_server(process)
 
 
+def check_landing_twenty_four(saved):
+    for route, hp in (("north24", -6), ("south24", -11), ("up24", -11), ("search24", -12)):
+        turns = check_native_floor(saved, "--check-shade-" + route)["turns"]
+        assert turns[-1]["health"] == hp
+        replay_turns(saved, turns)
+
+
 def check_deep_arrivals():
     # CASTLE2 segment 4:04a4, action 10, with DOS time 1993-08-07 14:22:ss.
     fixtures = Path(__file__).with_name("fixtures")
+    live = gzip.decompress((fixtures / "shade-live23.sav.gz").read_bytes())
+    safe = check_native_floor(live, "--check-shade-safe23")["turns"]
+    assert (safe[-1]["x"], safe[-1]["y"], safe[-1]["health"], safe[-1]["clock"]) == (31, 16, 10, 28626)
+    healthy = replay_turns(live, safe)
+    replay_turns(live, check_native_floor(live, "--check-shade-south23")["turns"])
+    replay_turns(live, check_native_floor(live, "--check-shade-search23")["turns"])
+    turns = check_native_floor(live, "--check-shade-stairs23")["turns"]
+    assert turns[2]["messages"] == ["The Fire Elemental burns you!"]
+    burned = replay_turns(live, turns)
     for turn in json.loads((fixtures / "shade-arrivals.json").read_text()):
         level = turn["nativeLevel"]
         if level == 24:
-            live = gzip.decompress((fixtures / "shade-live23.sav.gz").read_bytes())
-            turns = check_native_floor(live, "--check-shade-stairs23")["turns"]
-            assert turns[2]["messages"] == ["The Fire Elemental burns you!"]
-            saved = replay_turns(live, turns)
+            saved = healthy if turn["health"] == 10 else burned
         else:
             saved = gzip.decompress((fixtures / f"shade-down{level-1}.sav.gz").read_bytes())
         assert hashlib.sha256(saved).hexdigest() == turn["sha256"]
@@ -535,7 +548,8 @@ def check_deep_arrivals():
                          and landing[i+22:i+24] == bytes([y, x]) and landing[i+10] == flags]
             assert len(positions) == 1, (turn, species, positions)
             i = positions[0]
-            assert int.from_bytes(landing[i+14:i+18], "little") == due == turn["clock"]
+            assert int.from_bytes(landing[i+14:i+18], "little") == due
+            assert due == turn["clock"] + (30 if level == 24 and species in (22, 23) and flags == 15 else 0)
         process, base = start_server()
         try:
             state = request(base, "/api/2/games/load", landing, "application/octet-stream")["state"]
@@ -738,6 +752,7 @@ def check_south_stairs():
     check_armor_return(fixture("live15"))
     check_blue_dragon(fixture("live18"))
     check_deep_arrivals()
+    check_landing_twenty_four(fixture("live24"))
     check_fall_twenty(fixture("live20"))
     check_ice_twenty_two(fixture("live22"))
     check_scroll_descent_twenty_two(fixture("live22"))

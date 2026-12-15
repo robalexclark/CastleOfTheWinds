@@ -197,7 +197,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor[34..] is [2, 0x28, 0, 0xa2, 4, 0x2a, 1, 0x41, 6, 0x38, 0, 0x51];
 
     internal static bool SupportsReturningHornedDevil(ushort level, ReadOnlySpan<byte> actor) =>
-        level is 23 or 25 && actor.Length == 46 && actor[1] == 119 && actor[18] == 3 && actor[20] == 3 &&
+        level is 23 or 24 or 25 && actor.Length == 46 && actor[1] == 119 && actor[18] == 3 && actor[20] == 3 &&
         actor[34..] is [4, 0x28, 0, 0x62, 2, 0x2a, 1, 0x81, 2, 0x38, 0, 0xa1];
 
     internal static bool SupportsLevelTwentyHornedDevil(ushort level, ReadOnlySpan<byte> actor) =>
@@ -218,7 +218,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
 
     internal static bool SupportsFrostGiantOrMagmaElemental(ushort level, ReadOnlySpan<byte> actor) =>
         level == 16 && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 ||
-        level == 17 && actor.Length == 38 && actor[1] == 113 && actor[18] == 1;
+        level is 17 or 24 && actor.Length == 38 && actor[1] == 113 && actor[18] == 1 && (level == 17 || actor[34..] is [6, 0, 0, 0x71]);
 
     internal static bool SupportsLevelFourteenThief(ushort level, ReadOnlySpan<byte> actor) =>
         level == 14 && actor.Length == 38 && actor[1] == 1 && actor[18] == 1 &&
@@ -427,7 +427,8 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool levelFiveCapturedMeleeRecord = SupportsLevelFiveCapturedMeleeRecords(level, actor);
         bool levelNineCreature = SupportsLevelNineCreature(level, actor);
         bool freshTenTarget = data[0x4fce] == 0 && SupportsFreshLevelTenMelee(level, actor);
-        bool freshDeepTarget = data[0x4fce] == 0 && (level == 11 && (IsHillGiant(actor) || IsGiantRedAnt(actor)) || SupportsFreshLevelTwelveOrThirteenMelee(level, actor) ||
+        bool magmaElemental = level == 24 && data[0x4fce] == 0 && SupportsFrostGiantOrMagmaElemental(level, actor);
+        bool freshDeepTarget = data[0x4fce] == 0 && (magmaElemental || level == 11 && (IsHillGiant(actor) || IsGiantRedAnt(actor)) || SupportsFreshLevelTwelveOrThirteenMelee(level, actor) ||
             level is 9 or 13 && IsBrownBear(actor) || level is 14 or 16 && IsCarrionCreeper(actor) || level is 13 or 16 && IsEerieGhost(actor) ||
             level == 22 && SupportsIceDevil(actor) ||
             SupportsFreshLevelEighteenMelee(level, actor) || SupportsFreshLevelNineteenMelee(level, actor) ||
@@ -475,7 +476,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(SupportsLevelTenBullMan(level, actor) && flags is 0x87 or 0x187 or 0x10f) &&
                 !((levelNineCreature || freshTenTarget) && actor[1] == 83 && flags is 0x87 or 0x0187) &&
                 // Rendering the landing marks visible opponents as seen before the next attack.
-                !(freshDeepTarget && level == 13 && actor[1] == 113 && flags == 0x010e) &&
+                !(freshDeepTarget && level is 13 or 24 && actor[1] == 113 && flags == 0x010e) &&
                 !(level == 4 && data[0x4fce] == 0 && actor[1] is 29 or 30 or 73 or 106 && flags is 0x010e or 0x010f) &&
                 !(levelSevenBandit && flags == 0x010f) &&
                 !(level == 3 && actor[1] is 2 or 29 or 74 or 93 or 99 && flags is 0x010e or 0x010f) &&

@@ -5390,8 +5390,11 @@ public sealed class EpisodeTwoStartSession
                 continue;
             else if (Word(data, 0x96) is 5 or 6 && data[0x4fce] == 0 && actor[1] == 96 && due > now && (actor[10] & 1) != 0)
                 continue;
+            else if (stairArrival && Word(data, 0x96) == 24 && data[0x4fce] == 0 && due > now &&
+                     actor[1] is 22 or 23 && Word(actor, 10) == 15 && Word(actor, 24) == ushort.MaxValue)
+                continue;
             else if (stairArrival && data[0x4fce] == 0 && due >= now &&
-                     (Word(data, 0x96), actor[1]) is (19, 118 or 121) or (20, 22 or 23 or 118) or (22, 23 or 121) or (23, 5 or 23) or (24, 118) &&
+                     (Word(data, 0x96), actor[1]) is (19, 118 or 121) or (20, 22 or 23 or 118) or (22, 23 or 121) or (23, 5 or 23) or (24, 5 or 22 or 23 or 118 or 121) &&
                      (Word(actor, 10) is 14 or 0x10e || actor[1] is 5 or 118 or 121 && Word(actor, 10) == 15) && Word(actor, 24) == ushort.MaxValue)
                 ItemStore.Put32(actor, 14, now);
             else if (due >= now && (levelTenArrival && actor[1] is 22 or 23 or 96 ||
@@ -7082,7 +7085,7 @@ public sealed class EpisodeTwoStartSession
               Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] is 44 or 119 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] is 36 or 112 or 120 && actor[24] == 0xff && actor[25] < 64 ||
               (Word(data, 0x96) == 20 && actor[1] is 37 or 51 or 82 || Word(data, 0x96) == 21 && actor[1] == 82) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
-              (Word(data, 0x96), actor[1]) is (14, 0 or 66) or (13, 83 or 99) or (19, 15) or (18, 39) or (17, 23) or (16, 95) or (15, 3) or (9, 12) or (8, 129) or (7, 104) or (5, 8 or 10) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
+              (Word(data, 0x96), actor[1]) is (14, 0 or 66) or (13, 83 or 99) or (23, 111 or 119) or (19, 15) or (18, 39) or (17, 23) or (16, 95) or (15, 3) or (9, 12) or (8, 129) or (7, 104) or (5, 8 or 10) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
               // The default pursuit step clears only the row on arrival. The next
               // turn may still hold the previous column, including after a reload.
               Word(data, 0x96) is >= 6 and <= 10 && data[0x4fce] == 0 && UsesRecoveredGeneratedActorHandler(actor) &&
@@ -7538,6 +7541,8 @@ public sealed class EpisodeTwoStartSession
                 bool inMeleeRange = coldStartConnector && distance == 0 && actor[1] is 115 or 22 or 113 or 120 &&
                     data[playerCell] is 0x12 or 0x13;
                 if (wolfOnArrival && distance == 0 && data[playerCell] == 0x12) inMeleeRange = true;
+                if (distance == 0 && actor[1] == 119 && data[playerCell] == 0x12 &&
+                    Word(data, 0x96) == 24 && data[0x4fce] == 0) inMeleeRange = true;
                 // A pursuing thief can arrive on the same stair as the fresh player.
                 if (distance == 0 && actor[1] == 1 && data[playerCell] == 0x12 &&
                     Word(data, 0x96) is 4 or 5 && data[0x4fce] == 0) inMeleeRange = true;

@@ -2367,3 +2367,20 @@ The packaged Firefox descent reached (28,20) and reloaded at 2/11 HP,
 3/5 mana, with the armor and amulet equipped and the scroll spent.
 Level 24 download SHA-256 is
 `f473270d880409345c7e76e2ee36f1ea94c2d40f12ba88b88b4491083ac2193e`.
+
+### Level 24 encounters and alternate approach
+
+On the 2 HP landing, north, south, up and Search are each fatal
+in CASTLE2 and Release. The glyph and overlapping Horned Devil
+now resolve. The southern Level 23 Search is also fatal.
+An alternate 12-move approach on Level 23 avoids the Fire Elemental
+and reaches the stairs with 10 HP. The first live descent refused
+species 5. In a diagnostic sweep of seconds 00 through 59, 21
+layouts refused turns before the change. All 60 now descend.
+Five Level 24 samples have native comparisons and restart checks.
+Active species 22 and 23 retain later deadlines in the recorded cases.
+
+Firefox reloaded the alternate route on Level 24 at (53,3), tick 28651,
+10/11 HP and 3/5 mana, SHA-256
+`5b3c394e594bda9715b820004631a0e0a62a0aeb317987113319e778a92ffd2d`.
+The east step toward the stairs refused the due turn of species 5.

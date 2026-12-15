@@ -38,8 +38,11 @@ def run(package, folder, saved=None):
                 wait_for(lambda: browser.script("return !document.querySelector('#viewport').hidden"), 'Render saved floor')
                 message = browser.script("return document.querySelector('#message').textContent")
                 assert message == f'Loaded {path.name}.', message
-                if expected in ('alt15', 'fall18', 'stairs18', 'stairs19', 'fall22', 'stairs23'):
-                    if expected == 'stairs23':
+                if expected in ('alt15', 'fall18', 'stairs18', 'stairs19', 'fall22', 'stairs23', 'safe23'):
+                    if expected == 'safe23':
+                        actions = map(int, '345544566667')
+                        level, tick = 'Level 23', 'Clock 28626'
+                    elif expected == 'stairs23':
                         actions = map(int, '44445566667')
                         level, tick = 'Level 23', 'Clock 28601'
                     elif expected == 'fall22':
@@ -66,7 +69,8 @@ def run(package, folder, saved=None):
                         except TimeoutError as error:
                             raise AssertionError((before, browser.script("return document.querySelector('#message').textContent"))) from error
                     state = visible_state(browser)
-                    assert (state['level'], state['clock'], state['health']) == (level, tick, 'Health 2/11' if expected == 'stairs23' else 'Health 9/11' if expected == 'fall22' else 'Health 11/11'), state
+                    hp = {"safe23": 10, "stairs23": 2, "fall22": 9}.get(expected, 11)
+                    assert (state["level"], state["clock"], state["health"]) == (level, tick, f"Health {hp}/11"), state
                     if expected in ('fall18', 'fall22'):
                         assert browser.script("return document.querySelector('#message').textContent") == 'You fall through a trap door!'
                     browser.click('css selector', '#save-character')
@@ -116,8 +120,8 @@ def run(package, folder, saved=None):
                     assert state['position'] == position and state['health'] == health, state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
-                if expected in ('descend14', 'descend15', 'descend19', 'descend20', 'descend24'):
-                    level, tick = {'descend14': (14, 17251), 'descend15': (15, 24776), 'descend19': (19, 27526), 'descend20': (20, 27676), 'descend24': (24, 28626)}[expected]
+                if expected in ('descend14', 'descend15', 'descend19', 'descend20', 'descend24', 'safe24'):
+                    level, tick = {'descend14': (14, 17251), 'descend15': (15, 24776), 'descend19': (19, 27526), 'descend20': (20, 27676), 'descend24': (24, 28626), 'safe24': (24, 28651)}[expected]
                     browser.click('css selector', '[data-action="10"]')
                     wait_for(lambda: browser.script("return !document.querySelector('#new-character').disabled"), f'Level {level} descent')
                     state = visible_state(browser)
