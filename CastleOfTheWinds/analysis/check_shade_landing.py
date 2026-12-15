@@ -644,13 +644,16 @@ def check_deep_arrivals():
     stairs25 = replay_turns(live25, check_native_floor(live25, "--check-shade-stairs25")["turns"])
     live26 = gzip.decompress((fixtures / "shade-live26.sav.gz").read_bytes())
     check_deep_pickups(live26)
+    stairs26 = replay_turns(live26, check_native_floor(live26, "--check-shade-stairs26")["turns"])
     east26 = replay_turns(live26, check_native_floor(live26, "--check-shade-east26")["turns"])
     devil = check_native_floor(east26, "--check-shade-devil26")["turns"]
     assert [turn["health"] for turn in devil] == [11, 3, -28]
     replay_turns(east26, devil)
     for turn in json.loads((fixtures / "shade-arrivals.json").read_text()):
         level = turn["nativeLevel"]
-        if level == 26:
+        if level == 27:
+            saved = stairs26
+        elif level == 26:
             saved = stairs25
         elif level == 25:
             saved = east
@@ -667,7 +670,10 @@ def check_deep_arrivals():
             assert len(positions) == 1, (turn, species, positions)
             i = positions[0]
             assert int.from_bytes(landing[i+14:i+18], "little") == due
-            assert due == turn["clock"] + (30 if level == 24 and species in (22, 23) and flags == 15 else 0)
+            delay = 30 if level == 24 and species in (22, 23) and flags == 15 else 0
+            if level == 27 and species == 78 and flags == 15:
+                delay = 25
+            assert due == turn["clock"] + delay
         process, base = start_server()
         try:
             state = request(base, "/api/2/games/load", landing, "application/octet-stream")["state"]

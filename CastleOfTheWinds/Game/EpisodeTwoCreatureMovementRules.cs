@@ -42,7 +42,8 @@ public static class EpisodeTwoCreatureMovementRules
         if (active)
         {
             if (BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14)) < now) return false;
-            if (data[0x4fce] != 0 || BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x96)) != (stairArrival ? 26 : 20)) return true;
+            ushort level = BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x96));
+            if (data[0x4fce] != 0 || (stairArrival ? level is not (26 or 27) : level != 20)) return true;
         }
         BinaryPrimitives.WriteUInt32LittleEndian(actor.AsSpan(14), now);
         return true;

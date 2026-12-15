@@ -38,8 +38,11 @@ def run(package, folder, saved=None):
                 wait_for(lambda: browser.script("return !document.querySelector('#viewport').hidden"), 'Render saved floor')
                 message = browser.script("return document.querySelector('#message').textContent")
                 assert message == f'Loaded {path.name}.', message
-                if expected in ('alt15', 'fall18', 'stairs18', 'stairs19', 'fall22', 'stairs23', 'safe23', 'east24', 'stairs25', 'east26'):
-                    if expected == 'east26':
+                if expected in ('alt15', 'fall18', 'stairs18', 'stairs19', 'fall22', 'stairs23', 'safe23', 'east24', 'stairs25', 'east26', 'stairs26'):
+                    if expected == 'stairs26':
+                        actions = map(int, '372333333333344433333444444543333333346677777777777768777777776')
+                        level, tick = 'Level 26', 'Clock 30626'
+                    elif expected == 'east26':
                         actions = map(int, '2333333333344433333444444543')
                         level, tick = 'Level 26', 'Clock 29726'
                     elif expected == 'stairs25':
@@ -129,8 +132,8 @@ def run(package, folder, saved=None):
                     assert state['position'] == position and state['health'] == health, state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
-                if expected in ('descend14', 'descend15', 'descend19', 'descend20', 'descend24', 'safe24', 'descend25', 'descend26'):
-                    level, tick = {'descend14': (14, 17251), 'descend15': (15, 24776), 'descend19': (19, 27526), 'descend20': (20, 27676), 'descend24': (24, 28626), 'safe24': (24, 28651), 'descend25': (25, 28701), 'descend26': (26, 29001)}[expected]
+                if expected in ('descend14', 'descend15', 'descend19', 'descend20', 'descend24', 'safe24', 'descend25', 'descend26', 'descend27'):
+                    level, tick = {'descend14': (14, 17251), 'descend15': (15, 24776), 'descend19': (19, 27526), 'descend20': (20, 27676), 'descend24': (24, 28626), 'safe24': (24, 28651), 'descend25': (25, 28701), 'descend26': (26, 29001), 'descend27': (27, 30651)}[expected]
                     browser.click('css selector', '[data-action="10"]')
                     wait_for(lambda: browser.script("return !document.querySelector('#new-character').disabled"), f'Level {level} descent')
                     state = visible_state(browser)
@@ -402,7 +405,7 @@ def run(package, folder, saved=None):
                     print('PASS Level 5 Firefox terrain and creature reload')
                     return descend_from_fifth(browser)
                 assert visible_state(browser) == expected
-                if expected['level'] in ('Level 4', 'Level 6', 'Level 7', 'Level 8', 'Level 9', 'Level 12', 'Level 13', 'Level 14', 'Level 15', 'Level 18', 'Level 19', 'Level 20', 'Level 22', 'Level 23', 'Level 24', 'Level 25', 'Level 26'):
+                if expected['level'] in ('Level 4', 'Level 6', 'Level 7', 'Level 8', 'Level 9', 'Level 12', 'Level 13', 'Level 14', 'Level 15', 'Level 18', 'Level 19', 'Level 20', 'Level 22', 'Level 23', 'Level 24', 'Level 25', 'Level 26', 'Level 27'):
                     print('PASS Firefox reload', expected)
                     return
                 # The real clock generates a different landing each run.

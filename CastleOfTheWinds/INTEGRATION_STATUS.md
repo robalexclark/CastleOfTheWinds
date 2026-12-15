@@ -10,7 +10,7 @@ coverage; its counts are not a percentage completion estimate for the game.
 | --- | --- | --- |
 | Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
 | Episode II import | Prepared native page 15 import through Level 23 and restart | Level 23 traversal onward and deep imported saves |
-| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 26 via the Level 22 scroll and Level 23 stairs, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
+| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 27 via the Level 22 scroll and Level 23 stairs, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Self-contained Linux x64 preview, both episodes in Firefox with searchable offline help | Complete campaign validation |
 
@@ -2507,3 +2507,21 @@ and C# summon on the last charge. Using the empty staff identifies it,
 prints `Phhhhttt` and costs 100 ticks without a new summon. Both
 depleted saves retain the identified zero-charge staff on restart.
 These modified copies are excluded from campaign evidence.
+
+### Fresh Level 27 arrival
+
+Two ordinary steps east and back before the Level 26 crossing change
+the pursuit timing. The new 63-action path from the same landing
+matches original dispatch on health, position, clock, messages, map
+and RNG. The Fiend and Spiked Devil retain the old target column
+when the row clears. Firefox and the command replay reach (15,30)
+at tick 30626 with identical stair save SHA-256
+`ac836f2a4d34f52dd10f6ee38c3a571b5bb6f90cb3c05b10931ddcebe7f87919`.
+
+At fixed DOS time 1993-08-07 14:22:00 the Level 27 arrival at (53,31)
+matches CASTLE2 including all 23 actor clocks, map and RNG.
+The separate live-clock packaged Firefox save reloaded at (5,32)
+with 11/11 HP and 3/5 mana at tick 30651. SHA-256
+`2e2443dbc55606bf19b951cc1f358917e959e22011f3f15d238c8e133d38e012`.
+This proves a checkpoint segment. The throne encounter and return
+with the Helm remain open for this character.
