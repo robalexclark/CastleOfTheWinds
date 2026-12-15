@@ -65,6 +65,7 @@ SHADE_TURNS = {
     "--check-shade-thief10": (6,) + (7,) * 7,
     "--check-shade-lizard10": (7, 7),
     "--check-shade-acid10": (5, 5),
+    "--check-shade-stair11": tuple(map(int, "444455556666444444443333447677737777373752737516886")),
     "--check-shade-shadow10": (2,) * 6 + (1,) * 3,
     "--check-shade-ogre10": (42, 42, 42),
     "--check-shade-statue10": (8,) * 3 + (7,) * 7,
@@ -111,6 +112,10 @@ SHADE_SIX = {
     "--check-shade-thief10": (10, 21, 27, 7, 10726, 73),
     "--check-shade-lizard10": (10, 21, 27, 7, 10726, 73),
     "--check-shade-acid10": (10, 28, 27, 8, 10401, 73),
+    "--check-shade-stair11": (10, 28, 27, 8, 10401, 73),
+    "--check-shade-pile11": (11, 49, 40, 5, 11751, 85),
+    "--check-shade-mirror11": (11, 29, 21, 5, 11751, 80),
+    "--check-shade-arrival11": (11, 62, 54, 5, 11751, 80),
     "--check-shade-shadow10": (10, 28, 27, 8, 10401, 73),
     "--check-shade-ogre10": (10, 12, 38, 11, 10401, 68),
     "--check-shade-statue10": (10, 12, 38, 11, 10401, 68),
@@ -1635,7 +1640,7 @@ run_code = '''        if C2_WRITER_PROBE:
                                     (29, 34), (51, 29), (29, 24), (30, 23), (29, 23), (29, 25), (30, 20)}
                             actions = SHADE_TURNS[FRESH_CASE]
                         elif FRESH_CASE in ("--check-shade-acid10", "--check-shade-shadow10", "--check-shade-bandit10",
-                                            "--check-shade-marker10", "--check-shade-ant10", "--check-shade-giant10"):
+                                            "--check-shade-marker10", "--check-shade-ant10", "--check-shade-giant10", "--check-shade-stair11"):
                             # Seen actors from CASTLE2 1088:03e0 on the Level 10 Slime landing.
                             seen = {(50, 37), (26, 31), (33, 19), (30, 26), (26, 24), (27, 27), (27, 36),
                                     (26, 21), (27, 38), (26, 30), (55, 26), (27, 33), (18, 45), (32, 32),

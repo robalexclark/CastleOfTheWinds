@@ -112,6 +112,41 @@ def check_south_stairs():
         assert [(t["clock"], t["health"]) for t in turns[-2:]] == [(11326, 4), (11376, -4)]
         replay_turns(saved, turns)
 
+    turns = check_native_floor(saved, "--check-shade-stair11")["turns"]
+    assert len(turns) == 51 and turns[-1]["health"] == 5 and turns[-1]["clock"] == 11726
+    stairs = replay_turns(saved, turns)
+    for second, case in ((9, 'arrival11'), (5, 'pile11')):
+        checkpoint = stairs
+        for restart in (False, True):
+            process, base = start_server(f'1993-08-07T14:22:{second:02d}+00:00')
+            try:
+                loaded = request(base, '/api/2/games/load', checkpoint, 'application/octet-stream')
+                game = '/api/2/games/' + loaded['id']
+                if restart:
+                    for key in ('level', 'x', 'y', 'clock', 'health', 'mana', 'attributes', 'map'):
+                        assert loaded['state'][key] == arrival[key], key
+                    assert request(base, game + '/scene')['operations'] == frame
+                else:
+                    arrival = request(base, game + '/move', {'action': 10})['state']
+                    assert (arrival['level'], arrival['clock'], arrival['health']) == (11, 11751, 5)
+                    frame = request(base, game + '/scene')['operations']
+                    checkpoint = request(base, game + '/save', binary_response=True)
+                    print(check_native_floor(checkpoint, '--check-shade-' + case))
+            finally:
+                stop_server(process)
+
+    mirror = fixture("mirror11")
+    print(check_native_floor(mirror, "--check-shade-mirror11"))
+    process, base = start_server()
+    try:
+        loaded = request(base, '/api/2/games/load', mirror, 'application/octet-stream')
+        draws = request(base, '/api/2/games/' + loaded['id'] + '/scene')['operations']
+        assert [(d['kind'], d['resourceId'], d['mirrored']) for d in draws
+                if (d['x'], d['y']) == (45 * 32, 32 * 32)] == [
+                    (1, 0x9102, False), (3, 31, False), (2, 346, True)] * 2
+    finally:
+        stop_server(process)
+
     lizard = fixture("lizard10")
     turns = check_native_floor(lizard, "--check-shade-lizard10")["turns"]
     assert [(t["clock"], t["health"]) for t in turns] == [(10776, 2), (10826, 0)]
@@ -295,6 +330,8 @@ def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, scene_check
             current = request(base, game + '/save', binary_response=True)
             offset = int.from_bytes(current[12:14], 'little') + 60
             assert current[offset:offset + 4].hex() == turn['rng']
+        if turns and state['health'] > 0:
+            return current
     finally:
         stop_server(process)
 

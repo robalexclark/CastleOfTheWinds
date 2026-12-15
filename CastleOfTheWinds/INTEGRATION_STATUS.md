@@ -10,7 +10,7 @@ coverage; its counts are not a percentage completion estimate for the game.
 | --- | --- | --- |
 | Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
 | Episode II import | Prepared native page 15 import through Level 23 and restart | Level 23 traversal onward and deep imported saves |
-| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 10 from a recorded Level 9 checkpoint, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
+| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 11 from a recorded Level 10 checkpoint, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Self-contained Linux x64 preview, both episodes in Firefox with searchable offline help | Complete campaign validation |
 
@@ -1885,3 +1885,29 @@ tick 11326 with 4 HP and 5 mana. CASTLE2 loaded it with 73 actors
 (SHA-256 `d29efa367ed988bc72fbefa97e18482aa9e9aea4da5ae1ff54dd1875ecb4b1c6`).
 A separate Release detour reached (29,51) but a Hill Giant killed the
 character on the stair. No descent to Level 11 was earned.
+
+### Fresh Episode II reaches Level 11 from the Slime checkpoint
+
+The 51 moves in `--check-shade-stair11` reach (29,51) at tick 11726
+with 5 HP. At tick 11476 species 129 tries vertical alternatives first
+when pursuing its remembered target. The descent advances the overdue
+clock of an inactive thief outside wake range.
+
+On a full Level 11 table the port uses the Level 12 placement rule.
+A generated actor can share an unseen item-only tile without replacing
+the pile or drawing a new random position. This is a safety choice.
+Fixed-clock tests cover both ordinary and full tables, native loading
+and fresh-process restart. Generation equivalence remains open.
+
+Firefox 162 on the self-contained Linux x64 build saved and restarted
+on the stairs, descended and restarted at (4,55), tick 11751, 5 HP and
+5 mana. CASTLE2 loaded the 79-actor download with SHA-256
+`88ec8b1036e953fa4ab8d90e34e9222c115623559b2c4166c85414c6bdf8ef61`.
+A separate Firefox download at (21,29) exposed a mirrored actor on
+terrain 98. The repaired build opens and resaves that fixture. Its
+native drawing trace has 28 unresolved bitmap calls and differs from
+the managed frame. The regression pins the managed overlay only.
+
+Other clock samples still expose follower placement on full tables,
+species 65 scheduling and scene refusals. This checkpoint segment
+does not establish a complete fresh browser campaign.

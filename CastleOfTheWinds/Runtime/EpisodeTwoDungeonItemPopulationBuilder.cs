@@ -94,9 +94,9 @@ internal static class EpisodeTwoDungeonItemPopulationBuilder
                 byte template = EpisodeTwoGeneratedItemSelectionRules.SelectRandomTemplate(templates, depth, ref random);
                 int cell = 0x0cf2 + (position.X * 64 + position.Y) * 3;
                 byte index = data[cell + 2];
-                // A full Level 12 table can still accept an actor on a ground pile.
+                // A full Level 11 or 12 table can still accept an actor on a ground pile.
                 // Continue the selector's scan without drawing another random position.
-                if (index == 0 && level == 12 && data[0x4fce] == 0 && objects.Count == byte.MaxValue)
+                if (index == 0 && level is 11 or 12 && data[0x4fce] == 0 && objects.Count == byte.MaxValue)
                 {
                     for (int offset = 1; offset < 64 * 64; offset++)
                     {

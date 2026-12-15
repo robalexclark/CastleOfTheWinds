@@ -5401,7 +5401,7 @@ public sealed class EpisodeTwoStartSession
                     throw new NotSupportedException("C2 inactive Cave Bear no-due turn is not recovered outside the captured level-five arrival actor.");
             }
             // Outside wake range an inactive thief advances only its overdue clock.
-            else if ((levelTenArrival || Word(data, 0x96) == 10 && data[0x4fce] == 0) &&
+            else if ((levelTenArrival || Word(data, 0x96) is 10 or 11 && data[0x4fce] == 0) &&
                      actor[1] == 0 && actor.Length == 38 && Word(actor, 10) == 14 &&
                      Word(actor, 24) == ushort.MaxValue && due < now &&
                      MovementRules.GetDistance(new(actor[23], actor[22]), actorTarget) >= image.Data(image.Segments[15])[0xbd + 4])
@@ -7581,7 +7581,7 @@ public sealed class EpisodeTwoStartSession
                     destination = EpisodeTwoCreatureMovementRules.ChoosePursuitStep(origin, remembered,
                         point => CanEnter(point, 1),
                         // 1078:3893 tries vertical alternatives first on these remembered-target routes.
-                        verticalFirst: (Word(data, 0x96), actor[1]) is (27, 118) or (9 or 10, 77) or (10, 105));
+                        verticalFirst: (Word(data, 0x96), actor[1]) is (27, 118) or (9 or 10, 77) or (10, 105 or 129));
                     if (destination is null) actor[24] = 0xff;
                 }
                 else if (actor[21] == 0xff || handlerOriginRequestsRandomMove)
