@@ -798,7 +798,31 @@ def check_deep_arrivals():
     assert (stairs22[-1]["x"], stairs22[-1]["y"], stairs22[-1]["health"]) == (5, 56, 10)
     check_trained_descent(replay_turns(trained22, stairs22), 0, (23, 23, 12, 29826), (10, 2))
     trained23 = gzip.decompress((fixtures / "shade-trained23.sav.gz").read_bytes())
-    replay_turns(trained23, check_native_floor(trained23, "--check-shade-trained23")["turns"])
+    stairs23 = check_native_floor(trained23, "--check-shade-trained23")["turns"]
+    assert stairs23[3]["messages"] == [] and stairs23[4]["messages"] == ["You find a secret door!"]
+    assert (stairs23[-1]["x"], stairs23[-1]["y"], stairs23[-1]["health"]) == (6, 51, 10)
+    check_trained_descent(replay_turns(trained23, stairs23), 0, (24, 40, 5, 31351), (10, 2))
+    trained24 = gzip.decompress((fixtures / "shade-trained24.sav.gz").read_bytes())
+    stairs24 = check_native_floor(trained24, "--check-shade-trained24")["turns"]
+    assert (stairs24[-1]["x"], stairs24[-1]["y"], stairs24[-1]["health"]) == (18, 34, 10)
+    check_trained_descent(replay_turns(trained24, stairs24), 0, (25, 47, 5, 31576), (10, 2))
+    trained25 = gzip.decompress((fixtures / "shade-trained25.sav.gz").read_bytes())
+    devils25 = check_native_floor(trained25, "--check-shade-trained25")["turns"]
+    assert [turn["health"] for turn in devils25] == [10, 2, -11]
+    replay_turns(trained25, devils25)
+    escape25 = check_native_floor(trained25, "--check-shade-escape25")["turns"]
+    assert (escape25[-1]["x"], escape25[-1]["y"], escape25[-1]["health"]) == (26, 52, 2)
+    stair_save = replay_turns(trained25, escape25)
+    for second, x, y in ((0, 53, 17), (1, 55, 45), (11, 40, 42)):
+        check_trained_descent(stair_save, second, (26, x, y, 31751), (2, 2))
+    east25 = check_native_floor(trained25, "--check-shade-east25")["turns"]
+    assert (east25[-1]["x"], east25[-1]["y"]) == (30, 55)
+    replay_turns(trained25, east25)
+    trained26 = gzip.decompress((fixtures / "shade-trained26.sav.gz").read_bytes())
+    for case, hp in (("glyph", -3), ("slow", -20), ("heal", -13), ("up", -15)):
+        turns = check_native_floor(trained26, "--check-shade-trained26-" + case)["turns"]
+        assert turns[0]["health"] == hp, turns
+        replay_turns(trained26, turns, heal=case == "heal")
     trained7 = gzip.decompress((fixtures / "shade-trained7.sav.gz").read_bytes())
     stairs7 = replay_turns(trained7, check_native_floor(trained7, "--check-shade-trained7")["turns"])
     arrivals = json.loads((fixtures / "shade-trained-arrivals.json").read_text())
@@ -1255,14 +1279,18 @@ def check_trained_descent(stair_save, second, landing, resources):
         stop_server(process)
 
 
-def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, scene_checks=None, check_marker=False, clock=TEST_NOW):
+def replay_turns(saved, turns, hidden_row=None, *, heal=False, death_scene=None, scene_checks=None, check_marker=False, clock=TEST_NOW):
     process, base = start_server(clock)
     try:
         loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
         game = '/api/2/games/' + loaded['id']
         for turn in turns:
             request(base, game + '/scene')
-            result = request(base, game + '/move', {'action': turn['action']})
+            if heal:
+                result = request(base, game + '/spells/cast', {'index': 0})
+                result['message'] = '\n'.join(result['messages'])
+            else:
+                result = request(base, game + '/move', {'action': turn['action']})
             state = result['state']
             if state['levelUpChoices']:
                 assert state['levelUpChoices'][0] == {'index': 0, 'name': 'Heal Minor Wounds'}

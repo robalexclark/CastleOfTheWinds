@@ -72,7 +72,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor[34..] is [6, 0, 0, 0xa1];
 
     internal static bool SupportsSpikedDevil(ushort level, ReadOnlySpan<byte> actor) =>
-        level == 26 && actor.Length == 42 && actor[1] == 118 && actor[18] == 2 && actor[20] == 2 &&
+        level is 25 or 26 && actor.Length == 42 && actor[1] == 118 && actor[18] == 2 && actor[20] == 2 &&
         actor[34..] is [4, 0x28, 0, 0x62, 6, 0x38, 0, 0xa1];
 
     internal static bool SupportsAbyssFiend(ushort level, ReadOnlySpan<byte> actor) =>
@@ -438,7 +438,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool magmaElemental = level == 24 && data[0x4fce] == 0 && SupportsFrostGiantOrMagmaElemental(level, actor);
         bool freshDeepTarget = data[0x4fce] == 0 && (magmaElemental || level == 11 && (IsHillGiant(actor) || IsGiantRedAnt(actor)) || SupportsFreshMidDungeonMelee(level, actor) ||
             level is 8 or 9 or 13 && IsBrownBear(actor) || level is 14 or 16 && IsCarrionCreeper(actor) || level is 13 or 16 && IsEerieGhost(actor) ||
-            level == 22 && SupportsIceDevil(actor) ||
+            level is 22 or 26 && SupportsIceDevil(actor) ||
             SupportsFreshLevelEighteenMelee(level, actor) || SupportsFreshLevelNineteenMelee(level, actor) ||
             SupportsReturningHornedDevil(level, actor) || SupportsNecromancer(level, actor) || SupportsFireElemental(level, actor) || SupportsFireGiant(level, actor) || SupportsSurtur(level, actor) || SupportsAbyssWraith(level, actor) || SupportsSpikedDevil(level, actor) || SupportsAbyssFiend(level, actor) || SupportsFreshDeepDragon(level, actor));
         bool importedElemental = SupportsImportedElemental(data, actor);

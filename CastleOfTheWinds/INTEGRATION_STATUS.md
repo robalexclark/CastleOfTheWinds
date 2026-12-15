@@ -24,7 +24,7 @@ wait. Firefox descended to Level 18 at (52,6) with 12/18 HP and 3/9 mana
 and reloaded the download in a fresh process. CASTLE2 and C# both move
 north to (52,5) at tick 24401 from that save.
 
-## Episode II trained character through Level 23
+## Episode II trained character through Level 26
 
 Packaged Firefox checkpoint runs continued from the Level 18 download.
 Following the east wall avoided the Old Green Dragon. On Level 19 the
@@ -32,10 +32,18 @@ direct step east was fatal, while south then northeast reached the stairs.
 The Level 20 glyph drained one mana before the pit. On Level 21 a retreat
 drew the Horned Devil out of the corridor. The west route crossed Level 22
 poison gas and reached Level 23 at (11,49), tick 29826, 10/18 HP and 2/9
-mana. A fresh process reloaded the save. CASTLE2 and C# agree on the
-first step south. The second step stops on an unsupported species 21 turn.
+mana. Two Searches on Level 23 opened the route west. Crossing Level 24
+and evading the Spiked Devil on Level 25 led to a fresh-process reload on
+Level 26 at (59,13), tick 31751, 2/18 HP and 2/9 mana. CASTLE2 and C#
+agree on four fatal actions there. North triggers a glyph of warding,
+south slows the character before a dragon attack, and both healing and
+trying to climb the stairs leave the character exposed to an Ice Devil.
 
-The Level 19–23 downloads came from successive builds. The native comparisons
+A separate C# diagnostic healed on arrival at Level 24 and entered Level
+25 at full health. Healing at the stairs instead produced an unsupported
+transition with incomplete map objects. Both paths need native comparison.
+
+The Level 19–26 downloads came from successive builds. The native comparisons
 cover the recorded floor commands. Fixed-clock descent tests use separate
 layouts. A single published-build campaign remains open.
 

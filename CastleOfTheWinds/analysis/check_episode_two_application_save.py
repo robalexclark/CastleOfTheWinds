@@ -1,6 +1,6 @@
 from pathlib import Path
 import sys
-from check_fresh_episode_two_browser import STAIRS17, STAIRS20, STAIRS21, STAIRS22
+from check_fresh_episode_two_browser import STAIRS17, STAIRS20, STAIRS21, STAIRS22, STAIRS23
 THRONE_APPROACH = (8,) * 4 + (1,) * 19 + (8,) * 3 + (1,)
 THRONE_INSIDE = THRONE_APPROACH[:-1] + (4, 8) * 20 + (1, 1, 1)
 THRONE_PURSUIT = THRONE_APPROACH[:-1] + (4, 8) * 78 + (1,)
@@ -84,7 +84,9 @@ ELEMENTAL_THIRTEEN = {
 COLD_SCROLL = {"--check-shade-cold26": (10, 18), "--check-shade-splash26": (5, 21),
                "--check-shade-cancel26": None}
 TRAINED_NO_ORDER = ("--check-shade-trained17", "--check-shade-stairs17", "--check-shade-dragon17", "--check-shade-trained18", "--check-shade-trained21", "--check-shade-stairs21")
-TRAINED_DEEP = (*TRAINED_NO_ORDER, "--check-shade-trained19", "--check-shade-stairs19", "--check-shade-trained20", "--check-shade-trained22", "--check-shade-stairs22", "--check-shade-trained23")
+TRAINED26 = {"--check-shade-trained26-" + name: (action,)
+             for name, action in (("glyph", 1), ("slow", 5), ("heal", 0), ("up", 9))}
+TRAINED_DEEP = (*TRAINED_NO_ORDER, "--check-shade-trained19", "--check-shade-stairs19", "--check-shade-trained20", "--check-shade-trained22", "--check-shade-stairs22", "--check-shade-trained23", "--check-shade-trained24", "--check-shade-trained25", "--check-shade-escape25", "--check-shade-east25", *TRAINED26)
 SHADE_TURNS = {
     "--check-shade-stairs17": tuple(42 if c == "s" else int(c) for c in STAIRS17),
     "--check-shade-summon26": (15,) * 6,
@@ -197,7 +199,12 @@ SHADE_TURNS = {
     "--check-shade-trained20": tuple(map(int, STAIRS20)),
     "--check-shade-trained21": tuple(map(int, "22333333321111112232")) + (1,) * 10,
     "--check-shade-trained22": (3,),
-    "--check-shade-trained23": (5,),
+    "--check-shade-trained23": STAIRS23,
+    "--check-shade-trained24": tuple(map(int, "18777777")),
+    "--check-shade-trained25": (1, 1, 1),
+    "--check-shade-escape25": (2, 1, 1, 8, 1, 8),
+    **TRAINED26,
+    "--check-shade-east25": (2, 2, 2),
     "--check-shade-stairs22": tuple(map(int, STAIRS22)),
     "--check-shade-stairs21": tuple(map(int, STAIRS21)),
     "--check-shade-trained17": (2,) + (3,) * 22 + (2,) + (1,) * 8 + (2, 3, 42) + (1,) * 13,
@@ -255,6 +262,11 @@ SHADE_SIX = {
     "--check-shade-trained21": (21, 44, 4, 15, 26501, 15),
     "--check-shade-trained22": (22, 47, 51, 9, 28651, 21),
     "--check-shade-trained23": (23, 49, 11, 10, 29826, 10),
+    "--check-shade-trained24": (24, 36, 25, 10, 31351, 20),
+    "--check-shade-trained25": (25, 58, 27, 10, 31576, 19),
+    "--check-shade-escape25": (25, 58, 27, 10, 31576, 19),
+    **{case: (26, 13, 59, 2, 31751, 22) for case in TRAINED26},
+    "--check-shade-east25": (25, 58, 27, 10, 31576, 19),
     "--check-shade-stairs22": (22, 47, 51, 9, 28651, 21),
     "--check-shade-stairs21": (21, 44, 4, 15, 26501, 15),
     "--check-shade-trained17": (17, 56, 28, 18, 20751, 12),
@@ -1842,7 +1854,7 @@ run_code = '''        if C2_WRITER_PROBE:
                         experience = 15 if FRESH_CASE in ("--check-shade-defeated6", "--check-shade-bracers6", "--check-shade-protected6", "--check-shade-trained7", "--check-shade-trained8", "--check-shade-avoid8", "--check-shade-trained9", "--check-shade-trained10") else 13
                         if FRESH_CASE in ("--check-shade-wizard10", "--check-shade-withdraw10", "--check-shade-pass10", "--check-shade-trained11", "--check-shade-trained12", "--check-shade-trained13", "--check-shade-trained16", "--check-shade-dust16", "--check-shade-east16", *TRAINED_DEEP):
                             mana = 3 if FRESH_CASE in TRAINED_DEEP else 4
-                            stats, experience = (18, 2 if FRESH_CASE in ("--check-shade-trained21", "--check-shade-stairs21", "--check-shade-trained22", "--check-shade-stairs22", "--check-shade-trained23") else mana, 9), 16
+                            stats, experience = (18, 2 if FRESH_CASE in ("--check-shade-trained21", "--check-shade-stairs21", "--check-shade-trained22", "--check-shade-stairs22", "--check-shade-trained23", "--check-shade-trained24", "--check-shade-trained25", "--check-shade-escape25", "--check-shade-east25", *TRAINED26) else mana, 9), 16
                         assert struct.unpack_from("<HI", cold_data, 0x4e0a) == (2, experience) and cold_data[0x55c] == 1
                     assert struct.unpack_from("<HHHH", cold_data, 0x4e02) == (health, *stats)
                     assert struct.unpack_from("<I", cold_data, 0x3d0a)[0] == clock
@@ -2044,14 +2056,14 @@ run_code = '''        if C2_WRITER_PROBE:
                         for action in actions:
                             namespace["status_calls"].clear()
                             # Dispatch the full stairs route so CASTLE2 consumes the sleep trap wait.
-                            entry = (10, 0x1538) if summon_staff or create_scroll or FRESH_CASE in SHADE_POTIONS else (4, 0x4a4) if action == 42 or FRESH_CASE == "--check-shade-stairs17" else (5, 0)
+                            entry = (10, 0x1538) if summon_staff or create_scroll or FRESH_CASE in SHADE_POTIONS else (4, 0x4a4) if action == 42 or FRESH_CASE in ("--check-shade-stairs17", "--check-shade-trained26-up") else (5, 0)
                             if cold_scroll:
                                 entry = (10, 0x1538) if action == 15 else (4, 0x4a4)
                                 if action == 41:
                                     x, y = COLD_SCROLL[FRESH_CASE]
                                     cpu.mem_write(data_base + 0x4232, struct.pack("<2H", 2048, 2048))
                                     namespace["hook"].__globals__["cursor_position"][:] = [32*x + 16, 32*y + 16]
-                            if (FRESH_CASE in RESISTANCE_THIRTEEN or FRESH_CASE in RESISTANCE_FIFTEEN) and action in (21, 22):
+                            if FRESH_CASE == "--check-shade-trained26-heal" or ((FRESH_CASE in RESISTANCE_THIRTEEN or FRESH_CASE in RESISTANCE_FIFTEEN) and action in (21, 22)):
                                 entry = (18, 0xe4)
                             segment = segments[entry[0]]["address"]
                             cpu.mem_write(data_base + 0xf800, struct.pack("<3H", 0xfff0, data_selector, action))
@@ -2982,6 +2994,7 @@ exec(compile(source, str(source_path), "exec"), {
     "RESISTANCE_FIFTEEN": RESISTANCE_FIFTEEN,
     "SAVED_RESISTANCE": SAVED_RESISTANCE,
     "SHADE_TURNS": SHADE_TURNS,
+    "TRAINED26": TRAINED26,
     "TRAINED_DEEP": TRAINED_DEEP,
     "TRAINED_NO_ORDER": TRAINED_NO_ORDER,
     "COLD_SCROLL": COLD_SCROLL,

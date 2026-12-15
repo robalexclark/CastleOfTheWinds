@@ -4329,7 +4329,7 @@ public sealed class EpisodeTwoStartSession
         }
         // Native runs the due actor turns before the day-rollover poison tick, so the scorpion's inserted
         // type32 poison is expanded in the same boundary that ends the melee turn.
-        bool freshDeepMelee = Word(data, 0x0096) is 6 or 8 or 9 or 10 or 11 or 12 or 16 or 19 or 27 && data[0x4fce] == 0;
+        bool freshDeepMelee = Word(data, 0x0096) is 6 or 8 or 9 or 10 or 11 or 12 or 16 or 19 or 26 or 27 && data[0x4fce] == 0;
         bool importedMelee = Word(data, 0x96) is 13 or 23 && data[0x4fce] == 1;
         bool deferCalendarForPoisonActors = (Word(data, 0x0096) == 5 || freshDeepMelee) && Word(data, 0x040c) != 0;
         Action<ushort>? advanceTimedEffects = deferCalendarForPoisonActors ? days =>
@@ -4470,6 +4470,14 @@ public sealed class EpisodeTwoStartSession
         }
     }
 
+    Action<ushort>? PoisonDayHandler(byte[] data, ItemStore items) =>
+        Word(data, 0x040c) != 0 ? days =>
+        {
+            TimedDamageQueue.RequireSupportedEpisodeTwo(data, items, 0x040c, 0x040c);
+            TimedDamageQueue.Advance(data, items, 0x040c, days,
+                effect => EpisodeTwoCreatureAttackActions.ApplyTimedPoisonGas(data, image, effect));
+        } : null;
+
     Action<ushort>? DungeonDayHandler(byte[] data, ItemStore items, List<string> messages)
     {
         return (Word(data, 0x0096) is 6 or 7 || Word(data, 0x96) == 5 && data[0x4fce] == 0 &&
@@ -4511,12 +4519,7 @@ public sealed class EpisodeTwoStartSession
         bool yearElapsed = false;
         bool interrupted = false;
         var advanceDayList = DungeonDayHandler(data, items, messages);
-        Action<ushort>? advanceTimedEffects = Word(data, 0x040c) != 0 ? days =>
-        {
-            TimedDamageQueue.RequireSupportedEpisodeTwo(data, items, 0x040c, 0x040c);
-            TimedDamageQueue.Advance(data, items, 0x040c, days,
-                effect => EpisodeTwoCreatureAttackActions.ApplyTimedPoisonGas(data, image, effect));
-        } : null;
+        var advanceTimedEffects = PoisonDayHandler(data, items);
         for (int advanced = 0; advanced < elapsed; advanced += 50)
         {
             ushort step = (ushort)Math.Min(50, elapsed - advanced);
@@ -4551,7 +4554,7 @@ public sealed class EpisodeTwoStartSession
             }
             bool actorActive = creatureMoved;
             // Distant actors can move throughout a loaded-floor Search without interrupting it.
-            if (coldStartConnector || Word(data, 0x96) == 7 || Word(data, 0x96) is 4 or 5 or 6 or 9 or 10 or 14 or 17 or 27 && data[0x4fce] == 0) actorActive = false;
+            if (coldStartConnector || Word(data, 0x96) == 7 || Word(data, 0x96) is 4 or 5 or 6 or 9 or 10 or 14 or 17 or 23 or 27 && data[0x4fce] == 0) actorActive = false;
             // A ranged hit interrupts Search even when the attacker is outside sight.
             actorActive |= messages.Count > messagesBefore && Word(data, 0x4e02) < healthBefore;
             if (!allowCapturedLevelFourteenFrontier && (actorActive || HasNearbyScheduledCreature(data, stagedWorld)))
@@ -5301,11 +5304,11 @@ public sealed class EpisodeTwoStartSession
             // CASTLE2 1078:19bb tests the bat before 1078:1142 can wake it.
             bool batWasAwake = actor[1] == 96 && (actor[10] & 1) != 0;
             bool frostGiantOrElemental = coldStartConnector && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFrostGiantOrMagmaElemental(Word(data, 0x0096), actor);
-            bool defaultSpecies118 = actor[1] == 118 && (data[0x4fce] == 0 && Word(data, 0x96) is 22 or 26 && !stairArrival ||
+            bool defaultSpecies118 = actor[1] == 118 && (data[0x4fce] == 0 && Word(data, 0x96) is 22 or 25 or 26 && !stairArrival ||
                 coldStartConnector && Word(data, 0x96) == 15 ||
                 data[0x4fce] is 0 or 1 && Word(data, 0x96) is 11 or 13 || data[0x4fce] == 1 && Word(data, 0x96) is 17 or 21);
             bool species118Turn = defaultSpecies118 && (Word(actor, 24) == ushort.MaxValue ||
-                Word(data, 0x96) is 17 or 26 && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64);
+                Word(data, 0x96) is 17 or 25 or 26 && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64);
             if (frostGiantOrElemental && due >= now) continue;
             if (actor[1] == 1 && (allowCapturedLevelFourteenFrontier ||
                     Word(data, 0x96) == 10 && data[0x4fce] is 0 or 1 && IsGeneratedSneakThief(actor) ||
@@ -5404,16 +5407,16 @@ public sealed class EpisodeTwoStartSession
                 continue;
             else if (Word(data, 0x96) is 5 or 6 && data[0x4fce] == 0 && actor[1] == 96 && due > now && (actor[10] & 1) != 0)
                 continue;
-            else if (stairArrival && Word(data, 0x96) == 24 && data[0x4fce] == 0 && due > now &&
+            else if (stairArrival && Word(data, 0x96) is 24 or 26 && data[0x4fce] == 0 && due > now &&
                      actor[1] is 22 or 23 && Word(actor, 10) == 15 && Word(actor, 24) == ushort.MaxValue)
                 continue;
-            else if (stairArrival && data[0x4fce] == 0 && due >= now &&
-                     (Word(data, 0x96), actor[1]) is (19, 118 or 121) or (20, 22 or 23 or 118) or (22, 0 or 5 or 23 or 118 or 121) or (23, 5 or 22 or 23 or 118) or (24, 5 or 22 or 23 or 118 or 121) or (25, 118 or 121) or (26, 22 or 118) or (27, 5 or 22) &&
+            else if ((stairArrival || Word(data, 0x96) == 24 && actor[1] == 5) && data[0x4fce] == 0 && due >= now &&
+                     (Word(data, 0x96), actor[1]) is (19, 118 or 121) or (20, 22 or 23 or 118) or (22, 0 or 5 or 23 or 118 or 121) or (23, 5 or 22 or 23 or 118) or (24, 5 or 22 or 23 or 118 or 121) or (25, 118 or 121) or (26, 5 or 22 or 118) or (27, 5 or 22) &&
                      (Word(actor, 10) is 14 or 0x10e || actor[1] is 5 or 118 or 121 && Word(actor, 10) == 15) && Word(actor, 24) == ushort.MaxValue)
                 ItemStore.Put32(actor, 14, now);
             else if (due >= now && (levelTenArrival && actor[1] is 22 or 23 or 96 ||
                      levelTenArrival && actor[1] == 0 && (actor[10] & 1) == 0 ||
-                     Word(data, 0x96) == 19 && data[0x4fce] == 0 && actor[1] == 121 && !stairArrival ||
+                     Word(data, 0x96) is 19 or 24 && data[0x4fce] == 0 && actor[1] == 121 && !stairArrival ||
                      Word(data, 0x96) == 21 && data[0x4fce] <= 1 && actor[1] is 0 or 23 or 121 ||
                      stairArrival && Word(data, 0x96) == 18 && data[0x4fce] <= 1 && actor[1] is 23 or 132 && (actor[10] & 1) == 0 ||
                      stairArrival && Word(data, 0x96) is 11 or 12 or 13 or 14 or 16 or 17 or 18 && data[0x4fce] == 0 && actor[1] is 0 or 5 or 22 or 23 or 118 ||
@@ -5439,7 +5442,7 @@ public sealed class EpisodeTwoStartSession
             else if (data[0x4fce] == 0 && due >= now &&
                      EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), actor))
                 ItemStore.Put32(actor, 14, now);
-            else if (Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] == 121 && actor.Length == 42 && Word(actor, 10) == 14 && Word(actor, 24) == ushort.MaxValue)
+            else if ((Word(data, 0x96), data[0x4fce]) is (22, 0) or (26, 0 or 4) && actor[1] == 121 && actor.Length == 42 && Word(actor, 10) == 14 && Word(actor, 24) == ushort.MaxValue)
                 ItemStore.Put32(actor, 14, now);
             else if ((data[0x4fce] == 0 || data[0x4fce] == 1 && Word(data, 0x96) is 22 or 23) && (Word(data, 0x96), actor[1]) is (20, 121) or (22, 22 or 134) or (23, 5 or 121) or (24, 5 or 21 or 121 or 135) or (26, 5) &&
                      Word(actor, 10) == 14 && Word(actor, 24) == ushort.MaxValue)
@@ -5580,7 +5583,7 @@ public sealed class EpisodeTwoStartSession
                  Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] == 118 && actor[0] == 14 && actor[27] == 0 ||
                  Word(data, 0x96) is 24 or 26 or 27 && data[0x4fce] == 0 && actor[1] == 5 ||
                  data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), actor) ||
-                 Word(data, 0x96) is 19 or 21 && data[0x4fce] == 0 && actor[1] == 121 && actor.Length == 42 && Word(actor, 24) == ushort.MaxValue ||
+                 Word(data, 0x96) is 19 or 21 or 24 && data[0x4fce] == 0 && actor[1] == 121 && actor.Length == 42 && Word(actor, 24) == ushort.MaxValue ||
                  (Word(data, 0x96), data[0x4fce]) is (9 or 10 or 11 or 12, 0) or (19, 1) && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 ||
                  Word(data, 0x96) == 17 && data[0x4fce] == 0 && actor[1] == 23 && actor.Length == 42 && actor[18] == 2 ||
                  Word(data, 0x96) == 18 && data[0x4fce] == 0 && actor[1] is 23 or 132 && actor.Length == 42 && actor[18] == 2 ||
@@ -5590,7 +5593,7 @@ public sealed class EpisodeTwoStartSession
                  coldStartConnector && Word(data, 0x0096) == 17 && actor[1] == 5 && Word(actor, 24) == ushort.MaxValue ||
                  capturedLevelNineMovementInProgress && Word(data, 0x0096) == 9 && actor[1] == 23 ||
                  allowCapturedLevelNineteenDownStairRoute && actor[1] == 119 ||
-                 Word(data, 0x96) is 16 or 19 or 22 or 26 && data[0x4fce] == 0 && actor[1] == 21 ||
+                 Word(data, 0x96) is 16 or 19 or 22 or 23 or 26 && data[0x4fce] == 0 && actor[1] == 21 ||
                  Word(data, 0x96) == 24 && data[0x4fce] == 0 && actor[1] is 21 or 135 ||
                  coldStartConnector && Word(data, 0x0096) is 11 or 17 && actor[1] == 21 ||
                  species118Turn ||
@@ -7269,8 +7272,8 @@ public sealed class EpisodeTwoStartSession
         bool unseenWander = !seesPlayerAtHandlerEntry && Word(actor, 24) == ushort.MaxValue &&
             ((data[0x4fce] == 1 && Word(data, 0x96) is 19 or 20 or 22 or 23 && actor[1] == 120) ||
              data[0x4fce] == 0 && (Word(data, 0x96) == 18 && actor[1] is 76 or 120 ||
-                Word(data, 0x96) is 20 or 24 && actor[1] == 76 ||
-                Word(data, 0x96) is 20 or 22 or 27 && actor[1] == 120 ||
+                Word(data, 0x96) is 20 or 24 or 26 && actor[1] == 76 ||
+                Word(data, 0x96) is 20 or 22 or 24 or 26 or 27 && actor[1] == 120 ||
                 Word(data, 0x96) == 21 && actor[1] == 121));
         if (!allowCapturedSpecialDescriptor && Enumerable.Range(0, actor[18])
             .Any(index => (actor[36 + index * 4] & 1) != 0) && actor[1] != 120 && !unseenWander) return false;
@@ -7593,6 +7596,8 @@ public sealed class EpisodeTwoStartSession
                 bool inMeleeRange = coldStartConnector && distance == 0 && actor[1] is 115 or 22 or 113 or 120 &&
                     data[playerCell] is 0x12 or 0x13;
                 if (wolfOnArrival && distance == 0 && data[playerCell] == 0x12) inMeleeRange = true;
+                if (distance == 0 && actor[1] == 120 && data[playerCell] == 0x12 &&
+                    Word(data, 0x96) == 26 && data[0x4fce] == 0) inMeleeRange = true;
                 if (distance == 0 && actor[1] == 119 && data[playerCell] == 0x12 &&
                     Word(data, 0x96) == 24 && data[0x4fce] == 0) inMeleeRange = true;
                 // A pursuing thief can arrive on the same stair as the fresh player.
@@ -7964,6 +7969,7 @@ public sealed class EpisodeTwoStartSession
             advanced = true;
         }
         AdvanceCalendar(data, elapsed, messages.Add,
+            advanceTimedEffects: PoisonDayHandler(data, items),
             advancePlayerExpiry: days =>
             {
                 AdvanceActors();
