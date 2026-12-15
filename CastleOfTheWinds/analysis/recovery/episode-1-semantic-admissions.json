@@ -1404,7 +1404,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "b39d4dae4730ab4ffedd042fde39132e58a823e17964d7cda5305bd44d69b945",
+      "sha256": "2157e20416568bb11b83f65e1c4fec3ba36e20e695010a43272750db17040e55",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1879,7 +1879,7 @@
     },
     {
       "path": "wwwroot/episode-two.js",
-      "sha256": "d44953e9beff3cbed3bb4805037c44f934ebcdc12545d6296cfb7aea767ce6b9",
+      "sha256": "cc2932a0e3112041a41984afea5e24dc2b06214bd0d033231c0fe31238e2796b",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

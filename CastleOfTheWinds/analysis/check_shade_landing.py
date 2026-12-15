@@ -1371,6 +1371,16 @@ def check():
             for action in actions:
                 if action == 'get':
                     assert [item['name'] for item in state['ground']] == ['War Hammer']
+                    stair = request(base, game + '/save', binary_response=True)
+                    branch = request(base, '/api/2/games/load', stair, 'application/octet-stream')
+                    other = '/api/2/games/' + branch['id']
+                    request(base, other + '/items/take-to-free-hand', {})
+                    hand = request(base, other + '/move', {'action': 10})['state']['freeHand']
+                    assert hand['canEquip'] and hand['equipmentSlots'] == [2]
+                    armed = request(base, other + '/items/equip', {'handle': hand['handle'], 'slot': 2})['state']
+                    assert not armed['freeHand'] and not armed['bag']
+                    assert armed['equipment'][2]['name'] == 'Enchanted War Hammer'
+                    check_native_floor(request(base, other + '/save', binary_response=True), '--check-shade-wield5')
                     state = request(base, game + '/items/get', {})['state']
                 else:
                     state = request(base, game + '/move', {'action': action})['state']

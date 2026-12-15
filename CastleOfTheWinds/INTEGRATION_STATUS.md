@@ -2550,3 +2550,15 @@ enters the room. Both 19-action CASTLE2 comparisons end at tick 32301
 with -2 HP. Packaged Firefox also reported death by Fire Elemental
 after loading the eastern save and stepping southwest. This character
 needs another approach or better protection before entering the room.
+
+### Episode II free-hand equipment
+
+An eligible free-hand item can now use Equip on the same floors as bag
+equipment. The fresh Level 3 fixture led to a War Hammer on the Level 4
+stairs. Taking it in hand and equipping after descent left 7/11 HP at
+tick 3226. CASTLE2 loaded the packaged Firefox download and verified
+weapon kind 6, empty hand and 24 actor links. Firefox restarted and moved
+north at tick 3251. Download SHA-256
+`48f3cc49590a85bb82904da168fa9ece39bec4ae9b5840b57f62fa12e461271d`.
+This checks save compatibility. Native timing of direct free-hand equip
+has not been independently traced.

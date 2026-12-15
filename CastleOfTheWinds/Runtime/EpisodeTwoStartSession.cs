@@ -7728,8 +7728,9 @@ public sealed class EpisodeTwoStartSession
             var currentItems = new ItemStore(world, image);
             RequireEquipmentAction(currentData, currentItems);
             ushort bag = currentItems.PlayerSlot(13);
-            if (bag == 0 || !currentItems.Contents(bag).Contains(handle))
-                throw new ArgumentException("Select equipment currently in your Episode Two bag.", nameof(handle));
+            bool inHand = handle != 0 && currentItems.PlayerSlot(7) == handle;
+            if (!inHand && (handle == 0 || bag == 0 || !currentItems.Contents(bag).Contains(handle)))
+                throw new ArgumentException("Select equipment in your Episode Two bag or free hand.", nameof(handle));
             byte[] item = currentItems.Record(handle);
             ushort slot = targetSlot ?? EquipmentSlot(item[0]);
             if (!GearSlots.Any(entry => entry.Slot == slot)) throw new ArgumentOutOfRangeException(nameof(targetSlot));
@@ -7743,13 +7744,9 @@ public sealed class EpisodeTwoStartSession
             RecoveredEpisodeTwoStartWorld stagedWorld = CloneWorld(world);
             var items = new ItemStore(stagedWorld, image);
             byte[] data = stagedWorld.Player.Data;
-            bag = items.PlayerSlot(13);
-            items.Remove(bag, handle);
+            items.Remove(inHand ? items.PlayerHandle : bag, handle);
             if (!items.InsertPlayer(slot, handle))
-            {
-                if (!items.Append(bag, handle, false)) throw new InvalidDataException("Equipment could not be restored to the Episode Two bag.");
                 return new(ReadState(), ["That equipment cannot be placed in the slot."]);
-            }
             byte actionPhase = data[0x4FCE];
             data[0x4FCE] = 1;
             string[] effectMessages = EpisodeTwoEquipmentEffectRules.ApplyItemEffects(data, slot,
@@ -9524,7 +9521,9 @@ public sealed class EpisodeTwoStartSession
         ItemStore snapshotItems = new(world, image);
         ushort bag = ItemStore.Word(Record(world.Player.PlayerHandle), 43 + 13 * 5);
         ushort freeHand = ItemStore.Word(Record(world.Player.PlayerHandle), 43 + 7 * 5);
-        ItemView? freeHandItem = freeHand == 0 ? null : new ItemView(freeHand, ItemName(freeHand), 0);
+        ushort[] handSlots = freeHand == 0 ? [] : EquipmentTargetSlots(snapshotItems, freeHand);
+        ItemView? freeHandItem = freeHand == 0 ? null : new ItemView(freeHand, ItemName(freeHand), 0,
+            CanEquip: handSlots.Length != 0, EquipmentSlots: handSlots);
         ItemView[] inventory = bag == 0 ? [] : Contents(bag).Select(handle =>
         {
             ushort[] equipmentSlots = EquipmentTargetSlots(snapshotItems, handle);

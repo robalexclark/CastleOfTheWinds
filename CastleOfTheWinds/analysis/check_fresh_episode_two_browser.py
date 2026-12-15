@@ -336,6 +336,15 @@ def run(package, folder, saved=None):
                     assert state['level'] == 'Level 9', state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
+                if expected == "hammer5":
+                    browser.click("css selector", "#free-hand .equipment-action")
+                    wait_for(lambda: visible_state(browser)["clock"] == "Clock 3226" and
+                             browser.script("return !document.querySelector('#save-character').disabled"), "Equip War Hammer")
+                    state = visible_state(browser)
+                    assert "Weapon: Enchanted War Hammer" in state["equipment"] and state["health"] == "Health 7/11", state
+                    assert browser.script("return document.querySelector('#free-hand').textContent") == "Empty"
+                    browser.click("css selector", "#save-character")
+                    return browser.download(set()), state
                 if expected == "fire27":
                     browser.click("css selector", '[data-action="6"]')
                     wait_for(lambda: visible_state(browser)["clock"] == "Clock 32301" and browser.script("return document.activeElement.id === 'new-character'"), "Level 27 Fire Elemental")
