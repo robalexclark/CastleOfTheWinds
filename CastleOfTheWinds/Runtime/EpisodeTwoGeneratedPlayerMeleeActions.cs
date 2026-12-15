@@ -101,7 +101,12 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
          actor[1] == 23 && actor[34..] is [4, 0, 0, 0x81, 4, 0x3b, 0, 0x81] ||
          actor[1] == 15 && actor[34..] is [4, 0x28, 0, 0x42, 4, 0, 0, 0x71]);
 
+    static bool IsWhiteWolf(ReadOnlySpan<byte> actor) =>
+        actor.Length == 46 && actor[1] == 99 && actor[18] == 3 &&
+        actor[34..] is [2, 0x28, 0, 0x52, 4, 0x2a, 0, 0x51, 4, 4, 0, 0x61];
+
     internal static bool SupportsFreshLevelTwelveOrThirteenMelee(ushort level, ReadOnlySpan<byte> actor) =>
+        level == 13 && IsWhiteWolf(actor) ||
         actor.Length >= 38 && actor.Length == 34 + actor[18] * 4 &&
         (level == 12 || level == 13 && actor[1] == 115) &&
         (IsViper(actor) || IsGrayWolf(actor) || IsWildDog(actor) ||
@@ -289,8 +294,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000081"));
 
     internal static bool SupportsLevelThreeCapturedMeleeRecords(ushort level, ReadOnlySpan<byte> actor) => level == 3 &&
-        (actor.Length == 46 && actor[1] == 99 && actor[18] == 3 &&
-         actor[34..] is [2, 0x28, 0, 0x52, 4, 0x2a, 0, 0x51, 4, 4, 0, 0x61] ||
+        (IsWhiteWolf(actor) ||
          actor.Length == 38 && actor[18] == 1 &&
             (actor[1] == 1 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000081")) ||
              actor[1] == 3 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("06000061")) ||

@@ -107,6 +107,7 @@ internal static class EpisodeTwoDungeonTrapActions
             level == 14 && data[0x4fce] == 0 && kind == 19 ||
             level is 8 or 17 && data[0x4fce] == 0 && kind == 21 ||
             level == 13 && kind is 5 or 13 ||
+            level == 13 && data[0x4fce] == 0 && kind == 8 ||
             level == 25 && data[0x4fce] == 0 && kind == 14 ||
             level == 23 && data[0x4fce] == 0 && kind == 2 ||
             level == 12 && kind is 2 or 8;
@@ -410,7 +411,7 @@ internal static class EpisodeTwoDungeonTrapActions
             trap[4] = 0x80;
             data[cell] = data[cell] == 0x22 ? (byte)0x24 : (byte)0x3f;
             data[cell + 1] &= 0xfe;
-            if (BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) == 12)
+            if (BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is 12 or 13)
             {
                 data[cell + 2] = 0;
                 removedMapObject = true;

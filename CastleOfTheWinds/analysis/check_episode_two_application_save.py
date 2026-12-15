@@ -59,6 +59,9 @@ EAST_DOOR10 = tuple(map(int, "44445555666644444444333345577777776"))
 WRAITH_MOVES = {f"--check-shade-wraith12-{a}": (a,) for a in range(1, 10)}
 SHADE_TURNS = {
     **WRAITH_MOVES,
+    "--check-shade-north13": (1,) * 3,
+    "--check-shade-search13": (1, 1, 42, 42),
+    "--check-shade-wolf13": (5, 1, 1),
     "--check-shade-ant10": EAST_DOOR10 + (7,),
     "--check-shade-giant10": EAST_DOOR10 + (8,),
     "--check-shade-marker10": (4,) * 4 + (5,) * 4 + (6,) * 4 + (4,) * 3 + (5,) * 5 + (42, 42),
@@ -129,6 +132,9 @@ SHADE_SIX = {
     "--check-shade-wraith12": (12, 34, 29, 2, 13926, 90),
     "--check-shade-scroll13": (13, 24, 45, 2, 14701, 14),
     "--check-shade-live13": (13, 38, 10, 2, 14701, 11),
+    "--check-shade-north13": (13, 38, 10, 2, 14701, 11),
+    "--check-shade-search13": (13, 38, 10, 2, 14701, 11),
+    "--check-shade-wolf13": (13, 38, 10, 2, 14701, 11),
     "--check-shade-live12": (12, 38, 41, 2, 13976, 82),
     "--check-shade-east12": (12, 40, 27, 2, 13926, 83),
     "--check-shade-ant11": (11, 56, 11, 5, 11976, 79),
@@ -1638,11 +1644,16 @@ run_code = '''        if C2_WRITER_PROBE:
                             assert index and pointer_at(pointer_at(0x4a66 + 2 * index)) == actor
                     if FRESH_CASE in SHADE_MELEE or FRESH_CASE in SHADE_TURNS or FRESH_CASE in SHADE_POTIONS:
                         offset = struct.unpack_from("<H", stream, 12)[0]
-                        assert stream[offset+52:offset+60] == b"C2O1C2R1"
-                        order = struct.unpack_from("<H", stream, 20)[0] - 256
-                        assert stream[order] == count
+                        if FRESH_CASE in ("--check-shade-north13", "--check-shade-search13", "--check-shade-wolf13"):
+                            assert stream[offset+52:offset+60] == bytes(4) + b"C2R1"
+                            indices = sorted(cold_data[0xcf4 + (64*cold_data[a+22]+cold_data[a+23])*3] for a in actors)
+                        else:
+                            assert stream[offset+52:offset+60] == b"C2O1C2R1"
+                            order = struct.unpack_from("<H", stream, 20)[0] - 256
+                            assert stream[order] == count
+                            indices = stream[order+1:order+1+count]
                         handles = [struct.unpack_from("<H", cold_data, pointer_at(0x4a66 + i*2))[0] & 0xfffe
-                                   for i in stream[order+1:order+1+count]]
+                                   for i in indices]
                         assert {heap[h][0] for h in handles} == set(actors)
                         cpu.mem_write(data_base + roster + 4, struct.pack(f"<{count}H", *handles))
                         cpu.mem_write(data_base + 0x4fca, stream[offset+60:offset+64])
@@ -1702,6 +1713,9 @@ run_code = '''        if C2_WRITER_PROBE:
                             actions = SHADE_TURNS[FRESH_CASE]
                         elif FRESH_CASE == "--check-shade-north5":
                             seen = SHADE_POTIONS["--check-shade-heal5"][1]
+                            actions = SHADE_TURNS[FRESH_CASE]
+                        elif FRESH_CASE in ("--check-shade-north13", "--check-shade-search13", "--check-shade-wolf13"):
+                            seen = set()
                             actions = SHADE_TURNS[FRESH_CASE]
                         elif FRESH_CASE in WRAITH_MOVES:
                             # Actors marked seen by 1088:03e0 on the Firefox landing.

@@ -123,6 +123,21 @@ def check_wraith_landing(saved):
             stop_server(process)
 
 
+def check_north_thirteen(saved):
+    turns = check_native_floor(saved, "--check-shade-north13")["turns"]
+    assert [t["health"] for t in turns] == [2, 2, 0]
+    assert turns[-1]["messages"] == ["You are engulfed in flames!"]
+    replay_turns(saved, turns)
+    search = check_native_floor(saved, "--check-shade-search13")["turns"]
+    assert [t["health"] for t in search] == [2, 2, 2, -5]
+    assert search[-1]["messages"] == ["The White Wolf freezes you!", "You are interrupted!"]
+    replay_turns(saved, search)
+    wolf = check_native_floor(saved, "--check-shade-wolf13")["turns"]
+    assert [t["health"] for t in wolf] == [2, 2, -6]
+    assert wolf[-1]["messages"] == ["The White Wolf evades your attack!", "The White Wolf freezes you!"]
+    replay_turns(saved, wolf)
+
+
 def check_scroll_descent():
     def bag_contents(state):
         # Native loading relocates heap handles. Compare every item property.
@@ -261,6 +276,7 @@ def check_south_stairs():
     replay_turns(passage, turns)
     print(check_native_floor(fixture("live12"), "--check-shade-live12"))
     print(check_native_floor(fixture("live13"), "--check-shade-live13"))
+    check_north_thirteen(fixture("live13"))
     print(check_native_floor(fixture("wraith12"), "--check-shade-wraith12"))
     check_wraith_landing(fixture("wraith12"))
     process, base = start_server()

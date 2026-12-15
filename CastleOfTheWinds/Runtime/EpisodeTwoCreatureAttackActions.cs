@@ -92,7 +92,8 @@ internal static class EpisodeTwoCreatureAttackActions
             actor[1] == 21 && descriptor is [4, 0x3b, 0, 0xa1] ||
             actor[1] is 24 or 135 && descriptor is [6, 0x3b, 0, 0xa1] ||
             actor[1] == 23 && descriptor is [4, 0x3b, 0, 0x81];
-        bool iceDevilFreeze = actor[1] == 120 && kind == 4 && damageByte == 0x81 &&
+        bool freezingAttack = actor[1] == 99 && descriptor is [4, 4, 0, 0x61] ||
+            actor[1] == 120 && kind == 4 && damageByte == 0x81 &&
             (flags, hitByte) is (4, 0) or (6, 6);
         bool iceball = actor[1] == 22 && flags == 4 && kind == 0x3d && hitByte == 0 && damageByte == 0xa1;
         bool elementalBuffet = kind == 0x40 && hitByte == 0 &&
@@ -118,7 +119,7 @@ internal static class EpisodeTwoCreatureAttackActions
         // day list at DS:040c with remaining = damageByte>>4 and parameter = index-4. It deals no immediate damage.
         bool poisonStrike = type is 5 or 6 or 7;
         bool slimeAcid = actor[1] == 65 && descriptor is [2, 6, 0, 0xa1];
-        if (type is not (0 or 1 or 5 or 6 or 7 or 20 or 21 or 22 or 28 or 31) && !(actor[1] == 131 && type is 4 or 36) && !slimeAcid && !iceDevilFreeze && !elementalBuffet && !globParalysis && !giantBoulder && !iceball && !touch && !banditArrow ||
+        if (type is not (0 or 1 or 5 or 6 or 7 or 20 or 21 or 22 or 28 or 31) && !(actor[1] == 131 && type is 4 or 36) && !slimeAcid && !freezingAttack && !elementalBuffet && !globParalysis && !giantBoulder && !iceball && !touch && !banditArrow ||
             (flags & 1) != 0 && !globParalysis && !touch ||
             repeats != 1 && (type != 20 || repeats != 2) && !manticoreSpike && !creeperFlurry && !berserkerDoubleAttack && !bullManDoubleAttack && !gruesomeTrollDoubleAttack && !gruesomeTrollEmptyDescriptor ||
             resistanceIndex is < -1 or >= 11)

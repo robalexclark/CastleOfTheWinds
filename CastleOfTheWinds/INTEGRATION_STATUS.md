@@ -2038,3 +2038,20 @@ For actions 1, 2, 4 and 7 native tracing repeatedly reached 1078:3c69
 on shared creature and pile records. C# bounds retries and preserves
 both links. Those outcomes and the incomplete native paint trace are
 excluded from parity claims.
+
+## Level 13 fire and White Wolf
+
+Three CASTLE2 replays use the Firefox Level 13 download at (10,38).
+This save omits the turn-order extension because the map indices are
+already ascending. The replay restores that order and the saved RNG.
+Ten turns agree on position, health, tick, messages and map SHA-256.
+
+* Three northward steps end at 0 HP in the fire trap at (10,35).
+  The spent tile must release its object index.
+* Two northward steps and two searches end at −5 HP after a White
+  Wolf freeze interrupts the second search.
+* Going south and trying to return twice produces two melee misses
+  and a fatal freeze at −6 HP.
+
+These are terminal gameplay regressions. They establish neither a
+surviving passage to Level 14 nor an exhaustive search for one.
