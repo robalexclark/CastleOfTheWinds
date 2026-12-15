@@ -10,7 +10,7 @@ coverage; its counts are not a percentage completion estimate for the game.
 | --- | --- | --- |
 | Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
 | Episode II import | Prepared native page 15 import through Level 23 and restart | Level 23 traversal onward and deep imported saves |
-| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 25 via the Level 22 scroll and Level 23 stairs, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
+| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 26 via the Level 22 scroll and Level 23 stairs, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Self-contained Linux x64 preview, both episodes in Firefox with searchable offline help | Complete campaign validation |
 
@@ -2395,3 +2395,18 @@ arrival clocks match and the save survives a fresh process.
 The packaged Firefox live-clock arrival reloaded at (17,22), tick
 28701, with 10/11 HP and 3/5 mana. Download SHA-256 is
 `3f4d844294eb244373ae0277da49fb6783a3647fbbe79b153c8cda037f0586a7`.
+
+### Fresh Episode II through Level 26
+
+The eleven Level 25 steps `88811118768` reach (10,14) at tick 28976.
+The packaged Firefox stair download matches the post-render replay
+(`4d41120a46ce9a9cfb336857600c539f5fc08431e10a903c59833363ac815fe7`).
+At fixed DOS time 1993-08-07 14:22:00, CASTLE2 and C# land at (12,38).
+The Abyss Fiend wake check consumes a roll even though it stays asleep.
+The active Ice Devil clock synchronizes to 29001. The map, selected actors
+and RNG bytes `94cc0743` agree.
+
+The live-clock Linux x64 Firefox download reloaded in a new process
+at (5,16) with 11/11 health, 3/5 mana and clock 29001. SHA-256
+`89eb3037d1ebeb16e1ad92b0c4070202845c7b20f0871a9d8fee35a491912774`.
+This covers a checkpoint segment only.
