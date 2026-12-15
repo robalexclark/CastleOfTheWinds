@@ -5407,11 +5407,11 @@ public sealed class EpisodeTwoStartSession
                 continue;
             else if (Word(data, 0x96) is 5 or 6 && data[0x4fce] == 0 && actor[1] == 96 && due > now && (actor[10] & 1) != 0)
                 continue;
-            else if (stairArrival && Word(data, 0x96) is 24 or 26 && data[0x4fce] == 0 && due > now &&
+            else if (stairArrival && Word(data, 0x96) is 24 or 25 or 26 && data[0x4fce] == 0 && due > now &&
                      actor[1] is 22 or 23 && Word(actor, 10) == 15 && Word(actor, 24) == ushort.MaxValue)
                 continue;
             else if ((stairArrival || Word(data, 0x96) == 24 && actor[1] == 5) && data[0x4fce] == 0 && due >= now &&
-                     (Word(data, 0x96), actor[1]) is (19, 118 or 121) or (20, 22 or 23 or 118) or (22, 0 or 5 or 23 or 118 or 121) or (23, 5 or 22 or 23 or 118) or (24, 5 or 22 or 23 or 118 or 121) or (25, 118 or 121) or (26, 5 or 22 or 118) or (27, 5 or 22) &&
+                     (Word(data, 0x96), actor[1]) is (19, 118 or 121) or (20, 22 or 23 or 118) or (22, 0 or 5 or 23 or 118 or 121) or (23, 5 or 22 or 23 or 118) or (24, 5 or 22 or 23 or 118 or 121) or (25, 0 or 5 or 22 or 23 or 118 or 121) or (26, 5 or 22 or 118) or (27, 5 or 22) &&
                      (Word(actor, 10) is 14 or 0x10e || actor[1] is 5 or 118 or 121 && Word(actor, 10) == 15) && Word(actor, 24) == ushort.MaxValue)
                 ItemStore.Put32(actor, 14, now);
             else if (due >= now && (levelTenArrival && actor[1] is 22 or 23 or 96 ||
@@ -5442,9 +5442,9 @@ public sealed class EpisodeTwoStartSession
             else if (data[0x4fce] == 0 && due >= now &&
                      EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), actor))
                 ItemStore.Put32(actor, 14, now);
-            else if ((Word(data, 0x96), data[0x4fce]) is (22, 0) or (26, 0 or 4) && actor[1] == 121 && actor.Length == 42 && Word(actor, 10) == 14 && Word(actor, 24) == ushort.MaxValue)
+            else if ((Word(data, 0x96), data[0x4fce]) is (22 or 25, 0) or (26, 0 or 4) && actor[1] == 121 && actor.Length == 42 && Word(actor, 10) == 14 && Word(actor, 24) == ushort.MaxValue)
                 ItemStore.Put32(actor, 14, now);
-            else if ((data[0x4fce] == 0 || data[0x4fce] == 1 && Word(data, 0x96) is 22 or 23) && (Word(data, 0x96), actor[1]) is (20, 121) or (22, 22 or 134) or (23, 5 or 121) or (24, 5 or 21 or 121 or 135) or (26, 5) &&
+            else if ((data[0x4fce] == 0 || data[0x4fce] == 1 && Word(data, 0x96) is 22 or 23) && (Word(data, 0x96), actor[1]) is (20, 121) or (22, 22 or 134) or (23, 5 or 121) or (24, 5 or 21 or 121 or 135) or (25, 0) or (26, 5) &&
                      Word(actor, 10) == 14 && Word(actor, 24) == ushort.MaxValue)
                 ItemStore.Put32(actor, 14, now);
             else if (Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] is 131 or 21 or 111 or 121 && (actor[10] & 1) == 0)
@@ -7273,7 +7273,7 @@ public sealed class EpisodeTwoStartSession
             ((data[0x4fce] == 1 && Word(data, 0x96) is 19 or 20 or 22 or 23 && actor[1] == 120) ||
              data[0x4fce] == 0 && (Word(data, 0x96) == 18 && actor[1] is 76 or 120 ||
                 Word(data, 0x96) is 20 or 24 or 26 && actor[1] == 76 ||
-                Word(data, 0x96) is 20 or 22 or 24 or 26 or 27 && actor[1] == 120 ||
+                Word(data, 0x96) is 20 or 22 or 24 or 25 or 26 or 27 && actor[1] == 120 ||
                 Word(data, 0x96) == 21 && actor[1] == 121));
         if (!allowCapturedSpecialDescriptor && Enumerable.Range(0, actor[18])
             .Any(index => (actor[36 + index * 4] & 1) != 0) && actor[1] != 120 && !unseenWander) return false;

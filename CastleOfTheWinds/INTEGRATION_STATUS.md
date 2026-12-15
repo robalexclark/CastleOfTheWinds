@@ -39,9 +39,20 @@ agree on four fatal actions there. North triggers a glyph of warding,
 south slows the character before a dragon attack, and both healing and
 trying to climb the stairs leave the character exposed to an Ice Devil.
 
-A separate C# diagnostic healed on arrival at Level 24 and entered Level
-25 at full health. Healing at the stairs instead produced an unsupported
-transition with incomplete map objects. Both paths need native comparison.
+CASTLE2 and C# agree on nine commands each for healing on arrival at
+Level 24 and healing at its stairs. Both reach (18,34) at tick 31601 with
+18/18 HP and 1/9 mana. Their maps and random states differ. Healing at
+the stairs still leaves a generated transition with incomplete map objects
+at 14:22:00 UTC on 1993-08-07.
+
+After the early heal, 33 of 60 fixed-clock descents initially worked
+(one per second of that minute). Extending the existing Level 25 arrival
+rules allowed all 60 to enter the floor. Seven layouts have regression
+checks. These are C# transition checks. Packaged Firefox saved and
+reloaded the early heal at the stairs and reached Level 25 at (62,49),
+tick 31626 with full health. CASTLE2 loaded that browser download and
+matched C# for southwest and seven west steps. The next west step stops
+on the species 76 turn at (53,48).
 
 The Level 19–26 downloads came from successive builds. The native comparisons
 cover the recorded floor commands. Fixed-clock descent tests use separate

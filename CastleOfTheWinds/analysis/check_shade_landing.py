@@ -806,6 +806,16 @@ def check_deep_arrivals():
     stairs24 = check_native_floor(trained24, "--check-shade-trained24")["turns"]
     assert (stairs24[-1]["x"], stairs24[-1]["y"], stairs24[-1]["health"]) == (18, 34, 10)
     check_trained_descent(replay_turns(trained24, stairs24), 0, (25, 47, 5, 31576), (10, 2))
+    for case in ("heal24", "late24"):
+        turns = check_native_floor(trained24, "--check-shade-" + case)["turns"]
+        assert (turns[-1]["health"], turns[-1]["clock"]) == (18, 31601)
+        healed = replay_turns(trained24, turns)
+        if case == "heal24":
+            for second, x, y in ((0, 47, 5), (2, 48, 11), (7, 51, 2), (9, 45, 24),
+                                 (17, 39, 14), (21, 19, 33), (38, 18, 42)):
+                check_trained_descent(healed, second, (25, x, y, 31626), (18, 1))
+    healed25 = gzip.decompress((fixtures / "shade-healed25.sav.gz").read_bytes())
+    replay_turns(healed25, check_native_floor(healed25, "--check-shade-healed25")["turns"])
     trained25 = gzip.decompress((fixtures / "shade-trained25.sav.gz").read_bytes())
     devils25 = check_native_floor(trained25, "--check-shade-trained25")["turns"]
     assert [turn["health"] for turn in devils25] == [10, 2, -11]
@@ -822,7 +832,7 @@ def check_deep_arrivals():
     for case, hp in (("glyph", -3), ("slow", -20), ("heal", -13), ("up", -15)):
         turns = check_native_floor(trained26, "--check-shade-trained26-" + case)["turns"]
         assert turns[0]["health"] == hp, turns
-        replay_turns(trained26, turns, heal=case == "heal")
+        replay_turns(trained26, turns)
     trained7 = gzip.decompress((fixtures / "shade-trained7.sav.gz").read_bytes())
     stairs7 = replay_turns(trained7, check_native_floor(trained7, "--check-shade-trained7")["turns"])
     arrivals = json.loads((fixtures / "shade-trained-arrivals.json").read_text())
@@ -1279,15 +1289,15 @@ def check_trained_descent(stair_save, second, landing, resources):
         stop_server(process)
 
 
-def replay_turns(saved, turns, hidden_row=None, *, heal=False, death_scene=None, scene_checks=None, check_marker=False, clock=TEST_NOW):
+def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, scene_checks=None, check_marker=False, clock=TEST_NOW):
     process, base = start_server(clock)
     try:
         loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
         game = '/api/2/games/' + loaded['id']
         for turn in turns:
             request(base, game + '/scene')
-            if heal:
-                result = request(base, game + '/spells/cast', {'index': 0})
+            if 'spell' in turn:
+                result = request(base, game + '/spells/cast', {'index': turn['spell']})
                 result['message'] = '\n'.join(result['messages'])
             else:
                 result = request(base, game + '/move', {'action': turn['action']})
