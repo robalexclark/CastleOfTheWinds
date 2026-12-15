@@ -2498,3 +2498,12 @@ Packaged Firefox used one charge, saved and reloaded at (8,17), tick
 post-render replay, SHA-256
 `abb9d1867421eb8efb1e3f1a3c065eb8442f3b2b13d81fba6f311242bfd350fc`.
 Last-charge and depleted staff behavior remain open.
+
+### Staff depletion diagnostics
+
+Disposable copies with one or zero charges exercise cases the original
+eight-charge character cannot survive long enough to reach. CASTLE2
+and C# summon on the last charge. Using the empty staff identifies it,
+prints `Phhhhttt` and costs 100 ticks without a new summon. Both
+depleted saves retain the identified zero-charge staff on restart.
+These modified copies are excluded from campaign evidence.

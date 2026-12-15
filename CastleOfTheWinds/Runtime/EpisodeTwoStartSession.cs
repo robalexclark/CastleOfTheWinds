@@ -7933,12 +7933,12 @@ public sealed class EpisodeTwoStartSession
         AdvanceGeneratedCreatureEffects(data, items, ticks);
     }
 
-    bool CanSummonUndead(ReadOnlySpan<byte> item)
+    bool CanUseSummonUndeadStaff(ReadOnlySpan<byte> item)
     {
         byte[] data = world.Player.Data;
         return Word(data, 0x96) == 26 && data[0x4fce] == 0 &&
             Word(data, 0x4e1a) == 100 && Word(data, 0x4e1c) == 100 &&
-            item is [4, 3, 0, 0, 0, 0, 0, 0, 0x64, 2, 0x22, 0, 0, 0, >= 8, 0,
+            item is [4, 3, 0, 0, 0, 0, 0, 0, 0x64, 2 or 3, 0x22, 0, 0, 0, _, 0,
                 0, 0, 0, 0, 0, 0, 0x7d, 0x10, 0, 0, 0, 0, 0, 0, 0, 0];
     }
 
@@ -7948,10 +7948,19 @@ public sealed class EpisodeTwoStartSession
         var items = new ItemStore(staged, image);
         if (generatedFloorNextHandle is ushort next) items.RestoreNextHandle(next);
         byte[] data = staged.Player.Data, staff = items.Record(handle);
-        staff[14] -= 4;
-        EpisodeTwoItemKnowledgeRules.Apply(2, data, staff);
-        SummonNearPlayer(data, staged, items, ItemStore.Read32(data, 0x3d0a), 11, ItemStore.Read32(data, 0x4fca));
         List<string> messages = [];
+        // Only an attempted use after depletion identifies the staff.
+        if (staff[14] < 4)
+        {
+            EpisodeTwoItemKnowledgeRules.Apply(3, data, staff);
+            messages.Add("Phhhhttt");
+        }
+        else
+        {
+            staff[14] -= 4;
+            EpisodeTwoItemKnowledgeRules.Apply(2, data, staff);
+            SummonNearPlayer(data, staged, items, ItemStore.Read32(data, 0x3d0a), 11, ItemStore.Read32(data, 0x4fca));
+        }
         AdvanceDungeonAction(staged, items, 100, messages);
         world = staged with { Player = staged.Player with { Items = items.Records.ToDictionary() } };
         if (generatedFloorNextHandle is not null) generatedFloorNextHandle = items.NextHandle;
@@ -8012,7 +8021,7 @@ public sealed class EpisodeTwoStartSession
             ushort bag = source.PlayerSlot(13);
             if (bag == 0 || !source.Contents(bag).Contains(handle))
                 throw new ArgumentException("The requested item is not in the active Episode Two bag.", nameof(handle));
-            if (CanSummonUndead(source.Record(handle))) return UseSummonUndeadStaff(handle);
+            if (CanUseSummonUndeadStaff(source.Record(handle))) return UseSummonUndeadStaff(handle);
             if (CanReadCreateTraps(source.Record(handle))) return ReadCreateTraps(bag, handle);
             bool detectMonsters = EpisodeTwoItemUseRules.IsDetectMonstersPotion(source.Record(handle));
             bool detectMonstersScroll = EpisodeTwoItemUseRules.IsDetectMonstersScroll(source.Record(handle));
@@ -9520,7 +9529,7 @@ public sealed class EpisodeTwoStartSession
         {
             ushort[] equipmentSlots = EquipmentTargetSlots(snapshotItems, handle);
             return new ItemView(handle, ItemName(handle), 0, CanEquip: equipmentSlots.Length != 0,
-                CanUse: CanSummonUndead(Record(handle)) || CanReadColdBall(Record(handle)) || CanReadCreateTraps(Record(handle)) || EpisodeTwoItemUseRules.IsSupported(Record(handle)), EquipmentSlots: equipmentSlots);
+                CanUse: CanUseSummonUndeadStaff(Record(handle)) || CanReadColdBall(Record(handle)) || CanReadCreateTraps(Record(handle)) || EpisodeTwoItemUseRules.IsSupported(Record(handle)), EquipmentSlots: equipmentSlots);
         }).ToArray();
         GearView[] equipment = GearSlots.Select(entry =>
         {

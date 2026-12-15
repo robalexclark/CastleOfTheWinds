@@ -1848,6 +1848,11 @@ run_code = '''        if C2_WRITER_PROBE:
                             cpu.mem_write(data_base + player + 63, cold_data[player+108:player+110])
                             seen = set() if summon_staff or cold_scroll or create_scroll else SHADE_POTIONS[FRESH_CASE][1]  # 1088:03e0 after reload
                             actions = SHADE_TURNS[FRESH_CASE] if summon_staff or cold_scroll else (15,)
+                            if summon_staff:
+                                charges = struct.unpack_from("<H", cold_data, consumable + 14)[0]
+                                assert charges in (0, 4, 32)
+                                if charges <= 4:
+                                    actions = (15, 15)
                         elif FRESH_CASE in ("--check-shade-lizard10", "--check-shade-thief10", "--check-shade-rat10"):
                             # CASTLE2 1088:03e0 after loading the Firefox corridor download.
                             seen = {(47, 34), (29, 21), (51, 33), (27, 36), (26, 21), (27, 38), (27, 33),
@@ -1987,7 +1992,7 @@ run_code = '''        if C2_WRITER_PROBE:
                             if summon_staff:
                                 assert after[0x3d91] & 8
                                 assert struct.unpack_from("<H", after, bag + 36)[0] == 1
-                                assert struct.unpack_from("<H", after, consumable + 14)[0] == 4 * (8 - len(turns))
+                                assert struct.unpack_from("<H", after, consumable + 14)[0] == max(0, charges - 4 * len(turns))
                                 turns[-1].update(mana=struct.unpack_from("<h", after, 0x4e06)[0],
                                                  staff=after[consumable:consumable+32].hex())
                         if FRESH_CASE in RESISTANCE_THIRTEEN or FRESH_CASE in RESISTANCE_FIFTEEN:

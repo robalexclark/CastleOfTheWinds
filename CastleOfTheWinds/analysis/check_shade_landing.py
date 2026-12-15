@@ -548,8 +548,17 @@ def check_cold_scroll(saved):
 
 
 def check_summon_staff(saved):
+    # Diagnostic copies only. The unmodified character dies before exhausting this staff.
+    staff = bytes.fromhex('040300000000000064022200000020000000000000007d100000000000000000')
+    assert saved.count(staff) == 1
+    for charges in (0, 1, 8):
+        sample = saved.replace(staff, staff[:14] + bytes([4 * charges]) + staff[15:])
+        replay_staff(sample, charges)
+
+
+def replay_staff(saved, charges):
     turns = check_native_floor(saved, '--check-shade-summon26')['turns']
-    assert len(turns) == 6 and turns[-1]['health'] == -3
+    assert len(turns) == (6 if charges == 8 else 2)
     process, base = start_server()
     try:
         loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
@@ -569,7 +578,18 @@ def check_summon_staff(saved):
                 assert bytes.fromhex(turn['staff']) in current
                 offset = int.from_bytes(current[12:14], 'little') + 60
                 assert current[offset:offset + 4].hex() == turn['rng']
-        assert state['deathReason'] == 'Killed by a Shadow'
+        if charges == 8:
+            assert state['deathReason'] == 'Killed by a Shadow'
+            return
+        assert result['messages'][0] == 'Phhhhttt'
+        assert state['bag'][0]['name'].endswith('Summon Undead 0 charges')
+    finally:
+        stop_server(process)
+    process, base = start_server()
+    try:
+        restored = request(base, '/api/2/games/load', current, 'application/octet-stream')['state']
+        assert restored['bag'][0]['name'] == state['bag'][0]['name']
+        assert restored['bag'][0]['canUse'] and restored['clock'] == state['clock']
     finally:
         stop_server(process)
 
