@@ -10,7 +10,7 @@ coverage; its counts are not a percentage completion estimate for the game.
 | --- | --- | --- |
 | Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
 | Episode II import | Prepared native page 15 import through Level 23 and restart | Level 23 traversal onward and deep imported saves |
-| Episode II fresh | Fresh 60/60/60/50 Firefox and fixed-clock API restarts on Level 8, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
+| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 9 from a fixed-clock Level 8 checkpoint, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Self-contained Linux x64 preview, both episodes in Firefox with searchable offline help | Complete campaign validation |
 
@@ -1685,3 +1685,23 @@ landing was not logged. A diagnostic at 2026-12-15T02:36:34Z encountered
 a lethal Young Blue Dragon on arrival. Nearby seconds 37 and 38 exposed
 unsupported species 65 and 22 turns. The browser check now reports the
 visible state and message when saving is disabled.
+
+### Episode II southern stairs to Level 9
+
+From the Level 7 corridor, the fixed-clock descents at 2026-12-15T02:36:37Z
+and :38Z previously refused the Slime turn and an active species 22 actor
+whose deadline was still in the future. Both now complete. CASTLE2 loads
+both saves, and the south step from (53,61) matches the original after
+restoring the saved RNG and actor order. Native save loading selects play
+mode 1 while the fresh C# route retains mode 0. The original stair dispatch
+from the Level 7 save generated different layouts, so native generation
+parity on this route remains open.
+
+The Level 9 arrival handles a remembered target with its row cleared and
+an overdue species 22 turn. Two Firefox saves originally failed to redraw
+on reload. Their 1,465 and 1,414 drawing operations now match CASTLE2 in
+order, including terrain 61 and 140. The Linux x64 Firefox 162 check reopens
+both saves and separately takes the southern stairs from the Level 8
+checkpoint. A system-clock run reached (41,17) at tick 10351 with 11 HP.
+The original loaded that download with 55 actors. This covers the stair
+transition and restart only.

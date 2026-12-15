@@ -5375,7 +5375,7 @@ public sealed class EpisodeTwoStartSession
                     actor[25] = data[0x4e23];
                 }
             }
-            else if (stairArrival && Word(data, 0x96) == 7 && data[0x4fce] == 0 &&
+            else if ((stairArrival && Word(data, 0x96) == 7 || Word(data, 0x96) == 8 && actor[1] == 22) && data[0x4fce] == 0 &&
                      actor[1] is 22 or 96 && (actor[10] & 1) != 0 && due > now)
                 continue;
             else if (Word(data, 0x96) is 5 or 6 && data[0x4fce] == 0 && actor[1] == 96 && due > now && (actor[10] & 1) != 0)
@@ -5422,7 +5422,7 @@ public sealed class EpisodeTwoStartSession
                 actor[25] = data[0x4e23];
             }
             else if (actor[1] == 65 && (Word(actor, 10) == 5 ||
-                     Word(data, 0x96) == 9 && data[0x4fce] == 0 && Word(actor, 10) == 0x85 || Word(data, 0x96) == 12 && Word(actor, 10) == 0x0105) && due < now &&
+                     Word(data, 0x96) == 9 && data[0x4fce] == 0 && Word(actor, 10) == 0x85 || (Word(data, 0x96) == 12 || Word(data, 0x96) == 8 && data[0x4fce] == 0) && Word(actor, 10) == 0x0105) && due < now &&
                      actor.Length == 38 && actor[18] == 1 && actor[20] == 1 &&
                      actor.AsSpan(34) is [2, 6, 0, 0xa1] &&
                      (MovementRules.GetDistance(new(actor[23], actor[22]), actorTarget) == 1 ||
@@ -5541,7 +5541,7 @@ public sealed class EpisodeTwoStartSession
                  Word(data, 0x96) is 26 or 27 && data[0x4fce] == 0 && actor[1] == 5 ||
                  data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), actor) ||
                  Word(data, 0x96) == 21 && data[0x4fce] == 0 && actor[1] == 121 && actor.Length == 42 && Word(actor, 24) == ushort.MaxValue ||
-                 (Word(data, 0x96), data[0x4fce]) is (12, 0) or (19, 1) && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 ||
+                 (Word(data, 0x96), data[0x4fce]) is (9, 0) or (12, 0) or (19, 1) && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 ||
                  Word(data, 0x96) == 17 && data[0x4fce] == 0 && actor[1] == 23 && actor.Length == 42 && actor[18] == 2 ||
                  Word(data, 0x96) == 18 && data[0x4fce] == 0 && actor[1] is 23 or 132 && actor.Length == 42 && actor[18] == 2 ||
                  actor[1] == 23 && (coldStartConnector && Word(data, 0x96) == 9 ||
@@ -7065,7 +7065,7 @@ public sealed class EpisodeTwoStartSession
               (Word(data, 0x96), actor[1]) is (19, 15) or (17, 23) or (16, 95) or (15, 3) or (9, 12) or (8, 129) or (7, 104) or (5, 8 or 10) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
               // The default pursuit step clears only the row on arrival. The next
               // turn may still hold the previous column, including after a reload.
-              Word(data, 0x96) is >= 6 and <= 8 && data[0x4fce] == 0 && UsesRecoveredGeneratedActorHandler(actor) &&
+              Word(data, 0x96) is >= 6 and <= 9 && data[0x4fce] == 0 && UsesRecoveredGeneratedActorHandler(actor) &&
                   actor[24] == 0xff && actor[25] < Word(data, 0x0388) ||
               Word(data, 0x96) is 11 or 12 && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < Word(data, 0x038a) ||
               Word(data, 0x96) is >= 8 and <= 11 && data[0x4fce] == 0 && actor[1] == 83 && actor[24] == 0xff && actor[25] < 64 ||

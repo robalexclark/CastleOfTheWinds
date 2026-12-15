@@ -38,6 +38,25 @@ def run(package, folder, saved=None):
                 wait_for(lambda: browser.script("return !document.querySelector('#viewport').hidden"), 'Render saved floor')
                 message = browser.script("return document.querySelector('#message').textContent")
                 assert message == f'Loaded {path.name}.', message
+                if expected in ('south9', 'tile9'):
+                    state = visible_state(browser)
+                    position = 'Column 4, row 47' if expected == 'south9' else 'Column 1, row 55'
+                    assert state['level'] == 'Level 9' and state['position'] == position, state
+                    assert state['health'] == 'Health 11/11' and state['clock'] == 'Clock 10351', state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), state
+                if expected == 'south8':
+                    for action, tick in [(5, 10326), (10, 10351)]:
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#new-character').disabled"),
+                                 'Level 9 descent')
+                        state = visible_state(browser)
+                        message = browser.script("return document.querySelector('#message').textContent")
+                        assert state['clock'] == f'Clock {tick}', (state, message)
+                        assert not browser.script("return document.querySelector('#save-character').disabled"), (state, message)
+                    assert state['level'] == 'Level 9', state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), state
                 if expected == 'bat8':
                     for action in map(int, '3333455555'):
                         browser.click('css selector', f'[data-action="{action}"]')
@@ -99,7 +118,7 @@ def run(package, folder, saved=None):
                     print('PASS Level 5 Firefox terrain and creature reload')
                     return descend_from_fifth(browser)
                 assert visible_state(browser) == expected
-                if expected['level'] in ('Level 4', 'Level 6', 'Level 7', 'Level 8'):
+                if expected['level'] in ('Level 4', 'Level 6', 'Level 7', 'Level 8', 'Level 9'):
                     print('PASS Firefox reload', expected)
                     return
                 # The real clock generates a different landing each run.
@@ -218,7 +237,21 @@ def check_search(package, output):
     run(package, output / 'eighth-restart', eighth)
 
 
+def check_south(package, output):
+    for name in ('south9', 'tile9'):
+        recorded = output / f'shade-{name}.sav'
+        fixture = Path(__file__).with_name('fixtures') / f'shade-{name}.sav.gz'
+        recorded.write_bytes(gzip.decompress(fixture.read_bytes()))
+        saved = run(package, output / name, (recorded, name))
+        run(package, output / f'{name}-restart', saved)
+    path = output / 'shade-south8.sav'
+    path.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-south8.sav.gz').read_bytes()))
+    ninth = run(package, output / 'south', (path, 'south8'))
+    run(package, output / 'ninth-restart', ninth)
+
+
 def check_landing(package, output):
+    check_south(package, output)
     check_search(package, output)
     check_north(package, output)
     check_southeast(package, output)

@@ -56,6 +56,7 @@ SHADE_POTIONS = {
     "--check-shade-healstair4": ((4, 8, 40, 7, 3101, 16), {(40, 6), (42, 6), (40, 7)}),
 }
 SHADE_TURNS = {
+    "--check-shade-south8": (5,),
     "--check-shade-door8": tuple(map(int, "3333455555")),
     "--check-shade-bandit7": (3,),
     "--check-shade-search7": (42, 3),
@@ -83,6 +84,11 @@ SHADE_SIX = {
     "--check-shade-north7": (7, 3, 18, 4, 4651, 43),
     "--check-shade-north8": (8, 10, 55, 1, 4701, 46),
     **dict.fromkeys(SHADE_TURNS, (6, 2, 18, 3, 3176, 32)),
+    "--check-shade-south8": (8, 61, 53, 11, 10301, 50),
+    "--check-shade-slime8": (8, 37, 27, 11, 10301, 50),
+    "--check-shade-south9": (9, 62, 54, 11, 10351, 62),
+    "--check-shade-render9": (9, 47, 4, 11, 10351, 55),
+    "--check-shade-tile9": (9, 55, 1, 11, 10351, 59),
     "--check-shade-door8": (8, 22, 24, 11, 10301, 46),
     "--check-shade-bandit7": (7, 58, 45, 6, 5926, 38),
     "--check-shade-search7": (7, 59, 19, 4, 4651, 38),
@@ -1588,6 +1594,9 @@ run_code = '''        if C2_WRITER_PROBE:
                             cpu.mem_write(data_base + player + 63, cold_data[player+108:player+110])
                             seen = SHADE_POTIONS[FRESH_CASE][1]  # 1088:03e0 after reload
                             actions = (15,)
+                        elif FRESH_CASE == "--check-shade-south8":
+                            seen = {(53, 60)}
+                            actions = SHADE_TURNS[FRESH_CASE]
                         elif FRESH_CASE == "--check-shade-door8":
                             seen = {(27, 36), (27, 38), (17, 43), (11, 41), (9, 35)}
                             actions = SHADE_TURNS[FRESH_CASE]

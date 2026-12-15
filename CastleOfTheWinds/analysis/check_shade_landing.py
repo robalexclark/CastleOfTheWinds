@@ -60,6 +60,55 @@ def check_six():
                 stop_server(process)
 
 
+def check_south_stairs():
+    def fixture(name):
+        return gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{name}.sav.gz').read_bytes())
+
+    for second, case, x, y in [(37, 'slime8', 27, 37), (38, 'south8', 53, 61)]:
+        process, base = start_server(f'2026-12-15T02:36:{second}Z')
+        try:
+            loaded = request(base, '/api/2/games/load', fixture('stairs7'), 'application/octet-stream')
+            game = '/api/2/games/' + loaded['id']
+            request(base, game + '/scene')
+            result = request(base, game + '/move', {'action': 10})
+            state = result['state']
+            assert tuple(state[k] for k in ('level', 'x', 'y', 'health', 'clock')) == (8, x, y, 11, 10301)
+            assert result['message'] == ('The Slime missed you!' if second == 37 else None)
+            saved = request(base, game + '/save', binary_response=True)
+            assert request(base, game + '/scene')['operations']
+        finally:
+            stop_server(process)
+        native = check_native_floor(saved, '--check-shade-' + case)
+        if second == 38:
+            assert saved == fixture('south8')
+            replay_turns(saved, native['turns'])
+
+    process, base = start_server()
+    try:
+        loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
+        game = '/api/2/games/' + loaded['id']
+        for action in (5, 10):
+            request(base, game + '/scene')
+            state = request(base, game + '/move', {'action': action})['state']
+        assert state['level'] == 9
+        assert request(base, game + '/scene')['operations']
+        check_native_floor(request(base, game + '/save', binary_response=True), '--check-shade-south9')
+        for name, case, count, digest in (
+            ('south9', 'render9', 1465, '01d15aa37f6d7eef27c53cf30eebe055f16394cd5550c26d4797c79ab5db09e0'),
+            ('tile9', 'tile9', 1414, 'e539d21462d21fd5177141346dbd2a66be27d8b763e516bd3811e5ca56851a05'),
+        ):
+            recorded = fixture(name)
+            check_native_floor(recorded, '--check-shade-' + case)
+            loaded = request(base, '/api/2/games/load', recorded, 'application/octet-stream')
+            frame = request(base, '/api/2/games/' + loaded['id'] + '/scene')['operations']
+            fields = ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'mirrored', 'patternOriginX', 'patternOriginY')
+            draws = [[op[key] for key in fields] for op in frame]
+            assert len(draws) == count
+            assert hashlib.sha256(json.dumps(draws, separators=(',', ':')).encode()).hexdigest() == digest
+    finally:
+        stop_server(process)
+
+
 def check_eighth_scene():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-corridor8.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == '770aa2b852520ae297b63d774ea19c23c1fd187fd6b0088670c0c0258ecd19ff'
@@ -410,6 +459,7 @@ if __name__ == '__main__':
     check_seven()
     check_bandit()
     check_eighth_scene()
+    check_south_stairs()
     check_southeast_turns()
     check_melee()
     check_healing()
