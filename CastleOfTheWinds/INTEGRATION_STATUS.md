@@ -10,7 +10,7 @@ coverage; its counts are not a percentage completion estimate for the game.
 | --- | --- | --- |
 | Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
 | Episode II import | Prepared native page 15 import through Level 23 and restart | Level 23 traversal onward and deep imported saves |
-| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 9 from a fixed-clock Level 8 checkpoint, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
+| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 10 from a recorded Level 9 checkpoint, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Self-contained Linux x64 preview, both episodes in Firefox with searchable offline help | Complete campaign validation |
 
@@ -1778,3 +1778,22 @@ A separate Firefox system-clock descent from south8 landed at (24,44)
 (SHA-256 `a29d3f430a84b89fd9cdc9ca2c1b35c6e75bf2251a0e41e8e288fb828199e7d8`).
 East then down on the fixed-clock server refused species 10 at (43,5)
 during the Level 10 transition. This remains a separate diagnostic.
+
+### Level 10 from the eastern stair
+
+The (24,44) Firefox landing is preserved as `shade-stairs9.sav.gz`.
+The fixed-clock east and down route previously refused a cleared target
+row with column 40, then a Slime occupying the landing and an overdue
+species 22 turn. The player now arrives at (27,28) at tick 10401 with
+8 HP after the Slime hit. CASTLE2 loaded both saves with 60 and 73 actors.
+The native painter on the managed arrival state matched all 1,551 draws,
+including an actor on terrain 98 at (50,37). The regression checks the
+same scene after restarting. Firefox 162 also reopened this save.
+
+Separately, Firefox on the self-contained Linux x64 build took the east
+step and descended on the system clock from the recorded Level 9 download.
+It reached (38,12) at tick 10401 with 11 HP and 5 mana. The downloaded
+save reopened in a fresh process, and CASTLE2 loaded it with 68 actors
+(SHA-256 `90f7c205b6a73ba3529301b5237952964df73fcf956f7c0f4ebd73cf9a376b2c`).
+This checks a browser segment. Native generation and complete turn parity
+for the descent remain open.

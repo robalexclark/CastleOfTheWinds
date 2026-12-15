@@ -64,6 +64,30 @@ def check_south_stairs():
     def fixture(name):
         return gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{name}.sav.gz').read_bytes())
 
+    saved = fixture("stairs9")
+    check_native_floor(saved, "--check-shade-stairs9")
+    for restart in (False, True):
+        process, base = start_server()
+        try:
+            loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
+            game = '/api/2/games/' + loaded['id']
+            if not restart:
+                for action in (3, 10):
+                    request(base, game + '/scene')
+                    result = request(base, game + '/move', {'action': action})
+                assert result['message'].splitlines() == ['The Slime hit you!', 'You are covered with acid!']
+                saved = request(base, game + '/save', binary_response=True)
+            state = request(base, game)['state']
+            assert tuple(state[k] for k in ('level', 'x', 'y', 'health', 'clock')) == (10, 27, 28, 8, 10401)
+            frame = request(base, game + '/scene')['operations']
+            fields = ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'mirrored', 'patternOriginX', 'patternOriginY')
+            draws = [[op[key] for key in fields] for op in frame]
+            assert len(draws) == 1551
+            assert hashlib.sha256(json.dumps(draws, separators=(',', ':')).encode()).hexdigest() == '88beab69bcfde1da79c18b3731791e44dfd6b028023d09438e2208b46933963f'
+        finally:
+            stop_server(process)
+    check_native_floor(saved, "--check-shade-acid10")
+
     corridor = fixture("tile9")
     turns = check_native_floor(corridor, "--check-shade-corridor9")["turns"]
     assert turns[26]["health"] == 11 and turns[26]["clock"] == 11026

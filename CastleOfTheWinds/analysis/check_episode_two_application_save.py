@@ -87,6 +87,8 @@ SHADE_TURNS = {
     "--check-shade-purse6": (4, 4, 4, 3, 7),
 }
 SHADE_SIX = {
+    "--check-shade-stairs9": (9, 44, 24, 11, 10351, 60),
+    "--check-shade-acid10": (10, 28, 27, 8, 10401, 73),
     "--check-shade-north7": (7, 3, 18, 4, 4651, 43),
     "--check-shade-north8": (8, 10, 55, 1, 4701, 46),
     **dict.fromkeys(SHADE_TURNS, (6, 2, 18, 3, 3176, 32)),
