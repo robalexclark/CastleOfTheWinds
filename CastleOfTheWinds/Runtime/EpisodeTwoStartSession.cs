@@ -5282,6 +5282,7 @@ public sealed class EpisodeTwoStartSession
                 Word(data, 0x96) == 17 && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64);
             if (frostGiantOrElemental && due >= now) continue;
             if (actor[1] == 1 && (allowCapturedLevelFourteenFrontier ||
+                    Word(data, 0x96) == 10 && data[0x4fce] == 1 && IsGeneratedSneakThief(actor) ||
                     data[0x4fce] == 0 && (Word(data, 0x96) == 6 ||
                         Word(data, 0x96) == 5 && (actor[11] & 4) != 0 &&
                         data[0xcf2 + (actor[22] * 64 + actor[23]) * 3] == 0x12) ||
@@ -5607,12 +5608,18 @@ public sealed class EpisodeTwoStartSession
         return true;
     }
 
+    static bool IsGeneratedSneakThief(byte[] actor)
+    {
+        if (actor.Length != 38 || actor[1] != 1 || actor[18] != 1 ||
+            !actor.AsSpan(34, 4).SequenceEqual(Convert.FromHexString("02000081"))) return false;
+        return true;
+    }
+
     bool RunGeneratedSneakThief(byte[] data, RecoveredEpisodeTwoStartWorld stagedWorld,
         ItemStore items, byte[] actor, MapPosition actorTarget, uint now, List<string> messages, out bool active)
     {
         active = false;
-        if (Word(data, 0x0096) is not (3 or 4 or 5 or 6 or 11 or 12 or 14) || actor.Length != 38 || actor[1] != 1 || actor[18] != 1 ||
-            !actor.AsSpan(34, 4).SequenceEqual(Convert.FromHexString("02000081"))) return false;
+        if (Word(data, 0x0096) is not (3 or 4 or 5 or 6 or 10 or 11 or 12 or 14) || !IsGeneratedSneakThief(actor)) return false;
 
         RandomStep Next(ushort bound)
         {

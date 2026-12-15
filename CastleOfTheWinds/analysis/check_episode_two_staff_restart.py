@@ -2882,6 +2882,42 @@ def check_route(steps, restart_level_two=False, restart_stair=False):
             stop_server(process)
 
 
+def check_trapdoor_thief():
+    # CASTLE2 Level 9 east twice, DOS clock at the published-build failure.
+    original = (ROOT / 'evidence/ghidra/episode-2-application-save-active-level-9.bin').read_bytes()
+    process, server = start_server('2026-12-15T01:24:57Z')
+    try:
+        path, _ = load_floor(server, original)
+        for messages in (['You trigger a hidden glyph!', 'You feel slower'],
+                         ['You fall through a trap door!', 'You feel a tug on your purse']):
+            request(server, path + '/scene')
+            result = request(server, path + '/move', {'action': 3})
+            assert result['message'].splitlines() == messages
+        state = result['state']
+        assert tuple(state[k] for k in ('level', 'x', 'y', 'clock', 'health')) == (10, 35, 27, 2125, 3)
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == (
+            '87c2e1769628ad3bc20376973e63e4d408d4ecba47b1fa96dfbfe9c2d48b7703')
+        frame = request(server, path + '/scene')['operations']
+        saved = request(server, path + '/save', binary_response=True)
+        offset = int.from_bytes(saved[12:14], 'little') + 60
+        assert saved[offset:offset + 4].hex() == '15c140d9'
+        # Compare the native thief record after 1088:03e0 except for the relocated heap handles.
+        thief = bytes.fromhex('0001240024004b3256610f0100004d080000010001ff1c23ffff000054610000000002000081')
+        assert saved.count(thief[:8]) == 1
+        start = saved.index(thief[:8])
+        assert saved[start + 10:start + 28] == thief[10:28]
+        assert saved[start + 30:start + 38] == thief[30:]
+    finally:
+        stop_server(process)
+    process, server = start_server()
+    try:
+        again, restored = load_floor(server, saved)
+        assert comparable_floor(restored) == comparable_floor(state)
+        assert request(server, again + '/scene')['operations'] == frame
+    finally:
+        stop_server(process)
+
+
 def check_trapdoor_scenes():
     # Original 1088:03e0 draw lists after the Level 9 trapdoor, including
     # the two terrain-33 symbols and the inactive species-0 clock update.
@@ -2930,6 +2966,7 @@ def check_trapdoor_scenes():
 
 
 if __name__ == '__main__':
+    check_trapdoor_thief()
     check_trapdoor_scenes()
     check_fixed_area_search()
     check_fixed_area_search("lit")

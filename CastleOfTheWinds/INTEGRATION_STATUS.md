@@ -1636,3 +1636,17 @@ The native comparison covers Search and stepping east, including map, RNG,
 messages, health and time. Firefox 162 on the self-contained Linux build
 saved and reopened (20,59) at tick 5301 with 5/11 HP. This is a checkpoint
 replay, separate from the required full browser campaign.
+
+### Episode II trapdoor and Sneak Thief
+
+The supplemental published Level 9 check on 52473116 failed after two east
+moves at 2026-12-15T01:24:57Z. Replaying that instant reproduced the exact
+HTTP 409 and RNG 89e2b739. The glyph slows the player before the trapdoor
+generates Level 10. The adjacent thief wakes and takes a turn while the
+old scheduler only supported a clock update for that actor on this floor.
+
+`check_episode_two_staff_restart.py` now checks the CASTLE2 messages, map,
+position (35,27), 3 HP, tick 2125, RNG and thief record after painting
+(excluding relocated handles), then reopens the save in a fresh process.
+The regression uses the recorded clock in Release. Distribution still uses
+the system clock.
