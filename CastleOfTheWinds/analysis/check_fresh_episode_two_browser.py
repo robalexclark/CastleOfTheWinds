@@ -38,6 +38,21 @@ def run(package, folder, saved=None):
                 wait_for(lambda: browser.script("return !document.querySelector('#viewport').hidden"), 'Render saved floor')
                 message = browser.script("return document.querySelector('#message').textContent")
                 assert message == f'Loaded {path.name}.', message
+                if expected == 'secret13':
+                    route = '566677777777777765555555555666687777777788888s7777776421771515111'
+                    for step, key in enumerate(route, 1):
+                        action = 42 if key == 's' else int(key)
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"),
+                                 'Level 13 secret passage')
+                        if action == 42:
+                            assert browser.script("return document.querySelector('#message').textContent") == 'You find a secret door!'
+                        tick = 14701 + 25 * step + (575 if step >= 46 else 0) + (25 if step >= 47 else 0)
+                        assert visible_state(browser)['clock'] == f'Clock {tick}', step
+                    state = visible_state(browser)
+                    assert state['position'] == 'Column 4, row 34' and state['health'] == 'Health 2/11', state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), state
                 if expected == 'west12':
                     for step, action in enumerate('4565465435656677773737737776', 1):
                         browser.click('css selector', f'[data-action="{action}"]')

@@ -2115,3 +2115,27 @@ retries, preserves both links in map object 137 and continues to a
 fatal White Wolf attack at tick 14726. Only the opening miss has
 native parity. Moving west instead also proved fatal. The stairs at
 (27,54) remain unreached.
+
+## Western melee and the fixed-clock Level 13 secret passage
+
+Three additional attacks from shade-live12 now handle the Wizard,
+Frost Giant and Adult Red Dragon. CASTLE2 reports the initial misses
+and then repeatedly attempts allocation at (49,20), (27,47) and
+(46,44) respectively. The bounded managed responses retain both
+links on each shared square. Their fatal outcomes are safety
+regressions, with native agreement only through the miss.
+
+The Level 13 landing from the second-9 clock at (45,24) previously
+stopped on the second move when inactive species 118 was overdue.
+Its clock now advances. Species 83 and 99 can continue wandering
+after clearing the row of a remembered target. CASTLE2 replays cover
+the Ice Elemental to the north and two Magma Elemental encounters
+beyond the southwest secret door. The checks compare each move,
+Search, messages, map hash, HP and clock, plus RNG on surviving turns.
+
+From the fixed-clock download, packaged Firefox 162 reached (4,34)
+at tick 16926 with 2 HP and the scroll. The original loader accepted
+SHA-256 `0d203e27cc8649b578732cba059ea4ba46e4094e41f3bb09f99f45f9f5af5574`.
+A fresh process restored the same position. The next northward
+attack still ends at −17 HP. The stairs at (4,31) remain unreached.
+This is a checkpoint segment separate from the live-clock campaign.

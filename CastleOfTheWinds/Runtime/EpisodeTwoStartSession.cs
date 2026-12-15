@@ -6039,6 +6039,8 @@ public sealed class EpisodeTwoStartSession
              !(Word(data, 0x96) == 12 && data[0x4fce] == 0 && actor[1] == 22 && actor.Length == 42 &&
                Word(actor, 10) == 14 && actor[18] == 2 && actor.AsSpan(34) is [8, 0, 0, 0x61, 4, 0x3d, 0, 0xa1]) &&
              !(Word(data, 0x96) == 22 && data[0x4fce] == 1 && actor[1] == 134 && actor.Length == 42) &&
+             !(Word(data, 0x96) == 13 && data[0x4fce] == 0 && actor[1] == 118 && Word(actor, 10) == 14 &&
+               Word(actor, 24) == ushort.MaxValue && actor.AsSpan(34) is [4, 0x28, 0, 0x62, 6, 0x38, 0, 0xa1]) &&
              !(Word(data, 0x96) is 13 or 17 or 21 && data[0x4fce] == 1 && actor[1] == 118 && ItemStore.Read32(actor, 14) < now) &&
              !(Word(data, 0x96) == 14 && data[0x4fce] == 1 && actor[1] is 0 or 118 && Word(actor, 10) is 14 or 0x10e && Word(actor, 24) == ushort.MaxValue) &&
              !(Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] == 131 && ItemStore.Read32(actor, 14) < now) &&
@@ -7070,7 +7072,7 @@ public sealed class EpisodeTwoStartSession
               Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] is 44 or 119 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] == 36 && actor[24] == 0xff && actor[25] < 64 ||
               (Word(data, 0x96) == 20 && actor[1] is 37 or 51 or 82 || Word(data, 0x96) == 21 && actor[1] == 82) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
-              (Word(data, 0x96), actor[1]) is (19, 15) or (17, 23) or (16, 95) or (15, 3) or (9, 12) or (8, 129) or (7, 104) or (5, 8 or 10) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
+              (Word(data, 0x96), actor[1]) is (13, 83 or 99) or (19, 15) or (17, 23) or (16, 95) or (15, 3) or (9, 12) or (8, 129) or (7, 104) or (5, 8 or 10) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
               // The default pursuit step clears only the row on arrival. The next
               // turn may still hold the previous column, including after a reload.
               Word(data, 0x96) is >= 6 and <= 10 && data[0x4fce] == 0 && UsesRecoveredGeneratedActorHandler(actor) &&

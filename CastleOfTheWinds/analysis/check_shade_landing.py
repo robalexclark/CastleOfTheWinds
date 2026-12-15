@@ -96,6 +96,39 @@ def check_east_eleven():
 
 
 def check_west_twelve(saved):
+    for suffix, route, action, miss, hp, killer, shared in (
+        ('wizard', '3564445566566637777377', 7, 'The Wizard avoids your blow.', -3, 'a Wizard', (49, 20, 149)),
+        ('giant', '46466444656', 7, 'You missed the Frost Giant!', -11, 'a Frost Giant', (27, 47, 137)),
+        ('dragon', '3564', 5, 'You missed the Adult Red Dragon!', -21, 'an Adult Red Dragon', (46, 44, 250)),
+    ):
+        process, base = start_server()
+        try:
+            loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
+            game = '/api/2/games/' + loaded['id']
+            for step in map(int, route):
+                request(base, game + '/scene')
+                before = request(base, game + '/move', {'action': step})['state']
+            request(base, game + '/scene')
+            checkpoint = request(base, game + '/save', binary_response=True)
+            native = check_native_floor(checkpoint, '--check-shade-west12-' + suffix)
+            assert native['completed'] is False and native['allocationRetries'] >= 100
+            assert native['messages'] == [miss]
+            result = request(base, game + '/move', {'action': action})
+            assert result['message'].splitlines()[0] == miss
+            after = result['state']
+            assert (after['health'], after['deathReason']) == (hp, 'Killed by ' + killer)
+            assert after['clock'] == before['clock'] + 50
+            x, y, index = shared
+            records = []
+            for state in (before, after):
+                assert base64.b64decode(state['map'])[3*(64*y+x)+2] == index
+                obj = next(o for o in state['objects'] if o['index'] == index)
+                records.append(base64.b64decode(obj['state']))
+            assert records[0] == records[1] and records[0][:2] != bytes(2) and records[0][2:4] != bytes(2)
+            assert request(base, game + '/scene')['operations']
+        finally:
+            stop_server(process)
+
     process, base = start_server()
     try:
         loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
@@ -267,6 +300,20 @@ def check_north_thirteen(saved):
     replay_turns(saved, wolf)
 
 
+def check_elemental_thirteen(saved):
+    for case, health in [('ice', -14), ('magma', -3), ('dormant', -17)]:
+        turns = check_native_floor(saved, f'--check-shade-{case}13')['turns']
+        assert turns[-1]['health'] == health
+        if case != 'ice':
+            assert turns[45]['messages'] == ['You find a secret door!']
+        replay_turns(saved, turns)
+        if case == 'dormant':
+            checkpoint = replay_turns(saved, turns[:-1])
+            assert hashlib.sha256(checkpoint).hexdigest() == '0d203e27cc8649b578732cba059ea4ba46e4094e41f3bb09f99f45f9f5af5574'
+            check_native_floor(checkpoint, '--check-shade-secret13')
+            replay_turns(checkpoint, turns[-1:])
+
+
 def check_scroll_descent():
     def bag_contents(state):
         # Native loading relocates heap handles. Compare every item property.
@@ -297,6 +344,7 @@ def check_scroll_descent():
             arrival = request(base, game + '/save', binary_response=True)
             if second == 9:
                 print(check_native_floor(arrival, '--check-shade-scroll13'))
+                check_elemental_thirteen(arrival)
         finally:
             stop_server(process)
         process, base = start_server()

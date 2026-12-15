@@ -63,9 +63,23 @@ RESISTANCE_THIRTEEN = {
        for first in (21, 22) for second in (21, 22)},
     "--check-shade-fear13": (1, 1, 22),
 }
-WEST_TWELVE = {f"--check-shade-west12-{a}": (a,) for a in (6, 8)}
+# Action, player row/column, clock and blocked allocation coordinates.
+WEST_TWELVE = {
+    "--check-shade-west12-6": (6, 52, 32, 14676, (27, 47)),
+    "--check-shade-west12-8": (8, 52, 32, 14676, (27, 47)),
+    "--check-shade-west12-wizard": (7, 51, 35, 14526, (49, 20)),
+    "--check-shade-west12-giant": (7, 49, 41, 14251, (27, 47)),
+    "--check-shade-west12-dragon": (5, 41, 42, 14076, (46, 44)),
+}
+SECRET_THIRTEEN = tuple(map(int, "566677777777777765555555555666687777777788888")) + (42,) + (7,) * 6
+ELEMENTAL_THIRTEEN = {
+    "--check-shade-ice13": (1,) * 4,
+    "--check-shade-magma13": SECRET_THIRTEEN + (8, 1, 1),
+    "--check-shade-dormant13": SECRET_THIRTEEN + tuple(map(int, "64217715151111")),
+}
 SHADE_TURNS = {
-    **WEST_TWELVE,
+    **ELEMENTAL_THIRTEEN,
+    **{case: (spec[0],) for case, spec in WEST_TWELVE.items()},
     **RESISTANCE_THIRTEEN,
     **WRAITH_MOVES,
     "--check-shade-north13": (1,) * 3,
@@ -142,15 +156,17 @@ SHADE_SIX = {
     "--check-shade-slime11": (11, 28, 28, 2, 11751, 81),
     "--check-shade-acid11": (11, 53, 49, 2, 13501, 79),
     "--check-shade-link11": (11, 46, 59, 2, 13901, 79),
-    **dict.fromkeys(WEST_TWELVE, (12, 52, 32, 2, 14676, 82)),
+    **{case: (12, row, col, 2, tick, 82) for case, (_, row, col, tick, _) in WEST_TWELVE.items()},
     **dict.fromkeys(WRAITH_MOVES, (12, 34, 29, 2, 13926, 90)),
     "--check-shade-wraith12": (12, 34, 29, 2, 13926, 90),
     "--check-shade-scroll13": (13, 24, 45, 2, 14701, 14),
+    "--check-shade-secret13": (13, 34, 4, 2, 16926, 14),
     "--check-shade-live13": (13, 38, 10, 2, 14701, 11),
     "--check-shade-north13": (13, 38, 10, 2, 14701, 11),
     "--check-shade-search13": (13, 38, 10, 2, 14701, 11),
     "--check-shade-spent13": (13, 41, 10, 2, 14876, 11),
     "--check-shade-safe13": (13, 41, 10, 2, 14776, 11),
+    **dict.fromkeys(ELEMENTAL_THIRTEEN, (13, 24, 45, 2, 14701, 14)),
     **dict.fromkeys(RESISTANCE_THIRTEEN, (13, 38, 10, 2, 14701, 11)),
     "--check-shade-create13": (13, 38, 10, 2, 14701, 11),
     "--check-shade-wolf13": (13, 38, 10, 2, 14701, 11),
@@ -1734,7 +1750,7 @@ run_code = '''        if C2_WRITER_PROBE:
                         elif FRESH_CASE == "--check-shade-north5":
                             seen = SHADE_POTIONS["--check-shade-heal5"][1]
                             actions = SHADE_TURNS[FRESH_CASE]
-                        elif FRESH_CASE in WEST_TWELVE or FRESH_CASE in RESISTANCE_THIRTEEN or FRESH_CASE in ("--check-shade-north13", "--check-shade-search13", "--check-shade-wolf13"):
+                        elif FRESH_CASE in ELEMENTAL_THIRTEEN or FRESH_CASE in WEST_TWELVE or FRESH_CASE in RESISTANCE_THIRTEEN or FRESH_CASE in ("--check-shade-north13", "--check-shade-search13", "--check-shade-wolf13"):
                             seen = set()
                             actions = SHADE_TURNS[FRESH_CASE]
                         elif FRESH_CASE in WRAITH_MOVES:
@@ -1796,7 +1812,7 @@ run_code = '''        if C2_WRITER_PROBE:
                                     assert len(set(retries[-100:])) == 1
                                     assert struct.unpack_from("<HH", retries[-1], 8) == (37, 40)
                                 else:
-                                    origin = (27, 47) if FRESH_CASE in WEST_TWELVE else (27, 36) if action == 7 else (30, 52)
+                                    origin = WEST_TWELVE[FRESH_CASE][-1] if FRESH_CASE in WEST_TWELVE else (27, 36) if action == 7 else (30, 52)
                                     assert all(struct.unpack_from("<HH", sample, 8) == origin
                                                for sample in retries[-100:])
                                 print(json.dumps(dict(sha256=hashlib.sha256(stream).hexdigest(),
@@ -1875,7 +1891,7 @@ run_code = '''        if C2_WRITER_PROBE:
                         assert struct.unpack_from("<HHh", cold_data, 0x4f1e) == (11, casts[0] + 17, -1)
                         assert struct.unpack_from("<HHHHh", cold_data, pointer_at(0x4dec)) == (1, 1, 0, casts[1] + 17, -1)
                         assert struct.unpack_from("<HH", cold_data, 0x4a24) == (casts.count(21), casts.count(22))
-                    if FRESH_CASE in SAVED_RESISTANCE or FRESH_CASE in ("--check-shade-scroll13", "--check-shade-live13"):
+                    if FRESH_CASE in SAVED_RESISTANCE or FRESH_CASE in ("--check-shade-scroll13", "--check-shade-live13", "--check-shade-secret13"):
                         bag = pointer_at(pointer_at(0x4ef0) + 108)
                         assert struct.unpack_from("<H", cold_data, bag + 36)[0] == 1
                         scroll = pointer_at(bag + 43)
@@ -2657,6 +2673,7 @@ exec(compile(source, str(source_path), "exec"), {
     "alternate_stair": alternate_stair,
     "SHADE_MELEE": SHADE_MELEE,
     "SHADE_SIX": SHADE_SIX,
+    "ELEMENTAL_THIRTEEN": ELEMENTAL_THIRTEEN,
     "WEST_TWELVE": WEST_TWELVE, "WRAITH_MOVES": WRAITH_MOVES, "RESISTANCE_THIRTEEN": RESISTANCE_THIRTEEN,
     "SAVED_RESISTANCE": SAVED_RESISTANCE,
     "SHADE_TURNS": SHADE_TURNS,

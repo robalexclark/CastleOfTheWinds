@@ -80,7 +80,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         (level == 26 && IsVeryOldRedDragon(actor) ||
          level == 26 && actor[1] == 48 && actor[34..] is [2, 0x28, 0, 0x42, 2, 0x38, 0, 0x81, 2, 0x2c, 0, 0xa1, 8, 0x2a, 0, 0x41] ||
          level == 27 && actor[1] == 52 && actor[34..] is [4, 0x28, 0, 0x72, 4, 0x38, 0, 0x71, 6, 0x2c, 0, 0x61, 16, 0x2a, 0, 0x51] ||
-         level == 20 && actor[1] == 37 && actor[34..] is [2, 0x28, 0, 0x62, 2, 0x38, 0, 0xa1, 4, 0x2c, 0, 0x71, 10, 0x2a, 0, 0x61] ||
+         level is 12 or 20 && actor[1] == 37 && actor[34..] is [2, 0x28, 0, 0x62, 2, 0x38, 0, 0xa1, 4, 0x2c, 0, 0x71, 10, 0x2a, 0, 0x61] ||
          level == 20 && actor[1] == 51 && actor[34..] is [4, 0x28, 0, 0x52, 4, 0x38, 0, 0x61, 6, 0x2c, 0, 0x51, 14, 0x2a, 0, 0x51] ||
          level is 20 or 22 && actor[1] == 43 && actor[34..] is [2, 0x28, 0, 0x52, 2, 0x38, 0, 0x91, 4, 0x2c, 0, 0x61, 10, 0x2a, 0, 0x51] ||
          level is 24 or 25 && actor[1] == 44 && actor[34..] is [4, 0x28, 0, 0x32, 2, 0x38, 0, 0xb1, 4, 0x2c, 0, 0x71, 12, 0x2a, 0, 0x51]);
@@ -108,6 +108,10 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
     internal static bool SupportsFreshLevelTwelveOrThirteenMelee(ushort level, ReadOnlySpan<byte> actor) =>
         level is 12 or 13 && IsWhiteWolf(actor) ||
         level == 12 && IsGiantRedAnt(actor) ||
+        level == 13 && actor.Length == 38 && actor[18] == 1 &&
+            (actor[1] == 114 && actor[34..] is [6, 0, 0, 0x61] || actor[1] == 113 && actor[34..] is [6, 0, 0, 0x71]) ||
+        level == 12 && actor.Length == 38 && actor[1] == 0 && actor[18] == 1 && actor[34..] is [2, 0, 0, 0x61] ||
+        level == 12 && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 && actor[34..] is [8, 0, 0, 0x61, 4, 0x3d, 0, 0xa1] ||
         actor.Length >= 38 && actor.Length == 34 + actor[18] * 4 &&
         (level == 12 || level == 13 && actor[1] == 115) &&
         (IsViper(actor) || IsGrayWolf(actor) || IsWildDog(actor) ||
@@ -469,6 +473,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(SupportsLevelTenBullMan(level, actor) && flags is 0x87 or 0x187 or 0x10f) &&
                 !((levelNineCreature || freshTenTarget) && actor[1] == 83 && flags is 0x87 or 0x0187) &&
                 // Rendering the landing marks visible opponents as seen before the next attack.
+                !(freshDeepTarget && level == 13 && actor[1] == 113 && flags == 0x010e) &&
                 !(level == 4 && data[0x4fce] == 0 && actor[1] is 29 or 30 or 73 or 106 && flags is 0x010e or 0x010f) &&
                 !(levelSevenBandit && flags == 0x010f) &&
                 !(level == 3 && actor[1] is 2 or 29 or 74 or 93 or 99 && flags is 0x010e or 0x010f) &&
