@@ -633,7 +633,23 @@ def check_trained_armor():
     replay_turns(trained, watch)
     bat = check_native_floor(trained, "--check-shade-bat6")["turns"]
     assert bat[-2]["messages"][-1] == "The Giant Bat is dead!"
-    check_native_floor(replay_turns(trained, bat), "--check-shade-defeated6")
+    defeated = replay_turns(trained, bat)
+    bracers = replay_turns(defeated, check_native_floor(defeated, "--check-shade-defeated6")["turns"])
+    process, base = start_server()
+    try:
+        loaded = request(base, '/api/2/games/load', bracers, 'application/octet-stream')
+        game = '/api/2/games/' + loaded['id']
+        pair, = request(base, game + '/items/get', {})['state']['bag']
+        assert pair['equipmentSlots'] == [1]
+        worn = request(base, game + '/items/equip', {'handle': pair['handle'], 'slot': 1})
+        assert worn['state']['equipment'][1]['name'] == 'Enchanted Bracers of Defense'
+        equipped = request(base, game + '/save', binary_response=True)
+    finally:
+        stop_server(process)
+    for case in ('bracers6', 'protected6'):
+        replay_turns(equipped, check_native_floor(equipped, '--check-shade-' + case)['turns'])
+    trained7 = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-trained7.sav.gz").read_bytes())
+    check_native_floor(trained7, '--check-shade-trained7')
     landing = replay_turns(trained, check_native_floor(trained, "--check-shade-trained6")["turns"])
     process, base = start_server()
     try:

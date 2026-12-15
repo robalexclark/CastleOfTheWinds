@@ -2619,3 +2619,19 @@ and northwest move. Packaged Firefox restarted at (29,25), tick 8451,
 17/18 HP. CASTLE2 verified character level 2, 15 XP and 25 linked actors.
 Download SHA-256
 `bd3a4d016dae986ad595561fbc03be09ad4e74e23702ca850c9111676e242e03`.
+
+### Trained Level 7 arrival
+
+From the Level 6 Giant Bat download, west then northwest twice reaches
+Bracers at (26,23). Packaged Firefox equipped Enchanted Bracers of Defense
+and restarted at tick 8626. CASTLE2 verified the bracers and weapon slots.
+Download SHA-256
+`044101fdef390fd38acc4dada6c9a5d631e89dda0865367303aeb819a963d0bf`.
+The five-action north branch matches the Huge Lizard and Pale Wraith
+encounter. Nine moves southeast, south, southwest and west instead reach
+the stairs at (27,31) without taking that drain. Both branches match the
+original through their last movement. The live Firefox descent restarted
+at (9,62) on Level 7 with 17/18 HP and 8/9 mana. CASTLE2 verified the
+60/60/60/50 profile, 15 XP, learned healing, gear and 29 actor links.
+Download SHA-256
+`5413b5d9ca8b707a48cc5979e511c480b968720ef4e3ebfdc3aed3160b3da9d2`.
