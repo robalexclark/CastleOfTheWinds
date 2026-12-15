@@ -65,6 +65,7 @@ SHADE_TURNS = {
     "--check-shade-thief10": (6,) + (7,) * 7,
     "--check-shade-lizard10": (7, 7),
     "--check-shade-acid10": (5, 5),
+    "--check-shade-acid11": (8, 1),
     "--check-shade-wolf11": (2,),
     "--check-shade-east11": (4, 3, 3, 4, 3, 3),
     "--check-shade-live11": (1, 1, 1, 1),
@@ -120,6 +121,11 @@ SHADE_SIX = {
     "--check-shade-room11": (11, 2, 18, 5, 11751, 85),
     "--check-shade-passage11": (11, 22, 17, 5, 11751, 81),
     "--check-shade-slime11": (11, 28, 28, 2, 11751, 81),
+    "--check-shade-acid11": (11, 53, 49, 2, 13501, 79),
+    "--check-shade-link11": (11, 46, 59, 2, 13901, 79),
+    "--check-shade-wraith12": (12, 34, 29, 2, 13926, 90),
+    "--check-shade-live12": (12, 38, 41, 2, 13976, 82),
+    "--check-shade-east12": (12, 40, 27, 2, 13926, 83),
     "--check-shade-ant11": (11, 56, 11, 5, 11976, 79),
     "--check-shade-wolf11": (11, 57, 10, 5, 11901, 79),
     "--check-shade-east11": (11, 55, 4, 5, 11751, 79),
@@ -1600,6 +1606,8 @@ run_code = '''        if C2_WRITER_PROBE:
                     if FRESH_CASE in ("--check-shade-four", "--check-shade-five", "--check-shade-render5", *SHADE_SIX, *SHADE_POTIONS, *SHADE_MELEE):
                         assert cold_data[0x4dee:0x4df6] == bytes([60, 60, 60, 50] * 2)
                         stats = (11, 5, 5)
+                        if FRESH_CASE in ("--check-shade-link11", "--check-shade-east12", "--check-shade-wraith12"):
+                            stats = (11, 3, 5)  # Pale Wraith drained two mana.
                     assert struct.unpack_from("<HHHH", cold_data, 0x4e02) == (health, *stats)
                     assert struct.unpack_from("<I", cold_data, 0x3d0a)[0] == clock
 
@@ -1689,6 +1697,9 @@ run_code = '''        if C2_WRITER_PROBE:
                             actions = SHADE_TURNS[FRESH_CASE]
                         elif FRESH_CASE == "--check-shade-north5":
                             seen = SHADE_POTIONS["--check-shade-heal5"][1]
+                            actions = SHADE_TURNS[FRESH_CASE]
+                        elif FRESH_CASE == "--check-shade-acid11":
+                            seen = {(43, 42), (44, 47), (41, 45), (41, 42), (45, 47)}
                             actions = SHADE_TURNS[FRESH_CASE]
                         elif FRESH_CASE == "--check-shade-wolf11":
                             # CASTLE2 1088:03e0 after the eastern passage download.
@@ -2324,9 +2335,14 @@ run_code = '''        if C2_WRITER_PROBE:
                                 [[0, "You barely hit the Carrion Creeper."],
                                  [1, "The Carrion Creeper attacks you 6 times and hits you 1 time!"]]
                                 if creeper else [[0, "You trigger a hidden glyph!"]])
-                    if FRESH_CASE in ("--check-twelve-follower", "--check-twelve-full"):
-                        piles = ([(1, 53, 115, "0800000000000000")] if FRESH_CASE == "--check-twelve-follower"
-                                 else [(24, 23, 8, "020b900100000000"), (56, 2, 115, "0105e80300000000")])
+                    if FRESH_CASE in ("--check-twelve-follower", "--check-twelve-full", "--check-shade-east12", "--check-shade-live12", "--check-shade-wraith12"):
+                        piles = {
+                            "--check-twelve-follower": [(1, 53, 115, "0800000000000000")],
+                            "--check-twelve-full": [(24, 23, 8, "020b900100000000"), (56, 2, 115, "0105e80300000000")],
+                            "--check-shade-wraith12": [(53, 3, 73, "0d04581b00000000"), (58, 3, 22, "0c01190000000000")],
+                            "--check-shade-live12": [(55, 3, 115, "0d04581b00000000"), (44, 4, 65, "0105e80300000000")],
+                            "--check-shade-east12": [(55, 3, 115, "0d04581b00000000"), (53, 3, 73, "0d04581b00000000")],
+                        }[FRESH_CASE]
                         for x, y, species, prefix in piles:
                             obj = pointer_at(0x4a66 + 2 * cold_data[0xcf4 + (64 * y + x) * 3])
                             actor = pointer_at(obj)

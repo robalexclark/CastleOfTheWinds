@@ -10,7 +10,7 @@ coverage; its counts are not a percentage completion estimate for the game.
 | --- | --- | --- |
 | Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
 | Episode II import | Prepared native page 15 import through Level 23 and restart | Level 23 traversal onward and deep imported saves |
-| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 11 from a recorded Level 10 checkpoint, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
+| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 12 from a recorded Level 11 checkpoint, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Self-contained Linux x64 preview, both episodes in Firefox with searchable offline help | Complete campaign validation |
 
@@ -1974,3 +1974,38 @@ Fresh Level 11 melee now uses the existing monthly creature health
 callback. After restart, another attack crosses tick 12000 and ends
 at -2 HP at 12026, as in uninterrupted C# play. A separate detour
 reaches (26,59) before a lethal White Wolf bite at (27,59).
+
+### Eastern Level 11 passage and connected descent
+
+Firefox 162 on the Linux x64 package at e36982f3 followed
+`2423333544572366226577223843423333333333332361632333333333321121`
+from the (10,57) download. The player survived the wolf corridor and
+restarted at (49,53), 2 HP, tick 13501. The download is preserved as
+`shade-passage11.sav.gz` (SHA-256
+`28d4c95042eccf656b94781b700be885b50963030a3c4a52c113147213d1c23d`).
+
+The next two moves match CASTLE2 through the acid spray and the full
+table retries. At tick 13576 native roster entries for species 1 and
+35 coincide on the trap at (49,18). The port retains separate actors.
+The later map and random states diverge. The comparison stops at the
+last matching turn. Fresh Level 11 ordinary random movement now retries
+blocked allocation up to 32 times for all species using that branch.
+This changes earlier routes, including the wolf passage. The browser
+segments below start from recorded checkpoints.
+
+An intermediate build reached (41,38) on Level 12 at tick 13976 with
+5 mana. The revised package followed 811122222334424 from (49,53)
+and reopened the stairs download at (59,46), tick 13901, with 2 HP
+and 3 mana after the Pale Wraith. The first live descent timed out
+waiting for Save. Retrying the same stairs file with the live clock
+reached (29,34) at tick 13926. Firefox saved and reopened the result.
+CASTLE2 loaded 90 actors from SHA-256
+`f1093c2a1cf43ccfedab790d43f335708979b373b1f30cae2734bf155c438aaa`.
+Both live Level 12 files have native checks of shared actors and piles.
+
+The fixed-clock regression reaches (27,40) with 83 actors. When the
+fresh Level 12 object table fills, the container selector continues
+its scan for an existing floor record without contents. This preserves
+existing piles and avoids another random draw. If none exists, it
+ends container generation. This is a safety choice. Native generation
+parity and a continuous browser campaign remain open.

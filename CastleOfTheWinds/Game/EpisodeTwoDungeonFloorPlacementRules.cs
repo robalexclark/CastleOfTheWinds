@@ -3,7 +3,7 @@ namespace CastleOfTheWinds.Game;
 public static class EpisodeTwoDungeonFloorPlacementRules
 {
     public static MapPosition? Find(byte[] data, ushort mode,
-        Func<byte, MapObjectRecord> resolve, ref uint random)
+        Func<byte, MapObjectRecord> resolve, ref uint random, bool requireExistingSlot = false)
     {
         if (data.Length != 65536) throw new ArgumentException("Expected the original C2 data segment.");
         ushort width = Word(data, 0x0388), height = Word(data, 0x038A);
@@ -20,6 +20,11 @@ public static class EpisodeTwoDungeonFloorPlacementRules
             if (data[cell] is 1 or 2)
             {
                 byte index = data[cell + 2];
+                if (requireExistingSlot && index == 0)
+                {
+                    Advance();
+                    continue;
+                }
                 if (mode != 0 && index != 0)
                 {
                     MapObjectRecord record = resolve(index);

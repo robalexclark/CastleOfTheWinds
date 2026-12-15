@@ -69,7 +69,7 @@ internal static class EpisodeTwoDungeonContainerPopulationBuilder
                         throw new InvalidDataException("C2 generated container selector references an unresolved map object.");
                     return new(ItemStore.Word(record, 0), ItemStore.Word(record, 2), record[4], record[5],
                         ItemStore.Word(record, 6));
-                }, ref random);
+                }, ref random, requireExistingSlot: level == 12 && data[0x4fce] == 0 && objects.Count == byte.MaxValue);
                 if (point is not MapPosition position) return;
 
                 int cell = 0x0cf2 + (position.X * 64 + position.Y) * 3;

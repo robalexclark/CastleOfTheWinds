@@ -182,6 +182,38 @@ def check_south_stairs():
             finally:
                 stop_server(process)
 
+    passage = fixture("passage11")
+    turns = check_native_floor(passage, "--check-shade-acid11")["turns"]
+    assert turns[0]["messages"] == ["You are sprayed with acid!"]
+    replay_turns(passage, turns)
+    print(check_native_floor(fixture("live12"), "--check-shade-live12"))
+    print(check_native_floor(fixture("wraith12"), "--check-shade-wraith12"))
+    process, base = start_server()
+    try:
+        loaded = request(base, '/api/2/games/load', passage, 'application/octet-stream')
+        game = '/api/2/games/' + loaded['id']
+        for action in map(int, "811122222334424"):
+            request(base, game + '/scene')
+            state = request(base, game + '/move', {'action': action})['state']
+        assert (state['x'], state['y'], state['clock'], state['mana']) == (59, 46, 13901, 3)
+        print(check_native_floor(request(base, game + '/save', binary_response=True), '--check-shade-link11'))
+        request(base, game + '/scene')
+        arrival = request(base, game + '/move', {'action': 10})['state']
+        assert (arrival['level'], arrival['health'], arrival['clock']) == (12, 2, 13926)
+        frame = request(base, game + '/scene')['operations']
+        saved12 = request(base, game + '/save', binary_response=True)
+        print(check_native_floor(saved12, '--check-shade-east12'))
+    finally:
+        stop_server(process)
+    process, base = start_server()
+    try:
+        loaded = request(base, '/api/2/games/load', saved12, 'application/octet-stream')
+        for key in ('level', 'x', 'y', 'clock', 'health', 'mana', 'attributes', 'map'):
+            assert loaded['state'][key] == arrival[key], key
+        assert request(base, '/api/2/games/' + loaded['id'] + '/scene')['operations'] == frame
+    finally:
+        stop_server(process)
+
     live = fixture("live11")
     turns = check_native_floor(live, "--check-shade-live11")["turns"]
     assert [(t["clock"], t["health"]) for t in turns] == [(11776, 5), (11801, 5), (11851, 5), (11901, -6)]
