@@ -5375,7 +5375,7 @@ public sealed class EpisodeTwoStartSession
                     actor[25] = data[0x4e23];
                 }
             }
-            else if ((stairArrival && Word(data, 0x96) == 7 || Word(data, 0x96) == 8 && actor[1] == 22) && data[0x4fce] == 0 &&
+            else if ((stairArrival && Word(data, 0x96) == 7 || Word(data, 0x96) is 8 or 9 && actor[1] == 22) && data[0x4fce] == 0 &&
                      actor[1] is 22 or 96 && (actor[10] & 1) != 0 && due > now)
                 continue;
             else if (Word(data, 0x96) is 5 or 6 && data[0x4fce] == 0 && actor[1] == 96 && due > now && (actor[10] & 1) != 0)

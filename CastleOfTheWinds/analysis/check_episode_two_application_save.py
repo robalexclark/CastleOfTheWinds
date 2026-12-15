@@ -56,6 +56,8 @@ SHADE_POTIONS = {
     "--check-shade-healstair4": ((4, 8, 40, 7, 3101, 16), {(40, 6), (42, 6), (40, 7)}),
 }
 SHADE_TURNS = {
+    "--check-shade-render9": (5,),
+    "--check-shade-tile9": (5,),
     "--check-shade-south8": (5,),
     "--check-shade-door8": tuple(map(int, "3333455555")),
     "--check-shade-bandit7": (3,),
@@ -1594,6 +1596,9 @@ run_code = '''        if C2_WRITER_PROBE:
                             cpu.mem_write(data_base + player + 63, cold_data[player+108:player+110])
                             seen = SHADE_POTIONS[FRESH_CASE][1]  # 1088:03e0 after reload
                             actions = (15,)
+                        elif FRESH_CASE in ("--check-shade-render9", "--check-shade-tile9"):
+                            seen = {(4, 25)} if FRESH_CASE == "--check-shade-render9" else set()
+                            actions = SHADE_TURNS[FRESH_CASE]
                         elif FRESH_CASE == "--check-shade-south8":
                             seen = {(53, 60)}
                             actions = SHADE_TURNS[FRESH_CASE]

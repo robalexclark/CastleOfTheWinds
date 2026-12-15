@@ -98,7 +98,9 @@ def check_south_stairs():
             ('tile9', 'tile9', 1414, 'e539d21462d21fd5177141346dbd2a66be27d8b763e516bd3811e5ca56851a05'),
         ):
             recorded = fixture(name)
-            check_native_floor(recorded, '--check-shade-' + case)
+            turns = check_native_floor(recorded, '--check-shade-' + case)['turns']
+            assert [turn["action"] for turn in turns] == [5]
+            replay_turns(recorded, turns)
             loaded = request(base, '/api/2/games/load', recorded, 'application/octet-stream')
             frame = request(base, '/api/2/games/' + loaded['id'] + '/scene')['operations']
             fields = ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'mirrored', 'patternOriginX', 'patternOriginY')

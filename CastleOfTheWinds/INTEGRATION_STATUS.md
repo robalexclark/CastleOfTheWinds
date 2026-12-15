@@ -1723,3 +1723,15 @@ The supplemental published check is now in
 scene for every arrival, reloads survivors and exits unsuccessfully if
 any sample fails. These samples can repeat layouts and are separate from
 the agreed gate.
+
+### Fresh Level 9 movement after restart
+
+Three Firefox downloads refused the first move at tick 10376 while the
+active species 22 actor at (52,3) was due at 10386. The fresh Level 9
+scheduler now leaves that actor alone until its turn. The southern stair
+test compares a south step on both recorded layouts (4,47) and (1,55)
+with CASTLE2 after aligning saved RNG and roster order. Both retain 11 HP
+and match position, tick, messages, map and RNG. In a separate Release
+probe from (41,17), southwest and three west steps succeed. The next west
+step toward (36,18) still refuses movement through objects, events or
+traps. The exact trigger remains open.
