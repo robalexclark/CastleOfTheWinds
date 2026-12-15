@@ -38,6 +38,8 @@ def run(package, folder, saved=None):
                 wait_for(lambda: browser.script("return !document.querySelector('#viewport').hidden"), 'Render saved floor')
                 message = browser.script("return document.querySelector('#message').textContent")
                 assert message == f'Loaded {path.name}.', message
+                if expected == 'north6':
+                    return descend_from_north(browser)
                 if expected is None:
                     return descend_from_shade(browser)
                 if expected in ('shade-turn6', 'shade-exit6'):
@@ -67,7 +69,7 @@ def run(package, folder, saved=None):
                     print('PASS Level 5 Firefox terrain and creature reload')
                     return descend_from_fifth(browser)
                 assert visible_state(browser) == expected
-                if expected['level'] in ('Level 4', 'Level 6'):
+                if expected['level'] in ('Level 4', 'Level 6', 'Level 7'):
                     print('PASS Firefox reload', expected)
                     return
                 # The real clock generates a different landing each run.
@@ -88,6 +90,28 @@ def run(package, folder, saved=None):
                 browser.close()
         finally:
             server.terminate()
+
+
+def descend_from_north(browser):
+    browser.click('css selector', '#bag .use-item')
+    wait_for(lambda: visible_state(browser)['clock'] == 'Clock 3551', 'Use healing potion')
+    for action in [*map(int, '445555555113333221886666' + '5' * 16 + '77'), 10]:
+        before = visible_state(browser)
+        browser.click('css selector', f'[data-action="{action}"]')
+        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled || "
+                                        "document.activeElement.id === 'new-character'"), 'Spider passage')
+        state = visible_state(browser)
+        assert state['clock'] != before['clock'], (action, state, browser.script("return document.querySelector('#message').textContent"))
+    assert state['level'] == 'Level 7' and state['clock'] == 'Clock 4651', state
+    browser.click('css selector', '#save-character')
+    return browser.download(set()), state
+
+
+def check_north(package, output):
+    path = output / 'shade-north6.sav'
+    path.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-north6.sav.gz').read_bytes()))
+    seventh = run(package, output / 'north', (path, 'north6'))
+    run(package, output / 'north-restart', seventh)
 
 
 def descend_from_fifth(browser):
@@ -130,6 +154,7 @@ def check_southeast(package, output):
 
 
 def check_landing(package, output):
+    check_north(package, output)
     check_southeast(package, output)
     fifth = output / 'shade-render5.sav'
     fifth.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-render5.sav.gz').read_bytes()))

@@ -10,7 +10,7 @@ coverage; its counts are not a percentage completion estimate for the game.
 | --- | --- | --- |
 | Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
 | Episode II import | Prepared native page 15 import through Level 23 and restart | Level 23 traversal onward and deep imported saves |
-| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 6, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
+| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 7, fixed-clock API restart on Level 8, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Self-contained Linux x64 preview, both episodes in Firefox with searchable offline help | Complete campaign validation |
 
@@ -1598,3 +1598,30 @@ CASTLE2 and C# both report healing followed by two Goblin hits, ending
 with 6 HP at tick 3551. The test compares the saved random bytes and map,
 then reopens the save in another process with the potion consumed and the
 War Hammer still in the free hand. Neither route establishes Level 7.
+
+### Passing the spider and descending to Levels 7 and 8
+
+The fixed-clock route from the Level 3 Firefox save regenerates the exact
+Level 6 input in analysis/fixtures/shade-north6.sav.gz. Drink on arrival,
+approach the spider, retreat and circle it in the room. The passage leads
+to (53,23) with 8 HP. CASTLE2 confirms all four moves through the glyph
+and door to (51,25). The spent glyph loses its empty map object so the
+next actor can reuse that index. The character retains 4 HP.
+
+The API comparison reaches Level 7 at (18,3), then Level 8 at (55,10)
+with 1 HP. CASTLE2 loads both saves. Separate C# processes reproduce
+the state and scene. The Level 7 room generator now also checks other
+sides for an existing passage when the original would retry a blocked
+edge indefinitely. It cannot carve through occupied cells. This extends
+the documented safe difference. A sweep of all 60 seconds of 14:22 UTC
+on 1993-08-07 from the corridor save produced 56 reloadable arrivals and
+four deaths (seconds 17, 25, 44, 52). The sweep tests availability and
+persistence, without claiming native parity for all generated scenes.
+
+Firefox 162 on the self-contained Linux build used the Level 6 input
+and browser controls with the system clock. It downloaded Level 7 at
+(19,59), tick 4651 with 4 HP. The download reopened in Firefox in a new
+process and loaded in CASTLE2 with 38 linked actors. Its SHA-256 is
+cab96e47728cd5e81b6598619c56eb33f8be25419131c0bcb5c9ab7c2660e749.
+This is a browser segment from a diagnostic save. The full fresh
+campaign remains open.

@@ -91,6 +91,7 @@ internal static class EpisodeTwoDungeonTrapActions
         byte kind = (byte)(trap[4] & 0x7f);
         return level is >= 3 and <= 5 && (kind is >= 1 and <= 10 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21) ||
             allowCapturedLevelSixPoisonGas && level == 6 && kind == 13 ||
+            level == 6 && data[0x4fce] == 0 && kind == 10 ||
             level is 8 or 9 && kind == 18 || level == 7 && kind == 16 || level == 8 && kind is 16 or 17 ||
             level == 18 && kind is 4 or 10 ||
             level == 20 && kind == 6 ||
@@ -419,7 +420,9 @@ internal static class EpisodeTwoDungeonTrapActions
             trap[4] = 0x80;
             data[cell] = data[cell] == 0x22 ? (byte)0x25 : (byte)0x40;
             data[cell + 1] &= 0xfe;
-            if (kind == 21 && ItemStore.Word(data, 0x96) is 8 or 16 or 22 && ItemStore.Word(trap, 0) == 0 && ItemStore.Word(trap, 2) == 0)
+            if ((kind == 21 && ItemStore.Word(data, 0x96) is 8 or 16 or 22 ||
+                 kind == 10 && ItemStore.Word(data, 0x96) == 6) &&
+                ItemStore.Word(trap, 0) == 0 && ItemStore.Word(trap, 2) == 0)
             {
                 data[cell + 2] = 0;
                 removedMapObject = true;

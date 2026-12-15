@@ -120,6 +120,77 @@ def check_elemental():
         stop_server(process)
 
 
+def check_seventh_arrivals(corridor, seconds):
+    for second in seconds:
+        process, base = start_server(f'1993-08-07T14:22:{second:02d}+00:00')
+        try:
+            loaded = request(base, '/api/2/games/load', corridor, 'application/octet-stream')
+            game = '/api/2/games/' + loaded['id']
+            for action in (5, 5, 7, 7, 10):
+                request(base, game + '/scene')
+                state = request(base, game + '/move', {'action': action})['state']
+            assert (state['level'], state['clock']) == (7, 4651), second
+            if state['health'] <= 0:
+                assert state['deathReason'], second
+                print(second, state['deathReason'])
+                continue
+            assert request(base, game + '/scene')['operations']
+            saved = request(base, game + '/save', binary_response=True)
+            other, address = start_server()
+            try:
+                reopened = request(address, '/api/2/games/load', saved, 'application/octet-stream')
+                for key in ('health', 'clock', 'level', 'x', 'y', 'attributes', 'bag', 'map'):
+                    assert reopened['state'][key] == state[key], (second, key)
+                assert request(address, '/api/2/games/' + reopened['id'] + '/scene')['operations']
+            finally:
+                stop_server(other)
+        finally:
+            stop_server(process)
+
+
+def check_north_passage(landing):
+    fixture = Path(__file__).with_name('fixtures') / 'shade-north6.sav.gz'
+    assert landing == gzip.decompress(fixture.read_bytes())
+    process, base = start_server()
+    try:
+        loaded = request(base, '/api/2/games/load', landing, 'application/octet-stream')
+        game = '/api/2/games/' + loaded['id']
+        request(base, game + '/scene')
+        request(base, game + '/items/use', {'handle': loaded['state']['bag'][0]['handle']})
+        for action in map(int, '445555555113333221886666' + '5' * 14):
+            request(base, game + '/scene')
+            state = request(base, game + '/move', {'action': action})['state']
+        assert (state['x'], state['y'], state['health'], state['clock']) == (53, 23, 8, 4501)
+        corridor = request(base, game + '/save', binary_response=True)
+        turns = check_native_floor(corridor, '--check-shade-glyph6')['turns']
+        assert [t['action'] for t in turns] == [5, 5, 7, 7]
+        replay_turns(corridor, turns)
+        check_seventh_arrivals(corridor, (2, 25, 33, 34, 35, 49))
+        expected_levels = iter((7, 8))
+        for action in (5, 5, 7, 7, 10, 3, 10):
+            request(base, game + '/scene')
+            state = request(base, game + '/move', {'action': action})['state']
+            if action != 10:
+                continue
+            frame = request(base, game + '/scene')['operations']
+            saved = request(base, game + '/save', binary_response=True)
+            level = state['level']
+            assert level == next(expected_levels)
+            print(check_native_floor(saved, f'--check-shade-north{level}'))
+            other, address = start_server()
+            try:
+                reopened = request(address, '/api/2/games/load', saved, 'application/octet-stream')
+                for key in ('health', 'clock', 'level', 'x', 'y', 'attributes', 'bag', 'map'):
+                    assert reopened['state'][key] == state[key], key
+                assert reopened['state']['freeHand']['name'] == 'War Hammer'
+                assert request(address, '/api/2/games/' + reopened['id'] + '/scene')['operations'] == frame
+            finally:
+                stop_server(other)
+        assert level == 8
+    finally:
+        stop_server(process)
+
+
 def check_spider_passage(saved, turns):
     process, base = start_server()
     try:
@@ -131,6 +202,7 @@ def check_spider_passage(saved, turns):
         landing = request(base, game + '/save', binary_response=True)
     finally:
         stop_server(process)
+    check_north_passage(landing)
     spider = check_native_floor(landing, '--check-shade-spider6')['turns']
     assert [t['action'] for t in spider] == [4, 4] + [5] * 9
     assert spider[-1]['health'] == -1

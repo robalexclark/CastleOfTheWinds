@@ -3047,7 +3047,7 @@ public static class EpisodeTwoGeneratedRoomSelfTest
 
         // Block every possible corridor one row beyond the target edge. A free
         // target alone must never authorize cutting through an existing object.
-        foreach (ushort level in new ushort[] { 4, 5, 6, 11 })
+        foreach (ushort level in new ushort[] { 4, 5, 6, 7, 11 })
         {
             byte[] blocked = new byte[65536];
             ItemStore.Put(blocked, 0x96, level);
