@@ -4,6 +4,15 @@ The faithful browser port is incomplete. Complete Episode I before Episode II.
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II trained character on Levels 16 and 17
+
+Level 16 attacks against the Dust Elemental and Tunnel Wight now resolve.
+The eastern Firefox save retained the attribute drain across restart. CASTLE2
+confirmed the fatal dragon encounter. The western route used healing and
+secret doors to reach Level 17 with 18/18 HP and 3/9 mana. CASTLE2 loaded
+the packaged Firefox save and matched the northeast move to (29,55) at
+tick 20776. These are checkpoint runs. Both full campaigns remain open.
+
 ## Current completion dashboard
 
 | Workstream | Verified | Remaining proof |

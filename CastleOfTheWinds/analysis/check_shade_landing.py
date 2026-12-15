@@ -744,6 +744,15 @@ def check_deep_arrivals():
     dust = check_native_floor(trained16, "--check-shade-trained16")["turns"]
     assert [turn["health"] for turn in dust[-2:]] == [3, -9]
     replay_turns(trained16, dust)
+    strike = check_native_floor(trained16, "--check-shade-dust16")["turns"]
+    assert strike[-1]["health"] == -5 and strike[-1]["messages"].count("The Dust Elemental buffets you!") == 2
+    replay_turns(trained16, strike)
+    east16 = check_native_floor(trained16, "--check-shade-east16")["turns"]
+    assert east16[-2]["health"] == 8 and "You feel frailer!" in east16[-2]["messages"]
+    assert east16[-1]["health"] == -12 and east16[-1]["attributes"] == "3c3c3c323a3c3b2f"
+    replay_turns(trained16, east16)
+    trained17 = gzip.decompress((fixtures / "shade-trained17.sav.gz").read_bytes())
+    replay_turns(trained17, check_native_floor(trained17, "--check-shade-trained17")["turns"])
     trained7 = gzip.decompress((fixtures / "shade-trained7.sav.gz").read_bytes())
     stairs7 = replay_turns(trained7, check_native_floor(trained7, "--check-shade-trained7")["turns"])
     arrivals = json.loads((fixtures / "shade-trained-arrivals.json").read_text())
@@ -1202,6 +1211,9 @@ def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, scene_check
                 result['message'] += '\n' + '\n'.join(learned['messages'])
             assert (state['x'], state['y']) == (turn['x'], turn['y'])
             assert (state['health'], state['clock']) == (turn['health'], turn['clock'])
+            if "attributes" in turn:
+                assert base64.b64decode(state["attributes"]).hex() == turn["attributes"]
+                assert state["maximumHealth"] == turn["maximumHealth"]
             assert (result['message'] or '').splitlines() == turn['messages']
             assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == turn['map']
             if check_marker and 10776 <= state["clock"] <= 10826:
