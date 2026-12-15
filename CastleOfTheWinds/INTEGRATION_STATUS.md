@@ -2573,3 +2573,18 @@ and the weapon staying equipped. Packaged Firefox saved at tick 3376
 with 2/11 HP and moved north after restart. SHA-256
 `3802530682dd0fae27df0356ca5dc0796d05602a3c4df51b51f2a79122ee8bf2`.
 This branch has no healing potion. Further training and recovery remain open.
+
+### Earned character level 2 on dungeon Level 5
+
+Seven Searches after the Wild Dog restore health from 2 to 9. The Huge
+Lizard interrupts the last Search. Seven attacks and choosing Heal Minor
+Wounds match CASTLE2 through tick 7576, including messages, RNG and map.
+The native harness supplies the choice at the original dialog, then runs
+the original learning routine and resumes combat. CASTLE2 loaded the
+Firefox download with character level 2, 13 XP, 12/18 HP, 9/9 mana,
+the learned spell and 22 linked actors. SHA-256
+`5f2313615852c27e8be9f36214e97d9f76ec1f1b56cd5431b37d6d034d0472fc`.
+Firefox verified that the lizard tile redraws on learning. After restart,
+casting Heal Minor Wounds restored 18/18 HP at tick 7626 with 8/9 mana.
+That download (SHA-256 `28a45706116690de2bcfc0b0f9a728f3e55c40e44f13d930463836324ce3f484`) restarted and moved north.
+This is an early training branch, separate from the Level 27 checkpoint.

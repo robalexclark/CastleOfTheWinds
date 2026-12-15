@@ -1099,6 +1099,11 @@ def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, scene_check
             request(base, game + '/scene')
             result = request(base, game + '/move', {'action': turn['action']})
             state = result['state']
+            if state['levelUpChoices']:
+                assert state['levelUpChoices'][0] == {'index': 0, 'name': 'Heal Minor Wounds'}
+                learned = request(base, game + '/spells/learn', {'index': 0})
+                state = learned['state']
+                result['message'] += '\n' + '\n'.join(learned['messages'])
             assert (state['x'], state['y']) == (turn['x'], turn['y'])
             assert (state['health'], state['clock']) == (turn['health'], turn['clock'])
             assert (result['message'] or '').splitlines() == turn['messages']
@@ -1383,7 +1388,10 @@ def check():
                     wielded = request(base, other + '/save', binary_response=True)
                     turns = check_native_floor(wielded, '--check-shade-wield5')['turns']
                     assert turns[-1]['messages'][-1] == 'The Wild Dog is dead!'
-                    check_native_floor(replay_turns(wielded, turns), '--check-shade-dog5')
+                    dog = replay_turns(wielded, turns)
+                    fight = check_native_floor(dog, '--check-shade-dog5')['turns']
+                    assert fight[-1]['messages'][-1] == 'The Huge Lizard is dead!'
+                    check_native_floor(replay_turns(dog, fight), '--check-shade-lizard5')
                     state = request(base, game + '/items/get', {})['state']
                 else:
                     state = request(base, game + '/move', {'action': action})['state']

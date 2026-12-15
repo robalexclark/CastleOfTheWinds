@@ -503,6 +503,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(level == 6 && data[0x4fce] == 0 && levelThreeTrapdoorSpider && flags == 0x0187) &&
                 !(level == 5 && actor[1] == 94 && flags is 0x010f or 0x87 or 0x187) &&
                 !(level == 5 && actor[1] == 8 && flags == 0x87) &&
+                !(level == 5 && data[0x4fce] == 0 && actor[1] == 31 && flags is 0x010f or 0x0187) &&
                 !(levelFiveCapturedMeleeRecord && actor[1] == 93 && flags == 0x87) &&
                 !(levelNineCreature && flags is 0x010f or 0x040f or 0x050f) &&
                 !(levelElevenBullMan && flags == 0x0e) &&

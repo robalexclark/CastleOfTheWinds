@@ -165,6 +165,7 @@ SHADE_TURNS = {
     "--check-shade-spider6": (4, 4) + (5,) * 9,
     "--check-shade-south5": (5, 5),
     "--check-shade-wield5": (1, 1, 1, 1, 3),
+    "--check-shade-dog5": (42,) * 7 + (1,) * 7,
     "--check-shade-north5": (1, 2, 2, 8) + (1,) * 8,
     "--check-shade-hiddenstep6": (4, 5, 5, 5, 5, 5, 4, 4, 3, 5, 5, 5, 6, 6, 8),
     "--check-shade-hiddenwest6": (4, 5, 5, 5, 5, 5, 4, 4, 3, 5, 5, 4, 6, 6, 7),
@@ -312,7 +313,7 @@ SHADE_SIX = {
     "--check-shade-passage6": (6, 57, 45, 3, 3176, 35),
 }
 SHADE_MELEE = tuple(f"--check-shade-melee{i}" for i in range(3, 7))
-RESUME_SAVE = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] in (*SHADE_SIX, *LOWER_ROUTES, *TWENTY_TWO_ROUTES, *TWENTY_ONE_ROUTES, "--check-twenty-stair", "--check-twenty-staff", *TWENTY_ROUTES, *NINETEEN_ROUTES, *EIGHTEEN_ROUTES, "--check-level-two-resume", "--check-fresh-staff", "--check-level-three", "--check-fresh-town", "--check-fresh-corridor", "--check-fresh-encounter", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-import-southwest", "--check-import-yearfight23", "--check-import-yearwalk23", "--check-import-year23", "--check-import-door23", "--check-import-east23", "--check-import-dragon23", "--check-import-freeze23", "--check-import-search23", "--check-import-direct23", "--check-import-glyph22", "--check-import-ridge22", "--check-import-east22", "--check-import-hall22", "--check-import-cloak22", "--check-import-escape22", "--check-import-pursuit22", "--check-import-berserker22", "--check-import-direct22", "--check-import-direct19", "--check-import-direct20", "--check-import-direct21", "--check-import-west21", "--check-import-west19", "--check-import-west20", "--check-import-giant20", "--check-import-twenty", "--check-import-stairs19", "--check-import-nineteen", "--check-import-stairs18", "--check-import-eighteen", "--check-import-west17", "--check-import-seventeen", "--check-import-slow17", "--check-import-dragon17", "--check-import-search17", "--check-import-sixteen", "--check-import-blade", "--check-import-north15", "--check-import-fifteen", "--check-import-bear-man", "--check-import-fourteen", "--check-import-escape14", "--check-import-door14", "--check-import-pursuit", "--check-import-glyph", "--check-import-far", "--check-import-creeper", "--check-import-west", "--check-import-heal", "--check-import-fatal-heal", "--check-import-month", "--check-import-counter", "--check-import-buffet", "--check-import-thirteen", "--check-import-twelve", "--check-import-eleven", "--check-import-east", "--check-import-ten", "--check-import-alternate", "--check-import-lightning", "--check-import-nine", "--check-import-eight", "--check-import-door", "--check-import-north", "--check-import-seven", "--check-import-six", "--check-import-five", "--check-import-four", *SHADE_POTIONS, *SHADE_MELEE, "--check-shade-five", "--check-shade-wield5", "--check-shade-dog5", "--check-shade-render5", "--check-shade-four", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day", "--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-helm-shade", "--check-helm-town", "--check-eight-helm", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east", "--check-twelve-wight", "--check-thirteen-entry", "--check-twelve-follower", "--check-twelve-full", "--check-twenty-seven-entry", "--check-twenty-six-entry", "--check-twenty-five-entry", "--check-twenty-three-entry", "--check-twenty-four-entry", "--check-twenty-two-entry", "--check-twenty-one-entry", "--check-twenty-stair", "--check-twenty-staff", "--check-twenty-entry", "--check-nineteen-entry", "--check-eighteen-entry", "--check-seventeen-berserker", "--check-seventeen-bear", "--check-seventeen-entry", "--check-sixteen-entry", "--check-fifteen-entry", "--check-fifteen-west", "--check-fourteen-entry", "--check-fourteen-creeper", "--check-fourteen-glyph") else None
+RESUME_SAVE = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] in (*SHADE_SIX, *LOWER_ROUTES, *TWENTY_TWO_ROUTES, *TWENTY_ONE_ROUTES, "--check-twenty-stair", "--check-twenty-staff", *TWENTY_ROUTES, *NINETEEN_ROUTES, *EIGHTEEN_ROUTES, "--check-level-two-resume", "--check-fresh-staff", "--check-level-three", "--check-fresh-town", "--check-fresh-corridor", "--check-fresh-encounter", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-import-southwest", "--check-import-yearfight23", "--check-import-yearwalk23", "--check-import-year23", "--check-import-door23", "--check-import-east23", "--check-import-dragon23", "--check-import-freeze23", "--check-import-search23", "--check-import-direct23", "--check-import-glyph22", "--check-import-ridge22", "--check-import-east22", "--check-import-hall22", "--check-import-cloak22", "--check-import-escape22", "--check-import-pursuit22", "--check-import-berserker22", "--check-import-direct22", "--check-import-direct19", "--check-import-direct20", "--check-import-direct21", "--check-import-west21", "--check-import-west19", "--check-import-west20", "--check-import-giant20", "--check-import-twenty", "--check-import-stairs19", "--check-import-nineteen", "--check-import-stairs18", "--check-import-eighteen", "--check-import-west17", "--check-import-seventeen", "--check-import-slow17", "--check-import-dragon17", "--check-import-search17", "--check-import-sixteen", "--check-import-blade", "--check-import-north15", "--check-import-fifteen", "--check-import-bear-man", "--check-import-fourteen", "--check-import-escape14", "--check-import-door14", "--check-import-pursuit", "--check-import-glyph", "--check-import-far", "--check-import-creeper", "--check-import-west", "--check-import-heal", "--check-import-fatal-heal", "--check-import-month", "--check-import-counter", "--check-import-buffet", "--check-import-thirteen", "--check-import-twelve", "--check-import-eleven", "--check-import-east", "--check-import-ten", "--check-import-alternate", "--check-import-lightning", "--check-import-nine", "--check-import-eight", "--check-import-door", "--check-import-north", "--check-import-seven", "--check-import-six", "--check-import-five", "--check-import-four", *SHADE_POTIONS, *SHADE_MELEE, "--check-shade-five", "--check-shade-wield5", "--check-shade-dog5", "--check-shade-lizard5", "--check-shade-render5", "--check-shade-four", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day", "--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-helm-shade", "--check-helm-town", "--check-eight-helm", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east", "--check-twelve-wight", "--check-thirteen-entry", "--check-twelve-follower", "--check-twelve-full", "--check-twenty-seven-entry", "--check-twenty-six-entry", "--check-twenty-five-entry", "--check-twenty-three-entry", "--check-twenty-four-entry", "--check-twenty-two-entry", "--check-twenty-one-entry", "--check-twenty-stair", "--check-twenty-staff", "--check-twenty-entry", "--check-nineteen-entry", "--check-eighteen-entry", "--check-seventeen-berserker", "--check-seventeen-bear", "--check-seventeen-entry", "--check-sixteen-entry", "--check-fifteen-entry", "--check-fifteen-west", "--check-fourteen-entry", "--check-fourteen-creeper", "--check-fourteen-glyph") else None
 FRESH_CASE = sys.argv[1] if RESUME_SAVE else None
 DEEP_ACTIONS = (LOWER_ROUTES | TWENTY_TWO_ROUTES | TWENTY_ONE_ROUTES | TWENTY_ROUTES | NINETEEN_ROUTES | EIGHTEEN_ROUTES).get(FRESH_CASE, (9,))
 gate_attack = FRESH_CASE == "--check-twenty-seven-gates"
@@ -1078,7 +1079,7 @@ run_code = '''        if C2_WRITER_PROBE:
             cpu.mem_write(0xE0000, bytes(0x10000))
             heap.clear(); namespace["global_blocks"].clear()
             # Use the generated-floor cold probe heap for the larger fresh Level 3 object graph.
-            namespace["next_handle"], namespace["next_pointer"] = 0x6000, 0xD000 if FRESH_CASE in ("--check-fresh-staff", "--check-ice-devil", "--check-wraith", "--check-ascent", *SHADE_POTIONS, *SHADE_MELEE, "--check-shade-five", "--check-shade-wield5", "--check-shade-dog5", "--check-shade-render5", "--check-shade-four", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day") else 0xF000
+            namespace["next_handle"], namespace["next_pointer"] = 0x6000, 0xD000 if FRESH_CASE in ("--check-fresh-staff", "--check-ice-devil", "--check-wraith", "--check-ascent", *SHADE_POTIONS, *SHADE_MELEE, "--check-shade-five", "--check-shade-wield5", "--check-shade-dog5", "--check-shade-lizard5", "--check-shade-render5", "--check-shade-four", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day") else 0xF000
             if FRESH_CASE in (*SHADE_SIX, "--check-import-southwest", "--check-import-yearfight23", "--check-import-yearwalk23", "--check-import-year23", "--check-import-door23", "--check-import-east23", "--check-import-dragon23", "--check-import-freeze23", "--check-import-search23", "--check-import-direct23", "--check-import-glyph22", "--check-import-ridge22", "--check-import-east22", "--check-import-hall22", "--check-import-cloak22", "--check-import-escape22", "--check-import-pursuit22", "--check-import-berserker22", "--check-import-direct22", "--check-import-direct19", "--check-import-direct20", "--check-import-direct21", "--check-import-west21", "--check-import-west19", "--check-import-west20", "--check-import-giant20", "--check-import-twenty", "--check-import-stairs19", "--check-import-nineteen", "--check-import-stairs18", "--check-import-eighteen", "--check-import-west17", "--check-import-seventeen", "--check-import-slow17", "--check-import-dragon17", "--check-import-search17", "--check-import-sixteen", "--check-import-blade", "--check-import-north15", "--check-import-fifteen", "--check-import-bear-man", "--check-import-fourteen", "--check-import-escape14", "--check-import-door14", "--check-import-pursuit", "--check-import-glyph", "--check-import-far", "--check-import-creeper", "--check-import-west", "--check-import-heal", "--check-import-fatal-heal", "--check-import-month", "--check-import-counter", "--check-import-buffet", "--check-import-thirteen", "--check-import-twelve", "--check-import-eleven", "--check-import-east", "--check-import-ten", "--check-import-alternate", "--check-import-lightning", "--check-import-nine", "--check-import-eight", "--check-import-door", "--check-import-north", "--check-import-seven", "--check-import-six", "--check-import-five", "--check-import-four", "--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-helm-shade", "--check-helm-town", "--check-eight-helm", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east", "--check-twelve-wight", "--check-thirteen-entry", "--check-twelve-follower", "--check-twelve-full", "--check-twenty-seven-entry", "--check-twenty-six-entry", "--check-twenty-five-entry", "--check-twenty-three-entry", "--check-twenty-four-entry", "--check-twenty-two-entry", "--check-twenty-one-entry", "--check-twenty-stair", "--check-twenty-staff", "--check-twenty-entry", "--check-nineteen-entry", "--check-eighteen-entry", "--check-seventeen-entry", "--check-sixteen-entry", "--check-fifteen-entry", "--check-fifteen-west", "--check-fourteen-entry", "--check-fourteen-creeper", "--check-fourteen-glyph"):
                 # Use packed allocations from the first record. The fixed 512-byte slots
                 # for handles below 0x6060 leave too little space for these larger floors.
@@ -1707,6 +1708,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     "--check-shade-five": (5, 51, 56, 7, 3126, 24),
                     "--check-shade-wield5": (5, 51, 56, 7, 3226, 24),
                     "--check-shade-dog5": (5, 47, 56, 2, 3376, 23),
+                    "--check-shade-lizard5": (5, 47, 56, 12, 7576, 22),
                     "--check-shade-four": (4, 4, 41, 11, 3001, 16),
                     "--check-fresh-four": (4, 24, 26, 10, 5001, 16),
                     "--check-five": (5, 23, 25, 10, 5301, 22),
@@ -1758,13 +1760,16 @@ run_code = '''        if C2_WRITER_PROBE:
                     assert cold_data[0x96:0x98] == bytes([level, 0]) and cold_data[0x4fce] == 1
                     assert cold_data[0x4e22:0x4e24] == bytes([row, column])
                     stats = (500, 21, 21) if FRESH_CASE == "--check-eight-helm" else (10, 5, 5)
-                    if FRESH_CASE in ("--check-shade-four", "--check-shade-five", "--check-shade-wield5", "--check-shade-dog5", "--check-shade-render5", *SHADE_SIX, *SHADE_POTIONS, *SHADE_MELEE):
+                    if FRESH_CASE in ("--check-shade-four", "--check-shade-five", "--check-shade-wield5", "--check-shade-dog5", "--check-shade-lizard5", "--check-shade-render5", *SHADE_SIX, *SHADE_POTIONS, *SHADE_MELEE):
                         assert cold_data[0x4dee:0x4df6] == bytes([60, 60, 60, 50] * 2)
                         stats = (11, (7 if level == 15 else 9) if FRESH_CASE in SAVED_RESISTANCE else 5, 5)
                         if FRESH_CASE in WRAITH_MOVES or FRESH_CASE in ("--check-shade-link11", "--check-shade-east12", "--check-shade-wraith12"):
                             stats = (11, 3, 5)  # Pale Wraith drained two mana.
                         if FRESH_CASE in (*COLD_SCROLL, "--check-shade-summon26", "--check-shade-stairs13", "--check-shade-landing14", "--check-shade-live14", "--check-shade-staff26", "--check-shade-scroll26", "--check-shade-armor14", "--check-shade-picked14", "--check-shade-equipped14", "--check-shade-removed14", "--check-shade-corridor14", "--check-shade-south14", "--check-shade-stairs14", "--check-shade-live15", "--check-shade-fall15", "--check-shade-blue18", "--check-shade-fall20", "--check-shade-ice22", "--check-shade-acid22", "--check-shade-slow22", "--check-shade-door22", "--check-shade-search22", "--check-shade-west22", "--check-shade-fall22", "--check-shade-stairs23", "--check-shade-safe23", "--check-shade-search23", "--check-shade-south23", "--check-shade-north24", "--check-shade-east24", "--check-shade-stairs25", "--check-shade-east26", "--check-shade-stairs26", "--check-shade-door27", "--check-shade-east27", "--check-shade-west27", "--check-shade-devil26", "--check-shade-search24", "--check-shade-up24", "--check-shade-south24", "--check-shade-bump22", "--check-shade-rocks22", "--check-shade-stairs18", "--check-shade-detour18", "--check-shade-create15", "--check-shade-create22", "--check-shade-scroll22", *RESISTANCE_FIFTEEN, "--check-shade-west14", "--check-shade-room14", "--check-shade-door14", "--check-shade-east14", "--check-shade-search14", "--check-shade-north15", "--check-shade-east15"):
                             stats = (11, 3, 5)  # Mana glyph in the northern corridor.
+                    if FRESH_CASE == "--check-shade-lizard5":
+                        stats = (18, 9, 9)
+                        assert struct.unpack_from("<HI", cold_data, 0x4e0a) == (2, 13) and cold_data[0x55c] == 1
                     assert struct.unpack_from("<HHHH", cold_data, 0x4e02) == (health, *stats)
                     assert struct.unpack_from("<I", cold_data, 0x3d0a)[0] == clock
 
@@ -1786,7 +1791,7 @@ run_code = '''        if C2_WRITER_PROBE:
                         assert cold_data[poison:poison + 14] == bytes.fromhex(f"01000100{remaining:02x}002000010000000000")
                     if FRESH_CASE == "--check-ten-healed":
                         assert cold_data[0x040c:0x040e] == bytes(2)
-                    if 12 <= level <= 27 or FRESH_CASE in ("--check-eight-helm", "--check-shade-four", "--check-shade-five", "--check-shade-wield5", "--check-shade-dog5", "--check-shade-render5", *SHADE_SIX, *SHADE_POTIONS, *SHADE_MELEE):
+                    if 12 <= level <= 27 or FRESH_CASE in ("--check-eight-helm", "--check-shade-four", "--check-shade-five", "--check-shade-wield5", "--check-shade-dog5", "--check-shade-lizard5", "--check-shade-render5", *SHADE_SIX, *SHADE_POTIONS, *SHADE_MELEE):
                         actors = [pointer_at(roster + 4 + i * 2) for i in range(count)]
                         assert len(set(actors)) == count
                         for actor in actors:
@@ -1908,7 +1913,7 @@ run_code = '''        if C2_WRITER_PROBE:
                         elif FRESH_CASE == "--check-shade-spider6":
                             seen = SHADE_POTIONS["--check-shade-heal6"][1]
                             actions = SHADE_TURNS[FRESH_CASE]
-                        elif FRESH_CASE == "--check-shade-wield5":
+                        elif FRESH_CASE in ("--check-shade-wield5", "--check-shade-dog5"):
                             seen = set()
                             actions = SHADE_TURNS[FRESH_CASE]
                         elif FRESH_CASE == "--check-shade-south5":
@@ -1994,7 +1999,23 @@ run_code = '''        if C2_WRITER_PROBE:
                                                       messages=[text for _, text in namespace["status_calls"]],
                                                       allocationRetries=len(retries), completed=False)))
                                 raise SystemExit(0)
+                            learn_heal = FRESH_CASE == "--check-shade-dog5" and len(turns) == 13
+                            if learn_heal:
+                                # Stop at the spell dialog, run the original learn routine and resume the kill.
+                                dialog = segments[8]["address"] + 0x14aa
+                                choice = cpu.hook_add(UC_HOOK_CODE, lambda uc, *_: uc.emu_stop(), begin=dialog, end=dialog)
                             cpu.emu_start(segment + entry[1], data_base + 0xfff0, count=30000000)
+                            if learn_heal:
+                                cpu.hook_del(choice)
+                                assert cpu.reg_read(namespace["UC_X86_REG_IP"]) == 0x14aa
+                                context = cpu.context_save()
+                                cpu.mem_write(data_base + 0xf000, struct.pack("<3H", 0xfff0, data_selector, 0))
+                                cpu.reg_write(namespace["UC_X86_REG_SP"], 0xf000)
+                                cpu.reg_write(namespace["UC_X86_REG_CS"], segments[18]["address"] >> 4)
+                                cpu.emu_start(segments[18]["address"], data_base + 0xfff0, count=3000000)
+                                assert cpu.reg_read(namespace["UC_X86_REG_SP"]) == 0xf006
+                                cpu.context_restore(context)
+                                cpu.emu_start(segments[8]["address"] + 0x14e7, data_base + 0xfff0, count=30000000)
                             assert cpu.reg_read(namespace["UC_X86_REG_CS"]) == data_selector
                             assert cpu.reg_read(namespace["UC_X86_REG_IP"]) == 0xfff0
                             after = bytes(cpu.mem_read(data_base, 65536))
@@ -2692,7 +2713,7 @@ run_code = '''        if C2_WRITER_PROBE:
                             y, x = cold_data[actor + 22:actor + 24]
                             index = cold_data[0xcf4 + (64 * y + x) * 3]
                             assert index and pointer_at(pointer_at(0x4a66 + 2 * index)) == actor
-                    if level == 5 and FRESH_CASE not in ("--check-shade-five", "--check-shade-wield5", "--check-shade-dog5", "--check-shade-render5", "--check-six-return", "--check-six-shield", "--check-six-occupied"):
+                    if level == 5 and FRESH_CASE not in ("--check-shade-five", "--check-shade-wield5", "--check-shade-dog5", "--check-shade-lizard5", "--check-shade-render5", "--check-six-return", "--check-six-shield", "--check-six-occupied"):
                         actors = [pointer_at(roster + 4 + i * 2) for i in range(count)]
                         glob, = [actor for actor in actors if cold_data[actor + 1] == 66]
                         loot = pointer_at(glob + 8)

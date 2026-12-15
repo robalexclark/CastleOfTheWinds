@@ -339,6 +339,33 @@ def run(package, folder, saved=None):
                     assert state['level'] == 'Level 9', state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
+                if expected == 'heal-lizard5':
+                    browser.click('css selector', '[aria-label="Cast Heal Minor Wounds"]')
+                    wait_for(lambda: visible_state(browser)['clock'] == 'Clock 7626' and
+                             browser.script("return !document.querySelector('#save-character').disabled"), 'Heal after level-up')
+                    state = visible_state(browser)
+                    assert (state['health'], state['mana']) == ('Health 18/18', 'Mana 8/9'), state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), state
+                if expected == 'lizard5':
+                    for action in [42] * 7 + [1] * 6:
+                        before = visible_state(browser)['clock']
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: visible_state(browser)['clock'] != before and
+                                 browser.script("return !document.querySelector('#save-character').disabled"), 'Level 5 recovery and combat')
+                    tile = "return Array.from(document.querySelector('#scene').getContext('2d').getImageData(56*32,46*32,32,32).data)"
+                    lizard = browser.script(tile)
+                    browser.click('css selector', '[data-action="1"]')
+                    heal = '[aria-label="Learn Heal Minor Wounds"]'
+                    wait_for(lambda: browser.script("return !!document.querySelector('.level-up-choice:enabled')"), 'Level 2 spell choice')
+                    assert browser.script("return document.querySelector('#save-character').disabled")
+                    browser.click('css selector', heal)
+                    wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Learn Heal Minor Wounds')
+                    state = visible_state(browser)
+                    assert (state['health'], state['clock']) == ('Health 12/18', 'Clock 7576'), state
+                    assert 'Heal Minor Wounds' in state['spells'] and browser.script(tile) != lizard
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), state
                 if expected == "hammer5":
                     browser.click("css selector", "#free-hand .equipment-action")
                     wait_for(lambda: visible_state(browser)["clock"] == "Clock 3226" and

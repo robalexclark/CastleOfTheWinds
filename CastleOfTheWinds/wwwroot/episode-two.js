@@ -225,7 +225,7 @@ async function chooseLevelUpSpell(index){
  if(!id||busy||!state?.levelUpChoices?.length)return;setBusy(true);
  try{
   const result=await request(`${api}/${id}/spells/learn`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({index})});
-  state=result.state;showState();message.textContent=result.messages?.join('\n')||' ';
+  state=result.state;showState();await renderScene();message.textContent=result.messages?.join('\n')||' ';
  }catch(error){message.textContent=error.message;}
  finally{setBusy(false);if(state?.deathReason)document.getElementById('new-character').focus();else canvas.focus();}
 }
