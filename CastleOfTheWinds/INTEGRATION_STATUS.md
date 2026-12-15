@@ -10,7 +10,7 @@ coverage; its counts are not a percentage completion estimate for the game.
 | --- | --- | --- |
 | Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
 | Episode II import | Prepared native page 15 import through Level 23 and restart | Level 23 traversal onward and deep imported saves |
-| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 22 via the Level 15 and 20 trapdoors, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
+| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 23 via a Create Traps scroll on Level 22, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Self-contained Linux x64 preview, both episodes in Firefox with searchable offline help | Complete campaign validation |
 
@@ -2339,3 +2339,20 @@ rock trap route can end in freezing damage or reach (44,5) with
 5 HP at tick 28351. The latter door faces a wall. Neither route
 has reached the next stairs. These comparisons used the Release
 command path and the original executable.
+
+### Fresh Level 22 scroll descent
+
+Search at the western dead end is interrupted by a fatal Ice Devil
+attack at tick 28501. On the landing the original Create Traps scroll
+places acid and slowing traps. The published browser consumed the scroll
+and restored the empty bag on restart. Both trap actions match CASTLE2.
+
+Taking the northwest route to (47,5) before reading the same scroll
+places a trapdoor at (46,5). The ten movements, reading, and west step
+match the original executable, including the extra door cost on move two.
+The fixed DOS clock lands at (36,9) on Level 23. The published Firefox
+run reloaded at (32,6), tick 28326 with 10 HP, 3 mana and an empty bag.
+Download SHA-256 is
+`137d7d121cacbbc27a694807147477f985000c90136f0a1e8c687d394e061fb5`.
+This remains checkpoint evidence. The fixed-clock Level 24 descent
+from (31,16) refused an inactive species 118 turn.

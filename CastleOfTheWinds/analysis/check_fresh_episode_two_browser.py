@@ -68,6 +68,18 @@ def run(package, folder, saved=None):
                         assert browser.script("return document.querySelector('#message').textContent") == 'You fall through a trap door!'
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
+                if expected == 'scroll23':
+                    for step, key in enumerate('2188877777u7', 1):
+                        selector = '#bag .use-item' if key == 'u' else f'[data-action="{key}"]'
+                        browser.click('css selector', selector)
+                        tick = 27926 + 25 * step + (25 if step >= 2 else 0) + (75 if step >= 11 else 0)
+                        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}' and
+                                 browser.script("return !document.querySelector('#save-character').disabled"), f'Level 22 step {step}')
+                    state = visible_state(browser)
+                    assert (state['level'], state['health'], state['bag']) == ('Level 23', 'Health 10/11', 'Empty'), state
+                    assert browser.script("return document.querySelector('#message').textContent") == 'You fall through a trap door!'
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), state
                 if expected == 'east14':
                     tick = 17251
                     for step, action in enumerate([42] * 4 + [3] * 15, 1):
@@ -171,10 +183,16 @@ def run(package, folder, saved=None):
                     assert browser.script("return document.querySelector('#save-character').disabled")
                     print("PASS Level 18 Very Old Blue Dragon", state)
                     return
-                if expected == 'create15':
+                if expected in ('create15', 'create22'):
+                    tick = 'Clock 28026' if expected == 'create22' else 'Clock 24876'
                     browser.click('css selector', '#bag .use-item')
-                    wait_for(lambda: visible_state(browser)['clock'] == 'Clock 24876', 'Read Create Traps')
+                    wait_for(lambda: visible_state(browser)['clock'] == tick, 'Read Create Traps')
                     state = visible_state(browser)
+                    if expected == 'create22':
+                        assert 'Scroll' not in state['bag'] and state['health'] == 'Health 9/11', state
+                        assert browser.script("return document.querySelector('#message').textContent") == 'You feel endangered!!'
+                        browser.click('css selector', '#save-character')
+                        return browser.download(set()), state
                     assert 'Scroll' not in state['bag'] and state['health'] == 'Health -3/11', state
                     assert browser.script("return document.querySelector('#save-character').disabled")
                     print('PASS Level 15 fatal Create Traps', state)
@@ -310,7 +328,7 @@ def run(package, folder, saved=None):
                     print('PASS Level 5 Firefox terrain and creature reload')
                     return descend_from_fifth(browser)
                 assert visible_state(browser) == expected
-                if expected['level'] in ('Level 4', 'Level 6', 'Level 7', 'Level 8', 'Level 9', 'Level 12', 'Level 13', 'Level 14', 'Level 15', 'Level 18', 'Level 19', 'Level 20', 'Level 22'):
+                if expected['level'] in ('Level 4', 'Level 6', 'Level 7', 'Level 8', 'Level 9', 'Level 12', 'Level 13', 'Level 14', 'Level 15', 'Level 18', 'Level 19', 'Level 20', 'Level 22', 'Level 23'):
                     print('PASS Firefox reload', expected)
                     return
                 # The real clock generates a different landing each run.

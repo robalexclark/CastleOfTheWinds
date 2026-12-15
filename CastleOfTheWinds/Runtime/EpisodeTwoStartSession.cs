@@ -5391,8 +5391,8 @@ public sealed class EpisodeTwoStartSession
             else if (Word(data, 0x96) is 5 or 6 && data[0x4fce] == 0 && actor[1] == 96 && due > now && (actor[10] & 1) != 0)
                 continue;
             else if (stairArrival && data[0x4fce] == 0 && due >= now &&
-                     (Word(data, 0x96), actor[1]) is (19, 118 or 121) or (20, 22 or 23 or 118) or (22, 23 or 121) &&
-                     (Word(actor, 10) is 14 or 0x10e || actor[1] is 118 or 121 && Word(actor, 10) == 15) && Word(actor, 24) == ushort.MaxValue)
+                     (Word(data, 0x96), actor[1]) is (19, 118 or 121) or (20, 22 or 23 or 118) or (22, 23 or 121) or (23, 5 or 23) &&
+                     (Word(actor, 10) is 14 or 0x10e || actor[1] is 5 or 118 or 121 && Word(actor, 10) == 15) && Word(actor, 24) == ushort.MaxValue)
                 ItemStore.Put32(actor, 14, now);
             else if (due >= now && (levelTenArrival && actor[1] is 22 or 23 or 96 ||
                      levelTenArrival && actor[1] == 0 && (actor[10] & 1) == 0 ||
@@ -7080,7 +7080,7 @@ public sealed class EpisodeTwoStartSession
               Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] is 111 or 121 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 26 && data[0x4fce] == 0 && actor[1] is 5 or 39 or 48 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] is 44 or 119 && actor[24] == 0xff && actor[25] < 64 ||
-              Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] == 36 && actor[24] == 0xff && actor[25] < 64 ||
+              Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] is 36 or 112 or 120 && actor[24] == 0xff && actor[25] < 64 ||
               (Word(data, 0x96) == 20 && actor[1] is 37 or 51 or 82 || Word(data, 0x96) == 21 && actor[1] == 82) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
               (Word(data, 0x96), actor[1]) is (14, 0 or 66) or (13, 83 or 99) or (19, 15) or (18, 39) or (17, 23) or (16, 95) or (15, 3) or (9, 12) or (8, 129) or (7, 104) or (5, 8 or 10) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
               // The default pursuit step clears only the row on arrival. The next
@@ -7923,7 +7923,7 @@ public sealed class EpisodeTwoStartSession
     {
         byte[] data = world.Player.Data;
         if (item is not [2, 13, 0, 0, 0, 0, 0, 0, 0x54, 2, 17, 0, 0x69, 16, 0, 0, 32, 0, 0, 0, 0, 0] ||
-            data[0x4fce] != 0 || Word(data, 0x96) is not (13 or 15) ||
+            data[0x4fce] != 0 || Word(data, 0x96) is not (13 or 15 or 22) ||
             Word(data, 0x4e1a) != 100 || Word(data, 0x4e1c) != 100) return false;
 
         // The planner uses a local RNG copy. Do not offer an action with no legal placements.

@@ -256,16 +256,19 @@ def check_create_scroll(saved, *, south=False):
         result = request(base, game + '/items/use', {'handle': scroll['handle']})
         state = result['state']
         assert result['messages'] == native['messages'], result['messages']
-        assert (state['health'], state['clock']) == (native['health'], native['clock']) == ((2, 14876) if south else (-3, 24876) if level == 15 else (-7, 14801))
-        assert not state['bag'] and bool(state['deathReason']) != south
+        assert (state['health'], state['clock']) == (native['health'], native['clock']) == ((2, 14876) if south else {13: (-7, 14801), 15: (-3, 24876), 22: (9, 28026)}[level])
+        assert not state['bag'] and bool(state['deathReason']) == (level != 22 and not south)
         assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == native['map']
         objects = {o['index']: base64.b64decode(o['state']) for o in state['objects']}
         if level == 15:
             assert (objects[29][4], objects[30][4]) == (17, 4)
             return
-        assert (objects[42][4], objects[43][4]) == ((1, 8) if south else (5, 6))
-        if not south:
-            return
+        if level == 22:
+            assert (objects[44][4], objects[45][4]) == (9, 18)
+        else:
+            assert (objects[42][4], objects[43][4]) == ((1, 8) if south else (5, 6))
+            if not south:
+                return
         scene = request(base, game + '/scene')['operations']
         consumed = request(base, game + '/save', binary_response=True)
         rng = int.from_bytes(consumed[12:14], 'little') + 60
@@ -278,12 +281,19 @@ def check_create_scroll(saved, *, south=False):
         for key in ('map', 'level', 'x', 'y', 'clock', 'health', 'bag'):
             assert loaded['state'][key] == state[key], key
         restored = {o['index']: base64.b64decode(o['state']) for o in loaded['state']['objects']}
-        # The wolf shares the northern trap. Its heap handle relocates on load.
-        assert restored[42][:2] != bytes(2) and restored[42][2:] == objects[42][2:]
-        assert restored[43] == objects[43]
-        check_native_floor(consumed, '--check-shade-spent13')
-        resaved = request(base, '/api/2/games/' + loaded['id'] + '/save', binary_response=True)
-        check_native_floor(resaved, '--check-shade-spent13')
+        if level == 22:
+            assert (restored[44], restored[45]) == (objects[44], objects[45])
+            for case, hp, tick in (("slow22", 9, 28063), ("acid22", 7, 28051)):
+                turns = check_native_floor(consumed, "--check-shade-" + case)["turns"]
+                assert (turns[-1]["health"], turns[-1]["clock"]) == (hp, tick)
+                replay_turns(consumed, turns)
+        else:
+            # The wolf shares the northern trap. Its heap handle relocates on load.
+            assert restored[42][:2] != bytes(2) and restored[42][2:] == objects[42][2:]
+            assert restored[43] == objects[43]
+            check_native_floor(consumed, '--check-shade-spent13')
+            resaved = request(base, '/api/2/games/' + loaded['id'] + '/save', binary_response=True)
+            check_native_floor(resaved, '--check-shade-spent13')
         assert request(base, '/api/2/games/' + loaded['id'] + '/scene')['operations'] == scene
     finally:
         stop_server(process)
@@ -529,7 +539,40 @@ def check_deep_arrivals():
             stop_server(process)
 
 
+def check_scroll_descent_twenty_two(saved):
+    west = replay_turns(saved, check_native_floor(saved, "--check-shade-west22")["turns"])
+    native = check_native_floor(west, "--check-shade-scroll22")
+    process, base = start_server()
+    try:
+        loaded = request(base, "/api/2/games/load", west, "application/octet-stream")
+        game = "/api/2/games/" + loaded["id"]
+        scroll, = loaded["state"]["bag"]
+        assert scroll["canUse"]
+        result = request(base, game + "/items/use", {"handle": scroll["handle"]})
+        assert result["messages"] == native["messages"] and not result["state"]["bag"]
+        assert hashlib.sha256(base64.b64decode(result["state"]["map"])).hexdigest() == native["map"]
+        spent = request(base, game + "/save", binary_response=True)
+        rng = int.from_bytes(spent[12:14], "little") + 60
+        assert spent[rng:rng+4].hex() == native["rng"]
+    finally:
+        stop_server(process)
+    turns = check_native_floor(spent, "--check-shade-fall22")["turns"]
+    assert turns[-1]["nativeLevel"] == 23 and turns[-1]["messages"] == ["You fall through a trap door!"]
+    landing = replay_turns(spent, turns, clock="2026-10-23T10:20:30+00:00")
+    process, base = start_server()
+    try:
+        state = request(base, "/api/2/games/load", landing, "application/octet-stream")["state"]
+        assert (state["level"], state["x"], state["y"], state["health"], state["clock"]) == (23, 36, 9, 10, 28326)
+        assert not state["bag"]
+    finally:
+        stop_server(process)
+
+
 def check_ice_twenty_two(saved):
+    turns = check_native_floor(saved, "--check-shade-search22")["turns"]
+    assert turns[-1]["messages"] == ["The Ice Devil freezes you!", "You are interrupted!"]
+    assert (turns[-1]["health"], turns[-1]["clock"]) == (-12, 28501)
+    replay_turns(saved, turns)
     turns = check_native_floor(saved, "--check-shade-door22")["turns"]
     assert (turns[-1]["x"], turns[-1]["y"], turns[-1]["health"]) == (44, 5, 5)
     replay_turns(saved, turns)
@@ -691,6 +734,7 @@ def check_south_stairs():
     check_deep_arrivals()
     check_fall_twenty(fixture("live20"))
     check_ice_twenty_two(fixture("live22"))
+    check_scroll_descent_twenty_two(fixture("live22"))
     check_east_fourteen(fixture("live14"))
     check_west_twelve(fixture("live12"))
     check_north_thirteen(fixture("live13"))
@@ -698,6 +742,7 @@ def check_south_stairs():
     check_resistance(fixture("live15"), 15)
     check_create_scroll(fixture("live13"))
     check_create_scroll(fixture("live15"))
+    check_create_scroll(fixture("live22"))
     check_create_scroll(fixture("live13"), south=True)
     print(check_native_floor(fixture("wraith12"), "--check-shade-wraith12"))
     check_wraith_landing(fixture("wraith12"))
