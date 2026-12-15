@@ -7828,10 +7828,10 @@ public sealed class EpisodeTwoStartSession
         if (storyPage != 0) throw new NotSupportedException("Continue the story before changing equipment.");
         if (pendingClairvoyanceTarget || pendingClairvoyanceSpellTarget || pendingLightTarget || pendingMagicArrowTarget)
             throw new NotSupportedException("Choose or cancel the pending target before changing equipment.");
-        if (Word(data, 0x0096) is not (>= 2 and <= 5 or 14 or 15) || data[0x4FCE] != 0)
-            throw new NotSupportedException("Episode Two equipment actions are recovered only on levels two through five, fourteen and fifteen."); // recovery-guard: e2-actor-scheduler
+        if (Word(data, 0x0096) is not (>= 2 and <= 6 or 14 or 15) || data[0x4FCE] != 0)
+            throw new NotSupportedException("Episode Two equipment actions are recovered only on levels two through six, fourteen and fifteen."); // recovery-guard: e2-actor-scheduler
         PlayerExpiryQueue.RequireSupportedEpisodeTwo(data, items);
-        if (Word(data, 0x425A) != 0 || Word(data, 0x4EE6) != 0 ||
+        if (Word(data, 0x425A) != 0 || Word(data, 0x4EE6) != 0 && !(Word(data, 0x96) == 6 && Word(data, 0x4EE8) == 0x90) ||
             Word(data, 0x40E) != 0 || Word(data, 0x3D98 + 2 * 0x24) != 0)
             throw new NotSupportedException("Episode Two equipment time is not recovered with active player or level effects.");
     }
@@ -7864,7 +7864,8 @@ public sealed class EpisodeTwoStartSession
                 throw new NotSupportedException("C2 equipment expiry after an actor creates another timed or queued action is not recovered.");
             messages.AddRange(PlayerExpiryQueue.AdvanceEpisodeTwo(data, items, days, Carries(items, 9, 8)));
         };
-        AdvanceCalendar(data, elapsed, messages.Add, allowKnownDayEffectTick: true, advancePlayerExpiry: advanceExpiry);
+        AdvanceCalendar(data, elapsed, messages.Add, allowKnownDayEffectTick: true, advancePlayerExpiry: advanceExpiry,
+            advanceDayList: DungeonDayHandler(data, items, messages));
         if (!actorsAdvanced) AdvanceActors();
         return messages.ToArray();
     }

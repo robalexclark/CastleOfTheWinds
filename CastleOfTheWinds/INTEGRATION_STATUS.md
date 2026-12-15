@@ -2588,3 +2588,22 @@ Firefox verified that the lizard tile redraws on learning. After restart,
 casting Heal Minor Wounds restored 18/18 HP at tick 7626 with 8/9 mana.
 That download (SHA-256 `28a45706116690de2bcfc0b0f9a728f3e55c40e44f13d930463836324ce3f484`) restarted and moved north.
 This is an early training branch, separate from the Level 27 checkpoint.
+
+### Trained Level 6 arrival and equipment
+
+The Level 5 branch through the secret door matches CASTLE2 for 32 actions,
+including both Berserker attacks ending at -5 HP. The separate stairs
+route from the healed download first landed at 14/18 HP, exposing an
+incorrect fixed-health assertion. A second live-clock Firefox descent
+saved and restarted at (30,45), tick 7851, with 18/18 HP, 8/9 mana and
+the Enchanted War Hammer. SHA-256
+`29758ad356b1e448e7d162f0eed39a232538abaa3a73f7dfb9172ea13891bc24`.
+CASTLE2 verified level 2, 13 XP, the learned healing spell and 26 actors.
+
+Seven moves from there match CASTLE2 to (27,40). The equipment action
+now uses the existing Level 6 day event handler. Packaged Firefox took
+and wore studded leather, revealed its curse and reloaded at tick 8126.
+CASTLE2 verified the equipped curse in download SHA-256
+`ce23a54ffa4364e4bb46daf8001cdd7abe7763060895f47b1ce530cce642a3f8`.
+Keep this diagnostic separate from the uncursed landing. The equipment
+action itself has save validation but no independent native timing trace.

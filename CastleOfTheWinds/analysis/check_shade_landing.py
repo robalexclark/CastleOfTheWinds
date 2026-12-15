@@ -626,7 +626,25 @@ def check_deep_pickups(saved):
             stop_server(process)
 
 
+def check_trained_armor():
+    trained = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-trained6.sav.gz").read_bytes())
+    landing = replay_turns(trained, check_native_floor(trained, "--check-shade-trained6")["turns"])
+    process, base = start_server()
+    try:
+        loaded = request(base, '/api/2/games/load', landing, 'application/octet-stream')
+        game = '/api/2/games/' + loaded['id']
+        armor, = request(base, game + '/items/get', {})['state']['bag']
+        assert armor['canEquip'] and armor['name'] == 'Suit of Studded Leather Armor'
+        worn = request(base, game + '/items/equip', {'handle': armor['handle'], 'slot': 0})
+        assert worn['messages'] == ['You feel less protected!', 'Equipped.']
+        assert not worn['state']['equipment'][0]['canRemove']
+        check_native_floor(request(base, game + '/save', binary_response=True), '--check-shade-cursed6')
+    finally:
+        stop_server(process)
+
+
 def check_deep_arrivals():
+    check_trained_armor()
     # CASTLE2 segment 4:04a4, action 10, with DOS time 1993-08-07 14:22:ss.
     fixtures = Path(__file__).with_name("fixtures")
     live = gzip.decompress((fixtures / "shade-live23.sav.gz").read_bytes())
@@ -1391,7 +1409,15 @@ def check():
                     dog = replay_turns(wielded, turns)
                     fight = check_native_floor(dog, '--check-shade-dog5')['turns']
                     assert fight[-1]['messages'][-1] == 'The Huge Lizard is dead!'
-                    check_native_floor(replay_turns(dog, fight), '--check-shade-lizard5')
+                    promoted = replay_turns(dog, fight)
+                    check_native_floor(promoted, '--check-shade-lizard5')
+                    fresh = request(base, '/api/2/games/load', promoted, 'application/octet-stream')
+                    route = '/api/2/games/' + fresh['id']
+                    request(base, route + '/spells/cast', {'index': 0})
+                    healed = request(base, route + '/save', binary_response=True)
+                    berserker = check_native_floor(healed, '--check-shade-healed5')['turns']
+                    assert berserker[-1]['health'] == -5
+                    replay_turns(healed, berserker)
                     state = request(base, game + '/items/get', {})['state']
                 else:
                     state = request(base, game + '/move', {'action': action})['state']

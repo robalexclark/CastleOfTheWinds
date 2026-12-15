@@ -38,8 +38,14 @@ def run(package, folder, saved=None):
                 wait_for(lambda: browser.script("return !document.querySelector('#viewport').hidden"), 'Render saved floor')
                 message = browser.script("return document.querySelector('#message').textContent")
                 assert message == f'Loaded {path.name}.', message
-                if expected in ('alt15', 'fall18', 'stairs18', 'stairs19', 'fall22', 'stairs23', 'safe23', 'east24', 'stairs25', 'east26', 'stairs26', 'door27', 'east27', 'dog5'):
-                    if expected == 'dog5':
+                if expected in ('alt15', 'fall18', 'stairs18', 'stairs19', 'fall22', 'stairs23', 'safe23', 'east24', 'stairs25', 'east26', 'stairs26', 'door27', 'east27', 'dog5', 'trained6', 'cursed6'):
+                    if expected == 'cursed6':
+                        actions = (1, 1, 1, 1, 8, 7, 7)
+                        level, tick = 'Level 6', 'Clock 8126'
+                    elif expected == 'trained6':
+                        actions = (2, 1, 1, 1, 1, 1, 1, 1, 10)
+                        level, tick = 'Level 6', 'Clock 7851'
+                    elif expected == 'dog5':
                         actions = (1, 1, 1, 1, 3)
                         level, tick = 'Level 5', 'Clock 3376'
                     elif expected == 'east27':
@@ -91,7 +97,22 @@ def run(package, folder, saved=None):
                             raise AssertionError((before, browser.script("return document.querySelector('#message').textContent"))) from error
                     state = visible_state(browser)
                     hp = {"dog5": 2, "door27": 6, "east24": 10, "safe23": 10, "stairs23": 2, "fall22": 9}.get(expected, 11)
-                    assert (state["level"], state["clock"], state["health"]) == (level, tick, f"Health {hp}/11"), state
+                    if expected == 'cursed6':
+                        browser.click('css selector', '#get-items')
+                        wait_for(lambda: browser.script("return !!document.querySelector('#bag .equipment-action:enabled')"), 'Take armor')
+                        browser.click('css selector', '#bag .equipment-action')
+                        wait_for(lambda: visible_state(browser)['clock'] == tick and
+                                 browser.script("return !document.querySelector('#save-character').disabled"), 'Wear armor')
+                        state = visible_state(browser)
+                        assert 'Armor: Cursed Suit of Studded Leather Armor' in state['equipment'], state
+                        assert state['health'] == 'Health 18/18' and state['bag'] == 'Empty', state
+                    elif expected == "trained6":
+                        # The live clock changes the landing and any immediate attacks.
+                        assert (state["level"], state["clock"]) == (level, tick), state
+                        assert state["health"].endswith("/18") and "Enchanted War Hammer" in state["equipment"], state
+                        assert "Heal Minor Wounds" in state["spells"], state
+                    else:
+                        assert (state["level"], state["clock"], state["health"]) == (level, tick, f"Health {hp}/11"), state
                     if expected in ('fall18', 'fall22'):
                         assert browser.script("return document.querySelector('#message').textContent") == 'You fall through a trap door!'
                     browser.click('css selector', '#save-character')
