@@ -244,6 +244,19 @@ spent. After 315 gameplay commands and one load the player survived at
 (42,26) with 36 HP and 12 mana. The trace and terminal save are hashed.
 No ending was reached.
 
+At POST 952 of that trace, Hrungnir and a Giant Bat were both two tiles
+away. CASTLE1 and C# agreed that walking west cost 19 HP. Immediate
+Phase Door preserved 36 HP and 10 mana, though another creature was
+within two tiles. The shielded volley now uses the existing escape
+allowance here. The snapshot probes are in `area20-volley-cover-38ec0aa3`.
+
+The separate `area20-volley-escape-38ec0aa3` replay diverged before the
+second hit. Hrungnir recovered from 84 to 90 HP before the first retreat.
+Two descents from Level 19 left 23 and 21 HP. The last Elixir restored
+the player to 36 HP with 12 mana at (43,27), enough for engagement but
+the re-entry allowance was spent. One load and 458 gameplay commands
+ended without a winner. Both diagnostic directories have SHA-256 manifests.
+
 Keep D1–D3 reserved. A new window requires separate authorization after the
 replay and clean gate pass.
 

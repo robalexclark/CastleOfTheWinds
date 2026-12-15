@@ -38,6 +38,7 @@ def actual(name, **namespace):
         namespace.setdefault('training_actor_state',lambda *a:(None,None,None))
         namespace.setdefault('eligible_training_actor_profiles',lambda *a:[])
     if name=='approach_target':
+        namespace.setdefault('actor_safe',rules.actor_safe)
         namespace.setdefault('http_request',lambda *a:{'state':{'records':{}}})
         namespace.setdefault('uncured_adjacent_poisoner',lambda *a:False)
     if name=='fight_route_blocker':
@@ -2638,6 +2639,32 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                 graphics=graphics(),creature_definitions=bytes([3])*2048,cast_training_bolt=cast)
             self.assertIsNone(approach('/game',(41,39),64,64,20,target_handle=52322))
             self.assertEqual(shots,[(41,39),(42,38)][:expected])
+
+        player=dict(area=20,maximumHealth=36,maximumMana=21,deathReason=None,story=None,spells=spells)
+        actor=dict(state=[98,204]);view=dict(objects=[actor])
+        # POST 952 in area20-firing-ec8e619d. A second shot exposed the player
+        # to both Hrungnir and the Giant Bat. Walking west still costs 19 HP.
+        player.update(x=31,y=40,health=36,mana=12)
+        actor['position']=dict(x=35,y=38)
+        bat=dict(position=dict(x=33,y=41),state=[62,96])
+        def read(path,body=None,**kwargs):
+            if body is None:return dict(scene=view,state=player)
+            if len(view['objects'])==1:
+                actor['position']=dict(x=33,y=39)
+                view['objects'].append(bat)
+                player.update(mana=11,message='The Magic Arrow hit Hrungnir!')
+                return player
+            self.fail('Walked into a boulder')
+        def phase(prefix):raise StopIteration('escape')
+        approach=actual('approach_target',request=read,route_to=lambda *a,**k:[3],directions=DIRECTIONS,
+            cast_phase_door=phase,boss_withdrawal_step=lambda *a:None,
+            actor_within=lambda *a:True,should_cast_campaign_phase_door=lambda *a:False,
+            visible_bolt_target=lambda *a,**k:(33,39),has_player_shield=lambda *a:True,
+            http_request=lambda *a:dict(state=dict(records={'52322':'104a4f005a00'})),
+            graphics=graphics(),creature_definitions=bytes([3])*2048,
+            cast_training_bolt=lambda *a:self.fail('Ignored simultaneous bat and boss threat'))
+        with self.assertRaisesRegex(StopIteration,'escape'):
+            approach('/game',(35,38),64,64,20,target_handle=52322)
 
     def test_recorded_move_intercept_keeps_shielded_boss_volley(self):
         # POST 855. The route requested movement but the movement handler fired instead.

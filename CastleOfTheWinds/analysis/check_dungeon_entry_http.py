@@ -2192,6 +2192,9 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
             rested=rest_for_mana(prefix)
             if rested['deathReason'] or rested['area']!=level:return None
             if any(rested.get(key)!=state.get(key) for key in ('health','mana','clock')):continue
+        guards=[(obj['position']['x'],obj['position']['y']) for obj in scene.get('objects',[])
+                if level==20 and target_handle is not None and any(obj['state'][:2]) and
+                (obj['state'][0]|obj['state'][1]<<8)!=target_handle]
         if target_handle is not None:
             actor=next((obj for obj in scene['objects'] if (obj['state'][0]|obj['state'][1]<<8)==target_handle),None)
             if actor is None:
@@ -2214,6 +2217,15 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
                         if (int.from_bytes(boss[2:4],'little')<int.from_bytes(boss[4:6],'little') and
                                 has_player_shield(dev) and visible_bolt_target(state,rendered,dev,creature_definitions,
                                     {target},graphics=graphics,species_filter=74) is not None):
+                            # A walking retreat still allows a boulder when a guard closes in.
+                            if (not phase_door_attempted and position not in phase_door_positions and
+                                    max(abs(target[0]-position[0]),abs(target[1]-position[1]))<=2 and
+                                    not actor_safe(position,guards,2)):
+                                phase_door_attempted=True
+                                phase_door_positions.add(position)
+                                state=cast_phase_door(prefix)
+                                if state['deathReason'] or state['area']!=level:return None
+                                continue
                             state=cast_training_bolt(prefix,target,True)
                             if state['deathReason'] or state['area']!=level:return None
                             following_boss_shot=True
@@ -2239,9 +2251,6 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
                         if state['deathReason'] or state['area']!=level:return None
                         boss_withdrawal=(position,(state['x'],state['y']),target)
                         continue
-        guards=[(obj['position']['x'],obj['position']['y']) for obj in scene.get('objects',[])
-                if level==20 and target_handle is not None and any(obj['state'][:2]) and
-                (obj['state'][0]|obj['state'][1]<<8)!=target_handle]
         if (avoid_actor_distance and state['health']<state['maximumHealth'] and
                 any(max(abs(x-state['x']),abs(y-state['y']))<=2 for x,y in guards)):
             excluded={(x+dx,y+dy) for x,y in guards for dx in (-1,0,1) for dy in (-1,0,1)}
