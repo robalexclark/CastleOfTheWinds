@@ -10,6 +10,9 @@ from check_browser_ending import Firefox, wait_for
 from check_public_save_restart import port, request
 
 STAIRS17 = '2333333333333333333333321111111123s111111111123311178877777777877777778877777677777777887777777'
+STAIRS20 = '22444443333333333333333333333333288888818888777777777777781111111888'
+STAIRS21 = '223333333211111122321111111155555555637373737777737373782245433111111111111188888111'
+STAIRS22 = '6666666777777777777777777777776666667677788888'
 
 
 def run(package, folder, saved=None):
@@ -40,10 +43,25 @@ def run(package, folder, saved=None):
                 wait_for(lambda: browser.script("return !document.querySelector('#viewport').hidden"), 'Render saved floor')
                 message = browser.script("return document.querySelector('#message').textContent")
                 assert message == f'Loaded {path.name}.', message
-                if expected in ('alt15', 'fall18', 'stairs18', 'stairs19', 'fall22', 'stairs23', 'safe23', 'east24', 'stairs25', 'east26', 'stairs26', 'door27', 'east27', 'dog5', 'trained6', 'cursed6', 'batfight6', 'brace6', 'trained7', 'trained8', 'trained9', 'trained10', 'wizard10', 'trained11', 'trained12', 'trained13', 'trainedFall13', 'wight16', 'trained17', 'trained18'):
+                if expected in ('alt15', 'fall18', 'stairs18', 'stairs19', 'fall22', 'stairs23', 'safe23', 'east24', 'stairs25', 'east26', 'stairs26', 'door27', 'east27', 'dog5', 'trained6', 'cursed6', 'batfight6', 'brace6', 'trained7', 'trained8', 'trained9', 'trained10', 'wizard10', 'trained11', 'trained12', 'trained13', 'trainedFall13', 'wight16', 'trained17', 'trained18', 'trained19', 'trained20', 'trained21', 'trained22', 'trained23'):
                     if expected == 'brace6':
                         actions = (7, 8, 8)
                         level, tick = 'Level 6', 'Clock 8626'
+                    elif expected == 'trained23':
+                        actions = (*map(int, STAIRS22), 10)
+                        level, tick = 'Level 23', 'Clock 29826'
+                    elif expected == 'trained22':
+                        actions = (*map(int, STAIRS21), 10)
+                        level, tick = 'Level 22', 'Clock 28651'
+                    elif expected == 'trained21':
+                        actions = (*map(int, STAIRS20), 10)
+                        level, tick = 'Level 21', 'Clock 26501'
+                    elif expected == 'trained20':
+                        actions = (5, 2, 10)
+                        level, tick = 'Level 20', 'Clock 24776'
+                    elif expected == 'trained19':
+                        actions = (*map(int, '333311118777'), 10)
+                        level, tick = 'Level 19', 'Clock 24701'
                     elif expected == 'trained18':
                         actions = tuple(42 if c == 's' else int(c) for c in STAIRS17) + (10,)
                         level, tick = 'Level 18', 'Clock 24376'
@@ -153,8 +171,8 @@ def run(package, folder, saved=None):
                         state = visible_state(browser)
                         gear, hp = ('Bracers: Enchanted Bracers of Defense', 17) if expected == 'brace6' else ('Armor: Cursed Suit of Studded Leather Armor', 18)
                         assert gear in state['equipment'] and state['health'] == f'Health {hp}/18' and state['bag'] == 'Empty', state
-                    elif expected in ('trained6', 'trained7', 'trained8', 'trained9', 'trained10', 'wizard10', 'trained11', 'trained12', 'trained13', 'trainedFall13', 'wight16', 'trained17', 'trained18'):
-                        if expected in ('trained7', 'trained8', 'trained9', 'trained10', 'wizard10', 'trained11', 'trained12', 'trained13', 'trainedFall13', 'wight16', 'trained17', 'trained18'):
+                    elif expected in ('trained6', 'trained7', 'trained8', 'trained9', 'trained10', 'wizard10', 'trained11', 'trained12', 'trained13', 'trainedFall13', 'wight16', 'trained17', 'trained18', 'trained19', 'trained20', 'trained21', 'trained22', 'trained23'):
+                        if expected in ('trained7', 'trained8', 'trained9', 'trained10', 'wizard10', 'trained11', 'trained12', 'trained13', 'trainedFall13', 'wight16', 'trained17', 'trained18', 'trained19', 'trained20', 'trained21', 'trained22', 'trained23'):
                             assert 'Enchanted Bracers of Defense' in state['equipment'], state
                         if expected == 'wight16':
                             assert (state['position'], state['health']) == ('Column 52, row 55', 'Health 8/16'), state

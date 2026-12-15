@@ -7,7 +7,7 @@ namespace CastleOfTheWinds.Runtime;
 internal static class EpisodeTwoDungeonTrapActions
 {
     static bool SupportsManaGlyph(ushort level, byte mode) =>
-        (level, mode) is (11, 1) or (13, 0 or 1);
+        (level, mode) is (11, 1) or (13, 0 or 1) or (20, 0);
 
     internal static bool IsRandomTrapdoor(ReadOnlySpan<byte> data, ReadOnlySpan<byte> categories,
         IReadOnlyDictionary<byte, byte[]> objects, MapPosition target)
@@ -103,9 +103,9 @@ internal static class EpisodeTwoDungeonTrapActions
             level == 19 && data[0x4fce] == 1 && kind == 6 ||
             level == 17 && data[0x4fce] == 1 && kind is 10 or 18 ||
             level == 17 && data[0x4fce] == 0 && kind == 12 ||
-            level == 27 && data[0x4fce] == 0 && kind == 1 ||
+            level is 20 or 27 && data[0x4fce] == 0 && kind == 1 ||
             level == 24 && data[0x4fce] == 0 && kind == 16 ||
-            level == 22 && data[0x4fce] == 0 && kind is 5 or 9 or 18 ||
+            level == 22 && data[0x4fce] == 0 && kind is 5 or 9 or 13 or 18 ||
             level == 22 && data[0x4fce] == 1 && kind is 6 or 16 or 17 or 21 ||
             level == 16 && data[0x4fce] == 1 && kind is 7 or 19 or 21 ||
             kind == 20 && SupportsManaGlyph(level, data[0x4fce]) ||
@@ -141,6 +141,7 @@ internal static class EpisodeTwoDungeonTrapActions
             ((trap[4] & 0x7f) == 17 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is not (>= 3 and <= 5 or 8) &&
                 !(data[0x4fce] == 1 && ItemStore.Word(data, 0x96) == 22)) ||
             ((trap[4] & 0x7f) == 13 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is not (>= 3 and <= 5 or 13) &&
+                !(data[0x4fce] == 0 && ItemStore.Word(data, 0x96) == 22) &&
                 !(allowCapturedLevelSixPoisonGas && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) == 6)) ||
             !handles.TryGetValue(index, out ushort handle))
             throw new NotSupportedException("C2 generated-floor trap state changed before dispatch.");
