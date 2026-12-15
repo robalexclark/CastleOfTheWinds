@@ -1833,3 +1833,12 @@ download with 73 actors (SHA-256
 The next west input still refuses melee against a Huge Lizard. Other
 diagnostic branches refused Search on the occupied Slime stair and an
 early turn west beside the bat. Level 11 remains open for this character.
+
+### Level 10 Huge Lizard and regeneration
+
+The Firefox download at (27,21) is now `shade-lizard10.sav.gz`. Two west
+inputs match CASTLE2. The first leaves 2 HP at tick 10776. On the second
+the Lizard dodges, and a Giant Bat kills the player at exactly 0 HP at
+tick 10826. Previously the melee calendar restored one HP before the bat
+attack, allowing a subsequent Wild Dog attack to replace the death reason.
+Fresh Level 10 melee now schedules the actors before regeneration.

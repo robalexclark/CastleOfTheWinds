@@ -99,6 +99,11 @@ def check_south_stairs():
     assert (turns[-1]["clock"], turns[-1]["health"]) == (10676, -3)
     replay_turns(saved, turns)
 
+    lizard = fixture("lizard10")
+    turns = check_native_floor(lizard, "--check-shade-lizard10")["turns"]
+    assert [(t["clock"], t["health"]) for t in turns] == [(10776, 2), (10826, 0)]
+    replay_turns(lizard, turns)
+
     corridor = fixture("tile9")
     turns = check_native_floor(corridor, "--check-shade-corridor9")["turns"]
     assert turns[26]["health"] == 11 and turns[26]["clock"] == 11026
