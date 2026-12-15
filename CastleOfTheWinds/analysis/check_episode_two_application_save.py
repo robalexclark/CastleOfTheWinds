@@ -61,6 +61,8 @@ SHADE_TURNS = {
     **WRAITH_MOVES,
     "--check-shade-north13": (1,) * 3,
     "--check-shade-search13": (1, 1, 42, 42),
+    "--check-shade-create13": (15,),
+    "--check-shade-safe13": (15,),
     "--check-shade-wolf13": (5, 1, 1),
     "--check-shade-ant10": EAST_DOOR10 + (7,),
     "--check-shade-giant10": EAST_DOOR10 + (8,),
@@ -134,6 +136,9 @@ SHADE_SIX = {
     "--check-shade-live13": (13, 38, 10, 2, 14701, 11),
     "--check-shade-north13": (13, 38, 10, 2, 14701, 11),
     "--check-shade-search13": (13, 38, 10, 2, 14701, 11),
+    "--check-shade-spent13": (13, 41, 10, 2, 14876, 11),
+    "--check-shade-safe13": (13, 41, 10, 2, 14776, 11),
+    "--check-shade-create13": (13, 38, 10, 2, 14701, 11),
     "--check-shade-wolf13": (13, 38, 10, 2, 14701, 11),
     "--check-shade-live12": (12, 38, 41, 2, 13976, 82),
     "--check-shade-east12": (12, 40, 27, 2, 13926, 83),
@@ -1644,7 +1649,7 @@ run_code = '''        if C2_WRITER_PROBE:
                             assert index and pointer_at(pointer_at(0x4a66 + 2 * index)) == actor
                     if FRESH_CASE in SHADE_MELEE or FRESH_CASE in SHADE_TURNS or FRESH_CASE in SHADE_POTIONS:
                         offset = struct.unpack_from("<H", stream, 12)[0]
-                        if FRESH_CASE in ("--check-shade-north13", "--check-shade-search13", "--check-shade-wolf13"):
+                        if FRESH_CASE in ("--check-shade-north13", "--check-shade-search13", "--check-shade-wolf13", "--check-shade-create13", "--check-shade-safe13"):
                             assert stream[offset+52:offset+60] == bytes(4) + b"C2R1"
                             indices = sorted(cold_data[0xcf4 + (64*cold_data[a+22]+cold_data[a+23])*3] for a in actors)
                         else:
@@ -1657,15 +1662,16 @@ run_code = '''        if C2_WRITER_PROBE:
                         assert {heap[h][0] for h in handles} == set(actors)
                         cpu.mem_write(data_base + roster + 4, struct.pack(f"<{count}H", *handles))
                         cpu.mem_write(data_base + 0x4fca, stream[offset+60:offset+64])
-                        if FRESH_CASE in SHADE_POTIONS:
+                        create_scroll = FRESH_CASE in ("--check-shade-create13", "--check-shade-safe13")
+                        if create_scroll or FRESH_CASE in SHADE_POTIONS:
                             # Select the open bag as in the original inventory window.
                             player = pointer_at(0x4ef0)
                             bag = pointer_at(player + 108)
                             assert struct.unpack_from("<H", cold_data, bag + 36)[0] == 1
-                            potion = pointer_at(bag + 43)
-                            assert cold_data[potion:potion+2] == bytes([1, 10])
+                            consumable = pointer_at(bag + 43)
+                            assert cold_data[consumable:consumable+2] == (bytes([2, 13]) if create_scroll else bytes([1, 10]))
                             cpu.mem_write(data_base + player + 63, cold_data[player+108:player+110])
-                            seen = SHADE_POTIONS[FRESH_CASE][1]  # 1088:03e0 after reload
+                            seen = set() if create_scroll else SHADE_POTIONS[FRESH_CASE][1]  # 1088:03e0 after reload
                             actions = (15,)
                         elif FRESH_CASE in ("--check-shade-lizard10", "--check-shade-thief10", "--check-shade-rat10"):
                             # CASTLE2 1088:03e0 after loading the Firefox corridor download.
@@ -1753,7 +1759,7 @@ run_code = '''        if C2_WRITER_PROBE:
                         turns = []
                         for action in actions:
                             namespace["status_calls"].clear()
-                            entry = (10, 0x1538) if FRESH_CASE in SHADE_POTIONS else (4, 0x4a4) if action == 42 else (5, 0)
+                            entry = (10, 0x1538) if create_scroll or FRESH_CASE in SHADE_POTIONS else (4, 0x4a4) if action == 42 else (5, 0)
                             segment = segments[entry[0]]["address"]
                             cpu.mem_write(data_base + 0xf800, struct.pack("<3H", 0xfff0, data_selector, action))
                             for reg, value in (("CS", segment >> 4), ("DS", data_selector),
@@ -1788,6 +1794,11 @@ run_code = '''        if C2_WRITER_PROBE:
                                 clock=struct.unpack_from("<I", after, 0x3d0a)[0], health=struct.unpack_from("<h", after, 0x4e02)[0],
                                 messages=[text for _, text in namespace["status_calls"]], rng=after[0x4fca:0x4fce].hex(),
                                 map=hashlib.sha256(after[0xcf2:0x3cf2]).hexdigest()))
+                        if create_scroll:
+                            kinds = (1, 8) if FRESH_CASE == "--check-shade-safe13" else (5, 6)
+                            for index, kind in enumerate(kinds, 42):
+                                obj = heap[struct.unpack_from("<H", after, 0x4a66 + index*2)[0]][0]
+                                assert after[obj+4] == kind
                         result = turns[-1].copy()
                         if FRESH_CASE in SHADE_TURNS:
                             result["turns"] = turns
@@ -1839,6 +1850,14 @@ run_code = '''        if C2_WRITER_PROBE:
                         assert struct.unpack_from("<H", cold_data, bag + 36)[0] == 1
                         scroll = pointer_at(bag + 43)
                         assert cold_data[scroll:scroll+12].hex() == "020d00000000000054021100"
+                    elif FRESH_CASE == "--check-shade-spent13":
+                        bag = pointer_at(pointer_at(0x4ef0) + 108)
+                        assert struct.unpack_from("<H", cold_data, bag + 36)[0] == 0
+                        north = pointer_at(0x4a66 + 42*2)
+                        south = pointer_at(0x4a66 + 43*2)
+                        assert cold_data[pointer_at(north)+1] == 99
+                        assert cold_data[north+2:north+8] == bytes.fromhex("000001000000")
+                        assert cold_data[south:south+8] == bytes.fromhex("0000000008000000")
                     elif level == 13:
                         obj = pointer_at(0x4a66 + 2 * cold_data[0xcf4 + (64 * row + column) * 3])
                         assert cold_data[pointer_at(obj) + 1] == 100

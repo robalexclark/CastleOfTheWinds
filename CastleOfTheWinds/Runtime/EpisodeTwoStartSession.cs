@@ -7338,6 +7338,8 @@ public sealed class EpisodeTwoStartSession
             }
             ItemStore.Put32(data, 0x4fca, attackGate.State);
         }
+        // A fatal first hit changes the player mode before the remaining due attacks.
+        bool wolfOnArrival = actor[1] == 99 && Word(data, 0x96) == 13 && data[0x4fce] == 0;
         while (due < now)
         {
             actor[26] = 0;
@@ -7522,6 +7524,7 @@ public sealed class EpisodeTwoStartSession
                     actor[1] == 119 && distance == 0;
                 bool inMeleeRange = coldStartConnector && distance == 0 && actor[1] is 115 or 22 or 113 or 120 &&
                     data[playerCell] is 0x12 or 0x13;
+                if (wolfOnArrival && distance == 0 && data[playerCell] == 0x12) inMeleeRange = true;
                 // A pursuing thief can arrive on the same stair as the fresh player.
                 if (distance == 0 && actor[1] == 1 && data[playerCell] == 0x12 &&
                     Word(data, 0x96) is 4 or 5 && data[0x4fce] == 0) inMeleeRange = true;
@@ -7854,6 +7857,86 @@ public sealed class EpisodeTwoStartSession
         };
     }
 
+    static void CreateTraps(RecoveredEpisodeTwoStartWorld stagedWorld, ItemStore items)
+    {
+        byte[] data = stagedWorld.Player.Data;
+        uint random = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x4FCA));
+        CreateTrapPlan plan = EpisodeTwoCreateTrapsRules.Plan(data, stagedWorld.Width, stagedWorld.Height,
+            stagedWorld.MapObjects, random);
+        int lastHandle = items.NextHandle + (plan.Placements.Length - 1) * 2;
+        if (lastHandle > ushort.MaxValue)
+            throw new NotSupportedException("C2 Create Traps logical item handles are exhausted.");
+        foreach (CreateTrapPlacement placement in plan.Placements)
+        {
+            byte[] record = new byte[8];
+            record[4] = placement.TrapType;
+            ushort handle = items.Allocate(record);
+            ((Dictionary<byte, byte[]>)stagedWorld.MapObjects).Add(placement.ObjectIndex, record);
+            ((Dictionary<byte, ushort>)stagedWorld.ObjectHandles).Add(placement.ObjectIndex, handle);
+            ItemStore.Put(data, 0x4A66 + placement.ObjectIndex * 2, handle);
+            int cell = 0x0CF2 + (placement.Y * 64 + placement.X) * 3;
+            data[cell] = data[cell] == 1 ? (byte)0x22 : (byte)0x3D;
+            data[cell + 1] |= 0x11;
+            data[cell + 2] = placement.ObjectIndex;
+        }
+        BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x4FCA), plan.Random);
+    }
+
+    void AdvanceDungeonAction(RecoveredEpisodeTwoStartWorld stagedWorld, ItemStore items, ushort elapsed, List<string> messages)
+    {
+        byte[] data = stagedWorld.Player.Data;
+        ushort ticks = EffectHours(data, elapsed);
+        bool advanced = false;
+        void AdvanceActors()
+        {
+            if (!RunGeneratedFloorActors(data, stagedWorld, items, ReadScheduledActors(data, items),
+                new(data[0x4e23], data[0x4e22]), messages, out _))
+                throw new NotSupportedException("C2 generated action reached an unsupported creature turn."); // recovery-guard: e2-actor-scheduler
+            advanced = true;
+        }
+        AdvanceCalendar(data, elapsed, messages.Add,
+            advancePlayerExpiry: days =>
+            {
+                AdvanceActors();
+                if (data[0x4fce] != 4)
+                    messages.AddRange(PlayerExpiryQueue.AdvanceEpisodeTwo(data, items, days, Carries(items, 9, 8)));
+            }, advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items));
+        if (!advanced) AdvanceActors();
+        AdvanceGeneratedCreatureEffects(data, items, ticks);
+    }
+
+    bool CanReadCreateTraps(ReadOnlySpan<byte> item)
+    {
+        byte[] data = world.Player.Data;
+        if (item is not [2, 13, 0, 0, 0, 0, 0, 0, 0x54, 2, 17, 0, 0x69, 16, 0, 0, 32, 0, 0, 0, 0, 0] ||
+            data[0x4fce] != 0 || Word(data, 0x96) != 13 ||
+            Word(data, 0x4e1a) != 100 || Word(data, 0x4e1c) != 100) return false;
+
+        // The planner uses a local RNG copy. Do not offer an action with no legal placements.
+        try
+        {
+            return EpisodeTwoCreateTrapsRules.Plan(data, world.Width, world.Height,
+                world.MapObjects, ItemStore.Read32(data, 0x4fca)).Placements.Length > 0;
+        }
+        catch (NotSupportedException) { return false; }
+    }
+
+    EpisodeTwoItemUseResult ReadCreateTraps(ushort bag, ushort handle)
+    {
+        var staged = CloneWorld(world);
+        var items = new ItemStore(staged, image);
+        if (generatedFloorNextHandle is ushort nextHandle) items.RestoreNextHandle(nextHandle);
+        CreateTraps(staged, items);
+        EpisodeTwoItemKnowledgeRules.Apply(2, staged.Player.Data, items.Record(handle));
+        items.Remove(bag, handle);
+        items.FreeInventory(handle);
+        List<string> messages = ["You feel endangered!!"];
+        AdvanceDungeonAction(staged, items, 100, messages);
+        world = staged with { Player = staged.Player with { Items = items.Records.ToDictionary() } };
+        if (generatedFloorNextHandle is not null) generatedFloorNextHandle = items.NextHandle;
+        return new(ReadState(), messages.ToArray());
+    }
+
     public EpisodeTwoItemUseResult Use(ushort handle)
     {
         lock (gate)
@@ -7868,6 +7951,7 @@ public sealed class EpisodeTwoStartSession
             ushort bag = source.PlayerSlot(13);
             if (bag == 0 || !source.Contents(bag).Contains(handle))
                 throw new ArgumentException("The requested item is not in the active Episode Two bag.", nameof(handle));
+            if (CanReadCreateTraps(source.Record(handle))) return ReadCreateTraps(bag, handle);
             bool detectMonsters = EpisodeTwoItemUseRules.IsDetectMonstersPotion(source.Record(handle));
             bool detectMonstersScroll = EpisodeTwoItemUseRules.IsDetectMonstersScroll(source.Record(handle));
             bool detectObjects = EpisodeTwoItemUseRules.IsDetectObjectsPotion(source.Record(handle));
@@ -9193,26 +9277,7 @@ public sealed class EpisodeTwoStartSession
                 curseItem![9] |= 7;
             else if (index == 32)
             {
-                uint random = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x4FCA));
-                CreateTrapPlan plan = EpisodeTwoCreateTrapsRules.Plan(data, world.Width, world.Height,
-                    stagedWorld.MapObjects, random);
-                int lastHandle = items.NextHandle + (plan.Placements.Length - 1) * 2;
-                if (lastHandle > ushort.MaxValue)
-                    throw new NotSupportedException("C2 Create Traps logical item handles are exhausted.");
-                foreach (CreateTrapPlacement placement in plan.Placements)
-                {
-                    byte[] record = new byte[8];
-                    record[4] = placement.TrapType;
-                    ushort handle = items.Allocate(record);
-                    ((Dictionary<byte, byte[]>)stagedWorld.MapObjects).Add(placement.ObjectIndex, record);
-                    ((Dictionary<byte, ushort>)stagedWorld.ObjectHandles).Add(placement.ObjectIndex, handle);
-                    ItemStore.Put(data, 0x4A66 + placement.ObjectIndex * 2, handle);
-                    int cell = 0x0CF2 + (placement.Y * 64 + placement.X) * 3;
-                    data[cell] = data[cell] == 1 ? (byte)0x22 : (byte)0x3D;
-                    data[cell + 1] |= 0x11;
-                    data[cell + 2] = placement.ObjectIndex;
-                }
-                BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x4FCA), plan.Random);
+                CreateTraps(stagedWorld, items);
             }
             else
                 EpisodeTwoItemUseRules.ApplyLevitationSpell(data, Word(data, 0x4E0A));
@@ -9223,24 +9288,7 @@ public sealed class EpisodeTwoStartSession
                 if (generatedFloorNextHandle is ushort nextHandle) items.RestoreNextHandle(nextHandle);
                 overdrawMessages.Add("You feel healthier!");
                 ushort elapsed = checked((ushort)castingTime);
-                ushort ticks = EffectHours(data, elapsed);
-                bool advanced = false;
-                void AdvanceActors()
-                {
-                    if (!RunGeneratedFloorActors(data, stagedWorld, items, ReadScheduledActors(data, items),
-                        new(data[0x4e23], data[0x4e22]), overdrawMessages, out _))
-                        throw new NotSupportedException("C2 healing reached an unsupported creature turn."); // recovery-guard: e2-actor-scheduler
-                    advanced = true;
-                }
-                AdvanceCalendar(data, elapsed, overdrawMessages.Add,
-                    advancePlayerExpiry: days =>
-                    {
-                        AdvanceActors();
-                        if (data[0x4fce] != 4)
-                            overdrawMessages.AddRange(PlayerExpiryQueue.AdvanceEpisodeTwo(data, items, days, Carries(items, 9, 8)));
-                    }, advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items));
-                if (!advanced) AdvanceActors();
-                AdvanceGeneratedCreatureEffects(data, items, ticks);
+                AdvanceDungeonAction(stagedWorld, items, elapsed, overdrawMessages);
                 world = CommitItemStore(stagedWorld, items);
                 if (generatedFloorNextHandle is not null) generatedFloorNextHandle = items.NextHandle;
                 return new(ReadState(), overdrawMessages.ToArray());
@@ -9364,7 +9412,7 @@ public sealed class EpisodeTwoStartSession
         {
             ushort[] equipmentSlots = EquipmentTargetSlots(snapshotItems, handle);
             return new ItemView(handle, ItemName(handle), 0, CanEquip: equipmentSlots.Length != 0,
-                CanUse: EpisodeTwoItemUseRules.IsSupported(Record(handle)), EquipmentSlots: equipmentSlots);
+                CanUse: CanReadCreateTraps(Record(handle)) || EpisodeTwoItemUseRules.IsSupported(Record(handle)), EquipmentSlots: equipmentSlots);
         }).ToArray();
         GearView[] equipment = GearSlots.Select(entry =>
         {

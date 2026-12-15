@@ -123,6 +123,53 @@ def check_wraith_landing(saved):
             stop_server(process)
 
 
+def check_create_scroll(saved, *, south=False):
+    process, base = start_server()
+    try:
+        loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
+        game = '/api/2/games/' + loaded['id']
+        request(base, game + '/scene')
+        if south:
+            for _ in range(3):
+                request(base, game + '/move', {'action': 5})
+                request(base, game + '/scene')
+            saved = request(base, game + '/save', binary_response=True)
+        native = check_native_floor(saved, '--check-shade-safe13' if south else '--check-shade-create13')
+        scroll, = loaded['state']['bag']
+        assert scroll['canUse']
+        result = request(base, game + '/items/use', {'handle': scroll['handle']})
+        state = result['state']
+        assert result['messages'] == native['messages'], result['messages']
+        assert (state['health'], state['clock']) == (native['health'], native['clock']) == ((2, 14876) if south else (-7, 14801))
+        assert not state['bag'] and bool(state['deathReason']) != south
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == native['map']
+        objects = {o['index']: base64.b64decode(o['state']) for o in state['objects']}
+        assert (objects[42][4], objects[43][4]) == ((1, 8) if south else (5, 6))
+        if not south:
+            return
+        scene = request(base, game + '/scene')['operations']
+        consumed = request(base, game + '/save', binary_response=True)
+        rng = int.from_bytes(consumed[12:14], 'little') + 60
+        assert consumed[rng:rng+4].hex() == native['rng']
+    finally:
+        stop_server(process)
+    process, base = start_server()
+    try:
+        loaded = request(base, '/api/2/games/load', consumed, 'application/octet-stream')
+        for key in ('map', 'level', 'x', 'y', 'clock', 'health', 'bag'):
+            assert loaded['state'][key] == state[key], key
+        restored = {o['index']: base64.b64decode(o['state']) for o in loaded['state']['objects']}
+        # The wolf shares the northern trap. Its heap handle relocates on load.
+        assert restored[42][:2] != bytes(2) and restored[42][2:] == objects[42][2:]
+        assert restored[43] == objects[43]
+        check_native_floor(consumed, '--check-shade-spent13')
+        resaved = request(base, '/api/2/games/' + loaded['id'] + '/save', binary_response=True)
+        check_native_floor(resaved, '--check-shade-spent13')
+        assert request(base, '/api/2/games/' + loaded['id'] + '/scene')['operations'] == scene
+    finally:
+        stop_server(process)
+
+
 def check_north_thirteen(saved):
     turns = check_native_floor(saved, "--check-shade-north13")["turns"]
     assert [t["health"] for t in turns] == [2, 2, 0]
@@ -161,7 +208,9 @@ def check_scroll_descent():
             request(base, game + '/scene')
             state = request(base, game + '/move', {'action': 10})['state']
             assert (state['level'], state['clock'], state['health']) == (13, 14701, 2)
-            assert bag_contents(state) == bag_contents(picked)
+            # Reading is available on the generated Level 13 floor. All other properties persist.
+            assert not picked["bag"][0]["canUse"] and state["bag"][0]["canUse"]
+            assert bag_contents(state) == [dict(bag_contents(picked)[0], canUse=True)]
             frame = request(base, game + '/scene')['operations']
             arrival = request(base, game + '/save', binary_response=True)
             if second == 9:
@@ -277,6 +326,8 @@ def check_south_stairs():
     print(check_native_floor(fixture("live12"), "--check-shade-live12"))
     print(check_native_floor(fixture("live13"), "--check-shade-live13"))
     check_north_thirteen(fixture("live13"))
+    check_create_scroll(fixture("live13"))
+    check_create_scroll(fixture("live13"), south=True)
     print(check_native_floor(fixture("wraith12"), "--check-shade-wraith12"))
     check_wraith_landing(fixture("wraith12"))
     process, base = start_server()

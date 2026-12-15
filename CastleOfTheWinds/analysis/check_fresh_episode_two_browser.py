@@ -38,6 +38,19 @@ def run(package, folder, saved=None):
                 wait_for(lambda: browser.script("return !document.querySelector('#viewport').hidden"), 'Render saved floor')
                 message = browser.script("return document.querySelector('#message').textContent")
                 assert message == f'Loaded {path.name}.', message
+                if expected == 'create13':
+                    for tick in (14726, 14751, 14776):
+                        browser.click('css selector', '[data-action="5"]')
+                        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}' and
+                                 browser.script("return !document.querySelector('#save-character').disabled"), 'South corridor')
+                    browser.click('css selector', '#bag .use-item')
+                    wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Read scroll')
+                    state = visible_state(browser)
+                    assert state['level'] == 'Level 13' and state['clock'] == 'Clock 14876', state
+                    assert state['health'] == 'Health 2/11' and 'Scroll' not in state['bag'], state
+                    assert browser.script("return document.querySelector('#message').textContent") == 'You feel endangered!!'
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), state
                 if expected in ('south9', 'tile9'):
                     state = visible_state(browser)
                     position = 'Column 4, row 47' if expected == 'south9' else 'Column 1, row 55'
@@ -143,7 +156,7 @@ def run(package, folder, saved=None):
                     print('PASS Level 5 Firefox terrain and creature reload')
                     return descend_from_fifth(browser)
                 assert visible_state(browser) == expected
-                if expected['level'] in ('Level 4', 'Level 6', 'Level 7', 'Level 8', 'Level 9'):
+                if expected['level'] in ('Level 4', 'Level 6', 'Level 7', 'Level 8', 'Level 9', 'Level 13'):
                     print('PASS Firefox reload', expected)
                     return
                 # The real clock generates a different landing each run.

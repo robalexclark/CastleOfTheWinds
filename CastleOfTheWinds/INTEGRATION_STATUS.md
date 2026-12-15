@@ -2055,3 +2055,24 @@ Ten turns agree on position, health, tick, messages and map SHA-256.
 
 These are terminal gameplay regressions. They establish neither a
 surviving passage to Level 14 nor an exhaustive search for one.
+
+## Level 13 Create Traps scroll
+
+The captured scroll now exposes Use on normal-speed fresh Level 13
+when the placement planner can allocate traps. The Level 12 pickup
+still lacks a verified use path. Its original-game probe was stopped
+after two minutes without a result on the 254-object floor.
+
+On the Level 13 stair at (10,38), using the scroll leaves traps 5 and
+6. The White Wolf on the same tile completes two attacks in 100 ticks,
+ending at −7 HP. Three steps south, reading it places traps 1 and 8
+and leaves 2 HP at tick 14876. Both cases match CASTLE2 messages,
+map hash, trap kinds, health and time. The surviving case also matches
+the saved RNG. The native loader checks the emptied bag, the wolf on
+the northern trap and both trap records before and after C# restart.
+
+Firefox 162 on the self-contained Linux x64 preview used the bag button,
+downloaded the surviving save and reopened it in a fresh process.
+Its SHA-256 matched the API export at
+`94e60cfdd8e7a01d416d49c5d7d9c1de035f444a51c6fc0ebaf16481200a26e9`.
+The corridor ends to the south. This does not establish a path onward.
