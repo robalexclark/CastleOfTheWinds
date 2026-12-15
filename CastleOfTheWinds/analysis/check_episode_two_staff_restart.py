@@ -689,6 +689,8 @@ def check_eleven_layouts(healed, restart_server, check):
     layouts = [(f'1993-08-07T14:{22 + offset // 60:02}:{offset % 60:02}+00:00', x, y, 2, digest)
                for offset, x, y, digest in cases]
     layouts.extend([
+        ('2026-12-15T03:21:56Z', 38, 2, -2, 'b7b2129c311cfe41cd51c13381ed4fa63716989067bd096559018ee706e061b9'),
+        ('2026-12-15T02:53:08Z', 54, 17, 2, 'f0339a37499d99a8f7419c9cbee92fb2327895561ee1c21bc5c000077f119803'),
         ('2026-12-13T14:16:33+00:00', 22, 60, 2, '3bae962b7eb6a7f7ff5cac5f230fcc275792118ec1363f8255a918408ca17294'),
         ('2026-12-13T10:29:12+00:00', 38, 25, -8, 'a75cbdc44374e8594b1b07bdd7e15178793781ea7c7ac5ca01f36e97fe672b66'),
         ('2026-12-13T10:29:13+00:00', 21, 49, 2, 'c9b7c0511c6df096093ff210bccb13bfc14f150c915220dbc453bf43feb0d3bb'),
@@ -696,6 +698,7 @@ def check_eleven_layouts(healed, restart_server, check):
         ('2026-12-13T10:34:13+00:00', 37, 4, 0, '5b2142b50dda8115975312551b9c5f9fcccdcff3be94e75a72da7fef12c501a5'),
     ])
     deaths = {
+        (38, 2): ('Large Snake', 'bites you!'),
         (38, 25): ('Hill Giant', 'throws a boulder at you and hits!'),
         (38, 26): ('Hill Giant', 'throws a boulder at you and hits!'),
         (37, 4): ('Giant Rat', 'bites you!'),
@@ -711,6 +714,15 @@ def check_eleven_layouts(healed, restart_server, check):
             check(state, (11, x, y, 19151, health), digest, f'Killed by a {death[0]}' if death else None)
             frame = request(server, path + '/scene')['operations']
             assert frame
+            # CASTLE2 1088:03e0 on the managed landing, including the roster repaint.
+            native = {
+                (38, 2): (1391, '0ed1943f141855f688825e40ff10e1091701a0fa5fd734db8e4459eef935a261'),
+                (54, 17): (1374, 'b23c1e8624ad16facef41707693c56022bad437b3b5fae6192e8b0bf3ea9cfe1'),
+            }.get((x, y))
+            if native:
+                fields = ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'mirrored', 'patternOriginX', 'patternOriginY')
+                draws = [[op[key] for key in fields] for op in frame]
+                assert (len(draws), hashlib.sha256(json.dumps(draws, separators=(',', ':')).encode()).hexdigest()) == native
             if death:
                 assert result['message'] == f'The {death[0]} {death[1]}'
                 continue

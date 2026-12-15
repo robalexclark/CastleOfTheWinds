@@ -1705,3 +1705,21 @@ both saves and separately takes the southern stairs from the Level 8
 checkpoint. A system-clock run reached (41,17) at tick 10351 with 11 HP.
 The original loaded that download with 55 actors. This covers the stair
 transition and restart only.
+
+### Level 11 landing and death rendering
+
+Two Level 11 scenes refused by the published renderer now match the original
+1088:03e0 painter on the same managed states. At 2026-12-15T03:21:56Z a
+Large Snake kills the player on arrival. An actor on unexplored stairs at
+(37,4) needs a white backing and stair symbol before its icon. At
+2026-12-15T02:53:08Z the surviving landing exposes terrain 33 at (54,16).
+The regression checks all 1,391 and 1,374 operations respectively, and
+reloads the surviving save. All 60 Release layouts in the 02:53 UTC minute
+rendered, including ten deaths.
+
+The supplemental published check is now in
+`analysis/check_episode_two_live_eleven.py`. Pass the healed Level 10
+`depth-18276.sav` to run 12 system-clock samples. The script checks the
+scene for every arrival, reloads survivors and exits unsuccessfully if
+any sample fails. These samples can repeat layouts and are separate from
+the agreed gate.
