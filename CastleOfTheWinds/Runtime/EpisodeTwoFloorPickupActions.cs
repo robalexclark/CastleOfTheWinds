@@ -59,7 +59,9 @@ internal static class EpisodeTwoFloorPickupActions
         bool emptyBag = bagRecord != null && ItemStore.Word(bagRecord, 36) == 0 &&
             (ItemStore.Word(bagRecord, 38) == 1 ||
              ItemStore.Word(bagRecord, 38) == 0 && (bagRecord[9] & 0x40) == 0);
-        if (laterGeneratedLevel && (contents.Length != 1 || !emptyBag))
+        bool expandableBag = laterGeneratedLevel && data[0x4fce] == 0 && bagRecord != null &&
+            (bagRecord[9] & 0x40) == 0 && contents.Length == 1 && items.Record(contents[0]) is [not 18, ..];
+        if (laterGeneratedLevel && (contents.Length != 1 || !emptyBag && !expandableBag))
             throw new NotSupportedException("C2 level-six-to-twenty Get requires a single-item floor object and an empty one-slot bag.");
         List<string> messages = [];
         string? pickupName = null;
@@ -127,7 +129,7 @@ internal static class EpisodeTwoFloorPickupActions
         }
         else
         {
-            bool bagSupported = emptyBag || bagRecord != null && ItemStore.Word(bagRecord, 36) == 1 &&
+            bool bagSupported = emptyBag || expandableBag || bagRecord != null && ItemStore.Word(bagRecord, 36) == 1 &&
                 ItemStore.Word(bagRecord, 38) == 1 &&
                 EpisodeTwoTableItemNameRecovery.IsCapturedAmulet(items.Record(items.Contents(bag)[0]));
             if (contents.Length > 1)

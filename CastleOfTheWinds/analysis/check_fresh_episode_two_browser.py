@@ -110,13 +110,32 @@ def run(package, folder, saved=None):
                     assert state['health'] == 'Health 2/11', state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
-                if expected in ('create13', 'resist13'):
-                    for tick in (14726, 14751, 14776):
+                if expected == 'armor14':
+                    for step, action in enumerate((9, 5, 5, 5, 5), 1):
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {24776 + step * 25}', 'Return to armor')
+                    browser.click('css selector', '#get-items')
+                    wait_for(lambda: 'Suit of Rusty Armor' in visible_state(browser)['bag'], 'Pick up armor')
+                    state = visible_state(browser)
+                    assert 'Scroll' in state['bag'] and state['clock'] == 'Clock 24901', state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), state
+                if expected == 'create15':
+                    browser.click('css selector', '#bag .use-item')
+                    wait_for(lambda: visible_state(browser)['clock'] == 'Clock 24876', 'Read Create Traps')
+                    state = visible_state(browser)
+                    assert 'Scroll' not in state['bag'] and state['health'] == 'Health -3/11', state
+                    assert browser.script("return document.querySelector('#save-character').disabled")
+                    print('PASS Level 15 fatal Create Traps', state)
+                    return
+                if expected in ('create13', 'resist13', 'resist15'):
+                    landing = expected == 'resist15'
+                    for tick in (() if landing else (14726, 14751, 14776)):
                         browser.click('css selector', '[data-action="5"]')
                         wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}' and
                                  browser.script("return !document.querySelector('#save-character').disabled"), 'South corridor')
-                    if expected == 'resist13':
-                        for spell, tick in [('Fear', 14826), ('Acid', 14876)]:
+                    if expected in ('resist13', 'resist15'):
+                        for spell, tick in [('Fear', 24826 if landing else 14826), ('Acid', 24876 if landing else 14876)]:
                             browser.click('css selector', f'[aria-label="Cast Resist {spell}"]')
                             wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}' and
                                      browser.script("return !document.querySelector('#save-character').disabled"), spell)
@@ -125,10 +144,11 @@ def run(package, folder, saved=None):
                         browser.click('css selector', '#bag .use-item')
                         wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Read scroll')
                     state = visible_state(browser)
-                    assert state['level'] == 'Level 13' and state['clock'] == 'Clock 14876', state
-                    assert state['health'] == 'Health 2/11', state
-                    if expected == 'resist13':
-                        assert state['mana'] == 'Mana 9/5' and 'Scroll' in state['bag'], state
+                    assert state['level'] == ('Level 15' if landing else 'Level 13'), state
+                    assert state['clock'] == ('Clock 24876' if landing else 'Clock 14876'), state
+                    assert state['health'] == ('Health 11/11' if landing else 'Health 2/11'), state
+                    if expected in ('resist13', 'resist15'):
+                        assert state['mana'] == ('Mana 7/5' if landing else 'Mana 9/5') and 'Scroll' in state['bag'], state
                     else:
                         assert 'Scroll' not in state['bag'], state
                         assert browser.script("return document.querySelector('#message').textContent") == 'You feel endangered!!'

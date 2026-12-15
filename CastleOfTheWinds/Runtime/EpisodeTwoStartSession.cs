@@ -7671,8 +7671,9 @@ public sealed class EpisodeTwoStartSession
             if (storyPage != 0) throw new NotSupportedException("Continue the story before getting floor items.");
             if (pendingClairvoyanceTarget || pendingLightTarget || pendingMagicArrowTarget) throw new NotSupportedException("Choose a map tile for the pending target first.");
             _ = ReadState();
-            var items = new ItemStore(world, image);
-            var result = EpisodeTwoFloorPickupActions.Run(world, items, image);
+            var staged = CloneWorld(world);
+            var items = new ItemStore(staged, image);
+            var result = EpisodeTwoFloorPickupActions.Run(staged, items, image);
             world = WithRetainedMapRecords(result.World, items);
             return new(ReadState(), result.Messages);
         }

@@ -434,6 +434,37 @@ def check_east_fourteen(saved):
     assert hashlib.sha256(stairs).hexdigest() == "046aedd6cfd3de159c2e6a7f8734e75de2f39a70bbd281ed0ae8268709261edf"
 
 
+def check_armor_return(saved):
+    process, base = start_server()
+    try:
+        loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
+        game = '/api/2/games/' + loaded['id']
+        for action in (9, 5, 5, 5, 5):
+            request(base, game + '/scene')
+            state = request(base, game + '/move', {'action': action})['state']
+        assert [o['name'] for o in state['ground']] == ['Suit of Rusty Armor']
+        native = check_native_floor(request(base, game + '/save', binary_response=True), '--check-shade-armor14')
+        result = request(base, game + '/items/get', {})
+        assert result['messages'] == ['Suit of Rusty Armor']
+        state = result['state']
+        assert state['clock'] == 24901 and not state['ground']
+        assert [o['name'] for o in state['bag']] == ['A Scroll', 'Suit of Rusty Armor']
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == native['map']
+        picked = request(base, game + '/save', binary_response=True)
+        assert check_native_floor(picked, '--check-shade-picked14')['map'] == native['map']
+    finally:
+        stop_server(process)
+    process, base = start_server()
+    try:
+        loaded = request(base, '/api/2/games/load', picked, 'application/octet-stream')
+        assert not loaded['state']['ground']
+        assert [o['name'] for o in loaded['state']['bag']] == ['A Scroll', 'Suit of Rusty Armor']
+        again = request(base, '/api/2/games/' + loaded['id'] + '/save', binary_response=True)
+        assert check_native_floor(again, '--check-shade-picked14')['map'] == native['map']
+    finally:
+        stop_server(process)
+
+
 def check_white_dragons(saved):
     for route, age, hp, tick in (("north15", "Old", -6, 24851), ("east15", "Young", 0, 25301)):
         turns = check_native_floor(saved, "--check-shade-" + route)["turns"]
@@ -543,6 +574,7 @@ def check_south_stairs():
     print(check_native_floor(fixture("live14"), "--check-shade-live14"))
     print(check_native_floor(fixture("live15"), "--check-shade-live15"))
     check_white_dragons(fixture("live15"))
+    check_armor_return(fixture("live15"))
     check_east_fourteen(fixture("live14"))
     check_west_twelve(fixture("live12"))
     check_north_thirteen(fixture("live13"))

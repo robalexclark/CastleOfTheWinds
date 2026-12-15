@@ -2230,3 +2230,21 @@ Reading the scroll creates traps 17 and 4 and consumes the scroll.
 The Old White Dragon kills the character at tick 24876 with −3 HP.
 These checks used the Release HTTP server. A surviving route through
 Level 15 remains open.
+
+## Packaged spell use and the Level 14 armor return
+
+Firefox 162 cast Resist Fear then Resist Acid on the Level 15 landing.
+The original loader and a fresh packaged process restored both effects
+and 7/5 mana from SHA-256
+`c8984316d0a8cf07c1ae9f955e5476ffd53ef356ff744e0554e4ccb72845f461`.
+Reading the scroll separately produced the expected death at −3 HP.
+
+Returning upstairs and walking south four steps reaches a Suit of Rusty
+Armor. CASTLE2 Get expands the bag from one slot to three and retains
+the scroll. The C# pickup now stages changes before committing them.
+Fresh characters on Levels 6–20 can add a single supported noncurrency
+item to an expandable bag. The armor case verifies both records and
+their order with the original loader before and after C# restart.
+Packaged Firefox restored both items at (16,54), tick 24901. Its save
+matches the API download, SHA-256
+`25f2f5e1b4fa3df9ca070bedaee64af1a55bc6bdc2a0035a972847b93f1725ab`.
