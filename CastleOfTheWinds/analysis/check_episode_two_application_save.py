@@ -65,6 +65,8 @@ SHADE_TURNS = {
     "--check-shade-thief10": (6,) + (7,) * 7,
     "--check-shade-lizard10": (7, 7),
     "--check-shade-acid10": (5, 5),
+    "--check-shade-east11": (4, 3, 3, 4, 3, 3),
+    "--check-shade-live11": (1, 1, 1, 1),
     "--check-shade-stair11": tuple(map(int, "444455556666444444443333447677737777373752737516886")),
     "--check-shade-shadow10": (2,) * 6 + (1,) * 3,
     "--check-shade-ogre10": (42, 42, 42),
@@ -117,6 +119,8 @@ SHADE_SIX = {
     "--check-shade-room11": (11, 2, 18, 5, 11751, 85),
     "--check-shade-passage11": (11, 22, 17, 5, 11751, 81),
     "--check-shade-slime11": (11, 28, 28, 2, 11751, 81),
+    "--check-shade-east11": (11, 55, 4, 5, 11751, 79),
+    "--check-shade-live11": (11, 55, 4, 5, 11751, 79),
     "--check-shade-mirror11": (11, 29, 21, 5, 11751, 80),
     "--check-shade-arrival11": (11, 62, 54, 5, 11751, 80),
     "--check-shade-shadow10": (10, 28, 27, 8, 10401, 73),
@@ -1682,6 +1686,10 @@ run_code = '''        if C2_WRITER_PROBE:
                             actions = SHADE_TURNS[FRESH_CASE]
                         elif FRESH_CASE == "--check-shade-north5":
                             seen = SHADE_POTIONS["--check-shade-heal5"][1]
+                            actions = SHADE_TURNS[FRESH_CASE]
+                        elif FRESH_CASE in ("--check-shade-live11", "--check-shade-east11"):
+                            # CASTLE2 1088:03e0 on the Level 11 Firefox download.
+                            seen = {(4, 52)}
                             actions = SHADE_TURNS[FRESH_CASE]
                         elif FRESH_CASE in SHADE_TURNS:
                             # Seen bits from original 1088:03e0 at the Level 6 landing.

@@ -142,9 +142,12 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level == 10 && actor.Length == 42 && actor[1] == 16 && actor[18] == 2 &&
         actor[34..] is [4, 0, 0, 0x52, 4, 0, 0, 0x81];
 
+    internal static bool IsHillGiant(ReadOnlySpan<byte> actor) =>
+        actor.Length == 42 && actor[18] == 2 && actor[1] == 23 && actor[34..] is [4, 0, 0, 0x81, 4, 0x3b, 0, 0x81];
+
     internal static bool SupportsFreshLevelTenMelee(ushort level, ReadOnlySpan<byte> actor) =>
         level == 10 && (IsViper(actor) || IsTunnelWight(actor) || EpisodeTwoCreatureAttackActions.SupportsLevelSixTroll(actor) ||
-        actor.Length == 42 && actor[18] == 2 && actor[1] == 23 && actor[34..] is [4, 0, 0, 0x81, 4, 0x3b, 0, 0x81] ||
+        IsHillGiant(actor) ||
         actor.Length == 38 && actor[18] == 1 &&
         (actor[1] == 83 && actor[34..] is [4, 0, 0, 0x41] ||
          actor[1] == 104 && actor[34..] is [2, 0x2a, 0, 0x81] ||
@@ -408,7 +411,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool levelFiveCapturedMeleeRecord = SupportsLevelFiveCapturedMeleeRecords(level, actor);
         bool levelNineCreature = SupportsLevelNineCreature(level, actor);
         bool freshTenTarget = data[0x4fce] == 0 && SupportsFreshLevelTenMelee(level, actor);
-        bool freshDeepTarget = data[0x4fce] == 0 && (SupportsFreshLevelTwelveOrThirteenMelee(level, actor) ||
+        bool freshDeepTarget = data[0x4fce] == 0 && (level == 11 && IsHillGiant(actor) || SupportsFreshLevelTwelveOrThirteenMelee(level, actor) ||
             level is 9 or 13 && IsBrownBear(actor) || level is 14 or 16 && IsCarrionCreeper(actor) || level is 13 or 16 && IsEerieGhost(actor) ||
             SupportsFreshLevelEighteenMelee(level, actor) || SupportsFreshLevelNineteenMelee(level, actor) ||
             SupportsReturningHornedDevil(level, actor) || SupportsNecromancer(level, actor) || SupportsFireElemental(level, actor) || SupportsFireGiant(level, actor) || SupportsSurtur(level, actor) || SupportsAbyssWraith(level, actor) || SupportsAbyssFiend(level, actor) || SupportsFreshDeepDragon(level, actor));

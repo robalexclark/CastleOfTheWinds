@@ -1932,3 +1932,25 @@ save load. Second 28 also exercises terrain 10. Second 33 exercises
 the adjacent Slime attack, acid message and restart at 2 HP.
 The original loader accepts these saves. Native generation, attack
 and drawing parity for these arrivals remain unverified.
+
+### Two branches from the Firefox Level 11 download
+
+`shade-live11.sav.gz` holds the unmodified (4,55) download. CASTLE2
+1088:03e0 marks the actor at (4,52) seen. The four north inputs now
+match the original through the Hill Giant miss, hit and fatal boulder
+at tick 11901 (-6 HP). The six inputs 433433 instead reach (10,57)
+with 5 HP at the same tick. Both regressions compare each map, message,
+position, HP and clock, plus surviving random states.
+
+When all map slots are in use, a wandering actor sharing a pile may
+need repeated draws before finding a destination. Native 1078:36ab
+drew 18 times from (58,9) at tick 11901. The fresh Level 11 retry
+limit is 32 failed allocations for species 10, 98 and 126 to bound
+work if every available destination needs another slot. This limit
+is a port safeguard.
+
+Firefox 162 repeated the eastern branch on the Linux x64 package and
+reopened its download. CASTLE2 loaded 79 actors from save SHA-256
+`2f6dd225220a42a646db80ff64cdfc4a45ebf80828ddaef051cfb95142e57987`.
+The stair graphic at (10,57) has no descriptor connection. The two
+recorded Level 12 links are at (59,46) and (26,25).

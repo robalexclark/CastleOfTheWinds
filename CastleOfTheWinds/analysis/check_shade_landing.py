@@ -146,6 +146,15 @@ def check_south_stairs():
             finally:
                 stop_server(process)
 
+    live = fixture("live11")
+    turns = check_native_floor(live, "--check-shade-live11")["turns"]
+    assert [(t["clock"], t["health"]) for t in turns] == [(11776, 5), (11801, 5), (11851, 5), (11901, -6)]
+    replay_turns(live, turns)
+
+    turns = check_native_floor(live, "--check-shade-east11")["turns"]
+    assert tuple(turns[-1][k] for k in ("x", "y", "health", "clock")) == (10, 57, 5, 11901)
+    replay_turns(live, turns)
+
     mirror = fixture("mirror11")
     print(check_native_floor(mirror, "--check-shade-mirror11"))
     process, base = start_server()

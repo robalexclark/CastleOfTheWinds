@@ -3692,6 +3692,7 @@ public sealed class EpisodeTwoStartSession
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshLevelNineteenMelee(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshLevelEighteenMelee(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshLevelTwelveOrThirteenMelee(Word(data, 0x96), targetRecord) ||
+                    Word(data, 0x96) == 11 && data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.IsHillGiant(targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshLevelTenMelee(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelSevenBandit(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshSixOpponent(Word(data, 0x96), targetRecord) ||
@@ -5390,7 +5391,7 @@ public sealed class EpisodeTwoStartSession
                      stairArrival && Word(data, 0x96) == 18 && data[0x4fce] <= 1 && actor[1] is 23 or 132 && (actor[10] & 1) == 0 ||
                      stairArrival && Word(data, 0x96) is 11 or 12 or 14 or 16 or 17 && data[0x4fce] == 0 && actor[1] is 0 or 5 or 22 or 23 or 118 ||
                      Word(data, 0x96) is 19 or 22 && data[0x4fce] == 1 && actor[1] == 22 && (actor[10] & 1) != 0 ||
-                     Word(data, 0x96) is 9 or 10 or 12 && data[0x4fce] == 0 && actor[1] == 22 && (actor[10] & 1) != 0))
+                     Word(data, 0x96) is 9 or 10 or 11 or 12 && data[0x4fce] == 0 && actor[1] == 22 && (actor[10] & 1) != 0))
             {
                 // Inactive arrivals and the Abyss Fiend synchronize to the floor clock.
                 if ((actor[10] & 1) == 0 || !stairArrival && actor[1] == 121) ItemStore.Put32(actor, 14, now);
@@ -5545,7 +5546,7 @@ public sealed class EpisodeTwoStartSession
                  Word(data, 0x96) is 26 or 27 && data[0x4fce] == 0 && actor[1] == 5 ||
                  data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), actor) ||
                  Word(data, 0x96) == 21 && data[0x4fce] == 0 && actor[1] == 121 && actor.Length == 42 && Word(actor, 24) == ushort.MaxValue ||
-                 (Word(data, 0x96), data[0x4fce]) is (9 or 10 or 12, 0) or (19, 1) && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 ||
+                 (Word(data, 0x96), data[0x4fce]) is (9 or 10 or 11 or 12, 0) or (19, 1) && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 ||
                  Word(data, 0x96) == 17 && data[0x4fce] == 0 && actor[1] == 23 && actor.Length == 42 && actor[18] == 2 ||
                  Word(data, 0x96) == 18 && data[0x4fce] == 0 && actor[1] is 23 or 132 && actor.Length == 42 && actor[18] == 2 ||
                  actor[1] == 23 && (coldStartConnector && Word(data, 0x96) == 9 ||
@@ -7152,7 +7153,7 @@ public sealed class EpisodeTwoStartSession
                 if (!discardSource && stagedWorld.MapObjects.Count == byte.MaxValue)
                 {
                     allocationBlocked = true;
-                    if (!retryWander || ++blockedWanders >= 8) Delay();
+                    if (!retryWander || ++blockedWanders >= (Word(data, 0x96) == 11 ? 32 : 8)) Delay();
                     return true;
                 }
                 return RelocateGeneratedActorToEmptyCell(data, stagedWorld, items, actor, destination);
@@ -7586,7 +7587,7 @@ public sealed class EpisodeTwoStartSession
                 }
                 else if (actor[21] == 0xff || handlerOriginRequestsRandomMove)
                 {
-                    retryWander = Word(data, 0x96) == 12 && data[0x4fce] == 0 && actor[1] == 80;
+                    retryWander = data[0x4fce] == 0 && (Word(data, 0x96), actor[1]) is (12, 80) or (11, 10 or 98 or 126);
                     destination = null;
                     for (int attempt = 0; attempt < 3; attempt++)
                     {
