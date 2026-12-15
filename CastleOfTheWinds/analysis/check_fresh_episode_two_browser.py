@@ -38,8 +38,11 @@ def run(package, folder, saved=None):
                 wait_for(lambda: browser.script("return !document.querySelector('#viewport').hidden"), 'Render saved floor')
                 message = browser.script("return document.querySelector('#message').textContent")
                 assert message == f'Loaded {path.name}.', message
-                if expected in ('alt15', 'fall18', 'stairs18', 'stairs19', 'fall22', 'stairs23', 'safe23'):
-                    if expected == 'safe23':
+                if expected in ('alt15', 'fall18', 'stairs18', 'stairs19', 'fall22', 'stairs23', 'safe23', 'east24'):
+                    if expected == 'east24':
+                        actions = (3,)
+                        level, tick = 'Level 24', 'Clock 28676'
+                    elif expected == 'safe23':
                         actions = map(int, '345544566667')
                         level, tick = 'Level 23', 'Clock 28626'
                     elif expected == 'stairs23':
@@ -69,7 +72,7 @@ def run(package, folder, saved=None):
                         except TimeoutError as error:
                             raise AssertionError((before, browser.script("return document.querySelector('#message').textContent"))) from error
                     state = visible_state(browser)
-                    hp = {"safe23": 10, "stairs23": 2, "fall22": 9}.get(expected, 11)
+                    hp = {"east24": 10, "safe23": 10, "stairs23": 2, "fall22": 9}.get(expected, 11)
                     assert (state["level"], state["clock"], state["health"]) == (level, tick, f"Health {hp}/11"), state
                     if expected in ('fall18', 'fall22'):
                         assert browser.script("return document.querySelector('#message').textContent") == 'You fall through a trap door!'
@@ -120,14 +123,14 @@ def run(package, folder, saved=None):
                     assert state['position'] == position and state['health'] == health, state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
-                if expected in ('descend14', 'descend15', 'descend19', 'descend20', 'descend24', 'safe24'):
-                    level, tick = {'descend14': (14, 17251), 'descend15': (15, 24776), 'descend19': (19, 27526), 'descend20': (20, 27676), 'descend24': (24, 28626), 'safe24': (24, 28651)}[expected]
+                if expected in ('descend14', 'descend15', 'descend19', 'descend20', 'descend24', 'safe24', 'descend25'):
+                    level, tick = {'descend14': (14, 17251), 'descend15': (15, 24776), 'descend19': (19, 27526), 'descend20': (20, 27676), 'descend24': (24, 28626), 'safe24': (24, 28651), 'descend25': (25, 28701)}[expected]
                     browser.click('css selector', '[data-action="10"]')
                     wait_for(lambda: browser.script("return !document.querySelector('#new-character').disabled"), f'Level {level} descent')
                     state = visible_state(browser)
                     assert state['level'] == f'Level {level}' and state['clock'] == f'Clock {tick}', (state, browser.script("return document.querySelector('#message').textContent"))
                     assert state['mana'] == 'Mana 3/5', state
-                    assert (state['bag'] == 'Empty' if level == 24 else 'Scroll' in state['bag']), state
+                    assert (state['bag'] == 'Empty' if level >= 24 else 'Scroll' in state['bag']), state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
                 if expected in ('secret13', 'stairs13'):
@@ -336,7 +339,7 @@ def run(package, folder, saved=None):
                     print('PASS Level 5 Firefox terrain and creature reload')
                     return descend_from_fifth(browser)
                 assert visible_state(browser) == expected
-                if expected['level'] in ('Level 4', 'Level 6', 'Level 7', 'Level 8', 'Level 9', 'Level 12', 'Level 13', 'Level 14', 'Level 15', 'Level 18', 'Level 19', 'Level 20', 'Level 22', 'Level 23', 'Level 24'):
+                if expected['level'] in ('Level 4', 'Level 6', 'Level 7', 'Level 8', 'Level 9', 'Level 12', 'Level 13', 'Level 14', 'Level 15', 'Level 18', 'Level 19', 'Level 20', 'Level 22', 'Level 23', 'Level 24', 'Level 25'):
                     print('PASS Firefox reload', expected)
                     return
                 # The real clock generates a different landing each run.

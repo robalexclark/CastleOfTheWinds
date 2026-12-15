@@ -5394,7 +5394,7 @@ public sealed class EpisodeTwoStartSession
                      actor[1] is 22 or 23 && Word(actor, 10) == 15 && Word(actor, 24) == ushort.MaxValue)
                 continue;
             else if (stairArrival && data[0x4fce] == 0 && due >= now &&
-                     (Word(data, 0x96), actor[1]) is (19, 118 or 121) or (20, 22 or 23 or 118) or (22, 23 or 121) or (23, 5 or 23) or (24, 5 or 22 or 23 or 118 or 121) &&
+                     (Word(data, 0x96), actor[1]) is (19, 118 or 121) or (20, 22 or 23 or 118) or (22, 23 or 121) or (23, 5 or 23) or (24, 5 or 22 or 23 or 118 or 121) or (25, 118 or 121) &&
                      (Word(actor, 10) is 14 or 0x10e || actor[1] is 5 or 118 or 121 && Word(actor, 10) == 15) && Word(actor, 24) == ushort.MaxValue)
                 ItemStore.Put32(actor, 14, now);
             else if (due >= now && (levelTenArrival && actor[1] is 22 or 23 or 96 ||
@@ -5555,7 +5555,7 @@ public sealed class EpisodeTwoStartSession
                     actor[1] == 134 && actor.AsSpan(34) is [12, 0, 0, 0x61, 6, 0x3d, 0, 0xa1] ||
                  Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] is 21 or 131 ||
                  Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] == 118 && actor[0] == 14 && actor[27] == 0 ||
-                 Word(data, 0x96) is 26 or 27 && data[0x4fce] == 0 && actor[1] == 5 ||
+                 Word(data, 0x96) is 24 or 26 or 27 && data[0x4fce] == 0 && actor[1] == 5 ||
                  data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), actor) ||
                  Word(data, 0x96) == 21 && data[0x4fce] == 0 && actor[1] == 121 && actor.Length == 42 && Word(actor, 24) == ushort.MaxValue ||
                  (Word(data, 0x96), data[0x4fce]) is (9 or 10 or 11 or 12, 0) or (19, 1) && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 ||
@@ -6057,7 +6057,7 @@ public sealed class EpisodeTwoStartSession
              !(Word(data, 0x96) == 14 && Word(actor, 10) is 14 or 0x10e && Word(actor, 24) == ushort.MaxValue &&
                (data[0x4fce] == 1 && actor[1] is 0 or 118 || data[0x4fce] == 0 && actor[1] == 0 && actor.Length == 38)) &&
              !(Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] == 131 && ItemStore.Read32(actor, 14) < now) &&
-             !(Word(data, 0x96) is 26 or 27 && data[0x4fce] == 0 && actor[1] == 5 && ItemStore.Read32(actor, 14) < now) &&
+             !(Word(data, 0x96) is 24 or 26 or 27 && data[0x4fce] == 0 && actor[1] == 5 && ItemStore.Read32(actor, 14) < now) &&
              !(data[0x4fce] == 0 && ItemStore.Read32(actor, 14) < now && EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), actor)) &&
              !(Word(data, 0x96) == 24 && data[0x4fce] == 0 && actor[1] == 135 && ItemStore.Read32(actor, 14) < now) &&
              !(Word(data, 0x96) == 18 && data[0x4fce] == 0 && actor[1] is 23 or 132 && actor.Length == 42) &&

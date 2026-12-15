@@ -534,9 +534,13 @@ def check_deep_arrivals():
     turns = check_native_floor(live, "--check-shade-stairs23")["turns"]
     assert turns[2]["messages"] == ["The Fire Elemental burns you!"]
     burned = replay_turns(live, turns)
+    arrival = gzip.decompress((fixtures / "shade-healthy24.sav.gz").read_bytes())
+    east = replay_turns(arrival, check_native_floor(arrival, "--check-shade-east24")["turns"])
     for turn in json.loads((fixtures / "shade-arrivals.json").read_text()):
         level = turn["nativeLevel"]
-        if level == 24:
+        if level == 25:
+            saved = east
+        elif level == 24:
             saved = healthy if turn["health"] == 10 else burned
         else:
             saved = gzip.decompress((fixtures / f"shade-down{level-1}.sav.gz").read_bytes())

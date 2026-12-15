@@ -10,7 +10,7 @@ coverage; its counts are not a percentage completion estimate for the game.
 | --- | --- | --- |
 | Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
 | Episode II import | Prepared native page 15 import through Level 23 and restart | Level 23 traversal onward and deep imported saves |
-| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 24 via the Level 22 scroll and Level 23 stairs, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
+| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 25 via the Level 22 scroll and Level 23 stairs, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Self-contained Linux x64 preview, both episodes in Firefox with searchable offline help | Complete campaign validation |
 
@@ -2384,3 +2384,14 @@ Firefox reloaded the alternate route on Level 24 at (53,3), tick 28651,
 10/11 HP and 3/5 mana, SHA-256
 `5b3c394e594bda9715b820004631a0e0a62a0aeb317987113319e778a92ffd2d`.
 The east step toward the stairs refused the due turn of species 5.
+
+### Level 25 arrival
+
+The east step to (54,3) advances the Level 24 Necromancer from (4,33)
+to (5,33). The Firefox stair download and the post-render command replay
+have identical bytes. CASTLE2 loading that save gives (47,5) at fixed
+DOS time 14:22:00 on 1993-08-07. The Level 25 map, RNG and six selected
+arrival clocks match and the save survives a fresh process.
+The packaged Firefox live-clock arrival reloaded at (17,22), tick
+28701, with 10/11 HP and 3/5 mana. Download SHA-256 is
+`3f4d844294eb244373ae0277da49fb6783a3647fbbe79b153c8cda037f0586a7`.
