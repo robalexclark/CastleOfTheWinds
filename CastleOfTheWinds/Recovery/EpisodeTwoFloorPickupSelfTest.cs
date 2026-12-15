@@ -619,14 +619,15 @@ public static class EpisodeTwoFloorPickupSelfTest
                 bool refused = false;
                 try { _ = session.Pickup(); }
                 catch (NotSupportedException ex) when (ex.Message.Contains("admission", StringComparison.Ordinal)) { refused = true; }
-                var unchangedRecords = new ItemStore(world, image).Records;
-                Require(refused && data.AsSpan().SequenceEqual(before) && unchangedRecords.Count == beforeRecords.Count &&
+                var unchangedRecords = new ItemStore(session.World, image).Records;
+                Require(refused && session.World.Player.Data.AsSpan().SequenceEqual(before) && unchangedRecords.Count == beforeRecords.Count &&
                         beforeRecords.All(pair => unchangedRecords.TryGetValue(pair.Key, out byte[]? record) && record.AsSpan().SequenceEqual(pair.Value)),
                     $"C2 level-twelve floor Get {trace.GetProperty("name").GetString()} did not refuse unsupported container admission unchanged.");
                 CompareRecords(unchangedRecords, trace.GetProperty("after").GetProperty("allocations"));
                 continue;
             }
             var pickup = session.Pickup(); world = session.World;
+            data = world.Player.Data;
             JsonElement after = trace.GetProperty("after"); byte[] expected = Convert.FromHexString(after.GetProperty("dataSegment").GetString()!);
             Require(pickup.Messages.SequenceEqual(nativeMessages) && pickup.State.Ground.Length == 0 &&
                     pickup.State.Bag.Any(item => item.Name == nativeMessages[0]) && pickup.State.Level == level &&
@@ -689,14 +690,15 @@ public static class EpisodeTwoFloorPickupSelfTest
                 bool refused = false;
                 try { _ = session.Pickup(); }
                 catch (NotSupportedException ex) when (ex.Message.Contains("admission", StringComparison.Ordinal)) { refused = true; }
-                var unchangedRecords = new ItemStore(world, image).Records;
-                Require(refused && data.AsSpan().SequenceEqual(before) && unchangedRecords.Count == beforeRecords.Count &&
+                var unchangedRecords = new ItemStore(session.World, image).Records;
+                Require(refused && session.World.Player.Data.AsSpan().SequenceEqual(before) && unchangedRecords.Count == beforeRecords.Count &&
                         beforeRecords.All(pair => unchangedRecords.TryGetValue(pair.Key, out byte[]? record) && record.AsSpan().SequenceEqual(pair.Value)),
                     $"C2 level-twelve floor Get {trace.GetProperty("name").GetString()} did not refuse unsupported container admission unchanged.");
                 CompareRecords(unchangedRecords, trace.GetProperty("after").GetProperty("allocations"));
                 continue;
             }
             var pickup = session.Pickup(); world = session.World;
+            data = world.Player.Data;
             JsonElement after = trace.GetProperty("after"); byte[] expected = Convert.FromHexString(after.GetProperty("dataSegment").GetString()!);
             byte expectedFloorIndex = expected[cell];
             Require(pickup.Messages.SequenceEqual(nativeMessages) && pickup.State.Ground.Length == 0 &&
@@ -756,14 +758,15 @@ public static class EpisodeTwoFloorPickupSelfTest
                 bool refused = false;
                 try { _ = session.Pickup(); }
                 catch (NotSupportedException ex) when (ex.Message.Contains("admission", StringComparison.Ordinal)) { refused = true; }
-                var unchangedRecords = new ItemStore(world, image).Records;
-                Require(refused && data.AsSpan().SequenceEqual(before) && unchangedRecords.Count == beforeRecords.Count &&
+                var unchangedRecords = new ItemStore(session.World, image).Records;
+                Require(refused && session.World.Player.Data.AsSpan().SequenceEqual(before) && unchangedRecords.Count == beforeRecords.Count &&
                         beforeRecords.All(pair => unchangedRecords.TryGetValue(pair.Key, out byte[]? record) && record.AsSpan().SequenceEqual(pair.Value)),
                     $"C2 level-twelve floor Get {trace.GetProperty("name").GetString()} did not refuse unsupported container admission unchanged.");
                 CompareRecords(unchangedRecords, trace.GetProperty("after").GetProperty("allocations"));
                 continue;
             }
             var pickup = session.Pickup(); world = session.World;
+            data = world.Player.Data;
             JsonElement after = trace.GetProperty("after"); byte[] expected = Convert.FromHexString(after.GetProperty("dataSegment").GetString()!);
             byte expectedFloorIndex = expected[cell];
             Require(pickup.Messages.SequenceEqual(nativeMessages) && pickup.State.Ground.Length == 0 &&
@@ -838,14 +841,15 @@ public static class EpisodeTwoFloorPickupSelfTest
                 bool refused = false;
                 try { _ = session.Pickup(); }
                 catch (NotSupportedException ex) when (!string.IsNullOrWhiteSpace(ex.Message)) { refused = true; }
-                var unchanged = new ItemStore(world, image).Records;
-                Require(refused && data.AsSpan().SequenceEqual(before) && unchanged.Count == beforeRecords.Count &&
+                var unchanged = new ItemStore(session.World, image).Records;
+                Require(refused && session.World.Player.Data.AsSpan().SequenceEqual(before) && unchanged.Count == beforeRecords.Count &&
                         beforeRecords.All(pair => unchanged.TryGetValue(pair.Key, out byte[]? record) && record.AsSpan().SequenceEqual(pair.Value)),
                     $"C2 deep floor Get {trace.GetProperty("name").GetString()} refusal changed state or did not explain the unsupported admission.");
                 CompareRecords(unchanged, trace.GetProperty("after").GetProperty("allocations"));
                 continue;
             }
             var pickup = session.Pickup(); world = session.World;
+            data = world.Player.Data;
             JsonElement after = trace.GetProperty("after");
             byte[] expected = Convert.FromHexString(after.GetProperty("dataSegment").GetString()!);
             byte expectedFloorIndex = expected[cell];
