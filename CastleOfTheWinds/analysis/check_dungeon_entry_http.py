@@ -3665,6 +3665,15 @@ def finish_public_part_one(prefix,state):
     else:
         state=collect_floor_healing(prefix,state,20)
     if state['deathReason'] or state['area']!=20:return blocked('death while collecting Level20 healing before Hrungnir')
+    # Heal an injured return before selecting targets. The previous approach already used its retry.
+    if (game_id in final_floor_retreat_resume_attempted and game_id in final_floor_reentry_attempted and
+            game_id in final_floor_refresh_attempted and game_id in final_floor_boss_health and
+            game_id not in final_floor_shield_recovery_attempted and state['health']*4<state['maximumHealth']*3):
+        final_floor_shield_recovery_attempted.add(game_id)
+        state=retreat_final_floor_for_recovery(prefix,state)
+        if state is None:state=request(prefix)['state']
+        if state['deathReason'] or state['area']!=20 or not final_floor_resources_ready(state):
+            return blocked('injured Level20 return did not recover enough for Hrungnir')
     scene=request(prefix+'/scene')['scene']
     records=http_request('/__dev/games/'+game_id+'/step-state')['state']['records']
     hrungnir_targets={}

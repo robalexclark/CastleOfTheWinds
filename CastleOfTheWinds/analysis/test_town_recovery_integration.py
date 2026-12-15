@@ -1686,6 +1686,28 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             self.assertIsNone(finish('/api/games/test',player))
         self.assertEqual((calls,used),(['recover'],{'test'}))
 
+        # area20-volley-escape POST 1442. Both returns were used before the injured landing.
+        player=dict(player,health=21,maximumHealth=36,mana=14,maximumMana=21)
+        used.clear();calls.clear()
+        def heal(prefix,state):
+            calls.append('heal')
+            player.update(x=43,y=27,health=36,mana=12)
+            return player
+        def approach(prefix,point,*args,**kwargs):
+            self.assertEqual((player['health'],player['mana']),(36,12))
+            self.assertEqual(point,(32,40))
+            raise StopIteration('engage')
+        def scene(path):
+            if not path.endswith('/scene'):return dict(state=player)
+            return dict(scene=dict(width=64,height=64,objects=[
+                dict(position=dict(x=32 if calls else 38,y=40),state=[60,96,0,0])]))
+        finish.__globals__.update(request=scene,retreat_final_floor_for_recovery=heal,
+            final_floor_retreat_resume_attempted={'test'},final_floor_boss_health={'test':90},
+            http_request=lambda *a:dict(state=dict(records={'24636':'104a5a005a00'})),
+            nearest_campaign_target_order=lambda points,*a:list(points),approach_target=approach)
+        with self.assertRaisesRegex(StopIteration,'engage'):finish('/api/games/test',player)
+        self.assertEqual((calls,used),(['heal'],{'test'}))
+
     def test_recorded_unshielded_boss_stop_has_one_bounded_recovery(self):
         with gzip.open(Path(__file__).with_name('fixtures')/'area20-shield-recovery-stop.json.gz','rt') as f:
             capture=json.load(f)

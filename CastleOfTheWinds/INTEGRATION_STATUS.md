@@ -257,6 +257,16 @@ the player to 36 HP with 12 mana at (43,27), enough for engagement but
 the re-entry allowance was spent. One load and 458 gameplay commands
 ended without a winner. Both diagnostic directories have SHA-256 manifests.
 
+The injured return at POST 1442 now uses its one remaining recovery
+before targeting. Replaying the landing and healed scene with the
+transition mocked selected Hrungnir at (8,39) without another retry.
+The independent `area20-return-6fbac4e9` diagnostic had healthy landings.
+POST 1414 restored two mana in 39,000 ticks, lost Shield and allowed
+Hrungnir to heal from 79 to 85 HP. He fully recovered before the next
+fight. The second volley left him at 78 HP. After one load and 542
+gameplay commands the player could not leave Level 20 at (15,41) with
+23 HP and 5 mana. The trace and terminal save are hashed. No ending.
+
 Keep D1–D3 reserved. A new window requires separate authorization after the
 replay and clean gate pass.
 
