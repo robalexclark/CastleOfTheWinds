@@ -69,42 +69,54 @@ public static class EpisodeTwoDungeonConnectionRules
             if (startX >= mapWidth || startY >= mapHeight || length < 2) RefuseBlockedEdge();
             int rolled = direction is 0 or 4 ? targetX - originX - 1 : targetY - originY - 1;
             bool found = false;
-            for (int side = 0; side < 4 && !found; side++)
+            // Keep existing choices first. On Level 11 a single empty wall cell
+            // can also separate the room from an already carved passage.
+            int passes = Word(data, 0x96) == 11 ? 2 : 1;
+            for (int pass = 0; pass < passes && !found; pass++)
             {
-                ushort facing = (ushort)((direction + side * 2) % 8);
-                bool vertical = facing is 0 or 4;
-                int count = (vertical ? roomWidth : roomHeight) - 1;
-                int dx = facing switch { 2 => 1, 6 => -1, _ => 0 };
-                int dy = facing switch { 4 => 1, 0 => -1, _ => 0 };
-                for (int i = 0; i < count; i++)
-                {
-                    int offset = 1 + (rolled + i) % count;
-                    int x = originX + (vertical ? offset : dx < 0 ? -1 : roomWidth);
-                    int y = originY + (!vertical ? offset : dy < 0 ? -1 : roomHeight);
-                    int endX = x + dx * length, endY = y + dy * length;
-                    if (x < 1 || y < 25 || x >= mapWidth - 1 || y >= mapHeight - 1 ||
-                        endX < 1 || endY < 1 || endX >= mapWidth - 1 || endY >= mapHeight - 1) continue;
-                    int cell = Offset(data, (ushort)x, (ushort)y);
-                    if (!IsBackground(data, cell) || data[cell + 2] != 0) continue;
-                    if (!ClearCorridor(data, cell, (dy * 64 + dx) * 3, length)) continue;
-                    (startX, startY, targetX, targetY) = ((ushort)endX, (ushort)endY, (ushort)x, (ushort)y);
-                    direction = facing;
-                    found = true;
-                    break;
-                }
-            }
-            if (!found && Word(data, 0x96) is 6 or 7 or 11 or 12)
-            {
-                // A blocked side may belong to a room already connected on another side.
-                // Check even partially open edges before refusing. No extra target rolls.
-                for (int side = 1; side < 4; side++)
+                for (int side = 0; side < 4 && !found; side++)
                 {
                     ushort facing = (ushort)((direction + side * 2) % 8);
-                    HasNoEmptyTargetEdge(data, mapWidth, mapHeight, facing, roomWidth, roomHeight,
-                        originX, originY, out _, out bool connected);
-                    if (!connected) continue;
-                    random = state;
-                    return;
+                    bool vertical = facing is 0 or 4;
+                    int count = (vertical ? roomWidth : roomHeight) - 1;
+                    int dx = facing switch { 2 => 1, 6 => -1, _ => 0 };
+                    int dy = facing switch { 4 => 1, 0 => -1, _ => 0 };
+                    for (int i = 0; i < count; i++)
+                    {
+                        int offset = 1 + (rolled + i) % count;
+                        int x = originX + (vertical ? offset : dx < 0 ? -1 : roomWidth);
+                        int y = originY + (!vertical ? offset : dy < 0 ? -1 : roomHeight);
+                        int endX = x + dx * length, endY = y + dy * length;
+                        if (x < 1 || y < 25 || x >= mapWidth - 1 || y >= mapHeight - 1 ||
+                            endX < 1 || endY < 1 || endX >= mapWidth - 1 || endY >= mapHeight - 1) continue;
+                        int cell = Offset(data, (ushort)x, (ushort)y);
+                        int stride = (dy * 64 + dx) * 3;
+                        if (data[cell + 2] != 0) continue;
+                        if (pass == 0)
+                        {
+                            if (!IsBackground(data, cell) || !ClearCorridor(data, cell, stride, length)) continue;
+                        }
+                        else if (data[cell] != 0 || data[cell - stride] != 1 || data[cell + stride] != 1)
+                            continue;
+                        (startX, startY, targetX, targetY) = ((ushort)endX, (ushort)endY, (ushort)x, (ushort)y);
+                        direction = facing;
+                        found = true;
+                        break;
+                    }
+                }
+                if (pass == 0 && !found && Word(data, 0x96) is 6 or 7 or 11 or 12)
+                {
+                    // A blocked side may belong to a room already connected on another side.
+                    // Check even partially open edges before refusing. No extra target rolls.
+                    for (int side = 1; side < 4; side++)
+                    {
+                        ushort facing = (ushort)((direction + side * 2) % 8);
+                        HasNoEmptyTargetEdge(data, mapWidth, mapHeight, facing, roomWidth, roomHeight,
+                            originX, originY, out _, out bool connected);
+                        if (!connected) continue;
+                        random = state;
+                        return;
+                    }
                 }
             }
             if (!found)

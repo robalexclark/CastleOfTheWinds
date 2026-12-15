@@ -696,6 +696,7 @@ def check_eleven_layouts(healed, restart_server, check):
     layouts = [(f'1993-08-07T14:{22 + offset // 60:02}:{offset % 60:02}+00:00', x, y, 2, digest)
                for offset, x, y, digest in cases]
     layouts.extend([
+        ('2026-12-15T21:18:06Z', 41, 40, 2, '418125987dea1ad74e1fcb47b145bc54c9a6011319112b373725175671a06703'),
         ('2026-12-15T03:21:56Z', 38, 2, -2, 'b7b2129c311cfe41cd51c13381ed4fa63716989067bd096559018ee706e061b9'),
         ('2026-12-15T02:53:08Z', 54, 17, 2, 'f0339a37499d99a8f7419c9cbee92fb2327895561ee1c21bc5c000077f119803'),
         ('2026-12-13T14:16:33+00:00', 22, 60, 2, '3bae962b7eb6a7f7ff5cac5f230fcc275792118ec1363f8255a918408ca17294'),

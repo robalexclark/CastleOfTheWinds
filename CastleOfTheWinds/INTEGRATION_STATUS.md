@@ -1741,6 +1741,22 @@ checkpoint. A system-clock run reached (41,17) at tick 10351 with 11 HP.
 The original loaded that download with 55 actors. This covers the stair
 transition and restart only.
 
+### Level 11 room connection safety fix
+
+Published sample 7 of 12 at commit 9e20aa4e failed during generation.
+The healed Level 10 save reproduces the failure at 2026-12-15T21:18:06Z.
+The north edge of the room at (41,39) is blocked. The original retry
+algorithm has no empty candidate on that side. The managed fallback
+previously refused the layout, although a passage runs along row 49.
+
+When the existing corridor and passage checks fail on a fresh Level 11,
+the generator can join two floor cells across a single empty tile with
+no object. It uses the original target roll and normal door selection.
+This intentional departure from the nonterminating retry preserves the
+existing refusal when no safe connection exists. The fixed-clock test
+checks the resulting map, scene and fresh-process reload. This layout
+has no native completion claim.
+
 ### Level 11 landing and death rendering
 
 Two Level 11 scenes refused by the published renderer now match the original

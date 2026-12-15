@@ -3045,6 +3045,25 @@ public static class EpisodeTwoGeneratedRoomSelfTest
         if (seed != 123 || !inherited.AsSpan().SequenceEqual(initial))
             throw new InvalidDataException("Reusing the Level 5 passage altered the map or consumed a target roll.");
 
+        // A blocked north side can still join a southern passage across one empty tile.
+        byte[] adjacent = new byte[65536];
+        ItemStore.Put(adjacent, 0x96, 11);
+        ItemStore.Put(adjacent, 0x388, 64);
+        ItemStore.Put(adjacent, 0x38a, 64);
+        for (int x = 42; x <= 46; x++)
+        {
+            adjacent[0xcf2 + (38 * 64 + x) * 3] = 4;
+            adjacent[0xcf2 + (47 * 64 + x) * 3] = 1;
+            adjacent[0xcf2 + (49 * 64 + x) * 3] = 1;
+        }
+        adjacent[0xcf4 + (48 * 64 + 42) * 3] = 7;
+        uint adjacentSeed = 123;
+        EpisodeTwoDungeonConnectionRules.Connect(adjacent, new byte[256], new byte[256], [], 0,
+            6, 9, 41, 39, (_, _) => throw new InvalidOperationException(), ref adjacentSeed);
+        if (adjacentSeed != 0x5934eb4e || adjacent[0xcf2 + (48 * 64 + 43) * 3] != 1 ||
+            adjacent[0xcf4 + (48 * 64 + 42) * 3] != 7 || adjacent[0xcf2 + (48 * 64 + 42) * 3] != 0)
+            throw new InvalidDataException("The Level 11 passage did not preserve the occupied tile.");
+
         // Block every possible corridor one row beyond the target edge. A free
         // target alone must never authorize cutting through an existing object.
         foreach (ushort level in new ushort[] { 4, 5, 6, 7, 11 })
