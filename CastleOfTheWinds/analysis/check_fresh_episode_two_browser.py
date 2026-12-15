@@ -38,10 +38,19 @@ def run(package, folder, saved=None):
                 wait_for(lambda: browser.script("return !document.querySelector('#viewport').hidden"), 'Render saved floor')
                 message = browser.script("return document.querySelector('#message').textContent")
                 assert message == f'Loaded {path.name}.', message
-                if expected in ('alt15', 'fall18', 'stairs18', 'stairs19', 'fall22', 'stairs23', 'safe23', 'east24', 'stairs25', 'east26', 'stairs26', 'door27', 'east27', 'dog5', 'trained6', 'cursed6', 'batfight6', 'brace6', 'trained7', 'trained8', 'trained9', 'trained10', 'wizard10', 'trained11'):
+                if expected in ('alt15', 'fall18', 'stairs18', 'stairs19', 'fall22', 'stairs23', 'safe23', 'east24', 'stairs25', 'east26', 'stairs26', 'door27', 'east27', 'dog5', 'trained6', 'cursed6', 'batfight6', 'brace6', 'trained7', 'trained8', 'trained9', 'trained10', 'wizard10', 'trained11', 'trained12', 'trained13', 'trainedFall13'):
                     if expected == 'brace6':
                         actions = (7, 8, 8)
                         level, tick = 'Level 6', 'Clock 8626'
+                    elif expected == 'trainedFall13':
+                        actions = map(int, '5665555555465433334444343333333333333334666666')
+                        level, tick = 'Level 16', 'Clock 18951'
+                    elif expected == 'trained13':
+                        actions = (1, 10)
+                        level, tick = 'Level 13', 'Clock 17417'
+                    elif expected == 'trained12':
+                        actions = tuple(42 if c == 's' else int(c) for c in '55s43221111112111111811111187811888811111s11118') + (10,)
+                        level, tick = 'Level 12', 'Clock 17343'
                     elif expected == 'trained11':
                         actions = tuple(map(int, '21111555555567677654333333334434')) + (10,)
                         level, tick = 'Level 11', 'Clock 13689'
@@ -133,8 +142,8 @@ def run(package, folder, saved=None):
                         state = visible_state(browser)
                         gear, hp = ('Bracers: Enchanted Bracers of Defense', 17) if expected == 'brace6' else ('Armor: Cursed Suit of Studded Leather Armor', 18)
                         assert gear in state['equipment'] and state['health'] == f'Health {hp}/18' and state['bag'] == 'Empty', state
-                    elif expected in ('trained6', 'trained7', 'trained8', 'trained9', 'trained10', 'wizard10', 'trained11'):
-                        if expected in ('trained7', 'trained8', 'trained9', 'trained10', 'wizard10', 'trained11'):
+                    elif expected in ('trained6', 'trained7', 'trained8', 'trained9', 'trained10', 'wizard10', 'trained11', 'trained12', 'trained13', 'trainedFall13'):
+                        if expected in ('trained7', 'trained8', 'trained9', 'trained10', 'wizard10', 'trained11', 'trained12', 'trained13', 'trainedFall13'):
                             assert 'Enchanted Bracers of Defense' in state['equipment'], state
                         if expected == 'wizard10':
                             assert (state['position'], state['health'], state['mana']) == ('Column 31, row 53', 'Health 16/18', 'Mana 4/9'), state
@@ -144,7 +153,7 @@ def run(package, folder, saved=None):
                         assert "Heal Minor Wounds" in state["spells"], state
                     else:
                         assert (state["level"], state["clock"], state["health"]) == (level, tick, f"Health {hp}/11"), state
-                    if expected in ('fall18', 'fall22'):
+                    if expected in ('fall18', 'fall22', 'trainedFall13'):
                         assert browser.script("return document.querySelector('#message').textContent") == 'You fall through a trap door!'
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state

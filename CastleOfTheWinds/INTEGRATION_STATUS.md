@@ -2695,3 +2695,17 @@ Firefox played the 32 moves and descended on the packaged Linux build.
 The Level 11 download at (33,41), tick 13689, has 11/18 HP and 4/9 mana.
 A fresh process reloaded it and moved south to (33,42) at tick 13726.
 CASTLE2 loaded the download and checked all three actor links.
+
+### Episode II trained character, secret doors and Level 16 landing
+
+Two searches on Level 11 reveal secret doors at ticks 14663 and 17083.
+The Level 12 stairs are one move north of the Firefox landing. Firefox
+reopened the Level 12 and Level 13 downloads and reached a trapdoor on
+Level 13 after the 45-move approach checked against CASTLE2. The fall
+skipped Levels 14 and 15 and landed at (32,56) with full health.
+
+The first post-load movement previously failed because an inactive
+Necromancer at (34,36) could not advance its clock. The corrected package
+reopened the same download and moved east to (33,56), tick 18976.
+The west route matches CASTLE2 through the two fatal Dust Elemental hits.
+These are saved segments. No continuous browser campaign is claimed.

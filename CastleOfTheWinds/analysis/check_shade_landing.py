@@ -731,7 +731,19 @@ def check_deep_arrivals():
     assert (passage[-1]["x"], passage[-1]["y"], passage[-1]["health"], passage[-1]["clock"]) == (39, 60, 11, 13652)
     replay_turns(wizard10, passage)
     trained11 = gzip.decompress((fixtures / "shade-trained11.sav.gz").read_bytes())
-    check_native_floor(trained11, "--check-shade-trained11")
+    doors = check_native_floor(trained11, "--check-shade-trained11")["turns"]
+    assert [turn["messages"] for turn in doors if turn["action"] == 42] == [["You find a secret door!"]] * 2
+    replay_turns(trained11, doors)
+    trained12 = gzip.decompress((fixtures / "shade-trained12.sav.gz").read_bytes())
+    replay_turns(trained12, check_native_floor(trained12, "--check-shade-trained12")["turns"])
+    trained13 = gzip.decompress((fixtures / "shade-trained13.sav.gz").read_bytes())
+    approach = check_native_floor(trained13, "--check-shade-trained13")["turns"]
+    assert (approach[-1]["x"], approach[-1]["y"], approach[-1]["clock"]) == (33, 26, 18926)
+    replay_turns(trained13, approach)
+    trained16 = gzip.decompress((fixtures / "shade-trained16.sav.gz").read_bytes())
+    dust = check_native_floor(trained16, "--check-shade-trained16")["turns"]
+    assert [turn["health"] for turn in dust[-2:]] == [3, -9]
+    replay_turns(trained16, dust)
     trained7 = gzip.decompress((fixtures / "shade-trained7.sav.gz").read_bytes())
     stairs7 = replay_turns(trained7, check_native_floor(trained7, "--check-shade-trained7")["turns"])
     arrivals = json.loads((fixtures / "shade-trained-arrivals.json").read_text())
