@@ -5386,7 +5386,7 @@ public sealed class EpisodeTwoStartSession
                      stairArrival && Word(data, 0x96) == 18 && data[0x4fce] <= 1 && actor[1] is 23 or 132 && (actor[10] & 1) == 0 ||
                      stairArrival && Word(data, 0x96) is 11 or 12 or 14 or 16 or 17 && data[0x4fce] == 0 && actor[1] is 0 or 5 or 22 or 23 or 118 ||
                      Word(data, 0x96) is 19 or 22 && data[0x4fce] == 1 && actor[1] == 22 && (actor[10] & 1) != 0 ||
-                     Word(data, 0x96) is 9 or 12 && data[0x4fce] == 0 && actor[1] == 22 && (actor[10] & 1) != 0))
+                     Word(data, 0x96) is 9 or 10 or 12 && data[0x4fce] == 0 && actor[1] == 22 && (actor[10] & 1) != 0))
             {
                 // Inactive arrivals and the Abyss Fiend synchronize to the floor clock.
                 if ((actor[10] & 1) == 0 || !stairArrival && actor[1] == 121) ItemStore.Put32(actor, 14, now);
@@ -7465,6 +7465,7 @@ public sealed class EpisodeTwoStartSession
                         point => CanEnter(point, 0));
                 }
                 else if (actor[24] != 0xff && actor[25] < 64 && (actor[1] == 54 ||
+                    Word(data, 0x96) == 10 && data[0x4fce] == 0 && actor[1] == 48 ||
                     Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] == 44 ||
                     Word(data, 0x96) == 26 && data[0x4fce] == 0 && actor[1] is 39 or 48 ||
                     Word(data, 0x96) == 22 && data[0x4fce] == 1 && actor[1] is 45 or 48 ||
@@ -7523,6 +7524,8 @@ public sealed class EpisodeTwoStartSession
                     Word(data, 0x96) == 12 && data[0x4fce] == 0) inMeleeRange = true;
                 if (distance == 0 && actor[1] == 8 && data[playerCell] == 0x12 &&
                     Word(data, 0x96) == 11 && data[0x4fce] == 0) inMeleeRange = true;
+                if (distance == 0 && actor[1] == 19 && data[playerCell] == 0x12 &&
+                    Word(data, 0x96) == 10 && data[0x4fce] == 0) inMeleeRange = true;
                 if (distance == 0 && actor[1] == 20 && data[playerCell] == 0x12 &&
                     Word(data, 0x96) is 7 or 8 && data[0x4fce] == 0) inMeleeRange = true;
                 if (distance == 0 && actor[1] == 105 && data[playerCell] == 0x12 &&
@@ -7573,7 +7576,7 @@ public sealed class EpisodeTwoStartSession
                     destination = EpisodeTwoCreatureMovementRules.ChoosePursuitStep(origin, remembered,
                         point => CanEnter(point, 1),
                         // 1078:3893 tries vertical alternatives first on these remembered-target routes.
-                        verticalFirst: (Word(data, 0x96), actor[1]) is (27, 118) or (9, 77));
+                        verticalFirst: (Word(data, 0x96), actor[1]) is (27, 118) or (9 or 10, 77));
                     if (destination is null) actor[24] = 0xff;
                 }
                 else if (actor[21] == 0xff || handlerOriginRequestsRandomMove)

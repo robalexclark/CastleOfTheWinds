@@ -1797,3 +1797,20 @@ save reopened in a fresh process, and CASTLE2 loaded it with 68 actors
 (SHA-256 `90f7c205b6a73ba3529301b5237952964df73fcf956f7c0f4ebd73cf9a376b2c`).
 This checks a browser segment. Native generation and complete turn parity
 for the descent remain open.
+
+### Level 10 Huge Ogre and statue
+
+The system-clock Firefox download at (38,12) is preserved as
+`shade-ogre10.sav.gz`. The Huge Ogre shares the stair and strikes during
+Search. Three Searches now end at -1 HP at tick 10551. Moving northwest
+instead previously refused a future species 22 deadline. Matching the
+original also required correcting remembered pursuit for species 48 and
+77. After three northwest and six west steps the Animated Bronze Statue
+leaves the character at 7 HP. Another west input misses and the statue
+kills the character at tick 10676. Both branches compare CASTLE2 turns
+with saved RNG and actor order restored, including maps, messages and
+surviving RNG. Neither route reaches Level 11.
+
+On the separate fixed-clock Slime landing, south refuses an inactive
+species 0 turn at (48,18). CASTLE2 allows that step to (27,29) and
+reports a Giant Trapdoor Spider miss.

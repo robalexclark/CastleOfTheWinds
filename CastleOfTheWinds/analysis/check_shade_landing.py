@@ -64,6 +64,12 @@ def check_south_stairs():
     def fixture(name):
         return gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{name}.sav.gz').read_bytes())
 
+    ogre = fixture("ogre10")
+    for case, end in (("ogre10", (38, 12, -1, 10551)), ("statue10", (29, 9, -6, 10676))):
+        turns = check_native_floor(ogre, "--check-shade-" + case)["turns"]
+        assert tuple(turns[-1][k] for k in ("x", "y", "health", "clock")) == end
+        replay_turns(ogre, turns)
+
     saved = fixture("stairs9")
     check_native_floor(saved, "--check-shade-stairs9")
     for restart in (False, True):

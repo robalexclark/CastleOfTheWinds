@@ -146,6 +146,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level == 10 && (IsViper(actor) || EpisodeTwoCreatureAttackActions.SupportsLevelSixTroll(actor) ||
         actor.Length == 38 && actor[18] == 1 &&
         (actor[1] == 83 && actor[34..] is [4, 0, 0, 0x41] ||
+         actor[1] == 126 && actor[34..] is [4, 0, 0, 0x71] ||
          actor[1] == 73 && actor[34..] is [2, 0, 0, 0x81]));
 
     internal static bool SupportsLevelSevenBandit(ushort level, ReadOnlySpan<byte> actor) =>
