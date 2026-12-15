@@ -10,7 +10,7 @@ coverage; its counts are not a percentage completion estimate for the game.
 | --- | --- | --- |
 | Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
 | Episode II import | Prepared native page 15 import through Level 23 and restart | Level 23 traversal onward and deep imported saves |
-| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 23 via a Create Traps scroll on Level 22, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
+| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 24 via the Level 22 scroll and Level 23 stairs, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Self-contained Linux x64 preview, both episodes in Firefox with searchable offline help | Complete campaign validation |
 
@@ -2356,3 +2356,14 @@ Download SHA-256 is
 `137d7d121cacbbc27a694807147477f985000c90136f0a1e8c687d394e061fb5`.
 This remains checkpoint evidence. The fixed-clock Level 24 descent
 from (31,16) refused an inactive species 118 turn.
+
+### Fresh Level 24 arrival
+
+The eleven moves to (31,16) match CASTLE2, including the Fire Elemental
+burn on move three. The downloaded Level 23 stair save matches the
+Release replay byte for byte. The fixed-clock arrival at (33,26)
+matches the native map, RNG and three species 118 clocks at tick 28626.
+The packaged Firefox descent reached (28,20) and reloaded at 2/11 HP,
+3/5 mana, with the armor and amulet equipped and the scroll spent.
+Level 24 download SHA-256 is
+`f473270d880409345c7e76e2ee36f1ea94c2d40f12ba88b88b4491083ac2193e`.

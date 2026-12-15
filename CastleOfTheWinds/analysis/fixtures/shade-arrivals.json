@@ -158,5 +158,41 @@
     "messages": [],
     "rng": "a51f5c35",
     "map": "cdc6f5eda27d5c96c9341fa6cb8666b83b72169ac805786000a5fa2495c0b85d"
+  },
+  {
+    "second": 0,
+    "actors": [
+      [
+        118,
+        44,
+        16,
+        14,
+        28626
+      ],
+      [
+        118,
+        12,
+        10,
+        15,
+        28626
+      ],
+      [
+        118,
+        22,
+        38,
+        14,
+        28626
+      ]
+    ],
+    "action": 10,
+    "x": 33,
+    "y": 26,
+    "nativeLevel": 24,
+    "sha256": "24ab1f3dbfad7d23147cdd6f747a15ad6859c1b136210fa71af6576c6eba67aa",
+    "clock": 28626,
+    "health": 2,
+    "messages": [],
+    "rng": "7f1447de",
+    "map": "cd794149473ae45d06bbe7d4fc1c74d006568c76595873f254ec06f1242f5a6a"
   }
 ]

@@ -520,7 +520,13 @@ def check_deep_arrivals():
     fixtures = Path(__file__).with_name("fixtures")
     for turn in json.loads((fixtures / "shade-arrivals.json").read_text()):
         level = turn["nativeLevel"]
-        saved = gzip.decompress((fixtures / f"shade-down{level-1}.sav.gz").read_bytes())
+        if level == 24:
+            live = gzip.decompress((fixtures / "shade-live23.sav.gz").read_bytes())
+            turns = check_native_floor(live, "--check-shade-stairs23")["turns"]
+            assert turns[2]["messages"] == ["The Fire Elemental burns you!"]
+            saved = replay_turns(live, turns)
+        else:
+            saved = gzip.decompress((fixtures / f"shade-down{level-1}.sav.gz").read_bytes())
         assert hashlib.sha256(saved).hexdigest() == turn["sha256"]
         landing = replay_turns(saved, [turn], clock=f'1993-08-07T14:22:{turn["second"]:02}+00:00')
         for species, x, y, flags, due in turn["actors"]:
