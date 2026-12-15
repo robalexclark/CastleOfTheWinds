@@ -409,11 +409,18 @@ def check_east_fourteen(saved):
     assert doors[-1]["messages"] == ["The Manticore bites you!"]
     assert (doors[-1]["x"], doors[-1]["y"], doors[-1]["health"], doors[-1]["clock"]) == (54, 44, -3, 23251)
     # CASTLE2 1088:03e0 paints symbol 31 under icon 342 on the unexplored tile at (56,45).
-    replay_turns(corridor, doors, scene_check=(23226, "013768f0aff3f8949e9552b34da2b4d6954eb492ff32ec0752bbeb1a284e8d18"))
+    replay_turns(corridor, doors, scene_checks={23226: "013768f0aff3f8949e9552b34da2b4d6954eb492ff32ec0752bbeb1a284e8d18"})
     room = check_native_floor(corridor, "--check-shade-room14")["turns"]
-    assert (room[-2]["health"], room[-1]["health"], room[-1]["clock"]) == (11, 9, 26851)
-    assert room[-1]["messages"] == ["The Manticore bites you!"]
-    replay_turns(corridor, room)
+    assert (room[60]["health"], room[61]["health"], room[61]["clock"]) == (11, 9, 26851)
+    assert room[61]["messages"] == ["The Manticore bites you!"]
+    assert room[62]["messages"] == ["The Wizard hits you!"]
+    assert (room[64]["x"], room[64]["y"], room[64]["health"], room[64]["clock"]) == (56, 47, 4, 26926)
+    assert (room[-1]["x"], room[-1]["y"], room[-1]["health"], room[-1]["clock"]) == (53, 61, 5, 27376)
+    assert room[-1]["messages"] == ["You are interrupted!"]
+    # CASTLE2 redraws symbol 33 and item 75 beneath icon 342 on terrain 73.
+    replay_turns(corridor, room, scene_checks={
+        26851: "5ace2af5d483a8a1fee6df86709c9e8f95d3e2c98fbeb9261bb6c9a275a3beeb",
+        26926: "efa10b71f36435cd6d417a72955d4ea928adf3a19e7fee58a095cbf89e190d37"})
 
 
 def check_south_stairs():
@@ -463,7 +470,7 @@ def check_south_stairs():
 
     turns = check_native_floor(saved, "--check-shade-bandit10")["turns"]
     assert [(t["clock"], t["health"]) for t in turns[-3:]] == [(10901, 4), (11001, 4), (11051, 0)]
-    replay_turns(saved, turns, scene_check=(10601, "555560948ae1b6b77f09405f3119ad441e35e784638dfc0f56143ccfb35e7282"))
+    replay_turns(saved, turns, scene_checks={10601: "555560948ae1b6b77f09405f3119ad441e35e784638dfc0f56143ccfb35e7282"})
 
     for case in ("ant10", "giant10"):
         turns = check_native_floor(saved, "--check-shade-" + case)["turns"]
@@ -711,7 +718,7 @@ def check_southeast_turns():
         replay_turns(saved, turns, hidden_row={'hiddenstep': 12, 'hiddenwest': 13}.get(case))
 
 
-def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, scene_check=None, check_marker=False):
+def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, scene_checks=None, check_marker=False):
     process, base = start_server()
     try:
         loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
@@ -736,12 +743,12 @@ def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, scene_check
                     draws = [[op[key] for key in fields] for op in frame]
                     assert hashlib.sha256(json.dumps(draws, separators=(',', ':')).encode()).hexdigest() == death_scene
                 break
-            if turn is turns[-1] or scene_check and turn['clock'] == scene_check[0]:
+            if turn is turns[-1] or scene_checks and turn['clock'] in scene_checks:
                 frame = request(base, game + '/scene')['operations']
-                if scene_check and turn['clock'] == scene_check[0]:
+                if scene_checks and turn['clock'] in scene_checks:
                     fields = ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'mirrored', 'patternOriginX', 'patternOriginY')
                     draws = [[op[key] for key in fields] for op in frame]
-                    assert hashlib.sha256(json.dumps(draws, separators=(',', ':')).encode()).hexdigest() == scene_check[1]
+                    assert hashlib.sha256(json.dumps(draws, separators=(',', ':')).encode()).hexdigest() == scene_checks[turn['clock']]
                 if hidden_row is not None:
                     # Native 1088:03e0 mirrors icon 317 on a blank white backing.
                     assert [(d['kind'], d['resourceId'], d['mirrored']) for d in frame

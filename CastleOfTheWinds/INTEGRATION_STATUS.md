@@ -2183,7 +2183,14 @@ The southeast step now reveals the room. The Manticore kills the
 character at tick 23251 with −3 HP. Seven Searches before opening
 the door instead restore 11 HP. On that route all 62 actions match
 CASTLE2 through the bite at tick 26851 with 9 HP. Terrain 71 and
-73 render with symbols 31 and 33. The native paint shim leaves four
-bitmap calls unresolved, so full room drawing parity remains open.
-The next rendering failure occurs at (56,47) with an actor on tile 73.
-These routes still need packaged Firefox verification.
+73 render with symbols 31 and 33. The four offscreen bitmap calls at room
+entry form two mirrored
+redraws of icon 342. With those pairs represented as mirrored icons,
+all 229 draw operations match. The later frame at (56,47) matches
+229 operations including symbol 33 and item 75 under icon 342.
+
+The Wizard and Gelatinous Glob can resume moving after clearing only
+the row of a remembered position. From the corridor save, 80 HTTP
+actions match CASTLE2 through (53,61), tick 27376, with 5 HP. Search
+is interrupted after 100 ticks. The secret door at (52,61) still blocks
+the stairs. These routes still need packaged Firefox verification.

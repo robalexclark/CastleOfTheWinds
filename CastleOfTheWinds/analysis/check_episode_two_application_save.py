@@ -82,7 +82,7 @@ SHADE_TURNS = {
     "--check-shade-east14": (3,),
     "--check-shade-search14": (42,) * 4 + (3,) * 15,
     "--check-shade-door14": tuple(42 if c == "s" else int(c) for c in "667777777777777777776555545ss464333333333333333344444s54"),
-    "--check-shade-room14": tuple(42 if c == "s" else int(c) for c in "667777777777777777776555545ss464333333333333333344444sssssss54"),
+    "--check-shade-room14": tuple(42 if c == "s" else int(c) for c in "667777777777777777776555545ss464333333333333333344444sssssss5445465555566555555s"),
     **ELEMENTAL_THIRTEEN,
     **{case: (spec[0],) for case, spec in WEST_TWELVE.items()},
     **RESISTANCE_THIRTEEN,
