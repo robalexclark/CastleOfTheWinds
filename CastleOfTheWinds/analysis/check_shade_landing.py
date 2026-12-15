@@ -73,8 +73,19 @@ def check_eighth_scene():
         assert len(draws) == 1420
         assert hashlib.sha256(json.dumps(draws, separators=(',', ':')).encode()).hexdigest() == (
             '96586df14eb82a36e98401715fef13266556acc106ba4cc9a208f38989f44761')
+        game = '/api/2/games/' + loaded['id']
+        request(base, game + '/move', {'action': 3})
+        frame = request(base, game + '/scene')['operations']
+        assert [(op['resourceId'], op['mirrored']) for op in frame if (op['x'], op['y']) == (1632, 1216)] == [
+            (0x9102, False), (31, False), (320, True)] * 2
     finally:
         stop_server(process)
+    turns = check_native_floor(saved, '--check-shade-door8')['turns']
+    assert len(turns) == 10
+    assert turns[0]['messages'] == ['The Huge Lizard bites you!']
+    assert [t['health'] for t in turns[-3:]] == [6, 4, -2]
+    assert turns[-1]['messages'] == ['The Manticore bites you!']
+    replay_turns(saved, turns)
 
 
 def check_bandit():

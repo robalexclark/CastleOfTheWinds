@@ -5276,6 +5276,8 @@ public sealed class EpisodeTwoStartSession
                 }
             }
             uint due = BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14));
+            // CASTLE2 1078:19bb tests the bat before 1078:1142 can wake it.
+            bool batWasAwake = actor[1] == 96 && (actor[10] & 1) != 0;
             bool frostGiantOrElemental = coldStartConnector && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFrostGiantOrMagmaElemental(Word(data, 0x0096), actor);
             bool defaultSpecies118 = actor[1] == 118 && (coldStartConnector && Word(data, 0x96) == 15 ||
                 data[0x4fce] is 0 or 1 && Word(data, 0x96) is 11 or 13 || data[0x4fce] == 1 && Word(data, 0x96) is 17 or 21);
@@ -5566,7 +5568,8 @@ public sealed class EpisodeTwoStartSession
                         capturedLevelTwelveFourthMoveTurn ||
                         allowCapturedLevelNineteenDownStairRoute && actor[1] == 119 ||
                         allowCapturedSpecies77 && IsCapturedLevelTenSpecies77(data, actor),
-                    allowCapturedMixedTargetSentinel: allowCapturedLevelThirteenMixedTargetSentinel && actor[1] == 83);
+                    allowCapturedMixedTargetSentinel: allowCapturedLevelThirteenMixedTargetSentinel && actor[1] == 83,
+                    batWasAwake: batWasAwake);
                 if (handled && allowCapturedLevelNineteenDownStairRoute && actor[1] == 119)
                 {
                     RandomStep step = EpisodeTwoRandomRules.Next(ItemStore.Read32(data, 0x4fca), 100);
@@ -7039,7 +7042,7 @@ public sealed class EpisodeTwoStartSession
     internal bool RunGeneratedDefaultActor(byte[] data, RecoveredEpisodeTwoStartWorld stagedWorld, ItemStore items,
         byte[] actor, MapPosition actorTarget, uint now, List<string> messages,
         bool allowCapturedSpecialDescriptor = false, bool allowCapturedSpecies79MixedSentinel = false,
-        bool preserveTargetOnNoStep = false, bool allowCapturedMixedTargetSentinel = false)
+        bool preserveTargetOnNoStep = false, bool allowCapturedMixedTargetSentinel = false, bool batWasAwake = true)
     {
         // The exact level-thirteen frontier fixture records species83 with only the remembered-player Y byte at 0xff.
         // The alt119 level-five scorpion keeps its native mixed target sentinel (y=0xff, x=19) until its next
@@ -7300,7 +7303,7 @@ public sealed class EpisodeTwoStartSession
                 return true;
             }
         }
-        if (actor[1] == 96 && due < now && MovementRules.GetDistance(
+        if (batWasAwake && actor[1] == 96 && due < now && MovementRules.GetDistance(
                 new(actor[23], actor[22]), actorTarget) == 1)
         {
             RandomStep attackGate = EpisodeTwoRandomRules.Next(ItemStore.Read32(data, 0x4fca), 2);
@@ -7558,7 +7561,8 @@ public sealed class EpisodeTwoStartSession
                     destination = EpisodeTwoCreatureMovementRules.ChoosePursuitStep(origin, player,
                         point => CanEnter(point, 0),
                         // CASTLE2 1078:38ad tries both sides of the row toward the player first.
-                        verticalFirst: Word(data, 0x96) == 18 && actor[1] is 23 or 132 ||
+                        verticalFirst: Word(data, 0x96) == 8 && actor[1] == 8 ||
+                            Word(data, 0x96) == 18 && actor[1] is 23 or 132 ||
                             Word(data, 0x96) == 12 && actor[1] == 115);
                     if (destination is null && !preserveTargetOnNoStep) actor[24] = 0xff;
                 }

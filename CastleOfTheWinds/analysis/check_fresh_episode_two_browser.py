@@ -38,6 +38,18 @@ def run(package, folder, saved=None):
                 wait_for(lambda: browser.script("return !document.querySelector('#viewport').hidden"), 'Render saved floor')
                 message = browser.script("return document.querySelector('#message').textContent")
                 assert message == f'Loaded {path.name}.', message
+                if expected == 'bat8':
+                    for action in map(int, '3333455555'):
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#new-character').disabled"),
+                                 'Level 8 corridor')
+                    state = visible_state(browser)
+                    assert state['clock'] == 'Clock 10576' and state['position'] == 'Column 29, row 28', state
+                    assert browser.script("return document.querySelector('#message').textContent").splitlines() == [
+                        'The Manticore bites you!', 'Killed by a Manticore']
+                    assert browser.script("return document.activeElement.id === 'new-character'")
+                    print('PASS Level 8 Firefox Giant Bat and Manticore route')
+                    return
                 if expected == 'recorded8':
                     state = visible_state(browser)
                     assert state['level'] == 'Level 8' and state['position'] == 'Column 24, row 22', state
@@ -178,9 +190,13 @@ def descend_from_seventh(browser):
     for action in [42] * 6 + list(map(int, route)) + [10]:
         browser.click('css selector', f'[data-action="{action}"]')
         tick += 600 if action == 42 else 25
-        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}', f'Level 7 action {action} at {tick}')
+        wait_for(lambda: browser.script("return !document.querySelector('#new-character').disabled"),
+                 f'Level 7 action {action} at {tick}')
+        state = visible_state(browser)
+        message = browser.script("return document.querySelector('#message').textContent")
+        assert state['clock'] == f'Clock {tick}', (action, state, message)
+        assert not browser.script("return document.querySelector('#save-character').disabled"), (state, message)
         if tick == 10276:
-            state = visible_state(browser)
             assert state['position'] == 'Column 25, row 43' and state['health'] == 'Health 11/11', state
     state = visible_state(browser)
     assert state['level'] == 'Level 8' and state['clock'] == 'Clock 10301', state
@@ -191,6 +207,7 @@ def descend_from_seventh(browser):
 def check_search(package, output):
     recorded = output / 'shade-corridor8.sav'
     recorded.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-corridor8.sav.gz').read_bytes()))
+    run(package, output / 'bat', (recorded, 'bat8'))
     eighth = run(package, output / 'recorded', (recorded, 'recorded8'))
     run(package, output / 'recorded-restart', eighth)
     path = output / 'shade-search7.sav'

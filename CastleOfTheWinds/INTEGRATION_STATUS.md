@@ -1667,3 +1667,21 @@ within each cell. Independent actor cells repaint in a different order.
 The recorded save now reloads, saves and reloads again. A second system-clock
 descent reached (27,50) at tick 10301 with 11/11 HP and reopened in a new
 process. These runs start from checkpoints and cover part of the campaign.
+
+### Episode II Level 8 door and Giant Bat
+
+The Level 8 Firefox corridor download now supports the ten moves
+`3333455555` through the eastern door. CASTLE2 repaints a mirrored creature
+on terrain 98 twice. The Giant Bat handler at 1078:19bb checks its active
+flag before calling the default handler at 1078:1142. A bat awakened by that
+handler cannot take the earlier flee branch in the same turn. A distant
+creature blocked by terrain 7 and 89 takes the vertical detour first.
+The native replay compares positions, health, clock, map, messages and
+surviving RNG at each step. Firefox shows the lethal Manticore bite at
+(29,28), tick 10576. This route ends before the stairs.
+
+A separate system-clock descent timed out waiting for Save. The exact
+landing was not logged. A diagnostic at 2026-12-15T02:36:34Z encountered
+a lethal Young Blue Dragon on arrival. Nearby seconds 37 and 38 exposed
+unsupported species 65 and 22 turns. The browser check now reports the
+visible state and message when saving is disabled.
