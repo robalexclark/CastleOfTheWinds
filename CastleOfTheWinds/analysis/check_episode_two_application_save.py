@@ -56,6 +56,8 @@ SHADE_POTIONS = {
     "--check-shade-healstair4": ((4, 8, 40, 7, 3101, 16), {(40, 6), (42, 6), (40, 7)}),
 }
 SHADE_TURNS = {
+    "--check-shade-acid10": (5, 5),
+    "--check-shade-shadow10": (2,) * 6 + (1,) * 3,
     "--check-shade-ogre10": (42, 42, 42),
     "--check-shade-statue10": (8,) * 3 + (7,) * 7,
     "--check-shade-bear9": (42,) * 5 + (4, 3, 3, 3, 3, 3, 4),
@@ -90,10 +92,11 @@ SHADE_TURNS = {
 }
 SHADE_SIX = {
     "--check-shade-stairs9": (9, 44, 24, 11, 10351, 60),
-    "--check-shade-acid10": (10, 28, 27, 8, 10401, 73),
     "--check-shade-north7": (7, 3, 18, 4, 4651, 43),
     "--check-shade-north8": (8, 10, 55, 1, 4701, 46),
     **dict.fromkeys(SHADE_TURNS, (6, 2, 18, 3, 3176, 32)),
+    "--check-shade-acid10": (10, 28, 27, 8, 10401, 73),
+    "--check-shade-shadow10": (10, 28, 27, 8, 10401, 73),
     "--check-shade-ogre10": (10, 12, 38, 11, 10401, 68),
     "--check-shade-statue10": (10, 12, 38, 11, 10401, 68),
     "--check-shade-south8": (8, 61, 53, 11, 10301, 50),
@@ -1610,6 +1613,13 @@ run_code = '''        if C2_WRITER_PROBE:
                             cpu.mem_write(data_base + player + 63, cold_data[player+108:player+110])
                             seen = SHADE_POTIONS[FRESH_CASE][1]  # 1088:03e0 after reload
                             actions = (15,)
+                        elif FRESH_CASE in ("--check-shade-acid10", "--check-shade-shadow10"):
+                            # Seen actors from CASTLE2 1088:03e0 on the Level 10 Slime landing.
+                            seen = {(50, 37), (26, 31), (33, 19), (30, 26), (26, 24), (27, 27), (27, 36),
+                                    (26, 21), (27, 38), (26, 30), (55, 26), (27, 33), (18, 45), (32, 32),
+                                    (6, 27), (50, 27), (13, 43), (63, 29), (27, 28), (11, 37), (41, 36),
+                                    (25, 28), (27, 39), (56, 38), (56, 35)}
+                            actions = SHADE_TURNS[FRESH_CASE]
                         elif FRESH_CASE in ("--check-shade-ogre10", "--check-shade-statue10"):
                             seen = {(38, 12)}
                             actions = SHADE_TURNS[FRESH_CASE]

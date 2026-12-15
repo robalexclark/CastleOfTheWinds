@@ -92,7 +92,12 @@ def check_south_stairs():
             assert hashlib.sha256(json.dumps(draws, separators=(',', ':')).encode()).hexdigest() == '88beab69bcfde1da79c18b3731791e44dfd6b028023d09438e2208b46933963f'
         finally:
             stop_server(process)
-    check_native_floor(saved, "--check-shade-acid10")
+    turns = check_native_floor(saved, "--check-shade-acid10")["turns"]
+    assert [(t["clock"], t["health"]) for t in turns] == [(10426, 8), (10476, -6)]
+    replay_turns(saved, turns)
+    turns = check_native_floor(saved, "--check-shade-shadow10")["turns"]
+    assert (turns[-1]["clock"], turns[-1]["health"]) == (10676, -3)
+    replay_turns(saved, turns)
 
     corridor = fixture("tile9")
     turns = check_native_floor(corridor, "--check-shade-corridor9")["turns"]

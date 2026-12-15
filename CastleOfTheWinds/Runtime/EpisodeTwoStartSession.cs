@@ -5360,7 +5360,7 @@ public sealed class EpisodeTwoStartSession
                     throw new NotSupportedException($"C2 species24 due turn is unrecovered at ({actor[23]},{actor[22]}), flags 0x{ItemStore.Word(actor, 10):x4}, due 0x{due:x8}, world 0x{now:x8}, RNG 0x{ItemStore.Read32(data, 0x4fca):x8}.");
                 actorActive = true;
             }
-            else if (Word(data, 0x96) == 10 && data[0x4fce] == 1 && actor[1] == 96 && due >= now && (actor[10] & 1) != 0)
+            else if (Word(data, 0x96) == 10 && (data[0x4fce] == 1 || !levelTenArrival && data[0x4fce] == 0) && actor[1] == 96 && due >= now && (actor[10] & 1) != 0)
             {
                 // Sight updates the remembered position even before the next movement deadline.
                 var origin = new MapPosition(actor[23], actor[22]);
@@ -5396,9 +5396,9 @@ public sealed class EpisodeTwoStartSession
                 if (!(Word(data, 0x96) is 6 or 7 && data[0x4fce] == 0) && (actor[22] != 8 || actor[23] != 48 || due != now))
                     throw new NotSupportedException("C2 inactive Cave Bear no-due turn is not recovered outside the captured level-five arrival actor.");
             }
-            // 1078 inactive thief on a newly generated trapdoor landing. Outside
-            // wake range the original only advances its overdue clock.
-            else if (levelTenArrival && actor[1] == 0 && actor.Length == 38 && Word(actor, 10) == 14 &&
+            // Outside wake range an inactive thief advances only its overdue clock.
+            else if ((levelTenArrival || Word(data, 0x96) == 10 && data[0x4fce] == 0) &&
+                     actor[1] == 0 && actor.Length == 38 && Word(actor, 10) == 14 &&
                      Word(actor, 24) == ushort.MaxValue && due < now &&
                      MovementRules.GetDistance(new(actor[23], actor[22]), actorTarget) >= image.Data(image.Segments[15])[0xbd + 4])
                 ItemStore.Put32(actor, 14, now);
@@ -5515,8 +5515,8 @@ public sealed class EpisodeTwoStartSession
             }
             else if (actor[1] == 23 && !allowCapturedLevelFiveArrivalCaveBearClock && (actor[10] & 1) == 0 && due < now)
             {
-                // After the wake check an inactive Hill Giant synchronizes without taking a turn.
-                bool freshLowerFloor = Word(data, 0x96) is 6 or 11 or 12 or 21 && data[0x4fce] == 0;
+                // After the wake check an inactive Cave Bear synchronizes without taking a turn.
+                bool freshLowerFloor = Word(data, 0x96) is 6 or 10 or 11 or 12 or 21 && data[0x4fce] == 0;
                 if (!freshLowerFloor && (Word(data, 0x0096) != 5 || actor[22] != 8 || actor[23] != 48 ||
                     due != now - 0x25 && due != now - 0x4b))
                     throw new NotSupportedException("C2 inactive Cave Bear due clock sync is only recovered at its captured floor coordinate and clock offsets.");

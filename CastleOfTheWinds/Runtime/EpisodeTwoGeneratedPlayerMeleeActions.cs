@@ -143,7 +143,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor[34..] is [4, 0, 0, 0x52, 4, 0, 0, 0x81];
 
     internal static bool SupportsFreshLevelTenMelee(ushort level, ReadOnlySpan<byte> actor) =>
-        level == 10 && (IsViper(actor) || EpisodeTwoCreatureAttackActions.SupportsLevelSixTroll(actor) ||
+        level == 10 && (IsViper(actor) || IsTunnelWight(actor) || EpisodeTwoCreatureAttackActions.SupportsLevelSixTroll(actor) ||
         actor.Length == 38 && actor[18] == 1 &&
         (actor[1] == 83 && actor[34..] is [4, 0, 0, 0x41] ||
          actor[1] == 126 && actor[34..] is [4, 0, 0, 0x71] ||
@@ -449,7 +449,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(importedCreeperOrStatue && flags is 0x10f or 0x87 or 0x187) &&
                 !(levelNineCreature && actor[1] == 65 && flags == 0x85) &&
                 !(SupportsLevelTenBullMan(level, actor) && flags is 0x87 or 0x187 or 0x10f) &&
-                !(levelNineCreature && actor[1] == 83 && flags is 0x87 or 0x0187) &&
+                !((levelNineCreature || freshTenTarget) && actor[1] == 83 && flags is 0x87 or 0x0187) &&
                 // Rendering the landing marks visible opponents as seen before the next attack.
                 !(level == 4 && data[0x4fce] == 0 && actor[1] is 29 or 30 or 73 or 106 && flags is 0x010e or 0x010f) &&
                 !(levelSevenBandit && flags == 0x010f) &&

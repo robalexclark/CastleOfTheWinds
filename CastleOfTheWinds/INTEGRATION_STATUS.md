@@ -1814,3 +1814,22 @@ surviving RNG. Neither route reaches Level 11.
 On the separate fixed-clock Slime landing, south refuses an inactive
 species 0 turn at (48,18). CASTLE2 allows that step to (27,29) and
 reports a Giant Trapdoor Spider miss.
+
+### Level 10 movement after the Slime landing
+
+On moving south, CASTLE2 advances the inactive thief and Cave Bear clocks
+to 10426. The spider misses. A second south input attacks the Tunnel Wight
+and ends in death at 10476. Northeast instead passes a Giant Bat and enters
+an empty room tile with flags 0x2e. Six northeast and three north inputs
+end in death against a Shadow at 10676. Both branches now replay against
+CASTLE2 from the fixed-clock save with the saved RNG and roster order.
+
+Turning west after the first north step survives. The 13 inputs
+`2222221777777` matched CASTLE2 through (27,21) at tick 10726. Firefox
+162 on the Linux x64 package followed that route from the Slime save,
+downloaded and reopened it with 7 HP and 5 mana. CASTLE2 loaded the
+download with 73 actors (SHA-256
+`9a14ab9ef3894fe20295b53e77f657c8389f56ff41bd94f6e7e402715c9eaa81`).
+The next west input still refuses melee against a Huge Lizard. Other
+diagnostic branches refused Search on the occupied Slime stair and an
+early turn west beside the bat. Level 11 remains open for this character.

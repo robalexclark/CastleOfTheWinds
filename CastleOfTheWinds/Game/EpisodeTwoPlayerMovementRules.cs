@@ -46,9 +46,9 @@ public static class EpisodeTwoPlayerMovementRules
             (tile == 1 || allowCapturedLevelNineteenMove && level == 19 && tile == 31) &&
             flags == 0x2e && data[cell + 2] == 0;
         // The threshold and occupied loot squares retain the room reveal bit.
-        bool enteringRoom = (level == 27 || level == 10 && data[0x4fce] == 1 && data[cell + 2] == 0 || level is 7 or 8 && data[0x4fce] is 0 or 1 && data[cell + 2] == 0) && !allowSpikeTrap && tile == 1 && flags == 0x2e && (allowFloorObject ||
+        bool enteringRoom = (level == 27 || level == 10 && data[0x4fce] is 0 or 1 && data[cell + 2] == 0 || level is 7 or 8 && data[0x4fce] is 0 or 1 && data[cell + 2] == 0) && !allowSpikeTrap && tile == 1 && flags == 0x2e && (allowFloorObject ||
             data[cell + 2] == 0 && data[0x0cf2 + (64 * y + x) * 3] == 0x11 ||
-            level == 10 && data[0x4fce] == 1 && data[0x0cf2 + (64 * y + x) * 3] == 1);
+            level == 10 && data[0x4fce] is 0 or 1 && data[0x0cf2 + (64 * y + x) * 3] == 1);
         bool markedRoom = level == 18 && allowFloorObject && tile == 0x3b && flags == 0x27;
         bool returnArch = level == 2 && tile == 0x61 && flags == 7 && destination.Value.X == 12 &&
             destination.Value.Y is 23 or 24 && data[cell + 2] == 25 - destination.Value.Y;
