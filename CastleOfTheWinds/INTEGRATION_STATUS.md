@@ -2447,3 +2447,18 @@ health 11, 3 and -28, the combat messages and all three map hashes.
 Packaged Firefox also displayed the death cause and focused New Character.
 The gate summon success branch was not exercised here. The unchanged
 checkpoint remains available for route work.
+
+### Level 26 landing room pickups
+
+Two independent routes from the landing save exercise Get with an
+empty bag. CASTLE2 1020:0af6 and C# agree on pickup text, map, item
+bytes and unchanged clock. The packaged Firefox downloads reloaded
+in fresh processes with the item in the bag and the floor cleared.
+
+| Route | Item | Tick | Download SHA-256 |
+| --- | --- | --- | --- |
+| 334 | Staff | 29076 | `e9c4529d89f42d548be01b8ca7ea885f73cf4160f432624c0dddec248f5bc502` |
+| 65555 | A Scroll | 29126 | `24b536b524c90190dc16d28e77faade196e422cd376995960413543b5b9b7bc0` |
+
+Use remains open. CASTLE2 consumes the scroll and enters spell
+targeting at the same tick. Neither route proves a surviving descent.

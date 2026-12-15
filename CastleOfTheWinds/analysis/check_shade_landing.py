@@ -522,6 +522,34 @@ def check_landing_twenty_four(saved):
         replay_turns(saved, turns)
 
 
+def check_deep_pickups(saved):
+    for route, case, name in (("334", "staff26", "Staff"), ("65555", "scroll26", "A Scroll")):
+        process, base = start_server()
+        try:
+            game = '/api/2/games/' + request(base, '/api/2/games/load', saved, 'application/octet-stream')['id']
+            for action in map(int, route):
+                request(base, game + '/scene')
+                before = request(base, game + '/move', {'action': action})['state']
+            request(base, game + '/scene')
+            native = check_native_floor(request(base, game + '/save', binary_response=True), '--check-shade-' + case)
+            result = request(base, game + '/items/get', {})
+            assert result['messages'] == native['messages'] == [name]
+            state = result['state']
+            assert not state['ground'] and state['clock'] == before['clock']
+            assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == native['map']
+            picked = request(base, game + '/save', binary_response=True)
+            assert bytes.fromhex(native['item']) in picked
+        finally:
+            stop_server(process)
+        process, base = start_server()
+        try:
+            restored = request(base, '/api/2/games/load', picked, 'application/octet-stream')['state']
+            assert [item['name'] for item in restored['bag']] == [name]
+            assert not restored['ground'] and restored['map'] == state['map']
+        finally:
+            stop_server(process)
+
+
 def check_deep_arrivals():
     # CASTLE2 segment 4:04a4, action 10, with DOS time 1993-08-07 14:22:ss.
     fixtures = Path(__file__).with_name("fixtures")
@@ -539,6 +567,7 @@ def check_deep_arrivals():
     live25 = gzip.decompress((fixtures / "shade-live25.sav.gz").read_bytes())
     stairs25 = replay_turns(live25, check_native_floor(live25, "--check-shade-stairs25")["turns"])
     live26 = gzip.decompress((fixtures / "shade-live26.sav.gz").read_bytes())
+    check_deep_pickups(live26)
     east26 = replay_turns(live26, check_native_floor(live26, "--check-shade-east26")["turns"])
     devil = check_native_floor(east26, "--check-shade-devil26")["turns"]
     assert [turn["health"] for turn in devil] == [11, 3, -28]

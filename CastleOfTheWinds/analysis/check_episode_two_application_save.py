@@ -204,6 +204,8 @@ SHADE_SIX = {
     "--check-shade-stairs13": (13, 14, 11, 2, 17226, 14),
     "--check-shade-landing14": (14, 15, 50, 2, 17251, 17),
     "--check-shade-live14": (14, 25, 36, 2, 17251, 6),
+    "--check-shade-staff26": (26, 17, 8, 11, 29076, 17),
+    "--check-shade-scroll26": (26, 21, 4, 11, 29126, 17),
     "--check-shade-armor14": (14, 54, 16, 11, 24901, 6),
     "--check-shade-picked14": (14, 54, 16, 11, 24901, 6),
     "--check-shade-equipped14": (14, 54, 16, 11, 25001, 6),
@@ -1744,7 +1746,7 @@ run_code = '''        if C2_WRITER_PROBE:
                         stats = (11, (7 if level == 15 else 9) if FRESH_CASE in SAVED_RESISTANCE else 5, 5)
                         if FRESH_CASE in WRAITH_MOVES or FRESH_CASE in ("--check-shade-link11", "--check-shade-east12", "--check-shade-wraith12"):
                             stats = (11, 3, 5)  # Pale Wraith drained two mana.
-                        if FRESH_CASE in ("--check-shade-stairs13", "--check-shade-landing14", "--check-shade-live14", "--check-shade-armor14", "--check-shade-picked14", "--check-shade-equipped14", "--check-shade-removed14", "--check-shade-corridor14", "--check-shade-south14", "--check-shade-stairs14", "--check-shade-live15", "--check-shade-fall15", "--check-shade-blue18", "--check-shade-fall20", "--check-shade-ice22", "--check-shade-acid22", "--check-shade-slow22", "--check-shade-door22", "--check-shade-search22", "--check-shade-west22", "--check-shade-fall22", "--check-shade-stairs23", "--check-shade-safe23", "--check-shade-search23", "--check-shade-south23", "--check-shade-north24", "--check-shade-east24", "--check-shade-stairs25", "--check-shade-east26", "--check-shade-devil26", "--check-shade-search24", "--check-shade-up24", "--check-shade-south24", "--check-shade-bump22", "--check-shade-rocks22", "--check-shade-stairs18", "--check-shade-detour18", "--check-shade-create15", "--check-shade-create22", "--check-shade-scroll22", *RESISTANCE_FIFTEEN, "--check-shade-west14", "--check-shade-room14", "--check-shade-door14", "--check-shade-east14", "--check-shade-search14", "--check-shade-north15", "--check-shade-east15"):
+                        if FRESH_CASE in ("--check-shade-stairs13", "--check-shade-landing14", "--check-shade-live14", "--check-shade-staff26", "--check-shade-scroll26", "--check-shade-armor14", "--check-shade-picked14", "--check-shade-equipped14", "--check-shade-removed14", "--check-shade-corridor14", "--check-shade-south14", "--check-shade-stairs14", "--check-shade-live15", "--check-shade-fall15", "--check-shade-blue18", "--check-shade-fall20", "--check-shade-ice22", "--check-shade-acid22", "--check-shade-slow22", "--check-shade-door22", "--check-shade-search22", "--check-shade-west22", "--check-shade-fall22", "--check-shade-stairs23", "--check-shade-safe23", "--check-shade-search23", "--check-shade-south23", "--check-shade-north24", "--check-shade-east24", "--check-shade-stairs25", "--check-shade-east26", "--check-shade-devil26", "--check-shade-search24", "--check-shade-up24", "--check-shade-south24", "--check-shade-bump22", "--check-shade-rocks22", "--check-shade-stairs18", "--check-shade-detour18", "--check-shade-create15", "--check-shade-create22", "--check-shade-scroll22", *RESISTANCE_FIFTEEN, "--check-shade-west14", "--check-shade-room14", "--check-shade-door14", "--check-shade-east14", "--check-shade-search14", "--check-shade-north15", "--check-shade-east15"):
                             stats = (11, 3, 5)  # Mana glyph in the northern corridor.
                     assert struct.unpack_from("<HHHH", cold_data, 0x4e02) == (health, *stats)
                     assert struct.unpack_from("<I", cold_data, 0x3d0a)[0] == clock
@@ -1769,10 +1771,10 @@ run_code = '''        if C2_WRITER_PROBE:
                             y, x = cold_data[actor + 22:actor + 24]
                             index = cold_data[0xcf4 + (64 * y + x) * 3]
                             assert index and pointer_at(pointer_at(0x4a66 + 2 * index)) == actor
-                    if FRESH_CASE in ("--check-shade-armor14", "--check-shade-picked14", "--check-shade-equipped14", "--check-shade-removed14"):
+                    if FRESH_CASE in ("--check-shade-staff26", "--check-shade-scroll26", "--check-shade-armor14", "--check-shade-picked14", "--check-shade-equipped14", "--check-shade-removed14"):
                         bag_handle = struct.unpack_from("<H", cold_data, pointer_at(0x4ef0) + 108)[0]
-                        if FRESH_CASE == "--check-shade-armor14":
-                            assert struct.unpack_from("<HH", cold_data, heap[bag_handle][0] + 36) == (1, 1)
+                        if level == 26 or FRESH_CASE == "--check-shade-armor14":
+                            assert struct.unpack_from("<HH", cold_data, heap[bag_handle][0] + 36) == ((0, 0) if level == 26 else (1, 1))
                             namespace["status_calls"].clear()
                             segment = segments[4]["address"]
                             cpu.mem_write(data_base + 0xf800, struct.pack("<HH", 0xfff0, data_selector))
@@ -1782,6 +1784,18 @@ run_code = '''        if C2_WRITER_PROBE:
                             cpu.emu_start(segment + 0xaf6, data_base + 0xfff0, count=2000000)
                             assert cpu.reg_read(namespace["UC_X86_REG_IP"]) == 0xfff0
                             assert cpu.reg_read(namespace["UC_X86_REG_CS"]) == data_selector
+                            if level == 26:
+                                after = bytes(cpu.mem_read(data_base, 65536))
+                                bag = heap[bag_handle][0]
+                                assert struct.unpack_from("<HH", after, bag + 36) == (1, 2)
+                                ptr, size = heap[struct.unpack_from("<H", after, bag + 43)[0]]
+                                assert after[0xcf4 + (64*row + column)*3] == 0
+                                assert struct.unpack_from("<I", after, 0x3d0a)[0] == clock
+                                print(json.dumps(dict(nativeLevel=level, sha256=hashlib.sha256(stream).hexdigest(),
+                                                      messages=[text for _, text in namespace["status_calls"]],
+                                                      item=after[ptr:ptr+size].hex(),
+                                                      map=hashlib.sha256(after[0xcf2:0x3cf2]).hexdigest())))
+                                raise SystemExit(0)
                             assert namespace["status_calls"] == [[0, "Suit of Rusty Armor"]]
                         after = bytes(cpu.mem_read(data_base, 65536))
                         bag = heap[bag_handle][0]

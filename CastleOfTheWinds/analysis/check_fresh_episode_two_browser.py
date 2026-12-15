@@ -180,6 +180,17 @@ def run(package, folder, saved=None):
                     assert 'Scroll' in state['bag'], state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
+                if expected in ('staff26', 'scroll26'):
+                    route, name = ('334', 'Staff') if expected == 'staff26' else ('65555', 'Scroll')
+                    for step, action in enumerate(route, 1):
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {29001 + step * 25}', expected)
+                    browser.click('css selector', '#get-items')
+                    wait_for(lambda: name in visible_state(browser)['bag'], expected)
+                    state = visible_state(browser)
+                    assert state['clock'] == f'Clock {29001 + len(route) * 25}', state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), state
                 if expected == 'armor14':
                     for step, action in enumerate((9, 5, 5, 5, 5), 1):
                         browser.click('css selector', f'[data-action="{action}"]')
