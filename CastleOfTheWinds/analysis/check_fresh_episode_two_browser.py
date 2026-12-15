@@ -45,6 +45,18 @@ def run(package, folder, saved=None):
                     assert state['health'] == 'Health 11/11' and state['clock'] == 'Clock 10351', state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
+                if expected == 'door9':
+                    for step, action in enumerate('333333323333333333222117777777777777778', 1):
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"),
+                                 'Level 9 Manticore passage')
+                        state = visible_state(browser)
+                        assert state['clock'] == f'Clock {11026 + 25 * step}', state
+                        if step == 24:
+                            assert browser.script("return document.querySelector('#message').textContent.trim()") == 'The Manticore bites you!'
+                    assert state['position'] == 'Column 33, row 52' and state['health'] == 'Health 10/11', state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), state
                 if expected == 'corridor9':
                     for step, action in enumerate('433333434333344333233333333', 1):
                         browser.click('css selector', f'[data-action="{action}"]')
@@ -259,6 +271,8 @@ def check_south(package, output):
         run(package, output / f'{name}-restart', saved)
     corridor = run(package, output / 'corridor9', (output / 'shade-tile9.sav', 'corridor9'))
     run(package, output / 'corridor9-restart', corridor)
+    door = run(package, output / 'door9', (corridor[0], 'door9'))
+    run(package, output / 'door9-restart', door)
     path = output / 'shade-south8.sav'
     path.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-south8.sav.gz').read_bytes()))
     ninth = run(package, output / 'south', (path, 'south8'))

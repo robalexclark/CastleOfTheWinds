@@ -66,8 +66,17 @@ def check_south_stairs():
 
     corridor = fixture("tile9")
     turns = check_native_floor(corridor, "--check-shade-corridor9")["turns"]
-    assert len(turns) == 27 and turns[-1]["health"] == 11 and turns[-1]["clock"] == 11026
+    assert turns[26]["health"] == 11 and turns[26]["clock"] == 11026
+    assert len(turns) == 66 and turns[-1]["health"] == 10 and turns[-1]["clock"] == 12001
     replay_turns(corridor, turns)
+
+    for case, tick, digest in (
+        ("manticore9", 11676, "b773cfc32cd388e3bd9a357369170842fe1a1467a52c03fe9507ec9c4b472f24"),
+        ("bear9", 13601, "8f0729abf7db921e0109dc23c0b2edab2a657182578272bc36e59fbbe4a3e7ea"),
+    ):
+        turns = check_native_floor(corridor, "--check-shade-" + case)["turns"]
+        assert turns[-1]["health"] <= 0 and turns[-1]["clock"] == tick
+        replay_turns(corridor, turns, death_scene=digest)
 
     dragon = fixture("dragon9")
     turns = check_native_floor(dragon, "--check-shade-dragon9")["turns"]
@@ -189,7 +198,7 @@ def check_southeast_turns():
         replay_turns(saved, turns, hidden_row={'hiddenstep': 12, 'hiddenwest': 13}.get(case))
 
 
-def replay_turns(saved, turns, hidden_row=None):
+def replay_turns(saved, turns, hidden_row=None, *, death_scene=None):
     process, base = start_server()
     try:
         loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
@@ -204,6 +213,11 @@ def replay_turns(saved, turns, hidden_row=None):
             assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == turn['map']
             if state['health'] <= 0:
                 assert state['deathReason'] and turn is turns[-1]
+                if death_scene:
+                    frame = request(base, game + '/scene')['operations']
+                    fields = ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'mirrored', 'patternOriginX', 'patternOriginY')
+                    draws = [[op[key] for key in fields] for op in frame]
+                    assert hashlib.sha256(json.dumps(draws, separators=(',', ':')).encode()).hexdigest() == death_scene
                 break
             if turn is turns[-1]:
                 frame = request(base, game + '/scene')['operations']

@@ -1756,3 +1756,25 @@ CASTLE2 loaded the same save with 59 actors (SHA-256
 This is a checkpoint replay. The descent to Level 10 remains open for
 this character. Separate repeated Search probes still refused to draw
 some fatal Brown Bear encounters near the starting stairs.
+
+### Level 9 Manticore passage and fatal scenes
+
+The tile9 replay now checks 66 turns from (1,55). Three northeast steps
+on the eastern approach get through the doorway before the Manticore.
+Its bite leaves 9 HP. Firefox 162 saved at (28,59), restarted and continued
+to (33,52) at tick 12001 with 10 HP. CASTLE2 loaded the second download
+with 59 actors (SHA-256
+`9a3f26b91d0b04e833968d6d8de472e1b81d53c5e75629a66e8dde76c38f802e`).
+Continuing west into the next room led to a fatal Dust Elemental attack.
+
+On the slower approach, the Manticore blocks the doorway. The north input
+now resolves melee and death at tick 11676. The Level 9 death renderer
+retains the terrain rules used before death. CASTLE2's painter on the same
+managed states matched all 1,445 Manticore and 1,421 Brown Bear operations.
+The latter follows five Searches from (1,55). Both fatal routes compare
+native turns and the final scene digest.
+
+A separate Firefox system-clock descent from south8 landed at (24,44)
+(SHA-256 `a29d3f430a84b89fd9cdc9ca2c1b35c6e75bf2251a0e41e8e288fb828199e7d8`).
+East then down on the fixed-clock server refused species 10 at (43,5)
+during the Level 10 transition. This remains a separate diagnostic.
