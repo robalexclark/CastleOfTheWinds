@@ -1842,3 +1842,9 @@ the Lizard dodges, and a Giant Bat kills the player at exactly 0 HP at
 tick 10826. Previously the melee calendar restored one HP before the bat
 attack, allowing a subsequent Wild Dog attack to replace the death reason.
 Fresh Level 10 melee now schedules the actors before regeneration.
+
+The southwest route `67777777` from the same download now dispatches the
+Smirking Sneak Thief through its own handler on fresh Level 10. CASTLE2
+and Release agree through the thief hit at 3 HP and the fatal Rat-Man hit
+at -4 HP. A separate `67777716` detour reaches (20,22) at 8 HP. West
+from there refuses player melee against the Rat-Man.

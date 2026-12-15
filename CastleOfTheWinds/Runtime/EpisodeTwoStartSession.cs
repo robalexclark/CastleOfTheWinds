@@ -5285,7 +5285,7 @@ public sealed class EpisodeTwoStartSession
                 Word(data, 0x96) == 17 && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64);
             if (frostGiantOrElemental && due >= now) continue;
             if (actor[1] == 1 && (allowCapturedLevelFourteenFrontier ||
-                    Word(data, 0x96) == 10 && data[0x4fce] == 1 && IsGeneratedSneakThief(actor) ||
+                    Word(data, 0x96) == 10 && data[0x4fce] is 0 or 1 && IsGeneratedSneakThief(actor) ||
                     data[0x4fce] == 0 && (Word(data, 0x96) == 6 ||
                         Word(data, 0x96) == 5 && (actor[11] & 4) != 0 &&
                         data[0xcf2 + (actor[22] * 64 + actor[23]) * 3] == 0x12) ||
