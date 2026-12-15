@@ -10,7 +10,7 @@ coverage; its counts are not a percentage completion estimate for the game.
 | --- | --- | --- |
 | Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
 | Episode II import | Prepared native page 15 import through Level 23 and restart | Level 23 traversal onward and deep imported saves |
-| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 14 from a fixed-clock Level 13 checkpoint, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
+| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 15 via the western Level 14 stairs, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Self-contained Linux x64 preview, both episodes in Firefox with searchable offline help | Complete campaign validation |
 
@@ -2193,4 +2193,22 @@ The Wizard and Gelatinous Glob can resume moving after clearing only
 the row of a remembered position. From the corridor save, 80 HTTP
 actions match CASTLE2 through (53,61), tick 27376, with 5 HP. Search
 is interrupted after 100 ticks. The secret door at (52,61) still blocks
-the stairs. These routes still need packaged Firefox verification.
+the stairs. Packaged Firefox also reached this interruption.
+
+## Western stairs to Level 15
+
+From the same corridor download, 93 actions via the western passage
+agree with CASTLE2 through (16,50) at tick 24751 with 11 HP. Firefox
+162 on the self-contained Linux x64 build repeated both routes.
+The southern and western downloads match the API byte for byte.
+All three files below passed the original loader and fresh packaged
+process reload. These are checkpoint segments of the same character.
+
+| Download | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Southern Search | 34982 | `9f02bc4a2c21f327f6de5ae59e9a40ab02fdcc7dcb02258fcb98d6ceae78d894` |
+| Western stairs | 34954 | `046aedd6cfd3de159c2e6a7f8734e75de2f39a70bbd281ed0ae8268709261edf` |
+| Level 15 landing | 38516 | `4fd33cd8796a67995063f3e5b98744f210a938523fcb7872de8027818f7a3920` |
+
+The live landing is (13,25), tick 24776, 11 HP, 3 mana and a scroll.
+The second northwest step toward the nearby stairs returns HTTP 409.

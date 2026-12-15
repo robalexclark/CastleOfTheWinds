@@ -50,11 +50,33 @@ def run(package, folder, saved=None):
                     assert state['position'] == 'Column 51, row 25' and state['health'] == 'Health 3/11', state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
-                if expected == 'descend14':
-                    browser.click('css selector', '[data-action="10"]')
-                    wait_for(lambda: browser.script("return !document.querySelector('#new-character').disabled"), 'Level 14 descent')
+                if expected in ('room14', 'west14'):
+                    route = '667777777777777777776555545ss4643333333333333333'
+                    if expected == 'west14':
+                        route += '44677777777777777776555555567777777ss77777776'
+                        doors, position, health = (25, 30, 86), 'Column 16, row 50', 'Health 11/11'
+                    else:
+                        route += '44444sssssss5445465555566555555s'
+                        doors, position, health = (25, 30, 61), 'Column 53, row 61', 'Health 5/11'
+                    tick = 20051
+                    for step, key in enumerate(route, 1):
+                        action = 42 if key == 's' else int(key)
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        if key == 's':
+                            tick += 100 if step == len(route) else 600
+                        else:
+                            tick += 50 if step in doors else 25
+                        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}', f'Level 14 step {step}')
                     state = visible_state(browser)
-                    assert state['level'] == 'Level 14' and state['clock'] == 'Clock 17251', (state, browser.script("return document.querySelector('#message').textContent"))
+                    assert state['position'] == position and state['health'] == health, state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), state
+                if expected in ('descend14', 'descend15'):
+                    level, tick = (14, 17251) if expected == 'descend14' else (15, 24776)
+                    browser.click('css selector', '[data-action="10"]')
+                    wait_for(lambda: browser.script("return !document.querySelector('#new-character').disabled"), f'Level {level} descent')
+                    state = visible_state(browser)
+                    assert state['level'] == f'Level {level}' and state['clock'] == f'Clock {tick}', (state, browser.script("return document.querySelector('#message').textContent"))
                     assert 'Scroll' in state['bag'] and state['mana'] == 'Mana 3/5', state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
@@ -217,7 +239,7 @@ def run(package, folder, saved=None):
                     print('PASS Level 5 Firefox terrain and creature reload')
                     return descend_from_fifth(browser)
                 assert visible_state(browser) == expected
-                if expected['level'] in ('Level 4', 'Level 6', 'Level 7', 'Level 8', 'Level 9', 'Level 12', 'Level 13', 'Level 14'):
+                if expected['level'] in ('Level 4', 'Level 6', 'Level 7', 'Level 8', 'Level 9', 'Level 12', 'Level 13', 'Level 14', 'Level 15'):
                     print('PASS Firefox reload', expected)
                     return
                 # The real clock generates a different landing each run.

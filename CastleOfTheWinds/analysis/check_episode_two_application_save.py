@@ -83,6 +83,7 @@ SHADE_TURNS = {
     "--check-shade-search14": (42,) * 4 + (3,) * 15,
     "--check-shade-door14": tuple(42 if c == "s" else int(c) for c in "667777777777777777776555545ss464333333333333333344444s54"),
     "--check-shade-room14": tuple(42 if c == "s" else int(c) for c in "667777777777777777776555545ss464333333333333333344444sssssss5445465555566555555s"),
+    "--check-shade-west14": tuple(42 if c == "s" else int(c) for c in "667777777777777777776555545ss464333333333333333344677777777777777776555555567777777ss77777776"),
     **ELEMENTAL_THIRTEEN,
     **{case: (spec[0],) for case, spec in WEST_TWELVE.items()},
     **RESISTANCE_THIRTEEN,
@@ -169,8 +170,12 @@ SHADE_SIX = {
     "--check-shade-landing14": (14, 15, 50, 2, 17251, 17),
     "--check-shade-live14": (14, 25, 36, 2, 17251, 6),
     "--check-shade-corridor14": (14, 25, 51, 3, 20051, 6),
+    "--check-shade-south14": (14, 61, 53, 5, 27376, 6),
+    "--check-shade-stairs14": (14, 50, 16, 11, 24751, 6),
+    "--check-shade-live15": (15, 25, 13, 11, 24776, 5),
     "--check-shade-door14": (14, 25, 51, 3, 20051, 6),
     "--check-shade-room14": (14, 25, 51, 3, 20051, 6),
+    "--check-shade-west14": (14, 25, 51, 3, 20051, 6),
     "--check-shade-east14": (14, 25, 36, 2, 17251, 6),
     "--check-shade-search14": (14, 25, 36, 2, 17251, 6),
     "--check-shade-secret13": (13, 34, 4, 2, 16926, 14),
@@ -1667,7 +1672,7 @@ run_code = '''        if C2_WRITER_PROBE:
                         stats = (11, 9 if FRESH_CASE in SAVED_RESISTANCE else 5, 5)
                         if FRESH_CASE in WRAITH_MOVES or FRESH_CASE in ("--check-shade-link11", "--check-shade-east12", "--check-shade-wraith12"):
                             stats = (11, 3, 5)  # Pale Wraith drained two mana.
-                        if FRESH_CASE in ("--check-shade-stairs13", "--check-shade-landing14", "--check-shade-live14", "--check-shade-corridor14", "--check-shade-room14", "--check-shade-door14", "--check-shade-east14", "--check-shade-search14"):
+                        if FRESH_CASE in ("--check-shade-stairs13", "--check-shade-landing14", "--check-shade-live14", "--check-shade-corridor14", "--check-shade-south14", "--check-shade-stairs14", "--check-shade-live15", "--check-shade-west14", "--check-shade-room14", "--check-shade-door14", "--check-shade-east14", "--check-shade-search14"):
                             stats = (11, 3, 5)  # Mana glyph in the northern corridor.
                     assert struct.unpack_from("<HHHH", cold_data, 0x4e02) == (health, *stats)
                     assert struct.unpack_from("<I", cold_data, 0x3d0a)[0] == clock
@@ -1765,7 +1770,7 @@ run_code = '''        if C2_WRITER_PROBE:
                         elif FRESH_CASE == "--check-shade-north5":
                             seen = SHADE_POTIONS["--check-shade-heal5"][1]
                             actions = SHADE_TURNS[FRESH_CASE]
-                        elif FRESH_CASE in ("--check-shade-room14", "--check-shade-door14", "--check-shade-east14", "--check-shade-search14") or FRESH_CASE in ELEMENTAL_THIRTEEN or FRESH_CASE in WEST_TWELVE or FRESH_CASE in RESISTANCE_THIRTEEN or FRESH_CASE in ("--check-shade-north13", "--check-shade-search13", "--check-shade-wolf13"):
+                        elif FRESH_CASE in ("--check-shade-west14", "--check-shade-room14", "--check-shade-door14", "--check-shade-east14", "--check-shade-search14") or FRESH_CASE in ELEMENTAL_THIRTEEN or FRESH_CASE in WEST_TWELVE or FRESH_CASE in RESISTANCE_THIRTEEN or FRESH_CASE in ("--check-shade-north13", "--check-shade-search13", "--check-shade-wolf13"):
                             seen = set()
                             actions = SHADE_TURNS[FRESH_CASE]
                         elif FRESH_CASE in WRAITH_MOVES:
@@ -1908,7 +1913,7 @@ run_code = '''        if C2_WRITER_PROBE:
                         assert struct.unpack_from("<HHh", cold_data, 0x4f1e) == (11, casts[0] + 17, -1)
                         assert struct.unpack_from("<HHHHh", cold_data, pointer_at(0x4dec)) == (1, 1, 0, casts[1] + 17, -1)
                         assert struct.unpack_from("<HH", cold_data, 0x4a24) == (casts.count(21), casts.count(22))
-                    if FRESH_CASE in SAVED_RESISTANCE or FRESH_CASE in ("--check-shade-scroll13", "--check-shade-live13", "--check-shade-secret13", "--check-shade-stairs13", "--check-shade-landing14", "--check-shade-live14", "--check-shade-corridor14", "--check-shade-room14", "--check-shade-door14", "--check-shade-east14", "--check-shade-search14"):
+                    if FRESH_CASE in SAVED_RESISTANCE or FRESH_CASE in ("--check-shade-scroll13", "--check-shade-live13", "--check-shade-secret13", "--check-shade-stairs13", "--check-shade-landing14", "--check-shade-live14", "--check-shade-corridor14", "--check-shade-south14", "--check-shade-stairs14", "--check-shade-live15", "--check-shade-west14", "--check-shade-room14", "--check-shade-door14", "--check-shade-east14", "--check-shade-search14"):
                         bag = pointer_at(pointer_at(0x4ef0) + 108)
                         assert struct.unpack_from("<H", cold_data, bag + 36)[0] == 1
                         scroll = pointer_at(bag + 43)

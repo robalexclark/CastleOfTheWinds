@@ -418,9 +418,16 @@ def check_east_fourteen(saved):
     assert (room[-1]["x"], room[-1]["y"], room[-1]["health"], room[-1]["clock"]) == (53, 61, 5, 27376)
     assert room[-1]["messages"] == ["You are interrupted!"]
     # CASTLE2 redraws symbol 33 and item 75 beneath icon 342 on terrain 73.
-    replay_turns(corridor, room, scene_checks={
+    south = replay_turns(corridor, room, scene_checks={
         26851: "5ace2af5d483a8a1fee6df86709c9e8f95d3e2c98fbeb9261bb6c9a275a3beeb",
         26926: "efa10b71f36435cd6d417a72955d4ea928adf3a19e7fee58a095cbf89e190d37"})
+    check_native_floor(south, "--check-shade-south14")
+    assert hashlib.sha256(south).hexdigest() == "9f02bc4a2c21f327f6de5ae59e9a40ab02fdcc7dcb02258fcb98d6ceae78d894"
+    west = check_native_floor(corridor, "--check-shade-west14")["turns"]
+    assert len(west) == 93 and (west[-1]["x"], west[-1]["y"], west[-1]["health"]) == (16, 50, 11)
+    stairs = replay_turns(corridor, west)
+    check_native_floor(stairs, "--check-shade-stairs14")
+    assert hashlib.sha256(stairs).hexdigest() == "046aedd6cfd3de159c2e6a7f8734e75de2f39a70bbd281ed0ae8268709261edf"
 
 
 def check_south_stairs():
@@ -518,6 +525,7 @@ def check_south_stairs():
     print(check_native_floor(fixture("live12"), "--check-shade-live12"))
     print(check_native_floor(fixture("live13"), "--check-shade-live13"))
     print(check_native_floor(fixture("live14"), "--check-shade-live14"))
+    print(check_native_floor(fixture("live15"), "--check-shade-live15"))
     check_east_fourteen(fixture("live14"))
     check_west_twelve(fixture("live12"))
     check_north_thirteen(fixture("live13"))
