@@ -5415,7 +5415,7 @@ public sealed class EpisodeTwoStartSession
                      levelTenArrival && actor[1] == 0 && (actor[10] & 1) == 0 ||
                      Word(data, 0x96) == 21 && data[0x4fce] <= 1 && actor[1] is 0 or 23 or 121 ||
                      stairArrival && Word(data, 0x96) == 18 && data[0x4fce] <= 1 && actor[1] is 23 or 132 && (actor[10] & 1) == 0 ||
-                     stairArrival && Word(data, 0x96) is 11 or 12 or 13 or 14 or 16 or 17 && data[0x4fce] == 0 && actor[1] is 0 or 5 or 22 or 23 or 118 ||
+                     stairArrival && Word(data, 0x96) is 11 or 12 or 13 or 14 or 16 or 17 or 18 && data[0x4fce] == 0 && actor[1] is 0 or 5 or 22 or 23 or 118 ||
                      Word(data, 0x96) is 19 or 22 && data[0x4fce] == 1 && actor[1] == 22 && (actor[10] & 1) != 0 ||
                      Word(data, 0x96) is 9 or 10 or 11 or 12 && data[0x4fce] == 0 && actor[1] == 22 && (actor[10] & 1) != 0))
             {
@@ -7130,7 +7130,7 @@ public sealed class EpisodeTwoStartSession
               Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] is 44 or 110 or 119 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] is 36 or 112 or 120 && actor[24] == 0xff && actor[25] < 64 ||
               (Word(data, 0x96) == 20 && actor[1] is 37 or 51 or 82 || Word(data, 0x96) == 21 && actor[1] == 82) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
-              (Word(data, 0x96), actor[1]) is (5, 1) or (14, 0 or 66) or (13, 83 or 99) or (23, 111 or 119) or (19, 15) or (18, 39) or (17, 23 or 112) or (16, 95) or (15, 3) or (9, 12) or (8, 129) or (7, 104) or (5, 8 or 10) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
+              (Word(data, 0x96), actor[1]) is (5, 1) or (14, 0 or 66) or (13, 83 or 99) or (23, 111 or 119) or (19, 15) or (18, 39) or (17, 23 or 112 or 119) or (16, 95) or (15, 3) or (9, 12) or (8, 129) or (7, 104) or (5, 8 or 10) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
               // The default pursuit step clears only the row on arrival. The next
               // turn may still hold the previous column, including after a reload.
               (Word(data, 0x96) is >= 6 and <= 10 && data[0x4fce] == 0 ||

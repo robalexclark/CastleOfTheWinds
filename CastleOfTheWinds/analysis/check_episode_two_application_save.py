@@ -1,5 +1,6 @@
 from pathlib import Path
 import sys
+from check_fresh_episode_two_browser import STAIRS17
 THRONE_APPROACH = (8,) * 4 + (1,) * 19 + (8,) * 3 + (1,)
 THRONE_INSIDE = THRONE_APPROACH[:-1] + (4, 8) * 20 + (1, 1, 1)
 THRONE_PURSUIT = THRONE_APPROACH[:-1] + (4, 8) * 78 + (1,)
@@ -82,7 +83,9 @@ ELEMENTAL_THIRTEEN = {
 }
 COLD_SCROLL = {"--check-shade-cold26": (10, 18), "--check-shade-splash26": (5, 21),
                "--check-shade-cancel26": None}
+TRAINED_DEEP = ("--check-shade-trained17", "--check-shade-stairs17", "--check-shade-dragon17", "--check-shade-trained18")
 SHADE_TURNS = {
+    "--check-shade-stairs17": tuple(42 if c == "s" else int(c) for c in STAIRS17),
     "--check-shade-summon26": (15,) * 6,
     **{case: (15, 41 if target else 21) for case, target in COLD_SCROLL.items()},
     "--check-shade-stairs25": tuple(map(int, "88811118768")),
@@ -187,6 +190,7 @@ SHADE_TURNS = {
     "--check-shade-trained16": (7,) * 9,
     "--check-shade-dust16": (7,) * 7 + (8,),
     "--check-shade-east16": tuple(42 if c == "s" else int(c) for c in "33322s33333355433333223222"),
+    "--check-shade-trained18": (1,),
     "--check-shade-trained17": (2,) + (3,) * 22 + (2,) + (1,) * 8 + (2, 3, 42) + (1,) * 13,
     "--check-shade-dragon17": (6,) * 4 + (7, 8) + (1,) * 7,
     "--check-shade-north5": (1, 2, 2, 8) + (1,) * 8,
@@ -234,6 +238,8 @@ SHADE_SIX = {
     "--check-shade-trained16": (16, 56, 32, 18, 18951, 18),
     "--check-shade-dust16": (16, 56, 32, 18, 18951, 18),
     "--check-shade-east16": (16, 56, 32, 18, 18951, 18),
+    "--check-shade-stairs17": (17, 56, 28, 18, 20751, 12),
+    "--check-shade-trained18": (18, 6, 52, 12, 24376, 11),
     "--check-shade-trained17": (17, 56, 28, 18, 20751, 12),
     "--check-shade-dragon17": (17, 56, 28, 18, 20751, 12),
     **dict.fromkeys(("--check-shade-bracers6", "--check-shade-protected6"), (6, 23, 26, 17, 8626, 25)),
@@ -1814,11 +1820,11 @@ run_code = '''        if C2_WRITER_PROBE:
                             stats = (11, 3, 5)  # Pale Wraith drained two mana.
                         if FRESH_CASE in (*COLD_SCROLL, "--check-shade-summon26", "--check-shade-stairs13", "--check-shade-landing14", "--check-shade-live14", "--check-shade-staff26", "--check-shade-scroll26", "--check-shade-armor14", "--check-shade-picked14", "--check-shade-equipped14", "--check-shade-removed14", "--check-shade-corridor14", "--check-shade-south14", "--check-shade-stairs14", "--check-shade-live15", "--check-shade-fall15", "--check-shade-blue18", "--check-shade-fall20", "--check-shade-ice22", "--check-shade-acid22", "--check-shade-slow22", "--check-shade-door22", "--check-shade-search22", "--check-shade-west22", "--check-shade-fall22", "--check-shade-stairs23", "--check-shade-safe23", "--check-shade-search23", "--check-shade-south23", "--check-shade-north24", "--check-shade-east24", "--check-shade-stairs25", "--check-shade-east26", "--check-shade-stairs26", "--check-shade-door27", "--check-shade-east27", "--check-shade-west27", "--check-shade-devil26", "--check-shade-search24", "--check-shade-up24", "--check-shade-south24", "--check-shade-bump22", "--check-shade-rocks22", "--check-shade-stairs18", "--check-shade-detour18", "--check-shade-create15", "--check-shade-create22", "--check-shade-scroll22", *RESISTANCE_FIFTEEN, "--check-shade-west14", "--check-shade-room14", "--check-shade-door14", "--check-shade-east14", "--check-shade-search14", "--check-shade-north15", "--check-shade-east15"):
                             stats = (11, 3, 5)  # Mana glyph in the northern corridor.
-                    if FRESH_CASE in ("--check-shade-lizard5", "--check-shade-healed5", "--check-shade-trained6", "--check-shade-bat6", "--check-shade-watch6", "--check-shade-cursed6", "--check-shade-defeated6", "--check-shade-bracers6", "--check-shade-protected6", "--check-shade-trained7", "--check-shade-trained8", "--check-shade-avoid8", "--check-shade-trained9", "--check-shade-trained10", "--check-shade-wizard10", "--check-shade-withdraw10", "--check-shade-pass10", "--check-shade-trained11", "--check-shade-trained12", "--check-shade-trained13", "--check-shade-trained16", "--check-shade-dust16", "--check-shade-east16", "--check-shade-trained17", "--check-shade-dragon17"):
+                    if FRESH_CASE in ("--check-shade-lizard5", "--check-shade-healed5", "--check-shade-trained6", "--check-shade-bat6", "--check-shade-watch6", "--check-shade-cursed6", "--check-shade-defeated6", "--check-shade-bracers6", "--check-shade-protected6", "--check-shade-trained7", "--check-shade-trained8", "--check-shade-avoid8", "--check-shade-trained9", "--check-shade-trained10", "--check-shade-wizard10", "--check-shade-withdraw10", "--check-shade-pass10", "--check-shade-trained11", "--check-shade-trained12", "--check-shade-trained13", "--check-shade-trained16", "--check-shade-dust16", "--check-shade-east16", *TRAINED_DEEP):
                         stats = (18, 9 if FRESH_CASE == "--check-shade-lizard5" else 8, 9)
                         experience = 15 if FRESH_CASE in ("--check-shade-defeated6", "--check-shade-bracers6", "--check-shade-protected6", "--check-shade-trained7", "--check-shade-trained8", "--check-shade-avoid8", "--check-shade-trained9", "--check-shade-trained10") else 13
-                        if FRESH_CASE in ("--check-shade-wizard10", "--check-shade-withdraw10", "--check-shade-pass10", "--check-shade-trained11", "--check-shade-trained12", "--check-shade-trained13", "--check-shade-trained16", "--check-shade-dust16", "--check-shade-east16", "--check-shade-trained17", "--check-shade-dragon17"):
-                            stats, experience = (18, 3 if FRESH_CASE in ("--check-shade-trained17", "--check-shade-dragon17") else 4, 9), 16
+                        if FRESH_CASE in ("--check-shade-wizard10", "--check-shade-withdraw10", "--check-shade-pass10", "--check-shade-trained11", "--check-shade-trained12", "--check-shade-trained13", "--check-shade-trained16", "--check-shade-dust16", "--check-shade-east16", *TRAINED_DEEP):
+                            stats, experience = (18, 3 if FRESH_CASE in TRAINED_DEEP else 4, 9), 16
                         assert struct.unpack_from("<HI", cold_data, 0x4e0a) == (2, experience) and cold_data[0x55c] == 1
                     assert struct.unpack_from("<HHHH", cold_data, 0x4e02) == (health, *stats)
                     assert struct.unpack_from("<I", cold_data, 0x3d0a)[0] == clock
@@ -1826,7 +1832,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     def pointer_at(offset):
                         return heap[struct.unpack_from("<H", cold_data, offset)[0]][0]
 
-                    if FRESH_CASE in ("--check-shade-bracers6", "--check-shade-protected6", "--check-shade-trained7", "--check-shade-trained8", "--check-shade-avoid8", "--check-shade-trained9", "--check-shade-trained10", "--check-shade-wizard10", "--check-shade-withdraw10", "--check-shade-pass10", "--check-shade-trained11", "--check-shade-trained12", "--check-shade-trained13", "--check-shade-trained16", "--check-shade-dust16", "--check-shade-east16", "--check-shade-trained17", "--check-shade-dragon17"):
+                    if FRESH_CASE in ("--check-shade-bracers6", "--check-shade-protected6", "--check-shade-trained7", "--check-shade-trained8", "--check-shade-avoid8", "--check-shade-trained9", "--check-shade-trained10", "--check-shade-wizard10", "--check-shade-withdraw10", "--check-shade-pass10", "--check-shade-trained11", "--check-shade-trained12", "--check-shade-trained13", "--check-shade-trained16", "--check-shade-dust16", "--check-shade-east16", *TRAINED_DEEP):
                         player = pointer_at(0x4ef0)
                         assert cold_data[pointer_at(player + 48)] == 10 and cold_data[pointer_at(player + 53)] == 6
                     if FRESH_CASE == "--check-shade-cursed6":
@@ -1899,7 +1905,7 @@ run_code = '''        if C2_WRITER_PROBE:
                         raise SystemExit(0)
                     if FRESH_CASE in SHADE_MELEE or FRESH_CASE in SHADE_TURNS or FRESH_CASE in SHADE_POTIONS:
                         offset = struct.unpack_from("<H", stream, 12)[0]
-                        if FRESH_CASE in RESISTANCE_THIRTEEN or FRESH_CASE in ("--check-shade-trained8", "--check-shade-avoid8", "--check-shade-trained10", "--check-shade-trained11", "--check-shade-trained12", "--check-shade-trained13", "--check-shade-trained17", "--check-shade-dragon17", "--check-shade-north13", "--check-shade-search13", "--check-shade-wolf13", "--check-shade-create13", "--check-shade-safe13", "--check-shade-east14", "--check-shade-search14"):
+                        if FRESH_CASE in RESISTANCE_THIRTEEN or FRESH_CASE in ("--check-shade-trained8", "--check-shade-avoid8", "--check-shade-trained10", "--check-shade-trained11", "--check-shade-trained12", "--check-shade-trained13", *TRAINED_DEEP, "--check-shade-north13", "--check-shade-search13", "--check-shade-wolf13", "--check-shade-create13", "--check-shade-safe13", "--check-shade-east14", "--check-shade-search14"):
                             assert stream[offset+52:offset+60] == bytes(4) + b"C2R1"
                             indices = sorted(cold_data[0xcf4 + (64*cold_data[a+22]+cold_data[a+23])*3] for a in actors)
                         else:
@@ -1969,7 +1975,7 @@ run_code = '''        if C2_WRITER_PROBE:
                         elif FRESH_CASE == "--check-shade-spider6":
                             seen = SHADE_POTIONS["--check-shade-heal6"][1]
                             actions = SHADE_TURNS[FRESH_CASE]
-                        elif FRESH_CASE in ("--check-shade-wield5", "--check-shade-dog5", "--check-shade-healed5", "--check-shade-trained6", "--check-shade-bat6", "--check-shade-watch6", "--check-shade-defeated6", "--check-shade-bracers6", "--check-shade-protected6", "--check-shade-trained7", "--check-shade-trained8", "--check-shade-avoid8", "--check-shade-trained9", "--check-shade-trained10", "--check-shade-wizard10", "--check-shade-withdraw10", "--check-shade-pass10", "--check-shade-trained11", "--check-shade-trained12", "--check-shade-trained13", "--check-shade-trained16", "--check-shade-dust16", "--check-shade-east16", "--check-shade-trained17", "--check-shade-dragon17"):
+                        elif FRESH_CASE in ("--check-shade-wield5", "--check-shade-dog5", "--check-shade-healed5", "--check-shade-trained6", "--check-shade-bat6", "--check-shade-watch6", "--check-shade-defeated6", "--check-shade-bracers6", "--check-shade-protected6", "--check-shade-trained7", "--check-shade-trained8", "--check-shade-avoid8", "--check-shade-trained9", "--check-shade-trained10", "--check-shade-wizard10", "--check-shade-withdraw10", "--check-shade-pass10", "--check-shade-trained11", "--check-shade-trained12", "--check-shade-trained13", "--check-shade-trained16", "--check-shade-dust16", "--check-shade-east16", *TRAINED_DEEP):
                             seen = set()
                             actions = SHADE_TURNS[FRESH_CASE]
                         elif FRESH_CASE == "--check-shade-south5":
@@ -2019,7 +2025,8 @@ run_code = '''        if C2_WRITER_PROBE:
                         turns = []
                         for action in actions:
                             namespace["status_calls"].clear()
-                            entry = (10, 0x1538) if summon_staff or create_scroll or FRESH_CASE in SHADE_POTIONS else (4, 0x4a4) if action == 42 else (5, 0)
+                            # Dispatch the full stairs route so CASTLE2 consumes the sleep trap wait.
+                            entry = (10, 0x1538) if summon_staff or create_scroll or FRESH_CASE in SHADE_POTIONS else (4, 0x4a4) if action == 42 or FRESH_CASE == "--check-shade-stairs17" else (5, 0)
                             if cold_scroll:
                                 entry = (10, 0x1538) if action == 15 else (4, 0x4a4)
                                 if action == 41:
@@ -2955,6 +2962,7 @@ exec(compile(source, str(source_path), "exec"), {
     "RESISTANCE_FIFTEEN": RESISTANCE_FIFTEEN,
     "SAVED_RESISTANCE": SAVED_RESISTANCE,
     "SHADE_TURNS": SHADE_TURNS,
+    "TRAINED_DEEP": TRAINED_DEEP,
     "COLD_SCROLL": COLD_SCROLL,
     "SHADE_POTIONS": SHADE_POTIONS,
     "throne_route": throne_route,

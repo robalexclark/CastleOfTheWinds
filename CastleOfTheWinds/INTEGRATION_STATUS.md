@@ -18,6 +18,12 @@ Very Old Red Dragon leaves 2 HP after 13 commands. East, Search reveals
 the secret door at tick 22201. Continuing north ends in death against the
 Horned Devil on command 48. Neither branch establishes a safe descent.
 
+A detour past the Horned Devil reaches the western staircase in 95 commands.
+CASTLE2 and C# agree through the sleeping gas trap, including its 600-tick
+wait. Firefox descended to Level 18 at (52,6) with 12/18 HP and 3/9 mana
+and reloaded the download in a fresh process. CASTLE2 and C# both move
+north to (52,5) at tick 24401 from that save.
+
 ## Current completion dashboard
 
 | Workstream | Verified | Remaining proof |

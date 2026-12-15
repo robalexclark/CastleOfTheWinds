@@ -759,6 +759,25 @@ def check_deep_arrivals():
     dragon17 = check_native_floor(trained17, "--check-shade-dragon17")["turns"]
     assert dragon17[-1]["health"] == 2 and "Very Old Red Dragon" in dragon17[-1]["messages"][0]
     replay_turns(trained17, dragon17)
+    stairs17 = check_native_floor(trained17, "--check-shade-stairs17")["turns"]
+    assert stairs17[76]["messages"] == ["A cloud of gas surrounds you!", "You fall asleep!"]
+    assert stairs17[76]["clock"] - stairs17[75]["clock"] == 625
+    assert (stairs17[-1]["x"], stairs17[-1]["y"], stairs17[-1]["health"]) == (13, 25, 12)
+    stair_save = replay_turns(trained17, stairs17)
+    for second, x, y in ((44, 55, 31), (46, 32, 7), (50, 52, 1)):
+        process, base = start_server(f"1993-08-07T14:22:{second}+00:00")
+        try:
+            loaded = request(base, "/api/2/games/load", stair_save, "application/octet-stream")
+            game = "/api/2/games/" + loaded["id"]
+            request(base, game + "/scene")
+            state = request(base, game + "/move", {"action": 10})["state"]
+            assert (state["level"], state["x"], state["y"], state["clock"]) == (18, x, y, 24376)
+            assert (state["health"], state["mana"]) == (12, 3)
+            assert request(base, game + "/scene")["operations"]
+        finally:
+            stop_server(process)
+    trained18 = gzip.decompress((fixtures / "shade-trained18.sav.gz").read_bytes())
+    replay_turns(trained18, check_native_floor(trained18, "--check-shade-trained18")["turns"])
     trained7 = gzip.decompress((fixtures / "shade-trained7.sav.gz").read_bytes())
     stairs7 = replay_turns(trained7, check_native_floor(trained7, "--check-shade-trained7")["turns"])
     arrivals = json.loads((fixtures / "shade-trained-arrivals.json").read_text())
