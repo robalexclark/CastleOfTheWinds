@@ -10,7 +10,7 @@ coverage; its counts are not a percentage completion estimate for the game.
 | --- | --- | --- |
 | Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
 | Episode II import | Prepared native page 15 import through Level 23 and restart | Level 23 traversal onward and deep imported saves |
-| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 7, fixed-clock API restart on Level 8, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
+| Episode II fresh | Fresh 60/60/60/50 Firefox and fixed-clock API restarts on Level 8, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Self-contained Linux x64 preview, both episodes in Firefox with searchable offline help | Complete campaign validation |
 
@@ -1650,3 +1650,20 @@ position (35,27), 3 HP, tick 2125, RNG and thief record after painting
 (excluding relocated handles), then reopens the save in a fresh process.
 The regression uses the recorded clock in Release. Distribution still uses
 the system clock.
+
+### Episode II Level 7 corridor and Level 8 restart
+
+From the Firefox Level 7 secret-door save, walking straight east leads to
+a Bandit. CASTLE2 and C# now agree on the failed attack, lethal reply,
+position, map and tick 5976. Searching six times in the cleared passage
+instead allows natural recovery to 11 HP. The diagonal passage leads to
+the stairs at (25,43) on tick 10276.
+
+Firefox 162 on the Linux x64 package saved Level 8 at (24,22) and initially
+failed to render it on reload. The saved map contains terrain 10 and 46,
+actors on terrain 4 and a decorated cell of type 140. The repaired renderer
+matches the 1,420 native operations grouped by coordinate, preserving order
+within each cell. Independent actor cells repaint in a different order.
+The recorded save now reloads, saves and reloads again. A second system-clock
+descent reached (27,50) at tick 10301 with 11/11 HP and reopened in a new
+process. These runs start from checkpoints and cover part of the campaign.

@@ -38,6 +38,14 @@ def run(package, folder, saved=None):
                 wait_for(lambda: browser.script("return !document.querySelector('#viewport').hidden"), 'Render saved floor')
                 message = browser.script("return document.querySelector('#message').textContent")
                 assert message == f'Loaded {path.name}.', message
+                if expected == 'recorded8':
+                    state = visible_state(browser)
+                    assert state['level'] == 'Level 8' and state['position'] == 'Column 24, row 22', state
+                    assert state['health'] == 'Health 11/11' and state['clock'] == 'Clock 10301', state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), state
+                if expected == 'corridor7':
+                    return descend_from_seventh(browser)
                 if expected == 'search7':
                     for action, tick, column in [(42, 5251, 19), (3, 5301, 20)]:
                         browser.click('css selector', f'[data-action="{action}"]')
@@ -79,7 +87,7 @@ def run(package, folder, saved=None):
                     print('PASS Level 5 Firefox terrain and creature reload')
                     return descend_from_fifth(browser)
                 assert visible_state(browser) == expected
-                if expected['level'] in ('Level 4', 'Level 6', 'Level 7'):
+                if expected['level'] in ('Level 4', 'Level 6', 'Level 7', 'Level 8'):
                     print('PASS Firefox reload', expected)
                     return
                 # The real clock generates a different landing each run.
@@ -163,11 +171,34 @@ def check_southeast(package, output):
     run(package, output / 'south-restart', exited)
 
 
+def descend_from_seventh(browser):
+    # Search in the cleared passage to recover before crossing the diagonal hall.
+    route = '3' * 15 + '2' + '3' * 10 + '22211' + '8' * 13 + '7' + '666' + '7' * 7
+    tick = 5301
+    for action in [42] * 6 + list(map(int, route)) + [10]:
+        browser.click('css selector', f'[data-action="{action}"]')
+        tick += 600 if action == 42 else 25
+        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}', f'Level 7 action {action} at {tick}')
+        if tick == 10276:
+            state = visible_state(browser)
+            assert state['position'] == 'Column 25, row 43' and state['health'] == 'Health 11/11', state
+    state = visible_state(browser)
+    assert state['level'] == 'Level 8' and state['clock'] == 'Clock 10301', state
+    browser.click('css selector', '#save-character')
+    return browser.download(set()), state
+
+
 def check_search(package, output):
+    recorded = output / 'shade-corridor8.sav'
+    recorded.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-corridor8.sav.gz').read_bytes()))
+    eighth = run(package, output / 'recorded', (recorded, 'recorded8'))
+    run(package, output / 'recorded-restart', eighth)
     path = output / 'shade-search7.sav'
     path.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-search7.sav.gz').read_bytes()))
     through = run(package, output / 'search', (path, 'search7'))
     run(package, output / 'search-restart', through)
+    eighth = run(package, output / 'corridor', (through[0], 'corridor7'))
+    run(package, output / 'eighth-restart', eighth)
 
 
 def check_landing(package, output):

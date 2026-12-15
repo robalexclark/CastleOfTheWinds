@@ -2,6 +2,7 @@
 import base64
 import gzip
 import hashlib
+import json
 from pathlib import Path
 
 from check_episode_two_staff_restart import check_native_floor
@@ -57,6 +58,40 @@ def check_six():
                 print(check_native_floor(saved, f'--check-shade-{case}6'))
             finally:
                 stop_server(process)
+
+
+def check_eighth_scene():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-corridor8.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == '770aa2b852520ae297b63d774ea19c23c1fd187fd6b0088670c0c0258ecd19ff'
+    process, base = start_server()
+    try:
+        loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
+        frame = request(base, '/api/2/games/' + loaded['id'] + '/scene')['operations']
+        fields = ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'mirrored', 'patternOriginX', 'patternOriginY')
+        # Native 1088:03e0. Keep paint order within each cell across roster reordering.
+        draws = sorted(([op[key] for key in fields] for op in frame), key=lambda draw: draw[2:4])
+        assert len(draws) == 1420
+        assert hashlib.sha256(json.dumps(draws, separators=(',', ':')).encode()).hexdigest() == (
+            '96586df14eb82a36e98401715fef13266556acc106ba4cc9a208f38989f44761')
+    finally:
+        stop_server(process)
+
+
+def check_bandit():
+    saved = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-search7.sav.gz").read_bytes())
+    process, base = start_server()
+    try:
+        game = "/api/2/games/" + request(base, "/api/2/games/load", saved, "application/octet-stream")["id"]
+        for action in (42, *([3] * 16), 2, *([3] * 9)):
+            request(base, game + "/scene")
+            request(base, game + "/move", {"action": action})
+        request(base, game + "/scene")
+        corridor = request(base, game + "/save", binary_response=True)
+    finally:
+        stop_server(process)
+    turns = check_native_floor(corridor, "--check-shade-bandit7")["turns"]
+    assert turns[0]["health"] == 0 and turns[0]["clock"] == 5976
+    replay_turns(corridor, turns)
 
 
 def check_seven():
@@ -362,6 +397,8 @@ if __name__ == '__main__':
     check_render_five()
     check_six()
     check_seven()
+    check_bandit()
+    check_eighth_scene()
     check_southeast_turns()
     check_melee()
     check_healing()
