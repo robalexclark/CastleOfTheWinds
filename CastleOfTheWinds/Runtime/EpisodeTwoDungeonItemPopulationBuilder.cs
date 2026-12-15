@@ -6,7 +6,7 @@ namespace CastleOfTheWinds.Runtime;
 internal static class EpisodeTwoDungeonItemPopulationBuilder
 {
     public static void Populate(NeImage image, byte[] data, ItemStore items,
-        IDictionary<byte, byte[]> objects, IDictionary<byte, ushort> objectHandles, ref uint random)
+        IDictionary<byte, byte[]> objects, IDictionary<byte, ushort> objectHandles, ref uint random, bool reserveFollower = false)
     {
         ushort level = ItemStore.Word(data, 0x0096);
         ushort depth = level <= 27 ? ItemStore.Word(data, 0x3d98 + level * 0x24) : (ushort)0;
@@ -58,11 +58,11 @@ internal static class EpisodeTwoDungeonItemPopulationBuilder
         RandomStep draw = EpisodeTwoRandomRules.Next(random, depth);
         random = draw.State;
         ushort attempts = unchecked((ushort)(draw.Value + ItemStore.Word(data, 0x00a0) * ItemStore.Word(data, 0x4d66) + 3));
-        PlaceActors(image, data, items, objects, objectHandles, ref random, attempts);
+        PlaceActors(image, data, items, objects, objectHandles, ref random, attempts, reserveFollower);
     }
 
     internal static void PlaceActors(NeImage image, byte[] data, ItemStore items,
-        IDictionary<byte, byte[]> objects, IDictionary<byte, ushort> objectHandles, ref uint random, int attempts)
+        IDictionary<byte, byte[]> objects, IDictionary<byte, ushort> objectHandles, ref uint random, int attempts, bool reserveFollower = false)
     {
         ushort level = ItemStore.Word(data, 0x0096);
         ushort depth = ItemStore.Word(data, 0x3d98 + level * 0x24);
@@ -96,7 +96,7 @@ internal static class EpisodeTwoDungeonItemPopulationBuilder
                 byte index = data[cell + 2];
                 // A full Level 11 or 12 table can still accept an actor on a ground pile.
                 // Continue the selector's scan without drawing another random position.
-                if (index == 0 && level is 11 or 12 && data[0x4fce] == 0 && objects.Count == byte.MaxValue)
+                if (index == 0 && level is 11 or 12 && data[0x4fce] == 0 && objects.Count >= byte.MaxValue - (reserveFollower ? 1 : 0))
                 {
                     for (int offset = 1; offset < 64 * 64; offset++)
                     {

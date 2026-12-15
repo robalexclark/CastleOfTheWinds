@@ -115,7 +115,8 @@ def check_south_stairs():
     turns = check_native_floor(saved, "--check-shade-stair11")["turns"]
     assert len(turns) == 51 and turns[-1]["health"] == 5 and turns[-1]["clock"] == 11726
     stairs = replay_turns(saved, turns)
-    for second, case in ((9, 'arrival11'), (5, 'pile11')):
+    for second, case in ((9, 'arrival11'), (5, 'pile11'), (16, 'room11'),
+                         (28, 'passage11'), (33, 'slime11')):
         checkpoint = stairs
         for restart in (False, True):
             process, base = start_server(f'1993-08-07T14:22:{second:02d}+00:00')
@@ -127,8 +128,18 @@ def check_south_stairs():
                         assert loaded['state'][key] == arrival[key], key
                     assert request(base, game + '/scene')['operations'] == frame
                 else:
-                    arrival = request(base, game + '/move', {'action': 10})['state']
-                    assert (arrival['level'], arrival['clock'], arrival['health']) == (11, 11751, 5)
+                    result = request(base, game + '/move', {'action': 10})
+                    arrival = result['state']
+                    slime = case == 'slime11'
+                    assert (arrival['level'], arrival['clock'], arrival['health']) == (11, 11751, 2 if slime else 5)
+                    assert (result['message'] or '').splitlines() == (
+                        ['The Slime hit you!', 'You are covered with acid!'] if slime else [])
+                    if case in ('room11', 'passage11'):
+                        cell = 3 * (arrival['y'] * 64 + arrival['x'])
+                        assert base64.b64decode(arrival['map'])[cell + 2] == 255
+                        follower = next(o for o in arrival['objects'] if o['index'] == 255)
+                        record = base64.b64decode(follower['state'])
+                        assert int.from_bytes(record[:2], 'little') != 0 and record[2:] == bytes(6)
                     frame = request(base, game + '/scene')['operations']
                     checkpoint = request(base, game + '/save', binary_response=True)
                     print(check_native_floor(checkpoint, '--check-shade-' + case))

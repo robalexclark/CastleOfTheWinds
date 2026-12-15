@@ -6,7 +6,7 @@ namespace CastleOfTheWinds.Runtime;
 internal static class EpisodeTwoDungeonTrapPopulationBuilder
 {
     public static void Populate(NeImage image, byte[] data, ItemStore items,
-        IDictionary<byte, byte[]> objects, IDictionary<byte, ushort> objectHandles, ref uint random)
+        IDictionary<byte, byte[]> objects, IDictionary<byte, ushort> objectHandles, ref uint random, bool reserveFollower = false)
     {
         ushort level = ItemStore.Word(data, 0x0096);
         ushort depth = level <= 27 ? ItemStore.Word(data, 0x3d98 + level * 36) : (ushort)0;
@@ -78,6 +78,8 @@ internal static class EpisodeTwoDungeonTrapPopulationBuilder
                 byte index = data[cell + 2];
                 if (index == 0)
                 {
+                    // Keep the final slot for the creature following the player down the stairs.
+                    if (reserveFollower && objects.Count == byte.MaxValue - 1) continue;
                     bool[] occupied = new bool[256];
                     foreach (byte existing in objects.Keys) occupied[existing] = true;
                     index = MapObjectAllocation.FindFreeSlot(occupied);

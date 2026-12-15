@@ -10,7 +10,7 @@ internal static class EpisodeTwoGeneratedLevelBuilder
 
     public static RecoveredEpisodeTwoStartWorld Create(NeImage image, RecoveredEpisodeTwoStartWorld world,
         IReadOnlyDictionary<ushort, byte[]>? floorCaches,
-        ItemStore items, uint seed, bool capturedReturnedLevelThreeDescent = false)
+        ItemStore items, uint seed, bool capturedReturnedLevelThreeDescent = false, bool reserveFollower = false)
     {
         byte[] data = world.Player.Data;
         ushort level = ItemStore.Word(data, 0x0096);
@@ -348,9 +348,9 @@ internal static class EpisodeTwoGeneratedLevelBuilder
         ItemStore.Put32(data, 0x4fca, random);
         EpisodeTwoDungeonContainerPopulationBuilder.Populate(image, data, items, objects, handles, ref random);
         ItemStore.Put32(data, 0x4fca, random);
-        EpisodeTwoDungeonItemPopulationBuilder.Populate(image, data, items, objects, handles, ref random);
+        EpisodeTwoDungeonItemPopulationBuilder.Populate(image, data, items, objects, handles, ref random, reserveFollower);
         ItemStore.Put32(data, 0x4fca, random);
-        EpisodeTwoDungeonTrapPopulationBuilder.Populate(image, data, items, objects, handles, ref random);
+        EpisodeTwoDungeonTrapPopulationBuilder.Populate(image, data, items, objects, handles, ref random, reserveFollower);
         data[0x4fcf] &= 0x7f;
         ItemStore.Put32(data, 0x4fca, random);
         return world with { Width = (short)width, Height = (short)height, MapObjects = objects, ObjectHandles = handles };

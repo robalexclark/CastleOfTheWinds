@@ -1911,3 +1911,24 @@ the managed frame. The regression pins the managed overlay only.
 Other clock samples still expose follower placement on full tables,
 species 65 scheduling and scene refusals. This checkpoint segment
 does not establish a complete fresh browser campaign.
+
+### Level 11 crowded arrivals and Slime attack
+
+From the Firefox stairs download
+`dbacbf149ccae5ccc39fa83d5190300b889684d53b6d6076326dc6a90e3b4067`,
+the Release server rendered all 60 seconds of 1993-08-07T14:22 UTC.
+All 55 survivors matched map, position, attributes, HP, mana, clock and
+draw operations after a fresh-process save reload. Seconds 12, 15, 31,
+40 and 52 produced deaths with reasons and refused saves. This is a
+clock sweep from a checkpoint, outside campaign acceptance.
+
+On fresh Level 11 descents with a follower, the port reserves one
+object slot during creature and trap placement. A generated creature
+may share a ground pile earlier, and a new trap requiring the last
+slot is skipped. This deliberate difference keeps the incoming actor
+and existing objects intact when no pile is reachable from the stairs.
+Seconds 16 and 28 check the follower record in slot 255 and a native
+save load. Second 28 also exercises terrain 10. Second 33 exercises
+the adjacent Slime attack, acid message and restart at 2 HP.
+The original loader accepts these saves. Native generation, attack
+and drawing parity for these arrivals remain unverified.

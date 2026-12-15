@@ -823,7 +823,7 @@
       "static string CapturedName(byte[] item, byte[] data, NeImage image, ItemStore items)"
     ],
     "Runtime/EpisodeTwoGeneratedLevelBuilder.cs": [
-      "ItemStore items, uint seed, bool capturedReturnedLevelThreeDescent = false)",
+      "ItemStore items, uint seed, bool capturedReturnedLevelThreeDescent = false, bool reserveFollower = false)",
       "bool capturedLevelSixAlternateSeedSource = level == 6 && ItemStore.Word(data, 0x3d98 + level * 36) == 9 &&",
       "seed == 0xee87675e && items.NextHandle == 0x6106 && items.Records.Count == 129 &&",
       "Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(data.AsSpan(0, 0x6000))) ==",
@@ -4443,7 +4443,7 @@
       "throw new NotSupportedException(\"C2 level-two generated descent is connected only for captured states with an exact native replay.\");",
       "else if (capturedAlternateSeedStairEntry)",
       "if (capturedSouthwestReturn)",
-      "capturedReturnedLevelThreeDescent);",
+      "capturedReturnedLevelThreeDescent, reserveFollower: destinationLevel == 11 && stairActorHandle.HasValue && data[0x4fce] == 0);",
       "allowCapturedRandomMoves: destinationCacheHandle != 0,",
       "allowCapturedLevelFiveArrivalCaveBearClock: capturedLevelFourDownStair))",
       "bool allowCapturedRandomMoves = false, bool allowCapturedSpecies77 = false,",
