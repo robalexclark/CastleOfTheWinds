@@ -710,7 +710,20 @@ def check_deep_arrivals():
     assert (safe[-1]["x"], safe[-1]["y"], safe[-1]["health"], safe[-1]["clock"]) == (36, 28, 18, 10451)
     replay_turns(trained8, safe)
     trained9 = gzip.decompress((fixtures / "shade-trained9.sav.gz").read_bytes())
-    check_native_floor(trained9, "--check-shade-trained9")
+    west = check_native_floor(trained9, "--check-shade-trained9")["turns"]
+    assert (west[-1]["x"], west[-1]["y"], west[-1]["clock"]) == (29, 33, 11101)
+    replay_turns(trained9, west)
+    trained10 = gzip.decompress((fixtures / "shade-trained10.sav.gz").read_bytes())
+    goblin = check_native_floor(trained10, "--check-shade-trained10")["turns"]
+    assert goblin[5]["messages"] == ["You hit the Goblin!", "The Goblin is dead!", "The Bear-Man hits you!"]
+    assert goblin[-1]["messages"] == ["You trigger a hidden glyph!"] and goblin[-1]["health"] == -12
+    replay_turns(trained10, goblin)
+    wizard10 = gzip.decompress((fixtures / "shade-wizard10.sav.gz").read_bytes())
+    wizard = check_native_floor(wizard10, "--check-shade-wizard10")["turns"]
+    assert [turn["health"] for turn in wizard] == [8, 8, -4]
+    replay_turns(wizard10, wizard)
+    retreat = check_native_floor(wizard10, "--check-shade-withdraw10")["turns"]
+    replay_turns(wizard10, retreat)
     trained7 = gzip.decompress((fixtures / "shade-trained7.sav.gz").read_bytes())
     stairs7 = replay_turns(trained7, check_native_floor(trained7, "--check-shade-trained7")["turns"])
     arrivals = json.loads((fixtures / "shade-trained-arrivals.json").read_text())

@@ -38,10 +38,16 @@ def run(package, folder, saved=None):
                 wait_for(lambda: browser.script("return !document.querySelector('#viewport').hidden"), 'Render saved floor')
                 message = browser.script("return document.querySelector('#message').textContent")
                 assert message == f'Loaded {path.name}.', message
-                if expected in ('alt15', 'fall18', 'stairs18', 'stairs19', 'fall22', 'stairs23', 'safe23', 'east24', 'stairs25', 'east26', 'stairs26', 'door27', 'east27', 'dog5', 'trained6', 'cursed6', 'batfight6', 'brace6', 'trained7', 'trained8', 'trained9'):
+                if expected in ('alt15', 'fall18', 'stairs18', 'stairs19', 'fall22', 'stairs23', 'safe23', 'east24', 'stairs25', 'east26', 'stairs26', 'door27', 'east27', 'dog5', 'trained6', 'cursed6', 'batfight6', 'brace6', 'trained7', 'trained8', 'trained9', 'trained10', 'wizard10'):
                     if expected == 'brace6':
                         actions = (7, 8, 8)
                         level, tick = 'Level 6', 'Clock 8626'
+                    elif expected == 'wizard10':
+                        actions = '44455554433333hh3333444466655555555hh5555555556'
+                        level, tick = 'Level 10', 'Clock 12476'
+                    elif expected == 'trained10':
+                        actions = tuple(map(int, '566677777777777777778111')) + (10,)
+                        level, tick = 'Level 10', 'Clock 11126'
                     elif expected == 'trained9':
                         actions = tuple(map(int, '373737372233344333333333333288822222321111187777777776788')) + (10,)
                         level, tick = 'Level 9', 'Clock 10476'
@@ -104,7 +110,8 @@ def run(package, folder, saved=None):
                         level, tick = 'Level 18', 'Clock 27001'
                     for action in actions:
                         before = visible_state(browser)['clock']
-                        browser.click('css selector', f'[data-action="{action}"]')
+                        selector = '[aria-label="Cast Heal Minor Wounds"]' if action == 'h' else f'[data-action="{action}"]'
+                        browser.click('css selector', selector)
                         try:
                             wait_for(lambda: visible_state(browser)["clock"] != before and
                                      browser.script("return !document.querySelector('#save-character').disabled"), expected)
@@ -123,9 +130,11 @@ def run(package, folder, saved=None):
                         state = visible_state(browser)
                         gear, hp = ('Bracers: Enchanted Bracers of Defense', 17) if expected == 'brace6' else ('Armor: Cursed Suit of Studded Leather Armor', 18)
                         assert gear in state['equipment'] and state['health'] == f'Health {hp}/18' and state['bag'] == 'Empty', state
-                    elif expected in ('trained6', 'trained7', 'trained8', 'trained9'):
-                        if expected in ('trained7', 'trained8', 'trained9'):
+                    elif expected in ('trained6', 'trained7', 'trained8', 'trained9', 'trained10', 'wizard10'):
+                        if expected in ('trained7', 'trained8', 'trained9', 'trained10', 'wizard10'):
                             assert 'Enchanted Bracers of Defense' in state['equipment'], state
+                        if expected == 'wizard10':
+                            assert (state['position'], state['health'], state['mana']) == ('Column 31, row 53', 'Health 16/18', 'Mana 4/9'), state
                         # The live clock changes the landing and any immediate attacks.
                         assert (state["level"], state["clock"]) == (level, tick), state
                         assert state["health"].endswith("/18") and "Enchanted War Hammer" in state["equipment"], state

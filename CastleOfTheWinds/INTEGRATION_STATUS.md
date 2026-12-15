@@ -2664,3 +2664,20 @@ self-contained Linux x64 build. The Level 9 download reopened at (49,33)
 at tick 10476 with HP 18/18 and mana 8/9. CASTLE2 loaded the same eight
 actors, attributes, experience and equipment. The fatal branch is a
 separate regression from the surviving browser segment.
+
+### Episode II trained character, Level 9 to the Level 10 Wizard
+
+CASTLE2 and C# agree on the 24 moves to (29,33), tick 11101. Firefox
+descended on the self-contained build and reopened the Level 10 download
+at (17,21), tick 11126. The direct route kills a Goblin, takes a Bear-Man
+hit and ends at the hidden glyph with −12 HP. The native comparison covers
+all 25 actions, including the first scheduled actor after the lethal glyph.
+
+On a separate Firefox route, four uses of the earned Heal Minor Wounds
+spell allow the character to save at (31,53), tick 12476 with 16/18 HP,
+4/9 mana and 16 XP. CASTLE2 loaded this save. Repeated west attacks
+lead to Slow and lethal Fire Bolt. At 1078:1ee0 the Wizard selects from
+seven set bits after masking off the three low flags. The C# bolt handler
+now uses that selection. Other selected spells still require their own
+handlers. The alternate 15-move withdrawal matches CASTLE2 through tick
+12851 with 17 HP. Neither combat replay constitutes a campaign finish.

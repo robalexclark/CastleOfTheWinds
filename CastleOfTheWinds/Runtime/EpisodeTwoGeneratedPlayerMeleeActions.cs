@@ -170,7 +170,9 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level == 10 && (IsViper(actor) || IsTunnelWight(actor) || EpisodeTwoCreatureAttackActions.SupportsLevelSixTroll(actor) ||
         IsHillGiant(actor) ||
         actor.Length == 38 && actor[18] == 1 &&
-        (actor[1] == 83 && actor[34..] is [4, 0, 0, 0x41] ||
+        (actor[1] == 0 && actor[34..] is [2, 0, 0, 0x61] ||
+         actor[1] == 8 && actor[34..] is [2, 0, 0, 0x31] ||
+         actor[1] == 83 && actor[34..] is [4, 0, 0, 0x41] ||
          actor[1] == 104 && actor[34..] is [2, 0x2a, 0, 0x81] ||
          actor[1] == 13 && actor[34..] is [4, 0, 0, 0x51] ||
          actor[1] == 31 && actor[34..] is [2, 0x2a, 0, 0xa1] ||
@@ -492,6 +494,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(level == 3 && actor[1] == 80 && flags is 0x010e or 0x010f or 0x87 or 0x187) &&
                 !(iceDevil && flags is 0x010f or 0x87 or 0x187) &&
                 !(levelFiveGiantScorpion && flags == 0x87) &&
+                !(freshTenTarget && actor[1] is 0 or 8 && flags == 0x0187) &&
                 !(freshTenTarget && actor[1] == 31 && flags is 0x010e or 0x0187) &&
                 !(level is 8 or 10 && data[0x4fce] == 0 && (levelSixTroll || levelThreeWildDog || freshTenTarget) && flags == 0x010f) &&
                 !(level is 7 or 8 or 11 && levelSixTroll && flags is 0x040f or 0x050f) &&

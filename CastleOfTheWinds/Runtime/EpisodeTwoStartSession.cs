@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Numerics;
 using System.Security.Cryptography;
 using System.Text;
 using CastleOfTheWinds.Game;
@@ -6580,8 +6581,8 @@ public sealed class EpisodeTwoStartSession
     {
         defaultFallback = false;
         ushort state = ItemStore.Word(actor, 30), actionCounter = ItemStore.Word(actor, 32);
-        int action = state switch { 0x10 => 4, 0x20 => 5, 0x40 => 6, _ => 0 };
-        if (actor[1] != 0 || (ItemStore.Word(actor, 10) & 0x201) != 1 || action == 0 ||
+        uint spells = (uint)(state & 0xfff8);
+        if (actor[1] != 0 || (ItemStore.Word(actor, 10) & 0x201) != 1 || (spells & 0x70) == 0 || (state & 0x200) != 0 ||
             actionCounter is 0 or >= 10 || ItemStore.Word(actor, 2) < 25 ||
             BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14)) >= now)
             return false;
@@ -6600,15 +6601,18 @@ public sealed class EpisodeTwoStartSession
         if (!viewport && (actor[10] & 0x80) == 0) return false;
 
         RandomStep cast = EpisodeTwoRandomRules.Next(ItemStore.Read32(data, 0x4fca), 4);
-        ItemStore.Put32(data, 0x4fca, cast.State);
         if (cast.Value == 0)
         {
+            ItemStore.Put32(data, 0x4fca, cast.State);
             defaultFallback = true;
             return false;
         }
-        RandomStep selector = EpisodeTwoRandomRules.Next(cast.State, 1);
+        // 1078:1ee0 selects the nth set bit after dropping the three low flags.
+        RandomStep selector = EpisodeTwoRandomRules.Next(cast.State, (ushort)BitOperations.PopCount(spells));
+        for (int i = 0; i < selector.Value; i++) spells &= spells - 1;
+        int action = BitOperations.TrailingZeroCount(spells);
+        if (action is < 4 or > 6) return false;
         ItemStore.Put32(data, 0x4fca, selector.State);
-        if (selector.Value != 0) throw new InvalidDataException("C2 Wizard bolt selector chose outside its single recovered action.");
 
         ushort messageId = (ushort)(0x206 + action);
         ushort mana = unchecked((ushort)(ItemStore.Word(data, 0x4e02) - (action switch { 4 => 8, 5 => 10, _ => 12 })));
@@ -7107,7 +7111,9 @@ public sealed class EpisodeTwoStartSession
               (Word(data, 0x96), actor[1]) is (5, 1) or (14, 0 or 66) or (13, 83 or 99) or (23, 111 or 119) or (19, 15) or (18, 39) or (17, 23) or (16, 95) or (15, 3) or (9, 12) or (8, 129) or (7, 104) or (5, 8 or 10) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
               // The default pursuit step clears only the row on arrival. The next
               // turn may still hold the previous column, including after a reload.
-              Word(data, 0x96) is >= 6 and <= 10 && data[0x4fce] == 0 && UsesRecoveredGeneratedActorHandler(actor) &&
+              (Word(data, 0x96) is >= 6 and <= 10 && data[0x4fce] == 0 ||
+               Word(data, 0x96) == 10 && data[0x4fce] == 4 && actor[1] == 15) &&
+                  (UsesRecoveredGeneratedActorHandler(actor) || Word(data, 0x96) == 10 && actor[1] == 0) &&
                   actor[24] == 0xff && actor[25] < Word(data, 0x0388) ||
               Word(data, 0x96) is 11 or 12 && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < Word(data, 0x038a) ||
               Word(data, 0x96) is >= 8 and <= 11 && data[0x4fce] == 0 && actor[1] == 83 && actor[24] == 0xff && actor[25] < 64 ||

@@ -110,6 +110,7 @@ internal static class EpisodeTwoDungeonTrapActions
             kind == 20 && SupportsManaGlyph(level, data[0x4fce]) ||
             level == 11 && data[0x4fce] == 0 && kind is 6 or 15 ||
             level is 11 or 12 && data[0x4fce] == 0 && kind == 9 ||
+            level == 10 && data[0x4fce] == 0 && kind == 19 ||
             level == 14 && data[0x4fce] == 0 && kind is 15 or 19 ||
             level is 8 or 17 && data[0x4fce] == 0 && kind == 21 ||
             level == 13 && kind is 5 or 13 ||
@@ -132,7 +133,7 @@ internal static class EpisodeTwoDungeonTrapActions
             (((trap[4] & 0x7f) is 19 or 20) && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is not (3 or 4 or 5) &&
                 !(data[0x4fce] == 1 && ItemStore.Word(data, 0x96) == 16 && (trap[4] & 0x7f) == 19) &&
                 !((trap[4] & 0x7f) == 20 && SupportsManaGlyph(ItemStore.Word(data, 0x96), data[0x4fce])) &&
-                !(data[0x4fce] == 0 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) == 14 && (trap[4] & 0x7f) == 19)) ||
+                !(data[0x4fce] == 0 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is 10 or 14 && (trap[4] & 0x7f) == 19)) ||
             ((trap[4] & 0x7f) == 16 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is not (>= 3 and <= 5 or 7 or 8) &&
                 !(data[0x4fce] == 0 && ItemStore.Word(data, 0x96) == 24) &&
                 !(data[0x4fce] == 1 && ItemStore.Word(data, 0x96) == 22)) ||
