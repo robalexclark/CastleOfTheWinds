@@ -514,13 +514,20 @@ def check_fresh_eight(base, server, seven, check):
     check(stair['state'], (7, 50, 62, 9201, 4), '537406181072ece286c47c2671e79ddc670192b2e103b448a9785dbf33ac52d5')
     arrival = request(server, path + '/move', {'action': 10})
     assert arrival['message'] is None
-    check(arrival['state'], (8, 50, 46, 9226, 4), 'b5b93ad20388b3b81f317a24051aaba3bc5d8bf720505a0e6e4914e04d8d6eb6')
+    check(arrival['state'], (8, 35, 21, 9226, 4), '0b34c3451b09d40f209be826e04d6aac81d0aea3e78117cb1596b73d1054f82b')
+    saved = request(server, path + '/save', binary_response=True)
+    _, reopened = load_floor(base, saved)
+    assert comparable_floor(reopened) == comparable_floor(arrival['state'])
+
+    # Keep the old combat and poison sequence on the map where it was recorded.
+    eight = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('staff-legacy8.sav.gz').read_bytes())
+    path, legacy = load_floor(server, eight)
+    check(legacy, (8, 50, 46, 9226, 4), 'b5b93ad20388b3b81f317a24051aaba3bc5d8bf720505a0e6e4914e04d8d6eb6')
     frame = request(server, path + '/scene')['operations']
-    eight = request(server, path + '/save', binary_response=True)
     check_native_floor(eight, '--check-eight-entry')
     for action in (1, 2, 3, 4, 5, 9, 42):
         again, other = load_floor(base, eight)
-        assert comparable_floor(other) == comparable_floor(arrival['state'])
+        assert comparable_floor(other) == comparable_floor(legacy)
         assert request(base, again + '/scene')['operations'] == frame
         result = request(base, again + '/move', {'action': action})
         state = result['state']
