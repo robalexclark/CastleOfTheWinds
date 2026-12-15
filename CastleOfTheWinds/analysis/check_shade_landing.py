@@ -1038,24 +1038,18 @@ def check_south_stairs():
     assert turns[-1]["health"] == -1 and turns[-1]["clock"] == 10501
     replay_turns(dragon, turns)
 
-    for second, case, x, y in [(37, 'slime8', 27, 37), (38, 'south8', 53, 61)]:
-        process, base = start_server(f'2026-12-15T02:36:{second}Z')
-        try:
-            loaded = request(base, '/api/2/games/load', fixture('stairs7'), 'application/octet-stream')
-            game = '/api/2/games/' + loaded['id']
-            request(base, game + '/scene')
-            result = request(base, game + '/move', {'action': 10})
-            state = result['state']
-            assert tuple(state[k] for k in ('level', 'x', 'y', 'health', 'clock')) == (8, x, y, 11, 10301)
-            assert result['message'] == ('The Slime missed you!' if second == 37 else None)
-            saved = request(base, game + '/save', binary_response=True)
-            assert request(base, game + '/scene')['operations']
-        finally:
-            stop_server(process)
-        native = check_native_floor(saved, '--check-shade-' + case)
-        if second == 38:
-            assert saved == fixture('south8')
-            replay_turns(saved, native['turns'])
+    for second, x, y, rng, digest in (
+        (37, 36, 34, 'e53ea35d', 'b5e961d7d10ded352c0f9a372fb22c4db55d78af6c28e1a38bfb5867aaf64f06'),
+        (38, 33, 15, 'a9a99082', '8eedb8f7a2553fd5944ea095e6373e2354caea27934259e8e240211ed8d3304e'),
+    ):
+        turn = dict(action=10, x=x, y=y, clock=10301, health=11, messages=[], map=digest, rng=rng)
+        saved = replay_turns(fixture('stairs7'), [turn], clock=f'2026-12-15T02:36:{second}Z')
+        check_native_floor(saved, f'--check-shade-south{second}')
+
+    # Legacy saves retain the original combined-floor population.
+    check_native_floor(fixture('slime8'), '--check-shade-slime8')
+    saved = fixture('south8')
+    replay_turns(saved, check_native_floor(saved, '--check-shade-south8')['turns'])
 
     process, base = start_server()
     try:
