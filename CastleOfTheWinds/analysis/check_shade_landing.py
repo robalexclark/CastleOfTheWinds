@@ -1380,7 +1380,10 @@ def check():
                     armed = request(base, other + '/items/equip', {'handle': hand['handle'], 'slot': 2})['state']
                     assert not armed['freeHand'] and not armed['bag']
                     assert armed['equipment'][2]['name'] == 'Enchanted War Hammer'
-                    check_native_floor(request(base, other + '/save', binary_response=True), '--check-shade-wield5')
+                    wielded = request(base, other + '/save', binary_response=True)
+                    turns = check_native_floor(wielded, '--check-shade-wield5')['turns']
+                    assert turns[-1]['messages'][-1] == 'The Wild Dog is dead!'
+                    check_native_floor(replay_turns(wielded, turns), '--check-shade-dog5')
                     state = request(base, game + '/items/get', {})['state']
                 else:
                     state = request(base, game + '/move', {'action': action})['state']

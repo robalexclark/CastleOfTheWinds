@@ -38,8 +38,11 @@ def run(package, folder, saved=None):
                 wait_for(lambda: browser.script("return !document.querySelector('#viewport').hidden"), 'Render saved floor')
                 message = browser.script("return document.querySelector('#message').textContent")
                 assert message == f'Loaded {path.name}.', message
-                if expected in ('alt15', 'fall18', 'stairs18', 'stairs19', 'fall22', 'stairs23', 'safe23', 'east24', 'stairs25', 'east26', 'stairs26', 'door27', 'east27'):
-                    if expected == 'east27':
+                if expected in ('alt15', 'fall18', 'stairs18', 'stairs19', 'fall22', 'stairs23', 'safe23', 'east24', 'stairs25', 'east26', 'stairs26', 'door27', 'east27', 'dog5'):
+                    if expected == 'dog5':
+                        actions = (1, 1, 1, 1, 3)
+                        level, tick = 'Level 5', 'Clock 3376'
+                    elif expected == 'east27':
                         actions = (2, 3, 4, 4, 4, 4, 42, 42, 3, 3, 3, 3, 5, 5, 5, 5, 5, 5)
                         level, tick = 'Level 27', 'Clock 32276'
                     elif expected == 'door27':
@@ -87,7 +90,7 @@ def run(package, folder, saved=None):
                         except TimeoutError as error:
                             raise AssertionError((before, browser.script("return document.querySelector('#message').textContent"))) from error
                     state = visible_state(browser)
-                    hp = {"door27": 6, "east24": 10, "safe23": 10, "stairs23": 2, "fall22": 9}.get(expected, 11)
+                    hp = {"dog5": 2, "door27": 6, "east24": 10, "safe23": 10, "stairs23": 2, "fall22": 9}.get(expected, 11)
                     assert (state["level"], state["clock"], state["health"]) == (level, tick, f"Health {hp}/11"), state
                     if expected in ('fall18', 'fall22'):
                         assert browser.script("return document.querySelector('#message').textContent") == 'You fall through a trap door!'

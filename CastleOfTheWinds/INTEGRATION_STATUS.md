@@ -2562,3 +2562,14 @@ north at tick 3251. Download SHA-256
 `48f3cc49590a85bb82904da168fa9ece39bec4ae9b5840b57f62fa12e461271d`.
 This checks save compatibility. Native timing of direct free-hand equip
 has not been independently traced.
+
+### Armed Level 5 encounter
+
+From the equipped Firefox download, four steps north and one attack east
+match CASTLE2 through the Wild Dog's death. A distant Sneak Thief still
+has a target column after clearing the row. CASTLE2 loaded both downloads
+and verified XP rising from 0 to 3, actor count falling from 24 to 23
+and the weapon staying equipped. Packaged Firefox saved at tick 3376
+with 2/11 HP and moved north after restart. SHA-256
+`3802530682dd0fae27df0356ca5dc0796d05602a3c4df51b51f2a79122ee8bf2`.
+This branch has no healing potion. Further training and recovery remain open.
