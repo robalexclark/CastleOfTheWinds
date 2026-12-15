@@ -38,8 +38,11 @@ def run(package, folder, saved=None):
                 wait_for(lambda: browser.script("return !document.querySelector('#viewport').hidden"), 'Render saved floor')
                 message = browser.script("return document.querySelector('#message').textContent")
                 assert message == f'Loaded {path.name}.', message
-                if expected in ('alt15', 'fall18', 'stairs18', 'stairs19', 'fall22', 'stairs23', 'safe23', 'east24', 'stairs25'):
-                    if expected == 'stairs25':
+                if expected in ('alt15', 'fall18', 'stairs18', 'stairs19', 'fall22', 'stairs23', 'safe23', 'east24', 'stairs25', 'east26'):
+                    if expected == 'east26':
+                        actions = map(int, '2333333333344433333444444543')
+                        level, tick = 'Level 26', 'Clock 29726'
+                    elif expected == 'stairs25':
                         actions = map(int, '88811118768')
                         level, tick = 'Level 25', 'Clock 28976'
                     elif expected == 'east24':

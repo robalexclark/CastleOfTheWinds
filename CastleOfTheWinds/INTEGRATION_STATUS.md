@@ -2419,3 +2419,20 @@ Native south and west dispatch from the corrected landing save
 now checks both map hashes alongside the existing messages and RNG.
 Native down/up/down from the same Level 25 stairs also matched the
 cached return map at tick 31442.
+
+### Level 26 eastern corridor
+
+From the unmodified Firefox landing at (5,16), the 28 actions
+`2333333333344433333444444543` match CASTLE2 on every position,
+clock, health, message, map and RNG check. Species 118 moves before
+acquiring a target. Species 22 is asleep and species 21 moves on its
+deadline. Room entry reveals terrain 43 under the Abyss Fiend.
+The packaged Firefox download at (32,26) matches the post-render
+C# replay byte for byte and reloaded with 11/11 HP, 3/5 mana at
+tick 29726. SHA-256
+`e5840643772b061594aeec36d6f0244dd717ba570e8fa6f907d59e1be775262e`.
+
+Continuing east in the original dispatcher burns the character for
+8 HP and the next attack is fatal. The C# targeted Spiked Devil
+turn and a surviving route remain open. This checkpoint is separate
+from the completed gate at d4b27d02.

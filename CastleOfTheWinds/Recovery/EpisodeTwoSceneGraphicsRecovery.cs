@@ -362,7 +362,8 @@ public static class EpisodeTwoSceneGraphicsRecovery
                         {
                             if ((cells[i].Flags & 2) == 0)
                             {
-                                bool hiddenFloor = level is 6 or 7 && world.Player.Data[0x4fce] == 0 && mirrored && cells[i].Terrain == 46 && cells[i].Flags == 32 ||
+                                bool hiddenFloor = level == 26 && cells[i].Terrain == 43 && cells[i].Flags == 44 ||
+                                    level is 6 or 7 && world.Player.Data[0x4fce] == 0 && mirrored && cells[i].Terrain == 46 && cells[i].Flags == 32 ||
                                     !mirrored && (level is 6 or 7 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 10 ||
                                                   level == 14 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 44 && cells[i].Flags == 44 ||
                                                   level == 10 && cells[i].Terrain == 18 && cells[i].Flags == 44 ||
@@ -377,7 +378,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                             else if (cells[i].Terrain is not (1 or 2 or 16 or 17 or 18 or 19 or 34 or 61) &&
                                 !(level is 17 or 22 && world.Player.Data[0x4fce] == 1 && cells[i].Terrain == 37) &&
                                 !(level == 6 && world.Player.Data[0x4fce] == 1 && cells[i].Terrain == 57) &&
-                                !(level == 26 && cells[i].Terrain == 70) &&
+                                !(level == 26 && cells[i].Terrain is 43 or 70) &&
                                 !(level is 18 or 24 or 27 && cells[i].Terrain is 59 or 60) &&
                                 !(level is 5 or 6 or 7 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 4) &&
                                 !(level is 6 or 7 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain is 10 or 46) &&
@@ -451,7 +452,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                     !(level == 10 && tile is 2 or 16 or 17 or 25 or 31 or 33 or >= 38 and <= 41 or 61 or >= 65 and <= 68)) return null;
                 if (tile == 121 || tile == 140 && level != 8 && !(level is 9 or 10 && world.Player.Data[0x4fce] is 0 or 4)) { x++; continue; }
                 if (!(level == 19 && tile is 43 or 58 or 61 || level == 20 && tile is 29 or 32 or 33 ||
-                      level == 14 && tile is 36 or 71 or 73 || level == 21 && tile == 103 || level == 10 && tile is 61 or >= 65 and <= 68 || level is 4 or 24 && tile == 61 || level == 9 && world.Player.Data[0x4fce] is 0 or 4 && tile == 61 || level == 7 && world.Player.Data[0x4fce] == 0 && tile is 10 or 46 || level is 8 or 9 or 10 or 11 && world.Player.Data[0x4fce] is 0 or 4 && tile is 10 or 46 || level == 6 && world.Player.Data[0x4fce] is 0 or 4 && tile is 10 or 46 or 61 || level == 4 && world.Player.Data[0x4fce] == 4 && tile is 65 or 68 || level == 26 && tile is 42 or 61 or 70 || level == 23 && tile == 31 || level is 18 or 24 or 27 && tile == 59 || level is 11 or 12 && tile is 42 or 61 || level is 11 or 12 && tile == 33 || level == 16 && tile is 13 or 43 or 49 or 50) && (levelFiveStairDeath || level == 3 || level == 4 && world.Player.Data[0x4fce] is 0 or 4 || level == 5 && world.Player.Data[0x4fce] == 0 || level is >= 6 and <= 27 && world.Player.Data[0x4fce] is 0 or 4) && tile is not (0 or 1 or 2 or 3 or 4 or 7 or 8 or 9 or 11 or 15 or 16 or 17 or 18 or 19 or 25 or 34 or 35 or >= 37 and <= 41 or 60 or 74 or
+                      level == 14 && tile is 36 or 71 or 73 || level == 21 && tile == 103 || level == 10 && tile is 61 or >= 65 and <= 68 || level is 4 or 24 && tile == 61 || level == 9 && world.Player.Data[0x4fce] is 0 or 4 && tile == 61 || level == 7 && world.Player.Data[0x4fce] == 0 && tile is 10 or 46 || level is 8 or 9 or 10 or 11 && world.Player.Data[0x4fce] is 0 or 4 && tile is 10 or 46 || level == 6 && world.Player.Data[0x4fce] is 0 or 4 && tile is 10 or 46 or 61 || level == 4 && world.Player.Data[0x4fce] == 4 && tile is 65 or 68 || level == 26 && tile is 42 or 43 or 61 or 70 || level == 23 && tile == 31 || level is 18 or 24 or 27 && tile == 59 || level is 11 or 12 && tile is 42 or 61 || level is 11 or 12 && tile == 33 || level == 16 && tile is 13 or 43 or 49 or 50) && (levelFiveStairDeath || level == 3 || level == 4 && world.Player.Data[0x4fce] is 0 or 4 || level == 5 && world.Player.Data[0x4fce] == 0 || level is >= 6 and <= 27 && world.Player.Data[0x4fce] is 0 or 4) && tile is not (0 or 1 or 2 or 3 or 4 or 7 or 8 or 9 or 11 or 15 or 16 or 17 or 18 or 19 or 25 or 34 or 35 or >= 37 and <= 41 or 60 or 74 or
                                  87 or 88 or 89 or >= 97 and <= 102 or >= 132 and <= 139 or 140)) return null;
             }
             int definition = 0xf5 + tile * 4;

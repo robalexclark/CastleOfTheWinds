@@ -538,6 +538,8 @@ def check_deep_arrivals():
     east = replay_turns(arrival, check_native_floor(arrival, "--check-shade-east24")["turns"])
     live25 = gzip.decompress((fixtures / "shade-live25.sav.gz").read_bytes())
     stairs25 = replay_turns(live25, check_native_floor(live25, "--check-shade-stairs25")["turns"])
+    live26 = gzip.decompress((fixtures / "shade-live26.sav.gz").read_bytes())
+    replay_turns(live26, check_native_floor(live26, "--check-shade-east26")["turns"])
     for turn in json.loads((fixtures / "shade-arrivals.json").read_text()):
         level = turn["nativeLevel"]
         if level == 26:
