@@ -461,6 +461,23 @@ def check_armor_return(saved):
         assert [o['name'] for o in loaded['state']['bag']] == ['A Scroll', 'Suit of Rusty Armor']
         again = request(base, '/api/2/games/' + loaded['id'] + '/save', binary_response=True)
         assert check_native_floor(again, '--check-shade-picked14')['map'] == native['map']
+        game = '/api/2/games/' + loaded['id']
+        armor = loaded['state']['bag'][1]
+        assert armor['canEquip']
+        equipped = request(base, game + '/items/equip', {'handle': armor['handle'], 'slot': 0})['state']
+        assert equipped['equipment'][0]['name'] == armor['name'] and len(equipped['bag']) == 1
+        worn = request(base, game + '/save', binary_response=True)
+        check_native_floor(worn, '--check-shade-equipped14')
+    finally:
+        stop_server(process)
+    process, base = start_server()
+    try:
+        loaded = request(base, '/api/2/games/load', worn, 'application/octet-stream')
+        game = '/api/2/games/' + loaded['id']
+        assert loaded['state']['equipment'][0]['canRemove']
+        removed = request(base, game + '/items/unequip', {'slot': 0})['state']
+        assert [o['name'] for o in removed['bag']] == ['A Scroll', 'Suit of Rusty Armor']
+        check_native_floor(request(base, game + '/save', binary_response=True), '--check-shade-removed14')
     finally:
         stop_server(process)
 

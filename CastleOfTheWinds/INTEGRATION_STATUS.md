@@ -2248,3 +2248,17 @@ their order with the original loader before and after C# restart.
 Packaged Firefox restored both items at (16,54), tick 24901. Its save
 matches the API download, SHA-256
 `25f2f5e1b4fa3df9ca070bedaee64af1a55bc6bdc2a0035a972847b93f1725ab`.
+
+## Returning with armor
+
+Fresh Level 14 and 15 equipment changes now run the generated-floor
+scheduler and retain map records for saving. In packaged Firefox,
+equipping the armor at (16,54) advanced the clock to 25001. A fresh
+process could remove it at tick 25051. Another restart restored both
+items in the bag. CASTLE2 loaded both downloads and verified the
+equipment slot, scroll and armor bytes. The browser hashes were
+`55e9385a2a258bdcdc77d32a34d84f67cfefff0e025b496aa87d8c719a5996e5`
+while worn and
+`dcd9f0d7c7fa1a4ba2d878ba7f15c04adee49b0bd78b86253d9dd70276994fe8`
+after removal. These are save checks. The armor did not prevent
+either dragon death on the direct routes after returning downstairs.

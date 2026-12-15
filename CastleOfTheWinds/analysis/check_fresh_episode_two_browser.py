@@ -110,6 +110,17 @@ def run(package, folder, saved=None):
                     assert state['health'] == 'Health 2/11', state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
+                if expected in ('equip14', 'remove14'):
+                    action, tick = ('Equip', 25001) if expected == 'equip14' else ('Unequip', 25051)
+                    browser.click('css selector', f'[aria-label="{action} Suit of Rusty Armor"]')
+                    wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}' and
+                             browser.script("return !document.querySelector('#save-character').disabled"), action)
+                    state = visible_state(browser)
+                    assert ('Suit of Rusty Armor' in state['equipment']) == (action == 'Equip'), state
+                    assert ('Suit of Rusty Armor' in state['bag']) == (action == 'Unequip'), state
+                    assert 'Scroll' in state['bag'], state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), state
                 if expected == 'armor14':
                     for step, action in enumerate((9, 5, 5, 5, 5), 1):
                         browser.click('css selector', f'[data-action="{action}"]')

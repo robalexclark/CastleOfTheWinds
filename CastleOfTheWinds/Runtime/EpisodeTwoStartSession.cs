@@ -7736,7 +7736,7 @@ public sealed class EpisodeTwoStartSession
             bool playMonsterSenseRing = data[0x00B6] != 0 &&
                 EpisodeTwoEquipmentEffectRules.HasMonsterSenseActivation(slot, items.Record(handle));
             string[] actorMessages = AdvanceEquipmentTime(data, stagedWorld, items, 100);
-            world = CommitItemStore(stagedWorld, items);
+            world = WithRetainedMapRecords(stagedWorld, items);
             EpisodeTwoSessionSnapshot state = ReadState();
             EpisodeTwoRingAnimationView? animation = playMonsterSenseRing
                 ? new(unchecked((short)(state.X * 32 + 16)), unchecked((short)(state.Y * 32 + 16)),
@@ -7776,7 +7776,7 @@ public sealed class EpisodeTwoStartSession
             string[] effectMessages = EpisodeTwoEquipmentEffectRules.ApplyItemEffects(data, slot,
                 items.Record(handle), false, effect => PlayerExpiryQueue.InsertEpisodeTwoEffect(data, items, effect), items.Record(items.PlayerHandle));
             string[] actorMessages = AdvanceEquipmentTime(data, stagedWorld, items, 50);
-            world = CommitItemStore(stagedWorld, items);
+            world = WithRetainedMapRecords(stagedWorld, items);
             return new(ReadState(), [.. effectMessages, "Moved to your bag.", .. actorMessages]);
         }
     }
@@ -7809,8 +7809,8 @@ public sealed class EpisodeTwoStartSession
         if (storyPage != 0) throw new NotSupportedException("Continue the story before changing equipment.");
         if (pendingClairvoyanceTarget || pendingClairvoyanceSpellTarget || pendingLightTarget || pendingMagicArrowTarget)
             throw new NotSupportedException("Choose or cancel the pending target before changing equipment.");
-        if (Word(data, 0x0096) is < 2 or > 5 || data[0x4FCE] != 0)
-            throw new NotSupportedException("Episode Two equipment actions are recovered only on level two or generated dungeon levels three through five.");
+        if (Word(data, 0x0096) is not (>= 2 and <= 5 or 14 or 15) || data[0x4FCE] != 0)
+            throw new NotSupportedException("Episode Two equipment actions are recovered only on levels two through five, fourteen and fifteen."); // recovery-guard: e2-actor-scheduler
         PlayerExpiryQueue.RequireSupportedEpisodeTwo(data, items);
         if (Word(data, 0x425A) != 0 || Word(data, 0x4EE6) != 0 ||
             Word(data, 0x40E) != 0 || Word(data, 0x3D98 + 2 * 0x24) != 0)
@@ -7821,7 +7821,7 @@ public sealed class EpisodeTwoStartSession
     {
         ushort elapsed = ActionCostRules.ScaleRatio(baseTime, Word(data, 0x4E1C), Word(data, 0x4E1A));
         List<string> messages = [];
-        bool generatedDungeon = Word(data, 0x0096) is >= 3 and <= 5;
+        bool generatedDungeon = Word(data, 0x0096) >= 3;
         void AdvanceActors()
         {
             if (!generatedDungeon)
