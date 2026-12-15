@@ -174,6 +174,8 @@ SHADE_TURNS = {
     "--check-shade-bracers6": (1,) * 5,
     "--check-shade-protected6": (4, 4, 4, 4, 5, 5, 6, 6, 7),
     "--check-shade-trained7": (2,) * 5,
+    "--check-shade-trained8": tuple(map(int, "2233344333333333333")) + (2,) * 4,
+    "--check-shade-avoid8": tuple(map(int, "373737372233344333333333333288822222321111187777777776788")),
     "--check-shade-north5": (1, 2, 2, 8) + (1,) * 8,
     "--check-shade-hiddenstep6": (4, 5, 5, 5, 5, 5, 4, 4, 3, 5, 5, 5, 6, 6, 8),
     "--check-shade-hiddenwest6": (4, 5, 5, 5, 5, 5, 4, 4, 3, 5, 5, 4, 6, 6, 7),
@@ -207,6 +209,8 @@ SHADE_SIX = {
     "--check-shade-defeated6": (6, 25, 29, 17, 8451, 25),
     "--check-shade-trained7": (7, 62, 9, 17, 8876, 29),
     "--check-shade-trained8": (8, 45, 26, 18, 9026, 6),
+    "--check-shade-avoid8": (8, 45, 26, 18, 9026, 6),
+    "--check-shade-trained9": (9, 33, 49, 18, 10476, 8),
     **dict.fromkeys(("--check-shade-bracers6", "--check-shade-protected6"), (6, 23, 26, 17, 8626, 25)),
     "--check-shade-ant10": (10, 28, 27, 8, 10401, 73),
     "--check-shade-giant10": (10, 28, 27, 8, 10401, 73),
@@ -1785,9 +1789,9 @@ run_code = '''        if C2_WRITER_PROBE:
                             stats = (11, 3, 5)  # Pale Wraith drained two mana.
                         if FRESH_CASE in (*COLD_SCROLL, "--check-shade-summon26", "--check-shade-stairs13", "--check-shade-landing14", "--check-shade-live14", "--check-shade-staff26", "--check-shade-scroll26", "--check-shade-armor14", "--check-shade-picked14", "--check-shade-equipped14", "--check-shade-removed14", "--check-shade-corridor14", "--check-shade-south14", "--check-shade-stairs14", "--check-shade-live15", "--check-shade-fall15", "--check-shade-blue18", "--check-shade-fall20", "--check-shade-ice22", "--check-shade-acid22", "--check-shade-slow22", "--check-shade-door22", "--check-shade-search22", "--check-shade-west22", "--check-shade-fall22", "--check-shade-stairs23", "--check-shade-safe23", "--check-shade-search23", "--check-shade-south23", "--check-shade-north24", "--check-shade-east24", "--check-shade-stairs25", "--check-shade-east26", "--check-shade-stairs26", "--check-shade-door27", "--check-shade-east27", "--check-shade-west27", "--check-shade-devil26", "--check-shade-search24", "--check-shade-up24", "--check-shade-south24", "--check-shade-bump22", "--check-shade-rocks22", "--check-shade-stairs18", "--check-shade-detour18", "--check-shade-create15", "--check-shade-create22", "--check-shade-scroll22", *RESISTANCE_FIFTEEN, "--check-shade-west14", "--check-shade-room14", "--check-shade-door14", "--check-shade-east14", "--check-shade-search14", "--check-shade-north15", "--check-shade-east15"):
                             stats = (11, 3, 5)  # Mana glyph in the northern corridor.
-                    if FRESH_CASE in ("--check-shade-lizard5", "--check-shade-healed5", "--check-shade-trained6", "--check-shade-bat6", "--check-shade-watch6", "--check-shade-cursed6", "--check-shade-defeated6", "--check-shade-bracers6", "--check-shade-protected6", "--check-shade-trained7", "--check-shade-trained8"):
+                    if FRESH_CASE in ("--check-shade-lizard5", "--check-shade-healed5", "--check-shade-trained6", "--check-shade-bat6", "--check-shade-watch6", "--check-shade-cursed6", "--check-shade-defeated6", "--check-shade-bracers6", "--check-shade-protected6", "--check-shade-trained7", "--check-shade-trained8", "--check-shade-avoid8", "--check-shade-trained9"):
                         stats = (18, 9 if FRESH_CASE == "--check-shade-lizard5" else 8, 9)
-                        experience = 15 if FRESH_CASE in ("--check-shade-defeated6", "--check-shade-bracers6", "--check-shade-protected6", "--check-shade-trained7", "--check-shade-trained8") else 13
+                        experience = 15 if FRESH_CASE in ("--check-shade-defeated6", "--check-shade-bracers6", "--check-shade-protected6", "--check-shade-trained7", "--check-shade-trained8", "--check-shade-avoid8", "--check-shade-trained9") else 13
                         assert struct.unpack_from("<HI", cold_data, 0x4e0a) == (2, experience) and cold_data[0x55c] == 1
                     assert struct.unpack_from("<HHHH", cold_data, 0x4e02) == (health, *stats)
                     assert struct.unpack_from("<I", cold_data, 0x3d0a)[0] == clock
@@ -1795,7 +1799,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     def pointer_at(offset):
                         return heap[struct.unpack_from("<H", cold_data, offset)[0]][0]
 
-                    if FRESH_CASE in ("--check-shade-bracers6", "--check-shade-protected6", "--check-shade-trained7", "--check-shade-trained8"):
+                    if FRESH_CASE in ("--check-shade-bracers6", "--check-shade-protected6", "--check-shade-trained7", "--check-shade-trained8", "--check-shade-avoid8", "--check-shade-trained9"):
                         player = pointer_at(0x4ef0)
                         assert cold_data[pointer_at(player + 48)] == 10 and cold_data[pointer_at(player + 53)] == 6
                     if FRESH_CASE == "--check-shade-cursed6":
@@ -1868,7 +1872,7 @@ run_code = '''        if C2_WRITER_PROBE:
                         raise SystemExit(0)
                     if FRESH_CASE in SHADE_MELEE or FRESH_CASE in SHADE_TURNS or FRESH_CASE in SHADE_POTIONS:
                         offset = struct.unpack_from("<H", stream, 12)[0]
-                        if FRESH_CASE in RESISTANCE_THIRTEEN or FRESH_CASE in ("--check-shade-north13", "--check-shade-search13", "--check-shade-wolf13", "--check-shade-create13", "--check-shade-safe13", "--check-shade-east14", "--check-shade-search14"):
+                        if FRESH_CASE in RESISTANCE_THIRTEEN or FRESH_CASE in ("--check-shade-trained8", "--check-shade-avoid8", "--check-shade-north13", "--check-shade-search13", "--check-shade-wolf13", "--check-shade-create13", "--check-shade-safe13", "--check-shade-east14", "--check-shade-search14"):
                             assert stream[offset+52:offset+60] == bytes(4) + b"C2R1"
                             indices = sorted(cold_data[0xcf4 + (64*cold_data[a+22]+cold_data[a+23])*3] for a in actors)
                         else:
@@ -1938,7 +1942,7 @@ run_code = '''        if C2_WRITER_PROBE:
                         elif FRESH_CASE == "--check-shade-spider6":
                             seen = SHADE_POTIONS["--check-shade-heal6"][1]
                             actions = SHADE_TURNS[FRESH_CASE]
-                        elif FRESH_CASE in ("--check-shade-wield5", "--check-shade-dog5", "--check-shade-healed5", "--check-shade-trained6", "--check-shade-bat6", "--check-shade-watch6", "--check-shade-defeated6", "--check-shade-bracers6", "--check-shade-protected6", "--check-shade-trained7", "--check-shade-trained8"):
+                        elif FRESH_CASE in ("--check-shade-wield5", "--check-shade-dog5", "--check-shade-healed5", "--check-shade-trained6", "--check-shade-bat6", "--check-shade-watch6", "--check-shade-defeated6", "--check-shade-bracers6", "--check-shade-protected6", "--check-shade-trained7", "--check-shade-trained8", "--check-shade-avoid8", "--check-shade-trained9"):
                             seen = set()
                             actions = SHADE_TURNS[FRESH_CASE]
                         elif FRESH_CASE == "--check-shade-south5":

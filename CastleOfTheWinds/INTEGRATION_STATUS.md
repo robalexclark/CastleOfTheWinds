@@ -2650,3 +2650,17 @@ deadlines, then reloads and takes both stairs. A separate Linux x64 Firefox
 run landed at (26,45), clock 9026, HP 18/18, mana 8/9. Firefox reloaded
 the download and CASTLE2 loaded its six actors, level, experience and gear.
 This verifies a segment of the fresh campaign. Both complete campaigns remain open.
+
+### Episode II trained character, Level 8 to 9
+
+The Level 8 Brown Bear encounter now uses the recovered fresh-character
+melee and calendar order. The direct approach is fatal. CASTLE2 and C#
+agree on HP 18, 15, 8 and −3 across the four attacks. At tick 9601 the
+bear acts before regeneration. The alternate 57-move approach reaches
+(36,28) at tick 10451 with HP 18, with matching messages, maps and RNG.
+
+Firefox replayed that approach from the trained Level 8 download on the
+self-contained Linux x64 build. The Level 9 download reopened at (49,33)
+at tick 10476 with HP 18/18 and mana 8/9. CASTLE2 loaded the same eight
+actors, attributes, experience and equipment. The fatal branch is a
+separate regression from the surviving browser segment.

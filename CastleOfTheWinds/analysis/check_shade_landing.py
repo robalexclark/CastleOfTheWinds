@@ -703,7 +703,14 @@ def check_deep_arrivals():
     finally:
         stop_server(process)
     trained8 = gzip.decompress((fixtures / "shade-trained8.sav.gz").read_bytes())
-    check_native_floor(trained8, "--check-shade-trained8")
+    bear = check_native_floor(trained8, "--check-shade-trained8")["turns"]
+    assert [turn["health"] for turn in bear[-4:]] == [18, 15, 8, -3]
+    replay_turns(trained8, bear)
+    safe = check_native_floor(trained8, "--check-shade-avoid8")["turns"]
+    assert (safe[-1]["x"], safe[-1]["y"], safe[-1]["health"], safe[-1]["clock"]) == (36, 28, 18, 10451)
+    replay_turns(trained8, safe)
+    trained9 = gzip.decompress((fixtures / "shade-trained9.sav.gz").read_bytes())
+    check_native_floor(trained9, "--check-shade-trained9")
     trained7 = gzip.decompress((fixtures / "shade-trained7.sav.gz").read_bytes())
     stairs7 = replay_turns(trained7, check_native_floor(trained7, "--check-shade-trained7")["turns"])
     arrivals = json.loads((fixtures / "shade-trained-arrivals.json").read_text())
