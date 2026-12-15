@@ -56,6 +56,7 @@ SHADE_POTIONS = {
     "--check-shade-healstair4": ((4, 8, 40, 7, 3101, 16), {(40, 6), (42, 6), (40, 7)}),
 }
 SHADE_TURNS = {
+    "--check-shade-dragon9": (6, 7, 7, 7, 7),
     "--check-shade-render9": (5,),
     "--check-shade-tile9": (5,),
     "--check-shade-south8": (5,),
@@ -91,6 +92,7 @@ SHADE_SIX = {
     "--check-shade-south9": (9, 62, 54, 11, 10351, 62),
     "--check-shade-render9": (9, 47, 4, 11, 10351, 55),
     "--check-shade-tile9": (9, 55, 1, 11, 10351, 59),
+    "--check-shade-dragon9": (9, 17, 41, 11, 10351, 55),
     "--check-shade-door8": (8, 22, 24, 11, 10301, 46),
     "--check-shade-bandit7": (7, 58, 45, 6, 5926, 38),
     "--check-shade-search7": (7, 59, 19, 4, 4651, 38),
@@ -1596,7 +1598,7 @@ run_code = '''        if C2_WRITER_PROBE:
                             cpu.mem_write(data_base + player + 63, cold_data[player+108:player+110])
                             seen = SHADE_POTIONS[FRESH_CASE][1]  # 1088:03e0 after reload
                             actions = (15,)
-                        elif FRESH_CASE in ("--check-shade-render9", "--check-shade-tile9"):
+                        elif FRESH_CASE in ("--check-shade-render9", "--check-shade-tile9", "--check-shade-dragon9"):
                             seen = {(4, 25)} if FRESH_CASE == "--check-shade-render9" else set()
                             actions = SHADE_TURNS[FRESH_CASE]
                         elif FRESH_CASE == "--check-shade-south8":

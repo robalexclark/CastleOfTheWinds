@@ -1731,7 +1731,10 @@ active species 22 actor at (52,3) was due at 10386. The fresh Level 9
 scheduler now leaves that actor alone until its turn. The southern stair
 test compares a south step on both recorded layouts (4,47) and (1,55)
 with CASTLE2 after aligning saved RNG and roster order. Both retain 11 HP
-and match position, tick, messages, map and RNG. In a separate Release
-probe from (41,17), southwest and three west steps succeed. The next west
-step toward (36,18) still refuses movement through objects, events or
-traps. The exact trigger remains open.
+and match position, tick, messages, map and RNG. The third Firefox download
+(`shade-dragon9.sav.gz`) starts at (41,17). After southwest and three
+west steps, a Young Blue Dragon occupies (36,18). The next west input
+attacks it from (37,18). CASTLE2 and Release agree on the failed attack,
+lash and trample, leaving the character at -1 HP at tick 10501. The
+southern stair test compares all five turns including the final map.
+This is a lethal branch, so further descent requires another route.

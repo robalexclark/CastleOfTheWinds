@@ -64,6 +64,12 @@ def check_south_stairs():
     def fixture(name):
         return gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{name}.sav.gz').read_bytes())
 
+    dragon = fixture("dragon9")
+    turns = check_native_floor(dragon, "--check-shade-dragon9")["turns"]
+    assert [turn["action"] for turn in turns] == [6, 7, 7, 7, 7]
+    assert turns[-1]["health"] == -1 and turns[-1]["clock"] == 10501
+    replay_turns(dragon, turns)
+
     for second, case, x, y in [(37, 'slime8', 27, 37), (38, 'south8', 53, 61)]:
         process, base = start_server(f'2026-12-15T02:36:{second}Z')
         try:
