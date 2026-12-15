@@ -2179,5 +2179,11 @@ draw before the Manticore moves to (53,44). Skipping it displaced
 four actors. CASTLE2 and C# now agree on every turn's position, HP,
 clock, map, messages and RNG. The 182 native paint operations also
 match, including the unseen terrain beneath the thief at (56,45).
-The next southeast move still returns HTTP 409. The 55 actions
-remain to be exercised through packaged Firefox.
+The southeast step now reveals the room. The Manticore kills the
+character at tick 23251 with −3 HP. Seven Searches before opening
+the door instead restore 11 HP. On that route all 62 actions match
+CASTLE2 through the bite at tick 26851 with 9 HP. Terrain 71 and
+73 render with symbols 31 and 33. The native paint shim leaves four
+bitmap calls unresolved, so full room drawing parity remains open.
+The next rendering failure occurs at (56,47) with an actor on tile 73.
+These routes still need packaged Firefox verification.

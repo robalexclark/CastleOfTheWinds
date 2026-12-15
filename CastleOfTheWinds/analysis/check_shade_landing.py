@@ -405,9 +405,15 @@ def check_east_fourteen(saved):
     check_native_floor(corridor, "--check-shade-corridor14")
     assert hashlib.sha256(corridor).hexdigest() == "a56cb794b6bdaa4ae8a245d3f16ad459917099fa752e0cc75e59c24d2e6ad539"
     doors = check_native_floor(corridor, "--check-shade-door14")["turns"]
-    assert (doors[-1]["x"], doors[-1]["y"], doors[-1]["health"], doors[-1]["clock"]) == (53, 43, 5, 23226)
+    assert (doors[-2]["x"], doors[-2]["y"], doors[-2]["health"], doors[-2]["clock"]) == (53, 43, 5, 23226)
+    assert doors[-1]["messages"] == ["The Manticore bites you!"]
+    assert (doors[-1]["x"], doors[-1]["y"], doors[-1]["health"], doors[-1]["clock"]) == (54, 44, -3, 23251)
     # CASTLE2 1088:03e0 paints symbol 31 under icon 342 on the unexplored tile at (56,45).
     replay_turns(corridor, doors, scene_check=(23226, "013768f0aff3f8949e9552b34da2b4d6954eb492ff32ec0752bbeb1a284e8d18"))
+    room = check_native_floor(corridor, "--check-shade-room14")["turns"]
+    assert (room[-2]["health"], room[-1]["health"], room[-1]["clock"]) == (11, 9, 26851)
+    assert room[-1]["messages"] == ["The Manticore bites you!"]
+    replay_turns(corridor, room)
 
 
 def check_south_stairs():
