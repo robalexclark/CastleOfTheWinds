@@ -7927,6 +7927,14 @@ public sealed class EpisodeTwoStartSession
         AdvanceGeneratedCreatureEffects(data, items, ticks);
     }
 
+    bool CanReadColdBall(ReadOnlySpan<byte> item)
+    {
+        byte[] data = world.Player.Data;
+        return Word(data, 0x96) == 26 && data[0x4fce] == 0 &&
+            Word(data, 0x4e1a) == 100 && Word(data, 0x4e1c) == 100 &&
+            item is [2, 21, _, _, 0, 0, 0, 0, 0x54, 2, 17, 0, 0x69, 16, 0, 0, 13, 0, 0, 0, 0, 0];
+    }
+
     bool CanReadCreateTraps(ReadOnlySpan<byte> item)
     {
         byte[] data = world.Player.Data;
@@ -8001,7 +8009,8 @@ public sealed class EpisodeTwoStartSession
             bool restoreMana = ManaRestorationItemRules.TryRead(source.Record(handle), out _, out _);
             bool neutralizePoison = EpisodeTwoItemUseRules.IsNeutralizePoisonPotion(source.Record(handle)) ||
                 EpisodeTwoItemUseRules.IsNeutralizePoisonScroll(source.Record(handle));
-            if (!EpisodeTwoItemUseRules.IsSupported(source.Record(handle)))
+            bool coldBallScroll = CanReadColdBall(source.Record(handle));
+            if (!coldBallScroll && !EpisodeTwoItemUseRules.IsSupported(source.Record(handle)))
                 throw new NotSupportedException("C2 item use is not recovered for this item.");
             ushort level = Word(world.Player.Data, 0x0096);
             bool generatedTeleportTarget = teleportScroll && level is >= 3 and <= 5 &&
@@ -8443,8 +8452,8 @@ public sealed class EpisodeTwoStartSession
                 Word(world.Player.Data, 0x4E14) == 12 && Word(world.Player.Data, 0x4DEC) != 0 &&
                 world.Player.Data.AsSpan(0x4D5A, 5).SequenceEqual(new byte[] { 0, 3, 0, 2, 5 }) ||
                 generatedFloorActorfulShieldFourthRepeat || generatedFloorActorfulShieldFifthRepeat || generatedFloorActorfulShieldSixthRepeat;
-            if (!(level == 2 && world.Width == 25 && world.Height == 25 && !type102Potion && !trueSightPotion && !invisibilityPotion && !speedPotion && !resistancePotion || generatedTeleportTarget || generatedFloorWater || generatedFloorHealing || generatedFloorMana || generatedFloorPoison || generatedFloorAttributeChange || generatedFloorRestoreAttribute || generatedFloorMapScroll || generatedFloorSpellBook || generatedFloorObjectDetection || generatedFloorTrapDetection || generatedFloorMonsterDetection || generatedFloorLevitation || generatedFloorSpeed || generatedFloorResistance || generatedFloorResistanceStack || generatedFloorResistanceThirdStack || generatedFloorBlindness || generatedFloorBlindnessStack || generatedFloorTrueSight || generatedFloorInvisibility || generatedFloorTrueSightStack || generatedFloorInvisibilityStack || generatedFloorShield || generatedFloorShieldRepeat) ||
-                !freshHealingPotion && Word(source.Record(source.PlayerHandle), 0x3F) != bag || world.Player.Data[0x4FCE] != 0)
+            if (!(level == 2 && world.Width == 25 && world.Height == 25 && !type102Potion && !trueSightPotion && !invisibilityPotion && !speedPotion && !resistancePotion || coldBallScroll || generatedTeleportTarget || generatedFloorWater || generatedFloorHealing || generatedFloorMana || generatedFloorPoison || generatedFloorAttributeChange || generatedFloorRestoreAttribute || generatedFloorMapScroll || generatedFloorSpellBook || generatedFloorObjectDetection || generatedFloorTrapDetection || generatedFloorMonsterDetection || generatedFloorLevitation || generatedFloorSpeed || generatedFloorResistance || generatedFloorResistanceStack || generatedFloorResistanceThirdStack || generatedFloorBlindness || generatedFloorBlindnessStack || generatedFloorTrueSight || generatedFloorInvisibility || generatedFloorTrueSightStack || generatedFloorInvisibilityStack || generatedFloorShield || generatedFloorShieldRepeat) ||
+                !coldBallScroll && !freshHealingPotion && Word(source.Record(source.PlayerHandle), 0x3F) != bag || world.Player.Data[0x4FCE] != 0)
                 throw new NotSupportedException("C2 item use is recovered only for level two, captured generated-floor water/healing/mana/poison-cure/attribute-change/restore-attribute/spell-learning-book/map-scroll/object-detection/trap-detection/monster-detection/levitation/resistance/blindness/true-sight/invisibility cases on levels3-5, and captured Scroll of Teleport routes on levels3-5.");
 
             RecoveredEpisodeTwoStartWorld stagedWorld = CloneWorld(world);
@@ -8457,7 +8466,7 @@ public sealed class EpisodeTwoStartSession
                 Word(data, 0x3D98 + 2 * 0x24) != 0)
                 throw new NotSupportedException("C2 potion-use time is not recovered with the current effects or level-spawn state.");
 
-            if (teleportScroll)
+            if (teleportScroll || coldBallScroll)
             {
                 EpisodeTwoItemKnowledgeRules.Apply(2, data, items.Record(handle));
                 ushort load = Word(data, 0x4D18);
@@ -8466,9 +8475,13 @@ public sealed class EpisodeTwoStartSession
                 BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x0098), 6);
                 BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x0238), 0x29);
                 BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x023C), 100);
-                BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x074E), 6);
-                data[0x4FCE] = 1;
-                pendingClairvoyanceTarget = true;
+                ItemStore.Put(data, 0x074E, coldBallScroll ? (ushort)13 : (ushort)6);
+                if (coldBallScroll) pendingMagicArrowTarget = true;
+                else
+                {
+                    data[0x4FCE] = 1;
+                    pendingClairvoyanceTarget = true;
+                }
                 HashSet<ushort> pendingObjects = stagedWorld.ObjectHandles.Values.ToHashSet();
                 world = stagedWorld with { Player = stagedWorld.Player with { Items = items.Records.Where(pair => !pendingObjects.Contains(pair.Key)).ToDictionary(pair => pair.Key, pair => pair.Value) } };
                 return new(ReadState(), ["Command Pending: Magic Spell..."]);
@@ -8786,7 +8799,8 @@ public sealed class EpisodeTwoStartSession
             if (!pendingMagicArrowTarget || Word(current, 0x0098) != 6 || Word(current, 0x0238) != 0x29 || spellIndex is not (3 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 31 or 33 or 34 or 35))
                 throw new ArgumentException("No Episode Two projectile spell target is pending.");
             if ((uint)x >= world.Width || (uint)y >= world.Height) throw new ArgumentOutOfRangeException(nameof(x));
-            if (Word(current, 0x023C) != 50) throw new NotSupportedException("C2 projectile target time is recovered only for 50-unit casts.");
+            bool scroll = coldBall && Word(current, 0x96) == 26 && Word(current, 0x023C) == 100;
+            if (!scroll && Word(current, 0x023C) != 50) throw new NotSupportedException("Unsupported Episode II projectile turn cost."); // recovery-guard: e2-projectile-target
 
             RecoveredEpisodeTwoStartWorld stagedWorld = CloneWorld(world);
             byte[] data = stagedWorld.Player.Data;
@@ -8815,6 +8829,42 @@ public sealed class EpisodeTwoStartSession
                 throw new NotSupportedException("C2 Transmogrify Monster target completion is recovered only for the captured level-two Huge Ogre.");
             if (sleepMonster && (x != 1 || y != 13 || origin != new MapPosition(3, 14) || targetObject == 0 || map[targetCell] != 0x0a))
                 throw new NotSupportedException("C2 Sleep Monster target completion is recovered only for the captured level-two Huge Ogre.");
+            if (scroll)
+            {
+                // Occupied blasts need creature damage and death handling before committing the turn.
+                for (int row = Math.Max(0, point.Y - 1); row <= Math.Min(world.Height - 1, point.Y + 1); row++)
+                    for (int col = Math.Max(0, point.X - 1); col <= Math.Min(world.Width - 1, point.X + 1); col++)
+                    {
+                        byte index = map[(row * 64 + col) * 3 + 2];
+                        if (index != 0 && Word(stagedWorld.MapObjects[index], 0) != 0)
+                            throw new NotSupportedException("Cold Ball creature damage is not recovered on this floor."); // recovery-guard: e2-projectile-target
+                    }
+                List<string> feedback = [map[targetCell] switch
+                {
+                    0 => "The Cold Ball hit the wall!",
+                    16 => "The Cold Ball hits the door!",
+                    _ => "The Cold Ball expodes in midair!"
+                }];
+                if (MovementRules.GetDistance(origin, point) < 2)
+                {
+                    int resistance = SignedWord(image.Data(image.Segments[15]), 0x77);
+                    int hp = SignedWord(data, 0x4e02);
+                    if (hp <= 8 || resistance >= 0 && Word(data, 0x4a1e + resistance * 2) != 0)
+                        throw new NotSupportedException("Cold Ball splash with resistance or lethal damage is not recovered on this floor."); // recovery-guard: e2-projectile-target
+                    ItemStore.Put(data, 0x4e02, (ushort)(hp - 8));
+                    feedback.Add("You were hit by a Cold Ball!");
+                }
+                var inventory = new ItemStore(stagedWorld, image);
+                if (generatedFloorNextHandle is ushort next) inventory.RestoreNextHandle(next);
+                ItemStore.Put(data, 0x0098, 0);
+                ItemStore.Put(data, 0x0238, 0);
+                ItemStore.Put(data, 0x074e, ushort.MaxValue);
+                AdvanceDungeonAction(stagedWorld, inventory, 100, feedback);
+                world = stagedWorld with { Player = stagedWorld.Player with { Items = inventory.Records.ToDictionary() } };
+                if (generatedFloorNextHandle is not null) generatedFloorNextHandle = inventory.NextHandle;
+                pendingMagicArrowTarget = false;
+                return new(ReadState(), feedback.ToArray());
+            }
             if (areaDamage && (x != 1 || y != 13 || (origin != new MapPosition(3, 14) && origin != new MapPosition(2, 13)) || targetObject == 0 || map[targetCell] != 0x0a))
                 throw new NotSupportedException($"C2 {areaSpellName} target completion is recovered only for the captured level-two Huge Ogre blast.");
             if ((coldBolt || fireBolt || lightningBolt) && (targetObject == 0 || map[targetCell] != 0x0a))
@@ -9438,7 +9488,7 @@ public sealed class EpisodeTwoStartSession
         {
             ushort[] equipmentSlots = EquipmentTargetSlots(snapshotItems, handle);
             return new ItemView(handle, ItemName(handle), 0, CanEquip: equipmentSlots.Length != 0,
-                CanUse: CanReadCreateTraps(Record(handle)) || EpisodeTwoItemUseRules.IsSupported(Record(handle)), EquipmentSlots: equipmentSlots);
+                CanUse: CanReadColdBall(Record(handle)) || CanReadCreateTraps(Record(handle)) || EpisodeTwoItemUseRules.IsSupported(Record(handle)), EquipmentSlots: equipmentSlots);
         }).ToArray();
         GearView[] equipment = GearSlots.Select(entry =>
         {

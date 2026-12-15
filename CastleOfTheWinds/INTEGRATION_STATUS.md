@@ -2462,3 +2462,24 @@ in fresh processes with the item in the bag and the floor cleared.
 
 Use remains open. CASTLE2 consumes the scroll and enters spell
 targeting at the same tick. Neither route proves a surviving descent.
+
+### Level 26 Cold Ball scroll
+
+The landing scroll selects spell 13 with a 100-tick pending action.
+The original dispatcher and C# agree on consumption, cancellation,
+empty-floor targeting at (10,18) and splash at (5,21). Each branch
+starts from a copy. Cancellation keeps tick 29126 and the scroll
+stays consumed. Both completed casts reach tick 29226 with RNG bytes
+`9b619b3a`. Splash reduces health from 11 to 3.
+
+Packaged Firefox used the cancel control and a mouse click on the map
+in separate sessions. Both downloads reloaded with an empty bag,
+11/11 HP and 3/5 mana. SHA-256 digests follow.
+
+| Branch | Save |
+| --- | --- |
+| Cancel | `2b3908dd6f44536fc5c468e2a5e00d58fd16d4f78e5aaa4a08e54f1790681320` |
+| Distant cast | `4896a96c5a8c3c9b947d3f60d382fcb1d9778a00a59e62062230d686df7e592b` |
+
+Occupied blasts, resisted and lethal splash remain guarded under
+e2-projectile-target. The Level 26 staff use remains open.

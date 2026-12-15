@@ -180,6 +180,29 @@ def run(package, folder, saved=None):
                     assert 'Scroll' in state['bag'], state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
+                if expected in ('cold26', 'cancel26'):
+                    browser.click('css selector', '#bag .use-item')
+                    wait_for(lambda: browser.script("return !document.querySelector('#cancel-target').disabled"), expected)
+                    if expected == 'cancel26':
+                        browser.click('css selector', '#cancel-target')
+                        text, tick = 'Command Aborted.', 29126
+                    else:
+                        x, y = browser.script("""
+                            const c=document.querySelector('#scene'), v=document.querySelector('#viewport');
+                            v.scrollTop=18*32-100; v.scrollLeft=0;
+                            const r=c.getBoundingClientRect();
+                            return [Math.floor(r.left+336*r.width/c.width), Math.floor(r.top+592*r.height/c.height)];
+                        """)
+                        browser.command('WebDriver:PerformActions', {'actions': [{
+                            'type': 'pointer', 'id': 'mouse', 'parameters': {'pointerType': 'mouse'},
+                            'actions': [{'type': 'pointerMove', 'x': x, 'y': y, 'duration': 0},
+                                        {'type': 'pointerDown', 'button': 0}, {'type': 'pointerUp', 'button': 0}]}]})
+                        text, tick = 'The Cold Ball expodes in midair!', 29226
+                    wait_for(lambda: browser.script("return document.querySelector('#message').textContent") == text, expected)
+                    state = visible_state(browser)
+                    assert state['clock'] == f'Clock {tick}' and state['bag'] == 'Empty', state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), state
                 if expected in ('staff26', 'scroll26'):
                     route, name = ('334', 'Staff') if expected == 'staff26' else ('65555', 'Scroll')
                     for step, action in enumerate(route, 1):

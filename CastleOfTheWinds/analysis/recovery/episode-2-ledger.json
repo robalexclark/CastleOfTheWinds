@@ -232,6 +232,38 @@
       "knownDivergences": [
         "Managed saves retain generator state and actor ordering in spare fields."
       ]
+    },
+    {
+      "id": "e2-projectile-target",
+      "nativeSegment": "1020",
+      "nativeAddress": "04a4",
+      "routine": "Episode Two projectile spell targeting",
+      "entryPoints": [
+        "1020:04a4",
+        "1050:1538"
+      ],
+      "callers": [
+        "EpisodeTwoStartSession.Use",
+        "EpisodeTwoStartSession.CompleteMagicArrowTarget"
+      ],
+      "status": "captured-only",
+      "dependencies": [
+        "e2-actor-scheduler"
+      ],
+      "evidenceReferences": [
+        "analysis/check_episode_two_application_save.py",
+        "analysis/check_shade_landing.py",
+        "analysis/check_episode_two_cold_ball_spell.py"
+      ],
+      "owningTests": [
+        "EpisodeTwoItemUseSelfTest"
+      ],
+      "missingOperations": [
+        "1020:04a4 projectile timing, occupied blast cells and player resistance or death on generated floors."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": "061f309e",
+      "knownDivergences": []
     }
   ]
 }

@@ -80,7 +80,10 @@ ELEMENTAL_THIRTEEN = {
     "--check-shade-magma13": SECRET_THIRTEEN + (8, 1, 1),
     "--check-shade-dormant13": SECRET_THIRTEEN + tuple(map(int, "64217715151111")),
 }
+COLD_SCROLL = {"--check-shade-cold26": (10, 18), "--check-shade-splash26": (5, 21),
+               "--check-shade-cancel26": None}
 SHADE_TURNS = {
+    **{case: (15, 41 if target else 21) for case, target in COLD_SCROLL.items()},
     "--check-shade-stairs25": tuple(map(int, "88811118768")),
     "--check-shade-east26": tuple(map(int, "2333333333344433333444444543")),
     "--check-shade-devil26": (3, 3, 3),
@@ -204,6 +207,7 @@ SHADE_SIX = {
     "--check-shade-stairs13": (13, 14, 11, 2, 17226, 14),
     "--check-shade-landing14": (14, 15, 50, 2, 17251, 17),
     "--check-shade-live14": (14, 25, 36, 2, 17251, 6),
+    **dict.fromkeys(COLD_SCROLL, (26, 21, 4, 11, 29126, 17)),
     "--check-shade-staff26": (26, 17, 8, 11, 29076, 17),
     "--check-shade-scroll26": (26, 21, 4, 11, 29126, 17),
     "--check-shade-armor14": (14, 54, 16, 11, 24901, 6),
@@ -1746,7 +1750,7 @@ run_code = '''        if C2_WRITER_PROBE:
                         stats = (11, (7 if level == 15 else 9) if FRESH_CASE in SAVED_RESISTANCE else 5, 5)
                         if FRESH_CASE in WRAITH_MOVES or FRESH_CASE in ("--check-shade-link11", "--check-shade-east12", "--check-shade-wraith12"):
                             stats = (11, 3, 5)  # Pale Wraith drained two mana.
-                        if FRESH_CASE in ("--check-shade-stairs13", "--check-shade-landing14", "--check-shade-live14", "--check-shade-staff26", "--check-shade-scroll26", "--check-shade-armor14", "--check-shade-picked14", "--check-shade-equipped14", "--check-shade-removed14", "--check-shade-corridor14", "--check-shade-south14", "--check-shade-stairs14", "--check-shade-live15", "--check-shade-fall15", "--check-shade-blue18", "--check-shade-fall20", "--check-shade-ice22", "--check-shade-acid22", "--check-shade-slow22", "--check-shade-door22", "--check-shade-search22", "--check-shade-west22", "--check-shade-fall22", "--check-shade-stairs23", "--check-shade-safe23", "--check-shade-search23", "--check-shade-south23", "--check-shade-north24", "--check-shade-east24", "--check-shade-stairs25", "--check-shade-east26", "--check-shade-devil26", "--check-shade-search24", "--check-shade-up24", "--check-shade-south24", "--check-shade-bump22", "--check-shade-rocks22", "--check-shade-stairs18", "--check-shade-detour18", "--check-shade-create15", "--check-shade-create22", "--check-shade-scroll22", *RESISTANCE_FIFTEEN, "--check-shade-west14", "--check-shade-room14", "--check-shade-door14", "--check-shade-east14", "--check-shade-search14", "--check-shade-north15", "--check-shade-east15"):
+                        if FRESH_CASE in (*COLD_SCROLL, "--check-shade-stairs13", "--check-shade-landing14", "--check-shade-live14", "--check-shade-staff26", "--check-shade-scroll26", "--check-shade-armor14", "--check-shade-picked14", "--check-shade-equipped14", "--check-shade-removed14", "--check-shade-corridor14", "--check-shade-south14", "--check-shade-stairs14", "--check-shade-live15", "--check-shade-fall15", "--check-shade-blue18", "--check-shade-fall20", "--check-shade-ice22", "--check-shade-acid22", "--check-shade-slow22", "--check-shade-door22", "--check-shade-search22", "--check-shade-west22", "--check-shade-fall22", "--check-shade-stairs23", "--check-shade-safe23", "--check-shade-search23", "--check-shade-south23", "--check-shade-north24", "--check-shade-east24", "--check-shade-stairs25", "--check-shade-east26", "--check-shade-devil26", "--check-shade-search24", "--check-shade-up24", "--check-shade-south24", "--check-shade-bump22", "--check-shade-rocks22", "--check-shade-stairs18", "--check-shade-detour18", "--check-shade-create15", "--check-shade-create22", "--check-shade-scroll22", *RESISTANCE_FIFTEEN, "--check-shade-west14", "--check-shade-room14", "--check-shade-door14", "--check-shade-east14", "--check-shade-search14", "--check-shade-north15", "--check-shade-east15"):
                             stats = (11, 3, 5)  # Mana glyph in the northern corridor.
                     assert struct.unpack_from("<HHHH", cold_data, 0x4e02) == (health, *stats)
                     assert struct.unpack_from("<I", cold_data, 0x3d0a)[0] == clock
@@ -1830,16 +1834,17 @@ run_code = '''        if C2_WRITER_PROBE:
                         cpu.mem_write(data_base + roster + 4, struct.pack(f"<{count}H", *handles))
                         cpu.mem_write(data_base + 0x4fca, stream[offset+60:offset+64])
                         create_scroll = FRESH_CASE in ("--check-shade-create15", "--check-shade-create22", "--check-shade-scroll22", "--check-shade-create13", "--check-shade-safe13")
-                        if create_scroll or FRESH_CASE in SHADE_POTIONS:
+                        cold_scroll = FRESH_CASE in COLD_SCROLL
+                        if cold_scroll or create_scroll or FRESH_CASE in SHADE_POTIONS:
                             # Select the open bag as in the original inventory window.
                             player = pointer_at(0x4ef0)
                             bag = pointer_at(player + 108)
                             assert struct.unpack_from("<H", cold_data, bag + 36)[0] == 1
                             consumable = pointer_at(bag + 43)
-                            assert cold_data[consumable:consumable+2] == (bytes([2, 13]) if create_scroll else bytes([1, 10]))
+                            assert cold_data[consumable:consumable+2] == (bytes([2, 21]) if cold_scroll else bytes([2, 13]) if create_scroll else bytes([1, 10]))
                             cpu.mem_write(data_base + player + 63, cold_data[player+108:player+110])
-                            seen = set() if create_scroll else SHADE_POTIONS[FRESH_CASE][1]  # 1088:03e0 after reload
-                            actions = (15,)
+                            seen = set() if cold_scroll or create_scroll else SHADE_POTIONS[FRESH_CASE][1]  # 1088:03e0 after reload
+                            actions = SHADE_TURNS[FRESH_CASE] if cold_scroll else (15,)
                         elif FRESH_CASE in ("--check-shade-lizard10", "--check-shade-thief10", "--check-shade-rat10"):
                             # CASTLE2 1088:03e0 after loading the Firefox corridor download.
                             seen = {(47, 34), (29, 21), (51, 33), (27, 36), (26, 21), (27, 38), (27, 33),
@@ -1927,6 +1932,12 @@ run_code = '''        if C2_WRITER_PROBE:
                         for action in actions:
                             namespace["status_calls"].clear()
                             entry = (10, 0x1538) if create_scroll or FRESH_CASE in SHADE_POTIONS else (4, 0x4a4) if action == 42 else (5, 0)
+                            if cold_scroll:
+                                entry = (10, 0x1538) if action == 15 else (4, 0x4a4)
+                                if action == 41:
+                                    x, y = COLD_SCROLL[FRESH_CASE]
+                                    cpu.mem_write(data_base + 0x4232, struct.pack("<2H", 2048, 2048))
+                                    namespace["hook"].__globals__["cursor_position"][:] = [32*x + 16, 32*y + 16]
                             if (FRESH_CASE in RESISTANCE_THIRTEEN or FRESH_CASE in RESISTANCE_FIFTEEN) and action in (21, 22):
                                 entry = (18, 0xe4)
                             segment = segments[entry[0]]["address"]
@@ -1962,6 +1973,10 @@ run_code = '''        if C2_WRITER_PROBE:
                             after = bytes(cpu.mem_read(data_base, 65536))
                             if FRESH_CASE == "--check-shade-glyph13":
                                 assert struct.unpack_from("<H", after, 0x4e06)[0] == (5 if len(turns) < 54 else 3)
+                            if cold_scroll:
+                                assert struct.unpack_from("<H", after, bag + 36)[0] == 0
+                                assert struct.unpack_from("<H", after, 0x74e)[0] == (13 if action == 15 else 65535)
+                                assert struct.unpack_from("<I", after, 0x23c)[0] == 100
                             turns.append(dict(action=action, x=after[0x4e23], y=after[0x4e22], nativeLevel=struct.unpack_from("<H", after, 0x96)[0], sha256=hashlib.sha256(stream).hexdigest(),
                                 clock=struct.unpack_from("<I", after, 0x3d0a)[0], health=struct.unpack_from("<h", after, 0x4e02)[0],
                                 messages=[text for _, text in namespace["status_calls"]], rng=after[0x4fca:0x4fce].hex(),
@@ -2827,6 +2842,7 @@ exec(compile(source, str(source_path), "exec"), {
     "RESISTANCE_FIFTEEN": RESISTANCE_FIFTEEN,
     "SAVED_RESISTANCE": SAVED_RESISTANCE,
     "SHADE_TURNS": SHADE_TURNS,
+    "COLD_SCROLL": COLD_SCROLL,
     "SHADE_POTIONS": SHADE_POTIONS,
     "throne_route": throne_route,
     "giant_route": giant_route,

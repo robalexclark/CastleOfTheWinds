@@ -522,6 +522,31 @@ def check_landing_twenty_four(saved):
         replay_turns(saved, turns)
 
 
+def check_cold_scroll(saved):
+    process, base = start_server()
+    try:
+        for case, target in (('cold26', (10, 18)), ('splash26', (5, 21)), ('cancel26', None)):
+            pending, done = check_native_floor(saved, '--check-shade-' + case)['turns']
+            loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
+            game = '/api/2/games/' + loaded['id']
+            scroll, = loaded['state']['bag']
+            assert scroll['canUse']
+            use = request(base, game + '/items/use', {'handle': scroll['handle']})
+            assert use['messages'] == pending['messages'] and use['state']['targeting'] == 'cold-ball'
+            assert use['state']['clock'] == pending['clock'] and not use['state']['bag']
+            result = (request(base, game + '/spells/target', dict(x=target[0], y=target[1])) if target
+                      else request(base, game + '/spells/cancel', {}))
+            state = result['state']
+            assert result['messages'] == done['messages'] and not state['targeting'] and not state['bag']
+            assert (state['health'], state['clock']) == (done['health'], done['clock'])
+            assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == done['map']
+            current = request(base, game + '/save', binary_response=True)
+            offset = int.from_bytes(current[12:14], 'little') + 60
+            assert current[offset:offset + 4].hex() == done['rng']
+    finally:
+        stop_server(process)
+
+
 def check_deep_pickups(saved):
     for route, case, name in (("334", "staff26", "Staff"), ("65555", "scroll26", "A Scroll")):
         process, base = start_server()
@@ -539,6 +564,8 @@ def check_deep_pickups(saved):
             assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == native['map']
             picked = request(base, game + '/save', binary_response=True)
             assert bytes.fromhex(native['item']) in picked
+            if case == 'scroll26':
+                check_cold_scroll(picked)
         finally:
             stop_server(process)
         process, base = start_server()
