@@ -1867,3 +1867,21 @@ random state and roster order aligned. The secret door remains undiscovered.
 
 An earlier southeast turn exposes a separate refusal at (30,44).
 CASTLE2 steps onto terrain 1 with flags 0x37 and retains the map link.
+
+### Level 10 eastern doorway
+
+The marked tile at (30,44) now permits passage with its empty type 20
+object intact. The 22-turn marker regression checks the eight bytes
+before, during and after crossing and compares the route with CASTLE2.
+
+On a separate eastern path, species 105 uses the vertical alternative
+when pursuing its remembered target. Both 36-input replays match CASTLE2
+through the doorway at (32,52) and the final attack against either the
+Giant Red Ant or the Hill Giant. Both end at -4 HP at tick 11376.
+
+Firefox 162 on the self-contained Linux x64 build followed the shared
+35 inputs from the Slime landing. The download reopened at (32,52) at
+tick 11326 with 4 HP and 5 mana. CASTLE2 loaded it with 73 actors
+(SHA-256 `d29efa367ed988bc72fbefa97e18482aa9e9aea4da5ae1ff54dd1875ecb4b1c6`).
+A separate Release detour reached (29,51) but a Hill Giant killed the
+character on the stair. No descent to Level 11 was earned.

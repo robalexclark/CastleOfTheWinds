@@ -99,9 +99,18 @@ def check_south_stairs():
     assert (turns[-1]["clock"], turns[-1]["health"]) == (10676, -3)
     replay_turns(saved, turns)
 
+    turns = check_native_floor(saved, "--check-shade-marker10")["turns"]
+    assert [(t["x"], t["y"]) for t in turns[14:17]] == [(30, 43), (30, 44), (30, 45)]
+    replay_turns(saved, turns, check_marker=True)
+
     turns = check_native_floor(saved, "--check-shade-bandit10")["turns"]
     assert [(t["clock"], t["health"]) for t in turns[-3:]] == [(10901, 4), (11001, 4), (11051, 0)]
     replay_turns(saved, turns, scene_check=(10601, "555560948ae1b6b77f09405f3119ad441e35e784638dfc0f56143ccfb35e7282"))
+
+    for case in ("ant10", "giant10"):
+        turns = check_native_floor(saved, "--check-shade-" + case)["turns"]
+        assert [(t["clock"], t["health"]) for t in turns[-2:]] == [(11326, 4), (11376, -4)]
+        replay_turns(saved, turns)
 
     lizard = fixture("lizard10")
     turns = check_native_floor(lizard, "--check-shade-lizard10")["turns"]
@@ -248,7 +257,7 @@ def check_southeast_turns():
         replay_turns(saved, turns, hidden_row={'hiddenstep': 12, 'hiddenwest': 13}.get(case))
 
 
-def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, scene_check=None):
+def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, scene_check=None, check_marker=False):
     process, base = start_server()
     try:
         loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
@@ -261,6 +270,10 @@ def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, scene_check
             assert (state['health'], state['clock']) == (turn['health'], turn['clock'])
             assert (result['message'] or '').splitlines() == turn['messages']
             assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == turn['map']
+            if check_marker and 10776 <= state["clock"] <= 10826:
+                index = base64.b64decode(state["map"])[3 * (44 * 64 + 30) + 2]
+                marker = next(o for o in state["objects"] if o["index"] == index)
+                assert base64.b64decode(marker["state"]) == bytes.fromhex("0000000014000000")
             if state['health'] <= 0:
                 assert state['deathReason'] and turn is turns[-1]
                 if death_scene:

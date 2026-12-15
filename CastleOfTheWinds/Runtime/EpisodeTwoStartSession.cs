@@ -3715,11 +3715,15 @@ public sealed class EpisodeTwoStartSession
                         allowCapturedLevelFourteenFrontier: capturedLevelFourteenFrontier,
                         allowCapturedLevelFiveArrivalCaveBearClock: allowCapturedLevelFiveArrivalCaveBearClock);
             }
-            // The marked Level 18 room tile remains passable after its occupant leaves.
             if (Word(data, 0x96) == 2 && data[0x4fce] == 0 && target.X == 12 && target.Y is 23 or 24 &&
                 data[cell] == 0x61 && data[cell + 1] == 7 && objectIndex == 25 - target.Y &&
                 generatedFloorCaches.ContainsKey(Word(data, 0x3e08)))
                 returnArch = true;
+            // CASTLE2 keeps the empty room marker linked when the player crosses it.
+            else if (Word(data, 0x96) == 10 && data[0x4fce] == 0 && data[cell] == 1 && data[cell + 1] == 0x37 &&
+                stagedWorld.MapObjects.TryGetValue(objectIndex, out var roomMarker) &&
+                roomMarker is [0, 0, 0, 0, 20, 0, 0, 0])
+                markedRoom = allowFloorObject = true;
             else if (Word(data, 0x96) == 18 && data[0x4fce] == 0 && data[cell] == 0x3b && data[cell + 1] == 0x27 &&
                 stagedWorld.MapObjects.TryGetValue(objectIndex, out byte[]? marker) &&
                 marker is [0, 0, 0, 0, 14, 0, 0, 0])
@@ -7577,7 +7581,7 @@ public sealed class EpisodeTwoStartSession
                     destination = EpisodeTwoCreatureMovementRules.ChoosePursuitStep(origin, remembered,
                         point => CanEnter(point, 1),
                         // 1078:3893 tries vertical alternatives first on these remembered-target routes.
-                        verticalFirst: (Word(data, 0x96), actor[1]) is (27, 118) or (9 or 10, 77));
+                        verticalFirst: (Word(data, 0x96), actor[1]) is (27, 118) or (9 or 10, 77) or (10, 105));
                     if (destination is null) actor[24] = 0xff;
                 }
                 else if (actor[21] == 0xff || handlerOriginRequestsRandomMove)

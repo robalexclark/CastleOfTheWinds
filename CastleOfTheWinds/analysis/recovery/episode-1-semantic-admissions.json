@@ -368,7 +368,7 @@
     },
     {
       "path": "Game/EpisodeTwoPlayerMovementRules.cs",
-      "sha256": "5c0e00954179037f628ad5ab578844600f831d9001f116ddb0756f0df60ae1aa",
+      "sha256": "8f9525d8d6b5ad2bec1c9ef6e312c115cb2b6b0f9fa04d9c7b0c1fe82ec16c70",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1368,7 +1368,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoGeneratedPlayerMeleeActions.cs",
-      "sha256": "4876d38d3f95a96dc79f51f82934935e33f0183b63bd65ded4d1b36916e32abb",
+      "sha256": "cddda0a5ce02a2f2bf5c9af7c5cacb05ae23d4631c7a8c468b56e53cb775be40",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1404,7 +1404,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "2905de3380d8ddd712e902376fb6e925988e74891ef25847bbd90c6494027e7b",
+      "sha256": "23cdbc541a96b2139505a021ea3cf303ecf8b7ffe0ce2d8616cc44849747bfc5",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
