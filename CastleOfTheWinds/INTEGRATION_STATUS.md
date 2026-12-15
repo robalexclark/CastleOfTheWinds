@@ -2410,3 +2410,12 @@ The live-clock Linux x64 Firefox download reloaded in a new process
 at (5,16) with 11/11 health, 3/5 mana and clock 29001. SHA-256
 `89eb3037d1ebeb16e1ad92b0c4070202845c7b20f0871a9d8fee35a491912774`.
 This covers a checkpoint segment only.
+
+The supplemental staff restart at 1772e60e exposed stale Level 26
+map expectations. On the 14:23:17 route, CASTLE2 descending from
+(39,7) at tick 31331 wakes the Fiend at (40,9) and remembers (39,4).
+Native south and west dispatch from the corrected landing save
+`609851990941baec23853e06e9d021a31c7f80d3464b715611e960da1f9f2393`
+now checks both map hashes alongside the existing messages and RNG.
+Native down/up/down from the same Level 25 stairs also matched the
+cached return map at tick 31442.

@@ -1689,17 +1689,17 @@ def check_twenty_six_descent(server, restart_server, path, check):
         south = request(restart_server, again + '/move', {'action': 5})
         messages.extend((south['message'] or '').splitlines())
     assert messages == ['You missed the Abyss Fiend!', 'The Abyss Fiend hits you!', 'The Abyss Fiend hits you!']
-    check(south['state'], (26, 39, 6, 31517, -7), 'd7211b1babd6340890638527026583532db16ab684ce530c933035ecef8c7714',
+    check(south['state'], (26, 39, 6, 31517, -7), '5c1f1288d15290d4afe3678a8c26cd710949a6d7ce8fc965a5d6bb5fd98ba80d',
           'Killed by an Abyss Fiend')
     up = request(server, path + '/move', {'action': 9})['state']
     check(up, (25, 39, 7, 31405, 5), 'f8540b38c47f08056d97d217cfc0ef726e3b46b80b6b648e73848f71e4eef973')
     down = request(server, path + '/move', {'action': 10})['state']
-    check(down, (26, 39, 4, 31442, 5), '91143bd7c99c537fab7a4a9b2ca6d9e13d2ca61cfdabfd062559f5ebebfbad2c')
+    check(down, (26, 39, 4, 31442, 5), '05a2c4763c2e3c1b991c61c41b265af36333e4579537e6c92f38a97002eb84c8')
     walk, _ = load_floor(server, saved)
     for _ in range(4):
         west = request(server, walk + '/move', {'action': 6})
         assert not west['message']
-    check(west['state'], (26, 35, 8, 31516, 5), '6ec0be3f685afcf98d3b94fbeab4f444cdb9f8ae2a79b4276273da97d0e87316')
+    check(west['state'], (26, 35, 8, 31516, 5), '88c9c2e5b34e0d946d747a16683c2c92af1385831c8c990eca69e87efb9fc6c4')
     moved = request(server, walk + '/save', binary_response=True)
     offset = struct.unpack_from('<H', moved, 12)[0]
     assert moved[offset+60:offset+64].hex() == '554511fb'

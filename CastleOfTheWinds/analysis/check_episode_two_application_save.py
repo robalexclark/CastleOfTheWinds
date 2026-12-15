@@ -2384,6 +2384,9 @@ run_code = '''        if C2_WRITER_PROBE:
                             assert namespace["status_calls"] == [[1, "You see a door smashed open!"]]
                         elif level == 26:
                             west = actions[0] == 6
+                            assert hashlib.sha256(end[0xcf2:0x3cf2]).hexdigest() == (
+                                "88c9c2e5b34e0d946d747a16683c2c92af1385831c8c990eca69e87efb9fc6c4" if west else
+                                "5c1f1288d15290d4afe3678a8c26cd710949a6d7ce8fc965a5d6bb5fd98ba80d")
                             assert end[0x4fce] == (1 if west else 4)
                             assert end[0x4e22:0x4e24] == bytes((8, 35) if west else (6, 39))
                             assert struct.unpack_from("<h", end, 0x4e02)[0] == (5 if west else -7)
