@@ -45,6 +45,19 @@ def run(package, folder, saved=None):
                     assert state['health'] == 'Health 11/11' and state['clock'] == 'Clock 10351', state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
+                if expected == 'corridor9':
+                    for step, action in enumerate('433333434333344333233333333', 1):
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"),
+                                 'Level 9 corridor')
+                        state = visible_state(browser)
+                        assert state['clock'] == f'Clock {10351 + 25 * step}', state
+                        assert state['health'] == 'Health 11/11', state
+                        if step == 16:
+                            assert browser.script("return document.querySelector('#message').textContent.trim()") == 'The Brown Bear missed you!'
+                    assert state['position'] == 'Column 28, row 59' and state['level'] == 'Level 9', state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), state
                 if expected == 'south8':
                     for action, tick in [(5, 10326), (10, 10351)]:
                         browser.click('css selector', f'[data-action="{action}"]')
@@ -244,6 +257,8 @@ def check_south(package, output):
         recorded.write_bytes(gzip.decompress(fixture.read_bytes()))
         saved = run(package, output / name, (recorded, name))
         run(package, output / f'{name}-restart', saved)
+    corridor = run(package, output / 'corridor9', (output / 'shade-tile9.sav', 'corridor9'))
+    run(package, output / 'corridor9-restart', corridor)
     path = output / 'shade-south8.sav'
     path.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-south8.sav.gz').read_bytes()))
     ninth = run(package, output / 'south', (path, 'south8'))

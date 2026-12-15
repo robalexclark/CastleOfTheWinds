@@ -64,6 +64,11 @@ def check_south_stairs():
     def fixture(name):
         return gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{name}.sav.gz').read_bytes())
 
+    corridor = fixture("tile9")
+    turns = check_native_floor(corridor, "--check-shade-corridor9")["turns"]
+    assert len(turns) == 27 and turns[-1]["health"] == 11 and turns[-1]["clock"] == 11026
+    replay_turns(corridor, turns)
+
     dragon = fixture("dragon9")
     turns = check_native_floor(dragon, "--check-shade-dragon9")["turns"]
     assert [turn["action"] for turn in turns] == [6, 7, 7, 7, 7]
@@ -105,7 +110,7 @@ def check_south_stairs():
         ):
             recorded = fixture(name)
             turns = check_native_floor(recorded, '--check-shade-' + case)['turns']
-            assert [turn["action"] for turn in turns] == [5]
+            assert [turn["action"] for turn in turns] == ([5] if case == "render9" else list(map(int, "4333334343333333")))
             replay_turns(recorded, turns)
             loaded = request(base, '/api/2/games/load', recorded, 'application/octet-stream')
             frame = request(base, '/api/2/games/' + loaded['id'] + '/scene')['operations']

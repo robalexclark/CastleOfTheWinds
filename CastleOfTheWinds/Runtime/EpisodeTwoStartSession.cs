@@ -3680,7 +3680,7 @@ public sealed class EpisodeTwoStartSession
                     Word(data, 0x96) is 8 or 11 && data[0x4fce] == 0 && EpisodeTwoCreatureAttackActions.SupportsLevelSixTroll(targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelSixTroll(
                         Word(data, 0x0096), targetRecord) ||
-                    data[0x4fce] == 0 && Word(data, 0x96) == 13 && EpisodeTwoGeneratedPlayerMeleeActions.IsBrownBear(targetRecord) ||
+                    data[0x4fce] == 0 && Word(data, 0x96) is 9 or 13 && EpisodeTwoGeneratedPlayerMeleeActions.IsBrownBear(targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsSurtur(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFireElemental(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsReturningHornedDevil(Word(data, 0x96), targetRecord) ||
@@ -5375,7 +5375,7 @@ public sealed class EpisodeTwoStartSession
                     actor[25] = data[0x4e23];
                 }
             }
-            else if ((stairArrival && Word(data, 0x96) == 7 || Word(data, 0x96) is 8 or 9 && actor[1] == 22) && data[0x4fce] == 0 &&
+            else if ((stairArrival && Word(data, 0x96) == 7 || Word(data, 0x96) == 8 && actor[1] == 22) && data[0x4fce] == 0 &&
                      actor[1] is 22 or 96 && (actor[10] & 1) != 0 && due > now)
                 continue;
             else if (Word(data, 0x96) is 5 or 6 && data[0x4fce] == 0 && actor[1] == 96 && due > now && (actor[10] & 1) != 0)
@@ -5386,7 +5386,7 @@ public sealed class EpisodeTwoStartSession
                      stairArrival && Word(data, 0x96) == 18 && data[0x4fce] <= 1 && actor[1] is 23 or 132 && (actor[10] & 1) == 0 ||
                      stairArrival && Word(data, 0x96) is 11 or 12 or 14 or 16 or 17 && data[0x4fce] == 0 && actor[1] is 0 or 5 or 22 or 23 or 118 ||
                      Word(data, 0x96) is 19 or 22 && data[0x4fce] == 1 && actor[1] == 22 && (actor[10] & 1) != 0 ||
-                     Word(data, 0x96) == 12 && data[0x4fce] == 0 && actor[1] == 22 && (actor[10] & 1) != 0))
+                     Word(data, 0x96) is 9 or 12 && data[0x4fce] == 0 && actor[1] == 22 && (actor[10] & 1) != 0))
             {
                 // Inactive arrivals and the Abyss Fiend synchronize to the floor clock.
                 if ((actor[10] & 1) == 0 || !stairArrival && actor[1] == 121) ItemStore.Put32(actor, 14, now);
@@ -7572,8 +7572,8 @@ public sealed class EpisodeTwoStartSession
                     storedTarget = remembered;
                     destination = EpisodeTwoCreatureMovementRules.ChoosePursuitStep(origin, remembered,
                         point => CanEnter(point, 1),
-                        // 1078:3893 tries the vertical alternatives first for the gate creature's remembered target.
-                        verticalFirst: actor[1] == 118 && Word(data, 0x96) == 27);
+                        // 1078:3893 tries vertical alternatives first on these remembered-target routes.
+                        verticalFirst: (Word(data, 0x96), actor[1]) is (27, 118) or (9, 77));
                     if (destination is null) actor[24] = 0xff;
                 }
                 else if (actor[21] == 0xff || handlerOriginRequestsRandomMove)

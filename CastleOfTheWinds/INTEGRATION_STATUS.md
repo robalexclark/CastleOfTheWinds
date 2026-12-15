@@ -1738,3 +1738,21 @@ attacks it from (37,18). CASTLE2 and Release agree on the failed attack,
 lash and trample, leaving the character at -1 HP at tick 10501. The
 southern stair test compares all five turns including the final map.
 This is a lethal branch, so further descent requires another route.
+
+### Level 9 southern corridor
+
+On the (1,55) Firefox download, species 77 pursuing a remembered target
+takes the vertical alternative to (27,32) on turn three. Species 22 waits
+when its deadline equals tick 10551. The southern stair regression now
+compares two CASTLE2 branches from this save. Going straight leads to two
+Brown Bear exchanges and death at tick 10801. Taking two southeast steps
+from (14,58) avoids the bear. All 27 turns through (28,59) match the map,
+messages, position, health, clock and saved random state.
+
+Firefox 162 repeated the surviving branch on the self-contained Linux
+build and reloaded its download at tick 11026 with 11 HP and 5 mana.
+CASTLE2 loaded the same save with 59 actors (SHA-256
+`c77fd8aceb174dcbebc5214f3b3f5ee0331a52e823445d87db6bdc0098cd807d`).
+This is a checkpoint replay. The descent to Level 10 remains open for
+this character. Separate repeated Search probes still refused to draw
+some fatal Brown Bear encounters near the starting stairs.
