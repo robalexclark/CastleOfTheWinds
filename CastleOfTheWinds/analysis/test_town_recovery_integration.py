@@ -1963,8 +1963,12 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertEqual(calls,['approach','health','mana','shield','approach'])
 
     def test_recorded_manticore_landing_recovers_inside_relocation_budget(self):
-        # area20-baseline-b3500cc1, POST 925 through 962.
-        player=dict(area=20,x=36,y=9,mana=11,maximumMana=21,health=36,maximumHealth=36,
+        self.check_manticore_landing(36,9,11,37,16,36,10)
+        # area20-stair-cover-ff3c3c9c, POST 1702. Recover without another boss entry.
+        self.check_manticore_landing(42,9,20,37,8,23,19)
+
+    def check_manticore_landing(self,x,y,mana,land_x,land_y,hp,remaining):
+        player=dict(area=20,x=x,y=y,mana=mana,maximumMana=21,health=36,maximumHealth=36,
                     deathReason=None,spells=[dict(index=i,canCast=True,manaCost=1) for i in (4,5)])
         view=dict(width=64,height=64,cells=[],objects=[dict(position=dict(x=23,y=40),state=[134,99,0,0])])
         calls=[]
@@ -1972,7 +1976,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             calls.append(('approach',player['mana']))
             if len(calls)>1:raise StopIteration('retry')
         def phase(prefix):
-            player.update(x=37,y=16,mana=10)
+            player.update(x=land_x,y=land_y,health=hp,mana=remaining)
             return player
         def cover(prefix,state):
             calls.append('cover')
@@ -1980,7 +1984,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             return player
         def recover(prefix,state):
             calls.append('rest')
-            player.update(mana=21)
+            player.update(health=36,mana=21)
             return player
         def shield(prefix):
             calls.append('shield')
@@ -1995,7 +1999,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             nearest_campaign_target_order=lambda targets,*a:list(targets),approach_target=approach,
             cast_phase_door=phase,walk_to_final_floor_safe_recovery=cover,recover_safely=recover,cast_shield=shield)
         with self.assertRaisesRegex(StopIteration,'retry'):finish('/api/games/test',player)
-        self.assertEqual(calls,[('approach',11),'cover','rest','shield',('approach',20)])
+        self.assertEqual(calls,[('approach',mana),'cover','rest','shield',('approach',20)])
 
     def test_recorded_safe_landing_shields_before_unnecessary_mana_rest(self):
         with gzip.open(Path(__file__).with_name('fixtures')/'area20-safe-shield-before-interruption.json.gz','rt') as f:

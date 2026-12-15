@@ -3906,9 +3906,13 @@ def finish_public_part_one(prefix,state):
                     unreachable_items.append((point,'no Phase Door or scroll available'))
                     break
             if state['deathReason'] or state['area']!=20:return blocked(f'death or floor transition relocating toward {label}')
-            # After a local Level 19 return, seek cover before spending the last boss retry.
-            if (boss_route and game_id in final_floor_retreat_resume_attempted and
-                    state['health']*4>=state['maximumHealth']*3 and state['mana']*2<state['maximumMana'] and
+            # Seek cover inside the relocation budget before starting another retreat.
+            if (boss_route and (
+                    game_id in final_floor_retreat_resume_attempted and
+                    state['health']*4>=state['maximumHealth']*3 and state['mana']*2<state['maximumMana'] or
+                    game_id in final_floor_reentry_attempted and
+                    state['maximumHealth']*2<state['health']*4<state['maximumHealth']*3 and
+                    state['mana']*2>=state['maximumMana']) and
                     not actor_within(prefix,state,1) and ranged_actor_can_interrupt_rest(prefix,state)):
                 walked=walk_to_final_floor_safe_recovery(prefix,state)
                 if walked is not None:

@@ -223,6 +223,17 @@ with 90 HP. The bounded re-entry stop recurred before the wounded-boss
 case. The 76,720-byte terminal save and trace are hashed in the diagnostic
 directory. No winner or acceptance evidence was produced.
 
+The injured landing regression uses POST 1702 from that trace. It checks
+that a wounded player above half HP with adequate mana seeks cover after
+the ordinary retry is spent. The route retains its relocation limit.
+The first scratch setup failed during import before gameplay. The separate
+`area20-injured-cover-cc7ca97a-route` diagnostic diverged before that
+landing. One load and 302 gameplay commands left the player at (50,33)
+with 36 HP and 13 mana. Hrungnir fell to 84 HP at POST 855, regenerated
+to 85 at 941 and returned to 90 at 1097 during mana recovery. With no
+remaining damage the route stopped at the bounded re-entry guard. The
+save and trace are hashed. This is still an incomplete replay.
+
 Keep D1–D3 reserved. A new window requires separate authorization after the
 replay and clean gate pass.
 
