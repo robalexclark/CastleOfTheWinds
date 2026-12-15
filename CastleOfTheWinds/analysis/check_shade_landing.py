@@ -430,6 +430,18 @@ def check_east_fourteen(saved):
     assert hashlib.sha256(stairs).hexdigest() == "046aedd6cfd3de159c2e6a7f8734e75de2f39a70bbd281ed0ae8268709261edf"
 
 
+def check_white_dragons(saved):
+    for route, age, hp, tick in (("north15", "Old", -6, 24851), ("east15", "Young", 0, 25301)):
+        turns = check_native_floor(saved, "--check-shade-" + route)["turns"]
+        assert (turns[-1]["health"], turns[-1]["clock"]) == (hp, tick)
+        assert turns[-1]["messages"] == [
+            f"You missed the {age} White Dragon!",
+            f"The {age} White Dragon lashes you!",
+            f"The {age} White Dragon tramples you!",
+        ]
+        replay_turns(saved, turns)
+
+
 def check_south_stairs():
     check_scroll_descent()
     check_east_eleven()
@@ -526,6 +538,7 @@ def check_south_stairs():
     print(check_native_floor(fixture("live13"), "--check-shade-live13"))
     print(check_native_floor(fixture("live14"), "--check-shade-live14"))
     print(check_native_floor(fixture("live15"), "--check-shade-live15"))
+    check_white_dragons(fixture("live15"))
     check_east_fourteen(fixture("live14"))
     check_west_twelve(fixture("live12"))
     check_north_thirteen(fixture("live13"))

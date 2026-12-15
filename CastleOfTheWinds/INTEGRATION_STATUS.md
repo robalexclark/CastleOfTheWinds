@@ -2211,4 +2211,8 @@ process reload. These are checkpoint segments of the same character.
 | Level 15 landing | 38516 | `4fd33cd8796a67995063f3e5b98744f210a938523fcb7872de8027818f7a3920` |
 
 The live landing is (13,25), tick 24776, 11 HP, 3 mana and a scroll.
-The second northwest step toward the nearby stairs returns HTTP 409.
+Two approaches previously stopped at an occupied tile with HTTP 409.
+The original and C# replays now agree on both deaths. The Old White
+Dragon northwest leaves −6 HP at tick 24851. The Young White Dragon
+east leaves 0 HP at tick 25301. These are HTTP replay checks. Neither
+route proves passage to Level 16.
