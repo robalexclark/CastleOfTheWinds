@@ -288,7 +288,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04000061"));
 
     internal static bool SupportsLevelThreeGiantBat(ushort level, ReadOnlySpan<byte> actor) =>
-        level == 3 && actor.Length == 38 && actor[1] == 96 && actor[18] == 1 && actor[26] == 0 &&
+        level is 3 or 6 && actor.Length == 38 && actor[1] == 96 && actor[18] == 1 && actor[26] == 0 &&
         actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("022a0021"));
 
     internal static bool SupportsLevelFourGiantBat(ushort level, ReadOnlySpan<byte> actor) =>
@@ -443,7 +443,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool importedBearOrDragon = SupportsImportedBearMan(data, actor) || SupportsImportedDragon(data, actor);
         bool freshSixOpponent = data[0x4fce] == 0 && SupportsFreshSixOpponent(level, actor);
         bool levelSevenBandit = data[0x4fce] == 0 && SupportsLevelSevenBandit(level, actor);
-        bool levelSixPlayerMelee = freshSixOpponent || importedBerserker || importedBearOrDragon || importedCreeperOrStatue || importedElemental || SupportsLevelTenBullMan(level, actor) || freshTenTarget || freshDeepTarget || SupportsLevelSixPlayerMelee(level, actor) || level is 6 or 8 or 10 && (levelThreeWildDog || levelThreeTrapdoorSpider);
+        bool levelSixPlayerMelee = level == 6 && data[0x4fce] == 0 && levelThreeGiantBat || freshSixOpponent || importedBerserker || importedBearOrDragon || importedCreeperOrStatue || importedElemental || SupportsLevelTenBullMan(level, actor) || freshTenTarget || freshDeepTarget || SupportsLevelSixPlayerMelee(level, actor) || level is 6 or 8 or 10 && (levelThreeWildDog || levelThreeTrapdoorSpider);
         bool capturedReturnedLevelFourMelee = SupportsReturnedLevelFourMeleeCreature(level, data, actor);
         bool importedGoblin = SupportsImportedGoblin(data, actor);
         bool stairOpponent = level == 4 && data[0x4fce] == 1 && actor.Length == 42 && actor[1] == 2 &&
@@ -499,6 +499,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(freshDeepTarget && flags is 0x010f or 0x040f or 0x050f or 0x87 or 0x187 or 0x487 or 0x587) &&
                 !(level == 11 && levelSixTroll && flags is 0x87 or 0x187 or 0x010f) &&
                 !(freshSixOpponent && flags is 0x010f or 0x050f) &&
+                !(level == 6 && data[0x4fce] == 0 && actor[1] == 96 && flags is 0x010e or 0x0187) &&
                 !(level == 6 && (levelThreeWildDog || levelThreeTrapdoorSpider) && flags == 0x010f) &&
                 !(level == 6 && data[0x4fce] == 0 && levelThreeTrapdoorSpider && flags == 0x0187) &&
                 !(level == 5 && actor[1] == 94 && flags is 0x010f or 0x87 or 0x187) &&

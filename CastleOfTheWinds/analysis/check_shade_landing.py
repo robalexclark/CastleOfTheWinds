@@ -628,6 +628,12 @@ def check_deep_pickups(saved):
 
 def check_trained_armor():
     trained = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-trained6.sav.gz").read_bytes())
+    watch = check_native_floor(trained, "--check-shade-watch6")["turns"]
+    assert [step["clock"] for step in watch] == [8351, 8401]
+    replay_turns(trained, watch)
+    bat = check_native_floor(trained, "--check-shade-bat6")["turns"]
+    assert bat[-2]["messages"][-1] == "The Giant Bat is dead!"
+    check_native_floor(replay_turns(trained, bat), "--check-shade-defeated6")
     landing = replay_turns(trained, check_native_floor(trained, "--check-shade-trained6")["turns"])
     process, base = start_server()
     try:

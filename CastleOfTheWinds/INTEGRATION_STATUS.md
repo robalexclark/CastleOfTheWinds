@@ -2607,3 +2607,15 @@ CASTLE2 verified the equipped curse in download SHA-256
 `ce23a54ffa4364e4bb46daf8001cdd7abe7763060895f47b1ce530cce642a3f8`.
 Keep this diagnostic separate from the uncursed landing. The equipment
 action itself has save validation but no independent native timing trace.
+
+### Trained Level 6 Search and Giant Bat
+
+From the uncursed landing, Search runs until the Brown Bear approaches
+at tick 8351. On the next Search its bite precedes daily healing, leaving
+10 HP at tick 8401. Both turns match CASTLE2. The separate north route
+enters the open room and fights the Giant Bat. After fleeing, the bat's
+deadline catches up to tick 8351. All 22 actions match through the kill
+and northwest move. Packaged Firefox restarted at (29,25), tick 8451,
+17/18 HP. CASTLE2 verified character level 2, 15 XP and 25 linked actors.
+Download SHA-256
+`bd3a4d016dae986ad595561fbc03be09ad4e74e23702ca850c9111676e242e03`.

@@ -4522,15 +4522,25 @@ public sealed class EpisodeTwoStartSession
             ushort effectTicks = EffectHours(data, step);
             byte[] calendar = data.AsSpan(0x4d58, 7).ToArray();
             byte[][] actors = ReadScheduledActors(data, items);
-            AdvanceCalendar(data, step, messages.Add, advanceDayList: advanceDayList,
-                advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items), advanceTimedEffects: advanceTimedEffects,
-                advanceYear: data[0x4fce] == 0 || data[0x4fce] == 1 && Word(data, 0x96) is 22 or 23 ? () => yearElapsed = true : null);
             ushort healthBefore = Word(data, 0x4e02);
             int messagesBefore = messages.Count;
-            if (!RunGeneratedFloorActors(data, stagedWorld, items, actors, actorTarget, messages,
-                    out bool actorActive, allowCapturedSpecies77: capturedLevelTenFloor,
-                    allowCapturedLevelFourteenFrontier: allowCapturedLevelFourteenFrontier))
-                throw new NotSupportedException("C2 generated-floor Search reached an unrecovered scheduled actor turn.");
+            bool actorsAdvanced = false, creatureMoved = false;
+            void AdvanceActors()
+            {
+                if (!RunGeneratedFloorActors(data, stagedWorld, items, actors, actorTarget, messages,
+                        out bool actorActive, allowCapturedSpecies77: capturedLevelTenFloor,
+                        allowCapturedLevelFourteenFrontier: allowCapturedLevelFourteenFrontier))
+                    throw new NotSupportedException("C2 generated-floor Search reached an unrecovered scheduled actor turn.");
+                creatureMoved = actorActive;
+                actorsAdvanced = true;
+            }
+            // CASTLE2 resolves the Level 6 attack before day-boundary healing.
+            AdvanceCalendar(data, step, messages.Add, advanceDayList: advanceDayList,
+                advancePlayerExpiry: Word(data, 0x96) == 6 && data[0x4fce] == 0 &&
+                    Word(data, 0x4dec) == 0 && Word(data, 0x4f1e) == 0 ? _ => AdvanceActors() : null,
+                advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items), advanceTimedEffects: advanceTimedEffects,
+                advanceYear: data[0x4fce] == 0 || data[0x4fce] == 1 && Word(data, 0x96) is 22 or 23 ? () => yearElapsed = true : null);
+            if (!actorsAdvanced) AdvanceActors();
             AdvanceGeneratedCreatureEffects(data, items, effectTicks);
             if (data[0x4fce] == 4)
             {
@@ -4538,8 +4548,9 @@ public sealed class EpisodeTwoStartSession
                 interrupted = true;
                 break;
             }
+            bool actorActive = creatureMoved;
             // Distant actors can move throughout a loaded-floor Search without interrupting it.
-            if (coldStartConnector || Word(data, 0x96) == 7 || Word(data, 0x96) is 4 or 5 or 9 or 10 or 14 or 27 && data[0x4fce] == 0) actorActive = false;
+            if (coldStartConnector || Word(data, 0x96) == 7 || Word(data, 0x96) is 4 or 5 or 6 or 9 or 10 or 14 or 27 && data[0x4fce] == 0) actorActive = false;
             // A ranged hit interrupts Search even when the attacker is outside sight.
             actorActive |= messages.Count > messagesBefore && Word(data, 0x4e02) < healthBefore;
             if (!allowCapturedLevelFourteenFrontier && (actorActive || HasNearbyScheduledCreature(data, stagedWorld)))
@@ -7353,7 +7364,8 @@ public sealed class EpisodeTwoStartSession
                         if (!Relocate(point))
                             throw new NotSupportedException($"C2 species96 flee relocation at 1078:3abe is unrecovered for ({point.X},{point.Y}).");
                         ItemStore.Put32(data, 0x4fca, fleeRandom);
-                        return BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14)) > now;
+                        if (ItemStore.Read32(actor, 14) < now) ItemStore.Put32(actor, 14, now);
+                        return true;
                     }
                 }
                 ItemStore.Put32(data, 0x4fca, fleeRandom);

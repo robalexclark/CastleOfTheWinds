@@ -38,8 +38,11 @@ def run(package, folder, saved=None):
                 wait_for(lambda: browser.script("return !document.querySelector('#viewport').hidden"), 'Render saved floor')
                 message = browser.script("return document.querySelector('#message').textContent")
                 assert message == f'Loaded {path.name}.', message
-                if expected in ('alt15', 'fall18', 'stairs18', 'stairs19', 'fall22', 'stairs23', 'safe23', 'east24', 'stairs25', 'east26', 'stairs26', 'door27', 'east27', 'dog5', 'trained6', 'cursed6'):
-                    if expected == 'cursed6':
+                if expected in ('alt15', 'fall18', 'stairs18', 'stairs19', 'fall22', 'stairs23', 'safe23', 'east24', 'stairs25', 'east26', 'stairs26', 'door27', 'east27', 'dog5', 'trained6', 'cursed6', 'batfight6'):
+                    if expected == 'batfight6':
+                        actions = (1,) * 20 + (8, 8)
+                        level, tick = 'Level 6', 'Clock 8451'
+                    elif expected == 'cursed6':
                         actions = (1, 1, 1, 1, 8, 7, 7)
                         level, tick = 'Level 6', 'Clock 8126'
                     elif expected == 'trained6':
@@ -97,7 +100,9 @@ def run(package, folder, saved=None):
                             raise AssertionError((before, browser.script("return document.querySelector('#message').textContent"))) from error
                     state = visible_state(browser)
                     hp = {"dog5": 2, "door27": 6, "east24": 10, "safe23": 10, "stairs23": 2, "fall22": 9}.get(expected, 11)
-                    if expected == 'cursed6':
+                    if expected == 'batfight6':
+                        assert (state['level'], state['clock'], state['health']) == (level, tick, 'Health 17/18'), state
+                    elif expected == 'cursed6':
                         browser.click('css selector', '#get-items')
                         wait_for(lambda: browser.script("return !!document.querySelector('#bag .equipment-action:enabled')"), 'Take armor')
                         browser.click('css selector', '#bag .equipment-action')
