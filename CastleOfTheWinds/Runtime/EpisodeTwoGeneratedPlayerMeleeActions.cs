@@ -146,6 +146,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level == 10 && (IsViper(actor) || IsTunnelWight(actor) || EpisodeTwoCreatureAttackActions.SupportsLevelSixTroll(actor) ||
         actor.Length == 38 && actor[18] == 1 &&
         (actor[1] == 83 && actor[34..] is [4, 0, 0, 0x41] ||
+         actor[1] == 13 && actor[34..] is [4, 0, 0, 0x51] ||
          actor[1] == 31 && actor[34..] is [2, 0x2a, 0, 0xa1] ||
          actor[1] == 126 && actor[34..] is [4, 0, 0, 0x71] ||
          actor[1] == 73 && actor[34..] is [2, 0, 0, 0x81]));

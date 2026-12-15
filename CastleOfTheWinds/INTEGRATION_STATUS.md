@@ -1847,4 +1847,8 @@ The southwest route `67777777` from the same download now dispatches the
 Smirking Sneak Thief through its own handler on fresh Level 10. CASTLE2
 and Release agree through the thief hit at 3 HP and the fatal Rat-Man hit
 at -4 HP. A separate `67777716` detour reaches (20,22) at 8 HP. West
-from there refuses player melee against the Rat-Man.
+from there now resolves the Rat-Man encounter. CASTLE2 and Release agree
+through all nine inputs. The Rat-Man avoids the attack and misses, the
+Giant Bat bites and the Smirking Sneak Thief hits twice, killing the
+character at -1 HP at tick 11001. The regression includes the map,
+messages and surviving RNG from the recorded Firefox save.

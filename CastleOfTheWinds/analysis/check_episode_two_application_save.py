@@ -56,6 +56,7 @@ SHADE_POTIONS = {
     "--check-shade-healstair4": ((4, 8, 40, 7, 3101, 16), {(40, 6), (42, 6), (40, 7)}),
 }
 SHADE_TURNS = {
+    "--check-shade-rat10": (6,) + (7,) * 5 + (1, 6, 7),
     "--check-shade-thief10": (6,) + (7,) * 7,
     "--check-shade-lizard10": (7, 7),
     "--check-shade-acid10": (5, 5),
@@ -97,6 +98,7 @@ SHADE_SIX = {
     "--check-shade-north7": (7, 3, 18, 4, 4651, 43),
     "--check-shade-north8": (8, 10, 55, 1, 4701, 46),
     **dict.fromkeys(SHADE_TURNS, (6, 2, 18, 3, 3176, 32)),
+    "--check-shade-rat10": (10, 21, 27, 7, 10726, 73),
     "--check-shade-thief10": (10, 21, 27, 7, 10726, 73),
     "--check-shade-lizard10": (10, 21, 27, 7, 10726, 73),
     "--check-shade-acid10": (10, 28, 27, 8, 10401, 73),
@@ -1617,7 +1619,7 @@ run_code = '''        if C2_WRITER_PROBE:
                             cpu.mem_write(data_base + player + 63, cold_data[player+108:player+110])
                             seen = SHADE_POTIONS[FRESH_CASE][1]  # 1088:03e0 after reload
                             actions = (15,)
-                        elif FRESH_CASE in ("--check-shade-lizard10", "--check-shade-thief10"):
+                        elif FRESH_CASE in ("--check-shade-lizard10", "--check-shade-thief10", "--check-shade-rat10"):
                             # CASTLE2 1088:03e0 after loading the Firefox corridor download.
                             seen = {(47, 34), (29, 21), (51, 33), (27, 36), (26, 21), (27, 38), (27, 33),
                                     (29, 22), (25, 42), (30, 21), (20, 36), (27, 28), (35, 30), (28, 21),
