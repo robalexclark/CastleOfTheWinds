@@ -6,6 +6,9 @@ namespace CastleOfTheWinds.Runtime;
 
 internal static class EpisodeTwoDungeonTrapActions
 {
+    static bool SupportsManaGlyph(ushort level, byte mode) =>
+        (level, mode) is (11, 1) or (13, 0 or 1);
+
     internal static bool IsRandomTrapdoor(ReadOnlySpan<byte> data, ReadOnlySpan<byte> categories,
         IReadOnlyDictionary<byte, byte[]> objects, MapPosition target)
     {
@@ -101,7 +104,7 @@ internal static class EpisodeTwoDungeonTrapActions
             level == 17 && data[0x4fce] == 1 && kind is 10 or 18 ||
             level == 22 && data[0x4fce] == 1 && kind is 6 or 16 or 17 or 21 ||
             level == 16 && data[0x4fce] == 1 && kind is 7 or 19 or 21 ||
-            level is 11 or 13 && data[0x4fce] == 1 && kind == 20 ||
+            kind == 20 && SupportsManaGlyph(level, data[0x4fce]) ||
             level == 11 && data[0x4fce] == 0 && kind is 6 or 15 ||
             level is 11 or 12 && data[0x4fce] == 0 && kind == 9 ||
             level == 14 && data[0x4fce] == 0 && kind == 19 ||
@@ -125,7 +128,7 @@ internal static class EpisodeTwoDungeonTrapActions
             trap.Length < 5 || (trap[4] & 0x7f) is not (1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21) ||
             (((trap[4] & 0x7f) is 19 or 20) && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is not (3 or 4 or 5) &&
                 !(data[0x4fce] == 1 && ItemStore.Word(data, 0x96) == 16 && (trap[4] & 0x7f) == 19) &&
-                !(data[0x4fce] == 1 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is 11 or 13 && (trap[4] & 0x7f) == 20) &&
+                !((trap[4] & 0x7f) == 20 && SupportsManaGlyph(ItemStore.Word(data, 0x96), data[0x4fce])) &&
                 !(data[0x4fce] == 0 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) == 14 && (trap[4] & 0x7f) == 19)) ||
             ((trap[4] & 0x7f) == 16 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is not (>= 3 and <= 5 or 7 or 8) &&
                 !(data[0x4fce] == 1 && ItemStore.Word(data, 0x96) == 22)) ||

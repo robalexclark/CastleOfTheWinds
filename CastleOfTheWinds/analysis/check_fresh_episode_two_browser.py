@@ -38,8 +38,17 @@ def run(package, folder, saved=None):
                 wait_for(lambda: browser.script("return !document.querySelector('#viewport').hidden"), 'Render saved floor')
                 message = browser.script("return document.querySelector('#message').textContent")
                 assert message == f'Loaded {path.name}.', message
-                if expected == 'secret13':
-                    route = '566677777777777765555555555666687777777788888s7777776421771515111'
+                if expected == 'descend14':
+                    browser.click('css selector', '[data-action="10"]')
+                    wait_for(lambda: browser.script("return !document.querySelector('#new-character').disabled"), 'Level 14 descent')
+                    state = visible_state(browser)
+                    assert state['level'] == 'Level 14' and state['clock'] == 'Clock 17251', (state, browser.script("return document.querySelector('#message').textContent"))
+                    assert 'Scroll' in state['bag'] and state['mana'] == 'Mana 3/5', state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), state
+                if expected in ('secret13', 'stairs13'):
+                    route = '566677777777777765555555555666687777777788888s777'
+                    route += '7776421771515111' if expected == 'secret13' else '1' * 24 + '2345'
                     for step, key in enumerate(route, 1):
                         action = 42 if key == 's' else int(key)
                         browser.click('css selector', f'[data-action="{action}"]')
@@ -50,7 +59,10 @@ def run(package, folder, saved=None):
                         tick = 14701 + 25 * step + (575 if step >= 46 else 0) + (25 if step >= 47 else 0)
                         assert visible_state(browser)['clock'] == f'Clock {tick}', step
                     state = visible_state(browser)
-                    assert state['position'] == 'Column 4, row 34' and state['health'] == 'Health 2/11', state
+                    position = 'Column 4, row 34' if expected == 'secret13' else 'Column 11, row 14'
+                    assert state['position'] == position and state['health'] == 'Health 2/11', state
+                    if expected == 'stairs13':
+                        assert state['mana'] == 'Mana 3/5' and 'Scroll' in state['bag'], state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
                 if expected == 'west12':
@@ -193,7 +205,7 @@ def run(package, folder, saved=None):
                     print('PASS Level 5 Firefox terrain and creature reload')
                     return descend_from_fifth(browser)
                 assert visible_state(browser) == expected
-                if expected['level'] in ('Level 4', 'Level 6', 'Level 7', 'Level 8', 'Level 9', 'Level 12', 'Level 13'):
+                if expected['level'] in ('Level 4', 'Level 6', 'Level 7', 'Level 8', 'Level 9', 'Level 12', 'Level 13', 'Level 14'):
                     print('PASS Firefox reload', expected)
                     return
                 # The real clock generates a different landing each run.

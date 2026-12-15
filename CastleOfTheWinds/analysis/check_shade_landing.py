@@ -300,6 +300,36 @@ def check_north_thirteen(saved):
     replay_turns(saved, wolf)
 
 
+def check_glyph_descent(saved):
+    turns = check_native_floor(saved, '--check-shade-glyph13')['turns']
+    assert turns[54]['messages'] == ['You trigger a hidden glyph!', 'You lose  Mana']
+    stairs = replay_turns(saved, turns)
+    check_native_floor(stairs, '--check-shade-stairs13')
+    process, base = start_server('1993-08-07T14:22:00+00:00')
+    try:
+        loaded = request(base, '/api/2/games/load', stairs, 'application/octet-stream')
+        game = '/api/2/games/' + loaded['id']
+        request(base, game + '/scene')
+        state = request(base, game + '/move', {'action': 10})['state']
+        assert (state['level'], state['x'], state['y'], state['clock']) == (14, 50, 15, 17251)
+        assert (state['health'], state['mana']) == (2, 3)
+        frame = request(base, game + '/scene')['operations']
+        landing = request(base, game + '/save', binary_response=True)
+        check_native_floor(landing, '--check-shade-landing14')
+    finally:
+        stop_server(process)
+    process, base = start_server()
+    try:
+        loaded = request(base, '/api/2/games/load', landing, 'application/octet-stream')
+        game = '/api/2/games/' + loaded['id']
+        for key in ('level', 'x', 'y', 'health', 'mana', 'clock', 'map', 'attributes'):
+            assert loaded['state'][key] == state[key], key
+        assert request(base, game + '/scene')['operations'] == frame
+        check_native_floor(request(base, game + '/save', binary_response=True), '--check-shade-landing14')
+    finally:
+        stop_server(process)
+
+
 def check_elemental_thirteen(saved):
     for case, health in [('ice', -14), ('magma', -3), ('dormant', -17)]:
         turns = check_native_floor(saved, f'--check-shade-{case}13')['turns']
@@ -345,6 +375,7 @@ def check_scroll_descent():
             if second == 9:
                 print(check_native_floor(arrival, '--check-shade-scroll13'))
                 check_elemental_thirteen(arrival)
+                check_glyph_descent(arrival)
         finally:
             stop_server(process)
         process, base = start_server()
@@ -455,6 +486,7 @@ def check_south_stairs():
     replay_turns(passage, turns)
     print(check_native_floor(fixture("live12"), "--check-shade-live12"))
     print(check_native_floor(fixture("live13"), "--check-shade-live13"))
+    print(check_native_floor(fixture("live14"), "--check-shade-live14"))
     check_west_twelve(fixture("live12"))
     check_north_thirteen(fixture("live13"))
     check_resistance_thirteen(fixture("live13"))

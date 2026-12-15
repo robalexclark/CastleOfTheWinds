@@ -10,7 +10,7 @@ coverage; its counts are not a percentage completion estimate for the game.
 | --- | --- | --- |
 | Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
 | Episode II import | Prepared native page 15 import through Level 23 and restart | Level 23 traversal onward and deep imported saves |
-| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 13 from a recorded Level 12 checkpoint, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
+| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 14 from a fixed-clock Level 13 checkpoint, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Self-contained Linux x64 preview, both episodes in Firefox with searchable offline help | Complete campaign validation |
 
@@ -2139,3 +2139,20 @@ SHA-256 `0d203e27cc8649b578732cba059ea4ba46e4094e41f3bb09f99f45f9f5af5574`.
 A fresh process restored the same position. The next northward
 attack still ends at −17 HP. The stairs at (4,31) remain unreached.
 This is a checkpoint segment separate from the live-clock campaign.
+
+## Level 13 mana glyph and Level 14 descent
+
+The fresh character can bypass the fatal north attack. Starting at (45,24)
+on the fixed-clock floor, CASTLE2 and C# agree across 77 actions including
+Search and the hidden glyph at (8,31). The fresh-mode glyph previously
+returned HTTP 409. It now reduces mana from 5 to 3 on action 55.
+
+Packaged Firefox reached the stairs at (11,14), tick 17226, with 2 HP.
+Its save matched the C# route byte for byte, SHA-256
+`2cf9a5397347df77a3f9cd8a5208711ef07455126f8e7b5c0bf784f705f23e56`.
+After restart the live-clock descent reached (36,25) at tick 17251,
+SHA-256 `ddbe4cfd670bce59b8b6fc40eaa76a2dc7f6e252a58a0f24b9bf87acb6b8220a`.
+The original loader accepted both downloads. A new packaged process
+restored the landing with 2 HP, 3 mana and the scroll. The separate
+fixed-clock descent reached (50,15). These are checkpoint tests.
+Moving east from the live landing still returns HTTP 409.

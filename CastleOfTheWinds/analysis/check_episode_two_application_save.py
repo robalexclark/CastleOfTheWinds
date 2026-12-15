@@ -73,6 +73,7 @@ WEST_TWELVE = {
 }
 SECRET_THIRTEEN = tuple(map(int, "566677777777777765555555555666687777777788888")) + (42,) + (7,) * 6
 ELEMENTAL_THIRTEEN = {
+    "--check-shade-glyph13": SECRET_THIRTEEN[:-3] + (1,) * 24 + (2, 3, 4, 5),
     "--check-shade-ice13": (1,) * 4,
     "--check-shade-magma13": SECRET_THIRTEEN + (8, 1, 1),
     "--check-shade-dormant13": SECRET_THIRTEEN + tuple(map(int, "64217715151111")),
@@ -160,6 +161,9 @@ SHADE_SIX = {
     **dict.fromkeys(WRAITH_MOVES, (12, 34, 29, 2, 13926, 90)),
     "--check-shade-wraith12": (12, 34, 29, 2, 13926, 90),
     "--check-shade-scroll13": (13, 24, 45, 2, 14701, 14),
+    "--check-shade-stairs13": (13, 14, 11, 2, 17226, 14),
+    "--check-shade-landing14": (14, 15, 50, 2, 17251, 17),
+    "--check-shade-live14": (14, 25, 36, 2, 17251, 6),
     "--check-shade-secret13": (13, 34, 4, 2, 16926, 14),
     "--check-shade-live13": (13, 38, 10, 2, 14701, 11),
     "--check-shade-north13": (13, 38, 10, 2, 14701, 11),
@@ -1654,6 +1658,8 @@ run_code = '''        if C2_WRITER_PROBE:
                         stats = (11, 9 if FRESH_CASE in SAVED_RESISTANCE else 5, 5)
                         if FRESH_CASE in WRAITH_MOVES or FRESH_CASE in ("--check-shade-link11", "--check-shade-east12", "--check-shade-wraith12"):
                             stats = (11, 3, 5)  # Pale Wraith drained two mana.
+                        if FRESH_CASE in ("--check-shade-stairs13", "--check-shade-landing14", "--check-shade-live14"):
+                            stats = (11, 3, 5)  # Mana glyph in the northern corridor.
                     assert struct.unpack_from("<HHHH", cold_data, 0x4e02) == (health, *stats)
                     assert struct.unpack_from("<I", cold_data, 0x3d0a)[0] == clock
 
@@ -1823,6 +1829,8 @@ run_code = '''        if C2_WRITER_PROBE:
                             assert cpu.reg_read(namespace["UC_X86_REG_CS"]) == data_selector
                             assert cpu.reg_read(namespace["UC_X86_REG_IP"]) == 0xfff0
                             after = bytes(cpu.mem_read(data_base, 65536))
+                            if FRESH_CASE == "--check-shade-glyph13":
+                                assert struct.unpack_from("<H", after, 0x4e06)[0] == (5 if len(turns) < 54 else 3)
                             turns.append(dict(action=action, x=after[0x4e23], y=after[0x4e22], nativeLevel=level, sha256=hashlib.sha256(stream).hexdigest(),
                                 clock=struct.unpack_from("<I", after, 0x3d0a)[0], health=struct.unpack_from("<h", after, 0x4e02)[0],
                                 messages=[text for _, text in namespace["status_calls"]], rng=after[0x4fca:0x4fce].hex(),
@@ -1891,7 +1899,7 @@ run_code = '''        if C2_WRITER_PROBE:
                         assert struct.unpack_from("<HHh", cold_data, 0x4f1e) == (11, casts[0] + 17, -1)
                         assert struct.unpack_from("<HHHHh", cold_data, pointer_at(0x4dec)) == (1, 1, 0, casts[1] + 17, -1)
                         assert struct.unpack_from("<HH", cold_data, 0x4a24) == (casts.count(21), casts.count(22))
-                    if FRESH_CASE in SAVED_RESISTANCE or FRESH_CASE in ("--check-shade-scroll13", "--check-shade-live13", "--check-shade-secret13"):
+                    if FRESH_CASE in SAVED_RESISTANCE or FRESH_CASE in ("--check-shade-scroll13", "--check-shade-live13", "--check-shade-secret13", "--check-shade-stairs13", "--check-shade-landing14", "--check-shade-live14"):
                         bag = pointer_at(pointer_at(0x4ef0) + 108)
                         assert struct.unpack_from("<H", cold_data, bag + 36)[0] == 1
                         scroll = pointer_at(bag + 43)
