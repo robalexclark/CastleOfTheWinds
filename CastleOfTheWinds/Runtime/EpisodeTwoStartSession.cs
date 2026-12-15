@@ -5465,18 +5465,24 @@ public sealed class EpisodeTwoStartSession
             }
             else if (IsCapturedSpecies65ClockOnlyTurn(data, actor, due, now))
                 BinaryPrimitives.WriteUInt32LittleEndian(actor.AsSpan(14), now);
-            else if ((IsRecoveredC2ThiefCommonTurn(actor) || IsRecoveredC2ThiefSummonClockOnlyTurn(actor)) && due >= now)
+            else if ((IsRecoveredC2ThiefCommonTurn(actor) || IsRecoveredC2ThiefSummonClockOnlyTurn(actor) ||
+                      Word(data, 0x96) == 10 && actor[1] == 0 && (Word(actor, 10) & 0x201) == 1) && due >= now)
                 BinaryPrimitives.WriteUInt32LittleEndian(actor.AsSpan(14), now);
             else if (actor[1] == 0 && (actor[10] & 1) != 0 && due < now)
             {
                 bool teleportFallback = false, phaseDoorFallback = false, slowFallback = false, healFallback = false, boltFallback = false;
-                bool thiefAction = RunRecoveredC2ThiefTeleportAction(data, stagedWorld, items, actor, now, messages, ref teleportFallback) ||
+                // 1078:1f62 heals out of sight before the ordinary movement callback.
+                bool hiddenWizard = Word(data, 0x96) == 10 && data[0x4fce] == 0 &&
+                    !IsC2ThiefCounterAction(data, actor);
+                if (hiddenWizard && Word(actor, 2) < 25 && Word(actor, 32) > 1 && (Word(actor, 30) & 0x84) != 0)
+                    HealWizard(actor, (Word(actor, 30) & 0x80) != 0 ? 7 : 2);
+                bool thiefAction = !hiddenWizard && (RunRecoveredC2ThiefTeleportAction(data, stagedWorld, items, actor, now, messages, ref teleportFallback) ||
                     RunRecoveredC2ThiefPhaseDoorAction(data, stagedWorld, items, actor, now, messages, ref phaseDoorFallback) ||
                     RunRecoveredC2ThiefSlowAction(data, items, actor, now, messages, ref slowFallback) ||
                     RunRecoveredC2ThiefHealAction(data, actor, now, messages, ref healFallback) ||
                     RunRecoveredC2ThiefSummonAction(data, stagedWorld, items, actor, now, messages) ||
-                    RunRecoveredC2ThiefBoltAction(data, actor, now, messages, out boltFallback);
-                bool thiefDefaultFallback = teleportFallback || phaseDoorFallback || slowFallback || healFallback || boltFallback;
+                    RunRecoveredC2WizardSelectedSpell(data, actor, now, messages, out boltFallback));
+                bool thiefDefaultFallback = hiddenWizard || teleportFallback || phaseDoorFallback || slowFallback || healFallback || boltFallback;
                 if (!thiefAction && IsC2ThiefEmptySelectorCandidate(data, actor, due, now))
                 {
                     RandomStep selectorRoll = EpisodeTwoRandomRules.Next(ItemStore.Read32(data, 0x4fca), 4);
@@ -6299,7 +6305,9 @@ public sealed class EpisodeTwoStartSession
         }
         MapPosition destination = FindRecoveredC2ThiefPhaseDoorDestination(data, stagedWorld, origin, ref relocationRandom);
         actor[26] = 0;
-        if (!RelocateGeneratedActorToEmptyCell(data, stagedWorld, items, actor, destination, now)) return false;
+        // 1078:4c11 adds one tick to the relocation deadline.
+        if (!RelocateGeneratedActorToEmptyCell(data, stagedWorld, items, actor, destination)) return false;
+        ItemStore.Put32(actor, 14, unchecked(ItemStore.Read32(actor, 14) + 1));
         ItemStore.Put32(data, 0x4fca, relocationRandom);
         ItemStore.Put(actor, 32, (ushort)(actionCounter - 1));
         ushort nameId = (ushort)(ItemStore.Word(creatureCode, 0x0c32) & 0x3fff);
@@ -6426,17 +6434,24 @@ public sealed class EpisodeTwoStartSession
         if (messageId != (action == 2 ? 0x0200 : 0x028b)) return false;
         messages.Add(action == 2 ? "The Wizard casts Heal Minor Wounds!" : "The Wizard casts Heal Medium Wounds!");
         actor[26] = 0;
+        HealWizard(actor, action);
+        ItemStore.Put32(data, 0x4fca, roll.State);
+        return true;
+    }
+
+    static void HealWizard(byte[] actor, int action)
+    {
+        short health = unchecked((short)Word(actor, 2));
+        short maximum = unchecked((short)Word(actor, 4));
         short scaledMaximum = action == 2 ? maximum : unchecked((short)(maximum << 1));
         short amount = (short)Math.Max(action == 2 ? 8 : 16, scaledMaximum / 5);
         short missing = unchecked((short)(maximum - health));
         short healing = amount < missing ? amount : missing;
         ItemStore.Put(actor, 2, unchecked((ushort)(health + healing)));
         ItemStore.Put(actor, 32, (ushort)(ItemStore.Word(actor, 32) - 1));
-        uint delay = (uint)Math.Max(1, (actor[7] * 50 & 0xffff) / actor[6]);
+        uint delay = ActionCostRules.ScaleEntity(50, actor[7], actor[6]);
         BinaryPrimitives.WriteUInt32LittleEndian(actor.AsSpan(14), unchecked(
             BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14)) + delay));
-        ItemStore.Put32(data, 0x4fca, roll.State);
-        return true;
     }
 
     bool RunRecoveredC2ThiefSummonAction(byte[] data, RecoveredEpisodeTwoStartWorld stagedWorld,
@@ -6576,7 +6591,7 @@ public sealed class EpisodeTwoStartSession
         }
     }
 
-    bool RunRecoveredC2ThiefBoltAction(byte[] data, byte[] actor, uint now, List<string> messages,
+    bool RunRecoveredC2WizardSelectedSpell(byte[] data, byte[] actor, uint now, List<string> messages,
         out bool defaultFallback)
     {
         defaultFallback = false;
@@ -6611,9 +6626,16 @@ public sealed class EpisodeTwoStartSession
         RandomStep selector = EpisodeTwoRandomRules.Next(cast.State, (ushort)BitOperations.PopCount(spells));
         for (int i = 0; i < selector.Value; i++) spells &= spells - 1;
         int action = BitOperations.TrailingZeroCount(spells);
-        if (action is < 4 or > 6) return false;
+        if (action is < 4 or > 7) return false;
         ItemStore.Put32(data, 0x4fca, selector.State);
 
+        if (action == 7)
+        {
+            messages.Add("The Wizard casts Heal Medium Wounds!");
+            actor[26] = 0;
+            HealWizard(actor, action);
+            return true;
+        }
         ushort messageId = (ushort)(0x206 + action);
         ushort mana = unchecked((ushort)(ItemStore.Word(data, 0x4e02) - (action switch { 4 => 8, 5 => 10, _ => 12 })));
         ItemStore.Put(data, 0x4e02, mana);

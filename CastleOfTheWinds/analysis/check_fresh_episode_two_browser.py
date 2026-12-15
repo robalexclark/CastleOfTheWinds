@@ -38,10 +38,13 @@ def run(package, folder, saved=None):
                 wait_for(lambda: browser.script("return !document.querySelector('#viewport').hidden"), 'Render saved floor')
                 message = browser.script("return document.querySelector('#message').textContent")
                 assert message == f'Loaded {path.name}.', message
-                if expected in ('alt15', 'fall18', 'stairs18', 'stairs19', 'fall22', 'stairs23', 'safe23', 'east24', 'stairs25', 'east26', 'stairs26', 'door27', 'east27', 'dog5', 'trained6', 'cursed6', 'batfight6', 'brace6', 'trained7', 'trained8', 'trained9', 'trained10', 'wizard10'):
+                if expected in ('alt15', 'fall18', 'stairs18', 'stairs19', 'fall22', 'stairs23', 'safe23', 'east24', 'stairs25', 'east26', 'stairs26', 'door27', 'east27', 'dog5', 'trained6', 'cursed6', 'batfight6', 'brace6', 'trained7', 'trained8', 'trained9', 'trained10', 'wizard10', 'trained11'):
                     if expected == 'brace6':
                         actions = (7, 8, 8)
                         level, tick = 'Level 6', 'Clock 8626'
+                    elif expected == 'trained11':
+                        actions = tuple(map(int, '21111555555567677654333333334434')) + (10,)
+                        level, tick = 'Level 11', 'Clock 13689'
                     elif expected == 'wizard10':
                         actions = '44455554433333hh3333444466655555555hh5555555556'
                         level, tick = 'Level 10', 'Clock 12476'
@@ -130,8 +133,8 @@ def run(package, folder, saved=None):
                         state = visible_state(browser)
                         gear, hp = ('Bracers: Enchanted Bracers of Defense', 17) if expected == 'brace6' else ('Armor: Cursed Suit of Studded Leather Armor', 18)
                         assert gear in state['equipment'] and state['health'] == f'Health {hp}/18' and state['bag'] == 'Empty', state
-                    elif expected in ('trained6', 'trained7', 'trained8', 'trained9', 'trained10', 'wizard10'):
-                        if expected in ('trained7', 'trained8', 'trained9', 'trained10', 'wizard10'):
+                    elif expected in ('trained6', 'trained7', 'trained8', 'trained9', 'trained10', 'wizard10', 'trained11'):
+                        if expected in ('trained7', 'trained8', 'trained9', 'trained10', 'wizard10', 'trained11'):
                             assert 'Enchanted Bracers of Defense' in state['equipment'], state
                         if expected == 'wizard10':
                             assert (state['position'], state['health'], state['mana']) == ('Column 31, row 53', 'Health 16/18', 'Mana 4/9'), state

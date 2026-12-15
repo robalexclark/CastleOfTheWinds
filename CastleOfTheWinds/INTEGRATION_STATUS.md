@@ -2681,3 +2681,17 @@ seven set bits after masking off the three low flags. The C# bolt handler
 now uses that selection. Other selected spells still require their own
 handlers. The alternate 15-move withdrawal matches CASTLE2 through tick
 12851 with 17 HP. Neither combat replay constitutes a campaign finish.
+
+### Episode II trained character, Level 11
+
+CASTLE2 advances Phase Door from the Wizard's existing deadline and adds
+one tick at 1078:4c11. On losing sight of the player the wounded Wizard
+can heal silently before resuming movement (1078:1f62). The long retreat
+now matches the original through the visible Heal Medium Wounds and
+lethal Lightning Bolt. A shorter retreat reaches (39,60) with 11 HP at
+tick 13652. Both routes start from the same Firefox Level 10 Wizard save.
+
+Firefox played the 32 moves and descended on the packaged Linux build.
+The Level 11 download at (33,41), tick 13689, has 11/18 HP and 4/9 mana.
+A fresh process reloaded it and moved south to (33,42) at tick 13726.
+CASTLE2 loaded the download and checked all three actor links.

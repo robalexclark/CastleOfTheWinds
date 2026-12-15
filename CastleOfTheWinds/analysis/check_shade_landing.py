@@ -723,7 +723,15 @@ def check_deep_arrivals():
     assert [turn["health"] for turn in wizard] == [8, 8, -4]
     replay_turns(wizard10, wizard)
     retreat = check_native_floor(wizard10, "--check-shade-withdraw10")["turns"]
+    assert retreat[19]["messages"][-1] == "The Wizard casts Phase Door!"
+    assert retreat[-2]["messages"] == ["The Wizard casts Heal Medium Wounds!"]
+    assert retreat[-1]["health"] == 0 and retreat[-1]["messages"] == ["The Wizard casts Lightning Bolt!"]
     replay_turns(wizard10, retreat)
+    passage = check_native_floor(wizard10, "--check-shade-pass10")["turns"]
+    assert (passage[-1]["x"], passage[-1]["y"], passage[-1]["health"], passage[-1]["clock"]) == (39, 60, 11, 13652)
+    replay_turns(wizard10, passage)
+    trained11 = gzip.decompress((fixtures / "shade-trained11.sav.gz").read_bytes())
+    check_native_floor(trained11, "--check-shade-trained11")
     trained7 = gzip.decompress((fixtures / "shade-trained7.sav.gz").read_bytes())
     stairs7 = replay_turns(trained7, check_native_floor(trained7, "--check-shade-trained7")["turns"])
     arrivals = json.loads((fixtures / "shade-trained-arrivals.json").read_text())
