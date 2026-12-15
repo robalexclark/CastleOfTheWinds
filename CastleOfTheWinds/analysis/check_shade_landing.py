@@ -59,6 +59,14 @@ def check_six():
                 stop_server(process)
 
 
+def check_seven():
+    saved = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-search7.sav.gz").read_bytes())
+    turns = check_native_floor(saved, "--check-shade-search7")["turns"]
+    assert turns[0]["clock"] == 5251 and turns[0]["messages"] == ["You find a secret door!"]
+    assert (turns[1]["x"], turns[1]["y"]) == (20, 59)
+    replay_turns(saved, turns)
+
+
 def check_southeast_turns():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-turn6.sav.gz').read_bytes())
     for case, actions in [('hiddenstep', '455555443555668'), ('hiddenwest', '455555443554667'),
@@ -353,6 +361,7 @@ def check():
 if __name__ == '__main__':
     check_render_five()
     check_six()
+    check_seven()
     check_southeast_turns()
     check_melee()
     check_healing()

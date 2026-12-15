@@ -38,6 +38,16 @@ def run(package, folder, saved=None):
                 wait_for(lambda: browser.script("return !document.querySelector('#viewport').hidden"), 'Render saved floor')
                 message = browser.script("return document.querySelector('#message').textContent")
                 assert message == f'Loaded {path.name}.', message
+                if expected == 'search7':
+                    for action, tick, column in [(42, 5251, 19), (3, 5301, 20)]:
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}', 'Secret door')
+                        state = visible_state(browser)
+                        assert state['position'] == f'Column {column}, row 59' and state['health'] == 'Health 5/11'
+                        if action == 42:
+                            assert browser.script("return document.querySelector('#message').textContent.trim()") == 'You find a secret door!'
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), state
                 if expected == 'north6':
                     return descend_from_north(browser)
                 if expected is None:
@@ -153,7 +163,15 @@ def check_southeast(package, output):
     run(package, output / 'south-restart', exited)
 
 
+def check_search(package, output):
+    path = output / 'shade-search7.sav'
+    path.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-search7.sav.gz').read_bytes()))
+    through = run(package, output / 'search', (path, 'search7'))
+    run(package, output / 'search-restart', through)
+
+
 def check_landing(package, output):
+    check_search(package, output)
     check_north(package, output)
     check_southeast(package, output)
     fifth = output / 'shade-render5.sav'

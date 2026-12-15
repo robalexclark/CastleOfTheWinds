@@ -1625,3 +1625,14 @@ process and loaded in CASTLE2 with 38 linked actors. Its SHA-256 is
 cab96e47728cd5e81b6598619c56eb33f8be25419131c0bcb5c9ab7c2660e749.
 This is a browser segment from a diagnostic save. The full fresh
 campaign remains open.
+
+### Episode II Level 7 secret door
+
+The system-clock Firefox download in `analysis/fixtures/shade-search7.sav.gz`
+starts at (19,59) on tick 4651. Distant actor activity interrupted C# Search
+after 50 ticks. CASTLE2 runs all 600 ticks and reveals the eastern door.
+Level 7 now checks nearby creatures and ranged damage for interruption.
+The native comparison covers Search and stepping east, including map, RNG,
+messages, health and time. Firefox 162 on the self-contained Linux build
+saved and reopened (20,59) at tick 5301 with 5/11 HP. This is a checkpoint
+replay, separate from the required full browser campaign.

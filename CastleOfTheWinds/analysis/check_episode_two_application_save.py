@@ -56,6 +56,7 @@ SHADE_POTIONS = {
     "--check-shade-healstair4": ((4, 8, 40, 7, 3101, 16), {(40, 6), (42, 6), (40, 7)}),
 }
 SHADE_TURNS = {
+    "--check-shade-search7": (42, 3),
     "--check-shade-glyph6": (5, 5, 7, 7),
     "--check-shade-spider6": (4, 4) + (5,) * 9,
     "--check-shade-south5": (5, 5),
@@ -80,6 +81,7 @@ SHADE_SIX = {
     "--check-shade-north7": (7, 3, 18, 4, 4651, 43),
     "--check-shade-north8": (8, 10, 55, 1, 4701, 46),
     **dict.fromkeys(SHADE_TURNS, (6, 2, 18, 3, 3176, 32)),
+    "--check-shade-search7": (7, 59, 19, 4, 4651, 38),
     "--check-shade-glyph6": (6, 23, 53, 8, 4501, 31),
     "--check-shade-heal6": SHADE_POTIONS["--check-shade-heal6"][0],
     "--check-shade-spider6": SHADE_POTIONS["--check-shade-heal6"][0],
@@ -1582,6 +1584,9 @@ run_code = '''        if C2_WRITER_PROBE:
                             cpu.mem_write(data_base + player + 63, cold_data[player+108:player+110])
                             seen = SHADE_POTIONS[FRESH_CASE][1]  # 1088:03e0 after reload
                             actions = (15,)
+                        elif FRESH_CASE == "--check-shade-search7":
+                            seen = set()  # No visible creatures after 1088:03e0
+                            actions = SHADE_TURNS[FRESH_CASE]
                         elif FRESH_CASE == "--check-shade-glyph6":
                             seen = {(59, 38)}  # 1088:03e0 after loading the corridor save
                             actions = SHADE_TURNS[FRESH_CASE]
