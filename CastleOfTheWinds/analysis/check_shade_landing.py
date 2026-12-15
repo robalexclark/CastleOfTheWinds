@@ -404,6 +404,10 @@ def check_east_fourteen(saved):
     corridor = replay_turns(saved, turns)
     check_native_floor(corridor, "--check-shade-corridor14")
     assert hashlib.sha256(corridor).hexdigest() == "a56cb794b6bdaa4ae8a245d3f16ad459917099fa752e0cc75e59c24d2e6ad539"
+    doors = check_native_floor(corridor, "--check-shade-door14")["turns"]
+    assert (doors[-1]["x"], doors[-1]["y"], doors[-1]["health"], doors[-1]["clock"]) == (53, 43, 5, 23226)
+    # CASTLE2 1088:03e0 paints symbol 31 under icon 342 on the unexplored tile at (56,45).
+    replay_turns(corridor, doors, scene_check=(23226, "013768f0aff3f8949e9552b34da2b4d6954eb492ff32ec0752bbeb1a284e8d18"))
 
 
 def check_south_stairs():

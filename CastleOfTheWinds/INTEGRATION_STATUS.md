@@ -2170,3 +2170,14 @@ state after a fresh process start. CASTLE2 accepted the download,
 byte-identical to the API save with SHA-256
 `a56cb794b6bdaa4ae8a245d3f16ad459917099fa752e0cc75e59c24d2e6ad539`.
 This remains a checkpoint segment.
+
+## Level 14 second secret door
+
+From the Firefox corridor save, 55 HTTP actions reach (53,43) at
+tick 23226 with 5 HP. The native thief wake check consumes a random
+draw before the Manticore moves to (53,44). Skipping it displaced
+four actors. CASTLE2 and C# now agree on every turn's position, HP,
+clock, map, messages and RNG. The 182 native paint operations also
+match, including the unseen terrain beneath the thief at (56,45).
+The next southeast move still returns HTTP 409. The 55 actions
+remain to be exercised through packaged Firefox.

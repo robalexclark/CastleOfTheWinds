@@ -364,6 +364,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                             {
                                 bool hiddenFloor = level is 6 or 7 && world.Player.Data[0x4fce] == 0 && mirrored && cells[i].Terrain == 46 && cells[i].Flags == 32 ||
                                     !mirrored && (level is 6 or 7 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 10 ||
+                                                  level == 14 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 44 && cells[i].Flags == 44 ||
                                                   level == 10 && cells[i].Terrain == 18 && cells[i].Flags == 44 ||
                                                   level == 11 && cells[i].Terrain == 19 && cells[i].Flags == 32);
                                 if (!hiddenFloor && cells[i].Terrain is not (1 or 32 or 33 or 34) && !(level == 16 && cells[i].Terrain == 13) ||
