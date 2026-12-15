@@ -13,6 +13,11 @@ secret doors to reach Level 17 with 18/18 HP and 3/9 mana. CASTLE2 loaded
 the packaged Firefox save and matched the northeast move to (29,55) at
 tick 20776. These are checkpoint runs. Both full campaigns remain open.
 
+CASTLE2 and C# agree on two Level 17 branches from that save. West, the
+Very Old Red Dragon leaves 2 HP after 13 commands. East, Search reveals
+the secret door at tick 22201. Continuing north ends in death against the
+Horned Devil on command 48. Neither branch establishes a safe descent.
+
 ## Current completion dashboard
 
 | Workstream | Verified | Remaining proof |

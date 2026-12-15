@@ -3628,7 +3628,7 @@ public sealed class EpisodeTwoStartSession
                 stagedWorld.MapObjects.TryGetValue(objectIndex, out byte[]? floorObject) && floorObject.Length >= 8 &&
                 Word(floorObject, 0) == 0)
                 allowFloorObject = true;
-            if (((data[cell + 1] & 1) == 0 || (Word(data, 0x96) == 10 || Word(data, 0x96) == 18 && data[cell] == 59) && data[0x4fce] == 0) && objectIndex != 0 &&
+            if (((data[cell + 1] & 1) == 0 || (Word(data, 0x96) == 10 || (Word(data, 0x96), data[cell]) is (17, 34) or (18, 59)) && data[0x4fce] == 0) && objectIndex != 0 &&
                 stagedWorld.MapObjects.TryGetValue(objectIndex, out byte[]? mapObject) && mapObject.Length >= 8 &&
                 Word(mapObject, 0) != 0)
             {
@@ -4551,7 +4551,7 @@ public sealed class EpisodeTwoStartSession
             }
             bool actorActive = creatureMoved;
             // Distant actors can move throughout a loaded-floor Search without interrupting it.
-            if (coldStartConnector || Word(data, 0x96) == 7 || Word(data, 0x96) is 4 or 5 or 6 or 9 or 10 or 14 or 27 && data[0x4fce] == 0) actorActive = false;
+            if (coldStartConnector || Word(data, 0x96) == 7 || Word(data, 0x96) is 4 or 5 or 6 or 9 or 10 or 14 or 17 or 27 && data[0x4fce] == 0) actorActive = false;
             // A ranged hit interrupts Search even when the attacker is outside sight.
             actorActive |= messages.Count > messagesBefore && Word(data, 0x4e02) < healthBefore;
             if (!allowCapturedLevelFourteenFrontier && (actorActive || HasNearbyScheduledCreature(data, stagedWorld)))
@@ -5348,7 +5348,7 @@ public sealed class EpisodeTwoStartSession
                 {
                     if (!EpisodeTwoCreatureMovementRules.TryRunSpecies119NoDueTurn(data, actor,
                             image.Data(image.Segments[15]), terrainDefinitions, out _) &&
-                        !(Word(data, 0x96) is >= 23 and <= 27 && data[0x4fce] == 0 && (actor[10] & 1) != 0 && due < now &&
+                        !(Word(data, 0x96) is 17 or >= 23 and <= 27 && data[0x4fce] == 0 && (actor[10] & 1) != 0 && due < now &&
                           RunGeneratedSpecies119DueTurn(data, stagedWorld, items, actor, now, messages)))
                         throw new NotSupportedException($"C2 species119 turn is unrecovered at ({actor[23]},{actor[22]}), flags 0x{ItemStore.Word(actor, 10):x4}, due 0x{due:x8}, world 0x{now:x8}, RNG 0x{ItemStore.Read32(data, 0x4fca):x8}.");
                 }
@@ -5356,7 +5356,7 @@ public sealed class EpisodeTwoStartSession
                 {
                     uint randomBefore = ItemStore.Read32(data, 0x4fca);
                     if (!(allowCapturedLevelTwentyFirstMove || allowCapturedLevelTwentyArrivalAction9 ||
-                          Word(data, 0x96) is 20 or >= 23 and <= 27 && data[0x4fce] == 0 ||
+                          Word(data, 0x96) is 17 or 20 or >= 23 and <= 27 && data[0x4fce] == 0 ||
                           Word(data, 0x96) is 19 or 22 && data[0x4fce] == 1 ||
                           coldStartConnector && Word(data, 0x0096) == 20 ||
                           allowCapturedLevelTwentySecondFrontier ||
@@ -7130,7 +7130,7 @@ public sealed class EpisodeTwoStartSession
               Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] is 44 or 110 or 119 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] is 36 or 112 or 120 && actor[24] == 0xff && actor[25] < 64 ||
               (Word(data, 0x96) == 20 && actor[1] is 37 or 51 or 82 || Word(data, 0x96) == 21 && actor[1] == 82) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
-              (Word(data, 0x96), actor[1]) is (5, 1) or (14, 0 or 66) or (13, 83 or 99) or (23, 111 or 119) or (19, 15) or (18, 39) or (17, 23) or (16, 95) or (15, 3) or (9, 12) or (8, 129) or (7, 104) or (5, 8 or 10) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
+              (Word(data, 0x96), actor[1]) is (5, 1) or (14, 0 or 66) or (13, 83 or 99) or (23, 111 or 119) or (19, 15) or (18, 39) or (17, 23 or 112) or (16, 95) or (15, 3) or (9, 12) or (8, 129) or (7, 104) or (5, 8 or 10) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
               // The default pursuit step clears only the row on arrival. The next
               // turn may still hold the previous column, including after a reload.
               (Word(data, 0x96) is >= 6 and <= 10 && data[0x4fce] == 0 ||

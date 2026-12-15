@@ -81,7 +81,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
 
     internal static bool SupportsFreshDeepDragon(ushort level, ReadOnlySpan<byte> actor) =>
         actor.Length == 50 && actor[18] == 4 && actor[20] == 2 &&
-        (level == 26 && IsVeryOldRedDragon(actor) ||
+        (level is 17 or 26 && IsVeryOldRedDragon(actor) ||
          level == 15 && actor[1] == 47 && actor[34..] is [2, 0x28, 0, 0x32, 2, 0x38, 0, 0x61, 2, 0x2c, 0, 0x81, 6, 0x2a, 0, 0x41] ||
          level == 26 && actor[1] == 48 && actor[34..] is [2, 0x28, 0, 0x42, 2, 0x38, 0, 0x81, 2, 0x2c, 0, 0xa1, 8, 0x2a, 0, 0x41] ||
          level == 27 && actor[1] == 52 && actor[34..] is [4, 0x28, 0, 0x72, 4, 0x38, 0, 0x71, 6, 0x2c, 0, 0x61, 16, 0x2a, 0, 0x51] ||
@@ -205,7 +205,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor[34..] is [2, 0x28, 0, 0xa2, 4, 0x2a, 1, 0x41, 6, 0x38, 0, 0x51];
 
     internal static bool SupportsReturningHornedDevil(ushort level, ReadOnlySpan<byte> actor) =>
-        level is 23 or 24 or 25 && actor.Length == 46 && actor[1] == 119 && actor[18] == 3 && actor[20] == 3 &&
+        level is 17 or 23 or 24 or 25 && actor.Length == 46 && actor[1] == 119 && actor[18] == 3 && actor[20] == 3 &&
         actor[34..] is [4, 0x28, 0, 0x62, 2, 0x2a, 1, 0x81, 2, 0x38, 0, 0xa1];
 
     internal static bool SupportsLevelTwentyHornedDevil(ushort level, ReadOnlySpan<byte> actor) =>

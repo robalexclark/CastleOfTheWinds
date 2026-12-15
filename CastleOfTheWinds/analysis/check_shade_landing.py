@@ -752,7 +752,13 @@ def check_deep_arrivals():
     assert east16[-1]["health"] == -12 and east16[-1]["attributes"] == "3c3c3c323a3c3b2f"
     replay_turns(trained16, east16)
     trained17 = gzip.decompress((fixtures / "shade-trained17.sav.gz").read_bytes())
-    replay_turns(trained17, check_native_floor(trained17, "--check-shade-trained17")["turns"])
+    east17 = check_native_floor(trained17, "--check-shade-trained17")["turns"]
+    assert east17[34]["messages"] == ["You find a secret door!"] and east17[34]["clock"] == 22201
+    assert east17[-1]["health"] == -3 and "Horned Devil" in east17[-1]["messages"][0]
+    replay_turns(trained17, east17)
+    dragon17 = check_native_floor(trained17, "--check-shade-dragon17")["turns"]
+    assert dragon17[-1]["health"] == 2 and "Very Old Red Dragon" in dragon17[-1]["messages"][0]
+    replay_turns(trained17, dragon17)
     trained7 = gzip.decompress((fixtures / "shade-trained7.sav.gz").read_bytes())
     stairs7 = replay_turns(trained7, check_native_floor(trained7, "--check-shade-trained7")["turns"])
     arrivals = json.loads((fixtures / "shade-trained-arrivals.json").read_text())
