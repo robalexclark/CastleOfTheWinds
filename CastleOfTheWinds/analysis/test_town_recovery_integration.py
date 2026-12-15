@@ -1895,6 +1895,38 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertIsNone(approach('/api/games/test',(38,36),64,64,20,target_handle=24636))
         self.assertEqual(clearances,[4])
 
+        # area20-injured-cover-cc7ca97a-route POST 942. The guard blocks the boss path.
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-post942.json.gz','rt') as f:
+            frame=json.load(f)
+        player,view=frame['player'],frame['scene']
+        tiles=graphics()
+        tiles[0x10e+42*4]=0x80
+        tiles[0x10e]=64
+        def recorded(path,body=None,**kwargs):
+            if body is None:return read(path)
+            self.assertEqual(body,{'action':3})
+            raise StopIteration('east to firing position')
+        route=actual('route_to',request=recorded,deque=deque,directions=DIRECTIONS,graphics=tiles,
+                     actor_safe=rules.actor_safe,is_recovery_town=rules.is_recovery_town)
+        route.__globals__['route_to']=route
+        for shield in (False,True):
+            approach=actual('approach_target',request=recorded,route_to=route,actor_within=lambda *a:False,
+                ranged_actor_can_interrupt_rest=lambda *a:True,has_player_shield=lambda *a:shield,
+                http_request=lambda *a:dict(state=dict(records={'24636':frame['boss']})),
+                boss_withdrawal_step=rules.boss_withdrawal_step,can_cast_training_bolt=rules.can_cast_training_bolt,
+                bolt_path_clear=rules.bolt_path_clear,graphics=tiles,directions=DIRECTIONS)
+            if shield:
+                with self.assertRaisesRegex(StopIteration,'east to firing position'):
+                    approach('/game',(35,36),64,64,20,target_handle=24636)
+            else:self.assertIsNone(approach('/game',(35,36),64,64,20,target_handle=24636))
+        player.update(x=31,y=40)
+        def cast(prefix,target,boss):
+            self.assertEqual((target,boss),((35,36),True))
+            raise StopIteration('visible shot')
+        approach.__globals__.update(visible_bolt_target=lambda *a,**k:(35,36),creature_definitions=b'',cast_training_bolt=cast)
+        with self.assertRaisesRegex(StopIteration,'visible shot'):
+            approach('/game',(35,36),64,64,20,target_handle=24636)
+
     def test_boss_relocation_readies_carried_potion_at_safe_landing(self):
         player=dict(area=20,x=50,y=5,mana=21,maximumMana=21,health=36,maximumHealth=36,
                     deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1)],

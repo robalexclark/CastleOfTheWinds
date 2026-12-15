@@ -234,6 +234,16 @@ to 85 at 941 and returned to 90 at 1097 during mana recovery. With no
 remaining damage the route stopped at the bounded re-entry guard. The
 save and trace are hashed. This is still an incomplete replay.
 
+The follow-up `area20-firing-ec8e619d` reproduced POST 942 at (27,40).
+The earlier route cast Phase Door when guards blocked a path to Hrungnir.
+The shielded player now seeks a clear firing position against a wounded
+boss. Two more Magic Arrows at (31,40) reduced Hrungnir to 73 HP. A
+boulder and Giant Bat left the player at 15 HP. Three mana rests advanced
+the clock by 76,800 and Hrungnir recovered to 86 HP. Both retries were
+spent. After 315 gameplay commands and one load the player survived at
+(42,26) with 36 HP and 12 mana. The trace and terminal save are hashed.
+No ending was reached.
+
 Keep D1–D3 reserved. A new window requires separate authorization after the
 replay and clean gate pass.
 

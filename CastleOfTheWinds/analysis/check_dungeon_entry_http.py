@@ -2251,6 +2251,25 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
         else:
             path=route_to(prefix,target,width,height,allow_doors=True,allow_events=True,
                           avoid_actor_distance=avoid_actor_distance,target_actor=target if target_handle is not None else None)
+        if (path is None and level==20 and target_handle is not None and avoid_actor_distance and
+                state['health']==state['maximumHealth'] and guards and not actor_within(prefix,state,2) and
+                can_cast_training_bolt(state.get('spells',[]),state['mana'])):
+            # A guard can cut off the boss tile while a clear shot remains reachable.
+            dev=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
+            boss=bytes.fromhex(dev['records'][str(target_handle)])
+            if boss[1]==74 and int.from_bytes(boss[2:4],'little')<int.from_bytes(boss[4:6],'little') and has_player_shield(dev):
+                firing={(x,y) for x in range(max(0,target[0]-5),min(width,target[0]+6))
+                        for y in range(max(0,target[1]-5),min(height,target[1]+6))
+                        if max(abs(x-target[0]),abs(y-target[1]))>=4 and
+                        bolt_path_clear((x,y),target,scene,graphics,guards)}
+                path=route_to(prefix,firing,width,height,allow_doors=True,avoid_actor_distance=2)
+                if path==[]:
+                    if visible_bolt_target(state,rendered,dev,creature_definitions,{target},
+                                           graphics=graphics,species_filter=74) is None:return None
+                    state=cast_training_bolt(prefix,target,True)
+                    if state['deathReason'] or state['area']!=level:return None
+                    following_boss_shot=True
+                    continue
         if path is None:
             no_path+=1
             if level==20 and target_handle is not None and avoid_actor_distance:
