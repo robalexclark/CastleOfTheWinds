@@ -66,9 +66,13 @@ secret doors. Firefox saved and reloaded at (30,6), tick 38126 with
 From that download CASTLE2 and C# agree for 54 commands. A dart at
 (42,25) costs two HP. Packaged Firefox saved and reloaded after Search
 at (44,33), tick 40051 with 10/18 HP and 1/9 mana. Opening the secret
-door east lets Surtur hit twice, ending at −23 HP. A separate C# probe
-healed before searching twice, survived entry at 8 HP and stopped on
-unsupported scene composition at (45,33). That branch needs comparison.
+door east lets Surtur hit twice, ending at −23 HP. Healing before searching twice
+instead permits entry at (45,33) with 8 HP and zero mana after two Abyss
+Fiend hits. Packaged Firefox rendered the occupied throne, saved at tick
+40751 and displayed Surtur’s introduction after restart and an eastward
+attack. CASTLE2 and C# agree through all 57 commands including page 23.
+The character misses and Surtur opens a gate and calls lightning, ending
+the run at −21 HP. This checkpoint has no demonstrated winning route.
 
 The Level 19–27 downloads came from successive builds. The native comparisons
 cover the recorded floor commands. Fixed-clock descent tests use separate

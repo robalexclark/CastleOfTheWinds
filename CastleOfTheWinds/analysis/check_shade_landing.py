@@ -848,6 +848,10 @@ def check_deep_arrivals():
     assert dart[41]["messages"] == ["You are hit by a dart!"] and dart[41]["health"] == 10
     assert dart[-1]["health"] == -23 and dart[-1]["messages"] == ["Surtur hits you!"] * 2
     replay_turns(west27, dart)
+    throne = check_native_floor(west27, "--check-shade-throne27")["turns"]
+    assert (throne[-2]["x"], throne[-2]["y"], throne[-2]["health"]) == (45, 33, 8)
+    assert throne[-1]["health"] == -21 and throne[-1]["storyPage"] == 23
+    replay_turns(west27, throne)
     trained26 = gzip.decompress((fixtures / "shade-trained26.sav.gz").read_bytes())
     for case, hp in (("glyph", -3), ("slow", -20), ("heal", -13), ("up", -15)):
         turns = check_native_floor(trained26, "--check-shade-trained26-" + case)["turns"]
@@ -1329,6 +1333,8 @@ def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, scene_check
                 result['message'] += '\n' + '\n'.join(learned['messages'])
             assert (state['x'], state['y']) == (turn['x'], turn['y'])
             assert (state['health'], state['clock']) == (turn['health'], turn['clock'])
+            if "storyPage" in turn:
+                assert state["story"]["page"] == turn["storyPage"]
             if "mana" in turn:
                 assert state["mana"] == turn["mana"]
             if "attributes" in turn:

@@ -88,7 +88,8 @@ TRAINED26 = {"--check-shade-trained26-" + name: (action,)
              for name, action in (("glyph", 1), ("slow", 5), ("heal", 0), ("up", 9))}
 HEALED25 = ("--check-shade-healed25", "--check-shade-stairs25-heal")
 WEST25 = (6,) + (7,) * 47 + tuple(map(int, "667755555")) + (3,) * 18
-TRAINED_DEEP = (*TRAINED_NO_ORDER, "--check-shade-trap27-healed", "--check-shade-healed26", "--check-shade-healed27", *HEALED25, "--check-shade-trained19", "--check-shade-stairs19", "--check-shade-trained20", "--check-shade-trained22", "--check-shade-stairs22", "--check-shade-trained23", "--check-shade-trained24", "--check-shade-heal24", "--check-shade-late24", "--check-shade-trained25", "--check-shade-escape25", "--check-shade-east25", *TRAINED26)
+THRONE27 = (3,) * 23 + (5,) + (6,) * 12 + (5,) * 4 + (4,) + (5,) * 9 + (3, 3)
+TRAINED_DEEP = (*TRAINED_NO_ORDER, "--check-shade-throne27", "--check-shade-trap27-healed", "--check-shade-healed26", "--check-shade-healed27", *HEALED25, "--check-shade-trained19", "--check-shade-stairs19", "--check-shade-trained20", "--check-shade-trained22", "--check-shade-stairs22", "--check-shade-trained23", "--check-shade-trained24", "--check-shade-heal24", "--check-shade-late24", "--check-shade-trained25", "--check-shade-escape25", "--check-shade-east25", *TRAINED26)
 SHADE_TURNS = {
     "--check-shade-stairs17": tuple(42 if c == "s" else int(c) for c in STAIRS17),
     "--check-shade-summon26": (15,) * 6,
@@ -212,7 +213,8 @@ SHADE_TURNS = {
     **TRAINED26,
     "--check-shade-healed26": tuple(map(int, "5555555555566667777777777667677878877776877777788881111111124322223")),
     "--check-shade-healed27": (42, 42, 1, 1, 7, 7, 7, 7, 42, 7, 7, 1) + (7,) * 23,
-    "--check-shade-trap27-healed": (3,) * 23 + (5,) + (6,) * 12 + (5,) * 4 + (4,) + (5,) * 9 + (3, 3, 42, 3),
+    "--check-shade-trap27-healed": THRONE27 + (42, 3),
+    "--check-shade-throne27": THRONE27 + (0, 42, 42, 3, 3),
     "--check-shade-east25": (2, 2, 2),
     "--check-shade-stairs22": tuple(map(int, STAIRS22)),
     "--check-shade-stairs21": tuple(map(int, STAIRS21)),
@@ -277,6 +279,7 @@ SHADE_SIX = {
     **{case: (26, 13, 59, 2, 31751, 22) for case in TRAINED26},
     "--check-shade-healed26": (26, 36, 55, 18, 33751, 4),
     "--check-shade-healed27": (27, 9, 59, 12, 35451, 22),
+    "--check-shade-throne27": (27, 6, 30, 12, 38126, 22),
     "--check-shade-trap27-healed": (27, 6, 30, 12, 38126, 22),
     **{case: (25, 49, 62, 18, 31626, 12) for case in HEALED25},
     "--check-shade-east25": (25, 58, 27, 10, 31576, 19),
@@ -1866,7 +1869,7 @@ run_code = '''        if C2_WRITER_PROBE:
                         stats = (18, 9 if FRESH_CASE == "--check-shade-lizard5" else 8, 9)
                         experience = 15 if FRESH_CASE in ("--check-shade-defeated6", "--check-shade-bracers6", "--check-shade-protected6", "--check-shade-trained7", "--check-shade-trained8", "--check-shade-avoid8", "--check-shade-trained9", "--check-shade-trained10") else 13
                         if FRESH_CASE in ("--check-shade-wizard10", "--check-shade-withdraw10", "--check-shade-pass10", "--check-shade-trained11", "--check-shade-trained12", "--check-shade-trained13", "--check-shade-trained16", "--check-shade-dust16", "--check-shade-east16", *TRAINED_DEEP):
-                            mana = 0 if FRESH_CASE in ("--check-shade-healed26", "--check-shade-healed27") else 1 if FRESH_CASE in (*HEALED25, "--check-shade-trap27-healed") else 3 if FRESH_CASE in TRAINED_DEEP else 4
+                            mana = 0 if FRESH_CASE in ("--check-shade-healed26", "--check-shade-healed27") else 1 if FRESH_CASE in (*HEALED25, "--check-shade-trap27-healed", "--check-shade-throne27") else 3 if FRESH_CASE in TRAINED_DEEP else 4
                             stats, experience = (18, 2 if FRESH_CASE in ("--check-shade-trained21", "--check-shade-stairs21", "--check-shade-trained22", "--check-shade-stairs22", "--check-shade-trained23", "--check-shade-trained24", "--check-shade-heal24", "--check-shade-late24", "--check-shade-trained25", "--check-shade-escape25", "--check-shade-east25", *TRAINED26) else mana, 9), 16
                         assert struct.unpack_from("<HI", cold_data, 0x4e0a) == (2, experience) and cold_data[0x55c] == 1
                     assert struct.unpack_from("<HHHH", cold_data, 0x4e02) == (health, *stats)
@@ -2066,6 +2069,9 @@ run_code = '''        if C2_WRITER_PROBE:
                             if (cold_data[actor+23], cold_data[actor+22]) in seen:
                                 cpu.mem_write(data_base + actor + 11, bytes([cold_data[actor+11] | 1]))
                         turns = []
+                        if FRESH_CASE == "--check-shade-throne27":
+                            namespace["story_page_mode"] = True
+                            namespace["story_page_data"][23] = namespace["source"][0xed1b0:0xed4c0]
                         for action in actions:
                             namespace["status_calls"].clear()
                             # Dispatch the full stairs route so CASTLE2 consumes the sleep trap wait.
@@ -2076,7 +2082,7 @@ run_code = '''        if C2_WRITER_PROBE:
                                     x, y = COLD_SCROLL[FRESH_CASE]
                                     cpu.mem_write(data_base + 0x4232, struct.pack("<2H", 2048, 2048))
                                     namespace["hook"].__globals__["cursor_position"][:] = [32*x + 16, 32*y + 16]
-                            heal = action == 0 and FRESH_CASE in ("--check-shade-stairs25-heal", "--check-shade-heal24", "--check-shade-late24", "--check-shade-trained26-heal")
+                            heal = action == 0 and FRESH_CASE in ("--check-shade-throne27", "--check-shade-stairs25-heal", "--check-shade-heal24", "--check-shade-late24", "--check-shade-trained26-heal")
                             if heal or ((FRESH_CASE in RESISTANCE_THIRTEEN or FRESH_CASE in RESISTANCE_FIFTEEN) and action in (21, 22)):
                                 entry = (18, 0xe4)
                             segment = segments[entry[0]]["address"]
@@ -2136,6 +2142,9 @@ run_code = '''        if C2_WRITER_PROBE:
                                 clock=struct.unpack_from("<I", after, 0x3d0a)[0], health=struct.unpack_from("<h", after, 0x4e02)[0],
                                 messages=[text for _, text in namespace["status_calls"]], rng=after[0x4fca:0x4fce].hex(),
                                 map=hashlib.sha256(after[0xcf2:0x3cf2]).hexdigest()))
+                            if FRESH_CASE == "--check-shade-throne27" and len(turns) == len(actions):
+                                assert [c["arguments"][2] for c in namespace["story_page_calls"] if c["name"] == "FINDRESOURCE"] == [23]
+                                turns[-1]["storyPage"] = 23
                             if heal:
                                 turns[-1]["spell"] = action
                             if heal or FRESH_CASE == "--check-shade-trained20":

@@ -44,13 +44,14 @@ def run(package, folder, saved=None):
                 wait_for(lambda: browser.script("return !document.querySelector('#viewport').hidden"), 'Render saved floor')
                 message = browser.script("return document.querySelector('#message').textContent")
                 assert message == f'Loaded {path.name}.', message
-                if expected in ('alt15', 'fall18', 'stairs18', 'stairs19', 'fall22', 'stairs23', 'safe23', 'east24', 'stairs25', 'east26', 'stairs26', 'door27', 'east27', 'dog5', 'trained6', 'cursed6', 'batfight6', 'brace6', 'trained7', 'trained8', 'trained9', 'trained10', 'wizard10', 'trained11', 'trained12', 'trained13', 'trainedFall13', 'wight16', 'trained17', 'trained18', 'trained19', 'trained20', 'trained21', 'trained22', 'trained23', 'trained24', 'trained25', 'trained26', 'heal24', 'healed25', 'healed26', 'healed27', 'west27', 'surtur27'):
+                if expected in ('alt15', 'fall18', 'stairs18', 'stairs19', 'fall22', 'stairs23', 'safe23', 'east24', 'stairs25', 'east26', 'stairs26', 'door27', 'east27', 'dog5', 'trained6', 'cursed6', 'batfight6', 'brace6', 'trained7', 'trained8', 'trained9', 'trained10', 'wizard10', 'trained11', 'trained12', 'trained13', 'trainedFall13', 'wight16', 'trained17', 'trained18', 'trained19', 'trained20', 'trained21', 'trained22', 'trained23', 'trained24', 'trained25', 'trained26', 'heal24', 'healed25', 'healed26', 'healed27', 'west27', 'surtur27', 'throne27'):
                     if expected == 'brace6':
                         actions = (7, 8, 8)
                         level, tick = 'Level 6', 'Clock 8626'
-                    elif expected == 'surtur27':
-                        actions = (3,) * 23 + (5,) + (6,) * 12 + (5,) * 4 + (4,) + (5,) * 9 + (3, 3, 42)
-                        level, tick = 'Level 27', 'Clock 40051'
+                    elif expected in ('surtur27', 'throne27'):
+                        actions = (3,) * 23 + (5,) + (6,) * 12 + (5,) * 4 + (4,) + (5,) * 9 + (3, 3)
+                        actions += ('h', 42, 42, 3) if expected == 'throne27' else (42,)
+                        level, tick = 'Level 27', 'Clock 40751' if expected == 'throne27' else 'Clock 40051'
                     elif expected == 'west27':
                         actions = (42, 42, 1, 1, 7, 7, 7, 7, 42, 7, 7, 1) + (7,) * 23
                         level, tick = 'Level 27', 'Clock 38126'
@@ -199,8 +200,8 @@ def run(package, folder, saved=None):
                         state = visible_state(browser)
                         gear, hp = ('Bracers: Enchanted Bracers of Defense', 17) if expected == 'brace6' else ('Armor: Cursed Suit of Studded Leather Armor', 18)
                         assert gear in state['equipment'] and state['health'] == f'Health {hp}/18' and state['bag'] == 'Empty', state
-                    elif expected in ('trained6', 'trained7', 'trained8', 'trained9', 'trained10', 'wizard10', 'trained11', 'trained12', 'trained13', 'trainedFall13', 'wight16', 'trained17', 'trained18', 'trained19', 'trained20', 'trained21', 'trained22', 'trained23', 'trained24', 'trained25', 'trained26', 'heal24', 'healed25', 'healed26', 'healed27', 'west27', 'surtur27'):
-                        if expected in ('trained7', 'trained8', 'trained9', 'trained10', 'wizard10', 'trained11', 'trained12', 'trained13', 'trainedFall13', 'wight16', 'trained17', 'trained18', 'trained19', 'trained20', 'trained21', 'trained22', 'trained23', 'trained24', 'trained25', 'trained26', 'heal24', 'healed25', 'healed26', 'healed27', 'west27', 'surtur27'):
+                    elif expected in ('trained6', 'trained7', 'trained8', 'trained9', 'trained10', 'wizard10', 'trained11', 'trained12', 'trained13', 'trainedFall13', 'wight16', 'trained17', 'trained18', 'trained19', 'trained20', 'trained21', 'trained22', 'trained23', 'trained24', 'trained25', 'trained26', 'heal24', 'healed25', 'healed26', 'healed27', 'west27', 'surtur27', 'throne27'):
+                        if expected in ('trained7', 'trained8', 'trained9', 'trained10', 'wizard10', 'trained11', 'trained12', 'trained13', 'trainedFall13', 'wight16', 'trained17', 'trained18', 'trained19', 'trained20', 'trained21', 'trained22', 'trained23', 'trained24', 'trained25', 'trained26', 'heal24', 'healed25', 'healed26', 'healed27', 'west27', 'surtur27', 'throne27'):
                             assert 'Enchanted Bracers of Defense' in state['equipment'], state
                         if expected == 'wight16':
                             assert (state['position'], state['health']) == ('Column 52, row 55', 'Health 8/16'), state
@@ -578,6 +579,12 @@ def run(package, folder, saved=None):
                     print('PASS Level 5 Firefox terrain and creature reload')
                     return descend_from_fifth(browser)
                 assert visible_state(browser) == expected
+                if (expected["level"], expected["position"], expected["clock"]) == ("Level 27", "Column 45, row 33", "Clock 40751"):
+                    browser.click("css selector", '[data-action="3"]')
+                    wait_for(lambda: browser.script("return !document.querySelector('#story').hidden"), "Surtur introduction")
+                    assert browser.script("return document.querySelector('#story-text').textContent").startswith("As you attack Surtur")
+                    print("PASS Firefox Surtur introduction after restart")
+                    return
                 if (expected["level"], expected["position"], expected["clock"]) == ("Level 16", "Column 52, row 55", "Clock 20251"):
                     browser.click("css selector", '[data-action="2"]')
                     wait_for(lambda: browser.script("return document.activeElement.id === 'new-character'"), "Dragon attack")
