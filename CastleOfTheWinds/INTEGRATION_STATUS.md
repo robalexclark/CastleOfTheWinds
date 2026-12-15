@@ -2164,4 +2164,9 @@ fresh Level 14. Nearby creatures and damaging ranged attacks still do.
 Four Searches and 15 eastward moves agree with CASTLE2 on messages,
 position, clock, HP, map and RNG. Search reveals the trap at tick 17851.
 The fire glyph leaves 2 HP and its spent tile now renders. The C# server
-reaches (51,25) at tick 20051 with 3 HP. This segment used the HTTP API.
+reaches (51,25) at tick 20051 with 3 HP. Packaged Firefox 162
+repeated these 19 actions from the live landing and restored the same
+state after a fresh process start. CASTLE2 accepted the download,
+byte-identical to the API save with SHA-256
+`a56cb794b6bdaa4ae8a245d3f16ad459917099fa752e0cc75e59c24d2e6ad539`.
+This remains a checkpoint segment.

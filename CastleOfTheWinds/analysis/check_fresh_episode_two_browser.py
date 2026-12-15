@@ -38,6 +38,18 @@ def run(package, folder, saved=None):
                 wait_for(lambda: browser.script("return !document.querySelector('#viewport').hidden"), 'Render saved floor')
                 message = browser.script("return document.querySelector('#message').textContent")
                 assert message == f'Loaded {path.name}.', message
+                if expected == 'east14':
+                    tick = 17251
+                    for step, action in enumerate([42] * 4 + [3] * 15, 1):
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        tick += 600 if action == 42 else 50 if step == 17 else 25
+                        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}', 'Level 14 Search and fire glyph')
+                        if step == 1:
+                            assert browser.script("return document.querySelector('#message').textContent") == 'You find a trap!'
+                    state = visible_state(browser)
+                    assert state['position'] == 'Column 51, row 25' and state['health'] == 'Health 3/11', state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), state
                 if expected == 'descend14':
                     browser.click('css selector', '[data-action="10"]')
                     wait_for(lambda: browser.script("return !document.querySelector('#new-character').disabled"), 'Level 14 descent')

@@ -401,7 +401,9 @@ def check_east_fourteen(saved):
     assert turns[0]["messages"] == ["You find a trap!"] and turns[0]["clock"] == 17851
     assert turns[4]["health"] == 2 and turns[4]["messages"] == ["You trigger a hidden glyph!", "You are hit by Fire!"]
     assert (turns[-1]["x"], turns[-1]["health"], turns[-1]["clock"]) == (51, 3, 20051)
-    replay_turns(saved, turns)
+    corridor = replay_turns(saved, turns)
+    check_native_floor(corridor, "--check-shade-corridor14")
+    assert hashlib.sha256(corridor).hexdigest() == "a56cb794b6bdaa4ae8a245d3f16ad459917099fa752e0cc75e59c24d2e6ad539"
 
 
 def check_south_stairs():
