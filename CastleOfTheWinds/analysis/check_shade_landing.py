@@ -120,6 +120,50 @@ def check_elemental():
         stop_server(process)
 
 
+def check_spider_passage(saved, turns):
+    process, base = start_server()
+    try:
+        game = '/api/2/games/' + request(base, '/api/2/games/load', saved, 'application/octet-stream')['id']
+        for action in [t['action'] for t in turns] + [10]:
+            request(base, game + '/scene')
+            state = request(base, game + '/move', {'action': action})['state']
+        assert (state['level'], state['x'], state['y'], state['clock'], state['health']) == (6, 51, 3, 3451, 2)
+        landing = request(base, game + '/save', binary_response=True)
+    finally:
+        stop_server(process)
+    spider = check_native_floor(landing, '--check-shade-spider6')['turns']
+    assert [t['action'] for t in spider] == [4, 4] + [5] * 9
+    assert spider[-1]['health'] == -1
+    replay_turns(landing, spider)
+
+    native = check_native_floor(landing, '--check-shade-heal6')
+    process, base = start_server()
+    try:
+        loaded = request(base, '/api/2/games/load', landing, 'application/octet-stream')
+        game = '/api/2/games/' + loaded['id']
+        request(base, game + '/scene')
+        handle = loaded['state']['bag'][0]['handle']
+        result = request(base, game + '/items/use', {'handle': handle})
+        state = result['state']
+        assert result['messages'] == native['messages']
+        assert (state['health'], state['clock']) == (native['health'], native['clock']) == (6, 3551)
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == native['map']
+        assert not state['bag'] and state['freeHand']['name'] == 'War Hammer'
+        healed = request(base, game + '/save', binary_response=True)
+        offset = int.from_bytes(healed[12:14], 'little') + 60
+        assert healed[offset:offset+4].hex() == native['rng']
+    finally:
+        stop_server(process)
+    process, base = start_server()
+    try:
+        restored = request(base, '/api/2/games/load', healed, 'application/octet-stream')['state']
+        assert restored['freeHand']['name'] == 'War Hammer'
+        for key in ('health', 'clock', 'level', 'x', 'y', 'attributes', 'bag', 'map'):
+            assert restored[key] == state[key], key
+    finally:
+        stop_server(process)
+
+
 def check_healing():
     landing = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('fresh-shade3.sav.gz').read_bytes())
     for route, case in [('45', 'heal4'), ('6555', 'healstair4'), ('6555', 'heal5')]:
@@ -145,6 +189,7 @@ def check_healing():
                 turns = check_native_floor(before, '--check-shade-north5')['turns']
                 assert [t['action'] for t in turns] == [1, 2, 2, 8] + [1] * 8
                 replay_turns(before, turns)
+                check_spider_passage(before, turns)
             native = check_native_floor(before, '--check-shade-' + case)
             result = request(base, game + '/items/use', {'handle': state['bag'][0]['handle']})
             state = result['state']

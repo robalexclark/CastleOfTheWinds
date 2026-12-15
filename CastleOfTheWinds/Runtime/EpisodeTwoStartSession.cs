@@ -8217,7 +8217,7 @@ public sealed class EpisodeTwoStartSession
             string healingHeapHash = HashWorldHeap(world);
             // The browser selects a carried potion by handle. Native slot 15 uses
             // the open container, which is unset after loading a fresh character.
-            bool freshHealingPotion = generatedFloorShape && !generatedFloorEmptyActorList &&
+            bool freshHealingPotion = (generatedFloorShape || level == 6 && world.Width == 64 && world.Height == 64) && !generatedFloorEmptyActorList &&
                 EpisodeTwoItemUseRules.IsHealMediumWoundsPotion(source.Record(handle)) &&
                 Word(source.Record(source.PlayerHandle), 0x3F) == 0;
             bool generatedFloorActorfulHealing = freshHealingPotion || healingItem && generatedFloorShape &&
@@ -8240,7 +8240,7 @@ public sealed class EpisodeTwoStartSession
                     (5, "b6bdc91fa2b8e1be3e69e86166e262d86db4719000891756b1a4c7004c04879d", "8703fd7b4761b3681c1fd2b0a1cbea13ecf510c96943d2232d301104d91496ed") or
                     (5, "b6bdc91fa2b8e1be3e69e86166e262d86db4719000891756b1a4c7004c04879d", "60c1f80f4d0bd66c69e91bd1e63097fe2a5a245e41ddb248fd20df0048649b46") or
                     (5, "b6bdc91fa2b8e1be3e69e86166e262d86db4719000891756b1a4c7004c04879d", "e0f709cf287287a1cda77d3562c50e0c46c01daf3484d28e092cee3b489cf2ea");
-            bool generatedFloorHealing = healingItem && generatedFloorShape && (generatedFloorEmptyActorList || generatedFloorActorfulHealing) &&
+            bool generatedFloorHealing = healingItem && (generatedFloorShape || freshHealingPotion) && (generatedFloorEmptyActorList || generatedFloorActorfulHealing) &&
                 maxHp != 0 && currentHp <= maxHp;
             bool generatedFloorActorfulShield = shieldScroll && generatedFloorShape &&
                 (level, generatedFloorItemUseDataHash, generatedFloorItemUseHeapHash) is
@@ -8313,7 +8313,7 @@ public sealed class EpisodeTwoStartSession
             string[] restoreAttributeMessages = [];
             string[] attributeChangeMessages = [];
             if ((Word(data, 0x4E1A) != 100 || Word(data, 0x4E1C) != 100) && !generatedFloorSpeedStackTime ||
-                Word(data, 0x4DEC) != 0 && !generatedFloorResistanceThirdStack && !generatedFloorActorfulSpeedThirdStack && !generatedFloorActorfulShieldThirdRepeat && !generatedFloorActorfulShieldFourthRepeat && !generatedFloorActorfulShieldFifthRepeat && !generatedFloorActorfulShieldSixthRepeat || Word(data, 0x425A) != 0 || Word(data, 0x4EE6) != 0 ||
+                Word(data, 0x4DEC) != 0 && !generatedFloorResistanceThirdStack && !generatedFloorActorfulSpeedThirdStack && !generatedFloorActorfulShieldThirdRepeat && !generatedFloorActorfulShieldFourthRepeat && !generatedFloorActorfulShieldFifthRepeat && !generatedFloorActorfulShieldSixthRepeat || Word(data, 0x425A) != 0 || Word(data, 0x4EE6) != 0 && !(freshHealingPotion && level == 6 && Word(data, 0x4EE8) == 0x90) ||
                 Word(data, 0x3D98 + 2 * 0x24) != 0)
                 throw new NotSupportedException("C2 potion-use time is not recovered with the current effects or level-spawn state.");
 

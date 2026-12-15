@@ -1583,3 +1583,18 @@ Species 10 reaches (40,7), clears its target row and retains column 40.
 The native comparison covers all twelve moves through tick 3426 at 2 HP.
 A public API diagnostic descended to Level 6 at (51,3) with the potion.
 A Giant Trapdoor Spider blocked the passage south at (53,12).
+
+### Spider passage and healing on Level 6
+
+The north route from the Level 5 save now includes a public descent and
+restart at (51,3), tick 3451. Two southeast moves and nine south commands
+reach the Giant Trapdoor Spider and attack it twice. The second attack
+previously refused the spider's 0x0187 flags. Both engines now return the
+miss, bite and fatal −1 HP at tick 3776.
+
+A separate branch uses the carried healing potion immediately at (51,3).
+The pending dungeon event falls outside the 100 ticks spent drinking.
+CASTLE2 and C# both report healing followed by two Goblin hits, ending
+with 6 HP at tick 3551. The test compares the saved random bytes and map,
+then reopens the save in another process with the potion consumed and the
+War Hammer still in the free hand. Neither route establishes Level 7.

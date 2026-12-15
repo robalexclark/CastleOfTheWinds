@@ -50,11 +50,13 @@ NINETEEN_ROUTES = {"--check-nineteen-entry": (1,) * 10, "--check-nineteen-bear":
 EIGHTEEN_ROUTES = {"--check-eighteen-stair": (3, 4, 5, 2, 6, 6, 7), "--check-eighteen-speech": (5, 5), "--check-eighteen-king": (4, 5), "--check-eighteen-southeast": (4, 4, 4, 4),
                    "--check-eighteen-north": (1,), "--check-eighteen-east": (3, 3)}
 SHADE_POTIONS = {
+    "--check-shade-heal6": ((6, 3, 51, 2, 3451, 31), {(52, 3)}),
     "--check-shade-heal5": ((5, 51, 56, 7, 3126, 24), {(56, 47), (56, 51)}),
     "--check-shade-heal4": ((4, 6, 42, 7, 3051, 16), {(41, 5), (42, 5)}),
     "--check-shade-healstair4": ((4, 8, 40, 7, 3101, 16), {(40, 6), (42, 6), (40, 7)}),
 }
 SHADE_TURNS = {
+    "--check-shade-spider6": (4, 4) + (5,) * 9,
     "--check-shade-south5": (5, 5),
     "--check-shade-north5": (1, 2, 2, 8) + (1,) * 8,
     "--check-shade-hiddenstep6": (4, 5, 5, 5, 5, 5, 4, 4, 3, 5, 5, 5, 6, 6, 8),
@@ -75,6 +77,8 @@ SHADE_TURNS = {
 }
 SHADE_SIX = {
     **dict.fromkeys(SHADE_TURNS, (6, 2, 18, 3, 3176, 32)),
+    "--check-shade-heal6": SHADE_POTIONS["--check-shade-heal6"][0],
+    "--check-shade-spider6": SHADE_POTIONS["--check-shade-heal6"][0],
     "--check-shade-south5": (5, 42, 24, 3, 3101, 26),
     "--check-shade-north5": SHADE_POTIONS["--check-shade-heal5"][0],
     "--check-shade-visible6": (6, 9, 22, 3, 3176, 37),
@@ -1574,6 +1578,9 @@ run_code = '''        if C2_WRITER_PROBE:
                             cpu.mem_write(data_base + player + 63, cold_data[player+108:player+110])
                             seen = SHADE_POTIONS[FRESH_CASE][1]  # 1088:03e0 after reload
                             actions = (15,)
+                        elif FRESH_CASE == "--check-shade-spider6":
+                            seen = SHADE_POTIONS["--check-shade-heal6"][1]
+                            actions = SHADE_TURNS[FRESH_CASE]
                         elif FRESH_CASE == "--check-shade-south5":
                             # Seen flags from the original 1088:03e0 on shade-render5.
                             seen = {(30, 26), (25, 36), (28, 38), (26, 36), (30, 29),
