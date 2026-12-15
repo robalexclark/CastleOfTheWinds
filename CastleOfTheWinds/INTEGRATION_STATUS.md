@@ -2534,3 +2534,11 @@ can wander during Search. The full 600 ticks restore one HP. Packaged
 Firefox saved and restarted at (4,38), tick 31401, 6/11 HP and 3/5 mana.
 SHA-256 `6c0e091417481bd143a10025526efe01df22307d74d84aeb2330639c81b54789`.
 The secret door remained hidden. This diagnostic branch proves no ending.
+
+### Fresh Level 27 eastern passage
+
+Two Searches expose the secret door. Rendering terrain 33 on Level 27
+allows the last step to (15,41). All 18 actions match CASTLE2. Packaged
+Firefox saved and restarted with 11/11 HP and 3/5 mana at tick 32276.
+SHA-256 `5c1e215cbf46aa46a6e8b0479491c4877abab0e70ba73baf0038c3254f41d42c`.
+The following southwest move still refuses in Release.
