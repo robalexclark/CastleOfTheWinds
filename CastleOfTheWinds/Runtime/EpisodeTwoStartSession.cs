@@ -5390,7 +5390,7 @@ public sealed class EpisodeTwoStartSession
                      levelTenArrival && actor[1] == 0 && (actor[10] & 1) == 0 ||
                      Word(data, 0x96) == 21 && data[0x4fce] <= 1 && actor[1] is 0 or 23 or 121 ||
                      stairArrival && Word(data, 0x96) == 18 && data[0x4fce] <= 1 && actor[1] is 23 or 132 && (actor[10] & 1) == 0 ||
-                     stairArrival && Word(data, 0x96) is 11 or 12 or 14 or 16 or 17 && data[0x4fce] == 0 && actor[1] is 0 or 5 or 22 or 23 or 118 ||
+                     stairArrival && Word(data, 0x96) is 11 or 12 or 13 or 14 or 16 or 17 && data[0x4fce] == 0 && actor[1] is 0 or 5 or 22 or 23 or 118 ||
                      Word(data, 0x96) is 19 or 22 && data[0x4fce] == 1 && actor[1] == 22 && (actor[10] & 1) != 0 ||
                      Word(data, 0x96) is 9 or 10 or 11 or 12 && data[0x4fce] == 0 && actor[1] == 22 && (actor[10] & 1) != 0))
             {
@@ -6036,6 +6036,8 @@ public sealed class EpisodeTwoStartSession
         if (actor[1] == 131 && Word(data, 0x96) == 27 && Word(actor, 2) < Word(actor, 4))
             ItemStore.Put(actor, 2, (ushort)Math.Min(Word(actor, 4), Word(actor, 2) + 2));
         if ((!UsesRecoveredGeneratedActorHandler(actor) && !IsImportedFrostGiant(data, actor) && actor[1] != 21 &&
+             !(Word(data, 0x96) == 12 && data[0x4fce] == 0 && actor[1] == 22 && actor.Length == 42 &&
+               Word(actor, 10) == 14 && actor[18] == 2 && actor.AsSpan(34) is [8, 0, 0, 0x61, 4, 0x3d, 0, 0xa1]) &&
              !(Word(data, 0x96) == 22 && data[0x4fce] == 1 && actor[1] == 134 && actor.Length == 42) &&
              !(Word(data, 0x96) is 13 or 17 or 21 && data[0x4fce] == 1 && actor[1] == 118 && ItemStore.Read32(actor, 14) < now) &&
              !(Word(data, 0x96) == 14 && data[0x4fce] == 1 && actor[1] is 0 or 118 && Word(actor, 10) is 14 or 0x10e && Word(actor, 24) == ushort.MaxValue) &&
@@ -7588,7 +7590,7 @@ public sealed class EpisodeTwoStartSession
                 }
                 else if (actor[21] == 0xff || handlerOriginRequestsRandomMove)
                 {
-                    retryWander = data[0x4fce] == 0 && (Word(data, 0x96) == 11 || Word(data, 0x96) == 12 && actor[1] == 80);
+                    retryWander = data[0x4fce] == 0 && (Word(data, 0x96) == 11 || Word(data, 0x96) == 12 && actor[1] is 10 or 80);
                     destination = null;
                     for (int attempt = 0; attempt < 3; attempt++)
                     {
@@ -7637,6 +7639,19 @@ public sealed class EpisodeTwoStartSession
         _ => throw new ArgumentOutOfRangeException(nameof(direction))
     };
 
+    static RecoveredEpisodeTwoStartWorld WithPickupRecords(RecoveredEpisodeTwoStartWorld floor, ItemStore items)
+    {
+        // Generated floors keep the map records in the heap for stair and cache validation.
+        // Preserve the incoming representation and copy any changed pile links.
+        var records = items.Records.ToDictionary();
+        foreach (var (index, handle) in floor.ObjectHandles)
+        {
+            if (floor.Player.Items.ContainsKey(handle)) records[handle] = floor.MapObjects[index].ToArray();
+            else records.Remove(handle);
+        }
+        return floor with { Player = floor.Player with { Items = records } };
+    }
+
     public EpisodeTwoPickupResult Pickup()
     {
         lock (gate)
@@ -7650,10 +7665,7 @@ public sealed class EpisodeTwoStartSession
             _ = ReadState();
             var items = new ItemStore(world, image);
             var result = EpisodeTwoFloorPickupActions.Run(world, items, image);
-            var objectHandles = result.World.ObjectHandles.Values.ToHashSet();
-            var playerItems = items.Records.Where(pair => !objectHandles.Contains(pair.Key))
-                .ToDictionary(pair => pair.Key, pair => pair.Value);
-            world = result.World with { Player = result.World.Player with { Items = playerItems } };
+            world = WithPickupRecords(result.World, items);
             return new(ReadState(), result.Messages);
         }
     }
@@ -7671,10 +7683,7 @@ public sealed class EpisodeTwoStartSession
             var staged = CloneWorld(world);
             var items = new ItemStore(staged, image);
             var result = EpisodeTwoFloorPickupActions.TakeToFreeHand(staged, items, image);
-            var objectHandles = result.World.ObjectHandles.Values.ToHashSet();
-            var playerItems = items.Records.Where(pair => !objectHandles.Contains(pair.Key))
-                .ToDictionary(pair => pair.Key, pair => pair.Value);
-            world = result.World with { Player = result.World.Player with { Items = playerItems } };
+            world = WithPickupRecords(result.World, items);
             return new(ReadState(), result.Messages);
         }
     }

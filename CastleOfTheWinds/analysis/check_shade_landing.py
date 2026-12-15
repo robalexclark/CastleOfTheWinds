@@ -95,7 +95,80 @@ def check_east_eleven():
             stop_server(process)
 
 
+def check_wraith_landing(saved):
+    # CASTLE2 stalls while trying to allocate a map record in four directions.
+    # C# keeps both map links and advances the blocked actor's deadline.
+    for action in range(1, 10):
+        native = check_native_floor(saved, f'--check-shade-wraith12-{action}')
+        if action not in (1, 2, 4, 7):
+            assert native['turns'][0]['action'] == action
+            replay_turns(saved, native['turns'])
+            continue
+        assert native['completed'] is False and native['allocationRetries'] >= 100
+        process, base = start_server()
+        try:
+            loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
+            game = '/api/2/games/' + loaded['id']
+            request(base, game + '/scene')
+            result = request(base, game + '/move', {'action': action})
+            state = result['state']
+            assert (state['clock'], state['health']) == (13951, -7 if action == 7 else -4)
+            assert state['deathReason'] == 'Killed by an Air Elemental'
+            index = 76 if action == 7 else 228
+            shared = next(obj for obj in state["objects"] if obj["index"] == index)
+            expected = "4061466100000000" if action == 7 else "2c652e6500000000"
+            assert base64.b64decode(shared["state"]) == bytes.fromhex(expected)
+            assert request(base, game + '/scene')['operations']
+        finally:
+            stop_server(process)
+
+
+def check_scroll_descent():
+    def bag_contents(state):
+        # Native loading relocates heap handles. Compare every item property.
+        return [{k: v for k, v in item.items() if k != "handle"} for item in state["bag"]]
+
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-live12.sav.gz').read_bytes())
+    for second in (9, 1, 2, 3, 12):
+        process, base = start_server(f'1993-08-07T14:22:{second:02d}+00:00')
+        try:
+            loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
+            game = '/api/2/games/' + loaded['id']
+            if second == 9:
+                for action in map(int, "4444564454432246667377447466"):
+                    request(base, game + '/scene')
+                    state = request(base, game + '/move', {'action': action})['state']
+                assert (state['x'], state['y'], state['clock']) == (47, 56, 14676)
+                assert [o['name'] for o in state['ground']] == ['A Scroll']
+                picked = request(base, game + '/items/get', {})['state']
+                assert not picked['ground'] and picked['bag'][0]['name'] == 'A Scroll'
+                saved = request(base, game + '/save', binary_response=True)
+            request(base, game + '/scene')
+            state = request(base, game + '/move', {'action': 10})['state']
+            assert (state['level'], state['clock'], state['health']) == (13, 14701, 2)
+            assert bag_contents(state) == bag_contents(picked)
+            frame = request(base, game + '/scene')['operations']
+            arrival = request(base, game + '/save', binary_response=True)
+            if second == 9:
+                print(check_native_floor(arrival, '--check-shade-scroll13'))
+        finally:
+            stop_server(process)
+        process, base = start_server()
+        try:
+            loaded = request(base, '/api/2/games/load', arrival, 'application/octet-stream')
+            assert bag_contents(loaded["state"]) == bag_contents(state)
+            for key in ("level", "x", "y", "clock", "health", "mana", "attributes", "map"):
+                assert loaded['state'][key] == state[key], (second, key)
+            assert request(base, '/api/2/games/' + loaded['id'] + '/scene')['operations'] == frame
+            if second == 9:
+                resaved = request(base, "/api/2/games/" + loaded["id"] + "/save", binary_response=True)
+                print(check_native_floor(resaved, "--check-shade-scroll13"))
+        finally:
+            stop_server(process)
+
+
 def check_south_stairs():
+    check_scroll_descent()
     check_east_eleven()
     def fixture(name):
         return gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{name}.sav.gz').read_bytes())
@@ -187,7 +260,9 @@ def check_south_stairs():
     assert turns[0]["messages"] == ["You are sprayed with acid!"]
     replay_turns(passage, turns)
     print(check_native_floor(fixture("live12"), "--check-shade-live12"))
+    print(check_native_floor(fixture("live13"), "--check-shade-live13"))
     print(check_native_floor(fixture("wraith12"), "--check-shade-wraith12"))
+    check_wraith_landing(fixture("wraith12"))
     process, base = start_server()
     try:
         loaded = request(base, '/api/2/games/load', passage, 'application/octet-stream')

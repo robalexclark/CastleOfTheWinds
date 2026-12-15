@@ -56,7 +56,9 @@ SHADE_POTIONS = {
     "--check-shade-healstair4": ((4, 8, 40, 7, 3101, 16), {(40, 6), (42, 6), (40, 7)}),
 }
 EAST_DOOR10 = tuple(map(int, "44445555666644444444333345577777776"))
+WRAITH_MOVES = {f"--check-shade-wraith12-{a}": (a,) for a in range(1, 10)}
 SHADE_TURNS = {
+    **WRAITH_MOVES,
     "--check-shade-ant10": EAST_DOOR10 + (7,),
     "--check-shade-giant10": EAST_DOOR10 + (8,),
     "--check-shade-marker10": (4,) * 4 + (5,) * 4 + (6,) * 4 + (4,) * 3 + (5,) * 5 + (42, 42),
@@ -123,7 +125,10 @@ SHADE_SIX = {
     "--check-shade-slime11": (11, 28, 28, 2, 11751, 81),
     "--check-shade-acid11": (11, 53, 49, 2, 13501, 79),
     "--check-shade-link11": (11, 46, 59, 2, 13901, 79),
+    **dict.fromkeys(WRAITH_MOVES, (12, 34, 29, 2, 13926, 90)),
     "--check-shade-wraith12": (12, 34, 29, 2, 13926, 90),
+    "--check-shade-scroll13": (13, 24, 45, 2, 14701, 14),
+    "--check-shade-live13": (13, 38, 10, 2, 14701, 11),
     "--check-shade-live12": (12, 38, 41, 2, 13976, 82),
     "--check-shade-east12": (12, 40, 27, 2, 13926, 83),
     "--check-shade-ant11": (11, 56, 11, 5, 11976, 79),
@@ -1606,7 +1611,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     if FRESH_CASE in ("--check-shade-four", "--check-shade-five", "--check-shade-render5", *SHADE_SIX, *SHADE_POTIONS, *SHADE_MELEE):
                         assert cold_data[0x4dee:0x4df6] == bytes([60, 60, 60, 50] * 2)
                         stats = (11, 5, 5)
-                        if FRESH_CASE in ("--check-shade-link11", "--check-shade-east12", "--check-shade-wraith12"):
+                        if FRESH_CASE in WRAITH_MOVES or FRESH_CASE in ("--check-shade-link11", "--check-shade-east12", "--check-shade-wraith12"):
                             stats = (11, 3, 5)  # Pale Wraith drained two mana.
                     assert struct.unpack_from("<HHHH", cold_data, 0x4e02) == (health, *stats)
                     assert struct.unpack_from("<I", cold_data, 0x3d0a)[0] == clock
@@ -1698,6 +1703,14 @@ run_code = '''        if C2_WRITER_PROBE:
                         elif FRESH_CASE == "--check-shade-north5":
                             seen = SHADE_POTIONS["--check-shade-heal5"][1]
                             actions = SHADE_TURNS[FRESH_CASE]
+                        elif FRESH_CASE in WRAITH_MOVES:
+                            # Actors marked seen by 1088:03e0 on the Firefox landing.
+                            seen = {(33, 19), (30, 26), (27, 36), (26, 21), (27, 38), (52, 33), (42, 45),
+                                    (46, 43), (34, 29), (14, 40), (27, 28), (50, 26), (48, 43), (27, 47),
+                                    (51, 43), (42, 47), (29, 34), (26, 20), (27, 40), (20, 34), (24, 34),
+                                    (29, 30), (15, 41), (17, 39), (52, 38), (53, 44), (44, 43), (29, 35),
+                                    (15, 37), (16, 34), (51, 44), (30, 34), (27, 45), (6, 34)}
+                            actions = WRAITH_MOVES[FRESH_CASE]
                         elif FRESH_CASE == "--check-shade-acid11":
                             seen = {(43, 42), (44, 47), (41, 45), (41, 42), (45, 47)}
                             actions = SHADE_TURNS[FRESH_CASE]
@@ -1732,8 +1745,8 @@ run_code = '''        if C2_WRITER_PROBE:
                             for reg, value in (("CS", segment >> 4), ("DS", data_selector),
                                                ("SS", data_selector), ("BP", 0xfc00), ("SP", 0xf800)):
                                 cpu.reg_write(namespace["UC_X86_REG_" + reg], value)
-                            if FRESH_CASE == "--check-shade-wolf11":
-                                # Only this original-game stall probe stops before a completed turn.
+                            if FRESH_CASE == "--check-shade-wolf11" or FRESH_CASE in WRAITH_MOVES and action in (1, 2, 4, 7):
+                                # Bound native stalls separately from completed turns.
                                 retries = []
                                 def track_retry(cpu, address, size, user):
                                     sp = cpu.reg_read(namespace["UC_X86_REG_SP"])
@@ -1742,8 +1755,14 @@ run_code = '''        if C2_WRITER_PROBE:
                                 cpu.hook_add(UC_HOOK_CODE, track_retry, begin=site, end=site)
                                 cpu.emu_start(segment + entry[1], data_base + 0xfff0, count=500000)
                                 assert cpu.reg_read(namespace["UC_X86_REG_CS"]) != data_selector
-                                assert len(retries) >= 100 and len(set(retries[-100:])) == 1
-                                assert struct.unpack_from("<HH", retries[-1], 8) == (37, 40)
+                                assert len(retries) >= 100
+                                if FRESH_CASE == "--check-shade-wolf11":
+                                    assert len(set(retries[-100:])) == 1
+                                    assert struct.unpack_from("<HH", retries[-1], 8) == (37, 40)
+                                else:
+                                    origin = (27, 36) if action == 7 else (30, 52)
+                                    assert all(struct.unpack_from("<HH", sample, 8) == origin
+                                               for sample in retries[-100:])
                                 print(json.dumps(dict(sha256=hashlib.sha256(stream).hexdigest(),
                                                       allocationRetries=len(retries), completed=False)))
                                 raise SystemExit(0)
@@ -1801,7 +1820,12 @@ run_code = '''        if C2_WRITER_PROBE:
                                 assert struct.unpack_from("<H", cold_data, pile + 36)[0] == 1
                                 item = pointer_at(pile + 43)
                                 assert cold_data[item:item+8].hex() == "0401e81c00000000"
-                    if level == 13:
+                    if FRESH_CASE in ("--check-shade-scroll13", "--check-shade-live13"):
+                        bag = pointer_at(pointer_at(0x4ef0) + 108)
+                        assert struct.unpack_from("<H", cold_data, bag + 36)[0] == 1
+                        scroll = pointer_at(bag + 43)
+                        assert cold_data[scroll:scroll+12].hex() == "020d00000000000054021100"
+                    elif level == 13:
                         obj = pointer_at(0x4a66 + 2 * cold_data[0xcf4 + (64 * row + column) * 3])
                         assert cold_data[pointer_at(obj) + 1] == 100
                     for cached in range(12, level) if 13 <= level <= 27 else ():
@@ -2570,6 +2594,7 @@ exec(compile(source, str(source_path), "exec"), {
     "alternate_stair": alternate_stair,
     "SHADE_MELEE": SHADE_MELEE,
     "SHADE_SIX": SHADE_SIX,
+    "WRAITH_MOVES": WRAITH_MOVES,
     "SHADE_TURNS": SHADE_TURNS,
     "SHADE_POTIONS": SHADE_POTIONS,
     "throne_route": throne_route,

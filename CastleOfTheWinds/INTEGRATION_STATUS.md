@@ -10,7 +10,7 @@ coverage; its counts are not a percentage completion estimate for the game.
 | --- | --- | --- |
 | Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
 | Episode II import | Prepared native page 15 import through Level 23 and restart | Level 23 traversal onward and deep imported saves |
-| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 12 from a recorded Level 11 checkpoint, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
+| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 13 from a recorded Level 12 checkpoint, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Self-contained Linux x64 preview, both episodes in Firefox with searchable offline help | Complete campaign validation |
 
@@ -2009,3 +2009,32 @@ its scan for an existing floor record without contents. This preserves
 existing piles and avoids another random draw. If none exists, it
 ends container generation. This is a safety choice. Native generation
 parity and a continuous browser campaign remain open.
+
+## Level 12 scroll and Level 13 descent
+
+The fresh Firefox checkpoint at (41,38) could not advance past an
+inactive frost giant. The recovered wake path now handles that record.
+The direct path reaches lethal acid at (48,52). The regression takes
+`4444564454432246667377447466` around it to (47,56) at tick 14676.
+Picking up the scroll there used to discard the generated map records
+needed for stair validation. Pickup now preserves existing map records
+and updates their pile links, including for free-hand pickup.
+
+In the Linux x64 preview, Firefox 162 downloaded and reopened the
+stairs save, descended and reopened Level 13 at (10,38), tick 14701,
+2 HP and 5 mana. CASTLE2 loaded 11 actors, the scroll and cached
+Level 12 from SHA-256
+`64b96786c0a784ec322db4722ede657da68aff555c9848d477ac7dc1b6828d41`.
+Five fixed clocks exercise descent and restart, including four formerly
+refused inactive turns. At second 9 CASTLE2 checks the first save and
+the restart export. Handles relocate, so compare bag properties and
+the native scroll prefix. This segment starts from a checkpoint.
+
+The alternate (29,34) landing has no surviving ordinary move. Five
+completed native turns cover blocked movement and deaths, including
+misses against the Cave Bear, Giant Trapdoor Spider and Air Elemental.
+The full table wander retry changes the subsequent spider damage.
+For actions 1, 2, 4 and 7 native tracing repeatedly reached 1078:3c69
+on shared creature and pile records. C# bounds retries and preserves
+both links. Those outcomes and the incomplete native paint trace are
+excluded from parity claims.
