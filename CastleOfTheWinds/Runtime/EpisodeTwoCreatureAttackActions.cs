@@ -111,6 +111,7 @@ internal static class EpisodeTwoCreatureAttackActions
             actor[1] == 79 && flags == 9 && kind == 0x12 && hitByte == 4 &&
             damageByte is 0x01 or 0x21 or 0x31 ||
             actor[1] == 77 && descriptor is [5, 0x12, 4, 0x01 or 0x21 or 0x31] ||
+            actor[1] == 78 && descriptor is [7, 0x12, 4, 0x01 or 0x21 or 0x31] ||
             actor[1] == 80 && descriptor is [5, 0x12, 4, 0x11] ||
             actor[1] == 74 && descriptor is [5, 0x12, 2, 0x01 or 0x31];
         bool manaTouch = actor[1] == 82 && descriptor is [7, 0x1c, 0, 0x41] ||

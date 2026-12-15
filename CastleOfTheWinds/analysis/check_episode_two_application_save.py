@@ -83,6 +83,7 @@ ELEMENTAL_THIRTEEN = {
 COLD_SCROLL = {"--check-shade-cold26": (10, 18), "--check-shade-splash26": (5, 21),
                "--check-shade-cancel26": None}
 SHADE_TURNS = {
+    "--check-shade-summon26": (15,) * 6,
     **{case: (15, 41 if target else 21) for case, target in COLD_SCROLL.items()},
     "--check-shade-stairs25": tuple(map(int, "88811118768")),
     "--check-shade-east26": tuple(map(int, "2333333333344433333444444543")),
@@ -208,6 +209,7 @@ SHADE_SIX = {
     "--check-shade-landing14": (14, 15, 50, 2, 17251, 17),
     "--check-shade-live14": (14, 25, 36, 2, 17251, 6),
     **dict.fromkeys(COLD_SCROLL, (26, 21, 4, 11, 29126, 17)),
+    "--check-shade-summon26": (26, 17, 8, 11, 29076, 17),
     "--check-shade-staff26": (26, 17, 8, 11, 29076, 17),
     "--check-shade-scroll26": (26, 21, 4, 11, 29126, 17),
     "--check-shade-armor14": (14, 54, 16, 11, 24901, 6),
@@ -1750,7 +1752,7 @@ run_code = '''        if C2_WRITER_PROBE:
                         stats = (11, (7 if level == 15 else 9) if FRESH_CASE in SAVED_RESISTANCE else 5, 5)
                         if FRESH_CASE in WRAITH_MOVES or FRESH_CASE in ("--check-shade-link11", "--check-shade-east12", "--check-shade-wraith12"):
                             stats = (11, 3, 5)  # Pale Wraith drained two mana.
-                        if FRESH_CASE in (*COLD_SCROLL, "--check-shade-stairs13", "--check-shade-landing14", "--check-shade-live14", "--check-shade-staff26", "--check-shade-scroll26", "--check-shade-armor14", "--check-shade-picked14", "--check-shade-equipped14", "--check-shade-removed14", "--check-shade-corridor14", "--check-shade-south14", "--check-shade-stairs14", "--check-shade-live15", "--check-shade-fall15", "--check-shade-blue18", "--check-shade-fall20", "--check-shade-ice22", "--check-shade-acid22", "--check-shade-slow22", "--check-shade-door22", "--check-shade-search22", "--check-shade-west22", "--check-shade-fall22", "--check-shade-stairs23", "--check-shade-safe23", "--check-shade-search23", "--check-shade-south23", "--check-shade-north24", "--check-shade-east24", "--check-shade-stairs25", "--check-shade-east26", "--check-shade-devil26", "--check-shade-search24", "--check-shade-up24", "--check-shade-south24", "--check-shade-bump22", "--check-shade-rocks22", "--check-shade-stairs18", "--check-shade-detour18", "--check-shade-create15", "--check-shade-create22", "--check-shade-scroll22", *RESISTANCE_FIFTEEN, "--check-shade-west14", "--check-shade-room14", "--check-shade-door14", "--check-shade-east14", "--check-shade-search14", "--check-shade-north15", "--check-shade-east15"):
+                        if FRESH_CASE in (*COLD_SCROLL, "--check-shade-summon26", "--check-shade-stairs13", "--check-shade-landing14", "--check-shade-live14", "--check-shade-staff26", "--check-shade-scroll26", "--check-shade-armor14", "--check-shade-picked14", "--check-shade-equipped14", "--check-shade-removed14", "--check-shade-corridor14", "--check-shade-south14", "--check-shade-stairs14", "--check-shade-live15", "--check-shade-fall15", "--check-shade-blue18", "--check-shade-fall20", "--check-shade-ice22", "--check-shade-acid22", "--check-shade-slow22", "--check-shade-door22", "--check-shade-search22", "--check-shade-west22", "--check-shade-fall22", "--check-shade-stairs23", "--check-shade-safe23", "--check-shade-search23", "--check-shade-south23", "--check-shade-north24", "--check-shade-east24", "--check-shade-stairs25", "--check-shade-east26", "--check-shade-devil26", "--check-shade-search24", "--check-shade-up24", "--check-shade-south24", "--check-shade-bump22", "--check-shade-rocks22", "--check-shade-stairs18", "--check-shade-detour18", "--check-shade-create15", "--check-shade-create22", "--check-shade-scroll22", *RESISTANCE_FIFTEEN, "--check-shade-west14", "--check-shade-room14", "--check-shade-door14", "--check-shade-east14", "--check-shade-search14", "--check-shade-north15", "--check-shade-east15"):
                             stats = (11, 3, 5)  # Mana glyph in the northern corridor.
                     assert struct.unpack_from("<HHHH", cold_data, 0x4e02) == (health, *stats)
                     assert struct.unpack_from("<I", cold_data, 0x3d0a)[0] == clock
@@ -1835,16 +1837,17 @@ run_code = '''        if C2_WRITER_PROBE:
                         cpu.mem_write(data_base + 0x4fca, stream[offset+60:offset+64])
                         create_scroll = FRESH_CASE in ("--check-shade-create15", "--check-shade-create22", "--check-shade-scroll22", "--check-shade-create13", "--check-shade-safe13")
                         cold_scroll = FRESH_CASE in COLD_SCROLL
-                        if cold_scroll or create_scroll or FRESH_CASE in SHADE_POTIONS:
+                        summon_staff = FRESH_CASE == "--check-shade-summon26"
+                        if summon_staff or cold_scroll or create_scroll or FRESH_CASE in SHADE_POTIONS:
                             # Select the open bag as in the original inventory window.
                             player = pointer_at(0x4ef0)
                             bag = pointer_at(player + 108)
                             assert struct.unpack_from("<H", cold_data, bag + 36)[0] == 1
                             consumable = pointer_at(bag + 43)
-                            assert cold_data[consumable:consumable+2] == (bytes([2, 21]) if cold_scroll else bytes([2, 13]) if create_scroll else bytes([1, 10]))
+                            assert cold_data[consumable:consumable+2] == (bytes([4, 3]) if summon_staff else bytes([2, 21]) if cold_scroll else bytes([2, 13]) if create_scroll else bytes([1, 10]))
                             cpu.mem_write(data_base + player + 63, cold_data[player+108:player+110])
-                            seen = set() if cold_scroll or create_scroll else SHADE_POTIONS[FRESH_CASE][1]  # 1088:03e0 after reload
-                            actions = SHADE_TURNS[FRESH_CASE] if cold_scroll else (15,)
+                            seen = set() if summon_staff or cold_scroll or create_scroll else SHADE_POTIONS[FRESH_CASE][1]  # 1088:03e0 after reload
+                            actions = SHADE_TURNS[FRESH_CASE] if summon_staff or cold_scroll else (15,)
                         elif FRESH_CASE in ("--check-shade-lizard10", "--check-shade-thief10", "--check-shade-rat10"):
                             # CASTLE2 1088:03e0 after loading the Firefox corridor download.
                             seen = {(47, 34), (29, 21), (51, 33), (27, 36), (26, 21), (27, 38), (27, 33),
@@ -1931,7 +1934,7 @@ run_code = '''        if C2_WRITER_PROBE:
                         turns = []
                         for action in actions:
                             namespace["status_calls"].clear()
-                            entry = (10, 0x1538) if create_scroll or FRESH_CASE in SHADE_POTIONS else (4, 0x4a4) if action == 42 else (5, 0)
+                            entry = (10, 0x1538) if summon_staff or create_scroll or FRESH_CASE in SHADE_POTIONS else (4, 0x4a4) if action == 42 else (5, 0)
                             if cold_scroll:
                                 entry = (10, 0x1538) if action == 15 else (4, 0x4a4)
                                 if action == 41:
@@ -1981,6 +1984,12 @@ run_code = '''        if C2_WRITER_PROBE:
                                 clock=struct.unpack_from("<I", after, 0x3d0a)[0], health=struct.unpack_from("<h", after, 0x4e02)[0],
                                 messages=[text for _, text in namespace["status_calls"]], rng=after[0x4fca:0x4fce].hex(),
                                 map=hashlib.sha256(after[0xcf2:0x3cf2]).hexdigest()))
+                            if summon_staff:
+                                assert after[0x3d91] & 8
+                                assert struct.unpack_from("<H", after, bag + 36)[0] == 1
+                                assert struct.unpack_from("<H", after, consumable + 14)[0] == 4 * (8 - len(turns))
+                                turns[-1].update(mana=struct.unpack_from("<h", after, 0x4e06)[0],
+                                                 staff=after[consumable:consumable+32].hex())
                         if FRESH_CASE in RESISTANCE_THIRTEEN or FRESH_CASE in RESISTANCE_FIFTEEN:
                             casts = [i for i in actions if i in (21, 22)]
                             assert struct.unpack_from("<HH", after, 0x4e06) == ((3 if level == 15 else 5) + 2*len(casts), 5)

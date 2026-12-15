@@ -180,6 +180,15 @@ def run(package, folder, saved=None):
                     assert 'Scroll' in state['bag'], state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
+                if expected == 'summon26':
+                    browser.click('css selector', '#bag .use-item')
+                    wait_for(lambda: visible_state(browser)['clock'] == 'Clock 29176', expected)
+                    state = visible_state(browser)
+                    assert state['mana'] == 'Mana 1/5' and 'Staff' in state['bag'], state
+                    assert browser.script("return document.querySelector('#message').textContent").splitlines() == [
+                        'The Abyss Wraith touches you!', 'You lose  Mana', 'You resist the attack!']
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), state
                 if expected in ('cold26', 'cancel26'):
                     browser.click('css selector', '#bag .use-item')
                     wait_for(lambda: browser.script("return !document.querySelector('#cancel-target').disabled"), expected)

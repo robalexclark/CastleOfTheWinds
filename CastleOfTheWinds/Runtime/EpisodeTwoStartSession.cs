@@ -6454,7 +6454,21 @@ public sealed class EpisodeTwoStartSession
         if (roll.Value == 0) return false;
         RandomStep selected = EpisodeTwoRandomRules.Next(roll.State, 1);
         if (selected.Value != 0) throw new InvalidDataException("C2 Wizard summon one-bit selector returned a nonzero index.");
-        random = selected.State;
+        SummonNearPlayer(data, stagedWorld, items, now, action, selected.State);
+        actor[26] = 0;
+        ItemStore.Put(actor, 32, (ushort)(actionCounter - 1));
+        uint actorDelay = (uint)Math.Max(1, (actor[7] * 50 & 0xffff) / actor[6]);
+        ItemStore.Put32(actor, 14, unchecked(ItemStore.Read32(actor, 14) + actorDelay));
+        ushort nameId = (ushort)(ItemStore.Word(creatureCode, 0x0c32) & 0x3fff);
+        ushort actionId = ItemStore.Word(creatureCode, 0x0ad8 + 2 * action);
+        messages.Add($"The {OriginalTextRecovery.Read(image, nameId)} casts {OriginalTextRecovery.Read(image, actionId)}!");
+        return true;
+    }
+
+    void SummonNearPlayer(byte[] data, RecoveredEpisodeTwoStartWorld stagedWorld, ItemStore items,
+        uint now, int action, uint random)
+    {
+        byte[] creatureCode = image.Data(image.Segments[15]);
         MapPosition? destination = EpisodeTwoRoomSpawnRules.FindAdjacent(data, terrainDefinitions, 5, Resolve);
         destination ??= EpisodeTwoRoomSpawnRules.FindRandom(data, terrainDefinitions, 5, Resolve, ref random);
         if (destination is not MapPosition point)
@@ -6538,15 +6552,7 @@ public sealed class EpisodeTwoStartSession
         mapObject.CopyTo(items.Record(stagedWorld.ObjectHandles[objectIndex]), 0);
         items.RegisterEntity(summoned);
 
-        actor[26] = 0;
-        ItemStore.Put(actor, 32, (ushort)(actionCounter - 1));
-        uint actorDelay = (uint)Math.Max(1, (actor[7] * 50 & 0xffff) / actor[6]);
-        ItemStore.Put32(actor, 14, unchecked(ItemStore.Read32(actor, 14) + actorDelay));
         ItemStore.Put32(data, 0x4fca, random);
-        ushort nameId = (ushort)(ItemStore.Word(creatureCode, 0x0c32) & 0x3fff);
-        ushort actionId = ItemStore.Word(creatureCode, 0x0ad8 + 2 * action);
-        messages.Add($"The {OriginalTextRecovery.Read(image, nameId)} casts {OriginalTextRecovery.Read(image, actionId)}!");
-        return true;
 
         MapObjectRecord Resolve(byte index)
         {
@@ -7927,6 +7933,31 @@ public sealed class EpisodeTwoStartSession
         AdvanceGeneratedCreatureEffects(data, items, ticks);
     }
 
+    bool CanSummonUndead(ReadOnlySpan<byte> item)
+    {
+        byte[] data = world.Player.Data;
+        return Word(data, 0x96) == 26 && data[0x4fce] == 0 &&
+            Word(data, 0x4e1a) == 100 && Word(data, 0x4e1c) == 100 &&
+            item is [4, 3, 0, 0, 0, 0, 0, 0, 0x64, 2, 0x22, 0, 0, 0, >= 8, 0,
+                0, 0, 0, 0, 0, 0, 0x7d, 0x10, 0, 0, 0, 0, 0, 0, 0, 0];
+    }
+
+    EpisodeTwoItemUseResult UseSummonUndeadStaff(ushort handle)
+    {
+        var staged = CloneWorld(world);
+        var items = new ItemStore(staged, image);
+        if (generatedFloorNextHandle is ushort next) items.RestoreNextHandle(next);
+        byte[] data = staged.Player.Data, staff = items.Record(handle);
+        staff[14] -= 4;
+        EpisodeTwoItemKnowledgeRules.Apply(2, data, staff);
+        SummonNearPlayer(data, staged, items, ItemStore.Read32(data, 0x3d0a), 11, ItemStore.Read32(data, 0x4fca));
+        List<string> messages = [];
+        AdvanceDungeonAction(staged, items, 100, messages);
+        world = staged with { Player = staged.Player with { Items = items.Records.ToDictionary() } };
+        if (generatedFloorNextHandle is not null) generatedFloorNextHandle = items.NextHandle;
+        return new(ReadState(), messages.ToArray());
+    }
+
     bool CanReadColdBall(ReadOnlySpan<byte> item)
     {
         byte[] data = world.Player.Data;
@@ -7981,6 +8012,7 @@ public sealed class EpisodeTwoStartSession
             ushort bag = source.PlayerSlot(13);
             if (bag == 0 || !source.Contents(bag).Contains(handle))
                 throw new ArgumentException("The requested item is not in the active Episode Two bag.", nameof(handle));
+            if (CanSummonUndead(source.Record(handle))) return UseSummonUndeadStaff(handle);
             if (CanReadCreateTraps(source.Record(handle))) return ReadCreateTraps(bag, handle);
             bool detectMonsters = EpisodeTwoItemUseRules.IsDetectMonstersPotion(source.Record(handle));
             bool detectMonstersScroll = EpisodeTwoItemUseRules.IsDetectMonstersScroll(source.Record(handle));
@@ -9488,7 +9520,7 @@ public sealed class EpisodeTwoStartSession
         {
             ushort[] equipmentSlots = EquipmentTargetSlots(snapshotItems, handle);
             return new ItemView(handle, ItemName(handle), 0, CanEquip: equipmentSlots.Length != 0,
-                CanUse: CanReadColdBall(Record(handle)) || CanReadCreateTraps(Record(handle)) || EpisodeTwoItemUseRules.IsSupported(Record(handle)), EquipmentSlots: equipmentSlots);
+                CanUse: CanSummonUndead(Record(handle)) || CanReadColdBall(Record(handle)) || CanReadCreateTraps(Record(handle)) || EpisodeTwoItemUseRules.IsSupported(Record(handle)), EquipmentSlots: equipmentSlots);
         }).ToArray();
         GearView[] equipment = GearSlots.Select(entry =>
         {

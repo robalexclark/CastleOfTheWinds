@@ -2483,3 +2483,18 @@ in separate sessions. Both downloads reloaded with an empty bag,
 
 Occupied blasts, resisted and lethal splash remain guarded under
 e2-projectile-target. The Level 26 staff use remains open.
+
+### Level 26 Staff of Summon Undead
+
+The landing staff spends a charge and summons a hostile creature.
+Six consecutive uses on a copy match CASTLE2 through death by a Shadow
+at tick 29676. The comparison covers messages, health, signed mana,
+clock and map on each turn, plus saved staff bytes and RNG on each
+surviving turn. The third summon exercises Barrow Wight attribute drain.
+The original mana counter goes below zero on the second use.
+
+Packaged Firefox used one charge, saved and reloaded at (8,17), tick
+29176 with 11/11 HP and 1/5 mana. The downloaded save matches the
+post-render replay, SHA-256
+`abb9d1867421eb8efb1e3f1a3c065eb8442f3b2b13d81fba6f311242bfd350fc`.
+Last-charge and depleted staff behavior remain open.

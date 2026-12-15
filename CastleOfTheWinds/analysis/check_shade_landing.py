@@ -547,6 +547,33 @@ def check_cold_scroll(saved):
         stop_server(process)
 
 
+def check_summon_staff(saved):
+    turns = check_native_floor(saved, '--check-shade-summon26')['turns']
+    assert len(turns) == 6 and turns[-1]['health'] == -3
+    process, base = start_server()
+    try:
+        loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
+        game = '/api/2/games/' + loaded['id']
+        state = loaded['state']
+        for turn in turns:
+            request(base, game + '/scene')
+            staff, = state['bag']
+            assert staff['canUse']
+            result = request(base, game + '/items/use', {'handle': staff['handle']})
+            state = result['state']
+            assert result['messages'] == turn['messages'], result['messages']
+            assert (state['clock'], state['health'], state['mana']) == (turn['clock'], turn['health'], turn['mana'])
+            assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == turn['map']
+            if turn['health'] > 0:
+                current = request(base, game + '/save', binary_response=True)
+                assert bytes.fromhex(turn['staff']) in current
+                offset = int.from_bytes(current[12:14], 'little') + 60
+                assert current[offset:offset + 4].hex() == turn['rng']
+        assert state['deathReason'] == 'Killed by a Shadow'
+    finally:
+        stop_server(process)
+
+
 def check_deep_pickups(saved):
     for route, case, name in (("334", "staff26", "Staff"), ("65555", "scroll26", "A Scroll")):
         process, base = start_server()
@@ -566,6 +593,8 @@ def check_deep_pickups(saved):
             assert bytes.fromhex(native['item']) in picked
             if case == 'scroll26':
                 check_cold_scroll(picked)
+            else:
+                check_summon_staff(picked)
         finally:
             stop_server(process)
         process, base = start_server()
