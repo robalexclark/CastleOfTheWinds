@@ -38,8 +38,11 @@ def run(package, folder, saved=None):
                 wait_for(lambda: browser.script("return !document.querySelector('#viewport').hidden"), 'Render saved floor')
                 message = browser.script("return document.querySelector('#message').textContent")
                 assert message == f'Loaded {path.name}.', message
-                if expected in ('alt15', 'fall18', 'stairs18', 'stairs19'):
-                    if expected == 'stairs19':
+                if expected in ('alt15', 'fall18', 'stairs18', 'stairs19', 'fall22'):
+                    if expected == 'fall22':
+                        actions = (6,) * 10
+                        level, tick = 'Level 22', 'Clock 27926'
+                    elif expected == 'stairs19':
                         actions = map(int, '24444')
                         level, tick = 'Level 19', 'Clock 27651'
                     elif expected == 'stairs18':
@@ -54,11 +57,14 @@ def run(package, folder, saved=None):
                     for action in actions:
                         before = visible_state(browser)['clock']
                         browser.click('css selector', f'[data-action="{action}"]')
-                        wait_for(lambda: visible_state(browser)['clock'] != before and
-                                 browser.script("return !document.querySelector('#save-character').disabled"), expected)
+                        try:
+                            wait_for(lambda: visible_state(browser)["clock"] != before and
+                                     browser.script("return !document.querySelector('#save-character').disabled"), expected)
+                        except TimeoutError as error:
+                            raise AssertionError((before, browser.script("return document.querySelector('#message').textContent"))) from error
                     state = visible_state(browser)
-                    assert (state['level'], state['clock'], state['health']) == (level, tick, 'Health 11/11'), state
-                    if expected == 'fall18':
+                    assert (state['level'], state['clock'], state['health']) == (level, tick, 'Health 9/11' if expected == 'fall22' else 'Health 11/11'), state
+                    if expected in ('fall18', 'fall22'):
                         assert browser.script("return document.querySelector('#message').textContent") == 'You fall through a trap door!'
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
@@ -304,7 +310,7 @@ def run(package, folder, saved=None):
                     print('PASS Level 5 Firefox terrain and creature reload')
                     return descend_from_fifth(browser)
                 assert visible_state(browser) == expected
-                if expected['level'] in ('Level 4', 'Level 6', 'Level 7', 'Level 8', 'Level 9', 'Level 12', 'Level 13', 'Level 14', 'Level 15', 'Level 18', 'Level 19', 'Level 20'):
+                if expected['level'] in ('Level 4', 'Level 6', 'Level 7', 'Level 8', 'Level 9', 'Level 12', 'Level 13', 'Level 14', 'Level 15', 'Level 18', 'Level 19', 'Level 20', 'Level 22'):
                     print('PASS Firefox reload', expected)
                     return
                 # The real clock generates a different landing each run.

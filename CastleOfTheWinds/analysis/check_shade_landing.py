@@ -529,6 +529,21 @@ def check_deep_arrivals():
             stop_server(process)
 
 
+def check_fall_twenty(saved):
+    turns = check_native_floor(saved, "--check-shade-fall20")["turns"]
+    assert turns[-2]["messages"] == ["You fell into a pool of water!"]
+    assert turns[-1]["nativeLevel"] == 22 and turns[-1]["health"] == 9
+    assert turns[-1]["messages"] == ["You fall through a trap door!"]
+    landing = replay_turns(saved, turns, clock="2026-10-23T10:20:30+00:00")
+    process, base = start_server()
+    try:
+        state = request(base, "/api/2/games/load", landing, "application/octet-stream")["state"]
+        assert (state["level"], state["health"], state["clock"]) == (22, 9, 27926)
+        assert hashlib.sha256(base64.b64decode(state["map"])).hexdigest() == turns[-1]["map"]
+    finally:
+        stop_server(process)
+
+
 def check_blue_dragon(saved):
     turns = check_native_floor(saved, "--check-shade-stairs18")["turns"]
     assert (turns[-1]["x"], turns[-1]["y"], turns[-1]["health"], turns[-1]["clock"]) == (55, 16, 11, 27501)
@@ -656,6 +671,7 @@ def check_south_stairs():
     check_armor_return(fixture("live15"))
     check_blue_dragon(fixture("live18"))
     check_deep_arrivals()
+    check_fall_twenty(fixture("live20"))
     check_east_fourteen(fixture("live14"))
     check_west_twelve(fixture("live12"))
     check_north_thirteen(fixture("live13"))

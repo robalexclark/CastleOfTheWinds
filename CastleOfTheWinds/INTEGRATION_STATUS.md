@@ -10,7 +10,7 @@ coverage; its counts are not a percentage completion estimate for the game.
 | --- | --- | --- |
 | Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
 | Episode II import | Prepared native page 15 import through Level 23 and restart | Level 23 traversal onward and deep imported saves |
-| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 20 via the Level 15 trapdoor and Level 18 dragon detour, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
+| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 22 via the Level 15 and 20 trapdoors, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Self-contained Linux x64 preview, both episodes in Firefox with searchable offline help | Complete campaign validation |
 
@@ -2313,3 +2313,17 @@ The self-contained Firefox build reached Level 20 (28,40) at tick 27676
 and reloaded the download with 11/11 HP, 3/5 mana, armor and scroll.
 SHA-256 is `4b8800c2f0e9a46fe3b409fb65f09b7e5811e4c3b60f145dcb7891b93ed14e36`.
 The first southwest move stopped on species 119 at (26,50).
+
+### Fresh Level 20 water trap and fall
+
+Ten southwest actions from the archived Firefox Level 20 save now
+match CASTLE2. The ninth action costs 2 HP in water and the tenth
+drops the player to Level 22. The fixed DOS clock gives (34,27) with
+9 HP at tick 27926. Reloading in another process preserves both gaps
+in the floor history and the destination map.
+
+The first live Firefox run timed out without capturing the message.
+A retry from the same Level 20 save reached (54,10) and reloaded
+`102e6c7dfdfba30d83425f7ecc82b54d26d1989856fa7a961b2694de8ab2bd3e`
+with 9/11 HP, 3/5 mana, armor, amulet and scroll. The second southwest
+move on this floor refused a due turn for species 120 at (51,1).

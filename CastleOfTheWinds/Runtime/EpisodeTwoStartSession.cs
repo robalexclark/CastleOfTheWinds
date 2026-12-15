@@ -5342,7 +5342,7 @@ public sealed class EpisodeTwoStartSession
                 {
                     uint randomBefore = ItemStore.Read32(data, 0x4fca);
                     if (!(allowCapturedLevelTwentyFirstMove || allowCapturedLevelTwentyArrivalAction9 ||
-                          Word(data, 0x96) is >= 23 and <= 27 && data[0x4fce] == 0 ||
+                          Word(data, 0x96) is 20 or >= 23 and <= 27 && data[0x4fce] == 0 ||
                           Word(data, 0x96) is 19 or 22 && data[0x4fce] == 1 ||
                           coldStartConnector && Word(data, 0x0096) == 20 ||
                           allowCapturedLevelTwentySecondFrontier ||
@@ -5391,8 +5391,8 @@ public sealed class EpisodeTwoStartSession
             else if (Word(data, 0x96) is 5 or 6 && data[0x4fce] == 0 && actor[1] == 96 && due > now && (actor[10] & 1) != 0)
                 continue;
             else if (stairArrival && data[0x4fce] == 0 && due >= now &&
-                     (Word(data, 0x96), actor[1]) is (19, 118 or 121) or (20, 22 or 23 or 118) &&
-                     (Word(actor, 10) is 14 or 0x10e || actor[1] == 118 && Word(actor, 10) == 15) && Word(actor, 24) == ushort.MaxValue)
+                     (Word(data, 0x96), actor[1]) is (19, 118 or 121) or (20, 22 or 23 or 118) or (22, 23 or 121) &&
+                     (Word(actor, 10) is 14 or 0x10e || actor[1] is 118 or 121 && Word(actor, 10) == 15) && Word(actor, 24) == ushort.MaxValue)
                 ItemStore.Put32(actor, 14, now);
             else if (due >= now && (levelTenArrival && actor[1] is 22 or 23 or 96 ||
                      levelTenArrival && actor[1] == 0 && (actor[10] & 1) == 0 ||
