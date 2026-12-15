@@ -2216,3 +2216,17 @@ The original and C# replays now agree on both deaths. The Old White
 Dragon northwest leaves −6 HP at tick 24851. The Young White Dragon
 east leaves 0 HP at tick 25301. These are HTTP replay checks. Neither
 route proves passage to Level 16.
+
+## Level 15 resistance spells and Create Traps
+
+Resist Acid and Resist Fear previously returned HTTP 409 when the
+dragons took their turns. From the Firefox landing, each spell and
+all four ordered pairs now match CASTLE2. Each cast advances 50 ticks
+and adds two mana. The original loader accepts all four paired saves
+and their re-exports after a fresh server restart, including both
+effect records and resistance counters.
+
+Reading the scroll creates traps 17 and 4 and consumes the scroll.
+The Old White Dragon kills the character at tick 24876 with −3 HP.
+These checks used the Release HTTP server. A surviving route through
+Level 15 remains open.

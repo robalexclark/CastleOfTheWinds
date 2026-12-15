@@ -194,15 +194,15 @@ def check_wraith_landing(saved):
             stop_server(process)
 
 
-def check_resistance_thirteen(saved):
-    stacks = [f"--check-shade-stack13-{a}-{b}" for a in (21, 22) for b in (21, 22)]
-    for case in ("--check-shade-acid13", "--check-shade-fear13", *stacks):
+def check_resistance(saved, level):
+    stacks = [f"--check-shade-stack{level}-{a}-{b}" for a in (21, 22) for b in (21, 22)]
+    for case in (f"--check-shade-acid{level}", f"--check-shade-fear{level}", *stacks):
         native = check_native_floor(saved, case)
         process, base = start_server()
         try:
             loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
             game = '/api/2/games/' + loaded['id']
-            mana = 5
+            mana = loaded['state']['mana']
             for turn in native['turns']:
                 request(base, game + '/scene')
                 if turn['action'] in (1, 5):
@@ -218,7 +218,7 @@ def check_resistance_thirteen(saved):
             if state['deathReason']:
                 assert case == '--check-shade-acid13' and state['health'] == -7
                 continue
-            assert state['health'] == 2
+            assert state['health'] == (11 if level == 15 else 2)
             cast = request(base, game + '/save', binary_response=True)
             rng = int.from_bytes(cast[12:14], 'little') + 60
             assert cast[rng:rng+4].hex() == native['rng']
@@ -249,16 +249,20 @@ def check_create_scroll(saved, *, south=False):
                 request(base, game + '/move', {'action': 5})
                 request(base, game + '/scene')
             saved = request(base, game + '/save', binary_response=True)
-        native = check_native_floor(saved, '--check-shade-safe13' if south else '--check-shade-create13')
+        level = loaded['state']['level']
+        native = check_native_floor(saved, '--check-shade-safe13' if south else f'--check-shade-create{level}')
         scroll, = loaded['state']['bag']
         assert scroll['canUse']
         result = request(base, game + '/items/use', {'handle': scroll['handle']})
         state = result['state']
         assert result['messages'] == native['messages'], result['messages']
-        assert (state['health'], state['clock']) == (native['health'], native['clock']) == ((2, 14876) if south else (-7, 14801))
+        assert (state['health'], state['clock']) == (native['health'], native['clock']) == ((2, 14876) if south else (-3, 24876) if level == 15 else (-7, 14801))
         assert not state['bag'] and bool(state['deathReason']) != south
         assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == native['map']
         objects = {o['index']: base64.b64decode(o['state']) for o in state['objects']}
+        if level == 15:
+            assert (objects[29][4], objects[30][4]) == (17, 4)
+            return
         assert (objects[42][4], objects[43][4]) == ((1, 8) if south else (5, 6))
         if not south:
             return
@@ -542,8 +546,10 @@ def check_south_stairs():
     check_east_fourteen(fixture("live14"))
     check_west_twelve(fixture("live12"))
     check_north_thirteen(fixture("live13"))
-    check_resistance_thirteen(fixture("live13"))
+    check_resistance(fixture("live13"), 13)
+    check_resistance(fixture("live15"), 15)
     check_create_scroll(fixture("live13"))
+    check_create_scroll(fixture("live15"))
     check_create_scroll(fixture("live13"), south=True)
     print(check_native_floor(fixture("wraith12"), "--check-shade-wraith12"))
     check_wraith_landing(fixture("wraith12"))

@@ -7914,7 +7914,7 @@ public sealed class EpisodeTwoStartSession
     {
         byte[] data = world.Player.Data;
         if (item is not [2, 13, 0, 0, 0, 0, 0, 0, 0x54, 2, 17, 0, 0x69, 16, 0, 0, 32, 0, 0, 0, 0, 0] ||
-            data[0x4fce] != 0 || Word(data, 0x96) != 13 ||
+            data[0x4fce] != 0 || Word(data, 0x96) is not (13 or 15) ||
             Word(data, 0x4e1a) != 100 || Word(data, 0x4e1c) != 100) return false;
 
         // The planner uses a local RNG copy. Do not offer an action with no legal placements.
@@ -9180,7 +9180,7 @@ public sealed class EpisodeTwoStartSession
                 world = stagedWorld with { Player = stagedWorld.Player with { Items = items.Records.Where(pair => !pendingObjects.Contains(pair.Key)).ToDictionary(pair => pair.Key, pair => pair.Value) } };
                 return new(ReadState(), overdrawMessages.Concat(["Command Pending: Magic Spell..."]).ToArray());
             }
-            bool dungeonResistance = index is 21 or 22 && Word(data, 0x96) == 13 && data[0x4fce] == 0;
+            bool dungeonResistance = index is 21 or 22 && Word(data, 0x96) is 13 or 15 && data[0x4fce] == 0;
             if (dungeonResistance && generatedFloorNextHandle is ushort resistanceNext)
                 items.RestoreNextHandle(resistanceNext);
             bool dungeonHealing = index is 0 or 14 or 27 or 30 && Word(data, 0x96) >= 3 && data[0x4fce] != 4;
@@ -10504,7 +10504,7 @@ public sealed class EpisodeTwoStartSession
         if (current == 0 && Word(data, 0x4DEC) == 0 && noResistanceCounters) return true;
         if (Word(data, 0x4DEC) != 0) return false;
         if (index is 21 or 22 && currentType is 38 or 39 && current != 0 &&
-            Word(data, 0x96) == 13 && data[0x4fce] == 0 &&
+            Word(data, 0x96) is 13 or 15 && data[0x4fce] == 0 &&
             Word(data, 0x4f22) == ushort.MaxValue && Word(data, 0x4f24) == 0 && Word(data, 0x4f26) == 0 &&
             Word(data, 0x4a1e) == 0 && Word(data, 0x4a20) == 0 && Word(data, 0x4a22) == 0)
             return Word(data, 0x4a24) == (currentType == 38 ? 1 : 0) &&
