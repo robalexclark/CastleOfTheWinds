@@ -123,6 +123,50 @@ def check_wraith_landing(saved):
             stop_server(process)
 
 
+def check_resistance_thirteen(saved):
+    stacks = [f"--check-shade-stack13-{a}-{b}" for a in (21, 22) for b in (21, 22)]
+    for case in ("--check-shade-acid13", "--check-shade-fear13", *stacks):
+        native = check_native_floor(saved, case)
+        process, base = start_server()
+        try:
+            loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
+            game = '/api/2/games/' + loaded['id']
+            mana = 5
+            for turn in native['turns']:
+                request(base, game + '/scene')
+                if turn['action'] in (1, 5):
+                    state = request(base, game + '/move', {'action': turn['action']})['state']
+                else:
+                    result = request(base, game + '/spells/cast', {'index': turn['action']})
+                    state = result['state']
+                    assert result['messages'] == turn['messages'], result['messages']
+                    mana += 2
+                    assert state['mana'] == mana
+                assert (state['health'], state['clock']) == (turn['health'], turn['clock'])
+                assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == turn['map']
+            if state['deathReason']:
+                assert case == '--check-shade-acid13' and state['health'] == -7
+                continue
+            assert state['health'] == 2
+            cast = request(base, game + '/save', binary_response=True)
+            rng = int.from_bytes(cast[12:14], 'little') + 60
+            assert cast[rng:rng+4].hex() == native['rng']
+        finally:
+            stop_server(process)
+        process, base = start_server()
+        try:
+            loaded = request(base, '/api/2/games/load', cast, 'application/octet-stream')
+            restored = loaded['state']
+            if case in stacks:
+                check_native_floor(cast, case + '-save')
+                resaved = request(base, '/api/2/games/' + loaded['id'] + '/save', binary_response=True)
+                check_native_floor(resaved, case + '-save')
+            for key in ('map', 'health', 'mana', 'clock', 'spells'):
+                assert state[key] == restored[key], key
+        finally:
+            stop_server(process)
+
+
 def check_create_scroll(saved, *, south=False):
     process, base = start_server()
     try:
@@ -326,6 +370,7 @@ def check_south_stairs():
     print(check_native_floor(fixture("live12"), "--check-shade-live12"))
     print(check_native_floor(fixture("live13"), "--check-shade-live13"))
     check_north_thirteen(fixture("live13"))
+    check_resistance_thirteen(fixture("live13"))
     check_create_scroll(fixture("live13"))
     check_create_scroll(fixture("live13"), south=True)
     print(check_native_floor(fixture("wraith12"), "--check-shade-wraith12"))

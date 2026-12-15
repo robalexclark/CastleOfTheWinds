@@ -7642,7 +7642,7 @@ public sealed class EpisodeTwoStartSession
         _ => throw new ArgumentOutOfRangeException(nameof(direction))
     };
 
-    static RecoveredEpisodeTwoStartWorld WithPickupRecords(RecoveredEpisodeTwoStartWorld floor, ItemStore items)
+    static RecoveredEpisodeTwoStartWorld WithRetainedMapRecords(RecoveredEpisodeTwoStartWorld floor, ItemStore items)
     {
         // Generated floors keep the map records in the heap for stair and cache validation.
         // Preserve the incoming representation and copy any changed pile links.
@@ -7668,7 +7668,7 @@ public sealed class EpisodeTwoStartSession
             _ = ReadState();
             var items = new ItemStore(world, image);
             var result = EpisodeTwoFloorPickupActions.Run(world, items, image);
-            world = WithPickupRecords(result.World, items);
+            world = WithRetainedMapRecords(result.World, items);
             return new(ReadState(), result.Messages);
         }
     }
@@ -7686,7 +7686,7 @@ public sealed class EpisodeTwoStartSession
             var staged = CloneWorld(world);
             var items = new ItemStore(staged, image);
             var result = EpisodeTwoFloorPickupActions.TakeToFreeHand(staged, items, image);
-            world = WithPickupRecords(result.World, items);
+            world = WithRetainedMapRecords(result.World, items);
             return new(ReadState(), result.Messages);
         }
     }
@@ -9175,6 +9175,9 @@ public sealed class EpisodeTwoStartSession
                 world = stagedWorld with { Player = stagedWorld.Player with { Items = items.Records.Where(pair => !pendingObjects.Contains(pair.Key)).ToDictionary(pair => pair.Key, pair => pair.Value) } };
                 return new(ReadState(), overdrawMessages.Concat(["Command Pending: Magic Spell..."]).ToArray());
             }
+            bool dungeonResistance = index is 21 or 22 && Word(data, 0x96) == 13 && data[0x4fce] == 0;
+            if (dungeonResistance && generatedFloorNextHandle is ushort resistanceNext)
+                items.RestoreNextHandle(resistanceNext);
             bool dungeonHealing = index is 0 or 14 or 27 or 30 && Word(data, 0x96) >= 3 && data[0x4fce] != 4;
             if (data[0x4FCE] == 4)
             {
@@ -9189,7 +9192,7 @@ public sealed class EpisodeTwoStartSession
                     !EpisodeTwoLevelTwoRecovery.TryRunClockOnlyDefaultActors(image, data, ReadScheduledActors(data, items)))
                     throw new NotSupportedException("C2 fatal spell overdraw requires inactive, non-waking default-dispatch creatures.");
             }
-            else if (!dungeonHealing)
+            else if (!dungeonHealing && !dungeonResistance)
             {
                 AdvanceCalendar(data, checked((ushort)castingTime));
                 if (!startLevelWithoutRoster &&
@@ -9282,14 +9285,15 @@ public sealed class EpisodeTwoStartSession
             else
                 EpisodeTwoItemUseRules.ApplyLevitationSpell(data, Word(data, 0x4E0A));
 
-            // CASTLE2 applies healing before the scheduled responses, including lethal attacks.
-            if (dungeonHealing)
+            // Apply the spell before scheduled responses, including lethal attacks.
+            if (dungeonHealing || dungeonResistance)
             {
-                if (generatedFloorNextHandle is ushort nextHandle) items.RestoreNextHandle(nextHandle);
-                overdrawMessages.Add("You feel healthier!");
+                if (dungeonHealing && generatedFloorNextHandle is ushort nextHandle) items.RestoreNextHandle(nextHandle);
+                overdrawMessages.Add(dungeonHealing ? "You feel healthier!" :
+                    resistanceMessage ?? throw new InvalidDataException("Missing C2 resistance spell message."));
                 ushort elapsed = checked((ushort)castingTime);
                 AdvanceDungeonAction(stagedWorld, items, elapsed, overdrawMessages);
-                world = CommitItemStore(stagedWorld, items);
+                world = dungeonResistance ? WithRetainedMapRecords(stagedWorld, items) : CommitItemStore(stagedWorld, items);
                 if (generatedFloorNextHandle is not null) generatedFloorNextHandle = items.NextHandle;
                 return new(ReadState(), overdrawMessages.ToArray());
             }
@@ -10494,6 +10498,12 @@ public sealed class EpisodeTwoStartSession
             Word(data, 0x4A22) == 0 && Word(data, 0x4A24) == 0 && Word(data, 0x4A26) == 0;
         if (current == 0 && Word(data, 0x4DEC) == 0 && noResistanceCounters) return true;
         if (Word(data, 0x4DEC) != 0) return false;
+        if (index is 21 or 22 && currentType is 38 or 39 && current != 0 &&
+            Word(data, 0x96) == 13 && data[0x4fce] == 0 &&
+            Word(data, 0x4f22) == ushort.MaxValue && Word(data, 0x4f24) == 0 && Word(data, 0x4f26) == 0 &&
+            Word(data, 0x4a1e) == 0 && Word(data, 0x4a20) == 0 && Word(data, 0x4a22) == 0)
+            return Word(data, 0x4a24) == (currentType == 38 ? 1 : 0) &&
+                Word(data, 0x4a26) == (currentType == 39 ? 1 : 0);
         bool onlyFireCounter = Word(data, 0x4A1E) == 1 && Word(data, 0x4A20) == 0 &&
             Word(data, 0x4A22) == 0 && Word(data, 0x4A24) == 0 && Word(data, 0x4A26) == 0;
         bool matchingCurrent = index == 18 && current != 0 && currentType == 35 && onlyFireCounter;

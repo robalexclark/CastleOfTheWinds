@@ -2076,3 +2076,24 @@ downloaded the surviving save and reopened it in a fresh process.
 Its SHA-256 matched the API export at
 `94e60cfdd8e7a01d416d49c5d7d9c1de035f444a51c6fc0ebaf16481200a26e9`.
 The corridor ends to the south. This does not establish a path onward.
+
+## Level 13 resistance spells with active creatures
+
+Casting Resist Acid at (10,38) previously returned HTTP 409. CASTLE2
+applies the effect first, then the White Wolf freezes the character
+at tick 14751 for a fatal −7 HP. Resist Fear after two northward moves
+leaves 2 HP at tick 14801. The next move north still hits lethal fire.
+
+Three steps south, all four ordered pairs of Resist Acid and Resist
+Fear survive. Each cast takes 50 ticks and adds 2 mana, including
+above the displayed maximum. The original loader checks both counters,
+the current effect and the queued effect after save and C# restart.
+This covers two concurrent effects on fresh Level 13. More stacking
+and other floors remain outside this check.
+
+Firefox 162 cast Fear then Acid, downloaded the save at (10,41)
+with 2 HP, 9/5 mana and the scroll, and reopened it in a fresh process.
+CASTLE2 verified SHA-256
+`a5fc559e93724b02ffb784f67d14f509765ffabe029485008067bc93f88fd4d3`.
+The preceding Level 12 save also links (27,54) to the second Level 13
+entrance. Reaching that staircase remains unverified.
