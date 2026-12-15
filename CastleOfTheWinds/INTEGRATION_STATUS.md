@@ -51,8 +51,12 @@ rules allowed all 60 to enter the floor. Seven layouts have regression
 checks. These are C# transition checks. Packaged Firefox saved and
 reloaded the early heal at the stairs and reached Level 25 at (62,49),
 tick 31626 with full health. CASTLE2 loaded that browser download and
-matched C# for southwest and seven west steps. The next west step stops
-on the species 76 turn at (53,48).
+matched C# through the west corridor, pool and Wizard pursuit. The direct
+approach ends at 0 HP from an Air Elemental. Healing at (28,57) instead
+reaches the stairs at (33,58) after 83 commands. All 60 fixed-clock
+C# descents entered Level 26 after extending inactive Wizard and Cave
+Bear arrival handling. Packaged Firefox descended, downloaded and reloaded
+at (55,36), tick 33751 with 18/18 HP and 0/9 mana.
 
 The Level 19–26 downloads came from successive builds. The native comparisons
 cover the recorded floor commands. Fixed-clock descent tests use separate

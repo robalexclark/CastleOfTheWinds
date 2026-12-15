@@ -44,10 +44,14 @@ def run(package, folder, saved=None):
                 wait_for(lambda: browser.script("return !document.querySelector('#viewport').hidden"), 'Render saved floor')
                 message = browser.script("return document.querySelector('#message').textContent")
                 assert message == f'Loaded {path.name}.', message
-                if expected in ('alt15', 'fall18', 'stairs18', 'stairs19', 'fall22', 'stairs23', 'safe23', 'east24', 'stairs25', 'east26', 'stairs26', 'door27', 'east27', 'dog5', 'trained6', 'cursed6', 'batfight6', 'brace6', 'trained7', 'trained8', 'trained9', 'trained10', 'wizard10', 'trained11', 'trained12', 'trained13', 'trainedFall13', 'wight16', 'trained17', 'trained18', 'trained19', 'trained20', 'trained21', 'trained22', 'trained23', 'trained24', 'trained25', 'trained26', 'heal24', 'healed25'):
+                if expected in ('alt15', 'fall18', 'stairs18', 'stairs19', 'fall22', 'stairs23', 'safe23', 'east24', 'stairs25', 'east26', 'stairs26', 'door27', 'east27', 'dog5', 'trained6', 'cursed6', 'batfight6', 'brace6', 'trained7', 'trained8', 'trained9', 'trained10', 'wizard10', 'trained11', 'trained12', 'trained13', 'trainedFall13', 'wight16', 'trained17', 'trained18', 'trained19', 'trained20', 'trained21', 'trained22', 'trained23', 'trained24', 'trained25', 'trained26', 'heal24', 'healed25', 'healed26'):
                     if expected == 'brace6':
                         actions = (7, 8, 8)
                         level, tick = 'Level 6', 'Clock 8626'
+                    elif expected == 'healed26':
+                        actions = (6,) + (7,) * 47 + tuple(map(int, '667755555')) + (3,) * 18
+                        actions += ('h', 3, 2, 2, 3, 4, 5, 5, 10)
+                        level, tick = 'Level 26', 'Clock 33751'
                     elif expected == 'trained26':
                         actions = (2, 1, 1, 8, 1, 8, 10)
                         level, tick = 'Level 26', 'Clock 31751'
@@ -186,8 +190,8 @@ def run(package, folder, saved=None):
                         state = visible_state(browser)
                         gear, hp = ('Bracers: Enchanted Bracers of Defense', 17) if expected == 'brace6' else ('Armor: Cursed Suit of Studded Leather Armor', 18)
                         assert gear in state['equipment'] and state['health'] == f'Health {hp}/18' and state['bag'] == 'Empty', state
-                    elif expected in ('trained6', 'trained7', 'trained8', 'trained9', 'trained10', 'wizard10', 'trained11', 'trained12', 'trained13', 'trainedFall13', 'wight16', 'trained17', 'trained18', 'trained19', 'trained20', 'trained21', 'trained22', 'trained23', 'trained24', 'trained25', 'trained26', 'heal24', 'healed25'):
-                        if expected in ('trained7', 'trained8', 'trained9', 'trained10', 'wizard10', 'trained11', 'trained12', 'trained13', 'trainedFall13', 'wight16', 'trained17', 'trained18', 'trained19', 'trained20', 'trained21', 'trained22', 'trained23', 'trained24', 'trained25', 'trained26', 'heal24', 'healed25'):
+                    elif expected in ('trained6', 'trained7', 'trained8', 'trained9', 'trained10', 'wizard10', 'trained11', 'trained12', 'trained13', 'trainedFall13', 'wight16', 'trained17', 'trained18', 'trained19', 'trained20', 'trained21', 'trained22', 'trained23', 'trained24', 'trained25', 'trained26', 'heal24', 'healed25', 'healed26'):
+                        if expected in ('trained7', 'trained8', 'trained9', 'trained10', 'wizard10', 'trained11', 'trained12', 'trained13', 'trainedFall13', 'wight16', 'trained17', 'trained18', 'trained19', 'trained20', 'trained21', 'trained22', 'trained23', 'trained24', 'trained25', 'trained26', 'heal24', 'healed25', 'healed26'):
                             assert 'Enchanted Bracers of Defense' in state['equipment'], state
                         if expected == 'wight16':
                             assert (state['position'], state['health']) == ('Column 52, row 55', 'Health 8/16'), state

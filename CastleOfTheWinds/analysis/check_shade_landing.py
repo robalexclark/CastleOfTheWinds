@@ -815,7 +815,14 @@ def check_deep_arrivals():
                                  (17, 39, 14), (21, 19, 33), (38, 18, 42)):
                 check_trained_descent(healed, second, (25, x, y, 31626), (18, 1))
     healed25 = gzip.decompress((fixtures / "shade-healed25.sav.gz").read_bytes())
-    replay_turns(healed25, check_native_floor(healed25, "--check-shade-healed25")["turns"])
+    direct = check_native_floor(healed25, "--check-shade-healed25")["turns"]
+    assert direct[-1]["health"] == 0 and direct[-1]["messages"] == ["The Air Elemental buffets you!"]
+    replay_turns(healed25, direct)
+    passage = check_native_floor(healed25, "--check-shade-stairs25-heal")["turns"]
+    assert (passage[-1]["x"], passage[-1]["y"], passage[-1]["clock"]) == (33, 58, 33726)
+    stairs = replay_turns(healed25, passage)
+    for second, x, y in ((0, 12, 38), (17, 39, 49), (28, 1, 5)):
+        check_trained_descent(stairs, second, (26, x, y, 33751), (18, 0))
     trained25 = gzip.decompress((fixtures / "shade-trained25.sav.gz").read_bytes())
     devils25 = check_native_floor(trained25, "--check-shade-trained25")["turns"]
     assert [turn["health"] for turn in devils25] == [10, 2, -11]
