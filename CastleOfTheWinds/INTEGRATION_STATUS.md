@@ -10,7 +10,7 @@ coverage; its counts are not a percentage completion estimate for the game.
 | --- | --- | --- |
 | Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
 | Episode II import | Prepared native page 15 import through Level 23 and restart | Level 23 traversal onward and deep imported saves |
-| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 15 via the western Level 14 stairs, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
+| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 18 via a Level 15 trapdoor, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Self-contained Linux x64 preview, both episodes in Firefox with searchable offline help | Complete campaign validation |
 
@@ -2262,3 +2262,19 @@ while worn and
 `dcd9f0d7c7fa1a4ba2d878ba7f15c04adee49b0bd78b86253d9dd70276994fe8`
 after removal. These are save checks. The armor did not prevent
 either dragon death on the direct routes after returning downstairs.
+
+### Fresh Episode II alternate stair and trapdoor
+
+From the worn armor download, the other Level 14 stair returns to the
+cached Level 15 at (20,59). The 38 moves to the trapdoor at (53,45)
+now agree with CASTLE2 on position, clock, health, messages, map and RNG
+at every step. Matching the native harness DOS clock gives Level 18
+at (24,2) on tick 27001. The loader accepts a gap of up to two floors
+only with a triggered random trapdoor on the preceding floor.
+
+The Linux x64 Firefox preview timed out once during the fall route.
+A traced retry from the same Level 15 download with the live clock
+landed at (56,4). A new process reloaded the Level 18 download
+`30ff861f5fd8aad044d034b8a51aff30bdf715225ba586a61c53addc25c82e29`
+with 11/11 HP, 3/5 mana, scroll, armor and amulet intact. This is
+checkpoint evidence. The full browser campaign remains open.

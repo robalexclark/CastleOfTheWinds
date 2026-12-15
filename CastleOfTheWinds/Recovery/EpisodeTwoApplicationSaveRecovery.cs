@@ -133,17 +133,34 @@ internal static class EpisodeTwoApplicationSaveRecovery
         Dictionary<byte, byte[]> objects;
         Dictionary<byte, ushort> objectHandles;
         bool HasCache(int level) => savedLevelCaches.ContainsKey(Word(data, 0x3d9c + level * 36));
-        // Starting with the descent from 12, all visited floors except the active
-        // one have a cache. An ascent must not leave holes in that sequence.
-        int deepest = 12 + savedLevelCaches.Count;
+        bool ValidDeepCaches()
+        {
+            int previous = 11;
+            for (int level = 12; level <= 27; level++)
+            {
+                if (level != activeLevel && !HasCache(level)) continue;
+                if (level > previous + 1)
+                {
+                    // Only a triggered random trapdoor can skip one or two unvisited floors.
+                    if (previous == 11 || level > previous + 3) return false;
+                    byte[] source = previous == activeLevel ? cache : savedLevelCaches[Word(data, 0x3d9c + previous * 36)];
+                    ushort handle = 1;
+                    var floor = LevelStorage.Decode(source, _ => handle++, _ => { }, out int consumed);
+                    if (consumed != source.Length || !Enumerable.Range(0, floor.Map.Length / 3).Any(i =>
+                        floor.Map[i * 3] == 0x22 && floor.Objects.TryGetValue(floor.Map[i * 3 + 2], out var trap) &&
+                        trap.Length >= 5 && trap[4] == 0x8b)) return false;
+                }
+                previous = level;
+            }
+            return !Enumerable.Range(0, 12).Any(HasCache);
+        }
         if (fresh && (savedLevelCaches.Count != 0 || activeLevel >= 14) && !(activeLevel switch
             {
                 1 or 2 when HasCache(0) => savedLevelCaches.Count == 27 &&
                     Enumerable.Range(0, 28).All(level => level == activeLevel || HasCache(level)),
                 <= 11 => savedLevelCaches.Count <= 27 - activeLevel &&
                     Enumerable.Range(activeLevel + 1, savedLevelCaches.Count).All(HasCache),
-                >= 12 and <= 27 => activeLevel <= deepest && deepest <= 27 &&
-                    Enumerable.Range(12, deepest - 11).All(level => level == activeLevel || HasCache(level)),
+                >= 12 and <= 27 => ValidDeepCaches(),
                 _ => false
             }))
             throw new InvalidDataException("Unexpected inactive cache for a fresh Episode Two character.");

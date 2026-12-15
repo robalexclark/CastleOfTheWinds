@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from check_episode_two_staff_restart import check_native_floor
-from check_public_save_restart import request, start_server, stop_server
+from check_public_save_restart import TEST_NOW, request, start_server, stop_server
 
 
 def check_render_five():
@@ -482,6 +482,29 @@ def check_armor_return(saved):
         stop_server(process)
 
 
+    process, base = start_server()
+    try:
+        loaded = request(base, '/api/2/games/load', worn, 'application/octet-stream')
+        game = '/api/2/games/' + loaded['id']
+        for action in (*map(int, "3333333322233455555433333333333333333444"), 10):
+            request(base, game + '/scene')
+            request(base, game + '/move', {'action': action})
+        alternate = request(base, game + '/save', binary_response=True)
+    finally:
+        stop_server(process)
+    turns = check_native_floor(alternate, '--check-shade-fall15')['turns']
+    assert turns[-1]['nativeLevel'] == 18 and turns[-1]['messages'] == ['You fall through a trap door!']
+    # Match the DOS clock in check_episode_two_new_player for generation on landing.
+    landing = replay_turns(alternate, turns, clock='2026-10-23T10:20:30+00:00')
+    process, base = start_server()
+    try:
+        state = request(base, '/api/2/games/load', landing, 'application/octet-stream')['state']
+        assert (state['level'], state['x'], state['y'], state['clock'], state['health']) == (18, 24, 2, 27001, 11)
+        assert state['equipment'][0]['name'] == armor['name']
+    finally:
+        stop_server(process)
+
+
 def check_white_dragons(saved):
     for route, age, hp, tick in (("north15", "Old", -6, 24851), ("east15", "Young", 0, 25301)):
         turns = check_native_floor(saved, "--check-shade-" + route)["turns"]
@@ -794,8 +817,8 @@ def check_southeast_turns():
         replay_turns(saved, turns, hidden_row={'hiddenstep': 12, 'hiddenwest': 13}.get(case))
 
 
-def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, scene_checks=None, check_marker=False):
-    process, base = start_server()
+def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, scene_checks=None, check_marker=False, clock=TEST_NOW):
+    process, base = start_server(clock)
     try:
         loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
         game = '/api/2/games/' + loaded['id']

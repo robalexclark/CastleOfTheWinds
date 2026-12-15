@@ -5060,6 +5060,9 @@ public sealed class EpisodeTwoStartSession
              currentLevel is >= 12 and <= 26 && destinationLevel == currentLevel + 1 && destinationEntry is 0 or 1 ||
              currentLevel is >= 13 and <= 27 && destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 &&
              generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + destinationLevel * 36)));
+        separateFloors |= !stairTransition && destinationEntry is null && data[0x4fce] == 0 &&
+            currentLevel is >= 12 and <= 26 && destinationLevel > currentLevel && destinationLevel <= 27 &&
+            Word(data, 0x3d9c + destinationLevel * 36) == 0;
         bool freshReturn = stairTransition && data[0x4fce] == 0 && currentLevel is 4 or 5 or 6 or 9 or 10 &&
             destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 && Word(data, 0x3d9c + destinationLevel * 36) == 0;
         if ((data[0x4fce] != 1 && Word(data, 0x0096) != 2 && !capturedAlternateSeedStairEntry &&
