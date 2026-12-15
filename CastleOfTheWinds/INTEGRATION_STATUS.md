@@ -2155,4 +2155,7 @@ SHA-256 `ddbe4cfd670bce59b8b6fc40eaa76a2dc7f6e252a58a0f24b9bf87acb6b8220a`.
 The original loader accepted both downloads. A new packaged process
 restored the landing with 2 HP, 3 mana and the scroll. The separate
 fixed-clock descent reached (50,15). These are checkpoint tests.
-Moving east from the live landing still returns HTTP 409.
+Moving east from the live landing previously returned HTTP 409.
+The fresh Level 14 fire glyph at (37,25) now matches CASTLE2.
+At tick 17276 the character dies with −4 HP. Searching first remains
+unverified because the C# search interrupts sooner in the current comparison.

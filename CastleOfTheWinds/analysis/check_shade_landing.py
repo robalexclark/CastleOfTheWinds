@@ -392,6 +392,13 @@ def check_scroll_descent():
             stop_server(process)
 
 
+def check_east_fourteen(saved):
+    turns = check_native_floor(saved, "--check-shade-east14")["turns"]
+    assert turns[0]["messages"] == ["You trigger a hidden glyph!", "You are hit by Fire!"]
+    assert turns[0]["health"] == -4
+    replay_turns(saved, turns)
+
+
 def check_south_stairs():
     check_scroll_descent()
     check_east_eleven()
@@ -487,6 +494,7 @@ def check_south_stairs():
     print(check_native_floor(fixture("live12"), "--check-shade-live12"))
     print(check_native_floor(fixture("live13"), "--check-shade-live13"))
     print(check_native_floor(fixture("live14"), "--check-shade-live14"))
+    check_east_fourteen(fixture("live14"))
     check_west_twelve(fixture("live12"))
     check_north_thirteen(fixture("live13"))
     check_resistance_thirteen(fixture("live13"))
