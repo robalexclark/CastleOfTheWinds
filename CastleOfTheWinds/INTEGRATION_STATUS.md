@@ -2436,3 +2436,14 @@ Continuing east in the original dispatcher burns the character for
 8 HP and the next attack is fatal. The C# targeted Spiked Devil
 turn and a surviving route remain open. This checkpoint is separate
 from the completed gate at d4b27d02.
+
+### Level 26 Spiked Devil
+
+From the eastern checkpoint, three east actions in a separate process
+match CASTLE2 at ticks 29751, 29776 and 29826. The Spiked Devil checks
+its adjacent burn at 1078:25e7 before the gate roll at 1078:265e.
+The burn descriptor is 04 02 00 61. The original and C# agree on
+health 11, 3 and -28, the combat messages and all three map hashes.
+Packaged Firefox also displayed the death cause and focused New Character.
+The gate summon success branch was not exercised here. The unchanged
+checkpoint remains available for route work.

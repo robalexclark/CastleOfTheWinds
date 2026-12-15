@@ -139,6 +139,7 @@ internal static class EpisodeTwoPlayerAttackTextRecovery
         if (image.Sha256 != SourceHash || species is not (2 or 3 or 5 or 8 or 12 or 13 or 15 or 16 or 19 or 20 or 21 or 22 or 23 or 24 or 29 or 30 or 31 or 35 or 36 or 37 or 39 or 43 or 44 or 45 or 47 or 48 or 50 or 51 or 52 or 53 or 57 or 65 or 66 or 73 or 79 or 82 or 83 or 93 or 97 or 100 or 104 or 106 or 109 or 111 or 112 or 113 or 114 or 115 or 119 or 121 or 127 or 131 or 132) &&
             !EpisodeTwoGeneratedPlayerMeleeActions.IsEerieGhost(actor) &&
             !(species == 77 && EpisodeTwoGeneratedPlayerMeleeActions.IsTunnelWight(actor)) &&
+            !EpisodeTwoGeneratedPlayerMeleeActions.SupportsSpikedDevil(26, actor) &&
             !EpisodeTwoGeneratedPlayerMeleeActions.SupportsIceDevil(actor) &&
             !levelFiveYoungAdultGreenDragon && !levelEightWizard && !levelFourteenThief && !levelThreeCarrionCreeper &&
             !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider && !levelThreeAnimatedWoodenStatue && !levelThreeGiantBat && !levelFourGiantBat &&

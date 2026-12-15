@@ -3686,6 +3686,7 @@ public sealed class EpisodeTwoStartSession
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsReturningHornedDevil(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsNecromancer(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFireGiant(Word(data, 0x96), targetRecord) ||
+                    data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsSpikedDevil(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshDeepDragon(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssWraith(Word(data, 0x96), targetRecord) ||
@@ -5292,7 +5293,7 @@ public sealed class EpisodeTwoStartSession
                 coldStartConnector && Word(data, 0x96) == 15 ||
                 data[0x4fce] is 0 or 1 && Word(data, 0x96) is 11 or 13 || data[0x4fce] == 1 && Word(data, 0x96) is 17 or 21);
             bool species118Turn = defaultSpecies118 && (Word(actor, 24) == ushort.MaxValue ||
-                Word(data, 0x96) == 17 && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64);
+                Word(data, 0x96) is 17 or 26 && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64);
             if (frostGiantOrElemental && due >= now) continue;
             if (actor[1] == 1 && (allowCapturedLevelFourteenFrontier ||
                     Word(data, 0x96) == 10 && data[0x4fce] is 0 or 1 && IsGeneratedSneakThief(actor) ||
@@ -7272,20 +7273,21 @@ public sealed class EpisodeTwoStartSession
             Delay();
             due = ItemStore.Read32(actor, 14);
         }
-        // Segment 16 at 2e29 and 2e92 checks the adjacent attack before the one-use summon.
+        // Segment 16 at 25e7 and 2e29 checks the adjacent burn before the one-use summon.
+        bool spikedDevil = EpisodeTwoGeneratedPlayerMeleeActions.SupportsSpikedDevil(Word(data, 0x96), actor);
         if (due < now && data[0x4fce] == 0 &&
-            EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), actor))
+            (spikedDevil || EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), actor)))
         {
             actor[26] = 0;
             if (handlerDistance == 1 && Next(100) < 20)
             {
-                EpisodeTwoCreatureAttackActions.RunDescriptor(data, actor, image, messages, [6, 2, 0, 0x61]);
+                EpisodeTwoCreatureAttackActions.RunDescriptor(data, actor, image, messages, spikedDevil ? [4, 2, 0, 0x61] : [6, 2, 0, 0x61]);
                 return true;
             }
             if (Word(actor, 30) == 0 && seesPlayerAtHandlerEntry && (actor[10] & 0x80) != 0 && Next(100) < 10)
             {
                 ItemStore.Put(actor, 30, 1);
-                if (Next(100) < 70)
+                if (Next(100) < (spikedDevil ? 30 : 70))
                 {
                     SummonDevil(data, stagedWorld, items, actor, handlerOrigin, now, messages);
                     ItemStore.Put32(actor, 14, now);

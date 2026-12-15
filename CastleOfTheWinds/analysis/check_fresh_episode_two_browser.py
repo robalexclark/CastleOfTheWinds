@@ -284,6 +284,20 @@ def run(package, folder, saved=None):
                     assert state['level'] == 'Level 9', state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
+                if expected == 'devil26':
+                    for tick in (29751, 29776, 29826):
+                        browser.click('css selector', '[data-action="3"]')
+                        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}', 'Level 26 corridor')
+                        message = browser.script("return document.querySelector('#message').textContent")
+                        if tick == 29776:
+                            assert message == 'The Spiked Devil burns you!', message
+                            assert visible_state(browser)['health'] == 'Health 3/11'
+                    assert message.splitlines() == [
+                        'You missed the Spiked Devil!', 'The Spiked Devil lashes you!',
+                        'The Spiked Devil attacks you 2 times and claws you 1 time!', 'Killed by a Spiked Devil'], message
+                    assert browser.script("return document.activeElement.id === 'new-character'")
+                    print('PASS Level 26 Firefox Spiked Devil encounter')
+                    return
                 if expected == 'bat8':
                     for action in map(int, '3333455555'):
                         browser.click('css selector', f'[data-action="{action}"]')
