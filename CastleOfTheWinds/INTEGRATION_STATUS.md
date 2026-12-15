@@ -2525,3 +2525,12 @@ with 11/11 HP and 3/5 mana at tick 30651. SHA-256
 `2e2443dbc55606bf19b951cc1f358917e959e22011f3f15d238c8e133d38e012`.
 This proves a checkpoint segment. The throne encounter and return
 with the Helm remain open for this character.
+
+### Fresh Level 27 south passage
+
+From the Firefox arrival above, CASTLE2 and Release agree on six moves,
+the pit at (4,35), Search and the blocked move south. The distant Ice Devil
+can wander during Search. The full 600 ticks restore one HP. Packaged
+Firefox saved and restarted at (4,38), tick 31401, 6/11 HP and 3/5 mana.
+SHA-256 `6c0e091417481bd143a10025526efe01df22307d74d84aeb2330639c81b54789`.
+The secret door remained hidden. This diagnostic branch proves no ending.

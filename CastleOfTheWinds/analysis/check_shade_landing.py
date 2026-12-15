@@ -643,6 +643,8 @@ def check_deep_arrivals():
     live25 = gzip.decompress((fixtures / "shade-live25.sav.gz").read_bytes())
     stairs25 = replay_turns(live25, check_native_floor(live25, "--check-shade-stairs25")["turns"])
     live26 = gzip.decompress((fixtures / "shade-live26.sav.gz").read_bytes())
+    live27 = gzip.decompress((fixtures / "shade-live27.sav.gz").read_bytes())
+    replay_turns(live27, check_native_floor(live27, "--check-shade-door27")["turns"])
     check_deep_pickups(live26)
     stairs26 = replay_turns(live26, check_native_floor(live26, "--check-shade-stairs26")["turns"])
     east26 = replay_turns(live26, check_native_floor(live26, "--check-shade-east26")["turns"])
