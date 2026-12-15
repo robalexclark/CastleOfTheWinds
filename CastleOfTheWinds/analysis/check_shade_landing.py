@@ -99,6 +99,10 @@ def check_south_stairs():
     assert (turns[-1]["clock"], turns[-1]["health"]) == (10676, -3)
     replay_turns(saved, turns)
 
+    turns = check_native_floor(saved, "--check-shade-bandit10")["turns"]
+    assert [(t["clock"], t["health"]) for t in turns[-3:]] == [(10901, 4), (11001, 4), (11051, 0)]
+    replay_turns(saved, turns, scene_check=(10601, "555560948ae1b6b77f09405f3119ad441e35e784638dfc0f56143ccfb35e7282"))
+
     lizard = fixture("lizard10")
     turns = check_native_floor(lizard, "--check-shade-lizard10")["turns"]
     assert [(t["clock"], t["health"]) for t in turns] == [(10776, 2), (10826, 0)]
@@ -244,7 +248,7 @@ def check_southeast_turns():
         replay_turns(saved, turns, hidden_row={'hiddenstep': 12, 'hiddenwest': 13}.get(case))
 
 
-def replay_turns(saved, turns, hidden_row=None, *, death_scene=None):
+def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, scene_check=None):
     process, base = start_server()
     try:
         loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
@@ -265,8 +269,12 @@ def replay_turns(saved, turns, hidden_row=None, *, death_scene=None):
                     draws = [[op[key] for key in fields] for op in frame]
                     assert hashlib.sha256(json.dumps(draws, separators=(',', ':')).encode()).hexdigest() == death_scene
                 break
-            if turn is turns[-1]:
+            if turn is turns[-1] or scene_check and turn['clock'] == scene_check[0]:
                 frame = request(base, game + '/scene')['operations']
+                if scene_check and turn['clock'] == scene_check[0]:
+                    fields = ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'mirrored', 'patternOriginX', 'patternOriginY')
+                    draws = [[op[key] for key in fields] for op in frame]
+                    assert hashlib.sha256(json.dumps(draws, separators=(',', ':')).encode()).hexdigest() == scene_check[1]
                 if hidden_row is not None:
                     # Native 1088:03e0 mirrors icon 317 on a blank white backing.
                     assert [(d['kind'], d['resourceId'], d['mirrored']) for d in frame

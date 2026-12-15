@@ -1852,3 +1852,18 @@ through all nine inputs. The Rat-Man avoids the attack and misses, the
 Giant Bat bites and the Smirking Sneak Thief hits twice, killing the
 character at -1 HP at tick 11001. The regression includes the map,
 messages and surviving RNG from the recorded Firefox save.
+
+### Level 10 southern Search
+
+From the fixed-clock Slime landing, four southeast, four south, four
+southwest, five south and three southeast steps reach (30,48) at 4 HP.
+The scene at tick 10601 now draws the mirrored actor on terrain 3 at
+(48,36). All 1,571 operations match CASTLE2's painter on the managed state.
+A blocked Manticore clears its remembered target row. Distant movement
+alone no longer interrupts fresh Level 10 Search. The first Search lasts
+100 ticks until the Bandit is adjacent. The next ends at tick 11051 with
+0 HP. The regression compares the 22 turns against CASTLE2 with saved
+random state and roster order aligned. The secret door remains undiscovered.
+
+An earlier southeast turn exposes a separate refusal at (30,44).
+CASTLE2 steps onto terrain 1 with flags 0x37 and retains the map link.

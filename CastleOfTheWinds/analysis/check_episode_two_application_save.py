@@ -56,6 +56,7 @@ SHADE_POTIONS = {
     "--check-shade-healstair4": ((4, 8, 40, 7, 3101, 16), {(40, 6), (42, 6), (40, 7)}),
 }
 SHADE_TURNS = {
+    "--check-shade-bandit10": (4,) * 4 + (5,) * 4 + (6,) * 4 + (5,) * 5 + (4,) * 3 + (42, 42),
     "--check-shade-rat10": (6,) + (7,) * 5 + (1, 6, 7),
     "--check-shade-thief10": (6,) + (7,) * 7,
     "--check-shade-lizard10": (7, 7),
@@ -98,6 +99,7 @@ SHADE_SIX = {
     "--check-shade-north7": (7, 3, 18, 4, 4651, 43),
     "--check-shade-north8": (8, 10, 55, 1, 4701, 46),
     **dict.fromkeys(SHADE_TURNS, (6, 2, 18, 3, 3176, 32)),
+    "--check-shade-bandit10": (10, 28, 27, 8, 10401, 73),
     "--check-shade-rat10": (10, 21, 27, 7, 10726, 73),
     "--check-shade-thief10": (10, 21, 27, 7, 10726, 73),
     "--check-shade-lizard10": (10, 21, 27, 7, 10726, 73),
@@ -1625,7 +1627,7 @@ run_code = '''        if C2_WRITER_PROBE:
                                     (29, 22), (25, 42), (30, 21), (20, 36), (27, 28), (35, 30), (28, 21),
                                     (29, 34), (51, 29), (29, 24), (30, 23), (29, 23), (29, 25), (30, 20)}
                             actions = SHADE_TURNS[FRESH_CASE]
-                        elif FRESH_CASE in ("--check-shade-acid10", "--check-shade-shadow10"):
+                        elif FRESH_CASE in ("--check-shade-acid10", "--check-shade-shadow10", "--check-shade-bandit10"):
                             # Seen actors from CASTLE2 1088:03e0 on the Level 10 Slime landing.
                             seen = {(50, 37), (26, 31), (33, 19), (30, 26), (26, 24), (27, 27), (27, 36),
                                     (26, 21), (27, 38), (26, 30), (55, 26), (27, 33), (18, 45), (32, 32),
