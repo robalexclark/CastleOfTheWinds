@@ -60,7 +60,43 @@ def check_six():
                 stop_server(process)
 
 
+def check_east_eleven():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-wolf11.sav.gz').read_bytes())
+    probe = check_native_floor(saved, '--check-shade-wolf11')
+    assert not probe['completed'] and probe['allocationRetries'] >= 100
+    for restart in (False, True):
+        process, base = start_server()
+        try:
+            loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
+            game = '/api/2/games/' + loaded['id']
+            request(base, game + '/scene')
+            if restart:
+                assert loaded['state']['map'] == state['map']
+                assert loaded['state']['clock'] == 11976
+                result = request(base, game + '/move', {'action': 3})
+                end = result['state']
+                assert (end['clock'], end['health'], end['deathReason']) == (12026, -2, 'Killed by a Giant Red Ant')
+                assert request(base, game + '/scene')['operations']
+                continue
+            for action in (2, 3):
+                result = request(base, game + '/move', {'action': action})
+                state = result['state']
+                request(base, game + '/scene')
+                if action == 2:
+                    assert state['clock'] == 11926
+                    cell = 3 * (40 * 64 + 37)
+                    assert base64.b64decode(state['map'])[cell:cell+3] == bytes([34, 23, 106])
+                    obj = next(o for o in state['objects'] if o['index'] == 106)
+                    assert base64.b64decode(obj['state']) == bytes.fromhex('e461000004000000')
+            assert result['message'].splitlines() == ['You missed the Giant Red Ant!', 'The Giant Red Ant missed you!']
+            saved = request(base, game + '/save', binary_response=True)
+            print(check_native_floor(saved, '--check-shade-ant11'))
+        finally:
+            stop_server(process)
+
+
 def check_south_stairs():
+    check_east_eleven()
     def fixture(name):
         return gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{name}.sav.gz').read_bytes())
 

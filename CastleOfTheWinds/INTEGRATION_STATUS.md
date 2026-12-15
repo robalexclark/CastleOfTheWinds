@@ -1954,3 +1954,23 @@ reopened its download. CASTLE2 loaded 79 actors from save SHA-256
 `2f6dd225220a42a646db80ff64cdfc4a45ebf80828ddaef051cfb95142e57987`.
 The stair graphic at (10,57) has no descriptor connection. The two
 recorded Level 12 links are at (59,46) and (26,25).
+
+### Eastern Level 11 allocation stall and Giant Red Ant
+
+The (10,57) Firefox download is stored as `shade-wolf11.sav.gz`.
+After loading it in CASTLE2 and moving northeast, the original turn
+exhausted 30 million emulated instructions. A separate bounded trace
+at 1078:3c69 recorded 202 visits in 500,000 instructions with the same
+last 100 stack samples at (37,40). Slot 106 holds species 105 and a
+trap. All 255 slots are occupied. The original loader succeeds, but
+there is no completed native turn to compare after this point.
+
+The port advances the blocked actor's deadline and keeps the shared
+trap and actor together. The regression checks both links. The player
+can move to (11,56), exchange misses with the Giant Red Ant and save
+at tick 11976. CASTLE2 loaded 79 actors from SHA-256
+`3edce08761f214c3b0254f945d3a8bc167099b74080dd53ae9cf87d84d99e7da`.
+Fresh Level 11 melee now uses the existing monthly creature health
+callback. After restart, another attack crosses tick 12000 and ends
+at -2 HP at 12026, as in uninterrupted C# play. A separate detour
+reaches (26,59) before a lethal White Wolf bite at (27,59).

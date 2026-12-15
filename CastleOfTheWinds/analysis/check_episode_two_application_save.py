@@ -65,6 +65,7 @@ SHADE_TURNS = {
     "--check-shade-thief10": (6,) + (7,) * 7,
     "--check-shade-lizard10": (7, 7),
     "--check-shade-acid10": (5, 5),
+    "--check-shade-wolf11": (2,),
     "--check-shade-east11": (4, 3, 3, 4, 3, 3),
     "--check-shade-live11": (1, 1, 1, 1),
     "--check-shade-stair11": tuple(map(int, "444455556666444444443333447677737777373752737516886")),
@@ -119,6 +120,8 @@ SHADE_SIX = {
     "--check-shade-room11": (11, 2, 18, 5, 11751, 85),
     "--check-shade-passage11": (11, 22, 17, 5, 11751, 81),
     "--check-shade-slime11": (11, 28, 28, 2, 11751, 81),
+    "--check-shade-ant11": (11, 56, 11, 5, 11976, 79),
+    "--check-shade-wolf11": (11, 57, 10, 5, 11901, 79),
     "--check-shade-east11": (11, 55, 4, 5, 11751, 79),
     "--check-shade-live11": (11, 55, 4, 5, 11751, 79),
     "--check-shade-mirror11": (11, 29, 21, 5, 11751, 80),
@@ -1687,6 +1690,10 @@ run_code = '''        if C2_WRITER_PROBE:
                         elif FRESH_CASE == "--check-shade-north5":
                             seen = SHADE_POTIONS["--check-shade-heal5"][1]
                             actions = SHADE_TURNS[FRESH_CASE]
+                        elif FRESH_CASE == "--check-shade-wolf11":
+                            # CASTLE2 1088:03e0 after the eastern passage download.
+                            seen = {(12, 56)}
+                            actions = SHADE_TURNS[FRESH_CASE]
                         elif FRESH_CASE in ("--check-shade-live11", "--check-shade-east11"):
                             # CASTLE2 1088:03e0 on the Level 11 Firefox download.
                             seen = {(4, 52)}
@@ -1714,6 +1721,21 @@ run_code = '''        if C2_WRITER_PROBE:
                             for reg, value in (("CS", segment >> 4), ("DS", data_selector),
                                                ("SS", data_selector), ("BP", 0xfc00), ("SP", 0xf800)):
                                 cpu.reg_write(namespace["UC_X86_REG_" + reg], value)
+                            if FRESH_CASE == "--check-shade-wolf11":
+                                # Only this original-game stall probe stops before a completed turn.
+                                retries = []
+                                def track_retry(cpu, address, size, user):
+                                    sp = cpu.reg_read(namespace["UC_X86_REG_SP"])
+                                    retries.append(bytes(cpu.mem_read(data_base + sp, 24)))
+                                site = segments[15]["address"] + 0x3c69
+                                cpu.hook_add(UC_HOOK_CODE, track_retry, begin=site, end=site)
+                                cpu.emu_start(segment + entry[1], data_base + 0xfff0, count=500000)
+                                assert cpu.reg_read(namespace["UC_X86_REG_CS"]) != data_selector
+                                assert len(retries) >= 100 and len(set(retries[-100:])) == 1
+                                assert struct.unpack_from("<HH", retries[-1], 8) == (37, 40)
+                                print(json.dumps(dict(sha256=hashlib.sha256(stream).hexdigest(),
+                                                      allocationRetries=len(retries), completed=False)))
+                                raise SystemExit(0)
                             cpu.emu_start(segment + entry[1], data_base + 0xfff0, count=30000000)
                             assert cpu.reg_read(namespace["UC_X86_REG_CS"]) == data_selector
                             assert cpu.reg_read(namespace["UC_X86_REG_IP"]) == 0xfff0
