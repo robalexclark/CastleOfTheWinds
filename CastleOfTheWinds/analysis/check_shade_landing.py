@@ -397,6 +397,11 @@ def check_east_fourteen(saved):
     assert turns[0]["messages"] == ["You trigger a hidden glyph!", "You are hit by Fire!"]
     assert turns[0]["health"] == -4
     replay_turns(saved, turns)
+    turns = check_native_floor(saved, "--check-shade-search14")["turns"]
+    assert turns[0]["messages"] == ["You find a trap!"] and turns[0]["clock"] == 17851
+    assert turns[4]["health"] == 2 and turns[4]["messages"] == ["You trigger a hidden glyph!", "You are hit by Fire!"]
+    assert (turns[-1]["x"], turns[-1]["health"], turns[-1]["clock"]) == (51, 3, 20051)
+    replay_turns(saved, turns)
 
 
 def check_south_stairs():

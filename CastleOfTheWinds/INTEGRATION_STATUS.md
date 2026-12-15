@@ -2157,5 +2157,11 @@ restored the landing with 2 HP, 3 mana and the scroll. The separate
 fixed-clock descent reached (50,15). These are checkpoint tests.
 Moving east from the live landing previously returned HTTP 409.
 The fresh Level 14 fire glyph at (37,25) now matches CASTLE2.
-At tick 17276 the character dies with −4 HP. Searching first remains
-unverified because the C# search interrupts sooner in the current comparison.
+At tick 17276 the character dies with −4 HP.
+
+On the same download, distant movement no longer interrupts Search on
+fresh Level 14. Nearby creatures and damaging ranged attacks still do.
+Four Searches and 15 eastward moves agree with CASTLE2 on messages,
+position, clock, HP, map and RNG. Search reveals the trap at tick 17851.
+The fire glyph leaves 2 HP and its spent tile now renders. The C# server
+reaches (51,25) at tick 20051 with 3 HP. This segment used the HTTP API.
