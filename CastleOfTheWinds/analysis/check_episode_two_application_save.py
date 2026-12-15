@@ -63,7 +63,9 @@ RESISTANCE_THIRTEEN = {
        for first in (21, 22) for second in (21, 22)},
     "--check-shade-fear13": (1, 1, 22),
 }
+WEST_TWELVE = {f"--check-shade-west12-{a}": (a,) for a in (6, 8)}
 SHADE_TURNS = {
+    **WEST_TWELVE,
     **RESISTANCE_THIRTEEN,
     **WRAITH_MOVES,
     "--check-shade-north13": (1,) * 3,
@@ -140,6 +142,7 @@ SHADE_SIX = {
     "--check-shade-slime11": (11, 28, 28, 2, 11751, 81),
     "--check-shade-acid11": (11, 53, 49, 2, 13501, 79),
     "--check-shade-link11": (11, 46, 59, 2, 13901, 79),
+    **dict.fromkeys(WEST_TWELVE, (12, 52, 32, 2, 14676, 82)),
     **dict.fromkeys(WRAITH_MOVES, (12, 34, 29, 2, 13926, 90)),
     "--check-shade-wraith12": (12, 34, 29, 2, 13926, 90),
     "--check-shade-scroll13": (13, 24, 45, 2, 14701, 14),
@@ -1731,7 +1734,7 @@ run_code = '''        if C2_WRITER_PROBE:
                         elif FRESH_CASE == "--check-shade-north5":
                             seen = SHADE_POTIONS["--check-shade-heal5"][1]
                             actions = SHADE_TURNS[FRESH_CASE]
-                        elif FRESH_CASE in RESISTANCE_THIRTEEN or FRESH_CASE in ("--check-shade-north13", "--check-shade-search13", "--check-shade-wolf13"):
+                        elif FRESH_CASE in WEST_TWELVE or FRESH_CASE in RESISTANCE_THIRTEEN or FRESH_CASE in ("--check-shade-north13", "--check-shade-search13", "--check-shade-wolf13"):
                             seen = set()
                             actions = SHADE_TURNS[FRESH_CASE]
                         elif FRESH_CASE in WRAITH_MOVES:
@@ -1778,7 +1781,7 @@ run_code = '''        if C2_WRITER_PROBE:
                             for reg, value in (("CS", segment >> 4), ("DS", data_selector),
                                                ("SS", data_selector), ("BP", 0xfc00), ("SP", 0xf800)):
                                 cpu.reg_write(namespace["UC_X86_REG_" + reg], value)
-                            if FRESH_CASE == "--check-shade-wolf11" or FRESH_CASE in WRAITH_MOVES and action in (1, 2, 4, 7):
+                            if FRESH_CASE in WEST_TWELVE or FRESH_CASE == "--check-shade-wolf11" or FRESH_CASE in WRAITH_MOVES and action in (1, 2, 4, 7):
                                 # Bound native stalls separately from completed turns.
                                 retries = []
                                 def track_retry(cpu, address, size, user):
@@ -1793,10 +1796,11 @@ run_code = '''        if C2_WRITER_PROBE:
                                     assert len(set(retries[-100:])) == 1
                                     assert struct.unpack_from("<HH", retries[-1], 8) == (37, 40)
                                 else:
-                                    origin = (27, 36) if action == 7 else (30, 52)
+                                    origin = (27, 47) if FRESH_CASE in WEST_TWELVE else (27, 36) if action == 7 else (30, 52)
                                     assert all(struct.unpack_from("<HH", sample, 8) == origin
                                                for sample in retries[-100:])
                                 print(json.dumps(dict(sha256=hashlib.sha256(stream).hexdigest(),
+                                                      messages=[text for _, text in namespace["status_calls"]],
                                                       allocationRetries=len(retries), completed=False)))
                                 raise SystemExit(0)
                             cpu.emu_start(segment + entry[1], data_base + 0xfff0, count=30000000)
@@ -2653,7 +2657,7 @@ exec(compile(source, str(source_path), "exec"), {
     "alternate_stair": alternate_stair,
     "SHADE_MELEE": SHADE_MELEE,
     "SHADE_SIX": SHADE_SIX,
-    "WRAITH_MOVES": WRAITH_MOVES, "RESISTANCE_THIRTEEN": RESISTANCE_THIRTEEN,
+    "WEST_TWELVE": WEST_TWELVE, "WRAITH_MOVES": WRAITH_MOVES, "RESISTANCE_THIRTEEN": RESISTANCE_THIRTEEN,
     "SAVED_RESISTANCE": SAVED_RESISTANCE,
     "SHADE_TURNS": SHADE_TURNS,
     "SHADE_POTIONS": SHADE_POTIONS,

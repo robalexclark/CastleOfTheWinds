@@ -95,6 +95,44 @@ def check_east_eleven():
             stop_server(process)
 
 
+def check_west_twelve(saved):
+    process, base = start_server()
+    try:
+        loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
+        game = '/api/2/games/' + loaded['id']
+        for action in map(int, "4565465435656677773737737776"):
+            request(base, game + '/scene')
+            state = request(base, game + '/move', {'action': action})['state']
+        assert (state['x'], state['y'], state['clock'], state['health']) == (32, 52, 14676, 2)
+        request(base, game + "/scene")
+        west = request(base, game + '/save', binary_response=True)
+        assert hashlib.sha256(west).hexdigest() == "d313ab68a987c63e0ee627ff32ec7c8e87b49efe4b1f19125d620f4c4ccc9e02"
+    finally:
+        stop_server(process)
+
+    for action, enemy in ((6, 'Giant Red Ant'), (8, 'White Wolf')):
+        native = check_native_floor(west, f'--check-shade-west12-{action}')
+        assert native['completed'] is False and native['allocationRetries'] >= 100
+        assert native['messages'] == [f'The {enemy} avoids your blow.']
+        process, base = start_server()
+        try:
+            loaded = request(base, '/api/2/games/load', west, 'application/octet-stream')
+            game = '/api/2/games/' + loaded['id']
+            request(base, game + '/scene')
+            result = request(base, game + '/move', {'action': action})
+            state = result['state']
+            assert result['message'].splitlines()[0] == native['messages'][0]
+            # CASTLE2 stalls here. Check the managed fallback independently.
+            assert (state['clock'], state['health'], state['deathReason']) == (14726, -5, 'Killed by a White Wolf')
+            for snapshot in (loaded['state'], state):
+                assert base64.b64decode(snapshot['map'])[3*(47*64+27)+2] == 137
+                shared = next(o for o in snapshot['objects'] if o['index'] == 137)
+                assert base64.b64decode(shared['state']) == bytes.fromhex('be62c06200000000')
+            assert request(base, game + '/scene')['operations']
+        finally:
+            stop_server(process)
+
+
 def check_wraith_landing(saved):
     # CASTLE2 stalls while trying to allocate a map record in four directions.
     # C# keeps both map links and advances the blocked actor's deadline.
@@ -369,6 +407,7 @@ def check_south_stairs():
     replay_turns(passage, turns)
     print(check_native_floor(fixture("live12"), "--check-shade-live12"))
     print(check_native_floor(fixture("live13"), "--check-shade-live13"))
+    check_west_twelve(fixture("live12"))
     check_north_thirteen(fixture("live13"))
     check_resistance_thirteen(fixture("live13"))
     check_create_scroll(fixture("live13"))

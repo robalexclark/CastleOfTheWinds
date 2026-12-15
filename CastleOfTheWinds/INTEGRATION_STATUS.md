@@ -2097,3 +2097,21 @@ CASTLE2 verified SHA-256
 `a5fc559e93724b02ffb784f67d14f509765ffabe029485008067bc93f88fd4d3`.
 The preceding Level 12 save also links (27,54) to the second Level 13
 entrance. Reaching that staircase remains unverified.
+
+## Western approach to the second Level 12 descent
+
+Starting from shade-live12, Firefox 162 on the self-contained Linux x64
+preview followed `4565465435656677773737737776` to (32,52) at tick 14676
+with 2 HP. The fresh-process reload and the API run with a final scene
+draw agree on the checkpoint. The download SHA-256 is
+`d313ab68a987c63e0ee627ff32ec7c8e87b49efe4b1f19125d620f4c4ccc9e02`.
+
+Northwest and southwest used to refuse melee against a White Wolf
+and a Giant Red Ant. Each now matches the original miss message.
+In both cases CASTLE2 did not return within 30 million instructions.
+A shorter 500,000-instruction probe recorded 216 allocation attempts
+at 1078:3c69 with the final 100 at (27,47). The C# fallback bounds
+retries, preserves both links in map object 137 and continues to a
+fatal White Wolf attack at tick 14726. Only the opening miss has
+native parity. Moving west instead also proved fatal. The stairs at
+(27,54) remain unreached.

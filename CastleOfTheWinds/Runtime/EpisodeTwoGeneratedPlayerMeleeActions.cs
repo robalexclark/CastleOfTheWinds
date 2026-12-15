@@ -106,7 +106,8 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor[34..] is [2, 0x28, 0, 0x52, 4, 0x2a, 0, 0x51, 4, 4, 0, 0x61];
 
     internal static bool SupportsFreshLevelTwelveOrThirteenMelee(ushort level, ReadOnlySpan<byte> actor) =>
-        level == 13 && IsWhiteWolf(actor) ||
+        level is 12 or 13 && IsWhiteWolf(actor) ||
+        level == 12 && IsGiantRedAnt(actor) ||
         actor.Length >= 38 && actor.Length == 34 + actor[18] * 4 &&
         (level == 12 || level == 13 && actor[1] == 115) &&
         (IsViper(actor) || IsGrayWolf(actor) || IsWildDog(actor) ||
