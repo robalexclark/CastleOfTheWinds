@@ -138,7 +138,7 @@ loss of its resistance, and reload with no stock.
 ### Imported market progression
 
 VerifyImportedMarket imports the prepared native page-15 fixture, visits
-the House of Magic and reloads in town and on Levels 1 through 4. It
+the House of Magic and reloads in town and on Levels 1 through 14. It
 checks the inventory graph across handle reassignment, the clock, map,
 attributes, mode and RNG. Imported saves with merchant data retain C2R1
 and the original mode. This distinguishes them from the legacy imported
@@ -147,11 +147,20 @@ merchant allocation. The generated cache loader clears slot zero because
 the cache contains no backing record for that old spare handle.
 
 At the diagnostic clock 1993-08-07 14:22:09 UTC the public route reached
-Level 4 at (36,42), tick 3475. A separate ten-shop route reloaded there
-at tick 4975. Packaged Firefox imports the prepared fixture and checks
+Level 14 at (6,1), tick 27600, with a reload after each descent. A separate
+ten-shop route reloaded on Level 4 at (36,42), tick 4975. The managed
+regression also checks a cached return from Level 5 to 4 and back.
+
+From Level 7 at (45,24), tick 9000, the original CASTLE2 door sequence
+ended at tick 10875 with 15 HP, 9 mana and RNG bytes bd964119. Both
+rendered and unrendered public routes matched the original map hash
+pinned in VerifyImportedMarket. Rendering changes the Goblin's seen bit,
+which the imported encounter now accepts in either state.
+
+Packaged Firefox imports the prepared fixture and checks
 the House of Magic after a process restart. This fixture supplies no
 earned-winner or acceptance evidence. Imported merchant progression
-past Level 4, other stack types and original-game reload remain open.
+past Level 14, other stack types and original-game reload remain open.
 
 ## Episode II town signs and north gate
 

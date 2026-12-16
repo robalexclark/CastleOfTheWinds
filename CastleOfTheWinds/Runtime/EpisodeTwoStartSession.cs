@@ -5116,8 +5116,7 @@ public sealed class EpisodeTwoStartSession
              !freshReturn && !freshAscent && !freshDescent && !separateFloors &&
              !capturedLevelThreeSpiderDescent && !capturedLevelFourSpiderReturn &&
              !capturedReturnedLevelThreeDescent && !capturedLevelFourDownStair) ||
-            Word(data, 0x3d9c + Word(data, 0x0096) * 36) != 0 ||
-            data[0x4fce] != 0 && hasStock && !(stairTransition && currentLevel is 2 or 3 && destinationLevel == currentLevel + 1))
+            Word(data, 0x3d9c + Word(data, 0x0096) * 36) != 0)
             throw new NotSupportedException("C2 generated-floor transition requires an uncached active floor and empty companion-transfer slots.");
 
         if (nextGeneratedCacheHandle is 0 or > 0xfffc)

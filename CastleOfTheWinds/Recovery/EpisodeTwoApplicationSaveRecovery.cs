@@ -40,7 +40,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
         bool fresh = markedFresh || (savedActiveLevel <= 27 && Word(save, stateOffset) == 0);
         if (!fresh && savedActiveLevel > 23)
             throw new NotSupportedException("Episode Two application-save loading is recovered only for levels zero through twenty-three."); // recovery-guard: e2-application-save
-        bool marketSave = !fresh && savedActiveLevel <= 4 && save.AsSpan(stateOffset + 56, 4).SequenceEqual("C2R1"u8) &&
+        bool marketSave = !fresh && save.AsSpan(stateOffset + 56, 4).SequenceEqual("C2R1"u8) &&
             shopsEnd > shopsOffset + 12 * 14;
         bool freshTown = fresh && savedActiveLevel == 0;
         byte[] data = new byte[65536];
@@ -60,7 +60,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
         Put(data, 0x4ef0, playerHandle);
         var player = new RecoveredEpisodeTwoNewPlayer(data, playerHandle, records);
         RecoveredEpisodeTwoStartWorld initialWorld;
-        if (fresh || marketSave || savedActiveLevel is 1 or 2 or 3 or 4 || coldStart && savedActiveLevel == 0)
+        if (fresh || savedActiveLevel is 1 or 2 or 3 or 4 || (coldStart || marketSave) && savedActiveLevel == 0)
         {
             RecoveredEpisodeTwoStartArea coldArea = EpisodeTwoStartAreaRecovery.Read(image, 0);
             initialWorld = new(player, coldArea.Width, coldArea.Height, coldArea.Start,

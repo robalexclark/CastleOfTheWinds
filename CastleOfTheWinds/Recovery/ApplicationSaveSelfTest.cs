@@ -329,6 +329,40 @@ public static class ApplicationSaveSelfTest
         Walk("555567");
         game.Move(10);
         Restart(4, 36, 42);
+        // Merchant detour adds 350 ticks to the prepared import route.
+        for (int i = 0; i < 39; i++) game.Move(9);
+        game.ChooseLevelUpSpell(0);
+        void Descend(string route, int level, int x, int y)
+        {
+            foreach (char step in route)
+                game.Move(step == 'S' ? (ushort)42 : (ushort)(step - '0'));
+            game.Move(10);
+            Restart(level, x, y);
+        }
+        Descend("8" + new string('7', 29) + "8888", 5, 45, 24);
+        var landing = game;
+        game = new EpisodeTwoStartSession(games[1], EpisodeTwoApplicationSaveRecovery.CreateCold(games[1], landing.EncodeApplicationSave()),
+            importedPartOne: false, showPartOneStory: false, movementAllowed: true, coldStartConnector: true);
+        game.Move(9);
+        Restart(4, 2, 37);
+        game.Move(10);
+        Restart(5, 45, 24);
+        game = landing;
+        Descend("1111877677777777777777776687777777788888SS77777781111111", 6, 53, 3);
+        Descend("3", 7, 45, 24);
+        foreach (char step in "111111111887S444SS")
+            game.Move(step == 'S' ? (ushort)42 : (ushort)(step - '0'));
+        var door = game.Snapshot();
+        if (door.Clock != 10875 || door.Health != 15 || ItemStore.Read32(game.World.Player.Data, 0x4fca) != 0x194196bd ||
+            Convert.ToHexStringLower(SHA256.HashData(door.Map)) != "91fc65bdcd6c16c9bae3cc3433dafbb5aea34184d4c89dbae92a1615b9d4b657")
+            throw new InvalidDataException("Imported Goblin encounter differs from CASTLE2.");
+        Descend("7777777777777777787777766777777", 8, 4, 47);
+        Descend("12333333333333332S332233321233333333333211222S21888777778111182222222222228777777777666S77787777777888S766668", 9, 45, 24);
+        Descend("566677777777777765555555555666687777777788888S777777811111555554332111111111111111111111112345", 10, 60, 41);
+        Descend("5466678776678877776445", 11, 45, 24);
+        Descend("566677777777777765555555555666687777777788888SS777777811111", 12, 29, 29);
+        Descend("555555555555555777777777777777777767765555555443344", 13, 45, 24);
+        Descend("566677777777777765555555555666687777777788888SS7771111111111111111111111112345", 14, 6, 1);
     }
 
     static void VerifyLargeCacheLayout(NeImage[] games, string evidenceRoot)
