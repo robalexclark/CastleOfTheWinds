@@ -75,6 +75,14 @@ def check_slow_seven():
     replay_turns(saved, turns, clock="2026-10-23T10:20:30+00:00")
 
 
+def check_bat_eight():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-bat8.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == 'fa8dfc4004bb488e328335d7b6a87761df840501ef4d9573b68f1d833a2f28aa'
+    turns = check_native_floor(saved, '--check-shade-bat8')['turns']
+    assert turns[-1]['health'] == 0 and turns[-1]['messages'].count('The Giant Bat bites you!') == 3
+    replay_turns(saved, turns)
+
+
 def check_render_five():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-render5.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == '5a442dc4934defc9ff320925653880ff8a658f718c9c23327114e33455641805'
@@ -1778,6 +1786,7 @@ if __name__ == '__main__':
     check_day_six()
     check_bear_seven()
     check_slow_seven()
+    check_bat_eight()
     check_render_five()
     check_six()
     check_seven()

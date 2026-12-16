@@ -4470,7 +4470,7 @@ public sealed class EpisodeTwoStartSession
 
     Action<ushort>? DungeonDayHandler(byte[] data, ItemStore items, List<string> messages)
     {
-        return (Word(data, 0x0096) is 6 or 7 || Word(data, 0x96) == 5 && data[0x4fce] == 0 &&
+        return (Word(data, 0x0096) is 6 or 7 or 8 || Word(data, 0x96) == 5 && data[0x4fce] == 0 &&
             generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 6 * 36))) && Word(data, 0x4ee8) == 0x90
             ? AdvanceDungeonDay : null;
         void AdvanceDungeonDay(ushort days)
@@ -7435,7 +7435,8 @@ public sealed class EpisodeTwoStartSession
                 }
                 ItemStore.Put32(data, 0x4fca, fleeRandom);
                 Delay();
-                return BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14)) > now;
+                if (ItemStore.Read32(actor, 14) < now) ItemStore.Put32(actor, 14, now);
+                return true;
             }
             ItemStore.Put32(data, 0x4fca, attackGate.State);
         }
@@ -7458,10 +7459,12 @@ public sealed class EpisodeTwoStartSession
                 {
                     actor[24] = data[0x4e22];
                     actor[25] = data[0x4e23];
+                    uint previousDue = due;
                     EpisodeTwoCreatureAttackActions.Run(data, actor, image, messages, items);
                     due = BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14));
-                    if (actor[1] == 0 && due <= now) continue;
-                    return due > now;
+                    if (due <= previousDue) return false;
+                    if (due < now || actor[1] == 0 && due == now) continue;
+                    return true;
                 }
             }
             if (actor[1] == 97)

@@ -18,7 +18,16 @@ through Level 8. The gas trap slows movement to 37 ticks, the empty room
 reveals on entry and Search finds a secret door as Resist Acid expires.
 The Linux x64 Firefox build reached Level 8 at (39,19), tick 7034,
 with 11 HP. Reopening the download and moving north took 37 ticks.
-The next north step still returned HTTP 409.
+The next north step reached a Giant Bat and originally returned HTTP 409.
+
+## Episode II slowed combat on Level 8
+
+From that download (`shade-bat8.sav.gz`), four north actions match
+CASTLE2 through death at tick 7296. A blocked bat flee retains its
+normal delay or catches up to the current clock if behind. The bat
+attacks three times after the Ice Elemental strikes on the last action.
+The self-contained Firefox build reopened the preceding save at
+(39,18), tick 7221, with 11 HP. This proves only the checkpoint path.
 
 ## Episode II Level 6 day change after the trapdoor
 
