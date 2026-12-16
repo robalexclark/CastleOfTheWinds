@@ -623,6 +623,32 @@ public static class ApplicationSaveSelfTest
             if (!stairs.Move(step).Moved) throw new InvalidDataException("Market route stopped in the corridor.");
         var dungeon = EpisodeTwoApplicationSaveRecovery.CreateCold(episodeTwo, stairs.EncodeApplicationSave());
         VerifyStock(dungeon, 2, ItemStore.Read32(stairs.World.Player.Data, 0x4fca));
+        var shade = new EpisodeTwoStartSession(episodeTwo, dungeon, false, false, true,
+            readLocalClock: () => new DateTime(2026, 10, 25, 10, 20, 30, 400), startupTimeZone: StartupClockRules.CompiledDefault);
+        foreach (char step in "1111111111111111111777777777") shade.Move((ushort)(step - '0'));
+        shade.AdvanceStory();
+        foreach (char step in "33333333355555555557771") shade.Move((ushort)(step - '0'));
+        if (shop == 4)
+        {
+            var invalid = EpisodeTwoApplicationSaveRecovery.CreateCold(episodeTwo, shade.EncodeApplicationSave());
+            invalid.Player.Data[0x4e37] = 0;
+            var blocked = new EpisodeTwoStartSession(episodeTwo, invalid);
+            try
+            {
+                blocked.Move(10);
+                throw new InvalidDataException("Shop stock bypassed the Shade story.");
+            }
+            catch (NotSupportedException ex) when (ex.Message.StartsWith("C2 level-two descent requires", StringComparison.Ordinal)) { }
+        }
+        var arrival = shade.Move(10);
+        // CASTLE2 from the House of Magic stair save with the Shade fixture clock.
+        if (shop == 4 && (arrival.State is not { Level: 3, X: 28, Y: 23 } ||
+            ItemStore.Read32(shade.World.Player.Data, 0x4fca) != 0x18f08bc4 ||
+            Convert.ToHexStringLower(SHA256.HashData(shade.World.Player.Data.AsSpan(0xcf2, 0x3000))) !=
+                "16855732ca0d767817825057a4526c1b2219777dad69aafce2643fafcf9bd723"))
+            throw new InvalidDataException("Market descent differs from the native Level 3 map, arrival or random state.");
+        VerifyStock(EpisodeTwoApplicationSaveRecovery.CreateCold(episodeTwo, shade.EncodeApplicationSave()), 3,
+            ItemStore.Read32(shade.World.Player.Data, 0x4fca));
         marketSave[Word(marketSave, 20) + 12 * 14] = 255;
         try { EpisodeTwoApplicationSaveRecovery.CreateCold(episodeTwo, marketSave); }
         catch (InvalidDataException) { return; }

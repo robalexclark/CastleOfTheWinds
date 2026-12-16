@@ -5094,12 +5094,13 @@ public sealed class EpisodeTwoStartSession
             Word(data, 0x3d9c + destinationLevel * 36) == 0;
         bool freshReturn = stairTransition && data[0x4fce] == 0 && currentLevel is 4 or 5 or 6 or 9 or 10 &&
             destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 && Word(data, 0x3d9c + destinationLevel * 36) == 0;
+        bool hasStock = Enumerable.Range(0, 12).Any(index => Word(data, 0x42a + index * 14 + 12) != 0);
         if ((data[0x4fce] != 1 && Word(data, 0x0096) != 2 && !capturedAlternateSeedStairEntry &&
              !freshReturn && !freshAscent && !freshDescent && !separateFloors &&
              !capturedLevelThreeSpiderDescent && !capturedLevelFourSpiderReturn &&
              !capturedReturnedLevelThreeDescent && !capturedLevelFourDownStair) ||
             Word(data, 0x3d9c + Word(data, 0x0096) * 36) != 0 ||
-            Enumerable.Range(0, 12).Any(index => Word(data, 0x42a + index * 14 + 12) != 0))
+            data[0x4fce] != 0 && hasStock)
             throw new NotSupportedException("C2 generated-floor transition requires an uncached active floor and empty companion-transfer slots.");
 
         if (nextGeneratedCacheHandle is 0 or > 0xfffc)
@@ -5125,7 +5126,15 @@ public sealed class EpisodeTwoStartSession
             EpisodeTwoGeneratedStairRules.FindConnection(data, 10) is { DestinationLevel: 3 } stair &&
             stair.DestinationEntry == destinationEntry;
         bool freshStorySource = sourceLevel == 2 && stairTransition && data[0x4fce] == 0 &&
-            MatchesFreshShadeDescent(stagedWorld, items);
+            (MatchesFreshShadeDescent(stagedWorld, items) ||
+             hasStock && destinationLevel == 3 && data[0x4e37] == 1 && completeObjectTable &&
+             items.Record(Word(data, 0x4fd2)) is { Length: 10 } roster && Word(roster, 0) == 3 &&
+             Enumerable.Range(0, 3).All(i => items.Record(Word(roster, 4 + 2 * i)) is { Length: 38 } actor &&
+                 ItemStore.Read32(actor, 14) == ItemStore.Read32(data, 0x3d0a)) &&
+             Word(data, 0x388) == 25 && Word(data, 0x38a) == 25 &&
+             IsActiveShade(stagedWorld, 0xcf2 + (5 * 64 + 3) * 3) &&
+             EpisodeTwoGeneratedStairRules.FindConnection(data, 10) is { X: 9, Y: 14, DestinationLevel: 3 } link &&
+             link.DestinationEntry == destinationEntry);
         if (sourceLevel == 2 && !importedSource && !freshStorySource)
             throw new NotSupportedException("C2 level-two descent requires a supported fresh state or consistent imported stair and cache records."); // recovery-guard: e2-application-save
         int destinationDescriptor = 0x3d9c + destinationLevel * 36;

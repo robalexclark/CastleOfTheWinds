@@ -22,6 +22,17 @@ isolated shop survives the west sign route through the north gate and
 the stairs to Level 2, with cold reloads on both floors. A separate branch
 returns from Level 1 to town, reloads at the gate and the House of Magic
 sign (33,22), then re-enters Level 1 and checks the full stock again.
+
+All ten isolated market cases also walk through the Shade event, descend
+and cold-load Level 3. With the House of Magic stair save, CASTLE2 under
+Unicorn and C# agree on arrival (28,23), all 12,288 map bytes and RNG
+0x18f08bc4 at the Shade fixture clock (2026-10-25 10:20:30.400 local).
+This diagnostic restored the C2F1 mode and C2R1 random state after native
+load and allocated new local records from free DS:d000 to avoid the
+harness stack. It does not prove an unmodified original reload. A separate
+1993-08-07 14:23:17 diagnostic hit a blocked room edge in C# and failed to
+complete within 30 million emulated instructions.
+
 Browser entry, transactions, the two outlying merchants, deeper floors,
 imports and original-game reload of these managed saves remain open.
 
