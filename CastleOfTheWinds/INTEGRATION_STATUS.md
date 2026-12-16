@@ -4,6 +4,23 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II market stock and town saves
+
+From a fresh 60/60/60/50 town save, each independent CASTLE2 walk east
+along row 23 and two steps north or south produced the stock and title
+hashes in ApplicationSaveSelfTest.VerifyMerchant. The digest covers the
+stock container, all allocated items and title bytes in handle order from
+0x6052. The four equipment merchants add three fixed items before random
+generation. In the House of Magic, CASTLE2 segment 11 offset 00bc rerolls
+category 5 subtypes below 2 in mode 2. The previous C# rule diverged on
+the ninth stock item.
+
+The managed check opens each market twice, saves and cold-loads its
+entire inventory graph, title and random state, and rejects malformed
+title lengths. These are isolated shop and save checks. Browser entry,
+transactions, the two outlying merchants, carrying stock through level
+transitions and original-game reload of these managed saves remain open.
+
 ## Episode II town signs and north gate
 
 From a fresh 60/60/60/50 start, CASTLE2 and the public C# route agree on

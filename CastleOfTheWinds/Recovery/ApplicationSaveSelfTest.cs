@@ -546,6 +546,35 @@ public static class ApplicationSaveSelfTest
         Console.WriteLine("PASS public-session target Save As preserves ownership and native header words; fresh-session load retains the paid target without serializing unsaved032e or casting again.");
     }
 
+    static void VerifyMerchant(NeImage episodeTwo, int shop, uint random, string expected)
+    {
+        var market = EpisodeTwoStartWorldRecovery.Create(episodeTwo, new byte[] { 60, 60, 60, 50 });
+        var store = new ItemStore(market, episodeTwo);
+        ushort first = store.NextHandle;
+        EpisodeTwoDungeonContainerPopulationBuilder.OpenMerchant(episodeTwo, market.Player.Data, store, shop);
+        EpisodeTwoDungeonContainerPopulationBuilder.OpenMerchant(episodeTwo, market.Player.Data, store, shop);
+        var stockRecords = store.Records.Where(p => p.Key >= first).OrderBy(p => p.Key);
+        string digest = Convert.ToHexStringLower(SHA256.HashData(stockRecords.SelectMany(p => p.Value).ToArray()));
+        if (digest != expected || ItemStore.Read32(market.Player.Data, 0x4fca) != random)
+            throw new InvalidDataException($"Merchant {shop} changed {first:x} {digest} {ItemStore.Read32(market.Player.Data, 0x4fca):x}.");
+        var marketItems = market.Player.Items.Concat(stockRecords).ToDictionary();
+        market = market with { Player = market.Player with { Items = marketItems } };
+        byte[] marketSave = EpisodeTwoApplicationSavePrefix.Encode(market);
+        var reopened = EpisodeTwoApplicationSaveRecovery.CreateCold(episodeTwo, marketSave);
+        int descriptor = 0x42a + shop * 14;
+        ushort title = Word(market.Player.Data, descriptor + 10);
+        if (!reopened.Player.Items[Word(reopened.Player.Data, descriptor + 10)].AsSpan().SequenceEqual(store.Record(title)) ||
+            ItemStore.Read32(reopened.Player.Data, 0x4fca) != random)
+            throw new InvalidDataException($"Merchant {shop} title or random state changed across restart.");
+        if (InventoryGraphDifference(Word(reopened.Player.Data, descriptor + 12), Word(market.Player.Data, descriptor + 12),
+            h => reopened.Player.Items.GetValueOrDefault(h), store.Record) is string difference)
+            throw new InvalidDataException($"Merchant {shop} stock changed across restart. {difference}");
+        marketSave[Word(marketSave, 20) + 12 * 14] = 255;
+        try { EpisodeTwoApplicationSaveRecovery.CreateCold(episodeTwo, marketSave); }
+        catch (InvalidDataException) { return; }
+        throw new InvalidDataException("Invalid Episode Two merchant title length was accepted.");
+    }
+
     static void VerifyEpisodeTwoSaveRefusal(NeImage episodeOne, NeImage episodeTwo, string evidenceRoot)
     {
         foreach (byte variant in new byte[] { 0, 1 })
@@ -572,6 +601,17 @@ public static class ApplicationSaveSelfTest
             !freshData.AsSpan(0x4dee, 60).SequenceEqual(restoredTown.Player.Data.AsSpan(0x4dee, 60)) ||
             !freshData.AsSpan(0x0cf2, 0x3000).SequenceEqual(restoredTown.Player.Data.AsSpan(0x0cf2, 0x3000)))
             throw new InvalidDataException("Fresh Episode Two town save changed the player or map.");
+        // CASTLE2 fresh 60/60/60/50, east along row 23 then two steps to each market door.
+        VerifyMerchant(episodeTwo, 0, 0x05d771b4, "fc7b4c52bb7d29cee510f144ca200e24a1d6f4817a395dbd7c6dca776989b95d");
+        VerifyMerchant(episodeTwo, 1, 0x14393a0f, "d5d5aca368b8d9382fb68f0a9feee380776d35f1ef3de64a9f3ce780223ae270");
+        VerifyMerchant(episodeTwo, 2, 0x12b55ad7, "f1c9ebac013d3874addd25a9a0689747b06139ebe3ea06111c43816775999ae4");
+        VerifyMerchant(episodeTwo, 3, 0x82804f72, "889f0ee6eec4ea897ff098d205a248dbe49738a222918e29ffa84071ce728ccb");
+        VerifyMerchant(episodeTwo, 4, 0x4bcb4e1d, "73f28054323e39689a1fd5935921cec817001166db2f780e776d7ac27d2ed09d");
+        VerifyMerchant(episodeTwo, 6, 0x05d771b4, "db6d421f63cc96250aebaed294c263ea056e12fd1020cfa3788e7a8a0731165d");
+        VerifyMerchant(episodeTwo, 7, 0x14393a0f, "929125945bfc5c649bd45846fafb7f261d6a0bae6fd1c26bdbddc6e388e26b41");
+        VerifyMerchant(episodeTwo, 8, 0x25113be1, "9d460824554af1b3b3951c09d956caab8be63c85ac76de7daacd3d63de64a0ae");
+        VerifyMerchant(episodeTwo, 9, 0x773653d1, "23e8ed80b0aa5a675aaac4e5cc3d4b815a68480b0092365ff2d447ce484c4e6e");
+        VerifyMerchant(episodeTwo, 10, 0xcc72e28e, "6c2163b487499760fd3b7625e9afed287051ef8fc4849f8d45c26706819c4618");
         VerifyEpisodeTwoNativeReloadFixture(episodeOne, episodeTwo, evidenceRoot);
         VerifyEpisodeTwoMultiCacheSave(episodeOne, episodeTwo, evidenceRoot);
         try

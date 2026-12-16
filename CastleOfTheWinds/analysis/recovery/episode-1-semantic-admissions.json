@@ -374,7 +374,7 @@
     },
     {
       "path": "Game/EpisodeTwoRandomItemFactoryRules.cs",
-      "sha256": "73e3ff672785e94c86e7877ad9b44b23c97dd271fd9b503cae5b7840c04576c1",
+      "sha256": "a5e853137be031205312939ea8c670df11ca96adcee0bebc1c45a5c28cae14cd",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -964,7 +964,7 @@
     },
     {
       "path": "Recovery/EpisodeTwoApplicationSaveRecovery.cs",
-      "sha256": "9a2004ab0ad8e40253c02362176ed371db83380662381d3cb85eaa1dc13791f7",
+      "sha256": "d1a657df647863804a37678587e0c90c347b8cba02f128dc763714f8bf38cefc",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1320,7 +1320,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoApplicationSavePrefix.cs",
-      "sha256": "cadad7451eb491fd9ebcb89b0bc29a9b77a0d0ab8d01210d5fd371e751f218ee",
+      "sha256": "00085af2c2673877369f0f365544788bf14ec9166683d88de6cb73e1743718b2",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1332,7 +1332,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoDungeonContainerPopulationBuilder.cs",
-      "sha256": "130593cd1caee9b425b517218f24c953f5b96ec071f9e8f20fbab95a5c2c86e7",
+      "sha256": "aa2bd07ad494836eb50ebf0b8067c8f140ce0167a043bb5f36bc4640b7479b44",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1603,7 +1603,7 @@
     },
     {
       "path": "Runtime/NativeApplicationSavePrefix.cs",
-      "sha256": "03f4014a3689f057c75b2a7676829d755b3b7b2cd67fbfc9cfc18721f812b278",
+      "sha256": "d556957d8d8fffa633fbf9197b5a91c7d1e353d5b840818f4a9be109f61ce2a6",
       "review": "reviewed",
       "notes": [
         "Read end-to-end: native save header, skipped256-byte continuation block, queues, inventory windows and22 cache slots. Required layouts/ownership are structural; saved-phase, forced disk host/allocation restrictions are named missing operations. No runtime evidence lookup."

@@ -881,8 +881,7 @@ public static class EpisodeTwoRandomItemFactoryRules
         while (true)
         {
             if ((mode & 1) != 0) { subtype = 0; break; }
-            if ((mode & 8) != 0) { subtype = 3; break; }
-            if ((mode & 6) == 0 || subtype != 3) break;
+            if ((mode & 2) == 0 || subtype > 1) break;
             subtype = EpisodeTwoLevelSelectionRules.Select(mode, definitions.Slice(0x201, 0x0b), level, ref state);
         }
 

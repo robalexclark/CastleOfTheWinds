@@ -101,6 +101,43 @@ internal static class EpisodeTwoDungeonContainerPopulationBuilder
         finally { ItemStore.Put32(data, 0x4fca, random); }
     }
 
+    internal static void OpenMerchant(NeImage image, byte[] data, ItemStore items, int shop)
+    {
+        if ((uint)shop >= 12) throw new ArgumentOutOfRangeException(nameof(shop));
+        int descriptor = 0x42a + shop * 14;
+        if (ItemStore.Word(data, descriptor + 12) != 0) return;
+        byte[] merchants = image.Data(image.Segments[14]);
+        byte[] definitions = image.Data(image.Segments[11]), prices = image.Data(image.Segments[27]);
+        byte[] thresholds = image.Data(image.Segments[10]), contributions = image.Data(image.Segments[12]);
+        uint random = ItemStore.Read32(data, 0x4fca);
+        ushort stock = items.CreateContainer();
+        void Add(ushort kind, ushort mode, ushort level, ushort subtype)
+        {
+            ushort item = CreateItem(kind, mode, level, definitions, data, prices,
+                thresholds, contributions, items, ref random, subtype);
+            items.Record(item)[9] |= 1;
+            if (!items.Append(stock, item, check: false)) throw new InvalidDataException("Cannot add merchant stock.");
+        }
+
+        if (shop is 0 or 1 or 6 or 7)
+        {
+            int start = shop is 0 or 6 ? 0x1ba : 0x64;
+            for (int offset = start; offset < start + 12; offset += 4)
+                Add(merchants[offset], ItemStore.Word(merchants, offset + 2), 1, merchants[offset + 1]);
+        }
+        for (ushort kind = 0; kind < 22; kind++)
+        for (int n = 0; n < merchants[0xb2 + shop * 22 + kind]; n++)
+        {
+            var roll = EpisodeTwoRandomRules.Next(random, 15);
+            random = roll.State;
+            Add(kind, 2, (ushort)(1 + roll.Value), 0);
+        }
+        ItemStore.Put(data, descriptor + 12, stock);
+        if (ItemStore.Word(data, descriptor + 10) == 0)
+            ItemStore.Put(data, descriptor + 10, items.AllocateText(OriginalTextRecovery.Read(image, ItemStore.Word(merchants, 0x70 + shop * 2))));
+        ItemStore.Put32(data, 0x4fca, random);
+    }
+
     internal static ushort CreateItem(ushort kind, ushort mode, ushort level, byte[] definitions,
         byte[] data, byte[] spellPrices, byte[] randomKindThresholds, byte[] contributionTables,
         ItemStore items, ref uint random, ushort subtype = 0)

@@ -53,13 +53,6 @@ internal static class EpisodeTwoApplicationSavePrefix
         if (activeLevel != 0) suppliedCacheHandles.Remove(activeHandle);
         if (!requiredCacheHandles.SetEquals(suppliedCacheHandles))
             throw new NotSupportedException("Episode Two saved memory caches do not match the level descriptors.");
-        for (int shop = 0; shop < 12; shop++)
-        {
-            int descriptor = 0x42a + shop * 14;
-            if (Word(saveData, descriptor + 10) != 0 || Word(saveData, descriptor + 12) != 0)
-                throw new NotSupportedException("Episode Two merchant names and stock are not recovered for save writing.");
-        }
-
         ushort inventory = Word(saveData, 0x4ef0);
         if (inventory == 0) throw new InvalidDataException("Episode Two application save has no player inventory.");
         byte[] Record(ushort handle) => world.Player.Items.TryGetValue(handle, out byte[]? record)
@@ -101,7 +94,8 @@ internal static class EpisodeTwoApplicationSavePrefix
         saveData.AsSpan(0x0388, 2).CopyTo(state.AsSpan(29));
         saveData.AsSpan(0x038a, 2).CopyTo(state.AsSpan(31));
         saveData.AsSpan(0x4d66, 2).CopyTo(state.AsSpan(33));
-        if (activeLevel >= 2 || fresh && Word(data, 0x3de4) != 0)
+        if (activeLevel >= 2 || fresh && (Word(data, 0x3de4) != 0 ||
+            Enumerable.Range(0, 12).Any(i => Word(data, 0x42a + i * 14 + 12) != 0)))
         {
             // The original loader ignores the tail of the 64-byte state block.
             "C2R1"u8.CopyTo(state.AsSpan(56));
@@ -131,7 +125,7 @@ internal static class EpisodeTwoApplicationSavePrefix
         output.Write(order);
 
         ushort shopsOffset = checked((ushort)output.Position);
-        output.Write(saveData.AsSpan(0x42a, 12 * 14));
+        NativeApplicationSavePrefix.WriteShops(output, saveData.AsSpan(0x42a, 12 * 14), Record);
         ushort shopsEnd = checked((ushort)output.Position);
         Span<byte> windowState = stackalloc byte[198];
         windowState.Clear();

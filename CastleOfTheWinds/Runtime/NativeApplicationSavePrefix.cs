@@ -65,23 +65,7 @@ internal static class NativeApplicationSavePrefix
         managedState[12] = data[0x4eb7];
         output.Write(managedState);
         ushort shopsOffset = checked((ushort)output.Position);
-        output.Write(data.Slice(0x522, 140));
-        for (int shop = 0; shop < 10; shop++)
-        {
-            int offset = 0x522 + shop * 14;
-            ushort name = Word(data, offset + 10);
-            if (name != 0)
-            {
-                byte[] raw = record(name);
-                int length = Array.IndexOf(raw, (byte)0);
-                if (length < 0) throw new InvalidDataException("Application-save merchant name is not null-terminated."); // recovery-guard: e1-inventory-window-save
-                if (length > byte.MaxValue) throw new NotSupportedException("Application-save merchant name exceeds the native one-byte length."); // recovery-guard: e1-inventory-window-save
-                output.WriteByte((byte)length);
-                output.Write(raw.AsSpan(0, length));
-            }
-            ushort stock = Word(data, offset + 12);
-            if (stock != 0) output.Write(InventoryStorage.Encode(stock, record));
-        }
+        WriteShops(output, data.Slice(0x522, 140), record);
         ushort shopsEnd = checked((ushort)output.Position);
         if (windows is null && Word(data, 0x4cbc) != 0)
             throw new InvalidDataException("Application-save window lists require their logical owner and geometry bindings."); // recovery-guard: e1-inventory-window-save
@@ -146,5 +130,25 @@ internal static class NativeApplicationSavePrefix
         int length = checked(Math.Max(1, count) * 10 + 4);
         if (effects.Length < length) throw new InvalidDataException("Application-save timed effect-list entries are truncated."); // recovery-guard: e1-inventory-window-save
         output.Write(effects.AsSpan(0, length));
+    }
+
+    internal static void WriteShops(Stream output, ReadOnlySpan<byte> descriptors, Func<ushort, byte[]> record)
+    {
+        output.Write(descriptors);
+        for (int offset = 0; offset < descriptors.Length; offset += 14)
+        {
+            ushort name = Word(descriptors, offset + 10);
+            if (name != 0)
+            {
+                byte[] raw = record(name);
+                int length = Array.IndexOf(raw, (byte)0);
+                if (length < 0) throw new InvalidDataException("Application-save merchant name is not null-terminated."); // recovery-guard: e1-inventory-window-save
+                if (length > byte.MaxValue) throw new NotSupportedException("Application-save merchant name exceeds the native one-byte length."); // recovery-guard: e1-inventory-window-save
+                output.WriteByte((byte)length);
+                output.Write(raw.AsSpan(0, length));
+            }
+            ushort stock = Word(descriptors, offset + 12);
+            if (stock != 0) output.Write(InventoryStorage.Encode(stock, record));
+        }
     }
 }

@@ -277,6 +277,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
                 if (Word(data, descriptor + 10) != 0 || Word(data, descriptor + 12) != 0)
                     throw new NotSupportedException("Episode Two active-floor merchant names and stock are not recovered.");
             }
+            ReadShops();
             if (fresh && activeLevel == 1)
             {
                 var objectRecords = objectHandles.Values.ToHashSet();
@@ -299,13 +300,37 @@ internal static class EpisodeTwoApplicationSaveRecovery
             return new(activePlayer, checked((short)Word(data, 0x038a)), checked((short)Word(data, 0x0388)),
                 new MapPosition(data[0x4e23], data[0x4e22]), objects, objectHandles, savedLevelCaches);
         }
+        void ReadShops()
+        {
+            for (int shop = 0; shop < shopCount; shop++)
+            {
+                int offset = shopTableOffset + shop * shopRecordLength;
+                ushort title = Word(data, offset + 10);
+                if (title != 0)
+                {
+                    if (shopCursor >= shopsEnd) throw new InvalidDataException("Truncated Episode Two merchant title.");
+                    int length = save[shopCursor++];
+                    if (shopsEnd - shopCursor < length) throw new InvalidDataException("Truncated Episode Two merchant title bytes.");
+                    byte[] text = new byte[length + 1]; save.AsSpan(shopCursor, length).CopyTo(text); shopCursor += length;
+                    Put(data, offset + 10, items.Allocate(text));
+                }
+                if (Word(data, offset + 12) != 0)
+                {
+                    ushort stock = InventoryStorage.Decode(save.AsSpan(shopCursor, shopsEnd - shopCursor), items.Allocate, out int stockBytes);
+                    if (stock == 0) throw new InvalidDataException("Episode Two merchant stock resolved to a null handle.");
+                    shopCursor += stockBytes; Put(data, offset + 12, stock);
+                }
+            }
+            if (shopCursor != shopsEnd) throw new InvalidDataException("Unexpected bytes after Episode Two merchant records.");
+        }
+
         if (freshTown)
         {
             if (Word(data, 0x038a) != area!.Width || Word(data, 0x0388) != area.Height ||
-                data[0x4e23] >= area.Width || data[0x4e22] >= area.Height || shopCursor != shopsEnd ||
-                Enumerable.Range(0, shopCount).Any(i => ItemStore.Read32(data, shopTableOffset + i * shopRecordLength + 10) != 0) ||
+                data[0x4e23] >= area.Width || data[0x4e22] >= area.Height ||
                 area.Objects.Any(o => !objects.TryGetValue(o.Index, out var obj) || !obj.AsSpan().SequenceEqual(o.State.ToArray())))
                 throw new InvalidDataException("Invalid Episode Two fresh town layout.");
+            ReadShops();
             var objectRecords = objectHandles.Values.ToHashSet();
             var inventory = items.Records.Where(r => !objectRecords.Contains(r.Key)).ToDictionary();
             var town = new RecoveredEpisodeTwoStartWorld(new(data, playerHandle, inventory),
@@ -336,26 +361,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
             data[0x0cf2 + tile * 3] = areaData[0x25e + tile];
             data[0x0cf2 + tile * 3 + 1] = 6;
         }
-        for (int shop = 0; shop < shopCount; shop++)
-        {
-            int offset = shopTableOffset + shop * shopRecordLength;
-            ushort title = Word(data, offset + 10);
-            if (title != 0)
-            {
-                if (shopCursor >= shopsEnd) throw new InvalidDataException("Truncated Episode Two merchant title.");
-                int length = save[shopCursor++];
-                if (shopsEnd - shopCursor < length) throw new InvalidDataException("Truncated Episode Two merchant title bytes.");
-                byte[] text = new byte[length + 1]; save.AsSpan(shopCursor, length).CopyTo(text); shopCursor += length;
-                Put(data, offset + 10, items.Allocate(text));
-            }
-            if (Word(data, offset + 12) != 0)
-            {
-                ushort stock = InventoryStorage.Decode(save.AsSpan(shopCursor, shopsEnd - shopCursor), items.Allocate, out int stockBytes);
-                if (stock == 0) throw new InvalidDataException("Episode Two merchant stock resolved to a null handle.");
-                shopCursor += stockBytes; Put(data, offset + 12, stock);
-            }
-        }
-        if (shopCursor != shopsEnd) throw new InvalidDataException("Unexpected bytes after Episode Two merchant records.");
+        ReadShops();
         Put(data, 0x4a66, 0);
         if (coldStart && activeLevel == 0)
             InitializeColdStartPosition(image, data, items);
