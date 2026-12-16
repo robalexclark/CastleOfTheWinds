@@ -604,6 +604,7 @@ def check_import_trapdoor_layouts(saved, other):
             loaded = '/api/2/games/' + request(other, '/api/2/games/load', stream, 'application/octet-stream')['id']
             compare(host, game, other, loaded)
             if minute_second == '54:00':
+                check_year20(host, other, stream)
                 check_rungnir(other, stream)
                 check_fatal_encounter(other, stream, '--check-import-room20', '554343333333333334',
                     (34756, -6), ['The Hill Giant throws a boulder at you and hits!',
@@ -722,6 +723,22 @@ def follow_import_route(base, saved, option, commands):
         assert_matches_native(base, game, state, turn, turn['clock'], health=turn['health'])
         request(base, game + '/scene')
     return game, state, messages
+
+
+def check_year20(host, other, stream):
+    for option, commands, clock, calendar, expected in (
+        ('--check-import-year20', '51' * 26, 36014, '00010000000104', ['You feel hardier!']),
+        ('--check-import-yearsearch20', 'SSS', 36290, '00010000050400',
+         ['You find a trap!', 'You feel hardier!', 'You are interrupted!']),
+    ):
+        game, state, messages = follow_import_route(other, stream, option, commands)
+        assert messages == expected
+        assert (state['clock'], state['health'], state['mana']) == (clock, 17, 1)
+        saved = request(other, game + '/save', binary_response=True)
+        offset = int.from_bytes(saved[12:14], 'little')
+        assert saved[offset+4:offset+11].hex() == calendar
+        loaded = '/api/2/games/' + request(host, '/api/2/games/load', saved, 'application/octet-stream')['id']
+        compare(host, loaded, other, game)
 
 
 def check_year_boundary(base, saved):

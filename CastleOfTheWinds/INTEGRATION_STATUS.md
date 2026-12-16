@@ -4,6 +4,17 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Imported Level 20 year boundary
+
+From the prepared (13,7) download, 26 south/north pairs cross the
+year boundary at tick 36014. Alternatively, three searches find a trap
+and cross the same boundary before an interruption at tick 36290.
+Both routes restore one mana and report “You feel hardier!”.
+The import regression compares every turn’s map, HP, clock and RNG
+with CASTLE2 and checks the saved calendar and cross-process reload.
+The self-contained Linux x64 Firefox build also reloaded the search
+download at (13,7) with 17/17 HP and 1/9 mana.
+
 ## Imported Level 20 room entry
 
 From the (13,7) Firefox download, the northern approach reaches (28,11)

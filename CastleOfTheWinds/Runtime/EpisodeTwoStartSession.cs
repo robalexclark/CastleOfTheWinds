@@ -3818,7 +3818,7 @@ public sealed class EpisodeTwoStartSession
                 advanceDayList: data[0x4fce] == 0
                     ? DungeonDayHandler(data, items, expiryMessages) : null,
                 advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items),
-                advanceYear: data[0x4fce] == 0 || data[0x4fce] == 1 && Word(data, 0x96) is 22 or 23 ? () => yearElapsed = true : null))
+                advanceYear: data[0x4fce] == 0 || data[0x4fce] == 1 && Word(data, 0x96) is 20 or 22 or 23 ? () => yearElapsed = true : null))
         {
             if (capturedLevelSixClockSeedFirstMovement && freshLevelSixInitial && action is not (1 or 5))
                 return new(false, ReadState());
@@ -4551,7 +4551,7 @@ public sealed class EpisodeTwoStartSession
                         messages.AddRange(PlayerExpiryQueue.AdvanceEpisodeTwo(data, items, days, Carries(items, 9, 8)));
                 } : null,
                 advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items), advanceTimedEffects: advanceTimedEffects,
-                advanceYear: data[0x4fce] == 0 || data[0x4fce] == 1 && Word(data, 0x96) is 22 or 23 ? () => yearElapsed = true : null);
+                advanceYear: data[0x4fce] == 0 || data[0x4fce] == 1 && Word(data, 0x96) is 20 or 22 or 23 ? () => yearElapsed = true : null);
             if (!actorsAdvanced) AdvanceActors();
             AdvanceGeneratedCreatureEffects(data, items, effectTicks);
             if (data[0x4fce] == 4)
