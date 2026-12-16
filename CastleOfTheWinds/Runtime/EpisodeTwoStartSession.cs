@@ -8135,14 +8135,35 @@ public sealed class EpisodeTwoStartSession
             if (bag == 0) return new(current, ["You have no bag."]);
             ushort stock = Word(data, 0x42a + shop.Type * 14 + 12);
             items.Remove(selling ? bag : stock, handle);
-            if (!items.Append(selling ? stock : bag, handle))
+            // CASTLE2 25:1556 keeps the original quote through identification.
+            byte[] item = items.Record(handle);
+            string name = offer.Name;
+            bool discard = false;
+            if (selling)
+            {
+                if ((item[9] & 1) == 0 && !((item[0] is 1 or 2 || item[0] is 3 or 4 && item[1] == 0) &&
+                    EpisodeTwoItemKnowledgeRules.IsKnown(data, item[0], item[1])))
+                {
+                    EpisodeTwoItemKnowledgeRules.Apply(3, data, item);
+                    name = DescribeItem(item, data);
+                }
+                discard = item[1] == 0 || (item[9] & 6) == 4 || ItemStore.Read32(item, 2) == 0;
+                if (discard)
+                {
+                    int counter = 0x432 + shop.Type * 14;
+                    data[counter] = (byte)((data[counter] & ~7) | ((data[counter] + 1) & 7));
+                }
+            }
+            if (!discard && !items.Append(selling ? stock : bag, handle))
                 return new(current, [selling ? "The shop is full." : "That item will not fit in your bag."]);
             if (selling)
             {
+                if (items.PlayerSlot(14) == 0) return new(current, ["You have no purse."]);
                 foreach (var credit in CurrencyRules.PlanSaleCredit(offer.Price))
                     items.CreditAdmittedQuantity(credit.DenominationIndex, credit.Quantity);
                 if ((ulong)CurrencyRules.WalletTotal(items.Wallet()) != (ulong)shop.Carried + offer.Price)
                     return new(current, ["You cannot carry the proceeds."]);
+                if (discard) items.FreeInventory(handle);
             }
             else
             {
@@ -8153,7 +8174,7 @@ public sealed class EpisodeTwoStartSession
             ushort elapsed = ActionCostRules.ScaleRatio(100, Word(data, 0x4e1c), Word(data, 0x4e1a));
             AdvanceCalendar(data, elapsed);
             world = CommitItemStore(staged, items);
-            return new(ReadState(), [$"{(selling ? "Sold" : "Purchased")} {offer.Name} for {offer.Price} copper."]);
+            return new(ReadState(), [$"{(selling ? "Sold" : "Purchased")} {name} for {offer.Price} copper."]);
         }
     }
 
@@ -9620,6 +9641,26 @@ public sealed class EpisodeTwoStartSession
         lock (gate) return EpisodeTwoSceneGraphicsRecovery.Read(image, world);
     }
 
+    string DescribeItem(byte[] item, byte[] data)
+    {
+        if (item[0] == 1 && item[1] < 43 && (item[9] & 1) == 0 && !EpisodeTwoItemKnowledgeRules.IsKnown(data, 1, item[1]))
+            return "A Potion";
+        if (EpisodeTwoItemUseRules.IsSpellLearningBook(item) && (item[9] & 1) == 0 && data[0x55C + Word(item, 16) * 12] == 0xFF)
+            return "A Book of Spells";
+        return item[0] switch
+        {
+            7 when item[1] == 5 && item[9] == 0 => "Suit of Chain Mail",
+            >= 6 and <= 11 => EquipmentNameRecovery.ReadBaseName(image, item),
+            3 or 4 when EpisodeTwoTableItemNameRecovery.IsTableNameSupported(item, data) => EpisodeTwoTableItemNameRecovery.ReadTableName(image, item, data),
+            1 or 2 or 5 or 13 or 14 or 15 when EpisodeTwoTableItemNameRecovery.IsTableNameSupported(item, data) => EpisodeTwoTableItemNameRecovery.ReadTableName(image, item, data),
+            12 or 16 when EpisodeTwoTableItemNameRecovery.IsTableNameSupported(item, data) => EpisodeTwoTableItemNameRecovery.ReadTableName(image, item, data),
+            5 or 1 or 2 or 3 or 4 or (>= 12 and <= 16) => throw new NotSupportedException($"C2 item naming for kind {item[0]} is unrecovered."),
+            17 or 19 or 20 => EpisodeTwoTableItemNameRecovery.ReadName(image, item, data),
+            18 => EpisodeTwoQuantityNameRecovery.ReadBaseName(image, item),
+            _ => throw new NotSupportedException($"Item naming is not recovered for kind {item[0]}.")
+        };
+    }
+
     EpisodeTwoSessionSnapshot ReadState()
     {
         byte[] data = world.Player.Data;
@@ -9650,26 +9691,7 @@ public sealed class EpisodeTwoStartSession
                 throw new InvalidDataException("Invalid Episode Two item container in snapshot.");
             return Enumerable.Range(0, count).Select(index => ItemStore.Word(container, 43 + index * 5)).ToArray();
         }
-        string ItemName(ushort handle)
-        {
-            byte[] item = Record(handle);
-            if (item[0] == 1 && item[1] < 43 && (item[9] & 1) == 0 && !EpisodeTwoItemKnowledgeRules.IsKnown(data, 1, item[1]))
-                return "A Potion";
-            if (EpisodeTwoItemUseRules.IsSpellLearningBook(item) && (item[9] & 1) == 0 && data[0x55C + Word(item, 16) * 12] == 0xFF)
-                return "A Book of Spells";
-            return item[0] switch
-            {
-                7 when item[1] == 5 && item[9] == 0 => "Suit of Chain Mail",
-                >= 6 and <= 11 => EquipmentNameRecovery.ReadBaseName(image, item),
-                3 or 4 when EpisodeTwoTableItemNameRecovery.IsTableNameSupported(item, data) => EpisodeTwoTableItemNameRecovery.ReadTableName(image, item, data),
-                1 or 2 or 5 or 13 or 14 or 15 when EpisodeTwoTableItemNameRecovery.IsTableNameSupported(item, data) => EpisodeTwoTableItemNameRecovery.ReadTableName(image, item, data),
-                12 or 16 when EpisodeTwoTableItemNameRecovery.IsTableNameSupported(item, data) => EpisodeTwoTableItemNameRecovery.ReadTableName(image, item, data),
-                5 or 1 or 2 or 3 or 4 or (>= 12 and <= 16) => throw new NotSupportedException($"C2 item naming for kind {item[0]} is unrecovered."),
-                17 or 19 or 20 => EpisodeTwoTableItemNameRecovery.ReadName(image, item, data),
-                18 => EpisodeTwoQuantityNameRecovery.ReadBaseName(image, item),
-                _ => throw new NotSupportedException($"Item naming is not recovered for kind {item[0]}.")
-            };
-        }
+        string ItemName(ushort handle) => DescribeItem(Record(handle), data);
         ItemStore snapshotItems = new(world, image);
         ushort bag = ItemStore.Word(Record(world.Player.PlayerHandle), 43 + 13 * 5);
         ushort freeHand = ItemStore.Word(Record(world.Player.PlayerHandle), 43 + 7 * 5);
@@ -9754,14 +9776,15 @@ public sealed class EpisodeTwoStartSession
             uint Price(ushort h) => MerchantPricingRules.Buy(ItemStore.Read32(Record(h), 2),
                 SignedWord(data, descriptor + 6), Word(data, 0x4d66), Word(data, 0xaa));
             byte[] definitions = image.Data(image.Segments[11]), weights = image.Data(image.Segments[14]);
-            // shortcut: only known single bag items without charge, container or discard processing.
+            // shortcut: stacks, containers and low-charge reconditioning need separate transfer rules.
             for (int i = 0; i < inventory.Length; i++)
             {
                 byte[] item = Record(inventory[i].Handle);
-                if (item[0] > 20 || item[1] == 0 || (item[9] & 0x88) != 0 || (item[8] & 32) != 0 ||
-                    (item[9] & 6) == 4 || ItemStore.Read32(item, 2) == 0 ||
-                    ((item[9] & 1) == 0 && !EpisodeTwoItemKnowledgeRules.IsKnown(data, item[0], item[1])) ||
+                if (item[0] > 20 || (item[9] & 0x88) != 0 ||
+                    ((item[8] & 32) != 0 && (Word(item, 14) & 0xfffc) < 20) ||
                     MerchantPricingRules.AcceptanceWeight((ushort)shop, item[0], weights, episodeTwo: true) == 0) continue;
+                bool known = (item[9] & 1) != 0 || EpisodeTwoItemKnowledgeRules.IsKnown(data, item[0], item[1]);
+                if (known ? (item[9] & 6) == 4 || ItemStore.Read32(item, 2) == 0 : (data[descriptor + 8] & 7) >= 4) continue;
                 uint offer = MerchantPricingRules.Sell(item, definitions, data, (ushort)shop, Word(data, 0x4d66), Word(data, 0xb0), episodeTwo: true);
                 if (offer > 0) inventory[i] = inventory[i] with { CanSell = true, Price = offer };
             }

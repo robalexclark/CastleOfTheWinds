@@ -591,6 +591,34 @@ public static class ApplicationSaveSelfTest
             throw new InvalidDataException("House of Magic purchase differs from native payment, transfer or time.");
         var resale = result.Bag.Single(i => i.Handle == offer.Handle);
         if (!resale.CanSell || resale.Price != 240) throw new InvalidDataException("CASTLE2 potion resale offer differs.");
+        // Synthetic unidentified and cursed variations of the purchased potion.
+        foreach (bool cursed in new[] { false, true })
+        {
+            var branch = new EpisodeTwoStartSession(image, EpisodeTwoApplicationSaveRecovery.CreateCold(image, game.EncodeApplicationSave()));
+            ushort handle = branch.Snapshot().Bag.Single().Handle;
+            byte[] data = branch.World.Player.Data, item = branch.World.Player.Items[handle];
+            item[9] = cursed ? (byte)4 : (byte)0;
+            data[0x3d7c] &= 0xfd;
+            const int counter = 0x432 + 4 * 14;
+            data[counter] = 0xa4;
+            byte[] refused = branch.EncodeApplicationSave();
+            try { branch.Sell(handle); throw new InvalidDataException("Merchant accepted a fifth unknown risk."); }
+            catch (ArgumentException) { }
+            if (!refused.AsSpan().SequenceEqual(branch.EncodeApplicationSave()))
+                throw new InvalidDataException("Refusing unknown goods changed the save.");
+            data[counter] = 0xa3;
+            var quote = branch.Snapshot().Bag.Single();
+            if (!quote.CanSell || quote.Price != 200 || quote.Name != "A Potion")
+                throw new InvalidDataException("Unknown potion must be valued before identification.");
+            var sale = branch.Sell(handle);
+            if (!sale.Messages.Any(m => m.Contains("Potion of Levitation")) || sale.State.Merchant?.Carried != 200)
+                throw new InvalidDataException("Unknown sale did not reveal the potion or pay the quote.");
+            var cold = new EpisodeTwoStartSession(image, EpisodeTwoApplicationSaveRecovery.CreateCold(image, branch.EncodeApplicationSave()));
+            if (cold.World.Player.Data[counter] != (cursed ? 0xa4 : 0xa3) ||
+                cold.Snapshot().Merchant?.Stock.Length != (cursed ? 14 : 15) ||
+                !EpisodeTwoItemKnowledgeRules.IsKnown(cold.World.Player.Data, 1, 1))
+                throw new InvalidDataException("Sale lost merchant risk, stock or learned identity.");
+        }
         try { game.Buy(offer.Handle); throw new InvalidDataException("A sold item was purchased twice."); }
         catch (ArgumentException) { }
         var loaded = new EpisodeTwoStartSession(image, EpisodeTwoApplicationSaveRecovery.CreateCold(image, game.EncodeApplicationSave()));
@@ -599,7 +627,7 @@ public static class ApplicationSaveSelfTest
         foreach (char step in "55777771111111877888881111111111") loaded.Move((ushort)(step - '0'));
         if (loaded.Snapshot().Level != 1) throw new InvalidDataException("Bought item blocked north gate.");
         var sold = game.Sell(resale.Handle).State;
-        if (sold.Clock != 376 || sold.Bag.Length != 0 || sold.Merchant is not { Carried: 240, Bank: 60, Stock.Length: 15 })
+        if (new ItemStore(game.World, image).Wallet() != new CurrencyWallet(0, 4, 2, 0, 60) || sold.Clock != 376 || sold.Bag.Length != 0 || sold.Merchant is not { Carried: 240, Bank: 60, Stock.Length: 15 })
             throw new InvalidDataException("Sale did not restore stock and credit the purse.");
         try { game.Sell(resale.Handle); throw new InvalidDataException("Sold the same item twice."); }
         catch (ArgumentException) { }
