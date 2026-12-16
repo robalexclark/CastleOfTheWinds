@@ -573,6 +573,67 @@ public static class ApplicationSaveSelfTest
             throw new InvalidDataException("Episode II sale valuations differ from CASTLE2.");
     }
 
+    static void VerifyMarketResale(NeImage image)
+    {
+        // Independent synthetic low-charge cases, using the same stock and bank balance.
+        foreach (uint seed in new uint[] { 1, 2 })
+        {
+            var game = new EpisodeTwoStartSession(image, new byte[] { 60, 60, 60, 50 });
+            foreach (char step in "3333311") game.Move((ushort)(step - '0'));
+            var offer = game.Snapshot().Merchant!.Stock[2];
+            ItemStore.Put32(game.World.Player.Data, 0x4d68, offer.Price);
+            game.Buy(offer.Handle);
+            byte[] item = game.World.Player.Items[offer.Handle];
+            if (item[0] != 3 || item[1] != 17) throw new InvalidDataException("Changed charged stock fixture.");
+            ItemStore.Put(item, 14, 13);
+            ItemStore.Put32(game.World.Player.Data, 0x4fca, seed);
+            var quote = game.Snapshot().Bag.Single();
+            if (!quote.CanSell || quote.Price != 4140) throw new InvalidDataException("Missing low-charge sale offer.");
+            var sale = game.Sell(offer.Handle);
+            bool broken = seed == 1;
+            if (sale.State.Merchant?.Carried != 4140 || sale.State.Bag.Length != 0 || sale.Messages.Length != (broken ? 2 : 1))
+                throw new InvalidDataException("Reconditioning changed the pre-sale payment or notice.");
+            var cold = new EpisodeTwoStartSession(image, EpisodeTwoApplicationSaveRecovery.CreateCold(image, game.EncodeApplicationSave()));
+            var stock = cold.Snapshot().Merchant!.Stock;
+            if (stock.Length != (broken ? 14 : 15) || ItemStore.Read32(cold.World.Player.Data, 0x4fca) != (broken ? 0x1c5983f7u : 0x38b1fa20u))
+                throw new InvalidDataException("Reconditioning stock or random state lost on reload.");
+            if (!broken)
+            {
+                var restored = cold.World.Player.Items[stock[^1].Handle];
+                if (ItemStore.Word(restored, 14) != 21 || ItemStore.Read32(restored, 2) != 7300)
+                    throw new InvalidDataException("Recharged value or packed charges differ from CASTLE2.");
+            }
+        }
+
+        var market = new EpisodeTwoStartSession(image, new byte[] { 60, 60, 60, 50 });
+        foreach (char step in "3333333355") market.Move((ushort)(step - '0'));
+        var container = market.Snapshot().Merchant!.Stock.First(i => market.World.Player.Items[i.Handle][0] == 16);
+        ItemStore.Put32(market.World.Player.Data, 0x4d68, container.Price);
+        var bought = market.Buy(container.Handle).State;
+        if (!bought.Bag.Single().CanSell) throw new InvalidDataException("Missing empty pack offer.");
+        var nested = new EpisodeTwoStartSession(image, EpisodeTwoApplicationSaveRecovery.CreateCold(image, market.EncodeApplicationSave()));
+        var store = new ItemStore(nested.World, image);
+        ushort pack = nested.Snapshot().Bag.Single().Handle;
+        ushort potion = nested.Snapshot().Merchant!.Stock[0].Handle;
+        store.Remove(ItemStore.Word(nested.World.Player.Data, 0x436 + 8 * 14), potion);
+        if (!store.Append(pack, potion)) throw new InvalidDataException("Could not prepare a nonempty pack.");
+        // Appending the first item can resize the pack in the staged heap.
+        var player = nested.World.Player;
+        nested = new(image, nested.World with { Player = player with
+        {
+            Items = player.Items.Keys.ToDictionary(h => h, store.Record)
+        } });
+        if (nested.Snapshot().Bag.Single().CanSell)
+            throw new InvalidDataException("Nonempty pack offered for sale.");
+        byte[] before = nested.EncodeApplicationSave();
+        try { nested.Sell(pack); throw new InvalidDataException("Sold a nonempty pack."); }
+        catch (ArgumentException) { }
+        if (!before.AsSpan().SequenceEqual(nested.EncodeApplicationSave()))
+            throw new InvalidDataException("Refusing pack sale mutated contents.");
+        if (market.Sell(container.Handle).State.Bag.Length != 0)
+            throw new InvalidDataException("Empty container resale failed.");
+    }
+
     static void VerifyMarketPurchase(NeImage image)
     {
         var game = new EpisodeTwoStartSession(image, new byte[] { 60, 60, 60, 50 });
@@ -643,6 +704,7 @@ public static class ApplicationSaveSelfTest
         if (shop == 4)
         {
             VerifyMarketPurchase(episodeTwo);
+            VerifyMarketResale(episodeTwo);
             // Synthetic bank-only payment. Keep the campaign fixture untouched.
             var balances = market.Player.Data.ToArray();
             ItemStore.Put32(balances, 0x4d68, 440);

@@ -82,8 +82,18 @@ hundreds. Synthetic C# cases cover refusal without save mutation, identifying
 the potion, discarding its cursed variant and persisting the counter. These
 checks do not exercise the original Windows dialog.
 
-Stacks, containers, low-charge reconditioning,
-equipped sales, overflow payouts, the two outlying merchants, deeper floors,
+For fewer than five charges, CASTLE2 25:161d draws an increment and
+11:2c3c draws the failure roll. A synthetic kind 3 subtype 17 item with
+packed charges 13 and value 6900 gave a two-charge increment from seed 2,
+roll 22, packed result 21 and value 7300 under Unicorn. Seed 1 produced
+roll 11 below the failure threshold of 20. VerifyMarketResale checks both
+outcomes, the quoted 4140 payment and persisted random state. The failure
+branch discards the item and displays message 038f. The pack regression
+sells an empty pack and verifies byte-identical refusal with contents.
+In a separate synthetic bank diagnostic each of 142 independently purchased
+items across ten shops was reloaded, sold and reloaded via the public API.
+
+Stacks, equipped sales, overflow payouts, the two outlying merchants, deeper floors,
 imports and original-game reload of these managed saves remain open.
 
 ## Episode II town signs and north gate

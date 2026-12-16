@@ -676,7 +676,7 @@
     },
     {
       "path": "Game/MerchantReconditioningRules.cs",
-      "sha256": "512002b032c46f63bbd131632287191a42fa48d9d8cef3cd4c28ef6faeade644",
+      "sha256": "d0060ecddebeab2453f9e5a371121e29959b5df8e38b2655a821a175fc23896a",
       "review": "reviewed",
       "notes": "Full file read. Episode I 1070:2c6a. The caller supplies the added charge count after its first RNG draw. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
     },
@@ -1404,7 +1404,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "3f1aa543ea89342cab281f946a42abac1639d64742762d641be909388ec5d2b7",
+      "sha256": "59c3dbe9afeae7e72ecc310732ef019e01c8d1062277c5d06f5fd201477cae6b",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

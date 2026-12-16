@@ -8138,7 +8138,7 @@ public sealed class EpisodeTwoStartSession
             // CASTLE2 25:1556 keeps the original quote through identification.
             byte[] item = items.Record(handle);
             string name = offer.Name;
-            bool discard = false;
+            bool discard = false, broken = false;
             if (selling)
             {
                 if ((item[9] & 1) == 0 && !((item[0] is 1 or 2 || item[0] is 3 or 4 && item[1] == 0) &&
@@ -8152,6 +8152,16 @@ public sealed class EpisodeTwoStartSession
                 {
                     int counter = 0x432 + shop.Type * 14;
                     data[counter] = (byte)((data[counter] & ~7) | ((data[counter] + 1) & 7));
+                }
+                // CASTLE2 25:161d attempts recharging after the discard counter update.
+                if ((item[8] & 32) != 0 && (Word(item, 14) & 0xfffc) < 20)
+                {
+                    var charges = EpisodeTwoRandomRules.Next(ItemStore.Read32(data, 0x4fca), item[0] == 3 ? (ushort)8 : (ushort)3);
+                    var chance = EpisodeTwoRandomRules.Next(charges.State, 100);
+                    ItemStore.Put32(data, 0x4fca, chance.State);
+                    broken = !MerchantReconditioningRules.Apply(item, image.Data(image.Segments[11]),
+                        (ushort)(charges.Value + 2), chance.Value, episodeTwo: true);
+                    discard |= broken;
                 }
             }
             if (!discard && !items.Append(selling ? stock : bag, handle))
@@ -8173,8 +8183,10 @@ public sealed class EpisodeTwoStartSession
             }
             ushort elapsed = ActionCostRules.ScaleRatio(100, Word(data, 0x4e1c), Word(data, 0x4e1a));
             AdvanceCalendar(data, elapsed);
+            string message = $"{(selling ? "Sold" : "Purchased")} {name} for {offer.Price} copper.";
+            string[] messages = broken ? [message, OriginalTextRecovery.Read(image, 0x38f)] : [message];
             world = CommitItemStore(staged, items);
-            return new(ReadState(), [$"{(selling ? "Sold" : "Purchased")} {name} for {offer.Price} copper."]);
+            return new(ReadState(), messages);
         }
     }
 
@@ -9776,12 +9788,12 @@ public sealed class EpisodeTwoStartSession
             uint Price(ushort h) => MerchantPricingRules.Buy(ItemStore.Read32(Record(h), 2),
                 SignedWord(data, descriptor + 6), Word(data, 0x4d66), Word(data, 0xaa));
             byte[] definitions = image.Data(image.Segments[11]), weights = image.Data(image.Segments[14]);
-            // shortcut: stacks, containers and low-charge reconditioning need separate transfer rules.
+            // shortcut: stacks need quantity selection before transfer.
             for (int i = 0; i < inventory.Length; i++)
             {
                 byte[] item = Record(inventory[i].Handle);
-                if (item[0] > 20 || (item[9] & 0x88) != 0 ||
-                    ((item[8] & 32) != 0 && (Word(item, 14) & 0xfffc) < 20) ||
+                if (item[0] > 20 || (item[9] & 8) != 0 ||
+                    ((item[9] & 128) != 0 && !snapshotItems.IsEmptyForSale(inventory[i].Handle)) ||
                     MerchantPricingRules.AcceptanceWeight((ushort)shop, item[0], weights, episodeTwo: true) == 0) continue;
                 bool known = (item[9] & 1) != 0 || EpisodeTwoItemKnowledgeRules.IsKnown(data, item[0], item[1]);
                 if (known ? (item[9] & 6) == 4 || ItemStore.Read32(item, 2) == 0 : (data[descriptor + 8] & 7) >= 4) continue;
