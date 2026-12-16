@@ -209,6 +209,16 @@ HP, map and random state for all 25 actions. A second C# process reloaded
 the save and CASTLE2 checked its map, effect counters and 15 actor links.
 This covers a return to the stairs on the prepared import.
 
+Firefox 162 on the self-contained Linux x64 package at d1b2eb4f also
+completed this sequence. Run `analysis/check_fresh_episode_two_browser.py
+PACKAGE OUTPUT --prepared-import23 SAVE` with the prepared Level 23
+arrival at tick 37425. Three downloads matched byte for byte (102764
+bytes, SHA-256 `d08deda63fa138d93cc411b4064a58258b3e8f5a6d31a999afdce75cecff1568`).
+CASTLE2 loaded the download. After a fresh process loaded it in Firefox,
+the character went upstairs and returned to cached Level 23. Four west
+commands ended at tick 38350 with zero HP, the Ice Devil death message
+and focus on New Character. This is a prepared checkpoint regression.
+
 On the prepared Level 23 import, moving east and searching four times
 reproduced a ranged Ice Devil hit outside the nearby-object check. Search
 continued to 39875 and 7 HP. CASTLE2 stopped at 39425 with 6 HP. The

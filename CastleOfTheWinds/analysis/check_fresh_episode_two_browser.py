@@ -1,4 +1,4 @@
-"""Fresh Episode II controls on an extracted Linux release, without development endpoints."""
+"""Episode II controls on an extracted Linux release, without development endpoints."""
 import gzip
 import hashlib
 import json
@@ -44,6 +44,11 @@ def run(package, folder, saved=None):
                 wait_for(lambda: browser.script("return !document.querySelector('#viewport').hidden"), 'Render saved floor')
                 message = browser.script("return document.querySelector('#message').textContent")
                 assert message == f'Loaded {path.name}.', message
+                if expected == 'import-pursuit23':
+                    return check_import_pursuit(browser)
+                if isinstance(expected, tuple) and expected[0] == 'import-return23':
+                    assert visible_state(browser) == expected[1]
+                    return check_import_pursuit(browser, returning=True)
                 if expected == 'fiend27':
                     state = visible_state(browser)
                     assert (state['level'], state['position'], state['clock']) == ('Level 27', 'Column 45, row 33', 'Clock 40751')
@@ -681,8 +686,8 @@ def check_southeast(package, output):
     path.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-turn6.sav.gz').read_bytes()))
     moved = run(package, output / 'southeast', (path, 'shade-turn6'))
     run(package, output / 'southeast-restart', moved)
-    exited = run(package, output / 'south', (path, 'shade-exit6'))
-    run(package, output / 'south-restart', exited)
+    exited = run(package, output / 'south6', (path, 'shade-exit6'))
+    run(package, output / 'south6-restart', exited)
 
 
 def descend_from_seventh(browser):
@@ -754,6 +759,33 @@ def check_landing(package, output):
     run(package, output / 'fourth', fourth)
 
 
+def check_import_pursuit(browser, returning=False):
+    state = visible_state(browser)
+    tick = 38175 if returning else 37425
+    assert (state['level'], state['position'], state['clock']) == ('Level 23', 'Column 27, row 55', f'Clock {tick}')
+    actions = [9, 10, 7, 7, 7, 7] if returning else ['Resist Acid']*4 + [7]*10 + ['Heal Minor Wounds'] + [3]*10
+    for step, action in enumerate(actions):
+        spell = isinstance(action, str)
+        selector = f'[aria-label="Cast {action}"]' if spell else f'[data-action="{action}"]'
+        browser.click('css selector', selector)
+        tick += 50 if spell or (returning and step == 5) else 25
+        wait_for(lambda: browser.script("return !document.querySelector('#new-character').disabled"), str(action))
+        state = visible_state(browser)
+        message = browser.script("return document.querySelector('#message').textContent")
+        assert state['clock'] == f'Clock {tick}', (state, message)
+        assert state['level'] == ('Level 22' if action == 9 else 'Level 23')
+    if returning:
+        assert state['health'] == 'Health 0/17'
+        assert message.splitlines() == ['The Ice Devil ignores your puny attack.', 'The Ice Devil freezes you!',
+                                        'Killed by an Ice Devil'], message
+        assert browser.script("return document.activeElement.id === 'new-character'")
+        print('PASS prepared import, cached Level 23 return and Ice Devil death')
+        return
+    assert (state['position'], state['health'], state['mana']) == ('Column 27, row 55', 'Health 17/17', 'Mana 7/9')
+    browser.click('css selector', '#save-character')
+    return browser.download(set()), ('import-return23', state)
+
+
 def visible_state(browser):
     return browser.script("""return Object.fromEntries(['level','health','mana','position','clock','bag','equipment','spells']
         .map(id=>[id,document.getElementById(id).textContent]))""")
@@ -801,6 +833,11 @@ if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir()
+    if sys.argv[3:4] == ["--prepared-import23"]:
+        prepared = Path(sys.argv[4]).resolve(strict=True)
+        saved = run(package, output / 'pursuit', (prepared, 'import-pursuit23'))
+        run(package, output / 'return', saved)
+        sys.exit(0)
     save = run(package, output / 'create')
     run(package, output / 'restart', save)
     check_landing(package, output)
