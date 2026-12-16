@@ -305,14 +305,32 @@ def check_fresh_six(base, server, five, fields):
         assert state['deathReason'] == cause
         assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == digest
 
+    def check_descent(path, result, clock, hp):
+        # CASTLE2 Down from each Level 5 stair save at 1993-08-07 14:22:00 UTC.
+        assert result['message'] is None
+        state = result['state']
+        check(state, (6, 22, 38, clock, hp), 'f16af26b9305820fbbf414d3ad35c0afb8179881afb84d13ac1ee2a09499ed0d')
+        stream = request(server, path + '/save', binary_response=True)
+        offset = int.from_bytes(stream[12:14], 'little') + 60
+        assert stream[offset:offset+4].hex() == '155a3d1d'
+        again, other = load_floor(base, stream)
+        assert comparable_floor(other) == comparable_floor(state)
+        assert request(base, again + '/scene')['operations'] == request(server, path + '/scene')['operations']
+
+    def legacy(clock):
+        # The pre-cache builds combined two floors. Retain their save and combat coverage.
+        return gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'staff-legacy6-{clock}.sav.gz').read_bytes())
+
     # Two extra steps change the spider's attack schedule before the stairs.
     route = [int(c) for c in '22222344444444434444444444444556666466777777777777777666666666667811111111111']
     # Delaying the descent by three round trips leaves the staircase unoccupied.
     clear, _ = load_floor(server, five)
     for action in route[:30] + [5, 1] + route[30:] + [5, 1] * 3 + [10]:
-        landing = request(server, clear + '/move', {'action': action})['state']
+        result = request(server, clear + '/move', {'action': action})
+    check_descent(clear, result, 7451, 10)
+    saved = legacy(7451)
+    _, landing = load_floor(server, saved)
     check(landing, (6, 31, 52, 7451, 10), 'a9bf5c7ca2e95e49f6f0cdbe5d03d5e42d0afb42b03508f6c4b2757455d50922')
-    saved = request(server, clear + '/save', binary_response=True)
     # These clocks reached a nonterminating occupied edge in the original algorithm.
     # The hashes pin the port's intentional fallback, not native output.
     for second, x, y, hp, digest in (
@@ -415,12 +433,9 @@ def check_fresh_six(base, server, five, fields):
         if detour:
             check(state, (5, 21, 48, 7276, 10), 'bb564b1b41a529a257001071e3a9fdb7061c22ddba28956c8d525ef476006986')
         result = request(server, path + '/move', {'action': 10})
-        assert result['message'] == 'The Giant Trapdoor Spider bites you!\nThe Wild Dog bites you!'
-        state = result['state']
-        if not detour:
-            check(state, (6, 31, 52, 7251, -1), '3b14c552b317e3c91d19f602a5b0d7ed7622186bd677ccfc9ff2a3a4c648a4db',
-                  'Killed by a Wild Dog')
+        check_descent(path, result, 7301 if detour else 7251, 10 if detour else 4)
 
+    path, state = load_floor(server, legacy(7301))
     check(state, (6, 31, 52, 7301, 3), '89ef4d72b18f7f22271e82a5c66cf5a8eb41d5cb6d71df6dbf3ed4c3038db22d')
     assert state['mana'] == 5
     frame = request(server, path + '/scene')['operations']
@@ -465,14 +480,16 @@ def check_fresh_six(base, server, five, fields):
     check(search['state'], (6, 31, 52, 7351, -5), '3992b4762c145435bd910a7295cab344a962dbd9a24b64de8e948eb3d78ed45c',
           'Killed by a Giant Trapdoor Spider')
 
-    check_fresh_seven(base, server, five, route[:30] + [5, 1] + route[30:], check)
+    check_fresh_seven(base, server, five, route[:30] + [5, 1] + route[30:], check, check_descent, legacy(8551))
 
 
-def check_fresh_seven(base, server, five, route, check):
+def check_fresh_seven(base, server, five, route, check, check_descent, legacy):
     # Delaying the descent changes the encounter order on the northeast route.
     path, _ = load_floor(server, five)
     for action in route + [5, 1] * 25 + [10]:
-        state = request(server, path + '/move', {'action': action})['state']
+        result = request(server, path + '/move', {'action': action})
+    check_descent(path, result, 8551, 10)
+    path, state = load_floor(server, legacy)
     check(state, (6, 31, 52, 8551, 10), 'd6f601abe79ee79673db38ece8edaa807f7f0a1eabc023a2daf2147a96b7e7ab')
     messages = []
     for action in [2] * 3 + [3] * 15 + [2] + [1] * 5:
@@ -572,7 +589,19 @@ def check_fresh_nine(base, server, eight, check):
     check(step['state'], (8, 38, 61, 10401, 3), 'e3758969ea45413eb14ccd77ae35b8ba71a0e2c57387b891c9fc2a9f76bc1191')
     landing = request(base, path + '/move', {'action': 10})
     assert landing['message'] is None
-    check(landing['state'], (9, 51, 62, 10426, 3), '22781432b0ebde69d0df2f25376fa601bbb28171c22463919098ef7a0a1750f5')
+    # CASTLE2 from the same Level 8 stairs, with the departing floor cached.
+    check(landing['state'], (9, 14, 44, 10426, 3), 'db0d62fdd5771cb3a30bb3738265b9b2fd05a4555caa78f977ea7bd933d8d589')
+    stream = request(base, path + '/save', binary_response=True)
+    offset = int.from_bytes(stream[12:14], 'little') + 60
+    assert stream[offset:offset+4].hex() == '087075a5'
+    again, other = load_floor(server, stream)
+    assert comparable_floor(other) == comparable_floor(landing['state'])
+    assert request(server, again + '/scene')['operations'] == request(base, path + '/scene')['operations']
+
+    # Preserve the earlier combined-floor route as a save compatibility check.
+    legacy = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('staff-legacy9-10426.sav.gz').read_bytes())
+    path, prior = load_floor(base, legacy)
+    check(prior, (9, 51, 62, 10426, 3), '22781432b0ebde69d0df2f25376fa601bbb28171c22463919098ef7a0a1750f5')
     frame = request(base, path + '/scene')['operations']
     nine = request(base, path + '/save', binary_response=True)
     check_native_floor(nine, '--check-nine-entry')
@@ -582,7 +611,7 @@ def check_fresh_nine(base, server, eight, check):
         (9, (8, 39, 61, 10451, 3), '0717edf0dc9937e66b847cdc56e33d248090cbecd590049ca6a30132adfa8ce8'),
     ):
         again, other = load_floor(server, nine)
-        assert comparable_floor(other) == comparable_floor(landing['state'])
+        assert comparable_floor(other) == comparable_floor(prior)
         assert request(server, again + '/scene')['operations'] == frame
         result = request(server, again + '/move', {'action': action})
         assert result['message'] is None

@@ -16,10 +16,17 @@ continues to refuse an occupied edge. The recorded second now lands
 at (36,2) at tick 2951, renders and survives process restart. This
 is an intentional difference. Seconds 22 and 23 kept their map hashes.
 
-The separate 45-attribute staff restart script still expects the old
-combined Level 6 map at tick 7451. The old and current Level 5 downloads
-match byte for byte. Reconcile that route against CASTLE2 before using
-the downstream campaign checks as release evidence.
+## Staff route after the floor cache corrections
+
+CASTLE2 from the 45/45/45/45 stair saves at 1993-08-07 14:22:00 UTC
+confirms (22,38) at ticks 7251, 7301, 7451 and 8551. The earliest
+descent survives with 4 HP. The other three arrive with 10 HP. The
+Level 9 arrival at tick 10426 is (14,44) with 3 HP. The restart script
+checks the new maps, RNG and scenes after reload. Four archived saves
+from f4e462f7 keep the combined-floor combat and recovery routes covered.
+The former fatal arrival at 7251 has no live save and is superseded
+by the original game's surviving result. These branches are separate
+diagnostics. They do not establish an uninterrupted campaign.
 
 ## Level 8 terrain 61 on reload
 
