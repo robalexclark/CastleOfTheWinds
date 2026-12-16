@@ -9,6 +9,47 @@ from check_episode_two_staff_restart import check_native_floor
 from check_public_save_restart import TEST_NOW, request, start_server, stop_server
 
 
+def check_fall_four():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-fall4.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == '37946abc02047a9a6a5f8e120731605ede06a28171f075e1dfee77fb0ef05029'
+    turns = check_native_floor(saved, '--check-shade-fall4')['turns']
+    assert turns[-1]['nativeLevel'] == 6 and turns[-1]['messages'] == ['You fall through a trap door!']
+    clock = '2026-10-23T10:20:30+00:00'
+    landing = replay_turns(saved, turns, clock=clock)
+    descent = check_native_floor(landing, '--check-shade-afterfall6')['turns']
+    assert descent[-1]['nativeLevel'] == 7
+    seventh = replay_turns(landing, descent, clock=clock)
+    process, base = start_server()
+    try:
+        loaded = request(base, '/api/2/games/load', landing, 'application/octet-stream')
+        state = loaded['state']
+        assert (state['level'], state['x'], state['y'], state['clock'], state['health'], state['mana']) == (6, 27, 2, 3126, 11, 7)
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == turns[-1]['map']
+        game = '/api/2/games/' + loaded['id']
+        request(base, game + '/scene')
+        restored = request(base, '/api/2/games/load', seventh, 'application/octet-stream')['state']
+        assert (restored['level'], restored['x'], restored['y'], restored['clock']) == (7, 18, 1, 3176)
+        assert hashlib.sha256(base64.b64decode(restored['map'])).hexdigest() == descent[-1]['map']
+        table = int.from_bytes(seventh[28:32], 'little')
+        assert [i for i in range(28) if any(seventh[table+4*i:table+4*i+4])] == [4, 6, 7]
+        # Flip only the triggered bit in the Level 4 trap record.
+        table = int.from_bytes(landing[28:32], 'little')
+        start = int.from_bytes(landing[table+16:table+20], 'little')
+        end = int.from_bytes(landing[table+24:table+28], 'little')
+        record = bytes.fromhex('000008618b000000')
+        assert landing.count(record, start, end) == 1
+        invalid = bytearray(landing)
+        invalid[landing.index(record, start, end) + 4] = 11
+        try:
+            request(base, '/api/2/games/load', invalid, 'application/octet-stream')
+        except RuntimeError as error:
+            assert 'HTTP 400' in str(error) and 'Unexpected inactive cache' in str(error)
+        else:
+            raise AssertionError('Accepted a skipped floor without a triggered trapdoor')
+    finally:
+        stop_server(process)
+
+
 def check_render_five():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-render5.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == '5a442dc4934defc9ff320925653880ff8a658f718c9c23327114e33455641805'
@@ -1708,6 +1749,7 @@ def check():
 
 
 if __name__ == '__main__':
+    check_fall_four()
     check_render_five()
     check_six()
     check_seven()

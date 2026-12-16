@@ -4,6 +4,20 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 4 trapdoor and subsequent descent
+
+The Level 3 Resist Acid download continued northeast and down on the
+fixed test clock. West and southwest led to (35,4) at tick 3101.
+From that save (`shade-fall4.sav.gz`), another southwest step drops
+the character through Level 5. CASTLE2 and C# agree on the map, RNG,
+messages, clock and health on arrival at (27,2) on Level 6 and after
+west and down to (18,1) on Level 7 at tick 3176. These landings use
+the native harness clock. The Level 7 save retains Levels 4 and 6.
+Removing the triggered bit from the Level 4 trap makes the skipped
+floor invalid. On the live clock the packaged Firefox run landed at
+(25,3) on Level 6 and reloaded the download with 11 HP and 7 mana.
+This is checkpoint coverage across builds.
+
 ## Episode II opening resistance spells
 
 A fresh 60/60/60/50 character in packaged Firefox cast Resist Acid
