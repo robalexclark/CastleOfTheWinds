@@ -604,6 +604,9 @@ def check_import_trapdoor_layouts(saved, other):
             loaded = '/api/2/games/' + request(other, '/api/2/games/load', stream, 'application/octet-stream')['id']
             compare(host, game, other, loaded)
             if minute_second == '54:00':
+                check_fatal_encounter(other, stream, '--check-import-room20', '554343333333333334',
+                    (34756, -6), ['The Hill Giant throws a boulder at you and hits!',
+                    'The Adult White Dragon lashes you!', 'The Adult White Dragon tramples you!'], 'an Adult White Dragon')
                 for action, x, y, clock, digest in (
                     (5, 13, 8, 34127, 'd82e076fdb380b6752cacc970f2484ecc6709c315fa9c9cd60f9b85a086bfca3'),
                     (6, 12, 8, 34127, '3c16dc6f6f8e048346fa0f8ce57f1ae3d9b938a675cb94d972c7ab49549625f9'),
@@ -1104,6 +1107,8 @@ def check_fatal_encounter(base, saved, option, commands, death, messages, killer
             if turn['health'] > 0:
                 assert_matches_native(base, game, state, turn, turn['clock'], health=turn['health'])
         assert seen == messages
+        if option == '--check-import-room20':
+            assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == native['map']
         assert state['deathReason'] == f'Killed by {killer}'
         assert (state['clock'], state['health']) == (native['clock'], native['health']) == death
         assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == native['map']

@@ -5351,6 +5351,7 @@ public sealed class EpisodeTwoStartSession
                      Word(data, 0x96) == 14 && data[0x4fce] == 4 ||
                      stairArrival && Word(data, 0x96) == 18 && data[0x4fce] <= 1) && (Word(data, 0x0096), actor[1], actor.Length) is (14, 0, 38) or (15 or 16 or 17, 22, 42) or
                      (18, 23 or 132, 42) or (19, 121, 42) or (20, 133, 42) &&
+                     !(Word(data, 0x96) == 20 && data[0x4fce] == 1 && due < now) &&
                      Word(actor, 10) is 14 or 0x10e && due <= now &&
                      Word(actor, 24) == ushort.MaxValue && (Word(actor, 8) == 0 || items.Records.ContainsKey(Word(actor, 8))) &&
                      items.Records.TryGetValue(Word(actor, 28), out byte[]? self) && ReferenceEquals(actor, self))
@@ -6099,6 +6100,7 @@ public sealed class EpisodeTwoStartSession
         if (actor[1] == 131 && Word(data, 0x96) == 27 && Word(actor, 2) < Word(actor, 4))
             ItemStore.Put(actor, 2, (ushort)Math.Min(Word(actor, 4), Word(actor, 2) + 2));
         if ((!UsesRecoveredGeneratedActorHandler(actor) && !IsImportedFrostGiant(data, actor) && actor[1] != 21 &&
+             !(Word(data, 0x96) == 20 && data[0x4fce] == 1 && actor[1] == 133 && actor.Length == 42 && ItemStore.Read32(actor, 14) < now) &&
              !(Word(data, 0x96) is 12 or 26 && data[0x4fce] == 0 && actor[1] == 22 && actor.Length == 42 &&
                Word(actor, 10) == 14 && actor[18] == 2 && actor.AsSpan(34) is [8, 0, 0, 0x61, 4, 0x3d, 0, 0xa1]) &&
              !(Word(data, 0x96) == 22 && data[0x4fce] == 1 && actor[1] == 134 && actor.Length == 42) &&

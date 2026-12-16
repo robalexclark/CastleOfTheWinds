@@ -4,6 +4,18 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Imported Level 20 room entry
+
+From the (13,7) Firefox download, the northern approach reaches (28,11)
+at tick 34719 with 7 HP. Southeast enters a revealed room over a floor
+item. A sleeping creature at (29,15) wakes and moves to (30,14) before
+the Adult White Dragon kills the character at tick 34756 with −6 HP.
+The original loader accepted the C# download. With saved RNG and actor
+order restored, CASTLE2 matched the 18 movement commands including
+the death map. The packaged Linux x64 Firefox test displayed the same
+messages and returned focus to New Character. The southern detour
+reaches (27,15) with 17 HP, but the next east command still refuses.
+
 ## Episode II movement after the Level 20 trapdoor
 
 The Firefox download at (13,7) reproduced with the DOS clock set to
