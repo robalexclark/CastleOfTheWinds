@@ -4,6 +4,17 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II movement after the Level 20 trapdoor
+
+The Firefox download at (13,7) reproduced with the DOS clock set to
+2026-12-16 05:54:00. South and southwest formerly refused actor turns.
+West refused a hidden gas trap. CASTLE2 and C# agree on the three
+moves from the landing, including the map, clock, HP and RNG. The
+packaged Linux x64 build in Firefox 162 showed both gas messages and
+reopened the download at (12,7) at tick 34140. Returning east from
+the reloaded save took 50 ticks, matching CASTLE2 at tick 34190.
+These checks use a prepared import.
+
 ## Episode II imported trapdoor arrivals
 
 The Level 17 prepared import at (8,13), tick 34053, exposed Level 20

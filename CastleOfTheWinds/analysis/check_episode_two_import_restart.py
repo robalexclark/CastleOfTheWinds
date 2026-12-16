@@ -590,6 +590,7 @@ def check_import_trapdoor_layouts(saved, other):
         ('47:29', 3, 16, '93dd1a7a', 'b1307e3ceaeb68af8285927240c238371d10e1530907aae94a8d483db01ce648'),
         ('52:21', 40, 32, '8122d24a', 'eb27e07c1ae6eb6f85b93cfddadec2acb83ef428aacc77d0008bc7fe26a9a0c7'),
         ('52:22', 25, 18, 'bb325266', 'abf42d406604244d1f41570ee6171da5c68f8964b0a3ccf309eb8278cee6e85b'),
+        ('54:00', 13, 7, '36880912', '45a6a8291b34a310b7d5424aa0f991059fade72519328a35d888293d8f1d03e7'),
     ):
         process, host = start_server(f'2026-12-16T05:{minute_second}Z')
         try:
@@ -602,6 +603,29 @@ def check_import_trapdoor_layouts(saved, other):
             stream = request(host, game + '/save', binary_response=True)
             loaded = '/api/2/games/' + request(other, '/api/2/games/load', stream, 'application/octet-stream')['id']
             compare(host, game, other, loaded)
+            if minute_second == '54:00':
+                for action, x, y, clock, digest in (
+                    (5, 13, 8, 34127, 'd82e076fdb380b6752cacc970f2484ecc6709c315fa9c9cd60f9b85a086bfca3'),
+                    (6, 12, 8, 34127, '3c16dc6f6f8e048346fa0f8ce57f1ae3d9b938a675cb94d972c7ab49549625f9'),
+                    (7, 12, 7, 34140, 'c8a45aedfa0077ffd775115d36bed0ce6132a4d540daa41756b9dd297034af54'),
+                ):
+                    branch = '/api/2/games/' + request(other, '/api/2/games/load', stream, 'application/octet-stream')['id']
+                    move = request(other, branch + '/move', {'action': action})
+                    state = move['state']
+                    assert (state['x'], state['y']) == (x, y)
+                    expected = ['A cloud of gas surrounds you!', 'You feel slower'] if action == 7 else []
+                    assert (move['message'] or '').splitlines() == expected
+                    assert_matches_native(other, branch, state, dict(clock=clock, health=17, rng='776d8f47', map=digest), clock)
+                    request(other, branch + '/scene')
+                    if action == 7:
+                        gas = request(other, branch + '/save', binary_response=True)
+                        restored = '/api/2/games/' + request(host, '/api/2/games/load', gas, 'application/octet-stream')['id']
+                        compare(host, restored, other, branch)
+                        back = request(host, restored + '/move', {'action': 3})['state']
+                        assert (back['x'], back['y']) == (13, 7)
+                        native = dict(clock=34190, health=17, rng='66657e75',
+                                      map='c4f2bdfe58121fac7cbb9e48535a214315b5bec2f07b16a3378f39e17d550f56')
+                        assert_matches_native(host, restored, back, native, 34190)
         finally:
             stop_server(process)
 
