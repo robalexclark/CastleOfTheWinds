@@ -44,6 +44,15 @@ def run(package, folder, saved=None):
                 wait_for(lambda: browser.script("return !document.querySelector('#viewport').hidden"), 'Render saved floor')
                 message = browser.script("return document.querySelector('#message').textContent")
                 assert message == f'Loaded {path.name}.', message
+                if expected == 'fiend27':
+                    state = visible_state(browser)
+                    assert (state['level'], state['position'], state['clock']) == ('Level 27', 'Column 45, row 33', 'Clock 40751')
+                    browser.click('css selector', '[data-action="2"]')
+                    wait_for(lambda: browser.script("return document.activeElement.id === 'new-character'"), "Whirlwind")
+                    message = browser.script("return document.querySelector('#message').textContent")
+                    assert 'You missed the Abyss Fiend!' in message and 'Surtur summons a whirlwind around you!' in message, message
+                    print('PASS Firefox Abyss Fiend and Surtur whirlwind', message)
+                    return
                 if expected in ('alt15', 'fall18', 'stairs18', 'stairs19', 'fall22', 'stairs23', 'safe23', 'east24', 'stairs25', 'east26', 'stairs26', 'door27', 'east27', 'dog5', 'trained6', 'cursed6', 'batfight6', 'brace6', 'trained7', 'trained8', 'trained9', 'trained10', 'wizard10', 'trained11', 'trained12', 'trained13', 'trainedFall13', 'wight16', 'trained17', 'trained18', 'trained19', 'trained20', 'trained21', 'trained22', 'trained23', 'trained24', 'trained25', 'trained26', 'heal24', 'healed25', 'healed26', 'healed27', 'west27', 'surtur27', 'throne27'):
                     if expected == 'brace6':
                         actions = (7, 8, 8)

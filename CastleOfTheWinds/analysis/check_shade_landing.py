@@ -852,6 +852,11 @@ def check_deep_arrivals():
     assert (throne[-2]["x"], throne[-2]["y"], throne[-2]["health"]) == (45, 33, 8)
     assert throne[-1]["health"] == -21 and throne[-1]["storyPage"] == 23
     replay_turns(west27, throne)
+    fiend = check_native_floor(west27, "--check-shade-fiend27")["turns"]
+    assert fiend[:-1] == throne[:-1]
+    assert (fiend[-1]["health"], fiend[-1]["clock"]) == (-27, 40801)
+    assert fiend[-1]["messages"] == ["You missed the Abyss Fiend!", "Surtur summons a whirlwind around you!"]
+    replay_turns(west27, fiend)
     trained26 = gzip.decompress((fixtures / "shade-trained26.sav.gz").read_bytes())
     for case, hp in (("glyph", -3), ("slow", -20), ("heal", -13), ("up", -15)):
         turns = check_native_floor(trained26, "--check-shade-trained26-" + case)["turns"]

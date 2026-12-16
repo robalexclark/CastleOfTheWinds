@@ -378,7 +378,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                             else if (cells[i].Terrain is not (1 or 2 or 16 or 17 or 18 or 19 or 34 or 61) &&
                                 !(level is 17 or 22 && world.Player.Data[0x4fce] == 1 && cells[i].Terrain == 37) &&
                                 !(level == 6 && world.Player.Data[0x4fce] == 1 && cells[i].Terrain == 57) &&
-                                !(level == 27 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 32) &&
+                                !(level == 27 && world.Player.Data[0x4fce] is 0 or 4 && cells[i].Terrain == 32) &&
                                 !(level == 26 && cells[i].Terrain is 43 or 70) &&
                                 !(level is 18 or 24 or 27 && cells[i].Terrain is 59 or 60) &&
                                 !(level is 5 or 6 or 7 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 4) &&

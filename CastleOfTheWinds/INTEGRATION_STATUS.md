@@ -74,6 +74,14 @@ attack. CASTLE2 and C# agree through all 57 commands including page 23.
 The character misses and Surtur opens a gate and calls lightning, ending
 the run at −21 HP. This checkpoint has no demonstrated winning route.
 
+Turning northeast at tick 40751 previously refused the Abyss Fiend attack.
+CASTLE2 and C# now agree over the 57 commands through the miss and
+Surtur’s whirlwind (−27 HP at tick 40801). The throne tile remains visible
+to the scene composer after death. Packaged Firefox 162 on Linux x64
+reopened the same download in separate processes and displayed both the
+northeast death messages and the eastward introduction. Separate CASTLE2
+comparisons confirmed fatal resistance casts on Levels 13, 23 and 24.
+
 The Level 19–27 downloads came from successive builds. The native comparisons
 cover the recorded floor commands. Fixed-clock descent tests use separate
 layouts. A single published-build campaign remains open.
