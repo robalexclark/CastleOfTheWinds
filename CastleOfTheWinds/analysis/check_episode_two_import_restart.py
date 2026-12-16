@@ -682,11 +682,14 @@ def check_hidden_door(base, saved):
 
 
 def check_import_resistance(base, other, saved):
-    for first in (21, 22):
-        native = check_native_floor(saved, f'--check-import-walk23-{first}')
+    for case, actions in (('walk23-21', (21,) + (7,)*10 + (0, 8)),
+                          ('walk23-22', (22,) + (7,)*10 + (0, 8)),
+                          ('pursuit23', (21,)*4 + (7,)*10 + (0,) + (3,)*10)):
+        first = actions[0]
+        native = check_native_floor(saved, f'--check-import-{case}')
         game = '/api/2/games/' + request(base, '/api/2/games/load', saved, 'application/octet-stream')['id']
         messages = []
-        for action, turn in zip((first,) + (7,) * 10 + (0, 8), native['combat'], strict=True):
+        for action, turn in zip(actions, native['combat'], strict=True):
             if action in (0, first):
                 result = request(base, game + '/spells/cast', {'index': action})
                 messages.extend(result['messages'])
@@ -695,13 +698,17 @@ def check_import_resistance(base, other, saved):
                 messages.extend((result['message'] or '').splitlines())
             state = result['state']
             assert_matches_native(base, game, state, turn, turn['clock'], health=turn['health'])
-        effect = 'Acid' if first == 21 else 'Fear'
-        assert messages == [f'You feel more resistant to {effect}!', 'You feel healthier!', 'The Ice Devil freezes you!']
-        assert (state['x'], state['y'], state['clock'], state['health'], state['mana']) == (16, 54, 37800, 7, 1)
+        if case == 'pursuit23':
+            assert messages == ['You feel more resistant to Acid!']*4 + ['You feel healthier!']
+            assert (state['x'], state['y'], state['clock'], state['health'], state['mana']) == (27, 55, 38175, 17, 7)
+        else:
+            effect = 'Acid' if first == 21 else 'Fear'
+            assert messages == [f'You feel more resistant to {effect}!', 'You feel healthier!', 'The Ice Devil freezes you!']
+            assert (state['x'], state['y'], state['clock'], state['health'], state['mana']) == (16, 54, 37800, 7, 1)
         stream = request(base, game + '/save', binary_response=True)
         restored = '/api/2/games/' + request(other, '/api/2/games/load', stream, 'application/octet-stream')['id']
         compare(base, game, other, restored)
-        check_native_floor(request(other, restored + '/save', binary_response=True), f'--check-import-walk23-{first}-save')
+        check_native_floor(request(other, restored + '/save', binary_response=True), f'--check-import-{case}-save')
 
     pairs = {f'{a}-{b}': (a, b) for a in (21, 22) for b in (21, 22)}
     for case, spells in {'many': (21, 21, 21, 22, 22), **pairs}.items():

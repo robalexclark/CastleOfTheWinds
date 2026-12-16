@@ -199,6 +199,16 @@ Separate fresh-character spell probes matched the fatal White Wolf
 attack on Level 13 and Horned Devil attacks on Levels 23 and 24,
 including messages, mana, HP, clock and map.
 
+On the prepared Level 23 import, four Resist Acid casts, ten westward
+steps, Heal Minor Wounds and ten eastward steps now return to (27,55)
+at tick 38175 with 17 HP and 7 mana. Healing previously refused an
+Ice Devil turn. Three steps later a dragon wandered instead of pursuing
+the last known player position. Both creatures retain the remembered
+column when clearing the row on arrival. CASTLE2 and C# agree on clock,
+HP, map and random state for all 25 actions. A second C# process reloaded
+the save and CASTLE2 checked its map, effect counters and 15 actor links.
+This covers a return to the stairs on the prepared import.
+
 On the prepared Level 23 import, moving east and searching four times
 reproduced a ranged Ice Devil hit outside the nearby-object check. Search
 continued to 39875 and 7 HP. CASTLE2 stopped at 39425 with 6 HP. The

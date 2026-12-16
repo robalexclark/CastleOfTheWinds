@@ -423,6 +423,8 @@ IMPORT_RESISTANCE.update({"--check-import-resist23-many": (21, 21, 21, 22, 22)})
 IMPORT_RESISTANCE["--check-import-resist23-search"] = IMPORT_RESISTANCE["--check-import-resist23-many"] + ("S",)
 IMPORT_RESISTANCE_SAVES = {case + "-save": casts for case, casts in IMPORT_RESISTANCE.items()}
 IMPORT_RESISTANCE_SAVES.update({case + "-save": commands[:1] for case, commands in IMPORT_WALK_RESISTANCE.items()})
+IMPORT_RESISTANCE_SAVES["--check-import-pursuit23-save"] = (21,)*4
+IMPORT_WALK_RESISTANCE["--check-import-pursuit23"] = (21,)*4 + (7,)*10 + ("H",) + (3,)*10
 RESUME_SAVE = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] in (*SHADE_SIX, *LOWER_ROUTES, *TWENTY_TWO_ROUTES, *TWENTY_ONE_ROUTES, "--check-twenty-stair", "--check-twenty-staff", *TWENTY_ROUTES, *NINETEEN_ROUTES, *EIGHTEEN_ROUTES, "--check-level-two-resume", "--check-fresh-staff", "--check-level-three", "--check-fresh-town", "--check-fresh-corridor", "--check-fresh-encounter", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-import-southwest", "--check-import-yearfight23", "--check-import-yearwalk23", "--check-import-year23", "--check-import-door23", "--check-import-up23", *IMPORT_WALK_RESISTANCE, *IMPORT_RESISTANCE, *IMPORT_RESISTANCE_SAVES, "--check-import-east23", "--check-import-dragon23", "--check-import-freeze23", "--check-import-search23", "--check-import-direct23", "--check-import-glyph22", "--check-import-ridge22", "--check-import-east22", "--check-import-up23-save", "--check-import-expiry22", "--check-import-expired22", "--check-import-hall22", "--check-import-cloak22", "--check-import-escape22", "--check-import-pursuit22", "--check-import-berserker22", "--check-import-direct22", "--check-import-direct19", "--check-import-direct20", "--check-import-direct21", "--check-import-west21", "--check-import-west19", "--check-import-west20", "--check-import-giant20", "--check-import-twenty", "--check-import-stairs19", "--check-import-nineteen", "--check-import-stairs18", "--check-import-eighteen", "--check-import-west17", "--check-import-seventeen", "--check-import-slow17", "--check-import-dragon17", "--check-import-search17", "--check-import-sixteen", "--check-import-blade", "--check-import-north15", "--check-import-fifteen", "--check-import-bear-man", "--check-import-fourteen", "--check-import-escape14", "--check-import-door14", "--check-import-pursuit", "--check-import-glyph", "--check-import-far", "--check-import-creeper", "--check-import-west", "--check-import-heal", "--check-import-fatal-heal", "--check-import-month", "--check-import-counter", "--check-import-buffet", "--check-import-thirteen", "--check-import-twelve", "--check-import-eleven", "--check-import-east", "--check-import-ten", "--check-import-alternate", "--check-import-lightning", "--check-import-nine", "--check-import-eight", "--check-import-door", "--check-import-north", "--check-import-seven", "--check-import-six", "--check-import-five", "--check-import-four", *SHADE_POTIONS, *SHADE_MELEE, "--check-shade-five", "--check-shade-wield5", "--check-shade-dog5", "--check-shade-lizard5", "--check-shade-render5", "--check-shade-four", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day", "--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-helm-shade", "--check-helm-town", "--check-eight-helm", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east", "--check-twelve-wight", "--check-thirteen-entry", "--check-twelve-follower", "--check-twelve-full", "--check-twenty-seven-entry", "--check-twenty-six-entry", "--check-twenty-five-entry", "--check-twenty-three-entry", "--check-twenty-four-entry", "--check-twenty-two-entry", "--check-twenty-one-entry", "--check-twenty-stair", "--check-twenty-staff", "--check-twenty-entry", "--check-nineteen-entry", "--check-eighteen-entry", "--check-seventeen-berserker", "--check-seventeen-bear", "--check-seventeen-entry", "--check-sixteen-entry", "--check-fifteen-entry", "--check-fifteen-west", "--check-fourteen-entry", "--check-fourteen-creeper", "--check-fourteen-glyph") else None
 FRESH_CASE = sys.argv[1] if RESUME_SAVE else None
 DEEP_ACTIONS = (LOWER_ROUTES | TWENTY_TWO_ROUTES | TWENTY_ONE_ROUTES | TWENTY_ROUTES | NINETEEN_ROUTES | EIGHTEEN_ROUTES).get(FRESH_CASE, (9,))
@@ -1276,6 +1278,11 @@ run_code = '''        if C2_WRITER_PROBE:
                                 digest = "8d52ff13c317bb34e352bb4cde9fd93460ec086caa889ae361a16f90d7e15f77"
                                 assert struct.unpack_from("<HHh", cold_data, 0x4f1e) == (11, casts[0]+17, -1)
                                 assert cold_data[0x4dec:0x4dee] == bytes(2)
+                            elif len(casts) == 4:
+                                position, tick, stats = (55, 27), 38175, (17, 17, 7, 9)
+                                digest = "83b9803e7c15658b31b1ef0055dff40682d6763275c417ee08a1a5d69b553b1f"
+                                assert struct.unpack_from("<HHh", cold_data, 0x4f1e) == (11, 38, -1)
+                                assert struct.unpack_from("<H", cold_data, ptr(0x4dec))[0] == 3
                             elif len(casts) >= 5:
                                 searched = casts[-1] == "S"
                                 if searched:
@@ -1577,6 +1584,10 @@ run_code = '''        if C2_WRITER_PROBE:
                         assert after[0xcf2 + (52 * 64 + 17) * 3] == 25
                         assert combat[-1] == combat[-2]
                         assert namespace["status_calls"] == [[1, "The Ice Devil freezes you!"]]
+                    elif FRESH_CASE == "--check-import-pursuit23":
+                        assert namespace["status_calls"] == [[0, "You feel more resistant to Acid!"]]*4 + [[1, "You feel healthier!"]]
+                        assert after[0x4e22:0x4e24] == bytes((55, 27))
+                        assert struct.unpack_from("<HHHH", after, 0x4e02) == (17, 17, 7, 9)
                     elif FRESH_CASE in IMPORT_WALK_RESISTANCE:
                         effect = "Acid" if commands[0] == 21 else "Fear"
                         assert namespace["status_calls"] == [[0, f"You feel more resistant to {effect}!"],

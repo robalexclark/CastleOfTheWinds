@@ -7140,7 +7140,7 @@ public sealed class EpisodeTwoStartSession
               allowCapturedSpecies79MixedSentinel && Word(data, 0x0096) == 20 && actor[1] == 79 ||
               levelFiveGiantScorpionMixedSentinel ||
               // Reaching a remembered target clears only its row. The old column remains valid.
-              data[0x4fce] == 1 && (Word(data, 0x96), actor[1]) is (13, 25 or 83) or (14, 127) or (17, 118) or (22, 4 or 45 or 48 or 112 or 120) && actor[24] == 0xff && actor[25] < 64 ||
+              data[0x4fce] == 1 && (Word(data, 0x96), actor[1]) is (13, 25 or 83) or (14, 127) or (17, 118) or (22, 4 or 45 or 48 or 112 or 120) or (23, 57 or 120) && actor[24] == 0xff && actor[25] < 64 ||
               data[0x4fce] == 1 && (Word(data, 0x96) == 7 || Word(data, 0x96) is 8 or 9 && actor[1] == 83 || Word(data, 0x96) == 10 && actor[1] is 96 or 100) && actor[24] == 0xff && actor[25] < Word(data, 0x0388) ||
               Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] is 111 or 121 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 26 && data[0x4fce] == 0 && actor[1] is 5 or 39 or 48 or 118 or 121 && actor[24] == 0xff && actor[25] < 64 ||
@@ -7289,6 +7289,7 @@ public sealed class EpisodeTwoStartSession
         if (!allowCapturedSpecialDescriptor && Enumerable.Range(0, actor[18])
             .Any(index => (actor[36 + index * 4] & 1) != 0) && actor[1] != 120 && !unseenWander) return false;
         if (actor[1] == 120 && due < now && !seesPlayerAtHandlerEntry && !unseenWander &&
+            !(Word(data, 0x96) == 23 && data[0x4fce] == 1 && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64) &&
             !(Word(data, 0x96) == 22 && data[0x4fce] is 0 or 1 && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64)) return false;
         // Segment 16 at 31aa tries a special action before ordinary pursuit.
         while (actor[1] == 131 && due < now && seesPlayerAtHandlerEntry && Word(data, 0x96) == 27)
@@ -7557,6 +7558,7 @@ public sealed class EpisodeTwoStartSession
                         point => CanEnter(point, 0));
                 }
                 else if (actor[24] != 0xff && actor[25] < 64 && (actor[1] == 54 ||
+                    Word(data, 0x96) == 23 && data[0x4fce] == 1 && actor[1] == 57 ||
                     Word(data, 0x96) == 10 && data[0x4fce] == 0 && actor[1] == 48 ||
                     Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] == 44 ||
                     Word(data, 0x96) == 18 && data[0x4fce] == 0 && actor[1] == 39 ||
