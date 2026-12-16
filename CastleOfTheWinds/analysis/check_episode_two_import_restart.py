@@ -728,6 +728,10 @@ def check_import_resistance(base, other, saved):
         resaved = request(other, restored + '/save', binary_response=True)
         for stream_to_check in (stream, resaved):
             check_native_floor(stream_to_check, f'--check-import-resist23-{case}-save')
+        if spells == (21, 22):
+            request(base, game + '/move', {'action': 9})
+            upstairs = request(base, game + '/save', binary_response=True)
+            check_resistance_expiry(base, other, upstairs)
         if case == 'many':
             turn = check_native_floor(saved, '--check-import-resist23-search')['combat'][-1]
             for host, session in ((base, game), (other, restored)):
@@ -737,6 +741,30 @@ def check_import_resistance(base, other, saved):
             compare(base, game, other, restored)
             check_native_floor(request(other, restored + '/save', binary_response=True),
                                '--check-import-resist23-search-save')
+
+
+def check_resistance_expiry(base, other, upstairs):
+    native = check_native_floor(upstairs, '--check-import-expiry22')
+    game = '/api/2/games/' + request(base, '/api/2/games/load', upstairs, 'application/octet-stream')['id']
+    assert len(native['combat']) == 12
+    for day, turn in enumerate(native['combat'], 1):
+        result = request(base, game + '/move', {'action': 42})
+        expected = ['You feel less resistant to Acid!', 'You feel less resistant to Fear!'] if day == 12 else []
+        assert (result['message'] or '').splitlines() == expected
+        assert_matches_native(base, game, result['state'], turn, 37550 + 600 * day, health=min(15 + day, 17))
+    expired = request(base, game + '/save', binary_response=True)
+    restored = '/api/2/games/' + request(other, '/api/2/games/load', expired, 'application/octet-stream')['id']
+    compare(base, game, other, restored)
+    native = check_native_floor(request(other, restored + '/save', binary_response=True), '--check-import-expired22')
+    for spell, turn in zip((22, 21), native['combat'], strict=True):
+        for host, session in ((base, game), (other, restored)):
+            result = request(host, session + '/spells/cast', {'index': spell})
+            effect = 'Fear' if spell == 22 else 'Acid'
+            assert result['messages'] == [f'You feel more resistant to {effect}!']
+            assert_matches_native(host, session, result['state'], turn, turn['clock'], health=17)
+        compare(base, game, other, restored)
+    assert result['state']['mana'] == 8
+
 
 
 def check_east_search(base, saved):

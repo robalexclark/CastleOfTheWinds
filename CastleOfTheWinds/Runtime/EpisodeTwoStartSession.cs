@@ -4539,7 +4539,7 @@ public sealed class EpisodeTwoStartSession
                 actorsAdvanced = true;
             }
             // Resolve attacks before day-boundary healing and resistance expiry.
-            bool resistance = SupportsDungeonResistance(data) && Word(data, 0x4f1e) != 0 && Word(data, 0x4f20) is 38 or 39;
+            bool resistance = Word(data, 0x4f1e) != 0 && Word(data, 0x4f20) is 38 or 39;
             bool levelSix = Word(data, 0x96) == 6 && data[0x4fce] == 0 &&
                 Word(data, 0x4dec) == 0 && Word(data, 0x4f1e) == 0;
             AdvanceCalendar(data, step, messages.Add, advanceDayList: advanceDayList,
@@ -10658,7 +10658,7 @@ public sealed class EpisodeTwoStartSession
     }
 
     static bool SupportsDungeonResistance(ReadOnlySpan<byte> data) =>
-        (Word(data, 0x96), data[0x4fce]) is (13 or 15, 0) or (23, 1);
+        Word(data, 0x96) >= 3 && data[0x4fce] is 0 or 1;
 
     static bool ResistanceSpellStateSupported(byte[] data, int index, ItemStore items)
     {

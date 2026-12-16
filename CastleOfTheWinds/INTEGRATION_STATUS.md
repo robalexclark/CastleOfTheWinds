@@ -172,6 +172,17 @@ tick 38275 with 16 HP. CASTLE2 loaded the C# save after Search and
 confirmed the active timer had fallen to 11 and all four queued effects
 retained their order. This covers a day boundary, not final expiration.
 
+Returning to Level 22 with Acid and Fear active exposed a Search
+failure at the next day boundary. Search now advances the active
+resistance queue across floors. Dungeon casting uses the existing
+actor scheduler for both fresh and imported characters. CASTLE2 loaded
+the upstairs save with 25 actors and 23 cached floors. All 12 Searches
+matched on clock, health, map and random state. Acid then Fear expired
+at tick 44750. CASTLE2 loaded the fresh-process resave with both counters
+and the queue cleared. Recasting Fear then Acid matched through tick
+44850 with 17 HP and 8 mana. This verifies the prepared stair return,
+expiry and recast, not an earned campaign.
+
 On the prepared Level 23 import, moving east and searching four times
 reproduced a ranged Ice Devil hit outside the nearby-object check. Search
 continued to 39875 and 7 HP. CASTLE2 stopped at 39425 with 6 HP. The
