@@ -145,6 +145,16 @@ C# previously awarded one extra HP before the lethal attack. Both engines
 now end at −1 HP with matching maps and attack messages.
 This prepared import is separate from an earned campaign.
 
+On the prepared Level 23 import at (27,55), Resist Acid and Resist
+Fear returned HTTP 409 with active creatures. Both now advance the
+dungeon scheduler. CASTLE2 and C# agree on all four ordered pairs at
+ticks 37475 and 37525, including messages, map, HP and random state.
+The original signed cost adds two mana per cast, leaving 4/9 mana.
+CASTLE2 loaded all four C# saves and their fresh-process resaves and
+confirmed the effect records and counters. The prepared import chain
+through Level 23 and the Level 13 and 15 resistance checks passed.
+Neither traversal beyond this landing nor an earned import is proven.
+
 On the prepared Level 23 import, moving east and searching four times
 reproduced a ranged Ice Devil hit outside the nearby-object check. Search
 continued to 39875 and 7 HP. CASTLE2 stopped at 39425 with 6 HP. The

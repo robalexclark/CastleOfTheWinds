@@ -681,6 +681,25 @@ def check_hidden_door(base, saved):
     assert base64.b64decode(state['map'])[(52 * 64 + 17) * 3] == 25
 
 
+def check_import_resistance(base, other, saved):
+    for first in (21, 22):
+        for second in (21, 22):
+            native = check_native_floor(saved, f'--check-import-resist23-{first}-{second}')
+            game = '/api/2/games/' + request(base, '/api/2/games/load', saved, 'application/octet-stream')['id']
+            for count, (spell, turn) in enumerate(zip((first, second), native['combat'], strict=True), 1):
+                result = request(base, game + '/spells/cast', {'index': spell})
+                effect = 'Acid' if spell == 21 else 'Fear'
+                assert result['messages'] == [f'You feel more resistant to {effect}!']
+                assert result['state']['mana'] == 2 * count
+                assert_matches_native(base, game, result['state'], turn, 37425 + 50 * count, health=15)
+            stream = request(base, game + '/save', binary_response=True)
+            restored = '/api/2/games/' + request(other, '/api/2/games/load', stream, 'application/octet-stream')['id']
+            compare(base, game, other, restored)
+            resaved = request(other, restored + '/save', binary_response=True)
+            for stream_to_check in (stream, resaved):
+                check_native_floor(stream_to_check, f'--check-import-resist23-{first}-{second}-save')
+
+
 def check_east_search(base, saved):
     _, state, messages = follow_import_route(base, saved, '--check-import-east23', '3SSSS')
     assert messages == ['The Ice Devil freezes you!', 'You are interrupted!']
@@ -806,6 +825,7 @@ def check_level_22_route(base, other, saved, route):
                               (38075, -10), hits + ['You are interrupted!'], 'an Ice Devil')
         check_hidden_door(base, twenty_three)
         check_east_search(base, twenty_three)
+        check_import_resistance(base, other, twenty_three)
         survivor, state, messages = follow_import_route(base, twenty_three, '--check-import-freeze23',
                                                         '77373737373777777777811S')
         assert messages == ['The Ice Devil freezes you!', 'You are interrupted!']
