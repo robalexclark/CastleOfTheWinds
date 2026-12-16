@@ -4,6 +4,25 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode I shielded follow-up
+
+In area20-volley-3131442a the earned checkpoint replay hit Hrungnir
+at (35,36) with manual tile aim. Darkness hid the icon. The controller
+used the public scene position within the viewport. After Phase Door
+to (42,36), four further Magic Arrows reduced his HP from 84 to 60
+by POST 328. CASTLE1 and C# agreed on all five hits. The last shot
+cost the player 13 HP from a boulder. The retreat started on Level 19
+at (27,22) with 36 HP and one mana. A Cave Bear killed the character
+after 237 gameplay commands, one load. All 945 POST records were
+readable and the checkpoint hash was unchanged. No earned ending.
+
+Separate CASTLE1 and managed comparisons from POST 310 of
+area19-creeper-7ff4cf8a reached 60 boss HP with three Cold Bolts
+and no player damage. That costs six mana versus four for four
+arrows. The next check is whether the two fewer mana still allow
+recovery after escaping at full health. Neither comparison establishes
+browser-only play.
+
 ## Episode I Manticore junction
 
 At POST 1366 in area19-cover-db52e560 the player had 27 HP and 3/21 mana.
@@ -18,8 +37,8 @@ the recorded junction matched CASTLE1 through (26,29) with 28 HP.
 The separate one-load replay in area20-manticore-06cc9def/replay diverged
 before this junction. It stopped at the boss re-entry limit after 172
 gameplay commands, at (21,12) with 36 HP and 21 mana. Hrungnir remained
-at 90 HP throughout. The next investigation should trace why neither
-approach produced a shot. No ending or acceptance.
+at 90 HP throughout. The later shielded follow-up above
+resolved the missed opening. No ending or acceptance.
 
 ## Fresh Level 3 mixed room edge
 
