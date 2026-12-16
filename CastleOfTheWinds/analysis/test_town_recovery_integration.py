@@ -2719,17 +2719,28 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             fixture=json.load(f)
         player,dev=fixture['player'],fixture['dev']
         view=recorded_scene(bytes.fromhex(dev['data']),{int(k):bytes.fromhex(v) for k,v in dev['records'].items()})
+        actor=next(o for o in view['objects'] if o['state'][:2]==[60,96])
+        guard=next(o for o in view['objects'] if o['position']==dict(x=40,y=38))
         shots=[]
         def cast(prefix,target,boss):
             shots.append((target,boss))
-            return dict(player,area=19)
+            self.assertLessEqual(len(shots),2,'Stayed within boulder range beside a guard')
+            actor['position']=dict(x=target[0]+1,y=target[1]-1)
+            guard['position']=dict(x=39,y=38)
+            player['mana']-=1
+            return player
+        def phase(prefix):
+            self.assertEqual(player['mana'],10)
+            raise StopIteration('escaped')
         approach=actual('approach_target',request=lambda path:dict(scene=view,state=player),
             http_request=lambda *a:dict(state=dev),actor_within=lambda *a:True,
             has_player_shield=rules.has_player_shield,map_target_in_view=rules.map_target_in_view,
+            visible_bolt_target=lambda *a,**k:(39,36),creature_definitions=b'',cast_phase_door=phase,
             graphics=graphics(),cast_training_bolt=cast,boss_withdrawal_step=lambda *a:None,
             route_to=lambda *a,**kw:self.fail('Walked toward the guards before shooting'))
-        approach('/game',(37,38),64,64,20,target_handle=24636)
-        self.assertEqual(shots,[((37,38),True)])
+        with self.assertRaisesRegex(StopIteration,'escaped'):
+            approach('/game',(37,38),64,64,20,target_handle=24636)
+        self.assertEqual(shots,[((37,38),True),((38,37),True)])
 
     def test_post_6910_keeps_shooting_visible_wounded_boss_only_with_reserves(self):
         spells=[dict(index=i,canCast=True,manaCost=1) for i in (3,4,5)]
