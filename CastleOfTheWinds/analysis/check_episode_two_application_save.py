@@ -1129,7 +1129,7 @@ run_code = '''        if C2_WRITER_PROBE:
             loader_hash = hashlib.sha256(loader_asm.read_bytes()).hexdigest()
             assert c1_hash == "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0"
             assert c2_hash == "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e"
-            assert import_hash == "4bac90775dea06f6023cecf8ba492263d6e7d1dc44d464426ce68c1c82fc8c4a"
+            assert import_hash == "de0f463369d941ebfbce90ec3c17ee6192d6f6f96aae52213fb1845165d26022"
             assert part_one_save_hash == "26a9230a3f53f958091ed996afb4b30ba7a438f1e8a366a553febbb1a1e72953"
             assert writer_hash == "d68e2821c3cb1a4b9fecc3ebdf1f777f33385b008e2f6386b73414a27631c020"
             assert loader_hash == "437df8d9c96b05b5138bdb259b98b0988be1a4d608742cdf994aad1970abf059"

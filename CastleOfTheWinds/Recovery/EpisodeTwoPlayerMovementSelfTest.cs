@@ -302,6 +302,26 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 foreach (ushort direction in approachActions) probe.Move(direction);
                 probe.Move(1);
             }
+            foreach (ushort action in new ushort[] { 59, 80 })
+            {
+                byte[] data = probe.World.Player.Data.ToArray();
+                var rest = new EpisodeTwoStartSession(image, probe.World with { Player = probe.World.Player with { Data = data } });
+                Require(!rest.Move(action).Moved, "Rest at full capacity spent time.");
+                data[action == 59 ? 0x4e02 : 0x4e06]--;
+                int steps = action == 59 ? 12 : crossConnector ? 59 : 60;
+                for (int step = 1; step <= steps; step++)
+                {
+                    var turn = rest.Move(action);
+                    Require(turn.Moved && turn.RestPending == (step < steps) && turn.Message is null,
+                        $"Fixed-area rest {action} stopped incorrectly on step {step}.");
+                }
+                uint expectedClock = action == 59 ? (crossConnector ? 1226u : 601u) : (crossConnector ? 36026u : 36001u);
+                var restored = rest.Snapshot();
+                Require(restored.Clock == expectedClock && restored.Health == 10 && restored.Mana == 5 &&
+                        (rest.World.Player.Data[0x4fcf] & 0x40) == 0 && restored.Map.AsSpan().SequenceEqual(probe.Snapshot().Map),
+                    $"Fixed-area rest {action} differs from CASTLE2 after connector={crossConnector}.");
+                _ = rest.EncodeApplicationSave();
+            }
             byte[] expectedData = probe.World.Player.Data.ToArray();
             foreach (var (input, text) in new[] { (9, "No stairs up here"), (10, "No stairs down here") })
             {

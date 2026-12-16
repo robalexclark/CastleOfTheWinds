@@ -208,7 +208,7 @@ def hook(cpu, address, size, user):
             ret(4, 1)
             return
         # Scripted traces inject no Win16 queue messages, so PEEKMESSAGE returns false.
-        user_api = {109: ("PEEKMESSAGE", 14, 0), 18: ("SETCAPTURE", 2, 0), 19: ("RELEASECAPTURE", 0, 1),
+        user_api = {109: ("PEEKMESSAGE", 12, 0), 18: ("SETCAPTURE", 2, 0), 19: ("RELEASECAPTURE", 0, 1),
                     22: ("SETFOCUS", 2, 0), 28: ("CLIENTTOSCREEN", 6, 1), 29: ("SCREENTOCLIENT", 6, 1),
                     34: ("ENABLEWINDOW", 4, 1), 69: ("SETCURSOR", 2, 0), 71: ("SHOWCURSOR", 2, 1),
                     104: ("MESSAGEBEEP", 2, 1), 124: ("UPDATEWINDOW", 2, 1), 155: ("ENABLEMENUITEM", 6, 1),
@@ -1167,3 +1167,27 @@ print(json.dumps({"levelTwoRouteActions": len(level_two_route),
                   "levelTwoAllocations": len(level_two_allocations),
                   "levelTwoResultSha256": level_two_result["resultSha256"],
                   "levelTwoOutput": str(LEVEL_TWO_ENTRY_OUTPUT)}, indent=2))
+
+
+def check_fixed_rest():
+    # Dispatch the actual rest command with one point missing on each fixed map.
+    for initial, healed, replenished in ((movement_start_data, 601, 36001), (transition_data_after, 1226, 36026)):
+        for action, resource, expected in ((59, 0x4e02, healed), (80, 0x4e06, replenished)):
+            cpu.mem_write(DATA_BASE, bytes(initial))
+            cpu.mem_write(DATA_BASE + resource, bytes([initial[resource] - 1]))
+            status_calls.clear()
+            cpu.mem_write(DATA_BASE + 0xe000, struct.pack("<3H", 0xfff0, 0xd000, action))
+            entry = segments[4]["address"]
+            for register, value in ((UC_X86_REG_CS, entry >> 4), (UC_X86_REG_DS, 0xd000),
+                                    (UC_X86_REG_SS, 0xd000), (UC_X86_REG_BP, 0xe800), (UC_X86_REG_SP, 0xe000)):
+                cpu.reg_write(register, value)
+            cpu.emu_start(entry + 0x4a4, DATA_BASE + 0xfff0, count=30_000_000)
+            assert cpu.reg_read(UC_X86_REG_IP) == 0xfff0 and cpu.reg_read(UC_X86_REG_SP) == 0xe006
+            after = bytes(cpu.mem_read(DATA_BASE, 65536))
+            assert struct.unpack_from("<I", after, 0x3d0a)[0] == expected
+            assert after[0x4e02:0x4e0a] == initial[0x4e02:0x4e0a] and not after[0x4fcf] & 0x40
+            assert after[0xcf2:0x3cf2] == initial[0xcf2:0x3cf2] and not status_calls
+
+
+if __name__ == "__main__":
+    check_fixed_rest()

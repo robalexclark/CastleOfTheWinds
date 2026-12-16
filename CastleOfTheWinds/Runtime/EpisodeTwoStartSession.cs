@@ -1840,11 +1840,7 @@ public sealed class EpisodeTwoStartSession
             if (pendingClairvoyanceTarget || pendingLightTarget || pendingMagicArrowTarget) throw new NotSupportedException("Choose a map tile for the pending target first.");
             if (!movementAllowed) throw new NotSupportedException("Cold-start Episode Two application-save movement is not yet recovered.");
             ushort currentLevel = Word(data, 0x0096);
-            if (action is 59 or 80)
-            {
-                if (currentLevel < 2) throw new NotSupportedException("Rest is available on dungeon floors."); // recovery-guard: e2-actor-scheduler
-                return SearchGeneratedDungeonFloor(restAction: action);
-            }
+            if (action is 59 or 80) return SearchGeneratedDungeonFloor(restAction: action);
             if (action is 9 or 10)
             {
                 int cell = 0x0cf2 + (data[0x4e22] * 64 + data[0x4e23]) * 3;
@@ -4520,6 +4516,7 @@ public sealed class EpisodeTwoStartSession
         if (generatedFloorNextHandle is ushort nextHandle) items.RestoreNextHandle(nextHandle);
         var actorTarget = new MapPosition(data[0x4e23], data[0x4e22]);
         var messages = new List<string>();
+        bool emptyFixedArea = Word(data, 0x96) <= 1 && Word(data, 0x4fd2) == 0;
         bool mana = restAction == 80;
         bool NeedsRest() => mana ? Word(data, 0x4e06) < Word(data, 0x4e08) : Word(data, 0x4e02) < Word(data, 0x4e04);
         if (restAction != 0 && !NeedsRest()) return new(false, ReadState());
@@ -4540,7 +4537,7 @@ public sealed class EpisodeTwoStartSession
             ushort step = (ushort)Math.Min(50, elapsed - advanced);
             ushort effectTicks = EffectHours(data, step);
             byte[] calendar = data.AsSpan(0x4d58, 7).ToArray();
-            byte[][] actors = ReadScheduledActors(data, items);
+            byte[][] actors = emptyFixedArea ? [] : ReadScheduledActors(data, items);
             ushort healthBefore = Word(data, 0x4e02);
             int messagesBefore = messages.Count;
             bool actorsAdvanced = false, creatureMoved = false;
@@ -4590,11 +4587,10 @@ public sealed class EpisodeTwoStartSession
         if (mana) data[0x4fcf] &= 0xbf;
         if (interrupted) messages.Add(OriginalTextRecovery.Read(image, 0x27f));
         else if (restAction == 0) SearchNearbyTiles(stagedWorld, messages);
-        stagedWorld = stagedWorld with
+        world = emptyFixedArea ? CommitItemStore(stagedWorld, items) : stagedWorld with
         {
             Player = stagedWorld.Player with { Items = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value) }
         };
-        world = stagedWorld;
         if (generatedFloorNextHandle is not null) generatedFloorNextHandle = items.NextHandle;
         return new(true, ReadState(), messages.Count == 0 ? null : string.Join("\n", messages),
             RestPending: restAction != 0 && !interrupted && NeedsRest());

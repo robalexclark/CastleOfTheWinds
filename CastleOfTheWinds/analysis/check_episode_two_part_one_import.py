@@ -145,7 +145,7 @@ def execute_import(save):
         assert old_module_check in source, "Episode Two imported module dispatch changed."
         source = source.replace(old_module_check,
                                 '    if module == 2 and ordinal == 69:\n        ret(2, 1)\n        return\n    assert module == 1, ("unexpected imported module", module, ordinal,', 1)
-        user_map = 'user_api = {109: ("PEEKMESSAGE", 14, 0), 18: ("SETCAPTURE", 2, 0), 19: ("RELEASECAPTURE", 0, 1),'
+        user_map = 'user_api = {109: ("PEEKMESSAGE", 12, 0), 18: ("SETCAPTURE", 2, 0), 19: ("RELEASECAPTURE", 0, 1),'
         assert user_map in source, "Episode Two user-call shim table changed."
         assert "for page in story_page_data" in source, "Episode Two story resource shim changed."
         namespace = {"__file__": str(HARNESS), "__name__": "<episode-two-import-oracle>"}

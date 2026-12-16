@@ -4,12 +4,19 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
-## Episode II dungeon rest
+## Episode II rest
 
 Use R for health or Shift+R for mana with the map focused. The browser
 also offers both buttons. Another key or pointer press stops the loop
 after the in-flight step (50 ticks for health, 600 for mana). Rest
-does not search for traps. Town and Level 1 rest remain open.
+does not search for traps.
+
+Town and Level 1 have no creature roster on the fresh opening route.
+With one point missing on the default 45/45/45/45 test character,
+CASTLE2 and C# agree on full health at ticks 601 and 1226 and full
+mana at ticks 36001 and 36026 respectively. The packaged Firefox
+build saved, reloaded and moved after each of the four prepared rests.
+All four downloads subsequently reached Level 2 through the public API.
 
 From the prepared (13,7) Level 20 save, CASTLE2 command 80 and the
 C# mana steps both stop at tick 36290 with 17 HP and 2 mana. The map,
