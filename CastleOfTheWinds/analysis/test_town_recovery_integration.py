@@ -684,6 +684,10 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(scope['check']({'action':6},fixture['state'],fixture['scene'],fixture['dev']),'phase')
             self.assertIsNone(scope['check']({'action':6},dict(fixture['state'],area=19),fixture['scene'],fixture['dev']))
+            low=dict(fixture['state'],area=19,mana=5,maximumMana=21)
+            self.assertEqual(scope['check']({'action':5},low,fixture['scene'],fixture['dev']),'phase')
+            for change in (dict(area=18),dict(mana=6),dict(mana=0),dict(spells=[])):
+                self.assertIsNone(scope['check']({'action':5},dict(low,**change),fixture['scene'],fixture['dev']))
 
     def test_boss_approach_enables_crowded_escape_at_request_boundary(self):
         with gzip.open(Path(__file__).with_name('fixtures')/'area20-crowded-boss-approach.json.gz','rt') as source:
