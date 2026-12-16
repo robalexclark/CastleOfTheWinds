@@ -71,7 +71,7 @@ stock restoration, duplicate rejection and cold reload. CASTLE2 25:1706 calls
 8:19de for the payment. The component replay returned four tens and two
 hundreds, with the bank unchanged at 60. The 100 base ticks at 25:1144
 passed through 8:10b6 and 8:0bb6, advancing the clock from 276 to 376.
-A failed purse credit leaves the original state intact.
+A rejected purse credit falls back to the bag.
 
 CASTLE2 25:14be checks the low three bits at DS:0432 + 14 * shop before
 accepting unknown items. At four or more it refuses. The sale retains the
@@ -105,7 +105,22 @@ bought the potion and reloaded Level 1 at (51,39), tick 1176. Neither
 branch added funds. VerifyEquippedSale also covers a synthetic buyback
 with extra bank credit, re-equipping and removing the amulet.
 
-Stacks, overflow payouts, the two outlying merchants, deeper floors,
+CASTLE2 8:18f4 tries each denomination separately. In a component
+replay with zero purse weight capacity, the 240 payment produced loose
+silver and gold records (quantities 4 and 2). VerifySaleOverflow compares
+the live 22-byte records, then checks the names, quantities, balance and
+stock after reload. InventoryStorage rebuilds the allocation nibble on
+load. A second case admits silver to the purse and gold to the bag.
+Kind 18 has zero acceptance weight in all ten market rows, so loose
+coins cannot be sold back.
+
+Intentional protection against payment loss applies in Episode II.
+CASTLE2 8:19a7 frees a rejected bag credit after purse refusal. C# cancels
+the entire staged sale if any denomination cannot be delivered. The
+regression limits the bag to room for four coins and verifies byte-for-byte
+save preservation after rejection of the second credit.
+
+Other stack types, the two outlying merchants, deeper floors,
 imports and original-game reload of these managed saves remain open.
 
 ## Episode II town signs and north gate

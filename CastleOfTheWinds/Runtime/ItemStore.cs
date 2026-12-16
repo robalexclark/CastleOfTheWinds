@@ -14,6 +14,7 @@ internal sealed class ItemStore
     readonly byte[] data, tables;
     readonly ushort player;
     readonly int entityListOffset, bankOffset;
+    bool SilentInventory => (data[entityListOffset - 3] & 128) != 0;
     ushort next;
     public ItemStore(RecoveredOpeningGame world, NeImage image, ushort? nextHandle = null)
     {
@@ -378,7 +379,7 @@ internal sealed class ItemStore
         if (check)
         {
             var incoming = Record(item);
-            bool silent = (data[0x4eb7] & 128) != 0;
+            bool silent = SilentInventory;
             if ((incoming[9] & 128) != 0)
             {
                 var candidate = ResolveContainer(item, new HashSet<ushort>(handles));
@@ -392,7 +393,7 @@ internal sealed class ItemStore
             var incoming = Record(item);
             if ((incoming[9] & 128) != 0)
                 result = InventoryAppendRules.AppendContainerUnchecked(ref slots, ref count, ref capacity, item, incoming, tables, capacities,
-                    playerIndex, destination, ResolveContainer(item, new HashSet<ushort>(handles)), (data[0x4eb7] & 128) != 0);
+                    playerIndex, destination, ResolveContainer(item, new HashSet<ushort>(handles)), SilentInventory);
             else
             {
                 var totals = capacities.Select(node => node.Totals).ToArray();
@@ -525,7 +526,7 @@ internal sealed class ItemStore
         byte? weaponSubtype = weapon == 0 ? null : Record(weapon)[1];
         var incoming = Record(item);
         var candidate = (incoming[9] & 128) != 0 ? ResolveContainer(item, new HashSet<ushort>(handles)) : null;
-        bool silent = (data[0x4eb7] & 128) != 0;
+        bool silent = SilentInventory;
         var slots = record.AsSpan(40, Word(record, 36) * 5);
         var result = check
             ? InventoryInsertionRules.InsertChecked(slots, slot, item, incoming, tables, capacities, playerIndex, weaponSubtype, silent, candidate, destination)
@@ -700,8 +701,12 @@ internal sealed class ItemStore
         catch { Restore(checkpoint); savedData.CopyTo(data, 0); throw; }
     }
     // Episode I 1058:18f6: a rejected wallet credit becomes a loose item, then is freed if the bag rejects it.
-    public ushort[] CreditQuantity(int index, uint quantity)
+    public ushort[] CreditQuantity(int index, uint quantity) => CreditQuantity(index, quantity, out _);
+
+    // CASTLE2 8:18f4 also tries the bag when the purse cannot take a denomination.
+    internal ushort[] CreditQuantity(int index, uint quantity, out bool credited)
     {
+        credited = false;
         if ((uint)index >= 4) throw new ArgumentOutOfRangeException(nameof(index));
         var messages = new List<ushort>(); ushort wallet = PlayerSlot(14);
         if (wallet == 0) messages.Add(0x32f);
@@ -709,12 +714,13 @@ internal sealed class ItemStore
         {
             if (Word(Record(wallet), 43 + index * 5) == 0) return [];
             var handles = Chain(wallet);
-            var admission = InventoryEntryRules.Check(Capacities(handles), new(quantity, quantity), Array.IndexOf(handles, player), (data[0x4eb7] & 128) != 0);
+            var admission = InventoryEntryRules.Check(Capacities(handles), new(quantity, quantity), Array.IndexOf(handles, player), SilentInventory);
             if (admission.Allowed)
             {
                 byte[] coin = Record(Word(Record(wallet), 43 + index * 5));
                 Put32(coin, 18, unchecked(Read32(coin, 18) + quantity));
                 ChangeTotals(wallet, true, quantity, quantity, recalculatePlayerLoad: false);
+                credited = true;
                 return [];
             }
             if (admission.Message != 0) messages.Add(admission.Message);
@@ -723,13 +729,17 @@ internal sealed class ItemStore
         var record = QuantityItemRules.Create(index + 1, quantity); record[10] = 0x10;
         ushort item = Allocate(record), bag = PlayerSlot(13);
         if (bag == 0) messages.Add(0x1db);
-        else if (Append(bag, item, message: messages.Add)) return messages.ToArray();
+        else if (Append(bag, item, message: messages.Add))
+        {
+            credited = true;
+            return messages.ToArray();
+        }
         Free(item); return messages.ToArray();
     }
     internal (InventoryEntry Result, ushort FailedContainer) Admission(ushort container, ushort item)
     {
         var handles = Chain(container);
-        var result = InventoryEntryRules.Check(Capacities(handles), ItemContributionRules.Read(Record(item), tables), Array.IndexOf(handles, player), (data[0x4eb7] & 128) != 0, out int failed);
+        var result = InventoryEntryRules.Check(Capacities(handles), ItemContributionRules.Read(Record(item), tables), Array.IndexOf(handles, player), SilentInventory, out int failed);
         return (result, failed < 0 ? (ushort)0 : handles[failed]);
     }
     internal bool CollectQuantity(ushort item, Action<ushort, ushort> warning)
@@ -846,7 +856,7 @@ internal sealed class ItemStore
         ushort[] slots = Contents(purseHandle);
         if (slots.Length != 4) throw new InvalidDataException("The native subtype13 purse must have four denomination slots.");
         var handles = Chain(purseHandle);
-        var result = InventoryEntryRules.Check(Capacities(handles), contribution, Array.IndexOf(handles, player), (data[0x4eb7] & 128) != 0, out int failed);
+        var result = InventoryEntryRules.Check(Capacities(handles), contribution, Array.IndexOf(handles, player), SilentInventory, out int failed);
         if (!result.Allowed)
         {
             if (result.Message != 0) warning(result.Message, failed < 0 ? (ushort)0 : handles[failed]);

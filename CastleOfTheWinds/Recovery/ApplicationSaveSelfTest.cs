@@ -663,6 +663,39 @@ public static class ApplicationSaveSelfTest
             throw new InvalidDataException("Empty container resale failed.");
     }
 
+    static void VerifySaleOverflow(NeImage image, byte[] purchase)
+    {
+        // Force both credits into the bag, split them, or fail the second credit.
+        foreach (int capacity in new[] { 0, 4, -1 })
+        {
+            var game = new EpisodeTwoStartSession(image, EpisodeTwoApplicationSaveRecovery.CreateCold(image, purchase));
+            var items = new ItemStore(game.World, image);
+            byte[] purse = items.Record(items.PlayerSlot(14)), bag = items.Record(items.PlayerSlot(13));
+            ItemStore.Put32(purse, 20, capacity == 4 ? ItemStore.Read32(purse, 12) + 4 : 0);
+            if (capacity < 0) ItemStore.Put32(bag, 20, 1004);
+            byte[] before = game.EncodeApplicationSave();
+            var sale = game.Sell(game.Snapshot().Bag.Single().Handle);
+            if (capacity < 0)
+            {
+                if (!before.AsSpan().SequenceEqual(game.EncodeApplicationSave()))
+                    throw new InvalidDataException("Partial payment changed the original save.");
+                continue;
+            }
+            var cold = new EpisodeTwoStartSession(image, EpisodeTwoApplicationSaveRecovery.CreateCold(image, game.EncodeApplicationSave()));
+            var state = cold.Snapshot();
+            string[] coins = capacity == 4 ? ["2 pieces of Gold"] : ["4 pieces of Silver", "2 pieces of Gold"];
+            if (!state.Bag.Select(i => i.Name).SequenceEqual(coins) || state.Bag.Any(i => i.CanSell) ||
+                state.Merchant is not { Bank: 60, Stock.Length: 15 } || state.Merchant.Carried != (capacity == 4 ? 40 : 0) ||
+                sale.Messages.Length < 2)
+                throw new InvalidDataException("Sale overflow changed coins, stock, or bank.");
+            if (capacity == 0 && (!game.World.Player.Items[sale.State.Bag[0].Handle].AsSpan().SequenceEqual(
+                    Convert.FromHexString("12020000000000000009100000000000000004000000")) ||
+                !game.World.Player.Items[sale.State.Bag[1].Handle].AsSpan().SequenceEqual(
+                    Convert.FromHexString("12030000000000000009100000000000000002000000"))))
+                throw new InvalidDataException("Fallback coin records differ from CASTLE2.");
+        }
+    }
+
     static void VerifyMarketPurchase(NeImage image)
     {
         var game = new EpisodeTwoStartSession(image, new byte[] { 60, 60, 60, 50 });
@@ -679,6 +712,7 @@ public static class ApplicationSaveSelfTest
         if (offer.Price != 440 || result.Clock != 276 || result.Merchant is not { Bank: 60, Stock.Length: 14 } ||
             !result.Bag.Any(item => item.Handle == offer.Handle) || !EpisodeTwoItemKnowledgeRules.IsKnown(game.World.Player.Data, 1, 1))
             throw new InvalidDataException("House of Magic purchase differs from native payment, transfer or time.");
+        VerifySaleOverflow(image, game.EncodeApplicationSave());
         var resale = result.Bag.Single(i => i.Handle == offer.Handle);
         if (!resale.CanSell || resale.Price != 240) throw new InvalidDataException("CASTLE2 potion resale offer differs.");
         // Synthetic unidentified and cursed variations of the purchased potion.

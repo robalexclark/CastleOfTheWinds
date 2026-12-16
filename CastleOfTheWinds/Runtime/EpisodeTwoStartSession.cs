@@ -8142,6 +8142,7 @@ public sealed class EpisodeTwoStartSession
             byte[] item = items.Record(handle);
             string name = offer.Name;
             string[] effects = [];
+            List<string> notices = [];
             bool discard = false, broken = false;
             if (selling)
             {
@@ -8172,11 +8173,19 @@ public sealed class EpisodeTwoStartSession
                 return new(current, [selling ? "The shop is full." : "That item will not fit in your bag."]);
             if (selling)
             {
-                if (items.PlayerSlot(14) == 0) return new(current, ["You have no purse."]);
+                ulong purseCredit = 0;
                 foreach (var credit in CurrencyRules.PlanSaleCredit(offer.Price))
-                    items.CreditAdmittedQuantity(credit.DenominationIndex, credit.Quantity);
-                if ((ulong)CurrencyRules.WalletTotal(items.Wallet()) != (ulong)shop.Carried + offer.Price)
-                    return new(current, ["You cannot carry the proceeds."]);
+                {
+                    ushort[] warnings = items.CreditQuantity(credit.DenominationIndex, credit.Quantity, out bool credited);
+                    // Preserve the original item if even one denomination would be lost.
+                    if (!credited) return new(current, ["You cannot carry the full payment. The sale was cancelled."]);
+                    if (warnings.Length == 0)
+                        purseCredit += (ulong)credit.Quantity * (credit.DenominationIndex switch { 0 => 1u, 1 => 10u, _ => 100u });
+                    else
+                        notices.Add(OriginalTextRecovery.Read(image, warnings[^1]));
+                }
+                if (CurrencyRules.WalletTotal(items.Wallet()) != shop.Carried + purseCredit)
+                    return new(current, ["You cannot carry the full payment. The sale was cancelled."]);
                 // CASTLE2 25:1783 removes equipment effects once payment succeeds.
                 if (gear != null)
                     effects = EpisodeTwoEquipmentEffectRules.ApplyItemEffects(data, gear.Slot, item, false,
@@ -8194,7 +8203,7 @@ public sealed class EpisodeTwoStartSession
             string message = $"{(selling ? "Sold" : "Purchased")} {name} for {offer.Price} copper.";
             string[] messages = broken ? [message, OriginalTextRecovery.Read(image, 0x38f)] : [message];
             world = CommitItemStore(staged, items);
-            return new(ReadState(), [.. messages, .. effects]);
+            return new(ReadState(), [.. messages, .. notices, .. effects]);
         }
     }
 
