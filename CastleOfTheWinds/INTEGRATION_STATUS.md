@@ -17,9 +17,11 @@ the ninth stock item.
 
 The managed check opens each market twice, saves and cold-loads its
 entire inventory graph, title and random state, and rejects malformed
-title lengths. These are isolated shop and save checks. Browser entry,
-transactions, the two outlying merchants, carrying stock through level
-transitions and original-game reload of these managed saves remain open.
+title lengths and player inventory masquerading as shop stock. Each
+isolated shop survives the west sign route through the north gate and
+the stairs to Level 2, with cold reloads on both floors. Browser entry,
+transactions, the two outlying merchants, return trips, deeper floors,
+imports and original-game reload of these managed saves remain open.
 
 ## Episode II town signs and north gate
 

@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using CastleOfTheWinds.Game;
+using CastleOfTheWinds.Runtime;
 
 namespace CastleOfTheWinds.Recovery;
 
@@ -270,20 +271,45 @@ public static class EpisodeTwoLevelTransitionRecovery
              action == 1 && data[0x4E23] == 20 && data[0x4E22] == 1);
     }
 
+    // Shops are allocated after town objects. A cold corridor load also allocates its two objects before shops.
+    static bool FreshInventory(RecoveredEpisodeTwoStartWorld world)
+    {
+        var player = world.Player;
+        if (player.Items.Count == 8)
+            return !Enumerable.Range(0, 12).Any(i => ItemStore.Read32(player.Data, 0x42a + i * 14 + 10) != 0);
+        var remaining = player.Items.Keys.ToHashSet();
+        byte[] Take(ushort handle)
+        {
+            if (handle < player.PlayerHandle + (8 + 33) * 2 || !remaining.Remove(handle))
+                throw new InvalidDataException("Invalid Episode Two merchant ownership.");
+            return player.Items[handle];
+        }
+        for (int i = 0; i < 12; i++)
+        {
+            int descriptor = 0x42a + i * 14;
+            ushort title = Word(player.Data, descriptor + 10), stock = Word(player.Data, descriptor + 12);
+            if (title != 0 && Array.IndexOf(Take(title), (byte)0) < 0) return false;
+            if (stock == 0) continue;
+            var owned = new HashSet<ushort>();
+            InventoryStorage.Encode(stock, h => owned.Add(h) ? Take(h) : player.Items[h]);
+        }
+        return remaining.SetEquals(Enumerable.Range(0, 8).Select(i => (ushort)(player.PlayerHandle + 2 * i)));
+    }
+
     public static void RequireFreshConnectorSource(NeImage image, RecoveredEpisodeTwoStartWorld world)
     {
         byte[] data = world.Player.Data;
         RecoveredEpisodeTwoStartArea start = EpisodeTwoStartAreaRecovery.Read(image, 0);
         if (image.Sha256 != SourceHash || Word(data, 0x0096) != 0 || data[0x4FCE] != 0 ||
             Word(data, 0x4FD2) != 0 || world.Width != 48 || world.Height != 48 ||
-            world.Player.Items.Count != 8 || world.MapObjects.Count != start.Objects.Length ||
+            !FreshInventory(world) || world.MapObjects.Count != start.Objects.Length ||
             world.ObjectHandles.Count != start.Objects.Length ||
             !data.AsSpan(0x0CF2, 0x3000).SequenceEqual(start.Map))
             throw new NotSupportedException("The fresh Episode Two connector transition is recovered only from the unchanged mode0 start area.");
 
         foreach (SceneObject item in start.Objects)
         {
-            ushort handle = checked((ushort)(world.Player.PlayerHandle + (world.Player.Items.Count + item.Index - 1) * 2));
+            ushort handle = checked((ushort)(world.Player.PlayerHandle + (8 + item.Index - 1) * 2));
             if (!world.MapObjects.TryGetValue(item.Index, out byte[]? state) || !state.AsSpan().SequenceEqual(item.State.ToArray()) ||
                 !world.ObjectHandles.TryGetValue(item.Index, out ushort actualHandle) || actualHandle != handle ||
                 Word(data, 0x4A66 + item.Index * 2) != handle)
@@ -653,7 +679,7 @@ public static class EpisodeTwoLevelTransitionRecovery
         if (image.Sha256 != SourceHash || Word(data, 0x0096) != 1 || data[0x4FCE] != 0 ||
             Word(data, 0x4FD2) != 0 || Word(data, 0x0388) != 40 || Word(data, 0x038A) != 64 ||
             data[0x4E23] >= 64 || data[0x4E22] >= 40 || world.Width != 64 || world.Height != 40 ||
-            world.Player.Items.Count != 8 || world.MapObjects.Count != 35 || world.ObjectHandles.Count != 35 ||
+            !FreshInventory(world) || world.MapObjects.Count != 35 || world.ObjectHandles.Count != 35 ||
             Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0CF2, 0x3000))) != LevelOneMapHash ||
             !data.AsSpan(0x3D96, 0x3F0).SequenceEqual(levelTable.AsSpan(0x9B, 0x3F0)))
             throw new NotSupportedException("C2 level-one movement requires the unchanged fresh mode0 connector result.");
@@ -663,8 +689,10 @@ public static class EpisodeTwoLevelTransitionRecovery
 
         void RequireObject(byte index, SceneObject item)
         {
-            ushort handle = checked((ushort)(world.Player.PlayerHandle + (world.Player.Items.Count + index - 1) * 2));
-            if (!world.MapObjects.TryGetValue(index, out byte[]? state) || !state.AsSpan().SequenceEqual(item.State.ToArray()) ||
+            ushort handle = checked((ushort)(world.Player.PlayerHandle + (8 + index - 1) * 2));
+            if (index > 33 && world.Player.Items.ContainsKey(handle))
+                handle = checked((ushort)(handle + (world.Player.Items.Count - 8) * 2));
+            if (world.Player.Items.ContainsKey(handle) || !world.MapObjects.TryGetValue(index, out byte[]? state) || !state.AsSpan().SequenceEqual(item.State.ToArray()) ||
                 !world.ObjectHandles.TryGetValue(index, out ushort actualHandle) || actualHandle != handle ||
                 Word(data, 0x4A66 + index * 2) != handle)
                 throw new NotSupportedException("C2 level-one movement requires the unchanged fresh mode0 connector result.");

@@ -563,12 +563,38 @@ public static class ApplicationSaveSelfTest
         var reopened = EpisodeTwoApplicationSaveRecovery.CreateCold(episodeTwo, marketSave);
         int descriptor = 0x42a + shop * 14;
         ushort title = Word(market.Player.Data, descriptor + 10);
-        if (!reopened.Player.Items[Word(reopened.Player.Data, descriptor + 10)].AsSpan().SequenceEqual(store.Record(title)) ||
-            ItemStore.Read32(reopened.Player.Data, 0x4fca) != random)
-            throw new InvalidDataException($"Merchant {shop} title or random state changed across restart.");
-        if (InventoryGraphDifference(Word(reopened.Player.Data, descriptor + 12), Word(market.Player.Data, descriptor + 12),
-            h => reopened.Player.Items.GetValueOrDefault(h), store.Record) is string difference)
-            throw new InvalidDataException($"Merchant {shop} stock changed across restart. {difference}");
+        void VerifyStock(RecoveredEpisodeTwoStartWorld saved, int level, uint expectedRandom)
+        {
+            var player = saved.Player;
+            if (Word(player.Data, 0x96) != level || ItemStore.Read32(player.Data, 0x4fca) != expectedRandom ||
+                !player.Items[Word(player.Data, descriptor + 10)].AsSpan().SequenceEqual(store.Record(title)))
+                throw new InvalidDataException($"Merchant {shop} title, level or random state changed on Level {level}.");
+            if (InventoryGraphDifference(Word(player.Data, descriptor + 12), Word(market.Player.Data, descriptor + 12),
+                h => player.Items.GetValueOrDefault(h), store.Record) is string difference)
+                throw new InvalidDataException($"Merchant {shop} stock changed on Level {level}. {difference}");
+        }
+
+        VerifyStock(reopened, 0, random);
+        byte[] corrupt = reopened.Player.Data.ToArray();
+        ItemStore.Put(corrupt, descriptor + 12, reopened.Player.PlayerHandle);
+        try
+        {
+            EpisodeTwoLevelTransitionRecovery.RequireFreshConnectorSource(episodeTwo,
+                reopened with { Player = reopened.Player with { Data = corrupt } });
+            throw new InvalidOperationException("Merchant could own the player inventory.");
+        }
+        catch (InvalidDataException) { }
+
+        var session = new EpisodeTwoStartSession(episodeTwo, reopened);
+        foreach (char step in "11111118778888811111111172") session.Move((ushort)(step - '0'));
+        var corridor = EpisodeTwoApplicationSaveRecovery.CreateCold(episodeTwo, session.EncodeApplicationSave());
+        VerifyStock(corridor, 1, random);
+        var stairs = new EpisodeTwoStartSession(episodeTwo, corridor);
+        ushort[] approach = [.. Enumerable.Repeat((ushort)8, 15), 7, .. Enumerable.Repeat((ushort)8, 23), 1];
+        foreach (ushort step in approach)
+            if (!stairs.Move(step).Moved) throw new InvalidDataException("Market route stopped in the corridor.");
+        var dungeon = EpisodeTwoApplicationSaveRecovery.CreateCold(episodeTwo, stairs.EncodeApplicationSave());
+        VerifyStock(dungeon, 2, ItemStore.Read32(stairs.World.Player.Data, 0x4fca));
         marketSave[Word(marketSave, 20) + 12 * 14] = 255;
         try { EpisodeTwoApplicationSaveRecovery.CreateCold(episodeTwo, marketSave); }
         catch (InvalidDataException) { return; }

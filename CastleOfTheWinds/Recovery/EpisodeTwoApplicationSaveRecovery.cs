@@ -271,12 +271,9 @@ internal static class EpisodeTwoApplicationSaveRecovery
 
         if (activeLevel != 0)
         {
-            for (int shop = 0; shop < shopCount; shop++)
-            {
-                int descriptor = shopTableOffset + shop * shopRecordLength;
-                if (Word(data, descriptor + 10) != 0 || Word(data, descriptor + 12) != 0)
-                    throw new NotSupportedException("Episode Two active-floor merchant names and stock are not recovered.");
-            }
+            if (!fresh && Enumerable.Range(0, shopCount).Any(i =>
+                ItemStore.Read32(data, shopTableOffset + i * shopRecordLength + 10) != 0))
+                throw new NotSupportedException("Imported Episode Two active-floor merchant records are not recovered."); // recovery-guard: e2-application-save
             ReadShops();
             if (fresh && activeLevel == 1)
             {
