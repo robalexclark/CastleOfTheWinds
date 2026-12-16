@@ -1,8 +1,25 @@
 # Integration status
 
-The faithful browser port is incomplete. Complete Episode I before Episode II.
+The faithful browser port is incomplete. Both episodes still require earned campaign evidence.
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
+
+## Episode II Level 5 to 6 cache and restart
+
+The fresh descent inherited Level 5 tiles, leaving 14 stairs where
+CASTLE2 generated four. The game now caches Level 5 before construction
+and accepts that contiguous cache on reload. Five clocks from
+shade-render5 (1993-08-07 14:22 UTC at seconds 01, 09, 23, 27 and 31)
+match the original map hashes and RNG. CASTLE2 loads each new save.
+C# restores each scene in a fresh process, including the creature on
+terrain 57. The five previous layouts remain as legacy save fixtures.
+
+After learning Phase Door at the Huge Lizard, the first cast and restart
+leave the viewport unset. Three further casts now match CASTLE2 at
+(56,47), (57,41) and (55,35), ending with 5/9 mana. The packaged Linux
+x64 Firefox run repeated these casts. The separate shade-phase-stairs
+fixture records the CASTLE2 branch from the first cast at the harness
+clock of 2026-10-23 10:20:30 UTC, with two north moves, Down, Up and Down.
 
 ## Episode II Level 5 spell choices
 
@@ -1664,7 +1681,7 @@ icon 313 in both drawing passes. The packaged Firefox check loads that
 same download and checks the success message and painted canvas. This
 covers a restart from the saved descent, with no campaign completion credit.
 
-### Fresh Level 6 descent
+### Fresh Level 6 descent before the Level 5 cache fix
 
 From shade-render5.sav.gz, two south moves and Down reach Level 6.
 The packaged Firefox download at tick 3176, column 18 row 2, retained

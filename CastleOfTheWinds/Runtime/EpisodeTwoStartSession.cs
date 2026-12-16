@@ -5080,8 +5080,8 @@ public sealed class EpisodeTwoStartSession
             (currentLevel is >= 4 and <= 10 && destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 &&
              generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + (currentLevel + 1) * 36)) ||
              currentLevel is 11 or 12 && destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 ||
-             (currentLevel == 7 || currentLevel is >= 8 and <= 11 && generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 7 * 36)) || currentLevel is >= 12 and <= 26) && destinationLevel == currentLevel + 1 && destinationEntry is 0 or 1 ||
-             currentLevel is >= 8 and <= 27 && destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 &&
+             (currentLevel is 5 or 7 || currentLevel == 6 && generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 5 * 36)) || currentLevel is >= 8 and <= 11 && generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 7 * 36)) || currentLevel is >= 12 and <= 26) && destinationLevel == currentLevel + 1 && destinationEntry is 0 or 1 ||
+             currentLevel is >= 6 and <= 27 && destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 &&
              generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + destinationLevel * 36)));
         separateFloors |= !stairTransition && destinationEntry is null && data[0x4fce] == 0 &&
             currentLevel is >= 12 and <= 26 && destinationLevel > currentLevel && destinationLevel <= 27 &&

@@ -32,6 +32,9 @@ def check_six():
     landing = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-render5.sav.gz').read_bytes())
     for second, case in [(1, 'follower'), (9, 'render'), (23, 'passage'), (27, 'visible'), (31, 'hidden')]:
         clock = f'1993-08-07T14:22:{second:02d}+00:00'
+        # Keep the pre-cache-fix saves loadable, including both original rendering checks.
+        legacy = gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-legacy6-{second}.sav.gz').read_bytes())
+        print(check_native_floor(legacy, f'--check-shade-{case}6'))
         saved = landing
         for restart in (False, True):
             process, base = start_server(clock)
@@ -48,14 +51,27 @@ def check_six():
                     state = request(base, game + '/move', {'action': action})['state']
                 assert (state['level'], state['clock'], state['health']) == (6, 3176, 3)
                 frame = request(base, game + '/scene')['operations']
+                saved = request(base, game + '/save', binary_response=True)
+                # CASTLE2 from shade-render5, two south steps then Down at the same DOS clock.
+                digest, rng = {
+                    1: ('3e7e7036beefd9d4ec94cdcef62bd139b9a28bf6d06dcf70c7e5c92d96449c14', '82086044'),
+                    9: ('ab113029bf3080c5af54ce21474f4883b09ba008f4804805343cdcc0cb826db8', '8c91d438'),
+                    23: ('1060cbf2d4a37556fc478084cb486647fd669184431523c4c57ff907b597274f', '27d05f58'),
+                    27: ('071330c5d4c9214d8be8ce1e13ef375f9167b2badf0f1d82c437d067f88f592c', '4d1eb379'),
+                    31: ('43b817785f7225d054154b2af6f1143b5b6266e917095300d449283e14d5ed2d', '2ccfc402'),
+                }[second]
+                assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == digest
+                offset = int.from_bytes(saved[12:14], 'little') + 60
+                assert saved[offset:offset+4].hex() == rng
+                print(check_native_floor(saved, f'--check-shade-cache6-{second}'))
+                game = '/api/2/games/' + request(base, '/api/2/games/load', legacy, 'application/octet-stream')['id']
+                legacy_frame = request(base, game + '/scene')['operations']
                 # Native 1088:03e0 paints the explored terrain icon twice but omits
                 # the terrain symbol behind the actor on an unexplored cell.
                 if case in ('visible', 'hidden'):
                     x, y, expected = ((22, 10, [0x9200, 33, 317] * 2) if case == 'visible'
                                       else (21, 11, [0x9200, 317]))
-                    assert [d['resourceId'] for d in frame if (d['x'], d['y']) == (32*x, 32*y)] == expected
-                saved = request(base, game + '/save', binary_response=True)
-                print(check_native_floor(saved, f'--check-shade-{case}6'))
+                    assert [d['resourceId'] for d in legacy_frame if (d['x'], d['y']) == (32*x, 32*y)] == expected
             finally:
                 stop_server(process)
 
@@ -1643,10 +1659,17 @@ def check():
                         assert (cast['spell'], cast['mana'], cast['clock']) == (spell, 8, 7626)
                         assert (cast['x'], cast['y']) == position
                         cast_save = replay_turns(dog, branch_turns[:len(fight)+1])
-                        if spell == 5:
+                        if spell == 4:
+                            # CASTLE2 north twice, Down, Up, Down. Restart at each landing.
+                            stairs = json.loads(Path(__file__).with_name('fixtures').joinpath('shade-phase-stairs.json').read_text())
+                            landing = cast_save
+                            for leg in (stairs[:3], stairs[3:4], stairs[4:]):
+                                landing = replay_turns(landing, leg, clock='2026-10-23T10:20:30+00:00')
+                            assert [(t['x'], t['y']) for t in branch_turns[-3:]] == [(56,47), (57,41), (55,35)]
+                        else:
                             assert branch_turns[-1]['messages'] == ['You feel less protected!']
                             assert branch_turns[-1]['clock'] == 14826
-                            replay_turns(cast_save, branch_turns[len(fight)+1:])
+                        replay_turns(cast_save, branch_turns[len(fight)+1:])
                     check_native_floor(promoted, '--check-shade-lizard5')
                     fresh = request(base, '/api/2/games/load', promoted, 'application/octet-stream')
                     route = '/api/2/games/' + fresh['id']

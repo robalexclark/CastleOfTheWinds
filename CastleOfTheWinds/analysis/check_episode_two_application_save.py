@@ -410,6 +410,11 @@ SHADE_SIX = {
     "--check-shade-spider6": SHADE_POTIONS["--check-shade-heal6"][0],
     "--check-shade-south5": (5, 42, 24, 3, 3101, 26),
     "--check-shade-north5": SHADE_POTIONS["--check-shade-heal5"][0],
+    "--check-shade-cache6-1": (6, 7, 28, 3, 3176, 16),
+    "--check-shade-cache6-9": (6, 3, 53, 3, 3176, 13),
+    "--check-shade-cache6-23": (6, 21, 20, 3, 3176, 9),
+    "--check-shade-cache6-27": (6, 53, 14, 3, 3176, 17),
+    "--check-shade-cache6-31": (6, 38, 38, 3, 3176, 12),
     "--check-shade-visible6": (6, 9, 22, 3, 3176, 37),
     "--check-shade-hidden6": (6, 9, 22, 3, 3176, 31),
     "--check-shade-follower6": (6, 14, 33, 3, 3176, 32),
@@ -430,7 +435,7 @@ RESUME_SAVE = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] in ("--che
 FRESH_CASE = sys.argv[1] if RESUME_SAVE else None
 if LEVEL_UP_SPELL:
     FRESH_CASE = "--check-shade-dog5"
-    SHADE_TURNS[FRESH_CASE] += (LEVEL_UP_SPELL,)
+    SHADE_TURNS[FRESH_CASE] += (LEVEL_UP_SPELL,) * (4 if LEVEL_UP_SPELL == 4 else 1)
     if LEVEL_UP_SPELL == 5:
         SHADE_TURNS[FRESH_CASE] += (42,)*12
 DEEP_ACTIONS = (LOWER_ROUTES | TWENTY_TWO_ROUTES | TWENTY_ONE_ROUTES | TWENTY_ROUTES | NINETEEN_ROUTES | EIGHTEEN_ROUTES).get(FRESH_CASE, (9,))

@@ -602,6 +602,14 @@ def run(package, folder, saved=None):
                     print('PASS Level 5 Firefox terrain and creature reload')
                     return descend_from_fifth(browser)
                 assert visible_state(browser) == expected
+                if (expected['level'], expected['clock']) == ('Level 5', 'Clock 7626') and 'Phase Door' in expected['spells']:
+                    for i, (x, y) in enumerate([(56, 47), (57, 41), (55, 35)], 1):
+                        browser.click('css selector', '[aria-label="Cast Phase Door"]')
+                        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {7626 + i * 50}', 'Repeat Phase Door')
+                        state = visible_state(browser)
+                        assert (state['position'], state['mana']) == (f'Column {x}, row {y}', f'Mana {8-i}/9'), state
+                    print('PASS Firefox repeated Phase Door after restart')
+                    return
                 if (expected['level'], expected['clock']) == ('Level 5', 'Clock 7626') and 'Shield' in expected['spells']:
                     for day in range(1, 13):
                         browser.click('css selector', '[data-action="42"]')

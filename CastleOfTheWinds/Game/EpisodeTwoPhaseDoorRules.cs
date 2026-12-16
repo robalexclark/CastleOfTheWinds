@@ -58,7 +58,9 @@ public static class EpisodeTwoPhaseDoorRules
             "C2 Phase Door into a scroll-triggered room is not recovered.",
             () => RoomRevealRules.Reveal(data.AsSpan(0x0CF2, height * 64 * 3), width, height,
                 new MapPosition((short)destination.X, (short)destination.Y), tileRevealMarkers, tileDefinitions),
-            forceRoomViewport: true);
+            forceRoomViewport: true, allowUninitializedViewport: Word(data, 0x0096) >= 3 &&
+                Word(data, 0x4A64) == 0 && Word(data, 0x4E6E) == 0 && Word(data, 0x3D92) == 0 &&
+                Word(data, 0x4CEE) == 0 && Word(data, 0x4EE4) == 0 && Word(data, 0x3D06) == 0);
         random = state;
         return;
 

@@ -1,0 +1,57 @@
+[
+  {
+    "action": 1,
+    "x": 57,
+    "y": 40,
+    "nativeLevel": 5,
+    "clock": 7651,
+    "health": 12,
+    "messages": [],
+    "rng": "8afa4bd2",
+    "map": "250119f5782294cd0dbf05651a09e669082d2662d4e98c1ba51ab30b87147e63"
+  },
+  {
+    "action": 1,
+    "x": 57,
+    "y": 39,
+    "nativeLevel": 5,
+    "clock": 7676,
+    "health": 12,
+    "messages": [],
+    "rng": "f653a165",
+    "map": "d99499aea7f75564f55b227960b6f3955995af6a86d10ef98ddd755fa2479a0c"
+  },
+  {
+    "action": 10,
+    "x": 9,
+    "y": 38,
+    "nativeLevel": 6,
+    "clock": 7701,
+    "health": 12,
+    "messages": [],
+    "rng": "65dfc827",
+    "map": "e14f9e0e59ebcc531cac1b4d8c8f8374970a3e1d2fdf41aa326dd679c2ff1c1d"
+  },
+  {
+    "action": 9,
+    "x": 57,
+    "y": 39,
+    "nativeLevel": 5,
+    "clock": 7726,
+    "health": 12,
+    "messages": [],
+    "rng": "cc59e8a2",
+    "map": "e21cd043101b0d0d9f108add15338a00064cc99d9f65d4c4a535c2c42c1e72f5"
+  },
+  {
+    "action": 10,
+    "x": 9,
+    "y": 38,
+    "nativeLevel": 6,
+    "clock": 7751,
+    "health": 12,
+    "messages": [],
+    "rng": "fea2a8ce",
+    "map": "4aebac7c53374f96aaa13856ed72866bac369aea5e98165cbab2b177ba54653c"
+  }
+]
