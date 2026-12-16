@@ -135,7 +135,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
         bool HasCache(int level) => savedLevelCaches.ContainsKey(Word(data, 0x3d9c + level * 36));
         bool ValidDeepCaches()
         {
-            int first = HasCache(5) ? 5 : HasCache(7) ? 7 : 12;
+            int first = HasCache(5) ? 5 : HasCache(7) ? 7 : HasCache(8) ? 8 : 12;
             int previous = first - 1;
             for (int level = first; level <= 27; level++)
             {
@@ -161,6 +161,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
                     Enumerable.Range(0, 28).All(level => level == activeLevel || HasCache(level)),
                 >= 6 and <= 11 when HasCache(5) => ValidDeepCaches(),
                 >= 8 and <= 11 when HasCache(7) => ValidDeepCaches(),
+                >= 9 and <= 11 when HasCache(8) => ValidDeepCaches(),
                 <= 11 => savedLevelCaches.Count <= 27 - activeLevel &&
                     Enumerable.Range(activeLevel + 1, savedLevelCaches.Count).All(HasCache),
                 >= 12 and <= 27 => ValidDeepCaches(),

@@ -5080,7 +5080,10 @@ public sealed class EpisodeTwoStartSession
             (currentLevel is >= 4 and <= 10 && destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 &&
              generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + (currentLevel + 1) * 36)) ||
              currentLevel is 11 or 12 && destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 ||
-             (currentLevel is 5 or 7 || currentLevel == 6 && generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 5 * 36)) || currentLevel is >= 8 and <= 11 && generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 7 * 36)) || currentLevel is >= 12 and <= 26) && destinationLevel == currentLevel + 1 && destinationEntry is 0 or 1 ||
+             (currentLevel is 5 or 7 or 8 or >= 12 and <= 26 ||
+              currentLevel == 6 && generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 5 * 36)) ||
+              currentLevel is >= 9 and <= 11 && (generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 7 * 36)) ||
+                                                generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 8 * 36)))) && destinationLevel == currentLevel + 1 && destinationEntry is 0 or 1 ||
              currentLevel is >= 6 and <= 27 && destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 &&
              generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + destinationLevel * 36)));
         separateFloors |= !stairTransition && destinationEntry is null && data[0x4fce] == 0 &&
@@ -5412,7 +5415,7 @@ public sealed class EpisodeTwoStartSession
                     actor[25] = data[0x4e23];
                 }
             }
-            else if ((stairArrival && Word(data, 0x96) == 7 || Word(data, 0x96) == 8 && actor[1] == 22) && data[0x4fce] == 0 &&
+            else if ((stairArrival && Word(data, 0x96) is 7 or 9 || Word(data, 0x96) == 8 && actor[1] == 22) && data[0x4fce] == 0 &&
                      actor[1] is 22 or 96 && (actor[10] & 1) != 0 && due > now)
                 continue;
             else if (Word(data, 0x96) is 5 or 6 && data[0x4fce] == 0 && actor[1] == 96 && due > now && (actor[10] & 1) != 0)
@@ -5421,7 +5424,7 @@ public sealed class EpisodeTwoStartSession
                      actor[1] is 22 or 23 && Word(actor, 10) == 15 && Word(actor, 24) == ushort.MaxValue)
                 continue;
             else if ((stairArrival || Word(data, 0x96) == 24 && actor[1] == 5) && data[0x4fce] == 0 && due >= now &&
-                     (Word(data, 0x96), actor[1]) is (19, 118 or 121) or (20, 22 or 23 or 118) or (22, 0 or 5 or 23 or 118 or 121) or (23, 5 or 22 or 23 or 118) or (24, 5 or 22 or 23 or 118 or 121) or (25, 0 or 5 or 22 or 23 or 118 or 121) or (26, 0 or 5 or 22 or 23 or 118) or (27, 5 or 22) &&
+                     (Word(data, 0x96), actor[1]) is (9, 0 or 22) or (19, 118 or 121) or (20, 22 or 23 or 118) or (22, 0 or 5 or 23 or 118 or 121) or (23, 5 or 22 or 23 or 118) or (24, 5 or 22 or 23 or 118 or 121) or (25, 0 or 5 or 22 or 23 or 118 or 121) or (26, 0 or 5 or 22 or 23 or 118) or (27, 5 or 22) &&
                      (Word(actor, 10) is 14 or 0x10e || actor[1] is 5 or 118 or 121 && Word(actor, 10) == 15) && Word(actor, 24) == ushort.MaxValue)
                 ItemStore.Put32(actor, 14, now);
             else if (due >= now && (levelTenArrival && actor[1] is 22 or 23 or 96 ||
@@ -5438,7 +5441,10 @@ public sealed class EpisodeTwoStartSession
             }
             else if (actor[1] == 23 && !allowCapturedLevelFiveArrivalCaveBearClock && (actor[10] & 1) == 0 && due >= now)
             {
-                if (!(Word(data, 0x96) is 6 or 7 && data[0x4fce] == 0) && (actor[22] != 8 || actor[23] != 48 || due != now))
+                if (stairArrival && Word(data, 0x96) == 9 && data[0x4fce] == 0 &&
+                    Word(actor, 10) == 14 && Word(actor, 24) == ushort.MaxValue)
+                    TryWakeGeneratedDefaultActor(data, actor, now);
+                else if (!(Word(data, 0x96) is 6 or 7 && data[0x4fce] == 0) && (actor[22] != 8 || actor[23] != 48 || due != now))
                     throw new NotSupportedException("C2 inactive Cave Bear no-due turn is not recovered outside the captured level-five arrival actor.");
             }
             // Outside wake range an inactive thief advances only its overdue clock.
@@ -5594,7 +5600,7 @@ public sealed class EpisodeTwoStartSession
                  Word(data, 0x96) is 24 or 26 or 27 && data[0x4fce] == 0 && actor[1] == 5 ||
                  data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), actor) ||
                  Word(data, 0x96) is 19 or 21 or 24 && data[0x4fce] == 0 && actor[1] == 121 && actor.Length == 42 && Word(actor, 24) == ushort.MaxValue ||
-                 (Word(data, 0x96), data[0x4fce]) is (9 or 10 or 11 or 12, 0) or (19, 1) && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 ||
+                 (Word(data, 0x96), data[0x4fce]) is (8 or 9 or 10 or 11 or 12, 0) or (19, 1) && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 ||
                  Word(data, 0x96) == 17 && data[0x4fce] == 0 && actor[1] == 23 && actor.Length == 42 && actor[18] == 2 ||
                  Word(data, 0x96) == 18 && data[0x4fce] == 0 && actor[1] is 23 or 132 && actor.Length == 42 && actor[18] == 2 ||
                  actor[1] == 23 && (coldStartConnector && Word(data, 0x96) == 9 ||
@@ -6097,6 +6103,7 @@ public sealed class EpisodeTwoStartSession
              !(Word(data, 0x96) is 16 or 24 or 26 or 27 && data[0x4fce] == 0 && actor[1] == 5 && ItemStore.Read32(actor, 14) < now) &&
              !(data[0x4fce] == 0 && (Word(data, 0x96) == 26 || ItemStore.Read32(actor, 14) < now) && EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), actor)) &&
              !(Word(data, 0x96) == 24 && data[0x4fce] == 0 && actor[1] == 135 && ItemStore.Read32(actor, 14) < now) &&
+             !(Word(data, 0x96) == 9 && data[0x4fce] == 0 && actor[1] == 23 && ItemStore.Read32(actor, 14) >= now && Word(actor, 10) == 14) &&
              !(Word(data, 0x96) == 18 && data[0x4fce] == 0 && actor[1] is 23 or 132 && actor.Length == 42) &&
              !(allowCapturedLevelNineteenDownStairRoute && actor[1] == 119)) ||
             actor[1] is 1 or 97 || actor[1] is >= 35 and <= 58) return false;

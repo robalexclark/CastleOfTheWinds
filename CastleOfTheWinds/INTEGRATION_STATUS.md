@@ -4,6 +4,22 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 8 to 9 cache and restart
+
+CASTLE2 cached Level 8 even when the save contained no Level 7 cache.
+C# inherited the old floor in that case, changing the layout and actor
+population. From shade-south8, South and Down now reach a rendered
+Level 9 at all 60 seconds of 1993-08-07 14:22 UTC. Previously nine
+moves and nine scenes refused. The original combined-floor save remains
+covered by the CASTLE2 loader as shade-legacy-south9.
+
+The native captures in shade-south-stairs9 cover seconds 00, 01, 05,
+09, 12 and 16. At 01 the nearby Cave Bear needs a wake roll. At 12
+the bat retains its deadline of 10359. The 00 replay restarts and
+returns to Level 8 at (53,62), tick 10376. The other 54 clocks have
+HTTP movement, save and scene checks only. The packaged Firefox fresh
+run also encountered a separate blocked room edge entering Level 3.
+
 ## Episode II Level 5 to 6 cache and restart
 
 The fresh descent inherited Level 5 tiles, leaving 14 stairs where

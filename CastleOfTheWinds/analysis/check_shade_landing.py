@@ -679,6 +679,16 @@ def check_trained_armor():
         stop_server(process)
 
 
+def check_saved_actors(landing, turn):
+    for species, x, y, flags, due in turn.get("actors", []):
+        # LevelStorage writes the actor verbatim, including the due tick at offset 14.
+        positions = [i for i in range(1, len(landing) - 24) if landing[i+1] == species
+                     and landing[i+22:i+24] == bytes([y, x]) and landing[i+10] == flags]
+        assert len(positions) == 1, (turn, species, positions)
+        i = positions[0]
+        assert int.from_bytes(landing[i+14:i+18], "little") == due
+
+
 def check_deep_arrivals():
     check_trained_armor()
     # CASTLE2 segment 4:04a4, action 10, with DOS time 1993-08-07 14:22:ss.
@@ -898,13 +908,8 @@ def check_deep_arrivals():
             saved = gzip.decompress((fixtures / f"shade-down{level-1}.sav.gz").read_bytes())
         assert hashlib.sha256(saved).hexdigest() == turn["sha256"]
         landing = replay_turns(saved, [turn], clock=f'1993-08-07T14:22:{turn["second"]:02}+00:00')
+        check_saved_actors(landing, turn)
         for species, x, y, flags, due in turn["actors"]:
-            # LevelStorage writes the actor verbatim, including the due tick at offset 14.
-            positions = [i for i in range(1, len(landing) - 24) if landing[i+1] == species
-                         and landing[i+22:i+24] == bytes([y, x]) and landing[i+10] == flags]
-            assert len(positions) == 1, (turn, species, positions)
-            i = positions[0]
-            assert int.from_bytes(landing[i+14:i+18], "little") == due
             if level == 8:
                 continue
             delay = 30 if level == 24 and species in (22, 23) and flags == 15 else 0
@@ -1228,18 +1233,25 @@ def check_south_stairs():
     # Legacy saves retain the original combined-floor population.
     check_native_floor(fixture('slime8'), '--check-shade-slime8')
     saved = fixture('south8')
-    replay_turns(saved, check_native_floor(saved, '--check-shade-south8')['turns'])
-
+    approach = check_native_floor(saved, '--check-shade-south8')['turns']
+    check_native_floor(fixture('legacy-south9'), '--check-shade-south9')
+    # CASTLE2 from the Level 8 download. Restart on Level 9 before climbing back.
+    stairs = json.loads(Path(__file__).with_name('fixtures').joinpath('shade-south-stairs9.json').read_text())
     process, base = start_server()
     try:
-        loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
-        game = '/api/2/games/' + loaded['id']
-        for action in (5, 10):
-            request(base, game + '/scene')
-            state = request(base, game + '/move', {'action': action})['state']
-        assert state['level'] == 9
-        assert request(base, game + '/scene')['operations']
-        check_native_floor(request(base, game + '/save', binary_response=True), '--check-shade-south9')
+        for second, turns in stairs.items():
+            assert hashlib.sha256(saved).hexdigest() == turns[0]['sha256']
+            clock = f'1993-08-07T14:22:{int(second):02d}+00:00'
+            landing = replay_turns(saved, approach + turns[:1], clock=clock)
+            check_saved_actors(landing, turns[0])
+            loaded = request(base, '/api/2/games/load', landing, 'application/octet-stream')
+            assert loaded['state']['level'] == 9
+            assert request(base, '/api/2/games/' + loaded['id'] + '/scene')['operations']
+            if second == '9':
+                check_native_floor(landing, '--check-shade-cache9')
+            if second == '0':
+                returned = replay_turns(landing, turns[1:], clock=clock)
+                check_saved_actors(returned, turns[1])
         for name, case, count, digest in (
             ('south9', 'render9', 1465, '01d15aa37f6d7eef27c53cf30eebe055f16394cd5550c26d4797c79ab5db09e0'),
             ('tile9', 'tile9', 1414, 'e539d21462d21fd5177141346dbd2a66be27d8b763e516bd3811e5ca56851a05'),

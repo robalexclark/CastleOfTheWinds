@@ -1,0 +1,143 @@
+{
+  "0": [
+    {
+      "action": 10,
+      "x": 14,
+      "y": 44,
+      "nativeLevel": 9,
+      "sha256": "1816def86019f2d8ab99d7668c31a3078f06964971fa200b92a4fe487dcd9aca",
+      "clock": 10351,
+      "health": 11,
+      "messages": [],
+      "rng": "087075a5",
+      "map": "db0d62fdd5771cb3a30bb3738265b9b2fd05a4555caa78f977ea7bd933d8d589"
+    },
+    {
+      "action": 9,
+      "x": 53,
+      "y": 62,
+      "nativeLevel": 8,
+      "sha256": "1816def86019f2d8ab99d7668c31a3078f06964971fa200b92a4fe487dcd9aca",
+      "clock": 10376,
+      "health": 11,
+      "messages": [],
+      "rng": "2ca93048",
+      "map": "81ff329c1de40fe106d73e04c4e051d87cc8b28a000b309b85b078e5daa54867",
+      "actors": [
+        [
+          22,
+          52,
+          4,
+          15,
+          10406
+        ]
+      ]
+    }
+  ],
+  "1": [
+    {
+      "action": 10,
+      "x": 38,
+      "y": 41,
+      "nativeLevel": 9,
+      "sha256": "1816def86019f2d8ab99d7668c31a3078f06964971fa200b92a4fe487dcd9aca",
+      "clock": 10351,
+      "health": 11,
+      "messages": [],
+      "rng": "94b33c4d",
+      "map": "94c796b4f38bb80abba7ec5ed34917f222553fbca898cf8c0ea1ca401ee8b201",
+      "actors": [
+        [
+          23,
+          40,
+          43,
+          14,
+          10351
+        ]
+      ]
+    }
+  ],
+  "9": [
+    {
+      "action": 10,
+      "x": 44,
+      "y": 52,
+      "nativeLevel": 9,
+      "sha256": "1816def86019f2d8ab99d7668c31a3078f06964971fa200b92a4fe487dcd9aca",
+      "clock": 10351,
+      "health": 11,
+      "messages": [],
+      "rng": "42ee71fd",
+      "map": "0ee6e2b7d78c0b28df699e3c5c206d592f4ae7f010fc941c6174d0e531318602"
+    }
+  ],
+  "5": [
+    {
+      "action": 10,
+      "x": 10,
+      "y": 55,
+      "nativeLevel": 9,
+      "sha256": "1816def86019f2d8ab99d7668c31a3078f06964971fa200b92a4fe487dcd9aca",
+      "clock": 10351,
+      "health": 11,
+      "messages": [],
+      "rng": "e58f13b1",
+      "map": "491fc5bd80bf1737237390cadbde29f5032b72e16fe71029538dc0d53f973385",
+      "actors": [
+        [
+          0,
+          22,
+          4,
+          14,
+          10351
+        ]
+      ]
+    }
+  ],
+  "12": [
+    {
+      "action": 10,
+      "x": 60,
+      "y": 30,
+      "nativeLevel": 9,
+      "sha256": "1816def86019f2d8ab99d7668c31a3078f06964971fa200b92a4fe487dcd9aca",
+      "clock": 10351,
+      "health": 11,
+      "messages": [],
+      "rng": "9c48c5dd",
+      "map": "06f776e98bf24cad0c7963b72228f6efc84fd59d3a91b220e0c240bc18c3093d",
+      "actors": [
+        [
+          96,
+          2,
+          30,
+          15,
+          10359
+        ]
+      ]
+    }
+  ],
+  "16": [
+    {
+      "action": 10,
+      "x": 12,
+      "y": 3,
+      "nativeLevel": 9,
+      "sha256": "1816def86019f2d8ab99d7668c31a3078f06964971fa200b92a4fe487dcd9aca",
+      "clock": 10351,
+      "health": 11,
+      "messages": [],
+      "rng": "a1fa6428",
+      "map": "c85f83a60aba7ef68c5632511bb8687b2f516a49c0abf629d93755f0016ce404",
+      "actors": [
+        [
+          22,
+          51,
+          32,
+          14,
+          10351
+        ]
+      ]
+    }
+  ]
+}
