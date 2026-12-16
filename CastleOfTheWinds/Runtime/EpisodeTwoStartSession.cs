@@ -1722,6 +1722,12 @@ public sealed class EpisodeTwoStartSession
         this.movementAllowed = movementAllowed;
         this.coldStartConnector = coldStartConnector && !(Word(world.Player.Data, 0x0096) <= 27 &&
             Word(world.Player.Data, 0x4fce) == 0);
+        if (this.coldStartConnector && Word(world.Player.Data, 0x0096) == 0 &&
+            world.MapObjects.Count == 33 && Enumerable.Range(0, 12).Any(i => ItemStore.Read32(world.Player.Data, 0x434 + i * 14) != 0))
+        {
+            this.importedPartOne = true;
+            this.coldStartConnector = false;
+        }
         if (this.coldStartConnector && Word(world.Player.Data, 0x0096) == 6)
             ResumeLevelSix();
         this.capturedLevelEightFloor = capturedLevelEightFloor;
@@ -3186,7 +3192,7 @@ public sealed class EpisodeTwoStartSession
             if (keepStory && keepPage == 2 && !HasFreshKeepStoryState(data))
                 throw new NotSupportedException("The keep's repeat-story branch is not recovered.");
             bool fastEffects = levelOne && coldLevelOneMovement && Word(data, 0x040e) != 0;
-            int marketShop = Word(data, 0x96) == 0 && data[0x4fce] == 0 &&
+            int marketShop = Word(data, 0x96) == 0 &&
                 MovementRules.GetBoundedDestination(action, new(data[0x4e23], data[0x4e22]), world.Width, world.Height, 0)?.Position is { } door
                 ? EpisodeTwoPlayerMovementRules.MarketShop(data, 0xcf2 + (door.Y * 64 + door.X) * 3, world.MapObjects) : -1;
             RecoveredEpisodeTwoStartWorld movementWorld = levelTwoConnector || levelTwo || fastEffects || marketShop >= 0
@@ -5111,7 +5117,7 @@ public sealed class EpisodeTwoStartSession
              !capturedLevelThreeSpiderDescent && !capturedLevelFourSpiderReturn &&
              !capturedReturnedLevelThreeDescent && !capturedLevelFourDownStair) ||
             Word(data, 0x3d9c + Word(data, 0x0096) * 36) != 0 ||
-            data[0x4fce] != 0 && hasStock)
+            data[0x4fce] != 0 && hasStock && !(stairTransition && currentLevel is 2 or 3 && destinationLevel == currentLevel + 1))
             throw new NotSupportedException("C2 generated-floor transition requires an uncached active floor and empty companion-transfer slots.");
 
         if (nextGeneratedCacheHandle is 0 or > 0xfffc)

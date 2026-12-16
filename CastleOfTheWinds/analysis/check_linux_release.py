@@ -72,7 +72,7 @@ def check_help(browser, episode):
     assert not browser.script('return document.querySelector("#game-help").open')
 
 
-def check_market(browser, save):
+def check_market(browser, save, imported=False):
     def click(selector):
         browser.click('css selector', selector)
 
@@ -87,6 +87,26 @@ def check_market(browser, save):
 
     wait_for(lambda: browser.script("return !document.querySelector('#new-character').disabled"), 'New character ready')
     click('#new-character')
+    if imported:
+        loading = save.exists()
+        browser.command('WebDriver:ElementSendKeys', {
+            'id': browser.element('css selector', '#load-save' if loading else '#import-save'),
+            'text': str(save if loading else api.NATIVE_PAGE15_SAVE)})
+        click('#load-character' if loading else '#import-character')
+        if not loading:
+            wait_for(lambda: browser.script("return !document.querySelector('#story').hidden"), 'Prepared import story')
+            click('#continue-story')
+        wait_for(ready, 'Imported merchant session')
+        if not loading:
+            for action in '3333311':
+                click(f'[data-action="{action}"]')
+                wait_for(ready, 'Walk imported character to market')
+            previous = set(browser.directory.glob('*.sav'))
+            click('#save-character')
+            browser.download(previous).rename(save)
+        title, names, hidden, position, funds = stock()
+        assert not hidden and position == 'Column 33, row 21' and len(names) == 15
+        return stock()
     if not save.exists():
         for i, value in enumerate((60, 60, 60, 50), 1):
             field = browser.element('css selector', f'.attributes label:nth-child({i}) input')
@@ -222,6 +242,11 @@ def main(package):
                         if not stage:
                             check_windows(browser, 2)
                             check_help(browser, 2)
+                        imported = check_market(browser, folder.parent / 'imported-market.sav', imported=True)
+                        if stage:
+                            assert imported == original_import
+                        else:
+                            original_import = imported
                         market = check_market(browser, folder.parent / 'market.sav')
                         if stage:
                             assert market == original_market

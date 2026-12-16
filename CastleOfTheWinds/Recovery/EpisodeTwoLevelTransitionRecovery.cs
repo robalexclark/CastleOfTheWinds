@@ -272,7 +272,7 @@ public static class EpisodeTwoLevelTransitionRecovery
     }
 
     // A reload allocates saved objects before merchant stock. Later trips append objects after it.
-    static ushort FreshObjectHandle(RecoveredEpisodeTwoStartWorld world, int index)
+    static ushort ObjectHandleAfterItems(RecoveredEpisodeTwoStartWorld world, int index)
     {
         var player = world.Player;
         int handle = player.PlayerHandle + (index - 1) * 2;
@@ -281,7 +281,7 @@ public static class EpisodeTwoLevelTransitionRecovery
         return checked((ushort)handle);
     }
 
-    static bool FreshInventory(RecoveredEpisodeTwoStartWorld world)
+    static bool HasOwnedInventory(RecoveredEpisodeTwoStartWorld world)
     {
         var player = world.Player;
         if (!Enumerable.Range(0, 12).Any(i => ItemStore.Read32(player.Data, 0x42a + i * 14 + 10) != 0))
@@ -315,14 +315,14 @@ public static class EpisodeTwoLevelTransitionRecovery
         RecoveredEpisodeTwoStartArea start = EpisodeTwoStartAreaRecovery.Read(image, 0);
         if (image.Sha256 != SourceHash || Word(data, 0x0096) != 0 || data[0x4FCE] != 0 ||
             Word(data, 0x4FD2) != 0 || world.Width != 48 || world.Height != 48 ||
-            !FreshInventory(world) || world.MapObjects.Count != start.Objects.Length ||
+            !HasOwnedInventory(world) || world.MapObjects.Count != start.Objects.Length ||
             world.ObjectHandles.Count != start.Objects.Length ||
             !data.AsSpan(0x0CF2, 0x3000).SequenceEqual(start.Map))
             throw new NotSupportedException("The fresh Episode Two connector transition is recovered only from the unchanged mode0 start area.");
 
         foreach (SceneObject item in start.Objects)
         {
-            ushort handle = FreshObjectHandle(world, item.Index);
+            ushort handle = ObjectHandleAfterItems(world, item.Index);
             if (!world.MapObjects.TryGetValue(item.Index, out byte[]? state) || !state.AsSpan().SequenceEqual(item.State.ToArray()) ||
                 !world.ObjectHandles.TryGetValue(item.Index, out ushort actualHandle) || actualHandle != handle ||
                 Word(data, 0x4A66 + item.Index * 2) != handle)
@@ -336,14 +336,14 @@ public static class EpisodeTwoLevelTransitionRecovery
         RecoveredEpisodeTwoStartArea start = EpisodeTwoStartAreaRecovery.Read(image, 0);
         if (image.Sha256 != SourceHash || Word(data, 0x0096) != 0 || data[0x4FCE] != 1 ||
             Word(data, 0x4FD2) != 0 || Word(data, 0x3D9C) != 0 || world.Width != 48 || world.Height != 48 ||
-            world.Player.PlayerHandle != 0x6000 || world.Player.Items.Count != 8 || world.MapObjects.Count != start.Objects.Length ||
+            world.Player.PlayerHandle != 0x6000 || !HasOwnedInventory(world) || world.MapObjects.Count != start.Objects.Length ||
             world.ObjectHandles.Count != start.Objects.Length || !data.AsSpan(0x0CF2, 0x3000).SequenceEqual(start.Map) ||
             data[0x4E23] is < 19 or > 21 || data[0x4E22] != 1 || data[0x0CF2 + 20 * 3 + 2] != 29)
             throw new NotSupportedException("The imported Episode Two connector transition is recovered only for the captured mode1 start area.");
 
         foreach (SceneObject item in start.Objects)
         {
-            ushort handle = checked((ushort)(world.Player.PlayerHandle + (world.Player.Items.Count + item.Index - 1) * 2));
+            ushort handle = ObjectHandleAfterItems(world, item.Index);
             if (!world.MapObjects.TryGetValue(item.Index, out byte[]? state) || !state.AsSpan().SequenceEqual(item.State.ToArray()) ||
                 !world.ObjectHandles.TryGetValue(item.Index, out ushort actualHandle) || actualHandle != handle ||
                 Word(data, 0x4A66 + item.Index * 2) != handle)
@@ -420,7 +420,7 @@ public static class EpisodeTwoLevelTransitionRecovery
         };
         int x = data[0x4E23], y = data[0x4E22];
         if (image.Sha256 != SourceHash || Word(data, 0x0096) != 0 || data[0x4FCE] != 0 || Word(data, 0x4FD2) != 0 ||
-            world.Width != 48 || world.Height != 48 || world.Player.PlayerHandle != 0x6000 || !FreshInventory(world) ||
+            world.Width != 48 || world.Height != 48 || world.Player.PlayerHandle != 0x6000 || !HasOwnedInventory(world) ||
             x >= world.Width || y >= world.Height || returns is < 1 or > 7 ||
             world.MapObjects.Count != Math.Min(byte.MaxValue, 33 + returns * 35) ||
             world.ObjectHandles.Count != Math.Min(byte.MaxValue, 33 + returns * 35))
@@ -474,7 +474,7 @@ public static class EpisodeTwoLevelTransitionRecovery
             y == 38 && data[0x4E25] == 51 && data[0x4E24] == 39);
         if (image.Sha256 != SourceHash || Word(data, 0x0096) != 1 || data[0x4FCE] != 0 || Word(data, 0x4FD2) != 0 ||
             Word(data, 0x0388) != 40 || Word(data, 0x038A) != 64 || !capturedPosition ||
-            world.Width != 64 || world.Height != 40 || world.Player.PlayerHandle != 0x6000 || !FreshInventory(world) ||
+            world.Width != 64 || world.Height != 40 || world.Player.PlayerHandle != 0x6000 || !HasOwnedInventory(world) ||
             entries is < 2 or > 7 || world.MapObjects.Count != entries * 35 || world.ObjectHandles.Count != entries * 35 ||
             !data.AsSpan(0x3D96, 0x3F0).SequenceEqual(levelTable.AsSpan(0x9B, 0x3F0)))
             throw new NotSupportedException("C2 return from the repeated level-one entry is recovered only on its captured stair route.");
@@ -635,10 +635,10 @@ public static class EpisodeTwoLevelTransitionRecovery
         else
         {
             byte[] connector = levelOne.Map.AsSpan((39 * 64 + 51) * 3, 3).ToArray();
-            ushort connectorHandle = FreshObjectHandle(world, 35);
+            ushort connectorHandle = ObjectHandleAfterItems(world, 35);
             if (image.Sha256 != SourceHash || Word(data, 0x0096) != 1 || data[0x4FCE] != 0 || world.Width != 64 || world.Height != 40 ||
                 data[0x4E23] != 51 || data[0x4E22] != 39 || data[0x4E25] != 51 || data[0x4E24] != 38 ||
-                !FreshInventory(world) || world.MapObjects.Count != 35 || world.ObjectHandles.Count != 35 || mapHash != LevelOneMapHash ||
+                !HasOwnedInventory(world) || world.MapObjects.Count != 35 || world.ObjectHandles.Count != 35 || mapHash != LevelOneMapHash ||
                 data[0x0CF2 + (39 * 64 + 51) * 3] != 0x8C || data[0x0CF2 + (39 * 64 + 51) * 3 + 1] != 7 ||
                 data[0x0CF2 + (39 * 64 + 51) * 3 + 2] != 35 ||
                 !world.MapObjects.TryGetValue(35, out byte[]? connectorObject) || !connectorObject.AsSpan().SequenceEqual(levelOne.Objects[1].State.ToArray()) ||
@@ -701,7 +701,7 @@ public static class EpisodeTwoLevelTransitionRecovery
         if (image.Sha256 != SourceHash || Word(data, 0x0096) != 1 || data[0x4FCE] != 0 ||
             Word(data, 0x4FD2) != 0 || Word(data, 0x0388) != 40 || Word(data, 0x038A) != 64 ||
             data[0x4E23] >= 64 || data[0x4E22] >= 40 || world.Width != 64 || world.Height != 40 ||
-            !FreshInventory(world) || world.MapObjects.Count != 35 || world.ObjectHandles.Count != 35 ||
+            !HasOwnedInventory(world) || world.MapObjects.Count != 35 || world.ObjectHandles.Count != 35 ||
             Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0CF2, 0x3000))) != LevelOneMapHash ||
             !data.AsSpan(0x3D96, 0x3F0).SequenceEqual(levelTable.AsSpan(0x9B, 0x3F0)))
             throw new NotSupportedException("C2 level-one movement requires the unchanged fresh mode0 connector result.");
@@ -711,7 +711,7 @@ public static class EpisodeTwoLevelTransitionRecovery
 
         void RequireObject(byte index, SceneObject item)
         {
-            ushort handle = FreshObjectHandle(world, index);
+            ushort handle = ObjectHandleAfterItems(world, index);
             if (!world.MapObjects.TryGetValue(index, out byte[]? state) || !state.AsSpan().SequenceEqual(item.State.ToArray()) ||
                 !world.ObjectHandles.TryGetValue(index, out ushort actualHandle) || actualHandle != handle ||
                 Word(data, 0x4A66 + index * 2) != handle)
@@ -724,12 +724,11 @@ public static class EpisodeTwoLevelTransitionRecovery
         byte[] data = world.Player.Data;
         RecoveredEpisodeTwoStartArea area = EpisodeTwoStartAreaRecovery.Read(image, 1);
         byte[] levelTable = image.Data(image.Segments[7]);
-        ushort handle = checked((ushort)(world.Player.PlayerHandle +
-            (world.Player.Items.Count + EpisodeTwoStartAreaRecovery.Read(image, 0).Objects.Length) * 2));
+        int townObjects = EpisodeTwoStartAreaRecovery.Read(image, 0).Objects.Length;
         if (image.Sha256 != SourceHash || Word(data, 0x0096) != 1 || data[0x4FCE] != 1 ||
             Word(data, 0x4FD2) != 0 || Word(data, 0x3D9C) == 0 || Word(data, 0x0388) != 40 || Word(data, 0x038A) != 64 ||
             data[0x4E23] >= 64 || data[0x4E22] >= 40 || world.Width != 64 || world.Height != 40 ||
-            world.Player.PlayerHandle != 0x6000 || world.Player.Items.Count != 8 ||
+            world.Player.PlayerHandle != 0x6000 || !HasOwnedInventory(world) ||
             world.MapObjects.Count != area.Objects.Length || world.ObjectHandles.Count != area.Objects.Length ||
             Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0CF2, 0x3000))) != ImportedLevelOneMapHash ||
             !data.AsSpan(0x3D96, 6).SequenceEqual(levelTable.AsSpan(0x9B, 6)) ||
@@ -739,7 +738,7 @@ public static class EpisodeTwoLevelTransitionRecovery
 
         foreach (SceneObject item in area.Objects)
         {
-            ushort objectHandle = checked((ushort)(handle + (item.Index - 1) * 2));
+            ushort objectHandle = ObjectHandleAfterItems(world, townObjects + item.Index);
             if (!world.MapObjects.TryGetValue(item.Index, out byte[]? state) || !state.AsSpan().SequenceEqual(item.State.ToArray()) ||
                 !world.ObjectHandles.TryGetValue(item.Index, out ushort actualHandle) || actualHandle != objectHandle ||
                 Word(data, 0x4A66 + item.Index * 2) != objectHandle)
@@ -787,7 +786,7 @@ public static class EpisodeTwoLevelTransitionRecovery
 
     static void RequireReturnedObject(byte index, SceneObject item, byte[] data, RecoveredEpisodeTwoStartWorld world)
     {
-        ushort handle = FreshObjectHandle(world, index);
+        ushort handle = ObjectHandleAfterItems(world, index);
         if (!world.MapObjects.TryGetValue(index, out byte[]? state) || !state.AsSpan().SequenceEqual(ReturnedTownState(item, index)) ||
             !world.ObjectHandles.TryGetValue(index, out ushort actualHandle) || actualHandle != handle ||
             Word(data, 0x4A66 + index * 2) != handle)

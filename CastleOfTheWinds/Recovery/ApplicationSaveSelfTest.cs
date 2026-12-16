@@ -283,9 +283,58 @@ public static class ApplicationSaveSelfTest
         Console.WriteLine("PASS native198-byte inventory-window format preserves original ownership, live paths and host dimensions; mismatched-size defaults and malformed paths are explicit.");
     }
 
+    static void VerifyImportedMarket(NeImage[] games, byte[] fixture)
+    {
+        var imported = EpisodeTwoPartOneImportRecovery.Create(games[0], games[1], fixture);
+        var game = new EpisodeTwoStartSession(games[1], imported, importedPartOne: true, showPartOneStory: true);
+        game.AdvanceStory();
+        void Walk(string steps)
+        {
+            foreach (char step in steps)
+                if (!game.Move((ushort)(step - '0')).Moved) throw new InvalidDataException($"Imported market walk stopped at {game.Snapshot().X},{game.Snapshot().Y}.");
+        }
+        void Restart(int level, int x, int y)
+        {
+            var before = game.Snapshot();
+            var saved = game.EncodeApplicationSave();
+            var loaded = EpisodeTwoApplicationSaveRecovery.CreateCold(games[1], saved);
+            var next = new EpisodeTwoStartSession(games[1], loaded, importedPartOne: false, showPartOneStory: false,
+                movementAllowed: true, coldStartConnector: true,
+                readLocalClock: () => new DateTime(1993, 8, 7, 14, 22, 9), startupTimeZone: StartupClockRules.CompiledDefault);
+            var after = next.Snapshot();
+            if (after.Level != level || after.X != x || after.Y != y || after.Clock != before.Clock ||
+                !after.Attributes.SequenceEqual(before.Attributes) || !after.Map.SequenceEqual(before.Map) ||
+                ItemStore.Read32(loaded.Player.Data, 0x4fca) != ItemStore.Read32(game.World.Player.Data, 0x4fca) ||
+                loaded.Player.Data[0x4fce] != 1 || loaded.ObjectHandles.Values.Distinct().Count() != loaded.MapObjects.Count)
+                throw new InvalidDataException($"Imported market restart changed level {level}.");
+            const int stock = 0x436 + 4 * 14;
+            if (InventoryGraphDifference(Word(loaded.Player.Data, stock), Word(game.World.Player.Data, stock),
+                h => loaded.Player.Items.GetValueOrDefault(h), h => game.World.Player.Items[h]) is string difference)
+                throw new InvalidDataException($"Imported shop inventory changed. {difference}");
+            game = next;
+        }
+        Walk("3333311");
+        Restart(0, 33, 21);
+        if (game.Snapshot().Merchant?.Type != 4) throw new InvalidDataException("Imported shop lost on reload.");
+        Walk("55777771111111877888881111111111");
+        Restart(1, 51, 39);
+        Walk(new string('8', 15) + "7" + new string('8', 23) + "1");
+        Restart(2, 12, 24);
+        Walk("1111111111111111111777777777");
+        if (game.Snapshot().Story?.Page != 3) throw new InvalidDataException("Imported market walk missed Shade.");
+        game.AdvanceStory();
+        Walk("33333333355555555557771");
+        game.Move(10);
+        Restart(3, 26, 41);
+        Walk("555567");
+        game.Move(10);
+        Restart(4, 36, 42);
+    }
+
     static void VerifyLargeCacheLayout(NeImage[] games, string evidenceRoot)
     {
         byte[] winner = File.ReadAllBytes(Path.Combine(evidenceRoot, "application-save-page15-winner-episode-1.bin"));
+        VerifyImportedMarket(games, winner);
         byte[] effects = File.ReadAllBytes(Path.Combine(evidenceRoot, "application-save-effect-lists-episode-1.bin"));
         winner = [.. winner.AsSpan(0, BinaryPrimitives.ReadInt32LittleEndian(winner.AsSpan(32))),
                   .. effects.AsSpan(BinaryPrimitives.ReadInt32LittleEndian(effects.AsSpan(32)))];
