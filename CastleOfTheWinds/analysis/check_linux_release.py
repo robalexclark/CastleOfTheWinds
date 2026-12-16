@@ -72,6 +72,51 @@ def check_help(browser, episode):
     assert not browser.script('return document.querySelector("#game-help").open')
 
 
+def check_market(browser, save):
+    def click(selector):
+        browser.click('css selector', selector)
+
+    def ready():
+        return browser.script("return !document.querySelector('#save-character').disabled")
+
+    def stock():
+        return browser.script("""return [document.querySelector('#market-title').textContent,
+            Array.from(document.querySelectorAll('#market-stock li'), e=>e.textContent),
+            document.querySelector('#market').hidden,document.querySelector('#position').textContent]""")
+
+    wait_for(lambda: browser.script("return !document.querySelector('#new-character').disabled"), 'New character ready')
+    click('#new-character')
+    if not save.exists():
+        for i, value in enumerate((60, 60, 60, 50), 1):
+            field = browser.element('css selector', f'.attributes label:nth-child({i}) input')
+            browser.command('WebDriver:ElementClear', {'id': field})
+            browser.command('WebDriver:ElementSendKeys', {'id': field, 'text': str(value)})
+        click('#begin')
+        wait_for(ready, 'Market character creation')
+        for action in '3333311':
+            click(f'[data-action="{action}"]')
+            wait_for(ready, 'Walk to market')
+        title, names, hidden, position = stock()
+        assert title == "Steinthor Thorlaksson's House of Magic" and not hidden
+        assert position == 'Column 33, row 21' and len(names) == 15 and names[0] == 'Potion of Levitation'
+        previous = set(browser.directory.glob('*.sav'))
+        click('#save-character')
+        browser.download(previous).rename(save)
+    else:
+        browser.command('WebDriver:ElementSendKeys', {
+            'id': browser.element('css selector', '#load-save'), 'text': str(save)})
+        click('#load-character')
+        wait_for(ready, 'Reload market')
+        restored = stock()
+        click('[data-action="5"]')
+        wait_for(ready, 'Leave market')
+        assert stock()[2]
+        click('[data-action="1"]')
+        wait_for(ready, 'Revisit market')
+        assert stock() == restored
+    return stock()
+
+
 def main(package):
     for name in ('castle1/CASTLE1.EXE', 'castle2/CASTLE2.EXE'):
         assert (package / 'castwind' / name).read_bytes() == (api.SOURCE / name).read_bytes()
@@ -116,6 +161,11 @@ def main(package):
                         if not stage:
                             check_windows(browser, 2)
                             check_help(browser, 2)
+                        market = check_market(browser, folder.parent / 'market.sav')
+                        if stage:
+                            assert market == original_market
+                        else:
+                            original_market = market
                         print(f'PASS Firefox {browser.version} both episodes, stage {stage + 1}')
                     finally:
                         browser.close()

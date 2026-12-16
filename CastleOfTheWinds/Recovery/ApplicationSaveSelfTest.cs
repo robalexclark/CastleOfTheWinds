@@ -606,6 +606,7 @@ public static class ApplicationSaveSelfTest
             throw new InvalidDataException("Market reload moved the player.");
         byte[] insideShop = sign.Player.Data.ToArray();
         insideShop[0x4e22] = 21;
+        insideShop[0x4e23] = shop == 4 ? (byte)36 : (byte)33;
         try
         {
             EpisodeTwoLevelTransitionRecovery.RequireReturnedLevelZeroSource(episodeTwo,

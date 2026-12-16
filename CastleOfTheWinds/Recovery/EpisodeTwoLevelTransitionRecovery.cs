@@ -425,7 +425,9 @@ public static class EpisodeTwoLevelTransitionRecovery
 
         int cell = 0x0cf2 + (y * 64 + x) * 3;
         byte tile = data[cell], occupant = data[cell + 2];
-        if (!(x == 20 && y == 0) && EpisodeTwoPlayerMovementRules.TownSignTextId(tile, occupant, world.MapObjects) == 0 &&
+        int shop = EpisodeTwoPlayerMovementRules.MarketShop(data, cell, world.MapObjects);
+        bool visiting = shop >= 0 && Word(data, 0x42a + shop * 14 + 10) != 0 && Word(data, 0x42a + shop * 14 + 12) != 0;
+        if (!visiting && !(x == 20 && y == 0) && EpisodeTwoPlayerMovementRules.TownSignTextId(tile, occupant, world.MapObjects) == 0 &&
             (data[cell + 1] != 6 || occupant != 0 || tile is 13 or 16 ||
              !TerrainRules.CanEnter(2, tile, image.Data(image.Segments[17])[0xf6 + tile * 4], data[0x411f + tile], 0)))
             throw new InvalidDataException("Invalid returned Episode Two town position.");

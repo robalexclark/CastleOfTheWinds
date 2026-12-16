@@ -17,7 +17,7 @@ public sealed record EpisodeTwoSessionSnapshot(ushort Level, short X, short Y, s
     EpisodeTwoSpellView[] Spells, EpisodeTwoStoryView? Story = null, string? DeathReason = null,
     ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null, string? Targeting = null,
     ItemView? FreeHand = null, GearView[]? Equipment = null,
-    EpisodeTwoLevelUpChoiceView[]? LevelUpChoices = null, string? Sign = null);
+    EpisodeTwoLevelUpChoiceView[]? LevelUpChoices = null, string? Sign = null, MerchantView? Merchant = null);
 public sealed record EpisodeTwoMoveResult(bool Moved, EpisodeTwoSessionSnapshot State, string? Message = null, bool RestPending = false);
 public sealed record EpisodeTwoPickupResult(EpisodeTwoSessionSnapshot State, string[] Messages);
 public sealed record EpisodeTwoItemUseResult(EpisodeTwoSessionSnapshot State, string[] Messages,
@@ -3185,7 +3185,11 @@ public sealed class EpisodeTwoStartSession
             if (keepStory && keepPage == 2 && !HasFreshKeepStoryState(data))
                 throw new NotSupportedException("The keep's repeat-story branch is not recovered.");
             bool fastEffects = levelOne && coldLevelOneMovement && Word(data, 0x040e) != 0;
-            RecoveredEpisodeTwoStartWorld movementWorld = levelTwoConnector || levelTwo || fastEffects ? CloneWorld(world) : world;
+            int marketShop = Word(data, 0x96) == 0 && data[0x4fce] == 0 &&
+                MovementRules.GetBoundedDestination(action, new(data[0x4e23], data[0x4e22]), world.Width, world.Height, 0)?.Position is { } door
+                ? EpisodeTwoPlayerMovementRules.MarketShop(data, 0xcf2 + (door.Y * 64 + door.X) * 3, world.MapObjects) : -1;
+            RecoveredEpisodeTwoStartWorld movementWorld = levelTwoConnector || levelTwo || fastEffects || marketShop >= 0
+                ? CloneWorld(world) : world;
             byte[][] movementActors = levelTwo
                 ? EpisodeTwoLevelTwoRecovery.RequireSupportedMovementActors(image, movementWorld, action, importedPartOne)
                 : levelTwoReturnExitStep
@@ -3309,6 +3313,12 @@ public sealed class EpisodeTwoStartSession
                 if (coldLevelOneMovement) BinaryPrimitives.WriteUInt16LittleEndian(movementWorld.Player.Data.AsSpan(0x3DC0), 0xA002);
                 world = EpisodeTwoLevelTransitionRecovery.EnterLevelTwo(image, movementWorld, coldLevelOneMovement, returnedLevelTwoReentry);
                 if (coldLevelOneMovement) BinaryPrimitives.WriteUInt16LittleEndian(world.Player.Data.AsSpan(0x3DC0), 0xA002);
+            }
+            else if (moved && marketShop >= 0)
+            {
+                var stock = new ItemStore(movementWorld, image);
+                EpisodeTwoDungeonContainerPopulationBuilder.OpenMerchant(image, movementData, stock, marketShop);
+                world = CommitItemStore(movementWorld, stock);
             }
             else if (moved) world = movementWorld;
             string? shadeApproachMessage = moved && levelTwoShadeApproach ? RunLevelTwoShadeApproachEvent() : null;
@@ -5118,23 +5128,23 @@ public sealed class EpisodeTwoStartSession
                 Player = stagedWorld.Player with { Items = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value) }
             };
         }
-        bool importedSource = sourceLevel == 2 && stairTransition && destinationLevel == 3 && data[0x4fce] == 1 &&
-            Word(data, 0x3d9c) != 0 && Word(data, 0x3dc0) != 0 && Word(data, 0x3d9c) != Word(data, 0x3dc0) &&
+        bool levelTwoLink = sourceLevel == 2 && stairTransition && destinationLevel == 3 &&
             stagedWorld.MapObjects.Count == stagedWorld.ObjectHandles.Count &&
             stagedWorld.MapObjects.All(pair => stagedWorld.ObjectHandles.TryGetValue(pair.Key, out ushort handle) &&
                 Word(data, 0x4a66 + pair.Key * 2) == handle && items.Record(handle).AsSpan().SequenceEqual(pair.Value)) &&
             EpisodeTwoGeneratedStairRules.FindConnection(data, 10) is { DestinationLevel: 3 } stair &&
             stair.DestinationEntry == destinationEntry;
+        bool importedSource = levelTwoLink && data[0x4fce] == 1 &&
+            Word(data, 0x3d9c) != 0 && Word(data, 0x3dc0) != 0 && Word(data, 0x3d9c) != Word(data, 0x3dc0);
         bool freshStorySource = sourceLevel == 2 && stairTransition && data[0x4fce] == 0 &&
             (MatchesFreshShadeDescent(stagedWorld, items) ||
-             hasStock && destinationLevel == 3 && data[0x4e37] == 1 && completeObjectTable &&
+             hasStock && levelTwoLink && data[0x4e37] == 1 && data[0x4e23] == 9 && data[0x4e22] == 14 &&
+             stagedWorld.ObjectHandles.Count == Enumerable.Range(1, byte.MaxValue).Count(i => Word(data, 0x4a66 + i * 2) != 0) &&
              items.Record(Word(data, 0x4fd2)) is { Length: 10 } roster && Word(roster, 0) == 3 &&
              Enumerable.Range(0, 3).All(i => items.Record(Word(roster, 4 + 2 * i)) is { Length: 38 } actor &&
                  ItemStore.Read32(actor, 14) == ItemStore.Read32(data, 0x3d0a)) &&
              Word(data, 0x388) == 25 && Word(data, 0x38a) == 25 &&
-             IsActiveShade(stagedWorld, 0xcf2 + (5 * 64 + 3) * 3) &&
-             EpisodeTwoGeneratedStairRules.FindConnection(data, 10) is { X: 9, Y: 14, DestinationLevel: 3 } link &&
-             link.DestinationEntry == destinationEntry);
+             IsActiveShade(stagedWorld, 0xcf2 + (5 * 64 + 3) * 3));
         if (sourceLevel == 2 && !importedSource && !freshStorySource)
             throw new NotSupportedException("C2 level-two descent requires a supported fresh state or consistent imported stair and cache records."); // recovery-guard: e2-application-save
         int destinationDescriptor = 0x3d9c + destinationLevel * 36;
@@ -9687,6 +9697,15 @@ public sealed class EpisodeTwoStartSession
         EpisodeTwoLevelUpChoiceView[] levelUpChoices = pendingLevelUpMelee?.Progress.Choices
             .Select(index => new EpisodeTwoLevelUpChoiceView(index, EpisodeTwoTableItemNameRecovery.ReadSpellName(image, index)))
             .ToArray() ?? [];
+        MerchantView? merchant = null;
+        int shop = EpisodeTwoPlayerMovementRules.MarketShop(data, cell, world.MapObjects);
+        if (shop >= 0)
+        {
+            int descriptor = 0x42a + shop * 14;
+            byte[] name = Record(Word(data, descriptor + 10));
+            merchant = new((ushort)shop, Encoding.Latin1.GetString(name).TrimEnd('\0'),
+                Contents(Word(data, descriptor + 12)).Select(h => new ItemView(h, ItemName(h), 0)).ToArray());
+        }
         ushort sign = Word(data, 0x96) == 0
             ? EpisodeTwoPlayerMovementRules.TownSignTextId(data[cell], objectIndex, world.MapObjects) : (ushort)0;
         return new(Word(data, 0x0096), data[0x4E23], data[0x4E22], SignedWord(data, 0x4E02),
@@ -9699,7 +9718,7 @@ public sealed class EpisodeTwoStartSession
             {
                 7 => "cold-bolt", 13 => "cold-ball", 15 => "fire-bolt", 16 => "lightning-bolt", 23 => "sleep-monster", 24 => "slow-monster", 28 => "fireball", 29 => "ball-lightning", 31 => "transmogrify-monster", 33 => "haste-monster", 34 => "teleport-away", 35 => "clone-monster", _ => "magic-arrow"
             } : pendingClairvoyanceSpellTarget ? "clairvoyance-spell" : pendingClairvoyanceTarget ? "clairvoyance" : null,
-            freeHandItem, equipment, levelUpChoices, sign == 0 ? null : OriginalTextRecovery.Read(image, sign));
+            freeHandItem, equipment, levelUpChoices, sign == 0 ? null : OriginalTextRecovery.Read(image, sign), merchant);
     }
 
     ushort[] EquipmentTargetSlots(ItemStore items, ushort handle)

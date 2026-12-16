@@ -2730,6 +2730,38 @@ def check_victory_keep(base, path):
         stop_server(process)
 
 
+def check_market(base):
+    game = '/api/2/games/' + request(base, '/api/2/games', {'attributes': [60, 60, 60, 50]})['id']
+    visited = {}
+    for action in '33333' + '11555511' + '33311555511' * 4 + '1155':
+        state = request(base, game + '/move', {'action': int(action)})['state']
+        if state['y'] not in (21, 25):
+            assert state['merchant'] is None
+            continue
+        shop = state['merchant']
+        key = shop['type']
+        names = [item['name'] for item in shop['stock']]
+        assert all(names) and names and shop['name']
+        assert visited.setdefault(key, names) == names
+        request(base, game + '/scene')
+        game, restored = load_floor(base, request(base, game + '/save', binary_response=True))
+        assert restored['merchant']['name'] == shop['name']
+        assert [item['name'] for item in restored['merchant']['stock']] == names
+    assert sorted(visited) == [0, 1, 2, 3, 4, 6, 7, 8, 9, 10]
+    # Keep Level 2 live. Reloading there changes the map object allocation order.
+    gate = [7]*17 + [1]*7 + [8, 7, 7] + [8]*5 + [1]*10
+    corridor = [8]*15 + [7] + [8]*23 + [1]
+    for action in gate + corridor + [1]*19 + [7]*9:
+        state = request(base, game + '/move', {'action': action})['state']
+    assert state['story']['page'] == 3
+    request(base, game + '/story/advance', {})
+    for action in [3]*9 + [5]*10 + [7]*3 + [1, 10]:
+        state = request(base, game + '/move', {'action': action})['state']
+    assert (state['level'], state['x'], state['y'], state['clock']) == (3, 28, 23, 4901)
+    _, restored = load_floor(base, request(base, game + '/save', binary_response=True))
+    assert restored['map'] == state['map'] and restored['clock'] == 4901
+
+
 def check_town_signs(base):
     fresh = request(base, '/api/2/games', {'attributes': [60, 60, 60, 50]})
     game = '/api/2/games/' + fresh['id']
@@ -2822,6 +2854,7 @@ def check_fixed_area_search(layout="staff"):
     try:
         if layout == "staff":
             check_town_signs(base)
+            check_market(base)
             check_opening_resistance(base, town)
         game = request(base, '/api/2/games', {'attributes': [45] * 4})
         path = '/api/2/games/' + game['id']

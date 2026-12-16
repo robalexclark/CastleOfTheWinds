@@ -9,6 +9,9 @@
 #overdraw-confirmation{width:min(440px,80vw);background:#c0c0c0;border:3px outset white;box-shadow:4px 4px #244242}#overdraw-confirmation::backdrop{background:#0008}
 .items{display:flex;flex-wrap:wrap;gap:12px}.items section{min-width:220px;background:#dedede;border:2px inset white;padding:8px 12px}.items h2{font-size:16px;margin:0 0 6px}.items ul{margin:0;padding-left:20px}
 .dungeon-actions{display:flex;flex-wrap:wrap;gap:6px}
+#market{background:#dedede;border:2px inset white;padding:8px 12px;margin:8px 0}
+#market h2{margin:0;font-size:18px}#market p{margin:6px 0}
+#market-stock{columns:16rem;margin:0;padding-left:20px}#market-stock li{break-inside:avoid}
 </style>
 <link rel="stylesheet" href="/help.css">
 <link rel="stylesheet" href="/windows.css">
@@ -48,6 +51,11 @@
 <section id="game" hidden aria-label="Episode II recovered areas">
 <div class="statusbar" aria-label="Character status"><span id="health"></span><span id="mana"></span><span id="level"></span><span id="clock"></span><span id="position"></span><span id="town-sign" role="status"></span></div>
 <div class="viewport" id="viewport"><canvas id="scene" tabindex="0" role="application" aria-label="Episode II map. Use arrow keys or the movement buttons.">The game requires canvas support.</canvas></div>
+<section id="market" hidden aria-labelledby="market-title">
+<h2 id="market-title" role="status"></h2>
+<p>Stock on display. Move away to leave the shop.</p>
+<ul id="market-stock"></ul>
+</section>
 <div class="items" aria-label="Items"><section><h2>Free hand</h2><ul id="free-hand"></ul></section><section><h2>Bag</h2><ul id="bag"></ul></section><section><h2>Equipment</h2><ul id="equipment"></ul></section><section><h2>Spells</h2><ul id="spells"></ul></section><section id="level-up" hidden aria-labelledby="level-up-title"><h2 id="level-up-title">Choose a spell</h2><ul id="level-up-choices"></ul></section><section><h2>On this tile</h2><ul id="ground"></ul><button id="get-items" type="button">Get items</button><button id="take-free-hand" type="button">Take to free hand</button></section></div>
 <div class="controls"><div class="directions" aria-label="Movement controls">
 <button type="button" data-action="8" aria-label="Move northwest">↖</button><button type="button" data-action="1" aria-label="Move north">↑</button><button type="button" data-action="2" aria-label="Move northeast">↗</button>

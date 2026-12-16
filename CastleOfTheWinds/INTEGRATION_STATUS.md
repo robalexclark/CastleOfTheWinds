@@ -33,7 +33,14 @@ harness stack. It does not prove an unmodified original reload. A separate
 1993-08-07 14:23:17 diagnostic hit a blocked room edge in C# and failed to
 complete within 30 million emulated instructions.
 
-Browser entry, transactions, the two outlying merchants, deeper floors,
+Fresh characters can enter all ten market doors and browse stock while
+standing there. Walking away hides the list. The public regression reloads
+at each shop and revisits the armor shop, then walks through the Shade
+event and reloads Level 3 at tick 4901. Packaged Linux Firefox displayed
+the House of Magic at (33,21), saved there and restored all 15 names in
+a fresh process and again after leaving and returning.
+
+Prices, transactions, the two outlying merchants, deeper floors,
 imports and original-game reload of these managed saves remain open.
 
 ## Episode II town signs and north gate
@@ -46,7 +53,6 @@ The browser displays the original sign text beside the position while
 standing there. This automatic label is a browser convenience. The
 native walk itself emits no status message. Packaged Firefox crossed
 the ten market signs and reopened saves on (34,22) and (46,24).
-The adjacent shop entrance at (33,21) remains unsupported.
 
 ## Episode II resistance while slowed
 

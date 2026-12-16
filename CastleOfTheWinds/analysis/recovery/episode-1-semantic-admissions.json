@@ -368,7 +368,7 @@
     },
     {
       "path": "Game/EpisodeTwoPlayerMovementRules.cs",
-      "sha256": "7a5d6973bb2cd231ad65c05c3014f3e621c9f8aba57d370655b011b4b06b82c3",
+      "sha256": "5ee9e7557267bf9f5f51570e7764a1d14427175d8e06e99d9e28145589f0286f",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -988,7 +988,7 @@
     },
     {
       "path": "Recovery/EpisodeTwoLevelTransitionRecovery.cs",
-      "sha256": "06cf6e7d9cb758b361b25d5a2a97e7ce952cddd4e1c3df413c102b611331275a",
+      "sha256": "54096d8c45b177df0f7b14cb400e5a389e6f66fb1ed1466ad0e8093a1763bb3d",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1404,7 +1404,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "bd1926514f22eabb35c0e25f474a9f1f80c203ec85bf8e3524ed67515d294036",
+      "sha256": "064be82774b2819e73ad7b5eaf3b34ff7d5ad49080547406ef1cf9a7eb09dd6b",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1873,13 +1873,13 @@
     },
     {
       "path": "wwwroot/episode-two.html",
-      "sha256": "98e6a9e5c3061729b9a351c414d154ab6d6a110cbbacbbd6130c23ec94a21861",
+      "sha256": "1aac92d7ad61986f951e9883b8a3f76b7df7e4864664101df46030424ecc4cf4",
       "review": "excluded",
       "notes": "Reviewed fatal scalar attribute4..7 merchant owner transition; prepared original-command comparisons pass and operation guards remain. Reviewed fatal world32/world106 and timed32 phase2 transition integration; strict prepared native comparisons pass and existing guards remain. Episode II-only entry/caller path, outside Episode I semantic scope."
     },
     {
       "path": "wwwroot/episode-two.js",
-      "sha256": "42ef9d7ae12c9545500e93e3505c73a38541665ccfefa892953d02ae36cc1298",
+      "sha256": "87e4ac8070c78d15a89150486fa5e8797e527200da5478c308082f306eb9b3d8",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
