@@ -7932,8 +7932,8 @@ public sealed class EpisodeTwoStartSession
         if (storyPage != 0) throw new NotSupportedException("Continue the story before changing equipment.");
         if (pendingClairvoyanceTarget || pendingClairvoyanceSpellTarget || pendingLightTarget || pendingMagicArrowTarget)
             throw new NotSupportedException("Choose or cancel the pending target before changing equipment.");
-        if (Word(data, 0x0096) is not (>= 2 and <= 6 or 14 or 15) || data[0x4FCE] != 0)
-            throw new NotSupportedException("Episode Two equipment actions are recovered only on levels two through six, fourteen and fifteen."); // recovery-guard: e2-actor-scheduler
+        if (Word(data, 0x0096) is not (0 or >= 2 and <= 6 or 14 or 15) || data[0x4FCE] != 0)
+            throw new NotSupportedException("Episode Two equipment actions are recovered only in town and on levels two through six, fourteen and fifteen."); // recovery-guard: e2-actor-scheduler
         PlayerExpiryQueue.RequireSupportedEpisodeTwo(data, items);
         if (Word(data, 0x425A) != 0 || Word(data, 0x4EE6) != 0 && !(Word(data, 0x96) == 6 && Word(data, 0x4EE8) == 0x90) ||
             Word(data, 0x40E) != 0 || Word(data, 0x3D98 + 2 * 0x24) != 0)
@@ -7947,6 +7947,7 @@ public sealed class EpisodeTwoStartSession
         bool generatedDungeon = Word(data, 0x0096) >= 3;
         void AdvanceActors()
         {
+            if (Word(data, 0x0096) == 0) return;
             if (!generatedDungeon)
             {
                 if (!EpisodeTwoLevelTwoRecovery.TryRunClockOnlyDefaultActors(image, data, ReadScheduledActors(data, items)))
@@ -8123,7 +8124,9 @@ public sealed class EpisodeTwoStartSession
             var current = ReadState();
             if (current.Story != null || current.Targeting != null || current.DeathReason != null || current.Merchant is not { } shop)
                 throw new ArgumentException("Visit a merchant before trading.");
-            var offer = (selling ? current.Bag : shop.Stock).SingleOrDefault(i => i.Handle == handle && (!selling || i.CanSell))
+            var gear = selling ? current.Equipment?.SingleOrDefault(g => g.Handle == handle && g.CanSell) : null;
+            var offer = gear != null ? new ItemView(handle, gear.Name, gear.Price) :
+                (selling ? current.Bag : shop.Stock).SingleOrDefault(i => i.Handle == handle && (!selling || i.CanSell))
                 ?? throw new ArgumentException("That item is no longer available for this trade.");
             if (!selling && (ulong)shop.Carried + shop.Bank < offer.Price)
                 return new(current, ["You cannot afford that item."]);
@@ -8134,10 +8137,11 @@ public sealed class EpisodeTwoStartSession
             ushort bag = items.PlayerSlot(13);
             if (bag == 0) return new(current, ["You have no bag."]);
             ushort stock = Word(data, 0x42a + shop.Type * 14 + 12);
-            items.Remove(selling ? bag : stock, handle);
+            items.Remove(gear != null ? items.PlayerHandle : selling ? bag : stock, handle);
             // CASTLE2 25:1556 keeps the original quote through identification.
             byte[] item = items.Record(handle);
             string name = offer.Name;
+            string[] effects = [];
             bool discard = false, broken = false;
             if (selling)
             {
@@ -8173,6 +8177,10 @@ public sealed class EpisodeTwoStartSession
                     items.CreditAdmittedQuantity(credit.DenominationIndex, credit.Quantity);
                 if ((ulong)CurrencyRules.WalletTotal(items.Wallet()) != (ulong)shop.Carried + offer.Price)
                     return new(current, ["You cannot carry the proceeds."]);
+                // CASTLE2 25:1783 removes equipment effects once payment succeeds.
+                if (gear != null)
+                    effects = EpisodeTwoEquipmentEffectRules.ApplyItemEffects(data, gear.Slot, item, false,
+                        effect => PlayerExpiryQueue.InsertEpisodeTwoEffect(data, items, effect), items.Record(items.PlayerHandle));
                 if (discard) items.FreeInventory(handle);
             }
             else
@@ -8186,7 +8194,7 @@ public sealed class EpisodeTwoStartSession
             string message = $"{(selling ? "Sold" : "Purchased")} {name} for {offer.Price} copper.";
             string[] messages = broken ? [message, OriginalTextRecovery.Read(image, 0x38f)] : [message];
             world = CommitItemStore(staged, items);
-            return new(ReadState(), messages);
+            return new(ReadState(), [.. messages, .. effects]);
         }
     }
 
@@ -9789,16 +9797,26 @@ public sealed class EpisodeTwoStartSession
                 SignedWord(data, descriptor + 6), Word(data, 0x4d66), Word(data, 0xaa));
             byte[] definitions = image.Data(image.Segments[11]), weights = image.Data(image.Segments[14]);
             // shortcut: stacks need quantity selection before transfer.
+            uint SalePrice(ushort handle)
+            {
+                byte[] item = Record(handle);
+                if (item[0] > 20 || (item[9] & 8) != 0 ||
+                    ((item[9] & 128) != 0 && !snapshotItems.IsEmptyForSale(handle)) ||
+                    MerchantPricingRules.AcceptanceWeight((ushort)shop, item[0], weights, episodeTwo: true) == 0) return 0;
+                bool known = (item[9] & 1) != 0 || EpisodeTwoItemKnowledgeRules.IsKnown(data, item[0], item[1]);
+                if (known ? (item[9] & 6) == 4 || ItemStore.Read32(item, 2) == 0 : (data[descriptor + 8] & 7) >= 4) return 0;
+                return MerchantPricingRules.Sell(item, definitions, data, (ushort)shop, Word(data, 0x4d66), Word(data, 0xb0), episodeTwo: true);
+            }
             for (int i = 0; i < inventory.Length; i++)
             {
-                byte[] item = Record(inventory[i].Handle);
-                if (item[0] > 20 || (item[9] & 8) != 0 ||
-                    ((item[9] & 128) != 0 && !snapshotItems.IsEmptyForSale(inventory[i].Handle)) ||
-                    MerchantPricingRules.AcceptanceWeight((ushort)shop, item[0], weights, episodeTwo: true) == 0) continue;
-                bool known = (item[9] & 1) != 0 || EpisodeTwoItemKnowledgeRules.IsKnown(data, item[0], item[1]);
-                if (known ? (item[9] & 6) == 4 || ItemStore.Read32(item, 2) == 0 : (data[descriptor + 8] & 7) >= 4) continue;
-                uint offer = MerchantPricingRules.Sell(item, definitions, data, (ushort)shop, Word(data, 0x4d66), Word(data, 0xb0), episodeTwo: true);
+                uint offer = SalePrice(inventory[i].Handle);
                 if (offer > 0) inventory[i] = inventory[i] with { CanSell = true, Price = offer };
+            }
+            for (int i = 0; i < equipment.Length; i++)
+            {
+                if (!equipment[i].CanRemove) continue;
+                uint offer = SalePrice(equipment[i].Handle);
+                if (offer > 0) equipment[i] = equipment[i] with { CanSell = true, Price = offer };
             }
             var wallet = snapshotItems.Wallet();
             merchant = new((ushort)shop, Encoding.Latin1.GetString(name).TrimEnd('\0'),

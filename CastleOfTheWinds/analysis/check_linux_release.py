@@ -126,6 +126,19 @@ def check_market(browser, save):
         wait_for(ready, 'Revisit market')
         assert stock() == restored
 
+        # Use only the original fresh inventory and proceeds in this branch.
+        click('#equipment .market-sell')
+        click('#purchase-confirmation [value=no]')
+        assert stock() == restored
+        click('#equipment .market-sell')
+        click('#purchase-confirmation [value=yes]')
+        wait_for(lambda: ready() and stock()[4] == 'Carrying 12,000 with 0 in the bank.', 'Sell equipped amulet')
+        assert len(stock()[1]) == 16
+        click('#market-stock li:first-child .market-buy')
+        click('#purchase-confirmation [value=yes]')
+        wait_for(lambda: ready() and stock()[4] == 'Carrying 11,560 with 0 in the bank.', 'Buy with sale proceeds')
+        assert 'Potion of Levitation' in browser.script("return document.querySelector('#bag').textContent")
+
         # Separate synthetic balance fixture. The original download remains untouched.
         funded = save.with_name('funded.sav')
         data = bytearray(save.read_bytes())
@@ -142,10 +155,10 @@ def check_market(browser, save):
         wait_for(lambda: ready() and '60 in the bank' in stock()[4], 'Pay for potion')
         assert len(stock()[1]) == 14
         assert 'Potion of Levitation' in browser.script("return document.querySelector('#bag').textContent")
-        click('.market-sell')
+        click('#bag .market-sell')
         click('#purchase-confirmation [value=no]')
         assert len(stock()[1]) == 14
-        click('.market-sell')
+        click('#bag .market-sell')
         click('#purchase-confirmation [value=yes]')
         wait_for(lambda: ready() and stock()[4] == 'Carrying 240 with 60 in the bank.', 'Sell potion')
         assert len(stock()[1]) == 15

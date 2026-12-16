@@ -93,7 +93,19 @@ sells an empty pack and verifies byte-identical refusal with contents.
 In a separate synthetic bank diagnostic each of 142 independently purchased
 items across ten shops was reloaded, sold and reloaded via the public API.
 
-Stacks, equipped sales, overflow payouts, the two outlying merchants, deeper floors,
+Town equipment changes use the recovered removal and activation effects.
+For a fresh Amulet of Kings at the House of Magic, CASTLE2 14:0c22
+returned weight 3 and 11:2a6e offered 12000. The component replay removed
+the amulet from slot 10, appended it to stock, credited the purse, applied
+10:1438 as called at 25:1783 and advanced 100 ticks. Drain Life resistance
+at DS:4a28 fell from one to zero. Packaged Firefox cancelled then confirmed
+the equipped sale and purchased a 440-copper potion, leaving 11560 carried
+and zero banked. The separate API diagnostic cold-loaded after selling,
+bought the potion and reloaded Level 1 at (51,39), tick 1176. Neither
+branch added funds. VerifyEquippedSale also covers a synthetic buyback
+with extra bank credit, re-equipping and removing the amulet.
+
+Stacks, overflow payouts, the two outlying merchants, deeper floors,
 imports and original-game reload of these managed saves remain open.
 
 ## Episode II town signs and north gate

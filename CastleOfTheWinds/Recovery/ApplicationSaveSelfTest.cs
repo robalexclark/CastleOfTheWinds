@@ -573,6 +573,35 @@ public static class ApplicationSaveSelfTest
             throw new InvalidDataException("Episode II sale valuations differ from CASTLE2.");
     }
 
+    static void VerifyEquippedSale(NeImage image)
+    {
+        var game = new EpisodeTwoStartSession(image, new byte[] { 60, 60, 60, 50 });
+        foreach (char step in "3333311") game.Move((ushort)(step - '0'));
+        var amulet = game.Snapshot().Equipment!.Single(g => g.Slot == 10);
+        if (!amulet.CanSell || amulet.Price != 12000 || ItemStore.Word(game.World.Player.Data, 0x4a28) != 1)
+            throw new InvalidDataException("Missing equipped amulet offer.");
+        var sale = game.Sell(amulet.Handle).State;
+        if (sale.Clock != 276 || sale.Merchant is not { Carried: 12000, Bank: 0, Stock.Length: 16 } ||
+            sale.Equipment!.Any(g => g.Handle != 0) || ItemStore.Word(game.World.Player.Data, 0x4a28) != 0)
+            throw new InvalidDataException("Equipped sale did not remove resistance or pay the quoted price.");
+        var cold = new EpisodeTwoStartSession(image, EpisodeTwoApplicationSaveRecovery.CreateCold(image, game.EncodeApplicationSave()));
+        var shop = cold.Snapshot().Merchant!;
+        var potion = cold.Buy(shop.Stock[0].Handle).State;
+        if (potion.Merchant?.Carried != 11560 || potion.Bag.Single().Name != "Potion of Levitation")
+            throw new InvalidDataException("Could not spend sale proceeds after reload.");
+
+        // Only the buyback branch needs extra funds to cover the merchant spread.
+        var buyback = shop.Stock.Single(i => i.Name == amulet.Name);
+        ItemStore.Put32(game.World.Player.Data, 0x4d68, buyback.Price - 12000);
+        game.Buy(amulet.Handle);
+        game.Equip(amulet.Handle);
+        if (ItemStore.Word(game.World.Player.Data, 0x4a28) != 1 || game.Snapshot().Bag.Length != 0)
+            throw new InvalidDataException("Town equip failed to restore resistance.");
+        game.Unequip(10);
+        if (ItemStore.Word(game.World.Player.Data, 0x4a28) != 0 || !game.Snapshot().Bag.Single().CanSell)
+            throw new InvalidDataException("Town unequip failed to remove resistance.");
+    }
+
     static void VerifyMarketResale(NeImage image)
     {
         // Independent synthetic low-charge cases, using the same stock and bank balance.
@@ -705,6 +734,7 @@ public static class ApplicationSaveSelfTest
         {
             VerifyMarketPurchase(episodeTwo);
             VerifyMarketResale(episodeTwo);
+            VerifyEquippedSale(episodeTwo);
             // Synthetic bank-only payment. Keep the campaign fixture untouched.
             var balances = market.Player.Data.ToArray();
             ItemStore.Put32(balances, 0x4d68, 440);

@@ -76,18 +76,14 @@ function showState(){
   const list=document.getElementById(id);list.replaceChildren();
   if(!items.length){const empty=document.createElement('li');empty.textContent='Empty';list.append(empty);continue;}
   for(const item of items){const entry=document.createElement('li');entry.append(document.createTextNode(item.name));
-   if(id==='bag'&&item.canSell){
-    const sell=document.createElement('button');sell.type='button';sell.className='market-sell';
-    sell.textContent=`Sell for ${item.price.toLocaleString()} copper`;
-    sell.setAttribute('aria-label',`Sell ${item.name} for ${item.price} copper`);
-    sell.addEventListener('click',()=>tradeItem(item,'Sell'));entry.append(sell);
-   }
+   if(item.canSell)appendSale(entry,item);
    if(id==='bag'&&item.canUse){const use=document.createElement('button');use.type='button';use.className='use-item';use.textContent='Use';use.setAttribute('aria-label',`Use ${item.name}`);use.addEventListener('click',()=>useItem(item.handle));entry.append(' ',use);}
    if((id==='bag'||id==='free-hand')&&item.canEquip){for(const slot of item.equipmentSlots||[]){const equip=document.createElement('button');equip.type='button';equip.className='equipment-action';equip.textContent=(item.equipmentSlots.length>1)?`Equip ${state.equipment.find(gear=>gear.slot===slot)?.label||''}`:'Equip';equip.setAttribute('aria-label',`Equip ${item.name}${item.equipmentSlots.length>1?` in ${state.equipment.find(gear=>gear.slot===slot)?.label||'selected slot'}`:''}`);equip.addEventListener('click',()=>changeEquipment('equip',item.handle,slot));entry.append(' ',equip);}}
    list.append(entry);}
  }
  const equipment=document.getElementById('equipment');equipment.replaceChildren();
  for(const gear of state.equipment||[]){const entry=document.createElement('li');entry.append(document.createTextNode(`${gear.label}: ${gear.name}`));
+  if(gear.canSell)appendSale(entry,gear);
   if(gear.canRemove){const remove=document.createElement('button');remove.type='button';remove.className='equipment-action';remove.textContent='Unequip';remove.setAttribute('aria-label',`Unequip ${gear.name}`);remove.addEventListener('click',()=>changeEquipment('unequip',gear.slot));entry.append(' ',remove);}
   equipment.append(entry);}
  const spells=document.getElementById('spells');spells.replaceChildren();
@@ -229,6 +225,13 @@ async function takeToFreeHand(){
  try{const result=await request(`${api}/${id}/items/take-to-free-hand`,{method:'POST'});state=result.state;showState();await renderScene();message.textContent=result.messages.join('\n')||' ';}
  catch(error){message.textContent=error.message;}
  finally{setBusy(false);if(state?.story)document.getElementById('continue-story').focus();else canvas.focus();}
+}
+
+function appendSale(entry,item){
+ const sell=document.createElement('button');sell.type='button';sell.className='market-sell';
+ sell.textContent=`Sell for ${item.price.toLocaleString()} copper`;
+ sell.setAttribute('aria-label',`Sell ${item.name} for ${item.price} copper`);
+ sell.addEventListener('click',()=>tradeItem(item,'Sell'));entry.append(sell);
 }
 
 async function tradeItem(item,action){
