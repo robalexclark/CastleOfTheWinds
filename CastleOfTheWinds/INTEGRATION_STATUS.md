@@ -19,8 +19,10 @@ The managed check opens each market twice, saves and cold-loads its
 entire inventory graph, title and random state, and rejects malformed
 title lengths and player inventory masquerading as shop stock. Each
 isolated shop survives the west sign route through the north gate and
-the stairs to Level 2, with cold reloads on both floors. Browser entry,
-transactions, the two outlying merchants, return trips, deeper floors,
+the stairs to Level 2, with cold reloads on both floors. A separate branch
+returns from Level 1 to town, reloads at the gate and the House of Magic
+sign (33,22), then re-enters Level 1 and checks the full stock again.
+Browser entry, transactions, the two outlying merchants, deeper floors,
 imports and original-game reload of these managed saves remain open.
 
 ## Episode II town signs and north gate

@@ -589,6 +589,34 @@ public static class ApplicationSaveSelfTest
         foreach (char step in "11111118778888811111111172") session.Move((ushort)(step - '0'));
         var corridor = EpisodeTwoApplicationSaveRecovery.CreateCold(episodeTwo, session.EncodeApplicationSave());
         VerifyStock(corridor, 1, random);
+        // Alternate live and reloaded exits to exercise both merchant allocation orders.
+        var returning = shop % 2 == 0 ? session : new EpisodeTwoStartSession(episodeTwo,
+            EpisodeTwoApplicationSaveRecovery.CreateCold(episodeTwo, session.EncodeApplicationSave()));
+        returning.Move(1);
+        returning.Move(5);
+        var town = EpisodeTwoApplicationSaveRecovery.CreateCold(episodeTwo, returning.EncodeApplicationSave());
+        VerifyStock(town, 0, random);
+        var reentering = new EpisodeTwoStartSession(episodeTwo, town);
+        const string toMarket = "5555555555444443345555555333331";
+        foreach (char step in toMarket)
+            if (!reentering.Move((ushort)(step - '0')).Moved) throw new InvalidDataException("Return to market blocked.");
+        var sign = EpisodeTwoApplicationSaveRecovery.CreateCold(episodeTwo, reentering.EncodeApplicationSave());
+        VerifyStock(sign, 0, random);
+        if (sign.Player.Data[0x4e23] != 33 || sign.Player.Data[0x4e22] != 22)
+            throw new InvalidDataException("Market reload moved the player.");
+        byte[] insideShop = sign.Player.Data.ToArray();
+        insideShop[0x4e22] = 21;
+        try
+        {
+            EpisodeTwoLevelTransitionRecovery.RequireReturnedLevelZeroSource(episodeTwo,
+                sign with { Player = sign.Player with { Data = insideShop } });
+            throw new InvalidOperationException("Unresolved shop entry was accepted as ordinary town terrain.");
+        }
+        catch (InvalidDataException) { }
+        reentering = new EpisodeTwoStartSession(episodeTwo, sign);
+        foreach (char step in "5777771111111877888881111111111")
+            if (!reentering.Move((ushort)(step - '0')).Moved) throw new InvalidDataException("Market to gate blocked.");
+        VerifyStock(EpisodeTwoApplicationSaveRecovery.CreateCold(episodeTwo, reentering.EncodeApplicationSave()), 1, random);
         var stairs = new EpisodeTwoStartSession(episodeTwo, corridor);
         ushort[] approach = [.. Enumerable.Repeat((ushort)8, 15), 7, .. Enumerable.Repeat((ushort)8, 23), 1];
         foreach (ushort step in approach)
