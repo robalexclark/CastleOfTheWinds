@@ -151,6 +151,21 @@ self-contained Linux x64 build generated (13,7) using the live clock
 and reloaded the downloaded save at tick 34090 with 17 HP. Other clock
 values can produce different maps. This is prepared checkpoint coverage.
 
+## Episode I Cold Bolt replay at 6c3576b9
+
+The first scratch copy could not resolve CASTLE1 and issued zero gameplay
+commands. The corrected `area20-cold-6c3576b9-paths` diagnostic loaded a
+new copy of the same earned a5c2dfc7 checkpoint once with the fixed clock.
+Only the scratch controller preferred Cold Bolt for affordable boss shots.
+Hrungnir recovered from 76 to 90 HP by POST 599. Four more Cold Bolts
+reduced him to 58 at POST 1249. He was back at 90 by POST 1680.
+The recovery route ended on Level 17 at (13,46) with -3 HP and no mana,
+killed by a Bandit. The fatal turn matched CASTLE1. All 5,372 POST numbers
+were present, including 2,797 gameplay commands. The original save hash
+was unchanged. No acceptance, new character or ending. The controller
+preference remains unchanged because rest erased the damage in both
+engagements.
+
 ## Episode I shielded follow-up
 
 In area20-volley-3131442a the earned checkpoint replay hit Hrungnir
