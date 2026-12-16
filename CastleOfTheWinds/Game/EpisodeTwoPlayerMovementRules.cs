@@ -87,9 +87,13 @@ public static class EpisodeTwoPlayerMovementRules
 
     internal static int MarketShop(ReadOnlySpan<byte> data, int cell, IReadOnlyDictionary<byte, byte[]>? objects)
     {
-        if (Word(data, 0x96) != 0 || data[0x4fce] != 0 || data[cell] is < 0x6d or > 0x76 ||
+        if (Word(data, 0x96) != 0 || data[0x4fce] != 0 ||
             data[cell + 1] != 7 || objects is null || !objects.TryGetValue(data[cell + 2], out var door) ||
             door is not [0, 0, 0, 0, 0, var action, 0, 0] || action % 4 != 0) return -1;
+        // The junk store entrance is one row above its descriptor. The sage has a separate action.
+        if (action == 0x38 && data[cell] == 0x67 && cell == 0xcf2 + (2 * 64 + 19) * 3) return 11;
+        if (action == 4 && data[cell] == 0x6a && cell == 0xcf2 + (12 * 64 + 18) * 3) return 5;
+        if (data[cell] is < 0x6d or > 0x76) return -1;
         int shop = action / 4 - 3;
         if (shop is < 0 or 5 or > 10) return -1;
         int descriptor = 0x42a + shop * 14;

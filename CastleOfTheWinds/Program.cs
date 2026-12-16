@@ -248,6 +248,13 @@ app.MapPost("/api/2/games/{id:guid}/items/take-to-free-hand", (Guid id) =>
     try { return Results.Ok(session.TakeFloorItemToFreeHand()); }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
 });
+app.MapPost("/api/2/games/{id:guid}/merchant/identify", (Guid id, GamePurchase request) =>
+{
+    if (!episodeTwoSessions.TryGetValue(id, out var session)) return Results.NotFound();
+    try { return Results.Ok(session.IdentifyAtSage(request.Handle)); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
 app.MapPost("/api/2/games/{id:guid}/merchant/sell", (Guid id, GamePurchase request) =>
 {
     if (!episodeTwoSessions.TryGetValue(id, out var session)) return Results.NotFound();

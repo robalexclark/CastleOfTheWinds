@@ -368,7 +368,7 @@
     },
     {
       "path": "Game/EpisodeTwoPlayerMovementRules.cs",
-      "sha256": "5ee9e7557267bf9f5f51570e7764a1d14427175d8e06e99d9e28145589f0286f",
+      "sha256": "0bcac0257d0a113c6ca050e53bf0eca09c0dde02c4b8e7646bdf0bbeb0445bd4",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -934,7 +934,7 @@
     },
     {
       "path": "Program.cs",
-      "sha256": "a7e1360ffcc4b64c274ba62577c5f339455b96ca35a9f4135ed2732a9e016b2d",
+      "sha256": "401a4c4fff57879268b66b73e9c71b26d159aed84b8b5b9bb4aaf1aa6fd61704",
       "review": "reviewed",
       "notes": "E1 HTTP endpoints dispatch session commands; new/load RNG seed samples configured clock, no seed equality admission. Development step/export routes are preprocessor excluded from distribution. Reviewed native0ba6 live option/view/RNG inheritance and138a..139b forced-disk reconstruction; session GUID identifies current host, not captured gameplay. Fresh loads retain defaults; no hash/seed/position admission. Validation pending. Public original-stair translation and operation-specific preflight reviewed; unknown-host/cache guards remain. No seed, hash, position, move-count or fixture admission. Reviewed request-scoped rest interruption and deferred input; request identity is session coordination, not gameplay-state admission."
     },
@@ -1332,7 +1332,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoDungeonContainerPopulationBuilder.cs",
-      "sha256": "aa2bd07ad494836eb50ebf0b8067c8f140ce0167a043bb5f36bc4640b7479b44",
+      "sha256": "853034b5432db400257c1baa5b6a53a70df062f97f0dc7559d51feeb0d050667",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1404,7 +1404,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "7579bb6fccc1fc5cd8c4acca838b161c9c6fb622ae3e7681e886d31e17324534",
+      "sha256": "c96f2cb572fc29ac7bbcc7694fb0e2362472e446cfab8943154e3498c9099347",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1873,13 +1873,13 @@
     },
     {
       "path": "wwwroot/episode-two.html",
-      "sha256": "2f2b2a0bad801fa4cf5711315593399c7a936e4665b51ea5c7ff676dbce2c638",
+      "sha256": "a1b06f9547f41be2c292504f0968aed9cc4ce652695dc60d43f63cefe80da0c4",
       "review": "excluded",
       "notes": "Reviewed fatal scalar attribute4..7 merchant owner transition; prepared original-command comparisons pass and operation guards remain. Reviewed fatal world32/world106 and timed32 phase2 transition integration; strict prepared native comparisons pass and existing guards remain. Episode II-only entry/caller path, outside Episode I semantic scope."
     },
     {
       "path": "wwwroot/episode-two.js",
-      "sha256": "11223c6ddbf688821b51c3903709f8a7865e568a0d8127ee7ff9d02da5efedc9",
+      "sha256": "5df51b2545fb11b29cd07c1bbfd8f5219e21a038ff82c30cf2fb655ebb3756dc",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

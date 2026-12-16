@@ -139,6 +139,17 @@ def check_market(browser, save):
         wait_for(lambda: ready() and stock()[4] == 'Carrying 11,560 with 0 in the bank.', 'Buy with sale proceeds')
         assert 'Potion of Levitation' in browser.script("return document.querySelector('#bag').textContent")
 
+        for steps, title in [('5577777111111117777777711177', 'Geirmund the Sage'),
+                             ('3311111111117', "Olaf's Junk Store")]:
+            for action in steps:
+                click(f'[data-action="{action}"]')
+                wait_for(ready, 'Walk to outlying shop')
+            assert stock()[0] == title and not stock()[2] and not stock()[1]
+        click('#bag .market-sell')
+        click('#purchase-confirmation [value=yes]')
+        wait_for(lambda: ready() and stock()[4] == 'Carrying 11,585 with 0 in the bank.', 'Sell potion at junk store')
+        assert not stock()[1]
+
         # Separate synthetic balance fixture. The original download remains untouched.
         funded = save.with_name('funded.sav')
         data = bytearray(save.read_bytes())

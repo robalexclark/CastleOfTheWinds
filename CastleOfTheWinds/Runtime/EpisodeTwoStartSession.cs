@@ -11,7 +11,7 @@ public sealed record EpisodeTwoObjectSnapshot(byte Index, byte[] State);
 public sealed record EpisodeTwoSpellView(int Index, string Name, int ManaCost, bool CanCast);
 public sealed record EpisodeTwoLevelUpChoiceView(int Index, string Name);
 public sealed record EpisodeTwoStoryView(ushort Page, string Text, bool HasNext, string? Title = null);
-public sealed record EpisodeTwoMerchantView(ushort Type, string Name, ItemView[] Stock, uint Carried, uint Bank);
+public sealed record EpisodeTwoMerchantView(ushort Type, string Name, ItemView[] Stock, uint Carried, uint Bank, ItemView[] Appraisals);
 public sealed record EpisodeTwoSessionSnapshot(ushort Level, short X, short Y, short Health, short MaximumHealth,
     short Mana, short MaximumMana, uint Clock, byte[] Attributes, short Width, short Height, ushort PlayerHandle,
     byte[] Map, EpisodeTwoObjectSnapshot[] Objects, ItemView[] Bag, ItemView[] Ground,
@@ -8112,6 +8112,35 @@ public sealed class EpisodeTwoStartSession
         return new(ReadState(), messages.ToArray());
     }
 
+    EpisodeTwoSessionSnapshot RequireMerchant()
+    {
+        RequireNoPendingLevelUpChoice();
+        RequireNoGlobParalysisAction(world.Player.Data);
+        var current = ReadState();
+        if (current.Story != null || current.Targeting != null || current.DeathReason != null || current.Merchant == null)
+            throw new ArgumentException("Visit a merchant before trading.");
+        return current;
+    }
+
+    public EpisodeTwoPickupResult IdentifyAtSage(ushort handle)
+    {
+        lock (gate)
+        {
+            var current = RequireMerchant();
+            var offer = current.Merchant!.Appraisals.SingleOrDefault(i => i.Handle == handle)
+                ?? throw new ArgumentException("Select an unidentified item at the sage.");
+            var staged = CloneWorld(world);
+            var items = new ItemStore(staged, image);
+            if (!items.Pay(offer.Price)) return new(current, ["You cannot afford identification."]);
+            byte[] item = items.Record(handle);
+            EpisodeTwoItemKnowledgeRules.Apply(3, staged.Player.Data, item);
+            string name = DescribeItem(item, staged.Player.Data);
+            // CASTLE2 25:1344 returns directly to input without advancing time.
+            world = CommitItemStore(staged, items);
+            return new(ReadState(), [$"Identified {name} for {offer.Price} copper."]);
+        }
+    }
+
     public EpisodeTwoPickupResult Sell(ushort handle) => Trade(handle, selling: true);
     public EpisodeTwoPickupResult Buy(ushort handle) => Trade(handle, selling: false);
 
@@ -8119,11 +8148,8 @@ public sealed class EpisodeTwoStartSession
     {
         lock (gate)
         {
-            RequireNoPendingLevelUpChoice();
-            RequireNoGlobParalysisAction(world.Player.Data);
-            var current = ReadState();
-            if (current.Story != null || current.Targeting != null || current.DeathReason != null || current.Merchant is not { } shop)
-                throw new ArgumentException("Visit a merchant before trading.");
+            var current = RequireMerchant();
+            var shop = current.Merchant!;
             var gear = selling ? current.Equipment?.SingleOrDefault(g => g.Handle == handle && g.CanSell) : null;
             var offer = gear != null ? new ItemView(handle, gear.Name, gear.Price) :
                 (selling ? current.Bag : shop.Stock).SingleOrDefault(i => i.Handle == handle && (!selling || i.CanSell))
@@ -8144,7 +8170,8 @@ public sealed class EpisodeTwoStartSession
             string[] effects = [];
             List<string> notices = [];
             bool discard = false, broken = false;
-            if (selling)
+            if (selling && shop.Type == 11) discard = true;
+            else if (selling)
             {
                 if ((item[9] & 1) == 0 && !((item[0] is 1 or 2 || item[0] is 3 or 4 && item[1] == 0) &&
                     EpisodeTwoItemKnowledgeRules.IsKnown(data, item[0], item[1])))
@@ -9809,11 +9836,11 @@ public sealed class EpisodeTwoStartSession
             uint SalePrice(ushort handle)
             {
                 byte[] item = Record(handle);
-                if (item[0] > 20 || (item[9] & 8) != 0 ||
+                if (shop == 5 || item[0] > 20 || (item[9] & 8) != 0 ||
                     ((item[9] & 128) != 0 && !snapshotItems.IsEmptyForSale(handle)) ||
                     MerchantPricingRules.AcceptanceWeight((ushort)shop, item[0], weights, episodeTwo: true) == 0) return 0;
                 bool known = (item[9] & 1) != 0 || EpisodeTwoItemKnowledgeRules.IsKnown(data, item[0], item[1]);
-                if (known ? (item[9] & 6) == 4 || ItemStore.Read32(item, 2) == 0 : (data[descriptor + 8] & 7) >= 4) return 0;
+                if (shop != 11 && (known ? (item[9] & 6) == 4 || ItemStore.Read32(item, 2) == 0 : (data[descriptor + 8] & 7) >= 4)) return 0;
                 return MerchantPricingRules.Sell(item, definitions, data, (ushort)shop, Word(data, 0x4d66), Word(data, 0xb0), episodeTwo: true);
             }
             for (int i = 0; i < inventory.Length; i++)
@@ -9829,8 +9856,11 @@ public sealed class EpisodeTwoStartSession
             }
             var wallet = snapshotItems.Wallet();
             merchant = new((ushort)shop, Encoding.Latin1.GetString(name).TrimEnd('\0'),
-                Contents(Word(data, descriptor + 12)).Select(h => new ItemView(h, ItemName(h), Price(h))).ToArray(),
-                CurrencyRules.WalletTotal(wallet), wallet.Bank);
+                shop is 5 or 11 ? [] : Contents(Word(data, descriptor + 12)).Select(h => new ItemView(h, ItemName(h), Price(h))).ToArray(),
+                CurrencyRules.WalletTotal(wallet), wallet.Bank,
+                shop == 5 ? CarriedHandles(snapshotItems).Where(h => Record(h)[0] is >= 1 and <= 18 &&
+                    (Record(h)[9] & 1) == 0).Select(h => new ItemView(h, ItemName(h),
+                        MerchantPricingRules.IdentificationFee(Record(h)[0]))).ToArray() : []);
         }
         ushort sign = Word(data, 0x96) == 0
             ? EpisodeTwoPlayerMovementRules.TownSignTextId(data[cell], objectIndex, world.MapObjects) : (ushort)0;

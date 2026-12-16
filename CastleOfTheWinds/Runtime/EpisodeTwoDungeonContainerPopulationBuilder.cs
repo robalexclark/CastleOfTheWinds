@@ -107,6 +107,17 @@ internal static class EpisodeTwoDungeonContainerPopulationBuilder
         int descriptor = 0x42a + shop * 14;
         if (ItemStore.Word(data, descriptor + 12) != 0) return;
         byte[] merchants = image.Data(image.Segments[14]);
+        // CASTLE2 14:0828 skips stock creation for the sage and junk store.
+        if (shop is 5 or 11)
+        {
+            EnsureTitle();
+            return;
+        }
+        void EnsureTitle()
+        {
+            if (ItemStore.Word(data, descriptor + 10) == 0)
+                ItemStore.Put(data, descriptor + 10, items.AllocateText(OriginalTextRecovery.Read(image, ItemStore.Word(merchants, 0x70 + shop * 2))));
+        }
         byte[] definitions = image.Data(image.Segments[11]), prices = image.Data(image.Segments[27]);
         byte[] thresholds = image.Data(image.Segments[10]), contributions = image.Data(image.Segments[12]);
         uint random = ItemStore.Read32(data, 0x4fca);
@@ -133,8 +144,7 @@ internal static class EpisodeTwoDungeonContainerPopulationBuilder
             Add(kind, 2, (ushort)(1 + roll.Value), 0);
         }
         ItemStore.Put(data, descriptor + 12, stock);
-        if (ItemStore.Word(data, descriptor + 10) == 0)
-            ItemStore.Put(data, descriptor + 10, items.AllocateText(OriginalTextRecovery.Read(image, ItemStore.Word(merchants, 0x70 + shop * 2))));
+        EnsureTitle();
         ItemStore.Put32(data, 0x4fca, random);
     }
 

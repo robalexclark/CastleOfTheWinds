@@ -120,7 +120,22 @@ the entire staged sale if any denomination cannot be delivered. The
 regression limits the bag to room for four coins and verifies byte-for-byte
 save preservation after rejection of the second credit.
 
-Other stack types, the two outlying merchants, deeper floors,
+The two service locations allocate titles without stock (CASTLE2
+14:0828). Separate native walks from the fresh town save reached Geirmund
+the Sage at (18,12) and Olaf's Junk Store at (19,2). At USER import 110,
+DS:04d2 was 5 and 11 respectively and each active descriptor had title
+6052 and stock zero. Olaf's door is one row above its descriptor. The
+harness stopped at the UI call. Packaged Firefox walked to both locations
+after the market purchase and sold the potion for 25 without adding stock.
+
+The sage charges the fees from 14:0280 (all 18 kinds checked), debits
+at 25:1322 and applies mode 3 at 25:1335 without a turn. A synthetic
+unknown potion checks refusal at 60 copper, identification at 100 and
+knowledge after reload. Olaf's cap comes from 11:2a6e with merchant 11.
+The junk sale regression checks removal of the equipped amulet, payment,
+loss of its resistance, and reload with no stock.
+
+Other stack types, deeper floors,
 imports and original-game reload of these managed saves remain open.
 
 ## Episode II town signs and north gate

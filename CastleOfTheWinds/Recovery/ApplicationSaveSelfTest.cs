@@ -546,6 +546,33 @@ public static class ApplicationSaveSelfTest
         Console.WriteLine("PASS public-session target Save As preserves ownership and native header words; fresh-session load retains the paid target without serializing unsaved032e or casting again.");
     }
 
+    static void VerifyOutlyingShops(NeImage image)
+    {
+        var game = new EpisodeTwoStartSession(image, new byte[] { 60, 60, 60, 50 });
+        uint random = ItemStore.Read32(game.World.Player.Data, 0x4fca);
+        foreach (var (route, shop, title) in new[] {
+            ("111111117777777711177", 5, "Geirmund the Sage"),
+            ("3311111111117", 11, "Olaf's Junk Store") })
+        {
+            foreach (char step in route) game.Move((ushort)(step - '0'));
+            game = new(image, EpisodeTwoApplicationSaveRecovery.CreateCold(image, game.EncodeApplicationSave()));
+            var snapshot = game.Snapshot();
+            if (snapshot.Merchant is not { Stock.Length: 0 } merchant || merchant.Type != shop || merchant.Name != title ||
+                ItemStore.Word(game.World.Player.Data, 0x436 + shop * 14) != 0 ||
+                ItemStore.Read32(game.World.Player.Data, 0x4fca) != random)
+                throw new InvalidDataException($"Unexpected outlying shop {shop} at {snapshot.X},{snapshot.Y}.");
+            var amulet = snapshot.Equipment!.Single(g => g.Slot == 10);
+            if (amulet.CanSell != (shop == 11)) throw new InvalidDataException("Outlying shop sale eligibility differs.");
+            if (shop == 5) continue;
+            if (amulet.Price != 25) throw new InvalidDataException("Missing junk store price cap.");
+            game.Sell(amulet.Handle);
+            game = new(image, EpisodeTwoApplicationSaveRecovery.CreateCold(image, game.EncodeApplicationSave()));
+            if (game.Snapshot().Merchant is not { Carried: 25, Stock.Length: 0 } ||
+                game.Snapshot().Equipment!.Any(g => g.Handle != 0) || ItemStore.Word(game.World.Player.Data, 0x4a28) != 0)
+                throw new InvalidDataException("Junk sale did not persist.");
+        }
+    }
+
     static void VerifyMarketOffers(NeImage image)
     {
         var game = new EpisodeTwoStartSession(image, new byte[] { 60, 60, 60, 50 });
@@ -713,6 +740,23 @@ public static class ApplicationSaveSelfTest
             !result.Bag.Any(item => item.Handle == offer.Handle) || !EpisodeTwoItemKnowledgeRules.IsKnown(game.World.Player.Data, 1, 1))
             throw new InvalidDataException("House of Magic purchase differs from native payment, transfer or time.");
         VerifySaleOverflow(image, game.EncodeApplicationSave());
+        var sage = new EpisodeTwoStartSession(image, EpisodeTwoApplicationSaveRecovery.CreateCold(image, game.EncodeApplicationSave()));
+        ushort potion = sage.Snapshot().Bag.Single().Handle;
+        sage.World.Player.Items[potion][9] &= 0xfe;
+        sage.World.Player.Data[0x3d7c] &= 0xfd;
+        foreach (char step in "5577777111111117777777711177") sage.Move((ushort)(step - '0'));
+        var visit = sage.Snapshot();
+        if (visit.Merchant?.Appraisals.Single(i => i.Handle == potion).Price != 100)
+            throw new InvalidDataException("Missing sage fee for unidentified potion.");
+        byte[] poor = sage.EncodeApplicationSave();
+        sage.IdentifyAtSage(potion);
+        if (!poor.AsSpan().SequenceEqual(sage.EncodeApplicationSave())) throw new InvalidDataException("Unpaid identification changed save.");
+        ItemStore.Put32(sage.World.Player.Data, 0x4d68, 100);
+        sage.IdentifyAtSage(potion);
+        var identified = new EpisodeTwoStartSession(image, EpisodeTwoApplicationSaveRecovery.CreateCold(image, sage.EncodeApplicationSave())).Snapshot();
+        if (identified.Clock != visit.Clock || identified.Merchant is not { Bank: 0, Appraisals.Length: 0 } ||
+            identified.Bag.Single().Name != "Potion of Levitation")
+            throw new InvalidDataException("Sage payment or knowledge lost after restart.");
         var resale = result.Bag.Single(i => i.Handle == offer.Handle);
         if (!resale.CanSell || resale.Price != 240) throw new InvalidDataException("CASTLE2 potion resale offer differs.");
         // Synthetic unidentified and cursed variations of the purchased potion.
@@ -912,6 +956,7 @@ public static class ApplicationSaveSelfTest
             throw new InvalidDataException("Fresh Episode Two town save changed the player or map.");
         // CASTLE2 fresh 60/60/60/50, east along row 23 then two steps to each market door.
         VerifyMarketOffers(episodeTwo);
+        VerifyOutlyingShops(episodeTwo);
         VerifyMerchant(episodeTwo, 0, 0x05d771b4, "fc7b4c52bb7d29cee510f144ca200e24a1d6f4817a395dbd7c6dca776989b95d");
         VerifyMerchant(episodeTwo, 1, 0x14393a0f, "d5d5aca368b8d9382fb68f0a9feee380776d35f1ef3de64a9f3ce780223ae270");
         VerifyMerchant(episodeTwo, 2, 0x12b55ad7, "f1c9ebac013d3874addd25a9a0689747b06139ebe3ea06111c43816775999ae4");

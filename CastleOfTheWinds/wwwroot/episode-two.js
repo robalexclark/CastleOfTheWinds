@@ -62,11 +62,15 @@ function showState(){
  document.getElementById('market-title').textContent=state.merchant?.name||'';
  document.getElementById('market-funds').textContent=state.merchant?
   `Carrying ${state.merchant.carried.toLocaleString()} with ${state.merchant.bank.toLocaleString()} in the bank.`:'';
- document.getElementById('market-stock').replaceChildren(...(state.merchant?.stock||[]).map(item=>{
+ const sage=state.merchant?.type===5,action=sage?'Identify':'Buy';
+ document.getElementById('market-service').textContent=sage?
+  (state.merchant.appraisals.length?'Identification fees in copper.':'You have no unidentified items.') :
+  state.merchant?.type===11?'Sell unwanted items for up to 25 copper each.':'Prices in copper.';
+ document.getElementById('market-stock').replaceChildren(...(sage?state.merchant.appraisals:state.merchant?.stock||[]).map(item=>{
   const row=document.createElement('li'),price=document.createElement('strong');
-  const buy=document.createElement('button');buy.type='button';buy.className='market-buy';buy.textContent='Buy';
-  buy.setAttribute('aria-label',`Buy ${item.name} for ${item.price} copper`);
-  buy.addEventListener('click',()=>tradeItem(item,'Buy'));
+  const buy=document.createElement('button');buy.type='button';buy.className='market-buy';buy.textContent=action;
+  buy.setAttribute('aria-label',`${action} ${item.name} for ${item.price} copper`);
+  buy.addEventListener('click',()=>tradeItem(item,action));
   price.textContent=item.price.toLocaleString();row.append(item.name+' ',price,buy);return row;
  }));
  canvas.style.cursor=state.targeting?'crosshair':'';
