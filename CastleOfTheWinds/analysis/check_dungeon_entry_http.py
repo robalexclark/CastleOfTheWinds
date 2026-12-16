@@ -3173,7 +3173,7 @@ def retreat_final_floor_for_recovery(prefix,state,require_safe=False):
         state=cast_phase_door(prefix)
         if state['deathReason'] or state['area']!=20:return state
         relocations+=1
-    used_potions=set();tried_ready=False;local_recovery_attempted=False
+    used_potions=set();tried_ready=False;local_recovery_attempts=0
     for _ in range(512):
         if (state['health']*2>state['maximumHealth'] and state['health']*4<state['maximumHealth']*3 and
                 ranged_actor_can_interrupt_rest(prefix,state)):
@@ -3234,10 +3234,14 @@ def retreat_final_floor_for_recovery(prefix,state,require_safe=False):
                 if state['deathReason'] or state['area']!=20:return state
                 continue
             if ranged_actor_can_interrupt_rest(prefix,state):return None
-        if not local_recovery_attempted and not final_floor_resources_ready(state) and not (
+        # Retry one interrupted rest in new cover before a floor change heals Hrungnir.
+        retry=(local_recovery_attempts==1 and relocations and stair_progress and
+               game_id in final_floor_boss_wounded and state['health']==state['maximumHealth'])
+        if (not local_recovery_attempts or retry) and not final_floor_resources_ready(state) and not (
                 actor_within(prefix,state,4) or ranged_actor_can_interrupt_rest(prefix,state)):
-            local_recovery_attempted=True
-            if walked_for_low_mana and state['health']*4>=state['maximumHealth']*3 and state['mana']*2<state['maximumMana']:
+            local_recovery_attempts+=1
+            if retry:state=rest_for_mana(prefix,partial=True)
+            elif walked_for_low_mana and state['health']*4>=state['maximumHealth']*3 and state['mana']*2<state['maximumMana']:
                 state=rest_for_mana(prefix)
             else:state=recover_before_hrungnir_locally(prefix,state)
             if state['deathReason'] or state['area']!=20:return state

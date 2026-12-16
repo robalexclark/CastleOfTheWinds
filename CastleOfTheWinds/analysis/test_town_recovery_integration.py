@@ -331,6 +331,35 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertEqual(recover('/api/games/test',state)['mana'],12)
         self.assertEqual(calls,[8,10])
 
+    def test_wounded_boss_interrupted_rest_retries_once_on_clear_stair_route(self):
+        # area19-stair-02a0d16d POST 355, 423 and 430
+        for wounded,progress in ((True,True),(True,False),(False,False)):
+            player=dict(area=20,x=51,y=44,health=36,maximumHealth=36,mana=9,maximumMana=21,
+                        spells=[dict(index=4,manaCost=1,canCast=True)],deathReason=None)
+            view=dict(width=64,height=64,cells=[])
+            calls=[]
+            def read(path,body=None,**kwargs):
+                if body is None:return dict(scene=view)
+                player['y']-=1
+                if player['y']<22:raise StopIteration('continued')
+                return player
+            def phase(prefix):
+                player.update(x=42,y=30,mana=8)
+                return player
+            def rest(prefix,**kw):
+                calls.append((player['y'],kw))
+                if progress:player['mana']=11
+                return player
+            retreat=actual('retreat_final_floor_for_recovery',request=read,
+                route_to=lambda *a,**k:None if player['x']==51 else [1],
+                actor_within=lambda *a:False,ranged_actor_can_interrupt_rest=lambda p,s:24<=s['y']<=30,
+                final_floor_boss_wounded={'test'} if wounded else set(),cast_phase_door=phase,
+                recover_before_hrungnir_locally=lambda p,s:s,rest_for_mana=rest)
+            if progress:self.assertEqual(retreat('/game/test',player)['mana'],11)
+            else:
+                with self.assertRaises(StopIteration):retreat('/game/test',player)
+            self.assertEqual(calls,[(23,dict(partial=True))] if wounded else [])
+
     def test_recorded_shield_recovery_must_escape_nearby_monster(self):
         with gzip.open(Path(__file__).with_name('fixtures')/'area20-shield-unsafe-recovery.json.gz','rt') as source:
             fixture=json.load(source)
