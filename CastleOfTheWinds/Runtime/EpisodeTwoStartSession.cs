@@ -3698,7 +3698,7 @@ public sealed class EpisodeTwoStartSession
                     Word(data, 0x96) == 11 && data[0x4fce] == 0 && (EpisodeTwoGeneratedPlayerMeleeActions.IsHillGiant(targetRecord) ||
                         EpisodeTwoGeneratedPlayerMeleeActions.IsGiantRedAnt(targetRecord)) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshLevelTenMelee(Word(data, 0x96), targetRecord) ||
-                    data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelSevenBandit(Word(data, 0x96), targetRecord) ||
+                    data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelSevenMelee(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshSixOpponent(Word(data, 0x96), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelSixPlayerMelee(
                         Word(data, 0x0096), targetRecord) ||
@@ -4332,7 +4332,7 @@ public sealed class EpisodeTwoStartSession
         }
         // Native runs the due actor turns before the day-rollover poison tick, so the scorpion's inserted
         // type32 poison is expanded in the same boundary that ends the melee turn.
-        bool freshDeepMelee = Word(data, 0x0096) is 6 or 8 or 9 or 10 or 11 or 12 or 16 or 19 or 26 or 27 && data[0x4fce] == 0;
+        bool freshDeepMelee = Word(data, 0x0096) is 6 or 7 or 8 or 9 or 10 or 11 or 12 or 16 or 19 or 26 or 27 && data[0x4fce] == 0;
         bool importedMelee = Word(data, 0x96) is 13 or 23 && data[0x4fce] == 1;
         bool deferCalendarForPoisonActors = (Word(data, 0x0096) == 5 || freshDeepMelee) && Word(data, 0x040c) != 0;
         Action<ushort>? advanceTimedEffects = deferCalendarForPoisonActors ? days =>
@@ -5612,7 +5612,7 @@ public sealed class EpisodeTwoStartSession
                  data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), actor) ||
                  Word(data, 0x96) is 19 or 21 or 24 && data[0x4fce] == 0 && actor[1] == 121 && actor.Length == 42 && Word(actor, 24) == ushort.MaxValue ||
                  (Word(data, 0x96), data[0x4fce]) is (8 or 9 or 10 or 11 or 12, 0) or (19, 1) && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 ||
-                 Word(data, 0x96) == 17 && data[0x4fce] == 0 && actor[1] == 23 && actor.Length == 42 && actor[18] == 2 ||
+                 Word(data, 0x96) is 7 or 17 && data[0x4fce] == 0 && actor[1] == 23 && actor.Length == 42 && actor[18] == 2 ||
                  Word(data, 0x96) == 18 && data[0x4fce] == 0 && actor[1] is 23 or 132 && actor.Length == 42 && actor[18] == 2 ||
                  actor[1] == 23 && (coldStartConnector && Word(data, 0x96) == 9 ||
                     data[0x4fce] == 0 && Word(data, 0x96) is 9 or 10 or 11 or 12) ||

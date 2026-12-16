@@ -58,6 +58,14 @@ def check_day_six():
     replay_turns(saved, turns, clock="2026-10-23T10:20:30+00:00")
 
 
+def check_bear_seven():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-bear7.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == 'eff27cf1699338309b2d5ac88c26b8f49fda5cb36d83c6e5fa8a3f0c1027efb8'
+    turns = check_native_floor(saved, '--check-shade-bear7')['turns']
+    assert turns[-1]['health'] == -3 and turns[-1]['messages'][-1] == 'The Walking Corpse hits you!'
+    replay_turns(saved, turns)
+
+
 def check_render_five():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-render5.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == '5a442dc4934defc9ff320925653880ff8a658f718c9c23327114e33455641805'
@@ -1759,6 +1767,7 @@ def check():
 if __name__ == '__main__':
     check_fall_four()
     check_day_six()
+    check_bear_seven()
     check_render_five()
     check_six()
     check_seven()

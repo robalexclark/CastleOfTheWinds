@@ -4,6 +4,17 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 7 cave bear and Walking Corpse
+
+From the Firefox download at (20,53), tick 3951, the second southwest
+move previously rejected an awake cave bear due for a turn. Northward
+movement later rejected melee with the Walking Corpse and then the
+calendar change during combat. The 35 actions from `shade-bear7.sav.gz`
+match CASTLE2 through death at tick 5076, including the hit at tick
+4826. The Linux x64 Firefox package separately saved and reopened
+the preceding turn at (6,43), tick 5026, with 1 HP. This is a
+checkpoint regression. The other stair route still needs investigation.
+
 ## Episode II Level 6 day change after the trapdoor
 
 From the live Firefox landing at (25,3), 18 moves lead to (29,21)
