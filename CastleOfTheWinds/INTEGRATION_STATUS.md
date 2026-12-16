@@ -28,6 +28,9 @@ normal delay or catches up to the current clock if behind. The bat
 attacks three times after the Ice Elemental strikes on the last action.
 The self-contained Firefox build reopened the preceding save at
 (39,18), tick 7221, with 11 HP. This proves only the checkpoint path.
+From the same Level 8 landing, two south actions previously failed at
+the occupied square. Both engines now agree on the missed swing and
+Ice Elemental hit at tick 7146, leaving the player at -5 HP.
 
 ## Episode II Level 6 day change after the trapdoor
 

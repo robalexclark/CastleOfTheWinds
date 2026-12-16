@@ -78,6 +78,9 @@ def check_slow_seven():
 def check_bat_eight():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-bat8.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == 'fa8dfc4004bb488e328335d7b6a87761df840501ef4d9573b68f1d833a2f28aa'
+    south = check_native_floor(saved, '--check-shade-ice8')['turns']
+    assert south[-1]['health'] == -5 and south[-1]['messages'][-1] == 'The Ice Elemental hits you!'
+    replay_turns(saved, south)
     turns = check_native_floor(saved, '--check-shade-bat8')['turns']
     assert turns[-1]['health'] == 0 and turns[-1]['messages'].count('The Giant Bat bites you!') == 3
     replay_turns(saved, turns)
