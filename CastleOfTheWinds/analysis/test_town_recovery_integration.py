@@ -2714,6 +2714,23 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             with self.assertRaisesRegex(StopIteration,action):
                 approach('/game',(16,41),64,64,20,target_handle=53364)
 
+    def test_wounded_hrungnir_after_phase_door_has_clear_followup(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-phase-volley.json.gz','rt') as f:
+            fixture=json.load(f)
+        player,dev=fixture['player'],fixture['dev']
+        view=recorded_scene(bytes.fromhex(dev['data']),{int(k):bytes.fromhex(v) for k,v in dev['records'].items()})
+        shots=[]
+        def cast(prefix,target,boss):
+            shots.append((target,boss))
+            return dict(player,area=19)
+        approach=actual('approach_target',request=lambda path:dict(scene=view,state=player),
+            http_request=lambda *a:dict(state=dev),actor_within=lambda *a:True,
+            has_player_shield=rules.has_player_shield,map_target_in_view=rules.map_target_in_view,
+            graphics=graphics(),cast_training_bolt=cast,boss_withdrawal_step=lambda *a:None,
+            route_to=lambda *a,**kw:self.fail('Walked toward the guards before shooting'))
+        approach('/game',(37,38),64,64,20,target_handle=24636)
+        self.assertEqual(shots,[((37,38),True)])
+
     def test_post_6910_keeps_shooting_visible_wounded_boss_only_with_reserves(self):
         spells=[dict(index=i,canCast=True,manaCost=1) for i in (3,4,5)]
         for hp,mana,shield,visible,wounded,expected in [
