@@ -1950,6 +1950,26 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         with self.assertRaisesRegex(StopIteration,'visible shot'):
             approach('/game',(35,36),64,64,20,target_handle=24636)
 
+        # POST 1379. Phasing from 11 mana forces a rest that expires Shield.
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-post1379.json.gz','rt') as f:
+            frame=json.load(f)
+        player,view=frame['player'],frame['scene']
+        def west(path,body=None,**kwargs):
+            if body is None:return read(path)
+            self.assertEqual(body,{'action':7})
+            raise StopIteration('west')
+        approach.__globals__.update(request=west,http_request=lambda *a:dict(state=dict(records={'25118':frame['boss']})),
+            should_cast_campaign_phase_door=rules.should_cast_campaign_phase_door,
+            actor_within=lambda prefix,state,radius:radius>=4)
+        with self.assertRaisesRegex(StopIteration,'west'):
+            approach('/game',(29,54),64,64,20,target_handle=25118)
+        approach.__globals__['actor_within']=lambda prefix,state,radius:radius>=2
+        with self.assertRaisesRegex(StopIteration,'west'):
+            approach('/game',(29,54),64,64,20,target_handle=25118)
+        approach.__globals__['actor_within']=lambda prefix,state,radius:radius>=4
+        player['mana']=12
+        self.assertIsNone(approach('/game',(29,54),64,64,20,target_handle=25118))
+
     def test_boss_relocation_readies_carried_potion_at_safe_landing(self):
         player=dict(area=20,x=50,y=5,mana=21,maximumMana=21,health=36,maximumHealth=36,
                     deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1)],

@@ -267,6 +267,16 @@ fight. The second volley left him at 78 HP. After one load and 542
 gameplay commands the player could not leave Level 20 at (15,41) with
 23 HP and 5 mana. The trace and terminal save are hashed. No ending.
 
+At POST 1379 the shielded player had full health and 11 mana. A
+Phase Door dropped mana below the engagement threshold. When the
+wider route is blocked at this threshold, the route now allows passing
+two tiles from guards to reach firing range against a wounded boss.
+CASTLE1 and C# agreed on four movement probes. Replanning after three
+steps selected a shot with visibility mocked. The separate live replay
+in `area20-range-88a6e232` never wounded Hrungnir. One load and 161
+gameplay commands exhausted re-entry at (14,27), 36 HP and 16 mana.
+The hashed evidence includes both probes and the incomplete replay.
+
 Keep D1–D3 reserved. A new window requires separate authorization after the
 replay and clean gate pass.
 

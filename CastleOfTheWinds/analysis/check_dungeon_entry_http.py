@@ -2260,8 +2260,10 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
         else:
             path=route_to(prefix,target,width,height,allow_doors=True,allow_events=True,
                           avoid_actor_distance=avoid_actor_distance,target_actor=target if target_handle is not None else None)
+        # At the entry reserve, phasing can force a long rest and expire Shield.
+        at_reserve=level==20 and target_handle is not None and state.get('mana')==(state.get('maximumMana',0)+1)//2
         if (path is None and level==20 and target_handle is not None and avoid_actor_distance and
-                state['health']==state['maximumHealth'] and guards and not actor_within(prefix,state,2) and
+                state['health']==state['maximumHealth'] and guards and not actor_within(prefix,state,1 if at_reserve else 2) and
                 can_cast_training_bolt(state.get('spells',[]),state['mana'])):
             # A guard can cut off the boss tile while a clear shot remains reachable.
             dev=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
@@ -2272,6 +2274,8 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
                         if max(abs(x-target[0]),abs(y-target[1]))>=4 and
                         bolt_path_clear((x,y),target,scene,graphics,guards)}
                 path=route_to(prefix,firing,width,height,allow_doors=True,avoid_actor_distance=2)
+                if path is None and at_reserve:
+                    path=route_to(prefix,firing,width,height,allow_doors=True,avoid_actor_distance=1)
                 if path==[]:
                     if visible_bolt_target(state,rendered,dev,creature_definitions,{target},
                                            graphics=graphics,species_filter=74) is None:return None
