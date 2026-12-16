@@ -3079,6 +3079,7 @@ def avoid_hrungnir_stair_companion(prefix,state):
 def walk_to_final_floor_safe_recovery(prefix,state,*,steps=32):
     # A partial walk has already advanced the game. Reassess threats from its last move.
     moved=None
+    trail=set()
     level=state['area']
     for _ in range(steps):
         if not actor_within(prefix,state,4) and not ranged_actor_can_interrupt_rest(prefix,state):return state
@@ -3092,6 +3093,19 @@ def walk_to_final_floor_safe_recovery(prefix,state,*,steps=32):
                if actor_safe((x,y),actors,4) and actor_safe((x,y),ranged,10)}
         excluded={(x+dx,y+dy) for x,y in actors for dx in (-1,0,1) for dy in (-1,0,1)}
         path=route_to(prefix,goals,width,height,allow_doors=True,allow_events=True,excluded_positions=excluded)
+        # A Manticore can follow a straight retreat and fire during rest. Prefer a bend.
+        cover=[]
+        origin=(state['x'],state['y'])
+        if level==20 and state.get('mana',1)*6<=state.get('maximumMana',0):
+            cover=[p for p,_,_,species,_ in eligible_training_actor_profiles(data,records,True)
+                   if species==55 and 4<max(abs(p[0]-origin[0]),abs(p[1]-origin[1]))<=10]
+        if cover and path:
+            exposed={(origin[0]+dx,origin[1]+dy) for dx,dy in directions
+                     if 0<=origin[0]+dx<width and 0<=origin[1]+dy<height and
+                     any(bolt_path_clear(p,(origin[0]+dx,origin[1]+dy),scene,graphics,()) for p in cover)}
+            if exposed or trail:
+                path=route_to(prefix,goals,width,height,allow_doors=True,allow_events=True,
+                              excluded_positions=excluded|exposed|trail) or path
         if not path and state['health']*2<=state['maximumHealth']:
             # Gain separation inside crowded rooms. Rest still requires full clearance.
             staging={(x,y) for y in range(height) for x in range(width)
@@ -3105,8 +3119,11 @@ def walk_to_final_floor_safe_recovery(prefix,state,*,steps=32):
                 any(separation(point,actor)<=separation((state['x'],state['y']),actor)
                     for actor in actors if distance((state['x'],state['y']),actor)<=2) or
                 any(separation(point,actor)<=separation((state['x'],state['y']),actor)
-                    for actor in ranged if distance((state['x'],state['y']),actor)<=10)):
+                    for actor in ranged if distance(origin,actor)<=10 and
+                    not (actor in cover and distance(point,actor)>4 and
+                         not bolt_path_clear(actor,point,scene,graphics,())))):
             return moved
+        trail.add(origin)
         health=state['health'];state=request(prefix+'/move',{'action':path[0]},withdrawal=True)
         moved=state
         if state['deathReason'] or state['area']!=level:return state

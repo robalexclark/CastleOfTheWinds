@@ -4,6 +4,23 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode I Manticore junction
+
+At POST 1366 in area19-cover-db52e560 the player had 27 HP and 3/21 mana.
+Walking southwest twice put the player just outside the ten-tile ranged
+check. The Manticore closed during rest and hit for eight. The next move
+cost ten HP and Phase Door ended in death. At one sixth mana or less the
+Level 20 recovery walk now prefers a turn behind solid terrain when a
+Manticore is four to ten tiles away (exclusive of four). The existing
+rest clearance and movement limits still apply. Fourteen east steps from
+the recorded junction matched CASTLE1 through (26,29) with 28 HP.
+
+The separate one-load replay in area20-manticore-06cc9def/replay diverged
+before this junction. It stopped at the boss re-entry limit after 172
+gameplay commands, at (21,12) with 36 HP and 21 mana. Hrungnir remained
+at 90 HP throughout. The next investigation should trace why neither
+approach produced a shot. No ending or acceptance.
+
 ## Fresh Level 3 mixed room edge
 
 At 2026-12-16 02:58:24 UTC the 60/60/60/50 Firefox route reached

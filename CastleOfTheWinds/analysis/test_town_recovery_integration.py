@@ -18,6 +18,7 @@ from campaign_route_rules import campaign_recovery_sale_candidate, is_synchronou
 SOURCE=Path(__file__).with_name('check_dungeon_entry_http.py').read_text()
 FUNCTIONS={node.name:node for node in ast.parse(SOURCE).body if isinstance(node,ast.FunctionDef)}
 def actual(name, **namespace):
+    namespace.setdefault('bolt_path_clear',rules.bolt_path_clear)
     namespace.setdefault('final_floor_resources_ready',rules.final_floor_resources_ready)
     namespace.setdefault('final_floor_boss_wounded',set())
     if name=='retreat_final_floor_for_recovery':
@@ -508,7 +509,12 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         with gzip.open(Path(__file__).with_name('fixtures')/'area20-stair-cover.json.gz','rt') as source:
             self.replay_cover(json.load(source),[3,6,2,3,3,6],retreat=True)
 
-    def replay_cover(self,frames,actions,retreat=False):
+    def test_manticore_junction_breaks_line_of_fire_before_rest(self):
+        # Recorded POST 1366 followed by matched CASTLE1 steps around the corner.
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-manticore-junction.json.gz','rt') as source:
+            self.replay_cover(json.load(source),[3]*14,junction=True)
+
+    def replay_cover(self,frames,actions,retreat=False,junction=False):
         index=0
         def actor_state(*args):
             frame=frames[index]
@@ -525,13 +531,13 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             return dict(width=64,height=64,cells=cells,objects=objects)
         def player():
             data,_,_=actor_state()
-            return dict(area=20,x=data[0x4d1d],y=data[0x4d1c],health=21 if retreat else 24,deathReason=None,
-                        maximumHealth=36,mana=7,maximumMana=21,spells=[dict(index=4,canCast=True,manaCost=1)])
+            return dict(area=20,x=data[0x4d1d],y=data[0x4d1c],health=27 if junction else 21 if retreat else 24,deathReason=None,
+                        maximumHealth=36,mana=3 if junction else 7,maximumMana=21,spells=[dict(index=4,canCast=True,manaCost=1)])
         def read(path,body=None,**kwargs):
             nonlocal index
             if path.endswith('/scene'):return dict(scene=scene())
             if body is not None:
-                self.assertTrue(kwargs['withdrawal']);self.assertEqual(body['action'],actions[index]);index+=1
+                self.assertTrue(kwargs['withdrawal']);self.assertEqual(body['action'],actions[index],index);index+=1
                 if index==len(frames):raise StopIteration('replacement move')
                 return player()
             return dict(state=player())
@@ -541,6 +547,10 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         ranged=actual('ranged_actor_can_interrupt_rest',training_actor_state=actor_state,
                       eligible_training_actor_profiles=rules.training_actor_profiles)
         tiles=graphics()
+        tiles[0x10e]=0x40  # Solid rock blocks the projectile path.
+        if junction:
+            for tile in (16,25,38,39,40,41):tiles[0x10e+4*tile]=0x40
+            tiles[0x10f+8]=0
         tiles[0x10e+17*4]=tiles[0x10e+18*4]=0x80  # Open door and up stair.
         route=actual('route_to',request=read,deque=deque,directions=DIRECTIONS,graphics=tiles,
                      actor_safe=rules.actor_safe,is_recovery_town=rules.is_recovery_town)
@@ -548,7 +558,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         walk=actual('walk_to_final_floor_safe_recovery',request=read,route_to=route,
             training_actor_state=actor_state,eligible_training_actor_profiles=rules.training_actor_profiles,
             actor_within=nearby,ranged_actor_can_interrupt_rest=ranged,actor_safe=rules.actor_safe,
-            directions=DIRECTIONS,graphics=tiles)
+            directions=DIRECTIONS,graphics=tiles,bolt_path_clear=rules.bolt_path_clear)
         if retreat:
             casts=[]
             def phase(prefix):
@@ -565,7 +575,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             return
         result=walk('/api/games/test',player())
         self.assertIsNotNone(result)
-        self.assertEqual((result['x'],result['y'],index),(16,25,19))
+        self.assertEqual((result['x'],result['y'],index),(26,29,14) if junction else (16,25,19))
 
     def test_critical_walk_uses_intermediate_cover_but_does_not_rest_there(self):
         player=dict(area=20,x=5,y=5,health=17,maximumHealth=36,deathReason=None)
