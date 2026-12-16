@@ -66,7 +66,7 @@ function showState(){
   const row=document.createElement('li'),price=document.createElement('strong');
   const buy=document.createElement('button');buy.type='button';buy.className='market-buy';buy.textContent='Buy';
   buy.setAttribute('aria-label',`Buy ${item.name} for ${item.price} copper`);
-  buy.addEventListener('click',()=>buyItem(item));
+  buy.addEventListener('click',()=>tradeItem(item,'Buy'));
   price.textContent=item.price.toLocaleString();row.append(item.name+' ',price,buy);return row;
  }));
  canvas.style.cursor=state.targeting?'crosshair':'';
@@ -76,6 +76,12 @@ function showState(){
   const list=document.getElementById(id);list.replaceChildren();
   if(!items.length){const empty=document.createElement('li');empty.textContent='Empty';list.append(empty);continue;}
   for(const item of items){const entry=document.createElement('li');entry.append(document.createTextNode(item.name));
+   if(id==='bag'&&item.canSell){
+    const sell=document.createElement('button');sell.type='button';sell.className='market-sell';
+    sell.textContent=`Sell for ${item.price.toLocaleString()} copper`;
+    sell.setAttribute('aria-label',`Sell ${item.name} for ${item.price} copper`);
+    sell.addEventListener('click',()=>tradeItem(item,'Sell'));entry.append(sell);
+   }
    if(id==='bag'&&item.canUse){const use=document.createElement('button');use.type='button';use.className='use-item';use.textContent='Use';use.setAttribute('aria-label',`Use ${item.name}`);use.addEventListener('click',()=>useItem(item.handle));entry.append(' ',use);}
    if((id==='bag'||id==='free-hand')&&item.canEquip){for(const slot of item.equipmentSlots||[]){const equip=document.createElement('button');equip.type='button';equip.className='equipment-action';equip.textContent=(item.equipmentSlots.length>1)?`Equip ${state.equipment.find(gear=>gear.slot===slot)?.label||''}`:'Equip';equip.setAttribute('aria-label',`Equip ${item.name}${item.equipmentSlots.length>1?` in ${state.equipment.find(gear=>gear.slot===slot)?.label||'selected slot'}`:''}`);equip.addEventListener('click',()=>changeEquipment('equip',item.handle,slot));entry.append(' ',equip);}}
    list.append(entry);}
@@ -102,7 +108,7 @@ function setBusy(value){
  cancelTargetButton.disabled=value||choosingLevelUp||!state?.targeting;
  getItemsButton.disabled=value||choosingLevelUp||!id||!!state?.story||!!state?.deathReason||!!state?.targeting;
  takeFreeHandButton.disabled=value||choosingLevelUp||!id||!!state?.story||!!state?.deathReason||!!state?.targeting;
- document.querySelectorAll('.use-item,.market-buy').forEach(button=>button.disabled=value||choosingLevelUp||!!state?.story||!!state?.deathReason||!!state?.targeting);
+ document.querySelectorAll('.use-item,.market-buy,.market-sell').forEach(button=>button.disabled=value||choosingLevelUp||!!state?.story||!!state?.deathReason||!!state?.targeting);
  document.querySelectorAll('.equipment-action').forEach(button=>button.disabled=value||choosingLevelUp||!!state?.story||!!state?.deathReason||!!state?.targeting);
  document.querySelectorAll('.cast-spell').forEach(button=>button.disabled=value||choosingLevelUp||!!state?.story||!!state?.deathReason||!!state?.targeting);
  document.querySelectorAll('.level-up-choice').forEach(button=>button.disabled=value);
@@ -225,13 +231,15 @@ async function takeToFreeHand(){
  finally{setBusy(false);if(state?.story)document.getElementById('continue-story').focus();else canvas.focus();}
 }
 
-async function buyItem(item){
+async function tradeItem(item,action){
  if(!id||busy||!state?.merchant)return;
- document.getElementById('purchase-text').textContent=`Buy ${item.name} for ${item.price.toLocaleString()} copper?`;
+ document.getElementById('purchase-title').textContent=action+' item';
+ document.querySelector('#purchase-confirmation [value=yes]').textContent=action;
+ document.getElementById('purchase-text').textContent=`${action} ${item.name} for ${item.price.toLocaleString()} copper?`;
  if(!await confirmDialog(document.getElementById('purchase-confirmation')))return;
  setBusy(true);
  try{
-  const result=await request(`${api}/${id}/merchant/buy`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({handle:item.handle})});
+  const result=await request(`${api}/${id}/merchant/${action.toLowerCase()}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({handle:item.handle})});
   state=result.state;showState();message.textContent=result.messages.join('\n');
  }catch(error){message.textContent=error.message;}
  finally{setBusy(false);canvas.focus();}

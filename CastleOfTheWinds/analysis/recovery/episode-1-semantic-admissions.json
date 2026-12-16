@@ -669,7 +669,7 @@
     },
     {
       "path": "Game/MerchantPricingRules.cs",
-      "sha256": "927db115bf2e847b15b87d9cc96c973719af323dcf1fe44c2a59fdd0ef72e7cd",
+      "sha256": "6886a35dd27bdfcf305f2af70df7172277dad1e735e347e8424f0893ee8fe489",
       "review": "reviewed",
       "notes": "Full file read. Episode I 1088:1a74. Each product/addition wraps before its unsigned division. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file. Native0250 default preserves implicit caller DX; now represented explicitly. Normal empty merchant2 public target supplies zero; nonempty target provenance guarded. Focused native/public validation passed; canonical pending.",
       "previousSha256": "60839bb61d5de27ad9c58bdc2012e2074cc5e946507f0ebb9e3df2dc3a2a62b2"
@@ -934,7 +934,7 @@
     },
     {
       "path": "Program.cs",
-      "sha256": "e9a25364252c4eaed5bf565181fce93d0d93ce160eb395c5f2e74ef564adf456",
+      "sha256": "a7e1360ffcc4b64c274ba62577c5f339455b96ca35a9f4135ed2732a9e016b2d",
       "review": "reviewed",
       "notes": "E1 HTTP endpoints dispatch session commands; new/load RNG seed samples configured clock, no seed equality admission. Development step/export routes are preprocessor excluded from distribution. Reviewed native0ba6 live option/view/RNG inheritance and138a..139b forced-disk reconstruction; session GUID identifies current host, not captured gameplay. Fresh loads retain defaults; no hash/seed/position admission. Validation pending. Public original-stair translation and operation-specific preflight reviewed; unknown-host/cache guards remain. No seed, hash, position, move-count or fixture admission. Reviewed request-scoped rest interruption and deferred input; request identity is session coordination, not gameplay-state admission."
     },
@@ -1404,7 +1404,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "5e9ab515e2532eff06dc3ee9c23e1b8baa29e04d5176f340e0e1b6a2abbed849",
+      "sha256": "0bae5b822c4e56df6bbbf8ff36b05e90210f98fabac09299cfc9195a80334820",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1879,7 +1879,7 @@
     },
     {
       "path": "wwwroot/episode-two.js",
-      "sha256": "9f2496e2e5ec56ed793b336cf451296db2b36cf5ba68d102d0ba947b5498a22f",
+      "sha256": "c2cba906e77beed97cc4121c2699a58641d4246e7733137a54a06d395b710707",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

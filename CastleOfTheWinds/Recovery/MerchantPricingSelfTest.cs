@@ -7,8 +7,30 @@ namespace CastleOfTheWinds.Recovery;
 
 public static class MerchantPricingSelfTest
 {
+    static void CheckEpisodeTwoSales(NeImage image)
+    {
+        byte[] definitions = image.Data(image.Segments[11]), shops = image.Data(image.Segments[14]);
+        var knowledge = new byte[65536];
+        byte[] item = [1, 1, 0x90, 1, 0, 0, 0, 0, 0, 0];
+        uint Offer(ushort shop) => MerchantPricingRules.Sell(item, definitions, knowledge, shop, 1, 2, episodeTwo: true);
+        if (Offer(4) != 200 || Offer(11) != 25 ||
+            MerchantPricingRules.AcceptanceWeight(4, 1, shops, episodeTwo: true) != 1 ||
+            MerchantPricingRules.AcceptanceWeight(4, 6, shops, episodeTwo: true) != 0)
+            throw new InvalidDataException("Episode II unknown potion or shop weights differ.");
+        EpisodeTwoItemKnowledgeRules.Apply(2, knowledge, item);
+        if (Offer(4) != 232 || Offer(3) != 232 || Offer(11) != 25)
+            throw new InvalidDataException("Episode II known potion offer differs.");
+        foreach (var kind in new byte[] { 6, 7, 8, 9 })
+        {
+            item[0] = kind;
+            if (Offer(4) != (kind switch { 6 => 20u, 7 => 200u, _ => 100u }))
+                throw new InvalidDataException("Episode II unidentified equipment value differs.");
+        }
+    }
+
     public static void Run(NeImage[] games)
     {
+        CheckEpisodeTwoSales(games[1]);
         var definitions = ItemDataRecovery.ReadBuilderSegment(games[0]); var shopDefinitions = games[0].Data(games[0].Segments[17]);
         var knowledge = OpeningGameRecovery.Create(games[0], [45, 45, 45, 45]).Player.Data;
         uint seed = 0x12345678;

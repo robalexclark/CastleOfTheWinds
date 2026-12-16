@@ -60,7 +60,19 @@ VerifyMarketPurchase checks the resulting balance of 60, remaining
 14 offers, bag, knowledge, time, stale offer rejection, cold reload
 and entry through the north gate.
 
-Sales, the two outlying merchants, deeper floors,
+Bag sales support known individual items accepted by the current merchant.
+CASTLE2 14:0c2f reads weights at 00b2. VerifyMarketOffers compares all 142
+valuations against calls to 11:2a6e under Unicorn after the ten-shop walk
+with a save and reload at each door. The digest uses little-endian uint32
+offers in ascending shop and stock slot order, with DS:04d2 set per shop.
+These values include items the sale UI excludes. The potion above returned
+240 copper from 11:2a6e after identification. Managed checks cover credit,
+stock restoration, duplicate rejection and cold reload. Purse credit and
+elapsed time reuse the Episode I transaction rules pending a full original
+Episode II sale trace. A failed purse credit leaves the original state intact.
+
+Unidentified items, stacks, containers, charged items, discard processing,
+equipped sales, overflow payouts, the two outlying merchants, deeper floors,
 imports and original-game reload of these managed saves remain open.
 
 ## Episode II town signs and north gate

@@ -142,6 +142,14 @@ def check_market(browser, save):
         wait_for(lambda: ready() and '60 in the bank' in stock()[4], 'Pay for potion')
         assert len(stock()[1]) == 14
         assert 'Potion of Levitation' in browser.script("return document.querySelector('#bag').textContent")
+        click('.market-sell')
+        click('#purchase-confirmation [value=no]')
+        assert len(stock()[1]) == 14
+        click('.market-sell')
+        click('#purchase-confirmation [value=yes]')
+        wait_for(lambda: ready() and stock()[4] == 'Carrying 240 with 60 in the bank.', 'Sell potion')
+        assert len(stock()[1]) == 15
+        assert browser.script("return document.querySelector('#bag').textContent") == 'Empty'
         return restored
     return stock()
 

@@ -8111,7 +8111,10 @@ public sealed class EpisodeTwoStartSession
         return new(ReadState(), messages.ToArray());
     }
 
-    public EpisodeTwoPickupResult Buy(ushort handle)
+    public EpisodeTwoPickupResult Sell(ushort handle) => Trade(handle, selling: true);
+    public EpisodeTwoPickupResult Buy(ushort handle) => Trade(handle, selling: false);
+
+    EpisodeTwoPickupResult Trade(ushort handle, bool selling)
     {
         lock (gate)
         {
@@ -8119,10 +8122,10 @@ public sealed class EpisodeTwoStartSession
             RequireNoGlobParalysisAction(world.Player.Data);
             var current = ReadState();
             if (current.Story != null || current.Targeting != null || current.DeathReason != null || current.Merchant is not { } shop)
-                throw new ArgumentException("Visit a merchant before buying.");
-            var offer = shop.Stock.SingleOrDefault(item => item.Handle == handle)
-                ?? throw new ArgumentException("That item is no longer for sale.");
-            if ((ulong)shop.Carried + shop.Bank < offer.Price)
+                throw new ArgumentException("Visit a merchant before trading.");
+            var offer = (selling ? current.Bag : shop.Stock).SingleOrDefault(i => i.Handle == handle && (!selling || i.CanSell))
+                ?? throw new ArgumentException("That item is no longer available for this trade.");
+            if (!selling && (ulong)shop.Carried + shop.Bank < offer.Price)
                 return new(current, ["You cannot afford that item."]);
 
             var staged = CloneWorld(world);
@@ -8130,16 +8133,27 @@ public sealed class EpisodeTwoStartSession
             byte[] data = staged.Player.Data;
             ushort bag = items.PlayerSlot(13);
             if (bag == 0) return new(current, ["You have no bag."]);
-            items.Remove(Word(data, 0x42a + shop.Type * 14 + 12), handle);
-            if (!items.Append(bag, handle))
-                return new(current, ["That item will not fit in your bag."]);
-            if (offer.Price != 0 && !items.Pay(offer.Price))
-                return new(current, ["You cannot afford that item."]);
-            EpisodeTwoItemKnowledgeRules.Apply(2, data, items.Record(handle));
+            ushort stock = Word(data, 0x42a + shop.Type * 14 + 12);
+            items.Remove(selling ? bag : stock, handle);
+            if (!items.Append(selling ? stock : bag, handle))
+                return new(current, [selling ? "The shop is full." : "That item will not fit in your bag."]);
+            if (selling)
+            {
+                foreach (var credit in CurrencyRules.PlanSaleCredit(offer.Price))
+                    items.CreditAdmittedQuantity(credit.DenominationIndex, credit.Quantity);
+                if ((ulong)CurrencyRules.WalletTotal(items.Wallet()) != (ulong)shop.Carried + offer.Price)
+                    return new(current, ["You cannot carry the proceeds."]);
+            }
+            else
+            {
+                if (offer.Price != 0 && !items.Pay(offer.Price))
+                    return new(current, ["You cannot afford that item."]);
+                EpisodeTwoItemKnowledgeRules.Apply(2, data, items.Record(handle));
+            }
             ushort elapsed = ActionCostRules.ScaleRatio(100, Word(data, 0x4e1c), Word(data, 0x4e1a));
             AdvanceCalendar(data, elapsed);
             world = CommitItemStore(staged, items);
-            return new(ReadState(), [$"Purchased {offer.Name} for {offer.Price} copper."]);
+            return new(ReadState(), [$"{(selling ? "Sold" : "Purchased")} {offer.Name} for {offer.Price} copper."]);
         }
     }
 
@@ -9739,6 +9753,18 @@ public sealed class EpisodeTwoStartSession
             // CASTLE2 segment 14:1b44 uses the same unsigned arithmetic as Episode I.
             uint Price(ushort h) => MerchantPricingRules.Buy(ItemStore.Read32(Record(h), 2),
                 SignedWord(data, descriptor + 6), Word(data, 0x4d66), Word(data, 0xaa));
+            byte[] definitions = image.Data(image.Segments[11]), weights = image.Data(image.Segments[14]);
+            // shortcut: only known single bag items without charge, container or discard processing.
+            for (int i = 0; i < inventory.Length; i++)
+            {
+                byte[] item = Record(inventory[i].Handle);
+                if (item[0] > 20 || item[1] == 0 || (item[9] & 0x88) != 0 || (item[8] & 32) != 0 ||
+                    (item[9] & 6) == 4 || ItemStore.Read32(item, 2) == 0 ||
+                    ((item[9] & 1) == 0 && !EpisodeTwoItemKnowledgeRules.IsKnown(data, item[0], item[1])) ||
+                    MerchantPricingRules.AcceptanceWeight((ushort)shop, item[0], weights, episodeTwo: true) == 0) continue;
+                uint offer = MerchantPricingRules.Sell(item, definitions, data, (ushort)shop, Word(data, 0x4d66), Word(data, 0xb0), episodeTwo: true);
+                if (offer > 0) inventory[i] = inventory[i] with { CanSell = true, Price = offer };
+            }
             var wallet = snapshotItems.Wallet();
             merchant = new((ushort)shop, Encoding.Latin1.GetString(name).TrimEnd('\0'),
                 Contents(Word(data, descriptor + 12)).Select(h => new ItemView(h, ItemName(h), Price(h))).ToArray(),

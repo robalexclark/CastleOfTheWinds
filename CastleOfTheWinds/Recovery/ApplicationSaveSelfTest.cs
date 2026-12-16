@@ -546,6 +546,33 @@ public static class ApplicationSaveSelfTest
         Console.WriteLine("PASS public-session target Save As preserves ownership and native header words; fresh-session load retains the paid target without serializing unsaved032e or casting again.");
     }
 
+    static void VerifyMarketOffers(NeImage image)
+    {
+        var game = new EpisodeTwoStartSession(image, new byte[] { 60, 60, 60, 50 });
+        foreach (char step in "3333311555511" + string.Concat(Enumerable.Repeat("33311555511", 4)))
+        {
+            game.Move((ushort)(step - '0'));
+            if (game.Snapshot().Merchant != null)
+                game = new(image, EpisodeTwoApplicationSaveRecovery.CreateCold(image, game.EncodeApplicationSave()));
+        }
+        var items = new ItemStore(game.World, image);
+        byte[] data = game.World.Player.Data, definitions = image.Data(image.Segments[11]);
+        using var prices = new MemoryStream();
+        using var writer = new BinaryWriter(prices);
+        for (ushort shop = 0; shop <= 10; shop++)
+        {
+            ushort stock = ItemStore.Word(data, 0x436 + shop * 14);
+            if (stock == 0) continue;
+            foreach (ushort handle in items.Contents(stock))
+                writer.Write(MerchantPricingRules.Sell(items.Record(handle), definitions, data, shop,
+                    ItemStore.Word(data, 0x4d66), ItemStore.Word(data, 0xb0), episodeTwo: true));
+        }
+        // CASTLE2 11:2a6e on the ten-shop save, independent of acceptance checks.
+        if (prices.Length != 142 * 4 || Convert.ToHexStringLower(SHA256.HashData(prices.ToArray())) !=
+            "1ae32ea6b8943efa6795f197a578742bedab4f4a7c6d8ba5de9004d47e5850e4")
+            throw new InvalidDataException("Episode II sale valuations differ from CASTLE2.");
+    }
+
     static void VerifyMarketPurchase(NeImage image)
     {
         var game = new EpisodeTwoStartSession(image, new byte[] { 60, 60, 60, 50 });
@@ -562,6 +589,8 @@ public static class ApplicationSaveSelfTest
         if (offer.Price != 440 || result.Clock != 276 || result.Merchant is not { Bank: 60, Stock.Length: 14 } ||
             !result.Bag.Any(item => item.Handle == offer.Handle) || !EpisodeTwoItemKnowledgeRules.IsKnown(game.World.Player.Data, 1, 1))
             throw new InvalidDataException("House of Magic purchase differs from native payment, transfer or time.");
+        var resale = result.Bag.Single(i => i.Handle == offer.Handle);
+        if (!resale.CanSell || resale.Price != 240) throw new InvalidDataException("CASTLE2 potion resale offer differs.");
         try { game.Buy(offer.Handle); throw new InvalidDataException("A sold item was purchased twice."); }
         catch (ArgumentException) { }
         var loaded = new EpisodeTwoStartSession(image, EpisodeTwoApplicationSaveRecovery.CreateCold(image, game.EncodeApplicationSave()));
@@ -569,6 +598,14 @@ public static class ApplicationSaveSelfTest
             throw new InvalidDataException("House of Magic purchase lost after restart.");
         foreach (char step in "55777771111111877888881111111111") loaded.Move((ushort)(step - '0'));
         if (loaded.Snapshot().Level != 1) throw new InvalidDataException("Bought item blocked north gate.");
+        var sold = game.Sell(resale.Handle).State;
+        if (sold.Clock != 376 || sold.Bag.Length != 0 || sold.Merchant is not { Carried: 240, Bank: 60, Stock.Length: 15 })
+            throw new InvalidDataException("Sale did not restore stock and credit the purse.");
+        try { game.Sell(resale.Handle); throw new InvalidDataException("Sold the same item twice."); }
+        catch (ArgumentException) { }
+        var restart = new EpisodeTwoStartSession(image, EpisodeTwoApplicationSaveRecovery.CreateCold(image, game.EncodeApplicationSave()));
+        if (restart.Snapshot().Merchant is not { Carried: 240, Bank: 60, Stock.Length: 15 })
+            throw new InvalidDataException("Sale lost after reload.");
     }
 
     static void VerifyMerchant(NeImage episodeTwo, int shop, uint random, string expected)
@@ -720,6 +757,7 @@ public static class ApplicationSaveSelfTest
             !freshData.AsSpan(0x0cf2, 0x3000).SequenceEqual(restoredTown.Player.Data.AsSpan(0x0cf2, 0x3000)))
             throw new InvalidDataException("Fresh Episode Two town save changed the player or map.");
         // CASTLE2 fresh 60/60/60/50, east along row 23 then two steps to each market door.
+        VerifyMarketOffers(episodeTwo);
         VerifyMerchant(episodeTwo, 0, 0x05d771b4, "fc7b4c52bb7d29cee510f144ca200e24a1d6f4817a395dbd7c6dca776989b95d");
         VerifyMerchant(episodeTwo, 1, 0x14393a0f, "d5d5aca368b8d9382fb68f0a9feee380776d35f1ef3de64a9f3ce780223ae270");
         VerifyMerchant(episodeTwo, 2, 0x12b55ad7, "f1c9ebac013d3874addd25a9a0689747b06139ebe3ea06111c43816775999ae4");
