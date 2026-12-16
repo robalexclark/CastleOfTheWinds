@@ -413,6 +413,8 @@ SHADE_SIX = {
 SHADE_MELEE = tuple(f"--check-shade-melee{i}" for i in range(3, 7))
 IMPORT_WALK_RESISTANCE = {f"--check-import-walk23-{spell}": (spell,) + (7,)*10 + ("H", 8) for spell in (21, 22)}
 IMPORT_RESISTANCE = {f"--check-import-resist23-{a}-{b}": (a, b) for a in (21, 22) for b in (21, 22)}
+IMPORT_RESISTANCE.update({"--check-import-resist23-many": (21, 21, 21, 22, 22)})
+IMPORT_RESISTANCE["--check-import-resist23-search"] = IMPORT_RESISTANCE["--check-import-resist23-many"] + ("S",)
 IMPORT_RESISTANCE_SAVES = {case + "-save": casts for case, casts in IMPORT_RESISTANCE.items()}
 IMPORT_RESISTANCE_SAVES.update({case + "-save": commands[:1] for case, commands in IMPORT_WALK_RESISTANCE.items()})
 RESUME_SAVE = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] in (*SHADE_SIX, *LOWER_ROUTES, *TWENTY_TWO_ROUTES, *TWENTY_ONE_ROUTES, "--check-twenty-stair", "--check-twenty-staff", *TWENTY_ROUTES, *NINETEEN_ROUTES, *EIGHTEEN_ROUTES, "--check-level-two-resume", "--check-fresh-staff", "--check-level-three", "--check-fresh-town", "--check-fresh-corridor", "--check-fresh-encounter", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-import-southwest", "--check-import-yearfight23", "--check-import-yearwalk23", "--check-import-year23", "--check-import-door23", *IMPORT_WALK_RESISTANCE, *IMPORT_RESISTANCE, *IMPORT_RESISTANCE_SAVES, "--check-import-east23", "--check-import-dragon23", "--check-import-freeze23", "--check-import-search23", "--check-import-direct23", "--check-import-glyph22", "--check-import-ridge22", "--check-import-east22", "--check-import-hall22", "--check-import-cloak22", "--check-import-escape22", "--check-import-pursuit22", "--check-import-berserker22", "--check-import-direct22", "--check-import-direct19", "--check-import-direct20", "--check-import-direct21", "--check-import-west21", "--check-import-west19", "--check-import-west20", "--check-import-giant20", "--check-import-twenty", "--check-import-stairs19", "--check-import-nineteen", "--check-import-stairs18", "--check-import-eighteen", "--check-import-west17", "--check-import-seventeen", "--check-import-slow17", "--check-import-dragon17", "--check-import-search17", "--check-import-sixteen", "--check-import-blade", "--check-import-north15", "--check-import-fifteen", "--check-import-bear-man", "--check-import-fourteen", "--check-import-escape14", "--check-import-door14", "--check-import-pursuit", "--check-import-glyph", "--check-import-far", "--check-import-creeper", "--check-import-west", "--check-import-heal", "--check-import-fatal-heal", "--check-import-month", "--check-import-counter", "--check-import-buffet", "--check-import-thirteen", "--check-import-twelve", "--check-import-eleven", "--check-import-east", "--check-import-ten", "--check-import-alternate", "--check-import-lightning", "--check-import-nine", "--check-import-eight", "--check-import-door", "--check-import-north", "--check-import-seven", "--check-import-six", "--check-import-five", "--check-import-four", *SHADE_POTIONS, *SHADE_MELEE, "--check-shade-five", "--check-shade-wield5", "--check-shade-dog5", "--check-shade-lizard5", "--check-shade-render5", "--check-shade-four", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day", "--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-helm-shade", "--check-helm-town", "--check-eight-helm", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east", "--check-twelve-wight", "--check-thirteen-entry", "--check-twelve-follower", "--check-twelve-full", "--check-twenty-seven-entry", "--check-twenty-six-entry", "--check-twenty-five-entry", "--check-twenty-three-entry", "--check-twenty-four-entry", "--check-twenty-two-entry", "--check-twenty-one-entry", "--check-twenty-stair", "--check-twenty-staff", "--check-twenty-entry", "--check-nineteen-entry", "--check-eighteen-entry", "--check-seventeen-berserker", "--check-seventeen-bear", "--check-seventeen-entry", "--check-sixteen-entry", "--check-fifteen-entry", "--check-fifteen-west", "--check-fourteen-entry", "--check-fourteen-creeper", "--check-fourteen-glyph") else None
@@ -1268,6 +1270,20 @@ run_code = '''        if C2_WRITER_PROBE:
                                 digest = "8d52ff13c317bb34e352bb4cde9fd93460ec086caa889ae361a16f90d7e15f77"
                                 assert struct.unpack_from("<HHh", cold_data, 0x4f1e) == (11, casts[0]+17, -1)
                                 assert cold_data[0x4dec:0x4dee] == bytes(2)
+                            elif len(casts) >= 5:
+                                searched = casts[-1] == "S"
+                                if searched:
+                                    casts = casts[:-1]
+                                    tick, stats = 38275, (16, 17, 10, 9)
+                                    digest = "eb2ebd2b2abeecfc8e676374233d880d56ed1aab3402dd77c704dadde81b2995"
+                                else:
+                                    tick, stats = 37675, (15, 17, 10, 9)
+                                    digest = "21e5f30342b4a1472ccb211b682bdbb521ff2b220dc12b85dded0636cf2bc698"
+                                assert struct.unpack_from("<HHh", cold_data, 0x4f1e) == (12 - searched, casts[0]+17, -1)
+                                queue = ptr(0x4dec)
+                                assert struct.unpack_from("<H", cold_data, queue)[0] == 4
+                                for n, spell in enumerate(reversed(casts[1:])):
+                                    assert struct.unpack_from("<HHhHH", cold_data, queue+4+n*10) == (0, spell+17, -1, 0, 0)
                             else:
                                 tick, stats = 37525, (15, 17, 4, 9)
                                 digest = "11ba3001136a036f857a5c6c341960397e01e6742f516f56bc8f28d086fd0dd7"
@@ -1534,11 +1550,18 @@ run_code = '''        if C2_WRITER_PROBE:
                         assert struct.unpack_from("<HHh", after, 0x4f1e) == (11, commands[0]+17, -1)
                         assert struct.unpack_from("<HH", after, 0x4a24) == (commands.count(21), commands.count(22))
                     elif FRESH_CASE in IMPORT_RESISTANCE:
+                        searched = commands[-1] == "S"
+                        if searched:
+                            commands = commands[:-1]
                         assert namespace["status_calls"] == [
                             [0, "You feel more resistant to " + ("Acid" if spell == 21 else "Fear") + "!"]
                             for spell in commands]
-                        assert struct.unpack_from("<HH", after, 0x4e06) == (4, 9)
-                        assert struct.unpack_from("<HHh", after, 0x4f1e) == (12, commands[0]+17, -1)
+                        queue = heap[struct.unpack_from("<H", after, 0x4dec)[0]][0]
+                        assert struct.unpack_from("<HH", after, queue) == (len(commands)-1, 1 if len(commands)==2 else 5)
+                        for n, spell in enumerate(reversed(commands[1:])):
+                            assert struct.unpack_from("<HHhHH", after, queue+4+n*10) == (0, spell+17, -1, 0, 0)
+                        assert struct.unpack_from("<HH", after, 0x4e06) == (2*len(commands), 9)
+                        assert struct.unpack_from("<HHh", after, 0x4f1e) == (12 - searched, commands[0]+17, -1)
                         assert struct.unpack_from("<HH", after, 0x4a24) == (commands.count(21), commands.count(22))
                     elif FRESH_CASE == "--check-import-east23":
                         assert after[0x4e22:0x4e24] == bytes((55, 28))

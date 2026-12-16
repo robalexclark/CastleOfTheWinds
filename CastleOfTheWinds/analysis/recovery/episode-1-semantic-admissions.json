@@ -1404,7 +1404,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "aead2fb16e0a355c3a0bb81a8727305ffddd0d3f0be405daafbd0ce0f92f7637",
+      "sha256": "bf8254687d8bb0ab4276375cc9910fa4e260fa163091dfc99c0e122a33f17f0a",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1733,7 +1733,7 @@
     },
     {
       "path": "Runtime/PlayerExpiryQueue.cs",
-      "sha256": "9118efb60c75c8ff49f06606e1800170f273ae764505e832b53aa32554b9b731",
+      "sha256": "60a17080abd4cdbe69b4307769209138e63ddb6157c1669c08d57ac9fdb48d45",
       "review": "reviewed",
       "notes": [
         "Reviewed native effect11 player-level callback integration; no captured-state or evidence admission.",

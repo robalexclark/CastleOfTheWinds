@@ -162,6 +162,16 @@ of 13 turns per spell including healing and the Ice Devil freeze at
 (16,54), 7 HP and 1 mana. CASTLE2 loaded the fresh-process resaves
 and confirmed 11 days remaining and one matching resistance counter.
 
+A third Acid or Fear cast previously failed when the second effect
+was pending. The spell menu and cast handler now check the entire
+resistance queue against both counters. On the prepared Level 23 import,
+CASTLE2 matched three Acid casts followed by two Fear casts. The last
+two casts also matched after restarting from the third. The original
+signed cost leaves 10 mana with a maximum of 9. Search advanced to
+tick 38275 with 16 HP. CASTLE2 loaded the C# save after Search and
+confirmed the active timer had fallen to 11 and all four queued effects
+retained their order. This covers a day boundary, not final expiration.
+
 On the prepared Level 23 import, moving east and searching four times
 reproduced a ranged Ice Devil hit outside the nearby-object check. Search
 continued to 39875 and 7 HP. CASTLE2 stopped at 39425 with 6 HP. The

@@ -4538,10 +4538,17 @@ public sealed class EpisodeTwoStartSession
                 creatureMoved = actorActive;
                 actorsAdvanced = true;
             }
-            // CASTLE2 resolves the Level 6 attack before day-boundary healing.
+            // Resolve attacks before day-boundary healing and resistance expiry.
+            bool resistance = SupportsDungeonResistance(data) && Word(data, 0x4f1e) != 0 && Word(data, 0x4f20) is 38 or 39;
+            bool levelSix = Word(data, 0x96) == 6 && data[0x4fce] == 0 &&
+                Word(data, 0x4dec) == 0 && Word(data, 0x4f1e) == 0;
             AdvanceCalendar(data, step, messages.Add, advanceDayList: advanceDayList,
-                advancePlayerExpiry: Word(data, 0x96) == 6 && data[0x4fce] == 0 &&
-                    Word(data, 0x4dec) == 0 && Word(data, 0x4f1e) == 0 ? _ => AdvanceActors() : null,
+                advancePlayerExpiry: resistance || levelSix ? days =>
+                {
+                    AdvanceActors();
+                    if (resistance && data[0x4fce] != 4)
+                        messages.AddRange(PlayerExpiryQueue.AdvanceEpisodeTwo(data, items, days, Carries(items, 9, 8)));
+                } : null,
                 advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items), advanceTimedEffects: advanceTimedEffects,
                 advanceYear: data[0x4fce] == 0 || data[0x4fce] == 1 && Word(data, 0x96) is 22 or 23 ? () => yearElapsed = true : null);
             if (!actorsAdvanced) AdvanceActors();
@@ -9207,12 +9214,6 @@ public sealed class EpisodeTwoStartSession
             if (index is not (0 or 1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or >= 18 and <= 24 or 25 or 26 or 27 or 28 or 29 or 30 or 31 or 32 or 33 or 34 or 35)) throw new NotSupportedException("This C2 spell cast effect is not recovered.");
             if (index is 10 or 17 && targetHandle is null || index is not (10 or 17) && targetHandle is not null)
                 throw new ArgumentException(index == 10 ? "Choose an unidentified carried item." : index == 17 ? "Choose a cursed carried item." : "This spell does not take an item target.");
-            if (index is >= 18 and <= 22)
-            {
-                byte[] player = world.Player.Data;
-                if (!ResistanceSpellStateSupported(player, index))
-                    throw new NotSupportedException("C2 resistance spell stacking and overlapping timers are not recovered.");
-            }
             RecoveredEpisodeTwoStartWorld stagedWorld = CloneWorld(world);
             byte[] data = stagedWorld.Player.Data;
             int spell = 0x558 + index * 12;
@@ -9292,6 +9293,8 @@ public sealed class EpisodeTwoStartSession
                 throw new NotSupportedException("C2 Levitation duration is outside the recovered range.");
 
             ItemStore items = new(stagedWorld, image);
+            if (index is >= 18 and <= 22 && !ResistanceSpellStateSupported(data, index, items))
+                throw new NotSupportedException("C2 resistance spell stacking and overlapping timers are not recovered.");
             if (index == 26)
             {
                 if (Word(data, 0x0096) > 2)
@@ -9615,7 +9618,7 @@ public sealed class EpisodeTwoStartSession
                     index is 23 or 24 && data[0x55C + index * 12] == 6 && Word(data, 0x55E + index * 12) == 50 ||
                     index == 8 && data[0x55C + index * 12] == 3 && Word(data, 0x55E + index * 12) == 300 ||
                     index is >= 18 and <= 22 && unchecked((sbyte)data[0x55C + index * 12]) == (index >= 21 ? -2 : 4) && Word(data, 0x55E + index * 12) == 50 &&
-                    ResistanceSpellStateSupported(data, index) ||
+                    ResistanceSpellStateSupported(data, index, snapshotItems) ||
                     index is 4 or 14 && unchecked((sbyte)data[0x55C + index * 12]) > 0 && Word(data, 0x55E + index * 12) == 50 ||
                     index == 25 && data[0x55C + index * 12] == 4 && Word(data, 0x55E + index * 12) == 50 ||
                     index == 26 && data[0x55C + index * 12] == 4 && Word(data, 0x55E + index * 12) == 50 &&
@@ -10657,19 +10660,27 @@ public sealed class EpisodeTwoStartSession
     static bool SupportsDungeonResistance(ReadOnlySpan<byte> data) =>
         (Word(data, 0x96), data[0x4fce]) is (13 or 15, 0) or (23, 1);
 
-    static bool ResistanceSpellStateSupported(ReadOnlySpan<byte> data, int index)
+    static bool ResistanceSpellStateSupported(byte[] data, int index, ItemStore items)
     {
         ushort current = Word(data, 0x4F1E), currentType = Word(data, 0x4F20);
         bool noResistanceCounters = Word(data, 0x4A1E) == 0 && Word(data, 0x4A20) == 0 &&
             Word(data, 0x4A22) == 0 && Word(data, 0x4A24) == 0 && Word(data, 0x4A26) == 0;
         if (current == 0 && Word(data, 0x4DEC) == 0 && noResistanceCounters) return true;
-        if (Word(data, 0x4DEC) != 0) return false;
-        if (index is 21 or 22 && currentType is 38 or 39 && current != 0 &&
-            SupportsDungeonResistance(data) &&
-            Word(data, 0x4f22) == ushort.MaxValue && Word(data, 0x4f24) == 0 && Word(data, 0x4f26) == 0 &&
+        if (index is 21 or 22 && currentType is 38 or 39 && current != 0 && SupportsDungeonResistance(data) &&
             Word(data, 0x4a1e) == 0 && Word(data, 0x4a20) == 0 && Word(data, 0x4a22) == 0)
-            return Word(data, 0x4a24) == (currentType == 38 ? 1 : 0) &&
-                Word(data, 0x4a26) == (currentType == 39 ? 1 : 0);
+        {
+            var (active, pending) = PlayerExpiryQueue.ReadEpisodeTwo(data, items);
+            int acid = 0, fear = 0;
+            foreach (var effect in pending.Prepend(active))
+            {
+                if (effect.Parameter != ushort.MaxValue || effect.Arg0 != 0 || effect.Arg1 != 0) return false;
+                if (effect.Type == 38) acid++;
+                else if (effect.Type == 39) fear++;
+                else return false;
+            }
+            return Word(data, 0x4a24) == acid && Word(data, 0x4a26) == fear;
+        }
+        if (Word(data, 0x4DEC) != 0) return false;
         bool onlyFireCounter = Word(data, 0x4A1E) == 1 && Word(data, 0x4A20) == 0 &&
             Word(data, 0x4A22) == 0 && Word(data, 0x4A24) == 0 && Word(data, 0x4A26) == 0;
         bool matchingCurrent = index == 18 && current != 0 && currentType == 35 && onlyFireCounter;

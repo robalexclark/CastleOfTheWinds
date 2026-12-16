@@ -703,21 +703,40 @@ def check_import_resistance(base, other, saved):
         compare(base, game, other, restored)
         check_native_floor(request(other, restored + '/save', binary_response=True), f'--check-import-walk23-{first}-save')
 
-        for second in (21, 22):
-            native = check_native_floor(saved, f'--check-import-resist23-{first}-{second}')
-            game = '/api/2/games/' + request(base, '/api/2/games/load', saved, 'application/octet-stream')['id']
-            for count, (spell, turn) in enumerate(zip((first, second), native['combat'], strict=True), 1):
-                result = request(base, game + '/spells/cast', {'index': spell})
-                effect = 'Acid' if spell == 21 else 'Fear'
-                assert result['messages'] == [f'You feel more resistant to {effect}!']
-                assert result['state']['mana'] == 2 * count
-                assert_matches_native(base, game, result['state'], turn, 37425 + 50 * count, health=15)
-            stream = request(base, game + '/save', binary_response=True)
-            restored = '/api/2/games/' + request(other, '/api/2/games/load', stream, 'application/octet-stream')['id']
+    pairs = {f'{a}-{b}': (a, b) for a in (21, 22) for b in (21, 22)}
+    for case, spells in {'many': (21, 21, 21, 22, 22), **pairs}.items():
+        native = check_native_floor(saved, f'--check-import-resist23-{case}')
+        game = '/api/2/games/' + request(base, '/api/2/games/load', saved, 'application/octet-stream')['id']
+        for count, (spell, turn) in enumerate(zip(spells, native['combat'], strict=True), 1):
+            if count == 4:
+                checkpoint = request(base, game + '/save', binary_response=True)
+                resumed = '/api/2/games/' + request(other, '/api/2/games/load', checkpoint, 'application/octet-stream')['id']
+                compare(base, game, other, resumed)
+            if count >= 4:
+                assert any(entry['index'] == spell and entry['canCast']
+                           for entry in request(other, resumed)['state']['spells'])
+                continued = request(other, resumed + '/spells/cast', {'index': spell})
+                assert_matches_native(other, resumed, continued['state'], turn, 37425 + 50 * count, health=15)
+            result = request(base, game + '/spells/cast', {'index': spell})
+            effect = 'Acid' if spell == 21 else 'Fear'
+            assert result['messages'] == [f'You feel more resistant to {effect}!']
+            assert result['state']['mana'] == 2 * count
+            assert_matches_native(base, game, result['state'], turn, 37425 + 50 * count, health=15)
+        stream = request(base, game + '/save', binary_response=True)
+        restored = '/api/2/games/' + request(other, '/api/2/games/load', stream, 'application/octet-stream')['id']
+        compare(base, game, other, restored)
+        resaved = request(other, restored + '/save', binary_response=True)
+        for stream_to_check in (stream, resaved):
+            check_native_floor(stream_to_check, f'--check-import-resist23-{case}-save')
+        if case == 'many':
+            turn = check_native_floor(saved, '--check-import-resist23-search')['combat'][-1]
+            for host, session in ((base, game), (other, restored)):
+                result = request(host, session + '/move', {'action': 42})
+                assert not result['message']
+                assert_matches_native(host, session, result['state'], turn, 38275, health=16)
             compare(base, game, other, restored)
-            resaved = request(other, restored + '/save', binary_response=True)
-            for stream_to_check in (stream, resaved):
-                check_native_floor(stream_to_check, f'--check-import-resist23-{first}-{second}-save')
+            check_native_floor(request(other, restored + '/save', binary_response=True),
+                               '--check-import-resist23-search-save')
 
 
 def check_east_search(base, saved):

@@ -20,7 +20,9 @@ internal static class PlayerExpiryQueue
         if (!canPauseExperience && awards != 0 && !ExperienceRules.CanAwardNextLevelsWithoutSpellChoice(data, awards))
             throw new NotSupportedException("Native1080:0b69 experience requires its owning player-expiry continuation."); // recovery-guard: e1-effect-103
     }
-    internal static void RequireSupportedEpisodeTwo(byte[] data, ItemStore items) => _ = Read(data, items, 0x4f1e, 0x4dec, episodeTwo: true);
+    internal static (TimedEffect Current, List<TimedEffect> Pending) ReadEpisodeTwo(byte[] data, ItemStore items) =>
+        Read(data, items, 0x4f1e, 0x4dec, episodeTwo: true);
+    internal static void RequireSupportedEpisodeTwo(byte[] data, ItemStore items) => _ = ReadEpisodeTwo(data, items);
     static (TimedEffect Current, List<TimedEffect> Pending) Read(byte[] data, ItemStore items) => Read(data, items, 0x4e1e, 0x4ce6);
     static (TimedEffect Current, List<TimedEffect> Pending) Read(byte[] data, ItemStore items, int currentOffset, int pendingOffset, bool episodeTwo = false)
     {
@@ -428,7 +430,7 @@ internal static class PlayerExpiryQueue
 
     internal static string[] AdvanceEpisodeTwo(byte[] data, ItemStore items, ushort elapsed, bool runeBlockedByHelm = false)
     {
-        var (current, pending) = Read(data, items, 0x4f1e, 0x4dec, episodeTwo: true);
+        var (current, pending) = ReadEpisodeTwo(data, items);
         static bool Recovered(TimedEffect effect) => effect.Arg0 == 0 && effect.Arg1 == 0 &&
             (effect.Type == 3 && effect.Parameter == 0xfffa ||
              effect.Type is >= 35 and <= 45 && effect.Parameter is 0xffff or 0xfffe or 1 ||
