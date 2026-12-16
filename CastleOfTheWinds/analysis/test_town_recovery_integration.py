@@ -24,7 +24,7 @@ def actual(name, **namespace):
         namespace.setdefault('avoid_hrungnir_stair_companion',lambda prefix,state:state)
         namespace.setdefault('recover_before_hrungnir_locally',lambda prefix,state:state)
         namespace.setdefault('recover_safely',lambda prefix,state:state)
-        namespace.setdefault('walk_to_final_floor_safe_recovery',lambda *a:None)
+        namespace.setdefault('walk_to_final_floor_safe_recovery',lambda *a,**k:None)
         namespace.setdefault('training_actor_state',lambda *a:(None,None,None))
         namespace.setdefault('eligible_training_actor_profiles',lambda *a:[])
     if name=='finish_public_part_one':
@@ -3468,6 +3468,26 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             ranged_actor_can_interrupt_rest=lambda *a:False,cast_phase_door=phase)
         result=retreat('/api/games/test',player)
         self.assertEqual((result['area'],result['mana'],len(calls)),(19,17,3))
+
+    def test_level19_stair_arrival_walks_to_cover_before_spending_mana(self):
+        player=dict(area=20,x=0,y=0,health=36,maximumHealth=36,mana=9,maximumMana=21,
+                    deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1)])
+        arrival=dict(player,area=19,x=14,y=35)
+        cover=dict(arrival,x=15,y=36)
+        def read(path,body=None,**kwargs):
+            if path.endswith('/scene'):return dict(scene=dict(width=1,height=1,cells=[dict(terrain=18)]))
+            self.assertEqual(body,dict(action=9))
+            return arrival
+        def walk(prefix,state,*,steps):
+            self.assertEqual(steps,1)
+            self.assertEqual(state,arrival)
+            return cover
+        retreat=actual('retreat_final_floor_for_recovery',request=read,route_to=lambda *a,**k:[],
+            actor_within=lambda prefix,state,distance:state==arrival and distance>=4,
+            ranged_actor_can_interrupt_rest=lambda *a:False,walk_to_final_floor_safe_recovery=walk,
+            cast_phase_door=lambda *a:self.fail('Spent mana with cover one step away'),
+            rest_for_mana=lambda prefix:dict(cover,mana=21))
+        self.assertEqual(retreat('/api/games/test',player),dict(cover,mana=21))
 
     def test_final_floor_level19_recovery_prioritizes_mana_when_health_is_safe(self):
         player=dict(area=20,x=0,y=0,health=35,maximumHealth=36,mana=7,maximumMana=21,

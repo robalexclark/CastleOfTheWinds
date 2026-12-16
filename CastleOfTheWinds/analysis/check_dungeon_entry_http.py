@@ -3076,10 +3076,11 @@ def avoid_hrungnir_stair_companion(prefix,state):
                                 (escaped['x'],escaped['y'])!=origin):return escaped
     return None
 
-def walk_to_final_floor_safe_recovery(prefix,state):
+def walk_to_final_floor_safe_recovery(prefix,state,*,steps=32):
     # A partial walk has already advanced the game. Reassess threats from its last move.
     moved=None
-    for _ in range(32):
+    level=state['area']
+    for _ in range(steps):
         if not actor_within(prefix,state,4) and not ranged_actor_can_interrupt_rest(prefix,state):return state
         if actor_within(prefix,state,1):return moved
         scene=request(prefix+'/scene')['scene'];width,height=scene['width'],scene['height']
@@ -3108,7 +3109,7 @@ def walk_to_final_floor_safe_recovery(prefix,state):
             return moved
         health=state['health'];state=request(prefix+'/move',{'action':path[0]},withdrawal=True)
         moved=state
-        if state['deathReason'] or state['area']!=20:return state
+        if state['deathReason'] or state['area']!=level:return state
         if state['health']<health:return moved
     return moved
 
@@ -3373,6 +3374,13 @@ def retreat_final_floor_for_recovery(prefix,state,require_safe=False):
     else:return None
     state=request(prefix+'/move',{'action':9},withdrawal=True)
     if state['deathReason'] or state['area']!=19:return state
+    # Recheck the landing after one step before spending mana on Phase Door.
+    if (state['health']==state['maximumHealth'] and not final_floor_resources_ready(state) and
+            actor_within(prefix,state,4) and not actor_within(prefix,state,1)):
+        walked=walk_to_final_floor_safe_recovery(prefix,state,steps=1)
+        if walked is not None:
+            state=walked
+            if state['deathReason'] or state['area']!=19:return state
     recovery_escapes=0
     for _ in range(32):
         if final_floor_resources_ready(state):return state
