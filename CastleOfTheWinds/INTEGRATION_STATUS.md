@@ -50,7 +50,17 @@ Episode II debits DS:4d68. The bank-only payment regression uses synthetic
 funds separately from gameplay. Packaged Firefox checked the 440-copper
 Potion of Levitation, balances and full list across a process restart.
 
-Transactions, the two outlying merchants, deeper floors,
+Purchases transfer stock into the bag and teach item knowledge. In a
+House of Magic diagnostic with a synthetic 500 copper balance, CASTLE2
+component calls under Unicorn removed the potion and appended it to
+the bag (10:06d2 and 10:0162), debited 440 (8:1768), identified it
+(10:196c) and advanced the clock from 176 to 276 (8:10b6 and 8:0bb6).
+This exercised individual routines outside the original shop UI.
+VerifyMarketPurchase checks the resulting balance of 60, remaining
+14 offers, bag, knowledge, time, stale offer rejection, cold reload
+and entry through the north gate.
+
+Sales, the two outlying merchants, deeper floors,
 imports and original-game reload of these managed saves remain open.
 
 ## Episode II town signs and north gate

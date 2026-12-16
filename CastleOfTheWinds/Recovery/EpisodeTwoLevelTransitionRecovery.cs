@@ -275,35 +275,38 @@ public static class EpisodeTwoLevelTransitionRecovery
     static ushort FreshObjectHandle(RecoveredEpisodeTwoStartWorld world, int index)
     {
         var player = world.Player;
-        int handle = player.PlayerHandle + (8 + index - 1) * 2;
-        if (index > 33 && player.Items.Count > 8)
-            foreach (ushort item in player.Items.Keys.Order())
-                if (item >= player.PlayerHandle + (8 + 33) * 2 && item <= handle) handle += 2;
+        int handle = player.PlayerHandle + (index - 1) * 2;
+        foreach (ushort item in player.Items.Keys.Order())
+            if (item <= handle) handle += 2;
         return checked((ushort)handle);
     }
 
     static bool FreshInventory(RecoveredEpisodeTwoStartWorld world)
     {
         var player = world.Player;
-        if (player.Items.Count == 8)
-            return !Enumerable.Range(0, 12).Any(i => ItemStore.Read32(player.Data, 0x42a + i * 14 + 10) != 0);
+        if (!Enumerable.Range(0, 12).Any(i => ItemStore.Read32(player.Data, 0x42a + i * 14 + 10) != 0))
+            return player.Items.Count == 8;
         var remaining = player.Items.Keys.ToHashSet();
         byte[] Take(ushort handle)
         {
-            if (handle < player.PlayerHandle + (8 + 33) * 2 || !remaining.Remove(handle))
+            if (!remaining.Remove(handle))
                 throw new InvalidDataException("Invalid Episode Two merchant ownership.");
             return player.Items[handle];
         }
+        void Visit(ushort root)
+        {
+            var owned = new HashSet<ushort>();
+            InventoryStorage.Encode(root, h => owned.Add(h) ? Take(h) : player.Items[h]);
+        }
+        Visit(player.PlayerHandle);
         for (int i = 0; i < 12; i++)
         {
             int descriptor = 0x42a + i * 14;
             ushort title = Word(player.Data, descriptor + 10), stock = Word(player.Data, descriptor + 12);
             if (title != 0 && Array.IndexOf(Take(title), (byte)0) < 0) return false;
-            if (stock == 0) continue;
-            var owned = new HashSet<ushort>();
-            InventoryStorage.Encode(stock, h => owned.Add(h) ? Take(h) : player.Items[h]);
+            if (stock != 0) Visit(stock);
         }
-        return remaining.SetEquals(Enumerable.Range(0, 8).Select(i => (ushort)(player.PlayerHandle + 2 * i)));
+        return remaining.Count == 0;
     }
 
     public static void RequireFreshConnectorSource(NeImage image, RecoveredEpisodeTwoStartWorld world)
@@ -319,7 +322,7 @@ public static class EpisodeTwoLevelTransitionRecovery
 
         foreach (SceneObject item in start.Objects)
         {
-            ushort handle = checked((ushort)(world.Player.PlayerHandle + (8 + item.Index - 1) * 2));
+            ushort handle = FreshObjectHandle(world, item.Index);
             if (!world.MapObjects.TryGetValue(item.Index, out byte[]? state) || !state.AsSpan().SequenceEqual(item.State.ToArray()) ||
                 !world.ObjectHandles.TryGetValue(item.Index, out ushort actualHandle) || actualHandle != handle ||
                 Word(data, 0x4A66 + item.Index * 2) != handle)

@@ -64,7 +64,10 @@ function showState(){
   `Carrying ${state.merchant.carried.toLocaleString()} with ${state.merchant.bank.toLocaleString()} in the bank.`:'';
  document.getElementById('market-stock').replaceChildren(...(state.merchant?.stock||[]).map(item=>{
   const row=document.createElement('li'),price=document.createElement('strong');
-  price.textContent=item.price.toLocaleString();row.append(item.name+' ',price);return row;
+  const buy=document.createElement('button');buy.type='button';buy.className='market-buy';buy.textContent='Buy';
+  buy.setAttribute('aria-label',`Buy ${item.name} for ${item.price} copper`);
+  buy.addEventListener('click',()=>buyItem(item));
+  price.textContent=item.price.toLocaleString();row.append(item.name+' ',price,buy);return row;
  }));
  canvas.style.cursor=state.targeting?'crosshair':'';
  canvas.setAttribute('aria-label',state.targeting==='light'?'Choose a map tile for the Light spell.':state.targeting==='magic-arrow'?'Choose a Magic Arrow target.':state.targeting==='cold-ball'?'Choose the captured Huge Ogre target for Cold Ball.':state.targeting==='sleep-monster'?'Choose the captured Huge Ogre target for Sleep Monster.':state.targeting==='slow-monster'?'Choose the captured Huge Ogre target for Slow Monster.':state.targeting==='haste-monster'?'Choose the captured Huge Ogre target for Haste Monster.':state.targeting==='teleport-away'?'Choose the captured Huge Ogre target for Teleport Away.':state.targeting==='clone-monster'?'Choose the captured Huge Ogre target for Clone Monster.':state.targeting==='fireball'?'Choose the captured Huge Ogre target for Fireball.':state.targeting==='ball-lightning'?'Choose the captured Huge Ogre target for Ball Lightning.':state.targeting==='cold-bolt'?'Choose a Cold Bolt target; only the captured Huge Ogre route is connected.':state.targeting==='fire-bolt'?'Choose a Fire Bolt target; only the captured Huge Ogre route is connected.':state.targeting==='lightning-bolt'?'Choose a Lightning Bolt target; only the captured Huge Ogre route is connected.':state.targeting==='clairvoyance-spell'?'Choose a map tile for the Clairvoyance spell.':state.targeting?'Choose a map tile for the pending Clairvoyance effect.':'Episode II map. Arrow keys move, S searches, less than climbs up and greater than climbs down.');
@@ -99,7 +102,7 @@ function setBusy(value){
  cancelTargetButton.disabled=value||choosingLevelUp||!state?.targeting;
  getItemsButton.disabled=value||choosingLevelUp||!id||!!state?.story||!!state?.deathReason||!!state?.targeting;
  takeFreeHandButton.disabled=value||choosingLevelUp||!id||!!state?.story||!!state?.deathReason||!!state?.targeting;
- document.querySelectorAll('.use-item').forEach(button=>button.disabled=value||choosingLevelUp||!!state?.story||!!state?.deathReason||!!state?.targeting);
+ document.querySelectorAll('.use-item,.market-buy').forEach(button=>button.disabled=value||choosingLevelUp||!!state?.story||!!state?.deathReason||!!state?.targeting);
  document.querySelectorAll('.equipment-action').forEach(button=>button.disabled=value||choosingLevelUp||!!state?.story||!!state?.deathReason||!!state?.targeting);
  document.querySelectorAll('.cast-spell').forEach(button=>button.disabled=value||choosingLevelUp||!!state?.story||!!state?.deathReason||!!state?.targeting);
  document.querySelectorAll('.level-up-choice').forEach(button=>button.disabled=value);
@@ -222,6 +225,18 @@ async function takeToFreeHand(){
  finally{setBusy(false);if(state?.story)document.getElementById('continue-story').focus();else canvas.focus();}
 }
 
+async function buyItem(item){
+ if(!id||busy||!state?.merchant)return;
+ document.getElementById('purchase-text').textContent=`Buy ${item.name} for ${item.price.toLocaleString()} copper?`;
+ if(!await confirmDialog(document.getElementById('purchase-confirmation')))return;
+ setBusy(true);
+ try{
+  const result=await request(`${api}/${id}/merchant/buy`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({handle:item.handle})});
+  state=result.state;showState();message.textContent=result.messages.join('\n');
+ }catch(error){message.textContent=error.message;}
+ finally{setBusy(false);canvas.focus();}
+}
+
 async function useItem(handle){
  if(!id||busy||game.hidden||state?.deathReason||state?.targeting)return;setBusy(true);
  try{
@@ -248,18 +263,18 @@ async function changeEquipment(action,value,targetSlot){
  finally{setBusy(false);canvas.focus();}
 }
 
-function confirmOverdraw(){
+function confirmDialog(dialog){
  return new Promise(resolve=>{
-  overdrawDialog.returnValue='';
-  overdrawDialog.addEventListener('close',()=>resolve(overdrawDialog.returnValue==='yes'),{once:true});
-  overdrawDialog.showModal();
+  dialog.returnValue='';
+  dialog.addEventListener('close',()=>resolve(dialog.returnValue==='yes'),{once:true});
+  dialog.showModal();
  });
 }
 
 async function castSpell(index,handle=null){
  if(!id||busy||game.hidden||state?.deathReason||state?.targeting)return;
  const spell=state.spells.find(item=>item.index===index),overdraw=spell&&state.mana<spell.manaCost;
- if(overdraw&&!await confirmOverdraw())return;
+ if(overdraw&&!await confirmDialog(overdrawDialog))return;
  setBusy(true);
  try{
   const choice={index,continueOverdraw:!!overdraw};if(handle!==null)choice.handle=handle;

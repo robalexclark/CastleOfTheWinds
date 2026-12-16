@@ -8111,6 +8111,38 @@ public sealed class EpisodeTwoStartSession
         return new(ReadState(), messages.ToArray());
     }
 
+    public EpisodeTwoPickupResult Buy(ushort handle)
+    {
+        lock (gate)
+        {
+            RequireNoPendingLevelUpChoice();
+            RequireNoGlobParalysisAction(world.Player.Data);
+            var current = ReadState();
+            if (current.Story != null || current.Targeting != null || current.DeathReason != null || current.Merchant is not { } shop)
+                throw new ArgumentException("Visit a merchant before buying.");
+            var offer = shop.Stock.SingleOrDefault(item => item.Handle == handle)
+                ?? throw new ArgumentException("That item is no longer for sale.");
+            if ((ulong)shop.Carried + shop.Bank < offer.Price)
+                return new(current, ["You cannot afford that item."]);
+
+            var staged = CloneWorld(world);
+            var items = new ItemStore(staged, image);
+            byte[] data = staged.Player.Data;
+            ushort bag = items.PlayerSlot(13);
+            if (bag == 0) return new(current, ["You have no bag."]);
+            items.Remove(Word(data, 0x42a + shop.Type * 14 + 12), handle);
+            if (!items.Append(bag, handle))
+                return new(current, ["That item will not fit in your bag."]);
+            if (offer.Price != 0 && !items.Pay(offer.Price))
+                return new(current, ["You cannot afford that item."]);
+            EpisodeTwoItemKnowledgeRules.Apply(2, data, items.Record(handle));
+            ushort elapsed = ActionCostRules.ScaleRatio(100, Word(data, 0x4e1c), Word(data, 0x4e1a));
+            AdvanceCalendar(data, elapsed);
+            world = CommitItemStore(staged, items);
+            return new(ReadState(), [$"Purchased {offer.Name} for {offer.Price} copper."]);
+        }
+    }
+
     public EpisodeTwoItemUseResult Use(ushort handle)
     {
         lock (gate)

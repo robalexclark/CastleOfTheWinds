@@ -934,7 +934,7 @@
     },
     {
       "path": "Program.cs",
-      "sha256": "c79bda1fffc8c776fd4dc012f1bd86bf06c2d51ac060b2c783e9d4c9dba3aef6",
+      "sha256": "e9a25364252c4eaed5bf565181fce93d0d93ce160eb395c5f2e74ef564adf456",
       "review": "reviewed",
       "notes": "E1 HTTP endpoints dispatch session commands; new/load RNG seed samples configured clock, no seed equality admission. Development step/export routes are preprocessor excluded from distribution. Reviewed native0ba6 live option/view/RNG inheritance and138a..139b forced-disk reconstruction; session GUID identifies current host, not captured gameplay. Fresh loads retain defaults; no hash/seed/position admission. Validation pending. Public original-stair translation and operation-specific preflight reviewed; unknown-host/cache guards remain. No seed, hash, position, move-count or fixture admission. Reviewed request-scoped rest interruption and deferred input; request identity is session coordination, not gameplay-state admission."
     },
@@ -988,7 +988,7 @@
     },
     {
       "path": "Recovery/EpisodeTwoLevelTransitionRecovery.cs",
-      "sha256": "54096d8c45b177df0f7b14cb400e5a389e6f66fb1ed1466ad0e8093a1763bb3d",
+      "sha256": "6fe622c261260b8f2824ce2f640906c91d1ca692d4304256619379a88e1246b3",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1404,7 +1404,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "abb825ae887bda4e11f5c591f52f98de77c3e6325ec5172fdd8a6cc203b6d1f1",
+      "sha256": "5e9ab515e2532eff06dc3ee9c23e1b8baa29e04d5176f340e0e1b6a2abbed849",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1873,13 +1873,13 @@
     },
     {
       "path": "wwwroot/episode-two.html",
-      "sha256": "dbe843e40918dee3fa497f6f2b57e2706dbf602c5956fb3560648c24a6860ad8",
+      "sha256": "2f2b2a0bad801fa4cf5711315593399c7a936e4665b51ea5c7ff676dbce2c638",
       "review": "excluded",
       "notes": "Reviewed fatal scalar attribute4..7 merchant owner transition; prepared original-command comparisons pass and operation guards remain. Reviewed fatal world32/world106 and timed32 phase2 transition integration; strict prepared native comparisons pass and existing guards remain. Episode II-only entry/caller path, outside Episode I semantic scope."
     },
     {
       "path": "wwwroot/episode-two.js",
-      "sha256": "f69bc2c92be1ead89208af5aa7a41029107efb78bffe474f456c6eefedc86fcd",
+      "sha256": "9f2496e2e5ec56ed793b336cf451296db2b36cf5ba68d102d0ba947b5498a22f",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

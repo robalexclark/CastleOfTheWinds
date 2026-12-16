@@ -81,7 +81,7 @@ def check_market(browser, save):
 
     def stock():
         return browser.script("""return [document.querySelector('#market-title').textContent,
-            Array.from(document.querySelectorAll('#market-stock li'), e=>e.textContent),
+            Array.from(document.querySelectorAll('#market-stock li'), e=>e.firstChild.textContent+e.querySelector('strong').textContent),
             document.querySelector('#market').hidden,document.querySelector('#position').textContent,
             document.querySelector('#market-funds').textContent]""")
 
@@ -101,6 +101,15 @@ def check_market(browser, save):
         assert funds == 'Carrying 0 with 0 in the bank.'
         assert title == "Steinthor Thorlaksson's House of Magic" and not hidden
         assert position == 'Column 33, row 21' and len(names) == 15 and names[0] == 'Potion of Levitation 440'
+        original = stock()
+        click('#market-stock li:first-child .market-buy')
+        click('#purchase-confirmation [value=no]')
+        assert stock() == original
+        click('#market-stock li:first-child .market-buy')
+        click('#purchase-confirmation [value=yes]')
+        wait_for(lambda: ready() and browser.script("return document.querySelector('#message').textContent") ==
+                 'You cannot afford that item.', 'Reject unaffordable purchase')
+        assert stock() == original
         previous = set(browser.directory.glob('*.sav'))
         click('#save-character')
         browser.download(previous).rename(save)
@@ -116,6 +125,24 @@ def check_market(browser, save):
         click('[data-action="1"]')
         wait_for(ready, 'Revisit market')
         assert stock() == restored
+
+        # Separate synthetic balance fixture. The original download remains untouched.
+        funded = save.with_name('funded.sav')
+        data = bytearray(save.read_bytes())
+        bank = int.from_bytes(data[12:14], 'little') + 25
+        data[bank:bank+4] = (500).to_bytes(4, 'little')
+        funded.write_bytes(data)
+        click('#new-character')
+        browser.command('WebDriver:ElementSendKeys', {
+            'id': browser.element('css selector', '#load-save'), 'text': str(funded)})
+        click('#load-character')
+        wait_for(lambda: ready() and '500 in the bank' in stock()[4], 'Load funded purchase fixture')
+        click('#market-stock li:first-child .market-buy')
+        click('#purchase-confirmation [value=yes]')
+        wait_for(lambda: ready() and '60 in the bank' in stock()[4], 'Pay for potion')
+        assert len(stock()[1]) == 14
+        assert 'Potion of Levitation' in browser.script("return document.querySelector('#bag').textContent")
+        return restored
     return stock()
 
 

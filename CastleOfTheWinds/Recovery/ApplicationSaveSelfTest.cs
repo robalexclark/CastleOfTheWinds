@@ -546,12 +546,38 @@ public static class ApplicationSaveSelfTest
         Console.WriteLine("PASS public-session target Save As preserves ownership and native header words; fresh-session load retains the paid target without serializing unsaved032e or casting again.");
     }
 
+    static void VerifyMarketPurchase(NeImage image)
+    {
+        var game = new EpisodeTwoStartSession(image, new byte[] { 60, 60, 60, 50 });
+        foreach (char step in "3333311") game.Move((ushort)(step - '0'));
+        var offer = game.Snapshot().Merchant!.Stock[0];
+        byte[] before = game.EncodeApplicationSave();
+        game.Buy(offer.Handle);
+        if (!game.EncodeApplicationSave().AsSpan().SequenceEqual(before))
+            throw new InvalidDataException("Unaffordable purchase changed the town save.");
+
+        // Isolated CASTLE2 component replay with 500 copper in the bank.
+        ItemStore.Put32(game.World.Player.Data, 0x4d68, 500);
+        var result = game.Buy(offer.Handle).State;
+        if (offer.Price != 440 || result.Clock != 276 || result.Merchant is not { Bank: 60, Stock.Length: 14 } ||
+            !result.Bag.Any(item => item.Handle == offer.Handle) || !EpisodeTwoItemKnowledgeRules.IsKnown(game.World.Player.Data, 1, 1))
+            throw new InvalidDataException("House of Magic purchase differs from native payment, transfer or time.");
+        try { game.Buy(offer.Handle); throw new InvalidDataException("A sold item was purchased twice."); }
+        catch (ArgumentException) { }
+        var loaded = new EpisodeTwoStartSession(image, EpisodeTwoApplicationSaveRecovery.CreateCold(image, game.EncodeApplicationSave()));
+        if (loaded.Snapshot().Merchant is not { Bank: 60, Stock.Length: 14 } || !loaded.Snapshot().Bag.Any(i => i.Name == offer.Name))
+            throw new InvalidDataException("House of Magic purchase lost after restart.");
+        foreach (char step in "55777771111111877888881111111111") loaded.Move((ushort)(step - '0'));
+        if (loaded.Snapshot().Level != 1) throw new InvalidDataException("Bought item blocked north gate.");
+    }
+
     static void VerifyMerchant(NeImage episodeTwo, int shop, uint random, string expected)
     {
         var market = EpisodeTwoStartWorldRecovery.Create(episodeTwo, new byte[] { 60, 60, 60, 50 });
         var store = new ItemStore(market, episodeTwo);
         if (shop == 4)
         {
+            VerifyMarketPurchase(episodeTwo);
             // Synthetic bank-only payment. Keep the campaign fixture untouched.
             var balances = market.Player.Data.ToArray();
             ItemStore.Put32(balances, 0x4d68, 440);
