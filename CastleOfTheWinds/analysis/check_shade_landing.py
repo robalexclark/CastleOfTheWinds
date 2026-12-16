@@ -50,6 +50,14 @@ def check_fall_four():
         stop_server(process)
 
 
+def check_day_six():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-day6.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == '024935d2d2216f12f15563aa79b6c4109bfa3b6f8bc83f53fedfbcdbdcdb2c06'
+    turns = check_native_floor(saved, '--check-shade-day6')['turns']
+    assert turns[0]['messages'] == ['You hear somebody screaming for help!']
+    replay_turns(saved, turns, clock="2026-10-23T10:20:30+00:00")
+
+
 def check_render_five():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-render5.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == '5a442dc4934defc9ff320925653880ff8a658f718c9c23327114e33455641805'
@@ -1750,6 +1758,7 @@ def check():
 
 if __name__ == '__main__':
     check_fall_four()
+    check_day_six()
     check_render_five()
     check_six()
     check_seven()

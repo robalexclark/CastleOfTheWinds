@@ -4,6 +4,20 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 6 day change after the trapdoor
+
+From the live Firefox landing at (25,3), 18 moves lead to (29,21)
+at tick 3576 (`shade-day6.sav.gz`). Moving south previously returned
+HTTP 409 because resistance processing omitted the dungeon day event.
+The movement now runs both callbacks. The last west step also reached
+an awake bat's exact deadline, when the bat still waits.
+
+The 15 actions through descent match CASTLE2 including the cry for help,
+maps and RNG. The fixed clock lands at (18,1) on Level 7 at tick 3951.
+The self-contained Linux x64 build separately reached (20,53) at the
+same tick under live time in Firefox and reopened the download in a
+fresh process. Both checks start from a checkpoint.
+
 ## Episode II Level 4 trapdoor and subsequent descent
 
 The Level 3 Resist Acid download continued northeast and down on the
