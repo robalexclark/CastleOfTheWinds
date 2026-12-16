@@ -13,7 +13,12 @@ calendar change during combat. The 35 actions from `shade-bear7.sav.gz`
 match CASTLE2 through death at tick 5076, including the hit at tick
 4826. The Linux x64 Firefox package separately saved and reopened
 the preceding turn at (6,43), tick 5026, with 1 HP. This is a
-checkpoint regression. The other stair route still needs investigation.
+checkpoint regression. The alternate route from the same save matches CASTLE2 for 68 actions
+through Level 8. The gas trap slows movement to 37 ticks, the empty room
+reveals on entry and Search finds a secret door as Resist Acid expires.
+The Linux x64 Firefox build reached Level 8 at (39,19), tick 7034,
+with 11 HP. Reopening the download and moving north took 37 ticks.
+The next north step still returned HTTP 409.
 
 ## Episode II Level 6 day change after the trapdoor
 
