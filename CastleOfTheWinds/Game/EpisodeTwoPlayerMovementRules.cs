@@ -85,6 +85,10 @@ public static class EpisodeTwoPlayerMovementRules
         return true;
     }
 
+    internal static ushort TownSignTextId(byte tile, byte index, IReadOnlyDictionary<byte, byte[]>? objects) =>
+        tile is 0x56 or 0x5c && index != 0 && objects is not null && objects.TryGetValue(index, out var sign) &&
+        sign is [0, 0, 0, 0, 0, 0x4c, _, _] ? Word(sign, 6) : (ushort)0;
+
     public static bool Move(Span<byte> data, ReadOnlySpan<byte> tileDefinitions, ushort action, bool allowKeepStory,
         bool allowConnector = false, bool allowLevelOne = false, bool allowLevelTwoConnector = false,
         bool allowLevelTwoMovement = false, bool allowImportedPartOne = false, bool allowReturnedDescent = false,
@@ -93,7 +97,8 @@ public static class EpisodeTwoPlayerMovementRules
         bool allowReturnedLevelTwoReentry = false, bool allowReturnedLevelTwoArchwayEntry = false,
         bool allowKnownDayEffectTick = false, Action<string>? dayEffectExpired = null,
         bool runeBlockedByHelm = false, bool allowLevelTwoShadeStory = false,
-        Action<ushort>? advancePlayerExpiry = null, Action? beforePlayerPositionUpdate = null)
+        Action<ushort>? advancePlayerExpiry = null, Action? beforePlayerPositionUpdate = null,
+        IReadOnlyDictionary<byte, byte[]>? mapObjects = null)
     {
         if (data.Length < 0x5000 || tileDefinitions.Length < 256) throw new ArgumentException("Expected a C2 level-zero world and all tile definitions.");
         if (action is < 1 or > 8) throw new ArgumentOutOfRangeException(nameof(action));
@@ -234,7 +239,8 @@ public static class EpisodeTwoPlayerMovementRules
             (origin.X >= 11 ? originTile == 1 && data[originCell + 1] is 0 or 2 && data[originCell + 2] == 0 :
                 originTile == 0x0b && data[originCell + 1] is 0x26 or 0x2c or 0x2d &&
                 data[originCell + 2] == 0);
-        if (!levelOneStart && !returnedDescentStart && !repeatedReturnApproach && !coldConnectorStep && !repeatedDescentEntry && !levelTwoStart && !levelTwoArchway && !levelTwoReturnEntry && !levelTwoReturnExitStep && !levelTwoCorridor && !levelTwoImportedSouth && !levelTwoImportedOgreRoomEntry && !levelTwoImportedOgreRoomSouth &&
+        bool TownSign(byte tileId, byte index) => levelZero && TownSignTextId(tileId, index, mapObjects) != 0;
+        if (!TownSign(originTile, data[originCell + 2]) && !levelOneStart && !returnedDescentStart && !repeatedReturnApproach && !coldConnectorStep && !repeatedDescentEntry && !levelTwoStart && !levelTwoArchway && !levelTwoReturnEntry && !levelTwoReturnExitStep && !levelTwoCorridor && !levelTwoImportedSouth && !levelTwoImportedOgreRoomEntry && !levelTwoImportedOgreRoomSouth &&
             !levelTwoHallway && !levelTwoEastRoom && !levelTwoEastRoomWestStart && !levelTwoEastRoomWestDue &&
             !levelTwoEastRoomWestWait && !levelTwoEastRoomWestPursuit && !levelTwoEastRoomSouth && !levelTwoEastRoomEast &&
             !levelTwoEastRoomNorthStart && !levelTwoEastRoomNorthWait && !levelTwoEastRoomNorthDue && !levelTwoEastRoomNorthWallStop &&
@@ -296,10 +302,7 @@ public static class EpisodeTwoPlayerMovementRules
         bool keepStory = allowKeepStory && action == 8 && origin.X == 28 && origin.Y == 23 &&
             destination.Value.X == 27 && destination.Value.Y == 22 && tile == 0x6c && flags == 7 && objectIndex == 31;
         bool connector = allowConnector && destination.Value.X == 20 && destination.Value.Y == 0 && tile == 0x8c && flags == 7 &&
-            (action == 1 && origin.X == 20 && origin.Y == 1 &&
-                (objectIndex == 29 || data[0x4FCE] == 1 && objectIndex == 62) ||
-             data[0x4FCE] == 1 && objectIndex == 62 &&
-                (action == 8 && origin.X == 21 && origin.Y == 1 || action == 2 && origin.X == 19 && origin.Y == 1));
+            (objectIndex == 29 || data[0x4FCE] == 1 && objectIndex == 62);
         bool returnedConnector = repeatedDescentEntry || allowReturnedDescent && action == 1 && origin.X == 20 && origin.Y == 1 &&
             destination.Value.X == 20 && destination.Value.Y == 0 && tile == 0x8c && flags == 7 &&
             (objectIndex == 64 || allowRepeatedReturnStep && objectIndex == 99);
@@ -398,7 +401,8 @@ public static class EpisodeTwoPlayerMovementRules
             destination.Value.X == 12 && destination.Value.Y == 4 && tile == 0 && flags == 2 && objectIndex == 0;
         bool levelTwoHallwayWallStop = levelTwo && action == 3 && origin.X == 23 && origin.Y == 15 &&
             destination.Value.X == 24 && destination.Value.Y == 15 && tile == 0 && flags == 2 && objectIndex == 0;
-        if (objectIndex != 0 && !coldStartFloorObjectStep && !keepStory && !connector && !returnedConnector && !levelTwoConnector && !levelTwoArchwayEntry && !levelTwoReturnEntry && !levelTwoSouthCorridorTile && !levelOneReturnEntry && !levelTwoWandApproachTile && !levelTwoWandPursuitContinuationTile && !levelTwoShadeStoryTile && !levelTwoShadeApproachTile)
+        bool townSign = TownSign(tile, objectIndex);
+        if (objectIndex != 0 && !townSign && !coldStartFloorObjectStep && !keepStory && !connector && !returnedConnector && !levelTwoConnector && !levelTwoArchwayEntry && !levelTwoReturnEntry && !levelTwoSouthCorridorTile && !levelOneReturnEntry && !levelTwoWandApproachTile && !levelTwoWandPursuitContinuationTile && !levelTwoShadeStoryTile && !levelTwoShadeApproachTile)
             throw new NotSupportedException("C2 tile-object interactions are not recovered.");
         // Other object events, type16 mutation, and type13 pages are not recovered.
         if (!keepStory && !levelTwoShadeStoryTile && !levelTwoShadeStoryReturnTile && !levelTwoShadeStoryStairTile && !levelTwoShadeApproachTile && !connector && !returnedConnector && !levelTwoConnector && !levelTwoArchwayEntry && !levelTwoReturnEntry && !levelTwoSouthCorridorTile && !levelOneReturnEntry && !levelTwoCorridorTile && !levelTwoImportedSouthTile && !levelTwoImportedOgreRoomEntryTile && !levelTwoImportedOgreRoomSouthTile && !levelTwoHallwayTile && !levelTwoEastRoomTile && !levelTwoEastRoomWestTile && !levelTwoEastRoomWestPursuitTile && !levelTwoEastRoomWestWaitTile && !levelTwoEastRoomWestPursuitNextTile && !levelTwoEastRoomSouthTile && !levelTwoEastRoomEastTile && !levelTwoEastRoomNorthStartTile && !levelTwoEastRoomNorthWaitTile && !levelTwoEastRoomNorthDueTile && !levelTwoEastRoomNorthWallTile && !levelTwoEastRoomEastEdgeTile && !levelTwoEastRoomEastWallTile && !levelTwoEastRoomSouthExitTile && !levelTwoEastRoomSouthWallTile && !levelTwoHallwayReturnTile && !levelTwoHallwayRepeatSlowTile && !levelTwoImportedWestSlowTile &&
@@ -409,7 +413,7 @@ public static class EpisodeTwoPlayerMovementRules
         if (levelTwoOgreWallStop || levelTwoHallwayWallStop || levelTwoEastRoomNorthWallTile || levelTwoEastRoomEastWallTile || levelTwoEastRoomSouthWallTile || levelTwoImportedNorthWallTile) return false;
         if (!keepStory && !levelTwoShadeStoryTile && !connector && !returnedConnector && !levelTwoConnector && !levelTwoArchwayEntry && !levelTwoReturnEntry && !levelTwoSouthCorridorTile && !levelOneReturnEntry && !levelTwoCorridorTile && !levelTwoImportedSouthTile && !levelTwoImportedOgreRoomEntryTile && !levelTwoImportedOgreRoomSouthTile && !levelTwoHallwayTile && !levelTwoEastRoomTile && !levelTwoEastRoomWestTile && !levelTwoEastRoomWestPursuitTile && !levelTwoEastRoomWestWaitTile && !levelTwoEastRoomWestPursuitNextTile && !levelTwoEastRoomSouthTile && !levelTwoEastRoomEastTile && !levelTwoEastRoomNorthStartTile && !levelTwoEastRoomNorthWaitTile && !levelTwoEastRoomNorthDueTile && !levelTwoEastRoomNorthWallTile && !levelTwoEastRoomEastEdgeTile && !levelTwoEastRoomEastWallTile && !levelTwoEastRoomSouthExitTile && !levelTwoEastRoomSouthWallTile && !levelTwoHallwayReturnTile && !levelTwoHallwayRepeatSlowTile && !levelTwoImportedWestSlowTile &&
             !levelTwoWakeWestTile && !levelTwoOgreMissEastTile && !levelTwoOgreApproachTile && !levelTwoWandApproachTile && !levelTwoWandPursuitContinuationTile && !levelTwoWestRoomEastTile && !levelTwoWestRoomSouthEastTile && !levelTwoOgreSideTile &&
-            !coldStartFloorObjectStep && !levelTwoShadeApproachTile && !levelTwoShadeStoryReturnTile && !levelTwoShadeStoryStairTile && !TerrainRules.CanEnter(2, tile, tileDefinitions[tile], data[0x411F + tile], objectIndex)) return false;
+            !townSign && !coldStartFloorObjectStep && !levelTwoShadeApproachTile && !levelTwoShadeStoryReturnTile && !levelTwoShadeStoryStairTile && !TerrainRules.CanEnter(2, tile, tileDefinitions[tile], data[0x411F + tile], objectIndex)) return false;
 
         ushort actionTime = levelTwo && (action != 5 || importedModeOne) && (destination.Value.Y == 18 || tile == 0x10) ? (ushort)100 : (ushort)50;
         ushort elapsed = ActionCostRules.ScaleRatio(

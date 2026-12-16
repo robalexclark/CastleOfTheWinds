@@ -27,8 +27,8 @@ public static class EpisodeTwoLevelTransitionRecovery
     public static bool IsConnectorEntry(RecoveredEpisodeTwoStartWorld world, ushort action)
     {
         byte[] data = world.Player.Data;
-        if (action != 1 || Word(data, 0x0096) != 0 || world.Width != 48 || world.Height != 48 ||
-            data[0x4E23] != 20 || data[0x4E22] != 1) return false;
+        if (Word(data, 0x0096) != 0 || world.Width != 48 || world.Height != 48 || data[0x4E22] != 1 ||
+            (data[0x4E23], action) is not ((19, 2) or (20, 1) or (21, 8))) return false;
         int cell = 0x0CF2 + 20 * 3;
         return data[cell] == 0x8C && data[cell + 1] == 7 && data[cell + 2] == 29;
     }
@@ -299,7 +299,7 @@ public static class EpisodeTwoLevelTransitionRecovery
             Word(data, 0x4FD2) != 0 || Word(data, 0x3D9C) != 0 || world.Width != 48 || world.Height != 48 ||
             world.Player.PlayerHandle != 0x6000 || world.Player.Items.Count != 8 || world.MapObjects.Count != start.Objects.Length ||
             world.ObjectHandles.Count != start.Objects.Length || !data.AsSpan(0x0CF2, 0x3000).SequenceEqual(start.Map) ||
-            data[0x4E23] != 20 || data[0x4E22] != 1 || data[0x0CF2 + 20 * 3 + 2] != 29)
+            data[0x4E23] is < 19 or > 21 || data[0x4E22] != 1 || data[0x0CF2 + 20 * 3 + 2] != 29)
             throw new NotSupportedException("The imported Episode Two connector transition is recovered only for the captured mode1 start area.");
 
         foreach (SceneObject item in start.Objects)

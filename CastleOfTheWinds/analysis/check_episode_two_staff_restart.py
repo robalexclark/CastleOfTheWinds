@@ -2730,6 +2730,39 @@ def check_victory_keep(base, path):
         stop_server(process)
 
 
+def check_town_signs(base):
+    fresh = request(base, '/api/2/games', {'attributes': [60, 60, 60, 50]})
+    game = '/api/2/games/' + fresh['id']
+    saved = request(base, game + '/save', binary_response=True)
+    for side in ('west', 'east'):
+        exit_turns = check_native_floor(saved, f'--check-{side}-sign')['turns']
+        assert exit_turns[-1][1:] == [51, 39, 651]
+        branch = request(base, '/api/2/games', {'attributes': [60, 60, 60, 50]})
+        path = '/api/2/games/' + branch['id']
+        for action, x, y, tick in exit_turns:
+            state = request(base, path + '/move', {'action': action})['state']
+            assert (state['x'], state['y'], state['clock']) == (x, y, tick)
+        assert state['level'] == 1
+    turns = check_native_floor(saved, '--check-town-signs')['turns']
+    assert turns[-1][1:] == [46, 24, 901]
+    for action, x, y, tick in turns:
+        result = request(base, game + '/move', {'action': action})
+        state = result['state']
+        assert (state['x'], state['y'], state['clock'], result['message']) == (x, y, tick, None)
+        assert state['map'] == fresh['state']['map'] and state['objects'] == fresh['state']['objects']
+        if tick == 901:
+            assert state['sign'] == "Vigdis Hallstein's Scroll and Potion"
+        if tick == 176:
+            assert not state['sign']
+        if tick == 151:
+            assert state['sign'] == "Steinthor Thorlaksson's House of Magic"
+            saved = request(base, game + '/save', binary_response=True)
+            game, restored = load_floor(base, saved)
+            assert (restored['x'], restored['y'], restored['clock']) == (34, 22, tick)
+            assert restored['sign'] == state['sign']
+            request(base, game + '/scene')
+
+
 def check_opening_resistance(base, town):
     def comparable(state):
         # Inventory handles are rebound on load, including the equipped amulet.
@@ -2788,6 +2821,7 @@ def check_fixed_area_search(layout="staff"):
     process, base = start_server(clock)
     try:
         if layout == "staff":
+            check_town_signs(base)
             check_opening_resistance(base, town)
         game = request(base, '/api/2/games', {'attributes': [45] * 4})
         path = '/api/2/games/' + game['id']

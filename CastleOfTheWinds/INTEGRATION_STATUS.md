@@ -4,6 +4,18 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II town signs and north gate
+
+From a fresh 60/60/60/50 start, CASTLE2 and the public C# route agree on
+positions and clocks for 36 market moves and both diagonal exits from
+the north gate signs. The latter reach Level 1 at (51,39), tick 651.
+C# previously returned HTTP 409 on the signs and diagonal approaches.
+The browser displays the original sign text beside the position while
+standing there. This automatic label is a browser convenience. The
+native walk itself emits no status message. Packaged Firefox crossed
+the ten market signs and reopened saves on (34,22) and (46,24).
+The adjacent shop entrance at (33,21) remains unsupported.
+
 ## Episode II resistance while slowed
 
 From `shade-bat8.sav.gz`, Up to Level 7 followed by Resist Acid and

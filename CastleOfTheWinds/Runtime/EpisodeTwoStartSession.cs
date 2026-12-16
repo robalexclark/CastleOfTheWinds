@@ -17,7 +17,7 @@ public sealed record EpisodeTwoSessionSnapshot(ushort Level, short X, short Y, s
     EpisodeTwoSpellView[] Spells, EpisodeTwoStoryView? Story = null, string? DeathReason = null,
     ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null, string? Targeting = null,
     ItemView? FreeHand = null, GearView[]? Equipment = null,
-    EpisodeTwoLevelUpChoiceView[]? LevelUpChoices = null);
+    EpisodeTwoLevelUpChoiceView[]? LevelUpChoices = null, string? Sign = null);
 public sealed record EpisodeTwoMoveResult(bool Moved, EpisodeTwoSessionSnapshot State, string? Message = null, bool RestPending = false);
 public sealed record EpisodeTwoPickupResult(EpisodeTwoSessionSnapshot State, string[] Messages);
 public sealed record EpisodeTwoItemUseResult(EpisodeTwoSessionSnapshot State, string[] Messages,
@@ -3251,7 +3251,8 @@ public sealed class EpisodeTwoStartSession
                 allowKnownDayEffectTick, dayEffectExpired: message => expiredDayEffectMessage = message,
                 runeBlockedByHelm: runeBlockedByHelm, allowLevelTwoShadeStory: levelTwoShadeStory || levelTwoShadeStoryReturn,
                 advancePlayerExpiry: deferQueuedExpiry,
-                beforePlayerPositionUpdate: levelTwoArchway ? () => { AdvanceLevelTwoActors(); AdvanceQueuedExpiry(); } : null);
+                beforePlayerPositionUpdate: levelTwoArchway ? () => { AdvanceLevelTwoActors(); AdvanceQueuedExpiry(); } : null,
+                mapObjects: movementWorld.MapObjects);
             if (moved && fastEffects)
             {
                 ushort elapsed = checked((ushort)(ItemStore.Read32(movementData, 0x3d0a) - previousClock));
@@ -9677,6 +9678,8 @@ public sealed class EpisodeTwoStartSession
         EpisodeTwoLevelUpChoiceView[] levelUpChoices = pendingLevelUpMelee?.Progress.Choices
             .Select(index => new EpisodeTwoLevelUpChoiceView(index, EpisodeTwoTableItemNameRecovery.ReadSpellName(image, index)))
             .ToArray() ?? [];
+        ushort sign = Word(data, 0x96) == 0
+            ? EpisodeTwoPlayerMovementRules.TownSignTextId(data[cell], objectIndex, world.MapObjects) : (ushort)0;
         return new(Word(data, 0x0096), data[0x4E23], data[0x4E22], SignedWord(data, 0x4E02),
             SignedWord(data, 0x4E04), SignedWord(data, 0x4E06), SignedWord(data, 0x4E08),
             BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x3D0A)), data.AsSpan(0x4DEE, 8).ToArray(),
@@ -9687,7 +9690,7 @@ public sealed class EpisodeTwoStartSession
             {
                 7 => "cold-bolt", 13 => "cold-ball", 15 => "fire-bolt", 16 => "lightning-bolt", 23 => "sleep-monster", 24 => "slow-monster", 28 => "fireball", 29 => "ball-lightning", 31 => "transmogrify-monster", 33 => "haste-monster", 34 => "teleport-away", 35 => "clone-monster", _ => "magic-arrow"
             } : pendingClairvoyanceSpellTarget ? "clairvoyance-spell" : pendingClairvoyanceTarget ? "clairvoyance" : null,
-            freeHandItem, equipment, levelUpChoices);
+            freeHandItem, equipment, levelUpChoices, sign == 0 ? null : OriginalTextRecovery.Read(image, sign));
     }
 
     ushort[] EquipmentTargetSlots(ItemStore items, ushort handle)
