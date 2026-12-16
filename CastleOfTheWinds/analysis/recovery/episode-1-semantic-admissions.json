@@ -1362,7 +1362,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoGeneratedLevelBuilder.cs",
-      "sha256": "4feae4c4b2c7014702ff88861616380d12098e45e0175c6a1e7e3f6532bf851a",
+      "sha256": "c1bae26ffd57a8340f8c0464c4cdcf21d7395ca9ca0304cfc377a5bbe7a9906b",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1404,7 +1404,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "f47d87789dc3c8164c4f2cdf54f46c9a5045bff3a83155be461cb0db0c8b78bb",
+      "sha256": "f99f1e69aa46d82473dae09cf5dd601cf473b833ce6c92b6987ad97501c26f9c",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

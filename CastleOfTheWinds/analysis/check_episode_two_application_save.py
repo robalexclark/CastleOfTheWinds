@@ -1531,8 +1531,12 @@ run_code = '''        if C2_WRITER_PROBE:
                         commands = "12333333333333332S332233321233333333333211222S218887777781111822222222"
                     else:
                         commands = "111111111887S444SS" if door else "111111111" if north else "9"
+                    if FRESH_CASE == "--check-import-slow17":
+                        commands += "2"
                     combat = []
                     for index, command in enumerate(commands):
+                        if FRESH_CASE == "--check-import-slow17" and index == len(commands)-1:
+                            before_fall = bytes(cpu.mem_read(data_base, 65536))
                         if level == 10 and not east and index == len(commands) - 3:
                             before_combat = bytes(cpu.mem_read(data_base, 65536))
                         action = 0 if command == "H" else 42 if command == "S" else int(command)
@@ -1559,6 +1563,10 @@ run_code = '''        if C2_WRITER_PROBE:
                         if level == 9 and not alternate:
                             health_trace.append(int.from_bytes(cpu.mem_read(data_base + 0x4e02, 2), "little", signed=True))
                     after = bytes(cpu.mem_read(data_base, 65536))
+                    if FRESH_CASE == "--check-import-slow17":
+                        assert after[0x96] == 20 and after[0x4e22:0x4e24] == bytes((50, 32))
+                        fall = combat.pop()
+                        after = before_fall
                     assert after[0x96] == (22 if FRESH_CASE == "--check-import-up23" else level)
                     if FRESH_CASE == "--check-import-up23":
                         level = 22
@@ -1745,7 +1753,7 @@ run_code = '''        if C2_WRITER_PROBE:
                         healed = [1, "You feel healthier!"]
                         glyph = [0, "You trigger a hidden glyph!"]
                         assert namespace["status_calls"] == [healed, healed, glyph, [0, "You find a secret door!"],
-                            glyph, [0, "You feel slower"]]
+                            glyph, [0, "You feel slower"], [0, "You fall through a trap door!"]]
                         assert after[0x4e22:0x4e24] == bytes((13, 8))
                         assert after[0xcf2 + (31*64+8)*3] == 37
                         assert [t["clock"] for t in combat[-19:]] == list(range(33387, 34054, 37))
@@ -1893,7 +1901,8 @@ run_code = '''        if C2_WRITER_PROBE:
                         assert struct.unpack_from("<H", after, actor+10)[0] == 0x587
                     if level == 10 and not east:
                         after = before_combat
-                    print(json.dumps({"nativeLevel": level, "combat": combat, "sha256": hashlib.sha256(stream).hexdigest(),
+                    print(json.dumps({"nativeLevel": level, "combat": combat,
+                                      **({"fall": fall} if FRESH_CASE == "--check-import-slow17" else {}), "sha256": hashlib.sha256(stream).hexdigest(),
                                       "clock": struct.unpack_from("<I", after, 0x3d0a)[0],
                                       "mana": struct.unpack_from("<H", after, 0x4e06)[0], "health": struct.unpack_from("<h", after, 0x4e02)[0],
                                       "rng": after[0x4fca:0x4fce].hex(),

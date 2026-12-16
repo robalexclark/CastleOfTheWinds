@@ -5180,7 +5180,8 @@ public sealed class EpisodeTwoStartSession
         {
             uint seed = generationSeed ?? StartupClockRules.Sample(readLocalClock, startupTimeZone);
             stagedWorld = EpisodeTwoGeneratedLevelBuilder.Create(image, stagedWorld, stagedCaches, items, seed,
-                capturedReturnedLevelThreeDescent, reserveFollower: destinationLevel == 11 && stairActorHandle.HasValue && data[0x4fce] == 0);
+                capturedReturnedLevelThreeDescent, reserveFollower: destinationLevel == 11 && stairActorHandle.HasValue && data[0x4fce] == 0,
+                trapdoorSource: destinationEntry is null ? sourceLevel : null);
         }
 
         byte x, y;

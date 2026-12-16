@@ -582,7 +582,12 @@ pursuer at (20,48) can follow remembered coordinates and clear only its
 target row. Search reveals the west door at tick 33125. The glyph at
 (8,31) slows movement to 37 ticks per tile. A separate process reloads
 that save and agrees through (8,13) at tick 34053 with 17 HP. The next
-diagonal tile is a trapdoor. Its Level 20 destination is still unsupported.
+northeast step triggers a trapdoor. The prepared import now falls directly
+to Level 20 without requiring caches for unvisited Levels 18 and 19.
+At the native harness clock of 2026-10-23 10:20:30, CASTLE2 and C# land
+at (32,50) at tick 34090 with 17 HP, matching map and RNG. A second
+C# process restores the landing and rendered scene. This branch uses
+the prepared import and does not establish an earned winner.
 Continuing west from the secret door instead reaches (4,31) at tick 33475
 with 17 HP and zero mana. The descent lands at (51,45) on Level 18.
 CASTLE2 loads all eighteen inactive caches and eleven linked actors.

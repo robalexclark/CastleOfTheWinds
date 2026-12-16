@@ -607,6 +607,21 @@ def check_level_seventeen(base, other, seventeen, option, commands):
     if option == '--check-import-slow17':
         assert landing and (state['x'], state['y'], state['clock'], state['health']) == (8, 13, 34053, 17)
         assert messages == expected + ['You trigger a hidden glyph!', 'You feel slower']
+        # Match the DOS clock in check_episode_two_new_player when generating the skipped-floor landing.
+        process, host = start_server('2026-10-23T10:20:30Z')
+        try:
+            saved = request(base, game + '/save', binary_response=True)
+            path = '/api/2/games/' + request(host, '/api/2/games/load', saved, 'application/octet-stream')['id']
+            fall = request(host, path + '/move', {'action': 2})
+            assert fall['message'] == 'You fall through a trap door!'
+            state = fall['state']
+            assert (state['level'], state['x'], state['y']) == (20, 32, 50)
+            assert_matches_native(host, path, state, native['fall'], 34090)
+            saved = request(host, path + '/save', binary_response=True)
+            loaded = '/api/2/games/' + request(other, '/api/2/games/load', saved, 'application/octet-stream')['id']
+            compare(host, path, other, loaded)
+        finally:
+            stop_server(process)
         return
     assert messages == expected
     assert (state['x'], state['y'], state['clock'], state['health'], state['mana']) == (4, 31, 33475, 17, 0)

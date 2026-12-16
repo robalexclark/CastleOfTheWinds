@@ -10,7 +10,7 @@ internal static class EpisodeTwoGeneratedLevelBuilder
 
     public static RecoveredEpisodeTwoStartWorld Create(NeImage image, RecoveredEpisodeTwoStartWorld world,
         IReadOnlyDictionary<ushort, byte[]>? floorCaches,
-        ItemStore items, uint seed, bool capturedReturnedLevelThreeDescent = false, bool reserveFollower = false)
+        ItemStore items, uint seed, bool capturedReturnedLevelThreeDescent = false, bool reserveFollower = false, ushort? trapdoorSource = null)
     {
         byte[] data = world.Player.Data;
         ushort level = ItemStore.Word(data, 0x0096);
@@ -18,7 +18,8 @@ internal static class EpisodeTwoGeneratedLevelBuilder
         string logicalHash = items.LogicalStateSha256();
         bool importedDescent = level is >= 6 and <= 23 && data[0x4fce] == 1 && world.MapObjects.Count == 0 &&
             floorCaches != null && Enumerable.Range(2, level - 2).All(floor =>
-                floorCaches.ContainsKey(ItemStore.Word(data, 0x3d9c + floor * 36)));
+                floorCaches.ContainsKey(ItemStore.Word(data, 0x3d9c + floor * 36)) ||
+                trapdoorSource == 17 && level == 20 && floor is 18 or 19 && ItemStore.Word(data, 0x3d9c + floor * 36) == 0);
         bool generateSix = level == 6 && (data[0x4fce] == 0 || importedDescent) &&
             ItemStore.Word(data, 0x3d98 + level * 36) == 9;
         bool capturedLevelSixAlternateSeedSource = level == 6 && ItemStore.Word(data, 0x3d98 + level * 36) == 9 &&
