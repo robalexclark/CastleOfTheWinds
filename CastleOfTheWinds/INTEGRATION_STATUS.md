@@ -4,6 +4,17 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II opening resistance spells
+
+A fresh 60/60/60/50 character in packaged Firefox cast Resist Acid
+in town, continued through the Shade and saved on Level 3 at tick
+3001 with 11 HP and 7/5 mana. The download reopened and the next
+move succeeded. CASTLE2 grants two mana for either opening resistance
+spell. On the fixed staff layout both engines reached the same map
+and RNG with six days of resistance left from town or seven from
+Level 1. The HTTP regression covers both spells and rejects altered
+timers and counters at the stairs. This covers a single opening cast.
+
 ## Episode II rest
 
 Use R for health or Shift+R for mana with the map focused. The browser

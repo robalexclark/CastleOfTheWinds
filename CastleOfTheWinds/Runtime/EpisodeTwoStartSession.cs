@@ -1861,7 +1861,7 @@ public sealed class EpisodeTwoStartSession
                 generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 3 * 36)))
                 return MoveGeneratedDungeonFloor(action);
             if (currentLevel <= 1 && action == 42 && Word(data, 0x4fd2) == 0)
-                return SearchFixedArea();
+                return SearchGeneratedDungeonFloor();
             if (coldStartConnector && (currentLevel is >= 6 and <= 20 || currentLevel is 22 or 23 && data[0x4fce] == 1) && action == 42)
                 return SearchGeneratedDungeonFloor();
             if ((currentLevel == 4 && importedPartOne || coldStartConnector && currentLevel is >= 5 and <= 27 || currentLevel is >= 6 and <= 27 && data[0x4fce] == 0) && action is 9 or 10)
@@ -3195,9 +3195,9 @@ public sealed class EpisodeTwoStartSession
                         ? EpisodeTwoLevelTwoRecovery.RequireReturnedLevelTwoReentryActors(image, movementWorld)
                     : [];
             byte[] movementData = movementWorld.Player.Data;
-            bool startLevelRune = Word(movementData, 0x0096) is 0 or 1 &&
-                Word(movementData, 0x4F1E) != 0 && Word(movementData, 0x4F20) == 127;
-            bool allowKnownDayEffectTick = (levelTwo || startLevelRune) && movementActors.All(actor => (actor[10] & 1) == 0);
+            bool startLevelEffect = Word(movementData, 0x0096) is 0 or 1 &&
+                Word(movementData, 0x4F1E) != 0 && Word(movementData, 0x4F20) is 38 or 39 or 127;
+            bool allowKnownDayEffectTick = (levelTwo || startLevelEffect) && movementActors.All(actor => (actor[10] & 1) == 0);
             uint previousClock = BinaryPrimitives.ReadUInt32LittleEndian(movementWorld.Player.Data.AsSpan(0x3D0A));
             bool runeBlockedByHelm = Word(movementData, 0x4F1E) != 0 && Word(movementData, 0x4F20) == 127 &&
                 Carries(new ItemStore(movementWorld, image), 9, 8);
@@ -4424,19 +4424,6 @@ public sealed class EpisodeTwoStartSession
             other[24] = data[0x4e22];
             other[25] = data[0x4e23];
         }
-    }
-
-    EpisodeTwoMoveResult SearchFixedArea()
-    {
-        var stagedWorld = CloneWorld(world);
-        byte[] data = stagedWorld.Player.Data;
-        var messages = new List<string>();
-        ushort elapsed = ActionCostRules.ScaleRatio(600, Word(data, 0x4e1c), Word(data, 0x4e1a));
-        for (int advanced = 0; advanced < elapsed; advanced += 50)
-            AdvanceCalendar(data, (ushort)Math.Min(50, elapsed - advanced), messages.Add);
-        SearchNearbyTiles(stagedWorld, messages);
-        world = stagedWorld;
-        return new(true, ReadState(), messages.Count == 0 ? null : string.Join("\n", messages));
     }
 
     void SearchNearbyTiles(RecoveredEpisodeTwoStartWorld stagedWorld, List<string> messages)
@@ -9337,7 +9324,7 @@ public sealed class EpisodeTwoStartSession
                 if (Word(data, 0x4F1E) != 0 || Word(data, 0x4DEC) != 0)
                     throw new NotSupportedException("C2 Rune of Return with an existing timed effect is not recovered.");
             }
-            bool startLevelWithoutRoster = index == 26 && Word(data, 0x0096) is 0 or 1 && Word(data, 0x4FD2) == 0;
+            bool startLevelWithoutRoster = index is 21 or 22 or 26 && Word(data, 0x0096) is 0 or 1 && Word(data, 0x4FD2) == 0;
             bool runeBlockedByHelm = index == 26 && Carries(items, 9, 8);
             byte[]? identifiedItem = index == 10 ? FindIdentifyTarget(items, data, targetHandle!.Value) : null;
             byte[]? curseItem = index == 17 ? FindRemoveCurseTarget(items, targetHandle!.Value) : null;
@@ -10137,6 +10124,18 @@ public sealed class EpisodeTwoStartSession
         try { initial = EpisodeTwoNewPlayerRecovery.Create(image, attributes); }
         catch (ArgumentException) { return false; }
         var reference = EpisodeTwoNewPlayerRecovery.Create(image, [45, 45, 45, 45]);
+        // The opening resistance spells grant two mana and last eleven days from the cast.
+        if (Word(data, 0x4f1e) != 0 && Word(data, 0x4f20) is 38 or 39)
+        {
+            int castDay = Word(data, 0x4f1e) + data[0x4d5b] - 11;
+            int counter = Word(data, 0x4f20) == 38 ? 0x4a24 : 0x4a26;
+            if (clock < 2976 || castDay is not (0 or 1) || Word(data, counter) != 1 ||
+                Word(data, 0x4e06) != Word(initial.Data, 0x4e06) + 2 ||
+                !data.AsSpan(0x4f22, 6).SequenceEqual(new byte[] { 0xff, 0xff, 0, 0, 0, 0 })) return false;
+            initial.Data.AsSpan(0x4e06, 2).CopyTo(freshStorySignature[0x4e06..]);
+            freshStorySignature.Slice(counter, 2).Clear();
+            freshStorySignature.Slice(0x4f20, 8).Clear();
+        }
         foreach (var (offset, length) in new[] { (0x4dee, 8), (0x4e02, 8), (0x4e14, 6) })
         {
             var field = freshStorySignature.Slice(offset, length);

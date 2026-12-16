@@ -302,6 +302,29 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 foreach (ushort direction in approachActions) probe.Move(direction);
                 probe.Move(1);
             }
+            foreach (int spell in new[] { 21, 22 })
+            {
+                var caster = new EpisodeTwoStartSession(image, probe.World);
+                var cast = caster.CastSpell(spell);
+                string element = spell == 21 ? "Acid" : "Fear";
+                Require(cast.State.Clock == (crossConnector ? 676u : 51u) && cast.State.Mana == 7 &&
+                        cast.Messages.SequenceEqual([$"You feel more resistant to {element}!"]),
+                    $"Fixed-area {element} resistance differs from CASTLE2.");
+                var saved = EpisodeTwoApplicationSaveRecovery.CreateCold(image, caster.EncodeApplicationSave());
+                Require(saved.Player.Data.AsSpan(0x4f1e, 6) is [11, 0, var type, 0, 255, 255] && type == spell + 17 &&
+                        saved.Player.Data[spell == 21 ? 0x4a24 : 0x4a26] == 1,
+                    $"Lost {element} resistance on fixed-area reload.");
+                var resumed = new EpisodeTwoStartSession(image, saved);
+                for (int day = 1; day <= 11; day++)
+                {
+                    var effectTurn = resumed.Move(42);
+                    Require(effectTurn.State.Clock == cast.State.Clock + 600 * day &&
+                            effectTurn.Message == (day == 11 ? $"You feel less resistant to {element}!" : null),
+                        $"Fixed-area {element} expiry changed on day {day}.");
+                }
+                Require(resumed.World.Player.Data[spell == 21 ? 0x4a24 : 0x4a26] == 0,
+                    $"Expired {element} resistance remained active.");
+            }
             foreach (ushort action in new ushort[] { 59, 80 })
             {
                 byte[] data = probe.World.Player.Data.ToArray();

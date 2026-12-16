@@ -2730,12 +2730,65 @@ def check_victory_keep(base, path):
         stop_server(process)
 
 
+def check_opening_resistance(base, town):
+    def comparable(state):
+        # Inventory handles are rebound on load, including the equipped amulet.
+        return dict(comparable_floor(state), equipment=[dict(item, handle=bool(item["handle"])) for item in state["equipment"]])
+
+    approach = [step['action'] for step in town['approachActions']] + [town['connectorAction']]
+    corridor = [8] * 15 + [7] + [8] * 23 + [1]
+    shade = fixture('level-two-story-event')
+    for level in (0, 1):
+        for spell in (21, 22):
+            fresh = request(base, '/api/2/games', {'attributes': [60, 60, 60, 50]})
+            game = '/api/2/games/' + fresh['id']
+            if level:
+                for action in approach:
+                    request(base, game + '/move', {'action': action})
+            cast = request(base, game + '/spells/cast', {'index': spell})
+            saved = request(base, game + '/save', binary_response=True)
+            game, state = load_floor(base, saved)
+            assert comparable(state) == comparable(cast['state'])
+            for action in ([] if level else approach) + corridor + shade['routeActions'] + [7]:
+                state = request(base, game + '/move', {'action': action})['state']
+            assert state['story']['page'] == 3
+            request(base, game + '/story/advance', {})
+            for action in shade['descent']['routeActions']:
+                request(base, game + '/move', {'action': action})
+            if level == 0 and spell == 21:
+                stairs = request(base, game + '/save', binary_response=True)
+                control, _ = load_floor(base, stairs)
+                assert request(base, control + "/move", {"action": 10})["state"]["level"] == 3
+                # First expiry timer and Acid counter in the saved player blocks.
+                for offset in (int.from_bytes(stairs[16:18], 'little'), 128 + 128 + 80 + 6):
+                    invalid = bytearray(stairs)
+                    invalid[offset] += 2
+                    altered, _ = load_floor(base, invalid)
+                    try:
+                        request(base, altered + '/move', {'action': 10})
+                    except RuntimeError as error:
+                        assert 'HTTP 409' in str(error) and 'level-two descent' in str(error)
+                    else:
+                        raise AssertionError('Inconsistent resistance admitted at the Shade stairs')
+            state = request(base, game + '/move', {'action': 10})['state']
+            assert (state['level'], state['clock'], state['mana']) == (3, 3001, 7)
+            assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == (
+                '16855732ca0d767817825057a4526c1b2219777dad69aafce2643fafcf9bd723')
+            saved = request(base, game + '/save', binary_response=True)
+            end = int.from_bytes(saved[16:18], 'little')
+            assert saved[end-4:end].hex() == 'c48bf018'
+            assert saved[end:end+10] == struct.pack('<5H', 6 + level, spell + 17, 65535, 0, 0)
+            assert comparable(load_floor(base, saved)[1]) == comparable(state)
+
+
 def check_fixed_area_search(layout="staff"):
     town = fixture('level-transition')
     clock = {"staff": "2026-10-25T10:20:30.400Z", "lit": "1993-08-07T14:22:09+00:00",
              "background": "1993-08-07T14:22:33+00:00", "blocked": "1993-08-07T14:22:00+00:00"}[layout]
     process, base = start_server(clock)
     try:
+        if layout == "staff":
+            check_opening_resistance(base, town)
         game = request(base, '/api/2/games', {'attributes': [45] * 4})
         path = '/api/2/games/' + game['id']
         if layout == "blocked":
