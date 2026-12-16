@@ -4,6 +4,18 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II resistance while slowed
+
+From `shade-bat8.sav.gz`, Up to Level 7 followed by Resist Acid and
+Resist Fear now matches CASTLE2 at ticks 7071, 7146 and 7221. Each cast
+takes 75 ticks under Slow. The second cast crosses a day boundary.
+The regression restarts the process with all three effects active
+and compares 18 Searches with CASTLE2. Both resistances expire at
+tick 13521, Slow at 22521. The next Search costs 600 ticks again.
+The Linux x64 Firefox package repeated these steps and reopened the
+final download at (25,25), tick 23121 with 11 HP and 11/5 mana.
+This is a checkpoint retreat, with no campaign victory.
+
 ## Episode II Level 7 cave bear and Walking Corpse
 
 From the Firefox download at (20,53), tick 3951, the second southwest

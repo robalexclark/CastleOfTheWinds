@@ -8004,6 +8004,7 @@ public sealed class EpisodeTwoStartSession
             advanced = true;
         }
         AdvanceCalendar(data, elapsed, messages.Add,
+            advanceDayList: DungeonDayHandler(data, items, messages),
             advanceTimedEffects: PoisonDayHandler(data, items),
             advancePlayerExpiry: days =>
             {
@@ -9485,7 +9486,7 @@ public sealed class EpisodeTwoStartSession
                 else if (index != 4)
                     overdrawMessages.Add(dungeonHealing ? "You feel healthier!" :
                         resistanceMessage ?? throw new InvalidDataException("Missing C2 resistance spell message."));
-                ushort elapsed = checked((ushort)castingTime);
+                ushort elapsed = ActionCostRules.ScaleRatio(checked((ushort)castingTime), Word(data, 0x4E1C), Word(data, 0x4E1A));
                 AdvanceDungeonAction(stagedWorld, items, elapsed, overdrawMessages);
                 world = dungeonSpell ? WithRetainedMapRecords(stagedWorld, items) : CommitItemStore(stagedWorld, items);
                 if (generatedFloorNextHandle is not null) generatedFloorNextHandle = items.NextHandle;
@@ -10708,13 +10709,14 @@ public sealed class EpisodeTwoStartSession
         bool noResistanceCounters = Word(data, 0x4A1E) == 0 && Word(data, 0x4A20) == 0 &&
             Word(data, 0x4A22) == 0 && Word(data, 0x4A24) == 0 && Word(data, 0x4A26) == 0;
         if (current == 0 && Word(data, 0x4DEC) == 0 && noResistanceCounters) return true;
-        if (index is 21 or 22 && currentType is 38 or 39 && current != 0 && SupportsDungeonSpellScheduling(data) &&
+        if (index is 21 or 22 && currentType is 38 or 39 or 64 && current != 0 && SupportsDungeonSpellScheduling(data) &&
             Word(data, 0x4a1e) == 0 && Word(data, 0x4a20) == 0 && Word(data, 0x4a22) == 0)
         {
             var (active, pending) = PlayerExpiryQueue.ReadEpisodeTwo(data, items);
             int acid = 0, fear = 0;
             foreach (var effect in pending.Prepend(active))
             {
+                if (effect.Type == 64) continue; // ReadEpisodeTwo validates the Slow callback.
                 if (effect.Parameter != ushort.MaxValue || effect.Arg0 != 0 || effect.Arg1 != 0) return false;
                 if (effect.Type == 38) acid++;
                 else if (effect.Type == 39) fear++;

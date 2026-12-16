@@ -86,6 +86,15 @@ def check_bat_eight():
     replay_turns(saved, turns)
 
 
+def check_slow_resistance():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-bat8.sav.gz').read_bytes())
+    turns = check_native_floor(saved, '--check-shade-slow-resist8')['turns']
+    assert turns[9]['messages'] == ['You feel less resistant to Acid!', 'You feel less resistant to Fear!']
+    assert turns[19]['messages'] == ['You feel faster']
+    stacked = replay_turns(saved, turns[:3])
+    replay_turns(stacked, turns[3:])
+
+
 def check_render_five():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-render5.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == '5a442dc4934defc9ff320925653880ff8a658f718c9c23327114e33455641805'
@@ -1790,6 +1799,7 @@ if __name__ == '__main__':
     check_bear_seven()
     check_slow_seven()
     check_bat_eight()
+    check_slow_resistance()
     check_render_five()
     check_six()
     check_seven()
