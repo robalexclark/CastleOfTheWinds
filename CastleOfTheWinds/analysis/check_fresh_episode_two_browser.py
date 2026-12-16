@@ -55,6 +55,8 @@ def run(package, folder, saved=None):
                     assert (state["level"], state["clock"]) == ("Level 20", "Clock 34090"), message
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
+                if expected == 'rungnir':
+                    return check_rungnir(browser)
                 if expected == 'import-pursuit23':
                     return check_import_pursuit(browser)
                 if isinstance(expected, tuple) and expected[0] == 'import-return23':
@@ -797,6 +799,23 @@ def check_landing(package, output):
     run(package, output / 'fourth', fourth)
 
 
+def check_rungnir(browser):
+    for action in '55465543333343333333':
+        browser.click('css selector', f'[data-action="{action}"]')
+        wait_for(lambda: browser.script("return !document.querySelector('#new-character').disabled"), 'Move')
+    assert visible_state(browser)['position'] == 'Column 27, row 15'
+    browser.click('css selector', '[data-action="3"]')
+    wait_for(lambda: browser.script("return document.activeElement.id === 'continue-story'"), 'Rungnir speech')
+    assert 'Rungnir snorts' in browser.script("return document.querySelector('#story-text').textContent")
+    browser.click('css selector', '#continue-story')
+    wait_for(lambda: browser.script("return document.activeElement.id === 'new-character'"), 'Death')
+    state = visible_state(browser)
+    assert (state['clock'], state['health']) == ('Clock 34905', 'Health -21/17')
+    assert browser.script("return document.querySelector('#message').textContent").splitlines() == [
+        'Rungnir blocks your attack!', 'Rungnir throws a boulder at you and hits!',
+        'Rungnir hits you!', 'Killed by Rungnir, The Stone Giant King']
+
+
 def check_import_pursuit(browser, returning=False):
     state = visible_state(browser)
     tick = 38175 if returning else 37425
@@ -871,6 +890,9 @@ if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir()
+    if sys.argv[3:4] == ["--prepared-rungnir"]:
+        run(package, output / 'speech', (Path(sys.argv[4]).resolve(strict=True), 'rungnir'))
+        sys.exit(0)
     if sys.argv[3:4] == ["--prepared-fall17"]:
         prepared = Path(sys.argv[4]).resolve(strict=True)
         saved = run(package, output / 'fall', (prepared, 'import-fall17'))

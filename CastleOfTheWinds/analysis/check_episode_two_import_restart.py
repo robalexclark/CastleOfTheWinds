@@ -604,6 +604,7 @@ def check_import_trapdoor_layouts(saved, other):
             loaded = '/api/2/games/' + request(other, '/api/2/games/load', stream, 'application/octet-stream')['id']
             compare(host, game, other, loaded)
             if minute_second == '54:00':
+                check_rungnir(other, stream)
                 check_fatal_encounter(other, stream, '--check-import-room20', '554343333333333334',
                     (34756, -6), ['The Hill Giant throws a boulder at you and hits!',
                     'The Adult White Dragon lashes you!', 'The Adult White Dragon tramples you!'], 'an Adult White Dragon')
@@ -1089,6 +1090,12 @@ def check_red_dragon(base, seventeen):
         check_fatal_encounter(base, seventeen, option, commands, death, messages, 'a Very Old Red Dragon')
 
 
+def check_rungnir(base, stream):
+    check_fatal_encounter(base, stream, '--check-import-south20', '554655433333433333333',
+        (34905, -21), ['Rungnir blocks your attack!', 'Rungnir throws a boulder at you and hits!',
+        'Rungnir hits you!'], 'Rungnir, The Stone Giant King')
+
+
 def check_fatal_encounter(base, saved, option, commands, death, messages, killer):
     native = check_native_floor(saved, option)
     for render in (False, True):
@@ -1107,8 +1114,10 @@ def check_fatal_encounter(base, saved, option, commands, death, messages, killer
             if turn['health'] > 0:
                 assert_matches_native(base, game, state, turn, turn['clock'], health=turn['health'])
         assert seen == messages
-        if option == '--check-import-room20':
-            assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == native['map']
+        if option == '--check-import-south20':
+            assert state['story']['page'] == 16 and 'Rungnir snorts' in state['story']['text']
+            closed = request(base, game + '/story/advance', {})
+            assert closed['story'] is None and closed['deathReason'] == state['deathReason']
         assert state['deathReason'] == f'Killed by {killer}'
         assert (state['clock'], state['health']) == (native['clock'], native['health']) == death
         assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == native['map']

@@ -14,7 +14,13 @@ The original loader accepted the C# download. With saved RNG and actor
 order restored, CASTLE2 matched the 18 movement commands including
 the death map. The packaged Linux x64 Firefox test displayed the same
 messages and returned focus to New Character. The southern detour
-reaches (27,15) with 17 HP, but the next east command still refuses.
+reaches (27,15) with 17 HP. East triggers Rungnir’s introduction on
+page 16. CASTLE2 and C# agree on the blocked attack, boulder and
+melee hits, death at tick 34905 with −21 HP and the final map.
+The packaged Firefox regression (`--prepared-rungnir` with the (13,7)
+download) checks that dismissing the speech preserves the messages
+and full death title and moves focus to New Character. Both paths
+are prepared import deaths. Rungnir’s defeat remains unverified.
 
 ## Episode II movement after the Level 20 trapdoor
 

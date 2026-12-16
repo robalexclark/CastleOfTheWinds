@@ -155,7 +155,14 @@ async function move(action){
   viewport.scrollLeft=Math.max(0,state.x*32-viewport.clientWidth/2);
   message.textContent=[result.message,state.deathReason].filter(Boolean).join('\n')|| (result.moved?' ':'Movement blocked.');
  }catch(error){message.textContent=error.message;}
- finally{setBusy(false);if(state?.deathReason)document.getElementById('new-character').focus();else if(state?.story)document.getElementById('continue-story').focus();else canvas.focus();}
+ finally{finishTurn();}
+}
+
+function finishTurn(){
+ setBusy(false);
+ if(state?.story)document.getElementById('continue-story').focus();
+ else if(state?.deathReason)document.getElementById('new-character').focus();
+ else canvas.focus();
 }
 
 async function getItems(){
@@ -252,9 +259,9 @@ async function cancelTarget(){
 
 async function advanceStory(){
  if(!id||busy||!state?.story)return;setBusy(true);
- try{state=await request(`${api}/${id}/story/advance`,{method:'POST'});showState();message.textContent=' ';}
+ try{state=await request(`${api}/${id}/story/advance`,{method:'POST'});showState();if(!state.deathReason)message.textContent=' ';}
  catch(error){message.textContent=error.message;}
- finally{setBusy(false);if(state?.story)document.getElementById('continue-story').focus();else canvas.focus();}
+ finally{finishTurn();}
 }
 
 form.addEventListener('submit',begin);

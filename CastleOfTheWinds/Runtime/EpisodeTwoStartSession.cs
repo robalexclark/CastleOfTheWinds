@@ -4146,6 +4146,7 @@ public sealed class EpisodeTwoStartSession
         ushort introductionPage = (Word(data, 0x96), actor[1]) switch
         {
             (18, 132) when data[0x4e42] == 0 => 14,
+            (20, 133) when data[0x4e44] == 0 => 16,
             (27, 131) when data[0x4e4b] == 0 => 23,
             _ => 0
         };
@@ -9532,7 +9533,7 @@ public sealed class EpisodeTwoStartSession
                 storyPage = 0;
                 storyText = storyTitle = null;
             }
-            else if (storyPage is 5 or 12 or 14 or 23 or 24 or 25 or 26)
+            else if (storyPage is 5 or 12 or 14 or 16 or 23 or 24 or 25 or 26)
             {
                 storyPage = 0;
                 storyText = storyTitle = null;

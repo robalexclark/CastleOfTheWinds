@@ -212,6 +212,8 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level == 20 && actor.Length == 46 && actor[1] == 119 && actor[18] == 3;
 
     internal static bool SupportsLevelTwentyStoneGiant(ushort level, ReadOnlySpan<byte> actor) =>
+        level == 20 && actor.Length == 42 && actor[1] == 133 && actor[18] == 2 &&
+        actor[34..] is [10, 0, 0, 0x61, 6, 0x3b, 0, 0xc1] ||
         level == 20 && actor.Length == 42 && actor[1] == 24 && actor[18] == 2 ||
         level == 20 && actor.Length == 46 && actor[1] == 79 && actor[18] == 3 &&
         actor.Slice(34, 12).SequenceEqual(Convert.FromHexString("091204310912040109120421"));

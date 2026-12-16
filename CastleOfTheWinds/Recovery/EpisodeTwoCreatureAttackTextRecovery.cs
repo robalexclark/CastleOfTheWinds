@@ -77,7 +77,7 @@ internal static class EpisodeTwoCreatureAttackTextRecovery
                 : OriginalTextRecovery.Read(image, dragonTemplate.StartsWith("%t", StringComparison.Ordinal) ? (ushort)0x376 : (ushort)0x377);
             return $"{dragonDeterminer}{dragonName} {OriginalTextRecovery.Read(image, 0x266)} you!";
         }
-        bool giantBoulder = species is 21 or 23 or 24 or 132 or 135 && type == 29 && hits == 1 && repeats == 1;
+        bool giantBoulder = species is 21 or 23 or 24 or 132 or 133 or 135 && type == 29 && hits == 1 && repeats == 1;
         bool iceball = species == 22 && type == 30 && repeats == 1;
         bool arrow = type == 34;
         if (arrow && (species != 2 || kind != 0x45 || hits is < 0 or > 1 || repeats != 1))
@@ -105,7 +105,7 @@ internal static class EpisodeTwoCreatureAttackTextRecovery
         ushort nameId = (ushort)(BinaryPrimitives.ReadUInt16LittleEndian(code.AsSpan(0xc32 + species * 2)) & 0x3fff);
         string template = OriginalTextRecovery.Read(image, templateId);
         string name = OriginalTextRecovery.Read(image, nameId);
-        string determiner = nameId is 0x31f or 0x367 or 0x368 ? ""
+        string determiner = nameId is 0x31f or 0x367 or 0x368 or 0x369 ? ""
             : OriginalTextRecovery.Read(image, template.StartsWith("%t", StringComparison.Ordinal) ? (ushort)0x376 : (ushort)0x377);
         string text = template.Replace("%t%i", determiner + name, StringComparison.Ordinal);
         int verbPosition = text.IndexOf("%i", StringComparison.Ordinal);
@@ -157,7 +157,7 @@ internal static class EpisodeTwoCreatureAttackTextRecovery
         ushort nameId = (ushort)(BinaryPrimitives.ReadUInt16LittleEndian(code.AsSpan(0xc32 + species * 2)) & 0x3fff);
         string template = OriginalTextRecovery.Read(image, templateId);
         string name = OriginalTextRecovery.Read(image, nameId);
-        string determiner = nameId is 0x31f or 0x367 or 0x368 ? ""
+        string determiner = nameId is 0x31f or 0x367 or 0x368 or 0x369 ? ""
             : OriginalTextRecovery.Read(image, template.StartsWith("%t", StringComparison.Ordinal) ? (ushort)0x376 : (ushort)0x377);
         string text = template.Replace("%t%i", determiner + name, StringComparison.Ordinal);
         if (templateId is not (0x1a or 0xd3 or 0xd5) && text.Contains('%'))
