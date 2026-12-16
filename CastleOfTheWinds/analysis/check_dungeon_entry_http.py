@@ -2161,9 +2161,10 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
         position=(state['x'],state['y'])
         if (planned_retreat and level==19 and state['mana']==0 and
                 state['health']*2<=state['maximumHealth'] and actor_within(prefix,state,1)):
+            if position==target:return state,scene,steps
             recovered=withdraw_for_recovery(prefix,state)
             if recovered is None or recovered['deathReason'] or recovered['area']!=level:return None
-            if actor_within(prefix,recovered,1):return None
+            if (recovered['x'],recovered['y'])!=target and actor_within(prefix,recovered,1):return None
             continue
         hand=next((slot for slot in state.get('equipment',[]) if slot['slot']==7),None)
         if (planned_retreat and level==19 and hand and not hand['handle'] and state.get('bag') and

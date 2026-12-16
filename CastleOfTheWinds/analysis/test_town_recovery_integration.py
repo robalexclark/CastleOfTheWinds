@@ -2960,6 +2960,23 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         with self.assertRaisesRegex(StopIteration,'withdrew'):
             approach('/api/games/test',(14,40),64,64,19,planned_retreat=True)
 
+    def test_level19_withdrawal_landing_on_up_stairs_finishes_approach(self):
+        # area20-escape-643ed233 POST 4042. Another withdrawal walked off the stairs.
+        player=dict(area=19,x=14,y=39,health=10,maximumHealth=36,mana=0,deathReason=None,story=None)
+        view=dict(width=64,height=64,cells=[dict(terrain=1)]*4096,objects=[])
+        view['cells'][40*64+14]=dict(terrain=18)
+        def withdraw(prefix,state):
+            self.assertEqual(state['y'],39)
+            player['y']=40
+            return player
+        approach=actual('approach_target',request=lambda path:dict(scene=view,state=player),
+            actor_within=lambda *a:True,withdraw_for_recovery=withdraw)
+        for y in (39,40):
+            player['y']=y
+            result=approach('/game',(14,40),64,64,19,planned_retreat=True)
+            self.assertIsNotNone(result)
+            self.assertEqual(result[0]['y'],40)
+
     def test_recovery_withdrawal_replans_until_both_threats_are_clear(self):
         player=dict(area=20,x=0,y=0,health=26,mana=17,deathReason=None)
         moves=[];rests=[]
