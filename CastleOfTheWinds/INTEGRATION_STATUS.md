@@ -4,6 +4,21 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II dungeon rest
+
+Use R for health or Shift+R for mana with the map focused. The browser
+also offers both buttons. Another key or pointer press stops the loop
+after the in-flight step (50 ticks for health, 600 for mana). Rest
+does not search for traps. Town and Level 1 rest remain open.
+
+From the prepared (13,7) Level 20 save, CASTLE2 command 80 and the
+C# mana steps both stop at tick 36290 with 17 HP and 2 mana. The map,
+RNG and messages agree. On the northern approach at (28,11), command
+59 ends at tick 34769 with −7 HP after a Hill Giant hit. The Firefox
+test `--prepared-rest20` uses the same landing download and checks
+full-health rest, interrupted mana rest and fresh-process reload.
+A separate Shift+R keyboard cancellation reloaded at tick 34690.
+
 ## Imported Level 20 year boundary
 
 From the prepared (13,7) download, 26 south/north pairs cross the

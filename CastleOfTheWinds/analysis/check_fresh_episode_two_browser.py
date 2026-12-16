@@ -55,6 +55,18 @@ def run(package, folder, saved=None):
                     assert (state["level"], state["clock"]) == ("Level 20", "Clock 34090"), message
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
+                if expected == 'rest20':
+                    browser.click('css selector', '[data-action="59"]')
+                    wait_for(lambda: browser.script("return document.activeElement.id === 'scene'"), 'Full health')
+                    assert visible_state(browser)['clock'] == 'Clock 34090'
+                    browser.click('css selector', '[data-action="80"]')
+                    wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Mana rest')
+                    state = visible_state(browser)
+                    assert (state['clock'], state['mana']) == ('Clock 36290', 'Mana 2/9'), state
+                    assert browser.script("return document.querySelector('#message').textContent").splitlines() == [
+                        'You feel hardier!', 'You are interrupted!']
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), state
                 if expected == 'rungnir':
                     return check_rungnir(browser)
                 if expected == 'import-pursuit23':
@@ -893,9 +905,10 @@ if __name__ == '__main__':
     if sys.argv[3:4] == ["--prepared-rungnir"]:
         run(package, output / 'speech', (Path(sys.argv[4]).resolve(strict=True), 'rungnir'))
         sys.exit(0)
-    if sys.argv[3:4] == ["--prepared-fall17"]:
+    if sys.argv[3:4] in (["--prepared-fall17"], ["--prepared-rest20"]):
         prepared = Path(sys.argv[4]).resolve(strict=True)
-        saved = run(package, output / 'fall', (prepared, 'import-fall17'))
+        case = 'rest20' if sys.argv[3] == '--prepared-rest20' else 'import-fall17'
+        saved = run(package, output / case, (prepared, case))
         run(package, output / 'restart', saved)
         sys.exit(0)
     if sys.argv[3:4] == ["--prepared-import23"]:

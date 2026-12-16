@@ -604,6 +604,7 @@ def check_import_trapdoor_layouts(saved, other):
             loaded = '/api/2/games/' + request(other, '/api/2/games/load', stream, 'application/octet-stream')['id']
             compare(host, game, other, loaded)
             if minute_second == '54:00':
+                check_rest20(host, other, stream)
                 check_year20(host, other, stream)
                 check_rungnir(other, stream)
                 check_fatal_encounter(other, stream, '--check-import-room20', '554343333333333334',
@@ -723,6 +724,28 @@ def follow_import_route(base, saved, option, commands):
         assert_matches_native(base, game, state, turn, turn['clock'], health=turn['health'])
         request(base, game + '/scene')
     return game, state, messages
+
+
+def check_rest20(host, other, stream):
+    native = check_native_floor(stream, '--check-import-mana20')
+    game = '/api/2/games/' + request(other, '/api/2/games/load', stream, 'application/octet-stream')['id']
+    full = request(other, game + '/move', {'action': 59})
+    assert full['state']['clock'] == 34090 and not full['moved']
+    messages = []
+    for clock in (34690, 35290, 35890, 36290):
+        result = request(other, game + '/move', {'action': 80})
+        messages.extend((result['message'] or '').splitlines())
+        state = result['state']
+        assert state['clock'] == clock and result['restPending'] == (clock < 36290)
+    assert messages == ['You feel hardier!', 'You are interrupted!']
+    assert state['mana'] == 2
+    assert_matches_native(other, game, state, native['combat'][0], 36290)
+    saved = request(other, game + '/save', binary_response=True)
+    loaded = '/api/2/games/' + request(host, '/api/2/games/load', saved, 'application/octet-stream')['id']
+    compare(host, loaded, other, game)
+    check_fatal_encounter(other, stream, '--check-import-rest20', '55434333333333333R',
+        (34769, -7), ['The Hill Giant throws a boulder at you and hits!', 'The Hill Giant hits you!',
+                      'You are interrupted!'], 'a Hill Giant')
 
 
 def check_year20(host, other, stream):
@@ -1123,7 +1146,7 @@ def check_fatal_encounter(base, saved, option, commands, death, messages, killer
                 result = request(base, game + '/spells/cast', {'index': 0})
                 seen.extend(result['messages'])
             else:
-                result = request(base, game + '/move', {'action': 42 if command == 'S' else int(command)})
+                result = request(base, game + '/move', {'action': int(command) if command.isdigit() else {'S': 42, 'R': 59}[command]})
                 seen.extend((result['message'] or '').splitlines())
             state = result['state']
             if render:

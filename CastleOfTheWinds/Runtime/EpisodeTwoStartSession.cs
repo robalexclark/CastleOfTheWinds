@@ -18,7 +18,7 @@ public sealed record EpisodeTwoSessionSnapshot(ushort Level, short X, short Y, s
     ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null, string? Targeting = null,
     ItemView? FreeHand = null, GearView[]? Equipment = null,
     EpisodeTwoLevelUpChoiceView[]? LevelUpChoices = null);
-public sealed record EpisodeTwoMoveResult(bool Moved, EpisodeTwoSessionSnapshot State, string? Message = null);
+public sealed record EpisodeTwoMoveResult(bool Moved, EpisodeTwoSessionSnapshot State, string? Message = null, bool RestPending = false);
 public sealed record EpisodeTwoPickupResult(EpisodeTwoSessionSnapshot State, string[] Messages);
 public sealed record EpisodeTwoItemUseResult(EpisodeTwoSessionSnapshot State, string[] Messages,
     EpisodeTwoRingAnimationView? Animation = null)
@@ -1840,6 +1840,11 @@ public sealed class EpisodeTwoStartSession
             if (pendingClairvoyanceTarget || pendingLightTarget || pendingMagicArrowTarget) throw new NotSupportedException("Choose a map tile for the pending target first.");
             if (!movementAllowed) throw new NotSupportedException("Cold-start Episode Two application-save movement is not yet recovered.");
             ushort currentLevel = Word(data, 0x0096);
+            if (action is 59 or 80)
+            {
+                if (currentLevel < 2) throw new NotSupportedException("Rest is available on dungeon floors."); // recovery-guard: e2-actor-scheduler
+                return SearchGeneratedDungeonFloor(restAction: action);
+            }
             if (action is 9 or 10)
             {
                 int cell = 0x0cf2 + (data[0x4e22] * 64 + data[0x4e23]) * 3;
@@ -4506,7 +4511,7 @@ public sealed class EpisodeTwoStartSession
         }
     }
 
-    EpisodeTwoMoveResult SearchGeneratedDungeonFloor(ushort? elapsedOverride = null,
+    EpisodeTwoMoveResult SearchGeneratedDungeonFloor(ushort? elapsedOverride = null, ushort restAction = 0,
         bool allowCapturedLevelFourteenFrontier = false)
     {
         RecoveredEpisodeTwoStartWorld stagedWorld = CloneWorld(world);
@@ -4515,7 +4520,16 @@ public sealed class EpisodeTwoStartSession
         if (generatedFloorNextHandle is ushort nextHandle) items.RestoreNextHandle(nextHandle);
         var actorTarget = new MapPosition(data[0x4e23], data[0x4e22]);
         var messages = new List<string>();
-        ushort elapsed = elapsedOverride ?? ActionCostRules.ScaleRatio(600, Word(data, 0x4e1c), Word(data, 0x4e1a));
+        bool mana = restAction == 80;
+        bool NeedsRest() => mana ? Word(data, 0x4e06) < Word(data, 0x4e08) : Word(data, 0x4e02) < Word(data, 0x4e04);
+        if (restAction != 0 && !NeedsRest()) return new(false, ReadState());
+        if (mana) data[0x4fcf] |= 0x40;
+        ushort elapsed = restAction switch
+        {
+            59 => 50,
+            80 => 600,
+            _ => elapsedOverride ?? ActionCostRules.ScaleRatio(600, Word(data, 0x4e1c), Word(data, 0x4e1a))
+        };
         // CASTLE2 runs the annual population pass once after the Search actor loop.
         bool yearElapsed = false;
         bool interrupted = false;
@@ -4573,15 +4587,17 @@ public sealed class EpisodeTwoStartSession
         }
 
         if (yearElapsed && data[0x4fce] != 4) AdvanceDungeonYear(stagedWorld, items, messages);
+        if (mana) data[0x4fcf] &= 0xbf;
         if (interrupted) messages.Add(OriginalTextRecovery.Read(image, 0x27f));
-        else SearchNearbyTiles(stagedWorld, messages);
+        else if (restAction == 0) SearchNearbyTiles(stagedWorld, messages);
         stagedWorld = stagedWorld with
         {
             Player = stagedWorld.Player with { Items = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value) }
         };
         world = stagedWorld;
         if (generatedFloorNextHandle is not null) generatedFloorNextHandle = items.NextHandle;
-        return new(true, ReadState(), messages.Count == 0 ? null : string.Join("\n", messages));
+        return new(true, ReadState(), messages.Count == 0 ? null : string.Join("\n", messages),
+            RestPending: restAction != 0 && !interrupted && NeedsRest());
     }
 
     static ushort EffectHours(ReadOnlySpan<byte> data, ushort elapsed) =>

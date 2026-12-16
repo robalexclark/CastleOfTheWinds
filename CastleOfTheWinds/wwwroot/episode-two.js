@@ -148,14 +148,46 @@ async function saveCharacter(){
 
 async function move(action){
  if(!id||busy||game.hidden||state?.story||state?.deathReason||state?.targeting||state?.levelUpChoices?.length)return;setBusy(true);
+ const resting=action===59||action===80;
+ let stop=false;
+ function interrupt(event){
+  if(event.repeat)return;
+  stop=true;
+  event.preventDefault();
+  event.stopPropagation();
+ }
+ if(resting){
+  document.addEventListener('keydown',interrupt,true);
+  document.addEventListener('pointerdown',interrupt,true);
+  message.textContent='Resting. Press a key or click to stop.';
+ }
  try{
-  const result=await request(`${api}/${id}/move`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action})});
-  state=result.state;showState();await renderScene();
+  const messages=[];
+  while(true){
+   const result=await request(`${api}/${id}/move`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action})});
+   state=result.state;
+   if(result.message)messages.push(result.message);
+   if(state.deathReason)messages.push(state.deathReason);
+   if(!result.restPending||stop){
+    if(result.restPending)messages.push('Rest stopped.');
+    if(!result.moved&&!messages.length)messages.push(resting?'Already at full capacity.':'Movement blocked.');
+    break;
+   }
+   message.textContent=`Resting. Health ${state.health}/${state.maximumHealth}, mana ${state.mana}/${state.maximumMana}. Press a key or click to stop.`;
+  }
+  showState();await renderScene();
   viewport.scrollTop=Math.max(0,state.y*32-viewport.clientHeight/2);
   viewport.scrollLeft=Math.max(0,state.x*32-viewport.clientWidth/2);
-  message.textContent=[result.message,state.deathReason].filter(Boolean).join('\n')|| (result.moved?' ':'Movement blocked.');
- }catch(error){message.textContent=error.message;}
- finally{finishTurn();}
+  message.textContent=messages.join('\n')||' ';
+ }catch(error){
+  if(resting)showState();
+  message.textContent=error.message;
+ }
+ finally{
+  document.removeEventListener('keydown',interrupt,true);
+  document.removeEventListener('pointerdown',interrupt,true);
+  finishTurn();
+ }
 }
 
 function finishTurn(){
@@ -280,7 +312,7 @@ buttons.forEach(button=>button.addEventListener('click',()=>move(Number(button.d
 document.getElementById('continue-story').addEventListener('click',advanceStory);
 canvas.addEventListener('keydown',event=>{
  if(event.altKey||event.ctrlKey||event.metaKey)return;
- const actions={s:42,'<':9,'>':10,ArrowUp:1,PageUp:2,ArrowRight:3,PageDown:4,ArrowDown:5,End:6,ArrowLeft:7,Home:8,k:1,u:2,l:3,n:4,j:5,b:6,h:7,y:8};
+ const actions={r:event.shiftKey?80:59,s:42,'<':9,'>':10,ArrowUp:1,PageUp:2,ArrowRight:3,PageDown:4,ArrowDown:5,End:6,ArrowLeft:7,Home:8,k:1,u:2,l:3,n:4,j:5,b:6,h:7,y:8};
  const action=actions[event.key]||actions[event.key.toLowerCase()];if(!action)return;event.preventDefault();
  if(event.repeat&&action>=9)return;
  move(action);
