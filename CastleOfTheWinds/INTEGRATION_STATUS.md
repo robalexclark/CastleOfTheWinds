@@ -4,6 +4,24 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II imported trapdoor arrivals
+
+The Level 17 prepared import at (8,13), tick 34053, exposed Level 20
+arrival refusals in Firefox. Eight CASTLE2 clock samples from 2026-12-16
+cover sleeping and awake actors and terrain 38 and 41. The import restart
+test checks map, RNG, landing, clock, HP and reload for each. With the
+default native harness clock, CASTLE2 loaded both the initial C# save
+and the Firefox download. The files differ after handle rebinding.
+Both had 18 cached floors and 20 linked actors. Restoring the C# RNG and
+actor order after native load gave the same northward move to (32,49)
+at tick 34127 as the live and reloaded C# sessions.
+
+Run `analysis/check_fresh_episode_two_browser.py PACKAGE OUTPUT
+--prepared-fall17 SAVE` with the pre-fall save. Firefox 162 on the
+self-contained Linux x64 build generated (13,7) using the live clock
+and reloaded the downloaded save at tick 34090 with 17 HP. Other clock
+values can produce different maps. This is prepared checkpoint coverage.
+
 ## Episode I shielded follow-up
 
 In area20-volley-3131442a the earned checkpoint replay hit Hrungnir

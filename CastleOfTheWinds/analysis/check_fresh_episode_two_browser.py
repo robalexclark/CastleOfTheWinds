@@ -44,6 +44,17 @@ def run(package, folder, saved=None):
                 wait_for(lambda: browser.script("return !document.querySelector('#viewport').hidden"), 'Render saved floor')
                 message = browser.script("return document.querySelector('#message').textContent")
                 assert message == f'Loaded {path.name}.', message
+                if expected == 'import-fall17':
+                    state = visible_state(browser)
+                    assert (state['level'], state['position'], state['clock']) == ('Level 17', 'Column 8, row 13', 'Clock 34053')
+                    browser.click('css selector', '[data-action="2"]')
+                    wait_for(lambda: browser.script("return !document.querySelector('#new-character').disabled"), "Trapdoor")
+                    state = visible_state(browser)
+                    message = browser.script("return document.querySelector('#message').textContent")
+                    assert "You fall through a trap door!" in message, message
+                    assert (state["level"], state["clock"]) == ("Level 20", "Clock 34090"), message
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), state
                 if expected == 'import-pursuit23':
                     return check_import_pursuit(browser)
                 if isinstance(expected, tuple) and expected[0] == 'import-return23':
@@ -860,6 +871,11 @@ if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir()
+    if sys.argv[3:4] == ["--prepared-fall17"]:
+        prepared = Path(sys.argv[4]).resolve(strict=True)
+        saved = run(package, output / 'fall', (prepared, 'import-fall17'))
+        run(package, output / 'restart', saved)
+        sys.exit(0)
     if sys.argv[3:4] == ["--prepared-import23"]:
         prepared = Path(sys.argv[4]).resolve(strict=True)
         saved = run(package, output / 'pursuit', (prepared, 'import-pursuit23'))

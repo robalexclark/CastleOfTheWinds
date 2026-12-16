@@ -5434,6 +5434,8 @@ public sealed class EpisodeTwoStartSession
                      Word(data, 0x96) == 21 && data[0x4fce] <= 1 && actor[1] is 0 or 23 or 121 ||
                      stairArrival && Word(data, 0x96) == 18 && data[0x4fce] <= 1 && actor[1] is 23 or 132 && (actor[10] & 1) == 0 ||
                      stairArrival && Word(data, 0x96) is 11 or 12 or 13 or 14 or 16 or 17 or 18 && data[0x4fce] == 0 && actor[1] is 0 or 5 or 22 or 23 or 118 ||
+                     stairArrival && Word(data, 0x96) == 20 && data[0x4fce] == 1 && actor[1] is 22 or 23 &&
+                     Word(actor, 10) == 14 && Word(actor, 24) == ushort.MaxValue ||
                      Word(data, 0x96) is 19 or 22 && data[0x4fce] == 1 && actor[1] == 22 && (actor[10] & 1) != 0 ||
                      Word(data, 0x96) is 9 or 10 or 11 or 12 && data[0x4fce] == 0 && actor[1] == 22 && (actor[10] & 1) != 0))
             {
@@ -5460,6 +5462,9 @@ public sealed class EpisodeTwoStartSession
                      EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), actor))
                 ItemStore.Put32(actor, 14, now);
             else if ((Word(data, 0x96), data[0x4fce]) is (22 or 25, 0) or (26, 0 or 4) && actor[1] == 121 && actor.Length == 42 && Word(actor, 10) == 14 && Word(actor, 24) == ushort.MaxValue)
+                ItemStore.Put32(actor, 14, now);
+            else if (stairArrival && Word(data, 0x96) == 20 && data[0x4fce] == 1 && actor[1] is 0 or 5 or 118 or 121 &&
+                     Word(actor, 10) == 14 && Word(actor, 24) == ushort.MaxValue)
                 ItemStore.Put32(actor, 14, now);
             else if ((data[0x4fce] == 0 || data[0x4fce] == 1 && Word(data, 0x96) is 22 or 23) && (Word(data, 0x96), actor[1]) is (20, 121) or (22, 22 or 134) or (23, 5 or 121) or (24, 5 or 21 or 121 or 135) or (25, 0) or (26, 5) &&
                      Word(actor, 10) == 14 && Word(actor, 24) == ushort.MaxValue)
@@ -5551,10 +5556,10 @@ public sealed class EpisodeTwoStartSession
                     throw new NotSupportedException("C2 level-five arrival-frontier Cave Bear clock sync differs from the native capture.");
                 BinaryPrimitives.WriteUInt32LittleEndian(actor.AsSpan(14), now);
             }
-            else if (actor[1] == 23 && due >= now)
+            else if (due >= now && (actor[1] == 23 || stairArrival && Word(data, 0x96) == 20 && data[0x4fce] == 1 && actor[1] == 22 && Word(actor, 10) == 15))
             {
-                // The Hill Giant observes the player even between movement turns.
-                if (Word(data, 0x96) is 10 or 17 && data[0x4fce] == 0 && (actor[10] & 1) != 0)
+                // An awake giant observes the player even between movement turns.
+                if ((actor[10] & 1) != 0 && (actor[1] == 22 || Word(data, 0x96) is 10 or 17 && data[0x4fce] == 0))
                 {
                     var origin = new MapPosition(actor[23], actor[22]);
                     byte range = image.Data(image.Segments[15])[0xc1 + actor[1] * 0x12];
@@ -5598,6 +5603,7 @@ public sealed class EpisodeTwoStartSession
                     actor[1] == 134 && actor.AsSpan(34) is [12, 0, 0, 0x61, 6, 0x3d, 0, 0xa1] ||
                  Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] is 21 or 131 ||
                  Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] == 118 && actor[0] == 14 && actor[27] == 0 ||
+                 stairArrival && Word(data, 0x96) == 20 && data[0x4fce] == 1 && actor[1] == 5 && Word(actor, 24) == ushort.MaxValue ||
                  Word(data, 0x96) is 24 or 26 or 27 && data[0x4fce] == 0 && actor[1] == 5 ||
                  data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), actor) ||
                  Word(data, 0x96) is 19 or 21 or 24 && data[0x4fce] == 0 && actor[1] == 121 && actor.Length == 42 && Word(actor, 24) == ushort.MaxValue ||

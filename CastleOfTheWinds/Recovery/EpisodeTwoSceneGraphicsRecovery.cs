@@ -434,7 +434,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                     !(level == 23 && world.Player.Data[0x4fce] == 1 && tile is 16 or 17 or 25) &&
                     !(level == 22 && world.Player.Data[0x4fce] == 1 && tile is 16 or 17 or 25 or >= 37 and <= 41) &&
                     !(level == 21 && world.Player.Data[0x4fce] == 1 && tile is 2 or 103) &&
-                    !(level == 20 && world.Player.Data[0x4fce] == 1 && tile is 16 or 17 or 39 or 40) &&
+                    !(level == 20 && world.Player.Data[0x4fce] == 1 && tile is 16 or 17 or >= 38 and <= 41) &&
                     !(level == 19 && world.Player.Data[0x4fce] == 1 && tile is 16 or 17 or 32 or 39 or 40) &&
                     !(level == 6 && world.Player.Data[0x4fce] == 1 && tile is 2 or 16 or 57) &&
                     !(level == 17 && world.Player.Data[0x4fce] == 1 && tile is 16 or 17 or 25 or >= 37 and <= 41) &&

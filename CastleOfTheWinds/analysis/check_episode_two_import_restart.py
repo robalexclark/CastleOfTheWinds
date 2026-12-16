@@ -579,6 +579,33 @@ def check_blade(base, other, sixteen):
     check_level_seventeen(base, other, seventeen, '--check-import-west17', 'HH1187887767777777777777778222287777777788888S7777777111111')
 
 
+def check_import_trapdoor_layouts(saved, other):
+    # CASTLE2 DOS clock samples covering the Firefox refusal and adjacent seconds.
+    for minute_second, x, y, rng, digest in (
+        ('46:41', 53, 14, 'e949c791', 'e903a5d42ddeea6bbb5e3b7a230c40f34b3c8bae3fb6a63fec637647a2411a20'),
+        ('46:42', 12, 1, 'd7ba94d2', '65902ad614e7cf189641631a257e4820d99420a24a36846a6f6084c6f94e234a'),
+        ('46:54', 44, 58, '6867aeb1', 'c20347c1361d1210c04ba07247a021c01b18476e3554863c023ab3df1352af2a'),
+        ('46:55', 31, 17, 'a2cbe306', '06deb103062d55fbe65b191cc9545cc1ca65184bb1d4411b44cc4df973abbce2'),
+        ('47:28', 37, 38, '952fe825', '6489683d31a6870b1b7cfc4fa89f954fac94d922a8c51694bef4f2541d58ba3a'),
+        ('47:29', 3, 16, '93dd1a7a', 'b1307e3ceaeb68af8285927240c238371d10e1530907aae94a8d483db01ce648'),
+        ('52:21', 40, 32, '8122d24a', 'eb27e07c1ae6eb6f85b93cfddadec2acb83ef428aacc77d0008bc7fe26a9a0c7'),
+        ('52:22', 25, 18, 'bb325266', 'abf42d406604244d1f41570ee6171da5c68f8964b0a3ccf309eb8278cee6e85b'),
+    ):
+        process, host = start_server(f'2026-12-16T05:{minute_second}Z')
+        try:
+            game = '/api/2/games/' + request(host, '/api/2/games/load', saved, 'application/octet-stream')['id']
+            fall = request(host, game + '/move', {'action': 2})
+            state = fall['state']
+            assert fall['message'] == 'You fall through a trap door!'
+            assert (state['level'], state['x'], state['y']) == (20, x, y)
+            assert_matches_native(host, game, state, dict(clock=34090, health=17, rng=rng, map=digest), 34090)
+            stream = request(host, game + '/save', binary_response=True)
+            loaded = '/api/2/games/' + request(other, '/api/2/games/load', stream, 'application/octet-stream')['id']
+            compare(host, game, other, loaded)
+        finally:
+            stop_server(process)
+
+
 def check_level_seventeen(base, other, seventeen, option, commands):
     native = check_native_floor(seventeen, option)
     game = '/api/2/games/' + request(base, '/api/2/games/load', seventeen, 'application/octet-stream')['id']
@@ -611,6 +638,7 @@ def check_level_seventeen(base, other, seventeen, option, commands):
         process, host = start_server('2026-10-23T10:20:30Z')
         try:
             saved = request(base, game + '/save', binary_response=True)
+            check_import_trapdoor_layouts(saved, other)
             path = '/api/2/games/' + request(host, '/api/2/games/load', saved, 'application/octet-stream')['id']
             fall = request(host, path + '/move', {'action': 2})
             assert fall['message'] == 'You fall through a trap door!'
@@ -619,6 +647,12 @@ def check_level_seventeen(base, other, seventeen, option, commands):
             assert_matches_native(host, path, state, native['fall'], 34090)
             saved = request(host, path + '/save', binary_response=True)
             loaded = '/api/2/games/' + request(other, '/api/2/games/load', saved, 'application/octet-stream')['id']
+            compare(host, path, other, loaded)
+            north = check_native_floor(saved, '--check-import-fall20')
+            for server, session in ((host, path), (other, loaded)):
+                state = request(server, session + '/move', {'action': 1})['state']
+                assert (state['x'], state['y']) == (32, 49)
+                assert_matches_native(server, session, state, north, 34127)
             compare(host, path, other, loaded)
         finally:
             stop_server(process)
