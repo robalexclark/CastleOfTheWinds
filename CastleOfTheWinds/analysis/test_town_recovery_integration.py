@@ -62,6 +62,17 @@ def actual(name, **namespace):
     exec(compile(ast.Module(body=[FUNCTIONS[name]],type_ignores=[]),'<actual-controller>','exec'),namespace)
     return namespace[name]
 
+def recorded_scene(data,records):
+    cells=[];objects=[]
+    for i in range(4096):
+        offset=0xce2+3*i;terrain,flags,obj=data[offset:offset+3]
+        cells.append(dict(terrain=terrain,flags=flags,objectIndex=obj))
+        if obj:
+            handle=int.from_bytes(data[0x4960+obj*2:0x4962+obj*2],'little');record=records.get(handle)
+            if record and len(record)==8:
+                objects.append(dict(index=obj,position=dict(x=i%64,y=i//64),state=list(record)))
+    return dict(width=64,height=64,cells=cells,objects=objects)
+
 def graphics():
     result=bytearray(0x600);result[0x10e+4]=0x80;result[0x10f+4]=7
     result[0x10e+8]=0x80;result[0x10f+8]=11
@@ -141,6 +152,46 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             cast_phase_door=lambda *a:self.fail('Relocated before staging'))
         with self.assertRaisesRegex(StopIteration,'retry after staging'):finish('/api/games/test',player)
         self.assertEqual(calls,['approach','stage','approach'])
+
+    def test_shielded_ogre_landing_reaches_clear_opening_shot(self):
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-ogre-opening.json.gz','rt') as f:
+            fixture=json.load(f)
+        player=fixture['player']
+        frames=iter(fixture['frames'])
+        actions=[]
+        def advance():
+            nonlocal dev,view
+            dev=next(frames)
+            data=bytes.fromhex(dev['data'])
+            player.update(x=data[0x4d1d],y=data[0x4d1c],health=data[0x4cfc])
+            view=recorded_scene(data,{int(k):bytes.fromhex(v) for k,v in dev['records'].items()})
+            return player
+        dev=view=None
+        advance()
+        def read(path,body=None,**kwargs):
+            if body is None:return dict(scene=view)
+            self.assertTrue(kwargs['withdrawal'])
+            actions.append(body['action'])
+            self.assertEqual(actions,[6,7,7,7,7][:len(actions)])
+            return advance()
+        def nearby(prefix,state,radius):
+            return not rules.actor_safe((state['x'],state['y']),[(o['position']['x'],o['position']['y'])
+                for o in view['objects'] if any(o['state'][:2])],radius)
+        shots=[]
+        def cast(prefix,point,index):
+            shots.append((point,index))
+            return player
+        stage=actual('stage_toward_final_boss',request=read,actor_within=nearby,directions=DIRECTIONS,
+            http_request=lambda *a:dict(state=dev),graphics=graphics(),has_player_shield=rules.has_player_shield,
+            uncured_adjacent_poisoner=rules.uncured_adjacent_poisoner,
+            actor_safe=rules.actor_safe,map_target_in_view=rules.map_target_in_view,cast_targeted_spell=cast)
+        for change in (dict(mana=1),dict(spells=[]),dict(health=35)):
+            stage('/game',dict(player,**change),24636)
+            self.assertEqual((actions,shots),([],[]))
+        stage('/game',player,24636)
+        self.assertEqual(shots,[((35,36),3)])
+        self.assertEqual(actions,[6,7,7,7,7])
+        self.assertEqual((player['x'],player['y'],player['health']),(38,41,36))
 
     def test_original_checkpoint_stages_toward_hrungnir_before_relocating(self):
         with gzip.open(Path(__file__).with_name('fixtures')/'area20-original-shield-staging.json.gz','rt') as f:
@@ -519,16 +570,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         def actor_state(*args):
             frame=frames[index]
             return bytes.fromhex(frame['data']),{int(h):bytes.fromhex(r) for h,r in frame['records'].items()},True
-        def scene():
-            data,records,_=actor_state();cells=[];objects=[]
-            for i in range(4096):
-                offset=0xce2+3*i;terrain,flags,obj=data[offset:offset+3]
-                cells.append(dict(terrain=terrain,flags=flags,objectIndex=obj))
-                if obj:
-                    handle=int.from_bytes(data[0x4960+obj*2:0x4962+obj*2],'little');record=records.get(handle)
-                    if record and len(record)==8:
-                        objects.append(dict(index=obj,position=dict(x=i%64,y=i//64),state=list(record)))
-            return dict(width=64,height=64,cells=cells,objects=objects)
+        def scene():return recorded_scene(*actor_state()[:2])
         def player():
             data,_,_=actor_state()
             return dict(area=20,x=data[0x4d1d],y=data[0x4d1c],health=27 if junction else 21 if retreat else 24,deathReason=None,

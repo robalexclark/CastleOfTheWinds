@@ -3612,13 +3612,48 @@ def prepare_for_descent(prefix,state,next_level):
     return state
 
 def stage_toward_final_boss(prefix,state,target_handle):
+    sidestepping=False
+    visited=set()
     for _ in range(12):
         scene=request(prefix+'/scene')['scene']
         actor=next((obj for obj in scene['objects'] if obj['state'][0]|obj['state'][1]<<8==target_handle),None)
-        if actor is None or actor_within(prefix,state,1):break
+        if actor is None:break
         boss=(actor['position']['x'],actor['position']['y'])
         distance=max(abs(state['x']-boss[0]),abs(state['y']-boss[1]))
-        path=None
+        adjacent=actor_within(prefix,state,1)
+        if sidestepping or adjacent:
+            if not (4<=distance<=8 and state['health']==state['maximumHealth'] and
+                    final_floor_resources_ready(state) and any(s['index']==3 and s['canCast'] for s in state['spells'])):break
+            dev=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
+            if not has_player_shield(dev):break
+            origin=(state['x'],state['y'])
+            guards=[(o['position']['x'],o['position']['y']) for o in scene['objects']
+                    if o is not actor and any(o['state'][:2])]
+            if not guards:break
+            if not sidestepping:
+                if not any(bytes.fromhex(dev['records'][str(o['state'][0]|o['state'][1]<<8)])[1]==16
+                           for o in scene['objects'] if any(o['state'][:2]) and
+                           max(abs(o['position']['x']-origin[0]),abs(o['position']['y']-origin[1]))==1):break
+                sidestepping=True
+            if distance<=5 and bolt_path_clear(origin,boss,scene,graphics,guards):
+                # The public scene tile accepts manual aim even when darkness hides the icon.
+                if map_target_in_view(bytes.fromhex(dev['data']),*boss):
+                    return cast_targeted_spell(prefix,boss,3)
+                break
+            visited.add(origin)
+            choices=[]
+            for action,(dx,dy) in enumerate(directions,1):
+                x,y=origin[0]+dx,origin[1]+dy
+                if not (0<=x<scene['width'] and 0<=y<scene['height']):continue
+                gap=max(abs(x-boss[0]),abs(y-boss[1]))
+                if (x,y) in visited or not 4<=gap<=distance:continue
+                if any(max(abs(x-gx),abs(y-gy))<=1 and abs(x-gx)+abs(y-gy)<=abs(origin[0]-gx)+abs(origin[1]-gy) for gx,gy in guards):continue
+                if scene['cells'][y*scene['width']+x]['terrain']!=1:continue
+                choices.append((not actor_safe((x,y),guards,1),gap,abs(dx)+abs(dy),
+                                -min(abs(x-gx)+abs(y-gy) for gx,gy in guards),action))
+            if not choices:break
+            path=[min(choices)[-1]]
+        else:path=None
         for radius in range(11,distance):
             goals={(x,y) for y in range(scene['height']) for x in range(scene['width'])
                    if max(abs(x-boss[0]),abs(y-boss[1]))==radius}
