@@ -1275,6 +1275,12 @@ def check_eighth_scene():
     assert hashlib.sha256(saved).hexdigest() == '770aa2b852520ae297b63d774ea19c23c1fd187fd6b0088670c0c0258ecd19ff'
     process, base = start_server()
     try:
+        terrain = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-terrain61-8.sav.gz').read_bytes())
+        check_native_floor(terrain, '--check-shade-terrain61-8')
+        arrival = request(base, '/api/2/games/load', terrain, 'application/octet-stream')
+        assert base64.b64decode(arrival['state']['map'])[3 * (9 * 64 + 10)] == 61
+        scene = request(base, '/api/2/games/' + arrival['id'] + '/scene')['operations']
+        assert [op['resourceId'] for op in scene if (op['x'], op['y']) == (320, 288)] == [0x9201]
         loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
         frame = request(base, '/api/2/games/' + loaded['id'] + '/scene')['operations']
         fields = ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'mirrored', 'patternOriginX', 'patternOriginY')

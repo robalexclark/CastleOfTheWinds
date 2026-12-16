@@ -3045,6 +3045,24 @@ public static class EpisodeTwoGeneratedRoomSelfTest
         if (seed != 123 || !inherited.AsSpan().SequenceEqual(initial))
             throw new InvalidDataException("Reusing the Level 5 passage altered the map or consumed a target roll.");
 
+        // Fresh Level 3 at 2026-12-16 02:58:24 UTC. The east wall has no zero tile.
+        byte[] mixed = new byte[65536];
+        ItemStore.Put(mixed, 0x96, 3);
+        ItemStore.Put(mixed, 0x388, 48);
+        ItemStore.Put(mixed, 0x38a, 48);
+        for (int y = 27; y <= 36; y++)
+        {
+            int cell = 0xcf2 + (y * 64 + 31) * 3;
+            mixed[cell] = y is 32 or 33 ? (byte)7 : (byte)4;
+            mixed[cell + 1] = 6;
+        }
+        uint mixedSeed = 2138386890;
+        EpisodeTwoDungeonConnectionRules.Connect(mixed, new byte[256], new byte[256], [], 2,
+            8, 11, 23, 26, (_, _) => throw new InvalidOperationException(), ref mixedSeed);
+        if (mixed[0xcf2 + (29 * 64 + 31) * 3] != 25 || mixed[0xcf2 + (29 * 64 + 32) * 3] != 1 ||
+            mixed[0xcf2 + (32 * 64 + 31) * 3] != 7 || mixed[0xcf2 + (33 * 64 + 31) * 3] != 7)
+            throw new InvalidDataException("Level 3 did not preserve the mixed edge around the rolled corridor.");
+
         // A blocked north side can still join a southern passage across one empty tile.
         byte[] adjacent = new byte[65536];
         ItemStore.Put(adjacent, 0x96, 11);

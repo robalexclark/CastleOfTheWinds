@@ -30,7 +30,7 @@ public static class EpisodeTwoDungeonConnectionRules
 
         bool reuseBackground = false, findBackground = false;
         if (roomRecord.IsEmpty && HasNoEmptyTargetEdge(data, mapWidth, mapHeight, direction,
-                roomWidth, roomHeight, originX, originY, out bool onlyBackground, out bool hasPassage))
+                roomWidth, roomHeight, originX, originY, out bool onlyBackground, out bool hasPassage, out bool mixedBackground))
         {
             // 1038:1328 retries this same side forever. Keep the existing passage
             // when the room already has one, without drawing a new random target.
@@ -42,7 +42,8 @@ public static class EpisodeTwoDungeonConnectionRules
             // A fresh Level 3 can inherit plain terrain outside the 25-row fixed area.
             // Keep the original random target and let Carve replace that one cell.
             reuseBackground = onlyBackground && Word(data, 0x96) == 3 && data[0x4fce] == 0;
-            findBackground = Word(data, 0x96) is >= 4 and <= 12 && data[0x4fce] == 0;
+            findBackground = data[0x4fce] == 0 && (Word(data, 0x96) is >= 4 and <= 12 ||
+                Word(data, 0x96) == 3 && !reuseBackground && mixedBackground);
             if (!reuseBackground && !findBackground)
                 RefuseBlockedEdge();
         }
@@ -94,6 +95,7 @@ public static class EpisodeTwoDungeonConnectionRules
                         if (data[cell + 2] != 0) continue;
                         if (pass == 0)
                         {
+                            if (Word(data, 0x96) == 3 && data[cell] != 4) continue;
                             if (!IsBackground(data, cell) || !ClearCorridor(data, cell, stride, length)) continue;
                         }
                         else if (data[cell] != 0 || data[cell - stride] != 1 || data[cell + stride] != 1)
@@ -112,7 +114,7 @@ public static class EpisodeTwoDungeonConnectionRules
                     {
                         ushort facing = (ushort)((direction + side * 2) % 8);
                         HasNoEmptyTargetEdge(data, mapWidth, mapHeight, facing, roomWidth, roomHeight,
-                            originX, originY, out _, out bool connected);
+                            originX, originY, out _, out bool connected, out _);
                         if (!connected) continue;
                         random = state;
                         return;
@@ -180,6 +182,7 @@ public static class EpisodeTwoDungeonConnectionRules
         {
             cell += stride;
             if (data[cell] == 1) return true;
+            if (Word(data, 0x96) == 3 && data[cell] == 7) return false;
             if (data[cell + 2] != 0 || !(data[cell] == 0 || IsBackground(data, cell)))
                 return false;
         }
@@ -192,9 +195,9 @@ public static class EpisodeTwoDungeonConnectionRules
     }
 
     static bool HasNoEmptyTargetEdge(ReadOnlySpan<byte> data, ushort mapWidth, ushort mapHeight,
-        ushort direction, ushort roomWidth, ushort roomHeight, ushort originX, ushort originY, out bool onlyBackground, out bool hasPassage)
+        ushort direction, ushort roomWidth, ushort roomHeight, ushort originX, ushort originY, out bool onlyBackground, out bool hasPassage, out bool mixedBackground)
     {
-        onlyBackground = true;
+        onlyBackground = mixedBackground = true;
         hasPassage = false;
         int count = direction is 0 or 4 ? roomWidth : roomHeight;
         if (count <= 1) return false;
@@ -222,6 +225,7 @@ public static class EpisodeTwoDungeonConnectionRules
                 int stride = direction switch { 0 => -192, 2 => 3, 4 => 192, _ => -3 };
                 hasPassage |= data[cell - stride] == 1 && data[cell + stride] == 1;
             }
+            mixedBackground &= y >= 25 && data[cell + 2] == 0 && IsBackground(data, cell);
             onlyBackground &= y >= 25 && data[cell] == 4 && data[cell + 1] == 6 && data[cell + 2] == 0;
         }
         return blocked;

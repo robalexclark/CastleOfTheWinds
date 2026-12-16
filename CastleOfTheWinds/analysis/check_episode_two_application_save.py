@@ -391,6 +391,7 @@ SHADE_SIX = {
     "--check-shade-shadow10": (10, 28, 27, 8, 10401, 73),
     "--check-shade-ogre10": (10, 12, 38, 11, 10401, 68),
     "--check-shade-statue10": (10, 12, 38, 11, 10401, 68),
+    "--check-shade-terrain61-8": (8, 2, 4, 11, 10301, 10),
     "--check-shade-south8": (8, 61, 53, 11, 10301, 50),
     "--check-shade-slime8": (8, 37, 27, 11, 10301, 50),
     "--check-shade-south37": (8, 34, 36, 11, 10301, 15),

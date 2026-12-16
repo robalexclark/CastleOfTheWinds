@@ -4,6 +4,31 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Fresh Level 3 mixed room edge
+
+At 2026-12-16 02:58:24 UTC the 60/60/60/50 Firefox route reached
+(9,14) at tick 2926 and Down refused. Room (23,26), size 8 by 11,
+had eight type 4 cells and two type 7 cells on its east edge, all
+with flags 6 and no objects. The original retry requires a zero tile.
+For this nonterminating case the port scans from the rolled target for
+a clear corridor through plain background. It preserves type 7 and
+continues to refuse an occupied edge. The recorded second now lands
+at (36,2) at tick 2951, renders and survives process restart. This
+is an intentional difference. Seconds 22 and 23 kept their map hashes.
+
+The separate 45-attribute staff restart script still expects the old
+combined Level 6 map at tick 7451. The old and current Level 5 downloads
+match byte for byte. Reconcile that route against CASTLE2 before using
+the downstream campaign checks as release evidence.
+
+## Level 8 terrain 61 on reload
+
+The Firefox corridor download at (4,2), tick 10301, has terrain 61 at
+(10,9). The renderer accepted the object there but rejected the terrain
+in the floor check. The original loader accepts shade-terrain61-8 and
+the packaged Linux x64 Firefox app now reopens both this save and the
+fixed-clock Level 3 landing above.
+
 ## Episode II Level 8 to 9 cache and restart
 
 CASTLE2 cached Level 8 even when the save contained no Level 7 cache.
