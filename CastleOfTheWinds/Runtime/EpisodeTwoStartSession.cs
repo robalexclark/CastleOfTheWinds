@@ -5236,6 +5236,9 @@ public sealed class EpisodeTwoStartSession
             ushort elapsed = ActionCostRules.ScaleRatio(
                 ActionCostRules.ScalePercent(50, Word(data, 0x4e1e)), Word(data, 0x4e1c), Word(data, 0x4e1a));
             AdvanceCalendar(data, elapsed, expiryMessages.Add,
+                advancePlayerExpiry: Word(data, 0x4f1e) != 0 && Word(data, 0x4f20) is 38 or 39
+                    ? days => expiryMessages.AddRange(PlayerExpiryQueue.AdvanceEpisodeTwo(data, items, days, Carries(items, 9, 8)))
+                    : null,
                 advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items));
             if (elapsed != 0) data[0x4e2e] = 0;
         }

@@ -729,6 +729,13 @@ def check_import_resistance(base, other, saved):
         for stream_to_check in (stream, resaved):
             check_native_floor(stream_to_check, f'--check-import-resist23-{case}-save')
         if spells == (21, 22):
+            ascent = check_native_floor(saved, '--check-import-up23')
+            for action, turn in zip((7, 3) * 5 + (9,), ascent['combat'][2:], strict=True):
+                result = request(other, restored + '/move', {'action': action})
+                assert not result['message']
+                assert_matches_native(other, restored, result['state'], turn, turn['clock'], health=turn['health'])
+            assert result['state']['level'] == ascent['nativeLevel'] == 22
+            check_native_floor(request(other, restored + '/save', binary_response=True), '--check-import-up23-save')
             request(base, game + '/move', {'action': 9})
             upstairs = request(base, game + '/save', binary_response=True)
             check_resistance_expiry(base, other, upstairs)

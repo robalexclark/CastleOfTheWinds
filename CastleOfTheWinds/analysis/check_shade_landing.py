@@ -1098,6 +1098,11 @@ def check_south_stairs():
     check_armor_return(fixture("live15"))
     check_blue_dragon(fixture("live18"))
     check_deep_arrivals()
+    for level, health in ((23, -4), (24, -12)):
+        saved = fixture(f"live{level}")
+        turns = check_native_floor(saved, f"--check-shade-resist{level}")["turns"]
+        assert turns[-1]["health"] == health and "Horned Devil" in turns[-1]["messages"][-1]
+        replay_turns(saved, turns)
     check_landing_twenty_four(fixture("live24"))
     check_fall_twenty(fixture("live20"))
     check_ice_twenty_two(fixture("live22"))

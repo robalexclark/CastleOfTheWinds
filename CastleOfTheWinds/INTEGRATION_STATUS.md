@@ -183,6 +183,14 @@ and the queue cleared. Recasting Fear then Acid matched through tick
 44850 with 17 HP and 8 mana. This verifies the prepared stair return,
 expiry and recast, not an earned campaign.
 
+Taking the same stairs at tick 37800 previously returned HTTP 409.
+After Acid, Fear, a restart and ten steps, the ascent now matches
+CASTLE2 at (18,16) with 16 HP and 4 mana. CASTLE2 opened the resulting
+Level 22 save with 25 actors, 11 days left on Acid and Fear pending.
+Separate fresh-character spell probes matched the fatal White Wolf
+attack on Level 13 and Horned Devil attacks on Levels 23 and 24,
+including messages, mana, HP, clock and map.
+
 On the prepared Level 23 import, moving east and searching four times
 reproduced a ranged Ice Devil hit outside the nearby-object check. Search
 continued to 39875 and 7 HP. CASTLE2 stopped at 39425 with 6 HP. The
