@@ -550,6 +550,17 @@ public static class ApplicationSaveSelfTest
     {
         var market = EpisodeTwoStartWorldRecovery.Create(episodeTwo, new byte[] { 60, 60, 60, 50 });
         var store = new ItemStore(market, episodeTwo);
+        if (shop == 4)
+        {
+            // Synthetic bank-only payment. Keep the campaign fixture untouched.
+            var balances = market.Player.Data.ToArray();
+            ItemStore.Put32(balances, 0x4d68, 440);
+            var payer = new ItemStore(market with { Player = market.Player with { Data = balances } }, episodeTwo);
+            if (payer.Wallet().Bank != 440 || payer.Pay(441) || payer.Wallet().Bank != 440 ||
+                !payer.Pay(440) || payer.Wallet().Bank != 0 ||
+                ItemStore.Read32(balances, 0x4c62) != ItemStore.Read32(market.Player.Data, 0x4c62))
+                throw new InvalidDataException("Episode II bank-only payment changed the wrong balance.");
+        }
         ushort first = store.NextHandle;
         EpisodeTwoDungeonContainerPopulationBuilder.OpenMerchant(episodeTwo, market.Player.Data, store, shop);
         EpisodeTwoDungeonContainerPopulationBuilder.OpenMerchant(episodeTwo, market.Player.Data, store, shop);

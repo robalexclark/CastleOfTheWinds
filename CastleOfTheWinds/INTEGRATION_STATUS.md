@@ -40,7 +40,17 @@ event and reloads Level 3 at tick 4901. Packaged Linux Firefox displayed
 the House of Magic at (33,21), saved there and restored all 15 names in
 a fresh process and again after leaving and returning.
 
-Prices, transactions, the two outlying merchants, deeper floors,
+The market displays purchase prices in copper, carried funds and the bank
+balance. CASTLE2 segment 14 offset 1b44 supplied the 142 prices for the
+public ten-shop walk. The diagnostic loaded the combined market save
+with the larger local allocation arena, selected each shop at DS:04d2,
+and passed each item's value to the original routine. Segment 8 offsets
+16b4 and 16e2 returned zero carried and banked for the fresh character.
+Episode II debits DS:4d68. The bank-only payment regression uses synthetic
+funds separately from gameplay. Packaged Firefox checked the 440-copper
+Potion of Levitation, balances and full list across a process restart.
+
+Transactions, the two outlying merchants, deeper floors,
 imports and original-game reload of these managed saves remain open.
 
 ## Episode II town signs and north gate

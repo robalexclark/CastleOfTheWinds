@@ -1404,7 +1404,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "064be82774b2819e73ad7b5eaf3b34ff7d5ad49080547406ef1cf9a7eb09dd6b",
+      "sha256": "abb825ae887bda4e11f5c591f52f98de77c3e6325ec5172fdd8a6cc203b6d1f1",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1473,7 +1473,7 @@
     },
     {
       "path": "Runtime/ItemStore.cs",
-      "sha256": "36d303266df8cf5383099297dcc5c838ee3ab1f1482ce87afbdc0d19ae6a1961",
+      "sha256": "e784c8619abab2328762e86c42c622dc61b0025f20f83294d391be7287a992eb",
       "review": "reviewed",
       "notes": [
         "Reviewed container growth routed through the existing shared Resize operation; no captured-state admission or evidence lookup was introduced.",
@@ -1873,13 +1873,13 @@
     },
     {
       "path": "wwwroot/episode-two.html",
-      "sha256": "1aac92d7ad61986f951e9883b8a3f76b7df7e4864664101df46030424ecc4cf4",
+      "sha256": "dbe843e40918dee3fa497f6f2b57e2706dbf602c5956fb3560648c24a6860ad8",
       "review": "excluded",
       "notes": "Reviewed fatal scalar attribute4..7 merchant owner transition; prepared original-command comparisons pass and operation guards remain. Reviewed fatal world32/world106 and timed32 phase2 transition integration; strict prepared native comparisons pass and existing guards remain. Episode II-only entry/caller path, outside Episode I semantic scope."
     },
     {
       "path": "wwwroot/episode-two.js",
-      "sha256": "87e4ac8070c78d15a89150486fa5e8797e527200da5478c308082f306eb9b3d8",
+      "sha256": "f69bc2c92be1ead89208af5aa7a41029107efb78bffe474f456c6eefedc86fcd",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

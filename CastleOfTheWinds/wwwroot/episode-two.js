@@ -60,8 +60,11 @@ function showState(){
  document.getElementById('town-sign').textContent=state.sign||'';
  document.getElementById('market').hidden=!state.merchant;
  document.getElementById('market-title').textContent=state.merchant?.name||'';
+ document.getElementById('market-funds').textContent=state.merchant?
+  `Carrying ${state.merchant.carried.toLocaleString()} with ${state.merchant.bank.toLocaleString()} in the bank.`:'';
  document.getElementById('market-stock').replaceChildren(...(state.merchant?.stock||[]).map(item=>{
-  const row=document.createElement('li');row.textContent=item.name;return row;
+  const row=document.createElement('li'),price=document.createElement('strong');
+  price.textContent=item.price.toLocaleString();row.append(item.name+' ',price);return row;
  }));
  canvas.style.cursor=state.targeting?'crosshair':'';
  canvas.setAttribute('aria-label',state.targeting==='light'?'Choose a map tile for the Light spell.':state.targeting==='magic-arrow'?'Choose a Magic Arrow target.':state.targeting==='cold-ball'?'Choose the captured Huge Ogre target for Cold Ball.':state.targeting==='sleep-monster'?'Choose the captured Huge Ogre target for Sleep Monster.':state.targeting==='slow-monster'?'Choose the captured Huge Ogre target for Slow Monster.':state.targeting==='haste-monster'?'Choose the captured Huge Ogre target for Haste Monster.':state.targeting==='teleport-away'?'Choose the captured Huge Ogre target for Teleport Away.':state.targeting==='clone-monster'?'Choose the captured Huge Ogre target for Clone Monster.':state.targeting==='fireball'?'Choose the captured Huge Ogre target for Fireball.':state.targeting==='ball-lightning'?'Choose the captured Huge Ogre target for Ball Lightning.':state.targeting==='cold-bolt'?'Choose a Cold Bolt target; only the captured Huge Ogre route is connected.':state.targeting==='fire-bolt'?'Choose a Fire Bolt target; only the captured Huge Ogre route is connected.':state.targeting==='lightning-bolt'?'Choose a Lightning Bolt target; only the captured Huge Ogre route is connected.':state.targeting==='clairvoyance-spell'?'Choose a map tile for the Clairvoyance spell.':state.targeting?'Choose a map tile for the pending Clairvoyance effect.':'Episode II map. Arrow keys move, S searches, less than climbs up and greater than climbs down.');

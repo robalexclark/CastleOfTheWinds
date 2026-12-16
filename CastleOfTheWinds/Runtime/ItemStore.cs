@@ -13,7 +13,7 @@ internal sealed class ItemStore
     readonly HashSet<ushort> retainedMapObjects = [];
     readonly byte[] data, tables;
     readonly ushort player;
-    readonly int entityListOffset;
+    readonly int entityListOffset, bankOffset;
     ushort next;
     public ItemStore(RecoveredOpeningGame world, NeImage image, ushort? nextHandle = null)
     {
@@ -21,7 +21,7 @@ internal sealed class ItemStore
         data = world.Player.Data; player = world.Player.InventoryHandle;
         tables = ItemDataRecovery.ReadContributionSegment(image);
         next = nextHandle ?? checked((ushort)(0x6000 + (records.Count + world.MapObjects.Count) * 2));
-        entityListOffset = 0x4eba;
+        entityListOffset = 0x4eba; bankOffset = 0x4c62;
     }
     public ItemStore(RecoveredEpisodeTwoStartWorld world, NeImage image)
     {
@@ -45,7 +45,7 @@ internal sealed class ItemStore
         tables = image.Data(image.Segments[12]);
         ushort minimumNext = checked((ushort)(records.Keys.Max() + 2));
         next = minimumNext;
-        entityListOffset = 0x4fd2;
+        entityListOffset = 0x4fd2; bankOffset = 0x4d68;
     }
     internal void RestoreNextHandle(ushort nativeNext)
     {
@@ -547,10 +547,10 @@ internal sealed class ItemStore
     {
         // Native1058:16b6 returns zero carried currency when the purse slot is empty.
         ushort purse = PlayerSlot(14);
-        if (purse == 0) return new(0, 0, 0, 0, Read32(data, 0x4c62));
+        if (purse == 0) return new(0, 0, 0, 0, Read32(data, bankOffset));
         var coins = Contents(purse);
         if (coins.Length != 4) throw new InvalidDataException("Expected the four original denomination slots.");
-        return new(CurrencyQuantity(coins[0]), CurrencyQuantity(coins[1]), CurrencyQuantity(coins[2]), CurrencyQuantity(coins[3]), Read32(data, 0x4c62));
+        return new(CurrencyQuantity(coins[0]), CurrencyQuantity(coins[1]), CurrencyQuantity(coins[2]), CurrencyQuantity(coins[3]), Read32(data, bankOffset));
     }
     uint CurrencyQuantity(ushort handle)
     {
@@ -581,7 +581,7 @@ internal sealed class ItemStore
         var checkpoint = Checkpoint(); byte[] savedData = data.ToArray();
         var observer = FreeObserver; List<ushort> freed = [];
         if (observer is not null) FreeObserver = freed.Add;
-        void Credit(uint value) => Put32(data, 0x4c62, unchecked(Read32(data, 0x4c62) + value));
+        void Credit(uint value) => Put32(data, bankOffset, unchecked(Read32(data, bankOffset) + value));
         void DepositPurse(ushort purse)
         {
             ValidateContainer(Record(purse));
@@ -651,7 +651,7 @@ internal sealed class ItemStore
         try
         {
             uint required = Math.Min(CurrencyRules.WalletTotal(wallet), amount);
-            Put32(data, 0x4c62, payment.Wallet.Bank);
+            Put32(data, bankOffset, payment.Wallet.Bank);
             if (required == 0 && amount != 0) return true;
             ushort purse = PlayerSlot(14);
             if (purse == 0)

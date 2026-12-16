@@ -82,7 +82,8 @@ def check_market(browser, save):
     def stock():
         return browser.script("""return [document.querySelector('#market-title').textContent,
             Array.from(document.querySelectorAll('#market-stock li'), e=>e.textContent),
-            document.querySelector('#market').hidden,document.querySelector('#position').textContent]""")
+            document.querySelector('#market').hidden,document.querySelector('#position').textContent,
+            document.querySelector('#market-funds').textContent]""")
 
     wait_for(lambda: browser.script("return !document.querySelector('#new-character').disabled"), 'New character ready')
     click('#new-character')
@@ -96,9 +97,10 @@ def check_market(browser, save):
         for action in '3333311':
             click(f'[data-action="{action}"]')
             wait_for(ready, 'Walk to market')
-        title, names, hidden, position = stock()
+        title, names, hidden, position, funds = stock()
+        assert funds == 'Carrying 0 with 0 in the bank.'
         assert title == "Steinthor Thorlaksson's House of Magic" and not hidden
-        assert position == 'Column 33, row 21' and len(names) == 15 and names[0] == 'Potion of Levitation'
+        assert position == 'Column 33, row 21' and len(names) == 15 and names[0] == 'Potion of Levitation 440'
         previous = set(browser.directory.glob('*.sav'))
         click('#save-character')
         browser.download(previous).rename(save)

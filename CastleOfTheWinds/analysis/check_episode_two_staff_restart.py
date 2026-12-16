@@ -2731,6 +2731,19 @@ def check_victory_keep(base, path):
 
 
 def check_market(base):
+    # CASTLE2 segment 14 offset 1b44, in stock order after this exact market walk.
+    prices = {
+        0: [15750, 2520, 1050, 15750, 6300, 13650, 2520, 3675, 2730, 525, 525, 525, 525, 105, 5460, 3150, 105],
+        1: [3240, 4320, 2160, 108, 432, 43200, 13392, 1512, 1944, 108, 2160],
+        2: [2080, 1040, 416, 2600, 26, 26, 26, 10400, 52, 26, 52, 52, 312],
+        3: [428, 5350, 5350, 1605, 1070, 1605, 1070, 4280, 2140, 5350, 1605, 1070, 856, 428, 1070],
+        4: [440, 1100, 7590, 3410, 3685, 7480, 7480, 8140, 11000, 11000, 11000, 3850, 3850, 3850, 3850],
+        6: [16200, 2592, 1080, 10800, 6480, 1080, 1080, 3780, 2592, 2592, 5940, 1080, 108, 108, 108, 108, 3780],
+        7: [3180, 4240, 2120, 477, 11660, 3180, 3180, 477, 424, 15688, 13144],
+        8: [4240, 1272, 3816, 26, 26, 26, 26, 37, 26, 1060, 26, 318, 106],
+        9: [416, 5200, 1560, 416, 1560, 416, 1664, 1560, 624, 1560, 1664, 1664, 3744, 1560, 3744],
+        10: [5750, 2300, 1380, 1150, 6842, 6325, 6325, 8165, 8165, 11500, 11500, 11500, 8050, 4025, 8050],
+    }
     game = '/api/2/games/' + request(base, '/api/2/games', {'attributes': [60, 60, 60, 50]})['id']
     visited = {}
     for action in '33333' + '11555511' + '33311555511' * 4 + '1155':
@@ -2739,14 +2752,17 @@ def check_market(base):
             assert state['merchant'] is None
             continue
         shop = state['merchant']
+        assert (shop['carried'], shop['bank']) == (0, 0)
         key = shop['type']
         names = [item['name'] for item in shop['stock']]
         assert all(names) and names and shop['name']
+        assert [item['price'] for item in shop['stock']] == prices[key], key
         assert visited.setdefault(key, names) == names
         request(base, game + '/scene')
         game, restored = load_floor(base, request(base, game + '/save', binary_response=True))
         assert restored['merchant']['name'] == shop['name']
         assert [item['name'] for item in restored['merchant']['stock']] == names
+        assert [item['price'] for item in restored['merchant']['stock']] == prices[key]
     assert sorted(visited) == [0, 1, 2, 3, 4, 6, 7, 8, 9, 10]
     # Keep Level 2 live. Reloading there changes the map object allocation order.
     gate = [7]*17 + [1]*7 + [8, 7, 7] + [8]*5 + [1]*10

@@ -11,13 +11,14 @@ public sealed record EpisodeTwoObjectSnapshot(byte Index, byte[] State);
 public sealed record EpisodeTwoSpellView(int Index, string Name, int ManaCost, bool CanCast);
 public sealed record EpisodeTwoLevelUpChoiceView(int Index, string Name);
 public sealed record EpisodeTwoStoryView(ushort Page, string Text, bool HasNext, string? Title = null);
+public sealed record EpisodeTwoMerchantView(ushort Type, string Name, ItemView[] Stock, uint Carried, uint Bank);
 public sealed record EpisodeTwoSessionSnapshot(ushort Level, short X, short Y, short Health, short MaximumHealth,
     short Mana, short MaximumMana, uint Clock, byte[] Attributes, short Width, short Height, ushort PlayerHandle,
     byte[] Map, EpisodeTwoObjectSnapshot[] Objects, ItemView[] Bag, ItemView[] Ground,
     EpisodeTwoSpellView[] Spells, EpisodeTwoStoryView? Story = null, string? DeathReason = null,
     ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null, string? Targeting = null,
     ItemView? FreeHand = null, GearView[]? Equipment = null,
-    EpisodeTwoLevelUpChoiceView[]? LevelUpChoices = null, string? Sign = null, MerchantView? Merchant = null);
+    EpisodeTwoLevelUpChoiceView[]? LevelUpChoices = null, string? Sign = null, EpisodeTwoMerchantView? Merchant = null);
 public sealed record EpisodeTwoMoveResult(bool Moved, EpisodeTwoSessionSnapshot State, string? Message = null, bool RestPending = false);
 public sealed record EpisodeTwoPickupResult(EpisodeTwoSessionSnapshot State, string[] Messages);
 public sealed record EpisodeTwoItemUseResult(EpisodeTwoSessionSnapshot State, string[] Messages,
@@ -9697,14 +9698,19 @@ public sealed class EpisodeTwoStartSession
         EpisodeTwoLevelUpChoiceView[] levelUpChoices = pendingLevelUpMelee?.Progress.Choices
             .Select(index => new EpisodeTwoLevelUpChoiceView(index, EpisodeTwoTableItemNameRecovery.ReadSpellName(image, index)))
             .ToArray() ?? [];
-        MerchantView? merchant = null;
+        EpisodeTwoMerchantView? merchant = null;
         int shop = EpisodeTwoPlayerMovementRules.MarketShop(data, cell, world.MapObjects);
         if (shop >= 0)
         {
             int descriptor = 0x42a + shop * 14;
             byte[] name = Record(Word(data, descriptor + 10));
+            // CASTLE2 segment 14:1b44 uses the same unsigned arithmetic as Episode I.
+            uint Price(ushort h) => MerchantPricingRules.Buy(ItemStore.Read32(Record(h), 2),
+                SignedWord(data, descriptor + 6), Word(data, 0x4d66), Word(data, 0xaa));
+            var wallet = snapshotItems.Wallet();
             merchant = new((ushort)shop, Encoding.Latin1.GetString(name).TrimEnd('\0'),
-                Contents(Word(data, descriptor + 12)).Select(h => new ItemView(h, ItemName(h), 0)).ToArray());
+                Contents(Word(data, descriptor + 12)).Select(h => new ItemView(h, ItemName(h), Price(h))).ToArray(),
+                CurrencyRules.WalletTotal(wallet), wallet.Bank);
         }
         ushort sign = Word(data, 0x96) == 0
             ? EpisodeTwoPlayerMovementRules.TownSignTextId(data[cell], objectIndex, world.MapObjects) : (ushort)0;
