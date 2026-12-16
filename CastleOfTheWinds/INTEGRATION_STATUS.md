@@ -155,6 +155,13 @@ confirmed the effect records and counters. The prepared import chain
 through Level 23 and the Level 13 and 15 resistance checks passed.
 Neither traversal beyond this landing nor an earned import is proven.
 
+With a single Acid or Fear resistance active, the next day boundary
+previously rejected movement at tick 37800. Movement now dispatches both
+types through the existing player expiry queue. CASTLE2 matched each
+of 13 turns per spell including healing and the Ice Devil freeze at
+(16,54), 7 HP and 1 mana. CASTLE2 loaded the fresh-process resaves
+and confirmed 11 days remaining and one matching resistance counter.
+
 On the prepared Level 23 import, moving east and searching four times
 reproduced a ranged Ice Devil hit outside the nearby-object check. Search
 continued to 39875 and 7 HP. CASTLE2 stopped at 39425 with 6 HP. The

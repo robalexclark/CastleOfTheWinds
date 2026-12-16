@@ -3756,7 +3756,7 @@ public sealed class EpisodeTwoStartSession
         ushort actionTime = 0;
         bool advancePlayerExpiry = !randomTrapdoor && !capturedFallingTrapdoor &&
             (Word(data, 0x4DEC) != 0 || Word(data, 0x4F1E) != 0 &&
-             Word(data, 0x4F20) is 3 or (>= 35 and <= 37) or 62 or 93);
+             Word(data, 0x4F20) is 3 or (>= 35 and <= 39) or 62 or 93);
         bool deferCalendarUntilTrap = supportedSpikeTrap || capturedFallingTrapdoor || advancePlayerExpiry;
         if (destination is { } effectDestination && !randomTrapdoor && !capturedFallingTrapdoor)
         {

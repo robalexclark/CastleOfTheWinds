@@ -683,6 +683,26 @@ def check_hidden_door(base, saved):
 
 def check_import_resistance(base, other, saved):
     for first in (21, 22):
+        native = check_native_floor(saved, f'--check-import-walk23-{first}')
+        game = '/api/2/games/' + request(base, '/api/2/games/load', saved, 'application/octet-stream')['id']
+        messages = []
+        for action, turn in zip((first,) + (7,) * 10 + (0, 8), native['combat'], strict=True):
+            if action in (0, first):
+                result = request(base, game + '/spells/cast', {'index': action})
+                messages.extend(result['messages'])
+            else:
+                result = request(base, game + '/move', {'action': action})
+                messages.extend((result['message'] or '').splitlines())
+            state = result['state']
+            assert_matches_native(base, game, state, turn, turn['clock'], health=turn['health'])
+        effect = 'Acid' if first == 21 else 'Fear'
+        assert messages == [f'You feel more resistant to {effect}!', 'You feel healthier!', 'The Ice Devil freezes you!']
+        assert (state['x'], state['y'], state['clock'], state['health'], state['mana']) == (16, 54, 37800, 7, 1)
+        stream = request(base, game + '/save', binary_response=True)
+        restored = '/api/2/games/' + request(other, '/api/2/games/load', stream, 'application/octet-stream')['id']
+        compare(base, game, other, restored)
+        check_native_floor(request(other, restored + '/save', binary_response=True), f'--check-import-walk23-{first}-save')
+
         for second in (21, 22):
             native = check_native_floor(saved, f'--check-import-resist23-{first}-{second}')
             game = '/api/2/games/' + request(base, '/api/2/games/load', saved, 'application/octet-stream')['id']
