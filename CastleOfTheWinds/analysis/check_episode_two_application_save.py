@@ -425,8 +425,14 @@ IMPORT_RESISTANCE_SAVES = {case + "-save": casts for case, casts in IMPORT_RESIS
 IMPORT_RESISTANCE_SAVES.update({case + "-save": commands[:1] for case, commands in IMPORT_WALK_RESISTANCE.items()})
 IMPORT_RESISTANCE_SAVES["--check-import-pursuit23-save"] = (21,)*4
 IMPORT_WALK_RESISTANCE["--check-import-pursuit23"] = (21,)*4 + (7,)*10 + ("H",) + (3,)*10
-RESUME_SAVE = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] in (*SHADE_SIX, *LOWER_ROUTES, *TWENTY_TWO_ROUTES, *TWENTY_ONE_ROUTES, "--check-twenty-stair", "--check-twenty-staff", *TWENTY_ROUTES, *NINETEEN_ROUTES, *EIGHTEEN_ROUTES, "--check-level-two-resume", "--check-fresh-staff", "--check-level-three", "--check-fresh-town", "--check-fresh-corridor", "--check-fresh-encounter", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-import-southwest", "--check-import-yearfight23", "--check-import-yearwalk23", "--check-import-year23", "--check-import-door23", "--check-import-up23", *IMPORT_WALK_RESISTANCE, *IMPORT_RESISTANCE, *IMPORT_RESISTANCE_SAVES, "--check-import-east23", "--check-import-dragon23", "--check-import-freeze23", "--check-import-search23", "--check-import-direct23", "--check-import-glyph22", "--check-import-ridge22", "--check-import-east22", "--check-import-up23-save", "--check-import-expiry22", "--check-import-expired22", "--check-import-hall22", "--check-import-cloak22", "--check-import-escape22", "--check-import-pursuit22", "--check-import-berserker22", "--check-import-direct22", "--check-import-direct19", "--check-import-direct20", "--check-import-direct21", "--check-import-west21", "--check-import-west19", "--check-import-west20", "--check-import-giant20", "--check-import-twenty", "--check-import-stairs19", "--check-import-nineteen", "--check-import-stairs18", "--check-import-eighteen", "--check-import-west17", "--check-import-seventeen", "--check-import-slow17", "--check-import-dragon17", "--check-import-search17", "--check-import-sixteen", "--check-import-blade", "--check-import-north15", "--check-import-fifteen", "--check-import-bear-man", "--check-import-fourteen", "--check-import-escape14", "--check-import-door14", "--check-import-pursuit", "--check-import-glyph", "--check-import-far", "--check-import-creeper", "--check-import-west", "--check-import-heal", "--check-import-fatal-heal", "--check-import-month", "--check-import-counter", "--check-import-buffet", "--check-import-thirteen", "--check-import-twelve", "--check-import-eleven", "--check-import-east", "--check-import-ten", "--check-import-alternate", "--check-import-lightning", "--check-import-nine", "--check-import-eight", "--check-import-door", "--check-import-north", "--check-import-seven", "--check-import-six", "--check-import-five", "--check-import-four", *SHADE_POTIONS, *SHADE_MELEE, "--check-shade-five", "--check-shade-wield5", "--check-shade-dog5", "--check-shade-lizard5", "--check-shade-render5", "--check-shade-four", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day", "--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-helm-shade", "--check-helm-town", "--check-eight-helm", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east", "--check-twelve-wight", "--check-thirteen-entry", "--check-twelve-follower", "--check-twelve-full", "--check-twenty-seven-entry", "--check-twenty-six-entry", "--check-twenty-five-entry", "--check-twenty-three-entry", "--check-twenty-four-entry", "--check-twenty-two-entry", "--check-twenty-one-entry", "--check-twenty-stair", "--check-twenty-staff", "--check-twenty-entry", "--check-nineteen-entry", "--check-eighteen-entry", "--check-seventeen-berserker", "--check-seventeen-bear", "--check-seventeen-entry", "--check-sixteen-entry", "--check-fifteen-entry", "--check-fifteen-west", "--check-fourteen-entry", "--check-fourteen-creeper", "--check-fourteen-glyph") else None
+LEVEL_UP_SPELL = {"--check-shade-phase5": 4, "--check-shade-shield5": 5}.get(sys.argv[1] if len(sys.argv) == 3 else None, 0)
+RESUME_SAVE = Path(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] in ("--check-shade-phase5", "--check-shade-shield5", *SHADE_SIX, *LOWER_ROUTES, *TWENTY_TWO_ROUTES, *TWENTY_ONE_ROUTES, "--check-twenty-stair", "--check-twenty-staff", *TWENTY_ROUTES, *NINETEEN_ROUTES, *EIGHTEEN_ROUTES, "--check-level-two-resume", "--check-fresh-staff", "--check-level-three", "--check-fresh-town", "--check-fresh-corridor", "--check-fresh-encounter", "--check-ice-devil", "--check-wraith", "--check-ascent", "--check-import-southwest", "--check-import-yearfight23", "--check-import-yearwalk23", "--check-import-year23", "--check-import-door23", "--check-import-up23", *IMPORT_WALK_RESISTANCE, *IMPORT_RESISTANCE, *IMPORT_RESISTANCE_SAVES, "--check-import-east23", "--check-import-dragon23", "--check-import-freeze23", "--check-import-search23", "--check-import-direct23", "--check-import-glyph22", "--check-import-ridge22", "--check-import-east22", "--check-import-up23-save", "--check-import-expiry22", "--check-import-expired22", "--check-import-hall22", "--check-import-cloak22", "--check-import-escape22", "--check-import-pursuit22", "--check-import-berserker22", "--check-import-direct22", "--check-import-direct19", "--check-import-direct20", "--check-import-direct21", "--check-import-west21", "--check-import-west19", "--check-import-west20", "--check-import-giant20", "--check-import-twenty", "--check-import-stairs19", "--check-import-nineteen", "--check-import-stairs18", "--check-import-eighteen", "--check-import-west17", "--check-import-seventeen", "--check-import-slow17", "--check-import-dragon17", "--check-import-search17", "--check-import-sixteen", "--check-import-blade", "--check-import-north15", "--check-import-fifteen", "--check-import-bear-man", "--check-import-fourteen", "--check-import-escape14", "--check-import-door14", "--check-import-pursuit", "--check-import-glyph", "--check-import-far", "--check-import-creeper", "--check-import-west", "--check-import-heal", "--check-import-fatal-heal", "--check-import-month", "--check-import-counter", "--check-import-buffet", "--check-import-thirteen", "--check-import-twelve", "--check-import-eleven", "--check-import-east", "--check-import-ten", "--check-import-alternate", "--check-import-lightning", "--check-import-nine", "--check-import-eight", "--check-import-door", "--check-import-north", "--check-import-seven", "--check-import-six", "--check-import-five", "--check-import-four", *SHADE_POTIONS, *SHADE_MELEE, "--check-shade-five", "--check-shade-wield5", "--check-shade-dog5", "--check-shade-lizard5", "--check-shade-render5", "--check-shade-four", "--check-fresh-four", "--check-four-return", "--check-five", "--check-five-search", "--check-five-loot", "--check-six-entry", "--check-six-day", "--check-six-return", "--check-six-shield", "--check-six-occupied", "--check-seven-entry", "--check-helm-shade", "--check-helm-town", "--check-eight-helm", "--check-eight-entry", "--check-eight-day", "--check-nine-entry", "--check-ten-entry", "--check-ten-healed", "--check-eleven-entry", "--check-twelve-entry", "--check-twelve-east", "--check-twelve-wight", "--check-thirteen-entry", "--check-twelve-follower", "--check-twelve-full", "--check-twenty-seven-entry", "--check-twenty-six-entry", "--check-twenty-five-entry", "--check-twenty-three-entry", "--check-twenty-four-entry", "--check-twenty-two-entry", "--check-twenty-one-entry", "--check-twenty-stair", "--check-twenty-staff", "--check-twenty-entry", "--check-nineteen-entry", "--check-eighteen-entry", "--check-seventeen-berserker", "--check-seventeen-bear", "--check-seventeen-entry", "--check-sixteen-entry", "--check-fifteen-entry", "--check-fifteen-west", "--check-fourteen-entry", "--check-fourteen-creeper", "--check-fourteen-glyph") else None
 FRESH_CASE = sys.argv[1] if RESUME_SAVE else None
+if LEVEL_UP_SPELL:
+    FRESH_CASE = "--check-shade-dog5"
+    SHADE_TURNS[FRESH_CASE] += (LEVEL_UP_SPELL,)
+    if LEVEL_UP_SPELL == 5:
+        SHADE_TURNS[FRESH_CASE] += (42,)*12
 DEEP_ACTIONS = (LOWER_ROUTES | TWENTY_TWO_ROUTES | TWENTY_ONE_ROUTES | TWENTY_ROUTES | NINETEEN_ROUTES | EIGHTEEN_ROUTES).get(FRESH_CASE, (9,))
 gate_attack = FRESH_CASE == "--check-twenty-seven-gates"
 direct_attack = {f"--check-twenty-seven-{case}": case for case in ("direct", "hit", "defeat")}.get(FRESH_CASE)
@@ -2200,7 +2206,8 @@ run_code = '''        if C2_WRITER_PROBE:
                             heal = action == 0 and FRESH_CASE in ("--check-shade-fiend27", "--check-shade-throne27", "--check-shade-stairs25-heal", "--check-shade-heal24", "--check-shade-late24", "--check-shade-trained26-heal")
                             resistance = action in (21, 22) and (FRESH_CASE in RESISTANCE_THIRTEEN or
                                 FRESH_CASE in RESISTANCE_FIFTEEN or FRESH_CASE in ("--check-shade-resist23", "--check-shade-resist24"))
-                            if heal or resistance:
+                            casting = heal or resistance or (LEVEL_UP_SPELL != 0 and action == LEVEL_UP_SPELL)
+                            if casting:
                                 entry = (18, 0xe4)
                             segment = segments[entry[0]]["address"]
                             cpu.mem_write(data_base + 0xf800, struct.pack("<3H", 0xfff0, data_selector, action))
@@ -2229,17 +2236,17 @@ run_code = '''        if C2_WRITER_PROBE:
                                                       messages=[text for _, text in namespace["status_calls"]],
                                                       allocationRetries=len(retries), completed=False)))
                                 raise SystemExit(0)
-                            learn_heal = FRESH_CASE == "--check-shade-dog5" and len(turns) == 13
-                            if learn_heal:
+                            learning = FRESH_CASE == "--check-shade-dog5" and len(turns) == 13
+                            if learning:
                                 # Stop at the spell dialog, run the original learn routine and resume the kill.
                                 dialog = segments[8]["address"] + 0x14aa
                                 choice = cpu.hook_add(UC_HOOK_CODE, lambda uc, *_: uc.emu_stop(), begin=dialog, end=dialog)
                             cpu.emu_start(segment + entry[1], data_base + 0xfff0, count=30000000)
-                            if learn_heal:
+                            if learning:
                                 cpu.hook_del(choice)
                                 assert cpu.reg_read(namespace["UC_X86_REG_IP"]) == 0x14aa
                                 context = cpu.context_save()
-                                cpu.mem_write(data_base + 0xf000, struct.pack("<3H", 0xfff0, data_selector, 0))
+                                cpu.mem_write(data_base + 0xf000, struct.pack("<3H", 0xfff0, data_selector, LEVEL_UP_SPELL))
                                 cpu.reg_write(namespace["UC_X86_REG_SP"], 0xf000)
                                 cpu.reg_write(namespace["UC_X86_REG_CS"], segments[18]["address"] >> 4)
                                 cpu.emu_start(segments[18]["address"], data_base + 0xfff0, count=3000000)
@@ -2262,9 +2269,11 @@ run_code = '''        if C2_WRITER_PROBE:
                             if FRESH_CASE == "--check-shade-throne27" and len(turns) == len(actions):
                                 assert [c["arguments"][2] for c in namespace["story_page_calls"] if c["name"] == "FINDRESOURCE"] == [23]
                                 turns[-1]["storyPage"] = 23
-                            if heal or resistance:
+                            if learning:
+                                turns[-1]["learn"] = LEVEL_UP_SPELL
+                            if casting:
                                 turns[-1]["spell"] = action
-                            if heal or resistance or FRESH_CASE == "--check-shade-trained20":
+                            if casting or FRESH_CASE == "--check-shade-trained20":
                                 turns[-1]["mana"] = struct.unpack_from("<H", after, 0x4e06)[0]
                             if FRESH_CASE == "--check-shade-east16":
                                 turns[-1]["attributes"] = after[0x4dee:0x4df6].hex()
@@ -3135,7 +3144,7 @@ exec(compile(source, str(source_path), "exec"), {
     "WEST_TWELVE": WEST_TWELVE, "WRAITH_MOVES": WRAITH_MOVES, "RESISTANCE_THIRTEEN": RESISTANCE_THIRTEEN,
     "RESISTANCE_FIFTEEN": RESISTANCE_FIFTEEN,
     "SAVED_RESISTANCE": SAVED_RESISTANCE,
-    "SHADE_TURNS": SHADE_TURNS,
+    "SHADE_TURNS": SHADE_TURNS, "LEVEL_UP_SPELL": LEVEL_UP_SPELL,
     "HEALED25": HEALED25,
     "TRAINED26": TRAINED26,
     "TRAINED_DEEP": TRAINED_DEEP,

@@ -4538,15 +4538,15 @@ public sealed class EpisodeTwoStartSession
                 creatureMoved = actorActive;
                 actorsAdvanced = true;
             }
-            // Resolve attacks before day-boundary healing and resistance expiry.
-            bool resistance = Word(data, 0x4f1e) != 0 && Word(data, 0x4f20) is 38 or 39;
+            // Resolve attacks before day-boundary healing and spell expiry.
+            bool timedSpell = Word(data, 0x4f1e) != 0 && Word(data, 0x4f20) is 3 or 38 or 39;
             bool levelSix = Word(data, 0x96) == 6 && data[0x4fce] == 0 &&
                 Word(data, 0x4dec) == 0 && Word(data, 0x4f1e) == 0;
             AdvanceCalendar(data, step, messages.Add, advanceDayList: advanceDayList,
-                advancePlayerExpiry: resistance || levelSix ? days =>
+                advancePlayerExpiry: timedSpell || levelSix ? days =>
                 {
                     AdvanceActors();
-                    if (resistance && data[0x4fce] != 4)
+                    if (timedSpell && data[0x4fce] != 4)
                         messages.AddRange(PlayerExpiryQueue.AdvanceEpisodeTwo(data, items, days, Carries(items, 9, 8)));
                 } : null,
                 advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items), advanceTimedEffects: advanceTimedEffects,
@@ -9344,9 +9344,9 @@ public sealed class EpisodeTwoStartSession
                 world = stagedWorld with { Player = stagedWorld.Player with { Items = items.Records.Where(pair => !pendingObjects.Contains(pair.Key)).ToDictionary(pair => pair.Key, pair => pair.Value) } };
                 return new(ReadState(), overdrawMessages.Concat(["Command Pending: Magic Spell..."]).ToArray());
             }
-            bool dungeonResistance = index is 21 or 22 && SupportsDungeonResistance(data);
-            if (dungeonResistance && generatedFloorNextHandle is ushort resistanceNext)
-                items.RestoreNextHandle(resistanceNext);
+            bool dungeonSpell = index is 4 or 5 or 21 or 22 && SupportsDungeonSpellScheduling(data);
+            if (dungeonSpell && generatedFloorNextHandle is ushort spellNext)
+                items.RestoreNextHandle(spellNext);
             bool dungeonHealing = index is 0 or 14 or 27 or 30 && Word(data, 0x96) >= 3 && data[0x4fce] != 4;
             if (data[0x4FCE] == 4)
             {
@@ -9361,7 +9361,7 @@ public sealed class EpisodeTwoStartSession
                     !EpisodeTwoLevelTwoRecovery.TryRunClockOnlyDefaultActors(image, data, ReadScheduledActors(data, items)))
                     throw new NotSupportedException("C2 fatal spell overdraw requires inactive, non-waking default-dispatch creatures.");
             }
-            else if (!dungeonHealing && !dungeonResistance)
+            else if (!dungeonHealing && !dungeonSpell)
             {
                 AdvanceCalendar(data, checked((ushort)castingTime));
                 if (!startLevelWithoutRoster &&
@@ -9455,14 +9455,17 @@ public sealed class EpisodeTwoStartSession
                 EpisodeTwoItemUseRules.ApplyLevitationSpell(data, Word(data, 0x4E0A));
 
             // Apply the spell before scheduled responses, including lethal attacks.
-            if (dungeonHealing || dungeonResistance)
+            if (dungeonHealing || dungeonSpell)
             {
                 if (dungeonHealing && generatedFloorNextHandle is ushort nextHandle) items.RestoreNextHandle(nextHandle);
-                overdrawMessages.Add(dungeonHealing ? "You feel healthier!" :
-                    resistanceMessage ?? throw new InvalidDataException("Missing C2 resistance spell message."));
+                if (index == 5)
+                    overdrawMessages.Add(shieldApplied ? "You feel protected!" : EpisodeTwoItemUseRules.NoEffectMessage);
+                else if (index != 4)
+                    overdrawMessages.Add(dungeonHealing ? "You feel healthier!" :
+                        resistanceMessage ?? throw new InvalidDataException("Missing C2 resistance spell message."));
                 ushort elapsed = checked((ushort)castingTime);
                 AdvanceDungeonAction(stagedWorld, items, elapsed, overdrawMessages);
-                world = dungeonResistance ? WithRetainedMapRecords(stagedWorld, items) : CommitItemStore(stagedWorld, items);
+                world = dungeonSpell ? WithRetainedMapRecords(stagedWorld, items) : CommitItemStore(stagedWorld, items);
                 if (generatedFloorNextHandle is not null) generatedFloorNextHandle = items.NextHandle;
                 return new(ReadState(), overdrawMessages.ToArray());
             }
@@ -10662,7 +10665,7 @@ public sealed class EpisodeTwoStartSession
         return text.ToString();
     }
 
-    static bool SupportsDungeonResistance(ReadOnlySpan<byte> data) =>
+    static bool SupportsDungeonSpellScheduling(ReadOnlySpan<byte> data) =>
         Word(data, 0x96) >= 3 && data[0x4fce] is 0 or 1;
 
     static bool ResistanceSpellStateSupported(byte[] data, int index, ItemStore items)
@@ -10671,7 +10674,7 @@ public sealed class EpisodeTwoStartSession
         bool noResistanceCounters = Word(data, 0x4A1E) == 0 && Word(data, 0x4A20) == 0 &&
             Word(data, 0x4A22) == 0 && Word(data, 0x4A24) == 0 && Word(data, 0x4A26) == 0;
         if (current == 0 && Word(data, 0x4DEC) == 0 && noResistanceCounters) return true;
-        if (index is 21 or 22 && currentType is 38 or 39 && current != 0 && SupportsDungeonResistance(data) &&
+        if (index is 21 or 22 && currentType is 38 or 39 && current != 0 && SupportsDungeonSpellScheduling(data) &&
             Word(data, 0x4a1e) == 0 && Word(data, 0x4a20) == 0 && Word(data, 0x4a22) == 0)
         {
             var (active, pending) = PlayerExpiryQueue.ReadEpisodeTwo(data, items);

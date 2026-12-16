@@ -1338,7 +1338,7 @@ def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, scene_check
             state = result['state']
             if state['levelUpChoices']:
                 assert state['levelUpChoices'][0] == {'index': 0, 'name': 'Heal Minor Wounds'}
-                learned = request(base, game + '/spells/learn', {'index': 0})
+                learned = request(base, game + '/spells/learn', {'index': turn.get('learn', 0)})
                 state = learned['state']
                 result['message'] += '\n' + '\n'.join(learned['messages'])
             assert (state['x'], state['y']) == (turn['x'], turn['y'])
@@ -1636,6 +1636,17 @@ def check():
                     fight = check_native_floor(dog, '--check-shade-dog5')['turns']
                     assert fight[-1]['messages'][-1] == 'The Huge Lizard is dead!'
                     promoted = replay_turns(dog, fight)
+                    for case, spell, position in [('phase', 4, (57, 41)), ('shield', 5, (56, 47))]:
+                        branch_turns = check_native_floor(dog, f'--check-shade-{case}5')['turns']
+                        assert branch_turns[:len(fight)-1] == fight[:-1]
+                        cast = branch_turns[len(fight)]
+                        assert (cast['spell'], cast['mana'], cast['clock']) == (spell, 8, 7626)
+                        assert (cast['x'], cast['y']) == position
+                        cast_save = replay_turns(dog, branch_turns[:len(fight)+1])
+                        if spell == 5:
+                            assert branch_turns[-1]['messages'] == ['You feel less protected!']
+                            assert branch_turns[-1]['clock'] == 14826
+                            replay_turns(cast_save, branch_turns[len(fight)+1:])
                     check_native_floor(promoted, '--check-shade-lizard5')
                     fresh = request(base, '/api/2/games/load', promoted, 'application/octet-stream')
                     route = '/api/2/games/' + fresh['id']

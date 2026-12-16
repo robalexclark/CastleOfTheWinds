@@ -484,7 +484,7 @@ def run(package, folder, saved=None):
                     assert (state['health'], state['mana']) == ('Health 18/18', 'Mana 8/9'), state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
-                if expected == 'lizard5':
+                if expected in ('lizard5', 'phase5', 'shield5'):
                     for action in [42] * 7 + [1] * 6:
                         before = visible_state(browser)['clock']
                         browser.click('css selector', f'[data-action="{action}"]')
@@ -493,14 +493,23 @@ def run(package, folder, saved=None):
                     tile = "return Array.from(document.querySelector('#scene').getContext('2d').getImageData(56*32,46*32,32,32).data)"
                     lizard = browser.script(tile)
                     browser.click('css selector', '[data-action="1"]')
-                    heal = '[aria-label="Learn Heal Minor Wounds"]'
+                    spell = {'lizard5': 'Heal Minor Wounds', 'phase5': 'Phase Door', 'shield5': 'Shield'}[expected]
                     wait_for(lambda: browser.script("return !!document.querySelector('.level-up-choice:enabled')"), 'Level 2 spell choice')
                     assert browser.script("return document.querySelector('#save-character').disabled")
-                    browser.click('css selector', heal)
-                    wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Learn Heal Minor Wounds')
+                    browser.click('css selector', f'[aria-label="Learn {spell}"]')
+                    wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), f'Learn {spell}')
                     state = visible_state(browser)
                     assert (state['health'], state['clock']) == ('Health 12/18', 'Clock 7576'), state
-                    assert 'Heal Minor Wounds' in state['spells'] and browser.script(tile) != lizard
+                    assert spell in state['spells'] and browser.script(tile) != lizard
+                    if expected != 'lizard5':
+                        browser.click('css selector', f'[aria-label="Cast {spell}"]')
+                        wait_for(lambda: visible_state(browser)['clock'] == 'Clock 7626' and
+                                 browser.script("return !document.querySelector('#save-character').disabled"), f'Cast {spell}')
+                        state = visible_state(browser)
+                        position = 'Column 57, row 41' if expected == 'phase5' else 'Column 56, row 47'
+                        assert (state['position'], state['mana'], state['health']) == (position, 'Mana 8/9', 'Health 12/18'), state
+                        if expected == 'shield5':
+                            assert browser.script("return document.querySelector('#message').textContent") == 'You feel protected!'
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
                 if expected == "hammer5":
@@ -593,6 +602,16 @@ def run(package, folder, saved=None):
                     print('PASS Level 5 Firefox terrain and creature reload')
                     return descend_from_fifth(browser)
                 assert visible_state(browser) == expected
+                if (expected['level'], expected['clock']) == ('Level 5', 'Clock 7626') and 'Shield' in expected['spells']:
+                    for day in range(1, 13):
+                        browser.click('css selector', '[data-action="42"]')
+                        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {7626 + day*600}' and
+                                 browser.script("return !document.querySelector('#save-character').disabled"), 'Search with Shield')
+                        message = browser.script("return document.querySelector('#message').textContent")
+                        assert ('You feel less protected!' in message) == (day == 12), (day, message)
+                    assert visible_state(browser)['health'] == 'Health 18/18'
+                    print('PASS Firefox Shield expiry after restart')
+                    return
                 if (expected["level"], expected["position"], expected["clock"]) == ("Level 27", "Column 45, row 33", "Clock 40751"):
                     browser.click("css selector", '[data-action="3"]')
                     wait_for(lambda: browser.script("return !document.querySelector('#story').hidden"), "Surtur introduction")

@@ -362,7 +362,7 @@
     },
     {
       "path": "Game/EpisodeTwoPhaseDoorRules.cs",
-      "sha256": "7de41a309716018318b3f7811a5d303adebe6a857cc91570bc3c33b9ad4109a8",
+      "sha256": "3857b961ad3ca75be79d3e4e5dbf546f220d2e619895c135a514bca2ba2d45ed",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1368,7 +1368,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoGeneratedPlayerMeleeActions.cs",
-      "sha256": "5c6226cb3af47a30b5c65cc13d9b8d19a2ceaf2fbe9aea9cba1640ea92db6cb5",
+      "sha256": "808bc1ebf3227d0f197ecf8cccb8d39564b3ba45292adcc3b23f000af0c59f8f",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1404,7 +1404,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "1ea839995c258d6966241c7b4fc6eb3319133354e2519f213905e2e9f5a5ab53",
+      "sha256": "5748ade9fe2b0db16be2210e9d7e911940ea877632effdcdcd87acc4f407e2b4",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

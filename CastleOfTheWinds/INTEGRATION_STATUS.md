@@ -4,6 +4,20 @@ The faithful browser port is incomplete. Complete Episode I before Episode II.
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 5 spell choices
+
+The recorded War Hammer route now permits the second Huge Lizard attack
+with flags 0x87. CASTLE2 and C# agree through the level-up and the choices
+of Heal Minor Wounds, Phase Door and Shield in separate runs. Casting
+Phase Door or Shield now advances active dungeon creatures. Phase Door
+landed at (57,41) and Shield left the player at (56,47), each at tick
+7626 with 12/18 HP and 8/9 mana. The Shield save survived a process
+restart. Search advanced the effect across twelve days, with the loss
+of protection at tick 14826 and 18/18 HP. Packaged Firefox 162 on Linux
+x64 repeated the choices, downloads, reloads and Shield expiry. These
+checks cover this Level 5 encounter. Other dungeon layouts and spells
+still need campaign evidence.
+
 ## Episode II trained character on Levels 16 and 17
 
 Level 16 attacks against the Dust Elemental and Tunnel Wight now resolve.
