@@ -138,16 +138,19 @@ loss of its resistance, and reload with no stock.
 ### Imported market progression
 
 VerifyImportedMarket imports the prepared native page-15 fixture, visits
-the House of Magic and reloads in town and on Levels 1 through 14. It
+the House of Magic and reloads in town and on Levels 1 through 23. It
 checks the inventory graph across handle reassignment, the clock, map,
-attributes, mode and RNG. Imported saves with merchant data retain C2R1
+HP, mana, attributes, mode and RNG. Imported saves with merchant data retain C2R1
 and the original mode. This distinguishes them from the legacy imported
 town restart at the gate. The corridor reserves its two map handles before
 merchant allocation. The generated cache loader clears slot zero because
 the cache contains no backing record for that old spare handle.
 
 At the diagnostic clock 1993-08-07 14:22:09 UTC the public route reached
-Level 14 at (6,1), tick 27600, with a reload after each descent. A separate
+Level 14 at (6,1), tick 27600, then Level 23 at (27,55), tick 36750
+with 15 HP. The route reloads after each descent. It takes the adjacent
+down stair on Level 14, heals twice on Level 17 and once on Level 22,
+and uses the western stairs at (18,16) to reach Level 23. A separate
 ten-shop route reloaded on Level 4 at (36,42), tick 4975. The managed
 regression also checks a cached return from Level 5 to 4 and back.
 
@@ -160,7 +163,7 @@ which the imported encounter now accepts in either state.
 Packaged Firefox imports the prepared fixture and checks
 the House of Magic after a process restart. This fixture supplies no
 earned-winner or acceptance evidence. Imported merchant progression
-past Level 14, other stack types and original-game reload remain open.
+past Level 23, other stack types and original-game reload remain open.
 
 ## Episode II town signs and north gate
 

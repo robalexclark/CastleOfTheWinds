@@ -303,6 +303,7 @@ public static class ApplicationSaveSelfTest
                 readLocalClock: () => new DateTime(1993, 8, 7, 14, 22, 9), startupTimeZone: StartupClockRules.CompiledDefault);
             var after = next.Snapshot();
             if (after.Level != level || after.X != x || after.Y != y || after.Clock != before.Clock ||
+                after.Health != before.Health || after.Mana != before.Mana ||
                 !after.Attributes.SequenceEqual(before.Attributes) || !after.Map.SequenceEqual(before.Map) ||
                 ItemStore.Read32(loaded.Player.Data, 0x4fca) != ItemStore.Read32(game.World.Player.Data, 0x4fca) ||
                 loaded.Player.Data[0x4fce] != 1 || loaded.ObjectHandles.Values.Distinct().Count() != loaded.MapObjects.Count)
@@ -335,7 +336,10 @@ public static class ApplicationSaveSelfTest
         void Descend(string route, int level, int x, int y)
         {
             foreach (char step in route)
-                game.Move(step == 'S' ? (ushort)42 : (ushort)(step - '0'));
+            {
+                if (step == 'H') game.CastSpell(0);
+                else game.Move(step == 'S' ? (ushort)42 : (ushort)(step - '0'));
+            }
             game.Move(10);
             Restart(level, x, y);
         }
@@ -363,6 +367,17 @@ public static class ApplicationSaveSelfTest
         Descend("566677777777777765555555555666687777777788888SS777777811111", 12, 29, 29);
         Descend("555555555555555777777777777777777767765555555443344", 13, 45, 24);
         Descend("566677777777777765555555555666687777777788888SS7771111111111111111111111112345", 14, 6, 1);
+        Descend("3", 15, 45, 24);
+        Descend("11111111878S87777777777777777877777887776665", 16, 20, 4);
+        Descend("333333434443333333333333333346666666666666666668", 17, 44, 52);
+        Descend("HH1187887767777777777777778222287777777788888S7777777111111", 18, 51, 45);
+        Descend("4566", 19, 23, 54);
+        Descend("2234433333211112333321877777777777777777777777777787777777", 20, 51, 45);
+        Descend("4566", 21, 45, 57);
+        Descend("288811", 22, 56, 44);
+        Descend("4654856667877777776888888888888H81111111111111112222222287777777766777777777", 23, 27, 55);
+        if (game.Snapshot() is not { Clock: 36750, Health: 15 })
+            throw new InvalidDataException("Unexpected imported market arrival on Level 23.");
     }
 
     static void VerifyLargeCacheLayout(NeImage[] games, string evidenceRoot)
