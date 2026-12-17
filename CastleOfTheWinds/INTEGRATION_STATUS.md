@@ -138,7 +138,7 @@ loss of its resistance, and reload with no stock.
 ### Imported market progression
 
 VerifyImportedMarket imports the prepared native page-15 fixture, visits
-the House of Magic and reloads in town and on Levels 1 through 23. It
+the House of Magic and reloads in town and on Levels 1 through 24. It
 checks the inventory graph across handle reassignment, the clock, map,
 HP, mana, attributes, mode and RNG. Imported saves with merchant data retain C2R1
 and the original mode. This distinguishes them from the legacy imported
@@ -168,10 +168,25 @@ with -6 HP from the lightning glyph. The first inactive actor (species 134)
 synchronizes to tick 35600 in death mode. The managed regression checks
 that callback, the native map hash and RNG bytes aa183be4.
 
+Casting Phase Door twice from that same Level 22 save reaches (53,32).
+Walking north five steps wakes a Horned Devil on step three and ends in
+death on step five. CASTLE2 and the managed regression agree on the map,
+RNG and HP at both steps. Walking north and south eight times first lets
+the character reach the eastern stairs and descend to Level 23 at (22,3).
+The save one step east on the next stair has SHA-256
+`3b45b8233d872e836b85851955ed89df0bef68609d482d09f00f32989126b3f8`.
+
+With both clocks fixed to the diagnostic time above, CASTLE2 and C# generate
+Level 24 with seed `0xb00fed01`. The character lands at (56,44) with 2 HP
+at tick 35625. The original game synchronizes the active species 120
+creature to the arrival clock. A fresh C# process loaded the Level 24
+save and moved southeast to (57,45) at tick 35650. The regression pins
+the native RNG and map hashes before and after this move.
+
 Packaged Firefox imports the prepared fixture and checks
 the House of Magic after a process restart. This fixture supplies no
 earned-winner or acceptance evidence. Imported merchant progression
-past Level 23, other stack types and original-game reload remain open.
+past Level 24, other stack types and original-game reload remain open.
 
 ## Episode II town signs and north gate
 

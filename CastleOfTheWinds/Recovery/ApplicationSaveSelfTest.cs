@@ -377,6 +377,40 @@ public static class ApplicationSaveSelfTest
         Descend("288811", 22, 56, 44);
         if (phaseDoor)
         {
+            var arrival = game;
+            Restart(22, 56, 44);
+            game.CastSpell(4);
+            game.CastSpell(4);
+            Walk("111");
+            var wake = game.Snapshot();
+            if (wake.Clock != 35100 || wake.Health != 1 || ItemStore.Read32(game.World.Player.Data, 0x4fca) != 0x9f9c4752 ||
+                Convert.ToHexStringLower(SHA256.HashData(wake.Map)) != "8eb89b4d03af927f013722a8177b7d7c88e9e9b50ee186b7e06720f7ce59f366")
+                throw new InvalidDataException("Imported Horned Devil wake differs from CASTLE2.");
+            Walk("11");
+            var attack = game.Snapshot();
+            if (attack.Clock != 35150 || attack.Health != -21 || game.World.Player.Data[0x4fce] != 4 ||
+                ItemStore.Read32(game.World.Player.Data, 0x4fca) != 0x6dc96e17 ||
+                Convert.ToHexStringLower(SHA256.HashData(attack.Map)) != "7d0f698c7e388e3f9d813ef313c0b290ab563dd1540d6c945336eb531088bd57")
+                throw new InvalidDataException("Imported Horned Devil attack differs from CASTLE2.");
+
+            game = arrival;
+            Restart(22, 56, 44);
+            game.CastSpell(4);
+            game.CastSpell(4);
+            Descend("151515151515151511111", 23, 22, 3);
+            Descend("3", 24, 56, 44);
+            void CheckLevel24(uint tick, uint rng, string mapHash)
+            {
+                var state = game.Snapshot();
+                if (state.Clock != tick || state.Health != 2 || ItemStore.Read32(game.World.Player.Data, 0x4fca) != rng ||
+                    Convert.ToHexStringLower(SHA256.HashData(state.Map)) != mapHash)
+                    throw new InvalidDataException($"Imported Level 24 differs from CASTLE2 at {tick}.");
+            }
+            CheckLevel24(35625, 0x84eae0ac, "e13fef7c66ae4a6629dc1fc03e68ab6f76ae9b3e449642714996192ede7c703d");
+            Walk("4");
+            CheckLevel24(35650, 0x973e06de, "71fa66103e9db67dc3fa171c585764bfb15e861542f3fa5d3ff7f0ae3d244e72");
+
+            game = arrival;
             Walk("46548566678777777768888888");
             var death = game.Snapshot();
             var player = game.World.Player;
@@ -1186,7 +1220,7 @@ public static class ApplicationSaveSelfTest
                 : $"Managed C2 active-floor save differs from native at {difference} ({managedSave[difference]:x2} vs {comparableNativeSave[difference]:x2}); table offsets native/managed={nativeTableOffset}/{managedTableOffset}, handles={managedCacheHandles}, table={Convert.ToHexStringLower(managedSave.AsSpan(managedTableOffset, 16))}, bytes={nativeSave.Length}/{managedSave.Length}.");
         }
         byte[] unsupportedData = data.ToArray();
-        BinaryPrimitives.WriteUInt16LittleEndian(unsupportedData.AsSpan(0x0096), 24);
+        BinaryPrimitives.WriteUInt16LittleEndian(unsupportedData.AsSpan(0x0096), 25);
         byte[] unsupportedBefore = unsupportedData.ToArray();
         var unsupportedPlayer = player with { Data = unsupportedData };
         var unsupportedWorld = world with { Player = unsupportedPlayer };
@@ -1196,7 +1230,7 @@ public static class ApplicationSaveSelfTest
             _ = unsupportedSession.EncodeApplicationSave();
             throw new InvalidDataException("An unverified active Episode Two floor save was emitted.");
         }
-        catch (NotSupportedException ex) when (ex.Message == "Episode Two active-floor save writing is recovered only for levels zero through twenty-three.") { }
+        catch (NotSupportedException ex) when (ex.Message == "Episode Two active-floor save writing is recovered only for levels zero through twenty-four.") { }
         if (!unsupportedBefore.AsSpan().SequenceEqual(unsupportedSession.World.Player.Data))
             throw new InvalidDataException("Refusing an unverified active-floor save mutated the C2 source state.");
         Console.WriteLine("PASS C2 active level-five application save: current occupied cache, side caches, descriptors and native file stream match; encoding leaves the live world unchanged.");

@@ -1897,10 +1897,10 @@ public sealed class EpisodeTwoStartSession
                 if (cachedStair.DestinationLevel == 6) ResumeLevelSix();
                 return arrival;
             }
-            if (currentLevel is 8 or 9 or >= 12 and <= 22 && data[0x4fce] == 1 && action == 10 &&
+            if (currentLevel is 8 or 9 or >= 12 and <= 23 && data[0x4fce] == 1 && action == 10 &&
                 EpisodeTwoGeneratedStairRules.FindConnection(data, action) is { } descent && descent.DestinationLevel == currentLevel + 1)
                 return MoveGeneratedDungeonStair(action);
-            if (coldStartConnector && currentLevel is >= 13 and <= 23 && action is >= 1 and <= 8)
+            if (coldStartConnector && currentLevel is >= 13 and <= 24 && action is >= 1 and <= 8)
                 return MoveGeneratedDungeonFloor(action);
             if (currentLevel == 14 && action is >= 1 and <= 8 &&
                 (generatedFloorNextHandle is 0x68c6 or 0x68ca))
@@ -4777,7 +4777,7 @@ public sealed class EpisodeTwoStartSession
             capturedLevelTenReturnDown && capturedLevelTenReturnDataSha256 ==
                 Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0xD000))) &&
             capturedLevelTenReturnHeapSha256 == HashWorldHeap(world);
-        bool importedLowerDescent = connection.DestinationLevel is >= 7 and <= 23 &&
+        bool importedLowerDescent = connection.DestinationLevel is >= 7 and <= 24 &&
             connection.DestinationLevel == Word(data, 0x96) + 1 && data[0x4fce] == 1 && action == 10 && completeObjectTable &&
             Enumerable.Range(2, connection.DestinationLevel - 3).All(floor =>
                 generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + floor * 36)));
@@ -5394,7 +5394,8 @@ public sealed class EpisodeTwoStartSession
                 {
                     if (!EpisodeTwoCreatureMovementRules.TryRunSpecies119NoDueTurn(data, actor,
                             image.Data(image.Segments[15]), terrainDefinitions, out _) &&
-                        !(Word(data, 0x96) is 17 or >= 21 and <= 27 && data[0x4fce] == 0 && (actor[10] & 1) != 0 && due < now &&
+                        !((Word(data, 0x96) is 17 or >= 21 and <= 27 && data[0x4fce] == 0 ||
+                           Word(data, 0x96) == 22 && data[0x4fce] == 1) && (actor[10] & 1) != 0 && due < now &&
                           RunGeneratedSpecies119DueTurn(data, stagedWorld, items, actor, now, messages)))
                         throw new NotSupportedException($"C2 species119 turn is unrecovered at ({actor[23]},{actor[22]}), flags 0x{ItemStore.Word(actor, 10):x4}, due 0x{due:x8}, world 0x{now:x8}, RNG 0x{ItemStore.Read32(data, 0x4fca):x8}.");
                 }
@@ -5495,7 +5496,7 @@ public sealed class EpisodeTwoStartSession
             else if (Word(data, 0x96) == 20 && data[0x4fce] == 1 && (actor[1] == 5 || stairArrival && actor[1] is 0 or 118 or 121) &&
                      Word(actor, 10) == 14 && Word(actor, 24) == ushort.MaxValue)
                 ItemStore.Put32(actor, 14, now);
-            else if ((data[0x4fce] == 0 || data[0x4fce] == 1 && Word(data, 0x96) is 22 or 23 ||
+            else if ((data[0x4fce] == 0 || data[0x4fce] == 1 && Word(data, 0x96) is 22 or 23 or 24 ||
                       data[0x4fce] == 4 && Word(data, 0x96) == 22 && actor[1] == 134 && actor.Length == 42) &&
                      (Word(data, 0x96), actor[1]) is (20, 121) or (22, 22 or 134) or (23, 5 or 121) or (24, 5 or 21 or 121 or 135) or (25, 0) or (26, 5) &&
                      Word(actor, 10) == 14 && Word(actor, 24) == ushort.MaxValue)
@@ -7328,7 +7329,7 @@ public sealed class EpisodeTwoStartSession
             (handlerDistance < handlerRange || (data[handlerPlayerCell + 1] & 4) != 0);
         // Unseen actors without a remembered target only wander. No attack descriptor runs.
         bool unseenWander = !seesPlayerAtHandlerEntry && Word(actor, 24) == ushort.MaxValue &&
-            ((data[0x4fce] == 1 && Word(data, 0x96) is 19 or 20 or 22 or 23 && actor[1] == 120) ||
+            ((data[0x4fce] == 1 && Word(data, 0x96) is 19 or 20 or 22 or 23 or 24 && actor[1] == 120) ||
              data[0x4fce] == 0 && (Word(data, 0x96) == 18 && actor[1] is 76 or 120 ||
                 Word(data, 0x96) is 20 or 24 or 26 && actor[1] == 76 ||
                 Word(data, 0x96) is 20 or 22 or 24 or 25 or 26 or 27 && actor[1] == 120 ||

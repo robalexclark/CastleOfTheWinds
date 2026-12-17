@@ -16,7 +16,7 @@ internal static class EpisodeTwoGeneratedLevelBuilder
         ushort level = ItemStore.Word(data, 0x0096);
         ushort width = ItemStore.Word(data, 0x0388), height = ItemStore.Word(data, 0x038a);
         string logicalHash = items.LogicalStateSha256();
-        bool importedDescent = level is >= 6 and <= 23 && data[0x4fce] == 1 && world.MapObjects.Count == 0 &&
+        bool importedDescent = level is >= 6 and <= 24 && data[0x4fce] == 1 && world.MapObjects.Count == 0 &&
             floorCaches != null && Enumerable.Range(2, level - 2).All(floor =>
                 floorCaches.ContainsKey(ItemStore.Word(data, 0x3d9c + floor * 36)) ||
                 trapdoorSource == 17 && level == 20 && floor is 18 or 19 && ItemStore.Word(data, 0x3d9c + floor * 36) == 0);
