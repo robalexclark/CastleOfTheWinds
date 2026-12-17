@@ -398,7 +398,7 @@
     },
     {
       "path": "Game/EpisodeTwoTeleportRules.cs",
-      "sha256": "abe81de428bf8aa55d93d4f221c4f9d6f722478d1f690eda91f5f1decda6637b",
+      "sha256": "819f981dd52285e54db27239d4e8d11a21c61a861623bc1d37602ae72d1eb718",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1344,7 +1344,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoDungeonTrapActions.cs",
-      "sha256": "6c586540b81197cdfdf11a245764cee443092cd79b418ae1cbe8bec024a3ee73",
+      "sha256": "2d6d32c377f476d83e134e45ae1274e466920d00c6ffdb79f1e5f6ddd86a687d",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1404,7 +1404,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "5a56cd39a7916495fe60e1e4347f1d0e4c5e1eaa1e660d0e7e315a4a1f3076e5",
+      "sha256": "10fb234e21485209c70a2be1f96a07d50ebe0a7074f1b41d3e1b67825fb5d613",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

@@ -636,8 +636,11 @@ def run(package, folder, saved=None):
                         return new Set(new Uint32Array(ctx.getImageData(416,1248,32,32).data.buffer)).size > 1''')
                     print('PASS Firefox Level 6 terrain 30')
                     return
-                if expected in ('passage9', 'giant12'):
-                    if expected == 'giant12':
+                if expected in ('passage9', 'giant12', 'teleport13'):
+                    if expected == 'teleport13':
+                        actions = [8, 42, 42] + [7] * 15 + [10]
+                        landing = ('Level 14', 'Clock 49851', 'Health 17/25', 'Mana 3/12')
+                    elif expected == 'giant12':
                         actions = [*'444666666666667677777777877777777777PPP76776776667', 10]
                         landing = ('Level 13', 'Clock 48201', 'Health 14/25', 'Mana 3/12')
                     else:
@@ -1126,9 +1129,9 @@ if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir()
-    if sys.argv[3:4] in (["--prepared-passage9"], ["--prepared-giant12"]):
+    if sys.argv[3:4] in (["--prepared-passage9"], ["--prepared-giant12"], ["--prepared-teleport13"]):
         route = sys.argv[3].removeprefix('--prepared-')
-        fixture = 'wolf9' if route == 'passage9' else 'giant12'
+        fixture = 'wolf9' if route == 'passage9' else route
         landing = output / f'{fixture}.sav'
         landing.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{fixture}.sav.gz').read_bytes()))
         saved = run(package, output / route, (landing, route))

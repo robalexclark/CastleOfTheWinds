@@ -9,6 +9,18 @@ from check_episode_two_staff_restart import check_native_floor
 from check_public_save_restart import TEST_NOW, request, start_server, stop_server
 
 
+def check_teleport_thirteen():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-teleport13.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == '2d9ee8c1f2037e74fb56ca80482d0793b8ecb0748d1a933f437c8a1f6c8dbb92'
+    turns = check_native_floor(saved, '--check-shade-teleport13')['turns']
+    assert turns[1]['clock'] == 48826 and not turns[1]['messages']
+    assert turns[2]['messages'] == ['You find a secret door!']
+    last = turns[-1]
+    assert last['messages'] == ['You trigger a teleport trap!']
+    assert (last['x'], last['y'], last['clock']) == (2, 7, 49826)
+    replay_turns(saved, turns)
+
+
 def check_giant_twelve():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-giant12.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == '9194c7d75d2d9b1b83cf1dda5e6f16ea178ebb97289e8517f586ac4e5b14d15a'
@@ -1881,6 +1893,7 @@ if __name__ == '__main__':
     check_door_four()
     check_return_five()
     check_statue_seven()
+    check_teleport_thirteen()
     check_giant_twelve()
     check_wolf_nine()
     check_fall_four()

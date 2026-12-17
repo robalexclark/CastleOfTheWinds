@@ -685,6 +685,15 @@ Run `check_fresh_episode_two_browser.py PACKAGE OUTPUT --prepared-giant12`
 to replay the surviving route from `shade-giant12.sav.gz`. Firefox saved
 and reloaded Level 13 at tick 48201 with 14/25 HP, 3/12 mana and 89 XP.
 
+From that Level 13 download, move northwest and search twice. Distant
+creature movement allows both searches to finish in 600 ticks each.
+The second reveals a secret door. Fifteen moves west trigger a teleport
+trap and land on the down stairs at (2,7). `check_teleport_thirteen`
+compares all 18 turns with CASTLE2 from `shade-teleport13.sav.gz`.
+Run `check_fresh_episode_two_browser.py PACKAGE OUTPUT --prepared-teleport13`
+to descend and restart. Firefox reloaded Level 14 at tick 49851 with
+17/25 HP, 3/12 mana and 89 XP.
+
 These are gameplay regressions, separate from campaign completion.
 
 ## Episode II trained character on Levels 16 and 17

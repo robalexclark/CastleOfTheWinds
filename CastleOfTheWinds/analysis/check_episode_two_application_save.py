@@ -104,7 +104,9 @@ GIANT_TWELVE = {
     "--check-shade-giant12-boulder": tuple(map(int, "44466666666666767777777777")),
     "--check-shade-giant12": tuple(map(int, "44466666666666767777777787777777777700076776776667")),
 }
-RANK_THREE_ROUTES = STATUE_SEVEN | WOLF_NINE | GIANT_TWELVE
+RANK_THREE_ROUTES = STATUE_SEVEN | WOLF_NINE | GIANT_TWELVE | {
+    "--check-shade-teleport13": (8, 42, 42) + (7,) * 15,
+}
 SHADE_TURNS = {
     **RANK_THREE_ROUTES,
     "--check-shade-fall4": (6,),
@@ -2023,6 +2025,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     "--check-shade-wield5": (5, 51, 56, 7, 3226, 24),
                     "--check-shade-dog5": (5, 47, 56, 2, 3376, 23),
                     "--check-shade-lizard5": (5, 47, 56, 12, 7576, 22),
+                    "--check-shade-teleport13": (13, 13, 36, 14, 48201, 11),
                     **dict.fromkeys(GIANT_TWELVE, (12, 38, 49, 25, 46801, 14)),
                     **dict.fromkeys(WOLF_NINE, (9, 48, 34, 24, 44401, 10)),
                     **dict.fromkeys(STATUE_SEVEN, (7, 10, 57, 25, 36551, 10)),
@@ -2104,7 +2107,10 @@ run_code = '''        if C2_WRITER_PROBE:
                             stats, experience = (18, 2 if FRESH_CASE in ("--check-shade-trained21", "--check-shade-stairs21", "--check-shade-trained22", "--check-shade-stairs22", "--check-shade-trained23", "--check-shade-trained24", "--check-shade-heal24", "--check-shade-late24", "--check-shade-trained25", "--check-shade-escape25", "--check-shade-east25", *TRAINED26) else mana, 9), 16
                         if FRESH_CASE == "--check-shade-door4":
                             stats, experience = (18, 0, 9), 30
-                        if FRESH_CASE in WOLF_NINE or FRESH_CASE in GIANT_TWELVE:
+                        if FRESH_CASE == "--check-shade-teleport13":
+                            stats = (25, 3, 12)
+                            assert struct.unpack_from("<HI", cold_data, 0x4e0a) == (3, 89)
+                        elif FRESH_CASE in WOLF_NINE or FRESH_CASE in GIANT_TWELVE:
                             stats = (25, 2 if FRESH_CASE in WOLF_NINE else 12, 12)
                             assert struct.unpack_from("<HI", cold_data, 0x4e0a) == (3, 89)
                         elif FRESH_CASE in STATUE_SEVEN:
