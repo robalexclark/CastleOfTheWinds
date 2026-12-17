@@ -863,6 +863,14 @@ consumes 600 ticks of sleep after the gas trap. The scything blade
 leaves 7 HP. Packaged Firefox --prepared-corridor25 descended and
 reloaded Level 26 at tick 64301 with 7 HP, 4 mana and 105 XP.
 
+The Level 26 Firefox download reaches (6,20) in 30 actions matching
+CASTLE2. Level 27 checks sight for Cave Bears and species 118 on
+arrival and preserves future deadlines for active species 22. All
+60 seconds at 2026-12-17T23:18 rendered, saved and reloaded. Seven
+native comparisons include second 20 with the adjacent Cave Bear.
+--prepared-passage26 reached Level 27 and reloaded at tick 65101
+with 8 HP, 4 mana and 105 XP.
+
 These are gameplay regressions, separate from campaign completion.
 
 ## Episode II trained character on Levels 16 and 17

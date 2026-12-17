@@ -9,6 +9,20 @@ from check_episode_two_staff_restart import check_native_floor, load_floor
 from check_public_save_restart import TEST_NOW, request, start_server, stop_server
 
 
+def check_passage_twenty_six():
+    saved = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-passage26.sav.gz").read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == "e4f6defaf4ecfe81f97a0e43f2c6318346cddd18c82f50d8765e49db1fd4b19d"
+    turns = check_native_floor(saved, "--check-shade-passage26")["turns"]
+    assert tuple(turns[-1][k] for k in ("x", "y", "health", "clock")) == (6, 20, 8, 65076)
+    stairs = replay_turns(saved, turns)
+    # CASTLE2 action 10 after the 30 moves above, sampled across arrival wake checks.
+    cases = json.loads(Path(__file__).with_name("fixtures").joinpath("shade-passage26-arrivals.json").read_text())
+    assert set(map(int, cases)) == {0, 3, 13, 20, 34, 36, 46}
+    for second, arrival in cases.items():
+        assert arrival["action"] == 10 and arrival["nativeLevel"] == 27
+        replay_turns(stairs, [arrival], clock=f"2026-12-17T23:18:{int(second):02d}Z")
+
+
 def check_corridor_twenty_five():
     saved = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-corridor25.sav.gz").read_bytes())
     assert hashlib.sha256(saved).hexdigest() == "fe2958e15f501a2d7d928d1c9421b175a63594b732da1139e94a56ba40d525a8"
@@ -2196,6 +2210,7 @@ if __name__ == '__main__':
     check_return_five()
     check_statue_seven()
     check_corridor_twenty_five()
+    check_passage_twenty_six()
     check_passage_twenty_four()
     check_pursuit_twenty_four()
     check_passage_twenty_three()

@@ -5467,7 +5467,10 @@ public sealed class EpisodeTwoStartSession
                 if (!CheckGeneratedActorSight(data, actor, now) && (actor[1] == 5 || Word(data, 0x96) == 23))
                     ItemStore.Put32(actor, 14, now);
             }
-            else if (stairArrival && Word(data, 0x96) is 19 or 21 or 22 or 23 or 24 or 25 or 26 && data[0x4fce] == 0 && due > now &&
+            else if (stairArrival && Word(data, 0x96) == 27 && data[0x4fce] == 0 && due >= now &&
+                     actor[1] is 23 or 118 && Word(actor, 10) is 14 or 0x10e or 15 && Word(actor, 24) == ushort.MaxValue)
+                CheckGeneratedActorSight(data, actor, now);
+            else if (stairArrival && Word(data, 0x96) is 19 or 21 or 22 or 23 or 24 or 25 or 26 or 27 && data[0x4fce] == 0 && due > now &&
                      actor[1] is 22 or 23 && Word(actor, 10) == 15 && Word(actor, 24) == ushort.MaxValue)
                 continue;
             else if ((stairArrival || Word(data, 0x96) is 19 or 21 or 23 or 24 && actor[1] == 5) && (data[0x4fce] == 0 || Word(data, 0x96) == 26 && data[0x4fce] == 1 && actor[1] == 118) && due >= now &&
