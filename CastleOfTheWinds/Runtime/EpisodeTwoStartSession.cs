@@ -7730,7 +7730,8 @@ public sealed class EpisodeTwoStartSession
                     destination = EpisodeTwoCreatureMovementRules.ChoosePursuitStep(origin, player,
                         point => CanEnter(point, 0),
                         // CASTLE2 1078:38ad tries both sides of the row toward the player first.
-                        verticalFirst: Word(data, 0x96) == 8 && actor[1] == 8 ||
+                        verticalFirst: Word(data, 0x96) == 4 && actor[1] == 29 ||
+                            Word(data, 0x96) == 8 && actor[1] == 8 ||
                             Word(data, 0x96) == 18 && actor[1] is 23 or 132 ||
                             Word(data, 0x96) == 12 && actor[1] == 115);
                     if (destination is null && !preserveTargetOnNoStep) actor[24] = 0xff;

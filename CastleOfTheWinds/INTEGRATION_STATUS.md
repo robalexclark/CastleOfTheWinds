@@ -581,6 +581,21 @@ Packaged Firefox 162 restarted on Level 4, returned to Level 5 at tick
 After another restart Firefox revisited Level 4. CASTLE2 and C# loaded
 that download and agreed on (23,42), 30 XP, 18 HP, tick 22626, map and RNG.
 
+## Episode II fresh character returning to the Level 4 snake room
+
+Run `analysis/check_fresh_episode_two_browser.py PACKAGE OUTPUT --prepared-snakes4 SAVE`
+with the Level 5 return save (15,448 bytes, SHA-256
+`51d8f7689413d24e39487c59985b7ad958e6898190e009b4b8ad73ec61ef4ab1`).
+Ascend, move south three times and southeast once, search three times and
+move south twice. CASTLE2 allows repeated attacks against the wounded Large
+Snake and Viper (flags 0x0187). A blocked Large Snake tries the vertical
+detour first. Taking the horizontal detour caused an extra bite.
+
+At tick 24751 on (24,48), three west attacks leave 4/18 HP and 33 XP.
+Three southwest attacks instead leave 1/18 HP and 35 XP. In both Firefox
+replays a Large Snake kills the character at tick 24801 on the next attack.
+These are combat regressions, separate from campaign completion.
+
 ## Episode II trained character on Levels 16 and 17
 
 Level 16 attacks against the Dust Elemental and Tunnel Wight now resolve.

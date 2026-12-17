@@ -629,16 +629,29 @@ def run(package, folder, saved=None):
                     assert colors > 1, 'Missing creature on the Level 5 floor'
                     print('PASS Level 5 Firefox terrain and creature reload')
                     return descend_from_fifth(browser)
-                if expected in ('ant5', 'ant5-death'):
+                if expected in ('snake4', 'viper4', 'ant5', 'ant5-death'):
                     lethal = expected == 'ant5-death'
-                    steps = '67677777777444477777777777777787777555' + ('1111' if lethal else '')
-                    for action in [42] * (6 if lethal else 3) + list(map(int, steps)):
+                    snake_room = expected in ('snake4', 'viper4')
+                    if snake_room:
+                        actions = [9, 5, 5, 5, 4, 42, 42, 42, 5, 5] + [7 if expected == 'snake4' else 6] * 4
+                    else:
+                        steps = '67677777777444477777777777777787777555' + ('1111' if lethal else '')
+                        actions = [42] * (6 if lethal else 3) + list(map(int, steps))
+                    for index, action in enumerate(actions):
                         before = visible_state(browser)['clock']
                         browser.click('css selector', f'[data-action="{action}"]')
                         wait_for(lambda: visible_state(browser)['clock'] != before and
-                                 browser.script("return !document.querySelector('#new-character').disabled"), 'Giant Red Ant')
+                                 browser.script("return !document.querySelector('#new-character').disabled"), expected)
+                        if snake_room and len(actions) - index == 2:
+                            state = visible_state(browser)
+                            hp, xp = (4, 33) if expected == 'snake4' else (1, 35)
+                            assert (state['clock'], state['position'], state['health'], state['progress']) == (
+                                'Clock 24751', 'Column 24, row 48', f'Health {hp}/18', f'Character level 2 · {xp} XP'), state
                     state = visible_state(browser)
                     message = browser.script("return document.querySelector('#message').textContent")
+                    if snake_room:
+                        assert state['clock'] == 'Clock 24801' and message.endswith('Killed by a Large Snake'), (state, message)
+                        return
                     if lethal:
                         assert state['clock'] == 'Clock 12351' and message.endswith('Killed by a Giant Red Ant'), message
                         return
@@ -991,6 +1004,11 @@ if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir()
+    if sys.argv[3:4] == ["--prepared-snakes4"]:
+        prepared = Path(sys.argv[4]).resolve(strict=True)
+        for case in ('snake4', 'viper4'):
+            run(package, output / case, (prepared, case))
+        sys.exit(0)
     if sys.argv[3:4] == ["--prepared-rungnir"]:
         run(package, output / 'speech', (Path(sys.argv[4]).resolve(strict=True), 'rungnir'))
         sys.exit(0)

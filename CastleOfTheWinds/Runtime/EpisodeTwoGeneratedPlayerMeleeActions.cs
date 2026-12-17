@@ -490,6 +490,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 // Rendering the landing marks visible opponents as seen before the next attack.
                 !(freshDeepTarget && level is 13 or 24 && actor[1] == 113 && flags == 0x010e) &&
                 !(level == 4 && data[0x4fce] == 0 && actor[1] is 29 or 30 or 73 or 106 && flags is 0x010e or 0x010f) &&
+                !(level == 4 && data[0x4fce] == 0 && actor[1] is 29 or 30 && flags == 0x0187) &&
                 !(levelSevenMelee && (flags == 0x010f || actor[1] == 73 && flags == 0x0187)) &&
                 !(level == 3 && actor[1] is 2 or 29 or 74 or 93 or 99 && flags is 0x010e or 0x010f) &&
                 !(importedGoblin && (flags & ~0x100) is 0x040f or 0x0487 or 0x0087) &&
