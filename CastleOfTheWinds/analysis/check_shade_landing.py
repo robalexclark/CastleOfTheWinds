@@ -9,6 +9,27 @@ from check_episode_two_staff_restart import check_native_floor, load_floor
 from check_public_save_restart import TEST_NOW, request, start_server, stop_server
 
 
+def check_firefox_landings():
+    for name, digest, clock, health in (
+        ('devil17', 'bf880f756e82ed4c142aa5c5063f96e1dbc4244bdda8e23d8a8f83fbaa8e26ad', 52226, -4),
+        ('gas21', 'e0cf6f659e7a4595961e8225df78ceba4fd65562b0dd087deadcb6f778048d24', 59926, 25),
+    ):
+        saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{name}.sav.gz').read_bytes())
+        assert hashlib.sha256(saved).hexdigest() == digest
+        turns = check_native_floor(saved, '--check-shade-' + name)['turns']
+        assert (turns[-1]['clock'], turns[-1]['health']) == (clock, health)
+        replay_turns(saved, turns)
+
+
+def check_passage_twenty_two():
+    saved = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-passage22.sav.gz").read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == "30428273fe5a5505b1820e1bea4d843b02cc2378d94e9984141ea67ca0fac62f"
+    turns = check_native_floor(saved, "--check-shade-passage22")["turns"]
+    assert (turns[-1]["x"], turns[-1]["y"], turns[-1]["clock"]) == (25, 12, 60876)
+    stairs = replay_turns(saved, turns)
+    replay_arrivals(stairs, 22, '18:27', {2, 4, 7, 10, 27, 28, 30, 34, 36, 42, 43, 50, 55, 59})
+
+
 def check_passage_twenty_one():
     saved = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-passage21.sav.gz").read_bytes())
     assert hashlib.sha256(saved).hexdigest() == "8573d3f319b9a057f7ce3687eb770938964ec4f19563c31d7fb3e876558bc279"
@@ -167,11 +188,15 @@ def check_passage_eighteen():
     assert (last['x'], last['y'], last['health'], last['clock']) == (28, 25, 14, 54001)
     stairs = replay_turns(saved, passage)
     # CASTLE2 descent and first action, including the failed Firefox landing at second 4.
-    cases = json.loads(Path(__file__).with_name('fixtures').joinpath('shade-passage18-arrivals.json').read_text())
-    assert set(map(int, cases)) == {0, 2, 4, 5, 6, 12, 24, 29, 36, 40, 49, 56}
+    replay_arrivals(stairs, 18, '19:44', {0, 2, 4, 5, 6, 12, 24, 29, 36, 40, 49, 56})
+
+
+def replay_arrivals(stairs, level, time, seconds):
+    cases = json.loads(Path(__file__).with_name('fixtures').joinpath(f'shade-passage{level}-arrivals.json').read_text())
+    assert set(map(int, cases)) == seconds
     for second, (arrival, move) in cases.items():
-        clock = f'2026-12-17T19:44:{int(second):02d}Z'
-        assert arrival['action'] == 10 and arrival['nativeLevel'] == 19
+        clock = f'2026-12-17T{time}:{int(second):02d}Z'
+        assert arrival['action'] == 10 and arrival['nativeLevel'] == level + 1
         landing = replay_turns(stairs, [arrival], clock=clock)
         replay_turns(landing, [move], clock=clock)
 
@@ -2082,6 +2107,8 @@ if __name__ == '__main__':
     check_door_four()
     check_return_five()
     check_statue_seven()
+    check_firefox_landings()
+    check_passage_twenty_two()
     check_passage_twenty_one()
     check_exit_twenty_one()
     check_wight_twenty()

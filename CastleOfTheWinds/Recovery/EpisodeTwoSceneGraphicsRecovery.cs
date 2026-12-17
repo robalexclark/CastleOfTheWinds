@@ -364,6 +364,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                             {
                                 bool hiddenFloor = level == 26 && cells[i].Terrain == 43 && cells[i].Flags == 44 ||
                                     level == 21 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 19 && cells[i].Flags == 32 ||
+                                    level == 23 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 19 && cells[i].Flags == 0 ||
                                     level is 6 or 7 && world.Player.Data[0x4fce] == 0 && mirrored && cells[i].Terrain == 46 && cells[i].Flags == 32 ||
                                     !mirrored && (level is 6 or 7 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 10 ||
                                                   level == 6 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 30 && cells[i].Flags == 44 ||
@@ -457,6 +458,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                     !(level == 10 && tile is 2 or 16 or 17 or 25 or 31 or 33 or >= 38 and <= 41 or 61 or >= 65 and <= 68)) return null;
                 if (tile == 121 || tile == 140 && level != 8 && !(level is 9 or 10 && world.Player.Data[0x4fce] is 0 or 4)) { x++; continue; }
                 if (!(level == 4 && tile == 58 || level == 25 && tile == 43 || level == 19 && tile is 31 or 43 or 58 or 61 || level == 27 && tile == 32 || level == 20 && tile is 29 or 31 or 32 or 33 or 61 ||
+                      level == 23 && world.Player.Data[0x4fce] == 0 && tile == 103 ||
                       level == 19 && world.Player.Data[0x4fce] == 0 && tile == 36 ||
                       level == 22 && world.Player.Data[0x4fce] == 0 && tile is 33 or 59 ||
                       level == 15 && tile is 30 or 31 ||

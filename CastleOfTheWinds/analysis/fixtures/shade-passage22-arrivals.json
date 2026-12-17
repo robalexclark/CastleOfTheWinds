@@ -1,0 +1,480 @@
+{
+  "2": [
+    {
+      "action": 10,
+      "x": 58,
+      "y": 28,
+      "nativeLevel": 23,
+      "clock": 60901,
+      "health": 25,
+      "messages": [],
+      "rng": "39b459e5",
+      "map": "68f91d64d0f8fbafc6cd315b8b358ff3e7f3eb67bdb60848711d4e326bd25ee8",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 1,
+      "x": 58,
+      "y": 27,
+      "nativeLevel": 23,
+      "clock": 60926,
+      "health": 5,
+      "messages": [
+        "You trigger a hidden glyph!",
+        "The Ice Devil freezes you!"
+      ],
+      "rng": "5fac8682",
+      "map": "5a94e133d7b302ca67be5676f73ca939110a74f9a7773421e46877fee76ef3fc",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "4": [
+    {
+      "action": 10,
+      "x": 15,
+      "y": 56,
+      "nativeLevel": 23,
+      "clock": 60901,
+      "health": 25,
+      "messages": [],
+      "rng": "12f072db",
+      "map": "2bb42c7f26dbf3a7b2fad2be25636e25c50a21ae03c31693008eb4b0f880dc71",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 1,
+      "x": 15,
+      "y": 55,
+      "nativeLevel": 23,
+      "clock": 60926,
+      "health": 25,
+      "messages": [],
+      "rng": "69f7daa4",
+      "map": "c9eda5e995d8b3c2e4b53e7de001215679fb67b928c97926b01f55bb4635e45f",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "7": [
+    {
+      "action": 10,
+      "x": 7,
+      "y": 39,
+      "nativeLevel": 23,
+      "clock": 60901,
+      "health": 25,
+      "messages": [],
+      "rng": "80205245",
+      "map": "e47593cd9765ba13974f39940dffbd7c6900d29930b651ed70295cf62d4e8cd8",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 1,
+      "x": 7,
+      "y": 38,
+      "nativeLevel": 23,
+      "clock": 60926,
+      "health": 25,
+      "messages": [],
+      "rng": "770ee895",
+      "map": "22e436c4708a0b4a1ff75c61caf8d3e964c1202de5bff23935445f93eb865e46",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "10": [
+    {
+      "action": 10,
+      "x": 1,
+      "y": 22,
+      "nativeLevel": 23,
+      "clock": 60901,
+      "health": 25,
+      "messages": [],
+      "rng": "af45f4f2",
+      "map": "922485fae3656df9fe3f0a3cb4a09e8ea166e597ce4ccb444ccb3e0834ad86c0",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 1,
+      "x": 1,
+      "y": 21,
+      "nativeLevel": 23,
+      "clock": 60926,
+      "health": 25,
+      "messages": [],
+      "rng": "eb3d5592",
+      "map": "c06ea4795f27ff4f172947306b81f989651ebd69071c2288fb113aa152a3dac3",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "27": [
+    {
+      "action": 10,
+      "x": 8,
+      "y": 2,
+      "nativeLevel": 23,
+      "clock": 60901,
+      "health": 25,
+      "messages": [],
+      "rng": "346d3962",
+      "map": "12019035a1927eedcb1f5e691d0f044af4516fe5c734614a582a87fc9d976c50",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 3,
+      "x": 8,
+      "y": 2,
+      "nativeLevel": 23,
+      "clock": 60951,
+      "health": 7,
+      "messages": [
+        "You missed the Dust Elemental!",
+        "The Dust Elemental buffets you!",
+        "The Dust Elemental buffets you!"
+      ],
+      "rng": "31d54b06",
+      "map": "e0ffdfa2e2da52c15df76899e21892e1c9fd0d74b5a5869edd79d55f914dc14f",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "28": [
+    {
+      "action": 10,
+      "x": 50,
+      "y": 2,
+      "nativeLevel": 23,
+      "clock": 60901,
+      "health": 25,
+      "messages": [],
+      "rng": "102020c9",
+      "map": "0f21f4c2f5609f3cdb0df6e815a9757a665d7f19c55bdaf7844b4b72f4004080",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 3,
+      "x": 50,
+      "y": 2,
+      "nativeLevel": 23,
+      "clock": 60951,
+      "health": 15,
+      "messages": [
+        "The Ice Devil evades your attack!",
+        "The Ice Devil freezes you!"
+      ],
+      "rng": "c053a11d",
+      "map": "a77996748b01778332ad6206e4f786b5afb9ef46342216e45be6da6d84fde172",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "30": [
+    {
+      "action": 10,
+      "x": 11,
+      "y": 40,
+      "nativeLevel": 23,
+      "clock": 60901,
+      "health": 25,
+      "messages": [],
+      "rng": "3c0ac54d",
+      "map": "4f340524bf3eb709077c97ad9cb46b5f73ffc922bd855395134542b0520ec989",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 1,
+      "x": 11,
+      "y": 39,
+      "nativeLevel": 23,
+      "clock": 60926,
+      "health": 22,
+      "messages": [
+        "You trigger a hidden glyph!",
+        "You are hit by Cold!"
+      ],
+      "rng": "5f192943",
+      "map": "e7620c0007f769ad563d462570c097f4cd2c683f1c25dd1ca3bf2958568b1bcd",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "34": [
+    {
+      "action": 10,
+      "x": 8,
+      "y": 21,
+      "nativeLevel": 23,
+      "clock": 60901,
+      "health": 25,
+      "messages": [],
+      "rng": "98bf956c",
+      "map": "55097aed555fe93ce0964ce12970261e1cc17ee6a8c50e87176b8706b45048a7",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 1,
+      "x": 8,
+      "y": 20,
+      "nativeLevel": 23,
+      "clock": 60926,
+      "health": 25,
+      "messages": [],
+      "rng": "3ea09723",
+      "map": "17ef4c3fcfe48f1840df360e3a002a21bfa3ffa8fe052cf2af8a448aac2fde41",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "36": [
+    {
+      "action": 10,
+      "x": 21,
+      "y": 59,
+      "nativeLevel": 23,
+      "clock": 60901,
+      "health": 25,
+      "messages": [],
+      "rng": "00523bb2",
+      "map": "0dede7a838cdd206c47e5874e0b59deb1b9ad92228d48532fc5ba986efd30e82",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 1,
+      "x": 21,
+      "y": 58,
+      "nativeLevel": 23,
+      "clock": 60938,
+      "health": 25,
+      "messages": [
+        "You trigger a hidden glyph!",
+        "You feel slower"
+      ],
+      "rng": "b001cace",
+      "map": "83621457975c6523b40dbbe682ba32ceeb4260194b1b617186bf94e82b0b9c2f",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "42": [
+    {
+      "action": 10,
+      "x": 26,
+      "y": 8,
+      "nativeLevel": 23,
+      "clock": 60901,
+      "health": 25,
+      "messages": [],
+      "rng": "28de97ad",
+      "map": "1b5e8dcac80b20bc61a370d2e7d54b7e2332bb4c6e36b27fdaf196eeb7ae4a8b",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 2,
+      "x": 26,
+      "y": 8,
+      "nativeLevel": 23,
+      "clock": 60951,
+      "health": 15,
+      "messages": [
+        "You slash at air as the Wizard dances back.",
+        "The Wizard hits you!",
+        "The Wizard hits you!"
+      ],
+      "rng": "666f7106",
+      "map": "d9490832c73ad65d601c3c5c17bc67813484a5ba57757a6e3806266dd68c063d",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "43": [
+    {
+      "action": 10,
+      "x": 27,
+      "y": 42,
+      "nativeLevel": 23,
+      "clock": 60901,
+      "health": 25,
+      "messages": [],
+      "rng": "74895917",
+      "map": "f4ae69011c535a5fe72c830cbafb325bea269947e6ba1039f4c4f172fda5c89b",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 1,
+      "x": 27,
+      "y": 42,
+      "nativeLevel": 23,
+      "clock": 60951,
+      "health": 19,
+      "messages": [
+        "The Ice Devil dodges your clumsy blow!",
+        "The Ice Devil freezes you!"
+      ],
+      "rng": "ebdbe053",
+      "map": "f85b233bd67ef4f3bc251363d3eb17175090e73bbf3f64c9f9b65922eb437464",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "50": [
+    {
+      "action": 10,
+      "x": 25,
+      "y": 2,
+      "nativeLevel": 23,
+      "clock": 60901,
+      "health": 25,
+      "messages": [],
+      "rng": "9ffdeaa0",
+      "map": "3cfbca54eae5b037b7824690f0f5b89a4d317bccd510dd2c5a7389fc458744ed",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 3,
+      "x": 26,
+      "y": 2,
+      "nativeLevel": 23,
+      "clock": 60926,
+      "health": 25,
+      "messages": [
+        "A cloud of gas surrounds you!"
+      ],
+      "rng": "2e97599b",
+      "map": "0646591994e5adbcbb8a94b6cbd2f822ae6f6e119907ede206caf15015ffb127",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "55": [
+    {
+      "action": 10,
+      "x": 24,
+      "y": 9,
+      "nativeLevel": 23,
+      "clock": 60901,
+      "health": 25,
+      "messages": [],
+      "rng": "b5f29080",
+      "map": "7af360e5e48f4e8aae011bf70118a4e017b4461792c02c8843fba9d96daef399",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 2,
+      "x": 24,
+      "y": 9,
+      "nativeLevel": 23,
+      "clock": 60951,
+      "health": 22,
+      "messages": [
+        "The Horned Devil blocks your attack!",
+        "The Horned Devil burns you!"
+      ],
+      "rng": "41deb111",
+      "map": "eb37f5ecb55e6fa2dbd26c127de8b7b7f64b962e4b73fcdc2ba22850cabc0b21",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "59": [
+    {
+      "action": 10,
+      "x": 16,
+      "y": 40,
+      "nativeLevel": 23,
+      "clock": 60901,
+      "health": 25,
+      "messages": [],
+      "rng": "dce03767",
+      "map": "86e835322f604a7d00be0fd4fb59ba59c3f2a7674076212497530f85239a4f7e",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 1,
+      "x": 16,
+      "y": 39,
+      "nativeLevel": 23,
+      "clock": 60926,
+      "health": 22,
+      "messages": [
+        "You are hit by a dart!"
+      ],
+      "rng": "0a7939a5",
+      "map": "6fb7c9654eca8e359a29a2af1b7c926bd77d6c052d11d2a89f8c80e55001f168",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    }
+  ]
+}
