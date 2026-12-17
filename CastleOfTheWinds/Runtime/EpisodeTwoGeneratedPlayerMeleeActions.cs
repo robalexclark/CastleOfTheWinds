@@ -84,15 +84,15 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         (level is 17 or 26 && IsVeryOldRedDragon(actor) ||
          level == 15 && actor[1] == 47 && actor[34..] is [2, 0x28, 0, 0x32, 2, 0x38, 0, 0x61, 2, 0x2c, 0, 0x81, 6, 0x2a, 0, 0x41] ||
          level == 26 && actor[1] == 48 && actor[34..] is [2, 0x28, 0, 0x42, 2, 0x38, 0, 0x81, 2, 0x2c, 0, 0xa1, 8, 0x2a, 0, 0x41] ||
-         level is 21 or 27 && actor[1] == 52 && actor[34..] is [4, 0x28, 0, 0x72, 4, 0x38, 0, 0x71, 6, 0x2c, 0, 0x61, 16, 0x2a, 0, 0x51] ||
-         level is 12 or 20 && actor[1] == 37 && actor[34..] is [2, 0x28, 0, 0x62, 2, 0x38, 0, 0xa1, 4, 0x2c, 0, 0x71, 10, 0x2a, 0, 0x61] ||
+         (level, actor[1]) is (21 or 27, 52) or (25, 58) && actor[34..] is [4, 0x28, 0, 0x72, 4, 0x38, 0, 0x71, 6, 0x2c, 0, 0x61, 16, 0x2a, 0, 0x51] ||
+         level is 12 or 20 or 25 && actor[1] == 37 && actor[34..] is [2, 0x28, 0, 0x62, 2, 0x38, 0, 0xa1, 4, 0x2c, 0, 0x71, 10, 0x2a, 0, 0x61] ||
          level == 24 && actor[1] == 38 && actor[34..] is [4, 0x28, 0, 0x42, 2, 0x38, 0, 0xc1, 4, 0x2c, 0, 0x81, 12, 0x2a, 0, 0x61] ||
          (level, actor[1]) is (18, 45) or (20 or 24, 51) && actor[34..] is [4, 0x28, 0, 0x52, 4, 0x38, 0, 0x61, 6, 0x2c, 0, 0x51, 14, 0x2a, 0, 0x51] ||
          level is 20 or 22 && actor[1] == 43 && actor[34..] is [2, 0x28, 0, 0x52, 2, 0x38, 0, 0x91, 4, 0x2c, 0, 0x61, 10, 0x2a, 0, 0x51] ||
          (level, actor[1]) is (15, 50) or (24 or 25, 44) && actor[34..] is [4, 0x28, 0, 0x32, 2, 0x38, 0, 0xb1, 4, 0x2c, 0, 0x71, 12, 0x2a, 0, 0x51]);
 
     internal static bool SupportsAbyssWraith(ushort level, ReadOnlySpan<byte> actor) =>
-        level == 20 && actor.Length == 42 && actor[1] == 82 && actor[18] == 2 &&
+        level is 20 or 25 && actor.Length == 42 && actor[1] == 82 && actor[18] == 2 &&
         actor[34..] is [9, 0x12, 4, 0x11, 7, 0x1c, 0, 0x41];
 
     internal static bool SupportsFreshLevelNineteenMelee(ushort level, ReadOnlySpan<byte> actor) =>
@@ -226,7 +226,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level == 20 && actor.Length == 42 && actor[1] == 133 && actor[18] == 2 &&
         actor[34..] is [10, 0, 0, 0x61, 6, 0x3b, 0, 0xc1] ||
         level == 20 && actor.Length == 42 && actor[1] == 24 && actor[18] == 2 ||
-        level == 20 && actor.Length == 46 && actor[1] == 79 && actor[18] == 3 &&
+        level is 20 or 25 && actor.Length == 46 && actor[1] == 79 && actor[18] == 3 &&
         actor.Slice(34, 12).SequenceEqual(Convert.FromHexString("091204310912040109120421"));
 
     internal static bool SupportsLevelFiveYoungAdultGreenDragon(ushort level, ReadOnlySpan<byte> actor) =>
@@ -521,6 +521,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(level is 7 or 8 or 11 && levelSixTroll && flags is 0x040f or 0x050f) &&
                 !(freshDeepTarget && level == 12 && actor[1] == 41 && flags == 0x010e) &&
                 !(freshDeepTarget && level == 16 && actor[1] is 77 or 115 && flags == 0x010e) &&
+                !(freshDeepTarget && level == 25 && actor[1] == 37 && flags == 0x010e) &&
                 !(freshDeepTarget && level is 15 or 18 or 19 or 20 or 21 or 23 && flags == 0x010e) &&
                 !(level == 27 && data[0x4fce] == 1 && flags is 6 or 0x106 && SupportsAbyssFiend(level, actor)) &&
                 !(freshDeepTarget && level == 27 && flags == 0x106 && (SupportsSurtur(level, actor) || SupportsAbyssFiend(level, actor))) &&

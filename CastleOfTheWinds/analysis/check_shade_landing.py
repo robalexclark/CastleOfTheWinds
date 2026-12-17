@@ -19,7 +19,7 @@ def check_passage_twenty_four():
     turns = check_native_floor(saved, "--check-shade-passage24")["turns"]
     assert tuple(turns[-1][k] for k in ("x", "y", "health", "mana", "clock")) == (20, 62, 12, 4, 61301)
     stairs = replay_turns(saved, turns)
-    replay_arrivals(stairs, 24, '18:27', {5, 7, 8, 14, 17})
+    replay_arrivals(stairs, 24, '18:27', {0, 2, 3, 5, 7, 8, 11, 14, 16, 17, 25, 39, 55})
 
 
 def check_pursuit_twenty_four():
@@ -262,7 +262,16 @@ def replay_arrivals(stairs, level, time, seconds):
         clock = f'2026-12-17T{time}:{int(second):02d}Z'
         assert arrival['action'] == 10 and arrival['nativeLevel'] == level + 1
         landing = replay_turns(stairs, [arrival], clock=clock)
-        replay_turns(landing, [move], clock=clock)
+        moved = replay_turns(landing, [move], clock=clock)
+        if level == 24 and second == "16":
+            # The spent mana glyph shares its map object with a potion.
+            process, base = start_server(clock)
+            try:
+                game, state = load_floor(base, moved)
+                assert [item["name"] for item in state["ground"]] == ["A Potion"]
+                assert request(base, game + "/save", binary_response=True) == moved
+            finally:
+                stop_server(process)
 
 
 def check_berserker_sixteen():

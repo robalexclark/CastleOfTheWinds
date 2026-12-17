@@ -4357,7 +4357,7 @@ public sealed class EpisodeTwoStartSession
         }
         // Native runs the due actor turns before the day-rollover poison tick, so the scorpion's inserted
         // type32 poison is expanded in the same boundary that ends the melee turn.
-        bool freshDeepMelee = Word(data, 0x0096) is 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 16 or 18 or 19 or 21 or 23 or 24 or 26 or 27 && data[0x4fce] == 0;
+        bool freshDeepMelee = Word(data, 0x0096) is 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 16 or 18 or 19 or 21 or >= 23 and <= 27 && data[0x4fce] == 0;
         bool importedMelee = Word(data, 0x96) is 13 or 23 && data[0x4fce] == 1;
         bool deferCalendarForPoisonActors = (Word(data, 0x0096) == 5 || freshDeepMelee) && Word(data, 0x040c) != 0;
         Action<ushort>? advanceTimedEffects = deferCalendarForPoisonActors ? days =>
@@ -4367,7 +4367,7 @@ public sealed class EpisodeTwoStartSession
                 effect => EpisodeTwoCreatureAttackActions.ApplyTimedPoisonGas(data, image, effect));
         } : null;
         var meleeDayList = freshDeepMelee ? DungeonDayHandler(data, items, expiryMessages) : null;
-        if (meleeDayList is not null || importedMelee || deferCalendarForPoisonActors || freshDeepMelee && Word(data, 0x96) is 4 or 5 or 8 or 9 or 10 or 11 or 12 or 16 or 18 or 19 or 21 or 23 or 24 or 27)
+        if (meleeDayList is not null || importedMelee || deferCalendarForPoisonActors || freshDeepMelee && Word(data, 0x96) is 4 or 5 or 8 or 9 or 10 or 11 or 12 or 16 or 18 or 19 or 21 or 23 or 24 or 25 or 27)
         {
             if (elapsed != 0) data[0x4e2e] = 0;
             AdvanceCalendar(data, elapsed, dayEffectExpired: expiryMessages.Add,
@@ -5459,7 +5459,7 @@ public sealed class EpisodeTwoStartSession
                 continue;
             else if ((Word(data, 0x96) is 5 or 6 || stairArrival && Word(data, 0x96) == 4) && data[0x4fce] == 0 && actor[1] == 96 && due >= now && (actor[10] & 1) != 0)
                 continue;
-            else if (stairArrival && (Word(data, 0x96) == 20 || Word(data, 0x96) == 23 && actor[1] is 0 or 5) && data[0x4fce] == 0 && due > now &&
+            else if (stairArrival && (Word(data, 0x96) == 20 || Word(data, 0x96) == 25 && actor[1] == 5 || Word(data, 0x96) == 23 && actor[1] is 0 or 5) && data[0x4fce] == 0 && due > now &&
                      actor[1] is 0 or 5 or 22 or 23 or 121 or 133 && Word(actor, 10) is 14 or 15 && Word(actor, 24) == ushort.MaxValue)
             {
                 // CASTLE2 checks sight on arrival even before the first scheduled move.
@@ -5665,7 +5665,7 @@ public sealed class EpisodeTwoStartSession
                  SupportsAbyssFiend(data, actor) ||
                  Word(data, 0x96) is 19 or 21 or 23 or 24 or 25 && data[0x4fce] == 0 && actor[1] == 121 && actor.Length == 42 && Word(actor, 24) == ushort.MaxValue ||
                  (Word(data, 0x96), data[0x4fce]) is (8 or 9 or 10 or 11 or 12 or 17 or 19 or 21 or 22 or 23 or 25, 0) or (19, 1) && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 ||
-                 Word(data, 0x96) is 7 or 17 or 19 or 21 or 23 && data[0x4fce] == 0 && actor[1] == 23 && actor.Length == 42 && actor[18] == 2 ||
+                 Word(data, 0x96) is 7 or 17 or 19 or 21 or 23 or 25 && data[0x4fce] == 0 && actor[1] == 23 && actor.Length == 42 && actor[18] == 2 ||
                  Word(data, 0x96) == 18 && data[0x4fce] == 0 && actor[1] is 22 or 23 or 132 && actor.Length == 42 && actor[18] == 2 ||
                  actor[1] == 23 && (coldStartConnector && Word(data, 0x96) == 9 ||
                     data[0x4fce] == 0 && Word(data, 0x96) is 9 or 10 or 11 or 12) ||

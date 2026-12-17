@@ -838,14 +838,21 @@ steps southwest and west reaches the stairs at tick 61301 with 12 HP.
 --prepared-passage24 descends and reloads Level 25 at tick 61326 with
 4 mana and 105 XP. The native checks cover both paths from that save.
 
-All 60 generation seconds at 2026-12-17T18:27 rendered and saved on
-Level 25. After reload, 53 accepted a first move, up from 24. Seconds
-5, 7, 8, 14 and 17 match CASTLE2 through that move. Seconds 0, 16 and
-55 still refuse events or traps and 2, 3, 11 and 39 refuse occupied
-or event tiles. At second 25 north reaches (13,41) at tick 61351 but
-the map differs and the RNG bytes are e355a1ac instead of 2971765d.
-Reproduce with the passage24 fixture, the stairs route, action 10,
-save, reload and action 1. An accepted move alone does not prove parity.
+Level 25 was checked at all 60 generation seconds of 2026-12-17T18:27.
+From the passage24 stairs take action 10, save, reload, and try directions
+1 through 8 until the clock advances. Replay that direction immediately
+after descent in CASTLE2. All 60 arrivals and first turns matched the
+native map, position, clock, HP, mana, attributes, XP and messages.
+RNG bytes matched on every surviving save. Deaths count as compared
+turns only. The permanent check retains 13 pairs including all seven
+previous refusals and the second 25 Ice Devil timing divergence.
+
+The Level 25 Ice Devil synchronizes its clock on arrival. Species 5
+checks sight before its first scheduled move, including the wake roll
+at 1078:1df7. At second 16 the spent mana glyph must retain its object
+because it contains a potion. A fresh process finds the potion and
+resaves identical bytes. At second 25 moving north reaches (13,41)
+at tick 61351 with RNG bytes 2971765d.
 
 These are gameplay regressions, separate from campaign completion.
 

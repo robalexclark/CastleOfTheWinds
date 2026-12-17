@@ -1,4 +1,112 @@
 {
+  "0": [
+    {
+      "action": 10,
+      "x": 35,
+      "y": 2,
+      "nativeLevel": 25,
+      "clock": 61326,
+      "health": 12,
+      "messages": [],
+      "rng": "52f3a926",
+      "map": "408008fef887477c8878d64d6e5bcf90d35ad0d8c18a2840c6fe1a28f3bbda2e",
+      "experience": 105,
+      "mana": 4,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 3,
+      "x": 36,
+      "y": 2,
+      "nativeLevel": 25,
+      "clock": 61363,
+      "health": 12,
+      "messages": [
+        "You trigger a hidden glyph!",
+        "You feel slower"
+      ],
+      "rng": "3e4d77dd",
+      "map": "b6ba239b9c8b52e71476ed21a623a7655586c17ee796803e0930abfab491c49c",
+      "experience": 105,
+      "mana": 4,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "2": [
+    {
+      "action": 10,
+      "x": 26,
+      "y": 4,
+      "nativeLevel": 25,
+      "clock": 61326,
+      "health": 12,
+      "messages": [],
+      "rng": "f954ef7c",
+      "map": "3d137af9be37a2b73711ee5c061abaf8a0de3f6def92d06ea1635e71a9041b6a",
+      "experience": 105,
+      "mana": 4,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 3,
+      "x": 26,
+      "y": 4,
+      "nativeLevel": 25,
+      "clock": 61376,
+      "health": -6,
+      "messages": [
+        "The Adult Red Dragon dodges your clumsy blow!",
+        "The Adult Red Dragon lashes you!",
+        "The Adult Red Dragon tramples you!"
+      ],
+      "rng": "71a47d6e",
+      "map": "3d137af9be37a2b73711ee5c061abaf8a0de3f6def92d06ea1635e71a9041b6a",
+      "experience": 105,
+      "mana": 4,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "3": [
+    {
+      "action": 10,
+      "x": 11,
+      "y": 32,
+      "nativeLevel": 25,
+      "clock": 61326,
+      "health": 12,
+      "messages": [],
+      "rng": "1768a5fb",
+      "map": "4609bee153981521254b3b4885bbafd4b7183ce679b38796f69c14ba3f7720aa",
+      "experience": 105,
+      "mana": 4,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 1,
+      "x": 11,
+      "y": 32,
+      "nativeLevel": 25,
+      "clock": 61376,
+      "health": 12,
+      "messages": [
+        "The Abyss Wraith avoids your blow.",
+        "The Abyss Wraith touches you!",
+        "You lose  Mana",
+        "You resist the attack!"
+      ],
+      "rng": "bf829dd2",
+      "map": "f0fec6a6a843ba981c46b139e8459e73c7c6023ff6d4b6045e969e40559a8522",
+      "experience": 105,
+      "mana": 1,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    }
+  ],
   "5": [
     {
       "action": 10,
@@ -95,6 +203,43 @@
       "maximumHealth": 25
     }
   ],
+  "11": [
+    {
+      "action": 10,
+      "x": 56,
+      "y": 3,
+      "nativeLevel": 25,
+      "clock": 61326,
+      "health": 12,
+      "messages": [],
+      "rng": "b6a6f2d8",
+      "map": "5bf1e2ec922f223b8124c1496f31b6b46c0677ccfd64c547650bee5136f5f954",
+      "experience": 105,
+      "mana": 4,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 3,
+      "x": 56,
+      "y": 3,
+      "nativeLevel": 25,
+      "clock": 61376,
+      "health": 12,
+      "messages": [
+        "The Castle Wight dodges your swing!",
+        "The Castle Wight touches you!",
+        "You feel weaker!",
+        "You resist the attack!"
+      ],
+      "rng": "79167896",
+      "map": "ea5ef49c1d096f2c3d493aef27b5dec00d639fdd5ee368c1514ff76c437453d4",
+      "experience": 105,
+      "mana": 4,
+      "attributes": "3c3c3c32333c3c32",
+      "maximumHealth": 25
+    }
+  ],
   "14": [
     {
       "action": 10,
@@ -131,6 +276,41 @@
       "maximumHealth": 25
     }
   ],
+  "16": [
+    {
+      "action": 10,
+      "x": 46,
+      "y": 2,
+      "nativeLevel": 25,
+      "clock": 61326,
+      "health": 12,
+      "messages": [],
+      "rng": "7bc70edf",
+      "map": "9c8a099741169e0e2dccf8c1939683a78faa4cb60c58f9d5fa847d2395ae623c",
+      "experience": 105,
+      "mana": 4,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 3,
+      "x": 47,
+      "y": 2,
+      "nativeLevel": 25,
+      "clock": 61351,
+      "health": 12,
+      "messages": [
+        "You trigger a hidden glyph!",
+        "You lose  Mana"
+      ],
+      "rng": "81b2998f",
+      "map": "2e3c64cfe73b9aa6651abcc97c6edce960e93de33434e0b5b2e2758cf3d39e3e",
+      "experience": 105,
+      "mana": 3,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    }
+  ],
   "17": [
     {
       "action": 10,
@@ -157,6 +337,109 @@
       "messages": [],
       "rng": "af53aca7",
       "map": "a3724c19265dd4fb16bdddc2006a941c513843a9e16cf0476d7ec6b697cc52bb",
+      "experience": 105,
+      "mana": 4,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "25": [
+    {
+      "action": 10,
+      "x": 13,
+      "y": 42,
+      "nativeLevel": 25,
+      "clock": 61326,
+      "health": 12,
+      "messages": [],
+      "rng": "276ab95b",
+      "map": "b270dbe3faa435399a69cb0389143f564e307e1e18b430cf8963fb923d3371d5",
+      "experience": 105,
+      "mana": 4,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 1,
+      "x": 13,
+      "y": 41,
+      "nativeLevel": 25,
+      "clock": 61351,
+      "health": 12,
+      "messages": [],
+      "rng": "2971765d",
+      "map": "cef01ecc8dde425505435cc8717eb6fc9e1301d2269fea1de41f839877296c11",
+      "experience": 105,
+      "mana": 4,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "39": [
+    {
+      "action": 10,
+      "x": 49,
+      "y": 8,
+      "nativeLevel": 25,
+      "clock": 61326,
+      "health": 12,
+      "messages": [],
+      "rng": "04e90d39",
+      "map": "b0d09374ffc58305b3269bb53b40cdb0b065d48966ba59114ab385d302ab8e77",
+      "experience": 105,
+      "mana": 4,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 3,
+      "x": 49,
+      "y": 8,
+      "nativeLevel": 25,
+      "clock": 61376,
+      "health": 0,
+      "messages": [
+        "You missed the Ancient Green Dragon!",
+        "The Ancient Green Dragon lashes you!",
+        "The Ancient Green Dragon tramples you!"
+      ],
+      "rng": "03364b39",
+      "map": "1510b0551f93890f6c13e2385b2dbf2ce0b36ee2be78f19aa352ff8c068eb0c5",
+      "experience": 105,
+      "mana": 4,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "55": [
+    {
+      "action": 10,
+      "x": 45,
+      "y": 14,
+      "nativeLevel": 25,
+      "clock": 61326,
+      "health": 12,
+      "messages": [],
+      "rng": "d66633cc",
+      "map": "26f7d8b78ae54dd8a3f2287ca097c64668fc8f98d10d44997228cfa7c4a4ec3b",
+      "experience": 105,
+      "mana": 4,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 1,
+      "x": 45,
+      "y": 13,
+      "nativeLevel": 25,
+      "clock": 61351,
+      "health": -10,
+      "messages": [
+        "You trigger a hidden glyph!",
+        "The Horned Devil burns you!"
+      ],
+      "rng": "a16a4cb4",
+      "map": "f36fcfee6a0d697324b8a847401699ab6675f965d31ba77f6df7e4c8eea98e43",
       "experience": 105,
       "mana": 4,
       "attributes": "3c3c3c32373c3c32",
