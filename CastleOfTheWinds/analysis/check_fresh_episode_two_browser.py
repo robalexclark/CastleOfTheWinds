@@ -629,6 +629,28 @@ def run(package, folder, saved=None):
                     assert colors > 1, 'Missing creature on the Level 5 floor'
                     print('PASS Level 5 Firefox terrain and creature reload')
                     return descend_from_fifth(browser)
+                if expected == 'terrain30':
+                    state = visible_state(browser)
+                    assert (state['level'], state['position'], state['clock']) == ('Level 6', 'Column 13, row 33', 'Clock 35826')
+                    assert browser.script('''const ctx = document.querySelector('#scene').getContext('2d');
+                        return new Set(new Uint32Array(ctx.getImageData(416,1248,32,32).data.buffer)).size > 1''')
+                    print('PASS Firefox Level 6 terrain 30')
+                    return
+                if expected == 'six72':
+                    actions = ([42] * 11 + ['acid'] * 5 + [5, 5] + [3] * 27 + [1] + [3] * 13 +
+                               [1] * 5 + [7] * 15 + [8] + [7] * 6 + [5] * 3 + [10])
+                    for action in actions:
+                        before = visible_state(browser)['clock']
+                        selector = ('[aria-label="Cast Resist Acid"]' if action == 'acid'
+                                    else f'[data-action="{action}"]')
+                        browser.click('css selector', selector)
+                        wait_for(lambda: visible_state(browser)['clock'] != before and
+                                 browser.script("return !document.querySelector('#save-character').disabled"), f'Level 6 approach {action} at {before}')
+                    state = visible_state(browser)
+                    assert (state['level'], state['clock'], state['health'], state['mana'], state['progress']) == (
+                        'Level 6', 'Clock 35826', 'Health 25/25', 'Mana 12/12', 'Character level 3 · 72 XP'), state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), state
                 if expected in ('goblin4', 'return5'):
                     spells = {'H': 'Shield', 'P': 'Heal Minor Wounds'}
                     actions = 'HP5555555P55P55P55P511P1111P111' if expected == 'goblin4' else [*'PP11111118111', 10]
@@ -1077,6 +1099,11 @@ if __name__ == '__main__':
                 run(package, output / 'goblin4-restart', cleared)
                 returned = run(package, output / 'return5', (cleared[0], 'return5'))
                 run(package, output / 'return5-restart', returned)
+                sixth = run(package, output / 'six72', (returned[0], 'six72'))
+                run(package, output / 'six72-restart', sixth)
+        landing = output / 'terrain30.sav'
+        landing.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-terrain30-6.sav.gz').read_bytes()))
+        run(package, output / 'terrain30', (landing, 'terrain30'))
         sys.exit(0)
     if sys.argv[3:4] == ["--prepared-rungnir"]:
         run(package, output / 'speech', (Path(sys.argv[4]).resolve(strict=True), 'rungnir'))

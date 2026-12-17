@@ -635,7 +635,19 @@ cached Level 5 and reloads at (9,57), tick 27126 with 24/25 HP, 2/12 mana
 and 72 XP. The 15,098-byte save has SHA-256
 `d2914319243555e4cb27a8e324c84edb48ce685c21b315e69e615b61fac140a9`.
 
-These are combat regressions, separate from campaign completion.
+From that save the character searches 11 times until Shield expires and health
+recovers, then casts Resist Acid five times. The original signed spell costs
+restore mana to 12. The 89-turn comparison in `check_return_five` reaches the
+stairs at (27,55), tick 35801. Firefox descends and reloads at tick 35826
+with 25/25 HP, 12/12 mana and 72 XP.
+
+The live clock varies the landing. In `shade-terrain30-6.sav.gz`, the player
+lands at (13,33). The original 1088:03e0 painter draws brush 0x9200, symbol 8
+and unmirrored actor icon 359 at (13,39) on terrain 30 with flags 44. The
+regression compares all 88 ordered drawing operations after reload. The
+Firefox check opens this recorded save as well as its newly generated one.
+
+These are gameplay regressions, separate from campaign completion.
 
 ## Episode II trained character on Levels 16 and 17
 

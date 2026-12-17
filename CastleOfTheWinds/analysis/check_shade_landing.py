@@ -9,6 +9,26 @@ from check_episode_two_staff_restart import check_native_floor
 from check_public_save_restart import TEST_NOW, request, start_server, stop_server
 
 
+def check_return_five():
+    fixtures = Path(__file__).with_name('fixtures')
+    saved = gzip.decompress((fixtures / 'shade-return5.sav.gz').read_bytes())
+    turns = check_native_floor(saved, '--check-shade-return5')['turns']
+    assert (turns[-1]['x'], turns[-1]['y'], turns[-1]['clock']) == (27, 55, 35801)
+    replay_turns(saved, turns)
+    # The live clock varies the next landing. Compare the entire original 1088:03e0 frame.
+    landing = gzip.decompress((fixtures / 'shade-terrain30-6.sav.gz').read_bytes())
+    process, base = start_server()
+    try:
+        loaded = request(base, '/api/2/games/load', landing, 'application/octet-stream')
+        frame = request(base, '/api/2/games/' + loaded['id'] + '/scene')['operations']
+        fields = ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'mirrored', 'patternOriginX', 'patternOriginY')
+        draws = [[op[key] for key in fields] for op in frame]
+        assert hashlib.sha256(json.dumps(draws, separators=(',', ':')).encode()).hexdigest() == (
+            '6f7451f5b9b2325ada38b69ded252ba32277d9b7fdafc91a12cd496d09cb3c44')
+    finally:
+        stop_server(process)
+
+
 def check_door_four():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-door4.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == 'e6c929e011813285f4658b19b571cd56488bd2866a5ffbd282843a9b5d280ff2'
@@ -1822,6 +1842,7 @@ def check():
 
 if __name__ == '__main__':
     check_door_four()
+    check_return_five()
     check_fall_four()
     check_day_six()
     check_bear_seven()
