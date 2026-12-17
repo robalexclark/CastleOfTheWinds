@@ -76,7 +76,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor[34..] is [4, 0x28, 0, 0x62, 6, 0x38, 0, 0xa1];
 
     internal static bool SupportsAbyssFiend(ushort level, ReadOnlySpan<byte> actor) =>
-        level is 26 or 27 && actor.Length == 42 && actor[1] == 121 && actor[18] == 2 && actor[20] == 2 &&
+        level is 21 or 26 or 27 && actor.Length == 42 && actor[1] == 121 && actor[18] == 2 && actor[20] == 2 &&
         actor[34..] is [4, 0, 4, 0x41, 4, 0, 6, 0x61];
 
     internal static bool SupportsFreshDeepDragon(ushort level, ReadOnlySpan<byte> actor) =>
@@ -84,7 +84,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         (level is 17 or 26 && IsVeryOldRedDragon(actor) ||
          level == 15 && actor[1] == 47 && actor[34..] is [2, 0x28, 0, 0x32, 2, 0x38, 0, 0x61, 2, 0x2c, 0, 0x81, 6, 0x2a, 0, 0x41] ||
          level == 26 && actor[1] == 48 && actor[34..] is [2, 0x28, 0, 0x42, 2, 0x38, 0, 0x81, 2, 0x2c, 0, 0xa1, 8, 0x2a, 0, 0x41] ||
-         level == 27 && actor[1] == 52 && actor[34..] is [4, 0x28, 0, 0x72, 4, 0x38, 0, 0x71, 6, 0x2c, 0, 0x61, 16, 0x2a, 0, 0x51] ||
+         level is 21 or 27 && actor[1] == 52 && actor[34..] is [4, 0x28, 0, 0x72, 4, 0x38, 0, 0x71, 6, 0x2c, 0, 0x61, 16, 0x2a, 0, 0x51] ||
          level is 12 or 20 && actor[1] == 37 && actor[34..] is [2, 0x28, 0, 0x62, 2, 0x38, 0, 0xa1, 4, 0x2c, 0, 0x71, 10, 0x2a, 0, 0x61] ||
          (level, actor[1]) is (18, 45) or (20, 51) && actor[34..] is [4, 0x28, 0, 0x52, 4, 0x38, 0, 0x61, 6, 0x2c, 0, 0x51, 14, 0x2a, 0, 0x51] ||
          level is 20 or 22 && actor[1] == 43 && actor[34..] is [2, 0x28, 0, 0x52, 2, 0x38, 0, 0x91, 4, 0x2c, 0, 0x61, 10, 0x2a, 0, 0x51] ||
@@ -111,6 +111,9 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor[34..] is [2, 0x28, 0, 0x52, 4, 0x2a, 0, 0x51, 4, 4, 0, 0x61];
 
     internal static bool SupportsFreshMidDungeonMelee(ushort level, ReadOnlySpan<byte> actor) =>
+        level == 21 && (actor.Length == 38 && actor[18] == 1 &&
+            (actor[1] == 112 && actor[34..] is [10, 0x40, 0, 0x61] || actor[1] == 126 && actor[34..] is [4, 0, 0, 0x71]) ||
+            actor.Length == 42 && actor[18] == 2 && actor[1] == 16 && actor[34..] is [4, 0, 0, 0x52, 4, 0, 0, 0x81]) ||
         level == 16 && IsTunnelWight(actor) ||
         level is 9 or 12 or 13 && IsWhiteWolf(actor) ||
         level == 12 && (IsGiantRedAnt(actor) || IsHillGiant(actor) || IsYoungBlueDragon(actor)) ||
@@ -446,6 +449,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool freshDeepTarget = data[0x4fce] == 0 && (magmaElemental || level == 11 && (IsHillGiant(actor) || IsGiantRedAnt(actor)) || SupportsFreshMidDungeonMelee(level, actor) ||
             level is 8 or 9 or 13 && IsBrownBear(actor) || level is 14 or 16 && IsCarrionCreeper(actor) || level is 13 or 16 && IsEerieGhost(actor) ||
             level is 22 or 26 && SupportsIceDevil(actor) ||
+            levelTwentyStoneGiant && actor[1] == 79 ||
             SupportsFreshLevelEighteenMelee(level, actor) || SupportsFreshLevelNineteenMelee(level, actor) ||
             SupportsReturningHornedDevil(level, actor) || SupportsNecromancer(level, actor) || SupportsFireElemental(level, actor) || SupportsFireGiant(level, actor) || SupportsSurtur(level, actor) || SupportsAbyssWraith(level, actor) || SupportsSpikedDevil(level, actor) || SupportsAbyssFiend(level, actor) || SupportsFreshDeepDragon(level, actor));
         bool importedElemental = SupportsImportedElemental(data, actor);
@@ -510,7 +514,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(level is 7 or 8 or 11 && levelSixTroll && flags is 0x040f or 0x050f) &&
                 !(freshDeepTarget && level == 12 && actor[1] == 41 && flags == 0x010e) &&
                 !(freshDeepTarget && level == 16 && actor[1] is 77 or 115 && flags == 0x010e) &&
-                !(freshDeepTarget && level is 15 or 18 or 19 or 20 && flags == 0x010e) &&
+                !(freshDeepTarget && level is 15 or 18 or 19 or 20 or 21 && flags == 0x010e) &&
                 !(level == 27 && data[0x4fce] == 1 && flags is 6 or 0x106 && SupportsAbyssFiend(level, actor)) &&
                 !(freshDeepTarget && level == 27 && flags == 0x106 && (SupportsSurtur(level, actor) || SupportsAbyssFiend(level, actor))) &&
                 !(level == 27 && (SupportsFireElemental(level, actor) || SupportsFireGiant(level, actor) || SupportsAbyssFiend(level, actor) || SupportsSurtur(level, actor)) && flags is 7 or 0x107) &&

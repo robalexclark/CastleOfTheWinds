@@ -741,6 +741,28 @@ Run `check_fresh_episode_two_browser.py PACKAGE OUTPUT --prepared-creeper19`
 to descend from the Level 19 Firefox fixture and restart on Level 20
 at tick 58476 with 3/25 HP, 0/12 mana and 105 XP.
 
+From the Level 20 landing at (11,3), four Resist Acid casts interleaved
+with three Heal Minor Wounds casts restore health and leave 5 mana.
+`check_wight_twenty` compares two 49-turn routes with CASTLE2. The
+direct attacks on the Castle Wight reduce maximum health to 22.
+The diagonal approach reaches (43,14) with 25 HP but the Wight still
+drains strength. The test checks two Level 21 arrivals against native
+map and RNG hashes. A separate diagnostic rendered and saved all
+60 arrivals at one-second intervals from 2026-12-17 18:27:00 UTC.
+After reload each accepted a turn, trying directions 1 to 8 until
+the clock advanced. For 12 of these saves, `shade-wight20-arrivals.json`
+records CASTLE2 turns from the exact saved bytes. The regression
+regenerates those landings, verifies each save hash, restarts and
+compares movement, trap and melee outcomes. The two live Firefox
+landings at (19,60) and (9,32) have separate native replays in
+`check_exit_twenty_one`. Both retain the earned strength loss.
+
+Run `check_fresh_episode_two_browser.py PACKAGE OUTPUT --prepared-wight20`
+to descend and restart at tick 59901 with 25/25 HP, 5/12 mana and
+105 XP. The earlier Level 17 restart at (14,16) is covered separately
+by `shade-clock17.sav.gz` in `check_exit_seventeen`. The first north
+move coincides with the scheduled time of species 118.
+
 These are gameplay regressions, separate from campaign completion.
 
 ## Episode II trained character on Levels 16 and 17

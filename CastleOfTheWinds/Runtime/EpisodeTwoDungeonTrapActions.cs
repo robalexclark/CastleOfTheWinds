@@ -107,6 +107,7 @@ internal static class EpisodeTwoDungeonTrapActions
             level == 17 && data[0x4fce] == 1 && kind is 10 or 18 ||
             (level, data[0x4fce]) is (17, 0) or (25, 1) && kind == 12 ||
             level is 20 or 27 && data[0x4fce] == 0 && kind == 1 ||
+            level == 21 && data[0x4fce] == 0 && kind is 2 or 7 or 16 ||
             level == 24 && data[0x4fce] == 0 && kind == 16 ||
             level == 22 && data[0x4fce] == 0 && kind is 5 or 9 or 13 or 18 ||
             level == 22 && data[0x4fce] == 1 && kind is 6 or 16 or 17 or 21 ||
@@ -116,7 +117,7 @@ internal static class EpisodeTwoDungeonTrapActions
             level is 11 or 12 && data[0x4fce] == 0 && kind == 9 ||
             (level is 10 or 19 && kind == 19 || level == 26 && kind is 18 or 19) && data[0x4fce] == 0 ||
             level == 14 && data[0x4fce] == 0 && kind is 15 or 19 ||
-            level is 8 or 17 && data[0x4fce] == 0 && kind == 21 ||
+            level is 8 or 17 or 21 && data[0x4fce] == 0 && kind == 21 ||
             level == 13 && kind is 5 or 13 ||
             level == 13 && data[0x4fce] == 0 && kind == 8 ||
             level == 25 && data[0x4fce] == 0 && kind is 4 or 14 ||
@@ -141,7 +142,7 @@ internal static class EpisodeTwoDungeonTrapActions
                 !((trap[4] & 0x7f) == 20 && SupportsManaGlyph(ItemStore.Word(data, 0x96), data[0x4fce])) &&
                 !(data[0x4fce] == 0 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is 10 or 14 or 19 or 26 && (trap[4] & 0x7f) == 19)) ||
             ((trap[4] & 0x7f) == 16 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is not (>= 3 and <= 5 or 7 or 8) &&
-                !(data[0x4fce] == 0 && ItemStore.Word(data, 0x96) == 24) &&
+                !(data[0x4fce] == 0 && ItemStore.Word(data, 0x96) is 21 or 24) &&
                 !(data[0x4fce] == 1 && ItemStore.Word(data, 0x96) == 22)) ||
             ((trap[4] & 0x7f) == 17 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is not (>= 3 and <= 5 or 8) &&
                 !(data[0x4fce] == 1 && ItemStore.Word(data, 0x96) == 22)) ||
@@ -437,7 +438,7 @@ internal static class EpisodeTwoDungeonTrapActions
             trap[4] = 0x80;
             data[cell] = data[cell] == 0x22 ? (byte)0x25 : (byte)0x40;
             data[cell + 1] &= 0xfe;
-            if ((kind == 21 && ItemStore.Word(data, 0x96) is 8 or 16 or 22 ||
+            if ((kind == 21 && ItemStore.Word(data, 0x96) is 8 or 16 or 21 or 22 ||
                  kind == 10 && ItemStore.Word(data, 0x96) is 6 or 27) &&
                 ItemStore.Word(trap, 0) == 0 && ItemStore.Word(trap, 2) == 0)
             {

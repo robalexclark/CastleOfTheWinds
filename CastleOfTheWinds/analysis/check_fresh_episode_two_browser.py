@@ -23,6 +23,7 @@ RANK_THREE_DESCENTS = {
     'fall14': ((2, 1, 1, 1), 15, 49951, 17, 3, 89),
     'berserker16': ([*'4233332111111111', 10], 17, 52201, 11, 3, 89),
     'passage18': ([*'466666666668888887', 42, *'768888888781233211', 10], 19, 54026, 14, 3, 89),
+    'wight20': ([*'APAPAAP444444546555443333333333333333333344321128', 10], 21, 59901, 25, 5, 105),
     'creeper19': ([*'777777777766666667876666666666666666666', 42, 42, 42,
                    *'PPP66655555555555555555555332433443222224333333332243446', 10], 20, 58476, 3, 0, 105),
 }
@@ -653,7 +654,8 @@ def run(package, folder, saved=None):
                     landing = (f'Level {level}', f'Clock {clock}', f'Health {health}/25', f'Mana {mana}/12')
                     for action in actions:
                         before = visible_state(browser)['clock']
-                        browser.click('css selector', '[aria-label="Cast Heal Minor Wounds"]' if action == 'P'
+                        spell = {'A': 'Resist Acid', 'P': 'Heal Minor Wounds'}.get(action)
+                        browser.click('css selector', f'[aria-label="Cast {spell}"]' if spell
                                       else f'[data-action="{action}"]')
                         try:
                             wait_for(lambda: visible_state(browser)['clock'] != before and

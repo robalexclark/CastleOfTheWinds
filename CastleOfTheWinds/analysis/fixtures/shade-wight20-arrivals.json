@@ -1,0 +1,379 @@
+{
+  "0": [
+    {
+      "action": 1,
+      "x": 28,
+      "y": 19,
+      "nativeLevel": 21,
+      "sha256": "79be81379fe84f5865039fdb69cbde5db6e12c6b3ed9fb475a7f89e5f1f42a82",
+      "clock": 59926,
+      "health": 25,
+      "messages": [],
+      "rng": "84dff37e",
+      "map": "ba19795035d846e19eee223f5d23df930734c81c3523780ba7eb8f93a21cc611",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 1,
+      "x": 28,
+      "y": 18,
+      "nativeLevel": 21,
+      "sha256": "79be81379fe84f5865039fdb69cbde5db6e12c6b3ed9fb475a7f89e5f1f42a82",
+      "clock": 59951,
+      "health": 25,
+      "messages": [],
+      "rng": "51c89528",
+      "map": "ac6240fc3c6077ce35b11c0d70916c990076eb475942c97e6dd9a57573b47d32",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 1,
+      "x": 28,
+      "y": 17,
+      "nativeLevel": 21,
+      "sha256": "79be81379fe84f5865039fdb69cbde5db6e12c6b3ed9fb475a7f89e5f1f42a82",
+      "clock": 59976,
+      "health": 25,
+      "messages": [],
+      "rng": "de856ee3",
+      "map": "beecf5c220c66a2f577a7eb7d72651f5d4efda46495a3e2aa8b700127aafeeab",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "2": [
+    {
+      "action": 1,
+      "x": 32,
+      "y": 11,
+      "nativeLevel": 21,
+      "sha256": "fac05940b70368703ea7628f95ccb314d2b05355042569ffac267ee5faa1133a",
+      "clock": 59926,
+      "health": 25,
+      "messages": [],
+      "rng": "841a0281",
+      "map": "76bf08a23294c43d32e17039568ea73108a581ba2862f0816550526717d0316b",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 1,
+      "x": 32,
+      "y": 10,
+      "nativeLevel": 21,
+      "sha256": "fac05940b70368703ea7628f95ccb314d2b05355042569ffac267ee5faa1133a",
+      "clock": 59951,
+      "health": 25,
+      "messages": [],
+      "rng": "5c6d001b",
+      "map": "81baeec38898a8d64905ba242d4ff25445d5799b9875b8edc72bced240586e98",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 1,
+      "x": 32,
+      "y": 10,
+      "nativeLevel": 21,
+      "sha256": "fac05940b70368703ea7628f95ccb314d2b05355042569ffac267ee5faa1133a",
+      "clock": 60001,
+      "health": 8,
+      "messages": [
+        "You hit the Water Elemental!",
+        "The Water Elemental buffets you!"
+      ],
+      "rng": "6f1c595b",
+      "map": "1ce3f12df0e32a2f5e5cfa13a7fcef38070dadf512693d9f0538e8afa7738e55",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "8": [
+    {
+      "action": 1,
+      "x": 10,
+      "y": 27,
+      "nativeLevel": 21,
+      "sha256": "159f9b426664baa5fd40967c7122fba7886da7ab5190af6febc78aa4a866a250",
+      "clock": 59926,
+      "health": 25,
+      "messages": [],
+      "rng": "f67ee433",
+      "map": "8fa7dcee1be8a394e4f6f7fd8722130fce00f6ef0e8cd3be5651e573c4ab5e3f",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 1,
+      "x": 10,
+      "y": 26,
+      "nativeLevel": 21,
+      "sha256": "159f9b426664baa5fd40967c7122fba7886da7ab5190af6febc78aa4a866a250",
+      "clock": 59951,
+      "health": 22,
+      "messages": [
+        "You trigger a hidden glyph!",
+        "You feel frailer!",
+        "You lose  Constitution"
+      ],
+      "rng": "0e6ca79e",
+      "map": "7ce2777e5077efebd0b699fc5b0fb93ec37427679926948fe881c0ae05bb2e2c",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3132",
+      "maximumHealth": 22
+    },
+    {
+      "action": 1,
+      "x": 10,
+      "y": 25,
+      "nativeLevel": 21,
+      "sha256": "159f9b426664baa5fd40967c7122fba7886da7ab5190af6febc78aa4a866a250",
+      "clock": 60001,
+      "health": 22,
+      "messages": [],
+      "rng": "b95f6d15",
+      "map": "86b2a6827a5cac95269458a3b8398545d06b2f3d355488b234bcebcaebd04a27",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3132",
+      "maximumHealth": 22
+    }
+  ],
+  "9": [
+    {
+      "action": 3,
+      "x": 54,
+      "y": 2,
+      "nativeLevel": 21,
+      "sha256": "18af83698ef9d1ee0fe0ea0958d269e87c7a99297f7d9b33b8f7a2148e80ddf7",
+      "clock": 59951,
+      "health": 5,
+      "messages": [
+        "You hit the Animated Bronze Statue!",
+        "The Animated Bronze Statue hits you!",
+        "The Very Old White Dragon lashes you!",
+        "The Very Old White Dragon tramples you!"
+      ],
+      "rng": "4f4b7a43",
+      "map": "922a2a16ccd9ed2bc1c511391083a1b20dbd1d294c027a63b2f1911d95083f07",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "10": [
+    {
+      "action": 3,
+      "x": 42,
+      "y": 3,
+      "nativeLevel": 21,
+      "sha256": "4c41a92fe93cfc48f7282d2795c0a0218c370e47667f9635ca3f2ac0f01ad7a6",
+      "clock": 59926,
+      "health": 17,
+      "messages": [
+        "You trigger a hidden glyph!",
+        "You are hit by Lightning!"
+      ],
+      "rng": "be944f2f",
+      "map": "54b69b28c5f706da8210f4bf28ea317aab9dc05aa150a0eabc039e24c90e05e7",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "22": [
+    {
+      "action": 2,
+      "x": 22,
+      "y": 50,
+      "nativeLevel": 21,
+      "sha256": "855930bd795fcaba7ecc9a6a9e6f51a72fecd6d478e5a7e46e18c86c76916053",
+      "clock": 59926,
+      "health": 25,
+      "messages": [
+        "You are barely missed by a scything blade!"
+      ],
+      "rng": "d0058a0c",
+      "map": "3e204083171979abf5024bb284db74167013839f601d9a2435150b0c2c554eea",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "29": [
+    {
+      "action": 1,
+      "x": 21,
+      "y": 27,
+      "nativeLevel": 21,
+      "sha256": "18079189b0ac5976ba9dfe01700309e22f06fef915cbfddcb0e7853d52522e74",
+      "clock": 59926,
+      "health": 25,
+      "messages": [],
+      "rng": "49193089",
+      "map": "d15be1a02e8255de66a9469d7719c8f6a737a35d65be8ac78c5ddcc6f7b7a978",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 1,
+      "x": 21,
+      "y": 26,
+      "nativeLevel": 21,
+      "sha256": "18079189b0ac5976ba9dfe01700309e22f06fef915cbfddcb0e7853d52522e74",
+      "clock": 59951,
+      "health": 25,
+      "messages": [],
+      "rng": "256c166c",
+      "map": "81e320d6b05f102d25655bf2d8eddea93e6980b38f5b73c1a5a8fc20302372c8",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 1,
+      "x": 21,
+      "y": 25,
+      "nativeLevel": 21,
+      "sha256": "18079189b0ac5976ba9dfe01700309e22f06fef915cbfddcb0e7853d52522e74",
+      "clock": 59976,
+      "health": 25,
+      "messages": [],
+      "rng": "b7c4f64e",
+      "map": "fde341183f336ed63eb991cae42f2eb39733824d7831fd1714d411c1392b4561",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "30": [
+    {
+      "action": 1,
+      "x": 53,
+      "y": 48,
+      "nativeLevel": 21,
+      "sha256": "c5a6b49588ffc9769577b2095a5a074f2d3e556e3f3f00e86d72e6c654556953",
+      "clock": 59951,
+      "health": 10,
+      "messages": [
+        "You missed the Water Elemental!",
+        "The Water Elemental buffets you!"
+      ],
+      "rng": "37bed365",
+      "map": "2f2a7221920e0c465e3bf86bd3ef92843fb89959c50bc48381d0b5e3797e2ae1",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "37": [
+    {
+      "action": 3,
+      "x": 31,
+      "y": 1,
+      "nativeLevel": 21,
+      "sha256": "cb9503c2f73c46c4a9d08c0d4d77757a4f92970f517dbaf307a49fb54aeca33a",
+      "clock": 59951,
+      "health": 16,
+      "messages": [
+        "You missed the Abyss Fiend!",
+        "The Abyss Fiend hits you!",
+        "The Abyss Fiend hits you!"
+      ],
+      "rng": "1b073b23",
+      "map": "7dcb49ec3f27bd95be992acb22d8b72c07f0160afdd195fb20061796a2e2d281",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "41": [
+    {
+      "action": 1,
+      "x": 58,
+      "y": 26,
+      "nativeLevel": 21,
+      "sha256": "5c312026861cbf421ca3fa4c57916b50c43a69010cf69c2ec7b1020c35ff2a10",
+      "clock": 59951,
+      "health": 18,
+      "messages": [
+        "You miss the Bull-Man by a league!",
+        "The Bull-Man hits you!"
+      ],
+      "rng": "6722f854",
+      "map": "201d333670e66f9071830818f188b6ac4aa34d8525544353738d5a71a096c653",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "54": [
+    {
+      "action": 3,
+      "x": 32,
+      "y": 3,
+      "nativeLevel": 21,
+      "sha256": "e6425c2d3fed0927eca8f9ae7d5528c161a97b79e8b31708e27b604ebf654c04",
+      "clock": 59926,
+      "health": 25,
+      "messages": [
+        "You are barely missed by an arrow!"
+      ],
+      "rng": "aef4b299",
+      "map": "0626b90f2d87964c9a32fcc9c56b1de0f3f3fc8acca9342fe949a200e8709584",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "57": [
+    {
+      "action": 3,
+      "x": 9,
+      "y": 2,
+      "nativeLevel": 21,
+      "sha256": "b4b837b88e1f23785510103882d8aec6352d1ee79228ca061db802e0da8dd370",
+      "clock": 59951,
+      "health": 7,
+      "messages": [
+        "The Ancient White Dragon evades your swing!",
+        "The Ancient White Dragon lashes you!",
+        "The Ancient White Dragon tramples you!"
+      ],
+      "rng": "3c61151f",
+      "map": "b344ce30e87daf834677faa4e35b315db205f377d7105aef28cbc4cc1d79939e",
+      "experience": 105,
+      "mana": 5,
+      "attributes": "3c3c3c32373c3c32",
+      "maximumHealth": 25
+    }
+  ]
+}

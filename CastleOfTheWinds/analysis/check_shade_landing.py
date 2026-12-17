@@ -9,6 +9,57 @@ from check_episode_two_staff_restart import check_native_floor
 from check_public_save_restart import TEST_NOW, request, start_server, stop_server
 
 
+def check_exit_twenty_one():
+    idle = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-idle21.sav.gz").read_bytes())
+    assert hashlib.sha256(idle).hexdigest() == "02aafe0bd3f92543d6135334e3d254a77a9715ccd1705b4c91c711a0eb59a52a"
+    turns = check_native_floor(idle, "--check-shade-idle21")["turns"]
+    assert (turns[0]["x"], turns[0]["y"], turns[0]["clock"]) == (9, 31, 59926)
+    replay_turns(idle, turns)
+
+    saved = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-exit21.sav.gz").read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == "f7f4a7c7e76ee0e2cc068edb02864c2bcc9cd60d4012b63e15ebb3ad05dbf958"
+    turns = check_native_floor(saved, "--check-shade-exit21")["turns"]
+    assert (turns[-1]["x"], turns[-1]["y"], turns[-1]["clock"]) == (19, 57, 59976)
+    replay_turns(saved, turns)
+
+
+def check_wight_twenty():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-wight20.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == '74f735f6e5b9f45c285c94d1fceba8286e4adea021da06b7b31e6f77e14ac0c3'
+    direct = check_native_floor(saved, '--check-shade-wight20-direct')['turns']
+    assert direct[-1]['maximumHealth'] == 22 and 'You feel frailer!' in direct[-1]['messages']
+    replay_turns(saved, direct)
+    turns = check_native_floor(saved, '--check-shade-wight20')['turns']
+    assert (turns[6]['health'], turns[6]['mana']) == (25, 5)
+    assert (turns[-1]['x'], turns[-1]['y'], turns[-1]['clock']) == (43, 14, 59876)
+    stairs = replay_turns(saved, turns)
+    # CASTLE2 action 10 after the diagonal approach, DOS time 2026-12-17 18:27:ss.
+    for second, x, y, rng, terrain in (
+        (7, 19, 14, '271effda', '94a52ef7967e5b12fe23aea3e93e9043f910c138d752c6d93afb82f80782ce9b'),
+        (16, 54, 50, '9de830c7', '63390c5718f4e4e435de3685fda55de8bc90aa0986d0b3ba7099d508920b0e82'),
+    ):
+        arrival = dict(action=10, x=x, y=y, rng=rng, map=terrain, health=25, mana=5,
+                       experience=105, clock=59901, messages=[])
+        replay_turns(stairs, [arrival], clock=f'2026-12-17T18:27:{second:02d}Z')
+
+
+    # CASTLE2 movement from the downloaded landing saves, including room and trap encounters.
+    cases = json.loads(Path(__file__).with_name('fixtures').joinpath('shade-wight20-arrivals.json').read_text())
+    assert set(map(int, cases)) == {0, 2, 8, 9, 10, 22, 29, 30, 37, 41, 54, 57}
+    for second, expected in cases.items():
+        process, base = start_server(f'2026-12-17T18:27:{int(second):02d}Z')
+        try:
+            loaded = request(base, '/api/2/games/load', stairs, 'application/octet-stream')
+            game = '/api/2/games/' + loaded['id']
+            assert request(base, game + '/move', {'action': 10})['state']['level'] == 21
+            request(base, game + '/scene')
+            landing = request(base, game + '/save', binary_response=True)
+        finally:
+            stop_server(process)
+        assert hashlib.sha256(landing).hexdigest() == expected[0]['sha256'], second
+        replay_turns(landing, expected)
+
+
 def check_creeper_nineteen():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-creeper19.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == 'd96254babb5473de8adaa0de568aa9d9a3bf746972bccfe3c94d14c94e161773'
@@ -46,6 +97,12 @@ def check_elemental_seventeen():
 
 
 def check_exit_seventeen():
+    clock = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-clock17.sav.gz").read_bytes())
+    assert hashlib.sha256(clock).hexdigest() == "00012c53107d15fef907ef86d0fcbc9b68332720fe9a550f7518aeacf6fa54d0"
+    turns = check_native_floor(clock, "--check-shade-clock17")["turns"]
+    assert (turns[-1]["x"], turns[-1]["y"], turns[-1]["clock"]) == (14, 13, 52276)
+    replay_turns(clock, turns)
+
     idle = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-idle17.sav.gz").read_bytes())
     assert hashlib.sha256(idle).hexdigest() == "6fae01edf969016320619797fbc3e548cfe69319f70bfa0cfc290237efa5cf26"
     turns = check_native_floor(idle, "--check-shade-idle17")["turns"]
@@ -1978,6 +2035,8 @@ if __name__ == '__main__':
     check_door_four()
     check_return_five()
     check_statue_seven()
+    check_exit_twenty_one()
+    check_wight_twenty()
     check_creeper_nineteen()
     check_elemental_seventeen()
     check_exit_seventeen()
