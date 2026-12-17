@@ -113,7 +113,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
     internal static bool SupportsFreshMidDungeonMelee(ushort level, ReadOnlySpan<byte> actor) =>
         level == 16 && IsTunnelWight(actor) ||
         level is 9 or 12 or 13 && IsWhiteWolf(actor) ||
-        level == 12 && IsGiantRedAnt(actor) ||
+        level == 12 && (IsGiantRedAnt(actor) || IsHillGiant(actor) || IsYoungBlueDragon(actor)) ||
         level is 8 or 13 && actor.Length == 38 && actor[18] == 1 &&
             (actor[1] == 114 && actor[34..] is [6, 0, 0, 0x61] || level == 13 && actor[1] == 113 && actor[34..] is [6, 0, 0, 0x71]) ||
         level == 12 && actor.Length == 38 && actor[1] == 0 && actor[18] == 1 && actor[34..] is [2, 0, 0, 0x61] ||
@@ -508,6 +508,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(freshTenTarget && actor[1] == 31 && flags is 0x010e or 0x0187) &&
                 !(level is 8 or 10 && data[0x4fce] == 0 && (levelSixTroll || levelThreeWildDog || freshTenTarget) && flags == 0x010f) &&
                 !(level is 7 or 8 or 11 && levelSixTroll && flags is 0x040f or 0x050f) &&
+                !(freshDeepTarget && level == 12 && actor[1] == 41 && flags == 0x010e) &&
                 !(freshDeepTarget && level == 16 && actor[1] is 77 or 115 && flags == 0x010e) &&
                 !(freshDeepTarget && level is 15 or 18 or 19 or 20 && flags == 0x010e) &&
                 !(level == 27 && data[0x4fce] == 1 && flags is 6 or 0x106 && SupportsAbyssFiend(level, actor)) &&

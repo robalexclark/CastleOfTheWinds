@@ -636,15 +636,22 @@ def run(package, folder, saved=None):
                         return new Set(new Uint32Array(ctx.getImageData(416,1248,32,32).data.buffer)).size > 1''')
                     print('PASS Firefox Level 6 terrain 30')
                     return
-                if expected == 'passage9':
-                    for action in (6, 5, 7, 42, 7, 7, 7, 6, 6, 6, 5, 10):
+                if expected in ('passage9', 'giant12'):
+                    if expected == 'giant12':
+                        actions = [*'444666666666667677777777877777777777PPP76776776667', 10]
+                        landing = ('Level 13', 'Clock 48201', 'Health 14/25', 'Mana 3/12')
+                    else:
+                        actions = (6, 5, 7, 42, 7, 7, 7, 6, 6, 6, 5, 10)
+                        landing = ('Level 10', 'Clock 45301', 'Health 25/25', 'Mana 2/12')
+                    for action in actions:
                         before = visible_state(browser)['clock']
-                        browser.click('css selector', f'[data-action="{action}"]')
+                        browser.click('css selector', '[aria-label="Cast Heal Minor Wounds"]' if action == 'P'
+                                      else f'[data-action="{action}"]')
                         wait_for(lambda: visible_state(browser)['clock'] != before and
-                                 browser.script("return !document.querySelector('#save-character').disabled"), 'Level 9 south stairs')
+                                 browser.script("return !document.querySelector('#save-character').disabled"), expected)
                     state = visible_state(browser)
                     assert (state['level'], state['clock'], state['health'], state['mana'], state['progress']) == (
-                        'Level 10', 'Clock 45301', 'Health 25/25', 'Mana 2/12', 'Character level 3 · 89 XP'), state
+                        *landing, 'Character level 3 · 89 XP'), state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
                 if expected == 'statue7':
@@ -1119,10 +1126,12 @@ if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir()
-    if sys.argv[3:4] == ["--prepared-passage9"]:
-        landing = output / 'wolf9.sav'
-        landing.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-wolf9.sav.gz').read_bytes()))
-        saved = run(package, output / 'passage9', (landing, 'passage9'))
+    if sys.argv[3:4] in (["--prepared-passage9"], ["--prepared-giant12"]):
+        route = sys.argv[3].removeprefix('--prepared-')
+        fixture = 'wolf9' if route == 'passage9' else 'giant12'
+        landing = output / f'{fixture}.sav'
+        landing.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{fixture}.sav.gz').read_bytes()))
+        saved = run(package, output / route, (landing, route))
         run(package, output / 'restart', saved)
         sys.exit(0)
     if sys.argv[3:4] == ["--prepared-statue7"]:

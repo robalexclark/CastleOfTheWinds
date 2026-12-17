@@ -44,6 +44,7 @@ internal static class EpisodeTwoCreatureAttackActions
         byte[] code = image.Data(image.Segments[15]);
         bool supportedActor = actor.Length == 38 && actor[1] == 131 &&
             descriptor is [16, 2, 0x10, 0x61] or [14, 8, 0x10, 0x61] or [16, 0x48, 0x10, 0x71] ||
+            EpisodeTwoGeneratedPlayerMeleeActions.IsHillGiant(actor) && descriptor.SequenceEqual(actor.AsSpan(38)) ||
             actor.Length == 42 && actor[1] == 118 && descriptor is [4, 2, 0, 0x61] ||
             actor.Length == 42 && actor[1] is 97 or 121 || actor.Length == 46 && actor[1] is 119 or 120;
         if (data.Length != 0x10000 || !supportedActor || code.Length < 0xaa7 + 49)

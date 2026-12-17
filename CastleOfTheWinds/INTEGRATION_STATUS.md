@@ -671,6 +671,20 @@ Run `check_fresh_episode_two_browser.py PACKAGE OUTPUT --prepared-passage9`
 to replay the secret door route, descend, save and restart. Firefox reached
 Level 10 at tick 45301 with 25/25 HP, 2/12 mana and 89 XP.
 
+From that download, five Resist Acid casts followed by 78887 and Down
+reached Level 11 at tick 45701. 666878111111111111118888767777777777777777
+and Down reached Level 12 at tick 46801. From that Firefox save,
+`check_giant_twelve` compares three routes with CASTLE2. The Young Blue
+Dragon and Hill Giant routes end at −2 and −6 HP respectively. The
+surviving route crosses a mana glyph, casts Heal Minor Wounds three
+times and reaches the stairs at (9,57). Remembering the player's position
+between turns and rolling for a boulder before pursuit keep the giant's
+movement and the glyph's random draw in sync.
+
+Run `check_fresh_episode_two_browser.py PACKAGE OUTPUT --prepared-giant12`
+to replay the surviving route from `shade-giant12.sav.gz`. Firefox saved
+and reloaded Level 13 at tick 48201 with 14/25 HP, 3/12 mana and 89 XP.
+
 These are gameplay regressions, separate from campaign completion.
 
 ## Episode II trained character on Levels 16 and 17

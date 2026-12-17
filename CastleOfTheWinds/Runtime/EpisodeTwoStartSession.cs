@@ -4367,7 +4367,7 @@ public sealed class EpisodeTwoStartSession
                 effect => EpisodeTwoCreatureAttackActions.ApplyTimedPoisonGas(data, image, effect));
         } : null;
         var meleeDayList = freshDeepMelee ? DungeonDayHandler(data, items, expiryMessages) : null;
-        if (meleeDayList is not null || importedMelee || deferCalendarForPoisonActors || freshDeepMelee && Word(data, 0x96) is 4 or 5 or 8 or 9 or 10 or 11 or 16 or 19 or 27)
+        if (meleeDayList is not null || importedMelee || deferCalendarForPoisonActors || freshDeepMelee && Word(data, 0x96) is 4 or 5 or 8 or 9 or 10 or 11 or 12 or 16 or 19 or 27)
         {
             if (elapsed != 0) data[0x4e2e] = 0;
             AdvanceCalendar(data, elapsed, dayEffectExpired: expiryMessages.Add,
@@ -5605,7 +5605,7 @@ public sealed class EpisodeTwoStartSession
             else if (due >= now && (actor[1] == 23 || stairArrival && Word(data, 0x96) == 20 && data[0x4fce] == 1 && actor[1] == 22 && Word(actor, 10) == 15))
             {
                 // An awake giant observes the player even between movement turns.
-                if ((actor[10] & 1) != 0 && (actor[1] == 22 || Word(data, 0x96) is 10 or 17 && data[0x4fce] == 0))
+                if ((actor[10] & 1) != 0 && (actor[1] == 22 || Word(data, 0x96) is 10 or 12 or 17 && data[0x4fce] == 0))
                 {
                     var origin = new MapPosition(actor[23], actor[22]);
                     byte range = image.Data(image.Segments[15])[0xc1 + actor[1] * 0x12];
@@ -7728,6 +7728,15 @@ public sealed class EpisodeTwoStartSession
                 {
                     actor[24] = data[0x4e22];
                     actor[25] = data[0x4e23];
+                    // CASTLE2 1078:12a8 rolls for a boulder before pursuing a visible target.
+                    if (Word(data, 0x96) == 12 && data[0x4fce] == 0 && distance >= 2 &&
+                        EpisodeTwoGeneratedPlayerMeleeActions.IsHillGiant(actor) && (actor[10] & 0x36) == 6 &&
+                        ((actor[10] & 0x80) != 0 || origin.X >= Word(data, 0x3d84) && origin.X <= Word(data, 0x4dde) &&
+                            origin.Y >= Word(data, 0x4be8) && origin.Y <= Word(data, 0x3cf6)) && Next(2) == 1)
+                    {
+                        EpisodeTwoCreatureAttackActions.RunDescriptor(data, actor, image, messages, actor.AsSpan(38));
+                        return true;
+                    }
                     destination = EpisodeTwoCreatureMovementRules.ChoosePursuitStep(origin, player,
                         point => CanEnter(point, 0),
                         // CASTLE2 1078:38ad tries both sides of the row toward the player first.

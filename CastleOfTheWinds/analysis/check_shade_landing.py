@@ -9,6 +9,18 @@ from check_episode_two_staff_restart import check_native_floor
 from check_public_save_restart import TEST_NOW, request, start_server, stop_server
 
 
+def check_giant_twelve():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-giant12.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == '9194c7d75d2d9b1b83cf1dda5e6f16ea178ebb97289e8517f586ac4e5b14d15a'
+    for suffix, health in (('-dragon', -2), ('-boulder', -6), ('', 14)):
+        turns = check_native_floor(saved, '--check-shade-giant12' + suffix)['turns']
+        last = turns[-1]
+        assert last['health'] == health
+        if not suffix:
+            assert (last['x'], last['y'], last['mana'], last['clock']) == (9, 57, 3, 48176)
+        replay_turns(saved, turns)
+
+
 def check_wolf_nine():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-wolf9.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == '30ecd58f598bb96542c46b0fd636921b9f1f151f445725d36341a6a2171c15e9'
@@ -1869,6 +1881,7 @@ if __name__ == '__main__':
     check_door_four()
     check_return_five()
     check_statue_seven()
+    check_giant_twelve()
     check_wolf_nine()
     check_fall_four()
     check_day_six()
