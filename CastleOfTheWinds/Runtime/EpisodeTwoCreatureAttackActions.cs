@@ -118,7 +118,8 @@ internal static class EpisodeTwoCreatureAttackActions
             actor[1] == 74 && descriptor is [5, 0x12, 2, 0x01 or 0x31];
         bool manaTouch = actor[1] == 82 && descriptor is [7, 0x1c, 0, 0x41] ||
             actor[1] == 80 && descriptor is [3, 0x1c, 2, 0x41];
-        bool touch = attributeTouch || manaTouch;
+        bool healthTouch = actor[1] == 76 && descriptor is [5, 0x46, 5, 0x31];
+        bool touch = attributeTouch || manaTouch || healthTouch;
         // Native C2 1090:224c case0/1/2 (descriptor indices5..7): a landed hit pushes one type32 record into the
         // day list at DS:040c with remaining = damageByte>>4 and parameter = index-4. It deals no immediate damage.
         bool poisonStrike = type is 5 or 6 or 7;
@@ -200,12 +201,20 @@ internal static class EpisodeTwoCreatureAttackActions
                 continue;
             }
 
-            short health = unchecked((short)Word(data, 0x4e02));
-            short remaining = unchecked((short)(health - amount));
-            BinaryPrimitives.WriteInt16LittleEndian(data.AsSpan(0x4e02), remaining);
-            if (remaining < 1)
+            if (healthTouch)
             {
-                data[0x4fce] = 4;
+                // CASTLE2 1090:4823 applies the resisted drain to current, maximum and adjusted HP.
+                EpisodeTwoEquipmentEffectRules.ApplyImmediate(data, 10, unchecked((ushort)-amount), (ushort)(hitByte & 15), 1, false);
+            }
+            else
+            {
+                short remaining = unchecked((short)(Word(data, 0x4e02) - amount));
+                BinaryPrimitives.WriteInt16LittleEndian(data.AsSpan(0x4e02), remaining);
+            }
+            // A fatal drain also needs a death record before the next save.
+            if (unchecked((short)Word(data, 0x4e02)) < 1)
+            {
+                if (!healthTouch) data[0x4fce] = 4;
                 // The next string contains the full name for the death record.
                 ushort entry = Word(code, 0x0c32 + actor[1] * 2);
                 ushort nameId = (ushort)((entry & 0x3fff) + ((entry & 0x4000) != 0 ? 1 : 0));

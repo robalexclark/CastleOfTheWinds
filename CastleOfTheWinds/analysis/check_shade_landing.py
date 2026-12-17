@@ -9,6 +9,40 @@ from check_episode_two_staff_restart import check_native_floor, load_floor
 from check_public_save_restart import TEST_NOW, request, start_server, stop_server
 
 
+def check_passage_twenty_three():
+    saved = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-passage23.sav.gz").read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == "f4703804d867a8a25a4243b227e60166921385918228ce8809a9dfdcf7f06785"
+    turns = check_native_floor(saved, "--check-shade-passage23")["turns"]
+    assert (turns[-1]["health"], turns[-1]["clock"]) == (8, 60976)
+    stairs = replay_turns(saved, turns)
+    # CASTLE2 action 10 with terrain 31 visible from the stair.
+    arrival = dict(action=10, x=54, y=37, clock=61001, health=8, mana=5, experience=105,
+                   messages=[], rng='cf8117d1', attributes='3c3c3c32373c3c32', maximumHealth=25,
+                   map='9655b5bcdedcb594a606fcf31bb927bae098c1f2825d00b086c947114bb9774a')
+    replay_turns(stairs, [arrival], clock='2026-12-17T18:27:25Z')
+
+
+def check_bear_twenty_three():
+    saved = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-bear23.sav.gz").read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == "70b39b075daa5ed7d5941e52c91c75396391972b8dd84e495cfb2714a439ea20"
+    turns = check_native_floor(saved, "--check-shade-bear23")["turns"]
+    assert (turns[-1]["health"], turns[-1]["clock"]) == (-3, 61226)
+    replay_turns(saved, turns)
+
+
+def check_vampire_twenty_three():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-vampire23.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == 'f5b047a402a3ea8994f374635306fd08acf4be0344be544ffe8f049601a7aa2a'
+    turns = check_native_floor(saved, '--check-shade-vampire23')['turns']
+    assert turns[14]['messages'] == ['You find a secret door!']
+    assert (turns[30]['health'], turns[30]['maximumHealth']) == (17, 23)
+    assert (turns[-1]['health'], turns[-1]['maximumHealth'], turns[-1]['clock']) == (-1, 4, 63351)
+    # CASTLE2 leaves death unrecorded after lethal drain.
+    turns[-1]['deathReason'] = 'Killed by a Vampire'
+    checkpoint = replay_turns(saved, turns[:31])
+    replay_turns(checkpoint, turns[31:])
+
+
 def check_firefox_landings():
     for name, digest, clock, health in (
         ('devil17', 'bf880f756e82ed4c142aa5c5063f96e1dbc4244bdda8e23d8a8f83fbaa8e26ad', 52226, -4),
@@ -1781,6 +1815,8 @@ def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, scene_check
                 assert base64.b64decode(marker["state"]) == bytes.fromhex("0000000014000000")
             if state['health'] <= 0:
                 assert state['deathReason'] and turn is turns[-1]
+                if 'deathReason' in turn:
+                    assert state['deathReason'] == turn['deathReason']
                 if death_scene:
                     frame = request(base, game + '/scene')['operations']
                     fields = ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'mirrored', 'patternOriginX', 'patternOriginY')
@@ -2107,6 +2143,9 @@ if __name__ == '__main__':
     check_door_four()
     check_return_five()
     check_statue_seven()
+    check_passage_twenty_three()
+    check_bear_twenty_three()
+    check_vampire_twenty_three()
     check_firefox_landings()
     check_passage_twenty_two()
     check_passage_twenty_one()

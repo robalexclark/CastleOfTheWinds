@@ -140,6 +140,7 @@ internal static class EpisodeTwoPlayerAttackTextRecovery
             !EpisodeTwoGeneratedPlayerMeleeActions.IsEerieGhost(actor) &&
             !(species == 77 && EpisodeTwoGeneratedPlayerMeleeActions.IsTunnelWight(actor)) &&
             !EpisodeTwoGeneratedPlayerMeleeActions.SupportsSpikedDevil(26, actor) &&
+            !EpisodeTwoGeneratedPlayerMeleeActions.IsVampire(actor) &&
             !EpisodeTwoGeneratedPlayerMeleeActions.SupportsIceDevil(actor) &&
             !levelFiveYoungAdultGreenDragon && !levelEightWizard && !levelFourteenThief && !levelThreeCarrionCreeper &&
             !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider && !levelThreeAnimatedWoodenStatue && !levelThreeGiantBat && !levelFourGiantBat &&

@@ -112,7 +112,11 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor.Length == 46 && actor[1] == 99 && actor[18] == 3 &&
         actor[34..] is [2, 0x28, 0, 0x52, 4, 0x2a, 0, 0x51, 4, 4, 0, 0x61];
 
+    internal static bool IsVampire(ReadOnlySpan<byte> actor) =>
+        actor.Length == 38 && actor[1] == 76 && actor[18] == 1 && actor[34..] is [5, 0x46, 5, 0x31];
+
     internal static bool SupportsFreshMidDungeonMelee(ushort level, ReadOnlySpan<byte> actor) =>
+        level == 23 && IsVampire(actor) ||
         level == 21 && (actor.Length == 38 && actor[18] == 1 &&
             (actor[1] == 112 && actor[34..] is [10, 0x40, 0, 0x61] || actor[1] == 126 && actor[34..] is [4, 0, 0, 0x71]) ||
             actor.Length == 42 && actor[18] == 2 && actor[1] == 16 && actor[34..] is [4, 0, 0, 0x52, 4, 0, 0, 0x81]) ||
@@ -124,7 +128,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level is 12 or 23 && actor.Length == 38 && actor[1] == 0 && actor[18] == 1 && actor[34..] is [2, 0, 0, 0x61] ||
         level == 12 && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 && actor[34..] is [8, 0, 0, 0x61, 4, 0x3d, 0, 0xa1] ||
         actor.Length >= 38 && actor.Length == 34 + actor[18] * 4 &&
-        (level == 12 || level is 13 or 16 or 23 && actor[1] == 115) &&
+        (level == 12 || level is 13 or 16 or 23 && actor[1] == 115 || level == 23 && actor[1] == 101) &&
         (IsViper(actor) || IsGrayWolf(actor) || IsWildDog(actor) ||
          actor[1] == 101 && actor[34..] is [4, 0x28, 0, 0x42, 4, 0x2a, 0, 0x71] ||
          actor[1] == 105 && actor[34..] is [2, 0x2a, 0, 0x81] ||

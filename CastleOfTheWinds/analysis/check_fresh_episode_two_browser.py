@@ -23,6 +23,7 @@ RANK_THREE_DESCENTS = {
     'fall14': ((2, 1, 1, 1), 15, 49951, 17, 3, 89),
     'berserker16': ([*'4233332111111111', 10], 17, 52201, 11, 3, 89),
     'passage18': ([*'466666666668888887', 42, *'768888888781233211', 10], 19, 54026, 14, 3, 89),
+    'passage23': ((4, 4, 3, 10), 24, 61001, 8, 5, 105),
     'passage22': ([*'222444443333211111', 10], 23, 60901, 25, 5, 105),
     'passage21': ([*'11877777776666677888', 10], 22, 60426, 25, 5, 105),
     'wight20': ([*'APAPAAP444444546555443333333333333333333344321128', 10], 21, 59901, 25, 5, 105),
@@ -651,6 +652,28 @@ def run(package, folder, saved=None):
                         return new Set(new Uint32Array(ctx.getImageData(416,1248,32,32).data.buffer)).size > 1''')
                     print('PASS Firefox Level 6 terrain 30')
                     return
+                if expected in ('vampire23', 'vampire23-restart'):
+                    restart = expected == 'vampire23-restart'
+                    actions = [4] * 8 if restart else [*'3344444333344', 42, 42, *'5544444444466654']
+                    if restart:
+                        assert visible_state(browser)['health'] == 'Health 17/23'
+                    for action in actions:
+                        before = visible_state(browser)['clock']
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: visible_state(browser)['clock'] != before and
+                                 browser.script("return !document.querySelector('#save-character').disabled"), expected)
+                    state = visible_state(browser)
+                    if not restart:
+                        assert (state['health'], state['clock']) == ('Health 17/23', 'Clock 62901'), state
+                        browser.click('css selector', '#save-character')
+                        return browser.download(set())
+                    assert (state['health'], state['clock']) == ('Health 1/6', 'Clock 63301'), state
+                    browser.click('css selector', '[data-action="4"]')
+                    wait_for(lambda: browser.script("return document.activeElement.id === 'new-character'"), 'Vampire death')
+                    message = browser.script("return document.querySelector('#message').textContent")
+                    assert message.endswith('Killed by a Vampire'), message
+                    print('PASS Firefox Vampire drain, restart and death')
+                    return
                 if isinstance(expected, str) and expected in RANK_THREE_DESCENTS:
                     actions, level, clock, health, mana, xp = RANK_THREE_DESCENTS[expected]
                     landing = (f'Level {level}', f'Clock {clock}', f'Health {health}/25', f'Mana {mana}/12')
@@ -1143,6 +1166,12 @@ if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir()
+    if sys.argv[3:4] == ['--prepared-vampire23']:
+        landing = output / 'vampire23.sav'
+        landing.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-vampire23.sav.gz').read_bytes()))
+        saved = run(package, output / 'vampire23', (landing, 'vampire23'))
+        run(package, output / 'restart', (saved, 'vampire23-restart'))
+        sys.exit(0)
     if len(sys.argv) > 3 and sys.argv[3] in {f'--prepared-{key}' for key in RANK_THREE_DESCENTS}:
         route = sys.argv[3].removeprefix('--prepared-')
         fixture = 'wolf9' if route == 'passage9' else route

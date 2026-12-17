@@ -4357,7 +4357,7 @@ public sealed class EpisodeTwoStartSession
         }
         // Native runs the due actor turns before the day-rollover poison tick, so the scorpion's inserted
         // type32 poison is expanded in the same boundary that ends the melee turn.
-        bool freshDeepMelee = Word(data, 0x0096) is 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 16 or 18 or 19 or 21 or 26 or 27 && data[0x4fce] == 0;
+        bool freshDeepMelee = Word(data, 0x0096) is 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 16 or 18 or 19 or 21 or 23 or 26 or 27 && data[0x4fce] == 0;
         bool importedMelee = Word(data, 0x96) is 13 or 23 && data[0x4fce] == 1;
         bool deferCalendarForPoisonActors = (Word(data, 0x0096) == 5 || freshDeepMelee) && Word(data, 0x040c) != 0;
         Action<ushort>? advanceTimedEffects = deferCalendarForPoisonActors ? days =>
@@ -4367,7 +4367,7 @@ public sealed class EpisodeTwoStartSession
                 effect => EpisodeTwoCreatureAttackActions.ApplyTimedPoisonGas(data, image, effect));
         } : null;
         var meleeDayList = freshDeepMelee ? DungeonDayHandler(data, items, expiryMessages) : null;
-        if (meleeDayList is not null || importedMelee || deferCalendarForPoisonActors || freshDeepMelee && Word(data, 0x96) is 4 or 5 or 8 or 9 or 10 or 11 or 12 or 16 or 18 or 19 or 21 or 27)
+        if (meleeDayList is not null || importedMelee || deferCalendarForPoisonActors || freshDeepMelee && Word(data, 0x96) is 4 or 5 or 8 or 9 or 10 or 11 or 12 or 16 or 18 or 19 or 21 or 23 or 27)
         {
             if (elapsed != 0) data[0x4e2e] = 0;
             AdvanceCalendar(data, elapsed, dayEffectExpired: expiryMessages.Add,
@@ -5687,7 +5687,7 @@ public sealed class EpisodeTwoStartSession
                 bool handled = RunGeneratedDefaultActor(data, stagedWorld, items, actor, actorTarget, now, messages,
                     allowCapturedSpecialDescriptor: capturedLevelTwelveRouteTurn || capturedLevelTwelveFirstMoveTurn || capturedLevelTwelveSecondMoveTurn ||
                         frostGiantOrElemental ||
-                        Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] == 76 && actor.AsSpan(34) is [5, 70, 5, 49] ||
+                        Word(data, 0x96) is 23 or 25 && data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.IsVampire(actor) ||
                         capturedLevelTwelveThirdMoveTurn ||
                         capturedLevelTwelveFourthMoveTurn ||
                         allowCapturedLevelNineteenDownStairRoute && actor[1] == 119 ||
@@ -5733,6 +5733,8 @@ public sealed class EpisodeTwoStartSession
                 throw new NotSupportedException($"C2 generated-floor turn is unrecovered for species {actor[1]} at ({actor[23]},{actor[22]}), flags 0x{ItemStore.Word(actor, 10):x4}, due 0x{due:x8}, world 0x{now:x8}, RNG 0x{ItemStore.Read32(data, 0x4fca):x8}.");
             if (data[0x4fce] == 4) break;
         }
+        // Vampire drain leaves the remaining scheduled actors their turns before death.
+        if (unchecked((short)Word(data, 0x4e02)) < 1 && data[0x4e94] != 0) data[0x4fce] = 4;
         return true;
     }
 
@@ -7226,7 +7228,7 @@ public sealed class EpisodeTwoStartSession
               Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] is 0 or 44 or 76 or 110 or 119 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] is 21 or 36 or 109 or 112 or 120 && actor[24] == 0xff && actor[25] < 64 ||
               (Word(data, 0x96) == 20 && actor[1] is 37 or 51 or 82 || Word(data, 0x96) == 21 && actor[1] == 82) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
-              (Word(data, 0x96), actor[1]) is (5, 1) or (14, 0 or 66) or (13, 83 or 99) or (23, 111 or 119) or (21, 119) or (19, 15) or (17, 23 or 112 or 119) or (15, 3) or (9, 12) or (8, 129) or (7, 104) or (5, 8 or 10) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
+              (Word(data, 0x96), actor[1]) is (5, 1) or (14, 0 or 66) or (13, 83 or 99) or (23, 3 or 111 or 119) or (21, 119) or (19, 15) or (17, 23 or 112 or 119) or (15, 3) or (9, 12) or (8, 129) or (7, 104) or (5, 8 or 10) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
               // The default pursuit step clears only the row on arrival. The next
               // turn may still hold the previous column, including after a reload.
               (Word(data, 0x96) is >= 6 and <= 10 && data[0x4fce] == 0 ||

@@ -802,9 +802,26 @@ Two earlier Firefox landings are preserved in check_firefox_landings.
 The only exit at (14,17) on Level 21 crosses a gas trap. The Horned
 Devil kills the player on the first north step from (34,52) on Level
 17. Both outcomes match CASTLE2 and were replayed in Firefox.
-Further movement from the Level 23 download at (5,9) remains open.
-After two searches reveal the door at (18,17), species 3 at (26,28)
-refuses its turn at tick 62901.
+The Level 23 download at (5,9) now replays 40 actions. After two
+searches reveal the door at (18,17), the Evil Warrior at (26,28)
+clears its target row but retains the column. The Vampire drains
+current and maximum HP and the stored adjustment even with resistance.
+check_vampire_twenty_three and --prepared-vampire23 save after the
+first drain at 17/23 HP and reload before the fatal exchange.
+
+Intentional difference for lethal Vampire drain. At tick 63351 CASTLE2
+leaves HP at -1 with no recorded death. The port finishes the scheduled
+actor turns, records Killed by a Vampire and ends play. The native check
+covers the original empty reason, the port reason, messages, HP, map
+and random state. A separate Level 23 Cave Bear fight from (24,33)
+matches CASTLE2 through death on action nine.
+
+On the Firefox landing at (19,6), two southeast moves and one east
+survive the Ice Devil. --prepared-passage23 reached Level 24 and
+reloaded at (19,45), tick 61001 with 8 HP, 5 mana and 105 XP. All
+twelve packaged Firefox routes passed before the final terrain 31
+rendering change. All 60 seconds of 2026-12-17T18:27 then rendered
+and saved on Level 24. Second 25 matches the original map and RNG.
 
 These are gameplay regressions, separate from campaign completion.
 
