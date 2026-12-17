@@ -5471,7 +5471,7 @@ public sealed class EpisodeTwoStartSession
                      Word(data, 0x96) is 19 or 24 && data[0x4fce] == 0 && actor[1] == 121 && !stairArrival ||
                      Word(data, 0x96) == 21 && data[0x4fce] <= 1 && actor[1] is 0 or 23 or 121 ||
                      stairArrival && Word(data, 0x96) == 18 && data[0x4fce] <= 1 && actor[1] is 23 or 132 && (actor[10] & 1) == 0 ||
-                     stairArrival && Word(data, 0x96) is 11 or 12 or 13 or 14 or 16 or 17 or 18 && data[0x4fce] == 0 && actor[1] is 0 or 5 or 22 or 23 or 118 ||
+                     stairArrival && Word(data, 0x96) is 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 && data[0x4fce] == 0 && actor[1] is 0 or 5 or 22 or 23 or 118 ||
                      stairArrival && Word(data, 0x96) == 20 && data[0x4fce] == 1 && actor[1] is 22 or 23 &&
                      Word(actor, 10) == 14 && Word(actor, 24) == ushort.MaxValue ||
                      Word(data, 0x96) is 19 or 22 && data[0x4fce] == 1 && actor[1] == 22 && (actor[10] & 1) != 0 ||
@@ -5627,7 +5627,7 @@ public sealed class EpisodeTwoStartSession
             else if (actor[1] == 23 && !allowCapturedLevelFiveArrivalCaveBearClock && (actor[10] & 1) == 0 && due < now)
             {
                 // After the wake check an inactive Cave Bear synchronizes without taking a turn.
-                bool freshLowerFloor = Word(data, 0x96) is 6 or 10 or 11 or 12 or 21 && data[0x4fce] == 0;
+                bool freshLowerFloor = Word(data, 0x96) is 6 or 10 or 11 or 12 or 14 or 21 && data[0x4fce] == 0;
                 if (!freshLowerFloor && (Word(data, 0x0096) != 5 || actor[22] != 8 || actor[23] != 48 ||
                     due != now - 0x25 && due != now - 0x4b))
                     throw new NotSupportedException("C2 inactive Cave Bear due clock sync is only recovered at its captured floor coordinate and clock offsets.");

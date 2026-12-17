@@ -9,6 +9,16 @@ from check_episode_two_staff_restart import check_native_floor
 from check_public_save_restart import TEST_NOW, request, start_server, stop_server
 
 
+def check_fall_fourteen():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-fall14.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == 'b599d065b854e6e7c89c89dbb4cb373bd1e43c4299fd2c76c657a977fdba91a6'
+    turns = check_native_floor(saved, '--check-shade-fall14')['turns']
+    last = turns[-1]
+    assert last['messages'] == ['You fall through a trap door!']
+    assert (last['nativeLevel'], last['x'], last['y'], last['clock']) == (15, 42, 17, 49951)
+    replay_turns(saved, turns, clock='2026-10-23T10:20:30+00:00')
+
+
 def check_teleport_thirteen():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-teleport13.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == '2d9ee8c1f2037e74fb56ca80482d0793b8ecb0748d1a933f437c8a1f6c8dbb92'
@@ -1893,6 +1903,7 @@ if __name__ == '__main__':
     check_door_four()
     check_return_five()
     check_statue_seven()
+    check_fall_fourteen()
     check_teleport_thirteen()
     check_giant_twelve()
     check_wolf_nine()

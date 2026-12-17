@@ -694,6 +694,20 @@ Run `check_fresh_episode_two_browser.py PACKAGE OUTPUT --prepared-teleport13`
 to descend and restart. Firefox reloaded Level 14 at tick 49851 with
 17/25 HP, 3/12 mana and 89 XP.
 
+From the Level 14 download, 2111 triggers a trapdoor. The inactive
+species 23 clock synchronizes before the fall. `check_fall_fourteen`
+compares the approach and generated Level 15 with CASTLE2 at the native
+harness clock (2026-10-23T10:20:30Z), including terrain 30 and 31.
+That landing is (42,17). The packaged browser uses live time and generates
+a different floor. Run `check_fresh_episode_two_browser.py PACKAGE OUTPUT
+--prepared-fall14` to verify the fall and restart at tick 49951.
+
+On the Firefox landing at (55,55), the route
+`567777777777777777777666688888767777777777822222222111111111111111111222`
+and Down reached Level 16. Firefox reloaded at (29,29), tick 51776,
+20/25 HP, 3/12 mana and 89 XP. The next southeast then northeast
+sequence encounters an unsupported Berserker turn.
+
 These are gameplay regressions, separate from campaign completion.
 
 ## Episode II trained character on Levels 16 and 17
