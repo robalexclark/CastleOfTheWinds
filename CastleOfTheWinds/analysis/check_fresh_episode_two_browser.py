@@ -636,6 +636,17 @@ def run(package, folder, saved=None):
                         return new Set(new Uint32Array(ctx.getImageData(416,1248,32,32).data.buffer)).size > 1''')
                     print('PASS Firefox Level 6 terrain 30')
                     return
+                if expected == 'passage9':
+                    for action in (6, 5, 7, 42, 7, 7, 7, 6, 6, 6, 5, 10):
+                        before = visible_state(browser)['clock']
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: visible_state(browser)['clock'] != before and
+                                 browser.script("return !document.querySelector('#save-character').disabled"), 'Level 9 south stairs')
+                    state = visible_state(browser)
+                    assert (state['level'], state['clock'], state['health'], state['mana'], state['progress']) == (
+                        'Level 10', 'Clock 45301', 'Health 25/25', 'Mana 2/12', 'Character level 3 · 89 XP'), state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), state
                 if expected == 'statue7':
                     actions = [6, 5, 5, 5] + [42] * 8 + list('77888PPPP8PPP88PP8P8')
                     actions += [8, 8] + [7] * 14 + [6] * 16 + [5] * 3 + [10]
@@ -1108,6 +1119,12 @@ if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir()
+    if sys.argv[3:4] == ["--prepared-passage9"]:
+        landing = output / 'wolf9.sav'
+        landing.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-wolf9.sav.gz').read_bytes()))
+        saved = run(package, output / 'passage9', (landing, 'passage9'))
+        run(package, output / 'restart', saved)
+        sys.exit(0)
     if sys.argv[3:4] == ["--prepared-statue7"]:
         saved = run(package, output / 'statue7', (Path(sys.argv[4]).resolve(strict=True), 'statue7'))
         run(package, output / 'restart', saved)

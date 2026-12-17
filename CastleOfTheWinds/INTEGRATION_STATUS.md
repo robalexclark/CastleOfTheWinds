@@ -660,6 +660,17 @@ winning fight through the corridor and descends at (21,30). The recorded
 Level 8 save reloaded at (53,34), tick 43301 with 22/25 HP and 2/12 mana.
 The landing position varies with the live clock.
 
+On that Level 8 save, `8887777777655666678876777777778888111111111` followed
+by Down reached Level 9 at (34,48), tick 44401. The first move advances
+the sleeping species 22 actor at (9,38) without moving it. The northern
+route encounters a White Wolf and a Spectre and ends at −3 HP. Searching
+at (32,50) instead reveals a secret door leading to (26,54). The native
+comparison in `check_wolf_nine` covers both branches from `shade-wolf9.sav.gz`.
+
+Run `check_fresh_episode_two_browser.py PACKAGE OUTPUT --prepared-passage9`
+to replay the secret door route, descend, save and restart. Firefox reached
+Level 10 at tick 45301 with 25/25 HP, 2/12 mana and 89 XP.
+
 These are gameplay regressions, separate from campaign completion.
 
 ## Episode II trained character on Levels 16 and 17
