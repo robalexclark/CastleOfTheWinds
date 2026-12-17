@@ -619,6 +619,14 @@ and ascending without reloading, the managed and Firefox saves match at
 The native comparison starts from the intermediate Level 4 save and checks
 gameplay state. Reloading that intermediate save changes serialized handles.
 
+After reloading, casting Shield and Heal Minor Wounds lets the character fight
+the remaining Viper, Gray Wolf and Goblin Fighter. The Level 4 Goblin Fighter
+uses flags 0x010f and 0x0187 on successive attacks. The 31-turn follow-up
+compares the same state against CASTLE2. Firefox saves and reloads at (24,53),
+tick 26726 with 11/25 HP, 4/12 mana and 72 XP. The 15,100-byte Firefox save
+matches the managed replay from the same level 3 save, SHA-256
+`166ba4de1862b04efe76af8db1540655b8006f6433a1f3d9693ef6afc9ced230`.
+
 These are combat regressions, separate from campaign completion.
 
 ## Episode II trained character on Levels 16 and 17

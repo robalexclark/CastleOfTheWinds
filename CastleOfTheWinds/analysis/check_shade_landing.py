@@ -14,7 +14,10 @@ def check_door_four():
     assert hashlib.sha256(saved).hexdigest() == 'e6c929e011813285f4658b19b571cd56488bd2866a5ffbd282843a9b5d280ff2'
     turns = check_native_floor(saved, '--check-shade-door4')['turns']
     assert len(turns) == 24 and turns[-1]['learn'] == 5
-    replay_turns(saved, turns)
+    promoted = replay_turns(saved, turns)
+    fight = check_native_floor(promoted, '--check-shade-goblin4')['turns']
+    assert fight[-1]['experience'] == 72 and fight[-1]['messages'][-1] == 'The Goblin Fighter is dead!'
+    replay_turns(promoted, fight)
 
 
 def check_fall_four():

@@ -629,6 +629,21 @@ def run(package, folder, saved=None):
                     assert colors > 1, 'Missing creature on the Level 5 floor'
                     print('PASS Level 5 Firefox terrain and creature reload')
                     return descend_from_fifth(browser)
+                if expected == 'goblin4':
+                    spells = {'H': 'Shield', 'P': 'Heal Minor Wounds'}
+                    for action in 'HP5555555P55P55P55P511P1111P111':
+                        before = visible_state(browser)['clock']
+                        selector = (f'[aria-label="Cast {spells[action]}"]' if action in spells
+                                    else f'[data-action="{action}"]')
+                        browser.click('css selector', selector)
+                        wait_for(lambda: visible_state(browser)['clock'] != before and
+                                 browser.script("return !document.querySelector('#save-character').disabled"), 'Goblin Fighter')
+                    state = visible_state(browser)
+                    assert (state['clock'], state['health'], state['mana'], state['position'], state['progress']) == (
+                        'Clock 26726', 'Health 11/25', 'Mana 4/12', 'Column 24, row 53', 'Character level 3 · 72 XP'), state
+                    assert browser.script("return document.querySelector('#message').textContent").endswith('The Goblin Fighter is dead!')
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), state
                 if expected in ('snake4', 'viper4', 'wolf4', 'south4', 'door4', 'ant5', 'ant5-death'):
                     lethal = expected == 'ant5-death'
                     snake_room = expected in ('snake4', 'viper4')
@@ -1048,6 +1063,9 @@ if __name__ == '__main__':
         for case in ('south4', 'door4'):
             saved = run(package, output / case, (prepared, case))
             run(package, output / (case + '-restart'), saved)
+            if case == 'door4':
+                cleared = run(package, output / 'goblin4', (saved[0], 'goblin4'))
+                run(package, output / 'goblin4-restart', cleared)
         sys.exit(0)
     if sys.argv[3:4] == ["--prepared-rungnir"]:
         run(package, output / 'speech', (Path(sys.argv[4]).resolve(strict=True), 'rungnir'))
