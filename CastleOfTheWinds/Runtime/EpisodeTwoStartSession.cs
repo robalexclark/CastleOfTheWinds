@@ -4357,7 +4357,7 @@ public sealed class EpisodeTwoStartSession
         }
         // Native runs the due actor turns before the day-rollover poison tick, so the scorpion's inserted
         // type32 poison is expanded in the same boundary that ends the melee turn.
-        bool freshDeepMelee = Word(data, 0x0096) is 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 16 or 19 or 26 or 27 && data[0x4fce] == 0;
+        bool freshDeepMelee = Word(data, 0x0096) is 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 16 or 19 or 26 or 27 && data[0x4fce] == 0;
         bool importedMelee = Word(data, 0x96) is 13 or 23 && data[0x4fce] == 1;
         bool deferCalendarForPoisonActors = (Word(data, 0x0096) == 5 || freshDeepMelee) && Word(data, 0x040c) != 0;
         Action<ushort>? advanceTimedEffects = deferCalendarForPoisonActors ? days =>
@@ -4367,7 +4367,7 @@ public sealed class EpisodeTwoStartSession
                 effect => EpisodeTwoCreatureAttackActions.ApplyTimedPoisonGas(data, image, effect));
         } : null;
         var meleeDayList = freshDeepMelee ? DungeonDayHandler(data, items, expiryMessages) : null;
-        if (meleeDayList is not null || importedMelee || deferCalendarForPoisonActors || freshDeepMelee && Word(data, 0x96) is 5 or 8 or 9 or 10 or 11 or 16 or 19 or 27)
+        if (meleeDayList is not null || importedMelee || deferCalendarForPoisonActors || freshDeepMelee && Word(data, 0x96) is 4 or 5 or 8 or 9 or 10 or 11 or 16 or 19 or 27)
         {
             if (elapsed != 0) data[0x4e2e] = 0;
             AdvanceCalendar(data, elapsed, dayEffectExpired: expiryMessages.Add,

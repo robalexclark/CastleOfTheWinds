@@ -629,11 +629,16 @@ def run(package, folder, saved=None):
                     assert colors > 1, 'Missing creature on the Level 5 floor'
                     print('PASS Level 5 Firefox terrain and creature reload')
                     return descend_from_fifth(browser)
-                if expected in ('snake4', 'viper4', 'ant5', 'ant5-death'):
+                if expected in ('snake4', 'viper4', 'wolf4', 'south4', 'ant5', 'ant5-death'):
                     lethal = expected == 'ant5-death'
                     snake_room = expected in ('snake4', 'viper4')
-                    if snake_room:
-                        actions = [9, 5, 5, 5, 4, 42, 42, 42, 5, 5] + [7 if expected == 'snake4' else 6] * 4
+                    if expected in ('wolf4', 'south4') or snake_room:
+                        searches = {'wolf4': 13, 'south4': 11}.get(expected, 0)
+                        actions = [9] + [42] * searches + [5, 5, 5, 4, 42, 42, 42, 5]
+                        if snake_room:
+                            actions += [5] + [7 if expected == 'snake4' else 6] * 4
+                        else:
+                            actions += [5] * 3 if expected == 'wolf4' else [42] + [5] * 7
                     else:
                         steps = '67677777777444477777777777777787777555' + ('1111' if lethal else '')
                         actions = [42] * (6 if lethal else 3) + list(map(int, steps))
@@ -642,6 +647,11 @@ def run(package, folder, saved=None):
                         browser.click('css selector', f'[data-action="{action}"]')
                         wait_for(lambda: visible_state(browser)['clock'] != before and
                                  browser.script("return !document.querySelector('#new-character').disabled"), expected)
+                        if expected == 'wolf4' and index in (len(actions) - 3, len(actions) - 2):
+                            state = visible_state(browser)
+                            assert (state['clock'], state['health']) == (
+                                ('Clock 32426', 'Health 14/18') if index == len(actions) - 3 else
+                                ('Clock 32476', 'Health 5/18')), state
                         if snake_room and len(actions) - index == 2:
                             state = visible_state(browser)
                             hp, xp = (4, 33) if expected == 'snake4' else (1, 35)
@@ -649,6 +659,14 @@ def run(package, folder, saved=None):
                                 'Clock 24751', 'Column 24, row 48', f'Health {hp}/18', f'Character level 2 · {xp} XP'), state
                     state = visible_state(browser)
                     message = browser.script("return document.querySelector('#message').textContent")
+                    if expected == 'south4':
+                        assert (state['clock'], state['position'], state['health'], state['progress']) == (
+                            'Clock 31401', 'Column 24, row 54', 'Health 1/18', 'Character level 2 · 30 XP'), state
+                        browser.click('css selector', '#save-character')
+                        return browser.download(set()), state
+                    if expected == 'wolf4':
+                        assert state['clock'] == 'Clock 32526' and message.endswith('Killed by a Gray Wolf'), (state, message)
+                        return
                     if snake_room:
                         assert state['clock'] == 'Clock 24801' and message.endswith('Killed by a Large Snake'), (state, message)
                         return
@@ -1006,8 +1024,10 @@ if __name__ == '__main__':
     output.mkdir()
     if sys.argv[3:4] == ["--prepared-snakes4"]:
         prepared = Path(sys.argv[4]).resolve(strict=True)
-        for case in ('snake4', 'viper4'):
+        for case in ('snake4', 'viper4', 'wolf4'):
             run(package, output / case, (prepared, case))
+        saved = run(package, output / 'south4', (prepared, 'south4'))
+        run(package, output / 'restart', saved)
         sys.exit(0)
     if sys.argv[3:4] == ["--prepared-rungnir"]:
         run(package, output / 'speech', (Path(sys.argv[4]).resolve(strict=True), 'rungnir'))

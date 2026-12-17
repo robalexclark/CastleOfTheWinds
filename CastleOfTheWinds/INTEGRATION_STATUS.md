@@ -594,6 +594,12 @@ detour first. Taking the horizontal detour caused an extra bite.
 At tick 24751 on (24,48), three west attacks leave 4/18 HP and 33 XP.
 Three southwest attacks instead leave 1/18 HP and 35 XP. In both Firefox
 replays a Large Snake kills the character at tick 24801 on the next attack.
+With 13 searches immediately after ascending, a Gray Wolf blocks the second
+south step beyond the door. Attacking south three times leaves 14, 5 and 0 HP
+at ticks 32426, 32476 and 32526. The first bite precedes regeneration.
+With 11 landing searches instead, search once at (24,47) and move south seven
+times. Firefox saves and reloads at (24,54) with 1/18 HP and 30 XP at tick
+31401 in a fresh process.
 These are combat regressions, separate from campaign completion.
 
 ## Episode II trained character on Levels 16 and 17
