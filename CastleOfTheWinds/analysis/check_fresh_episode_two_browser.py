@@ -629,10 +629,12 @@ def run(package, folder, saved=None):
                     assert colors > 1, 'Missing creature on the Level 5 floor'
                     print('PASS Level 5 Firefox terrain and creature reload')
                     return descend_from_fifth(browser)
-                if expected in ('snake4', 'viper4', 'wolf4', 'south4', 'ant5', 'ant5-death'):
+                if expected in ('snake4', 'viper4', 'wolf4', 'south4', 'door4', 'ant5', 'ant5-death'):
                     lethal = expected == 'ant5-death'
                     snake_room = expected in ('snake4', 'viper4')
-                    if expected in ('wolf4', 'south4') or snake_room:
+                    if expected == 'door4':
+                        actions = [9, 5, 5, 5, 4, 42, 42, 42, 5, 1, 42] + [5] * 12
+                    elif expected in ('wolf4', 'south4') or snake_room:
                         searches = {'wolf4': 13, 'south4': 11}.get(expected, 0)
                         actions = [9] + [42] * searches + [5, 5, 5, 4, 42, 42, 42, 5]
                         if snake_room:
@@ -659,6 +661,23 @@ def run(package, folder, saved=None):
                                 'Clock 24751', 'Column 24, row 48', f'Health {hp}/18', f'Character level 2 · {xp} XP'), state
                     state = visible_state(browser)
                     message = browser.script("return document.querySelector('#message').textContent")
+                    if expected == 'door4':
+                        assert (state['clock'], state['health'], state['progress']) == (
+                            'Clock 25301', 'Health 7/18', 'Character level 2 · 45 XP'), state
+                        browser.click('css selector', '[data-action="5"]')
+                        wait_for(lambda: visible_state(browser)['clock'] == 'Clock 25351' and
+                                 browser.script("return !document.querySelector('#new-character').disabled"), 'Viper')
+                        browser.click('css selector', '[data-action="5"]')
+                        wait_for(lambda: browser.script("return !!document.querySelector('.level-up-choice:enabled')"), 'Level 3')
+                        assert browser.script("return document.querySelector('#save-character').disabled")
+                        browser.click('css selector', '[aria-label="Learn Shield"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Shield')
+                        state = visible_state(browser)
+                        assert (state['clock'], state['position'], state['health'], state['progress']) == (
+                            'Clock 25401', 'Column 24, row 46', 'Health 14/25', 'Character level 3 · 50 XP'), state
+                        assert 'Shield' in state['spells']
+                        browser.click('css selector', '#save-character')
+                        return browser.download(set()), state
                     if expected == 'south4':
                         assert (state['clock'], state['position'], state['health'], state['progress']) == (
                             'Clock 31401', 'Column 24, row 54', 'Health 1/18', 'Character level 2 · 30 XP'), state
@@ -1026,8 +1045,9 @@ if __name__ == '__main__':
         prepared = Path(sys.argv[4]).resolve(strict=True)
         for case in ('snake4', 'viper4', 'wolf4'):
             run(package, output / case, (prepared, case))
-        saved = run(package, output / 'south4', (prepared, 'south4'))
-        run(package, output / 'restart', saved)
+        for case in ('south4', 'door4'):
+            saved = run(package, output / case, (prepared, case))
+            run(package, output / (case + '-restart'), saved)
         sys.exit(0)
     if sys.argv[3:4] == ["--prepared-rungnir"]:
         run(package, output / 'speech', (Path(sys.argv[4]).resolve(strict=True), 'rungnir'))

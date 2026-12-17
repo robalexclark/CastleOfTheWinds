@@ -600,6 +600,17 @@ at ticks 32426, 32476 and 32526. The first bite precedes regeneration.
 With 11 landing searches instead, search once at (24,47) and move south seven
 times. Firefox saves and reloads at (24,54) with 1/18 HP and 30 XP at tick
 31401 in a fresh process.
+
+The doorway route steps north from (24,47), searches once and attacks south
+12 times. A blocked Large Snake or Viper can clear the remembered row while
+retaining its column. Both try vertical detours first when following a remembered
+target. Compared with CASTLE2 from the upstairs save, all 22 subsequent turns
+agree on position, clock, health, XP, map and RNG through the fifth Large Snake
+kill (45 XP, tick 25301). The native probe stops at KERNEL import 51 during
+the later level-up. In Firefox two more attacks kill the Viper and unlock
+level 3. Choose Shield and reload in a fresh process at (24,46), tick 25401,
+14/25 HP and 50 XP.
+
 These are combat regressions, separate from campaign completion.
 
 ## Episode II trained character on Levels 16 and 17
