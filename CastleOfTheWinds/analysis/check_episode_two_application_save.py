@@ -117,6 +117,7 @@ WIGHT_TWENTY = {
 RANK_THREE_ROUTES = STATUE_SEVEN | WOLF_NINE | GIANT_TWELVE | CREEPER_NINETEEN | WIGHT_TWENTY | {
     "--check-shade-idle21": (1,),
     "--check-shade-interrupt24": (5, 5, 5, 5, 4, 3, 42, 42),
+    "--check-shade-corridor25": tuple(map(int, "33333333332222223321888888111")),
     "--check-shade-passage24": (5, 6, 0, 5, 6, 6, 6, 6, 6, 7),
     "--check-shade-red24": (5, 6, 6, 6, 6),
     "--check-shade-dragon24": (0, 8) + (7,) * 13 + (0, 0, 0, 8) + (1,) * 8,
@@ -2078,6 +2079,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     "--check-shade-passage23": (23, 6, 19, 25, 60901, 16),
                     "--check-shade-idle21": (21, 32, 9, 25, 59901, 25),
                     "--check-shade-interrupt24": (24, 45, 19, 8, 61001, 13),
+                    "--check-shade-corridor25": (25, 55, 18, 12, 61326, 6),
                     "--check-shade-passage24": (24, 54, 27, 8, 61001, 17),
                     "--check-shade-red24": (24, 54, 27, 8, 61001, 17),
                     "--check-shade-dragon24": (24, 19, 45, 8, 61001, 16),
@@ -2153,7 +2155,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     assert cold_data[0x4e22:0x4e24] == bytes([row, column])
                     stats = (500, 21, 21) if FRESH_CASE == "--check-eight-helm" else (10, 5, 5)
                     if FRESH_CASE in ("--check-shade-four", "--check-shade-fall4", "--check-shade-afterfall6", "--check-shade-bear7", "--check-shade-slow7", "--check-shade-bat8", "--check-shade-ice8", "--check-shade-day6", "--check-shade-five", "--check-shade-wield5", "--check-shade-dog5", "--check-shade-lizard5", "--check-shade-door4", "--check-shade-goblin4", "--check-shade-return5", *RANK_THREE_ROUTES, "--check-shade-render5", *SHADE_SIX, *SHADE_POTIONS, *SHADE_MELEE):
-                        after_wight = FRESH_CASE in ("--check-shade-approach23", "--check-shade-interrupt24", "--check-shade-dragon24", "--check-shade-passage24", "--check-shade-red24", "--check-shade-passage23", "--check-shade-bear23", "--check-shade-vampire23", "--check-shade-gas21", "--check-shade-passage22", "--check-shade-passage21", "--check-shade-exit21", "--check-shade-idle21")
+                        after_wight = FRESH_CASE in ("--check-shade-corridor25", "--check-shade-approach23", "--check-shade-interrupt24", "--check-shade-dragon24", "--check-shade-passage24", "--check-shade-red24", "--check-shade-passage23", "--check-shade-bear23", "--check-shade-vampire23", "--check-shade-gas21", "--check-shade-passage22", "--check-shade-passage21", "--check-shade-exit21", "--check-shade-idle21")
                         current = [55, 60, 60, 50] if after_wight else [60, 60, 60, 50]
                         assert cold_data[0x4dee:0x4df6] == bytes([60, 60, 60, 50] + current)
                         stats = (11, (7 if level == 15 else 9) if FRESH_CASE in SAVED_RESISTANCE else 5, 5)
@@ -2172,7 +2174,7 @@ run_code = '''        if C2_WRITER_PROBE:
                         if FRESH_CASE == "--check-shade-door4":
                             stats, experience = (18, 0, 9), 30
                         if FRESH_CASE in WIGHT_TWENTY or after_wight:
-                            stats = (25, 5 if after_wight else 0, 12)
+                            stats = (25, 4 if FRESH_CASE == "--check-shade-corridor25" else 5 if after_wight else 0, 12)
                             assert struct.unpack_from("<HI", cold_data, 0x4e0a) == (3, 105)
                         elif FRESH_CASE in CREEPER_NINETEEN or FRESH_CASE in ("--check-shade-teleport13", "--check-shade-fall14", "--check-shade-berserker16",
                                           "--check-shade-elemental17", "--check-shade-east17",

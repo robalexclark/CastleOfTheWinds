@@ -854,6 +854,11 @@ because it contains a potion. A fresh process finds the potion and
 resaves identical bytes. At second 25 moving north reaches (13,41)
 at tick 61351 with RNG bytes 2971765d.
 
+The next Firefox Level 25 download starts at (18,55). The corridor25
+comparison covers 29 turns to (31,38), including the distant species 21
+turn on the second east step and the hidden glyph at tick 61601.
+Intelligence drops from 60 to 46 on the first northeast step.
+
 These are gameplay regressions, separate from campaign completion.
 
 ## Episode II trained character on Levels 16 and 17

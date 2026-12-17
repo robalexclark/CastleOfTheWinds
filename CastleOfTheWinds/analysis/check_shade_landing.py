@@ -9,6 +9,16 @@ from check_episode_two_staff_restart import check_native_floor, load_floor
 from check_public_save_restart import TEST_NOW, request, start_server, stop_server
 
 
+def check_corridor_twenty_five():
+    saved = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-corridor25.sav.gz").read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == "fe2958e15f501a2d7d928d1c9421b175a63594b732da1139e94a56ba40d525a8"
+    turns = check_native_floor(saved, "--check-shade-corridor25")["turns"]
+    assert turns[10]["attributes"] == "3c3c3c32372e3c32"
+    assert turns[10]["clock"] == 61601
+    assert (turns[-1]["x"], turns[-1]["y"]) == (31, 38)
+    replay_turns(saved, turns)
+
+
 def check_passage_twenty_four():
     saved = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-passage24.sav.gz").read_bytes())
     assert hashlib.sha256(saved).hexdigest() == "25cb313a1ae21ae2f0403c2e7e9571321786195cd987beff3a29ddbcf7f1c4d2"
@@ -2182,6 +2192,7 @@ if __name__ == '__main__':
     check_door_four()
     check_return_five()
     check_statue_seven()
+    check_corridor_twenty_five()
     check_passage_twenty_four()
     check_pursuit_twenty_four()
     check_passage_twenty_three()
