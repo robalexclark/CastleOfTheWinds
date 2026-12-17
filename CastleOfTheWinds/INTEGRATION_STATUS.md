@@ -829,6 +829,24 @@ with terrain 61 visible, and an inactive species 118 on Level 17.
 check_firefox_landings compares the same turns to CASTLE2. The rebuilt
 package passed both saved cases and all twelve prepared Firefox routes.
 
+On Level 24 the Horned Devil interrupted two searches and killed the
+character at tick 61351. The Very Old White Dragon killed her at tick
+61826 on another landing. --prepared-pursuit24 repeats both in Firefox.
+On the third download, direct melee with the Old Red Dragon ends at
+-12 HP. Moving south, southwest, healing once, then going south, five
+steps southwest and west reaches the stairs at tick 61301 with 12 HP.
+--prepared-passage24 descends and reloads Level 25 at tick 61326 with
+4 mana and 105 XP. The native checks cover both paths from that save.
+
+All 60 generation seconds at 2026-12-17T18:27 rendered and saved on
+Level 25. After reload, 53 accepted a first move, up from 24. Seconds
+5, 7, 8, 14 and 17 match CASTLE2 through that move. Seconds 0, 16 and
+55 still refuse events or traps and 2, 3, 11 and 39 refuse occupied
+or event tiles. At second 25 north reaches (13,41) at tick 61351 but
+the map differs and the RNG bytes are e355a1ac instead of 2971765d.
+Reproduce with the passage24 fixture, the stairs route, action 10,
+save, reload and action 1. An accepted move alone does not prove parity.
+
 These are gameplay regressions, separate from campaign completion.
 
 ## Episode II trained character on Levels 16 and 17

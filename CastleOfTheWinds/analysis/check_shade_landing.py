@@ -9,9 +9,37 @@ from check_episode_two_staff_restart import check_native_floor, load_floor
 from check_public_save_restart import TEST_NOW, request, start_server, stop_server
 
 
+def check_passage_twenty_four():
+    saved = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-passage24.sav.gz").read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == "25cb313a1ae21ae2f0403c2e7e9571321786195cd987beff3a29ddbcf7f1c4d2"
+    direct = check_native_floor(saved, "--check-shade-red24")["turns"]
+    assert (direct[-1]["health"], direct[-1]["clock"]) == (-12, 61176)
+    assert direct[-1]["messages"][0] == "You missed the Old Red Dragon!"
+    replay_turns(saved, direct)
+    turns = check_native_floor(saved, "--check-shade-passage24")["turns"]
+    assert tuple(turns[-1][k] for k in ("x", "y", "health", "mana", "clock")) == (20, 62, 12, 4, 61301)
+    stairs = replay_turns(saved, turns)
+    replay_arrivals(stairs, 24, '18:27', {5, 7, 8, 14, 17})
+
+
+def check_pursuit_twenty_four():
+    for name, digest, clock, health in (
+        ("interrupt24", "6ea669186da2a0d0f58c112677a96e3ce135069901de39771e3f6e5720305c5e", 61351, -10),
+        ("dragon24", "7998c6ce635856e031b9d652359f434b0539178834bd3bd6ebc4dd9d5b941663", 61826, -24),
+    ):
+        saved = gzip.decompress(Path(__file__).with_name("fixtures").joinpath(f"shade-{name}.sav.gz").read_bytes())
+        assert hashlib.sha256(saved).hexdigest() == digest
+        turns = check_native_floor(saved, "--check-shade-" + name)["turns"]
+        assert (turns[-1]["clock"], turns[-1]["health"]) == (clock, health)
+        replay_turns(saved, turns)
+
+
 def check_passage_twenty_three():
     saved = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-passage23.sav.gz").read_bytes())
     assert hashlib.sha256(saved).hexdigest() == "f4703804d867a8a25a4243b227e60166921385918228ce8809a9dfdcf7f06785"
+    approach = check_native_floor(saved, "--check-shade-approach23")["turns"]
+    assert (approach[-1]["health"], approach[-1]["clock"]) == (5, 61026)
+    replay_turns(saved, approach)
     turns = check_native_floor(saved, "--check-shade-passage23")["turns"]
     assert (turns[-1]["health"], turns[-1]["clock"]) == (8, 60976)
     stairs = replay_turns(saved, turns)
@@ -2145,6 +2173,8 @@ if __name__ == '__main__':
     check_door_four()
     check_return_five()
     check_statue_seven()
+    check_passage_twenty_four()
+    check_pursuit_twenty_four()
     check_passage_twenty_three()
     check_bear_twenty_three()
     check_vampire_twenty_three()

@@ -23,6 +23,7 @@ RANK_THREE_DESCENTS = {
     'fall14': ((2, 1, 1, 1), 15, 49951, 17, 3, 89),
     'berserker16': ([*'4233332111111111', 10], 17, 52201, 11, 3, 89),
     'passage18': ([*'466666666668888887', 42, *'768888888781233211', 10], 19, 54026, 14, 3, 89),
+    'passage24': ([*'56P5666667', 10], 25, 61326, 12, 4, 105),
     'passage23': ((4, 4, 3, 10), 24, 61001, 8, 5, 105),
     'passage22': ([*'222444443333211111', 10], 23, 60901, 25, 5, 105),
     'passage21': ([*'11877777776666677888', 10], 22, 60426, 25, 5, 105),
@@ -652,6 +653,23 @@ def run(package, folder, saved=None):
                         return new Set(new Uint32Array(ctx.getImageData(416,1248,32,32).data.buffer)).size > 1''')
                     print('PASS Firefox Level 6 terrain 30')
                     return
+                if expected in ('interrupt24', 'dragon24'):
+                    if expected == 'interrupt24':
+                        actions, killer = [5, 5, 5, 5, 4, 3, 42, 42], 'Horned Devil'
+                    else:
+                        actions, killer = 'P87777777777777PPP811111111', 'Very Old White Dragon'
+                    for action in actions[:-1]:
+                        before = visible_state(browser)['clock']
+                        selector = '[aria-label="Cast Heal Minor Wounds"]' if action == 'P' else f'[data-action="{action}"]'
+                        browser.click('css selector', selector)
+                        wait_for(lambda: visible_state(browser)['clock'] != before and
+                                 browser.script("return !document.querySelector('#save-character').disabled"), expected)
+                    browser.click('css selector', f'[data-action="{actions[-1]}"]')
+                    wait_for(lambda: browser.script("return document.activeElement.id === 'new-character'"), expected)
+                    message = browser.script("return document.querySelector('#message').textContent")
+                    assert message.endswith('Killed by a ' + killer), message
+                    print('PASS Firefox Level 24 death', killer)
+                    return
                 if expected == 'render14' or expected == 'wake17':
                     level, position, clock = (14, 'Column 33, row 58', 49876) if expected == 'render14' else (17, 'Column 31, row 32', 52226)
                     browser.click('css selector', '[data-action="1"]')
@@ -1174,8 +1192,9 @@ if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir()
-    if sys.argv[3:4] == ['--prepared-landings']:
-        for route in ('render14', 'wake17'):
+    if sys.argv[3:4] in (['--prepared-landings'], ['--prepared-pursuit24']):
+        routes = ('render14', 'wake17') if sys.argv[3] == '--prepared-landings' else ('interrupt24', 'dragon24')
+        for route in routes:
             landing = output / f'{route}.sav'
             landing.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{route}.sav.gz').read_bytes()))
             run(package, output / route, (landing, route))
