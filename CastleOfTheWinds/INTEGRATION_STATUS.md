@@ -763,6 +763,19 @@ to descend and restart at tick 59901 with 25/25 HP, 5/12 mana and
 by `shade-clock17.sav.gz` in `check_exit_seventeen`. The first north
 move coincides with the scheduled time of species 118.
 
+The Firefox download at (27,42) is preserved as shade-passage21.sav.gz.
+check_passage_twenty_one compares 20 moves to CASTLE2 through tick 60401,
+including a cleared pursuit row, species 5 clock synchronization and
+room entry. The Level 22 descent at 2026-12-17T18:27:32Z matches the
+native map and RNG. All 60 seconds of that minute render and save.
+At seconds 14, 45 and 58 the managed RNG still differs from CASTLE2.
+At second 14 the map also differs. These three tests cover rendering only.
+
+The packaged Firefox route --prepared-passage21 reached Level 22 and
+reloaded with 25 HP, 5 mana and 105 XP at tick 60426. In the same run
+--prepared-passage18 failed on Level 19 arrival with species 5 at
+(36,22), flags 000e, due d312, world d30a and RNG 8fff7373.
+
 These are gameplay regressions, separate from campaign completion.
 
 ## Episode II trained character on Levels 16 and 17

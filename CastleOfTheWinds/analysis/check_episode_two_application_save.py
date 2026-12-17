@@ -116,6 +116,7 @@ WIGHT_TWENTY = {
 }
 RANK_THREE_ROUTES = STATUE_SEVEN | WOLF_NINE | GIANT_TWELVE | CREEPER_NINETEEN | WIGHT_TWENTY | {
     "--check-shade-idle21": (1,),
+    "--check-shade-passage21": tuple(map(int, "11877777776666677888")),
     "--check-shade-exit21": (1, 1, 1),
     "--check-shade-passage18": tuple(map(int, "466666666668888887")) + (42,) + tuple(map(int, "768888888781233211")),
     "--check-shade-giant18": tuple(map(int, "4666666666666666777777777777776686868")),
@@ -2057,6 +2058,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     "--check-shade-fall14": (14, 42, 28, 17, 49851, 8),
                     "--check-shade-teleport13": (13, 13, 36, 14, 48201, 11),
                     "--check-shade-idle21": (21, 32, 9, 25, 59901, 25),
+                    "--check-shade-passage21": (21, 42, 27, 25, 59901, 23),
                     "--check-shade-exit21": (21, 60, 19, 25, 59901, 15),
                     **dict.fromkeys(WIGHT_TWENTY, (20, 3, 11, 3, 58476, 24)),
                     **dict.fromkeys(CREEPER_NINETEEN, (19, 9, 45, 14, 54026, 8)),
@@ -2125,7 +2127,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     assert cold_data[0x4e22:0x4e24] == bytes([row, column])
                     stats = (500, 21, 21) if FRESH_CASE == "--check-eight-helm" else (10, 5, 5)
                     if FRESH_CASE in ("--check-shade-four", "--check-shade-fall4", "--check-shade-afterfall6", "--check-shade-bear7", "--check-shade-slow7", "--check-shade-bat8", "--check-shade-ice8", "--check-shade-day6", "--check-shade-five", "--check-shade-wield5", "--check-shade-dog5", "--check-shade-lizard5", "--check-shade-door4", "--check-shade-goblin4", "--check-shade-return5", *RANK_THREE_ROUTES, "--check-shade-render5", *SHADE_SIX, *SHADE_POTIONS, *SHADE_MELEE):
-                        after_wight = FRESH_CASE in ("--check-shade-exit21", "--check-shade-idle21")
+                        after_wight = FRESH_CASE in ("--check-shade-passage21", "--check-shade-exit21", "--check-shade-idle21")
                         current = [55, 60, 60, 50] if after_wight else [60, 60, 60, 50]
                         assert cold_data[0x4dee:0x4df6] == bytes([60, 60, 60, 50] + current)
                         stats = (11, (7 if level == 15 else 9) if FRESH_CASE in SAVED_RESISTANCE else 5, 5)

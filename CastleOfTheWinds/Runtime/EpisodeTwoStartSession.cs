@@ -5466,10 +5466,10 @@ public sealed class EpisodeTwoStartSession
                 if (!CheckGeneratedActorSight(data, actor, now) && actor[1] == 5)
                     ItemStore.Put32(actor, 14, now);
             }
-            else if (stairArrival && Word(data, 0x96) is 19 or 21 or 24 or 25 or 26 && data[0x4fce] == 0 && due > now &&
+            else if (stairArrival && Word(data, 0x96) is 19 or 21 or 22 or 24 or 25 or 26 && data[0x4fce] == 0 && due > now &&
                      actor[1] is 22 or 23 && Word(actor, 10) == 15 && Word(actor, 24) == ushort.MaxValue)
                 continue;
-            else if ((stairArrival || Word(data, 0x96) == 24 && actor[1] == 5) && (data[0x4fce] == 0 || Word(data, 0x96) == 26 && data[0x4fce] == 1 && actor[1] == 118) && due >= now &&
+            else if ((stairArrival || Word(data, 0x96) is 21 or 24 && actor[1] == 5) && (data[0x4fce] == 0 || Word(data, 0x96) == 26 && data[0x4fce] == 1 && actor[1] == 118) && due >= now &&
                      (Word(data, 0x96), actor[1]) is (9, 0 or 22) or (19, 118 or 121) or (20, 22 or 23 or 118) or (21, 5 or 22 or 118) or (22, 0 or 5 or 23 or 118 or 121) or (23, 5 or 22 or 23 or 118) or (24, 5 or 22 or 23 or 118 or 121) or (25, 0 or 5 or 22 or 23 or 118 or 121) or (26, 0 or 5 or 22 or 23 or 118) or (27, 5 or 22) &&
                      (Word(actor, 10) is 14 or 0x10e || actor[1] is 5 or 118 or 121 && Word(actor, 10) == 15) && Word(actor, 24) == ushort.MaxValue)
                 ItemStore.Put32(actor, 14, now);
@@ -7231,7 +7231,7 @@ public sealed class EpisodeTwoStartSession
                Word(data, 0x96) == 10 && data[0x4fce] == 4 && actor[1] == 15) &&
                   (UsesRecoveredGeneratedActorHandler(actor) || Word(data, 0x96) == 10 && actor[1] == 0) &&
                   actor[24] == 0xff && actor[25] < Word(data, 0x0388) ||
-              Word(data, 0x96) is 11 or 12 or 16 or 18 or 20 && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < Word(data, 0x038a) ||
+              Word(data, 0x96) is 11 or 12 or 16 or 18 or 20 or 21 && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < Word(data, 0x038a) ||
               Word(data, 0x96) is >= 8 and <= 11 && data[0x4fce] == 0 && actor[1] == 83 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) is >= 5 and <= 11 && actor[1] is 20 or 30 or 94 or 105 && actor[24] == 0xff && actor[25] < 64 ||
               actor[1] == 113 && actor[24] == 0xff && actor[25] < 64)) return false;

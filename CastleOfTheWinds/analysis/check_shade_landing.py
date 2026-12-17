@@ -5,8 +5,32 @@ import hashlib
 import json
 from pathlib import Path
 
-from check_episode_two_staff_restart import check_native_floor
+from check_episode_two_staff_restart import check_native_floor, load_floor
 from check_public_save_restart import TEST_NOW, request, start_server, stop_server
+
+
+def check_passage_twenty_one():
+    saved = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-passage21.sav.gz").read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == "8573d3f319b9a057f7ce3687eb770938964ec4f19563c31d7fb3e876558bc279"
+    turns = check_native_floor(saved, "--check-shade-passage21")["turns"]
+    assert (turns[-1]["x"], turns[-1]["y"], turns[-1]["clock"]) == (9, 41, 60401)
+    stairs = replay_turns(saved, turns)
+    # CASTLE2 leaves the awake creature's future deadline intact on arrival.
+    arrival = dict(action=10, x=29, y=42, rng='703ad2df', health=25, mana=5,
+                   map='7be5800a8c5466b12c482138bcd6295ba5fce3ea6a744d9aa650e676b6f9ac29',
+                   experience=105, clock=60426, messages=[], attributes='3c3c3c32373c3c32', maximumHealth=25)
+    replay_turns(stairs, [arrival], clock='2026-12-17T18:27:32Z')
+
+    # Rendering only. Native RNG differences are tracked in INTEGRATION_STATUS.
+    for second, x, y in ((14, 8, 31), (45, 14, 51), (58, 51, 30)):
+        process, base = start_server(f'2026-12-17T18:27:{second:02d}Z')
+        try:
+            game, _ = load_floor(base, stairs)
+            state = request(base, game + '/move', {'action': 10})['state']
+            assert (state['level'], state['x'], state['y']) == (22, x, y)
+            assert request(base, game + '/scene')['operations']
+        finally:
+            stop_server(process)
 
 
 def check_exit_twenty_one():
@@ -2035,6 +2059,7 @@ if __name__ == '__main__':
     check_door_four()
     check_return_five()
     check_statue_seven()
+    check_passage_twenty_one()
     check_exit_twenty_one()
     check_wight_twenty()
     check_creeper_nineteen()
