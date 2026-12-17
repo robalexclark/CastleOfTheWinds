@@ -602,14 +602,22 @@ times. Firefox saves and reloads at (24,54) with 1/18 HP and 30 XP at tick
 31401 in a fresh process.
 
 The doorway route steps north from (24,47), searches once and attacks south
-12 times. A blocked Large Snake or Viper can clear the remembered row while
+14 times. A blocked Large Snake or Viper can clear the remembered row while
 retaining its column. Both try vertical detours first when following a remembered
-target. Compared with CASTLE2 from the upstairs save, all 22 subsequent turns
-agree on position, clock, health, XP, map and RNG through the fifth Large Snake
-kill (45 XP, tick 25301). The native probe stops at KERNEL import 51 during
-the later level-up. In Firefox two more attacks kill the Viper and unlock
-level 3. Choose Shield and reload in a fresh process at (24,46), tick 25401,
-14/25 HP and 50 XP.
+target. The fifth Large Snake dies at tick 25301. The last two attacks kill
+the Viper and unlock level 3. The native probe selects Shield through the
+original learn routine and resumes the kill. Run from `analysis` with
+`venv/bin/python -c 'from check_shade_landing import check_door_four; check_door_four()'`.
+All 24 turns from `fixtures/shade-door4.sav.gz` compare position, clock,
+health, mana, attributes, XP, messages, map and RNG against CASTLE2.
+
+Firefox learns Shield and reloads in a fresh process at (24,46), tick 25401,
+14/25 HP, 12/12 mana and 50 XP. Starting from the same Level 5 return save
+and ascending without reloading, the managed and Firefox saves match at
+15,204 bytes, SHA-256
+`e5262a3283145da5f7e4c8b3c5cd1f1a313cc9c24d4026464c33231809a2c0fd`.
+The native comparison starts from the intermediate Level 4 save and checks
+gameplay state. Reloading that intermediate save changes serialized handles.
 
 These are combat regressions, separate from campaign completion.
 

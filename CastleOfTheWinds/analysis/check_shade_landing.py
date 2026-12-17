@@ -9,6 +9,14 @@ from check_episode_two_staff_restart import check_native_floor
 from check_public_save_restart import TEST_NOW, request, start_server, stop_server
 
 
+def check_door_four():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-door4.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == 'e6c929e011813285f4658b19b571cd56488bd2866a5ffbd282843a9b5d280ff2'
+    turns = check_native_floor(saved, '--check-shade-door4')['turns']
+    assert len(turns) == 24 and turns[-1]['learn'] == 5
+    replay_turns(saved, turns)
+
+
 def check_fall_four():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-fall4.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == '37946abc02047a9a6a5f8e120731605ede06a28171f075e1dfee77fb0ef05029'
@@ -1457,12 +1465,18 @@ def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, scene_check
                 result = request(base, game + '/move', {'action': turn['action']})
             state = result['state']
             if state['levelUpChoices']:
-                assert state['levelUpChoices'][0] == {'index': 0, 'name': 'Heal Minor Wounds'}
+                if turn.get('learn') == 5 and state['characterLevel'] == 3:
+                    assert state['levelUpChoices'][0] == {'index': 1, 'name': 'Detect Objects'}
+                    assert {'index': 5, 'name': 'Shield'} in state['levelUpChoices']
+                else:
+                    assert state['levelUpChoices'][0] == {'index': 0, 'name': 'Heal Minor Wounds'}
                 learned = request(base, game + '/spells/learn', {'index': turn.get('learn', 0)})
                 state = learned['state']
                 result['message'] += '\n' + '\n'.join(learned['messages'])
             assert (state['x'], state['y']) == (turn['x'], turn['y'])
             assert (state['health'], state['clock']) == (turn['health'], turn['clock'])
+            if "experience" in turn:
+                assert state["experience"] == turn["experience"]
             if "storyPage" in turn:
                 assert state["story"]["page"] == turn["storyPage"]
             if "mana" in turn:
@@ -1801,6 +1815,7 @@ def check():
 
 
 if __name__ == '__main__':
+    check_door_four()
     check_fall_four()
     check_day_six()
     check_bear_seven()
