@@ -219,6 +219,10 @@ door ends at tick 79725 with −14 HP. With 21 searches the teleport
 lands at (49,4). The southward attack misses the Abyss Fiend and Surtur
 kills the character at tick 87925 with −3 HP. Regression checks cover
 the clock, HP, RNG and map digest for both deaths.
+At (46,41), 56 searches cross the year boundary and restore one mana.
+A fresh server reloaded the save at tick 108300 and continued east.
+With 55 searches and a walk instead, the year advances at (48,32).
+CASTLE2 and C# agree on both paths through the boundary.
 
 Packaged Firefox imports the prepared fixture and checks
 the House of Magic after a process restart. This fixture supplies no

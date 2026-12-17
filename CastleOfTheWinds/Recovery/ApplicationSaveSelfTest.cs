@@ -464,11 +464,22 @@ public static class ApplicationSaveSelfTest
             Walk("5555" + new string('3', 29));
             CheckImportedTurn(74700, 0x37a38166, "89ec427a22cb1fccbf426c2400766476c36b4336160d4cf8037b65c2b63d898b", health: 13);
             var blade = game;
-            void Teleport(int searches)
+            void SearchFromBlade(int searches)
             {
                 game = blade;
                 Restart(27, 46, 41);
                 for (int i = 0; i < searches; i++) game.Move(42);
+            }
+            SearchFromBlade(56);
+            CheckImportedTurn(108300, 0xd8225226, "8d53f6476042521bf9969685e872c54d7b8eb1d6fb3fa95e311933f75f2f7c4c", health: 17);
+            if (game.Snapshot().Mana != 1) throw new InvalidDataException("Level 27 year did not restore mana.");
+            Restart(27, 46, 41);
+            SearchFromBlade(55);
+            Walk("33221111188888");
+            CheckImportedTurn(108075, 0x4aac5b8a, "aba926f9d710a62e10f7f02f0b95d0dfef160f679e806bdc2950f685343bbd58", health: 17);
+            void Teleport(int searches)
+            {
+                SearchFromBlade(searches);
                 Walk("33");
                 if (searches == 5)
                     CheckImportedTurn(77775, 0x46e8a974, "aae31bd7291a9d5ca0aa2ff4b31d2367bf0fa7fd956c8586530485dcabd20354", health: 17);
