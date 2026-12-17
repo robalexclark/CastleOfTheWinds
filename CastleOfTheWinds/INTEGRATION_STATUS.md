@@ -789,6 +789,23 @@ port, including arrow, flame and gas traps and a fatal Berserker
 encounter. The native traces continue from the same Level 18 save.
 All nine prepared Firefox descents passed on the rebuilt package.
 
+The Level 22 Firefox save at (12,16) reaches the stairs at (25,12)
+on tick 60876. CASTLE2 leaves the prior target column on species 109
+after clearing the row. check_passage_twenty_two compares all 18 moves
+and 14 native descents with the first action after a C# restart.
+All 60 seconds at 2026-12-17T18:27 support descent, rendering, save,
+reload and a first action on Level 23. The rebuilt Linux package
+passed ten prepared Firefox routes, including --prepared-passage22
+at tick 60901 with 25 HP, 5 mana and 105 XP.
+
+Two earlier Firefox landings are preserved in check_firefox_landings.
+The only exit at (14,17) on Level 21 crosses a gas trap. The Horned
+Devil kills the player on the first north step from (34,52) on Level
+17. Both outcomes match CASTLE2 and were replayed in Firefox.
+Further movement from the Level 23 download at (5,9) remains open.
+After two searches reveal the door at (18,17), species 3 at (26,28)
+refuses its turn at tick 62901.
+
 These are gameplay regressions, separate from campaign completion.
 
 ## Episode II trained character on Levels 16 and 17
