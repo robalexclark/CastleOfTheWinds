@@ -629,19 +629,30 @@ def run(package, folder, saved=None):
                     assert colors > 1, 'Missing creature on the Level 5 floor'
                     print('PASS Level 5 Firefox terrain and creature reload')
                     return descend_from_fifth(browser)
-                assert visible_state(browser) == expected
-                if (expected['level'], expected['clock']) == ('Level 5', 'Clock 7576') and 'Heal Minor Wounds' in expected['spells']:
-                    for action in [42] * 6 + list(map(int, '676777777778888888887777778811')):
+                wraith = expected == 'wraith5'
+                if not wraith:
+                    assert visible_state(browser) == expected
+                if wraith or (expected['level'], expected['clock']) == ('Level 5', 'Clock 7576') and 'Heal Minor Wounds' in expected['spells']:
+                    steps = '676777777778888888887777778811' + ('1111' if wraith else '')
+                    for action in [42] * (9 if wraith else 6) + list(map(int, steps)):
                         before = visible_state(browser)['clock']
                         browser.click('css selector', f'[data-action="{action}"]')
                         wait_for(lambda: visible_state(browser)['clock'] != before and
                                  browser.script("return !document.querySelector('#new-character').disabled"), 'Berserker')
-                    state = visible_state(browser)
-                    assert (state['clock'], state['position']) == ('Clock 12001', 'Column 28, row 38'), state
-                    message = browser.script("return document.querySelector('#message').textContent")
-                    assert message.splitlines() == ['The Berserker parries your strike.',
-                        'The Berserker attacks you 2 times and hits you 1 time!', 'Killed by a Berserker'], message
-                    print('PASS Firefox Level 5 Berserker at month boundary')
+                        state = visible_state(browser)
+                        message = browser.script("return document.querySelector('#message').textContent")
+                        if state['clock'] == 'Clock 13826':
+                            assert 'You lose  Mana' in message and state['mana'] == 'Mana 8/9', state
+                        if state['clock'] == 'Clock 13876':
+                            assert 'You feel stupider!' in message and state['health'] == 'Health 7/18', state
+                    end = ('Clock 13926', 'Column 28, row 35') if wraith else ('Clock 12001', 'Column 28, row 38')
+                    assert (state['clock'], state['position']) == end, state
+                    assert message.splitlines() == ([
+                        'You miss the Pale Wraith by a league!',
+                        'The Berserker attacks you 2 times and hits you 2 times!', 'Killed by a Berserker'] if wraith else [
+                        'The Berserker parries your strike.',
+                        'The Berserker attacks you 2 times and hits you 1 time!', 'Killed by a Berserker']), message
+                    print('PASS Firefox Level 5 Berserker', end)
                     return
                 if (expected['level'], expected['clock']) == ('Level 5', 'Clock 7626') and 'Phase Door' in expected['spells']:
                     for i, (x, y) in enumerate([(56, 47), (57, 41), (55, 35)], 1):

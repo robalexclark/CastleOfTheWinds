@@ -540,6 +540,10 @@ The western route reaches (28,38) and attacks the Berserker twice.
 CASTLE2 and C# agree on 4 HP at tick 11951 and −5 HP at 12001. The
 fatal attack precedes monthly regeneration. Packaged Firefox 162
 replayed the route after restart and displayed the cause of death.
+With nine searches instead, the character reaches (28,35). The Pale
+Wraith drains mana at tick 13826 and intelligence at 13876. The first
+two attacks match CASTLE2 on HP, messages, RNG and map. Packaged
+Firefox replayed both effects and the fatal Berserker attack at 13926.
 
 ## Episode II trained character on Levels 16 and 17
 

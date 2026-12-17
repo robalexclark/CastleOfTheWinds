@@ -396,6 +396,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
              actor[1] == 126 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04000071"))) ||
          actor.Length == 42 && actor[18] == 2 &&
             (actor[1] == 2 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("0400004102450061")) ||
+             actor[1] == 80 && actor[34..] is [5, 0x12, 4, 0x11, 3, 0x1c, 2, 0x41] ||
              actor[1] == 14 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("0428003204000061")) ||
              actor[1] == 15 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("0428004204000071")) ||
              actor[1] == 74 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("0512020105120231")) ||
@@ -495,7 +496,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(stairOpponent && flags is 0x040f or 0x0487) &&
                 !(level == 3 && actor[1] == 2 && flags is 0x87 or 0x187) &&
                 !(level == 3 && actor[1] == 36 && flags == 0x87) &&
-                !(level == 3 && actor[1] == 80 && flags is 0x010e or 0x010f or 0x87 or 0x187) &&
+                !(level is 3 or 5 && actor[1] == 80 && flags is 0x010e or 0x010f or 0x87 or 0x187) &&
                 !(iceDevil && flags is 0x010f or 0x87 or 0x187) &&
                 !(levelFiveGiantScorpion && flags == 0x87) &&
                 !(freshTenTarget && actor[1] is 0 or 8 && flags == 0x0187) &&
