@@ -378,7 +378,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
             actor.Slice(34, 16).SequenceEqual(Convert.FromHexString("0228003202380061022c0081062a0041")));
 
     internal static bool SupportsLevelFiveCapturedMeleeRecords(ushort level, ReadOnlySpan<byte> actor) => level == 5 &&
-        (actor.Length == 38 && actor[18] == 1 &&
+        (IsGiantRedAnt(actor) || actor.Length == 38 && actor[18] == 1 &&
             (actor[1] == 3 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("06000061")) ||
              actor[1] == 19 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("06000041")) ||
              actor[1] == 8 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000031")) ||
@@ -519,6 +519,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(level == 5 && actor[1] == 8 && flags == 0x87) &&
                 !(level == 5 && data[0x4fce] == 0 && actor[1] is 4 or 31 && flags is 0x010f or 0x0187) &&
                 !(level == 5 && data[0x4fce] == 0 && actor[1] == 31 && flags == 0x87) &&
+                !(level == 5 && IsGiantRedAnt(actor) && flags is 0x010f or 0x0187) &&
                 !(levelFiveCapturedMeleeRecord && actor[1] == 93 && flags == 0x87) &&
                 !(levelNineCreature && flags is 0x010f or 0x040f or 0x050f) &&
                 !(levelElevenBullMan && flags == 0x0e) &&

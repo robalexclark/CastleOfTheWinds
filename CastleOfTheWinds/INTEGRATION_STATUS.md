@@ -545,6 +545,15 @@ Wraith drains mana at tick 13826 and intelligence at 13876. The first
 two attacks match CASTLE2 on HP, messages, RNG and map. Packaged
 Firefox replayed both effects and the fatal Berserker attack at 13926.
 
+On the southern route, three searches before leaving the Huge Lizard
+room lead to a Giant Red Ant kill at (29,53), tick 10426. CASTLE2 and
+C# agree on 11 HP, 20 XP, map and RNG. Packaged Firefox 162 downloaded
+11,507 bytes with SHA-256
+`703c84abb4bd25fc9d37eae8618568973878e46f4517eda1cb2cf65b8d93e05f`.
+A fresh process and CASTLE2 loaded the save and stepped north to (29,52)
+at tick 10451. With six searches, the ant kills the character at tick
+12351. Firefox also replayed this branch.
+
 ## Episode II trained character on Levels 16 and 17
 
 Level 16 attacks against the Dust Elemental and Tunnel Wight now resolve.

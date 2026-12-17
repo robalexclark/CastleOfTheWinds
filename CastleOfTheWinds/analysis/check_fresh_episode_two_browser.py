@@ -629,6 +629,24 @@ def run(package, folder, saved=None):
                     assert colors > 1, 'Missing creature on the Level 5 floor'
                     print('PASS Level 5 Firefox terrain and creature reload')
                     return descend_from_fifth(browser)
+                if expected in ('ant5', 'ant5-death'):
+                    lethal = expected == 'ant5-death'
+                    steps = '67677777777444477777777777777787777555' + ('1111' if lethal else '')
+                    for action in [42] * (6 if lethal else 3) + list(map(int, steps)):
+                        before = visible_state(browser)['clock']
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: visible_state(browser)['clock'] != before and
+                                 browser.script("return !document.querySelector('#new-character').disabled"), 'Giant Red Ant')
+                    state = visible_state(browser)
+                    message = browser.script("return document.querySelector('#message').textContent")
+                    if lethal:
+                        assert state['clock'] == 'Clock 12351' and message.endswith('Killed by a Giant Red Ant'), message
+                        return
+                    assert (state['clock'], state['position'], state['health'], state['progress']) == (
+                        'Clock 10426', 'Column 29, row 53', 'Health 11/18', 'Character level 2 · 20 XP'), state
+                    assert message.splitlines() == ['You hit the Giant Red Ant!', 'The Giant Red Ant is dead!'], message
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), state
                 wraith = expected == 'wraith5'
                 if not wraith:
                     assert visible_state(browser) == expected
