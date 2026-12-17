@@ -629,19 +629,24 @@ def run(package, folder, saved=None):
                     assert colors > 1, 'Missing creature on the Level 5 floor'
                     print('PASS Level 5 Firefox terrain and creature reload')
                     return descend_from_fifth(browser)
-                if expected == 'goblin4':
+                if expected in ('goblin4', 'return5'):
                     spells = {'H': 'Shield', 'P': 'Heal Minor Wounds'}
-                    for action in 'HP5555555P55P55P55P511P1111P111':
+                    actions = 'HP5555555P55P55P55P511P1111P111' if expected == 'goblin4' else [*'PP11111118111', 10]
+                    for action in actions:
                         before = visible_state(browser)['clock']
                         selector = (f'[aria-label="Cast {spells[action]}"]' if action in spells
                                     else f'[data-action="{action}"]')
                         browser.click('css selector', selector)
                         wait_for(lambda: visible_state(browser)['clock'] != before and
-                                 browser.script("return !document.querySelector('#save-character').disabled"), 'Goblin Fighter')
+                                 browser.script("return !document.querySelector('#save-character').disabled"), expected)
                     state = visible_state(browser)
-                    assert (state['clock'], state['health'], state['mana'], state['position'], state['progress']) == (
-                        'Clock 26726', 'Health 11/25', 'Mana 4/12', 'Column 24, row 53', 'Character level 3 · 72 XP'), state
-                    assert browser.script("return document.querySelector('#message').textContent").endswith('The Goblin Fighter is dead!')
+                    if expected == 'return5':
+                        assert (state['level'], state['clock'], state['health'], state['mana'], state['position']) == (
+                            'Level 5', 'Clock 27126', 'Health 24/25', 'Mana 2/12', 'Column 9, row 57'), state
+                    else:
+                        assert (state['clock'], state['health'], state['mana'], state['position'], state['progress']) == (
+                            'Clock 26726', 'Health 11/25', 'Mana 4/12', 'Column 24, row 53', 'Character level 3 · 72 XP'), state
+                        assert browser.script("return document.querySelector('#message').textContent").endswith('The Goblin Fighter is dead!')
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
                 if expected in ('snake4', 'viper4', 'wolf4', 'south4', 'door4', 'ant5', 'ant5-death'):
@@ -754,6 +759,10 @@ def run(package, folder, saved=None):
                     print('PASS Firefox Level 5 return after restart')
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
+                if not wraith and (expected['level'], expected['clock']) == ('Level 5', 'Clock 27126'):
+                    assert expected['progress'] == 'Character level 3 · 72 XP'
+                    print('PASS Firefox poisoned return and restart', expected)
+                    return
                 if not wraith and (expected['level'], expected['clock']) == ('Level 5', 'Clock 22601'):
                     browser.click('css selector', '[data-action="9"]')
                     wait_for(lambda: visible_state(browser)['clock'] == 'Clock 22626', 'Revisit cached Level 4')
@@ -1066,6 +1075,8 @@ if __name__ == '__main__':
             if case == 'door4':
                 cleared = run(package, output / 'goblin4', (saved[0], 'goblin4'))
                 run(package, output / 'goblin4-restart', cleared)
+                returned = run(package, output / 'return5', (cleared[0], 'return5'))
+                run(package, output / 'return5-restart', returned)
         sys.exit(0)
     if sys.argv[3:4] == ["--prepared-rungnir"]:
         run(package, output / 'speech', (Path(sys.argv[4]).resolve(strict=True), 'rungnir'))

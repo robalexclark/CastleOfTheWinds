@@ -627,6 +627,14 @@ tick 26726 with 11/25 HP, 4/12 mana and 72 XP. The 15,100-byte Firefox save
 matches the managed replay from the same level 3 save, SHA-256
 `166ba4de1862b04efe76af8db1540655b8006f6433a1f3d9693ef6afc9ced230`.
 
+After the Goblin Fighter restart, two heals restore full health. With Shield
+and Viper poison active, moving north over the day boundary changes health
+from 25 to 24 at tick 27001. The managed replay checks 13 more turns against
+CASTLE2 through the stairs at (23,42), tick 27101. Firefox descends to the
+cached Level 5 and reloads at (9,57), tick 27126 with 24/25 HP, 2/12 mana
+and 72 XP. The 15,098-byte save has SHA-256
+`d2914319243555e4cb27a8e324c84edb48ce685c21b315e69e615b61fac140a9`.
+
 These are combat regressions, separate from campaign completion.
 
 ## Episode II trained character on Levels 16 and 17

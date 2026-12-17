@@ -16,8 +16,11 @@ def check_door_four():
     assert len(turns) == 24 and turns[-1]['learn'] == 5
     promoted = replay_turns(saved, turns)
     fight = check_native_floor(promoted, '--check-shade-goblin4')['turns']
-    assert fight[-1]['experience'] == 72 and fight[-1]['messages'][-1] == 'The Goblin Fighter is dead!'
-    replay_turns(promoted, fight)
+    assert fight[30]['experience'] == 72 and fight[30]['messages'][-1] == 'The Goblin Fighter is dead!'
+    cleared = replay_turns(promoted, fight[:31])
+    assert [(turn['clock'], turn['health']) for turn in fight[38:40]] == [(26976, 25), (27001, 24)]
+    assert (fight[-1]['x'], fight[-1]['y'], fight[-1]['clock']) == (23, 42, 27101)
+    replay_turns(cleared, fight[31:])
 
 
 def check_fall_four():
