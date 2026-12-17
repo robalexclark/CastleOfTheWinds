@@ -15,7 +15,10 @@ def check_corridor_twenty_five():
     turns = check_native_floor(saved, "--check-shade-corridor25")["turns"]
     assert turns[10]["attributes"] == "3c3c3c32372e3c32"
     assert turns[10]["clock"] == 61601
-    assert (turns[-1]["x"], turns[-1]["y"]) == (31, 38)
+    assert turns[30]["messages"] == ["You find a secret door!"]
+    assert turns[50]["clock"] - turns[49]["clock"] == 625
+    assert turns[56]["messages"] == ["You are hit by a scything blade!"]
+    assert tuple(turns[-1][k] for k in ("x", "y", "health", "clock")) == (19, 11, 7, 64276)
     replay_turns(saved, turns)
 
 

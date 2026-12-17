@@ -855,9 +855,13 @@ resaves identical bytes. At second 25 moving north reaches (13,41)
 at tick 61351 with RNG bytes 2971765d.
 
 The next Firefox Level 25 download starts at (18,55). The corridor25
-comparison covers 29 turns to (31,38), including the distant species 21
+comparison covers 70 actions to (19,11), including the distant species 21
 turn on the second east step and the hidden glyph at tick 61601.
 Intelligence drops from 60 to 46 on the first northeast step.
+Search at (31,37) reveals the west door. The full CASTLE2 dispatcher
+consumes 600 ticks of sleep after the gas trap. The scything blade
+leaves 7 HP. Packaged Firefox --prepared-corridor25 descended and
+reloaded Level 26 at tick 64301 with 7 HP, 4 mana and 105 XP.
 
 These are gameplay regressions, separate from campaign completion.
 

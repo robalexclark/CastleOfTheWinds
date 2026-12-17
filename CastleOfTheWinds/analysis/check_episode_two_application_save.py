@@ -117,7 +117,7 @@ WIGHT_TWENTY = {
 RANK_THREE_ROUTES = STATUE_SEVEN | WOLF_NINE | GIANT_TWELVE | CREEPER_NINETEEN | WIGHT_TWENTY | {
     "--check-shade-idle21": (1,),
     "--check-shade-interrupt24": (5, 5, 5, 5, 4, 3, 42, 42),
-    "--check-shade-corridor25": tuple(map(int, "33333333332222223321888888111")),
+    "--check-shade-corridor25": tuple(map(int, "333333333322222233218888881111")) + (42,) + (7,) * 13 + (1,) * 22 + (2, 1, 1, 1),
     "--check-shade-passage24": (5, 6, 0, 5, 6, 6, 6, 6, 6, 7),
     "--check-shade-red24": (5, 6, 6, 6, 6),
     "--check-shade-dragon24": (0, 8) + (7,) * 13 + (0, 0, 0, 8) + (1,) * 8,
@@ -2399,7 +2399,7 @@ run_code = '''        if C2_WRITER_PROBE:
                         for action in actions:
                             namespace["status_calls"].clear()
                             # Dispatch the full stairs route so CASTLE2 consumes the sleep trap wait.
-                            entry = (10, 0x1538) if summon_staff or create_scroll or FRESH_CASE in SHADE_POTIONS else (4, 0x4a4) if action == 42 or FRESH_CASE in ("--check-shade-stairs17", "--check-shade-trained26-up") else (5, 0)
+                            entry = (10, 0x1538) if summon_staff or create_scroll or FRESH_CASE in SHADE_POTIONS else (4, 0x4a4) if action == 42 or FRESH_CASE in ("--check-shade-corridor25", "--check-shade-stairs17", "--check-shade-trained26-up") else (5, 0)
                             if cold_scroll:
                                 entry = (10, 0x1538) if action == 15 else (4, 0x4a4)
                                 if action == 41:
