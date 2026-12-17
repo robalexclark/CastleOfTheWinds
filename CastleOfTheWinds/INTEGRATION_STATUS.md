@@ -565,6 +565,22 @@ Packaged Firefox 162 downloaded 11,469 bytes with SHA-256
 After restart, Firefox and CASTLE2 both reached 18 HP at tick 21301
 with fourteen searches.
 
+## Episode II western stairs from Level 5
+
+After the Bandit recovery, Search at (21,59) reveals the western door.
+Up at (9,57) now caches Level 5 before generating Level 4. Previously
+the new floor inherited the departing actors. At 1993-08-07 14:22 UTC
+seconds 00 and 09, CASTLE2 and C# agree on the landing map and RNG at
+tick 22576. At 00 an awake bat keeps its future deadline of 22584.
+All 60 seconds passed HTTP scene and save reload checks in both directions.
+Adjacent floors need no trapdoor record. Skipped floors still require one.
+
+Packaged Firefox 162 restarted on Level 4, returned to Level 5 at tick
+22601 and downloaded 15,448 bytes with SHA-256
+`51d8f7689413d24e39487c59985b7ad958e6898190e009b4b8ad73ec61ef4ab1`.
+After another restart Firefox revisited Level 4. CASTLE2 and C# loaded
+that download and agreed on (23,42), 30 XP, 18 HP, tick 22626, map and RNG.
+
 ## Episode II trained character on Levels 16 and 17
 
 Level 16 attacks against the Dust Elemental and Tunnel Wight now resolve.

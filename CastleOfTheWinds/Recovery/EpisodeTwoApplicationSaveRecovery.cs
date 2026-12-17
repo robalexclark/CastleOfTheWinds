@@ -142,7 +142,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
             for (int level = first; level <= 27; level++)
             {
                 if (level != activeLevel && !HasCache(level)) continue;
-                if (first == 4 && previous == first || level > previous + 1)
+                if (level > previous + 1)
                 {
                     // Only a triggered random trapdoor can skip one or two unvisited floors.
                     if (previous < first || previous is >= 5 and < 12 || level > previous + 3) return false;

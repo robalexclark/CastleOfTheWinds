@@ -669,7 +669,30 @@ def run(package, folder, saved=None):
                         wait_for(lambda: visible_state(browser)['clock'] == f'Clock {12901 + 600 * day}' and
                                  browser.script("return !document.querySelector('#save-character').disabled"), 'Recover after Bandit')
                     assert visible_state(browser)['health'] == 'Health 18/18'
-                    print('PASS Firefox Bandit recovery after restart')
+                    for action in [7] * 11 + [42] + [7] * 12 + [1, 1, 9]:
+                        before = visible_state(browser)['clock']
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: visible_state(browser)['clock'] != before and
+                                 browser.script("return !document.querySelector('#save-character').disabled"), 'West stairs')
+                    state = visible_state(browser)
+                    assert (state['level'], state['clock'], state['progress']) == (
+                        'Level 4', 'Clock 22576', 'Character level 2 · 30 XP'), state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), state
+                if not wraith and (expected['level'], expected['clock']) == ('Level 4', 'Clock 22576'):
+                    browser.click('css selector', '[data-action="10"]')
+                    wait_for(lambda: visible_state(browser)['clock'] == 'Clock 22601' and
+                             browser.script("return !document.querySelector('#save-character').disabled"), 'Return to Level 5')
+                    state = visible_state(browser)
+                    assert (state['level'], state['position'], state['progress']) == (
+                        'Level 5', 'Column 9, row 57', 'Character level 2 · 30 XP'), state
+                    print('PASS Firefox Level 5 return after restart')
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), state
+                if not wraith and (expected['level'], expected['clock']) == ('Level 5', 'Clock 22601'):
+                    browser.click('css selector', '[data-action="9"]')
+                    wait_for(lambda: visible_state(browser)['clock'] == 'Clock 22626', 'Revisit cached Level 4')
+                    assert visible_state(browser)['level'] == 'Level 4'
                     return
                 if wraith or (expected['level'], expected['clock']) == ('Level 5', 'Clock 7576') and 'Heal Minor Wounds' in expected['spells']:
                     steps = '676777777778888888887777778811' + ('1111' if wraith else '')

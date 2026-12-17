@@ -5105,8 +5105,9 @@ public sealed class EpisodeTwoStartSession
         bool separateFloors = stairTransition && data[0x4fce] == 0 &&
             (currentLevel is >= 4 and <= 10 && destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 &&
              generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + (currentLevel + 1) * 36)) ||
-             currentLevel is 11 or 12 && destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 ||
+             currentLevel is 5 or 11 or 12 && destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 ||
              (currentLevel is 5 or 7 or 8 or >= 12 and <= 26 ||
+              currentLevel == 4 && generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 5 * 36)) ||
               currentLevel == 6 && (generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 4 * 36)) ||
                                     generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 5 * 36))) ||
               currentLevel is >= 9 and <= 11 && (generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 7 * 36)) ||
@@ -5456,7 +5457,7 @@ public sealed class EpisodeTwoStartSession
             else if ((stairArrival && Word(data, 0x96) is 7 or 9 || Word(data, 0x96) == 8 && actor[1] == 22) && data[0x4fce] == 0 &&
                      actor[1] is 22 or 96 && (actor[10] & 1) != 0 && due > now)
                 continue;
-            else if (Word(data, 0x96) is 5 or 6 && data[0x4fce] == 0 && actor[1] == 96 && due >= now && (actor[10] & 1) != 0)
+            else if ((Word(data, 0x96) is 5 or 6 || stairArrival && Word(data, 0x96) == 4) && data[0x4fce] == 0 && actor[1] == 96 && due >= now && (actor[10] & 1) != 0)
                 continue;
             else if (stairArrival && Word(data, 0x96) is 24 or 25 or 26 && data[0x4fce] == 0 && due > now &&
                      actor[1] is 22 or 23 && Word(actor, 10) == 15 && Word(actor, 24) == ushort.MaxValue)
