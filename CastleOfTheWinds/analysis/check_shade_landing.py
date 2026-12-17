@@ -9,6 +9,19 @@ from check_episode_two_staff_restart import check_native_floor
 from check_public_save_restart import TEST_NOW, request, start_server, stop_server
 
 
+def check_statue_seven():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-statue7.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == '1e392066095fa50bafd17fe44047f479d42a59d59ec35368d0c142adae394474'
+    for suffix in ('-death', '-shield', ''):
+        turns = check_native_floor(saved, '--check-shade-statue7' + suffix)['turns']
+        if suffix:
+            assert turns[-1]['health'] == 0
+        else:
+            assert turns[-1]['messages'][-1] == 'The Animated Wooden Statue is dead!'
+            assert (turns[-1]['experience'], turns[-1]['health']) == (89, 20)
+        replay_turns(saved, turns)
+
+
 def check_return_five():
     fixtures = Path(__file__).with_name('fixtures')
     saved = gzip.decompress((fixtures / 'shade-return5.sav.gz').read_bytes())
@@ -1843,6 +1856,7 @@ def check():
 if __name__ == '__main__':
     check_door_four()
     check_return_five()
+    check_statue_seven()
     check_fall_four()
     check_day_six()
     check_bear_seven()

@@ -647,6 +647,19 @@ and unmirrored actor icon 359 at (13,39) on terrain 30 with flags 44. The
 regression compares all 88 ordered drawing operations after reload. The
 Firefox check opens this recorded save as well as its newly generated one.
 
+The Level 6 landing at (16,11) leads east through (42,11) to the down stairs
+at (43,12). Firefox reloaded Level 7 at (57,10), tick 36551. From there,
+`check_statue_seven` compares three CASTLE2 routes on the recorded save.
+The Animated Wooden Statue blocks northwest movement at (53,13). Attacking
+directly or casting Shield after two searches ends in death. Eight searches
+and healing during combat lead to 89 XP and 20/25 HP at tick 42401.
+
+Run `check_fresh_episode_two_browser.py PACKAGE OUTPUT --prepared-statue7 SAVE`
+with the decompressed `fixtures/shade-statue7.sav.gz`. The browser follows the
+winning fight through the corridor and descends at (21,30). The recorded
+Level 8 save reloaded at (53,34), tick 43301 with 22/25 HP and 2/12 mana.
+The landing position varies with the live clock.
+
 These are gameplay regressions, separate from campaign completion.
 
 ## Episode II trained character on Levels 16 and 17

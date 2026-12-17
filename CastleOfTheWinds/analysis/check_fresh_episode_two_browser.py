@@ -636,6 +636,27 @@ def run(package, folder, saved=None):
                         return new Set(new Uint32Array(ctx.getImageData(416,1248,32,32).data.buffer)).size > 1''')
                     print('PASS Firefox Level 6 terrain 30')
                     return
+                if expected == 'statue7':
+                    actions = [6, 5, 5, 5] + [42] * 8 + list('77888PPPP8PPP88PP8P8')
+                    actions += [8, 8] + [7] * 14 + [6] * 16 + [5] * 3 + [10]
+                    for step, action in enumerate(actions, 1):
+                        before = visible_state(browser)['clock']
+                        selector = ('[aria-label="Cast Heal Minor Wounds"]' if action == 'P'
+                                    else f'[data-action="{action}"]')
+                        browser.click('css selector', selector)
+                        wait_for(lambda: visible_state(browser)['clock'] != before and
+                                 browser.script("return !document.querySelector('#save-character').disabled"), f'Statue route {step}')
+                        if step == 32:
+                            state = visible_state(browser)
+                            assert (state['progress'], state['health'], state['clock']) == (
+                                'Character level 3 · 89 XP', 'Health 20/25', 'Clock 42401'), state
+                            assert browser.script("return document.querySelector('#message').textContent").endswith(
+                                'The Animated Wooden Statue is dead!')
+                    state = visible_state(browser)
+                    assert (state['level'], state['clock'], state['health'], state['mana']) == (
+                        'Level 8', 'Clock 43301', 'Health 22/25', 'Mana 2/12'), state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), state
                 if expected == 'six72':
                     actions = ([42] * 11 + ['acid'] * 5 + [5, 5] + [3] * 27 + [1] + [3] * 13 +
                                [1] * 5 + [7] * 15 + [8] + [7] * 6 + [5] * 3 + [10])
@@ -1087,6 +1108,10 @@ if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir()
+    if sys.argv[3:4] == ["--prepared-statue7"]:
+        saved = run(package, output / 'statue7', (Path(sys.argv[4]).resolve(strict=True), 'statue7'))
+        run(package, output / 'restart', saved)
+        sys.exit(0)
     if sys.argv[3:4] == ["--prepared-snakes4"]:
         prepared = Path(sys.argv[4]).resolve(strict=True)
         for case in ('snake4', 'viper4', 'wolf4'):
