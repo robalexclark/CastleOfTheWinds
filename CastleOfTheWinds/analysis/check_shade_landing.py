@@ -165,7 +165,15 @@ def check_passage_eighteen():
     assert passage[18]['messages'] == ['You find a secret door!']
     last = passage[-1]
     assert (last['x'], last['y'], last['health'], last['clock']) == (28, 25, 14, 54001)
-    replay_turns(saved, passage)
+    stairs = replay_turns(saved, passage)
+    # CASTLE2 descent and first action, including the failed Firefox landing at second 4.
+    cases = json.loads(Path(__file__).with_name('fixtures').joinpath('shade-passage18-arrivals.json').read_text())
+    assert set(map(int, cases)) == {0, 2, 4, 5, 6, 12, 24, 29, 36, 40, 49, 56}
+    for second, (arrival, move) in cases.items():
+        clock = f'2026-12-17T19:44:{int(second):02d}Z'
+        assert arrival['action'] == 10 and arrival['nativeLevel'] == 19
+        landing = replay_turns(stairs, [arrival], clock=clock)
+        replay_turns(landing, [move], clock=clock)
 
 
 def check_berserker_sixteen():

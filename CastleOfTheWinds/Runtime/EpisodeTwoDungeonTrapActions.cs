@@ -103,6 +103,7 @@ internal static class EpisodeTwoDungeonTrapActions
             level == 20 && data[0x4fce] == 1 && kind == 14 ||
             level == 7 && data[0x4fce] == 0 && kind is 14 or 15 ||
             level == 9 && data[0x4fce] == 0 && kind is 4 or 10 or 15 ||
+            level == 19 && data[0x4fce] == 0 && kind is 2 or 8 or 13 ||
             level == 19 && data[0x4fce] is 0 or 1 && kind == 6 ||
             level == 17 && data[0x4fce] == 1 && kind is 10 or 18 ||
             (level, data[0x4fce]) is (17, 0) or (25, 1) && kind == 12 ||
@@ -147,7 +148,7 @@ internal static class EpisodeTwoDungeonTrapActions
             ((trap[4] & 0x7f) == 17 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is not (>= 3 and <= 5 or 8) &&
                 !(data[0x4fce] == 1 && ItemStore.Word(data, 0x96) == 22)) ||
             ((trap[4] & 0x7f) == 13 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is not (>= 3 and <= 5 or 13) &&
-                !(data[0x4fce] == 0 && ItemStore.Word(data, 0x96) == 22) &&
+                !(data[0x4fce] == 0 && ItemStore.Word(data, 0x96) is 19 or 22) &&
                 !(allowCapturedLevelSixPoisonGas && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) == 6)) ||
             !handles.TryGetValue(index, out ushort handle))
             throw new NotSupportedException("C2 generated-floor trap state changed before dispatch.");

@@ -780,6 +780,15 @@ reloaded with 25 HP, 5 mana and 105 XP at tick 60426. In the same run
 --prepared-passage18 failed on Level 19 arrival with species 5 at
 (36,22), flags 000e, due d312, world d30a and RNG 8fff7373.
 
+The Level 19 failure above was reproduced at 2026-12-17T19:44:04Z.
+CASTLE2 synchronizes the inactive creature to tick 54026 on arrival.
+All 60 seconds of that minute now support descent, rendering, save,
+reload and a first action. check_passage_eighteen compares twelve
+CASTLE2 descents and first actions against the saved and restarted
+port, including arrow, flame and gas traps and a fatal Berserker
+encounter. The native traces continue from the same Level 18 save.
+All nine prepared Firefox descents passed on the rebuilt package.
+
 These are gameplay regressions, separate from campaign completion.
 
 ## Episode II trained character on Levels 16 and 17

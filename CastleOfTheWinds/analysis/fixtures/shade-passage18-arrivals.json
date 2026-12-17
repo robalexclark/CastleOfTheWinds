@@ -1,0 +1,405 @@
+{
+  "0": [
+    {
+      "action": 10,
+      "x": 39,
+      "y": 32,
+      "nativeLevel": 19,
+      "clock": 54026,
+      "health": 14,
+      "messages": [],
+      "rng": "33c29439",
+      "map": "48dd49ad4bfcccc0f8133232beb6e79a53f0374df946a7daaf811f1b0803378d",
+      "experience": 89,
+      "mana": 3,
+      "attributes": "3c3c3c323c3c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 2,
+      "x": 40,
+      "y": 31,
+      "nativeLevel": 19,
+      "clock": 54051,
+      "health": 14,
+      "messages": [],
+      "rng": "71996635",
+      "map": "f68b34927634281cd98a0bb6cfedd13110f54b4008e23cdd898393b951c85fb6",
+      "experience": 89,
+      "mana": 3,
+      "attributes": "3c3c3c323c3c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "2": [
+    {
+      "action": 10,
+      "x": 19,
+      "y": 28,
+      "nativeLevel": 19,
+      "clock": 54026,
+      "health": 14,
+      "messages": [],
+      "rng": "615d7901",
+      "map": "07cc1aa0770c7bb72d34c362e80031ba4c0134fa196ac7d3ce77242f24d261de",
+      "experience": 89,
+      "mana": 3,
+      "attributes": "3c3c3c323c3c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 1,
+      "x": 19,
+      "y": 27,
+      "nativeLevel": 19,
+      "clock": 54051,
+      "health": 14,
+      "messages": [],
+      "rng": "3839e521",
+      "map": "9f07556d76f0ba63351456a169be3070ebd7cc5f58d516aa8fd075360a357558",
+      "experience": 89,
+      "mana": 3,
+      "attributes": "3c3c3c323c3c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "4": [
+    {
+      "action": 10,
+      "x": 55,
+      "y": 45,
+      "nativeLevel": 19,
+      "clock": 54026,
+      "health": 14,
+      "messages": [],
+      "rng": "7373ff8f",
+      "map": "dcf0db68c3378f187ba3448f15b47ffd1e90400b4d48534f73fdaf9e0e0e03a3",
+      "experience": 89,
+      "mana": 3,
+      "attributes": "3c3c3c323c3c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 3,
+      "x": 56,
+      "y": 45,
+      "nativeLevel": 19,
+      "clock": 54051,
+      "health": 14,
+      "messages": [],
+      "rng": "398da912",
+      "map": "8567614f289a8b60b5cdc0d5c98e6584c754f4091d7daed2942855e7f1b1fd2d",
+      "experience": 89,
+      "mana": 3,
+      "attributes": "3c3c3c323c3c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "5": [
+    {
+      "action": 10,
+      "x": 5,
+      "y": 62,
+      "nativeLevel": 19,
+      "clock": 54026,
+      "health": 14,
+      "messages": [],
+      "rng": "42b15cfe",
+      "map": "b5f50ce3d0c3bae685d76ca1a73f015bff80f4020eb7a801415cb9a601da0ef9",
+      "experience": 89,
+      "mana": 3,
+      "attributes": "3c3c3c323c3c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 1,
+      "x": 5,
+      "y": 61,
+      "nativeLevel": 19,
+      "clock": 54051,
+      "health": 1,
+      "messages": [
+        "The Ancient Blue Dragon lashes you!",
+        "The Ancient Blue Dragon tramples you!"
+      ],
+      "rng": "350ef217",
+      "map": "bb145fb1656c484ea81a9c6ece5be15809f1ec52e54f28c4f0d9d55d7e15a54f",
+      "experience": 89,
+      "mana": 3,
+      "attributes": "3c3c3c323c3c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "6": [
+    {
+      "action": 10,
+      "x": 2,
+      "y": 59,
+      "nativeLevel": 19,
+      "clock": 54026,
+      "health": 14,
+      "messages": [],
+      "rng": "37da562b",
+      "map": "9d222871de04e3a188b0305966fcd40f753f87ac443b996858f513b7095ce4bb",
+      "experience": 89,
+      "mana": 3,
+      "attributes": "3c3c3c323c3c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 1,
+      "x": 2,
+      "y": 58,
+      "nativeLevel": 19,
+      "clock": 54051,
+      "health": 14,
+      "messages": [],
+      "rng": "9d5a6700",
+      "map": "f8c04106e448f3fb00369c4a64a6b118b05c21606787e0be31a0356aa43e89aa",
+      "experience": 89,
+      "mana": 3,
+      "attributes": "3c3c3c323c3c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "12": [
+    {
+      "action": 10,
+      "x": 6,
+      "y": 49,
+      "nativeLevel": 19,
+      "clock": 54026,
+      "health": 14,
+      "messages": [],
+      "rng": "d0c68093",
+      "map": "93acb783312f0d0352e8e5945ca34084fa49e016e0c3d72a71b1a878421ecd27",
+      "experience": 89,
+      "mana": 3,
+      "attributes": "3c3c3c323c3c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 3,
+      "x": 7,
+      "y": 49,
+      "nativeLevel": 19,
+      "clock": 54051,
+      "health": 14,
+      "messages": [],
+      "rng": "ca792dad",
+      "map": "82769787ed4505e4841d7e58dbcdc664431c0cabbf688c0df3567c4daf96ac99",
+      "experience": 89,
+      "mana": 3,
+      "attributes": "3c3c3c323c3c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "24": [
+    {
+      "action": 10,
+      "x": 21,
+      "y": 21,
+      "nativeLevel": 19,
+      "clock": 54026,
+      "health": 14,
+      "messages": [],
+      "rng": "0ab5fab7",
+      "map": "1dd5c53450a529559f3ddde8089284207db72ec39cee56b01bb49dde768992e0",
+      "experience": 89,
+      "mana": 3,
+      "attributes": "3c3c3c323c3c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 4,
+      "x": 22,
+      "y": 22,
+      "nativeLevel": 19,
+      "clock": 54051,
+      "health": 6,
+      "messages": [
+        "You are engulfed in flames!"
+      ],
+      "rng": "76f61599",
+      "map": "328872dc3823ead5d670728005f2c3a0e8644afb5989a4539af984aa3083fd4a",
+      "experience": 89,
+      "mana": 3,
+      "attributes": "3c3c3c323c3c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "29": [
+    {
+      "action": 10,
+      "x": 31,
+      "y": 58,
+      "nativeLevel": 19,
+      "clock": 54026,
+      "health": 14,
+      "messages": [],
+      "rng": "f41d8f0f",
+      "map": "213b1e21288d10856b117170bd591293e46dd74366041bbac019214cea4688ff",
+      "experience": 89,
+      "mana": 3,
+      "attributes": "3c3c3c323c3c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 3,
+      "x": 32,
+      "y": 58,
+      "nativeLevel": 19,
+      "clock": 54051,
+      "health": 11,
+      "messages": [
+        "You are hit by an arrow!"
+      ],
+      "rng": "796b5243",
+      "map": "504d59c57df593badcc4bcad75e13ceaf157de98d86e4b5f8e9f3f18c9b18b1c",
+      "experience": 89,
+      "mana": 3,
+      "attributes": "3c3c3c323c3c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "36": [
+    {
+      "action": 10,
+      "x": 48,
+      "y": 61,
+      "nativeLevel": 19,
+      "clock": 54026,
+      "health": 14,
+      "messages": [],
+      "rng": "5a10ce31",
+      "map": "a9328f7cf4c2d1f70221dde51e82abc10b8ec94b3b225b9a19ecc31a68b6c274",
+      "experience": 89,
+      "mana": 3,
+      "attributes": "3c3c3c323c3c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 1,
+      "x": 48,
+      "y": 60,
+      "nativeLevel": 19,
+      "clock": 54051,
+      "health": 14,
+      "messages": [
+        "A cloud of gas surrounds you!"
+      ],
+      "rng": "d90ce247",
+      "map": "7292dddc65d5754b8c7b3d355003537572e3d840776db17c0950df05b8b447d9",
+      "experience": 89,
+      "mana": 3,
+      "attributes": "3c3c3c323c3c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "40": [
+    {
+      "action": 10,
+      "x": 5,
+      "y": 31,
+      "nativeLevel": 19,
+      "clock": 54026,
+      "health": 14,
+      "messages": [],
+      "rng": "84dadfde",
+      "map": "cd915251d177bb0f3e91e4c60e2e1a6b9a217fe591e6e7b3b618fd7cb4e2bab8",
+      "experience": 89,
+      "mana": 3,
+      "attributes": "3c3c3c323c3c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 1,
+      "x": 5,
+      "y": 31,
+      "nativeLevel": 19,
+      "clock": 54076,
+      "health": 7,
+      "messages": [
+        "You missed the Horned Devil!",
+        "The Horned Devil burns you!"
+      ],
+      "rng": "8ab91617",
+      "map": "d590381d80f2255300d7313cea18899f01aaa6e468a6fd8df4fdcbc174c4b87e",
+      "experience": 89,
+      "mana": 3,
+      "attributes": "3c3c3c323c3c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "49": [
+    {
+      "action": 10,
+      "x": 52,
+      "y": 48,
+      "nativeLevel": 19,
+      "clock": 54026,
+      "health": 14,
+      "messages": [],
+      "rng": "d5e73fee",
+      "map": "0116100db4b0ce1760b08373d38b78b0d8b16facdd31151dfc3925cef77e9221",
+      "experience": 89,
+      "mana": 3,
+      "attributes": "3c3c3c323c3c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 1,
+      "x": 52,
+      "y": 48,
+      "nativeLevel": 19,
+      "clock": 54076,
+      "health": -2,
+      "messages": [
+        "You miss the Berserker by a league!",
+        "The Berserker attacks you 2 times and hits you 2 times!"
+      ],
+      "rng": "c22aaaa5",
+      "map": "38370f8021d96cdc8f7db3c8d5a6b5638e54b81cdfc0ab8d1c96c97a3595cc87",
+      "experience": 89,
+      "mana": 3,
+      "attributes": "3c3c3c323c3c3c32",
+      "maximumHealth": 25
+    }
+  ],
+  "56": [
+    {
+      "action": 10,
+      "x": 24,
+      "y": 7,
+      "nativeLevel": 19,
+      "clock": 54026,
+      "health": 14,
+      "messages": [],
+      "rng": "0fe0a98f",
+      "map": "86a6ec4d7a7a588cbd3a3e3a4384eb0f632c4950c8cc921843743ae5737d9bd3",
+      "experience": 89,
+      "mana": 3,
+      "attributes": "3c3c3c323c3c3c32",
+      "maximumHealth": 25
+    },
+    {
+      "action": 1,
+      "x": 24,
+      "y": 7,
+      "nativeLevel": 19,
+      "clock": 54076,
+      "health": 12,
+      "messages": [
+        "The Wizard dodges your swing!",
+        "The Wizard hits you!",
+        "The Wizard hits you!"
+      ],
+      "rng": "1d24c692",
+      "map": "d1afe49397b95de23e9f8c208a2b29ad7a8f7eb942942b165509bcf8ed48829a",
+      "experience": 89,
+      "mana": 3,
+      "attributes": "3c3c3c323c3c3c32",
+      "maximumHealth": 25
+    }
+  ]
+}

@@ -98,6 +98,8 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level == 19 &&
         (actor.Length == 42 && actor[1] == 15 && actor[18] == 2 &&
             actor[34..] is [4, 0x28, 0, 0x42, 4, 0, 0, 0x71] ||
+         actor.Length == 38 && actor[18] == 1 && (actor[1] == 4 && actor[34..] is [4, 0, 0, 0x62] ||
+            actor[1] == 0 && actor[34..] is [2, 0, 0, 0x61]) ||
          IsVeryOldRedDragon(actor) || IsCarrionCreeper(actor));
 
     internal static bool SupportsFreshLevelEighteenMelee(ushort level, ReadOnlySpan<byte> actor) =>
@@ -209,7 +211,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor[34..] is [2, 0x28, 0, 0xa2, 4, 0x2a, 1, 0x41, 6, 0x38, 0, 0x51];
 
     internal static bool SupportsReturningHornedDevil(ushort level, ReadOnlySpan<byte> actor) =>
-        level is 17 or 21 or 23 or 24 or 25 && actor.Length == 46 && actor[1] == 119 && actor[18] == 3 && actor[20] == 3 &&
+        level is 17 or 19 or 21 or 23 or 24 or 25 && actor.Length == 46 && actor[1] == 119 && actor[18] == 3 && actor[20] == 3 &&
         actor[34..] is [4, 0x28, 0, 0x62, 2, 0x2a, 1, 0x81, 2, 0x38, 0, 0xa1];
 
     internal static bool SupportsLevelTwentyHornedDevil(ushort level, ReadOnlySpan<byte> actor) =>
