@@ -283,7 +283,7 @@ public static class ApplicationSaveSelfTest
         Console.WriteLine("PASS native198-byte inventory-window format preserves original ownership, live paths and host dimensions; mismatched-size defaults and malformed paths are explicit.");
     }
 
-    static void VerifyImportedMarket(NeImage[] games, byte[] fixture)
+    static void VerifyImportedMarket(NeImage[] games, byte[] fixture, bool phaseDoor)
     {
         var imported = EpisodeTwoPartOneImportRecovery.Create(games[0], games[1], fixture);
         var game = new EpisodeTwoStartSession(games[1], imported, importedPartOne: true, showPartOneStory: true);
@@ -332,7 +332,7 @@ public static class ApplicationSaveSelfTest
         Restart(4, 36, 42);
         // Merchant detour adds 350 ticks to the prepared import route.
         for (int i = 0; i < 39; i++) game.Move(9);
-        game.ChooseLevelUpSpell(0);
+        game.ChooseLevelUpSpell(phaseDoor ? 4 : 0);
         void Descend(string route, int level, int x, int y)
         {
             foreach (char step in route)
@@ -370,11 +370,25 @@ public static class ApplicationSaveSelfTest
         Descend("3", 15, 45, 24);
         Descend("11111111878S87777777777777777877777887776665", 16, 20, 4);
         Descend("333333434443333333333333333346666666666666666668", 17, 44, 52);
-        Descend("HH1187887767777777777777778222287777777788888S7777777111111", 18, 51, 45);
+        Descend(phaseDoor ? "1187887767777777777777778222287777777788888S777777811111" : "HH1187887767777777777777778222287777777788888S7777777111111", 18, 51, 45);
         Descend("4566", 19, 23, 54);
         Descend("2234433333211112333321877777777777777777777777777787777777", 20, 51, 45);
-        Descend("4566", 21, 45, 57);
+        Descend(phaseDoor ? "SSSSSS4566" : "4566", 21, 45, 57);
         Descend("288811", 22, 56, 44);
+        if (phaseDoor)
+        {
+            Walk("46548566678777777768888888");
+            var death = game.Snapshot();
+            var player = game.World.Player;
+            byte[] roster = player.Items[Word(player.Data, 0x4fd2)];
+            byte[] first = player.Items[Word(roster, 4)];
+            if (first[1] != 134 || ItemStore.Read32(first, 14) != death.Clock ||
+                death.Clock != 35600 || death.Health != -6 || game.World.Player.Data[0x4fce] != 4 ||
+                ItemStore.Read32(game.World.Player.Data, 0x4fca) != 0xe43b18aa ||
+                Convert.ToHexStringLower(SHA256.HashData(death.Map)) != "da90e5ddaa311c1bc16d5c0fc1a1268a249826bcbab1f5a010777df2856061be")
+                throw new InvalidDataException("Imported lethal lightning glyph differs from CASTLE2.");
+            return;
+        }
         Descend("4654856667877777776888888888888H81111111111111112222222287777777766777777777", 23, 27, 55);
         if (game.Snapshot() is not { Clock: 36750, Health: 15 })
             throw new InvalidDataException("Unexpected imported market arrival on Level 23.");
@@ -383,7 +397,8 @@ public static class ApplicationSaveSelfTest
     static void VerifyLargeCacheLayout(NeImage[] games, string evidenceRoot)
     {
         byte[] winner = File.ReadAllBytes(Path.Combine(evidenceRoot, "application-save-page15-winner-episode-1.bin"));
-        VerifyImportedMarket(games, winner);
+        VerifyImportedMarket(games, winner, phaseDoor: false);
+        VerifyImportedMarket(games, winner, phaseDoor: true);
         byte[] effects = File.ReadAllBytes(Path.Combine(evidenceRoot, "application-save-effect-lists-episode-1.bin"));
         winner = [.. winner.AsSpan(0, BinaryPrimitives.ReadInt32LittleEndian(winner.AsSpan(32))),
                   .. effects.AsSpan(BinaryPrimitives.ReadInt32LittleEndian(effects.AsSpan(32)))];

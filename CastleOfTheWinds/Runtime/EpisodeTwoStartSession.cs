@@ -5495,7 +5495,9 @@ public sealed class EpisodeTwoStartSession
             else if (Word(data, 0x96) == 20 && data[0x4fce] == 1 && (actor[1] == 5 || stairArrival && actor[1] is 0 or 118 or 121) &&
                      Word(actor, 10) == 14 && Word(actor, 24) == ushort.MaxValue)
                 ItemStore.Put32(actor, 14, now);
-            else if ((data[0x4fce] == 0 || data[0x4fce] == 1 && Word(data, 0x96) is 22 or 23) && (Word(data, 0x96), actor[1]) is (20, 121) or (22, 22 or 134) or (23, 5 or 121) or (24, 5 or 21 or 121 or 135) or (25, 0) or (26, 5) &&
+            else if ((data[0x4fce] == 0 || data[0x4fce] == 1 && Word(data, 0x96) is 22 or 23 ||
+                      data[0x4fce] == 4 && Word(data, 0x96) == 22 && actor[1] == 134 && actor.Length == 42) &&
+                     (Word(data, 0x96), actor[1]) is (20, 121) or (22, 22 or 134) or (23, 5 or 121) or (24, 5 or 21 or 121 or 135) or (25, 0) or (26, 5) &&
                      Word(actor, 10) == 14 && Word(actor, 24) == ushort.MaxValue)
                 ItemStore.Put32(actor, 14, now);
             else if (Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] is 131 or 21 or 111 or 121 && (actor[10] & 1) == 0)

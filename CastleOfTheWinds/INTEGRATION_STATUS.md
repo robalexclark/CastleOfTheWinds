@@ -160,6 +160,14 @@ rendered and unrendered public routes matched the original map hash
 pinned in VerifyImportedMarket. Rendering changes the Goblin's seen bit,
 which the imported encounter now accepts in either state.
 
+The alternate regression learns Phase Door at Level 4 and reaches Level 22
+at tick 34925 with 1 HP. The imported save SHA-256 is
+`c8199d7f8490086a76b8da02e2c7bfc138f224f2a61398f7e737fa0330f94ca1`.
+Replaying `46548566678777777768888888` in CASTLE2 ends at (36,44)
+with -6 HP from the lightning glyph. The first inactive actor (species 134)
+synchronizes to tick 35600 in death mode. The managed regression checks
+that callback, the native map hash and RNG bytes aa183be4.
+
 Packaged Firefox imports the prepared fixture and checks
 the House of Magic after a process restart. This fixture supplies no
 earned-winner or acceptance evidence. Imported merchant progression
