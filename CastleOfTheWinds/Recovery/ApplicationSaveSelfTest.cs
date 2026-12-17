@@ -399,16 +399,42 @@ public static class ApplicationSaveSelfTest
             game.CastSpell(4);
             Descend("151515151515151511111", 23, 22, 3);
             Descend("3", 24, 56, 44);
-            void CheckLevel24(uint tick, uint rng, string mapHash)
+            void CheckImportedTurn(uint tick, uint rng, string mapHash, int health = 2)
             {
                 var state = game.Snapshot();
-                if (state.Clock != tick || state.Health != 2 || ItemStore.Read32(game.World.Player.Data, 0x4fca) != rng ||
+                if (state.Clock != tick || state.Health != health || ItemStore.Read32(game.World.Player.Data, 0x4fca) != rng ||
                     Convert.ToHexStringLower(SHA256.HashData(state.Map)) != mapHash)
-                    throw new InvalidDataException($"Imported Level 24 differs from CASTLE2 at {tick}.");
+                    throw new InvalidDataException($"Imported Level {state.Level} differs from CASTLE2 at {tick}.");
             }
-            CheckLevel24(35625, 0x84eae0ac, "e13fef7c66ae4a6629dc1fc03e68ab6f76ae9b3e449642714996192ede7c703d");
+            CheckImportedTurn(35625, 0x84eae0ac, "e13fef7c66ae4a6629dc1fc03e68ab6f76ae9b3e449642714996192ede7c703d");
+            var level24 = game;
+            Restart(24, 56, 44);
             Walk("4");
-            CheckLevel24(35650, 0x973e06de, "71fa66103e9db67dc3fa171c585764bfb15e861542f3fa5d3ff7f0ae3d244e72");
+            CheckImportedTurn(35650, 0x973e06de, "71fa66103e9db67dc3fa171c585764bfb15e861542f3fa5d3ff7f0ae3d244e72");
+
+            game = level24;
+            for (int i = 0; i < 3; i++) game.CastSpell(4);
+            Descend("111", 25, 44, 52);
+            CheckImportedTurn(35875, 0xb434dad6, "ff8fcb672ddcb1ac4ca13a7af5ce6ae122eaf316399ab62ac6c1d416c80ddc78");
+            Walk("1");
+            CheckImportedTurn(35900, 0xc0813a05, "54dc4d72f1af5997b87de95ad3410650312e5fdf48b550e1ce8de73957e723a7");
+            Walk("1");
+            CheckImportedTurn(36525, 0x5b75e85b, "143a5eb97e2f074d2984a02a1d3cc492e805e794f13bb05e93ab17ee04dc5c2a", health: 3);
+            if (game.Snapshot().Mana != 1 || Word(game.World.Player.Data, 0x23a) != 0 || Word(game.World.Player.Data, 0x23c) != 0 ||
+                !game.World.Player.Data.AsSpan(0x4d59, 6).SequenceEqual(new byte[] { 1, 0, 0, 10, 2, 5 }))
+                throw new InvalidDataException("Imported sleep wait failed to finish the year rollover.");
+            Walk("87887");
+            if (game.Scene().Operations.Count == 0) throw new InvalidDataException("Missing Level 25 corridor scene.");
+            Walk("7");
+            CheckImportedTurn(36675, 0x2292afe0, "8cbe5ea489dc862f1b420bce9b56927dcca55c49e9bca8f3ee47928b4f4c54e4", health: 4);
+            if (game.Snapshot().Mana != 0) throw new InvalidDataException("Level 25 glyph did not drain mana.");
+            Walk("67777777777777778");
+            Restart(27, 9, 43);
+            CheckImportedTurn(37100, 0x59722a47, "bfe69acf7adc750ca046cf3ea3416f0f05ff3207ef85a925a46d7e64c6303f10", health: 4);
+            if (Word(game.World.Player.Data, 0x3d9c + 26 * 36) != 0)
+                throw new InvalidDataException("The trapdoor created a cache for unvisited Level 26.");
+            Walk("1");
+            CheckImportedTurn(37125, 0x4e4edb25, "61a562f9169ac78a46b9cc6a87e20ad241852481a5cdf8f48efb20fd2157e23a", health: 4);
 
             game = arrival;
             Walk("46548566678777777768888888");
@@ -1220,7 +1246,7 @@ public static class ApplicationSaveSelfTest
                 : $"Managed C2 active-floor save differs from native at {difference} ({managedSave[difference]:x2} vs {comparableNativeSave[difference]:x2}); table offsets native/managed={nativeTableOffset}/{managedTableOffset}, handles={managedCacheHandles}, table={Convert.ToHexStringLower(managedSave.AsSpan(managedTableOffset, 16))}, bytes={nativeSave.Length}/{managedSave.Length}.");
         }
         byte[] unsupportedData = data.ToArray();
-        BinaryPrimitives.WriteUInt16LittleEndian(unsupportedData.AsSpan(0x0096), 25);
+        BinaryPrimitives.WriteUInt16LittleEndian(unsupportedData.AsSpan(0x0096), 26);
         byte[] unsupportedBefore = unsupportedData.ToArray();
         var unsupportedPlayer = player with { Data = unsupportedData };
         var unsupportedWorld = world with { Player = unsupportedPlayer };
@@ -1230,7 +1256,7 @@ public static class ApplicationSaveSelfTest
             _ = unsupportedSession.EncodeApplicationSave();
             throw new InvalidDataException("An unverified active Episode Two floor save was emitted.");
         }
-        catch (NotSupportedException ex) when (ex.Message == "Episode Two active-floor save writing is recovered only for levels zero through twenty-four.") { }
+        catch (NotSupportedException ex) when (ex.Message == "Episode Two active-floor save writing is recovered only for levels zero through twenty-five and level twenty-seven.") { }
         if (!unsupportedBefore.AsSpan().SequenceEqual(unsupportedSession.World.Player.Data))
             throw new InvalidDataException("Refusing an unverified active-floor save mutated the C2 source state.");
         Console.WriteLine("PASS C2 active level-five application save: current occupied cache, side caches, descriptors and native file stream match; encoding leaves the live world unchanged.");

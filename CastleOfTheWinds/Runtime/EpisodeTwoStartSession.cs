@@ -1897,10 +1897,10 @@ public sealed class EpisodeTwoStartSession
                 if (cachedStair.DestinationLevel == 6) ResumeLevelSix();
                 return arrival;
             }
-            if (currentLevel is 8 or 9 or >= 12 and <= 23 && data[0x4fce] == 1 && action == 10 &&
+            if (currentLevel is 8 or 9 or >= 12 and <= 24 && data[0x4fce] == 1 && action == 10 &&
                 EpisodeTwoGeneratedStairRules.FindConnection(data, action) is { } descent && descent.DestinationLevel == currentLevel + 1)
                 return MoveGeneratedDungeonStair(action);
-            if (coldStartConnector && currentLevel is >= 13 and <= 24 && action is >= 1 and <= 8)
+            if (coldStartConnector && currentLevel is >= 13 and <= 25 or 27 && action is >= 1 and <= 8)
                 return MoveGeneratedDungeonFloor(action);
             if (currentLevel == 14 && action is >= 1 and <= 8 &&
                 (generatedFloorNextHandle is 0x68c6 or 0x68ca))
@@ -3403,12 +3403,15 @@ public sealed class EpisodeTwoStartSession
         try
         {
             ushort effectTicks = EffectHours(data, elapsed);
-            AdvanceCalendar(data, elapsed, messages.Add);
+            bool yearElapsed = false;
+            AdvanceCalendar(data, elapsed, messages.Add, advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items),
+                advanceYear: () => yearElapsed = true);
             if (!RunGeneratedFloorActors(data, stagedWorld, items, ReadScheduledActors(data, items),
                     new(data[0x4e23], data[0x4e22]), messages, out _))
                 throw new NotSupportedException("C2 queued paralysis time reached an unrecovered actor turn.");
             if (Word(data, 0x023a) != 0)
                 throw new NotSupportedException($"C2 queued action 0x{Word(data, 0x023a):x4} was raised during the recovered paralysis wait.");
+            if (yearElapsed && data[0x4fce] != 4) AdvanceDungeonYear(stagedWorld, items, messages);
             AdvanceGeneratedCreatureEffects(data, items, effectTicks);
             if (data[0x4fce] == 4) calendar.CopyTo(data.AsSpan(0x4d5b));
         }
@@ -4777,7 +4780,7 @@ public sealed class EpisodeTwoStartSession
             capturedLevelTenReturnDown && capturedLevelTenReturnDataSha256 ==
                 Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0xD000))) &&
             capturedLevelTenReturnHeapSha256 == HashWorldHeap(world);
-        bool importedLowerDescent = connection.DestinationLevel is >= 7 and <= 24 &&
+        bool importedLowerDescent = connection.DestinationLevel is >= 7 and <= 25 &&
             connection.DestinationLevel == Word(data, 0x96) + 1 && data[0x4fce] == 1 && action == 10 && completeObjectTable &&
             Enumerable.Range(2, connection.DestinationLevel - 3).All(floor =>
                 generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + floor * 36)));
@@ -5472,6 +5475,10 @@ public sealed class EpisodeTwoStartSession
                 // Inactive arrivals and the Abyss Fiend synchronize to the floor clock.
                 if ((actor[10] & 1) == 0 || !stairArrival && actor[1] == 121) ItemStore.Put32(actor, 14, now);
             }
+            else if (Word(data, 0x96) == 25 && data[0x4fce] == 1 && actor[1] == 23 &&
+                     Word(actor, 10) == 14 && Word(actor, 24) == ushort.MaxValue &&
+                     MovementRules.GetDistance(new(actor[23], actor[22]), actorTarget) >= image.Data(image.Segments[15])[0xbd + 23 * 0x12 + 4])
+                ItemStore.Put32(actor, 14, now);
             else if (actor[1] == 23 && !allowCapturedLevelFiveArrivalCaveBearClock && (actor[10] & 1) == 0 && due >= now)
             {
                 if (stairArrival && Word(data, 0x96) == 9 && data[0x4fce] == 0 &&
@@ -5501,7 +5508,7 @@ public sealed class EpisodeTwoStartSession
                      (Word(data, 0x96), actor[1]) is (20, 121) or (22, 22 or 134) or (23, 5 or 121) or (24, 5 or 21 or 121 or 135) or (25, 0) or (26, 5) &&
                      Word(actor, 10) == 14 && Word(actor, 24) == ushort.MaxValue)
                 ItemStore.Put32(actor, 14, now);
-            else if (Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] is 131 or 21 or 111 or 121 && (actor[10] & 1) == 0)
+            else if (Word(data, 0x96) == 27 && data[0x4fce] <= 1 && actor[1] is 131 or 21 or 111 or 121 && (actor[10] & 1) == 0)
                 ItemStore.Put32(actor, 14, now);
             else if (Word(data, 0x96) is 21 or 24 or 27 && data[0x4fce] == 0 && actor[1] == 0 && (actor[10] & 1) == 0)
                 ItemStore.Put32(actor, 14, now);
@@ -5633,7 +5640,7 @@ public sealed class EpisodeTwoStartSession
                  Word(data, 0x96) == 22 && data[0x4fce] == 1 && actor.Length == 42 && actor[18] == 2 &&
                     actor[24] == data[0x4e22] && actor[25] == data[0x4e23] &&
                     actor[1] == 134 && actor.AsSpan(34) is [12, 0, 0, 0x61, 6, 0x3d, 0, 0xa1] ||
-                 Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] is 21 or 131 ||
+                 Word(data, 0x96) == 27 && data[0x4fce] <= 1 && actor[1] is 21 or 131 ||
                  Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] == 118 && actor[0] == 14 && actor[27] == 0 ||
                  Word(data, 0x96) == 20 && data[0x4fce] == 1 && actor[1] == 23 && actor.Length == 42 && actor[18] == 2 ||
                  stairArrival && Word(data, 0x96) == 20 && data[0x4fce] == 1 && actor[1] == 5 && Word(actor, 24) == ushort.MaxValue ||
@@ -6140,7 +6147,7 @@ public sealed class EpisodeTwoStartSession
              !(Word(data, 0x96) is 13 or 17 or 21 && data[0x4fce] == 1 && actor[1] == 118 && ItemStore.Read32(actor, 14) < now) &&
              !(Word(data, 0x96) == 14 && Word(actor, 10) is 14 or 0x10e && Word(actor, 24) == ushort.MaxValue &&
                (data[0x4fce] == 1 && actor[1] is 0 or 118 || data[0x4fce] == 0 && actor[1] == 0 && actor.Length == 38)) &&
-             !(Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] == 131 && ItemStore.Read32(actor, 14) < now) &&
+             !(Word(data, 0x96) == 27 && data[0x4fce] <= 1 && actor[1] == 131 && ItemStore.Read32(actor, 14) < now) &&
              !(Word(data, 0x96) is 16 or 24 or 26 or 27 && data[0x4fce] == 0 && actor[1] == 5 && ItemStore.Read32(actor, 14) < now) &&
              !(data[0x4fce] == 0 && (Word(data, 0x96) == 26 || ItemStore.Read32(actor, 14) < now) && EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), actor)) &&
              !(Word(data, 0x96) == 24 && data[0x4fce] == 0 && actor[1] == 135 && ItemStore.Read32(actor, 14) < now) &&

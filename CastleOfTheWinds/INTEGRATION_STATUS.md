@@ -138,7 +138,7 @@ loss of its resistance, and reload with no stock.
 ### Imported market progression
 
 VerifyImportedMarket imports the prepared native page-15 fixture, visits
-the House of Magic and reloads in town and on Levels 1 through 24. It
+the House of Magic and reloads in town and on Levels 1 through 25 and 27. It
 checks the inventory graph across handle reassignment, the clock, map,
 HP, mana, attributes, mode and RNG. Imported saves with merchant data retain C2R1
 and the original mode. This distinguishes them from the legacy imported
@@ -183,10 +183,25 @@ creature to the arrival clock. A fresh C# process loaded the Level 24
 save and moved southeast to (57,45) at tick 35650. The regression pins
 the native RNG and map hashes before and after this move.
 
+From the Level 24 landing, three Phase Door casts and three steps north
+reach the eastern down stair. The prepared character enters Level 25 at
+(44,52) with 2 HP at tick 35875. Two steps north trigger sleep. The
+original movement dispatcher queues command 57 for 600 ticks. Running
+that command crosses the year boundary, adds two actors and restores
+one mana. The western corridor glyph drains that mana at tick 36675.
+
+Continuing west drops the character from Level 25 through a trapdoor
+to Level 27 at (9,43) with 4 HP at tick 37100. Level 26 has no cache.
+The native comparison starts from the Level 23 eastern stair save above
+and uses the same fixed clock throughout. Fresh C# processes loaded the
+Level 25 and 27 landings. The Level 27 move north matched CASTLE2 at
+tick 37125, including RNG bytes `25db4e4e` and the map hash pinned in
+VerifyImportedMarket.
+
 Packaged Firefox imports the prepared fixture and checks
 the House of Magic after a process restart. This fixture supplies no
-earned-winner or acceptance evidence. Imported merchant progression
-past Level 24, other stack types and original-game reload remain open.
+earned-winner or acceptance evidence. Imported Level 26, the rest of Level 27, other stack types and broader
+original-game reload coverage remain open.
 
 ## Episode II town signs and north gate
 

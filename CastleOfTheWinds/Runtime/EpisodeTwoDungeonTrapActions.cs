@@ -7,7 +7,7 @@ namespace CastleOfTheWinds.Runtime;
 internal static class EpisodeTwoDungeonTrapActions
 {
     static bool SupportsManaGlyph(ushort level, byte mode) =>
-        (level, mode) is (11, 1) or (13, 0 or 1) or (20, 0);
+        (level, mode) is (11, 1) or (13, 0 or 1) or (20, 0) or (25, 1);
 
     internal static bool IsRandomTrapdoor(ReadOnlySpan<byte> data, ReadOnlySpan<byte> categories,
         IReadOnlyDictionary<byte, byte[]> objects, MapPosition target)
@@ -103,7 +103,7 @@ internal static class EpisodeTwoDungeonTrapActions
             level == 9 && data[0x4fce] == 0 && kind is 4 or 10 or 15 ||
             level == 19 && data[0x4fce] == 1 && kind == 6 ||
             level == 17 && data[0x4fce] == 1 && kind is 10 or 18 ||
-            level == 17 && data[0x4fce] == 0 && kind == 12 ||
+            (level, data[0x4fce]) is (17, 0) or (25, 1) && kind == 12 ||
             level is 20 or 27 && data[0x4fce] == 0 && kind == 1 ||
             level == 24 && data[0x4fce] == 0 && kind == 16 ||
             level == 22 && data[0x4fce] == 0 && kind is 5 or 9 or 13 or 18 ||
