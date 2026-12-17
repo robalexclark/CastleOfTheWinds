@@ -9,7 +9,48 @@ from check_episode_two_staff_restart import check_native_floor
 from check_public_save_restart import TEST_NOW, request, start_server, stop_server
 
 
+def check_creeper_nineteen():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-creeper19.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == 'd96254babb5473de8adaa0de568aa9d9a3bf746972bccfe3c94d14c94e161773'
+    death = check_native_floor(saved, '--check-shade-creeper19-death')['turns']
+    assert death[-1]['health'] == -1 and death[-1]['clock'] == 55326
+    replay_turns(saved, death)
+    turns = check_native_floor(saved, '--check-shade-creeper19')['turns']
+    assert turns[0]['messages'] == ['You are hit by a dart!']
+    assert turns[37]['messages'] == ['You trigger a hidden glyph!']
+    assert turns[58]['messages'][-1] == 'The Carrion Creeper is dead!'
+    assert (turns[58]['health'], turns[58]['experience']) == (1, 105)
+    last = turns[-1]
+    assert (last['x'], last['y'], last['health'], last['clock']) == (31, 53, 3, 58451)
+    stairs = replay_turns(saved, turns)
+    # CASTLE2 action 10 from this route with DOS time 2026-12-17 18:27:ss.
+    for second, x, y, rng, terrain in (
+        (7, 31, 11, 'f1b5f5b6', '41065ff1b3a42ed8e43a7b46e8e534fc922799f73941f8171a0244c5ed702723'),
+        (8, 27, 5, 'db18dce5', 'b578adec871881e9d3b0c8b89f23306bf9cd2c1dcd76f67b6ab8c5c587e55ece'),
+        (45, 4, 46, 'f5137264', '8d6012d77f5d36716455cc5c7773745663384e91664d565588b5bf128a7c68c9'),
+    ):
+        arrival = dict(action=10, x=x, y=y, rng=rng, map=terrain, health=3, mana=0,
+                       experience=105, clock=58476, messages=[])
+        replay_turns(stairs, [arrival], clock=f'2026-12-17T18:27:{second:02d}Z')
+
+
+def check_elemental_seventeen():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-elemental17.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == 'de7e11e09827f568eda61221cb1b00f2090b91e69635ce0e34bf7874546fea68'
+    north = check_native_floor(saved, '--check-shade-elemental17')['turns']
+    assert north[0]['health'] == -8 and north[0]['messages'] == ['The Water Elemental buffets you!']
+    replay_turns(saved, north)
+    east = check_native_floor(saved, '--check-shade-east17')['turns']
+    assert (east[0]['x'], east[0]['y'], east[0]['health']) == (45, 58, 11)
+    replay_turns(saved, east)
+
+
 def check_exit_seventeen():
+    idle = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-idle17.sav.gz").read_bytes())
+    assert hashlib.sha256(idle).hexdigest() == "6fae01edf969016320619797fbc3e548cfe69319f70bfa0cfc290237efa5cf26"
+    turns = check_native_floor(idle, "--check-shade-idle17")["turns"]
+    assert (turns[0]["x"], turns[0]["y"], turns[0]["clock"]) == (35, 39, 52226)
+    replay_turns(idle, turns)
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-exit17.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == 'e3ed0cd245eba4ecaafa4c0de288a530397069292e77af0564ff0a2381320272'
     turns = check_native_floor(saved, '--check-shade-exit17')['turns']
@@ -1937,6 +1978,8 @@ if __name__ == '__main__':
     check_door_four()
     check_return_five()
     check_statue_seven()
+    check_creeper_nineteen()
+    check_elemental_seventeen()
     check_exit_seventeen()
     check_passage_eighteen()
     check_berserker_sixteen()

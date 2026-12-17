@@ -17,12 +17,14 @@ STAIRS23 = (5, 5, 5, 42, 42, 5, 6, 6, 7, 8, 8, 1, 1)
 
 
 RANK_THREE_DESCENTS = {
-    'passage9': ((6, 5, 7, 42, 7, 7, 7, 6, 6, 6, 5, 10), 10, 45301, 25, 2),
-    'giant12': ([*'444666666666667677777777877777777777PPP76776776667', 10], 13, 48201, 14, 3),
-    'teleport13': ([8, 42, 42] + [7] * 15 + [10], 14, 49851, 17, 3),
-    'fall14': ((2, 1, 1, 1), 15, 49951, 17, 3),
-    'berserker16': ([*'4233332111111111', 10], 17, 52201, 11, 3),
-    'passage18': ([*'466666666668888887', 42, *'768888888781233211', 10], 19, 54026, 14, 3),
+    'passage9': ((6, 5, 7, 42, 7, 7, 7, 6, 6, 6, 5, 10), 10, 45301, 25, 2, 89),
+    'giant12': ([*'444666666666667677777777877777777777PPP76776776667', 10], 13, 48201, 14, 3, 89),
+    'teleport13': ([8, 42, 42] + [7] * 15 + [10], 14, 49851, 17, 3, 89),
+    'fall14': ((2, 1, 1, 1), 15, 49951, 17, 3, 89),
+    'berserker16': ([*'4233332111111111', 10], 17, 52201, 11, 3, 89),
+    'passage18': ([*'466666666668888887', 42, *'768888888781233211', 10], 19, 54026, 14, 3, 89),
+    'creeper19': ([*'777777777766666667876666666666666666666', 42, 42, 42,
+                   *'PPP66655555555555555555555332433443222224333333332243446', 10], 20, 58476, 3, 0, 105),
 }
 
 
@@ -647,7 +649,7 @@ def run(package, folder, saved=None):
                     print('PASS Firefox Level 6 terrain 30')
                     return
                 if isinstance(expected, str) and expected in RANK_THREE_DESCENTS:
-                    actions, level, clock, health, mana = RANK_THREE_DESCENTS[expected]
+                    actions, level, clock, health, mana, xp = RANK_THREE_DESCENTS[expected]
                     landing = (f'Level {level}', f'Clock {clock}', f'Health {health}/25', f'Mana {mana}/12')
                     for action in actions:
                         before = visible_state(browser)['clock']
@@ -662,7 +664,7 @@ def run(package, folder, saved=None):
                             raise TimeoutError(f'{expected} action {action} at {position}, {before}. {message}') from error
                     state = visible_state(browser)
                     assert (state['level'], state['clock'], state['health'], state['mana'], state['progress']) == (
-                        *landing, 'Character level 3 · 89 XP'), state
+                        *landing, f'Character level 3 · {xp} XP'), state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
                 if expected == 'statue7':

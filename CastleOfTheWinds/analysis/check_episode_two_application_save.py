@@ -104,9 +104,17 @@ GIANT_TWELVE = {
     "--check-shade-giant12-boulder": tuple(map(int, "44466666666666767777777777")),
     "--check-shade-giant12": tuple(map(int, "44466666666666767777777787777777777700076776776667")),
 }
-RANK_THREE_ROUTES = STATUE_SEVEN | WOLF_NINE | GIANT_TWELVE | {
+CREEPER_NINETEEN = {
+    "--check-shade-creeper19-death": tuple(map(int, "77777777776666666787666666666666666666666655555555")),
+    "--check-shade-creeper19": (tuple(map(int, "777777777766666667876666666666666666666")) + (42,) * 3 + (0,) * 3 +
+                                tuple(map(int, "66655555555555555555555332433443222224333333332243446"))),
+}
+RANK_THREE_ROUTES = STATUE_SEVEN | WOLF_NINE | GIANT_TWELVE | CREEPER_NINETEEN | {
     "--check-shade-passage18": tuple(map(int, "466666666668888887")) + (42,) + tuple(map(int, "768888888781233211")),
     "--check-shade-giant18": tuple(map(int, "4666666666666666777777777777776686868")),
+    "--check-shade-elemental17": (1,),
+    "--check-shade-east17": (3,),
+    "--check-shade-idle17": (1,),
     "--check-shade-exit17": (1, 1, 1, 3, 3),
     "--check-shade-berserker16": tuple(map(int, "4233332111111111")),
     "--check-shade-fall14": (2, 1, 1, 1),
@@ -2032,10 +2040,14 @@ run_code = '''        if C2_WRITER_PROBE:
                     "--check-shade-lizard5": (5, 47, 56, 12, 7576, 22),
                     "--check-shade-passage18": (18, 32, 51, 11, 52426, 24),
                     "--check-shade-giant18": (18, 32, 51, 11, 52426, 24),
+                    "--check-shade-elemental17": (17, 58, 44, 11, 52201, 5),
+                    "--check-shade-east17": (17, 58, 44, 11, 52201, 5),
+                    "--check-shade-idle17": (17, 40, 35, 11, 52201, 7),
                     "--check-shade-exit17": (17, 58, 11, 11, 52201, 9),
                     "--check-shade-berserker16": (16, 29, 29, 20, 51776, 13),
                     "--check-shade-fall14": (14, 42, 28, 17, 49851, 8),
                     "--check-shade-teleport13": (13, 13, 36, 14, 48201, 11),
+                    **dict.fromkeys(CREEPER_NINETEEN, (19, 9, 45, 14, 54026, 8)),
                     **dict.fromkeys(GIANT_TWELVE, (12, 38, 49, 25, 46801, 14)),
                     **dict.fromkeys(WOLF_NINE, (9, 48, 34, 24, 44401, 10)),
                     **dict.fromkeys(STATUE_SEVEN, (7, 10, 57, 25, 36551, 10)),
@@ -2117,8 +2129,9 @@ run_code = '''        if C2_WRITER_PROBE:
                             stats, experience = (18, 2 if FRESH_CASE in ("--check-shade-trained21", "--check-shade-stairs21", "--check-shade-trained22", "--check-shade-stairs22", "--check-shade-trained23", "--check-shade-trained24", "--check-shade-heal24", "--check-shade-late24", "--check-shade-trained25", "--check-shade-escape25", "--check-shade-east25", *TRAINED26) else mana, 9), 16
                         if FRESH_CASE == "--check-shade-door4":
                             stats, experience = (18, 0, 9), 30
-                        if FRESH_CASE in ("--check-shade-teleport13", "--check-shade-fall14", "--check-shade-berserker16",
-                                          "--check-shade-exit17", "--check-shade-passage18", "--check-shade-giant18"):
+                        if FRESH_CASE in CREEPER_NINETEEN or FRESH_CASE in ("--check-shade-teleport13", "--check-shade-fall14", "--check-shade-berserker16",
+                                          "--check-shade-elemental17", "--check-shade-east17",
+                                          "--check-shade-idle17", "--check-shade-exit17", "--check-shade-passage18", "--check-shade-giant18"):
                             stats = (25, 3, 12)
                             assert struct.unpack_from("<HI", cold_data, 0x4e0a) == (3, 89)
                         elif FRESH_CASE in WOLF_NINE or FRESH_CASE in GIANT_TWELVE:
@@ -2214,7 +2227,7 @@ run_code = '''        if C2_WRITER_PROBE:
                         raise SystemExit(0)
                     if FRESH_CASE in SHADE_MELEE or FRESH_CASE in SHADE_TURNS or FRESH_CASE in SHADE_POTIONS:
                         offset = struct.unpack_from("<H", stream, 12)[0]
-                        if FRESH_CASE in RESISTANCE_THIRTEEN or FRESH_CASE in ("--check-shade-exit17", "--check-shade-fall14", "--check-shade-return5", "--check-shade-afterfall6", "--check-shade-bear7", "--check-shade-slow7", "--check-shade-bat8", "--check-shade-ice8", "--check-shade-trained8", "--check-shade-avoid8", "--check-shade-trained10", "--check-shade-trained11", "--check-shade-trained12", "--check-shade-trained13", *TRAINED_NO_ORDER, "--check-shade-north13", "--check-shade-search13", "--check-shade-wolf13", "--check-shade-create13", "--check-shade-safe13", "--check-shade-east14", "--check-shade-search14"):
+                        if FRESH_CASE in RESISTANCE_THIRTEEN or FRESH_CASE in ("--check-shade-idle17", "--check-shade-exit17", "--check-shade-fall14", "--check-shade-return5", "--check-shade-afterfall6", "--check-shade-bear7", "--check-shade-slow7", "--check-shade-bat8", "--check-shade-ice8", "--check-shade-trained8", "--check-shade-avoid8", "--check-shade-trained10", "--check-shade-trained11", "--check-shade-trained12", "--check-shade-trained13", *TRAINED_NO_ORDER, "--check-shade-north13", "--check-shade-search13", "--check-shade-wolf13", "--check-shade-create13", "--check-shade-safe13", "--check-shade-east14", "--check-shade-search14"):
                             assert stream[offset+52:offset+60] == bytes(4) + b"C2R1"
                             indices = sorted(cold_data[0xcf4 + (64*cold_data[a+22]+cold_data[a+23])*3] for a in actors)
                         else:
@@ -2354,7 +2367,7 @@ run_code = '''        if C2_WRITER_PROBE:
                                 casting = not turns or action == 0
                             elif FRESH_CASE == "--check-shade-return5":
                                 casting = action == 21
-                            elif FRESH_CASE in GIANT_TWELVE:
+                            elif FRESH_CASE in GIANT_TWELVE or FRESH_CASE in CREEPER_NINETEEN:
                                 casting = action == 0
                             elif FRESH_CASE in STATUE_SEVEN:
                                 casting = action == 0 or action == 5 and len(turns) == 6
@@ -3330,6 +3343,7 @@ exec(compile(source, str(source_path), "exec"), {
     "WEST_TWELVE": WEST_TWELVE, "WRAITH_MOVES": WRAITH_MOVES, "RESISTANCE_THIRTEEN": RESISTANCE_THIRTEEN,
     "RESISTANCE_FIFTEEN": RESISTANCE_FIFTEEN,
     "SAVED_RESISTANCE": SAVED_RESISTANCE,
+    "CREEPER_NINETEEN": CREEPER_NINETEEN,
     "GIANT_TWELVE": GIANT_TWELVE, "WOLF_NINE": WOLF_NINE, "RANK_THREE_ROUTES": RANK_THREE_ROUTES,
     "STATUE_SEVEN": STATUE_SEVEN, "SHADE_TURNS": SHADE_TURNS, "LEVEL_UP_SPELL": LEVEL_UP_SPELL,
     "HEALED25": HEALED25,

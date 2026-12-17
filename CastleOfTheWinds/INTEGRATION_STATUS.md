@@ -714,7 +714,9 @@ six moves and resumes the CASTLE2 comparison through the stairs. Run
 to descend to Level 17 at tick 52201. The live clock changes the landing.
 From (31,17), eight southwest moves and Down reached Level 18 at (51,32)
 at tick 52426. From (11,58), `check_exit_seventeen` covers five moves
-with awake and sleeping species 5 actors.
+with awake and sleeping species 5 actors. From the (44,58) landing,
+`check_elemental_seventeen` covers a distant species 22 turn and verifies
+both a lethal Water Elemental strike to the north and a safe east move.
 
 On Level 18 the southern room leads to a Hill Giant. Its lethal attack
 precedes regeneration at tick 53401 (−7 HP). Searching at (35,37)
@@ -723,6 +725,21 @@ both 37-turn branches with CASTLE2. Run
 `check_fresh_episode_two_browser.py PACKAGE OUTPUT --prepared-passage18`
 to descend and restart on Level 19 at tick 54026 with 14/25 HP, 3/12
 mana and 89 XP.
+
+From the (45,9) Level 19 landing, the westbound dart leaves 12 HP.
+The glyph at (7,33) leaves 3 HP. Walking directly south leads to a fatal
+Carrion Creeper attack. Three searches at (6,34) followed by three
+Heal Minor Wounds casts restore full health before combat. The character
+survives with 1 HP and 105 XP, then crosses terrain 31 to reach the
+stairs at (31,53). `check_creeper_nineteen` compares both branches with
+CASTLE2 and checks three native Level 20 landings after a restart.
+The generated map and creature wake checks depend on the clock.
+A separate diagnostic loaded the same stairs save at each second of
+2026-12-17 18:27 UTC and rendered and saved all 60 Level 20 arrivals.
+
+Run `check_fresh_episode_two_browser.py PACKAGE OUTPUT --prepared-creeper19`
+to descend from the Level 19 Firefox fixture and restart on Level 20
+at tick 58476 with 3/25 HP, 0/12 mana and 105 XP.
 
 These are gameplay regressions, separate from campaign completion.
 

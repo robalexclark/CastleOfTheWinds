@@ -5459,6 +5459,13 @@ public sealed class EpisodeTwoStartSession
                 continue;
             else if ((Word(data, 0x96) is 5 or 6 || stairArrival && Word(data, 0x96) == 4) && data[0x4fce] == 0 && actor[1] == 96 && due >= now && (actor[10] & 1) != 0)
                 continue;
+            else if (stairArrival && Word(data, 0x96) == 20 && data[0x4fce] == 0 && due > now &&
+                     actor[1] is 0 or 5 or 22 or 23 or 121 or 133 && Word(actor, 10) is 14 or 15 && Word(actor, 24) == ushort.MaxValue)
+            {
+                // CASTLE2 checks sight on arrival even before the first scheduled move.
+                if (!CheckGeneratedActorSight(data, actor, now) && actor[1] == 5)
+                    ItemStore.Put32(actor, 14, now);
+            }
             else if (stairArrival && Word(data, 0x96) is 19 or 24 or 25 or 26 && data[0x4fce] == 0 && due > now &&
                      actor[1] is 22 or 23 && Word(actor, 10) == 15 && Word(actor, 24) == ushort.MaxValue)
                 continue;
@@ -5476,7 +5483,7 @@ public sealed class EpisodeTwoStartSession
                      Word(actor, 10) == 14 && Word(actor, 24) == ushort.MaxValue ||
                      Word(data, 0x96) is 19 or 22 && data[0x4fce] == 1 && actor[1] == 22 && (actor[10] & 1) != 0 ||
                      Word(data, 0x96) == 17 && data[0x4fce] == 0 && actor[1] == 5 && (actor[10] & 1) != 0 ||
-                     Word(data, 0x96) is 9 or 10 or 11 or 12 or 18 && data[0x4fce] == 0 && actor[1] == 22 && (actor[10] & 1) != 0))
+                     Word(data, 0x96) is 9 or 10 or 11 or 12 or 17 or 18 && data[0x4fce] == 0 && actor[1] == 22 && (actor[10] & 1) != 0))
             {
                 // Inactive arrivals and the Abyss Fiend synchronize to the floor clock.
                 if ((actor[10] & 1) == 0 || !stairArrival && actor[1] == 121) ItemStore.Put32(actor, 14, now);
@@ -5655,7 +5662,7 @@ public sealed class EpisodeTwoStartSession
                  Word(data, 0x96) is 17 or 24 or 26 or 27 && data[0x4fce] == 0 && actor[1] == 5 ||
                  SupportsAbyssFiend(data, actor) ||
                  Word(data, 0x96) is 19 or 21 or 24 && data[0x4fce] == 0 && actor[1] == 121 && actor.Length == 42 && Word(actor, 24) == ushort.MaxValue ||
-                 (Word(data, 0x96), data[0x4fce]) is (8 or 9 or 10 or 11 or 12, 0) or (19, 1) && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 ||
+                 (Word(data, 0x96), data[0x4fce]) is (8 or 9 or 10 or 11 or 12 or 17, 0) or (19, 1) && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 ||
                  Word(data, 0x96) is 7 or 17 && data[0x4fce] == 0 && actor[1] == 23 && actor.Length == 42 && actor[18] == 2 ||
                  Word(data, 0x96) == 18 && data[0x4fce] == 0 && actor[1] is 22 or 23 or 132 && actor.Length == 42 && actor[18] == 2 ||
                  actor[1] == 23 && (coldStartConnector && Word(data, 0x96) == 9 ||
@@ -6153,7 +6160,7 @@ public sealed class EpisodeTwoStartSession
              !(Word(data, 0x96) == 13 && data[0x4fce] == 0 && actor[1] == 118 && Word(actor, 10) == 14 &&
                Word(actor, 24) == ushort.MaxValue && actor.AsSpan(34) is [4, 0x28, 0, 0x62, 6, 0x38, 0, 0xa1]) &&
              !(Word(data, 0x96) is 13 or 17 or 21 or 26 && data[0x4fce] == 1 && actor[1] == 118 && ItemStore.Read32(actor, 14) < now) &&
-             !(Word(data, 0x96) == 14 && Word(actor, 10) is 14 or 0x10e && Word(actor, 24) == ushort.MaxValue &&
+             !((Word(data, 0x96) == 14 || Word(data, 0x96) == 17 && data[0x4fce] == 0) && Word(actor, 10) is 14 or 0x10e && Word(actor, 24) == ushort.MaxValue &&
                (data[0x4fce] == 1 && actor[1] is 0 or 118 || data[0x4fce] == 0 && actor[1] == 0 && actor.Length == 38)) &&
              !(Word(data, 0x96) == 27 && data[0x4fce] <= 1 && actor[1] == 131 && ItemStore.Read32(actor, 14) < now) &&
              !(Word(data, 0x96) is 16 or 17 or 24 or 26 or 27 && data[0x4fce] == 0 && actor[1] == 5 && ItemStore.Read32(actor, 14) < now) &&
@@ -6163,6 +6170,11 @@ public sealed class EpisodeTwoStartSession
              !(Word(data, 0x96) == 18 && data[0x4fce] == 0 && actor[1] is 23 or 132 && actor.Length == 42) &&
              !(allowCapturedLevelNineteenDownStairRoute && actor[1] == 119)) ||
             actor[1] is 1 or 97 || actor[1] is >= 35 and <= 58) return false;
+        return CheckGeneratedActorSight(data, actor, now);
+    }
+
+    bool CheckGeneratedActorSight(byte[] data, byte[] actor, uint now)
+    {
         int x = actor[23], y = actor[22], playerX = data[0x4e23], playerY = data[0x4e22];
         var origin = new MapPosition((short)x, (short)y);
         var player = new MapPosition((short)playerX, (short)playerY);
