@@ -138,7 +138,7 @@ loss of its resistance, and reload with no stock.
 ### Imported market progression
 
 VerifyImportedMarket imports the prepared native page-15 fixture, visits
-the House of Magic and reloads in town and on Levels 1 through 25 and 27. It
+the House of Magic and reloads in town and on Levels 1 through 27. It
 checks the inventory graph across handle reassignment, the clock, map,
 HP, mana, attributes, mode and RNG. Imported saves with merchant data retain C2R1
 and the original mode. This distinguishes them from the legacy imported
@@ -198,9 +198,20 @@ Level 25 and 27 landings. The Level 27 move north matched CASTLE2 at
 tick 37125, including RNG bytes `25db4e4e` and the map hash pinned in
 VerifyImportedMarket.
 
+The ordinary stair route branches at (40,47) on Level 25. Phase Door
+lands at (49,39), allowing a route through a pool and the western
+secret door. Two searches reveal the door. Another 56 searches at (8,37)
+advance the year and restore one mana. Phase Door from (8,22) bypasses
+the dragon and reaches (8,16). Descending at (11,14) enters Level 26
+at (60,41), tick 73150. The character then walks to (46,49) and descends
+to Level 27 at (17,32), tick 73750, with 17 HP. Separate C# processes
+reloaded both landings. CASTLE2 and C# agree on the landing maps and RNG,
+the first moves on each floor and the Level 26 down stair. This route
+uses the prepared fixture and the same fixed diagnostic clock.
+
 Packaged Firefox imports the prepared fixture and checks
 the House of Magic after a process restart. This fixture supplies no
-earned-winner or acceptance evidence. Imported Level 26, the rest of Level 27, other stack types and broader
+earned-winner or acceptance evidence. The rest of Level 27, other stack types and broader
 original-game reload coverage remain open.
 
 ## Episode II town signs and north gate

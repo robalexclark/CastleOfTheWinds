@@ -16,9 +16,7 @@ internal static class EpisodeTwoApplicationSavePrefix
         if (!fresh && Word(data, 0x4fce) != 1)
             throw new NotSupportedException("Episode Two save writing requires an imported character or a fresh character on levels zero through three.");
         if (activeLevel >= 28)
-            throw new NotSupportedException("Episode Two save writing is recovered only for levels zero through twenty-seven.");
-        if (!fresh && activeLevel == 26)
-            throw new NotSupportedException("Episode Two active-floor save writing is recovered only for levels zero through twenty-five and level twenty-seven."); // recovery-guard: e2-application-save
+            throw new NotSupportedException("Episode Two save writing is recovered only for levels zero through twenty-seven."); // recovery-guard: e2-application-save
         if (data[0x4e29] != 0)
             throw new NotSupportedException("Episode Two custom player-icon saves are not recovered.");
         if (Word(data, 0x4dc2) != 0)

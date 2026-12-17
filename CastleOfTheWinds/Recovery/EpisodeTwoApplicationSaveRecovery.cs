@@ -38,8 +38,8 @@ internal static class EpisodeTwoApplicationSaveRecovery
             save.AsSpan(stateOffset + 48, 4).SequenceEqual("C2F1"u8) &&
             (savedActiveLevel < 2 || save.AsSpan(stateOffset + 56, 4).SequenceEqual("C2R1"u8));
         bool fresh = markedFresh || (savedActiveLevel <= 27 && Word(save, stateOffset) == 0);
-        if (!fresh && savedActiveLevel is 26 or > 27)
-            throw new NotSupportedException("Episode Two application-save loading is recovered only for levels zero through twenty-five and level twenty-seven."); // recovery-guard: e2-application-save
+        if (savedActiveLevel > 27)
+            throw new NotSupportedException("Episode Two application-save loading is recovered only for levels zero through twenty-seven."); // recovery-guard: e2-application-save
         bool marketSave = !fresh && save.AsSpan(stateOffset + 56, 4).SequenceEqual("C2R1"u8) &&
             shopsEnd > shopsOffset + 12 * 14;
         bool freshTown = fresh && savedActiveLevel == 0;

@@ -423,7 +423,35 @@ public static class ApplicationSaveSelfTest
             if (game.Snapshot().Mana != 1 || Word(game.World.Player.Data, 0x23a) != 0 || Word(game.World.Player.Data, 0x23c) != 0 ||
                 !game.World.Player.Data.AsSpan(0x4d59, 6).SequenceEqual(new byte[] { 1, 0, 0, 10, 2, 5 }))
                 throw new InvalidDataException("Imported sleep wait failed to finish the year rollover.");
-            Walk("87887");
+            Walk("8788");
+            var beforePool = game;
+            Restart(25, 40, 47);
+            game.CastSpell(4);
+            Walk("77776");
+            CheckImportedTurn(36800, 0x1b9078ae, "27462a173df9afc88d4529c4f22a5b2fb8ef08de35588bfbc634e5576743d1a3", health: 4);
+            Walk("677777777777777776777777777788888");
+            game.Move(42);
+            game.Move(42);
+            CheckImportedTurn(38825, 0x859495ac, "14fbd355b4de33a3767c8ed8959b777dc5e57ef717b3e78db739ce9c68e54d26", health: 7);
+            Walk("777");
+            for (int i = 0; i < 56; i++) game.Move(42);
+            CheckImportedTurn(72525, 0x5f9c18a9, "3a09261c65c471a0c717a92b06f142d72d7d171e46898aa9f6b767cf265d4ea6", health: 17);
+            Walk(new string('1', 15));
+            game.CastSpell(4);
+            Descend("1112345", 26, 60, 41);
+            CheckImportedTurn(73150, 0xb0951638, "bb6517115bb2b9c36ed65f1e5cb6a75183f6db99b51b11ffe187efeb1c4c1f0f", health: 17);
+            Walk("5");
+            CheckImportedTurn(73175, 0x527cbd84, "aa96443c376d4b5c95f76bcbc1e40e35672cd8da23da5923671b6b77114a38b6", health: 17);
+            Walk("655678777777777776445");
+            CheckImportedTurn(73725, 0x1c6234d7, "4c8ea8fdb05345066ee4a79f2d1125f388afbba87f6afac824d99c1c13df65f7", health: 17);
+            game.Move(10);
+            Restart(27, 17, 32);
+            CheckImportedTurn(73750, 0xa89a7d5e, "5ecd9f9051e6a9568596123af1635781f928eda8ad1be2692164e4307cb602f6", health: 17);
+            Walk("1");
+            CheckImportedTurn(73775, 0xa246c3b4, "7732ccf2baa2d3c3ef999bf6976972e58a7247bcd300848c2fdd9d22b04c9b38", health: 17);
+
+            game = beforePool;
+            Walk("7");
             if (game.Scene().Operations.Count == 0) throw new InvalidDataException("Missing Level 25 corridor scene.");
             Walk("7");
             CheckImportedTurn(36675, 0x2292afe0, "8cbe5ea489dc862f1b420bce9b56927dcca55c49e9bca8f3ee47928b4f4c54e4", health: 4);
@@ -1246,7 +1274,7 @@ public static class ApplicationSaveSelfTest
                 : $"Managed C2 active-floor save differs from native at {difference} ({managedSave[difference]:x2} vs {comparableNativeSave[difference]:x2}); table offsets native/managed={nativeTableOffset}/{managedTableOffset}, handles={managedCacheHandles}, table={Convert.ToHexStringLower(managedSave.AsSpan(managedTableOffset, 16))}, bytes={nativeSave.Length}/{managedSave.Length}.");
         }
         byte[] unsupportedData = data.ToArray();
-        BinaryPrimitives.WriteUInt16LittleEndian(unsupportedData.AsSpan(0x0096), 26);
+        BinaryPrimitives.WriteUInt16LittleEndian(unsupportedData.AsSpan(0x0096), 28);
         byte[] unsupportedBefore = unsupportedData.ToArray();
         var unsupportedPlayer = player with { Data = unsupportedData };
         var unsupportedWorld = world with { Player = unsupportedPlayer };
@@ -1256,7 +1284,7 @@ public static class ApplicationSaveSelfTest
             _ = unsupportedSession.EncodeApplicationSave();
             throw new InvalidDataException("An unverified active Episode Two floor save was emitted.");
         }
-        catch (NotSupportedException ex) when (ex.Message == "Episode Two active-floor save writing is recovered only for levels zero through twenty-five and level twenty-seven.") { }
+        catch (NotSupportedException ex) when (ex.Message == "Episode Two save writing is recovered only for levels zero through twenty-seven.") { }
         if (!unsupportedBefore.AsSpan().SequenceEqual(unsupportedSession.World.Player.Data))
             throw new InvalidDataException("Refusing an unverified active-floor save mutated the C2 source state.");
         Console.WriteLine("PASS C2 active level-five application save: current occupied cache, side caches, descriptors and native file stream match; encoding leaves the live world unchanged.");
