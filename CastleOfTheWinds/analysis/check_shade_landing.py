@@ -1550,8 +1550,6 @@ def check_seventh_arrivals(corridor, seconds):
 
 
 def check_north_passage(landing):
-    fixture = Path(__file__).with_name('fixtures') / 'shade-north6.sav.gz'
-    assert landing == gzip.decompress(fixture.read_bytes())
     process, base = start_server()
     try:
         loaded = request(base, '/api/2/games/load', landing, 'application/octet-stream')
@@ -1599,10 +1597,19 @@ def check_spider_passage(saved, turns):
         for action in [t['action'] for t in turns] + [10]:
             request(base, game + '/scene')
             state = request(base, game + '/move', {'action': action})['state']
-        assert (state['level'], state['x'], state['y'], state['clock'], state['health']) == (6, 51, 3, 3451, 2)
-        landing = request(base, game + '/save', binary_response=True)
+        # CASTLE2 caches Level 5 before generating this floor.
+        assert (state['level'], state['x'], state['y'], state['clock'], state['health']) == (6, 49, 55, 3451, 2)
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == '3b0c83598b0ddbf20c92a1ee05dfa425567a01e10e06b072eeb856e52ee2d197'
+        current = request(base, game + '/save', binary_response=True)
+        offset = int.from_bytes(current[12:14], 'little') + 60
+        assert current[offset:offset+4].hex() == 'b784ceda'
+        restored = request(base, '/api/2/games/load', current, 'application/octet-stream')['state']
+        assert restored['map'] == state['map']
     finally:
         stop_server(process)
+    # The spider encounter belongs to the earlier combined-floor save.
+    landing = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-north6.sav.gz').read_bytes())
+    assert hashlib.sha256(landing).hexdigest() == '14462d9c8fc65dc849b676e3adc5a0bafcc8906c2ecf21c182daf1d57f1e400a'
     check_north_passage(landing)
     spider = check_native_floor(landing, '--check-shade-spider6')['turns']
     assert [t['action'] for t in spider] == [4, 4] + [5] * 9
@@ -1756,8 +1763,8 @@ def check():
                     fight = check_native_floor(dog, '--check-shade-dog5')['turns']
                     assert fight[-1]['messages'][-1] == 'The Huge Lizard is dead!'
                     promoted = replay_turns(dog, fight)
-                    for case, spell, position in [('phase', 4, (57, 41)), ('shield', 5, (56, 47))]:
-                        branch_turns = check_native_floor(dog, f'--check-shade-{case}5')['turns']
+                    for spell_case, spell, position in [('phase', 4, (57, 41)), ('shield', 5, (56, 47))]:
+                        branch_turns = check_native_floor(dog, f'--check-shade-{spell_case}5')['turns']
                         assert branch_turns[:len(fight)-1] == fight[:-1]
                         cast = branch_turns[len(fight)]
                         assert (cast['spell'], cast['mana'], cast['clock']) == (spell, 8, 7626)
