@@ -9,6 +9,40 @@ from check_episode_two_staff_restart import check_native_floor
 from check_public_save_restart import TEST_NOW, request, start_server, stop_server
 
 
+def check_exit_seventeen():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-exit17.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == 'e3ed0cd245eba4ecaafa4c0de288a530397069292e77af0564ff0a2381320272'
+    turns = check_native_floor(saved, '--check-shade-exit17')['turns']
+    last = turns[-1]
+    assert (last['x'], last['y'], last['clock']) == (13, 55, 52326)
+    replay_turns(saved, turns)
+
+
+def check_passage_eighteen():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-passage18.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == '6079f8a1f44648977c4843c340919fabc49398c1996c59f919e27be43fe4dcab'
+    giant = check_native_floor(saved, '--check-shade-giant18')['turns']
+    assert giant[-1]['health'] == -7 and giant[-1]['clock'] == 53401
+    replay_turns(saved, giant)
+    passage = check_native_floor(saved, '--check-shade-passage18')['turns']
+    assert passage[18]['messages'] == ['You find a secret door!']
+    last = passage[-1]
+    assert (last['x'], last['y'], last['health'], last['clock']) == (28, 25, 14, 54001)
+    replay_turns(saved, passage)
+
+
+def check_berserker_sixteen():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-berserker16.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == '67f4427226512620b7a50846f15e6fdc59e1e7b945ef377673863616bee898c8'
+    turns = check_native_floor(saved, '--check-shade-berserker16')['turns']
+    assert turns[0]['messages'] == ['The Berserker attacks you 2 times and hits you 2 times!']
+    last = turns[-1]
+    assert (last['x'], last['y'], last['health'], last['clock']) == (36, 19, 10, 52176)
+    # Restart after the Berserker reaches its target and clears only the row.
+    checkpoint = replay_turns(saved, turns[:6])
+    replay_turns(checkpoint, turns[6:])
+
+
 def check_fall_fourteen():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-fall14.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == 'b599d065b854e6e7c89c89dbb4cb373bd1e43c4299fd2c76c657a977fdba91a6'
@@ -1903,6 +1937,9 @@ if __name__ == '__main__':
     check_door_four()
     check_return_five()
     check_statue_seven()
+    check_exit_seventeen()
+    check_passage_eighteen()
+    check_berserker_sixteen()
     check_fall_fourteen()
     check_teleport_thirteen()
     check_giant_twelve()

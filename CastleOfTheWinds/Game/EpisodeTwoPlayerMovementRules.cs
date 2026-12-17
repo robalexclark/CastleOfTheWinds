@@ -47,11 +47,11 @@ public static class EpisodeTwoPlayerMovementRules
             flags == 0x2e && data[cell + 2] == 0;
         // The threshold and occupied loot squares retain the room reveal bit.
         bool enteringRoom = (level == 27 || level == 20 && data[0x4fce] == 1 && allowFloorObject ||
-            data[cell + 2] == 0 && (level is 14 or 26 && data[0x4fce] == 0 || level is 7 or 8 or 10 && data[0x4fce] is 0 or 1)) &&
+            data[cell + 2] == 0 && (level is 14 or 18 or 26 && data[0x4fce] == 0 || level is 7 or 8 or 10 && data[0x4fce] is 0 or 1)) &&
             !allowSpikeTrap && tile == 1 && flags == 0x2e && (allowFloorObject ||
             data[cell + 2] == 0 && data[0x0cf2 + (64 * y + x) * 3] == 0x11 ||
             level is 10 or 26 && data[0x4fce] is 0 or 1 && data[0x0cf2 + (64 * y + x) * 3] == 1);
-        enteringRoom |= data[0x4fce] == 0 && !allowSpikeTrap && (level is 6 or 7 && tile == 1 || level == 27 && tile is 1 or 33) &&
+        enteringRoom |= data[0x4fce] == 0 && !allowSpikeTrap && (level is 6 or 7 && tile == 1 || level is 18 or 27 && tile is 1 or 33) &&
             flags == 0x2e && data[cell + 2] == 0 && data[0x0cf2 + (64 * y + x) * 3] == 1;
         bool markedRoom = allowFloorObject && (level == 18 && tile == 0x3b && flags == 0x27 ||
             level == 10 && data[0x4fce] == 0 && tile == 1 && flags == 0x37);

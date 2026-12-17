@@ -4357,7 +4357,7 @@ public sealed class EpisodeTwoStartSession
         }
         // Native runs the due actor turns before the day-rollover poison tick, so the scorpion's inserted
         // type32 poison is expanded in the same boundary that ends the melee turn.
-        bool freshDeepMelee = Word(data, 0x0096) is 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 16 or 19 or 26 or 27 && data[0x4fce] == 0;
+        bool freshDeepMelee = Word(data, 0x0096) is 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 16 or 18 or 19 or 26 or 27 && data[0x4fce] == 0;
         bool importedMelee = Word(data, 0x96) is 13 or 23 && data[0x4fce] == 1;
         bool deferCalendarForPoisonActors = (Word(data, 0x0096) == 5 || freshDeepMelee) && Word(data, 0x040c) != 0;
         Action<ushort>? advanceTimedEffects = deferCalendarForPoisonActors ? days =>
@@ -4367,7 +4367,7 @@ public sealed class EpisodeTwoStartSession
                 effect => EpisodeTwoCreatureAttackActions.ApplyTimedPoisonGas(data, image, effect));
         } : null;
         var meleeDayList = freshDeepMelee ? DungeonDayHandler(data, items, expiryMessages) : null;
-        if (meleeDayList is not null || importedMelee || deferCalendarForPoisonActors || freshDeepMelee && Word(data, 0x96) is 4 or 5 or 8 or 9 or 10 or 11 or 12 or 16 or 19 or 27)
+        if (meleeDayList is not null || importedMelee || deferCalendarForPoisonActors || freshDeepMelee && Word(data, 0x96) is 4 or 5 or 8 or 9 or 10 or 11 or 12 or 16 or 18 or 19 or 27)
         {
             if (elapsed != 0) data[0x4e2e] = 0;
             AdvanceCalendar(data, elapsed, dayEffectExpired: expiryMessages.Add,
@@ -5459,7 +5459,7 @@ public sealed class EpisodeTwoStartSession
                 continue;
             else if ((Word(data, 0x96) is 5 or 6 || stairArrival && Word(data, 0x96) == 4) && data[0x4fce] == 0 && actor[1] == 96 && due >= now && (actor[10] & 1) != 0)
                 continue;
-            else if (stairArrival && Word(data, 0x96) is 24 or 25 or 26 && data[0x4fce] == 0 && due > now &&
+            else if (stairArrival && Word(data, 0x96) is 19 or 24 or 25 or 26 && data[0x4fce] == 0 && due > now &&
                      actor[1] is 22 or 23 && Word(actor, 10) == 15 && Word(actor, 24) == ushort.MaxValue)
                 continue;
             else if ((stairArrival || Word(data, 0x96) == 24 && actor[1] == 5) && (data[0x4fce] == 0 || Word(data, 0x96) == 26 && data[0x4fce] == 1 && actor[1] == 118) && due >= now &&
@@ -5475,7 +5475,8 @@ public sealed class EpisodeTwoStartSession
                      stairArrival && Word(data, 0x96) == 20 && data[0x4fce] == 1 && actor[1] is 22 or 23 &&
                      Word(actor, 10) == 14 && Word(actor, 24) == ushort.MaxValue ||
                      Word(data, 0x96) is 19 or 22 && data[0x4fce] == 1 && actor[1] == 22 && (actor[10] & 1) != 0 ||
-                     Word(data, 0x96) is 9 or 10 or 11 or 12 && data[0x4fce] == 0 && actor[1] == 22 && (actor[10] & 1) != 0))
+                     Word(data, 0x96) == 17 && data[0x4fce] == 0 && actor[1] == 5 && (actor[10] & 1) != 0 ||
+                     Word(data, 0x96) is 9 or 10 or 11 or 12 or 18 && data[0x4fce] == 0 && actor[1] == 22 && (actor[10] & 1) != 0))
             {
                 // Inactive arrivals and the Abyss Fiend synchronize to the floor clock.
                 if ((actor[10] & 1) == 0 || !stairArrival && actor[1] == 121) ItemStore.Put32(actor, 14, now);
@@ -5651,12 +5652,12 @@ public sealed class EpisodeTwoStartSession
                  Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] == 118 && actor[0] == 14 && actor[27] == 0 ||
                  Word(data, 0x96) == 20 && data[0x4fce] == 1 && actor[1] == 23 && actor.Length == 42 && actor[18] == 2 ||
                  stairArrival && Word(data, 0x96) == 20 && data[0x4fce] == 1 && actor[1] == 5 && Word(actor, 24) == ushort.MaxValue ||
-                 Word(data, 0x96) is 24 or 26 or 27 && data[0x4fce] == 0 && actor[1] == 5 ||
+                 Word(data, 0x96) is 17 or 24 or 26 or 27 && data[0x4fce] == 0 && actor[1] == 5 ||
                  SupportsAbyssFiend(data, actor) ||
                  Word(data, 0x96) is 19 or 21 or 24 && data[0x4fce] == 0 && actor[1] == 121 && actor.Length == 42 && Word(actor, 24) == ushort.MaxValue ||
                  (Word(data, 0x96), data[0x4fce]) is (8 or 9 or 10 or 11 or 12, 0) or (19, 1) && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 ||
                  Word(data, 0x96) is 7 or 17 && data[0x4fce] == 0 && actor[1] == 23 && actor.Length == 42 && actor[18] == 2 ||
-                 Word(data, 0x96) == 18 && data[0x4fce] == 0 && actor[1] is 23 or 132 && actor.Length == 42 && actor[18] == 2 ||
+                 Word(data, 0x96) == 18 && data[0x4fce] == 0 && actor[1] is 22 or 23 or 132 && actor.Length == 42 && actor[18] == 2 ||
                  actor[1] == 23 && (coldStartConnector && Word(data, 0x96) == 9 ||
                     data[0x4fce] == 0 && Word(data, 0x96) is 9 or 10 or 11 or 12) ||
                  coldStartConnector && Word(data, 0x0096) == 20 && actor[1] == 133 ||
@@ -6155,7 +6156,7 @@ public sealed class EpisodeTwoStartSession
              !(Word(data, 0x96) == 14 && Word(actor, 10) is 14 or 0x10e && Word(actor, 24) == ushort.MaxValue &&
                (data[0x4fce] == 1 && actor[1] is 0 or 118 || data[0x4fce] == 0 && actor[1] == 0 && actor.Length == 38)) &&
              !(Word(data, 0x96) == 27 && data[0x4fce] <= 1 && actor[1] == 131 && ItemStore.Read32(actor, 14) < now) &&
-             !(Word(data, 0x96) is 16 or 24 or 26 or 27 && data[0x4fce] == 0 && actor[1] == 5 && ItemStore.Read32(actor, 14) < now) &&
+             !(Word(data, 0x96) is 16 or 17 or 24 or 26 or 27 && data[0x4fce] == 0 && actor[1] == 5 && ItemStore.Read32(actor, 14) < now) &&
              !((Word(data, 0x96) == 26 || ItemStore.Read32(actor, 14) < now) && SupportsAbyssFiend(data, actor)) &&
              !(Word(data, 0x96) == 24 && data[0x4fce] == 0 && actor[1] == 135 && ItemStore.Read32(actor, 14) < now) &&
              !(Word(data, 0x96) == 9 && data[0x4fce] == 0 && actor[1] == 23 && ItemStore.Read32(actor, 14) >= now && Word(actor, 10) == 14) &&
@@ -7211,14 +7212,14 @@ public sealed class EpisodeTwoStartSession
               Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] is 0 or 44 or 76 or 110 or 119 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] is 21 or 36 or 112 or 120 && actor[24] == 0xff && actor[25] < 64 ||
               (Word(data, 0x96) == 20 && actor[1] is 37 or 51 or 82 || Word(data, 0x96) == 21 && actor[1] == 82) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
-              (Word(data, 0x96), actor[1]) is (5, 1) or (14, 0 or 66) or (13, 83 or 99) or (23, 111 or 119) or (21, 119) or (19, 15) or (18, 39) or (17, 23 or 112 or 119) or (16, 95) or (15, 3) or (9, 12) or (8, 129) or (7, 104) or (5, 8 or 10) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
+              (Word(data, 0x96), actor[1]) is (5, 1) or (14, 0 or 66) or (13, 83 or 99) or (23, 111 or 119) or (21, 119) or (19, 15) or (17, 23 or 112 or 119) or (15, 3) or (9, 12) or (8, 129) or (7, 104) or (5, 8 or 10) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
               // The default pursuit step clears only the row on arrival. The next
               // turn may still hold the previous column, including after a reload.
               (Word(data, 0x96) is >= 6 and <= 10 && data[0x4fce] == 0 ||
                Word(data, 0x96) == 10 && data[0x4fce] == 4 && actor[1] == 15) &&
                   (UsesRecoveredGeneratedActorHandler(actor) || Word(data, 0x96) == 10 && actor[1] == 0) &&
                   actor[24] == 0xff && actor[25] < Word(data, 0x0388) ||
-              Word(data, 0x96) is 11 or 12 && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < Word(data, 0x038a) ||
+              Word(data, 0x96) is 11 or 12 or 16 or 18 && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < Word(data, 0x038a) ||
               Word(data, 0x96) is >= 8 and <= 11 && data[0x4fce] == 0 && actor[1] == 83 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) is >= 5 and <= 11 && actor[1] is 20 or 30 or 94 or 105 && actor[24] == 0xff && actor[25] < 64 ||
               actor[1] == 113 && actor[24] == 0xff && actor[25] < 64)) return false;

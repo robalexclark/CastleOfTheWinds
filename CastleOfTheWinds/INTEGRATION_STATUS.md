@@ -705,8 +705,24 @@ a different floor. Run `check_fresh_episode_two_browser.py PACKAGE OUTPUT
 On the Firefox landing at (55,55), the route
 `567777777777777777777666688888767777777777822222222111111111111111111222`
 and Down reached Level 16. Firefox reloaded at (29,29), tick 51776,
-20/25 HP, 3/12 mana and 89 XP. The next southeast then northeast
-sequence encounters an unsupported Berserker turn.
+20/25 HP, 3/12 mana and 89 XP.
+
+The Level 16 Berserker reaches (31,29) and clears the remembered
+row while retaining column 31. `check_berserker_sixteen` saves after
+six moves and resumes the CASTLE2 comparison through the stairs. Run
+`check_fresh_episode_two_browser.py PACKAGE OUTPUT --prepared-berserker16`
+to descend to Level 17 at tick 52201. The live clock changes the landing.
+From (31,17), eight southwest moves and Down reached Level 18 at (51,32)
+at tick 52426. From (11,58), `check_exit_seventeen` covers five moves
+with awake and sleeping species 5 actors.
+
+On Level 18 the southern room leads to a Hill Giant. Its lethal attack
+precedes regeneration at tick 53401 (−7 HP). Searching at (35,37)
+instead reveals a passage to (28,25). `check_passage_eighteen` compares
+both 37-turn branches with CASTLE2. Run
+`check_fresh_episode_two_browser.py PACKAGE OUTPUT --prepared-passage18`
+to descend and restart on Level 19 at tick 54026 with 14/25 HP, 3/12
+mana and 89 XP.
 
 These are gameplay regressions, separate from campaign completion.
 

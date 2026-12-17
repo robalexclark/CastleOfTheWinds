@@ -16,6 +16,16 @@ STAIRS22 = '6666666777777777777777777777776666667677788888'
 STAIRS23 = (5, 5, 5, 42, 42, 5, 6, 6, 7, 8, 8, 1, 1)
 
 
+RANK_THREE_DESCENTS = {
+    'passage9': ((6, 5, 7, 42, 7, 7, 7, 6, 6, 6, 5, 10), 10, 45301, 25, 2),
+    'giant12': ([*'444666666666667677777777877777777777PPP76776776667', 10], 13, 48201, 14, 3),
+    'teleport13': ([8, 42, 42] + [7] * 15 + [10], 14, 49851, 17, 3),
+    'fall14': ((2, 1, 1, 1), 15, 49951, 17, 3),
+    'berserker16': ([*'4233332111111111', 10], 17, 52201, 11, 3),
+    'passage18': ([*'466666666668888887', 42, *'768888888781233211', 10], 19, 54026, 14, 3),
+}
+
+
 def run(package, folder, saved=None):
     folder.mkdir()
     base = f'http://127.0.0.1:{port()}'
@@ -636,25 +646,20 @@ def run(package, folder, saved=None):
                         return new Set(new Uint32Array(ctx.getImageData(416,1248,32,32).data.buffer)).size > 1''')
                     print('PASS Firefox Level 6 terrain 30')
                     return
-                if expected in ('passage9', 'giant12', 'teleport13', 'fall14'):
-                    if expected == 'fall14':
-                        actions = (2, 1, 1, 1)
-                        landing = ('Level 15', 'Clock 49951', 'Health 17/25', 'Mana 3/12')
-                    elif expected == 'teleport13':
-                        actions = [8, 42, 42] + [7] * 15 + [10]
-                        landing = ('Level 14', 'Clock 49851', 'Health 17/25', 'Mana 3/12')
-                    elif expected == 'giant12':
-                        actions = [*'444666666666667677777777877777777777PPP76776776667', 10]
-                        landing = ('Level 13', 'Clock 48201', 'Health 14/25', 'Mana 3/12')
-                    else:
-                        actions = (6, 5, 7, 42, 7, 7, 7, 6, 6, 6, 5, 10)
-                        landing = ('Level 10', 'Clock 45301', 'Health 25/25', 'Mana 2/12')
+                if isinstance(expected, str) and expected in RANK_THREE_DESCENTS:
+                    actions, level, clock, health, mana = RANK_THREE_DESCENTS[expected]
+                    landing = (f'Level {level}', f'Clock {clock}', f'Health {health}/25', f'Mana {mana}/12')
                     for action in actions:
                         before = visible_state(browser)['clock']
                         browser.click('css selector', '[aria-label="Cast Heal Minor Wounds"]' if action == 'P'
                                       else f'[data-action="{action}"]')
-                        wait_for(lambda: visible_state(browser)['clock'] != before and
-                                 browser.script("return !document.querySelector('#save-character').disabled"), expected)
+                        try:
+                            wait_for(lambda: visible_state(browser)['clock'] != before and
+                                     browser.script("return !document.querySelector('#save-character').disabled"), expected)
+                        except TimeoutError as error:
+                            message = browser.script("return document.querySelector('#message').textContent")
+                            position = visible_state(browser)['position']
+                            raise TimeoutError(f'{expected} action {action} at {position}, {before}. {message}') from error
                     state = visible_state(browser)
                     assert (state['level'], state['clock'], state['health'], state['mana'], state['progress']) == (
                         *landing, 'Character level 3 · 89 XP'), state
@@ -1132,7 +1137,7 @@ if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir()
-    if sys.argv[3:4] in (["--prepared-passage9"], ["--prepared-giant12"], ["--prepared-teleport13"], ["--prepared-fall14"]):
+    if len(sys.argv) > 3 and sys.argv[3] in {f'--prepared-{key}' for key in RANK_THREE_DESCENTS}:
         route = sys.argv[3].removeprefix('--prepared-')
         fixture = 'wolf9' if route == 'passage9' else route
         landing = output / f'{fixture}.sav'
