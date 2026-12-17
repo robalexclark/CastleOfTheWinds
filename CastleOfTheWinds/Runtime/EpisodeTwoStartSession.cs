@@ -5270,7 +5270,7 @@ public sealed class EpisodeTwoStartSession
         if (freshReturn || separateFloors || freshDescent && destinationLevel is >= 8 and <= 12) stagedWorld = stagedWorld with { Player = stagedWorld.Player with { Items = items.Records } };
 
         if (destinationCacheHandle != 0) SynchronizeGeneratedFloorActorClocks(data, items,
-            destinationLevel == 17 ? stairActorHandle : null);
+            destinationLevel is 17 or 27 ? stairActorHandle : null);
         var expiryMessages = new List<string>();
         if (!actionAlreadyAdvanced)
         {
@@ -7036,8 +7036,8 @@ public sealed class EpisodeTwoStartSession
         uint now = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x3d0a));
         foreach (byte[] actor in ReadScheduledActors(data, items))
         {
-            // The Hill Giant keeps the travel delay added by PlaceStairActor on the return to Level 17.
-            if (actor[1] == 23 && Word(actor, 28) == follower)
+            // These followers keep the travel delay added by PlaceStairActor and remember the arrival square.
+            if ((Word(data, 0x96), actor[1]) is (17, 23) or (27, 110) && Word(actor, 28) == follower)
             {
                 actor[24] = actor[22];
                 actor[25] = actor[23];
@@ -7227,7 +7227,7 @@ public sealed class EpisodeTwoStartSession
               // Reaching a remembered target clears only its row. The old column remains valid.
               data[0x4fce] == 1 && (Word(data, 0x96), actor[1]) is (13, 25 or 83) or (14, 127) or (17, 118) or (22, 4 or 45 or 48 or 112 or 120) or (23, 57 or 120) or (27, 22) && actor[24] == 0xff && actor[25] < 64 ||
               data[0x4fce] == 1 && (Word(data, 0x96) == 7 || Word(data, 0x96) is 8 or 9 && actor[1] == 83 || Word(data, 0x96) == 10 && actor[1] is 96 or 100) && actor[24] == 0xff && actor[25] < Word(data, 0x0388) ||
-              Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] is 111 or 121 && actor[24] == 0xff && actor[25] < 64 ||
+              Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] is 110 or 111 or 112 or 121 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 26 && data[0x4fce] == 0 && actor[1] is 5 or 39 or 48 or 118 or 121 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] is 0 or 44 or 76 or 110 or 119 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] is 21 or 36 or 109 or 112 or 120 && actor[24] == 0xff && actor[25] < 64 ||

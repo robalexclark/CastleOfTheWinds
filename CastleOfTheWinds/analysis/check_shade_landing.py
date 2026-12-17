@@ -12,6 +12,10 @@ from check_public_save_restart import TEST_NOW, request, start_server, stop_serv
 def check_water_twenty_seven():
     saved = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-water27.sav.gz").read_bytes())
     assert hashlib.sha256(saved).hexdigest() == "83772a955f9094a01281bda6f0b498a9a66560288b55164fe7918c2c7b1ad953"
+    escape = check_native_floor(saved, "--check-shade-escape27")["turns"]
+    assert [escape[i]["nativeLevel"] for i in (0, 4)] == [26, 27]
+    assert tuple(escape[-1][k] for k in ("x", "y", "health", "mana", "clock")) == (23, 34, 16, 1, 65851)
+    replay_turns(saved, escape)
     turns = check_native_floor(saved, "--check-shade-water27")["turns"]
     assert (turns[-1]["health"], turns[-1]["clock"]) == (-9, 65201)
     assert turns[-1]["messages"][-1] == "The Water Elemental buffets you!"

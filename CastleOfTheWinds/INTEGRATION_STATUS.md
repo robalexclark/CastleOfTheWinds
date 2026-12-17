@@ -876,6 +876,12 @@ blocking the southeast passage. --prepared-water27 confirms the death
 after three southeast commands. CASTLE2 and C# agree at tick 65201
 (-9 HP) and after healing twice before moving (tick 65326, -14 HP).
 
+From the same save, --prepared-escape27 retreats to Level 26, heals twice,
+casts Shield and returns. The follower retains its travel delay. Both the
+follower and Water Elemental can clear a remembered row while retaining
+the column. All 27 actions match CASTLE2. Packaged Firefox reloaded the
+west corridor at (23,34), tick 65851 with 16 HP, 1 mana and 105 XP.
+
 These are gameplay regressions, separate from campaign completion.
 
 ## Episode II trained character on Levels 16 and 17

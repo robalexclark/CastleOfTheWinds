@@ -17,6 +17,7 @@ STAIRS23 = (5, 5, 5, 42, 42, 5, 6, 6, 7, 8, 8, 1, 1)
 
 
 RANK_THREE_DESCENTS = {
+    'escape27': ([9, 'P', 'P', 'S', 10, 4, 4, 5] + [7] * 19, 27, 65851, 16, 1, 105),
     'passage9': ((6, 5, 7, 42, 7, 7, 7, 6, 6, 6, 5, 10), 10, 45301, 25, 2, 89),
     'giant12': ([*'444666666666667677777777877777777777PPP76776776667', 10], 13, 48201, 14, 3, 89),
     'teleport13': ([8, 42, 42] + [7] * 15 + [10], 14, 49851, 17, 3, 89),
@@ -709,7 +710,7 @@ def run(package, folder, saved=None):
                     landing = (f'Level {level}', f'Clock {clock}', f'Health {health}/25', f'Mana {mana}/12')
                     for action in actions:
                         before = visible_state(browser)['clock']
-                        spell = {'A': 'Resist Acid', 'P': 'Heal Minor Wounds'}.get(action)
+                        spell = {'A': 'Resist Acid', 'P': 'Heal Minor Wounds', 'S': 'Shield'}.get(action)
                         browser.click('css selector', f'[aria-label="Cast {spell}"]' if spell
                                       else f'[data-action="{action}"]')
                         try:
@@ -1216,7 +1217,7 @@ if __name__ == '__main__':
         sys.exit(0)
     if len(sys.argv) > 3 and sys.argv[3] in {f'--prepared-{key}' for key in RANK_THREE_DESCENTS}:
         route = sys.argv[3].removeprefix('--prepared-')
-        fixture = 'wolf9' if route == 'passage9' else route
+        fixture = {'passage9': 'wolf9', 'escape27': 'water27'}.get(route, route)
         landing = output / f'{fixture}.sav'
         landing.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{fixture}.sav.gz').read_bytes()))
         saved = run(package, output / route, (landing, route))
