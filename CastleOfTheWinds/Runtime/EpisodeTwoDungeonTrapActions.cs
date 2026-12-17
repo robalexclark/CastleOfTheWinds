@@ -119,6 +119,7 @@ internal static class EpisodeTwoDungeonTrapActions
             level == 13 && kind is 5 or 13 ||
             level == 13 && data[0x4fce] == 0 && kind == 8 ||
             level == 25 && data[0x4fce] == 0 && kind is 4 or 14 ||
+            level == 27 && data[0x4fce] == 1 && kind is 3 or 7 or 10 ||
             level == 27 && data[0x4fce] == 0 && kind == 6 ||
             level == 23 && data[0x4fce] == 0 && kind == 2 ||
             level == 12 && kind is 2 or 8;
@@ -436,7 +437,7 @@ internal static class EpisodeTwoDungeonTrapActions
             data[cell] = data[cell] == 0x22 ? (byte)0x25 : (byte)0x40;
             data[cell + 1] &= 0xfe;
             if ((kind == 21 && ItemStore.Word(data, 0x96) is 8 or 16 or 22 ||
-                 kind == 10 && ItemStore.Word(data, 0x96) == 6) &&
+                 kind == 10 && ItemStore.Word(data, 0x96) is 6 or 27) &&
                 ItemStore.Word(trap, 0) == 0 && ItemStore.Word(trap, 2) == 0)
             {
                 data[cell + 2] = 0;

@@ -209,6 +209,17 @@ reloaded both landings. CASTLE2 and C# agree on the landing maps and RNG,
 the first moves on each floor and the Level 26 down stair. This route
 uses the prepared fixture and the same fixed diagnostic clock.
 
+The Level 27 stair save has SHA-256
+`d7eabd72000da74ca00ea84cdb86dbe2024e99f5266882233797e97ba45bb6d5`.
+CASTLE2 and C# agree on the Frost Giant pursuit, the glyph at tick
+73875 (12 HP) and the missed blade at (46,41). From there, five searches
+and the secret passage lead to a teleport to (3,10). Seven searches
+instead land the character at (49,18). Walking north past the chamber
+door ends at tick 79725 with −14 HP. With 21 searches the teleport
+lands at (49,4). The southward attack misses the Abyss Fiend and Surtur
+kills the character at tick 87925 with −3 HP. Regression checks cover
+the clock, HP, RNG and map digest for both deaths.
+
 Packaged Firefox imports the prepared fixture and checks
 the House of Magic after a process restart. This fixture supplies no
 earned-winner or acceptance evidence. The rest of Level 27, other stack types and broader

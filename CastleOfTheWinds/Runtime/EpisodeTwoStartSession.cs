@@ -1869,7 +1869,7 @@ public sealed class EpisodeTwoStartSession
                 return MoveGeneratedDungeonFloor(action);
             if (currentLevel <= 1 && action == 42 && Word(data, 0x4fd2) == 0)
                 return SearchGeneratedDungeonFloor();
-            if (coldStartConnector && (currentLevel is >= 6 and <= 20 || currentLevel is 22 or 23 or 25 && data[0x4fce] == 1) && action == 42)
+            if (coldStartConnector && (currentLevel is >= 6 and <= 20 || currentLevel is 22 or 23 or 25 or 27 && data[0x4fce] == 1) && action == 42)
                 return SearchGeneratedDungeonFloor();
             if ((currentLevel == 4 && importedPartOne || coldStartConnector && currentLevel is >= 5 and <= 27 || currentLevel is >= 6 and <= 27 && data[0x4fce] == 0) && action is 9 or 10)
             {
@@ -3387,6 +3387,10 @@ public sealed class EpisodeTwoStartSession
             throw new NotSupportedException("Choose a level-up spell before continuing Episode Two.");
     }
 
+    static bool SupportsAbyssFiend(ReadOnlySpan<byte> data, ReadOnlySpan<byte> actor) =>
+        (data[0x4fce] == 0 || Word(data, 0x96) == 27 && data[0x4fce] == 1) &&
+        EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), actor);
+
     bool DispatchGeneratedQueuedTime(byte[] data, RecoveredEpisodeTwoStartWorld stagedWorld,
         ItemStore items, List<string> messages)
     {
@@ -3710,7 +3714,7 @@ public sealed class EpisodeTwoStartSession
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsNecromancer(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFireGiant(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsSpikedDevil(Word(data, 0x96), targetRecord) ||
-                    data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), targetRecord) ||
+                    SupportsAbyssFiend(data, targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshDeepDragon(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssWraith(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshLevelNineteenMelee(Word(data, 0x96), targetRecord) ||
@@ -5497,8 +5501,8 @@ public sealed class EpisodeTwoStartSession
                 continue;
             else if (due >= now && Word(data, 0x96) == 27 && IsImportedFrostGiant(data, actor))
                 continue;
-            else if (data[0x4fce] == 0 && due >= now &&
-                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), actor))
+            else if (due >= now &&
+                     SupportsAbyssFiend(data, actor))
                 ItemStore.Put32(actor, 14, now);
             else if ((Word(data, 0x96), data[0x4fce]) is (22 or 25, 0) or (26, 0 or 1 or 4) && actor[1] == 121 && actor.Length == 42 && Word(actor, 10) == 14 && Word(actor, 24) == ushort.MaxValue)
                 ItemStore.Put32(actor, 14, now);
@@ -5647,7 +5651,7 @@ public sealed class EpisodeTwoStartSession
                  Word(data, 0x96) == 20 && data[0x4fce] == 1 && actor[1] == 23 && actor.Length == 42 && actor[18] == 2 ||
                  stairArrival && Word(data, 0x96) == 20 && data[0x4fce] == 1 && actor[1] == 5 && Word(actor, 24) == ushort.MaxValue ||
                  Word(data, 0x96) is 24 or 26 or 27 && data[0x4fce] == 0 && actor[1] == 5 ||
-                 data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), actor) ||
+                 SupportsAbyssFiend(data, actor) ||
                  Word(data, 0x96) is 19 or 21 or 24 && data[0x4fce] == 0 && actor[1] == 121 && actor.Length == 42 && Word(actor, 24) == ushort.MaxValue ||
                  (Word(data, 0x96), data[0x4fce]) is (8 or 9 or 10 or 11 or 12, 0) or (19, 1) && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 ||
                  Word(data, 0x96) is 7 or 17 && data[0x4fce] == 0 && actor[1] == 23 && actor.Length == 42 && actor[18] == 2 ||
@@ -6151,7 +6155,7 @@ public sealed class EpisodeTwoStartSession
                (data[0x4fce] == 1 && actor[1] is 0 or 118 || data[0x4fce] == 0 && actor[1] == 0 && actor.Length == 38)) &&
              !(Word(data, 0x96) == 27 && data[0x4fce] <= 1 && actor[1] == 131 && ItemStore.Read32(actor, 14) < now) &&
              !(Word(data, 0x96) is 16 or 24 or 26 or 27 && data[0x4fce] == 0 && actor[1] == 5 && ItemStore.Read32(actor, 14) < now) &&
-             !(data[0x4fce] == 0 && (Word(data, 0x96) == 26 || ItemStore.Read32(actor, 14) < now) && EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), actor)) &&
+             !((Word(data, 0x96) == 26 || ItemStore.Read32(actor, 14) < now) && SupportsAbyssFiend(data, actor)) &&
              !(Word(data, 0x96) == 24 && data[0x4fce] == 0 && actor[1] == 135 && ItemStore.Read32(actor, 14) < now) &&
              !(Word(data, 0x96) == 9 && data[0x4fce] == 0 && actor[1] == 23 && ItemStore.Read32(actor, 14) >= now && Word(actor, 10) == 14) &&
              !(Word(data, 0x96) == 18 && data[0x4fce] == 0 && actor[1] is 23 or 132 && actor.Length == 42) &&
@@ -7197,7 +7201,7 @@ public sealed class EpisodeTwoStartSession
               allowCapturedSpecies79MixedSentinel && Word(data, 0x0096) == 20 && actor[1] == 79 ||
               levelFiveGiantScorpionMixedSentinel ||
               // Reaching a remembered target clears only its row. The old column remains valid.
-              data[0x4fce] == 1 && (Word(data, 0x96), actor[1]) is (13, 25 or 83) or (14, 127) or (17, 118) or (22, 4 or 45 or 48 or 112 or 120) or (23, 57 or 120) && actor[24] == 0xff && actor[25] < 64 ||
+              data[0x4fce] == 1 && (Word(data, 0x96), actor[1]) is (13, 25 or 83) or (14, 127) or (17, 118) or (22, 4 or 45 or 48 or 112 or 120) or (23, 57 or 120) or (27, 22) && actor[24] == 0xff && actor[25] < 64 ||
               data[0x4fce] == 1 && (Word(data, 0x96) == 7 || Word(data, 0x96) is 8 or 9 && actor[1] == 83 || Word(data, 0x96) == 10 && actor[1] is 96 or 100) && actor[24] == 0xff && actor[25] < Word(data, 0x0388) ||
               Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] is 111 or 121 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 26 && data[0x4fce] == 0 && actor[1] is 5 or 39 or 48 or 118 or 121 && actor[24] == 0xff && actor[25] < 64 ||
@@ -7396,8 +7400,7 @@ public sealed class EpisodeTwoStartSession
         }
         // Segment 16 at 25e7 and 2e29 checks the adjacent burn before the one-use summon.
         bool spikedDevil = EpisodeTwoGeneratedPlayerMeleeActions.SupportsSpikedDevil(Word(data, 0x96), actor);
-        if (due < now && data[0x4fce] == 0 &&
-            (spikedDevil || EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), actor)))
+        if (due < now && (data[0x4fce] == 0 && spikedDevil || SupportsAbyssFiend(data, actor)))
         {
             actor[26] = 0;
             if (handlerDistance == 1 && Next(100) < 20)

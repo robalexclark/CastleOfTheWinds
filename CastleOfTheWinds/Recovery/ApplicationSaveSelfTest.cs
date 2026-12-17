@@ -447,8 +447,46 @@ public static class ApplicationSaveSelfTest
             game.Move(10);
             Restart(27, 17, 32);
             CheckImportedTurn(73750, 0xa89a7d5e, "5ecd9f9051e6a9568596123af1635781f928eda8ad1be2692164e4307cb602f6", health: 17);
+            var level27 = game;
+            Restart(27, 17, 32);
             Walk("1");
             CheckImportedTurn(73775, 0xa246c3b4, "7732ccf2baa2d3c3ef999bf6976972e58a7247bcd300848c2fdd9d22b04c9b38", health: 17);
+            game = level27;
+            Restart(27, 17, 32);
+            Walk("55533333333");
+            CheckImportedTurn(74025, 0xa776d5d2, "ab01e7857dcc0fbdb6174b336f32b1fd0a5f59b90405644e290203724a2f9952", health: 17);
+            Walk("33333433333");
+            CheckImportedTurn(74325, 0x97bd5a02, "989af8ef151cae831c7e1b8ad3a6efc1b099d51c45bfcbf51a61b3ee2824026e", health: 17);
+            if (game.Scene().Operations.Count == 0) throw new InvalidDataException("Missing Level 27 room scene.");
+            game = level27;
+            Walk("55555");
+            CheckImportedTurn(73875, 0x63b2683a, "e8415060c03fba06f8a6c48dd9b4f3172ad4953354b59246059cbbc0018d6c0c", health: 12);
+            Walk("5555" + new string('3', 29));
+            CheckImportedTurn(74700, 0x37a38166, "89ec427a22cb1fccbf426c2400766476c36b4336160d4cf8037b65c2b63d898b", health: 13);
+            var blade = game;
+            void Teleport(int searches)
+            {
+                game = blade;
+                Restart(27, 46, 41);
+                for (int i = 0; i < searches; i++) game.Move(42);
+                Walk("33");
+                if (searches == 5)
+                    CheckImportedTurn(77775, 0x46e8a974, "aae31bd7291a9d5ca0aa2ff4b31d2367bf0fa7fd956c8586530485dcabd20354", health: 17);
+                Walk("22111118888817777777");
+            }
+            Teleport(5);
+            CheckImportedTurn(78275, 0x7ba0e5e0, "b3b970ebb07f4c5788b05772a4bb58816b4dc46183e8de9dd96aa41bd0b511c1", health: 17);
+            Teleport(21);
+            CheckImportedTurn(87875, 0x0377df9f, "43b10b88f8f16c8878dca9bf7c0c5737df720731b2a934bd348af450a39668ab", health: 17);
+            if (game.Scene().Operations.Count == 0) throw new InvalidDataException("Missing Level 27 throne scene.");
+            game.Move(5);
+            CheckImportedTurn(87925, 0xebb1412e, "0dcfd676157a6d34d8506d84bac5d6a11aa05e1cfd916dd6dde2a40f922af89f", health: -3);
+            Teleport(7);
+            Walk("11111111");
+            CheckImportedTurn(79700, 0xcaf56454, "7ac9c83778023cb62689a5595e98dff12eca2124324917dee87d1e35b2794a40", health: 17);
+            if (game.Scene().Operations.Count == 0) throw new InvalidDataException("Missing Level 27 chamber scene.");
+            Walk("1");
+            CheckImportedTurn(79725, 0xef7cb772, "8913b42223ce8f8d3c3d734898deb3e33979095fdbbcf494fe002f4449708a86", health: -14);
 
             game = beforePool;
             Walk("7");
