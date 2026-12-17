@@ -15,7 +15,7 @@ public sealed record EpisodeTwoMerchantView(ushort Type, string Name, ItemView[]
 public sealed record EpisodeTwoSessionSnapshot(ushort Level, short X, short Y, short Health, short MaximumHealth,
     short Mana, short MaximumMana, uint Clock, byte[] Attributes, short Width, short Height, ushort PlayerHandle,
     byte[] Map, EpisodeTwoObjectSnapshot[] Objects, ItemView[] Bag, ItemView[] Ground,
-    EpisodeTwoSpellView[] Spells, EpisodeTwoStoryView? Story = null, string? DeathReason = null,
+    EpisodeTwoSpellView[] Spells, ushort CharacterLevel, uint Experience, EpisodeTwoStoryView? Story = null, string? DeathReason = null,
     ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null, string? Targeting = null,
     ItemView? FreeHand = null, GearView[]? Equipment = null,
     EpisodeTwoLevelUpChoiceView[]? LevelUpChoices = null, string? Sign = null, EpisodeTwoMerchantView? Merchant = null);
@@ -9890,7 +9890,8 @@ public sealed class EpisodeTwoStartSession
             BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x3D0A)), data.AsSpan(0x4DEE, 8).ToArray(),
             world.Width, world.Height, world.Player.PlayerHandle, data.AsSpan(0x0CF2, 0x3000).ToArray(),
             world.MapObjects.OrderBy(item => item.Key).Select(item => new EpisodeTwoObjectSnapshot(item.Key, item.Value.ToArray())).ToArray(),
-            inventory, ground, spells, storyPage == 0 ? null : new(storyPage, storyText!, storyPage == 2, storyTitle), deathReason,
+            inventory, ground, spells, Word(data, 0x4e0a), ItemStore.Read32(data, 0x4e0c),
+            storyPage == 0 ? null : new(storyPage, storyText!, storyPage == 2, storyTitle), deathReason,
             identifyTargets, curseTargets, pendingLightTarget ? "light" : pendingMagicArrowTarget ? Word(data, 0x074E) switch
             {
                 7 => "cold-bolt", 13 => "cold-ball", 15 => "fire-bolt", 16 => "lightning-bolt", 23 => "sleep-monster", 24 => "slow-monster", 28 => "fireball", 29 => "ball-lightning", 31 => "transmogrify-monster", 33 => "haste-monster", 34 => "teleport-away", 35 => "clone-monster", _ => "magic-arrow"

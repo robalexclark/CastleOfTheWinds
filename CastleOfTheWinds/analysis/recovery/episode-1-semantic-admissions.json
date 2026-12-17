@@ -1404,7 +1404,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "92c15fb14a10a231101e2a52a902620a9ff4653312f7c3d77a157ec5953a241c",
+      "sha256": "1fae56ea62ada0dbc5d3214d6a5a25e857693a5d7bc58bdd267dc01d6cfc5af9",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1873,13 +1873,13 @@
     },
     {
       "path": "wwwroot/episode-two.html",
-      "sha256": "a1b06f9547f41be2c292504f0968aed9cc4ce652695dc60d43f63cefe80da0c4",
+      "sha256": "0427e5513fa6024a7fe2e2cbeeb7bfdc7b72d68af73ee297d15c498783c539b9",
       "review": "excluded",
       "notes": "Reviewed fatal scalar attribute4..7 merchant owner transition; prepared original-command comparisons pass and operation guards remain. Reviewed fatal world32/world106 and timed32 phase2 transition integration; strict prepared native comparisons pass and existing guards remain. Episode II-only entry/caller path, outside Episode I semantic scope."
     },
     {
       "path": "wwwroot/episode-two.js",
-      "sha256": "5df51b2545fb11b29cd07c1bbfd8f5219e21a038ff82c30cf2fb655ebb3756dc",
+      "sha256": "14be686d9f307e1be7e435af993b81b0113b0b104a74e53f84ec0060521a262f",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

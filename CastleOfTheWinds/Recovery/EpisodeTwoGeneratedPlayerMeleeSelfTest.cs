@@ -548,6 +548,8 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
         string[] nativePauseMessages = trace.GetProperty("output").GetProperty("statusCalls")
             .EnumerateArray().Select(call => call[1].GetString()!).ToArray();
         if (paused.Moved || !paused.State.LevelUpChoices!.Select(choice => choice.Index).SequenceEqual(choices) ||
+            paused.State.CharacterLevel != ItemStore.Word(nativePause, 0x4e0a) ||
+            paused.State.Experience != ItemStore.Read32(nativePause, 0x4e0c) ||
             !(paused.Message ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries).SequenceEqual(nativePauseMessages) ||
             !session.World.Player.Data.AsSpan(0, 0x6000).SequenceEqual(nativePause.AsSpan(0, 0x6000)) ||
             !SameHeap(pauseRecords, nativePauseRecords))

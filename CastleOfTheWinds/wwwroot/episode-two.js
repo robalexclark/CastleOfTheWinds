@@ -55,6 +55,7 @@ function showState(){
  document.getElementById('health').textContent=`Health ${state.health}/${state.maximumHealth}`;
  document.getElementById('mana').textContent=`Mana ${state.mana}/${state.maximumMana}`;
  document.getElementById('level').textContent=`Level ${state.level}`;
+ document.getElementById('progress').textContent=`Character level ${state.characterLevel} · ${state.experience} XP`;
  document.getElementById('clock').textContent=`Clock ${state.clock}`;
  document.getElementById('position').textContent=`Column ${state.x}, row ${state.y}`;
  document.getElementById('town-sign').textContent=state.sign||'';

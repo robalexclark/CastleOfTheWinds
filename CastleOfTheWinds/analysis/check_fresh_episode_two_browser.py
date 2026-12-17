@@ -510,6 +510,7 @@ def run(package, folder, saved=None):
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
                 if expected in ('lizard5', 'phase5', 'shield5'):
+                    assert visible_state(browser)["progress"] == "Character level 1 · 3 XP"
                     for action in [42] * 7 + [1] * 6:
                         before = visible_state(browser)['clock']
                         browser.click('css selector', f'[data-action="{action}"]')
@@ -520,11 +521,13 @@ def run(package, folder, saved=None):
                     browser.click('css selector', '[data-action="1"]')
                     spell = {'lizard5': 'Heal Minor Wounds', 'phase5': 'Phase Door', 'shield5': 'Shield'}[expected]
                     wait_for(lambda: browser.script("return !!document.querySelector('.level-up-choice:enabled')"), 'Level 2 spell choice')
+                    assert visible_state(browser)["progress"] == "Character level 2 · 13 XP"
                     assert browser.script("return document.querySelector('#save-character').disabled")
                     browser.click('css selector', f'[aria-label="Learn {spell}"]')
                     wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), f'Learn {spell}')
                     state = visible_state(browser)
                     assert (state['health'], state['clock']) == ('Health 12/18', 'Clock 7576'), state
+                    assert state["progress"] == "Character level 2 · 13 XP", state
                     assert spell in state['spells'] and browser.script(tile) != lizard
                     if expected != 'lizard5':
                         browser.click('css selector', f'[aria-label="Cast {spell}"]')
@@ -856,7 +859,7 @@ def check_import_pursuit(browser, returning=False):
 
 
 def visible_state(browser):
-    return browser.script("""return Object.fromEntries(['level','health','mana','position','clock','bag','equipment','spells']
+    return browser.script("""return Object.fromEntries(['level','health','mana','progress','position','clock','bag','equipment','spells']
         .map(id=>[id,document.getElementById(id).textContent]))""")
 
 

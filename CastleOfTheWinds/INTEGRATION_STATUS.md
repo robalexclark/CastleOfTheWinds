@@ -517,6 +517,12 @@ clock of 2026-10-23 10:20:30 UTC, with two north moves, Down, Up and Down.
 
 ## Episode II Level 5 spell choices
 
+The Episode II status bar shows character level and XP separately from
+dungeon depth. Packaged Firefox on Level 5 showed character level 1
+with 3 XP before the Huge Lizard fight and level 2 with 13 XP during
+the spell choice. All three spell branches retained those values after
+download and restart.
+
 The recorded War Hammer route now permits the second Huge Lizard attack
 with flags 0x87. CASTLE2 and C# agree through the level-up and the choices
 of Heal Minor Wounds, Phase Door and Shield in separate runs. Casting
