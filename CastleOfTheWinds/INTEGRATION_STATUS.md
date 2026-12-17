@@ -871,6 +871,11 @@ native comparisons include second 20 with the adjacent Cave Bear.
 --prepared-passage26 reached Level 27 and reloaded at tick 65101
 with 8 HP, 4 mana and 105 XP.
 
+On Level 27 the Firefox landing at (40,31) has a Water Elemental
+blocking the southeast passage. --prepared-water27 confirms the death
+after three southeast commands. CASTLE2 and C# agree at tick 65201
+(-9 HP) and after healing twice before moving (tick 65326, -14 HP).
+
 These are gameplay regressions, separate from campaign completion.
 
 ## Episode II trained character on Levels 16 and 17

@@ -655,9 +655,11 @@ def run(package, folder, saved=None):
                         return new Set(new Uint32Array(ctx.getImageData(416,1248,32,32).data.buffer)).size > 1''')
                     print('PASS Firefox Level 6 terrain 30')
                     return
-                if expected in ('interrupt24', 'dragon24'):
+                if expected in ('interrupt24', 'dragon24', 'water27'):
                     if expected == 'interrupt24':
                         actions, killer = [5, 5, 5, 5, 4, 3, 42, 42], 'Horned Devil'
+                    elif expected == 'water27':
+                        actions, killer = '444', 'Water Elemental'
                     else:
                         actions, killer = 'P87777777777777PPP811111111', 'Very Old White Dragon'
                     for action in actions[:-1]:
@@ -670,7 +672,7 @@ def run(package, folder, saved=None):
                     wait_for(lambda: browser.script("return document.activeElement.id === 'new-character'"), expected)
                     message = browser.script("return document.querySelector('#message').textContent")
                     assert message.endswith('Killed by a ' + killer), message
-                    print('PASS Firefox Level 24 death', killer)
+                    print('PASS Firefox death', expected, killer)
                     return
                 if expected == 'render14' or expected == 'wake17':
                     level, position, clock = (14, 'Column 33, row 58', 49876) if expected == 'render14' else (17, 'Column 31, row 32', 52226)
@@ -1194,8 +1196,13 @@ if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir()
-    if sys.argv[3:4] in (['--prepared-landings'], ['--prepared-pursuit24']):
-        routes = ('render14', 'wake17') if sys.argv[3] == '--prepared-landings' else ('interrupt24', 'dragon24')
+    prepared_routes = {
+        '--prepared-landings': ('render14', 'wake17'),
+        '--prepared-pursuit24': ('interrupt24', 'dragon24'),
+        '--prepared-water27': ('water27',),
+    }
+    if len(sys.argv) > 3 and sys.argv[3] in prepared_routes:
+        routes = prepared_routes[sys.argv[3]]
         for route in routes:
             landing = output / f'{route}.sav'
             landing.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{route}.sav.gz').read_bytes()))

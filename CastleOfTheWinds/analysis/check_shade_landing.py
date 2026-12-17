@@ -9,6 +9,19 @@ from check_episode_two_staff_restart import check_native_floor, load_floor
 from check_public_save_restart import TEST_NOW, request, start_server, stop_server
 
 
+def check_water_twenty_seven():
+    saved = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-water27.sav.gz").read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == "83772a955f9094a01281bda6f0b498a9a66560288b55164fe7918c2c7b1ad953"
+    turns = check_native_floor(saved, "--check-shade-water27")["turns"]
+    assert (turns[-1]["health"], turns[-1]["clock"]) == (-9, 65201)
+    assert turns[-1]["messages"][-1] == "The Water Elemental buffets you!"
+    replay_turns(saved, turns)
+    turns = check_native_floor(saved, "--check-shade-water27-heal")["turns"]
+    assert turns[1]["health"] == 24
+    assert (turns[-1]["health"], turns[-1]["clock"]) == (-14, 65326)
+    replay_turns(saved, turns)
+
+
 def check_passage_twenty_six():
     saved = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-passage26.sav.gz").read_bytes())
     assert hashlib.sha256(saved).hexdigest() == "e4f6defaf4ecfe81f97a0e43f2c6318346cddd18c82f50d8765e49db1fd4b19d"
@@ -2211,6 +2224,7 @@ if __name__ == '__main__':
     check_statue_seven()
     check_corridor_twenty_five()
     check_passage_twenty_six()
+    check_water_twenty_seven()
     check_passage_twenty_four()
     check_pursuit_twenty_four()
     check_passage_twenty_three()
