@@ -630,6 +630,19 @@ def run(package, folder, saved=None):
                     print('PASS Level 5 Firefox terrain and creature reload')
                     return descend_from_fifth(browser)
                 assert visible_state(browser) == expected
+                if (expected['level'], expected['clock']) == ('Level 5', 'Clock 7576') and 'Heal Minor Wounds' in expected['spells']:
+                    for action in [42] * 6 + list(map(int, '676777777778888888887777778811')):
+                        before = visible_state(browser)['clock']
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: visible_state(browser)['clock'] != before and
+                                 browser.script("return !document.querySelector('#new-character').disabled"), 'Berserker')
+                    state = visible_state(browser)
+                    assert (state['clock'], state['position']) == ('Clock 12001', 'Column 28, row 38'), state
+                    message = browser.script("return document.querySelector('#message').textContent")
+                    assert message.splitlines() == ['The Berserker parries your strike.',
+                        'The Berserker attacks you 2 times and hits you 1 time!', 'Killed by a Berserker'], message
+                    print('PASS Firefox Level 5 Berserker at month boundary')
+                    return
                 if (expected['level'], expected['clock']) == ('Level 5', 'Clock 7626') and 'Phase Door' in expected['spells']:
                     for i, (x, y) in enumerate([(56, 47), (57, 41), (55, 35)], 1):
                         browser.click('css selector', '[aria-label="Cast Phase Door"]')

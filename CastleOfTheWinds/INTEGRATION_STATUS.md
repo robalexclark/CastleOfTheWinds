@@ -535,6 +535,12 @@ x64 repeated the choices, downloads, reloads and Shield expiry. These
 checks cover this Level 5 encounter. Other dungeon layouts and spells
 still need campaign evidence.
 
+After the Heal Minor Wounds download, six searches restore full health.
+The western route reaches (28,38) and attacks the Berserker twice.
+CASTLE2 and C# agree on 4 HP at tick 11951 and −5 HP at 12001. The
+fatal attack precedes monthly regeneration. Packaged Firefox 162
+replayed the route after restart and displayed the cause of death.
+
 ## Episode II trained character on Levels 16 and 17
 
 Level 16 attacks against the Dust Elemental and Tunnel Wight now resolve.
