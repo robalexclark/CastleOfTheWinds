@@ -650,6 +650,27 @@ def run(package, folder, saved=None):
                 wraith = expected == 'wraith5'
                 if not wraith:
                     assert visible_state(browser) == expected
+                if not wraith and (expected['level'], expected['clock']) == ('Level 5', 'Clock 10426'):
+                    for action in 'h233343333333333333335555577777777777767777773333h3h3333h3h33h333h3h3h33':
+                        before = visible_state(browser)['clock']
+                        selector = '[aria-label="Cast Heal Minor Wounds"]' if action == 'h' else f'[data-action="{action}"]'
+                        browser.click('css selector', selector)
+                        wait_for(lambda: visible_state(browser)['clock'] != before and
+                                 browser.script("return !document.querySelector('#save-character').disabled"), 'Bandit')
+                    state = visible_state(browser)
+                    assert (state['clock'], state['position'], state['health'], state['mana'], state['progress']) == (
+                        'Clock 12901', 'Column 32, row 59', 'Health 4/18', 'Mana 0/9', 'Character level 2 · 30 XP'), state
+                    assert browser.script("return document.querySelector('#message').textContent").endswith('The Bandit is dead!')
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), state
+                if not wraith and (expected['level'], expected['clock']) == ('Level 5', 'Clock 12901'):
+                    for day in range(1, 15):
+                        browser.click('css selector', '[data-action="42"]')
+                        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {12901 + 600 * day}' and
+                                 browser.script("return !document.querySelector('#save-character').disabled"), 'Recover after Bandit')
+                    assert visible_state(browser)['health'] == 'Health 18/18'
+                    print('PASS Firefox Bandit recovery after restart')
+                    return
                 if wraith or (expected['level'], expected['clock']) == ('Level 5', 'Clock 7576') and 'Heal Minor Wounds' in expected['spells']:
                     steps = '676777777778888888887777778811' + ('1111' if wraith else '')
                     for action in [42] * (9 if wraith else 6) + list(map(int, steps)):

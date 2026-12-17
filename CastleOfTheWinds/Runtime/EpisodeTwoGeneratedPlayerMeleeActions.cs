@@ -495,6 +495,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(importedGoblin && (flags & ~0x100) is 0x040f or 0x0487 or 0x0087) &&
                 !(stairOpponent && flags is 0x040f or 0x0487) &&
                 !(level == 3 && actor[1] == 2 && flags is 0x87 or 0x187) &&
+                !(level == 5 && actor[1] == 2 && flags is 0x010f or 0x0187) &&
                 !(level == 3 && actor[1] == 36 && flags == 0x87) &&
                 !(level is 3 or 5 && actor[1] == 80 && flags is 0x010e or 0x010f or 0x87 or 0x187) &&
                 !(iceDevil && flags is 0x010f or 0x87 or 0x187) &&

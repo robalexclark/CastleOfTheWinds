@@ -554,6 +554,17 @@ A fresh process and CASTLE2 loaded the save and stepped north to (29,52)
 at tick 10451. With six searches, the ant kills the character at tick
 12351. Firefox also replayed this branch.
 
+From the ant download, the Bandit pursues the character along row 59.
+When it reaches (34,59), the target row clears while the column remains.
+Healing availability now follows the same player checks as casting, so
+the player can heal between hits. CASTLE2 and C# agree on all 73 inputs
+through the kill, including one blocked step omitted in Firefox. The
+character reaches 30 XP at (32,59), tick 12901, with 4 HP and no mana.
+Packaged Firefox 162 downloaded 11,469 bytes with SHA-256
+`a9ca9c53f90e5b08214d05a094378a8f3fa18bbdb03f8bd814a856059d01411b`.
+After restart, Firefox and CASTLE2 both reached 18 HP at tick 21301
+with fourteen searches.
+
 ## Episode II trained character on Levels 16 and 17
 
 Level 16 attacks against the Dust Elemental and Tunnel Wight now resolve.

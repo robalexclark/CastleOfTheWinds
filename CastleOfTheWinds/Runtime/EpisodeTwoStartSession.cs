@@ -7200,6 +7200,7 @@ public sealed class EpisodeTwoStartSession
             !(allowCapturedSpecialDescriptor && Word(data, 0x0096) == 20 && actor[1] == 119 ||
               allowCapturedSpecies79MixedSentinel && Word(data, 0x0096) == 20 && actor[1] == 79 ||
               levelFiveGiantScorpionMixedSentinel ||
+              Word(data, 0x96) == 5 && data[0x4fce] == 0 && actor[1] == 2 && actor[24] == 0xff && actor[25] < 64 ||
               // Reaching a remembered target clears only its row. The old column remains valid.
               data[0x4fce] == 1 && (Word(data, 0x96), actor[1]) is (13, 25 or 83) or (14, 127) or (17, 118) or (22, 4 or 45 or 48 or 112 or 120) or (23, 57 or 120) or (27, 22) && actor[24] == 0xff && actor[25] < 64 ||
               data[0x4fce] == 1 && (Word(data, 0x96) == 7 || Word(data, 0x96) is 8 or 9 && actor[1] == 83 || Word(data, 0x96) == 10 && actor[1] is 96 or 100) && actor[24] == 0xff && actor[25] < Word(data, 0x0388) ||
@@ -9476,12 +9477,8 @@ public sealed class EpisodeTwoStartSession
                 throw new NotSupportedException("C2 spell overdraw requires confirmation.");
             if (mana < manaCost && continueOverdraw == false)
                 return new(ReadState(), []);
-            if (index is 0 or 14 or 27 or 30)
-            {
-                short health = SignedWord(data, 0x4E02), maximumHealth = SignedWord(data, 0x4E04);
-                if (health < 0 || maximumHealth <= 0 || health > maximumHealth || Word(data, 0x96) < 3 && Word(data, 0x4E2E) != 0)
-                    throw new NotSupportedException("This C2 healing spell player state is not recovered.");
-            }
+            if (index is 0 or 14 or 27 or 30 && !CanHeal(data))
+                throw new NotSupportedException("This C2 healing spell player state is not recovered.");
             else if (index == 11 && Word(data, 0x4E0A) > 0xFFF0)
                 throw new NotSupportedException("C2 Levitation duration is outside the recovered range.");
 
@@ -9738,6 +9735,13 @@ public sealed class EpisodeTwoStartSession
         };
     }
 
+    static bool CanHeal(byte[] data)
+    {
+        short health = SignedWord(data, 0x4E02), maximumHealth = SignedWord(data, 0x4E04);
+        return health >= 0 && maximumHealth > 0 && health <= maximumHealth &&
+            (Word(data, 0x96) >= 3 || Word(data, 0x4E2E) == 0);
+    }
+
     EpisodeTwoSessionSnapshot ReadState()
     {
         byte[] data = world.Player.Data;
@@ -9821,9 +9825,7 @@ public sealed class EpisodeTwoStartSession
                     index == 26 && data[0x55C + index * 12] == 4 && Word(data, 0x55E + index * 12) == 50 &&
                     Word(data, 0x0096) <= 2 && Word(data, 0x4F1E) == 0 && Word(data, 0x4DEC) == 0 ||
                     index == 27 && data[0x55C + index * 12] == 7 && Word(data, 0x55E + index * 12) == 50 ||
-                    index == 30 && data[0x55C + index * 12] == 9 && Word(data, 0x55E + index * 12) == 50 &&
-                    SignedWord(data, 0x4E02) >= 0 &&
-                    SignedWord(data, 0x4E04) > 0 && SignedWord(data, 0x4E02) <= SignedWord(data, 0x4E04) && Word(data, 0x4E2E) == 0 ||
+                    index == 30 && data[0x55C + index * 12] == 9 && Word(data, 0x55E + index * 12) == 50 ||
                     index == 32 && data[0x55C + index * 12] == 9 && Word(data, 0x55E + index * 12) == 50 &&
                     (Word(data, 0x3D96 + Word(data, 0x0096) * 0x24) == 2 ||
                      Word(data, 0x0096) == 2 && Word(data, 0x3D96 + 2 * 0x24) == 3 && Word(data, 0x3D96 + 2 * 0x24 + 2) == 0) ||
@@ -9831,11 +9833,9 @@ public sealed class EpisodeTwoStartSession
                     curseTargets.Length != 0 ||
                     index == 10 && data[0x55C + index * 12] == 3 && Word(data, 0x55E + index * 12) == 600 &&
                     identifyHandles.Length != 0)).ToArray();
-        short health = SignedWord(data, 0x4E02), maximumHealth = SignedWord(data, 0x4E04);
         spells = spells.Select(spell => spell with
         {
-            CanCast = spell.CanCast && (spell.Index is not (0 or 14 or 27 or 30) ||
-                    health >= 0 && maximumHealth > 0 && health <= maximumHealth && Word(data, 0x4E2E) == 0)
+            CanCast = spell.CanCast && (spell.Index is not (0 or 14 or 27 or 30) || CanHeal(data))
         }).ToArray();
         string? deathReason = data[0x4FCE] == 4
             ? Encoding.Latin1.GetString(data.AsSpan(0x4E94, 80)).Split('\0')[0]
