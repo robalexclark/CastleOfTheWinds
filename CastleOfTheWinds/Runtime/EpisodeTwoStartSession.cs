@@ -5508,6 +5508,8 @@ public sealed class EpisodeTwoStartSession
                 ItemStore.Put32(actor, 14, now);
             else if (TryWakeGeneratedDefaultActor(data, actor, now, allowCapturedLevelNineteenDownStairRoute))
                 continue;
+            else if (due >= now && Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] is 22 or 134 && Word(actor, 10) == 15)
+                continue;
             else if (due >= now && Word(data, 0x96) == 27 && IsImportedFrostGiant(data, actor))
                 continue;
             else if (due >= now &&
@@ -5652,7 +5654,7 @@ public sealed class EpisodeTwoStartSession
             else if ((actor[10] & 1) != 0 && due < now &&
                 (UsesRecoveredGeneratedActorHandler(actor) || frostGiantOrElemental ||
                  IsImportedFrostGiant(data, actor) ||
-                 Word(data, 0x96) == 22 && data[0x4fce] == 1 && actor.Length == 42 && actor[18] == 2 &&
+                 Word(data, 0x96) == 22 && data[0x4fce] is 0 or 1 && actor.Length == 42 && actor[18] == 2 &&
                     actor[24] == data[0x4e22] && actor[25] == data[0x4e23] &&
                     actor[1] == 134 && actor.AsSpan(34) is [12, 0, 0, 0x61, 6, 0x3d, 0, 0xa1] ||
                  Word(data, 0x96) == 27 && data[0x4fce] <= 1 && actor[1] is 21 or 131 ||
@@ -5662,7 +5664,7 @@ public sealed class EpisodeTwoStartSession
                  Word(data, 0x96) is 17 or 21 or 24 or 26 or 27 && data[0x4fce] == 0 && actor[1] == 5 ||
                  SupportsAbyssFiend(data, actor) ||
                  Word(data, 0x96) is 19 or 21 or 24 && data[0x4fce] == 0 && actor[1] == 121 && actor.Length == 42 && Word(actor, 24) == ushort.MaxValue ||
-                 (Word(data, 0x96), data[0x4fce]) is (8 or 9 or 10 or 11 or 12 or 17 or 21, 0) or (19, 1) && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 ||
+                 (Word(data, 0x96), data[0x4fce]) is (8 or 9 or 10 or 11 or 12 or 17 or 21 or 22, 0) or (19, 1) && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 ||
                  Word(data, 0x96) is 7 or 17 or 21 && data[0x4fce] == 0 && actor[1] == 23 && actor.Length == 42 && actor[18] == 2 ||
                  Word(data, 0x96) == 18 && data[0x4fce] == 0 && actor[1] is 22 or 23 or 132 && actor.Length == 42 && actor[18] == 2 ||
                  actor[1] == 23 && (coldStartConnector && Word(data, 0x96) == 9 ||
@@ -6154,9 +6156,9 @@ public sealed class EpisodeTwoStartSession
             ItemStore.Put(actor, 2, (ushort)Math.Min(Word(actor, 4), Word(actor, 2) + 2));
         if ((!UsesRecoveredGeneratedActorHandler(actor) && !IsImportedFrostGiant(data, actor) && actor[1] != 21 &&
              !(Word(data, 0x96) == 20 && data[0x4fce] == 1 && actor[1] == 133 && actor.Length == 42 && ItemStore.Read32(actor, 14) < now) &&
-             !(Word(data, 0x96) is 9 or 12 or 21 or 26 && data[0x4fce] == 0 && actor[1] == 22 && actor.Length == 42 &&
+             !(Word(data, 0x96) is 9 or 12 or 21 or 22 or 26 && data[0x4fce] == 0 && actor[1] == 22 && actor.Length == 42 &&
                Word(actor, 10) == 14 && actor[18] == 2 && actor.AsSpan(34) is [8, 0, 0, 0x61, 4, 0x3d, 0, 0xa1]) &&
-             !(Word(data, 0x96) == 22 && data[0x4fce] == 1 && actor[1] == 134 && actor.Length == 42) &&
+             !(Word(data, 0x96) == 22 && data[0x4fce] is 0 or 1 && actor[1] == 134 && actor.Length == 42) &&
              !(Word(data, 0x96) is 13 or 21 && data[0x4fce] == 0 && actor[1] == 118 && Word(actor, 10) == 14 &&
                Word(actor, 24) == ushort.MaxValue && actor.AsSpan(34) is [4, 0x28, 0, 0x62, 6, 0x38, 0, 0xa1]) &&
              !(Word(data, 0x96) is 13 or 17 or 21 or 26 && data[0x4fce] == 1 && actor[1] == 118 && ItemStore.Read32(actor, 14) < now) &&

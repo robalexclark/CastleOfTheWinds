@@ -21,16 +21,31 @@ def check_passage_twenty_one():
                    experience=105, clock=60426, messages=[], attributes='3c3c3c32373c3c32', maximumHealth=25)
     replay_turns(stairs, [arrival], clock='2026-12-17T18:27:32Z')
 
-    # Rendering only. Native RNG differences are tracked in INTEGRATION_STATUS.
-    for second, x, y in ((14, 8, 31), (45, 14, 51), (58, 51, 30)):
-        process, base = start_server(f'2026-12-17T18:27:{second:02d}Z')
-        try:
-            game, _ = load_floor(base, stairs)
-            state = request(base, game + '/move', {'action': 10})['state']
-            assert (state['level'], state['x'], state['y']) == (22, x, y)
-            assert request(base, game + '/scene')['operations']
-        finally:
-            stop_server(process)
+    for second, x, y, rng, terrain in (
+        (45, 14, 51, 'd06d4332', '84295f568d429c826089076fb291d3ef855b5a8dfd0970415a6bc74006b13c31'),
+        (58, 51, 30, '5e7e80f7', '02f988ae4aff3e4cf94d319fc66271cb74e13fee8cb591e3af4c34339adfcdd8'),
+    ):
+        replay_turns(stairs, [dict(arrival, x=x, y=y, rng=rng, map=terrain)],
+                     clock=f'2026-12-17T18:27:{second:02d}Z')
+
+    # CASTLE2 overwrites the resident on the stairs. Preserve both links across reload.
+    clock = '2026-12-17T18:27:14Z'
+    collision = dict(arrival, x=8, y=31, rng='e894b8be',
+                     map='4eaf2e7fe144a50f97b1472f063bee4e68365c1ae27258428a30ea5c0a8be35f')
+    saved = replay_turns(stairs, [collision], clock=clock)
+    process, base = start_server(clock)
+    try:
+        game, state = load_floor(base, saved)
+        terrain = bytearray(base64.b64decode(state['map']))
+        links = [terrain[3 * (64 * y + 8) + 2] for y in (31, 32)]
+        assert links == [9, 44]
+        actors = {base64.b64decode(o['state'])[:2] for o in state['objects'] if o['index'] in links}
+        assert len(actors) == 2 and bytes(2) not in actors
+        terrain[3 * (64 * 32 + 8) + 2] = 0
+        assert hashlib.sha256(terrain).hexdigest() == '754899687600d8e3fe29c8884a86dbd11ad0d0bd79f01d31225f8d2d9772d510'
+        assert request(base, game + '/scene')['operations']
+    finally:
+        stop_server(process)
 
 
 def check_exit_twenty_one():

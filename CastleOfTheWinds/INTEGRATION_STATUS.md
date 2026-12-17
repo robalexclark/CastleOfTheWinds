@@ -768,8 +768,12 @@ check_passage_twenty_one compares 20 moves to CASTLE2 through tick 60401,
 including a cleared pursuit row, species 5 clock synchronization and
 room entry. The Level 22 descent at 2026-12-17T18:27:32Z matches the
 native map and RNG. All 60 seconds of that minute render and save.
-At seconds 14, 45 and 58 the managed RNG still differs from CASTLE2.
-At second 14 the map also differs. These three tests cover rendering only.
+The wake checks for species 22 and 134 restore native RNG at seconds
+14, 45 and 58. Maps match at 45 and 58. At 14 CASTLE2 places species
+109 over species 22 at (8,31), leaving the resident without a map link.
+PlaceStairActor keeps the resident and places the follower at (8,32).
+The restart test verifies distinct actor links and the native map hash
+after removing only the additional link from a comparison copy.
 
 The packaged Firefox route --prepared-passage21 reached Level 22 and
 reloaded with 25 HP, 5 mana and 105 XP at tick 60426. In the same run
