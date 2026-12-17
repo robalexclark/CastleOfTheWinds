@@ -128,6 +128,8 @@ RANK_THREE_ROUTES = STATUE_SEVEN | WOLF_NINE | GIANT_TWELVE | CREEPER_NINETEEN |
     "--check-shade-giant18": tuple(map(int, "4666666666666666777777777777776686868")),
     "--check-shade-elemental17": (1,),
     "--check-shade-east17": (3,),
+    "--check-shade-render14": (1,),
+    "--check-shade-wake17": (1,),
     "--check-shade-clock17": (1, 1, 1),
     "--check-shade-idle17": (1,),
     "--check-shade-exit17": (1, 1, 1, 3, 3),
@@ -2057,6 +2059,8 @@ run_code = '''        if C2_WRITER_PROBE:
                     "--check-shade-giant18": (18, 32, 51, 11, 52426, 24),
                     "--check-shade-elemental17": (17, 58, 44, 11, 52201, 5),
                     "--check-shade-east17": (17, 58, 44, 11, 52201, 5),
+                    "--check-shade-render14": (14, 59, 33, 17, 49851, 15),
+                    "--check-shade-wake17": (17, 33, 31, 11, 52201, 16),
                     "--check-shade-clock17": (17, 16, 14, 11, 52201, 16),
                     "--check-shade-idle17": (17, 40, 35, 11, 52201, 7),
                     "--check-shade-devil17": (17, 52, 34, 11, 52201, 12),
@@ -2162,7 +2166,7 @@ run_code = '''        if C2_WRITER_PROBE:
                             assert struct.unpack_from("<HI", cold_data, 0x4e0a) == (3, 105)
                         elif FRESH_CASE in CREEPER_NINETEEN or FRESH_CASE in ("--check-shade-teleport13", "--check-shade-fall14", "--check-shade-berserker16",
                                           "--check-shade-elemental17", "--check-shade-east17",
-                                          "--check-shade-clock17",
+                                          "--check-shade-clock17", "--check-shade-render14", "--check-shade-wake17",
                                           "--check-shade-devil17", "--check-shade-idle17", "--check-shade-exit17", "--check-shade-passage18", "--check-shade-giant18"):
                             stats = (25, 3, 12)
                             assert struct.unpack_from("<HI", cold_data, 0x4e0a) == (3, 89)

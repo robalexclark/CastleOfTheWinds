@@ -652,6 +652,14 @@ def run(package, folder, saved=None):
                         return new Set(new Uint32Array(ctx.getImageData(416,1248,32,32).data.buffer)).size > 1''')
                     print('PASS Firefox Level 6 terrain 30')
                     return
+                if expected == 'render14' or expected == 'wake17':
+                    level, position, clock = (14, 'Column 33, row 58', 49876) if expected == 'render14' else (17, 'Column 31, row 32', 52226)
+                    browser.click('css selector', '[data-action="1"]')
+                    wait_for(lambda: visible_state(browser)['clock'] == f'Clock {clock}', expected)
+                    state = visible_state(browser)
+                    assert (state['level'], state['position']) == (f'Level {level}', position), state
+                    print('PASS Firefox reload and north step', expected)
+                    return
                 if expected in ('vampire23', 'vampire23-restart'):
                     restart = expected == 'vampire23-restart'
                     actions = [4] * 8 if restart else [*'3344444333344', 42, 42, *'5544444444466654']
@@ -1166,6 +1174,12 @@ if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir()
+    if sys.argv[3:4] == ['--prepared-landings']:
+        for route in ('render14', 'wake17'):
+            landing = output / f'{route}.sav'
+            landing.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{route}.sav.gz').read_bytes()))
+            run(package, output / route, (landing, route))
+        sys.exit(0)
     if sys.argv[3:4] == ['--prepared-vampire23']:
         landing = output / 'vampire23.sav'
         landing.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-vampire23.sav.gz').read_bytes()))

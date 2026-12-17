@@ -45,6 +45,8 @@ def check_vampire_twenty_three():
 
 def check_firefox_landings():
     for name, digest, clock, health in (
+        ('render14', 'd9b1ea7e348d2efd4805ec5b375376b5eb2bfb20b9531bcf33e92b0bf975e45b', 49876, 17),
+        ('wake17', 'b9eec4f2c675041244786f8d1cca82f430a80cc9ed8bea0f296d63aad8a71f00', 52226, 11),
         ('devil17', 'bf880f756e82ed4c142aa5c5063f96e1dbc4244bdda8e23d8a8f83fbaa8e26ad', 52226, -4),
         ('gas21', 'e0cf6f659e7a4595961e8225df78ceba4fd65562b0dd087deadcb6f778048d24', 59926, 25),
     ):

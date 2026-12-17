@@ -823,6 +823,12 @@ twelve packaged Firefox routes passed before the final terrain 31
 rendering change. All 60 seconds of 2026-12-17T18:27 then rendered
 and saved on Level 24. Second 25 matches the original map and RNG.
 
+The next Firefox run exposed a Level 14 scene refusal on terrain 71
+with terrain 61 visible, and an inactive species 118 on Level 17.
+--prepared-landings reopens both exact downloads and moves north.
+check_firefox_landings compares the same turns to CASTLE2. The rebuilt
+package passed both saved cases and all twelve prepared Firefox routes.
+
 These are gameplay regressions, separate from campaign completion.
 
 ## Episode II trained character on Levels 16 and 17
