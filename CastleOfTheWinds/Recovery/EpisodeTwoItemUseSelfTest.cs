@@ -3185,6 +3185,17 @@ public static class EpisodeTwoItemUseSelfTest
                             Convert.ToHexStringLower(SHA256.HashData(replay.World.Player.Data.AsSpan(0, 0x5000))) == probe.GetProperty("data").GetString() &&
                             EpisodeTwoStartSession.HashWorldHeap(replay.World) == probe.GetProperty("heap").GetString(),
                         $"C2 {spellName} splash at {hp} HP differs from CASTLE2.");
+                    if (hit.State.Health > 0)
+                    {
+                        byte[] save = replay.EncodeApplicationSave();
+                        var restored = EpisodeTwoApplicationSaveRecovery.CreateCold(image, save);
+                        var loaded = new EpisodeTwoStartSession(image, restored).Snapshot();
+                        Require(loaded.Health == hit.State.Health && loaded.Mana == hit.State.Mana &&
+                                loaded.Clock == hit.State.Clock && loaded.Map.SequenceEqual(hit.State.Map) &&
+                                loaded.Equipment!.Select(g => (g.Name, g.CanRemove)).SequenceEqual(hit.State.Equipment!.Select(g => (g.Name, g.CanRemove))) &&
+                                ItemStore.Word(restored.Player.Data, 0x4fce) == 0,
+                            $"C2 fresh character changed after saving {spellName} at {hp} HP.");
+                    }
                 }
             }
         }

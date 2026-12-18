@@ -1320,7 +1320,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoApplicationSavePrefix.cs",
-      "sha256": "0559c452477344227bf341ab854432a83abb685f6548ef81216841d5d944c703",
+      "sha256": "77795c267fec64dbf8f3db52d143d38d152a8e585c2841a959bc55df36579f96",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1404,7 +1404,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "ed1e9e7ce235db0a1420c52d767868c76162da99609eedc6e67221aecc45ecb0",
+      "sha256": "279b57b0f00d4cfe202d1df447ccf2e7d7a4e697153d63cd0575d745451a6e76",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

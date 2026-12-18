@@ -48,6 +48,27 @@ the lethal and survival boundaries, with resistance and vulnerability
 cases for each spell. The target and roster remain specific to the
 adjacent Level 2 Ogre encounter.
 
+Targeting sets the native action phase to one. Fresh sessions now retain
+their origin independently so a later save still carries the C2F1 marker
+and equipment controls remain consistent after restart. The loader's
+cache checks are unchanged. This prevents new invalid saves. It does
+not attempt to infer the origin of older unmarked saves.
+
+Run `analysis/check_fresh_episode_two_browser.py PACKAGE OUTPUT --ogre`
+with the repository virtual environment. The six diagnostic saves use
+the adjacent Ogre native spell fixtures with 10 or 36 HP out of 36
+and 21 mana. Firefox 162 on the extracted Linux x64 build cast each
+spell with keyboard targeting. At 10 HP the Ogre killed the player
+and saving was disabled. At 36 HP all three downloads reloaded in
+fresh processes. The original CASTLE2 loader confirmed the positions,
+clock 1676 and the following results.
+
+| Spell | HP | Mana | Ogre HP | Download SHA-256 |
+| --- | ---: | ---: | ---: | --- |
+| Cold Ball | 19 | 15 | 15 | `a0015841cd5ece023dcc48d769fcbd373940941d2115e31e1316540309adbb02` |
+| Fireball | 17 | 14 | 11 | `76a737bae4669430a24e7013d604120ca774b2a0d337a0d56ac32b5e6ea7febf` |
+| Ball Lightning | 18 | 15 | 13 | `57fdc1b03a786415f550dd662e52ae8d769ba22e31fe462e994cb615495fa29e` |
+
 ## Episode II coin pickups
 
 On Levels 6–27, Get sends a single ordinary coin stack to the equipped

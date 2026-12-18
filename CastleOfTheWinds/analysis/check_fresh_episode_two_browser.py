@@ -70,6 +70,27 @@ def run(package, folder, saved=None, *, returned_keep=False):
                 wait_for(lambda: browser.script("return !document.querySelector('#viewport').hidden"), 'Render saved floor')
                 message = browser.script("return document.querySelector('#message').textContent")
                 assert message == f'Loaded {path.name}.', message
+                if isinstance(expected, tuple) and expected[0] == 'ogre-reload':
+                    assert visible_state(browser) == expected[1]
+                    return
+                if isinstance(expected, tuple) and expected[0] == 'ogre':
+                    _, spell, hp, cost, damage = expected
+                    browser.click('css selector', f'button[aria-label="Cast {spell}"]')
+                    wait_for(lambda: browser.script("return !document.querySelector('#cancel-target').disabled"), spell)
+                    browser.command('WebDriver:PerformActions', {'actions': [{'type': 'key', 'id': 'keyboard',
+                        'actions': [{'type': event, 'value': key} for key in ('\ue012', '\ue007') for event in ('keyDown', 'keyUp')]}]})
+                    wait_for(lambda: visible_state(browser)['clock'] == 'Clock 1676', 'Ogre counterattack')
+                    state = visible_state(browser)
+                    assert state['health'] == f'Health {hp - damage}/36' and state['mana'] == f'Mana {21 - cost}/21', state
+                    lines = [f'The {spell} hit the Huge Ogre!', f'You were hit by a {spell}!', 'The Huge Ogre hits you!']
+                    if hp <= damage:
+                        lines.append('Killed by a Huge Ogre')
+                        assert browser.script("return document.querySelector('#save-character').disabled")
+                    assert browser.script("return document.querySelector('#message').textContent").splitlines() == lines
+                    if hp > damage:
+                        browser.click('css selector', '#save-character')
+                        return browser.download(set()), ('ogre-reload', state)
+                    return
                 if expected in ('gold26', 'gold26-reload'):
                     pickup = expected == 'gold26'
                     def assert_coins(amount, ground):
@@ -1391,6 +1412,21 @@ if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir()
+    if sys.argv[3:4] == ['--ogre']:
+        for spell, cost, damage, ogre in [('Cold Ball', 6, 17, 15), ('Fireball', 7, 19, 11), ('Ball Lightning', 6, 18, 13)]:
+            for hp in (10, 36):
+                name = spell.lower().replace(' ', '-') + f'-{hp}'
+                source = output / (name + '.sav')
+                source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(name + '.sav.gz').read_bytes()))
+                saved = run(package, output / name, (source, ('ogre', spell, hp, cost, damage)))
+                if hp > damage:
+                    run(package, output / (name + '-reload'), saved)
+                    native = subprocess.check_output([sys.executable, Path(__file__).with_name('check_episode_two_application_save.py'),
+                                                      '--check-ogre-splash', saved[0]])
+                    assert json.loads(native) == dict(health=hp-damage, mana=21-cost, ogre=ogre,
+                                                      sha256=hashlib.sha256(saved[0].read_bytes()).hexdigest())
+                print('PASS Firefox Ogre', name, flush=True)
+        sys.exit(0)
     if sys.argv[3:4] == ['--gold26']:
         source = output / 'gold.sav'
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('gold26.sav.gz').read_bytes()))

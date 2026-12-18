@@ -7,13 +7,13 @@ namespace CastleOfTheWinds.Runtime;
 internal static class EpisodeTwoApplicationSavePrefix
 {
     internal static byte[] Encode(RecoveredEpisodeTwoStartWorld world,
-        IReadOnlyDictionary<ushort, byte[]>? savedLevelCaches = null, ushort activeCacheHandle = 0)
+        IReadOnlyDictionary<ushort, byte[]>? savedLevelCaches = null, ushort activeCacheHandle = 0, bool freshOrigin = false)
     {
         byte[] data = world.Player.Data;
         if (data.Length != 65536) throw new ArgumentException("Expected original data segment.", nameof(world));
         ushort activeLevel = Word(data, 0x0096);
-        bool fresh = activeLevel <= 27 && Word(data, 0x4fce) == 0;
-        if (!fresh && Word(data, 0x4fce) != 1)
+        ushort phase = Word(data, 0x4fce);
+        if (phase is not (0 or 1))
             throw new NotSupportedException("Episode Two save writing requires an imported character or a fresh character on levels zero through three.");
         if (activeLevel >= 28)
             throw new NotSupportedException("Episode Two save writing is recovered only for levels zero through twenty-seven."); // recovery-guard: e2-application-save
@@ -75,6 +75,7 @@ internal static class EpisodeTwoApplicationSavePrefix
         saveData.AsSpan(0x4fce, 2).CopyTo(state);
         // CASTLE2 1098:0217 only saves active play. Segment 8:07e3 needs
         // that mode to cache the departing floor. Keep fresh origin separately.
+        bool fresh = freshOrigin || phase == 0;
         if (fresh)
         {
             state[0] = 1;

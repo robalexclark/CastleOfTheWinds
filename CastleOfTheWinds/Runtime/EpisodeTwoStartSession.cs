@@ -1553,6 +1553,7 @@ public sealed class EpisodeTwoStartSession
     readonly Dictionary<ushort, byte[]> generatedFloorCaches = new();
     readonly object gate = new();
     bool importedPartOne;
+    readonly bool freshOrigin;
     readonly bool movementAllowed;
     bool coldStartConnector;
     bool coldLevelOneMovement;
@@ -1720,6 +1721,8 @@ public sealed class EpisodeTwoStartSession
         this.image = image;
         this.world = world;
         this.importedPartOne = importedPartOne;
+        // Targeted spells switch the native action phase to one even for a fresh character.
+        freshOrigin = !importedPartOne && Word(world.Player.Data, 0x4fce) == 0;
         this.movementAllowed = movementAllowed;
         this.coldStartConnector = coldStartConnector && !(Word(world.Player.Data, 0x0096) <= 27 &&
             Word(world.Player.Data, 0x4fce) == 0);
@@ -1819,7 +1822,7 @@ public sealed class EpisodeTwoStartSession
                     { [Word(world.Player.Data, 0x3d9c)] = levelZeroCache };
                 if (Word(world.Player.Data, 0x0096) >= 2 && levelOneCache is not null)
                     caches.Add(Word(world.Player.Data, 0x3dc0), levelOneCache);
-                return EpisodeTwoApplicationSavePrefix.Encode(world, caches, nextGeneratedCacheHandle);
+                return EpisodeTwoApplicationSavePrefix.Encode(world, caches, nextGeneratedCacheHandle, freshOrigin);
             }
             if (Word(world.Player.Data, 0x4fce) == 0)
             {
@@ -1834,7 +1837,7 @@ public sealed class EpisodeTwoStartSession
                     else EpisodeTwoLevelTransitionRecovery.RequireReenteredLevelOneReturnSource(image, world);
                 }
             }
-            return EpisodeTwoApplicationSavePrefix.Encode(world, generatedFloorCaches, nextGeneratedCacheHandle);
+            return EpisodeTwoApplicationSavePrefix.Encode(world, generatedFloorCaches, nextGeneratedCacheHandle, freshOrigin);
         }
     }
 
@@ -8066,7 +8069,8 @@ public sealed class EpisodeTwoStartSession
         if (storyPage != 0) throw new NotSupportedException("Continue the story before changing equipment.");
         if (pendingClairvoyanceTarget || pendingClairvoyanceSpellTarget || pendingLightTarget || pendingMagicArrowTarget)
             throw new NotSupportedException("Choose or cancel the pending target before changing equipment.");
-        if (Word(data, 0x0096) is not (0 or >= 2 and <= 6 or 14 or 15) || data[0x4FCE] != 0)
+        if (Word(data, 0x0096) is not (0 or >= 2 and <= 6 or 14 or 15) ||
+            data[0x4FCE] != 0 && !(freshOrigin && data[0x4FCE] == 1))
             throw new NotSupportedException("Episode Two equipment actions are recovered only in town and on levels two through six, fourteen and fifteen."); // recovery-guard: e2-actor-scheduler
         PlayerExpiryQueue.RequireSupportedEpisodeTwo(data, items);
         if (Word(data, 0x425A) != 0 || Word(data, 0x4EE6) != 0 && !(Word(data, 0x96) == 6 && Word(data, 0x4EE8) == 0x90) ||
