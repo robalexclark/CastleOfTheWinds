@@ -2058,7 +2058,7 @@ def check_generated_level(prefix,state,level,size,arrival=18):
     return scene,down,connectivity
 
 
-def search_secret_route(prefix,target,width,height,level,searched,scene,phase_door_positions=None):
+def search_secret_route(prefix,target,width,height,level,searched,scene,phase_door_positions=None,retreat_rests=None):
     if phase_door_positions is None:phase_door_positions=set()
     doors=[(i%width,i//width) for i,cell in enumerate(scene['cells']) if cell['terrain']==25]
     actors={(obj['position']['x'],obj['position']['y']) for obj in scene['objects']
@@ -2106,6 +2106,11 @@ def search_secret_route(prefix,target,width,height,level,searched,scene,phase_do
                 state=request(prefix+'/move',{'action':action},phase_door_positions=phase_door_positions)
                 attempted=True
                 if state['deathReason'] or state['area']!=level or (state['x'],state['y'])!=expected:return True
+                # Yield to the town retreat's mana check before walking back into range.
+                if (retreat_rests is not None and expected not in retreat_rests and
+                        state['mana']*4<=state['maximumMana'] and not actor_within(prefix,state,4) and
+                        not ranged_actor_can_interrupt_rest(prefix,state)):
+                    return True
             if not clear_adjacent_actors(prefix,level,phase_door_positions=phase_door_positions):
                 state=request(prefix)['state']
                 if state['deathReason'] or state['area']!=level:return True
@@ -2308,7 +2313,8 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
                         break
                 else:
                     if search_secret_route(prefix,target,width,height,level,searched,scene,
-                                           phase_door_positions=phase_door_positions):
+                                           phase_door_positions=phase_door_positions,
+                                           retreat_rests=mana_rest_positions if planned_retreat and level==17 else None):
                         secret_progress+=1;continue
                     if fight_route_blocker(prefix,target,width,height,level,
                             allow_close_combat=allow_close_combat,
@@ -2317,7 +2323,8 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
                         blocker_progress+=1;continue
                     return None
             elif path is None and search_secret_route(prefix,target,width,height,level,searched,scene,
-                                           phase_door_positions=phase_door_positions):
+                                           phase_door_positions=phase_door_positions,
+                                           retreat_rests=mana_rest_positions if planned_retreat and level==17 else None):
                 secret_progress+=1;continue
             elif path is None:return None
         if ((planned_retreat and level>=3 or level==20 and target_handle is not None) and path and

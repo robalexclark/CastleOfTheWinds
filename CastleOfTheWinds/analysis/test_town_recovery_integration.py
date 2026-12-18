@@ -3869,6 +3869,27 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertFalse(clear('/api/games/rehearsal',15))
         self.assertEqual(commands,[7])
 
+    def test_level17_secret_retreat_rechecks_mana_at_first_clear_tile(self):
+        # area20-cover-bcb71cb9 POSTs 939–943. Bandit at (18,57) falls out of range.
+        view=dict(cells=[dict(terrain=25)],objects=[])
+        def read(path,body=None,**kwargs):
+            if body is None:return dict(state=dict(player),scene=view)
+            steps.append(body['action'])
+            dx,dy=DIRECTIONS[body['action']-1]
+            player['x']+=dx
+            player['y']+=dy
+            return dict(player)
+        search=actual('search_secret_route',request=read,directions=DIRECTIONS,
+            route_to=lambda *a,**kw:[4,3,3,2,2],choose_secret_route=lambda _: (10,5,(0,0),(30,55)),
+            secret_door_search_positions=lambda *a:[(30,55)],actor_within=lambda *a:False,
+            ranged_actor_can_interrupt_rest=lambda prefix,state:state['x']-18<=10,
+            clear_adjacent_actors=lambda *a,**kw:False,adjacent_actor_action=lambda *a:1)
+        for rests,expected in [(set(),[4,3,3,2]),({(29,56)},[4,3,3,2,2]),(None,[4,3,3,2,2])]:
+            player=dict(area=17,x=25,y=56,mana=1,maximumMana=21,deathReason=None)
+            steps=[]
+            self.assertTrue(search('/game',(31,15),64,64,17,set(),view,retreat_rests=rests))
+            self.assertEqual(steps,expected)
+
     def test_secret_door_approach_replans_after_first_step_relocates_player(self):
         state={'area':15,'x':0,'y':0,'deathReason':None}
         scene={'cells':[{'terrain':25}],'objects':[]}

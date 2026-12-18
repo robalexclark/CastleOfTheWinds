@@ -619,6 +619,22 @@ self-contained Linux x64 build generated (13,7) using the live clock
 and reloaded the downloaded save at tick 34090 with 17 HP. Other clock
 values can produce different maps. This is prepared checkpoint coverage.
 
+## Level 17 town retreat during the Level 20 replay
+
+In `area20-cover-bcb71cb9` the secret-door approach kept walking through
+a clear corridor with one mana. The outer retreat could only recheck
+recovery after the search returned. From POST 939 the controller now
+takes 4,3,3,2 and returns at (29,56) when the Bandit at (18,57) leaves
+the ten-tile range. This applies only to the Level 17 town retreat and
+reuses the existing set of rest locations. The regression failed before
+the change because the search kept walking.
+
+From POST 943, CASTLE1 and C# agreed on the interrupted mana rest.
+Health went from 35 to 36 and mana from 1 to 3 before a Kobold reached
+(30,55). Waiting until POST 1035 and walking 14 tiles east let the
+Bandit close during rest without restoring mana. Neither branch proves
+a successful return to town or an ending.
+
 ## Episode I gated checkpoint replay at bcb71cb9
 
 `area20-cover-bcb71cb9` loaded the earned a5c2dfc7 checkpoint copy once
