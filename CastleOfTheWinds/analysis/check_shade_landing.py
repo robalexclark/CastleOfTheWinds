@@ -12,6 +12,9 @@ from check_public_save_restart import TEST_NOW, request, start_server, stop_serv
 def check_blue_twenty_seven():
     saved = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-blue27.sav.gz").read_bytes())
     assert hashlib.sha256(saved).hexdigest() == "88e8d9693b76626ca34b844f9ac0817186d8c247cdb4a5423438d370388c5dd2"
+    northeast = check_native_floor(saved, "--check-shade-blue27-northeast")["turns"]
+    assert northeast[-1]["messages"] == ["You missed the Abyss Fiend!"]
+    replay_turns(saved, northeast)
     for suffix, health, clock in (("-melee", -30, 67201), ("-expiry", -32, 67201), ("", -10, 67801)):
         turns = check_native_floor(saved, "--check-shade-blue27" + suffix)["turns"]
         assert (turns[-1]["health"], turns[-1]["clock"]) == (health, clock)

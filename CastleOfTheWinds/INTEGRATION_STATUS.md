@@ -893,9 +893,13 @@ tick 67151 with 2 HP and no mana after the Ancient Blue Dragon attack.
 Blue Dragon follows its remembered target and the character reaches
 (52,51) with 3 HP, no mana and 105 XP at tick 67751. Packaged Firefox
 saved and reloaded there. CASTLE2 agrees through the fatal north attack
-on the Abyss Fiend and both earlier dragon deaths. A different approach
-remains open. From (51,51) at tick 67726 attacking northeast instead
-of moving east gives matching RNG but a different map at tick 67776.
+on the Abyss Fiend and both earlier dragon deaths.
+
+--prepared-northeast27 attacks the Abyss Fiend from (51,51) instead
+of moving east. Surtur pursues the remembered position via (52,49)
+and (53,50), leaving the door at (51,48) for the next actor. All 24
+turns match CASTLE2. Packaged Firefox saved and reloaded at tick 67776
+with 3 HP and no mana, including the mirrored actor on terrain 33 at (54,50).
 
 These are gameplay regressions, separate from campaign completion.
 

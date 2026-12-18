@@ -372,7 +372,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                                                   level == 10 && cells[i].Terrain == 18 && cells[i].Flags == 44 ||
                                                   level == 11 && cells[i].Terrain == 19 && cells[i].Flags == 32);
                                 if (!hiddenFloor && cells[i].Terrain is not (1 or 32 or 33 or 34) && !(level == 16 && cells[i].Terrain == 13) ||
-                                    (!hiddenFloor && mirrored && cells[i].Terrain is not (1 or 34) && !(level == 27 && cells[i].Terrain == 32 || level == 22 && cells[i].Terrain is 32 or 33))) return null;
+                                    (!hiddenFloor && mirrored && cells[i].Terrain is not (1 or 34) && !(level is 22 or 27 && cells[i].Terrain is 32 or 33))) return null;
                             }
                             else if (level == 2)
                             {
