@@ -104,6 +104,14 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     assert visible_state(browser) == expected[1]
                     print('PASS Firefox trapdoor restart', expected[1]['position'], expected[1]['health'])
                     return
+                if isinstance(expected, tuple) and expected[0] == 'west-stair':
+                    _, action, level, position, tick = expected
+                    browser.click('css selector', f'[data-action="{action}"]')
+                    wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'West stairs')
+                    state = visible_state(browser)
+                    assert (state['level'], state['position'], state['clock']) == (level, position, tick), state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('fall-reload', state)
                 if expected == 'returned-arch':
                     browser.click('css selector', '[data-action="1"]')
                     wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Archway')
@@ -1368,6 +1376,11 @@ if __name__ == '__main__':
         for case in ('fall-west', 'fall-northwest'):
             saved = run(package, output / case, (source, case))
             run(package, output / (case + '-reload'), saved)
+        west = output / 'west.sav'
+        west.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('returned-west-4.sav.gz').read_bytes()))
+        up = run(package, output / 'west-up', (west, ('west-stair', 9, 'Level 3', 'Column 21, row 17', 'Clock 5676')))
+        down = run(package, output / 'west-down', (up[0], ('west-stair', 10, 'Level 4', 'Column 30, row 12', 'Clock 5701')))
+        run(package, output / 'west-reload', down)
         sys.exit(0)
     if sys.argv[3:4] == ['--returned-keep']:
         saved = run(package, output / 'keep', returned_keep=True)

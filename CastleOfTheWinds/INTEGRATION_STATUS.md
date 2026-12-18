@@ -169,6 +169,16 @@ Large Snake at tick 5751 on both paths. The managed regression reloads
 at tick 5676, after the Viper poisons the northwest character, and
 compares all seven turns with the original dispatcher.
 
+The west download also supports an immediate climb and descent. CASTLE2
+1038:0c2c selects creature flag 0x08 on the up stair and 0x10 on the
+down stair. The two Large Snakes stay on Level 4. With C2R1 restored,
+native commands 9 and 10 reach Level 3 (21,17) at tick 5676 and Level 4
+(30,12) at tick 5701, both at 6 HP. EpisodeTwoFreshStoryRoute compares
+both full maps and random states with a cold load between commands.
+The Level 3 scene uses the existing terrain 61 painter for the remembered
+tiles near (9,39). The packaged Firefox `--returned-traps` check also
+loads the fixed west download and restarts after each stair command.
+
 ## Episode II early keep visits
 
 CASTLE2 action 8 from (28,23) with the page 2 flag set opens a message

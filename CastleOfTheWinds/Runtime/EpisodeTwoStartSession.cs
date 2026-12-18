@@ -5073,6 +5073,8 @@ public sealed class EpisodeTwoStartSession
     {
         byte[] data = stagedWorld.Player.Data, creatureCode = image.Data(image.Segments[15]);
         int playerX = data[0x4e23], playerY = data[0x4e22];
+        // CASTLE2 1038:0c2c selects the follower flag from the departing stair.
+        int followerFlag = data[0x0cf2 + (playerY * 64 + playerX) * 3] == 0x12 ? 8 : 16;
         ushort companionHandle = Word(data, 0x425a);
         byte[]? companions = companionHandle == 0 ? null : items.Record(companionHandle);
         for (ushort direction = 1; direction <= 8; direction++)
@@ -5100,7 +5102,7 @@ public sealed class EpisodeTwoStartSession
             bool companion = companions is not null && Enumerable.Range(0, Word(companions, 0))
                 .Any(slot => Word(companions, 8 + slot * 10) == actorHandle);
             if ((actor[11] & 2) != 0 || activeTarget || companion ||
-                (Word(creatureCode, definition) & 0x10) == 0)
+                (Word(creatureCode, definition) & followerFlag) == 0)
                 continue;
 
             ushort contents = Word(mapObject, 2), contentsCount = 0;
@@ -5160,7 +5162,10 @@ public sealed class EpisodeTwoStartSession
         // The inherited object table can already be full on Level 12. Keep the
         // departing floor in its own cache before populating the next one.
         bool separateFloors = stairTransition && data[0x4fce] == 0 &&
-            (currentLevel is >= 4 and <= 10 && destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 &&
+            (generatedFloorCaches.ContainsKey(Word(data, 0x3de4)) &&
+                (currentLevel == 3 && destinationLevel == 4 && destinationEntry is 0 or 1 ||
+                 currentLevel == 4 && destinationLevel == 3 && destinationEntry is 2 or 3) ||
+             currentLevel is >= 4 and <= 10 && destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 &&
              generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + (currentLevel + 1) * 36)) ||
              currentLevel is 5 or 11 or 12 && destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 ||
              (currentLevel is 5 or 7 or 8 or >= 12 and <= 26 ||

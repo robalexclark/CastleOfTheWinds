@@ -749,6 +749,21 @@ public static class EpisodeTwoPlayerMovementSelfTest
             return new EpisodeTwoStartSession(image, EpisodeTwoApplicationSaveRecovery.CreateCold(image, save.ToArray()),
                 false, false, movementAllowed: true, readLocalClock: () => generation ?? clock, startupTimeZone: StartupClockRules.CompiledDefault);
         }
+        var stairs = Load("returned-west-4.sav.gz");
+        void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
+        {
+            var result = stairs.Move(action);
+            Require(result.Moved && result.State.Level == level && result.State.X == x && result.State.Y == y &&
+                result.State.Clock == tick && result.State.Health == 6 &&
+                ItemStore.Read32(stairs.World.Player.Data, 0x4fca) == random &&
+                Convert.ToHexStringLower(SHA256.HashData(stairs.World.Player.Data.AsSpan(0xcf2, 0x3000))) == map,
+                $"Level {level} return differs at {tick}: {result.State.X},{result.State.Y} HP {result.State.Health}, RNG {ItemStore.Read32(stairs.World.Player.Data, 0x4fca):x}.");
+            _ = stairs.Scene();
+            stairs = new EpisodeTwoStartSession(image,
+                EpisodeTwoApplicationSaveRecovery.CreateCold(image, stairs.EncodeApplicationSave()), false, false);
+        }
+        RoundTrip(9, 3, 21, 17, 5676, 0xeeb0b35e, "f409cc4052d798cd39d2e8742fd899b6c24830667e8a112eaffe90d3b834364e");
+        RoundTrip(10, 4, 30, 12, 5701, 0x41c9e649, "208a74d8f569c58a26ad8d04ae3ac84111d650d4933f71217ec25b67c6aa2bc4");
         void VerifySnakeFight(string name, (short Y, short Health, uint Clock, uint Random)[] turns)
         {
             var fight = Load(name);
