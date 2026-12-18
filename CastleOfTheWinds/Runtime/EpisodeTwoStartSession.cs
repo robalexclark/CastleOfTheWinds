@@ -1532,9 +1532,9 @@ public sealed class EpisodeTwoStartSession
         "841329e2fc53a8cc7c03d29e25d9ddbd29dd198299a9e527f2c552767af3ca3c:b05cb66135b54145131bbc96aa9a6b7d10524edaf80d37a9795ea3976b14208d",
         "d2e157e8b1432f9825f2aca43e4878d72a9e934e6db966a1045d13e184daea2b:c9cf0c0a228fe26e59f6ea054aab23159d0cdf6a00abedff1cdf6e901618a9a1"
     };
-    sealed record PendingLevelUpMelee(EpisodeTwoExperienceProgress Progress,
+    sealed record PendingLevelUpAttack(EpisodeTwoExperienceProgress Progress,
         RecoveredEpisodeTwoStartWorld World, ItemStore Items, byte ObjectIndex, ushort ActorHandle,
-        string? DeathMessage, List<string> ProgressMessages);
+        string? DeathMessage, List<string> ProgressMessages, ushort BaseCost = 50);
 
     static readonly (ushort Slot, string Label)[] GearSlots =
     [
@@ -1681,7 +1681,7 @@ public sealed class EpisodeTwoStartSession
     bool pendingClairvoyanceSpellTarget;
     bool pendingLightTarget;
     bool pendingMagicArrowTarget;
-    PendingLevelUpMelee? pendingLevelUpMelee;
+    PendingLevelUpAttack? pendingLevelUpAttack;
 
     internal RecoveredEpisodeTwoStartWorld World => world;
     internal byte[]? LevelZeroCache => levelZeroCache;
@@ -3383,7 +3383,7 @@ public sealed class EpisodeTwoStartSession
 
     void RequireNoPendingLevelUpChoice()
     {
-        if (pendingLevelUpMelee is not null)
+        if (pendingLevelUpAttack is not null)
             throw new NotSupportedException("Choose a level-up spell before continuing Episode Two.");
     }
 
@@ -4203,7 +4203,7 @@ public sealed class EpisodeTwoStartSession
                 };
                 world = stagedWorld;
                 generatedFloorNextHandle = items.NextHandle;
-                pendingLevelUpMelee = new(progress, stagedWorld, items, objectIndex, actorHandle,
+                pendingLevelUpAttack = new(progress, stagedWorld, items, objectIndex, actorHandle,
                     attack.DeathMessage, progressionMessages);
                 ClearLevelSixFreshMovement();
                 return new(false, ReadState(), string.Join("\n", new[] { attack.AttackMessage }.Concat(progressionMessages)));
@@ -4212,7 +4212,7 @@ public sealed class EpisodeTwoStartSession
 
         var initialMessages = new List<string> { attack.AttackMessage };
         initialMessages.AddRange(progressionMessages);
-        EpisodeTwoMoveResult result = FinishGeneratedFloorMelee(stagedWorld, items, objectIndex, actorHandle, attack.Killed,
+        EpisodeTwoMoveResult result = FinishGeneratedFloorAttack(stagedWorld, items, objectIndex, actorHandle, attack.Killed,
             attack.Killed ? attack.DeathMessage : null, initialMessages, resumeAfterChoice: false,
             allowCapturedLevelTwentyFirstMove, allowCapturedLevelTwentySecondFrontier,
             allowCapturedLevelTwentyThirdFrontier, allowCapturedLevelTwentyFourthFrontier,
@@ -4220,6 +4220,7 @@ public sealed class EpisodeTwoStartSession
             allowCapturedLevelTwentySeventhFrontier, allowCapturedLevelTwentyTenthFrontier,
             allowCapturedLevelTwentyEleventhFrontier, allowCapturedLevelTwentyArrivalAction9,
             preserveLevelTwentyArrivalSpecies24Target, allowCapturedLevelFourteenFrontier,
+            baseCost: 50,
             allowCapturedLevelFiveArrivalCaveBearClock);
         ClearLevelSixFreshMovement();
         if (introduction != null && !(attack.Killed && introductionPage == 23))
@@ -4236,25 +4237,25 @@ public sealed class EpisodeTwoStartSession
     {
         lock (gate)
         {
-            PendingLevelUpMelee pending = pendingLevelUpMelee ??
+            PendingLevelUpAttack pending = pendingLevelUpAttack ??
                 throw new ArgumentException("There is no pending Episode Two level-up spell choice.", nameof(index));
             pending.ProgressMessages.Clear();
             pending.Progress.Choose(index);
             if (!pending.Progress.IsComplete)
             {
-                pendingLevelUpMelee = pending;
+                pendingLevelUpAttack = pending;
                 return new(ReadState(), pending.ProgressMessages.ToArray());
             }
-            EpisodeTwoMoveResult continued = FinishGeneratedFloorMelee(pending.World, pending.Items,
+            EpisodeTwoMoveResult continued = FinishGeneratedFloorAttack(pending.World, pending.Items,
                 pending.ObjectIndex, pending.ActorHandle, true, pending.DeathMessage,
-                pending.ProgressMessages, resumeAfterChoice: true);
-            pendingLevelUpMelee = null;
+                pending.ProgressMessages, resumeAfterChoice: true, baseCost: pending.BaseCost);
+            pendingLevelUpAttack = null;
             return new(continued.State,
                 (continued.Message ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries));
         }
     }
 
-    EpisodeTwoMoveResult FinishGeneratedFloorMelee(RecoveredEpisodeTwoStartWorld stagedWorld, ItemStore items,
+    EpisodeTwoMoveResult FinishGeneratedFloorAttack(RecoveredEpisodeTwoStartWorld stagedWorld, ItemStore items,
         byte objectIndex, ushort actorHandle, bool killed, string? deathMessage, List<string> initialMessages,
         bool resumeAfterChoice, bool allowCapturedLevelTwentyFirstMove = false,
         bool allowCapturedLevelTwentySecondFrontier = false, bool allowCapturedLevelTwentyThirdFrontier = false,
@@ -4263,6 +4264,7 @@ public sealed class EpisodeTwoStartSession
         bool allowCapturedLevelTwentyTenthFrontier = false, bool allowCapturedLevelTwentyEleventhFrontier = false,
         bool allowCapturedLevelTwentyArrivalAction9 = false, bool preserveLevelTwentyArrivalSpecies24Target = false,
         bool allowCapturedLevelFourteenFrontier = false,
+        ushort baseCost = 50,
         bool allowCapturedLevelFiveArrivalCaveBearClock = false)
     {
         byte[] data = stagedWorld.Player.Data;
@@ -4313,7 +4315,7 @@ public sealed class EpisodeTwoStartSession
         }
         var expiryMessages = new List<string>();
         byte[] calendar = data.AsSpan(0x4d5b, 5).ToArray();
-        ushort elapsed = ActionCostRules.ScaleRatio(50, Word(data, 0x4E1C), Word(data, 0x4E1A));
+        ushort elapsed = ActionCostRules.ScaleRatio(baseCost, Word(data, 0x4E1C), Word(data, 0x4E1A));
         ushort effectTicks = EffectHours(data, elapsed);
         var actorMessages = new List<string>();
         bool actorsAdvanced = false;
@@ -9155,20 +9157,41 @@ public sealed class EpisodeTwoStartSession
                 throw new NotSupportedException("C2 Sleep Monster target completion is recovered only for the captured level-two Huge Ogre.");
             if (scroll)
             {
-                // Occupied blasts need creature damage and death handling before committing the turn.
-                for (int row = Math.Max(0, point.Y - 1); row <= Math.Min(world.Height - 1, point.Y + 1); row++)
-                    for (int col = Math.Max(0, point.X - 1); col <= Math.Min(world.Width - 1, point.X + 1); col++)
-                    {
-                        byte index = map[(row * 64 + col) * 3 + 2];
-                        if (index != 0 && Word(stagedWorld.MapObjects[index], 0) != 0)
-                            throw new NotSupportedException("Cold Ball creature damage is not recovered on this floor."); // recovery-guard: e2-projectile-target
-                    }
+                var inventory = new ItemStore(stagedWorld, image);
+                if (generatedFloorNextHandle is ushort next) inventory.RestoreNextHandle(next);
                 List<string> feedback = [map[targetCell] switch
                 {
                     0 => "The Cold Ball hit the wall!",
                     16 => "The Cold Ball hits the door!",
                     _ => "The Cold Ball expodes in midair!"
                 }];
+                byte killedIndex = 0;
+                ushort killedHandle = 0;
+                for (int row = Math.Max(0, point.Y - 1); row <= Math.Min(world.Height - 1, point.Y + 1); row++)
+                    for (int col = Math.Max(0, point.X - 1); col <= Math.Min(world.Width - 1, point.X + 1); col++)
+                    {
+                        byte index = map[(row * 64 + col) * 3 + 2];
+                        if (index == 0) continue;
+                        ushort handle = Word(stagedWorld.MapObjects[index], 0);
+                        if (handle == 0) continue;
+                        byte[] victim = inventory.Record(handle);
+                        bool direct = col == point.X && row == point.Y;
+                        int amount = direct ? 16 : 8;
+                        bool killed = SignedWord(victim, 2) <= amount;
+                        if (victim[1] != 20 || killed && (!direct || MovementRules.GetDistance(origin, point) < 2))
+                            throw new NotSupportedException("Cold Ball creature damage is not recovered on this floor."); // recovery-guard: e2-projectile-target
+                        if (direct) feedback.RemoveAt(0); // A direct hit replaces the terrain message.
+                        feedback.Add("The Cold Ball hit the Gruesome Troll!");
+                        bool alerted = (victim[10] & 0x80) != 0;
+                        MagicArrowRules.ReactToHit(victim, origin);
+                        if (!alerted) AlertGeneratedActors(data, inventory, victim);
+                        ItemStore.Put(victim, 2, killed ? (ushort)0 : (ushort)(Word(victim, 2) - amount));
+                        if (killed)
+                        {
+                            killedIndex = index;
+                            killedHandle = handle;
+                        }
+                    }
                 if (MovementRules.GetDistance(origin, point) < 2)
                 {
                     int resistance = SignedWord(image.Data(image.Segments[15]), 0x77);
@@ -9184,11 +9207,30 @@ public sealed class EpisodeTwoStartSession
                         "Killed by a spell\0"u8.CopyTo(data.AsSpan(0x4e94));
                     }
                 }
-                var inventory = new ItemStore(stagedWorld, image);
-                if (generatedFloorNextHandle is ushort next) inventory.RestoreNextHandle(next);
                 ItemStore.Put(data, 0x0098, 0);
                 ItemStore.Put(data, 0x0238, 0);
                 ItemStore.Put(data, 0x074e, ushort.MaxValue);
+                if (killedHandle != 0)
+                {
+                    ushort award = EpisodeTwoGeneratedPlayerMeleeActions.KillAward(image.Data(image.Segments[15]), data, inventory.Record(killedHandle)[1] * 0x12);
+                    var progress = new EpisodeTwoExperienceProgress(data, award, request =>
+                    {
+                        if (request.Kind is ExperienceCall.LevelMessage or ExperienceCall.LearnMessage)
+                            feedback.Add(ProgressionTextRecovery.Read(image, request));
+                    });
+                    const string death = "The Gruesome Troll is dead!";
+                    if (!progress.IsComplete)
+                    {
+                        world = stagedWorld with { Player = stagedWorld.Player with { Items = inventory.Records.ToDictionary() } };
+                        pendingLevelUpAttack = new(progress, world, inventory, killedIndex, killedHandle, death, feedback, 100);
+                        pendingMagicArrowTarget = false;
+                        return new(ReadState(), feedback.ToArray());
+                    }
+                    var finished = FinishGeneratedFloorAttack(stagedWorld, inventory, killedIndex, killedHandle,
+                        true, death, feedback, resumeAfterChoice: false, baseCost: 100);
+                    pendingMagicArrowTarget = false;
+                    return new(ReadState(), (finished.Message ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries));
+                }
                 if (data[0x4fce] == 4) AdvanceCalendar(data, 100);
                 else AdvanceDungeonAction(stagedWorld, inventory, 100, feedback);
                 world = stagedWorld with { Player = stagedWorld.Player with { Items = inventory.Records.ToDictionary() } };
@@ -9881,7 +9923,7 @@ public sealed class EpisodeTwoStartSession
         string? deathReason = data[0x4FCE] == 4
             ? Encoding.Latin1.GetString(data.AsSpan(0x4E94, 80)).Split('\0')[0]
             : null;
-        EpisodeTwoLevelUpChoiceView[] levelUpChoices = pendingLevelUpMelee?.Progress.Choices
+        EpisodeTwoLevelUpChoiceView[] levelUpChoices = pendingLevelUpAttack?.Progress.Choices
             .Select(index => new EpisodeTwoLevelUpChoiceView(index, EpisodeTwoTableItemNameRecovery.ReadSpellName(image, index)))
             .ToArray() ?? [];
         EpisodeTwoMerchantView? merchant = null;

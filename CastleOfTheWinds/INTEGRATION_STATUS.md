@@ -3614,8 +3614,18 @@ On separate diagnostic copies, cold resistance counters 1, 2 and 4
 reduce splash damage from 8 to 4, 2 and 0. Vulnerability (−1) doubles
 damage to 16 and kills the 11 HP character. The original and C# agree
 on feedback, health, clock and map. Packaged Firefox saved and reloaded
-the first resisted cast with 7 HP and the counter intact. Occupied
-blasts remain guarded under e2-projectile-target.
+the first resisted cast with 7 HP and the counter intact.
+
+Aiming at the staff at (8,17) matches the original item-only blast.
+Diagnostic copies place the player at (21,12) facing the Gruesome Troll.
+A direct hit deals 16 damage and an adjacent blast deals 8. The surviving
+troll advances and strikes back. Packaged Firefox reloaded the direct
+hit at 5/11 HP. On a separate copy with the troll reduced to 16 HP,
+the kill awards 20 XP and pauses for a spell choice. After learning
+Heal Minor Wounds, Firefox saved and reloaded at Level 2 with 17/17 HP
+at tick 29226. The scroll costs 100 ticks including the level-up.
+Other species and lethal indirect hits remain guarded. These diagnostic
+copies do not count toward campaign completion.
 
 ### Level 26 Staff of Summon Undead
 

@@ -386,17 +386,17 @@ def run(package, folder, saved=None):
                         'The Abyss Wraith touches you!', 'You lose  Mana', 'You resist the attack!']
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
-                if expected in ('cold26', 'cancel26', 'lethal26', 'resist26'):
+                if expected in ('cold26', 'cancel26', 'lethal26', 'resist26', 'direct26', 'kill26'):
                     browser.click('css selector', '#bag .use-item')
                     wait_for(lambda: browser.script("return !document.querySelector('#cancel-target').disabled"), expected)
                     if expected == 'cancel26':
                         browser.click('css selector', '#cancel-target')
                         text, tick = 'Command Aborted.', 29126
                     else:
-                        col, row = (10, 18) if expected == 'cold26' else (5, 21)
+                        col, row = {'cold26': (10, 18), 'direct26': (21, 10), 'kill26': (21, 10)}.get(expected, (5, 21))
                         x, y = browser.script(f"""
                             const c=document.querySelector('#scene'), v=document.querySelector('#viewport');
-                            v.scrollTop=18*32-100; v.scrollLeft=0;
+                            v.scrollTop={row}*32-100; v.scrollLeft={col}*32-100;
                             const r=c.getBoundingClientRect();
                             return [Math.floor(r.left+{col*32+16}*r.width/c.width), Math.floor(r.top+{row*32+16}*r.height/c.height)];
                         """)
@@ -411,6 +411,13 @@ def run(package, folder, saved=None):
                             print('PASS Firefox lethal Cold Ball')
                             return
                         text, tick = 'The Cold Ball expodes in midair!', 29226
+                        if expected == 'kill26':
+                            wait_for(lambda: browser.script("return !!document.querySelector('.level-up-choice:enabled')"), expected)
+                            assert browser.script("return document.querySelector('#save-character').disabled")
+                            browser.click('css selector', '[aria-label="Learn Heal Minor Wounds"]')
+                            text = 'You learn the spell of Heal Minor Wounds\nThe Gruesome Troll is dead!'
+                        if expected == 'direct26':
+                            text = 'The Cold Ball hit the Gruesome Troll!\nThe Gruesome Troll hits you!'
                         if expected == 'resist26':
                             text += '\nYou were hit by a Cold Ball!\nYou resist the attack!'
                     wait_for(lambda: browser.script("return document.querySelector('#message').textContent") == text, expected)
@@ -1232,6 +1239,21 @@ if __name__ == '__main__':
         run(package, output / 'lethal', (lethal, 'lethal26'))
         sample = bytearray(scroll.read_bytes())
         assert sample[338:340] == bytes(2)
+        direct = output / 'direct26.sav'
+        sample[180:182] = bytes([12, 21])
+        direct.write_bytes(sample)
+        hit = run(package, output / 'troll', (direct, 'direct26'))
+        assert hit[1]['health'] == 'Health 5/11'
+        run(package, output / 'troll-restart', hit)
+        troll = bytes.fromhex('0214210021002d3200000e000000c6710000020001ff0a15')
+        assert sample.count(troll) == 1
+        sample[sample.index(troll) + 2] = 16
+        kill = output / 'kill26.sav'
+        kill.write_bytes(sample)
+        won = run(package, output / 'kill', (kill, 'kill26'))
+        assert won[1]['progress'] == 'Character level 2 · 20 XP' and 'Heal Minor Wounds' in won[1]['spells']
+        run(package, output / 'kill-restart', won)
+        sample = bytearray(scroll.read_bytes())
         sample[338] = 1
         resisted = output / 'resist26.sav'
         resisted.write_bytes(sample)

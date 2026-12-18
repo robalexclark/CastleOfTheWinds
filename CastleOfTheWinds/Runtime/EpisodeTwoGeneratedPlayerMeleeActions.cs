@@ -18,6 +18,13 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
     static readonly byte[] ReturnedLevelFourBronzeStatue = Convert.FromHexString(
         "0a7e30003000283200000f0000001d100000010001002a252925000090610000000004000071");
 
+    internal static ushort KillAward(byte[] code, byte[] data, int speciesOffset)
+    {
+        uint basis = BinaryPrimitives.ReadUInt32LittleEndian(code.AsSpan(0x00C3 + speciesOffset));
+        ushort multiplier = unchecked((ushort)(100 - Word(data, 0x4D66) * Word(data, 0x00AC)));
+        return unchecked((ushort)(unchecked((ushort)(basis * multiplier)) / 100));
+    }
+
     internal static bool SupportsReturnedLevelFourMeleeCreature(ushort level, ReadOnlySpan<byte> data,
         ReadOnlySpan<byte> actor) => level == 4 && data.Length >= 0x6000 && data[0x4fce] == 0 &&
         Convert.ToHexStringLower(SHA256.HashData(data[..0x6000])) ==
@@ -607,9 +614,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
             {
                 if (Word(data, 0x425A) != 0 || Word(data, 0x4EE6) != 0 && Word(data, 0x4EEA) == Word(actor, 28))
                     throw new NotSupportedException("C2 generated-floor lethal melee with native temporary actor-list state is not recovered.");
-                uint basis = BinaryPrimitives.ReadUInt32LittleEndian(code.AsSpan(0x00C3 + speciesOffset));
-                ushort multiplier = unchecked((ushort)(100 - Word(data, 0x4D66) * Word(data, 0x00AC)));
-                experienceAward = unchecked((ushort)(unchecked((ushort)(basis * multiplier)) / 100));
+                experienceAward = KillAward(code, data, speciesOffset);
                 uint total = unchecked(ItemStore.Read32(data, 0x4E0C) + experienceAward);
                 ushort characterLevel = Word(data, 0x4E0A);
                 levelUpPending = characterLevel < 29 && (int)total >= (int)ExperienceRules.Threshold(

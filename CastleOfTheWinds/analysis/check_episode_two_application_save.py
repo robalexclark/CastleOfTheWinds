@@ -81,7 +81,8 @@ ELEMENTAL_THIRTEEN = {
     "--check-shade-magma13": SECRET_THIRTEEN + (8, 1, 1),
     "--check-shade-dormant13": SECRET_THIRTEEN + tuple(map(int, "64217715151111")),
 }
-COLD_SCROLL = {"--check-shade-cold26": (10, 18), "--check-shade-splash26": (5, 21),
+TROLL_SCROLL = {"--check-shade-kill26": (21, 10), "--check-shade-direct26": (21, 10), "--check-shade-near26": (21, 11)}
+COLD_SCROLL = {**TROLL_SCROLL, "--check-shade-item26": (8, 17), "--check-shade-cold26": (10, 18), "--check-shade-splash26": (5, 21),
                "--check-shade-lethal26": (5, 21), "--check-shade-cancel26": None}
 TRAINED_NO_ORDER = ("--check-shade-trained17", "--check-shade-stairs17", "--check-shade-dragon17", "--check-shade-trained18", "--check-shade-trained21", "--check-shade-stairs21")
 TRAINED26 = {"--check-shade-trained26-" + name: (action,)
@@ -392,6 +393,7 @@ SHADE_SIX = {
     "--check-shade-landing14": (14, 15, 50, 2, 17251, 17),
     "--check-shade-live14": (14, 25, 36, 2, 17251, 6),
     **dict.fromkeys(COLD_SCROLL, (26, 21, 4, 11, 29126, 17)),
+    **dict.fromkeys(TROLL_SCROLL, (26, 12, 21, 11, 29126, 17)),
     "--check-shade-lethal26": (26, 21, 4, 8, 29126, 17),
     "--check-shade-summon26": (26, 17, 8, 11, 29076, 17),
     "--check-shade-staff26": (26, 17, 8, 11, 29076, 17),
@@ -2475,6 +2477,8 @@ run_code = '''        if C2_WRITER_PROBE:
                                                       allocationRetries=len(retries), completed=False)))
                                 raise SystemExit(0)
                             learning = FRESH_CASE == "--check-shade-dog5" and len(turns) == 13
+                            if FRESH_CASE == "--check-shade-kill26" and action == 41:
+                                learning = True
                             # The doorway uses action 5 for south, including the killing blow.
                             # Keep its spell choice separate from the spell-casting action codes.
                             choice_index = LEVEL_UP_SPELL
@@ -2510,6 +2514,15 @@ run_code = '''        if C2_WRITER_PROBE:
                                 clock=struct.unpack_from("<I", after, 0x3d0a)[0], health=struct.unpack_from("<h", after, 0x4e02)[0],
                                 messages=[text for _, text in namespace["status_calls"]], rng=after[0x4fca:0x4fce].hex(),
                                 map=hashlib.sha256(after[0xcf2:0x3cf2]).hexdigest()))
+                            if FRESH_CASE == "--check-shade-kill26" and action == 41:
+                                turns[-1]["experience"] = struct.unpack_from("<I", after, 0x4e0c)[0]
+                            elif FRESH_CASE in TROLL_SCROLL:
+                                def dereference(offset):
+                                    handle = struct.unpack_from("<H", after, offset)[0]
+                                    return struct.unpack_from("<H", after, handle)[0]
+                                troll = dereference(dereference(0x4fd2) + 4 + 15 * 2)
+                                assert after[troll:troll+2] == bytes([2, 20])
+                                turns[-1]["troll"] = after[troll:troll+28].hex()
                             if cold_scroll and action == 41 and struct.unpack_from("<h", after, 0x4e02)[0] <= 0:
                                 assert after[0x4fce] == 4
                                 turns[-1]["deathReason"] = after[0x4e94:0x4ee4].split(bytes(1))[0].decode("latin1")
@@ -3430,7 +3443,7 @@ exec(compile(source, str(source_path), "exec"), {
     "TRAINED26": TRAINED26,
     "TRAINED_DEEP": TRAINED_DEEP,
     "TRAINED_NO_ORDER": TRAINED_NO_ORDER,
-    "COLD_SCROLL": COLD_SCROLL,
+    "COLD_SCROLL": COLD_SCROLL, "TROLL_SCROLL": TROLL_SCROLL,
     "SHADE_POTIONS": SHADE_POTIONS,
     "throne_route": throne_route,
     "giant_route": giant_route,
