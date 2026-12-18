@@ -943,6 +943,15 @@ def run(package, folder, saved=None):
                     assert visible_state(browser)['health'] == 'Health 18/18'
                     print('PASS Firefox Shield expiry after restart')
                     return
+                if (expected["level"], expected["position"], expected["clock"]) == ("Level 27", "Column 51, row 51", "Clock 67776"):
+                    browser.click("css selector", '[data-action="7"]')
+                    wait_for(lambda: visible_state(browser)["clock"] == "Clock 67801", "West of the fiend")
+                    browser.click("css selector", '[data-action="7"]')
+                    wait_for(lambda: browser.script("return document.activeElement.id === 'new-character'"), "Surtur attack")
+                    message = browser.script("return document.querySelector('#message').textContent")
+                    assert message.splitlines() == ["Surtur burns you!", "Killed by The Demon Lord Surtur"], message
+                    print("PASS Firefox restart and Surtur fire death")
+                    return
                 if (expected["level"], expected["position"], expected["clock"]) == ("Level 27", "Column 45, row 33", "Clock 40751"):
                     browser.click("css selector", '[data-action="3"]')
                     wait_for(lambda: browser.script("return !document.querySelector('#story').hidden"), "Surtur introduction")

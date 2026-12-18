@@ -900,6 +900,8 @@ of moving east. Surtur pursues the remembered position via (52,49)
 and (53,50), leaving the door at (51,48) for the next actor. All 24
 turns match CASTLE2. Packaged Firefox saved and reloaded at tick 67776
 with 3 HP and no mana, including the mirrored actor on terrain 33 at (54,50).
+Two west inputs after reload match CASTLE2 through tick 67826. Firefox
+shows "Surtur burns you!" followed by "Killed by The Demon Lord Surtur".
 
 These are gameplay regressions, separate from campaign completion.
 

@@ -116,7 +116,7 @@ WIGHT_TWENTY = {
 }
 BLUE_TWENTY_SEVEN = {
     "--check-shade-blue27": tuple(map(int, "4443333323333333333333331")),
-    "--check-shade-blue27-northeast": tuple(map(int, "444333332333333333333332")),
+    "--check-shade-blue27-northeast": tuple(map(int, "44433333233333333333333277")),
     "--check-shade-blue27-melee": (3,),
     "--check-shade-blue27-expiry": (7, 4),
 }
