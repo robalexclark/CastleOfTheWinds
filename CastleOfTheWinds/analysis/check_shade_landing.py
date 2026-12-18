@@ -578,6 +578,12 @@ def check_rank_four_dragon():
     fire = check_native_floor(trained, "--check-shade-trained222")["turns"]
     assert fire[-1]["health"] == 33 and fire[-1]["messages"] == ["You trigger a hidden glyph!", "You are hit by Fire!"]
     replay_turns(trained, fire)
+    wizard = check_native_floor(trained, "--check-shade-wizard222")["turns"]
+    assert wizard[-5]["messages"][-2:] == ["The Wizard casts Slow!", "You feel slower"]
+    assert wizard[-3]["messages"][-1] == "The Wizard hits you!" and wizard[-3]["experience"] == 222
+    assert wizard[-1]["messages"][-1] == "The Wizard is dead!"
+    assert tuple(wizard[-1][k] for k in ("clock", "health", "mana", "experience")) == (89676, 29, 3, 267)
+    replay_turns(trained, wizard)
 
 
 def check_statue_seven():

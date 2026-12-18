@@ -25,6 +25,7 @@ RANK_THREE_DESCENTS = {
     'rank4-dart16': ([*'15666776766777777777555557888888888888887777776', 42, *'777775',
                       *[42] * 4, *'5' * 9, 10], 17, 76651, 34, 14, 170),
     'rank4-escape21': ([*'AAS3346555555555P5554444556765', *'3' * 16, *'444444PPP', 10], 22, 84626, 34, 7, 170),
+    'rank4-wizard27': (list('AAAAAA1111111111122222211222233333333444333333333333333333333333333311') + ['kkkkk'] * 5, 27, 89676, 29, 3, 267),
     'rank4-fire27': (list('11111111111222222112222333333334443311111111'), 27, 88551, 33, 1, 222),
     'rank4-27': ([*'AAAAAA1111', 'uuuu', 'uuu', 'uu', *'555555', 'kkkkk', 'kkkk', 'kkk',
                   *'55555', 'kkkkk', 'kkkk', 'kkkk'], 27, 87426, 34, 1, 222),
@@ -1696,7 +1697,7 @@ if __name__ == '__main__':
         sys.exit(0)
     if len(sys.argv) > 3 and sys.argv[3] in {f'--prepared-{key}' for key in (*RANK_THREE_DESCENTS, 'bolt9', 'thief9', 'far9')}:
         route = sys.argv[3].removeprefix('--prepared-')
-        fixture = {'rank4-fire27': 'trained222', 'rank4-dart16': 'rank4-16', 'west10-rank4': 'rank4-10', 'east10-rank4': 'rank4-10', 'bolt9': 'ghost9', 'thief9': 'ghost9', 'far9': 'ghost9', 'recover27': 'blue27', 'acid27': 'giant27', 'passage9': 'wolf9', 'wolf9-win': 'wolf9', 'escape27': 'water27', 'stair27': 'water27', 'northeast27': 'blue27'}.get(route, route)
+        fixture = {'rank4-wizard27': 'trained222', 'rank4-fire27': 'trained222', 'rank4-dart16': 'rank4-16', 'west10-rank4': 'rank4-10', 'east10-rank4': 'rank4-10', 'bolt9': 'ghost9', 'thief9': 'ghost9', 'far9': 'ghost9', 'recover27': 'blue27', 'acid27': 'giant27', 'passage9': 'wolf9', 'wolf9-win': 'wolf9', 'escape27': 'water27', 'stair27': 'water27', 'northeast27': 'blue27'}.get(route, route)
         landing = output / f'{fixture}.sav'
         landing.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{fixture}.sav.gz').read_bytes()))
         saved = run(package, output / route, (landing, route))

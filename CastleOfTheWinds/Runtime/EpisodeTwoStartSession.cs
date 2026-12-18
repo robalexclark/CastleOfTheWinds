@@ -5638,19 +5638,20 @@ public sealed class EpisodeTwoStartSession
                 BinaryPrimitives.WriteUInt32LittleEndian(actor.AsSpan(14), now);
             else if (actor[1] == 0 && (actor[10] & 1) != 0 && due < now)
             {
-                bool teleportFallback = false, phaseDoorFallback = false, slowFallback = false, healFallback = false, boltFallback = false;
                 // 1078:1f62 heals out of sight before the ordinary movement callback.
-                bool hiddenWizard = Word(data, 0x96) == 10 && data[0x4fce] == 0 &&
+                bool hiddenWizard = Word(data, 0x96) is 10 or 27 && data[0x4fce] == 0 &&
                     !IsC2ThiefCounterAction(data, actor);
                 if (hiddenWizard && Word(actor, 2) < 25 && Word(actor, 32) > 1 && (Word(actor, 30) & 0x84) != 0)
                     HealWizard(actor, (Word(actor, 30) & 0x80) != 0 ? 7 : 2);
-                bool thiefAction = !hiddenWizard && (RunRecoveredC2ThiefTeleportAction(data, stagedWorld, items, actor, now, messages, ref teleportFallback) ||
-                    RunRecoveredC2ThiefPhaseDoorAction(data, stagedWorld, items, actor, now, messages, ref phaseDoorFallback) ||
-                    RunRecoveredC2ThiefSlowAction(data, items, actor, now, messages, ref slowFallback) ||
-                    RunRecoveredC2ThiefHealAction(data, actor, now, messages, ref healFallback) ||
-                    RunRecoveredC2ThiefSummonAction(data, stagedWorld, items, actor, now, messages) ||
-                    RunRecoveredC2WizardSelectedSpell(data, actor, now, messages, out boltFallback));
-                bool thiefDefaultFallback = hiddenWizard || teleportFallback || phaseDoorFallback || slowFallback || healFallback || boltFallback;
+                // A failed casting roll selects ordinary movement, without another spell roll.
+                bool thiefDefaultFallback = hiddenWizard;
+                bool thiefAction =
+                    !thiefDefaultFallback && RunRecoveredC2ThiefTeleportAction(data, stagedWorld, items, actor, now, messages, ref thiefDefaultFallback) ||
+                    !thiefDefaultFallback && RunRecoveredC2ThiefPhaseDoorAction(data, stagedWorld, items, actor, now, messages, ref thiefDefaultFallback) ||
+                    !thiefDefaultFallback && RunRecoveredC2ThiefSlowAction(data, items, actor, now, messages, ref thiefDefaultFallback) ||
+                    !thiefDefaultFallback && RunRecoveredC2ThiefHealAction(data, actor, now, messages, ref thiefDefaultFallback) ||
+                    !thiefDefaultFallback && RunRecoveredC2ThiefSummonAction(data, stagedWorld, items, actor, now, messages) ||
+                    !thiefDefaultFallback && RunRecoveredC2WizardSelectedSpell(data, actor, now, messages, out thiefDefaultFallback);
                 if (!thiefAction && IsC2ThiefEmptySelectorCandidate(data, actor, due, now))
                 {
                     RandomStep selectorRoll = EpisodeTwoRandomRules.Next(ItemStore.Read32(data, 0x4fca), 4);
@@ -9349,7 +9350,8 @@ public sealed class EpisodeTwoStartSession
                 }
                 if (splash) ApplyColdBallSplash(data, feedback);
                 if (data[0x4fce] == 4) AdvanceCalendar(data, cost);
-                else AdvanceDungeonAction(stagedWorld, inventory, cost, feedback);
+                else AdvanceDungeonAction(stagedWorld, inventory,
+                    ActionCostRules.ScaleRatio(cost, Word(data, 0x4e1c), Word(data, 0x4e1a)), feedback);
                 world = stagedWorld with { Player = stagedWorld.Player with { Items = inventory.Records.ToDictionary() } };
                 if (generatedFloorNextHandle is not null) generatedFloorNextHandle = inventory.NextHandle;
                 pendingMagicArrowTarget = false;
