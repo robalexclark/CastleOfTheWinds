@@ -17,6 +17,8 @@ STAIRS23 = (5, 5, 5, 42, 42, 5, 6, 6, 7, 8, 8, 1, 1)
 
 
 RANK_THREE_DESCENTS = {
+    'recover27': ('444333332333333333333AAAAAAPPP333', 27, 68201, 25, 9, 105),
+    'acid27': ('6AAAAAAP775433333335555555555', 27, 66776, 25, 12, 105),
     'northeast27': ('444333332333333333333332', 27, 67776, 3, 0, 105),
     'blue27': ('444333332333333333333333', 27, 67751, 3, 0, 105),
     'giant27': ([*'6P775433333335555555555', 42, 5, 5], 27, 67151, 2, 0, 105),
@@ -1588,7 +1590,7 @@ if __name__ == '__main__':
         sys.exit(0)
     if len(sys.argv) > 3 and sys.argv[3] in {f'--prepared-{key}' for key in RANK_THREE_DESCENTS}:
         route = sys.argv[3].removeprefix('--prepared-')
-        fixture = {'passage9': 'wolf9', 'escape27': 'water27', 'stair27': 'water27', 'northeast27': 'blue27'}.get(route, route)
+        fixture = {'recover27': 'blue27', 'acid27': 'giant27', 'passage9': 'wolf9', 'escape27': 'water27', 'stair27': 'water27', 'northeast27': 'blue27'}.get(route, route)
         landing = output / f'{fixture}.sav'
         landing.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{fixture}.sav.gz').read_bytes()))
         saved = run(package, output / route, (landing, route))

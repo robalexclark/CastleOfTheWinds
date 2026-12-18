@@ -4444,3 +4444,19 @@ without the attack. All seven turns now match, including the fatal Shield
 turn at tick 65426. Packaged Firefox `--prepared-stair27` saves after
 the first heal and verifies both attacks after restart. The earlier
 escape without the three casts still reaches (23,34).
+
+### Episode II Shield and resistance overlap on Level 27
+
+The fresh character can cast Resist Acid with Shield still queued.
+The native comparison for `--prepared-acid27` covers four older Acid
+effects expiring during the third cast. The sixth cast brings mana to
+13 before healing spends one. Packaged Firefox reloaded at (28,47),
+tick 66776 with 25 HP and 12 mana. The original secret door search
+timing no longer works on this branch.
+
+Starting separately from shade-blue27, `--prepared-recover27` moves
+21 steps before six Resist Acid casts and three heals. All 33 turns
+match CASTLE2. Packaged Firefox reopened the download at (52,51),
+tick 68201 with 25 HP, 9 mana and 105 XP. Download SHA-256
+`d42d312eb497ad9a9877de6bf223f5e9528428ab1a5761826fe99c04c6a8b535`.
+A north attack from this save remains lethal. Neither branch is a win.

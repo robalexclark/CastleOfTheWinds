@@ -12,6 +12,9 @@ from check_public_save_restart import TEST_NOW, request, start_server, stop_serv
 def check_blue_twenty_seven():
     saved = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-blue27.sav.gz").read_bytes())
     assert hashlib.sha256(saved).hexdigest() == "88e8d9693b76626ca34b844f9ac0817186d8c247cdb4a5423438d370388c5dd2"
+    healed = check_native_floor(saved, "--check-shade-blue27-heal")["turns"]
+    assert tuple(healed[-1][k] for k in ("x", "y", "health", "mana", "clock")) == (52, 51, 25, 9, 68201)
+    replay_turns(saved, healed)
     northeast = check_native_floor(saved, "--check-shade-blue27-northeast")["turns"]
     assert northeast[-3]["messages"] == ["You missed the Abyss Fiend!"]
     assert northeast[-1]["messages"] == ["Surtur burns you!"]
@@ -28,6 +31,11 @@ def check_blue_twenty_seven():
 def check_giant_twenty_seven():
     saved = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-giant27.sav.gz").read_bytes())
     assert hashlib.sha256(saved).hexdigest() == "364933eb576424e959774075879a5626ced515a3545baf209e859c04da4f5188"
+    acid = check_native_floor(saved, "--check-shade-acid27")["turns"]
+    assert acid[3]["messages"].count("You feel less resistant to Acid!") == 4
+    assert acid[6]["mana"] == 13
+    assert tuple(acid[-1][k] for k in ("x", "y", "health", "mana", "clock")) == (28, 47, 25, 12, 66776)
+    replay_turns(saved, acid)
     turns = check_native_floor(saved, "--check-shade-giant27")["turns"]
     assert turns[23]["messages"] == ["You find a secret door!"]
     assert tuple(turns[-1][k] for k in ("x", "y", "health", "clock")) == (28, 49, 2, 67151)

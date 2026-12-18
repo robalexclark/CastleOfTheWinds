@@ -11152,14 +11152,14 @@ public sealed class EpisodeTwoStartSession
         bool noResistanceCounters = Word(data, 0x4A1E) == 0 && Word(data, 0x4A20) == 0 &&
             Word(data, 0x4A22) == 0 && Word(data, 0x4A24) == 0 && Word(data, 0x4A26) == 0;
         if (current == 0 && Word(data, 0x4DEC) == 0 && noResistanceCounters) return true;
-        if (index is 21 or 22 && currentType is 38 or 39 or 64 && current != 0 && SupportsDungeonSpellScheduling(data) &&
+        if (index is 21 or 22 && currentType is 3 or 38 or 39 or 64 && current != 0 && SupportsDungeonSpellScheduling(data) &&
             Word(data, 0x4a1e) == 0 && Word(data, 0x4a20) == 0 && Word(data, 0x4a22) == 0)
         {
             var (active, pending) = PlayerExpiryQueue.ReadEpisodeTwo(data, items);
             int acid = 0, fear = 0;
             foreach (var effect in pending.Prepend(active))
             {
-                if (effect.Type == 64) continue; // ReadEpisodeTwo validates the Slow callback.
+                if (effect.Type is 3 or 64) continue; // ReadEpisodeTwo validates Shield and Slow.
                 if (effect.Parameter != ushort.MaxValue || effect.Arg0 != 0 || effect.Arg1 != 0) return false;
                 if (effect.Type == 38) acid++;
                 else if (effect.Type == 39) fear++;
