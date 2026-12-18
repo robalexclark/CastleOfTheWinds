@@ -9178,18 +9178,22 @@ public sealed class EpisodeTwoStartSession
 
     void ApplyColdBallSplash(byte[] data, List<string> feedback)
     {
-        int resistance = SignedWord(image.Data(image.Segments[15]), 0x77);
-        int hp = SignedWord(data, 0x4e02);
-        ushort warning = 0;
-        int splashDamage = EpisodeTwoCreatureAttackActions.ApplyResistance(data, resistance, 8, ref warning);
-        ItemStore.Put(data, 0x4e02, unchecked((ushort)(hp - splashDamage)));
-        feedback.Add("You were hit by a Cold Ball!");
-        if (warning != 0) feedback.Add(OriginalTextRecovery.Read(image, warning));
+        ApplySpellSplash(data, feedback, "Cold Ball", 2, 8);
         if (SignedWord(data, 0x4e02) <= 0)
         {
             data[0x4fce] = 4;
             "Killed by a spell\0"u8.CopyTo(data.AsSpan(0x4e94));
         }
+    }
+
+    void ApplySpellSplash(byte[] data, List<string> feedback, string name, int attackType, int damage)
+    {
+        int resistance = SignedWord(image.Data(image.Segments[15]), 0x73 + attackType * 2);
+        ushort warning = 0;
+        int amount = EpisodeTwoCreatureAttackActions.ApplyResistance(data, resistance, damage, ref warning);
+        ItemStore.Put(data, 0x4e02, unchecked((ushort)(SignedWord(data, 0x4e02) - amount)));
+        feedback.Add($"You were hit by a {name}!");
+        if (warning != 0) feedback.Add(OriginalTextRecovery.Read(image, warning));
     }
 
     public EpisodeTwoSpellCastResult CompleteSpellTarget(int x, int y)
@@ -9488,12 +9492,7 @@ public sealed class EpisodeTwoStartSession
                 else messages.Add(creatureMessage);
             }
             if (areaSpellSplash)
-            {
-                if (SignedWord(data, 0x4E02) != 100 || SignedWord(data, 0x4E04) != 100)
-                    throw new NotSupportedException($"C2 {areaSpellName} player splash damage is recovered only for the captured 100-health state.");
-                BinaryPrimitives.WriteInt16LittleEndian(data.AsSpan(0x4E02), coldBall ? (short)92 : fireball ? (short)90 : (short)91);
-                messages.Add($"You were hit by a {areaSpellName}!");
-            }
+                ApplySpellSplash(data, messages, areaSpellName, coldBall ? 2 : fireball ? 1 : 4, coldBall ? 8 : fireball ? 10 : 9);
 
             uint previousClock = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x3D0A));
             var items = new ItemStore(stagedWorld, image);
@@ -9514,7 +9513,14 @@ public sealed class EpisodeTwoStartSession
             else if (teleportAway) EpisodeTwoLevelTwoRecovery.RunTeleportAwayOgreTurn(image, stagedWorld, scheduledActors);
             else if (cloneMonster) EpisodeTwoLevelTwoRecovery.RunCloneMonsterOgreTurn(image, stagedWorld, scheduledActors);
             else if (transmogrifyMonster) EpisodeTwoLevelTwoRecovery.RunTransmogrifyNewActorTurn(image, stagedWorld, scheduledActors);
-            else if (areaSpellSplash) messages.Add(EpisodeTwoLevelTwoRecovery.RunMagicArrowOgreRetaliation(image, stagedWorld, scheduledActors, previousClock, fireball ? (ushort)11 : ballLightning ? (ushort)13 : (ushort)15, coldBall ? (short)92 : fireball ? (short)90 : (short)91));
+            else if (areaSpellSplash)
+            {
+                messages.Add(EpisodeTwoLevelTwoRecovery.RunMagicArrowOgreRetaliation(image, stagedWorld,
+                    scheduledActors, previousClock, fireball ? (ushort)11 : ballLightning ? (ushort)13 : (ushort)15,
+                    SignedWord(data, 0x4E02)));
+                // CASTLE2 commits the turn clock but skips calendar advancement after a fatal counterattack.
+                if (data[0x4FCE] == 4) current.AsSpan(0x4D58, 7).CopyTo(data.AsSpan(0x4D58));
+            }
             else if (areaDamage && !areaSpellSplash) EpisodeTwoLevelTwoRecovery.RunColdBallOgrePursuit(image, stagedWorld, scheduledActors, previousClock, fireball ? (ushort)11 : ballLightning ? (ushort)13 : (ushort)15, fireball ? (short)93 : (short)94);
             else if (creature[1] == 13)
             {
@@ -10635,7 +10641,7 @@ public sealed class EpisodeTwoStartSession
         return MatchesHeap();
     }
 
-    static string HashWorldHeap(RecoveredEpisodeTwoStartWorld world)
+    internal static string HashWorldHeap(RecoveredEpisodeTwoStartWorld world)
     {
         var records = world.Player.Items.ToDictionary(pair => pair.Key, pair => pair.Value);
         foreach ((byte index, ushort handle) in world.ObjectHandles) records[handle] = world.MapObjects[index];

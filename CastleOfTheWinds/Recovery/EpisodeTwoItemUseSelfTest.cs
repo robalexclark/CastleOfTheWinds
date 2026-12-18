@@ -3162,6 +3162,31 @@ public static class EpisodeTwoItemUseSelfTest
                     result.State.Targeting is null && mismatch < 0,
                 $"C2 {spellName} result differs from native, first data mismatch {mismatch}.");
             CompareRecords(new ItemStore(session.World, image).Records, expected.GetProperty("allocations"));
+            if ((coldBall || fireball || ballLightning) && setup.TryGetProperty("player", out _))
+            {
+                byte[] cases = File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(path)!, "../../analysis/fixtures/ogre-splash.json"));
+                Require(Convert.ToHexStringLower(SHA256.HashData(cases)) == "405ead80bcfde0cadf8ac3c079612a9a40e7447b7c0157370eedd792869ebb85",
+                    "C2 Ogre splash fixture changed.");
+                using var probes = JsonDocument.Parse(cases);
+                foreach (var probe in probes.RootElement.EnumerateArray().Where(p => p.GetProperty("index").GetInt32() == spellIndex))
+                {
+                    var encounter = RestoreWorld(trace.GetProperty("initial"));
+                    ushort hp = probe.GetProperty("hp").GetUInt16();
+                    ItemStore.Put(encounter.Player.Data, 0x4e02, hp);
+                    ItemStore.Put(encounter.Player.Data, 0x4e04, 36);
+                    ItemStore.Put(encounter.Player.Data, 0x4e06, 21);
+                    ItemStore.Put(encounter.Player.Data, 0x4e08, 21);
+                    BinaryPrimitives.WriteInt16LittleEndian(encounter.Player.Data.AsSpan(0x4a1e + 2 * probe.GetProperty("resistance").GetInt32()),
+                        probe.GetProperty("modifier").GetInt16());
+                    var replay = new EpisodeTwoStartSession(image, encounter, importedPartOne: false, showPartOneStory: false);
+                    replay.CastSpell(spellIndex);
+                    var hit = replay.CompleteSpellTarget(1, 13);
+                    Require(hit.Messages.SequenceEqual(probe.GetProperty("messages").EnumerateArray().Select(m => m.GetString())) &&
+                            Convert.ToHexStringLower(SHA256.HashData(replay.World.Player.Data.AsSpan(0, 0x5000))) == probe.GetProperty("data").GetString() &&
+                            EpisodeTwoStartSession.HashWorldHeap(replay.World) == probe.GetProperty("heap").GetString(),
+                        $"C2 {spellName} splash at {hp} HP differs from CASTLE2.");
+                }
+            }
         }
         Console.WriteLine(ballLightning
             ? "PASS C2 Ball Lightning: native Huge Ogre hit, player splash, pursuit/retaliation and Escape cancellation; other targets refuse atomically."

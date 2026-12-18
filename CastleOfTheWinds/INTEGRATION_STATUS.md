@@ -33,6 +33,21 @@ used one load each. Logs and terminal saves are under
 The pre-combat rest experiment was removed. The recorded stop is open.
 No acceptance attempt was started.
 
+## Episode II Level 2 area spells
+
+At (2,13) beside the Huge Ogre, CASTLE2 applies Cold Ball, Fireball
+or Ball Lightning splash before the Ogre's nine-point counterattack.
+The Ogre still acts when splash alone reduces health to zero. A lethal
+counterattack advances the turn clock but leaves the calendar and
+the two later actors unchanged. CASTLE2 credits the death to the Ogre.
+
+The Magic Arrow fixture generator records 21 additional CASTLE2 comparisons
+in `analysis/fixtures/ogre-splash.json`. The item-use regression checks
+messages, the first 0x5000 data bytes and all logical heap records at
+the lethal and survival boundaries, with resistance and vulnerability
+cases for each spell. The target and roster remain specific to the
+adjacent Level 2 Ogre encounter.
+
 ## Episode II coin pickups
 
 On Levels 6–27, Get sends a single ordinary coin stack to the equipped

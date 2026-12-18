@@ -1,0 +1,281 @@
+[
+  {
+    "index": 13,
+    "hp": 1,
+    "resistance": 1,
+    "modifier": 0,
+    "messages": [
+      "The Cold Ball hit the Huge Ogre!",
+      "You were hit by a Cold Ball!",
+      "The Huge Ogre hits you!"
+    ],
+    "data": "724235468186e4e1bfc2215dcb0752a5e09876b2947f3795b8f65d9f9bdb627e",
+    "heap": "0a231b0a0dbb0608a86b25750eb145fa0313dab7bcf43fd6e3266c8f399335c0"
+  },
+  {
+    "index": 13,
+    "hp": 8,
+    "resistance": 1,
+    "modifier": 0,
+    "messages": [
+      "The Cold Ball hit the Huge Ogre!",
+      "You were hit by a Cold Ball!",
+      "The Huge Ogre hits you!"
+    ],
+    "data": "cc3423a795a437d2bea8824b3d3965b351296a8d15a049b943ce582d984eec4d",
+    "heap": "0a231b0a0dbb0608a86b25750eb145fa0313dab7bcf43fd6e3266c8f399335c0"
+  },
+  {
+    "index": 13,
+    "hp": 17,
+    "resistance": 1,
+    "modifier": 0,
+    "messages": [
+      "The Cold Ball hit the Huge Ogre!",
+      "You were hit by a Cold Ball!",
+      "The Huge Ogre hits you!"
+    ],
+    "data": "2141168740452c19bd2d15f6ce36d711957172725c906c48df432276f9953ecd",
+    "heap": "0a231b0a0dbb0608a86b25750eb145fa0313dab7bcf43fd6e3266c8f399335c0"
+  },
+  {
+    "index": 13,
+    "hp": 18,
+    "resistance": 1,
+    "modifier": 0,
+    "messages": [
+      "The Cold Ball hit the Huge Ogre!",
+      "You were hit by a Cold Ball!",
+      "The Huge Ogre hits you!"
+    ],
+    "data": "4322a4b56e5514ea712f717577b08ec61b71410881ba503c637d37394e37d0e6",
+    "heap": "ed7fc0a96954d72b9359c03c3bc33efe4240ec6b4e8e952b6bffc9a6a5efb8a0"
+  },
+  {
+    "index": 13,
+    "hp": 36,
+    "resistance": 1,
+    "modifier": 0,
+    "messages": [
+      "The Cold Ball hit the Huge Ogre!",
+      "You were hit by a Cold Ball!",
+      "The Huge Ogre hits you!"
+    ],
+    "data": "f01188a87c801cbd2a897131663146ae0466cd21a6f2afb08df00d65f8c87805",
+    "heap": "ed7fc0a96954d72b9359c03c3bc33efe4240ec6b4e8e952b6bffc9a6a5efb8a0"
+  },
+  {
+    "index": 13,
+    "hp": 36,
+    "resistance": 1,
+    "modifier": 1,
+    "messages": [
+      "The Cold Ball hit the Huge Ogre!",
+      "You were hit by a Cold Ball!",
+      "You resist the attack!",
+      "The Huge Ogre hits you!"
+    ],
+    "data": "283eb7d052b44c7e856394e1b1f78306562e43ad2aee4144f77f14d7d0d66e90",
+    "heap": "ed7fc0a96954d72b9359c03c3bc33efe4240ec6b4e8e952b6bffc9a6a5efb8a0"
+  },
+  {
+    "index": 13,
+    "hp": 36,
+    "resistance": 1,
+    "modifier": -1,
+    "messages": [
+      "The Cold Ball hit the Huge Ogre!",
+      "You were hit by a Cold Ball!",
+      "You are vulnerable to the attack!",
+      "The Huge Ogre hits you!"
+    ],
+    "data": "cb30b3845675f4c72ff5bc87f410420e0bf0f762cf61acc9cee07183da78b7f0",
+    "heap": "ed7fc0a96954d72b9359c03c3bc33efe4240ec6b4e8e952b6bffc9a6a5efb8a0"
+  },
+  {
+    "index": 28,
+    "hp": 1,
+    "resistance": 0,
+    "modifier": 0,
+    "messages": [
+      "The Fireball hit the Huge Ogre!",
+      "You were hit by a Fireball!",
+      "The Huge Ogre hits you!"
+    ],
+    "data": "a4d9a48c105ee7ff2f0d1ca59905e3072e50ee162c7a37d27f1187ea77f97b31",
+    "heap": "27b9e6c90b8360fb2e6c321447ed2982cbc44984982ee47a6099a86cad0d1465"
+  },
+  {
+    "index": 28,
+    "hp": 10,
+    "resistance": 0,
+    "modifier": 0,
+    "messages": [
+      "The Fireball hit the Huge Ogre!",
+      "You were hit by a Fireball!",
+      "The Huge Ogre hits you!"
+    ],
+    "data": "203fa1e9535661b5133cbfd767def92d9d81897f79ca5bdec15061aad8f5799a",
+    "heap": "27b9e6c90b8360fb2e6c321447ed2982cbc44984982ee47a6099a86cad0d1465"
+  },
+  {
+    "index": 28,
+    "hp": 19,
+    "resistance": 0,
+    "modifier": 0,
+    "messages": [
+      "The Fireball hit the Huge Ogre!",
+      "You were hit by a Fireball!",
+      "The Huge Ogre hits you!"
+    ],
+    "data": "aed4a546654b0788195843f8f0b843e5579b3418ce2d816ccee4bad667c7528e",
+    "heap": "27b9e6c90b8360fb2e6c321447ed2982cbc44984982ee47a6099a86cad0d1465"
+  },
+  {
+    "index": 28,
+    "hp": 20,
+    "resistance": 0,
+    "modifier": 0,
+    "messages": [
+      "The Fireball hit the Huge Ogre!",
+      "You were hit by a Fireball!",
+      "The Huge Ogre hits you!"
+    ],
+    "data": "c1c0cf56e776b3e2528874814a6260bf7e2dad006df030014a4ada00b588004f",
+    "heap": "aaee929499684323d829d6017cd18efd9c35f61846d20f1946a0a094570eb733"
+  },
+  {
+    "index": 28,
+    "hp": 36,
+    "resistance": 0,
+    "modifier": 0,
+    "messages": [
+      "The Fireball hit the Huge Ogre!",
+      "You were hit by a Fireball!",
+      "The Huge Ogre hits you!"
+    ],
+    "data": "4dd761a0ab9ffbd8c9399e44372ef888edc66156016466b401c37b0d160c2579",
+    "heap": "aaee929499684323d829d6017cd18efd9c35f61846d20f1946a0a094570eb733"
+  },
+  {
+    "index": 28,
+    "hp": 36,
+    "resistance": 0,
+    "modifier": 1,
+    "messages": [
+      "The Fireball hit the Huge Ogre!",
+      "You were hit by a Fireball!",
+      "You resist the attack!",
+      "The Huge Ogre hits you!"
+    ],
+    "data": "b8bd201657c45c98d516614c1ba5d9164b2ecceb19e9dcd25f87b6be9f6d847f",
+    "heap": "aaee929499684323d829d6017cd18efd9c35f61846d20f1946a0a094570eb733"
+  },
+  {
+    "index": 28,
+    "hp": 36,
+    "resistance": 0,
+    "modifier": -1,
+    "messages": [
+      "The Fireball hit the Huge Ogre!",
+      "You were hit by a Fireball!",
+      "You are vulnerable to the attack!",
+      "The Huge Ogre hits you!"
+    ],
+    "data": "af64cc09bac139bbfcea6077481484a527e72804a0b5fb98bfb2fcd3bbac4477",
+    "heap": "aaee929499684323d829d6017cd18efd9c35f61846d20f1946a0a094570eb733"
+  },
+  {
+    "index": 29,
+    "hp": 1,
+    "resistance": 2,
+    "modifier": 0,
+    "messages": [
+      "The Ball Lightning hit the Huge Ogre!",
+      "You were hit by a Ball Lightning!",
+      "The Huge Ogre hits you!"
+    ],
+    "data": "208b2d61316bc6a7b255aadc3610de79364d9d88c95c8c62f2150b795e999425",
+    "heap": "0ff77bf763e48ed19e3938edf4f93edaec8c220e232d9dce0e682f96a15a13a2"
+  },
+  {
+    "index": 29,
+    "hp": 9,
+    "resistance": 2,
+    "modifier": 0,
+    "messages": [
+      "The Ball Lightning hit the Huge Ogre!",
+      "You were hit by a Ball Lightning!",
+      "The Huge Ogre hits you!"
+    ],
+    "data": "16b874a6e8932f22f967aa8386ac0004eb46f4f909b5b59d1fd5053936eae14e",
+    "heap": "0ff77bf763e48ed19e3938edf4f93edaec8c220e232d9dce0e682f96a15a13a2"
+  },
+  {
+    "index": 29,
+    "hp": 18,
+    "resistance": 2,
+    "modifier": 0,
+    "messages": [
+      "The Ball Lightning hit the Huge Ogre!",
+      "You were hit by a Ball Lightning!",
+      "The Huge Ogre hits you!"
+    ],
+    "data": "2437925f8e2d40fe4a591f8a8122b05404a77218a8c35814d188029f5f8a1773",
+    "heap": "0ff77bf763e48ed19e3938edf4f93edaec8c220e232d9dce0e682f96a15a13a2"
+  },
+  {
+    "index": 29,
+    "hp": 19,
+    "resistance": 2,
+    "modifier": 0,
+    "messages": [
+      "The Ball Lightning hit the Huge Ogre!",
+      "You were hit by a Ball Lightning!",
+      "The Huge Ogre hits you!"
+    ],
+    "data": "d5db0a876b41faed9dc982bcf0c5951b9c6ff8180e38b0f84107d9304cbd2770",
+    "heap": "bcb0bf77d639e5fa5d7508dc755f9ebc00b3a3243f5d1c0e3897455f07b7081e"
+  },
+  {
+    "index": 29,
+    "hp": 36,
+    "resistance": 2,
+    "modifier": 0,
+    "messages": [
+      "The Ball Lightning hit the Huge Ogre!",
+      "You were hit by a Ball Lightning!",
+      "The Huge Ogre hits you!"
+    ],
+    "data": "faa300eaa59d884858299521d9715d11ad70d1b53b75d3120e997e801ec81254",
+    "heap": "bcb0bf77d639e5fa5d7508dc755f9ebc00b3a3243f5d1c0e3897455f07b7081e"
+  },
+  {
+    "index": 29,
+    "hp": 36,
+    "resistance": 2,
+    "modifier": 1,
+    "messages": [
+      "The Ball Lightning hit the Huge Ogre!",
+      "You were hit by a Ball Lightning!",
+      "You resist the attack!",
+      "The Huge Ogre hits you!"
+    ],
+    "data": "a7a7712e2cdcdc568ee94c140eb35cb26ded88be0e067f6b8972585edf50257e",
+    "heap": "bcb0bf77d639e5fa5d7508dc755f9ebc00b3a3243f5d1c0e3897455f07b7081e"
+  },
+  {
+    "index": 29,
+    "hp": 36,
+    "resistance": 2,
+    "modifier": -1,
+    "messages": [
+      "The Ball Lightning hit the Huge Ogre!",
+      "You were hit by a Ball Lightning!",
+      "You are vulnerable to the attack!",
+      "The Huge Ogre hits you!"
+    ],
+    "data": "2b58dfda648bf67cac5bcd77a2155e6dd87c93f461028147d1057249f87cf58f",
+    "heap": "bcb0bf77d639e5fa5d7508dc755f9ebc00b3a3243f5d1c0e3897455f07b7081e"
+  }
+]

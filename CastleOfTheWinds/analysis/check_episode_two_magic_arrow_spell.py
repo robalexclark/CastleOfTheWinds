@@ -154,6 +154,27 @@ result = dict(sourceSha256=SOURCE_HASH, resultSha256=digest, traces=traces, limi
     "Native1090:0000 learns index3;1090:00e4 starts Magic Arrow targeting;1020:04a4 handles target click and Escape;1090:0332 dispatches to1090:0808.",
     "Cursor/GetCursorPos and an 800x800 client extent are deterministic UI shims. C2 level-two map, actors and RNG are otherwise native; Windows appearance is not covered.",
     "The player is seeded beside a species19 Huge Ogre at (2,13), beside a species13 Rat-Man at (18,23), or at (12,17) for offset-coordinate probes. Native traces capture both creature hits and their turns, two wall hits, empty-floor click (10,16), wall click (11,17) and door click (10,18) with viewport offset (2,0), an invalid click and Escape. USER/GDI drawing and an 800x800 client are shimmed."])
+# A fatal Ogre counterattack stops the calendar and the following two actors.
+splash = []
+for index, damage, resistance in ((13, 8, 1), (28, 10, 0), (29, 9, 2)):
+    cases = [(hp, 0) for hp in (1, damage, damage + 9, damage + 10, 36)]
+    for hp, modifier in cases + [(36, 1), (36, -1)]:
+        reset()
+        assert call(spell_segment, 0, [index]) == 0
+        cpu.mem_write(base + 0x4E02, struct.pack("<4h", hp, 36, 21, 21))
+        cpu.mem_write(base + 0x4A1E + 2 * resistance, struct.pack("<h", modifier))
+        assert call(spell_segment, 0x00E4, [index]) == 1
+        n["status_calls"].clear()
+        assert target(1, 13) == 0
+        after = snapshot()
+        data = bytes.fromhex(after["dataSegment"])
+        assert struct.unpack_from("<h", data, 0x4E02)[0] == hp - (damage >> 1 if modifier == 1 else damage << -modifier) - 9
+        records = b"".join(struct.pack("<HH", a["handle"], a["length"]) + bytes.fromhex(a["hex"])
+                           for a in after["allocations"])
+        splash.append(dict(index=index, hp=hp, resistance=resistance, modifier=modifier, messages=[text for _, text in n["status_calls"]],
+                           data=hashlib.sha256(data[:0x5000]).hexdigest(), heap=hashlib.sha256(records).hexdigest()))
+Path(__file__).with_name("fixtures").joinpath("ogre-splash.json").write_text(json.dumps(splash, indent=2) + "\n")
+
 with gzip.open(OUTPUT, "wt", encoding="utf-8") as output:
     json.dump(result, output, separators=(",", ":"))
 print(json.dumps(dict(resultSha256=digest, traces=len(traces), output=str(OUTPUT)), indent=2))

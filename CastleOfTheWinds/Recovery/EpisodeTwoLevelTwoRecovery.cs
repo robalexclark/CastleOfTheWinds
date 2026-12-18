@@ -2518,6 +2518,7 @@ internal static class EpisodeTwoLevelTwoRecovery
         if (SignedWord(data, 0x4E02) != playerHealth - 9 || Read32(data, 0x4FCA) != 0x478b4167 ||
             Word(ogre, 2) != ogreHealth || Read32(ogre, 14) != 0x6a1 || ogre[21] != 2 || ogre[26] != 0)
             throw new NotSupportedException("C2 Magic Arrow Huge Ogre retaliation differs from the captured native attack.");
+        if (data[0x4FCE] == 4) return message;
         Put32(troll, 14, 0x68c);
         Put32(creeper, 14, 0x68c);
         return message;
@@ -3492,19 +3493,14 @@ internal static class EpisodeTwoLevelTwoRecovery
         bool hasteMonsterRetaliation = initialRandom == 0x22dc176b && health == 100 && data[0x4E23] == 3 && data[0x4E22] == 14 &&
             Read32(data, 0x3D0A) == 0x68c && Word(ogre, 2) == 31 && ogre[6] == 0x55 && ogre[10] == 0x87 &&
             Read32(ogre, 14) == 0x677 && ogre[21] == 3 && ogre[22] == 14 && ogre[23] == 2;
-        bool ballLightningRetaliation = initialRandom == 0x22dc176b && health == 91 && data[0x4E23] == 2 &&
-            data[0x4E22] == 13 && Read32(data, 0x3D0A) == 0x68c && Word(ogre, 2) == 13 && ogre[10] == 0x87 &&
-            Read32(ogre, 14) == 0x65a && ogre[21] == 0xff;
-        bool fireballRetaliation = initialRandom == 0x22dc176b && health == 90 && data[0x4E23] == 2 &&
-            data[0x4E22] == 13 && Read32(data, 0x3D0A) == 0x68c && Word(ogre, 2) == 11 && ogre[10] == 0x87 &&
-            Read32(ogre, 14) == 0x65a && ogre[21] == 0xff;
-        bool coldBallRetaliation = initialRandom == 0x22dc176b && health == 92 && data[0x4E23] == 2 &&
-            data[0x4E22] == 13 && Read32(data, 0x3D0A) == 0x68c && Word(ogre, 2) == 15 && ogre[10] == 0x87 &&
-            Read32(ogre, 14) == 0x65a && ogre[21] == 0xff;
+        bool splashRetaliation = initialRandom == 0x22dc176b && data[0x4E23] == 2 &&
+            data[0x4E22] == 13 && Read32(data, 0x3D0A) == 0x68c && Word(ogre, 2) is 11 or 13 or 15 &&
+            ogre[10] == 0x87 && Read32(ogre, 14) == 0x65a && ogre[21] == 0xff && data[0x4FCE] == 1 &&
+            Word(data, 0x074E) is 13 or 28 or 29;
         bool westHallwayLethalHit = initialRandom == 0x25113be1 && health == 6 && data[0x4E23] == 2 && data[0x4E22] == 15 &&
             Read32(data, 0x3D0A) == 0xdf8 && Read32(ogre, 14) == 0xddb && Word(ogre, 2) == 30 &&
             data[0x4FCE] == 0 && data.AsSpan(0x4E94, 80).IndexOfAnyExcept((byte)0) < 0;
-        if ((!firstHit && !southCounter && !approachMiss && !westwardMiss && !postRepeatHit && !defaultRouteLethalHit && !postDueLethalHit && !magicArrowRetaliation && !coldBoltRetaliation && !fireBoltRetaliation && !lightningBoltRetaliation && !coldBallRetaliation && !fireballRetaliation && !ballLightningRetaliation && !hasteMonsterRetaliation && !westHallwayLethalHit) || data[0x4E2E] != 0 || data[0x4E2F] != 0 || SignedWord(data, 0x4E14) != 0)
+        if ((!firstHit && !southCounter && !approachMiss && !westwardMiss && !postRepeatHit && !defaultRouteLethalHit && !postDueLethalHit && !magicArrowRetaliation && !coldBoltRetaliation && !fireBoltRetaliation && !lightningBoltRetaliation && !splashRetaliation && !hasteMonsterRetaliation && !westHallwayLethalHit) || data[0x4E2E] != 0 || data[0x4E2F] != 0 || SignedWord(data, 0x4E14) != 0)
             throw new NotSupportedException("C2 Huge Ogre attack is recovered only for the captured player health, modifiers and RNG state.");
 
         byte[] code = image.Data(image.Segments[15]);
@@ -3540,10 +3536,10 @@ internal static class EpisodeTwoLevelTwoRecovery
             RandomStep roll = EpisodeTwoRandomRules.Next(random, (ushort)(descriptor[3] >> 4));
             random = roll.State; amount += roll.Value;
         }
-        if (health <= amount && !southCounter && !defaultRouteLethalHit && !postDueLethalHit && !westHallwayLethalHit)
+        if (health <= amount && !southCounter && !splashRetaliation && !defaultRouteLethalHit && !postDueLethalHit && !westHallwayLethalHit)
             throw new NotSupportedException("C2 player death from the Huge Ogre is not recovered.");
         if (!(southCounter || firstHit && hit.Value == 71 && amount == 7 && random == 0x64dc014d ||
-              (magicArrowRetaliation || coldBoltRetaliation || fireBoltRetaliation || lightningBoltRetaliation || coldBallRetaliation || fireballRetaliation || ballLightningRetaliation || hasteMonsterRetaliation) && hit.Value == 18 && amount == 9 && random == 0x478b4167 ||
+              (magicArrowRetaliation || coldBoltRetaliation || fireBoltRetaliation || lightningBoltRetaliation || splashRetaliation || hasteMonsterRetaliation) && hit.Value == 18 && amount == 9 && random == 0x478b4167 ||
               postRepeatHit && hit.Value == 63 && amount == 4 && random == 0x22dc176b ||
               defaultRouteLethalHit && hit.Value == 40 && amount == 6 && random == 0x33254b60 ||
               postDueLethalHit && hit.Value == 61 && amount == 8 && random == 0x6e4ec123 ||
@@ -3559,7 +3555,7 @@ internal static class EpisodeTwoLevelTwoRecovery
         if (health <= amount || defaultRouteLethalHit || postDueLethalHit || westHallwayLethalHit)
         {
             short expectedHealth = defaultRouteLethalHit ? (short)-1 : postDueLethalHit ? (short)-6 : (short)0;
-            if ((!southCounter && SignedWord(data, 0x4E02) != expectedHealth) || data[0x4FCE] != (southCounter ? 1 : 0) || data.AsSpan(0x4E94, 80).IndexOfAnyExcept((byte)0) >= 0)
+            if ((!southCounter && !splashRetaliation && SignedWord(data, 0x4E02) != expectedHealth) || data[0x4FCE] != (southCounter || splashRetaliation ? 1 : 0) || data.AsSpan(0x4E94, 80).IndexOfAnyExcept((byte)0) >= 0)
                 throw new NotSupportedException("C2 Huge Ogre death presentation requires the captured empty reason buffer and phase0.");
             data[0x4FCE] = 4;
             "Killed by a Huge Ogre\0"u8.CopyTo(data.AsSpan(0x4E94));
