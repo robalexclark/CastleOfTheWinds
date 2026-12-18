@@ -44,8 +44,22 @@ CASTLE2 loaded each download and accepted the next eastward move.
 | Gauntlets on ground | 70656 | `c6eaf97c9254df699b8a0dcac7254fbd6eb25a11b1b38106b7f4604281be33a5` |
 | Both collected | 70606 | `029701ca47f00e1e57bb3344503dcd70da424caa24faa96567cefe8863791f63` |
 
-This checks equipment on the prepared town layout. Equipment placement
-with renumbered town objects and both earned campaigns remain separate.
+Managed tests cover both rewards across six returned town layouts,
+including pickup from a renumbered gate and pickup without restarting.
+Town reload drops stale free-list handles because the stream omits the
+freed records. Reusing a stale handle could overwrite a newly loaded item.
+
+Firefox repeated the diagnostic with the sixth return save and the
+same Level 1–17 caches. Three fresh processes saved after page 13,
+after collecting the helmet and seeing page 10, and after collecting
+both items. CASTLE2 loaded each file and moved east to (28, 23).
+These prepared visits leave both earned campaigns outstanding.
+
+| Sixth return download | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Helmet on ground | 72312 | `77021486a34876047fb26dfefc443b9b2827efd1594f846ebf8e454bf4a135fe` |
+| Gauntlets on ground | 72344 | `6be784fb04fcbcc0472670d2d097e65f7397b75ca3a56a9442cab48e22ce7a8e` |
+| Both collected | 72294 | `a690ca41f7afecef7b38d393cb84e9992d387da421a9c6b81b4434b4a65d2a9a` |
 
 ### Keep visits after repeated dungeon returns
 

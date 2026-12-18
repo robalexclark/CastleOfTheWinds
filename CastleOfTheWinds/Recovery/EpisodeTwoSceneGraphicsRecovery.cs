@@ -277,6 +277,15 @@ public static class EpisodeTwoSceneGraphicsRecovery
         if (retained < 0) return false;
         if (level == 0 && retained is 1 or 2)
             return EpisodeTwoStartAreaRecovery.MatchesTownWithPiles(area, world.Player.Data.AsSpan(0xcf2), world.MapObjects);
+        byte[]? layout = null;
+        if (level == 0 && retained >= 35 && retained % 35 is 1 or 2)
+        {
+            layout = world.Player.Data.AsSpan(0xcf2, area.Map.Length).ToArray();
+            int count = retained % 35;
+            if (EpisodeTwoStartAreaRecovery.StripKeepPiles(layout, world.MapObjects, world.MapObjects.Count - count) != count)
+                return false;
+            retained -= count;
+        }
         if (retained > 0)
         {
             var town = level == 0 ? area : EpisodeTwoStartAreaRecovery.Read(image, 0);
@@ -305,12 +314,18 @@ public static class EpisodeTwoSceneGraphicsRecovery
                 // At exhaustion the final slot holds the last town record and further cells have no index.
                 if (slot > byte.MaxValue) { area.Map[cell] = 0; continue; }
                 var expected = slot == byte.MaxValue ? source.Objects[^1] : obj;
-                if (!world.MapObjects.TryGetValue((byte)slot, out var state) || !state.SequenceEqual(expected.State)) return false;
+                if (!world.MapObjects.TryGetValue((byte)slot, out var state)) return false;
+                if (level == 0 && first == retained)
+                {
+                    if (!EpisodeTwoStartAreaRecovery.MatchesTownObject(expected, state)) return false;
+                }
+                else if (!state.SequenceEqual(expected.State)) return false;
                 area.Map[cell] = (byte)slot;
             }
             return true;
         }
-        return world.Player.Data.AsSpan(0xcf2, area.Map.Length).SequenceEqual(area.Map);
+        return layout == null ? world.Player.Data.AsSpan(0xcf2, area.Map.Length).SequenceEqual(area.Map)
+            : layout.AsSpan().SequenceEqual(area.Map);
     }
 
     internal static RecoveredSceneGraphics? ReadExecutableScene(NeImage image, RecoveredEpisodeTwoStartWorld world, ushort level)

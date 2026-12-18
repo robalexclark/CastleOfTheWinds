@@ -10283,7 +10283,15 @@ public sealed class EpisodeTwoStartSession
             foreach (byte key in staged.MapObjects.Keys) occupied[key] = true;
             index = MapObjectAllocation.FindFreeSlot(occupied);
             if (index == 0) throw new InvalidDataException("No free map slot for the keep reward.");
-            ushort handle = items.Allocate(new byte[8]);
+            ushort handle = Word(data, 0x4a66);
+            if (handle == 0) handle = items.Allocate(new byte[8]);
+            else
+            {
+                if (staged.ObjectHandles.Values.Contains(handle) || items.Record(handle) is not { Length: 8 } spare ||
+                    spare.AsSpan().ContainsAnyExcept((byte)0))
+                    throw new InvalidDataException("Invalid town map free slot.");
+                ItemStore.Put(data, 0x4a66, 0);
+            }
             ((Dictionary<byte, byte[]>)staged.MapObjects).Add(index, items.Record(handle));
             ((Dictionary<byte, ushort>)staged.ObjectHandles).Add(index, handle);
             ItemStore.Put(data, 0x4a66 + index * 2, handle);
@@ -10293,7 +10301,7 @@ public sealed class EpisodeTwoStartSession
         ushort floor = Word(record, 2);
         if (floor == 0) ItemStore.Put(record, 2, floor = items.CreateContainer());
         if (!items.Append(floor, item, false)) throw new InvalidDataException("Cannot place the keep reward.");
-        return WithRetainedMapRecords(staged, items);
+        return CommitItemStore(staged, items);
     }
 
     // CASTLE2 1070:2921..2a48 handles one event per visit, in priority order.

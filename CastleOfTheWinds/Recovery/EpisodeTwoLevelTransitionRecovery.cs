@@ -231,13 +231,10 @@ public static class EpisodeTwoLevelTransitionRecovery
                 action == 5 && x == 51 && y == 39 && data[stair] == 0x8C && data[stair + 1] == 7 && data[stair + 2] == 245;
     }
 
-    public static bool IsReturnedLevelZeroDescentStep(RecoveredEpisodeTwoStartWorld world, ushort action)
+    static int TownReturns(byte[] data)
     {
-        byte[] data = world.Player.Data;
-        if (Word(data, 0x0096) != 0 || data[0x4FCE] != 0 || world.Width != 48 || world.Height != 48)
-            return false;
         string mapHash = Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0CF2, 0x3000)));
-        int returns = mapHash switch
+        return mapHash switch
         {
             ReturnedLevelZeroMapHash => 1,
             RepeatedReturnLevelZeroMapHash => 2,
@@ -248,6 +245,14 @@ public static class EpisodeTwoLevelTransitionRecovery
             SeventhReturnLevelZeroMapHash => 7,
             _ => 0
         };
+    }
+
+    public static bool IsReturnedLevelZeroDescentStep(RecoveredEpisodeTwoStartWorld world, ushort action)
+    {
+        byte[] data = world.Player.Data;
+        if (Word(data, 0x0096) != 0 || data[0x4FCE] != 0 || world.Width != 48 || world.Height != 48)
+            return false;
+        int returns = TownReturns(data);
         int expectedObjects = Math.Min(byte.MaxValue, 33 + returns * 35);
         if (returns == 0 || world.MapObjects.Count != expectedObjects || world.ObjectHandles.Count != expectedObjects)
             return false;
@@ -271,13 +276,11 @@ public static class EpisodeTwoLevelTransitionRecovery
     static bool HasOwnedInventory(RecoveredEpisodeTwoStartWorld world)
     {
         var player = world.Player;
-        if (!Enumerable.Range(0, 12).Any(i => ItemStore.Read32(player.Data, 0x42a + i * 14 + 10) != 0))
-            return player.Items.Count == 8;
         var remaining = player.Items.Keys.ToHashSet();
         byte[] Take(ushort handle)
         {
             if (!remaining.Remove(handle))
-                throw new InvalidDataException("Invalid Episode Two merchant ownership.");
+                throw new InvalidDataException("Invalid Episode Two inventory ownership.");
             return player.Items[handle];
         }
         void Visit(ushort root)
@@ -286,6 +289,11 @@ public static class EpisodeTwoLevelTransitionRecovery
             InventoryStorage.Encode(root, h => owned.Add(h) ? Take(h) : player.Items[h]);
         }
         Visit(player.PlayerHandle);
+        foreach (var obj in world.MapObjects.Values)
+            if (Word(obj, 2) != 0) Visit(Word(obj, 2));
+        ushort free = Word(player.Data, 0x4a66);
+        if (remaining.Contains(free) && player.Items[free] is { Length: 8 } spare && !spare.AsSpan().ContainsAnyExcept((byte)0))
+            remaining.Remove(free);
         for (int i = 0; i < 12; i++)
         {
             int descriptor = 0x42a + i * 14;
@@ -393,24 +401,16 @@ public static class EpisodeTwoLevelTransitionRecovery
         byte[] data = world.Player.Data;
         RecoveredEpisodeTwoStartArea start = EpisodeTwoStartAreaRecovery.Read(image, 0);
         RecoveredEpisodeTwoStartArea levelOne = EpisodeTwoStartAreaRecovery.Read(image, 1);
-        string mapHash = Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0CF2, 0x3000)));
-        int returns = mapHash switch
-        {
-            ReturnedLevelZeroMapHash => 1,
-            RepeatedReturnLevelZeroMapHash => 2,
-            ThirdReturnLevelZeroMapHash => 3,
-            FourthReturnLevelZeroMapHash => 4,
-            FifthReturnLevelZeroMapHash => 5,
-            SixthReturnLevelZeroMapHash => 6,
-            SeventhReturnLevelZeroMapHash => 7,
-            _ => 0
-        };
+        byte[] layout = data.ToArray();
+        int fixedCount = layout[0xcf4 + 20 * 3] + 4;
+        int piles = EpisodeTwoStartAreaRecovery.StripKeepPiles(layout.AsSpan(0xcf2), world.MapObjects, fixedCount);
+        int returns = TownReturns(layout);
         int x = data[0x4E23], y = data[0x4E22];
         if (image.Sha256 != SourceHash || Word(data, 0x0096) != 0 || data[0x4FCE] != 0 || Word(data, 0x4FD2) != 0 ||
             world.Width != 48 || world.Height != 48 || world.Player.PlayerHandle != 0x6000 || !HasOwnedInventory(world) ||
-            x >= world.Width || y >= world.Height || returns is < 1 or > 7 ||
-            world.MapObjects.Count != Math.Min(byte.MaxValue, 33 + returns * 35) ||
-            world.ObjectHandles.Count != Math.Min(byte.MaxValue, 33 + returns * 35))
+            x >= world.Width || y >= world.Height || returns is < 1 or > 7 || piles < 0 ||
+            world.MapObjects.Count != Math.Min(byte.MaxValue, 33 + returns * 35) + piles ||
+            world.ObjectHandles.Count != Math.Min(byte.MaxValue, 33 + returns * 35) + piles)
             throw new NotSupportedException("C2 repeated level-one entry is recovered only from the captured fresh return map.");
 
         int cell = 0x0cf2 + (y * 64 + x) * 3;
@@ -419,7 +419,7 @@ public static class EpisodeTwoLevelTransitionRecovery
         bool visiting = shop >= 0 && Word(data, 0x42a + shop * 14 + 10) != 0 && Word(data, 0x42a + shop * 14 + 12) != 0;
         if (!visiting && !(x == 20 && y == 0) && !EpisodeTwoPlayerMovementRules.IsKeepGate(data, new((short)x, (short)y)) &&
             EpisodeTwoPlayerMovementRules.TownSignTextId(tile, occupant, world.MapObjects) == 0 &&
-            (data[cell + 1] != 6 || occupant != 0 || tile is 13 or 16 ||
+            (data[cell + 1] != 6 || layout[cell + 2] != 0 || tile is 13 or 16 ||
              !TerrainRules.CanEnter(2, tile, image.Data(image.Segments[17])[0xf6 + tile * 4], data[0x411f + tile], 0)))
             throw new InvalidDataException("Invalid returned Episode Two town position.");
 
@@ -429,7 +429,7 @@ public static class EpisodeTwoLevelTransitionRecovery
             {
                 int index = item.Index + entry * 35;
                 if (index > byte.MaxValue) continue;
-                RequireReturnedObject((byte)index, item, data, world);
+                RequireReturnedObject((byte)index, item, data, world, entry == returns && index < byte.MaxValue);
             }
             if (entry < returns)
                 foreach (SceneObject item in levelOne.Objects)
@@ -772,10 +772,12 @@ public static class EpisodeTwoLevelTransitionRecovery
     static byte[] ReturnedTownState(SceneObject item, byte index) =>
         index == byte.MaxValue ? [0, 0, 0, 0, 0, 0x40, 0xf7, 0x03] : item.State.ToArray();
 
-    static void RequireReturnedObject(byte index, SceneObject item, byte[] data, RecoveredEpisodeTwoStartWorld world)
+    static void RequireReturnedObject(byte index, SceneObject item, byte[] data, RecoveredEpisodeTwoStartWorld world, bool currentTown = false)
     {
         ushort handle = ObjectHandleAfterItems(world, index);
-        if (!world.MapObjects.TryGetValue(index, out byte[]? state) || !state.AsSpan().SequenceEqual(ReturnedTownState(item, index)) ||
+        if (!world.MapObjects.TryGetValue(index, out byte[]? state) || (currentTown
+                ? !EpisodeTwoStartAreaRecovery.MatchesTownObject(item, state)
+                : !state.AsSpan().SequenceEqual(ReturnedTownState(item, index))) ||
             !world.ObjectHandles.TryGetValue(index, out ushort actualHandle) || actualHandle != handle ||
             Word(data, 0x4A66 + index * 2) != handle)
             throw new NotSupportedException("C2 repeated level-one entry is recovered only from the captured fresh return map.");

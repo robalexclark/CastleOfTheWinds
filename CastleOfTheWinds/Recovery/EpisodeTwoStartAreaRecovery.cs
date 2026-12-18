@@ -9,25 +9,36 @@ public static class EpisodeTwoStartAreaRecovery
 {
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
 
+    // Strip only linked floor piles on the four keep approaches before matching the fixed map.
+    internal static int StripKeepPiles(Span<byte> map, IReadOnlyDictionary<byte, byte[]> objects, int fixedCount)
+    {
+        var extra = new HashSet<byte>();
+        for (int y = 21; y <= 24; y++)
+        {
+            int cell = (y * 64 + 28) * 3 + 2;
+            byte index = map[cell];
+            if (index == 0) continue;
+            if (index <= fixedCount || !extra.Add(index) || extra.Count > 2 ||
+                !objects.TryGetValue(index, out var pile) || pile is not [0, 0, _, _, 0, 0, 0, 0] ||
+                (pile[2] | pile[3]) == 0) return -1;
+            map[cell] = 0;
+        }
+        return extra.Count;
+    }
+
+    internal static bool MatchesTownObject(SceneObject expected, byte[] record) =>
+        record.SequenceEqual(expected.State) ||
+        expected.Index is 31 or 32 && record is [0, 0, _, _, 0, 0x60, 0, 0];
+
     internal static bool MatchesTownWithPiles(RecoveredEpisodeTwoStartArea area, ReadOnlySpan<byte> map,
         IReadOnlyDictionary<byte, byte[]> objects)
     {
-        if (objects.Count > area.Objects.Length + 2) return false;
-        var extra = new HashSet<byte>();
-        for (int cell = 0; cell < area.Map.Length; cell += 3)
-        {
-            if (map[cell] != area.Map[cell] || map[cell + 1] != area.Map[cell + 1]) return false;
-            byte index = map[cell + 2];
-            if (index == area.Map[cell + 2]) continue;
-            // Only the approach squares beside the two gates can gain a reward pile.
-            if (cell / 3 % 64 != 28 || cell / 3 / 64 is < 21 or > 24 ||
-                area.Map[cell + 2] != 0 || index <= area.Objects.Length || !extra.Add(index) ||
-                !objects.TryGetValue(index, out var pile) || pile is not [0, 0, _, _, 0, 0, 0, 0] ||
-                (pile[2] | pile[3]) == 0) return false;
-        }
-        return objects.Count == area.Objects.Length + extra.Count &&
+        if (objects.Count > area.Objects.Length + 2 || objects.Count < area.Objects.Length) return false;
+        byte[] layout = map[..area.Map.Length].ToArray();
+        return StripKeepPiles(layout, objects, area.Objects.Length) == objects.Count - area.Objects.Length &&
+            layout.AsSpan().SequenceEqual(area.Map) &&
             area.Objects.All(o => objects.TryGetValue(o.Index, out var obj) &&
-                (obj.SequenceEqual(o.State) || o.Index is 31 or 32 && obj is [0, 0, _, _, 0, 0x60, 0, 0]));
+                MatchesTownObject(o, obj));
     }
 
     public static RecoveredEpisodeTwoStartArea Read(NeImage image) => Read(image, 0);

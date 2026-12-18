@@ -1009,6 +1009,42 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 EpisodeTwoApplicationSaveRecovery.CreateCold(image, gateReturn.EncodeApplicationSave()), false, false);
             Require(gateReload.Move(1).Message == "The gate is closed" && gateReload.Move(4).Moved,
                 "Returned northern gate did not survive reload.");
+
+            var uninterrupted = new EpisodeTwoStartSession(image, CopyWorld(gateReload.World), false, false);
+            var onGate = new EpisodeTwoStartSession(image, CopyWorld(gateReturn.World), false, false);
+            ItemStore.Put32(onGate.World.Player.Data, 0x4000, 1);
+            Require(onGate.Move(1).State.Story?.Page == 13 && onGate.AdvanceStory().Story is null,
+                "Missing reward between returned gates.");
+            ItemStore.Put32(onGate.World.Player.Data, 0x4000, 0);
+            _ = onGate.Scene();
+            onGate = new EpisodeTwoStartSession(image,
+                EpisodeTwoApplicationSaveRecovery.CreateCold(image, onGate.EncodeApplicationSave()), false, false);
+            Require(onGate.Move(5).State.Ground.Length == 1 && onGate.Pickup().State.Ground.Length == 0 &&
+                    onGate.Move(1).Message == "The gate is closed", "Reward replaced the returned gate.");
+
+            foreach (int descriptor in new[] { 0x4000, 0x3f28 })
+            {
+                ItemStore.Put32(uninterrupted.World.Player.Data, descriptor, 1);
+                uninterrupted.Move(7);
+                uninterrupted.AdvanceStory();
+                ItemStore.Put32(uninterrupted.World.Player.Data, descriptor, 0);
+                uninterrupted.Move(3);
+                uninterrupted.Pickup();
+                ItemStore.Put32(gateReload.World.Player.Data, descriptor, 1);
+                Require(gateReload.Move(7).State.Story?.Page == (descriptor == 0x4000 ? 13 : 10) &&
+                        gateReload.AdvanceStory().Story is null, "Missing reward on return to town.");
+                ItemStore.Put32(gateReload.World.Player.Data, descriptor, 0);
+                _ = gateReload.Scene();
+                gateReload = new EpisodeTwoStartSession(image,
+                    EpisodeTwoApplicationSaveRecovery.CreateCold(image, gateReload.EncodeApplicationSave()), false, false);
+                Require(gateReload.Move(3).State.Ground.Length == 1 && gateReload.Pickup().State.Ground.Length == 0,
+                    "Returned town reward could not be collected.");
+                gateReload = new EpisodeTwoStartSession(image,
+                    EpisodeTwoApplicationSaveRecovery.CreateCold(image, gateReload.EncodeApplicationSave()), false, false);
+            }
+            _ = EpisodeTwoApplicationSaveRecovery.CreateCold(image, uninterrupted.EncodeApplicationSave());
+            Require(ItemStore.Word(gateReload.World.Player.Data, 0x4a66) == 0, "Town reload retained a freed handle.");
+            Require(gateReload.Snapshot().Bag.Length == 2, "Returned town lost a keep reward.");
         }
 
         VerifyReturnedKeep();

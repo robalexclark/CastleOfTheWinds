@@ -211,7 +211,8 @@ internal static class EpisodeTwoApplicationSaveRecovery
                 throw new InvalidDataException("Fresh Episode Two cache clock differs from the save header.");
             byte[] mapTable = cache.AsSpan(16).ToArray();
             _ = LevelMapStorage.Decode(mapTable, out int mapBytes);
-            ushort freeList = Word(mapTable, mapBytes);
+            // Town saves omit the freed map records. Their old handles can alias newly loaded items.
+            ushort freeList = activeLevel == 0 ? (ushort)0 : Word(mapTable, mapBytes);
             restored.Map.CopyTo(data, 0x0cf2);
             restored.LocalState.CopyTo(data, 0x4ee6);
             BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x3d0a), restored.SavedClock);
