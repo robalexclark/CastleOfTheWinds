@@ -3625,6 +3625,7 @@ internal static class EpisodeTwoLevelTwoRecovery
             else EpisodeTwoLevelTransitionRecovery.RequireImportedLevelOneMovementSource(image, world);
         }
         else if (returnedReentry) EpisodeTwoLevelTransitionRecovery.RequireReturnedLevelTwoReentrySource(image, world, afterMove: true);
+        else if (world.MapObjects.Count > 35) EpisodeTwoLevelTransitionRecovery.RequireReenteredLevelOneReturnSource(image, world, descending: true);
         else EpisodeTwoLevelTransitionRecovery.RequireLevelOneMovementSource(image, world);
         if (image.Sha256 != SourceHash || data[0x4FCE] > 1 || (!returnedReentry && Word(data, 0x4FD2) != 0) ||
             data[0x4E23] != 12 || data[0x4E22] != 0 || data[0x4E25] != 12 || data[0x4E24] != 1 ||

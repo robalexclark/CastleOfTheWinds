@@ -1078,6 +1078,14 @@ public static class EpisodeTwoPlayerMovementSelfTest
                         throw new InvalidOperationException("Saved a player standing inside the lower connector.");
                     }
                     catch (InvalidDataException ex) when (ex.Message == "Invalid repeated Level 1 layout or player position.") { }
+                    corridor.World.Player.Data[0x4e22] = 1;
+                    Require(corridor.Move(1).Moved && corridor.Snapshot() is { Level: 2, X: 12, Y: 24, Bag.Length: 2 },
+                        "Repeated descent failed to reach Level 2 with both rewards.");
+                    _ = corridor.Scene();
+                    var dungeon = new EpisodeTwoStartSession(image,
+                        EpisodeTwoApplicationSaveRecovery.CreateCold(image, corridor.EncodeApplicationSave()), false, false);
+                    Require(dungeon.Move(1) is { Moved: true, Message: "You feel a chill run down your spine as you pass under the archway!" } && dungeon.Snapshot() is { Level: 2, X: 12, Y: 23, Bag.Length: 2 },
+                        "Could not leave the Level 2 entrance after restart.");
                 }
                 Require(resumed.Move(1).Moved && resumed.Snapshot().Y == 38 && resumed.Snapshot().Bag.Length == 2,
                     "Could not leave the stairs with the keep rewards after restart.");

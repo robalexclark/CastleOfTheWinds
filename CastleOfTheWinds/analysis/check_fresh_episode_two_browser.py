@@ -39,6 +39,9 @@ RANK_THREE_DESCENTS = {
 }
 
 
+KEEP_APPROACH = '5555555555444443345555555'
+
+
 def run(package, folder, saved=None, *, returned_keep=False):
     folder.mkdir()
     base = f'http://127.0.0.1:{port()}'
@@ -76,7 +79,25 @@ def run(package, folder, saved=None, *, returned_keep=False):
                         assert state['clock'] == f'Clock {tick}' and state['position'] == position, state
                         if action == 1:
                             assert browser.script("return document.querySelector('#message').textContent") == 'The gate is closed'
-                    print('PASS Firefox sixth return, keep save, restart and exit')
+                    route = Path(__file__).resolve().parents[1] / 'evidence/ghidra/episode-2-level1-stair-route-oracle.json.gz'
+                    steps = json.loads(gzip.decompress(route.read_bytes()))['steps']
+                    back = [(int(key) + 3) % 8 + 1 for key in reversed(KEEP_APPROACH)]
+                    for action in back + [step['action'] for step in steps] + [1]:
+                        before = state['clock']
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Descend')
+                        state = visible_state(browser)
+                        assert state['clock'] != before, state
+                    assert state['level'] == 'Level 2' and state['position'] == 'Column 12, row 24', state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), 'returned-arch'
+                if expected == 'returned-arch':
+                    browser.click('css selector', '[data-action="1"]')
+                    wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Archway')
+                    state = visible_state(browser)
+                    assert state['level'] == 'Level 2' and state['position'] == 'Column 12, row 23', state
+                    assert 'chill run down your spine' in browser.script("return document.querySelector('#message').textContent")
+                    print('PASS Firefox sixth return, keep, seventh descent and Level 2 restart', state['clock'])
                     return
                 if expected == 'import-fall17':
                     state = visible_state(browser)
@@ -1260,7 +1281,7 @@ def play(browser, base, returned_keep=False):
     assert snapshot()['level'] == 'Level 0'
     if returned_keep:
         stairs = '15' + '5115' + '515' + '15' * 3
-        for key in '1111111877888881111111111' + stairs + '5555555555444443345555555':
+        for key in '1111111877888881111111111' + stairs + KEEP_APPROACH:
             before = snapshot()
             click(f'[data-action="{key}"]')
             wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Return from stairs')
@@ -1297,7 +1318,8 @@ if __name__ == '__main__':
     output.mkdir()
     if sys.argv[3:4] == ['--returned-keep']:
         saved = run(package, output / 'keep', returned_keep=True)
-        run(package, output / 'restart', saved, returned_keep=True)
+        entrance = run(package, output / 'restart', saved, returned_keep=True)
+        run(package, output / 'arch', entrance)
         sys.exit(0)
     if sys.argv[3:4] == ['--prepared-cold26']:
         landing = output / 'live26.sav'

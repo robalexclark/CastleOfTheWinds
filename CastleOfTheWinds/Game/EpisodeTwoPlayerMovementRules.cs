@@ -114,6 +114,16 @@ public static class EpisodeTwoPlayerMovementRules
         tile is 0x56 or 0x5c && index != 0 && objects is not null && objects.TryGetValue(index, out var sign) &&
         sign is [0, 0, 0, 0, 0, 0x4c, _, _] ? Word(sign, 6) : (ushort)0;
 
+    // Every fresh town round trip retains 33 town objects and two stair objects.
+    internal static bool IsFreshLowerStair(byte index) => index % 35 == 34;
+
+    internal static bool HasFreshArchway(ReadOnlySpan<byte> data)
+    {
+        const int arch = 0xcf2 + (23 * 64 + 12) * 3;
+        int index = data[arch + 2];
+        return data[0x4fce] == 0 && index >= 37 && index % 35 == 2 && data[arch + 64 * 3 + 2] == index - 1;
+    }
+
     public static bool Move(Span<byte> data, ReadOnlySpan<byte> tileDefinitions, ushort action, bool allowKeepStory,
         bool allowConnector = false, bool allowLevelOne = false, bool allowLevelTwoConnector = false,
         bool allowLevelTwoMovement = false, bool allowImportedPartOne = false, bool allowReturnedDescent = false,
@@ -167,10 +177,10 @@ public static class EpisodeTwoPlayerMovementRules
         bool repeatedDescentEntry = allowReturnedDescent && levelZero && action == 1 && origin.X == 20 && origin.Y == 0 &&
             originTile == 0x8C && data[originCell + 1] == 7 && data[originCell + 2] is 134 or 169 or 204 or 239;
         bool levelTwoStart = levelTwo && origin.X == 12 && origin.Y == 24 && originTile == 0x61 &&
-            data[originCell + 1] == 7 && (data[originCell + 2] == 36 || importedModeOne && data[originCell + 2] == 1 ||
+            data[originCell + 1] == 7 && (HasFreshArchway(data) || importedModeOne && data[originCell + 2] == 1 ||
                 allowReturnedLevelTwoArchwayEntry && data[originCell + 2] == 47);
         bool levelTwoArchway = levelTwo && origin.X == 12 && origin.Y == 23 && originTile == 0x61 &&
-            data[originCell + 1] == 7 && (data[originCell + 2] == 37 || importedModeOne && data[originCell + 2] == 2 ||
+            data[originCell + 1] == 7 && (HasFreshArchway(data) || importedModeOne && data[originCell + 2] == 2 ||
                 allowReturnedLevelTwoArchwayEntry && data[originCell + 2] == 48);
         bool levelTwoCorridor = levelTwo && origin.X == 12 && data[originCell + 2] == 0 &&
             ((origin.Y is >= 5 and <= 17 && originTile == 0x01 && data[originCell + 1] == 2) ||
@@ -333,10 +343,10 @@ public static class EpisodeTwoPlayerMovementRules
             objectIndex is 64 or 99 or 134 or 169 or 204 or 239;
         bool levelTwoConnector = allowLevelTwoConnector && levelOne && action == 1 && origin.X == 12 && origin.Y == 1 &&
             destination.Value.X == 12 && destination.Value.Y == 0 && tile == 0x8e && flags == 7 &&
-            (objectIndex == 34 || data[0x4FCE] == 1 && objectIndex == 1 || allowReturnedLevelTwoReentry && objectIndex == 45);
+            (IsFreshLowerStair(objectIndex) || data[0x4FCE] == 1 && objectIndex == 1 || allowReturnedLevelTwoReentry && objectIndex == 45);
         bool levelTwoArchwayEntry = levelTwo && action == 1 && origin.X == 12 && origin.Y == 24 &&
             destination.Value.X == 12 && destination.Value.Y == 23 && tile == 0x61 && flags == 7 &&
-            (objectIndex == 37 || importedModeOne && objectIndex == 2 || allowReturnedLevelTwoArchwayEntry && objectIndex == 48);
+            (HasFreshArchway(data) || importedModeOne && objectIndex == 2 || allowReturnedLevelTwoArchwayEntry && objectIndex == 48);
         bool levelOneReturnEntry = levelOne && data[0x4FCE] == 0 && action == 5 && origin.X == 51 && origin.Y == 38 &&
             destination.Value.X == 51 && destination.Value.Y == 39 && tile == 0x8c && flags == 7 &&
             (objectIndex == 35 || allowRepeatedLevelOneReturn && objectIndex is 70 or 105 or 140 or 175 or 210 or 245) || repeatedLevelOneReturn;

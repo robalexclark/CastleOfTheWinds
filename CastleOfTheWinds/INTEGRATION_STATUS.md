@@ -81,6 +81,16 @@ consuming the stream. Using the existing larger-floor allocation base
 0xd000, CASTLE2 returned normally. Both CASTLE2 and a fresh packaged
 process reached (27,22) at tick 1676 and (28,23) at tick 1701.
 
+The same Firefox check now walks back to the stairs, descends a seventh
+time and follows the 77 recorded moves to Level 2. Run
+`analysis/check_episode_two_application_save.py --check-returned-arch OUTPUT/restart/castle2.sav`
+to check the second download. Its 7,325 bytes hashed to
+`bf4ee951f14aebb895ddd48fc4ec15e3c5d131c7919c5b4a6b4679fd5d6152d1`.
+CASTLE2 and a fresh Firefox process crossed the archway at (12,23),
+tick 4301, with the same chill message. This fresh route uses normal
+starting equipment. The managed tests separately carry both prepared
+keep rewards through the archway on descents two through seven.
+
 ## Episode II early keep visits
 
 CASTLE2 action 8 from (28,23) with the page 2 flag set opens a message

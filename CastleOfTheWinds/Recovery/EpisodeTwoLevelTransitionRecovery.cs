@@ -73,7 +73,7 @@ public static class EpisodeTwoLevelTransitionRecovery
             data[0x4E23] != 12 || data[0x4E22] != 1) return false;
         int cell = 0x0CF2 + 12 * 3;
         return data[cell] == 0x8E && data[cell + 1] == 7 &&
-            (data[cell + 2] == 34 || data[0x4FCE] == 1 && data[cell + 2] == 1 ||
+            (EpisodeTwoPlayerMovementRules.IsFreshLowerStair(data[cell + 2]) || data[0x4FCE] == 1 && data[cell + 2] == 1 ||
              IsReturnedLevelTwoReentry(world, action) && data[cell + 2] == 45);
     }
 
@@ -436,7 +436,7 @@ public static class EpisodeTwoLevelTransitionRecovery
             RequireReturnedObject(checked((byte)(33 + item.Index)), item, data, world);
     }
 
-    public static void RequireReenteredLevelOneReturnSource(NeImage image, RecoveredEpisodeTwoStartWorld world)
+    public static void RequireReenteredLevelOneReturnSource(NeImage image, RecoveredEpisodeTwoStartWorld world, bool descending = false)
     {
         byte[] data = world.Player.Data;
         RecoveredEpisodeTwoStartArea start = EpisodeTwoStartAreaRecovery.Read(image, 0);
@@ -452,7 +452,7 @@ public static class EpisodeTwoLevelTransitionRecovery
         bool onStairs = x == 51 && y == 39 &&
             ((data[0x4E25] == 20 && data[0x4E24] == 0) || (data[0x4E25] == 51 && (data[0x4E24] == 38 || entries >= 3 && data[0x4E24] == 39)));
         if (image.Sha256 != SourceHash || Word(data, 0x0096) != 1 || data[0x4FCE] != 0 || Word(data, 0x4FD2) != 0 ||
-            Word(data, 0x0388) != 40 || Word(data, 0x038A) != 64 || (!onStairs && !floor) ||
+            Word(data, 0x0388) != 40 || Word(data, 0x038A) != 64 || (!onStairs && !floor && !(descending && x == 12 && y == 0)) ||
             world.Width != 64 || world.Height != 40 || world.Player.PlayerHandle != 0x6000 || !HasOwnedInventory(world) ||
             entries is < 2 or > 7 || world.MapObjects.Count != entries * 35 || world.ObjectHandles.Count != entries * 35 ||
             !data.AsSpan(0x3D96, 0x3F0).SequenceEqual(levelTable.AsSpan(0x9B, 0x3F0)))
@@ -569,7 +569,8 @@ public static class EpisodeTwoLevelTransitionRecovery
 
     public static void RequireFreshLevelTwoConnectorSource(NeImage image, RecoveredEpisodeTwoStartWorld world)
     {
-        RequireLevelOneMovementSource(image, world);
+        if (world.MapObjects.Count > 35) RequireReenteredLevelOneReturnSource(image, world);
+        else RequireLevelOneMovementSource(image, world);
         byte[] data = world.Player.Data;
         if (data[0x4FCE] != 0 || Word(data, 0x4FD2) != 0 || data[0x4E23] != 12 || data[0x4E22] != 1 ||
             Word(data, 0x4E26) != 1)

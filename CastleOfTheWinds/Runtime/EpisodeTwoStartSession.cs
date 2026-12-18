@@ -10321,14 +10321,14 @@ public sealed class EpisodeTwoStartSession
         if (action != 1 || Word(data, 0x0096) != 2 || data[0x4E23] != 12 || data[0x4E22] != 24) return false;
         int cell = 0x0CF2 + (23 * 64 + 12) * 3;
         return data[cell] == 0x61 && data[cell + 1] == 7 &&
-            (data[cell + 2] == 37 || importedPartOne && data[0x4FCE] == 1 && data[cell + 2] == 2 || returnedReentry && data[cell + 2] == 48);
+            (EpisodeTwoPlayerMovementRules.HasFreshArchway(data) || importedPartOne && data[0x4FCE] == 1 && data[cell + 2] == 2 || returnedReentry && data[cell + 2] == 48);
     }
 
     static bool IsLevelTwoArchwayReturn(ReadOnlySpan<byte> data, ushort action)
     {
         if (action != 5 || Word(data, 0x0096) != 2 || data[0x4E23] != 12 || data[0x4E22] != 22) return false;
         int cell = 0x0CF2 + (23 * 64 + 12) * 3;
-        return data[cell] == 0x61 && data[cell + 1] == 7 && data[cell + 2] == 37;
+        return data[cell] == 0x61 && data[cell + 1] == 7 && EpisodeTwoPlayerMovementRules.HasFreshArchway(data);
     }
 
 
