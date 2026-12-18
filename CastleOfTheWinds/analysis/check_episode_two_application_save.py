@@ -137,7 +137,9 @@ BLUE_TWENTY_SEVEN = {
     "--check-shade-blue27-expiry": (7, 4),
 }
 RANK_THREE_ROUTES = BLUE_TWENTY_SEVEN | STATUE_SEVEN | WOLF_NINE | GIANT_TWELVE | CREEPER_NINETEEN | WIGHT_TWENTY | {
-    "--check-shade-rank4-10": (1,),
+    "--check-shade-rank4-10": (1,) * 3 + (6,) * 4 + (7, 7) + (42,) * 4 + (7,) * 9 + (5,) + (6,) * 14
+        + (42, 7, 6, 5) + (42,) * 4 + (3,) * 15 + (2,) + (3,) * 10 + (5,) * 6
+        + (42,) * 4 + (5,) * 8 + (7,) * 28,
     "--check-shade-idle21": (1,),
     "--check-shade-interrupt24": (5, 5, 5, 5, 4, 3, 42, 42),
     "--check-shade-acid27": (6,) + (21,) * 6 + (0, 7, 7, 5, 4) + (3,) * 7 + (5,) * 10,

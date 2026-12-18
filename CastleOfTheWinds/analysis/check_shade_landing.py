@@ -443,6 +443,8 @@ def check_wolf_nine():
     assert hashlib.sha256(tenth).hexdigest() == 'cfaa79cbfc5a8da98031d13cffe529916fa0678be6ffb5a734d253d96016846f'
     north = check_native_floor(tenth, "--check-shade-rank4-10")["turns"]
     assert tuple(north[0][k] for k in ("x", "y", "clock")) == (41, 24, 50176)
+    assert len(north) == 117 and north[12]["messages"] == ["You find a secret door!"]
+    assert tuple(north[-1][k] for k in ("x", "y", "clock", "health")) == (8, 56, 60676, 34)
     replay_turns(tenth, north)
     process, base = start_server()
     try:
