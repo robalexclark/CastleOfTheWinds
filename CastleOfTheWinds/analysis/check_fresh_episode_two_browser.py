@@ -70,6 +70,17 @@ def run(package, folder, saved=None, *, returned_keep=False):
                 wait_for(lambda: browser.script("return !document.querySelector('#viewport').hidden"), 'Render saved floor')
                 message = browser.script("return document.querySelector('#message').textContent")
                 assert message == f'Loaded {path.name}.', message
+                if isinstance(expected, tuple) and expected[0] == 'ogre-pile':
+                    assert visible_state(browser) == expected[1]
+                    return
+                if expected == 'ogre-pursuit':
+                    for direction, tick in zip((3, 5, 6, 7), (1701, 1726, 1751, 1776)):
+                        browser.click('css selector', f'[data-action="{direction}"]')
+                        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}', 'Ogre pursuit')
+                    state = visible_state(browser)
+                    assert state['position'] == 'Column 1, row 15' and state['health'] == 'Health 19/36', state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('ogre-pile', state)
                 if isinstance(expected, tuple) and expected[0] == 'ogre-reload':
                     assert visible_state(browser) == expected[1]
                     action = expected[2]
@@ -85,6 +96,15 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     wait_for(lambda: visible_state(browser)['clock'] == 'Clock 1751', 'Step south before next Ogre turn')
                     state = visible_state(browser)
                     assert state['position'] == f'Column 4, row {11 + action}' and state['health'] == expected[1]['health'], state
+                    direction = 8 if action == 3 else 1
+                    browser.click('css selector', f'[data-action="{direction}"]')
+                    wait_for(lambda: visible_state(browser)['clock'] == 'Clock 1776', 'Ogre turn')
+                    state = visible_state(browser)
+                    if direction == 8:
+                        assert state['health'] == 'Health 9/36' and state['position'] == 'Column 3, row 13', state
+                        assert browser.script("return document.querySelector('#message').textContent") == 'The Huge Ogre hits you!'
+                    else:
+                        assert state['position'] == f'Column 4, row {10 + action}' and state['health'] == expected[1]['health'], state
                     return
                 if isinstance(expected, tuple) and expected[0] == 'ogre':
                     _, spell, hp, cost, damage = expected
@@ -1438,6 +1458,11 @@ if __name__ == '__main__':
                                                       '--check-ogre-splash', saved[0]])
                     assert json.loads(native) == dict(health=hp-damage, mana=21-cost, ogre=ogre,
                                                       sha256=hashlib.sha256(saved[0].read_bytes()).hexdigest())
+                    if spell == 'Cold Ball':
+                        pile = run(package, output / 'ogre-pursuit', (saved[0], 'ogre-pursuit'))
+                        run(package, output / 'ogre-pile', pile)
+                        subprocess.run([sys.executable, Path(__file__).with_name('check_episode_two_application_save.py'),
+                                        '--check-ogre-pile', pile[0]], check=True)
                 print('PASS Firefox Ogre', name, flush=True)
         sys.exit(0)
     if sys.argv[3:4] == ['--gold26']:

@@ -239,7 +239,7 @@ public static class EpisodeTwoPlayerMovementRules
             data[originCell + 1] == 0x22 && data[originCell + 2] == 0;
         bool splashRetreat = levelTwo && originTile == 0x0a && data[originCell + 2] == 0 &&
             (origin.X, origin.Y, action, data[originCell + 1]) is (2, 13, 2 or 3 or 4, 0x20) or
-                (>= 2 and <= 4, >= 11 and <= 15, >= 1 and <= 8, 0x22) &&
+                (>= 1 and <= 4, >= 10 and <= 15, >= 1 and <= 8, 0x22) &&
             (BinaryPrimitives.ReadUInt32LittleEndian(data[0x4FCA..]) == 0x478b4167);
         bool levelTwoOgreRetreat = levelTwo && origin.X == 2 && origin.Y is >= 10 and <= 14 && originTile == 0x0a &&
             data[originCell + 1] == 0x22 && data[originCell + 2] == 0;

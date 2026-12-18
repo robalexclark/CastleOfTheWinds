@@ -371,9 +371,18 @@ public static class EpisodeTwoSceneGraphicsRecovery
                         SceneDraw icon = new(2, EpisodeTwoEntityGraphicsRules.ReadIconResourceId(definitions, actor[1]), left, top, 32, 32, mirrored);
                         if (level == 2 && cells[i].Terrain != 20)
                         {
-                            if (actors.Count != 0 || visibleActor != null || cells[i].Terrain != 10 || overlays.ContainsKey(i) || mirrored) return null;
-                            overlays[i] = icon;
-                            visibleActor = icon;
+                            if (actors.Count != 0 || visibleActor != null || cells[i].Terrain != 10 || mirrored) return null;
+                            if (overlays.ContainsKey(i))
+                            {
+                                // The roster repaint repeats the floor item underneath the Ogre.
+                                if (actor[1] != 19) return null;
+                                actors.Add(i, icon);
+                            }
+                            else
+                            {
+                                overlays[i] = icon;
+                                visibleActor = icon;
+                            }
                         }
                         else
                         {

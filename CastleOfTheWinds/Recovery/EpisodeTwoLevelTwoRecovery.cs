@@ -91,7 +91,8 @@ internal static class EpisodeTwoLevelTwoRecovery
         if (image.Sha256 == SourceHash && !importedPartOne && Word(data, 0x0096) == 2 && random == 0x478b4167 &&
             (clock, data[0x4E23], data[0x4E22], action) is (0x68c, 2, 13, 2 or 3 or 4) or
                 (0x6a5, 3, >= 12 and <= 14, >= 1 and <= 6 or 8) or
-                (0x6be, >= 2 and <= 4, >= 11 and <= 15, >= 1 and <= 8))
+                (0x6be, >= 2 and <= 4, >= 11 and <= 15, >= 1 and <= 8) or
+                (0x6d7, >= 1 and <= 4, >= 10 and <= 15, >= 1 and <= 8))
             return RequireFreshLevelTwoActors(world, clock, splash: true);
         if (image.Sha256 == SourceHash && Word(data, 0x0096) == 2 && data[0x4FCE] == 0 && action == 7 &&
             (data[0x4E23], data[0x4E22], clock, random) is (16, 21, 0x722, 0x86e68001) or (15, 21, 0x73b, 0x86e68001) or (14, 21, 0x754, 0x86e68001) or (13, 21, 0x76d, 0x86e68001))
@@ -1205,15 +1206,31 @@ internal static class EpisodeTwoLevelTwoRecovery
         byte[] data = world.Player.Data;
         uint clock = Read32(data, 0x3D0A);
         uint gameRandom = Read32(data, 0x4FCA);
-        if (gameRandom == 0x478b4167 && (previousClock, clock) is (0x68c, 0x6a5) or (0x6a5, 0x6be) or (0x6be, 0x6d7))
+        if (gameRandom == 0x478b4167 && (previousClock, clock) is (0x68c, 0x6a5) or (0x6a5, 0x6be) or (0x6be, 0x6d7) or (0x6d7, 0x6f0))
         {
             byte[] pursuer = actors[0];
             pursuer[24] = data[0x4E22];
             pursuer[25] = data[0x4E23];
-            if (Read32(pursuer, 14) <= clock)
-                RelocateOnTerrain(image, world, pursuer, 1, 13, 2, pursuer[24], 0x0a, 0x20, 0x0a, 0x22);
             Put32(actors[1], 14, clock);
             Put32(actors[2], 14, clock);
+            if (Read32(pursuer, 14) >= clock) return null;
+            var origin = new MapPosition(pursuer[23], pursuer[22]);
+            var player = new MapPosition(pursuer[25], pursuer[24]);
+            if (MovementRules.GetDistance(origin, player) == 1)
+                return ResolveOgreAttack(image, data, pursuer);
+            var step = EpisodeTwoCreatureMovementRules.ChoosePursuitStep(origin, player, point =>
+            {
+                int cell = Cell((byte)point.X, (byte)point.Y);
+                return data[cell] == 0x0a && (data[cell + 2] == 0 ||
+                    world.MapObjects.TryGetValue(data[cell + 2], out var obj) && Word(obj, 0) == 0);
+            }) ?? throw new InvalidDataException("No open floor for the pursuing Huge Ogre.");
+            if (data[Cell((byte)step.X, (byte)step.Y) + 2] != 0)
+            {
+                MoveOntoPile(image, world, pursuer, (byte)step.X, (byte)step.Y);
+                return null;
+            }
+            RelocateOnTerrain(image, world, pursuer, pursuer[23], pursuer[22], (byte)step.X, (byte)step.Y,
+                0x0a, previousClock == 0x68c ? (byte)0x20 : (byte)0x22, 0x0a, 0x22);
             return null;
         }
         if (image.Sha256 == SourceHash && action == 7 && gameRandom == 0x86e68001 &&
@@ -2849,7 +2866,10 @@ internal static class EpisodeTwoLevelTwoRecovery
         for (int i = 0; i < actors.Length; i++)
         {
             if (!world.Player.Items.TryGetValue(Word(list, 4 + i * 2), out byte[]? actor) || actor.Length != 38 ||
-                actor[1] != species[i] || actor[22] != ys[i] || actor[23] != xs[i] || actor[19] != 0 || actor[20] != 1 ||
+                actor[1] != species[i] || actor[23] != xs[i] || actor[19] != 0 || actor[20] != 1 ||
+                (splash && i == 0 && clock == 0x6d7
+                    ? actor[21] is < 1 or > 3 || actor[22] != 11 + actor[21]
+                    : actor[22] != ys[i]) ||
                 (splash && i == 0
                     ? actor[10] != 0x87 || EntityDelay(actor, 50) != 71 || Read32(actor, 14) != (pursued ? 0x6e8 : 0x6a1) ||
                         actor[24] != data[0x4E22] || actor[25] != data[0x4E23] ||
@@ -3005,20 +3025,7 @@ internal static class EpisodeTwoLevelTwoRecovery
             pursuitRatMan[10] |= 1;
             pursuitRatMan[24] = data[0x4E22];
             pursuitRatMan[25] = data[0x4E23];
-            data[oldCell + 2] = 0;
-            data[newCell + 1] |= 2;
-            destinationObject[0] = pursuitRatMan[28];
-            destinationObject[1] = pursuitRatMan[29];
-            oldObject.AsSpan().Clear();
-            items.Add(oldObjectHandle, oldObject);
-            ItemStore.Put(data, 0x4a66, oldObjectHandle);
-            ItemStore.Put(data, 0x4a66 + objectIndex * 2, 0);
-            mapObjects.Remove(objectIndex);
-            objectHandles.Remove(objectIndex);
-            pursuitRatMan[22] = 21;
-            pursuitRatMan[23] = 17;
-            pursuitRatMan[21] = Heading(image, data[0x4E23], data[0x4E22], 18, 22);
-            Put32(pursuitRatMan, 14, unchecked(previousClock + (uint)EntityDelay(pursuitRatMan, 50)));
+            MoveOntoPile(image, world, pursuitRatMan, 17, 21);
             foreach (byte[] actor in actors.Where(actor => actor != pursuitRatMan)) Put32(actor, 14, clock);
             if (data[oldCell + 2] != 0 || data[newCell + 2] != destinationIndex || data[newCell + 1] != 0x22 ||
                 pursuitRatMan[10] != 0x0f || pursuitRatMan[21] != 7 || Read32(pursuitRatMan, 14) != 0x73b ||
@@ -3497,6 +3504,8 @@ internal static class EpisodeTwoLevelTwoRecovery
         bool defaultRouteLethalHit = initialRandom == 0x80693c54 && health == 5 && data[0x4E23] == 19 && data[0x4E22] == 15 &&
             Read32(data, 0x3D0A) == 0xe11 && Read32(ogre, 14) == 0xe08 && Word(ogre, 2) == 30 &&
             data[0x4FCE] == 0 && data.AsSpan(0x4E94, 80).IndexOfAnyExcept((byte)0) < 0;
+        bool pursuitHit = initialRandom == 0x478b4167 && health is >= 17 and <= 19 &&
+            Read32(data, 0x3D0A) == 0x6f0 && Read32(ogre, 14) == 0x6e8 && ogre[10] == 0x87;
         bool postDueLethalHit = initialRandom == 0x478b4167 && health == 2 && data[0x4E23] == 19 && data[0x4E22] == 15 &&
             Read32(data, 0x3D0A) == 0xea7 && Read32(ogre, 14) == 0xe96 && Word(ogre, 2) == 28 &&
             data[0x4FCE] == 0 && data.AsSpan(0x4E94, 80).IndexOfAnyExcept((byte)0) < 0;
@@ -3522,7 +3531,7 @@ internal static class EpisodeTwoLevelTwoRecovery
         bool westHallwayLethalHit = initialRandom == 0x25113be1 && health == 6 && data[0x4E23] == 2 && data[0x4E22] == 15 &&
             Read32(data, 0x3D0A) == 0xdf8 && Read32(ogre, 14) == 0xddb && Word(ogre, 2) == 30 &&
             data[0x4FCE] == 0 && data.AsSpan(0x4E94, 80).IndexOfAnyExcept((byte)0) < 0;
-        if ((!firstHit && !southCounter && !approachMiss && !westwardMiss && !postRepeatHit && !defaultRouteLethalHit && !postDueLethalHit && !magicArrowRetaliation && !coldBoltRetaliation && !fireBoltRetaliation && !lightningBoltRetaliation && !splashRetaliation && !hasteMonsterRetaliation && !westHallwayLethalHit) || data[0x4E2E] != 0 || data[0x4E2F] != 0 || SignedWord(data, 0x4E14) != 0)
+        if ((!firstHit && !southCounter && !approachMiss && !westwardMiss && !postRepeatHit && !defaultRouteLethalHit && !postDueLethalHit && !pursuitHit && !magicArrowRetaliation && !coldBoltRetaliation && !fireBoltRetaliation && !lightningBoltRetaliation && !splashRetaliation && !hasteMonsterRetaliation && !westHallwayLethalHit) || data[0x4E2E] != 0 || data[0x4E2F] != 0 || SignedWord(data, 0x4E14) != 0)
             throw new NotSupportedException("C2 Huge Ogre attack is recovered only for the captured player health, modifiers and RNG state.");
 
         byte[] code = image.Data(image.Segments[15]);
@@ -3564,7 +3573,7 @@ internal static class EpisodeTwoLevelTwoRecovery
               (magicArrowRetaliation || coldBoltRetaliation || fireBoltRetaliation || lightningBoltRetaliation || splashRetaliation || hasteMonsterRetaliation) && hit.Value == 18 && amount == 9 && random == 0x478b4167 ||
               postRepeatHit && hit.Value == 63 && amount == 4 && random == 0x22dc176b ||
               defaultRouteLethalHit && hit.Value == 40 && amount == 6 && random == 0x33254b60 ||
-              postDueLethalHit && hit.Value == 61 && amount == 8 && random == 0x6e4ec123 ||
+              (postDueLethalHit || pursuitHit) && hit.Value == 61 && amount == 8 && random == 0x6e4ec123 ||
               westHallwayLethalHit && hit.Value == 79 && amount == 6 && random == 0x54d3b43d) || threshold != 87)
             throw new NotSupportedException("C2 Huge Ogre hit and 3d4 damage differ from the native capture.");
 
@@ -3602,6 +3611,39 @@ internal static class EpisodeTwoLevelTwoRecovery
             if (Read32(creature, 14) == afterClock) return;
         }
         throw new NotSupportedException("C2 creature pursuit delay differs from its captured native turn.");
+    }
+
+    static void MoveOntoPile(NeImage image, RecoveredEpisodeTwoStartWorld world, byte[] actor, byte x, byte y)
+    {
+        byte[] data = world.Player.Data;
+        int oldCell = Cell(actor[23], actor[22]), newCell = Cell(x, y);
+        byte source = data[oldCell + 2], target = data[newCell + 2];
+        if (world.MapObjects is not Dictionary<byte, byte[]> objects ||
+            world.ObjectHandles is not Dictionary<byte, ushort> handles ||
+            world.Player.Items is not Dictionary<ushort, byte[]> items ||
+            !handles.TryGetValue(source, out ushort handle) || handle != Word(data, 0x4a66 + source * 2) ||
+            !handles.TryGetValue(target, out ushort dest) || dest != Word(data, 0x4a66 + target * 2) ||
+            !objects.TryGetValue(source, out var old) || !objects.TryGetValue(target, out var pile) ||
+            items.TryGetValue(handle, out var sourceCopy) && !sourceCopy.AsSpan().SequenceEqual(old) ||
+            items.TryGetValue(dest, out var pileCopy) && !pileCopy.AsSpan().SequenceEqual(pile) ||
+            Word(old, 0) != Word(actor, 28) || old.AsSpan(2).ContainsAnyExcept((byte)0) ||
+            Word(pile, 0) != 0 || Word(pile, 2) == 0 || Word(data, 0x4a66) != 0)
+            throw new InvalidDataException("Invalid C2 creature move onto a floor pile.");
+        data[oldCell + 2] = 0;
+        data[newCell + 1] |= 2;
+        ItemStore.Put(pile, 0, Word(actor, 28));
+        old.AsSpan().Clear();
+        // Cold saves also keep map records in the player heap.
+        items[handle] = old;
+        if (pileCopy is not null) items[dest] = pile;
+        ItemStore.Put(data, 0x4a66, handle);
+        ItemStore.Put(data, 0x4a66 + source * 2, 0);
+        objects.Remove(source);
+        handles.Remove(source);
+        actor[21] = Heading(image, x, y, actor[23], actor[22]);
+        actor[22] = y;
+        actor[23] = x;
+        Put32(actor, 14, unchecked(Read32(actor, 14) + (uint)EntityDelay(actor, 50)));
     }
 
     static void RelocateOnTerrain(NeImage image, RecoveredEpisodeTwoStartWorld world, byte[] creature,

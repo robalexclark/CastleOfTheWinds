@@ -3165,7 +3165,7 @@ public static class EpisodeTwoItemUseSelfTest
             if ((coldBall || fireball || ballLightning) && setup.TryGetProperty("player", out _))
             {
                 byte[] cases = File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(path)!, "../../analysis/fixtures/ogre-splash.json"));
-                Require(Convert.ToHexStringLower(SHA256.HashData(cases)) == "390955cc85aa0b3506faed442fd814e8bd0dc84e49ee0a428ab166f328d2b0cb",
+                Require(Convert.ToHexStringLower(SHA256.HashData(cases)) == "fa13a76e09637b2bf71c4a0bc6144998eb2b63b7c834118111adea4306ced0ce",
                     "C2 Ogre splash fixture changed.");
                 using var probes = JsonDocument.Parse(cases);
                 foreach (var probe in probes.RootElement.EnumerateArray().Where(p => p.GetProperty("index").GetInt32() == spellIndex))
@@ -3213,6 +3213,37 @@ public static class EpisodeTwoItemUseSelfTest
                                         Convert.ToHexStringLower(SHA256.HashData(live.World.Player.Data.AsSpan(0, 0x5000))) == branch.Value[1].GetString() &&
                                         EpisodeTwoStartSession.HashWorldHeap(live.World) == branch.Value[2].GetString(),
                                     $"C2 {spellName} third move {action} after {probe.GetProperty("move")},{follow} differs from CASTLE2.");
+                                if (!third.Moved) continue;
+                                // Keep the fresh origin from before targeting when saving the third step.
+                                var savedPath = new EpisodeTwoStartSession(image, EpisodeTwoApplicationSaveRecovery.CreateCold(image, checkpoint));
+                                Require(savedPath.Move(action).Moved, "C2 third step failed before saving.");
+                                byte[] beforeTurn = savedPath.EncodeApplicationSave();
+                                using var digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+                                foreach (var direction in branch.Value[3].EnumerateArray())
+                                {
+                                    ushort fourth = direction.GetUInt16();
+                                    var turn = new EpisodeTwoStartSession(image, live.World, importedPartOne: false, showPartOneStory: false);
+                                    var next = turn.Move(fourth);
+                                    var resumedTurn = new EpisodeTwoStartSession(image, EpisodeTwoApplicationSaveRecovery.CreateCold(image, beforeTurn));
+                                    var loadedTurn = resumedTurn.Move(fourth);
+                                    if (probe.GetProperty("move").GetInt32() == 3 && follow == 5 && action == 6 && fourth == 7)
+                                    {
+                                        var reloaded = EpisodeTwoApplicationSaveRecovery.CreateCold(image, resumedTurn.EncodeApplicationSave());
+                                        var scene = EpisodeTwoSceneGraphicsRecovery.ReadExecutableScene(image, reloaded, 2);
+                                        SceneDraw[] tile = [new(1, 0x9200, 32, 448, 32, 32), new(2, 79, 32, 448, 32, 32),
+                                            new(2, 318, 32, 448, 32, 32)];
+                                        Require(scene != null && scene.Operations.Where(op => op.X == 32 && op.Y == 448).SequenceEqual(tile.Concat(tile)),
+                                            "C2 reloaded Ogre obscured the floor item repaint.");
+                                    }
+                                    Require(next.Moved == loadedTurn.Moved && next.Message == loadedTurn.Message &&
+                                            next.State.Clock == loadedTurn.State.Clock && next.State.Health == loadedTurn.State.Health &&
+                                            next.State.Map.SequenceEqual(loadedTurn.State.Map), $"C2 {spellName} fourth move {fourth} changed after reload.");
+                                    digest.AppendData(turn.World.Player.Data.AsSpan(0, 0x5000));
+                                    digest.AppendData(Convert.FromHexString(EpisodeTwoStartSession.HashWorldHeap(turn.World)));
+                                    digest.AppendData(System.Text.Encoding.UTF8.GetBytes(next.Message ?? ""));
+                                }
+                                Require(Convert.ToHexStringLower(digest.GetHashAndReset()) == branch.Value[4].GetString(),
+                                    $"C2 {spellName} Ogre turn after {probe.GetProperty("move")},{follow},{action} differs from CASTLE2.");
                             }
                         }
                         continue;

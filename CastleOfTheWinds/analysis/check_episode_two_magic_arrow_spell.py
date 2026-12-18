@@ -154,6 +154,13 @@ result = dict(sourceSha256=SOURCE_HASH, resultSha256=digest, traces=traces, limi
     "Native1090:0000 learns index3;1090:00e4 starts Magic Arrow targeting;1020:04a4 handles target click and Escape;1090:0332 dispatches to1090:0808.",
     "Cursor/GetCursorPos and an 800x800 client extent are deterministic UI shims. C2 level-two map, actors and RNG are otherwise native; Windows appearance is not covered.",
     "The player is seeded beside a species19 Huge Ogre at (2,13), beside a species13 Rat-Man at (18,23), or at (12,17) for offset-coordinate probes. Native traces capture both creature hits and their turns, two wall hits, empty-floor click (10,16), wall click (11,17) and door click (10,18) with viewport offset (2,0), an invalid click and Escape. USER/GDI drawing and an 800x800 client are shimmed."])
+
+
+def heap_bytes(state):
+    return b"".join(struct.pack("<HH", a["handle"], a["length"]) + bytes.fromhex(a["hex"])
+                    for a in state["allocations"])
+
+
 def cast_and_retreat(index, hp, resistance, modifier, move, follow):
     reset()
     assert call(spell_segment, 0, [index]) == 0
@@ -180,8 +187,7 @@ for index, damage, resistance in ((13, 8, 1), (28, 10, 0), (29, 9, 2)):
         after = snapshot()
         data = bytes.fromhex(after["dataSegment"])
         assert struct.unpack_from("<h", data, 0x4E02)[0] == hp - (damage >> 1 if modifier == 1 else damage << -modifier) - 9
-        records = b"".join(struct.pack("<HH", a["handle"], a["length"]) + bytes.fromhex(a["hex"])
-                           for a in after["allocations"])
+        records = heap_bytes(after)
         splash.append(dict(index=index, move=move, follow=follow, hp=hp, resistance=resistance, modifier=modifier, messages=[text for _, text in n["status_calls"]],
                            data=hashlib.sha256(data[:0x5000]).hexdigest(), heap=hashlib.sha256(records).hexdigest()))
         if follow:
@@ -199,9 +205,31 @@ for index, damage, resistance in ((13, 8, 1), (28, 10, 0), (29, 9, 2)):
                 branch = snapshot()
                 end = bytes.fromhex(branch["dataSegment"])
                 assert not n["status_calls"] and int.from_bytes(end[0x3d0a:0x3d0e], "little") == (1751 if terrain[0] else 1726)
-                branch_heap = b"".join(struct.pack("<HH", a["handle"], a["length"]) + bytes.fromhex(a["hex"])
-                                for a in branch["allocations"])
+                branch_heap = heap_bytes(branch)
                 branches[action] = [bool(terrain[0]), hashlib.sha256(end[:0x5000]).hexdigest(), hashlib.sha256(branch_heap).hexdigest()]
+                if not terrain[0]:
+                    continue
+                digest4 = hashlib.sha256()
+                tested = []
+                for fourth, (fx, fy) in enumerate(directions, 1):
+                    dest = 0xcf2 + ((end[0x4e22] + fy) * 64 + end[0x4e23] + fx) * 3
+                    tile = end[dest:dest+3]
+                    if tile not in (bytes.fromhex("0a2200"), bytes.fromhex("000200")):
+                        continue
+                    cast_and_retreat(index, hp, resistance, modifier, move, follow)
+                    call(5, 0, [action])
+                    n["status_calls"].clear()
+                    call(5, 0, [fourth])
+                    result4 = snapshot()
+                    raw = bytes.fromhex(result4["dataSegment"])
+                    assert int.from_bytes(raw[0x3d0a:0x3d0e], "little") == (1776 if tile[0] else 1751)
+                    messages = [text for _, text in n["status_calls"]]
+                    assert messages in ([], ["The Huge Ogre hits you!"])
+                    tested.append(fourth)
+                    digest4.update(raw[:0x5000])
+                    digest4.update(hashlib.sha256(heap_bytes(result4)).digest())
+                    digest4.update("".join(messages).encode())
+                branches[action].extend([tested, digest4.hexdigest()])
             splash[-1]["branches"] = branches
 assert sum(len(p.get("branches", {})) for p in splash) == 447
 Path(__file__).with_name("fixtures").joinpath("ogre-splash.json").write_text(json.dumps(splash, indent=2) + "\n")
