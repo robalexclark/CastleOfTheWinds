@@ -310,7 +310,7 @@ public static class EpisodeTwoFloorPickupSelfTest
             if (caseName == "wand-bag-expand") RequireNativeBagExpansion(trace);
             var pickup = session.Pickup(); world = session.World;
             JsonElement after = trace.GetProperty("after"); byte[] expectedData = Convert.FromHexString(after.GetProperty("dataSegment").GetString()!);
-            if (caseName is "coin-purse-no-bag" or "coin-player-capacity" or "coin-purse-capacity")
+            if (caseName.StartsWith("coin-", StringComparison.Ordinal))
             {
                 for (ushort level = 6; level <= 27; level++)
                 {

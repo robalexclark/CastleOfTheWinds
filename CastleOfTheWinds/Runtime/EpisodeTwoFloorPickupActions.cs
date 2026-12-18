@@ -63,9 +63,9 @@ internal static class EpisodeTwoFloorPickupActions
         bool deepPickup = level is >= 21 and <= 27 && !throneRoom && singleItem;
         bool expandableBag = level is >= 6 and <= 27 && !throneRoom && singleItem &&
             bagRecord != null && (bagRecord[9] & 0x40) == 0;
-        bool pursePickup = level is >= 6 and <= 27 && data[0x4fce] == 0 && items.PlayerSlot(14) != 0 &&
+        bool coinPickup = level is >= 6 and <= 27 && data[0x4fce] == 0 &&
             contents.Length == 1 && items.Record(contents[0]) is { Length: >= 22 } currency && currency[0] == 18;
-        if (laterGeneratedLevel && !pursePickup && (contents.Length != 1 || !emptyBag && !expandableBag))
+        if (laterGeneratedLevel && !coinPickup && (contents.Length != 1 || !emptyBag && !expandableBag))
             throw new NotSupportedException("C2 level-six-to-twenty Get requires a single-item floor object and an empty one-slot bag.");
         List<string> messages = [];
         string? pickupName = null;
@@ -89,7 +89,7 @@ internal static class EpisodeTwoFloorPickupActions
                     throw new InvalidDataException("Failed to return rejected loot to the floor.");
             }
         }
-        else if (level is < 2 or > 5 && !laterGeneratedLevel && !deepPickup && !pursePickup)
+        else if (level is < 2 or > 5 && !laterGeneratedLevel && !deepPickup && !coinPickup)
             throw new NotSupportedException("C2 Get is recovered for levels two through five and supported single-item records on levels six through twenty.");
         else if (contents.Length == 1 && items.Record(contents[0]) is { Length: >= 22 } coin && coin[0] == 18)
         {

@@ -433,21 +433,26 @@ traces.append(capture("coin-no-purse-no-bag", 17, 21, 41, 18, 1,
                       ["You have no purse!", "You have no pack!"],
                       overrides=currency_overrides(1, 7, without_purse=True, without_bag=True)))
 # Hold the floor and inventory constant while varying only the dungeon level.
-for missing_bag in (True, False):
-    for quantity, text, mode in ((7, currency_name(1, 7), 0), (100000, "It's too heavy for you", 1),
-                                 (0x7fffffff, "It's too heavy for your Purse", 1)):
+currency_cases = [trace for trace in traces if trace["name"].startswith("coin-")]
+for quantity, text, mode in ((7, currency_name(1, 7), 0), (100000, "It's too heavy for you", 1),
+                             (0x7fffffff, "It's too heavy for your Purse", 1)):
+    for missing_bag in (True, False):
         coins = currency_overrides(1, quantity, without_bag=missing_bag)
         if not missing_bag:
             coins.update(full_bag_overrides())
-        reference = capture("purse", 17, 21, 41, 18, 1, text, overrides=coins, status_mode=mode)["after"]
-        expected = bytearray.fromhex(reference["dataSegment"])
-        for level in range(6, 28):
-            actual = capture("purse", 17, 21, 41, 18, 1, text, overrides=coins, status_mode=mode,
-                             data_overrides={0x96: level})["after"]
-            expected[0x96] = level
-            data = bytes.fromhex(actual["dataSegment"])
-            assert data[:0xDDB2] == expected[:0xDDB2] and data[0xE004:] == expected[0xE004:]
-            assert actual["allocations"] == reference["allocations"]
+        currency_cases.append(capture("purse", 17, 21, 41, 18, 1, text, overrides=coins, status_mode=mode))
+
+for case in currency_cases:
+    coins = {item["handle"]: bytes.fromhex(item["hex"]) for item in case["before"]["allocations"]}
+    messages = [text for _, text in case["statusCalls"]]
+    expected = bytearray.fromhex(case["after"]["dataSegment"])
+    for level in range(6, 28):
+        actual = capture(case["name"], 17, 21, 41, 18, case["setup"]["itemSubtype"], messages,
+                         overrides=coins, status_mode=case["statusCalls"][0][0], data_overrides={0x96: level})["after"]
+        expected[0x96] = level
+        data = bytes.fromhex(actual["dataSegment"])
+        assert data[:0xDDB2] == expected[:0xDDB2] and data[0xE004:] == expected[0xE004:]
+        assert actual["allocations"] == case["after"]["allocations"]
 
 digest = hashlib.sha256()
 for trace in traces:
