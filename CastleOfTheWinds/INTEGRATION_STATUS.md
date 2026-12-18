@@ -47,6 +47,17 @@ The managed pickup group repeats the 15 recorded cases at each level,
 checking messages, map and inventory records. These controlled cases
 do not establish traversal of the corresponding floors.
 
+Episode II now displays purse and bank balances in copper outside shops.
+Run `analysis/check_fresh_episode_two_browser.py PACKAGE OUTPUT --gold26`
+with the repository virtual environment and an extracted Linux x64 build.
+Firefox 162 loaded the Level 26 diagnostic fixture at tick 40954 and
+collected 44 gold. The purse went from 0 to 4,400 copper. The bank stayed
+at zero. A fresh process loaded the download and a second Get found an
+empty floor with unchanged balances and clock. The CASTLE2 loader read
+44 gold in the equipped purse from the same 102,803-byte save, SHA-256
+`11dd8f31c2eeeb481deafffe968a5dcb0958b24b67b5c9d85a7e1d9a1dba98d6`.
+This checks a single pickup on a diagnostic save.
+
 ## Episode II keep rewards
 
 CASTLE2 1070:2921..2a48 selects one event per visit. With competing

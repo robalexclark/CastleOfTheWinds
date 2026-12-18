@@ -70,6 +70,27 @@ def run(package, folder, saved=None, *, returned_keep=False):
                 wait_for(lambda: browser.script("return !document.querySelector('#viewport').hidden"), 'Render saved floor')
                 message = browser.script("return document.querySelector('#message').textContent")
                 assert message == f'Loaded {path.name}.', message
+                if expected in ('gold26', 'gold26-reload'):
+                    pickup = expected == 'gold26'
+                    def assert_coins(amount, ground):
+                        assert browser.script("return document.querySelector('#ground').textContent") == ground
+                        assert browser.script(f"return document.querySelector('#funds').textContent === 'Purse ' + ({amount}).toLocaleString() + ' · Bank 0 copper'")
+                    before = visible_state(browser)
+                    assert before['level'] == 'Level 26' and before['clock'] == 'Clock 40954', before
+                    if pickup:
+                        assert_coins(0, '44 pieces of Gold')
+                    else:
+                        assert_coins(4400, 'Empty')
+                    browser.click('css selector', '#get-items')
+                    wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Get coins')
+                    message = browser.script("return document.querySelector('#message').textContent")
+                    assert message == ('44 pieces of Gold' if pickup else 'Floor is Empty!'), message
+                    assert_coins(4400, 'Empty')
+                    assert visible_state(browser) == before
+                    if pickup:
+                        browser.click('css selector', '#save-character')
+                        return browser.download(set()), 'gold26-reload'
+                    return
                 if returned_keep:
                     assert visible_state(browser) == expected
                     for action, tick, position in [(1, 1676, 'Column 27, row 22'), (4, 1701, 'Column 28, row 23')]:
@@ -1370,6 +1391,17 @@ if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir()
+    if sys.argv[3:4] == ['--gold26']:
+        source = output / 'gold.sav'
+        source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('gold26.sav.gz').read_bytes()))
+        saved = run(package, output / 'get', (source, 'gold26'))
+        run(package, output / 'reload', saved)
+        native = subprocess.check_output([sys.executable, Path(__file__).with_name('check_episode_two_application_save.py'),
+                                          '--check-twenty-six-gold', saved[0]])
+        digest = hashlib.sha256(saved[0].read_bytes()).hexdigest()
+        assert json.loads(native) == {'nativeGold': 44, 'sha256': digest}
+        print('PASS Episode II gold pickup, fresh-process reload and CASTLE2 purse', digest)
+        sys.exit(0)
     if sys.argv[3:4] == ['--returned-traps']:
         source = output / 'landing.sav'
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('returned-landing3.sav.gz').read_bytes()))

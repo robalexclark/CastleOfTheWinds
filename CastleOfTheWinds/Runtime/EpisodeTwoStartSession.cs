@@ -18,7 +18,8 @@ public sealed record EpisodeTwoSessionSnapshot(ushort Level, short X, short Y, s
     EpisodeTwoSpellView[] Spells, ushort CharacterLevel, uint Experience, EpisodeTwoStoryView? Story = null, string? DeathReason = null,
     ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null, string? Targeting = null,
     ItemView? FreeHand = null, GearView[]? Equipment = null,
-    EpisodeTwoLevelUpChoiceView[]? LevelUpChoices = null, string? Sign = null, EpisodeTwoMerchantView? Merchant = null);
+    EpisodeTwoLevelUpChoiceView[]? LevelUpChoices = null, string? Sign = null, EpisodeTwoMerchantView? Merchant = null,
+    uint Wallet = 0, uint Bank = 0);
 public sealed record EpisodeTwoMoveResult(bool Moved, EpisodeTwoSessionSnapshot State, string? Message = null, bool RestPending = false);
 public sealed record EpisodeTwoPickupResult(EpisodeTwoSessionSnapshot State, string[] Messages);
 public sealed record EpisodeTwoItemUseResult(EpisodeTwoSessionSnapshot State, string[] Messages,
@@ -10016,6 +10017,8 @@ public sealed class EpisodeTwoStartSession
         EpisodeTwoLevelUpChoiceView[] levelUpChoices = pendingLevelUpAttack?.Progress.Choices
             .Select(index => new EpisodeTwoLevelUpChoiceView(index, EpisodeTwoTableItemNameRecovery.ReadSpellName(image, index)))
             .ToArray() ?? [];
+        var wallet = snapshotItems.Wallet();
+        uint carried = CurrencyRules.WalletTotal(wallet);
         EpisodeTwoMerchantView? merchant = null;
         int shop = EpisodeTwoPlayerMovementRules.MarketShop(data, cell, world.MapObjects);
         if (shop >= 0)
@@ -10048,10 +10051,9 @@ public sealed class EpisodeTwoStartSession
                 uint offer = SalePrice(equipment[i].Handle);
                 if (offer > 0) equipment[i] = equipment[i] with { CanSell = true, Price = offer };
             }
-            var wallet = snapshotItems.Wallet();
             merchant = new((ushort)shop, Encoding.Latin1.GetString(name).TrimEnd('\0'),
                 shop is 5 or 11 ? [] : Contents(Word(data, descriptor + 12)).Select(h => new ItemView(h, ItemName(h), Price(h))).ToArray(),
-                CurrencyRules.WalletTotal(wallet), wallet.Bank,
+                carried, wallet.Bank,
                 shop == 5 ? CarriedHandles(snapshotItems).Where(h => Record(h)[0] is >= 1 and <= 18 &&
                     (Record(h)[9] & 1) == 0).Select(h => new ItemView(h, ItemName(h),
                         MerchantPricingRules.IdentificationFee(Record(h)[0]))).ToArray() : []);
@@ -10069,7 +10071,7 @@ public sealed class EpisodeTwoStartSession
             {
                 7 => "cold-bolt", 13 => "cold-ball", 15 => "fire-bolt", 16 => "lightning-bolt", 23 => "sleep-monster", 24 => "slow-monster", 28 => "fireball", 29 => "ball-lightning", 31 => "transmogrify-monster", 33 => "haste-monster", 34 => "teleport-away", 35 => "clone-monster", _ => "magic-arrow"
             } : pendingClairvoyanceSpellTarget ? "clairvoyance-spell" : pendingClairvoyanceTarget ? "clairvoyance" : null,
-            freeHandItem, equipment, levelUpChoices, sign == 0 ? null : OriginalTextRecovery.Read(image, sign), merchant);
+            freeHandItem, equipment, levelUpChoices, sign == 0 ? null : OriginalTextRecovery.Read(image, sign), merchant, carried, wallet.Bank);
     }
 
     ushort[] EquipmentTargetSlots(ItemStore items, ushort handle)

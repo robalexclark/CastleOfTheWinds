@@ -25,6 +25,7 @@ LOWER_ROUTES = {
     "--check-twenty-seven-west": (6, 6, 6, 6),
     "--check-twenty-six-alternate": tuple(map(int, "4466677677788")),
     "--check-twenty-six-entry": (5, 5, 5),
+    "--check-twenty-six-gold": (),
     "--check-twenty-six-west": (6, 6, 6, 6),
     "--check-twenty-five-entry": (5, 5, 5),
     "--check-twenty-five-west": (*map(int, "2233333334443333333322222287777778111888877777777777777777777777777777777"), 42, 42, *map(int, "76765555555555")),
@@ -533,6 +534,7 @@ gate_attack = FRESH_CASE == "--check-twenty-seven-gates"
 direct_attack = {f"--check-twenty-seven-{case}": case for case in ("direct", "hit", "defeat")}.get(FRESH_CASE)
 giant_route = FRESH_CASE == "--check-twenty-four-giant"
 throne_route = FRESH_CASE == "--check-twenty-four-throne"
+gold_pickup = FRESH_CASE == "--check-twenty-six-gold"
 alternate_stair = FRESH_CASE in ("--check-twenty-four-alternate", "--check-twenty-six-alternate")
 if FRESH_CASE in LOWER_ROUTES:
     FRESH_CASE = FRESH_CASE.rsplit("-", 1)[0] + "-entry"
@@ -2070,6 +2072,20 @@ run_code = '''        if C2_WRITER_PROBE:
                     assert len(caches) == 27 and caches == set(namespace["global_blocks"])
                     print(json.dumps({"nativeLevel": 0, "sha256": hashlib.sha256(stream).hexdigest()}))
                     raise SystemExit(0)
+                if gold_pickup:
+                    assert cpu.reg_read(namespace["UC_X86_REG_AX"]) == 1
+                    assert struct.unpack_from("<H", cold_data, 0x96)[0] == 26
+                    assert struct.unpack_from("<I", cold_data, 0x3d0a)[0] == 40954
+                    def inventory_pointer(offset):
+                        return heap[struct.unpack_from("<H", cold_data, offset)[0]][0]
+                    player = inventory_pointer(0x4ef0)
+                    purse = inventory_pointer(player + 43 + 14 * 5)
+                    gold = inventory_pointer(purse + 43 + 2 * 5)
+                    assert cold_data[gold:gold + 2] == bytes((18, 3))
+                    assert struct.unpack_from("<I", cold_data, gold + 18)[0] == 44
+                    assert struct.unpack_from("<I", cold_data, 0x4d68)[0] == 0
+                    print(json.dumps({"nativeGold": 44, "sha256": hashlib.sha256(stream).hexdigest()}))
+                    raise SystemExit(0)
                 floors = {
                     "--check-four-return": (3, 2, 38, 9, 5026, 20),
                     **{key: spec[0] for key, spec in SHADE_POTIONS.items()},
@@ -3500,6 +3516,7 @@ exec(compile(source, str(source_path), "exec"), {
     "__file__": str(source_path), "__name__": "__main__", "UC_HOOK_MEM_WRITE": UC_HOOK_MEM_WRITE,
     "UC_HOOK_CODE": UC_HOOK_CODE, "MULTICACHE_PROBE": MULTICACHE_PROBE, "RESUME_SAVE": RESUME_SAVE, "FRESH_CASE": FRESH_CASE, "ENCOUNTER": ENCOUNTER, "DEEP_ACTIONS": DEEP_ACTIONS, "THRONE_INSIDE": THRONE_INSIDE, "THRONE_PURSUIT": THRONE_PURSUIT, "THRONE_SURVIVAL": THRONE_SURVIVAL, "THRONE_ESCAPE": THRONE_ESCAPE, "direct_attack": direct_attack, "gate_attack": gate_attack,
     "alternate_stair": alternate_stair,
+    "gold_pickup": gold_pickup,
     "SHADE_MELEE": SHADE_MELEE,
     "SHADE_SIX": SHADE_SIX,
     "ELEMENTAL_THIRTEEN": ELEMENTAL_THIRTEEN,
