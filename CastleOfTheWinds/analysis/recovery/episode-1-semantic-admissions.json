@@ -934,7 +934,7 @@
     },
     {
       "path": "Program.cs",
-      "sha256": "401a4c4fff57879268b66b73e9c71b26d159aed84b8b5b9bb4aaf1aa6fd61704",
+      "sha256": "e103e029eae013e12fd6e164948f59cdef600573a04f942d60fae03e57adcc35",
       "review": "reviewed",
       "notes": "E1 HTTP endpoints dispatch session commands; new/load RNG seed samples configured clock, no seed equality admission. Development step/export routes are preprocessor excluded from distribution. Reviewed native0ba6 live option/view/RNG inheritance and138a..139b forced-disk reconstruction; session GUID identifies current host, not captured gameplay. Fresh loads retain defaults; no hash/seed/position admission. Validation pending. Public original-stair translation and operation-specific preflight reviewed; unknown-host/cache guards remain. No seed, hash, position, move-count or fixture admission. Reviewed request-scoped rest interruption and deferred input; request identity is session coordination, not gameplay-state admission."
     },
@@ -1404,7 +1404,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "827282ecc3136eac04f93b560db11385869f3c7877ce61bc1192f99049bcb385",
+      "sha256": "a235f415ec14277cb57004ec9ff0558046958c982fe0a08d34f962b09052f078",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1879,7 +1879,7 @@
     },
     {
       "path": "wwwroot/episode-two.js",
-      "sha256": "61733dc66c93ba5bee2e0a5a5f91e440292af6c819bbb1cf522fdec54894c99c",
+      "sha256": "ac0e016ba74a7d60e264ff883813935b43a621f16740edb136403b0aa055560e",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

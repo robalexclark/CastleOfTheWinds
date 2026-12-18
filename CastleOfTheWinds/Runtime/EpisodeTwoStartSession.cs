@@ -9129,10 +9129,16 @@ public sealed class EpisodeTwoStartSession
         }
     }
 
-    public EpisodeTwoSpellCastResult CompleteMagicArrowTarget(int x, int y)
+    public EpisodeTwoSpellCastResult CompleteSpellTarget(int x, int y)
     {
         lock (gate)
         {
+            if (pendingLightTarget) return CompleteLightTarget(x, y);
+            if (pendingClairvoyanceSpellTarget)
+            {
+                var result = CompleteClairvoyanceTarget(x, y);
+                return new(result.State, result.Messages);
+            }
             RequireNoPendingLevelUpChoice();
             byte[] current = world.Player.Data;
             ushort spellIndex = Word(current, 0x074E);
@@ -9478,10 +9484,16 @@ public sealed class EpisodeTwoStartSession
         }
     }
 
-    public EpisodeTwoSpellCastResult CancelMagicArrowTarget()
+    public EpisodeTwoSpellCastResult CancelSpellTarget()
     {
         lock (gate)
         {
+            if (pendingLightTarget) return CancelLightTarget();
+            if (pendingClairvoyanceSpellTarget)
+            {
+                var result = CancelClairvoyanceTarget();
+                return new(result.State, result.Messages);
+            }
             RequireNoPendingLevelUpChoice();
             byte[] data = world.Player.Data;
             if (!pendingMagicArrowTarget || Word(data, 0x0098) != 6 || Word(data, 0x0238) != 0x29 || Word(data, 0x074E) is not (3 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 31 or 33 or 34 or 35))

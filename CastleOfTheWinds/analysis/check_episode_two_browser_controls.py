@@ -10,6 +10,35 @@ from check_browser_ending import Firefox, wait_for
 import check_public_save_restart as api
 
 
+def check_target_routes(browser):
+    # Isolate browser dispatch from combat using the loaded map and synthetic pending targets.
+    for target in ('haste-monster', 'teleport-away', 'clone-monster', 'transmogrify-monster',
+                   'cold-ball', 'light', 'clairvoyance-spell', 'clairvoyance'):
+        group = 'items' if target == 'clairvoyance' else 'spells'
+        for action in ('target', 'cancel'):
+            path = browser.script(f"""
+                const script = document.createElement("script");
+                script.textContent = `(() => {{
+                const original = request;
+                let path;
+                try {{
+                    state.targeting = '{target}';
+                    showState(); setBusy(false);
+                    request = url => {{ path = url.split('/').slice(-2).join('/'); throw Error('dispatch check'); }};
+                    document.querySelector('{"#scene" if action == "target" else "#cancel-target"}').click();
+                    document.body.dataset.route = path;
+                }} finally {{
+                    request = original;
+                    state.targeting = null;
+                    showState(); setBusy(false);
+                }}
+                }})();`;
+                document.body.append(script); script.remove();
+                return document.body.dataset.route;
+            """)
+            assert path == f'{group}/{action}', (target, path)
+
+
 def check(browser, base, path, north_after, attack):
     def read(selector):
         return browser.script(f'return document.querySelector("{selector}").textContent')
@@ -33,6 +62,7 @@ def check(browser, base, path, north_after, attack):
         browser.element('css selector', f'[data-action="{action}"]')
     if path.suffix == '.bin':
         assert read('#level') == 'Level 18'
+        check_target_routes(browser)
         click('[data-action="42"]')
         wait_for(lambda: ready() and read('#message') == 'You find a trap!', 'Discover trap')
         clock = read('#clock')

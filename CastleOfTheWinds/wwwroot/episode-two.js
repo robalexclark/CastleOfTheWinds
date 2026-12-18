@@ -51,6 +51,11 @@ async function renderScene(){
  viewport.hidden=false;
 }
 
+function targetPrompt(target){
+ const name=target==='clairvoyance-spell'?'Clairvoyance':target.split('-').map(word=>word[0].toUpperCase()+word.slice(1)).join(' ');
+ return name+' is ready. Click a map tile to choose a target or press Escape to cancel.';
+}
+
 function showState(){
  document.getElementById('health').textContent=`Health ${state.health}/${state.maximumHealth}`;
  document.getElementById('mana').textContent=`Mana ${state.mana}/${state.maximumMana}`;
@@ -75,7 +80,7 @@ function showState(){
   price.textContent=item.price.toLocaleString();row.append(item.name+' ',price,buy);return row;
  }));
  canvas.style.cursor=state.targeting?'crosshair':'';
- canvas.setAttribute('aria-label',state.targeting==='light'?'Choose a map tile for the Light spell.':state.targeting==='magic-arrow'?'Choose a Magic Arrow target.':state.targeting==='cold-ball'?'Choose the captured Huge Ogre target for Cold Ball.':state.targeting==='sleep-monster'?'Choose the captured Huge Ogre target for Sleep Monster.':state.targeting==='slow-monster'?'Choose the captured Huge Ogre target for Slow Monster.':state.targeting==='haste-monster'?'Choose the captured Huge Ogre target for Haste Monster.':state.targeting==='teleport-away'?'Choose the captured Huge Ogre target for Teleport Away.':state.targeting==='clone-monster'?'Choose the captured Huge Ogre target for Clone Monster.':state.targeting==='fireball'?'Choose the captured Huge Ogre target for Fireball.':state.targeting==='ball-lightning'?'Choose the captured Huge Ogre target for Ball Lightning.':state.targeting==='cold-bolt'?'Choose a Cold Bolt target; only the captured Huge Ogre route is connected.':state.targeting==='fire-bolt'?'Choose a Fire Bolt target; only the captured Huge Ogre route is connected.':state.targeting==='lightning-bolt'?'Choose a Lightning Bolt target; only the captured Huge Ogre route is connected.':state.targeting==='clairvoyance-spell'?'Choose a map tile for the Clairvoyance spell.':state.targeting?'Choose a map tile for the pending Clairvoyance effect.':'Episode II map. Arrow keys move, S searches, less than climbs up and greater than climbs down.');
+ canvas.setAttribute('aria-label',state.targeting?targetPrompt(state.targeting):'Episode II map. Arrow keys move, S searches, less than climbs up and greater than climbs down.');
  cancelTargetButton.hidden=!state.targeting;
  for(const [id,items] of [['bag',state.bag],['ground',state.ground],['free-hand',state.freeHand?[state.freeHand]:[]]]){
   const list=document.getElementById(id);list.replaceChildren();
@@ -122,7 +127,7 @@ async function attach(data){
  form.hidden=true;game.hidden=false;showState();await renderScene();
  viewport.scrollTop=Math.max(0,state.y*32-viewport.clientHeight/2);
  viewport.scrollLeft=Math.max(0,state.x*32-viewport.clientWidth/2);canvas.focus();
- message.textContent=state.deathReason||(state.levelUpChoices?.length?'Choose a spell to continue the level-up.':state.targeting?state.targeting==='light'?'Light is ready. Click a map tile to illuminate it.':state.targeting==='magic-arrow'?'Magic Arrow is ready. Click a map tile to choose a target.':state.targeting==='cold-ball'?'Cold Ball is ready. Click a map tile to choose a target.':state.targeting==='sleep-monster'?'Sleep Monster is ready for the captured level-two Huge Ogre route.':state.targeting==='slow-monster'?'Slow Monster is ready for the captured level-two Huge Ogre route.':state.targeting==='haste-monster'?'Haste Monster is ready for the captured level-two Huge Ogre route.':state.targeting==='teleport-away'?'Teleport Away is ready for the captured level-two Huge Ogre route.':state.targeting==='clone-monster'?'Clone Monster is ready for the captured level-two Huge Ogre route.':state.targeting==='fireball'?'Fireball is ready for the captured level-two Huge Ogre route.':state.targeting==='ball-lightning'?'Ball Lightning is ready for the captured level-two Huge Ogre route.':state.targeting==='cold-bolt'?'Cold Bolt is ready for the captured adjacent Huge Ogre route.':state.targeting==='fire-bolt'?'Fire Bolt is ready for the captured adjacent Huge Ogre route.':state.targeting==='lightning-bolt'?'Lightning Bolt is ready for the captured adjacent Huge Ogre route.':state.targeting==='clairvoyance-spell'?'Clairvoyance is ready. Click a map tile to reveal it.':'Command Pending: Magic Spell... Click a map tile to complete the target.':'Explore the recovered Episode II areas with the arrow keys or movement buttons.');
+ message.textContent=state.deathReason||(state.levelUpChoices?.length?'Choose a spell to continue the level-up.':state.targeting?targetPrompt(state.targeting):'Explore with the arrow keys or movement buttons.');
  if(state.deathReason)document.getElementById('new-character').focus();
 }
 
@@ -310,25 +315,17 @@ async function chooseLevelUpSpell(index){
  finally{finishTurn();}
 }
 
-async function targetItem(x,y){
+async function resolveTarget(tile){
  if(!id||busy||!state?.targeting)return;setBusy(true);
  try{
-  const path=state.targeting==='light'||state.targeting==='magic-arrow'||state.targeting==='cold-bolt'||state.targeting==='cold-ball'||state.targeting==='sleep-monster'||state.targeting==='slow-monster'||state.targeting==='fireball'||state.targeting==='ball-lightning'||state.targeting==='fire-bolt'||state.targeting==='lightning-bolt'||state.targeting==='clairvoyance-spell'?'spells/target':'items/target';
-  const result=await request(`${api}/${id}/${path}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({x,y})});
+  const group=state.targeting==='clairvoyance'?'items':'spells';
+  const options={method:'POST'};
+  if(tile){options.headers={'Content-Type':'application/json'};options.body=JSON.stringify(tile);}
+  const result=await request(`${api}/${id}/${group}/${tile?'target':'cancel'}`,options);
   state=result.state;showState();await renderScene();message.textContent=result.messages?.join('\n')||result.message||' ';
   if(state.deathReason)message.textContent+="\n"+state.deathReason;
  }catch(error){message.textContent=error.message;}
  finally{finishTurn();}
-}
-
-async function cancelTarget(){
- if(!id||busy||!state?.targeting)return;setBusy(true);
- try{
-  const path=state.targeting==='light'||state.targeting==='magic-arrow'||state.targeting==='cold-bolt'||state.targeting==='cold-ball'||state.targeting==='sleep-monster'||state.targeting==='slow-monster'||state.targeting==='fireball'||state.targeting==='ball-lightning'||state.targeting==='fire-bolt'||state.targeting==='lightning-bolt'||state.targeting==='clairvoyance-spell'?'spells/cancel':'items/cancel';
-  const result=await request(`${api}/${id}/${path}`,{method:'POST'});
-  state=result.state;showState();await renderScene();message.textContent=result.messages?.join('\n')||result.message||' ';
- }catch(error){message.textContent=error.message;}
- finally{setBusy(false);canvas.focus();}
 }
 
 async function advanceStory(){
@@ -344,16 +341,17 @@ loadButton.addEventListener('click',loadCharacter);
 saveButton.addEventListener('click',saveCharacter);
 getItemsButton.addEventListener('click',getItems);
 takeFreeHandButton.addEventListener('click',takeToFreeHand);
-cancelTargetButton.addEventListener('click',cancelTarget);
+cancelTargetButton.addEventListener('click',()=>resolveTarget());
 canvas.addEventListener('click',event=>{
  if(!state?.targeting)return;
  const bounds=canvas.getBoundingClientRect(),x=Math.floor((event.clientX-bounds.left)*canvas.width/bounds.width/32),y=Math.floor((event.clientY-bounds.top)*canvas.height/bounds.height/32);
- targetItem(x,y);
+ resolveTarget({x,y});
 });
 buttons.forEach(button=>button.addEventListener('click',()=>move(Number(button.dataset.action))));
 document.getElementById('continue-story').addEventListener('click',advanceStory);
 canvas.addEventListener('keydown',event=>{
  if(event.altKey||event.ctrlKey||event.metaKey)return;
+ if(event.key==='Escape'&&state?.targeting){event.preventDefault();if(!event.repeat)resolveTarget();return;}
  const actions={r:event.shiftKey?80:59,s:42,'<':9,'>':10,ArrowUp:1,PageUp:2,ArrowRight:3,PageDown:4,ArrowDown:5,End:6,ArrowLeft:7,Home:8,k:1,u:2,l:3,n:4,j:5,b:6,h:7,y:8};
  const action=actions[event.key]||actions[event.key.toLowerCase()];if(!action)return;event.preventDefault();
  if(event.repeat&&action>=9)return;

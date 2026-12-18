@@ -2992,18 +2992,18 @@ public static class EpisodeTwoItemUseSelfTest
             {
                 byte[] unchanged = session.World.Player.Data.ToArray();
                 bool refused = false;
-                try { _ = session.CompleteClairvoyanceTarget(initial.Width, 0); }
+                try { _ = session.CompleteSpellTarget(initial.Width, 0); }
                 catch (ArgumentOutOfRangeException) { refused = true; }
                 Require(refused && session.World.Player.Data.AsSpan().SequenceEqual(unchanged) && session.Snapshot().Targeting == "clairvoyance-spell",
                     "C2 Clairvoyance invalid target did not preserve its pending cast.");
             }
 
-            EpisodeTwoItemUseResult completed;
-            if (trace.GetProperty("canceled").GetBoolean()) completed = session.CancelClairvoyanceTarget();
+            EpisodeTwoSpellCastResult completed;
+            if (trace.GetProperty("canceled").GetBoolean()) completed = session.CancelSpellTarget();
             else
             {
                 JsonElement target = setup.GetProperty("target");
-                completed = session.CompleteClairvoyanceTarget(target[0].GetInt32(), target[1].GetInt32());
+                completed = session.CompleteSpellTarget(target[0].GetInt32(), target[1].GetInt32());
             }
             byte[] actual = session.World.Player.Data;
             byte[] expected = Convert.FromHexString(trace.GetProperty("after").GetProperty("dataSegment").GetString()!);
@@ -3056,7 +3056,7 @@ public static class EpisodeTwoItemUseSelfTest
             {
                 byte[] unchanged = session.World.Player.Data.ToArray();
                 bool refused = false;
-                try { _ = session.CompleteLightTarget(initial.Width, 0); }
+                try { _ = session.CompleteSpellTarget(initial.Width, 0); }
                 catch (ArgumentOutOfRangeException) { refused = true; }
                 Require(refused && session.World.Player.Data.AsSpan().SequenceEqual(unchanged) && session.Snapshot().Targeting == "light",
                     "C2 Light invalid target did not preserve its pending cast.");
@@ -3064,11 +3064,11 @@ public static class EpisodeTwoItemUseSelfTest
 
             EpisodeTwoSpellCastResult completed;
             if (trace.GetProperty("canceled").GetBoolean())
-                completed = session.CancelLightTarget();
+                completed = session.CancelSpellTarget();
             else
             {
                 JsonElement target = setup.GetProperty("target");
-                completed = session.CompleteLightTarget(target[0].GetInt32(), target[1].GetInt32());
+                completed = session.CompleteSpellTarget(target[0].GetInt32(), target[1].GetInt32());
             }
             byte[] actual = session.World.Player.Data;
             byte[] expected = Convert.FromHexString(trace.GetProperty("after").GetProperty("dataSegment").GetString()!);
@@ -3136,7 +3136,7 @@ public static class EpisodeTwoItemUseSelfTest
             JsonElement expected = trace.GetProperty("after");
             EpisodeTwoSpellCastResult result;
             if (trace.TryGetProperty("canceled", out JsonElement canceled) && canceled.GetBoolean())
-                result = session.CancelMagicArrowTarget();
+                result = session.CancelSpellTarget();
             else
             {
                 if (sleepMonster || slowMonster || hasteMonster || teleportAway)
@@ -3146,7 +3146,7 @@ public static class EpisodeTwoItemUseSelfTest
                             .SequenceEqual(new[] { (ushort)0, (ushort)1, damageType, damageAmount }), $"C2 {spellName} native damage arguments changed.");
                 byte[] pending = session.World.Player.Data.ToArray();
                 bool refused = false;
-                try { _ = session.CompleteMagicArrowTarget(0, 0); }
+                try { _ = session.CompleteSpellTarget(0, 0); }
                 catch (NotSupportedException exception) when ((coldBall || fireball || ballLightning)
                     ? exception.Message.Contains("captured level-two Huge Ogre blast", StringComparison.Ordinal)
                     : sleepMonster || slowMonster || hasteMonster || teleportAway
@@ -3154,7 +3154,7 @@ public static class EpisodeTwoItemUseSelfTest
                         : exception.Message.Contains("captured adjacent Huge Ogre", StringComparison.Ordinal)) { refused = true; }
                 Require(refused && session.World.Player.Data.AsSpan().SequenceEqual(pending) && session.Snapshot().Targeting == targeting,
                     $"C2 {spellName} unsupported target did not refuse without mutation.");
-                result = session.CompleteMagicArrowTarget(setup.GetProperty("target")[0].GetInt32(), setup.GetProperty("target")[1].GetInt32());
+                result = session.CompleteSpellTarget(setup.GetProperty("target")[0].GetInt32(), setup.GetProperty("target")[1].GetInt32());
             }
             byte[] expectedData = Convert.FromHexString(expected.GetProperty("dataSegment").GetString()!);
             int mismatch = Enumerable.Range(0, 0x5000).FirstOrDefault(index => session.World.Player.Data[index] != expectedData[index], -1);
@@ -3214,16 +3214,16 @@ public static class EpisodeTwoItemUseSelfTest
                 "C2 Clone Monster pending target differs from native.");
 
             EpisodeTwoSpellCastResult result;
-            if (trace.GetProperty("canceled").GetBoolean()) result = session.CancelMagicArrowTarget();
+            if (trace.GetProperty("canceled").GetBoolean()) result = session.CancelSpellTarget();
             else
             {
                 byte[] unchanged = actualPending.ToArray();
                 bool refused = false;
-                try { _ = session.CompleteMagicArrowTarget(0, 0); }
+                try { _ = session.CompleteSpellTarget(0, 0); }
                 catch (NotSupportedException exception) when (exception.Message.Contains("captured level-two Huge Ogre", StringComparison.Ordinal)) { refused = true; }
                 Require(refused && session.World.Player.Data.AsSpan().SequenceEqual(unchanged) && session.Snapshot().Targeting == "clone-monster",
                     "C2 Clone Monster unsupported target did not refuse without mutation.");
-                result = session.CompleteMagicArrowTarget(setup.GetProperty("target")[0].GetInt32(), setup.GetProperty("target")[1].GetInt32());
+                result = session.CompleteSpellTarget(setup.GetProperty("target")[0].GetInt32(), setup.GetProperty("target")[1].GetInt32());
             }
             byte[] expected = Convert.FromHexString(trace.GetProperty("after").GetProperty("dataSegment").GetString()!);
             int mismatch = Enumerable.Range(0, 0x5000).FirstOrDefault(index => session.World.Player.Data[index] != expected[index], -1);
@@ -3273,6 +3273,13 @@ public static class EpisodeTwoItemUseSelfTest
                 $"C2 Transmogrify Monster pending target differs from native at seed {setup.GetProperty("randomSeed").GetUInt32():x8}.");
             CompareRecords(new ItemStore(session.World, image).Records, before.GetProperty("allocations"));
 
+            var cancel = new EpisodeTwoStartSession(image, RestoreWorld(trace.GetProperty("initial")), importedPartOne: false, showPartOneStory: false);
+            var pending = cancel.CastSpell(31);
+            var aborted = cancel.CancelSpellTarget();
+            Require(aborted.State.Targeting is null && aborted.State.Clock == pending.State.Clock &&
+                    aborted.State.Mana == pending.State.Mana && aborted.Messages.SequenceEqual(["Command Aborted."]),
+                "C2 Transmogrify cancellation must clear targeting without advancing the turn.");
+
             var lowMana = new EpisodeTwoStartSession(image, RestoreWorld(trace.GetProperty("initial")), importedPartOne: false, showPartOneStory: false);
             BinaryPrimitives.WriteInt16LittleEndian(lowMana.World.Player.Data.AsSpan(0x4E06), 5);
             byte[] lowManaBefore = lowMana.World.Player.Data.ToArray();
@@ -3284,20 +3291,20 @@ public static class EpisodeTwoItemUseSelfTest
 
             byte[] unchanged = actualPending.ToArray();
             bool refused = false;
-            try { _ = session.CompleteMagicArrowTarget(0, 0); }
+            try { _ = session.CompleteSpellTarget(0, 0); }
             catch (NotSupportedException exception) when (exception.Message.Contains("captured level-two Huge Ogre", StringComparison.Ordinal)) { refused = true; }
             Require(refused && session.World.Player.Data.AsSpan().SequenceEqual(unchanged) && session.Snapshot().Targeting == "transmogrify-monster",
                 "C2 Transmogrify Monster unsupported target did not refuse without mutation.");
 
             BinaryPrimitives.WriteUInt32LittleEndian(session.World.Player.Data.AsSpan(0x4FCA), 0);
             bool speciesRefused = false;
-            try { _ = session.CompleteMagicArrowTarget(setup.GetProperty("target")[0].GetInt32(), setup.GetProperty("target")[1].GetInt32()); }
+            try { _ = session.CompleteSpellTarget(setup.GetProperty("target")[0].GetInt32(), setup.GetProperty("target")[1].GetInt32()); }
             catch (NotSupportedException exception) when (exception.Message.Contains("uncaptured replacement species", StringComparison.Ordinal)) { speciesRefused = true; }
             BinaryPrimitives.WriteUInt32LittleEndian(session.World.Player.Data.AsSpan(0x4FCA), setup.GetProperty("randomSeed").GetUInt32());
             Require(speciesRefused && session.World.Player.Data.AsSpan().SequenceEqual(unchanged) && session.Snapshot().Targeting == "transmogrify-monster",
                 "C2 Transmogrify Monster unsupported species did not refuse without mutation.");
 
-            EpisodeTwoSpellCastResult result = session.CompleteMagicArrowTarget(setup.GetProperty("target")[0].GetInt32(), setup.GetProperty("target")[1].GetInt32());
+            EpisodeTwoSpellCastResult result = session.CompleteSpellTarget(setup.GetProperty("target")[0].GetInt32(), setup.GetProperty("target")[1].GetInt32());
             byte[] expected = Convert.FromHexString(trace.GetProperty("after").GetProperty("dataSegment").GetString()!);
             int mismatch = Enumerable.Range(0, 0x5000).FirstOrDefault(index => session.World.Player.Data[index] != expected[index], -1);
             Require(result.Messages.SequenceEqual(trace.GetProperty("messages").EnumerateArray().Select(item => item[1].GetString()!)) &&
@@ -3357,7 +3364,7 @@ public static class EpisodeTwoItemUseSelfTest
             {
                 byte[] unchanged = actualPending.ToArray();
                 bool invalidRefused = false;
-                try { _ = session.CompleteMagicArrowTarget(initial.Width, 0); }
+                try { _ = session.CompleteSpellTarget(initial.Width, 0); }
                 catch (ArgumentOutOfRangeException) { invalidRefused = true; }
                 Require(invalidRefused && session.World.Player.Data.AsSpan().SequenceEqual(unchanged) && session.Snapshot().Targeting == "magic-arrow",
                     "C2 Magic Arrow invalid target changed its pending cast.");
@@ -3369,7 +3376,7 @@ public static class EpisodeTwoItemUseSelfTest
                 JsonElement target = setup.GetProperty("mapTarget");
                 try
                 {
-                    EpisodeTwoSpellCastResult completed = session.CompleteMagicArrowTarget(target[0].GetInt32(), target[1].GetInt32());
+                    EpisodeTwoSpellCastResult completed = session.CompleteSpellTarget(target[0].GetInt32(), target[1].GetInt32());
                     byte[] expectedTarget = Convert.FromHexString(trace.GetProperty("after").GetProperty("dataSegment").GetString()!);
                     string[] expectedMessages = trace.GetProperty("messages").EnumerateArray().Select(item => item[1].GetString()!).ToArray();
                     int mismatch = Enumerable.Range(0, 0x5000).FirstOrDefault(index => session.World.Player.Data[index] != expectedTarget[index], -1);
@@ -3398,7 +3405,7 @@ public static class EpisodeTwoItemUseSelfTest
                 continue;
             }
 
-            EpisodeTwoSpellCastResult canceled = session.CancelMagicArrowTarget();
+            EpisodeTwoSpellCastResult canceled = session.CancelSpellTarget();
             byte[] expected = Convert.FromHexString(trace.GetProperty("after").GetProperty("dataSegment").GetString()!);
             byte[] actual = session.World.Player.Data;
             Require(canceled.Messages.SequenceEqual(trace.GetProperty("messages").EnumerateArray().Select(item => item[1].GetString()!)) &&

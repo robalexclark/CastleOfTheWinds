@@ -1491,6 +1491,20 @@ Episode I shows accessible open containers alongside the bag. Select a pane
 to work with its items. Closing a parent leaves open child panes available.
 Arrange inventory tiles all visible panes.
 
+## Episode II map targeting
+
+Firefox routes map clicks and cancellations for Haste Monster, Teleport
+Away, Clone Monster and Transmogrify Monster through the spell endpoints.
+The item form of Clairvoyance uses the item endpoints. The server resolves
+the pending spell inside the session lock. Firefox routing tests use
+synthetic pending states and intercept requests. Managed tests compare
+the spell handlers with the original Level 2 encounters. These checks
+do not establish unrestricted targeting on other floors.
+
+With map focus, Escape cancels the pending target. On the Level 26
+Cold Ball scroll, packaged Firefox produced identical saves from Escape
+and the Cancel target button, both matching the cancellation digest below.
+
 ## Browser help
 
 The packaged Firefox check opens local help via F1 in Episode I and the Help

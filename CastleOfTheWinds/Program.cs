@@ -309,24 +309,14 @@ app.MapPost("/api/2/games/{id:guid}/spells/target", (Guid id, GameMapTarget requ
 {
     if (!episodeTwoSessions.TryGetValue(id, out var session)) return Results.NotFound();
     if (request.X is not int x || request.Y is not int y) return Results.BadRequest(new { Message = "Choose a map tile for the pending spell." });
-    try
-    {
-        if (session.Snapshot().Targeting is "magic-arrow" or "cold-bolt" or "cold-ball" or "sleep-monster" or "slow-monster" or "haste-monster" or "teleport-away" or "clone-monster" or "fireball" or "ball-lightning" or "fire-bolt" or "lightning-bolt") return Results.Ok(session.CompleteMagicArrowTarget(x, y));
-        if (session.Snapshot().Targeting == "clairvoyance-spell") return Results.Ok(session.CompleteClairvoyanceTarget(x, y));
-        return Results.Ok(session.CompleteLightTarget(x, y));
-    }
+    try { return Results.Ok(session.CompleteSpellTarget(x, y)); }
     catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
 });
 app.MapPost("/api/2/games/{id:guid}/spells/cancel", (Guid id) =>
 {
     if (!episodeTwoSessions.TryGetValue(id, out var session)) return Results.NotFound();
-    try
-    {
-        if (session.Snapshot().Targeting is "magic-arrow" or "cold-bolt" or "cold-ball" or "sleep-monster" or "slow-monster" or "haste-monster" or "teleport-away" or "clone-monster" or "fireball" or "ball-lightning" or "fire-bolt" or "lightning-bolt") return Results.Ok(session.CancelMagicArrowTarget());
-        if (session.Snapshot().Targeting == "clairvoyance-spell") return Results.Ok(session.CancelClairvoyanceTarget());
-        return Results.Ok(session.CancelLightTarget());
-    }
+    try { return Results.Ok(session.CancelSpellTarget()); }
     catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
 });

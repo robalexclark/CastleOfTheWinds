@@ -386,11 +386,15 @@ def run(package, folder, saved=None):
                         'The Abyss Wraith touches you!', 'You lose  Mana', 'You resist the attack!']
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
-                if expected in ('cold26', 'cancel26', 'lethal26', 'resist26', 'direct26', 'kill26', 'indirect26', 'mutual26'):
+                if expected in ('cold26', 'cancel26', 'escape26', 'lethal26', 'resist26', 'direct26', 'kill26', 'indirect26', 'mutual26'):
                     browser.click('css selector', '#bag .use-item')
                     wait_for(lambda: browser.script("return !document.querySelector('#cancel-target').disabled"), expected)
-                    if expected == 'cancel26':
-                        browser.click('css selector', '#cancel-target')
+                    if expected in ('cancel26', 'escape26'):
+                        if expected == 'cancel26':
+                            browser.click('css selector', '#cancel-target')
+                        else:
+                            browser.command('WebDriver:PerformActions', {'actions': [{'type': 'key', 'id': 'keyboard',
+                                'actions': [{'type': 'keyDown', 'value': '\ue00c'}, {'type': 'keyUp', 'value': '\ue00c'}]}]})
                         text, tick = 'Command Aborted.', 29126
                     else:
                         col, row = {'cold26': (10, 18), 'direct26': (21, 10), 'kill26': (21, 10),
@@ -1238,6 +1242,9 @@ if __name__ == '__main__':
         landing = output / 'live26.sav'
         landing.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-live26.sav.gz').read_bytes()))
         scroll, _ = run(package, output / 'pickup', (landing, 'scroll26'))
+        button, _ = run(package, output / 'cancel', (scroll, 'cancel26'))
+        escape, _ = run(package, output / 'escape', (scroll, 'escape26'))
+        assert button.read_bytes() == escape.read_bytes()
         run(package, output / 'cold', (scroll, 'cold26'))
         # Diagnostic copy only. Preserve the original Firefox download.
         sample = bytearray(scroll.read_bytes())
