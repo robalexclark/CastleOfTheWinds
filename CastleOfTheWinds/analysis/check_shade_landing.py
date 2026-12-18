@@ -446,6 +446,23 @@ def check_wolf_nine():
     assert len(north) == 117 and north[12]["messages"] == ["You find a secret door!"]
     assert tuple(north[-1][k] for k in ("x", "y", "clock", "health")) == (8, 56, 60676, 34)
     replay_turns(tenth, north)
+    from check_fresh_episode_two_browser import RANK_THREE_DESCENTS
+    eleventh = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-rank4-11.sav.gz').read_bytes())
+    # Floor generation sampled the local clock just before the Firefox download.
+    process, base = start_server('2026-12-18T18:20:13+00:00')
+    try:
+        game, _ = load_floor(base, tenth)
+        for action in RANK_THREE_DESCENTS['east10-rank4'][0]:
+            request(base, game + '/scene')
+            request(base, game + '/move', {'action': int(action)})
+        request(base, game + '/scene')
+        assert request(base, game + '/save', binary_response=True) == eleventh
+    finally:
+        stop_server(process)
+    corridor = check_native_floor(eleventh, "--check-shade-rank4-11")["turns"]
+    assert corridor[31]['messages'] == ['The Cave Bear bites you!']
+    assert tuple(corridor[-1][k] for k in ("x", "y", "clock", "health")) == (59, 7, 64251, 24)
+    replay_turns(eleventh, corridor)
     process, base = start_server()
     try:
         _, restored = load_floor(base, cleared)

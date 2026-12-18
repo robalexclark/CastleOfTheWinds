@@ -22,6 +22,8 @@ SOUTH_TEN = [*'111666677', *[42] * 4, *'7777777775', *'6' * 14, 42, *'765', *[42
 RANK_THREE_DESCENTS = {
     'west10-rank4': (SOUTH_TEN + ['7'] * 28, 10, 60676, 34, 14, 170),
     'east10-rank4': (SOUTH_TEN + [*'3333555', *[42] * 4, *'333333344', *'3' * 11, *'1' * 9, 10], 11, 63276, 34, 14, 170),
+    'rank4-12': ([7, 7, 7, 7, 10], 13, 64401, 24, 14, 170),
+    'rank4-11': ([*'6666777', *'1' * 26, *'3333', 10], 12, 64276, 24, 14, 170),
     'rank4-10': ('1', 10, 50176, 27, 14, 170),
     'trained170': ([*'AAAAAA5555533333332211311', 10], 10, 50151, 27, 14, 170),
     'wolf9-win': ([42, 42, *'AAAAAS11111PP11P1555657', 42, *'777SSS', *'6' * 12, 5], 9, 47926, 32, 14, 137),
@@ -1004,7 +1006,7 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     return
                 if isinstance(expected, str) and expected in RANK_THREE_DESCENTS:
                     actions, level, clock, health, mana, xp = RANK_THREE_DESCENTS[expected]
-                    rank, max_hp, max_mana = (4, 34, 14) if expected in ('wolf9-win', 'trained170', 'rank4-10', 'west10-rank4', 'east10-rank4') else (3, 25, 12)
+                    rank, max_hp, max_mana = (4, 34, 14) if expected in ('wolf9-win', 'trained170', 'rank4-10', 'rank4-11', 'rank4-12', 'west10-rank4', 'east10-rank4') else (3, 25, 12)
                     landing = (f'Level {level}', f'Clock {clock}', f'Health {health}/{max_hp}', f'Mana {mana}/{max_mana}')
                     for step, action in enumerate(actions, 1):
                         before = visible_state(browser)['clock']
