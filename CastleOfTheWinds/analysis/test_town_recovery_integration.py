@@ -2713,6 +2713,23 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         result=approach('/game',(17,17),64,64,20,target_handle=0x6001)
         self.assertEqual((calls,result[0]['mana']),(['/game'],20))
 
+    def test_boss_approach_replenishes_relocation_mana_and_replaces_expired_shield(self):
+        state=dict(x=50,y=33,area=20,health=36,maximumHealth=36,mana=15,maximumMana=21,
+                   deathReason=None,story=None,spells=[dict(index=5,canCast=True,manaCost=1)])
+        scene={'objects':[{'position':{'x':33,'y':36},'state':[1,96]}]}
+        calls=[]
+        def recover(action,mana):
+            calls.append(action)
+            state.update(mana=mana)
+            return dict(state)
+        approach=actual('approach_target',request=lambda path:dict(scene=scene,state=dict(state)),
+            actor_within=lambda *args:False,ranged_actor_can_interrupt_rest=lambda *args:False,
+            http_request=lambda path:dict(state=dict(records={'24577':'004a5a005a00'})),
+            has_player_shield=lambda dev:False,rest_for_mana=lambda prefix:recover('rest',21),
+            cast_shield=lambda prefix:recover('shield',20),route_to=lambda *args,**kwargs:[])
+        result=approach('/api/games/test',(33,36),64,64,20,target_handle=0x6001)
+        self.assertEqual((calls,result[0]['mana']),(['rest','shield'],20))
+
     def test_tracked_boss_withdraws_around_corner_before_routing_back(self):
         state=dict(x=9,y=32,area=20,health=39,mana=14,deathReason=None,story=None,
                    spells=[dict(index=7,canCast=True,manaCost=2)])
