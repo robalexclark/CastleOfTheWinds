@@ -783,7 +783,7 @@ for action in (6,):
                               mapSha256=hashlib.sha256(bytes(cpu.mem_read(DATA_BASE + 0x0CF2, 0x3000))).hexdigest()))
 
 story_page_mode = True
-for revisit in (True, False):
+for action, revisit in ((7, False), (8, True), (8, False)):
     story_page_calls.clear()
     user_calls.clear()
     cpu.mem_write(DATA_BASE, movement_start_data)
@@ -793,7 +793,7 @@ for revisit in (True, False):
     heap.update(movement_start_heap)
     next_pointer = heap_end()
     stack = 0xE000
-    cpu.mem_write(DATA_BASE + stack, struct.pack("<HHH", WORLD_STOP, movement_selector, 8))
+    cpu.mem_write(DATA_BASE + stack, struct.pack("<HHH", WORLD_STOP, movement_selector, action))
     for register, value in ((UC_X86_REG_CS, segments[5]["address"] >> 4),
                             (UC_X86_REG_DS, 0xD000), (UC_X86_REG_SS, 0xD000),
                             (UC_X86_REG_BP, 0xE800), (UC_X86_REG_SP, stack)):
@@ -803,6 +803,10 @@ for revisit in (True, False):
     assert cpu.reg_read(UC_X86_REG_IP) == WORLD_STOP and cpu.reg_read(UC_X86_REG_SP) == stack + 6
     story_event_state = {name: bytes(cpu.mem_read(DATA_BASE + offset, length)).hex()
                          for name, (offset, length) in MOVEMENT_RANGES.items()}
+    if action == 7:
+        assert story_page_calls[0]["arguments"] == [260, 0, 2, 0, 0]
+        assert story_event_state["focusAndHistory"] == "171b171c"
+        assert story_event_state["eventCursor"] == "0300"
     if revisit:
         assert not story_page_calls and user_calls[-1]["name"] == "MESSAGEBOX"
         assert user_calls[-1]["message"] == "The gate is closed"

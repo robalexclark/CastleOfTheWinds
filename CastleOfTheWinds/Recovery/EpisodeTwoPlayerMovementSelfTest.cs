@@ -231,6 +231,20 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 eventSession.Move(8) is { Moved: true, Message: "The gate is closed", State: { X: 27, Y: 22, Clock: 76, Story: null } },
             "C2 keep return after closing page 3 did not report the closed gate.");
 
+        var southGate = new EpisodeTwoStartSession(image, [45, 45, 45, 45]);
+        Require(southGate.Move(7).State is { Story.Page: 2, X: 27, Y: 23, Clock: 26 } &&
+                southGate.AdvanceStory().Story?.Page == 3 && southGate.AdvanceStory().Story is null,
+            "The southern keep entrance did not open pages 2 and 3.");
+        foreach (var (direction, x, y, tick, cursor) in new (ushort, int, int, uint, ushort)[]
+                 { (3,28,23,51,3), (7,27,23,76,3), (1,27,22,101,5), (5,27,23,126,1) })
+        {
+            var step = southGate.Move(direction);
+            Require(step.Moved && step.State.X == x && step.State.Y == y && step.State.Clock == tick &&
+                    step.State.Story is null && step.Message == (x == 27 ? "The gate is closed" : null) &&
+                    BinaryPrimitives.ReadUInt16LittleEndian(southGate.World.Player.Data.AsSpan(0x023a)) == cursor,
+                $"C2 keep movement diverged at tick {tick}.");
+        }
+
         var allocations = actual.Player.Items.Select(item => (Handle: item.Key, Record: item.Value))
             .Concat(actual.ObjectHandles.Select(item => (Handle: item.Value, Record: actual.MapObjects[item.Key])))
             .OrderBy(item => item.Handle).ToArray();

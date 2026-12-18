@@ -100,6 +100,13 @@ public static class EpisodeTwoPlayerMovementRules
         return cell == 0xcf2 + (data[descriptor] * 64 + data[descriptor + 1]) * 3 ? shop : -1;
     }
 
+    internal static bool IsKeepGate(ReadOnlySpan<byte> data, MapPosition point)
+    {
+        if (Word(data, 0x96) != 0 || point.X != 27 || point.Y is not (22 or 23)) return false;
+        int cell = Cell(point);
+        return data[cell] == 0x6c && data[cell + 1] == 7 && data[cell + 2] == point.Y + 9;
+    }
+
     internal static ushort TownSignTextId(byte tile, byte index, IReadOnlyDictionary<byte, byte[]>? objects) =>
         tile is 0x56 or 0x5c && index != 0 && objects is not null && objects.TryGetValue(index, out var sign) &&
         sign is [0, 0, 0, 0, 0, 0x4c, _, _] ? Word(sign, 6) : (ushort)0;
@@ -255,8 +262,7 @@ public static class EpisodeTwoPlayerMovementRules
                 originTile == 0x0b && data[originCell + 1] is 0x26 or 0x2c or 0x2d &&
                 data[originCell + 2] == 0);
         bool TownSign(byte tileId, byte index) => levelZero && TownSignTextId(tileId, index, mapObjects) != 0;
-        bool leavingKeep = level == 0 && origin.X == 27 && origin.Y == 22 && originTile == 0x6c &&
-            data[originCell + 1] == 7 && data[originCell + 2] == 31 && data[0x4e36] == 1;
+        bool leavingKeep = IsKeepGate(data, origin) && data[0x4e36] == 1;
         if (!leavingKeep && MarketShop(data, originCell, mapObjects) < 0 && !TownSign(originTile, data[originCell + 2]) && !levelOneStart && !returnedDescentStart && !repeatedReturnApproach && !coldConnectorStep && !repeatedDescentEntry && !levelTwoStart && !levelTwoArchway && !levelTwoReturnEntry && !levelTwoReturnExitStep && !levelTwoCorridor && !levelTwoImportedSouth && !levelTwoImportedOgreRoomEntry && !levelTwoImportedOgreRoomSouth &&
             !levelTwoHallway && !levelTwoEastRoom && !levelTwoEastRoomWestStart && !levelTwoEastRoomWestDue &&
             !levelTwoEastRoomWestWait && !levelTwoEastRoomWestPursuit && !levelTwoEastRoomSouth && !levelTwoEastRoomEast &&
@@ -316,8 +322,7 @@ public static class EpisodeTwoPlayerMovementRules
              destination.Value.X == 10 ? tile == 0x0b && flags == 0x2f && objectIndex != 0 :
                 tile == 0x0b && flags == 0x26 && objectIndex == 0);
         if (levelTwoLinkBlockedApproach && tile == 0x14 && flags == 0 && objectIndex == 0) return false;
-        bool keepStory = allowKeepStory && action == 8 && origin.X == 28 && origin.Y == 23 &&
-            destination.Value.X == 27 && destination.Value.Y == 22 && tile == 0x6c && flags == 7 && objectIndex == 31;
+        bool keepStory = allowKeepStory && IsKeepGate(data, destination.Value);
         bool connector = allowConnector && destination.Value.X == 20 && destination.Value.Y == 0 && tile == 0x8c && flags == 7 &&
             (objectIndex == 29 || data[0x4FCE] == 1 && objectIndex == 62);
         bool returnedConnector = repeatedDescentEntry || allowReturnedDescent && action == 1 && origin.X == 20 && origin.Y == 1 &&

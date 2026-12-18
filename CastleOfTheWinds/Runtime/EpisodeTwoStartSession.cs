@@ -3338,7 +3338,8 @@ public sealed class EpisodeTwoStartSession
             if (moved && keepStory)
             {
                 world.Player.Data[0x4e34 + keepPage] = 1;
-                BinaryPrimitives.WriteUInt16LittleEndian(world.Player.Data.AsSpan(0x023A), 4);
+                // The keep records the direction back to the previous square.
+                BinaryPrimitives.WriteUInt16LittleEndian(world.Player.Data.AsSpan(0x023A), (ushort)((action + 3) % 8 + 1));
                 if (closedGate) actorMessage = "The gate is closed";
                 else
                 {
@@ -10116,11 +10117,12 @@ public sealed class EpisodeTwoStartSession
 
     bool IsKeepStoryTarget(byte[] data, ushort action)
     {
-        if (action != 8 || data[0x4E23] != 28 || data[0x4E22] != 23) return false;
-        const int cell = 0x0CF2 + (22 * 64 + 27) * 3;
-        return data[cell] == 0x6c && data[cell + 1] == 7 && data[cell + 2] == 31 &&
-            world.MapObjects.TryGetValue(31, out byte[]? obj) && obj.AsSpan().SequenceEqual(new byte[] { 0, 0, 0, 0, 0, 0x60, 0, 0 }) &&
-            Word(data, 0x4A66 + 31 * 2) == world.ObjectHandles[31];
+        if (action is < 1 or > 8 ||
+            MovementRules.GetDestination(action, new(data[0x4e23], data[0x4e22])) is not { } target ||
+            !EpisodeTwoPlayerMovementRules.IsKeepGate(data, target)) return false;
+        byte index = data[0x0cf2 + (target.Y * 64 + target.X) * 3 + 2];
+        return world.MapObjects.TryGetValue(index, out byte[]? obj) && obj.AsSpan().SequenceEqual(new byte[] { 0, 0, 0, 0, 0, 0x60, 0, 0 }) &&
+            Word(data, 0x4A66 + index * 2) == world.ObjectHandles[index];
     }
 
     static ushort ShadePage(byte shadeEvent, ItemStore items) => shadeEvent == 0x54 ? (ushort)3 :

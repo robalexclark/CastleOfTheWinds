@@ -18,6 +18,17 @@ at tick 51. Northwest returned the closed gate message at tick 76.
 Southeast returned to the start at tick 101. This covers the early town
 state only. The first post-Surtur visit retains priority.
 
+The southern entrance at (27,23) also opens pages 2 and 3 when approached
+from the start with action 7. The keep records the opposite direction in
+the event cursor. Firefox 162 saved a fresh 60/60/60/50 character after
+closing page 3 at tick 26. The 5,319-byte save has SHA-256
+`3e91873937316d9ee63a081efdef0eac0e4f2743255ad5504f5dce965ef25789`.
+A fresh packaged process restored the visible state. CASTLE2 loaded the
+same bytes with the page 2 flag set. Both runs followed actions 3,7,1,5,3
+through (28,23), (27,23), (27,22), (27,23), (28,23) at ticks 51, 76,
+101, 126 and 151. Firefox showed the closed gate message on all three
+gate steps. This is a town save compatibility check.
+
 ## Episode II Phase Door display
 
 Firefox showed the new coordinates but left the destination tile unchanged
