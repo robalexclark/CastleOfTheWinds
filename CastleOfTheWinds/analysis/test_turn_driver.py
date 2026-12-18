@@ -9618,6 +9618,15 @@ class TurnDriverTest(unittest.TestCase):
         native,managed=self.compare(request,logical_heap_handles=True,allowed_data_differences={0x4142})
         self.assertEqual(native['state']['records'],managed['state']['records'])
 
+        # Last shielded withdrawal frame. Hrungnir is four tiles left of the client.
+        with gzip.open(ROOT/'analysis/fixtures/area20-shielded-withdrawal.json.gz','rt') as source:
+            state=dict(json.load(source)[-1],nextHandle=48670)
+        native,_=self.compare(dict(operation='spell-immediate',state=state,
+            input=dict(index=3,targetStage='resolve',target=[27,14],finishQueuedInput=True,
+                       localDateTime='1993-08-08T14:22:09Z')))
+        self.assertEqual(native['messages'],['Command Pending: Magic Spell...'])
+        self.assertEqual(struct.unpack_from('<H',bytes.fromhex(native['state']['data']),0x32a)[0],0x29)
+
     def test_simple_icon_projectile_wait_is_presentation_only(self):
         from unittest.mock import patch
         self.assertTrue(turn_driver.is_simple_icon_presentation_wait(0x1234,0x1f85,0x1234))

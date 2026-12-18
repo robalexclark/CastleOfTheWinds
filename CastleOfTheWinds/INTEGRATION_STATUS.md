@@ -4,6 +4,16 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode I spell targeting
+
+In the last shielded withdrawal frame on Level 20 the client starts at
+(31,10). Clicking (27,14) leaves Magic Arrow pending in CASTLE1.
+The session now uses the same signed client bounds as the original
+cursor routine. The spell entry cost stands, with no further mana,
+clock or RNG change. The native comparison covers the single prompt.
+The managed regression checks all four edges and a valid retry.
+This diagnostic does not establish a campaign win.
+
 ## Episode II keep rewards
 
 CASTLE2 1070:2921..2a48 selects one event per visit. With competing

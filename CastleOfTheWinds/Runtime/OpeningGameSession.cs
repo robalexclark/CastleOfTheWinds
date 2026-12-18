@@ -2970,6 +2970,9 @@ public sealed partial class OpeningGameSession
             if ((casting is null || casting is { Phase: "animation", SpellIndex: 3 or 7 or 13 or 15 or 16 or 28 or 29 } active && active.Id == castId) && completedTargetCast == castId && completedTargetPosition == target) return SnapshotCore("");
             if (casting is not { Phase: "target", SpellIndex: 2 or 3 or 6 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 31 or 33 or 34 or 35 } pending || pending.Id != castId)
                 throw new ArgumentException("No matching spell target is pending.");
+            ushort left = Word(0x3d84), top = Word(0x4be8);
+            if (CursorProjectionRules.FromClient((short)((x - left) * 32 + 16), (short)((y - top) * 32 + 16),
+                Word(0x412c), Word(0x412e), left, top) != target) return SnapshotCore("");
             if (pending.SpellIndex == 2) { casting = null; levels.CompleteLightTarget(target); }
             else if (pending.SpellIndex == 6) { casting = null; levels.CompleteClairvoyanceTarget(target); }
             else if (pending.SpellIndex is 23 or 24 or 31 or 33 or 34 or 35)

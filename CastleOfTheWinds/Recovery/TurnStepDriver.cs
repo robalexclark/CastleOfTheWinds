@@ -1468,7 +1468,7 @@ internal static class TurnStepDriver
                         snapshot = input.TryGetProperty("realTimeAnimation", out var realTime) && realTime.GetBoolean()
                             ? session.AdvanceCastAsync(casting.Id, casting.Sequence).GetAwaiter().GetResult()
                             : session.AdvanceCast(casting.Id, casting.Sequence);
-                    if (snapshot.Casting is not null && targetUnsupported is null)
+                    if (snapshot.Casting is { Phase: not "target" } && targetUnsupported is null)
                         throw new InvalidOperationException("Magic Arrow projectile animation did not complete.");
                 }
                 var spellRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
@@ -1563,6 +1563,9 @@ internal static class TurnStepDriver
                     initialTargetMessages = snapshot.Message.Split("\r\n",StringSplitOptions.RemoveEmptyEntries);
                     snapshot = stage == "cancel" ? session.CancelTarget(target.Id) :
                         session.TargetSpell(target.Id,input.GetProperty("target")[0].GetInt32(),input.GetProperty("target")[1].GetInt32());
+                    // An ignored click leaves the original prompt in the session transcript.
+                    if (snapshot.Casting?.Id == target.Id && snapshot.Casting.Phase == "target")
+                        initialTargetMessages = [];
                 }
                 for (int frame = 0; snapshot.Casting is { Phase: "animation" } casting && frame < 512; frame++)
                     snapshot = input.TryGetProperty("realTimeAnimation", out var realTime) && realTime.GetBoolean()
