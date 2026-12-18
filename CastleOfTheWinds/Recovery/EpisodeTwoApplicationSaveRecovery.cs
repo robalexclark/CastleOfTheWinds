@@ -135,6 +135,18 @@ internal static class EpisodeTwoApplicationSaveRecovery
         Dictionary<byte, byte[]> objects;
         Dictionary<byte, ushort> objectHandles;
         bool HasCache(int level) => savedLevelCaches.ContainsKey(Word(data, 0x3d9c + level * 36));
+        bool HasReturnedArchway()
+        {
+            byte[] payload = savedLevelCaches[Word(data, 0x3de4)];
+            ushort handle = 1;
+            var floor = LevelStorage.Decode(payload, _ => handle++, _ => { }, out int consumed);
+            const int arch = (23 * 64 + 12) * 3;
+            int index = floor.Map[arch + 2];
+            return consumed == payload.Length && index > 37 && index % 35 == 2 &&
+                floor.Map[arch] == 0x61 && floor.Map[arch + 64 * 3] == 0x61 &&
+                floor.Map[arch + 64 * 3 + 2] == index - 1 && floor.Objects.ContainsKey((byte)index) &&
+                floor.Objects.ContainsKey((byte)(index - 1));
+        }
         bool ValidDeepCaches()
         {
             int first = HasCache(4) ? 4 : HasCache(5) ? 5 : HasCache(7) ? 7 : HasCache(8) ? 8 : 12;
@@ -161,6 +173,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
             {
                 1 or 2 when HasCache(0) => savedLevelCaches.Count == 27 &&
                     Enumerable.Range(0, 28).All(level => level == activeLevel || HasCache(level)),
+                3 when HasCache(2) => savedLevelCaches.Count == 1 && HasReturnedArchway(),
                 >= 5 and <= 11 when HasCache(4) => ValidDeepCaches(),
                 >= 6 and <= 11 when HasCache(5) => ValidDeepCaches(),
                 >= 8 and <= 11 when HasCache(7) => ValidDeepCaches(),

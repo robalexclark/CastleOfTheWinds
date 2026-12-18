@@ -91,6 +91,26 @@ tick 4301, with the same chill message. This fresh route uses normal
 starting equipment. The managed tests separately carry both prepared
 keep rewards through the archway on descents two through seven.
 
+### Level 3 after repeated town visits
+
+The seventh descent leaves 253 active objects at the Level 2 stairs.
+The fresh route now caches that floor separately before generating Level 3.
+The returned-keep Firefox check continues through the shade and saves
+at (9,14), tick 5576. Run
+`analysis/check_episode_two_application_save.py --check-returned-stair OUTPUT/arch/castle2.sav`
+on that 7,379-byte download (SHA-256
+`70fe2469fe9d58f9124803ad854e05f060f42541040862f01b84a928cdc23f05`).
+The managed regression uses a compressed copy and the native probe clock
+of 2026-10-23 10:20:30. Both reach (29,32) at tick 5601 with RNG
+0xb9704b0e and identical map SHA-256. The regression also checks both
+values on cold load.
+
+With the live clock, Firefox reached (13,18) at tick 5601. A fresh
+process and CASTLE2 loaded the same coordinates and tick from the
+10,611-byte download (SHA-256
+`e261e7c35ef17203550318e0cb7bbcc9d065e1dad7eafede290dc7eb8aeed928`).
+The browser checks the generated position against its own download.
+
 ## Episode II early keep visits
 
 CASTLE2 action 8 from (28,23) with the page 2 flag set opens a message

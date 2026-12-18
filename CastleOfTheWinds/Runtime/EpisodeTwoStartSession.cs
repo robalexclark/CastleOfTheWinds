@@ -5173,9 +5173,12 @@ public sealed class EpisodeTwoStartSession
             stair.DestinationEntry == destinationEntry;
         bool importedSource = levelTwoLink && data[0x4fce] == 1 &&
             Word(data, 0x3d9c) != 0 && Word(data, 0x3dc0) != 0 && Word(data, 0x3d9c) != Word(data, 0x3dc0);
+        // A repeated town trip leaves 35 extra objects. Cache Level 2 before building Level 3.
+        bool repeatedTown = levelTwoLink && data[0x4fce] == 0 && EpisodeTwoPlayerMovementRules.HasFreshArchway(data) &&
+            data[0xcf2 + (23 * 64 + 12) * 3 + 2] > 37;
         bool freshStorySource = sourceLevel == 2 && stairTransition && data[0x4fce] == 0 &&
             (MatchesFreshShadeDescent(stagedWorld, items) ||
-             hasStock && levelTwoLink && data[0x4e37] == 1 && data[0x4e23] == 9 && data[0x4e22] == 14 &&
+             (hasStock || repeatedTown) && levelTwoLink && data[0x4e37] == 1 && data[0x4e23] == 9 && data[0x4e22] == 14 &&
              stagedWorld.ObjectHandles.Count == Enumerable.Range(1, byte.MaxValue).Count(i => Word(data, 0x4a66 + i * 2) != 0) &&
              items.Record(Word(data, 0x4fd2)) is { Length: 10 } roster && Word(roster, 0) == 3 &&
              Enumerable.Range(0, 3).All(i => items.Record(Word(roster, 4 + 2 * i)) is { Length: 38 } actor &&
@@ -5197,7 +5200,7 @@ public sealed class EpisodeTwoStartSession
         {
             // Native 1038:0c6c receives this exact source map and transforms it in place.
         }
-        else if (freshAscent || separateFloors || sourceLevel != 2 && data[0x4fce] == 1)
+        else if (repeatedTown || freshAscent || separateFloors || sourceLevel != 2 && data[0x4fce] == 1)
         {
             stagedCaches.Add(sourceCacheHandle, EpisodeTwoLevelCacheRecovery.Save(stagedWorld, sourceCacheHandle));
             afterSourceFloorSaved?.Invoke(items);

@@ -675,6 +675,7 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 snapshot.Level == 1 && snapshot.X == 12 && snapshot.Y == 1 && branch.World.MapObjects.Count == 35,
             "C2 level1 stair route digest or final player state changed.");
 
+        VerifyReturnedDescent(image, routeClock);
         RunLevelOneReturnFixture(image, levelOne, root.GetProperty("steps"));
 
         JsonElement entry = root.GetProperty("stairEntry");
@@ -735,6 +736,25 @@ public static class EpisodeTwoPlayerMovementSelfTest
             "C2 continuous level-one stair route and descent digest differs from native.");
         Console.WriteLine("PASS Episode Two level-one to level-two route: 77 native floor moves and the stair descent match the level-two map and all64 heap records.");
         return (branch, value => routeClock = value);
+    }
+
+    static void VerifyReturnedDescent(NeImage image, DateTime clock)
+    {
+        string path = Path.Combine(AppContext.BaseDirectory, "../../../analysis/fixtures/returned-stair2.sav.gz");
+        using var stream = new GZipStream(File.OpenRead(path), CompressionMode.Decompress);
+        using var save = new MemoryStream();
+        stream.CopyTo(save);
+        var session = new EpisodeTwoStartSession(image, EpisodeTwoApplicationSaveRecovery.CreateCold(image, save.ToArray()),
+            false, false, movementAllowed: true, readLocalClock: () => clock);
+        Require(session.Move(10).Moved && session.Snapshot() is { Level: 3, X: 29, Y: 32, Clock: 5601 },
+            "Seventh descent differs from CASTLE2 at the Level 3 stairs.");
+        _ = session.Scene();
+        var reload = EpisodeTwoApplicationSaveRecovery.CreateCold(image, session.EncodeApplicationSave());
+        foreach (var state in new[] { session.World, reload })
+            Require(ItemStore.Read32(state.Player.Data, 0x4fca) == 0xb9704b0e &&
+                Convert.ToHexStringLower(SHA256.HashData(state.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "969a5c3e997812e5392fe7d046939051442a27d5255150fdb4ef24a6bf41fef9",
+                "Repeated descent changed the Level 3 map or random state.");
     }
 
     static void RunLevelOneMovementFixture(NeImage image, EpisodeTwoStartSession session)

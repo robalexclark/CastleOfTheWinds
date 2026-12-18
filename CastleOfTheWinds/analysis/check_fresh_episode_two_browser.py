@@ -98,6 +98,26 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     assert state['level'] == 'Level 2' and state['position'] == 'Column 12, row 23', state
                     assert 'chill run down your spine' in browser.script("return document.querySelector('#message').textContent")
                     print('PASS Firefox sixth return, keep, seventh descent and Level 2 restart', state['clock'])
+                    for action in [1]*18 + [7]*9 + [3]*9 + [5]*10 + [7]*3 + [1]:
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled || !document.querySelector('#story').hidden"), 'Shade route')
+                        if browser.script("return !document.querySelector('#story').hidden"):
+                            browser.click('css selector', '#continue-story')
+                            wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Close story')
+                    state = visible_state(browser)
+                    assert state['clock'] == 'Clock 5576' and state['position'] == 'Column 9, row 14', state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), 'returned-stair'
+                if expected == 'returned-stair':
+                    browser.click('css selector', '[data-action="10"]')
+                    wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Level 3')
+                    state = visible_state(browser)
+                    assert state['level'] == 'Level 3' and state['clock'] == 'Clock 5601', state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), state
+                if isinstance(expected, dict) and expected.get('clock') == 'Clock 5601' and expected.get('level') == 'Level 3':
+                    assert visible_state(browser) == expected
+                    print('PASS Firefox repeated descent and Level 3 restart', expected['position'])
                     return
                 if expected == 'import-fall17':
                     state = visible_state(browser)
@@ -1319,7 +1339,9 @@ if __name__ == '__main__':
     if sys.argv[3:4] == ['--returned-keep']:
         saved = run(package, output / 'keep', returned_keep=True)
         entrance = run(package, output / 'restart', saved, returned_keep=True)
-        run(package, output / 'arch', entrance)
+        stair = run(package, output / 'arch', entrance)
+        landing = run(package, output / 'stair', stair)
+        run(package, output / 'landing', landing)
         sys.exit(0)
     if sys.argv[3:4] == ['--prepared-cold26']:
         landing = output / 'live26.sav'
