@@ -237,8 +237,9 @@ public static class EpisodeTwoPlayerMovementRules
             data[originCell + 1] == 0x22 && data[originCell + 2] == 0;
         bool levelTwoWestRoomSouthEast = levelTwo && origin.X == 4 && origin.Y == 14 && action == 4 && originTile == 0x0a &&
             data[originCell + 1] == 0x22 && data[originCell + 2] == 0;
-        bool splashRetreat = levelTwo && origin.X == 2 && origin.Y == 13 && action is 2 or 3 or 4 &&
-            originTile == 0x0a && data[originCell + 1] == 0x20 && data[originCell + 2] == 0;
+        bool splashRetreat = levelTwo && originTile == 0x0a && data[originCell + 2] == 0 &&
+            (origin.X, origin.Y, action, data[originCell + 1]) is (2, 13, 2 or 3 or 4, 0x20) or
+                (3, >= 12 and <= 14, >= 1 and <= 6 or 8, 0x22);
         bool levelTwoOgreRetreat = levelTwo && origin.X == 2 && origin.Y is >= 10 and <= 14 && originTile == 0x0a &&
             data[originCell + 1] == 0x22 && data[originCell + 2] == 0;
         bool levelTwoWandApproach = levelTwo && data[0x4FCE] == 0 && action == 3 && origin.Y == 21 &&
@@ -423,7 +424,7 @@ public static class EpisodeTwoPlayerMovementRules
         bool levelTwoOgreMissEastTile = levelTwoOgreMissEastMove && destination.Value.Y == 15 && objectIndex == 0 &&
             ((destination.Value.X is 3 or 4 && tile == 0x0a && flags == 0x22) ||
              (destination.Value.X == 5 && tile == 0x11 && flags == 2));
-        bool splashRetreatTile = splashRetreat && tile == 0x0a && flags == 0x20 && objectIndex == 0;
+        bool splashRetreatTile = splashRetreat && tile == 0x0a && flags == data[originCell + 1] && objectIndex == 0;
         bool levelTwoOgreApproachTile = levelTwoOgreNorthMove && destination.Value.X == 3 &&
             destination.Value.Y is >= 10 and <= 14 && tile == 0x0a && flags == 0x22 && objectIndex == 0;
         bool levelTwoOgreSideTile = (levelTwoOgreWestMove && destination.Value.X == 2 && destination.Value.Y == 10 ||

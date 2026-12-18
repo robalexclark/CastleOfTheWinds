@@ -3165,7 +3165,7 @@ public static class EpisodeTwoItemUseSelfTest
             if ((coldBall || fireball || ballLightning) && setup.TryGetProperty("player", out _))
             {
                 byte[] cases = File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(path)!, "../../analysis/fixtures/ogre-splash.json"));
-                Require(Convert.ToHexStringLower(SHA256.HashData(cases)) == "965b44a5498bbdb2610061c4b165422aa014d459ee941dc88596d8b35591c388",
+                Require(Convert.ToHexStringLower(SHA256.HashData(cases)) == "40ff8a92ea528fbe816d5a1850a8d170c402014ade96b6862aa2edc1c36f4544",
                     "C2 Ogre splash fixture changed.");
                 using var probes = JsonDocument.Parse(cases);
                 foreach (var probe in probes.RootElement.EnumerateArray().Where(p => p.GetProperty("index").GetInt32() == spellIndex))
@@ -3184,6 +3184,12 @@ public static class EpisodeTwoItemUseSelfTest
                     ushort move = probe.GetProperty("move").GetUInt16();
                     if (move != 0)
                     {
+                        ushort follow = probe.GetProperty("follow").GetUInt16();
+                        if (follow != 0)
+                        {
+                            Require(replay.Move(move).Moved, $"C2 {spellName} retreat {move} failed.");
+                            move = follow;
+                        }
                         var saved = EpisodeTwoApplicationSaveRecovery.CreateCold(image, replay.EncodeApplicationSave());
                         var step = replay.Move(move);
                         var resumed = new EpisodeTwoStartSession(image, saved).Move(move);

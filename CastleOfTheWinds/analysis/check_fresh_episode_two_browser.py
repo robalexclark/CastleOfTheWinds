@@ -77,6 +77,10 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     wait_for(lambda: visible_state(browser)['clock'] == 'Clock 1701', 'Retreat from Ogre')
                     state = visible_state(browser)
                     assert state['position'] == f'Column 3, row {10 + action}' and state['health'] == expected[1]['health'], state
+                    browser.click('css selector', '[data-action="3"]')
+                    wait_for(lambda: visible_state(browser)['clock'] == 'Clock 1726', 'Move while Ogre waits')
+                    state = visible_state(browser)
+                    assert state['position'] == f'Column 4, row {10 + action}' and state['health'] == expected[1]['health'], state
                     return
                 if isinstance(expected, tuple) and expected[0] == 'ogre':
                     _, spell, hp, cost, damage = expected

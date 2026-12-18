@@ -158,7 +158,9 @@ result = dict(sourceSha256=SOURCE_HASH, resultSha256=digest, traces=traces, limi
 splash = []
 for index, damage, resistance in ((13, 8, 1), (28, 10, 0), (29, 9, 2)):
     cases = [(hp, 0) for hp in (1, damage, damage + 9, damage + 10, 36)]
-    for hp, modifier, move in [(h, m, 0) for h, m in cases + [(36, 1), (36, -1)]] + [(36, 0, a) for a in (2, 3, 4)]:
+    probes = [(h, m, 0, 0) for h, m in cases + [(36, 1), (36, -1)]]
+    probes.extend((36, 0, a, b) for a in (2, 3, 4) for b in (0, 1, 2, 3, 4, 5, 6, 8))
+    for hp, modifier, move, follow in probes:
         reset()
         assert call(spell_segment, 0, [index]) == 0
         cpu.mem_write(base + 0x4E02, struct.pack("<4h", hp, 36, 21, 21))
@@ -169,12 +171,15 @@ for index, damage, resistance in ((13, 8, 1), (28, 10, 0), (29, 9, 2)):
         if move:
             n["status_calls"].clear()
             assert call(5, 0, [move]) == 0
+            if follow:
+                assert call(5, 0, [follow]) == int(follow in (2, 3, 4))
+            assert not n["status_calls"]
         after = snapshot()
         data = bytes.fromhex(after["dataSegment"])
         assert struct.unpack_from("<h", data, 0x4E02)[0] == hp - (damage >> 1 if modifier == 1 else damage << -modifier) - 9
         records = b"".join(struct.pack("<HH", a["handle"], a["length"]) + bytes.fromhex(a["hex"])
                            for a in after["allocations"])
-        splash.append(dict(index=index, move=move, hp=hp, resistance=resistance, modifier=modifier, messages=[text for _, text in n["status_calls"]],
+        splash.append(dict(index=index, move=move, follow=follow, hp=hp, resistance=resistance, modifier=modifier, messages=[text for _, text in n["status_calls"]],
                            data=hashlib.sha256(data[:0x5000]).hexdigest(), heap=hashlib.sha256(records).hexdigest()))
 Path(__file__).with_name("fixtures").joinpath("ogre-splash.json").write_text(json.dumps(splash, indent=2) + "\n")
 
