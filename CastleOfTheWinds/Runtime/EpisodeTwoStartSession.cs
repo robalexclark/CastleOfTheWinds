@@ -5609,7 +5609,8 @@ public sealed class EpisodeTwoStartSession
                      (Word(data, 0x96), actor[1]) is (20, 121) or (22, 22 or 134) or (23, 5 or 121) or (24, 5 or 21 or 121 or 135) or (25, 0) or (26, 5) &&
                      Word(actor, 10) == 14 && Word(actor, 24) == ushort.MaxValue)
                 ItemStore.Put32(actor, 14, now);
-            else if (Word(data, 0x96) == 27 && data[0x4fce] <= 1 && actor[1] is 131 or 21 or 111 or 121 && (actor[10] & 1) == 0)
+            else if (Word(data, 0x96) == 27 && data[0x4fce] <= 1 && actor[1] is 131 or 21 or 111 or 121 &&
+                     ((actor[10] & 1) == 0 || actor[1] == 131 && due >= now && data[0x4fce] == 0))
                 ItemStore.Put32(actor, 14, now);
             else if (Word(data, 0x96) is 19 or 21 or 23 or 24 or 27 && data[0x4fce] == 0 && actor[1] == 0 && (actor[10] & 1) == 0)
                 ItemStore.Put32(actor, 14, now);
@@ -7308,7 +7309,7 @@ public sealed class EpisodeTwoStartSession
               // Reaching a remembered target clears only its row. The old column remains valid.
               data[0x4fce] == 1 && (Word(data, 0x96), actor[1]) is (13, 25 or 83) or (14, 127) or (17, 118) or (22, 4 or 45 or 48 or 112 or 120) or (23, 57 or 120) or (27, 22) && actor[24] == 0xff && actor[25] < 64 ||
               data[0x4fce] == 1 && (Word(data, 0x96) == 7 || Word(data, 0x96) is 8 or 9 && actor[1] == 83 || Word(data, 0x96) == 10 && actor[1] is 96 or 100) && actor[24] == 0xff && actor[25] < Word(data, 0x0388) ||
-              Word(data, 0x96) == 27 && data[0x4fce] == 0 && (actor[1] is 21 or 39 or 46 or 110 or 111 or 112 or 121 ||
+              Word(data, 0x96) == 27 && data[0x4fce] == 0 && (actor[1] is 21 or 39 or 46 or 110 or 111 or 112 or 121 or 131 ||
                   EpisodeTwoGeneratedPlayerMeleeActions.SupportsMarbleStatue(27, actor)) && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 26 && data[0x4fce] == 0 && actor[1] is 5 or 39 or 48 or 118 or 121 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] is 0 or 44 or 76 or 110 or 119 && actor[24] == 0xff && actor[25] < 64 ||
@@ -7870,7 +7871,7 @@ public sealed class EpisodeTwoStartSession
                     destination = EpisodeTwoCreatureMovementRules.ChoosePursuitStep(origin, remembered,
                         point => CanEnter(point, 1),
                         // 1078:3893 tries vertical alternatives first on these remembered-target routes.
-                        verticalFirst: (Word(data, 0x96), actor[1]) is (4, 29 or 30) or (27, 118 or 131) or (9 or 10, 77) or (10, 105 or 129));
+                        verticalFirst: (Word(data, 0x96), actor[1]) is (4, 29 or 30) or (27, 21 or 111 or 118 or 131) or (9 or 10, 77) or (10, 105 or 129));
                     if (destination is null) actor[24] = 0xff;
                 }
                 else if (actor[21] == 0xff || handlerOriginRequestsRandomMove)

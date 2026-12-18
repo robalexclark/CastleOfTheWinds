@@ -25,6 +25,7 @@ RANK_THREE_DESCENTS = {
     'rank4-dart16': ([*'15666776766777777777555557888888888888887777776', 42, *'777775',
                       *[42] * 4, *'5' * 9, 10], 17, 76651, 34, 14, 170),
     'rank4-escape21': ([*'AAS3346555555555P5554444556765', *'3' * 16, *'444444PPP', 10], 22, 84626, 34, 7, 170),
+    'rank5-escape27': ('FFFFPPP111', 27, 99958, 39, 5, 367),
     'rank5-phase27': ('PFFFFF', 27, 99533, 39, 12, 367),
     'rank5-red27': (list('AAAA3333333433444333111') + ['k' * n for n in range(8, 4, -1)] +
                     [5] * 5 + ['k' * n for n in range(6, 0, -1)], 27, 99233, 32, 18, 367),
@@ -1063,6 +1064,8 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     state = visible_state(browser)
                     assert (state['level'], state['clock'], state['health'], state['mana'], state['progress']) == (
                         *landing, f'Character level {rank} · {xp} XP'), state
+                    if expected == 'rank5-escape27':
+                        assert state['position'] == 'Column 53, row 53', state
                     if expected == 'rank5-phase27':
                         assert state['position'] == 'Column 52, row 52', state
                     if expected == 'rank4-24':
@@ -1710,7 +1713,7 @@ if __name__ == '__main__':
         sys.exit(0)
     if len(sys.argv) > 3 and sys.argv[3] in {f'--prepared-{key}' for key in (*RANK_THREE_DESCENTS, 'bolt9', 'thief9', 'far9')}:
         route = sys.argv[3].removeprefix('--prepared-')
-        fixture = {'rank5-phase27': 'trained367', 'rank5-red27': 'south267', 'rank4-south27': 'return267', 'rank4-return27': 'trained267', 'rank4-wizard27': 'trained222', 'rank4-fire27': 'trained222', 'rank4-dart16': 'rank4-16', 'west10-rank4': 'rank4-10', 'east10-rank4': 'rank4-10', 'bolt9': 'ghost9', 'thief9': 'ghost9', 'far9': 'ghost9', 'recover27': 'blue27', 'acid27': 'giant27', 'passage9': 'wolf9', 'wolf9-win': 'wolf9', 'escape27': 'water27', 'stair27': 'water27', 'northeast27': 'blue27'}.get(route, route)
+        fixture = {'rank5-escape27': 'phase367', 'rank5-phase27': 'trained367', 'rank5-red27': 'south267', 'rank4-south27': 'return267', 'rank4-return27': 'trained267', 'rank4-wizard27': 'trained222', 'rank4-fire27': 'trained222', 'rank4-dart16': 'rank4-16', 'west10-rank4': 'rank4-10', 'east10-rank4': 'rank4-10', 'bolt9': 'ghost9', 'thief9': 'ghost9', 'far9': 'ghost9', 'recover27': 'blue27', 'acid27': 'giant27', 'passage9': 'wolf9', 'wolf9-win': 'wolf9', 'escape27': 'water27', 'stair27': 'water27', 'northeast27': 'blue27'}.get(route, route)
         landing = output / f'{fixture}.sav'
         landing.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{fixture}.sav.gz').read_bytes()))
         saved = run(package, output / route, (landing, route))

@@ -615,6 +615,12 @@ def check_rank_four_dragon():
     phase = check_native_floor(fifth, "--check-shade-trained367")["turns"]
     assert [(t["x"], t["y"]) for t in phase[-2:]] == [(51, 44), (52, 52)]
     replay_turns(fifth, phase)
+    pile = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-phase367.sav.gz').read_bytes())
+    escape = check_native_floor(pile, "--check-shade-phase367")["turns"]
+    assert escape[1]["messages"][0] == "Surtur hits you!" and escape[1]["health"] == 20
+    assert [(t["x"], t["y"]) for t in escape[:4]] == [(55, 42), (46, 40), (52, 48), (53, 56)]
+    assert tuple(escape[-1][k] for k in ("clock", "health", "mana")) == (99958, 39, 5)
+    replay_turns(pile, escape)
 
 
 def check_statue_seven():
