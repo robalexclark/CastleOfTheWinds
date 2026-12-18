@@ -1534,7 +1534,7 @@ public sealed class EpisodeTwoStartSession
     };
     sealed record PendingLevelUpAttack(EpisodeTwoExperienceProgress Progress,
         RecoveredEpisodeTwoStartWorld World, ItemStore Items, byte ObjectIndex, ushort ActorHandle,
-        string? DeathMessage, List<string> ProgressMessages, ushort BaseCost = 50);
+        string? DeathMessage, List<string> ProgressMessages, ushort BaseCost = 50, bool ColdBallSplash = false);
 
     static readonly (ushort Slot, string Label)[] GearSlots =
     [
@@ -4220,7 +4220,7 @@ public sealed class EpisodeTwoStartSession
             allowCapturedLevelTwentySeventhFrontier, allowCapturedLevelTwentyTenthFrontier,
             allowCapturedLevelTwentyEleventhFrontier, allowCapturedLevelTwentyArrivalAction9,
             preserveLevelTwentyArrivalSpecies24Target, allowCapturedLevelFourteenFrontier,
-            baseCost: 50,
+            baseCost: 50, coldBallSplash: false,
             allowCapturedLevelFiveArrivalCaveBearClock);
         ClearLevelSixFreshMovement();
         if (introduction != null && !(attack.Killed && introductionPage == 23))
@@ -4248,7 +4248,7 @@ public sealed class EpisodeTwoStartSession
             }
             EpisodeTwoMoveResult continued = FinishGeneratedFloorAttack(pending.World, pending.Items,
                 pending.ObjectIndex, pending.ActorHandle, true, pending.DeathMessage,
-                pending.ProgressMessages, resumeAfterChoice: true, baseCost: pending.BaseCost);
+                pending.ProgressMessages, resumeAfterChoice: true, baseCost: pending.BaseCost, coldBallSplash: pending.ColdBallSplash);
             pendingLevelUpAttack = null;
             return new(continued.State,
                 (continued.Message ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries));
@@ -4264,7 +4264,7 @@ public sealed class EpisodeTwoStartSession
         bool allowCapturedLevelTwentyTenthFrontier = false, bool allowCapturedLevelTwentyEleventhFrontier = false,
         bool allowCapturedLevelTwentyArrivalAction9 = false, bool preserveLevelTwentyArrivalSpecies24Target = false,
         bool allowCapturedLevelFourteenFrontier = false,
-        ushort baseCost = 50,
+        ushort baseCost = 50, bool coldBallSplash = false,
         bool allowCapturedLevelFiveArrivalCaveBearClock = false)
     {
         byte[] data = stagedWorld.Player.Data;
@@ -4311,6 +4311,19 @@ public sealed class EpisodeTwoStartSession
                 ItemStore.Put(nativeMapObject, 0, (ushort)0);
                 mapObjects[objectIndex] = nativeMapObject;
                 stagedWorld = stagedWorld with { MapObjects = mapObjects };
+            }
+        }
+        // The spell choice and creature death precede player splash, even at lethal health.
+        if (coldBallSplash)
+        {
+            if (deathMessage != null) initialMessages.Add(deathMessage);
+            deathMessage = null;
+            ApplyColdBallSplash(data, initialMessages);
+            if (data[0x4fce] == 4)
+            {
+                AdvanceCalendar(data, baseCost);
+                world = stagedWorld with { Player = stagedWorld.Player with { Items = items.Records.ToDictionary() } };
+                return new(false, ReadState(), string.Join("\n", initialMessages));
             }
         }
         var expiryMessages = new List<string>();
@@ -9100,6 +9113,22 @@ public sealed class EpisodeTwoStartSession
         }
     }
 
+    void ApplyColdBallSplash(byte[] data, List<string> feedback)
+    {
+        int resistance = SignedWord(image.Data(image.Segments[15]), 0x77);
+        int hp = SignedWord(data, 0x4e02);
+        ushort warning = 0;
+        int splashDamage = EpisodeTwoCreatureAttackActions.ApplyResistance(data, resistance, 8, ref warning);
+        ItemStore.Put(data, 0x4e02, unchecked((ushort)(hp - splashDamage)));
+        feedback.Add("You were hit by a Cold Ball!");
+        if (warning != 0) feedback.Add(OriginalTextRecovery.Read(image, warning));
+        if (SignedWord(data, 0x4e02) <= 0)
+        {
+            data[0x4fce] = 4;
+            "Killed by a spell\0"u8.CopyTo(data.AsSpan(0x4e94));
+        }
+    }
+
     public EpisodeTwoSpellCastResult CompleteMagicArrowTarget(int x, int y)
     {
         lock (gate)
@@ -9178,7 +9207,7 @@ public sealed class EpisodeTwoStartSession
                         bool direct = col == point.X && row == point.Y;
                         int amount = direct ? 16 : 8;
                         bool killed = SignedWord(victim, 2) <= amount;
-                        if (victim[1] != 20 || killed && (!direct || MovementRules.GetDistance(origin, point) < 2))
+                        if (victim[1] != 20 || killed && killedHandle != 0)
                             throw new NotSupportedException("Cold Ball creature damage is not recovered on this floor."); // recovery-guard: e2-projectile-target
                         if (direct) feedback.RemoveAt(0); // A direct hit replaces the terrain message.
                         feedback.Add("The Cold Ball hit the Gruesome Troll!");
@@ -9192,21 +9221,7 @@ public sealed class EpisodeTwoStartSession
                             killedHandle = handle;
                         }
                     }
-                if (MovementRules.GetDistance(origin, point) < 2)
-                {
-                    int resistance = SignedWord(image.Data(image.Segments[15]), 0x77);
-                    int hp = SignedWord(data, 0x4e02);
-                    ushort warning = 0;
-                    int splashDamage = EpisodeTwoCreatureAttackActions.ApplyResistance(data, resistance, 8, ref warning);
-                    ItemStore.Put(data, 0x4e02, unchecked((ushort)(hp - splashDamage)));
-                    feedback.Add("You were hit by a Cold Ball!");
-                    if (warning != 0) feedback.Add(OriginalTextRecovery.Read(image, warning));
-                    if (SignedWord(data, 0x4e02) <= 0)
-                    {
-                        data[0x4fce] = 4;
-                        "Killed by a spell\0"u8.CopyTo(data.AsSpan(0x4e94));
-                    }
-                }
+                bool splash = MovementRules.GetDistance(origin, point) < 2;
                 ItemStore.Put(data, 0x0098, 0);
                 ItemStore.Put(data, 0x0238, 0);
                 ItemStore.Put(data, 0x074e, ushort.MaxValue);
@@ -9222,15 +9237,16 @@ public sealed class EpisodeTwoStartSession
                     if (!progress.IsComplete)
                     {
                         world = stagedWorld with { Player = stagedWorld.Player with { Items = inventory.Records.ToDictionary() } };
-                        pendingLevelUpAttack = new(progress, world, inventory, killedIndex, killedHandle, death, feedback, 100);
+                        pendingLevelUpAttack = new(progress, world, inventory, killedIndex, killedHandle, death, feedback, 100, splash);
                         pendingMagicArrowTarget = false;
                         return new(ReadState(), feedback.ToArray());
                     }
                     var finished = FinishGeneratedFloorAttack(stagedWorld, inventory, killedIndex, killedHandle,
-                        true, death, feedback, resumeAfterChoice: false, baseCost: 100);
+                        true, death, feedback, resumeAfterChoice: false, baseCost: 100, coldBallSplash: splash);
                     pendingMagicArrowTarget = false;
                     return new(ReadState(), (finished.Message ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries));
                 }
+                if (splash) ApplyColdBallSplash(data, feedback);
                 if (data[0x4fce] == 4) AdvanceCalendar(data, 100);
                 else AdvanceDungeonAction(stagedWorld, inventory, 100, feedback);
                 world = stagedWorld with { Player = stagedWorld.Player with { Items = inventory.Records.ToDictionary() } };

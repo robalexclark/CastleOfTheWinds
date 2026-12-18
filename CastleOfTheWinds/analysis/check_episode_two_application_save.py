@@ -81,7 +81,9 @@ ELEMENTAL_THIRTEEN = {
     "--check-shade-magma13": SECRET_THIRTEEN + (8, 1, 1),
     "--check-shade-dormant13": SECRET_THIRTEEN + tuple(map(int, "64217715151111")),
 }
-TROLL_SCROLL = {"--check-shade-kill26": (21, 10), "--check-shade-direct26": (21, 10), "--check-shade-near26": (21, 11)}
+TROLL_KILLS = {"--check-shade-adjacent26": (21, 10), "--check-shade-kill26": (21, 10), "--check-shade-indirect26": (21, 11),
+               "--check-shade-mutual26": (21, 11)}
+TROLL_SCROLL = {**TROLL_KILLS, "--check-shade-direct26": (21, 10), "--check-shade-near26": (21, 11)}
 COLD_SCROLL = {**TROLL_SCROLL, "--check-shade-item26": (8, 17), "--check-shade-cold26": (10, 18), "--check-shade-splash26": (5, 21),
                "--check-shade-lethal26": (5, 21), "--check-shade-cancel26": None}
 TRAINED_NO_ORDER = ("--check-shade-trained17", "--check-shade-stairs17", "--check-shade-dragon17", "--check-shade-trained18", "--check-shade-trained21", "--check-shade-stairs21")
@@ -394,6 +396,9 @@ SHADE_SIX = {
     "--check-shade-live14": (14, 25, 36, 2, 17251, 6),
     **dict.fromkeys(COLD_SCROLL, (26, 21, 4, 11, 29126, 17)),
     **dict.fromkeys(TROLL_SCROLL, (26, 12, 21, 11, 29126, 17)),
+    "--check-shade-adjacent26": (26, 11, 21, 11, 29126, 17),
+    "--check-shade-indirect26": (26, 12, 21, 3, 29126, 17),
+    "--check-shade-mutual26": (26, 12, 21, 2, 29126, 17),
     "--check-shade-lethal26": (26, 21, 4, 8, 29126, 17),
     "--check-shade-summon26": (26, 17, 8, 11, 29076, 17),
     "--check-shade-staff26": (26, 17, 8, 11, 29076, 17),
@@ -2477,7 +2482,7 @@ run_code = '''        if C2_WRITER_PROBE:
                                                       allocationRetries=len(retries), completed=False)))
                                 raise SystemExit(0)
                             learning = FRESH_CASE == "--check-shade-dog5" and len(turns) == 13
-                            if FRESH_CASE == "--check-shade-kill26" and action == 41:
+                            if FRESH_CASE in TROLL_KILLS and action == 41:
                                 learning = True
                             # The doorway uses action 5 for south, including the killing blow.
                             # Keep its spell choice separate from the spell-casting action codes.
@@ -2514,7 +2519,7 @@ run_code = '''        if C2_WRITER_PROBE:
                                 clock=struct.unpack_from("<I", after, 0x3d0a)[0], health=struct.unpack_from("<h", after, 0x4e02)[0],
                                 messages=[text for _, text in namespace["status_calls"]], rng=after[0x4fca:0x4fce].hex(),
                                 map=hashlib.sha256(after[0xcf2:0x3cf2]).hexdigest()))
-                            if FRESH_CASE == "--check-shade-kill26" and action == 41:
+                            if FRESH_CASE in TROLL_KILLS and action == 41:
                                 turns[-1]["experience"] = struct.unpack_from("<I", after, 0x4e0c)[0]
                             elif FRESH_CASE in TROLL_SCROLL:
                                 def dereference(offset):
@@ -3443,7 +3448,7 @@ exec(compile(source, str(source_path), "exec"), {
     "TRAINED26": TRAINED26,
     "TRAINED_DEEP": TRAINED_DEEP,
     "TRAINED_NO_ORDER": TRAINED_NO_ORDER,
-    "COLD_SCROLL": COLD_SCROLL, "TROLL_SCROLL": TROLL_SCROLL,
+    "COLD_SCROLL": COLD_SCROLL, "TROLL_SCROLL": TROLL_SCROLL, "TROLL_KILLS": TROLL_KILLS,
     "SHADE_POTIONS": SHADE_POTIONS,
     "throne_route": throne_route,
     "giant_route": giant_route,

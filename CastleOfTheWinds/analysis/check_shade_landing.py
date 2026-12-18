@@ -1068,18 +1068,25 @@ def check_cold_scroll(saved):
     try:
         assert saved[148:150] == bytes([11, 0]) and saved[338:340] == bytes(2)
         for case, target, resistance in (
-            ('kill26', (21, 10), 0), ('direct26', (21, 10), 0), ('near26', (21, 11), 1), ('item26', (8, 17), 0),
+            ('indirect26', (21, 11), 0), ('indirect26', (21, 11), 1), ('mutual26', (21, 11), 0),
+            ('adjacent26', (21, 10), 0), ('kill26', (21, 10), 0),
+            ('direct26', (21, 10), 0), ('near26', (21, 11), 1), ('item26', (8, 17), 0),
             ('cold26', (10, 18), 0), ('cancel26', None, 0), ('lethal26', (5, 21), 0),
             *(('splash26', (5, 21), n) for n in (0, 1, 2, 4, -1)),
         ):
             # Diagnostic copies only. The cold counter is the second signed word at DS:4a1e.
             sample = bytearray(saved)
-            if case in ('direct26', 'near26', 'kill26'):
+            killed = case in ('adjacent26', 'kill26', 'indirect26', 'mutual26')
+            if killed or case in ('direct26', 'near26'):
                 sample[180:182] = bytes([12, 21])  # Stand two tiles south of the Gruesome Troll.
-            if case == 'kill26':
+            if killed:
                 troll = bytes.fromhex('0214210021002d3200000e000000c6710000020001ff0a15')
                 assert sample.count(troll) == 1
-                sample[sample.index(troll) + 2] = 16
+                sample[sample.index(troll) + 2] = 16 if target == (21, 10) else 8
+                if case == 'adjacent26':
+                    sample[180] = 11
+                elif case != 'kill26':
+                    sample[148] = 3 if case == 'indirect26' else 2
             if case == 'lethal26':
                 sample[148] = 8
             sample[338:340] = resistance.to_bytes(2, 'little', signed=True)
@@ -1094,7 +1101,7 @@ def check_cold_scroll(saved):
             assert use['state']['clock'] == pending['clock'] and not use['state']['bag']
             result = (request(base, game + '/spells/target', dict(x=target[0], y=target[1])) if target
                       else request(base, game + '/spells/cancel', {}))
-            if case == 'kill26':
+            if killed:
                 assert result['state']['levelUpChoices'] and not result['state']['targeting']
                 learned = request(base, game + '/spells/learn', {'index': done['learn']})
                 result['messages'] += learned['messages']
@@ -1106,7 +1113,10 @@ def check_cold_scroll(saved):
             assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == done['map']
             if done['health'] <= 0:
                 assert state['deathReason'] == done['deathReason'] == 'Killed by a spell'
-                assert done['rng'] == pending['rng']
+                if killed:
+                    assert done['rng'] == 'd2d920cb'
+                else:
+                    assert done['rng'] == pending['rng']
                 continue
             current = request(base, game + '/save', binary_response=True)
             offset = int.from_bytes(current[12:14], 'little') + 60

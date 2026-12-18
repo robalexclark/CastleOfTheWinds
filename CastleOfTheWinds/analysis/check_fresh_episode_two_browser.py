@@ -386,14 +386,15 @@ def run(package, folder, saved=None):
                         'The Abyss Wraith touches you!', 'You lose  Mana', 'You resist the attack!']
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
-                if expected in ('cold26', 'cancel26', 'lethal26', 'resist26', 'direct26', 'kill26'):
+                if expected in ('cold26', 'cancel26', 'lethal26', 'resist26', 'direct26', 'kill26', 'indirect26', 'mutual26'):
                     browser.click('css selector', '#bag .use-item')
                     wait_for(lambda: browser.script("return !document.querySelector('#cancel-target').disabled"), expected)
                     if expected == 'cancel26':
                         browser.click('css selector', '#cancel-target')
                         text, tick = 'Command Aborted.', 29126
                     else:
-                        col, row = {'cold26': (10, 18), 'direct26': (21, 10), 'kill26': (21, 10)}.get(expected, (5, 21))
+                        col, row = {'cold26': (10, 18), 'direct26': (21, 10), 'kill26': (21, 10),
+                                    'indirect26': (21, 11), 'mutual26': (21, 11)}.get(expected, (5, 21))
                         x, y = browser.script(f"""
                             const c=document.querySelector('#scene'), v=document.querySelector('#viewport');
                             v.scrollTop={row}*32-100; v.scrollLeft={col}*32-100;
@@ -411,11 +412,19 @@ def run(package, folder, saved=None):
                             print('PASS Firefox lethal Cold Ball')
                             return
                         text, tick = 'The Cold Ball expodes in midair!', 29226
-                        if expected == 'kill26':
+                        if expected in ('kill26', 'indirect26', 'mutual26'):
                             wait_for(lambda: browser.script("return !!document.querySelector('.level-up-choice:enabled')"), expected)
                             assert browser.script("return document.querySelector('#save-character').disabled")
                             browser.click('css selector', '[aria-label="Learn Heal Minor Wounds"]')
                             text = 'You learn the spell of Heal Minor Wounds\nThe Gruesome Troll is dead!'
+                            if expected != 'kill26':
+                                text += '\nYou were hit by a Cold Ball!'
+                            if expected == 'mutual26':
+                                wait_for(lambda: browser.script("return document.activeElement.id === 'new-character'"), expected)
+                                message = browser.script("return document.querySelector('#message').textContent")
+                                assert message == text + '\nKilled by a spell', message
+                                print('PASS Firefox lethal splash after learning')
+                                return
                         if expected == 'direct26':
                             text = 'The Cold Ball hit the Gruesome Troll!\nThe Gruesome Troll hits you!'
                         if expected == 'resist26':
@@ -1247,12 +1256,16 @@ if __name__ == '__main__':
         run(package, output / 'troll-restart', hit)
         troll = bytes.fromhex('0214210021002d3200000e000000c6710000020001ff0a15')
         assert sample.count(troll) == 1
-        sample[sample.index(troll) + 2] = 16
-        kill = output / 'kill26.sav'
-        kill.write_bytes(sample)
-        won = run(package, output / 'kill', (kill, 'kill26'))
-        assert won[1]['progress'] == 'Character level 2 · 20 XP' and 'Heal Minor Wounds' in won[1]['spells']
-        run(package, output / 'kill-restart', won)
+        troll_hp = sample.index(troll) + 2
+        for case, hp, target_hp in (('kill26', 11, 16), ('indirect26', 3, 8), ('mutual26', 2, 8)):
+            sample[148], sample[troll_hp] = hp, target_hp
+            kill = output / f'{case}.sav'
+            kill.write_bytes(sample)
+            result = run(package, output / case, (kill, case))
+            if case != 'mutual26':
+                assert result[1]['progress'] == 'Character level 2 · 20 XP' and 'Heal Minor Wounds' in result[1]['spells']
+                assert result[1]['health'] == ('Health 17/17' if case == 'kill26' else 'Health 1/17')
+                run(package, output / f'{case}-restart', result)
         sample = bytearray(scroll.read_bytes())
         sample[338] = 1
         resisted = output / 'resist26.sav'

@@ -3624,8 +3624,14 @@ hit at 5/11 HP. On a separate copy with the troll reduced to 16 HP,
 the kill awards 20 XP and pauses for a spell choice. After learning
 Heal Minor Wounds, Firefox saved and reloaded at Level 2 with 17/17 HP
 at tick 29226. The scroll costs 100 ticks including the level-up.
-Other species and lethal indirect hits remain guarded. These diagnostic
-copies do not count toward campaign completion.
+On a nearby kill, CASTLE2 resolves the spell choice and reports the
+troll death before applying player splash. With an 8 HP troll and
+3 HP player, the level gain supplies 6 HP before the blast takes 8.
+Packaged Firefox saved and reloaded at 1/17 HP. Starting at 2 HP instead
+ends with “Killed by a spell” after learning. The resisted and adjacent
+direct-hit cases also match CASTLE2. Other species and multiple kills
+remain guarded. These diagnostic copies do not count toward campaign
+completion.
 
 ### Level 26 Staff of Summon Undead
 
