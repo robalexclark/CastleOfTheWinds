@@ -25,6 +25,10 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         return unchecked((ushort)(unchecked((ushort)(basis * multiplier)) / 100));
     }
 
+    internal static string DeathMessage(NeImage image, ReadOnlySpan<byte> actor) =>
+        EpisodeTwoPlayerAttackTextRecovery.ReadGeneratedMelee(image, actor[1], actor,
+            actor[1] is 74 or 77 or 83 ? (ushort)0x72 : actor[1] == 21 ? (ushort)0x73 : (ushort)0x1d);
+
     internal static bool SupportsReturnedLevelFourMeleeCreature(ushort level, ReadOnlySpan<byte> data,
         ReadOnlySpan<byte> actor) => level == 4 && data.Length >= 0x6000 && data[0x4fce] == 0 &&
         Convert.ToHexStringLower(SHA256.HashData(data[..0x6000])) ==
@@ -632,8 +636,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
             message = EpisodeTwoPlayerAttackTextRecovery.ReadGeneratedMelee(image, (byte)species, actor, narrative.Message);
             if (killed)
             {
-                deathMessage = EpisodeTwoPlayerAttackTextRecovery.ReadGeneratedMelee(image, (byte)species, actor,
-                    species is 74 or 77 or 83 ? (ushort)0x72 : species == 21 ? (ushort)0x73 : (ushort)0x1d);
+                deathMessage = DeathMessage(image, actor);
                 message += "\n" + deathMessage;
             }
             random = narrative.RandomState;

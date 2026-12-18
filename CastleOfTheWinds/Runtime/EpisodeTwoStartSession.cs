@@ -5442,7 +5442,7 @@ public sealed class EpisodeTwoStartSession
                 Word(data, 0x96) is 17 or 19 or 21 or 23 or 24 or 25 or 26 && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64);
             if (frostGiantOrElemental && due >= now) continue;
             if (actor[1] == 1 && (allowCapturedLevelFourteenFrontier ||
-                    Word(data, 0x96) == 10 && data[0x4fce] is 0 or 1 && IsGeneratedSneakThief(actor) ||
+                    Word(data, 0x96) is 9 or 10 && data[0x4fce] is 0 or 1 && IsGeneratedSneakThief(actor) ||
                     data[0x4fce] == 0 && (Word(data, 0x96) == 6 ||
                         Word(data, 0x96) == 5 && (Word(actor, 10) == 0x010f || (actor[11] & 4) != 0 &&
                         data[0xcf2 + (actor[22] * 64 + actor[23]) * 3] == 0x12)) ||
@@ -5833,7 +5833,7 @@ public sealed class EpisodeTwoStartSession
         ItemStore items, byte[] actor, MapPosition actorTarget, uint now, List<string> messages, out bool active)
     {
         active = false;
-        if (Word(data, 0x0096) is not (3 or 4 or 5 or 6 or 10 or 11 or 12 or 14) || !IsGeneratedSneakThief(actor)) return false;
+        if (Word(data, 0x0096) is not (3 or 4 or 5 or 6 or 9 or 10 or 11 or 12 or 14) || !IsGeneratedSneakThief(actor)) return false;
 
         RandomStep Next(ushort bound)
         {
@@ -9259,20 +9259,24 @@ public sealed class EpisodeTwoStartSession
                 throw new NotSupportedException("C2 Transmogrify Monster target completion is recovered only for the captured level-two Huge Ogre.");
             if (sleepMonster && (x != 1 || y != 13 || origin != new MapPosition(3, 14) || targetObject == 0 || map[targetCell] != 0x0a))
                 throw new NotSupportedException("C2 Sleep Monster target completion is recovered only for the captured level-two Huge Ogre.");
-            if (scroll)
+            bool dungeonBolt = coldBolt && Word(data, 0x96) >= 3 && point != origin;
+            if (scroll || dungeonBolt)
             {
                 var inventory = new ItemStore(stagedWorld, image);
                 if (generatedFloorNextHandle is ushort next) inventory.RestoreNextHandle(next);
+                string projectile = scroll ? "Cold Ball" : "Cold Bolt";
                 List<string> feedback = [map[targetCell] switch
                 {
-                    0 => "The Cold Ball hit the wall!",
-                    16 => "The Cold Ball hits the door!",
-                    _ => "The Cold Ball expodes in midair!"
+                    0 => $"The {projectile} hit the wall!",
+                    16 => $"The {projectile} hits the door!",
+                    _ => $"The {projectile} expodes in midair!"
                 }];
                 byte killedIndex = 0;
                 ushort killedHandle = 0;
-                for (int row = Math.Max(0, point.Y - 1); row <= Math.Min(world.Height - 1, point.Y + 1); row++)
-                    for (int col = Math.Max(0, point.X - 1); col <= Math.Min(world.Width - 1, point.X + 1); col++)
+                ushort cost = Word(data, 0x023C);
+                int radius = scroll ? 1 : 0;
+                for (int row = Math.Max(0, point.Y - radius); row <= Math.Min(world.Height - 1, point.Y + radius); row++)
+                    for (int col = Math.Max(0, point.X - radius); col <= Math.Min(world.Width - 1, point.X + radius); col++)
                     {
                         byte index = map[(row * 64 + col) * 3 + 2];
                         if (index == 0) continue;
@@ -9281,11 +9285,24 @@ public sealed class EpisodeTwoStartSession
                         byte[] victim = inventory.Record(handle);
                         bool direct = col == point.X && row == point.Y;
                         int amount = direct ? 16 : 8;
+                        string name = "Gruesome Troll";
+                        if (dungeonBolt)
+                        {
+                            byte[] code = image.Data(image.Segments[15]);
+                            int offset = victim[1] * 0x12;
+                            ushort traits = Word(code, 0xc7 + offset);
+                            if (MovementRules.GetDistance(origin, point) > 5)
+                                throw new NotSupportedException("Long-range Cold Bolt accuracy is not recovered."); // recovery-guard: e2-projectile-target
+                            amount = CreatureDamageRules.IsImmune(2, traits, Word(code, 0xc9 + offset)) ? 0 :
+                                CreatureDamageRules.Modify(2, 8, traits, Word(code, 0xcb + offset)).Amount;
+                            name = OriginalTextRecovery.Read(image, (ushort)(Word(code, 0xc32 + victim[1] * 2) & 0x3fff));
+                        }
                         bool killed = SignedWord(victim, 2) <= amount;
-                        if (victim[1] != 20 || killed && killedHandle != 0)
+                        if (scroll && (victim[1] != 20 || killed && killedHandle != 0))
                             throw new NotSupportedException("Cold Ball creature damage is not recovered on this floor."); // recovery-guard: e2-projectile-target
                         if (direct) feedback.RemoveAt(0); // A direct hit replaces the terrain message.
-                        feedback.Add("The Cold Ball hit the Gruesome Troll!");
+                        feedback.Add($"The {projectile} hit the {name}!");
+                        if (amount == 0) feedback.Add($"The {name} is immune to the attack!");
                         bool alerted = (victim[10] & 0x80) != 0;
                         MagicArrowRules.ReactToHit(victim, origin);
                         if (!alerted) AlertGeneratedActors(data, inventory, victim);
@@ -9296,34 +9313,35 @@ public sealed class EpisodeTwoStartSession
                             killedHandle = handle;
                         }
                     }
-                bool splash = MovementRules.GetDistance(origin, point) < 2;
+                bool splash = scroll && MovementRules.GetDistance(origin, point) < 2;
                 ItemStore.Put(data, 0x0098, 0);
                 ItemStore.Put(data, 0x0238, 0);
                 ItemStore.Put(data, 0x074e, ushort.MaxValue);
                 if (killedHandle != 0)
                 {
-                    ushort award = EpisodeTwoGeneratedPlayerMeleeActions.KillAward(image.Data(image.Segments[15]), data, inventory.Record(killedHandle)[1] * 0x12);
+                    byte[] defeated = inventory.Record(killedHandle);
+                    string death = EpisodeTwoGeneratedPlayerMeleeActions.DeathMessage(image, defeated);
+                    ushort award = EpisodeTwoGeneratedPlayerMeleeActions.KillAward(image.Data(image.Segments[15]), data, defeated[1] * 0x12);
                     var progress = new EpisodeTwoExperienceProgress(data, award, request =>
                     {
                         if (request.Kind is ExperienceCall.LevelMessage or ExperienceCall.LearnMessage)
                             feedback.Add(ProgressionTextRecovery.Read(image, request));
                     });
-                    const string death = "The Gruesome Troll is dead!";
                     if (!progress.IsComplete)
                     {
                         world = stagedWorld with { Player = stagedWorld.Player with { Items = inventory.Records.ToDictionary() } };
-                        pendingLevelUpAttack = new(progress, world, inventory, killedIndex, killedHandle, death, feedback, 100, splash);
+                        pendingLevelUpAttack = new(progress, world, inventory, killedIndex, killedHandle, death, feedback, cost, splash);
                         pendingMagicArrowTarget = false;
                         return new(ReadState(), feedback.ToArray());
                     }
                     var finished = FinishGeneratedFloorAttack(stagedWorld, inventory, killedIndex, killedHandle,
-                        true, death, feedback, resumeAfterChoice: false, baseCost: 100, coldBallSplash: splash);
+                        true, death, feedback, resumeAfterChoice: false, baseCost: cost, coldBallSplash: splash);
                     pendingMagicArrowTarget = false;
                     return new(ReadState(), (finished.Message ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries));
                 }
                 if (splash) ApplyColdBallSplash(data, feedback);
-                if (data[0x4fce] == 4) AdvanceCalendar(data, 100);
-                else AdvanceDungeonAction(stagedWorld, inventory, 100, feedback);
+                if (data[0x4fce] == 4) AdvanceCalendar(data, cost);
+                else AdvanceDungeonAction(stagedWorld, inventory, cost, feedback);
                 world = stagedWorld with { Player = stagedWorld.Player with { Items = inventory.Records.ToDictionary() } };
                 if (generatedFloorNextHandle is not null) generatedFloorNextHandle = inventory.NextHandle;
                 pendingMagicArrowTarget = false;
@@ -9612,7 +9630,7 @@ public sealed class EpisodeTwoStartSession
                 throw new NotSupportedException("This C2 Detect Objects mana cost is not recovered.");
             if (index is 2 or 3 && manaCost != 1)
                 throw new NotSupportedException("This C2 Light and Magic Arrow mana cost is not recovered.");
-            if (index == 7 && manaCost != 3)
+            if (index == 7 && manaCost is not (2 or 3))
                 throw new NotSupportedException("This C2 Cold Bolt mana cost is not recovered.");
             if (index == 13 && manaCost != 6)
                 throw new NotSupportedException("This C2 Cold Ball mana cost is not recovered.");
@@ -9704,7 +9722,8 @@ public sealed class EpisodeTwoStartSession
                 BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x0238), 0x29);
                 BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x023C), checked((uint)castingTime));
                 BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x074E), (ushort)index);
-                data[0x4FCE] = 1;
+                // Keep the dungeon scheduler mode while the player chooses a Cold Bolt target.
+                if (index != 7 || Word(data, 0x96) < 3) data[0x4FCE] = 1;
                 pendingLightTarget = index == 2;
                 pendingMagicArrowTarget = index is 3 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 31 or 33 or 34 or 35;
                 HashSet<ushort> pendingObjects = stagedWorld.ObjectHandles.Values.ToHashSet();
@@ -9993,7 +10012,8 @@ public sealed class EpisodeTwoStartSession
                     index == 12 && data[0x55C + index * 12] == 4 && Word(data, 0x55E + index * 12) == 50 ||
                     index == 9 && data[0x55C + index * 12] == 3 && Word(data, 0x55E + index * 12) == 300 ||
                     index == 1 && data[0x55C + index * 12] == 1 && Word(data, 0x55E + index * 12) == 300 ||
-                    (index is 3 or 7 or 15 or 16) && data[0x55C + index * 12] == (index == 3 ? 1 : index == 7 ? 3 : 4) && Word(data, 0x55E + index * 12) == 50 ||
+                    index == 7 && data[0x55C + index * 12] is 2 or 3 && Word(data, 0x55E + index * 12) == 50 ||
+                    (index is 3 or 15 or 16) && data[0x55C + index * 12] == (index == 3 ? 1 : 4) && Word(data, 0x55E + index * 12) == 50 ||
                     index == 13 && data[0x55C + index * 12] == 6 && Word(data, 0x55E + index * 12) == 50 ||
                     index == 28 && data[0x55C + index * 12] == 7 && Word(data, 0x55E + index * 12) == 50 ||
                     index == 29 && data[0x55C + index * 12] == 6 && Word(data, 0x55E + index * 12) == 50 ||

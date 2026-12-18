@@ -99,8 +99,11 @@ STATUE_SEVEN = {
     "--check-shade-statue7-death": (6, 5, 5, 5, 42, 42, 7, 7) + (8,) * 5,
     "--check-shade-statue7-shield": (6, 5, 5, 5, 42, 42, 5, 7, 7) + (8,) * 4,
 }
+GHOST_NINE = ((42, 42) + (21,) * 5 + (5,) + (1,) * 5 + (0, 0, 1, 1, 0, 1, 5, 5, 5, 6, 5, 7, 42, 7, 7, 7) +
+              (5,) * 3 + (6,) * 12 + (5,))
 WOLF_NINE = {
-    "--check-shade-wolf9-win": (42, 42) + (21,) * 5 + (5,) + (1,) * 5 + (0, 0, 1, 1, 0, 1, 5, 5, 5, 6, 5, 7, 42, 7, 7, 7) + (5,) * 3 + (6,) * 12 + (5,),
+    "--check-shade-wolf9-win": GHOST_NINE + (7, (26, 53), 7, (25, 54)) + tuple(map(int, "222133331211111112")) + (7, (36, 41)) * 2,
+    "--check-shade-thief9": GHOST_NINE + tuple(map(int, "55755667777")) + (7, (15, 61), 7, (17, 60)) + (7, (18, 60)) * 3,
     "--check-shade-wolf9": (1,) * 7 + (2, 1, 1),
     "--check-shade-passage9": (6, 5, 7, 42, 7, 7, 7, 6, 6, 6, 5),
 }
@@ -2449,10 +2452,15 @@ run_code = '''        if C2_WRITER_PROBE:
                             namespace["status_calls"].clear()
                             # Dispatch the full stairs route so CASTLE2 consumes the sleep trap wait.
                             entry = (10, 0x1538) if summon_staff or create_scroll or FRESH_CASE in SHADE_POTIONS else (4, 0x4a4) if action == 42 or FRESH_CASE in (*BLUE_TWENTY_SEVEN, "--check-shade-acid27", "--check-shade-giant27", "--check-shade-stair27", "--check-shade-escape27", "--check-shade-water27-heal", "--check-shade-water27", "--check-shade-passage26", "--check-shade-corridor25", "--check-shade-stairs17", "--check-shade-trained26-up") else (5, 0)
-                            if cold_scroll:
+                            bolt = isinstance(action, tuple)
+                            if bolt:
+                                x, y = action
+                                action = 41
+                            if cold_scroll or bolt:
                                 entry = (10, 0x1538) if action == 15 else (4, 0x4a4)
                                 if action == 41:
-                                    x, y = COLD_SCROLL[FRESH_CASE]
+                                    if cold_scroll:
+                                        x, y = COLD_SCROLL[FRESH_CASE]
                                     cpu.mem_write(data_base + 0x4232, struct.pack("<2H", 2048, 2048))
                                     namespace["hook"].__globals__["cursor_position"][:] = [32*x + 16, 32*y + 16]
                             heal = action == 0 and FRESH_CASE in ("--check-shade-acid27", "--check-shade-giant27", "--check-shade-stair27", "--check-shade-escape27", "--check-shade-water27-heal", "--check-shade-approach23", "--check-shade-dragon24", "--check-shade-passage24", "--check-shade-fiend27", "--check-shade-throne27", "--check-shade-stairs25-heal", "--check-shade-heal24", "--check-shade-late24", "--check-shade-trained26-heal")
@@ -2468,8 +2476,8 @@ run_code = '''        if C2_WRITER_PROBE:
                                 casting = action in (0, 21)
                             elif FRESH_CASE in GIANT_TWELVE or FRESH_CASE in CREEPER_NINETEEN:
                                 casting = action == 0
-                            elif FRESH_CASE == "--check-shade-wolf9-win":
-                                casting = action in (0, 21) or action == 5 and len(turns) in (7, 29, 30, 31)
+                            elif FRESH_CASE in ("--check-shade-wolf9-win", "--check-shade-thief9"):
+                                casting = action in (0, 21) or action == 5 and len(turns) in (7, 29, 30, 31) or (action == 7 and isinstance(actions[len(turns)+1], tuple))
                             elif FRESH_CASE in STATUE_SEVEN:
                                 casting = action == 0 or action == 5 and len(turns) == 6
                             if FRESH_CASE in ("--check-shade-stair27", "--check-shade-escape27"):
@@ -2516,7 +2524,7 @@ run_code = '''        if C2_WRITER_PROBE:
                             if FRESH_CASE == "--check-shade-door4":
                                 learning = len(turns) == 23
                                 choice_index = 5
-                            if FRESH_CASE == "--check-shade-wolf9-win":
+                            if FRESH_CASE in ("--check-shade-wolf9-win", "--check-shade-thief9"):
                                 learning = len(turns) == 40
                                 choice_index = 7
                             if learning:
@@ -2548,6 +2556,8 @@ run_code = '''        if C2_WRITER_PROBE:
                                 clock=struct.unpack_from("<I", after, 0x3d0a)[0], health=struct.unpack_from("<h", after, 0x4e02)[0],
                                 messages=[text for _, text in namespace["status_calls"]], rng=after[0x4fca:0x4fce].hex(),
                                 map=hashlib.sha256(after[0xcf2:0x3cf2]).hexdigest()))
+                            if bolt and action == 41:
+                                turns[-1]["target"] = dict(x=x, y=y)
                             if FRESH_CASE in TROLL_KILLS and action == 41:
                                 turns[-1]["experience"] = struct.unpack_from("<I", after, 0x4e0c)[0]
                             elif FRESH_CASE in TROLL_SCROLL:
@@ -2567,7 +2577,7 @@ run_code = '''        if C2_WRITER_PROBE:
                                 turns[-1]["storyPage"] = 23
                             if learning:
                                 turns[-1]["learn"] = choice_index
-                                if FRESH_CASE == "--check-shade-wolf9-win":
+                                if FRESH_CASE in ("--check-shade-wolf9-win", "--check-shade-thief9"):
                                     assert after[0x55c + 7 * 12] == 2
                                 if FRESH_CASE == "--check-shade-door4":
                                     assert struct.unpack_from("<HI", after, 0x4e0a) == (3, 50)

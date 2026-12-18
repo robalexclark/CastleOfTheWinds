@@ -4473,6 +4473,20 @@ and the stairs, including the map, random state and attributes across
 137 XP, 32/34 HP and 14/14 mana. The managed restart descends to Level
 10 at tick 47951. This is a checkpoint route.
 
-CASTLE2 assigns Cold Bolt a cost of two mana on promotion. Firefox
-displays the correct cost but casting still requires three in the
-current implementation. Dungeon targeting also needs further recovery.
+### Episode II earned Cold Bolt on Level 9
+
+CASTLE2 assigns Cold Bolt a cost of two mana on promotion. The packaged
+Firefox checks below start from shade-ghost9 and use keyboard targeting.
+Both runs save and reload in a fresh process. The native replay begins
+before promotion and compares the same commands across the save boundary.
+
+* `--prepared-bolt9` hits open space, a wall and an immune Spectre twice.
+  The Spectre retaliates, leaving 15/34 HP and 6/14 mana at tick 48576.
+* `--prepared-thief9` follows the southern passage and fires five times
+  at the approaching Smirking Sneak Thief. Two purse tugs precede the
+  kill. The download at (19,60) has 152 XP, 32/34 HP and 4/14 mana at
+  tick 48451, SHA-256
+  `d99f293d979e20daa237a647ae2054b3fd013069f5c5c7b64e8950dcffe384f2`.
+
+Creature accuracy beyond five tiles remains open. These are saved
+campaign segments.

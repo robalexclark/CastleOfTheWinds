@@ -408,10 +408,20 @@ def check_wolf_nine():
     win = check_native_floor(saved, "--check-shade-wolf9-win")["turns"]
     assert win[18]["messages"][-1] == "The White Wolf is dead!"
     assert win[40]["messages"][-2:] == ["You learn the spell of Cold Bolt", "The Eerie Ghost is destroyed!"]
-    assert tuple(win[-1][k] for k in ("x", "y", "health", "mana", "experience", "clock")) == (26, 54, 32, 14, 137, 47926)
-    replay_turns(saved, win)
+    assert tuple(win[44][k] for k in ("x", "y", "health", "mana", "experience", "clock")) == (26, 54, 32, 14, 137, 47926)
+    assert win[46]["messages"] == ["The Cold Bolt expodes in midair!"]
+    assert win[48]["messages"] == ["The Cold Bolt hit the wall!"]
+    assert win[-1]["messages"] == ["The Cold Bolt hit the Spectre!", "The Spectre is immune to the attack!", "The Spectre hits you!"]
+    assert (win[-1]["health"], win[-1]["mana"], win[-1]["clock"]) == (15, 6, 48576)
+    replay_turns(saved, win[:45])
     download = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-ghost9.sav.gz').read_bytes())
     assert hashlib.sha256(download).hexdigest() == '5e8b810c7e21e89e73f97ebd71b82f548901f14335a22c5defe119c991f6e4a4'
+    replay_turns(download, win[45:])
+    thief = check_native_floor(saved, "--check-shade-thief9")["turns"]
+    assert thief[:45] == win[:45]
+    assert thief[-1]["messages"][-1] == "The Smirking Sneak Thief is dead!"
+    assert (thief[-1]["experience"], thief[-1]["mana"], thief[-1]["clock"]) == (152, 4, 48451)
+    replay_turns(download, thief[45:])
     process, base = start_server()
     try:
         game, state = load_floor(base, download)
@@ -1964,7 +1974,10 @@ def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, scene_check
         game = '/api/2/games/' + loaded['id']
         for turn in turns:
             request(base, game + '/scene')
-            if 'spell' in turn:
+            if 'target' in turn:
+                result = request(base, game + '/spells/target', turn['target'])
+                result['message'] = '\n'.join(result['messages'])
+            elif 'spell' in turn:
                 result = request(base, game + '/spells/cast', {'index': turn['spell']})
                 result['message'] = '\n'.join(result['messages'])
             else:
@@ -1992,6 +2005,9 @@ def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, scene_check
                 assert state["maximumHealth"] == turn["maximumHealth"]
             assert (result['message'] or '').splitlines() == turn['messages']
             assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == turn['map']
+            if state['targeting']:
+                assert turn.get('spell') == 7 and state['targeting'] == 'cold-bolt'
+                continue
             if check_marker and 10776 <= state["clock"] <= 10826:
                 index = base64.b64decode(state["map"])[3 * (44 * 64 + 30) + 2]
                 marker = next(o for o in state["objects"] if o["index"] == index)

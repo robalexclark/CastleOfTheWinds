@@ -74,6 +74,43 @@ def run(package, folder, saved=None, *, returned_keep=False):
                 wait_for(lambda: browser.script("return !document.querySelector('#viewport').hidden"), 'Render saved floor')
                 message = browser.script("return document.querySelector('#message').textContent")
                 assert message == f'Loaded {path.name}.', message
+                def keys(sequence):
+                    browser.command('WebDriver:PerformActions', {'actions': [{'type': 'key', 'id': 'keyboard',
+                        'actions': [{'type': event, 'value': key} for key in sequence for event in ('keyDown', 'keyUp')]}]})
+                if expected in ('bolt9', 'thief9'):
+                    def shoot(key, tick, mana, text):
+                        browser.click('css selector', '[aria-label="Cast Cold Bolt"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#target-cursor').hidden"), 'Cold Bolt')
+                        assert visible_state(browser)['mana'] == f'Mana {mana}/14'
+                        assert browser.script("return document.querySelector('#save-character').disabled")
+                        keys(key + '\ue007')
+                        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}' and
+                                 browser.script("return !document.querySelector('#save-character').disabled"), text)
+                        assert browser.script("return document.querySelector('#message').textContent") == text
+                    def approach(route, clock):
+                        for step, action in enumerate(route, 1):
+                            browser.click('css selector', f'[data-action="{action}"]')
+                            wait_for(lambda: visible_state(browser)['clock'] == f'Clock {clock + step * 25}', expected)
+                    if expected == 'thief9':
+                        approach('55755667777', 47926)
+                        hit = 'The Cold Bolt hit the Smirking Sneak Thief!'
+                        shoot('\ue012' * 4 + '\ue015', 48251, 12, hit)
+                        shoot('\ue012' * 2, 48301, 10, hit + '\nThe Smirking Sneak Thief hits you!')
+                        for tick, mana in ((48351, 8), (48401, 6)):
+                            shoot('\ue012', tick, mana, hit + '\nYou feel a tug on your purse')
+                        shoot('\ue012', 48451, 4, hit + '\nThe Smirking Sneak Thief is dead!')
+                        assert visible_state(browser)['progress'] == 'Character level 4 · 152 XP'
+                    else:
+                        shoot('\ue013', 47976, 12, 'The Cold Bolt expodes in midair!')
+                        shoot('\ue012', 48026, 10, 'The Cold Bolt hit the wall!')
+                        approach('222133331211111112', 48026)
+                        immune = 'The Cold Bolt hit the Spectre!\nThe Spectre is immune to the attack!\nThe Spectre hits you!'
+                        shoot('\ue014\ue015', 48526, 8, immune)
+                        shoot('\ue014\ue015', 48576, 6, immune)
+                        assert visible_state(browser)['health'] == 'Health 15/34'
+                    state = visible_state(browser)
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), state
                 if isinstance(expected, tuple) and expected[0] == 'ogre-pile':
                     assert visible_state(browser) == expected[1]
                     return
@@ -568,9 +605,6 @@ def run(package, folder, saved=None, *, returned_keep=False):
                                 'actions': [{'type': 'keyDown', 'value': '\ue00c'}, {'type': 'keyUp', 'value': '\ue00c'}]}]})
                         text, tick = 'Command Aborted.', 29126
                     elif expected == 'keyboard26':
-                        def keys(sequence):
-                            browser.command('WebDriver:PerformActions', {'actions': [{'type': 'key', 'id': 'keyboard',
-                                'actions': [{'type': event, 'value': key} for key in sequence for event in ('keyDown', 'keyUp')]}]})
                         assert browser.script("return document.querySelector('#target-cursor:not([hidden])').textContent") == 'Column 4, row 21'
                         # Start at (4,21), stop at the left edge, then move northeast and south.
                         keys('\ue012' * 5 + '\ue00e' + '\ue015' + '\ue014' * 4)
@@ -1595,9 +1629,9 @@ if __name__ == '__main__':
         saved = run(package, output / 'vampire23', (landing, 'vampire23'))
         run(package, output / 'restart', (saved, 'vampire23-restart'))
         sys.exit(0)
-    if len(sys.argv) > 3 and sys.argv[3] in {f'--prepared-{key}' for key in RANK_THREE_DESCENTS}:
+    if len(sys.argv) > 3 and sys.argv[3] in {f'--prepared-{key}' for key in (*RANK_THREE_DESCENTS, 'bolt9', 'thief9')}:
         route = sys.argv[3].removeprefix('--prepared-')
-        fixture = {'recover27': 'blue27', 'acid27': 'giant27', 'passage9': 'wolf9', 'wolf9-win': 'wolf9', 'escape27': 'water27', 'stair27': 'water27', 'northeast27': 'blue27'}.get(route, route)
+        fixture = {'bolt9': 'ghost9', 'thief9': 'ghost9', 'recover27': 'blue27', 'acid27': 'giant27', 'passage9': 'wolf9', 'wolf9-win': 'wolf9', 'escape27': 'water27', 'stair27': 'water27', 'northeast27': 'blue27'}.get(route, route)
         landing = output / f'{fixture}.sav'
         landing.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{fixture}.sav.gz').read_bytes()))
         saved = run(package, output / route, (landing, route))
