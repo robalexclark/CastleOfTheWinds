@@ -25,6 +25,8 @@ RANK_THREE_DESCENTS = {
     'rank4-dart16': ([*'15666776766777777777555557888888888888887777776', 42, *'777775',
                       *[42] * 4, *'5' * 9, 10], 17, 76651, 34, 14, 170),
     'rank4-escape21': ([*'AAS3346555555555P5554444556765', *'3' * 16, *'444444PPP', 10], 22, 84626, 34, 7, 170),
+    'rank5-red27': (list('AAAA3333333433444333111') + ['k' * n for n in range(8, 4, -1)] +
+                    [5] * 5 + ['k' * n for n in range(6, 0, -1)], 27, 99233, 32, 18, 367),
     'rank4-south27': ([42, 'S', 'S'] + [5] * 7 + [3, 3, 4, 5, 42, 42, 3, 3, 4] +
                       [3] * 27 + [5] * 11, 27, 97933, 29, 12, 267),
     'rank4-return27': ([*'111112', 42, *'33333PAAAAAA777776555555577777777777777777777777777778887777777766665566666655555555555'], 27, 94321, 34, 14, 267),
@@ -1031,6 +1033,8 @@ def run(package, folder, saved=None, *, returned_keep=False):
                 if isinstance(expected, str) and expected in RANK_THREE_DESCENTS:
                     actions, level, clock, health, mana, xp = RANK_THREE_DESCENTS[expected]
                     rank, max_hp, max_mana = (4, 34, 14) if expected.startswith('rank4-') or expected in ('wolf9-win', 'trained170', 'west10-rank4', 'east10-rank4') else (3, 25, 12)
+                    if expected == 'rank5-red27':
+                        rank, max_hp, max_mana = 5, 39, 18
                     landing = (f'Level {level}', f'Clock {clock}', f'Health {health}/{max_hp}', f'Mana {mana}/{max_mana}')
                     for step, action in enumerate(actions, 1):
                         before = visible_state(browser)['clock']
@@ -1042,6 +1046,9 @@ def run(package, folder, saved=None, *, returned_keep=False):
                             spell = {'A': 'Resist Acid', 'P': 'Heal Minor Wounds', 'S': 'Shield'}.get(action)
                             browser.click('css selector', f'[aria-label="Cast {spell}"]' if spell
                                           else f'[data-action="{action}"]')
+                        if expected == 'rank5-red27' and step == len(actions):
+                            wait_for(lambda: browser.script("return !!document.querySelector('.level-up-choice:enabled')"), 'Level 5')
+                            browser.click('css selector', '[aria-label="Learn Phase Door"]')
                         if expected == 'wolf9-win' and step == 41:
                             wait_for(lambda: browser.script("return !!document.querySelector('.level-up-choice:enabled')"), 'Level 4')
                             browser.click('css selector', '[aria-label="Learn Cold Bolt"]')
@@ -1700,7 +1707,7 @@ if __name__ == '__main__':
         sys.exit(0)
     if len(sys.argv) > 3 and sys.argv[3] in {f'--prepared-{key}' for key in (*RANK_THREE_DESCENTS, 'bolt9', 'thief9', 'far9')}:
         route = sys.argv[3].removeprefix('--prepared-')
-        fixture = {'rank4-south27': 'return267', 'rank4-return27': 'trained267', 'rank4-wizard27': 'trained222', 'rank4-fire27': 'trained222', 'rank4-dart16': 'rank4-16', 'west10-rank4': 'rank4-10', 'east10-rank4': 'rank4-10', 'bolt9': 'ghost9', 'thief9': 'ghost9', 'far9': 'ghost9', 'recover27': 'blue27', 'acid27': 'giant27', 'passage9': 'wolf9', 'wolf9-win': 'wolf9', 'escape27': 'water27', 'stair27': 'water27', 'northeast27': 'blue27'}.get(route, route)
+        fixture = {'rank5-red27': 'south267', 'rank4-south27': 'return267', 'rank4-return27': 'trained267', 'rank4-wizard27': 'trained222', 'rank4-fire27': 'trained222', 'rank4-dart16': 'rank4-16', 'west10-rank4': 'rank4-10', 'east10-rank4': 'rank4-10', 'bolt9': 'ghost9', 'thief9': 'ghost9', 'far9': 'ghost9', 'recover27': 'blue27', 'acid27': 'giant27', 'passage9': 'wolf9', 'wolf9-win': 'wolf9', 'escape27': 'water27', 'stair27': 'water27', 'northeast27': 'blue27'}.get(route, route)
         landing = output / f'{fixture}.sav'
         landing.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{fixture}.sav.gz').read_bytes()))
         saved = run(package, output / route, (landing, route))

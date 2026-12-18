@@ -605,6 +605,12 @@ def check_rank_four_dragon():
     assert south[-6]["messages"] == ["You trigger a hidden glyph!", "You are hit by Lightning!"]
     assert [t["health"] for t in south[-7:-4]] == [31, 30, 29]
     replay_turns(west, south)
+    lower = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-south267.sav.gz').read_bytes())
+    red = check_native_floor(lower, "--check-shade-red267")["turns"]
+    assert red[-1]["messages"][-3:] == ["Welcome to Level 5", "You learn the spell of Phase Door",
+                                       "The Very Old Red Dragon is dead!"]
+    assert tuple(red[-1][k] for k in ("experience", "maximumHealth", "health", "mana")) == (367, 39, 32, 18)
+    replay_turns(lower, red)
 
 
 def check_statue_seven():
@@ -2152,9 +2158,9 @@ def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, check_death
                 result = request(base, game + '/move', {'action': turn['action']})
             state = result['state']
             if state['levelUpChoices']:
-                if (turn.get("learn"), state["characterLevel"]) in ((5, 3), (7, 4)):
+                if (turn.get("learn"), state["characterLevel"]) in ((5, 3), (7, 4), (4, 5)):
                     assert state['levelUpChoices'][0] == {'index': 1, 'name': 'Detect Objects'}
-                    assert {"index": turn["learn"], "name": {5: "Shield", 7: "Cold Bolt"}[turn["learn"]]} in state["levelUpChoices"]
+                    assert {"index": turn["learn"], "name": {4: "Phase Door", 5: "Shield", 7: "Cold Bolt"}[turn["learn"]]} in state["levelUpChoices"]
                 else:
                     assert state['levelUpChoices'][0] == {'index': 0, 'name': 'Heal Minor Wounds'}
                 learned = request(base, game + '/spells/learn', {'index': turn.get('learn', 0)})
