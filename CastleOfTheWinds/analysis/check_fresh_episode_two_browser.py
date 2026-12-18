@@ -39,7 +39,7 @@ RANK_THREE_DESCENTS = {
 }
 
 
-def run(package, folder, saved=None):
+def run(package, folder, saved=None, *, returned_keep=False):
     folder.mkdir()
     base = f'http://127.0.0.1:{port()}'
     env = {'CASTLE_HTTP_URL': base, 'HOME': str(folder), 'PATH': '', 'DOTNET_ROOT': str(folder),
@@ -57,7 +57,7 @@ def run(package, folder, saved=None):
             browser = Firefox(folder)
             try:
                 if saved is None:
-                    return play(browser, base)
+                    return play(browser, base, returned_keep)
                 path, expected = saved
                 browser.command('WebDriver:Navigate', {'url': base + '/episode-two.html'})
                 browser.command('WebDriver:ElementSendKeys', {
@@ -67,6 +67,17 @@ def run(package, folder, saved=None):
                 wait_for(lambda: browser.script("return !document.querySelector('#viewport').hidden"), 'Render saved floor')
                 message = browser.script("return document.querySelector('#message').textContent")
                 assert message == f'Loaded {path.name}.', message
+                if returned_keep:
+                    assert visible_state(browser) == expected
+                    for action, tick, position in [(1, 1676, 'Column 27, row 22'), (4, 1701, 'Column 28, row 23')]:
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Leave keep')
+                        state = visible_state(browser)
+                        assert state['clock'] == f'Clock {tick}' and state['position'] == position, state
+                        if action == 1:
+                            assert browser.script("return document.querySelector('#message').textContent") == 'The gate is closed'
+                    print('PASS Firefox sixth return, keep save, restart and exit')
+                    return
                 if expected == 'import-fall17':
                     state = visible_state(browser)
                     assert (state['level'], state['position'], state['clock']) == ('Level 17', 'Column 8, row 13', 'Clock 34053')
@@ -1227,7 +1238,7 @@ def visible_state(browser):
         .map(id=>[id,document.getElementById(id).textContent]))""")
 
 
-def play(browser, base):
+def play(browser, base, returned_keep=False):
     def click(selector):
         browser.click('css selector', selector)
 
@@ -1247,6 +1258,21 @@ def play(browser, base):
     wait_for(lambda: browser.script("return !document.querySelector('#begin').disabled"), 'Character creation')
     print(snapshot(), flush=True)
     assert snapshot()['level'] == 'Level 0'
+    if returned_keep:
+        stairs = '15' + '5115' + '515' + '15' * 3
+        for key in '1111111877888881111111111' + stairs + '5555555555444443345555555':
+            before = snapshot()
+            click(f'[data-action="{key}"]')
+            wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Return from stairs')
+            assert snapshot()['clock'] != before['clock'], snapshot()
+        click('[data-action="7"]')
+        for label in ('Next page', 'Done'):
+            wait_for(lambda: browser.script("return document.activeElement.id === 'continue-story' && document.activeElement.textContent") == label, label)
+            click('#continue-story')
+        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Close keep')
+        assert snapshot()['position'] == 'Column 27, row 23' and snapshot()['clock'] == 'Clock 1651'
+        click('#save-character')
+        return browser.download(set()), visible_state(browser)
     for level, actions in [(1, [1]*7+[8,7,7]+[8]*5+[1]*10), (2, [8]*15+[7]+[8]*23+[1]),
                            (2, [1]*19+[7]*9), (3, [3]*9+[5]*10+[7]*3+[1,10])]:
         for action in actions:
@@ -1269,6 +1295,10 @@ if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir()
+    if sys.argv[3:4] == ['--returned-keep']:
+        saved = run(package, output / 'keep', returned_keep=True)
+        run(package, output / 'restart', saved, returned_keep=True)
+        sys.exit(0)
     if sys.argv[3:4] == ['--prepared-cold26']:
         landing = output / 'live26.sav'
         landing.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-live26.sav.gz').read_bytes()))

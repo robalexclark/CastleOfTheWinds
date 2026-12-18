@@ -104,7 +104,10 @@ public static class EpisodeTwoPlayerMovementRules
     {
         if (Word(data, 0x96) != 0 || point.X != 27 || point.Y is not (22 or 23)) return false;
         int cell = Cell(point);
-        return data[cell] == 0x6c && data[cell + 1] == 7 && data[cell + 2] == point.Y + 9;
+        // Town objects are appended on return. Both gates follow the north connector.
+        int connector = data[0x0cf4 + 20 * 3];
+        return connector != 0 && data[cell] == 0x6c && data[cell + 1] == 7 &&
+            data[cell + 2] == connector + (point.Y == 22 ? 2 : 3);
     }
 
     internal static ushort TownSignTextId(byte tile, byte index, IReadOnlyDictionary<byte, byte[]>? objects) =>
@@ -114,7 +117,7 @@ public static class EpisodeTwoPlayerMovementRules
     public static bool Move(Span<byte> data, ReadOnlySpan<byte> tileDefinitions, ushort action, bool allowKeepStory,
         bool allowConnector = false, bool allowLevelOne = false, bool allowLevelTwoConnector = false,
         bool allowLevelTwoMovement = false, bool allowImportedPartOne = false, bool allowReturnedDescent = false,
-        bool allowRepeatedLevelOneReturn = false, bool allowRepeatedReturnStep = false, bool allowColdConnectorStep = false,
+        bool allowRepeatedLevelOneReturn = false, bool allowColdConnectorStep = false,
         bool allowLevelTwoReturn = false, bool allowLevelTwoReturnExitStep = false,
         bool allowReturnedLevelTwoReentry = false, bool allowReturnedLevelTwoArchwayEntry = false,
         bool allowKnownDayEffectTick = false, Action<string>? dayEffectExpired = null,
@@ -152,10 +155,8 @@ public static class EpisodeTwoPlayerMovementRules
         bool repeatedLevelOneReturn = allowRepeatedLevelOneReturn && levelOne && action == 5 && origin.X == 51 && origin.Y == 39 &&
             originTile == 0x8C && data[originCell + 1] == 7 && data[originCell + 2] is 105 or 140 or 175 or 210 or 245;
         bool returnedDescentStart = levelZero && action == 5 && origin.X == 20 && origin.Y == 0 &&
-            originTile == 0x8C && data[originCell + 1] == 7 && (allowReturnedDescent && data[originCell + 2] == 64 ||
+            originTile == 0x8C && data[originCell + 1] == 7 && (allowReturnedDescent && data[originCell + 2] is 64 or 99 or 134 or 169 or 204 or 239 ||
                 data[0x4fce] == 0 && data[originCell + 2] == 29 && Word(data, 0x3dc0) != 0);
-        bool repeatedReturnApproach = allowRepeatedReturnStep && levelZero && action == 5 && origin.X == 20 && origin.Y == 0 &&
-            originTile == 0x8C && data[originCell + 1] == 7 && data[originCell + 2] == 99;
         bool coldConnectorStep = allowColdConnectorStep && levelZero &&
             ((action is 4 or 5 or 6) && origin.X == 20 && origin.Y == 0 &&
                 originTile == 0x8C && data[originCell + 1] == 7 && data[originCell + 2] == 62 ||
@@ -265,7 +266,7 @@ public static class EpisodeTwoPlayerMovementRules
         bool TownPile(byte index) => levelZero && index != 0 && mapObjects != null &&
             mapObjects.TryGetValue(index, out var obj) && obj is [0, 0, _, _, 0, 0, 0, 0] && Word(obj, 2) != 0;
         bool leavingKeep = IsKeepGate(data, origin);
-        if (!leavingKeep && MarketShop(data, originCell, mapObjects) < 0 && !TownSign(originTile, data[originCell + 2]) && !levelOneStart && !returnedDescentStart && !repeatedReturnApproach && !coldConnectorStep && !repeatedDescentEntry && !levelTwoStart && !levelTwoArchway && !levelTwoReturnEntry && !levelTwoReturnExitStep && !levelTwoCorridor && !levelTwoImportedSouth && !levelTwoImportedOgreRoomEntry && !levelTwoImportedOgreRoomSouth &&
+        if (!leavingKeep && MarketShop(data, originCell, mapObjects) < 0 && !TownSign(originTile, data[originCell + 2]) && !levelOneStart && !returnedDescentStart && !coldConnectorStep && !repeatedDescentEntry && !levelTwoStart && !levelTwoArchway && !levelTwoReturnEntry && !levelTwoReturnExitStep && !levelTwoCorridor && !levelTwoImportedSouth && !levelTwoImportedOgreRoomEntry && !levelTwoImportedOgreRoomSouth &&
             !levelTwoHallway && !levelTwoEastRoom && !levelTwoEastRoomWestStart && !levelTwoEastRoomWestDue &&
             !levelTwoEastRoomWestWait && !levelTwoEastRoomWestPursuit && !levelTwoEastRoomSouth && !levelTwoEastRoomEast &&
             !levelTwoEastRoomNorthStart && !levelTwoEastRoomNorthWait && !levelTwoEastRoomNorthDue && !levelTwoEastRoomNorthWallStop &&
@@ -329,7 +330,7 @@ public static class EpisodeTwoPlayerMovementRules
             (objectIndex == 29 || data[0x4FCE] == 1 && objectIndex == 62);
         bool returnedConnector = repeatedDescentEntry || allowReturnedDescent && action == 1 && origin.X == 20 && origin.Y == 1 &&
             destination.Value.X == 20 && destination.Value.Y == 0 && tile == 0x8c && flags == 7 &&
-            (objectIndex == 64 || allowRepeatedReturnStep && objectIndex == 99);
+            objectIndex is 64 or 99 or 134 or 169 or 204 or 239;
         bool levelTwoConnector = allowLevelTwoConnector && levelOne && action == 1 && origin.X == 12 && origin.Y == 1 &&
             destination.Value.X == 12 && destination.Value.Y == 0 && tile == 0x8e && flags == 7 &&
             (objectIndex == 34 || data[0x4FCE] == 1 && objectIndex == 1 || allowReturnedLevelTwoReentry && objectIndex == 45);

@@ -258,19 +258,6 @@ public static class EpisodeTwoLevelTransitionRecovery
             data[cell] == 0x8C && data[cell + 1] == 7 && data[cell + 2] == 29 + returns * 35;
     }
 
-    public static bool IsRepeatedReturnDescentStep(RecoveredEpisodeTwoStartWorld world, ushort action)
-    {
-        byte[] data = world.Player.Data;
-        if (Word(data, 0x0096) != 0 || data[0x4FCE] != 0 || world.Width != 48 || world.Height != 48 ||
-            world.MapObjects.Count != 103 || world.ObjectHandles.Count != 103 ||
-            Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0CF2, 0x3000))) != RepeatedReturnLevelZeroMapHash)
-            return false;
-        int stair = 0x0CF2 + 20 * 3;
-        return data[stair] == 0x8C && data[stair + 1] == 7 && data[stair + 2] == 99 &&
-            (action == 5 && data[0x4E23] == 20 && data[0x4E22] == 0 ||
-             action == 1 && data[0x4E23] == 20 && data[0x4E22] == 1);
-    }
-
     // A reload allocates saved objects before merchant stock. Later trips append objects after it.
     static ushort ObjectHandleAfterItems(RecoveredEpisodeTwoStartWorld world, int index)
     {
@@ -430,7 +417,8 @@ public static class EpisodeTwoLevelTransitionRecovery
         byte tile = data[cell], occupant = data[cell + 2];
         int shop = EpisodeTwoPlayerMovementRules.MarketShop(data, cell, world.MapObjects);
         bool visiting = shop >= 0 && Word(data, 0x42a + shop * 14 + 10) != 0 && Word(data, 0x42a + shop * 14 + 12) != 0;
-        if (!visiting && !(x == 20 && y == 0) && EpisodeTwoPlayerMovementRules.TownSignTextId(tile, occupant, world.MapObjects) == 0 &&
+        if (!visiting && !(x == 20 && y == 0) && !EpisodeTwoPlayerMovementRules.IsKeepGate(data, new((short)x, (short)y)) &&
+            EpisodeTwoPlayerMovementRules.TownSignTextId(tile, occupant, world.MapObjects) == 0 &&
             (data[cell + 1] != 6 || occupant != 0 || tile is 13 or 16 ||
              !TerrainRules.CanEnter(2, tile, image.Data(image.Segments[17])[0xf6 + tile * 4], data[0x411f + tile], 0)))
             throw new InvalidDataException("Invalid returned Episode Two town position.");

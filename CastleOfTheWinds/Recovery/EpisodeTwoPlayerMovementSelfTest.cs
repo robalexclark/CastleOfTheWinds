@@ -863,6 +863,7 @@ public static class EpisodeTwoPlayerMovementSelfTest
                     record.AsSpan().SequenceEqual(Convert.FromHexString(expected.GetProperty("hex").GetString()!)),
                 $"C2 managed level-zero return allocation {handle:x4} differs from native.");
         }
+        VerifyReturnedKeep();
         RecoveredSceneGraphics returnedScene = branch.Scene();
         Require(returnedScene.Scene.Width == 48 && returnedScene.Scene.Height == 48 &&
                 returnedScene.Scene.Cells.Count == 48 * 48 && returnedScene.Scene.Objects.Count > 0 &&
@@ -997,6 +998,20 @@ public static class EpisodeTwoPlayerMovementSelfTest
         catch (NotSupportedException ex) when (ex.Message == "Episode Two level0 scene rendering requires its unchanged native map.") { }
         unalteredSecondReturnMap.CopyTo(branch.World.Player.Data, 0x0CF2);
 
+        void VerifyReturnedKeep()
+        {
+            var gateReturn = new EpisodeTwoStartSession(image, CopyWorld(branch.World), false, false);
+            foreach (char direction in "5555555555444443345555555")
+                Require(gateReturn.Move((ushort)(direction - '0')).Moved, "Return to the keep was blocked.");
+            Require(gateReturn.Move(7).State.Story?.Page == 2 && gateReturn.AdvanceStory().Story?.Page == 3 &&
+                    gateReturn.AdvanceStory().Story is null, "Returned southern gate did not open the introduction.");
+            var gateReload = new EpisodeTwoStartSession(image,
+                EpisodeTwoApplicationSaveRecovery.CreateCold(image, gateReturn.EncodeApplicationSave()), false, false);
+            Require(gateReload.Move(1).Message == "The gate is closed" && gateReload.Move(4).Moved,
+                "Returned northern gate did not survive reload.");
+        }
+
+        VerifyReturnedKeep();
         JsonElement nextApproach = root.GetProperty("nextDescentApproach");
         Require(nextApproach.GetProperty("resultSha256").GetString() == LevelOneNextDescentApproachResultHash &&
                 nextApproach.GetProperty("step").GetProperty("action").GetUInt16() == 5 &&
@@ -1069,6 +1084,7 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 branch.World.MapObjects.Count == 138 && branch.World.ObjectHandles.Count == 138,
             "Episode Two third return differs from the native level-zero map or player state.");
         RequireAllocations(thirdReturn.GetProperty("allocations"), "third-return");
+        VerifyReturnedKeep();
         RecoveredSceneGraphics thirdReturnedScene = branch.Scene();
         Require(thirdReturnedScene.Scene.Width == 48 && thirdReturnedScene.Scene.Height == 48 &&
                 thirdReturnedScene.Scene.Cells.Count == 48 * 48 && thirdReturnedScene.Operations.Count == 1341 &&
@@ -1129,6 +1145,7 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 branch.World.MapObjects.Count == 173 && branch.World.ObjectHandles.Count == 173,
             "Episode Two fourth return differs from the native level-zero map or player state.");
         RequireAllocations(fourthReturn.GetProperty("allocations"), "fourth-return");
+        VerifyReturnedKeep();
         RecoveredSceneGraphics fourthReturnedScene = branch.Scene();
         Require(fourthReturnedScene.Scene.Width == 48 && fourthReturnedScene.Scene.Height == 48 &&
                 fourthReturnedScene.Scene.Cells.Count == 48 * 48 && fourthReturnedScene.Operations.Count == 1341 &&
@@ -1183,6 +1200,7 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 branch.World.MapObjects.Count == 208 && branch.World.ObjectHandles.Count == 208,
             "Episode Two fifth return differs from the native level-zero map or player state.");
         RequireAllocations(fifthReturn.GetProperty("allocations"), "fifth-return");
+        VerifyReturnedKeep();
 
         JsonElement sixthDescent = root.GetProperty("sixthDescent");
         JsonElement sixthDescentStep = sixthDescent.GetProperty("step");
@@ -1231,6 +1249,7 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 branch.World.MapObjects.Count == 243 && branch.World.ObjectHandles.Count == 243,
             "Episode Two sixth return differs from the native level-zero map or player state.");
         RequireAllocations(sixthReturn.GetProperty("allocations"), "sixth-return");
+        VerifyReturnedKeep();
 
         JsonElement seventhDescent = root.GetProperty("seventhDescent");
         JsonElement seventhDescentStep = seventhDescent.GetProperty("step");
@@ -1288,6 +1307,9 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 branch.World.Player.Data[seventhReturnStair + 2] == 0 &&
                 !EpisodeTwoLevelTransitionRecovery.IsReturnedLevelZeroDescentStep(branch.World, 1),
             "Episode Two attempted to enable a native stair whose object index is zero after the 255-object limit.");
+        Require(!EpisodeTwoPlayerMovementRules.IsKeepGate(branch.World.Player.Data, new(27, 22)) &&
+                !EpisodeTwoPlayerMovementRules.IsKeepGate(branch.World.Player.Data, new(27, 23)),
+            "The exhausted town object table cannot supply keep gates.");
         RequireAllocations(seventhReturn.GetProperty("allocations"), "seventh-return");
         Console.WriteLine("PASS Episode II stair returns: seven descents and seven returns match managed replay, including the native 255-object limit.");
 

@@ -44,8 +44,28 @@ CASTLE2 loaded each download and accepted the next eastward move.
 | Gauntlets on ground | 70656 | `c6eaf97c9254df699b8a0dcac7254fbd6eb25a11b1b38106b7f4604281be33a5` |
 | Both collected | 70606 | `029701ca47f00e1e57bb3344503dcd70da424caa24faa96567cefe8863791f63` |
 
-This checks the prepared town layout. Repeated dungeon crossings with
-renumbered town objects and both earned campaigns remain separate.
+This checks equipment on the prepared town layout. Equipment placement
+with renumbered town objects and both earned campaigns remain separate.
+
+### Keep visits after repeated dungeon returns
+
+CASTLE2 appends 35 objects on each round trip. The two gates follow the
+town connector by two and three slots. Native probes walked from the
+connector to the southern entrance on returns one through six and opened
+page 2. The managed regression also closes page 3, saves, reloads and
+crosses the northern gate each time. On return seven the captured native
+map has zero indices for both gates and the connector at the 255-object
+limit. The port leaves these events unavailable.
+
+Run `analysis/check_fresh_episode_two_browser.py PACKAGE OUTPUT --returned-keep`
+then `analysis/check_episode_two_application_save.py --check-returned-keep OUTPUT/keep/castle2.sav`.
+Packaged Firefox 162 started at 60/60/60/50 and saved after six trips
+at (27,23), tick 1651. The 7,007-byte download had SHA-256
+`fcf94fffb7510037f8f01ac142d5970a21fce95498f1a54e950cddb0c7da4433`.
+The default emulator heap at 0xf000 missed the loader return after
+consuming the stream. Using the existing larger-floor allocation base
+0xd000, CASTLE2 returned normally. Both CASTLE2 and a fresh packaged
+process reached (27,22) at tick 1676 and (28,23) at tick 1701.
 
 ## Episode II early keep visits
 

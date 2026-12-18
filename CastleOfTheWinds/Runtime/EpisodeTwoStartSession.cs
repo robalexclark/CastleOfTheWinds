@@ -3115,7 +3115,6 @@ public sealed class EpisodeTwoStartSession
             bool returnedDescentStep = EpisodeTwoLevelTransitionRecovery.IsReturnedLevelZeroDescentStep(world, action);
             bool returnedConnector = returnedDescentStep && action == 1;
             bool repeatedLevelOneReturnStep = EpisodeTwoLevelTransitionRecovery.IsReenteredLevelOneReturnStep(world, action);
-            bool repeatedReturnStep = EpisodeTwoLevelTransitionRecovery.IsRepeatedReturnDescentStep(world, action);
             bool levelTwoConnector = EpisodeTwoLevelTransitionRecovery.IsLevelTwoConnectorEntry(world, action);
             bool returnedLevelTwoReentry = EpisodeTwoLevelTransitionRecovery.IsReturnedLevelTwoReentry(world, action);
             bool levelTwoReturn = EpisodeTwoLevelTransitionRecovery.IsLevelTwoReturnEntry(world, action);
@@ -3256,7 +3255,7 @@ public sealed class EpisodeTwoStartSession
             }
             bool moved = coldConnector && !coldWalkedConnector || EpisodeTwoPlayerMovementRules.Move(movementWorld.Player.Data, tileDefinitions, action,
                 keepStory, connector, levelOne, levelTwoConnector, levelTwo, importedPartOne, returnedDescentStep,
-                repeatedLevelOneReturnStep, repeatedReturnStep, coldConnectorStep || coldWalkedConnector, levelTwoReturn,
+                repeatedLevelOneReturnStep, coldConnectorStep || coldWalkedConnector, levelTwoReturn,
                 levelTwoReturnExitStep, returnedLevelTwoReentry, returnedLevelTwoArchwayEntry || returnedLevelTwoCorridorStep,
                 allowKnownDayEffectTick, dayEffectExpired: message => expiredDayEffectMessage = message,
                 runeBlockedByHelm: runeBlockedByHelm, allowLevelTwoShadeStory: levelTwoShadeStory || levelTwoShadeStoryReturn,
