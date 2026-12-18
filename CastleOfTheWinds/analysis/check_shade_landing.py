@@ -508,6 +508,16 @@ def check_rank_four_landings():
     assert [t["messages"] for t in crossing[7:] if t["messages"]] == [["You find a secret door!"]] * 2
     assert tuple(crossing[-1][k] for k in ("x", "y", "clock", "health")) == (11, 24, 76626, 34)
     replay_turns(landing, crossing)
+    for level, end in ((17, (24, 28, 76826)), (18, (40, 44, 78076))):
+        saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-rank4-{level}.sav.gz').read_bytes())
+        turns = check_native_floor(saved, f"--check-shade-rank4-{level}")["turns"]
+        assert tuple(turns[-1][k] for k in ("x", "y", "clock")) == end and turns[-1]["health"] == 34
+        replay_turns(saved, turns)
+        if level == 18:
+            west = check_native_floor(saved, "--check-shade-west-rank4-18")["turns"]
+            assert west[-1]["health"] == 7 and west[-1]["messages"] == [
+                "You missed the Hill Giant!", "The Hill Giant throws a boulder at you and hits!", "The Spectre hits you!"]
+            replay_turns(saved, west)
 
 
 def check_statue_seven():
