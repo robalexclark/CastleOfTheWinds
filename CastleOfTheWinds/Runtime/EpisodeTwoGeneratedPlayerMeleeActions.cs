@@ -90,6 +90,9 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level is 21 or 26 or 27 && actor.Length == 42 && actor[1] == 121 && actor[18] == 2 && actor[20] == 2 &&
         actor[34..] is [4, 0, 4, 0x41, 4, 0, 6, 0x61];
 
+    internal static bool SupportsMarbleStatue(ushort level, ReadOnlySpan<byte> actor) =>
+        level == 27 && actor.Length == 38 && actor[1] == 128 && actor[18] == 1 && actor[34..] is [4, 0, 0, 0x91];
+
     internal static bool SupportsFreshDeepDragon(ushort level, ReadOnlySpan<byte> actor) =>
         actor.Length == 50 && actor[18] == 4 && actor[20] == 2 &&
         (level is 17 or 26 && IsVeryOldRedDragon(actor) ||
@@ -474,7 +477,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
             level is 22 or 23 or 26 && SupportsIceDevil(actor) ||
             levelTwentyStoneGiant && actor[1] == 79 ||
             SupportsFreshLevelEighteenMelee(level, actor) || SupportsFreshLevelNineteenMelee(level, actor) ||
-            SupportsReturningHornedDevil(level, actor) || SupportsNecromancer(level, actor) || SupportsFireElemental(level, actor) || SupportsFireGiant(level, actor) || SupportsSurtur(level, actor) || SupportsAbyssWraith(level, actor) || SupportsSpikedDevil(level, actor) || SupportsAbyssFiend(level, actor) || SupportsFreshDeepDragon(level, actor));
+            SupportsReturningHornedDevil(level, actor) || SupportsNecromancer(level, actor) || SupportsFireElemental(level, actor) || SupportsFireGiant(level, actor) || SupportsSurtur(level, actor) || SupportsAbyssWraith(level, actor) || SupportsSpikedDevil(level, actor) || SupportsAbyssFiend(level, actor) || SupportsMarbleStatue(level, actor) || SupportsFreshDeepDragon(level, actor));
         bool importedElemental = SupportsImportedElemental(data, actor);
         bool importedCreeperOrStatue = SupportsImportedCreeper(data, actor) || SupportsImportedIronStatue(data, actor);
         bool importedBerserker = SupportsImportedBerserker(data, actor);
@@ -535,6 +538,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(freshTenTarget && actor[1] == 31 && flags is 0x010e or 0x0187) &&
                 !(level is 8 or 10 && data[0x4fce] == 0 && (levelSixTroll || levelThreeWildDog || freshTenTarget) && flags == 0x010f) &&
                 !(level is 7 or 8 or 11 && levelSixTroll && flags is 0x040f or 0x050f) &&
+                !(freshDeepTarget && SupportsMarbleStatue(level, actor) && flags == 0x010e) &&
                 !(freshDeepTarget && level == 12 && actor[1] == 41 && flags == 0x010e) &&
                 !(freshDeepTarget && level == 16 && actor[1] is 77 or 115 && flags == 0x010e) &&
                 !(freshDeepTarget && level == 25 && actor[1] == 37 && flags == 0x010e) &&

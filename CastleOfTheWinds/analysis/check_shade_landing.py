@@ -560,6 +560,12 @@ def check_rank_four_dragon():
         "The Adult White Dragon evades your attack!", "The Adult White Dragon lashes you!",
         "The Adult White Dragon tramples you!"]
     replay_turns(saved, dragon)
+    statue = check_native_floor(saved, "--check-shade-statue-rank4-27")["turns"]
+    assert [t["health"] for t in statue[-4:]] == [18, 11, 1, -10]
+    assert statue[-1]["messages"] == [
+        "You missed the Animated Marble Statue!", "The Animated Marble Statue hits you!"]
+    statue[-1]["deathReason"] = "Killed by an Animated Marble Statue"
+    replay_turns(saved, statue, check_death_frame=True)
 
 
 def check_statue_seven():
