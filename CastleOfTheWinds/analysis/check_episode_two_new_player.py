@@ -783,23 +783,31 @@ for action in (6,):
                               mapSha256=hashlib.sha256(bytes(cpu.mem_read(DATA_BASE + 0x0CF2, 0x3000))).hexdigest()))
 
 story_page_mode = True
-story_page_calls.clear()
-user_calls.clear()
-cpu.mem_write(DATA_BASE, movement_start_data)
-heap.clear()
-heap.update(movement_start_heap)
-next_pointer = heap_end()
-stack = 0xE000
-cpu.mem_write(DATA_BASE + stack, struct.pack("<HHH", WORLD_STOP, movement_selector, 8))
-for register, value in ((UC_X86_REG_CS, segments[5]["address"] >> 4),
-                        (UC_X86_REG_DS, 0xD000), (UC_X86_REG_SS, 0xD000),
-                        (UC_X86_REG_BP, 0xE800), (UC_X86_REG_SP, stack)):
-    cpu.reg_write(register, value)
-cpu.emu_start(segments[5]["address"], 0, count=3_000_000)
-assert cpu.reg_read(UC_X86_REG_CS) == movement_selector
-assert cpu.reg_read(UC_X86_REG_IP) == WORLD_STOP and cpu.reg_read(UC_X86_REG_SP) == stack + 6
-story_event_state = {name: bytes(cpu.mem_read(DATA_BASE + offset, length)).hex()
-                     for name, (offset, length) in MOVEMENT_RANGES.items()}
+for revisit in (True, False):
+    story_page_calls.clear()
+    user_calls.clear()
+    cpu.mem_write(DATA_BASE, movement_start_data)
+    if revisit:
+        cpu.mem_write(DATA_BASE + 0x4E36, bytes([1]))
+    heap.clear()
+    heap.update(movement_start_heap)
+    next_pointer = heap_end()
+    stack = 0xE000
+    cpu.mem_write(DATA_BASE + stack, struct.pack("<HHH", WORLD_STOP, movement_selector, 8))
+    for register, value in ((UC_X86_REG_CS, segments[5]["address"] >> 4),
+                            (UC_X86_REG_DS, 0xD000), (UC_X86_REG_SS, 0xD000),
+                            (UC_X86_REG_BP, 0xE800), (UC_X86_REG_SP, stack)):
+        cpu.reg_write(register, value)
+    cpu.emu_start(segments[5]["address"], 0, count=3_000_000)
+    assert cpu.reg_read(UC_X86_REG_CS) == movement_selector
+    assert cpu.reg_read(UC_X86_REG_IP) == WORLD_STOP and cpu.reg_read(UC_X86_REG_SP) == stack + 6
+    story_event_state = {name: bytes(cpu.mem_read(DATA_BASE + offset, length)).hex()
+                         for name, (offset, length) in MOVEMENT_RANGES.items()}
+    if revisit:
+        assert not story_page_calls and user_calls[-1]["name"] == "MESSAGEBOX"
+        assert user_calls[-1]["message"] == "The gate is closed"
+        revisit_state = story_event_state
+assert revisit_state == story_event_state
 story_event_map = bytes(cpu.mem_read(DATA_BASE + 0x0CF2, 0x3000))
 story_event_allocations = [dict(handle=handle, length=length,
                                 hex=bytes(cpu.mem_read(DATA_BASE + pointer, length)).hex())

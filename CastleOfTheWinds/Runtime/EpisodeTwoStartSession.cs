@@ -3181,7 +3181,8 @@ public sealed class EpisodeTwoStartSession
             bool levelTwoArchwayReturn = IsLevelTwoArchwayReturn(data, action);
             // 1070:2921 gives the first post-Surtur visit priority over earlier keep events.
             ushort keepPage = data[0x4e4c] != 0 && data[0x4e4d] == 0 ? (ushort)25 : (ushort)2;
-            string? pageText = keepStory ? ReadStoryPage(image, keepPage) : null;
+            bool closedGate = keepStory && keepPage == 2 && data[0x4e36] == 1;
+            string? pageText = keepStory && !closedGate ? ReadStoryPage(image, keepPage) : null;
             // 1070:196e..19fa checks for the helm on both return events.
             ushort shadePage = 0;
             if (levelTwoShadeStory)
@@ -3189,7 +3190,7 @@ public sealed class EpisodeTwoStartSession
                 shadePage = ShadePage(shadeEvent, new ItemStore(world, image));
             }
             string? shadeStoryText = shadePage != 0 ? ReadStoryPage(image, shadePage) : null;
-            if (keepStory && keepPage == 2 && !HasFreshKeepStoryState(data))
+            if (keepStory && keepPage == 2 && !HasEarlyKeepStoryState(data))
                 throw new NotSupportedException("The keep's repeat-story branch is not recovered.");
             bool fastEffects = levelOne && coldLevelOneMovement && Word(data, 0x040e) != 0;
             int marketShop = Word(data, 0x96) == 0 &&
@@ -3338,8 +3339,12 @@ public sealed class EpisodeTwoStartSession
             {
                 world.Player.Data[0x4e34 + keepPage] = 1;
                 BinaryPrimitives.WriteUInt16LittleEndian(world.Player.Data.AsSpan(0x023A), 4);
-                storyPage = keepPage;
-                storyText = pageText;
+                if (closedGate) actorMessage = "The gate is closed";
+                else
+                {
+                    storyPage = keepPage;
+                    storyText = pageText;
+                }
             }
             string? movementMessage = levelTwoArchway
                 ? "You feel a chill run down your spine as you pass under the archway!"
@@ -10255,8 +10260,8 @@ public sealed class EpisodeTwoStartSession
         return OriginalTextRecovery.Read(image, 0x375);
     }
 
-    static bool HasFreshKeepStoryState(ReadOnlySpan<byte> data) =>
-        data[0x4E36] == 0 && AllZero(data.Slice(0x4000, 4)) && AllZero(data.Slice(0x3F28, 4)) &&
+    static bool HasEarlyKeepStoryState(ReadOnlySpan<byte> data) =>
+        data[0x4E36] <= 1 && AllZero(data.Slice(0x4000, 4)) && AllZero(data.Slice(0x3F28, 4)) &&
         AllZero(data.Slice(0x4E43, 0x0B));
 
     static bool IsLevelTwoArchwayEntry(ReadOnlySpan<byte> data, ushort action, bool importedPartOne, bool returnedReentry = false)

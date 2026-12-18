@@ -219,6 +219,18 @@ public static class EpisodeTwoPlayerMovementSelfTest
             "C2 keep story did not advance to native custom page3.");
         Require(eventSession.AdvanceStory().Story is null, "C2 keep story did not close after its final native page.");
 
+        var revisit = new EpisodeTwoStartSession(image, [45, 45, 45, 45]);
+        revisit.World.Player.Data[0x4e36] = 1;
+        EpisodeTwoMoveResult closed = revisit.Move(8);
+        Require(closed.Moved && closed.State.Story is null && closed.Message == "The gate is closed",
+            "C2 keep revisit must report the closed gate without reopening page 2.");
+        using var revisitDigest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        CompareState(revisit.World.Player.Data, storyEvent.GetProperty("state"), revisitDigest);
+
+        Require(eventSession.Move(4) is { Moved: true, State: { X: 28, Y: 23, Clock: 51 } } &&
+                eventSession.Move(8) is { Moved: true, Message: "The gate is closed", State: { X: 27, Y: 22, Clock: 76, Story: null } },
+            "C2 keep return after closing page 3 did not report the closed gate.");
+
         var allocations = actual.Player.Items.Select(item => (Handle: item.Key, Record: item.Value))
             .Concat(actual.ObjectHandles.Select(item => (Handle: item.Value, Record: actual.MapObjects[item.Key])))
             .OrderBy(item => item.Handle).ToArray();

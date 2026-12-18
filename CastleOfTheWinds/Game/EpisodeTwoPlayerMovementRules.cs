@@ -255,7 +255,9 @@ public static class EpisodeTwoPlayerMovementRules
                 originTile == 0x0b && data[originCell + 1] is 0x26 or 0x2c or 0x2d &&
                 data[originCell + 2] == 0);
         bool TownSign(byte tileId, byte index) => levelZero && TownSignTextId(tileId, index, mapObjects) != 0;
-        if (MarketShop(data, originCell, mapObjects) < 0 && !TownSign(originTile, data[originCell + 2]) && !levelOneStart && !returnedDescentStart && !repeatedReturnApproach && !coldConnectorStep && !repeatedDescentEntry && !levelTwoStart && !levelTwoArchway && !levelTwoReturnEntry && !levelTwoReturnExitStep && !levelTwoCorridor && !levelTwoImportedSouth && !levelTwoImportedOgreRoomEntry && !levelTwoImportedOgreRoomSouth &&
+        bool leavingKeep = level == 0 && origin.X == 27 && origin.Y == 22 && originTile == 0x6c &&
+            data[originCell + 1] == 7 && data[originCell + 2] == 31 && data[0x4e36] == 1;
+        if (!leavingKeep && MarketShop(data, originCell, mapObjects) < 0 && !TownSign(originTile, data[originCell + 2]) && !levelOneStart && !returnedDescentStart && !repeatedReturnApproach && !coldConnectorStep && !repeatedDescentEntry && !levelTwoStart && !levelTwoArchway && !levelTwoReturnEntry && !levelTwoReturnExitStep && !levelTwoCorridor && !levelTwoImportedSouth && !levelTwoImportedOgreRoomEntry && !levelTwoImportedOgreRoomSouth &&
             !levelTwoHallway && !levelTwoEastRoom && !levelTwoEastRoomWestStart && !levelTwoEastRoomWestDue &&
             !levelTwoEastRoomWestWait && !levelTwoEastRoomWestPursuit && !levelTwoEastRoomSouth && !levelTwoEastRoomEast &&
             !levelTwoEastRoomNorthStart && !levelTwoEastRoomNorthWait && !levelTwoEastRoomNorthDue && !levelTwoEastRoomNorthWallStop &&

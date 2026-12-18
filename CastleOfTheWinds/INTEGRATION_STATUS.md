@@ -4,6 +4,20 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II early keep visits
+
+CASTLE2 action 8 from (28,23) with the page 2 flag set opens a message
+box saying “The gate is closed” without opening a story window. All
+captured movement fields match the first visit. The native new-player
+check compares both branches. C# also permits leaving the visited keep
+through ordinary town movement after closing pages 2 and 3.
+
+Firefox 162 on the Linux x64 package started at 60/60/60/50 and entered
+at (27,22), tick 26. After closing both pages, southeast reached (28,23)
+at tick 51. Northwest returned the closed gate message at tick 76.
+Southeast returned to the start at tick 101. This covers the early town
+state only. The first post-Surtur visit retains priority.
+
 ## Episode II Phase Door display
 
 Firefox showed the new coordinates but left the destination tile unchanged
