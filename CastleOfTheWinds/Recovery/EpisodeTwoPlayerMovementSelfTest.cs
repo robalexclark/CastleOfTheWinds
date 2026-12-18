@@ -245,6 +245,22 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 $"C2 keep movement diverged at tick {tick}.");
         }
 
+        var rewards = new EpisodeTwoStartSession(image, [45, 45, 45, 45]);
+        byte[] history = rewards.World.Player.Data;
+        foreach (int page in new[] { 6, 15, 17, 19, 21, 24 }) history[0x4e34 + page] = 1;
+        ItemStore.Put32(history, 0x4d68, 60000);
+        foreach (ushort page in new ushort[] { 25, 22, 7 })
+        {
+            var visit = rewards.Move(7);
+            Require(visit.State.Story?.Page == page && history[0x4e34 + page] == 1 &&
+                    ItemStore.Read32(history, 0x4d68) == (page == 7 ? 70000u : 60000u),
+                $"C2 keep page {page} priority or reward changed.");
+            Require(rewards.AdvanceStory().Story is null && rewards.Move(3).Moved,
+                $"Could not leave the keep after page {page}.");
+        }
+        Require(rewards.Move(7).Message == "The gate is closed" && ItemStore.Read32(history, 0x4d68) == 70000,
+            "C2 keep replayed the rescue reward or opened the introduction after rescue.");
+
         var allocations = actual.Player.Items.Select(item => (Handle: item.Key, Record: item.Value))
             .Concat(actual.ObjectHandles.Select(item => (Handle: item.Value, Record: actual.MapObjects[item.Key])))
             .OrderBy(item => item.Handle).ToArray();

@@ -783,12 +783,18 @@ for action in (6,):
                               mapSha256=hashlib.sha256(bytes(cpu.mem_read(DATA_BASE + 0x0CF2, 0x3000))).hexdigest()))
 
 story_page_mode = True
-for action, revisit in ((7, False), (8, True), (8, False)):
+story_page_data.update({7: source[0xeb450:0xeb880], 22: source[0xecf50:0xed1b0], 25: source[0xed700:0xeda00]})
+thrones = (6, 15, 17, 19, 21, 24)
+for action, seen, page in ((7, thrones, 25), (7, thrones + (25,), 22),
+                           (7, thrones + (25, 22), 7), (7, thrones + (25, 22, 7), 0),
+                           (7, (), 2), (8, (2,), 0), (8, (), 2)):
     story_page_calls.clear()
     user_calls.clear()
     cpu.mem_write(DATA_BASE, movement_start_data)
-    if revisit:
-        cpu.mem_write(DATA_BASE + 0x4E36, bytes([1]))
+    for flag in seen:
+        cpu.mem_write(DATA_BASE + 0x4e34 + flag, bytes([1]))
+    if 6 in seen:
+        cpu.mem_write(DATA_BASE + 0x4d68, struct.pack("<I", 60000))
     heap.clear()
     heap.update(movement_start_heap)
     next_pointer = heap_end()
@@ -803,15 +809,20 @@ for action, revisit in ((7, False), (8, True), (8, False)):
     assert cpu.reg_read(UC_X86_REG_IP) == WORLD_STOP and cpu.reg_read(UC_X86_REG_SP) == stack + 6
     story_event_state = {name: bytes(cpu.mem_read(DATA_BASE + offset, length)).hex()
                          for name, (offset, length) in MOVEMENT_RANGES.items()}
+    if 6 in seen:
+        assert cpu.mem_read(DATA_BASE + 0x4d68, 4) == struct.pack("<I", 70000 if page == 7 else 60000)
+    if page:
+        assert story_page_calls[0]["arguments"] == [260, 0, page, 0, 0]
+        assert cpu.mem_read(DATA_BASE + 0x4e34 + page, 1) == bytes([1])
     if action == 7:
-        assert story_page_calls[0]["arguments"] == [260, 0, 2, 0, 0]
         assert story_event_state["focusAndHistory"] == "171b171c"
         assert story_event_state["eventCursor"] == "0300"
-    if revisit:
+    if not page:
         assert not story_page_calls and user_calls[-1]["name"] == "MESSAGEBOX"
         assert user_calls[-1]["message"] == "The gate is closed"
-        revisit_state = story_event_state
+        if action == 8: revisit_state = story_event_state
 assert revisit_state == story_event_state
+for page in (7, 22, 25): del story_page_data[page]
 story_event_map = bytes(cpu.mem_read(DATA_BASE + 0x0CF2, 0x3000))
 story_event_allocations = [dict(handle=handle, length=length,
                                 hex=bytes(cpu.mem_read(DATA_BASE + pointer, length)).hex())

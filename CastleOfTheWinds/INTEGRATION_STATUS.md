@@ -4,6 +4,24 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II keep rewards
+
+CASTLE2 1070:2921..2a48 selects one event per visit. With competing
+story flags, page 25 takes priority over page 22 for the four throne
+rooms. The page 13 and 10 item grants remain guarded. With neither
+item due, the prisoner rescue opens page 7 and credits 10,000 copper
+once. The native and managed tests cover the carry from 60,000 to
+70,000 and the closed gate after rescue even without page 2.
+
+A diagnostic copy of the southern gate save with prepared story flags
+opened pages 25, 22 and 7 in packaged Firefox. After a process restart
+a fourth visit showed the closed gate. CASTLE2 loaded both 5,319-byte
+downloads and confirmed flags 25, 22 and 7 and a 10,000 copper balance
+in each. SHA-256 before and after the restart and fourth visit respectively
+was `3f943a8953313eb905faf14a78ca89875b9d09879aae8ba6e892353ba9d9ee04`
+and `693d70a6944bd1122b8bb82f0b8a19cfc7751930ac912a79f7985b3d2472a2e7`.
+These prepared events do not establish an earned rescue or victory.
+
 ## Episode II early keep visits
 
 CASTLE2 action 8 from (28,23) with the page 2 flag set opens a message

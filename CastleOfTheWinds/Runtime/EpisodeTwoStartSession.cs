@@ -3179,10 +3179,8 @@ public sealed class EpisodeTwoStartSession
             bool returnedLevelTwoCorridorStep = EpisodeTwoLevelTwoRecovery.IsReturnedLevelTwoCorridorStep(world, action);
             bool levelTwoArchway = IsLevelTwoArchwayEntry(data, action, importedPartOne, returnedLevelTwoArchwayEntry);
             bool levelTwoArchwayReturn = IsLevelTwoArchwayReturn(data, action);
-            // 1070:2921 gives the first post-Surtur visit priority over earlier keep events.
-            ushort keepPage = data[0x4e4c] != 0 && data[0x4e4d] == 0 ? (ushort)25 : (ushort)2;
-            bool closedGate = keepStory && keepPage == 2 && data[0x4e36] == 1;
-            string? pageText = keepStory && !closedGate ? ReadStoryPage(image, keepPage) : null;
+            ushort keepPage = keepStory ? KeepPage(data) : (ushort)0;
+            string? pageText = keepPage == 0 ? null : ReadStoryPage(image, keepPage);
             // 1070:196e..19fa checks for the helm on both return events.
             ushort shadePage = 0;
             if (levelTwoShadeStory)
@@ -3190,8 +3188,6 @@ public sealed class EpisodeTwoStartSession
                 shadePage = ShadePage(shadeEvent, new ItemStore(world, image));
             }
             string? shadeStoryText = shadePage != 0 ? ReadStoryPage(image, shadePage) : null;
-            if (keepStory && keepPage == 2 && !HasEarlyKeepStoryState(data))
-                throw new NotSupportedException("The keep's repeat-story branch is not recovered.");
             bool fastEffects = levelOne && coldLevelOneMovement && Word(data, 0x040e) != 0;
             int marketShop = Word(data, 0x96) == 0 &&
                 MovementRules.GetBoundedDestination(action, new(data[0x4e23], data[0x4e22]), world.Width, world.Height, 0)?.Position is { } door
@@ -3337,12 +3333,14 @@ public sealed class EpisodeTwoStartSession
             else if (moved && levelTwoShadeStory) shadeApproachMessage = "The shade ignores you.";
             if (moved && keepStory)
             {
-                world.Player.Data[0x4e34 + keepPage] = 1;
                 // The keep records the direction back to the previous square.
                 BinaryPrimitives.WriteUInt16LittleEndian(world.Player.Data.AsSpan(0x023A), (ushort)((action + 3) % 8 + 1));
-                if (closedGate) actorMessage = "The gate is closed";
+                if (keepPage == 0) actorMessage = "The gate is closed";
                 else
                 {
+                    world.Player.Data[0x4e34 + keepPage] = 1;
+                    if (keepPage == 7)
+                        ItemStore.Put32(world.Player.Data, 0x4d68, unchecked(ItemStore.Read32(world.Player.Data, 0x4d68) + 10000));
                     storyPage = keepPage;
                     storyText = pageText;
                 }
@@ -9817,7 +9815,7 @@ public sealed class EpisodeTwoStartSession
                 storyPage = 0;
                 storyText = storyTitle = null;
             }
-            else if (storyPage is 5 or 12 or 14 or 16 or 23 or 24 or 25 or 26)
+            else if (storyPage is 5 or 7 or 12 or 14 or 16 or 22 or 23 or 24 or 25 or 26)
             {
                 storyPage = 0;
                 storyText = storyTitle = null;
@@ -10262,9 +10260,19 @@ public sealed class EpisodeTwoStartSession
         return OriginalTextRecovery.Read(image, 0x375);
     }
 
-    static bool HasEarlyKeepStoryState(ReadOnlySpan<byte> data) =>
-        data[0x4E36] <= 1 && AllZero(data.Slice(0x4000, 4)) && AllZero(data.Slice(0x3F28, 4)) &&
-        AllZero(data.Slice(0x4E43, 0x0B));
+    // CASTLE2 1070:2921..2a48 handles one event per visit, in priority order.
+    static ushort KeepPage(ReadOnlySpan<byte> data)
+    {
+        var seen = data[0x4e34..];
+        if (seen[24] != 0 && seen[25] == 0) return 25;
+        if (seen[15] != 0 && seen[17] != 0 && seen[19] != 0 && seen[21] != 0 && seen[22] == 0) return 22;
+        // Pages 13 and 10 also create an item on the previous square.
+        if ((ItemStore.Read32(data, 0x4000) != 0 && seen[13] == 0) ||
+            (ItemStore.Read32(data, 0x3f28) != 0 && seen[10] == 0))
+            throw new NotSupportedException("The keep's repeat-story branch is not recovered.");
+        if (seen[6] != 0) return seen[7] == 0 ? (ushort)7 : (ushort)0;
+        return seen[2] == 0 ? (ushort)2 : (ushort)0;
+    }
 
     static bool IsLevelTwoArchwayEntry(ReadOnlySpan<byte> data, ushort action, bool importedPartOne, bool returnedReentry = false)
     {
@@ -10281,7 +10289,6 @@ public sealed class EpisodeTwoStartSession
         return data[cell] == 0x61 && data[cell + 1] == 7 && data[cell + 2] == 37;
     }
 
-    static bool AllZero(ReadOnlySpan<byte> bytes) => bytes.IndexOfAnyExcept((byte)0) < 0;
 
     RecoveredEpisodeTwoStartWorld CreateCapturedOgreClone(NeImage image, RecoveredEpisodeTwoStartWorld world,
         ItemStore items, byte[] source, ref uint random)

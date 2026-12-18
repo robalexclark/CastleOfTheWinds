@@ -262,7 +262,7 @@ public static class EpisodeTwoPlayerMovementRules
                 originTile == 0x0b && data[originCell + 1] is 0x26 or 0x2c or 0x2d &&
                 data[originCell + 2] == 0);
         bool TownSign(byte tileId, byte index) => levelZero && TownSignTextId(tileId, index, mapObjects) != 0;
-        bool leavingKeep = IsKeepGate(data, origin) && data[0x4e36] == 1;
+        bool leavingKeep = IsKeepGate(data, origin);
         if (!leavingKeep && MarketShop(data, originCell, mapObjects) < 0 && !TownSign(originTile, data[originCell + 2]) && !levelOneStart && !returnedDescentStart && !repeatedReturnApproach && !coldConnectorStep && !repeatedDescentEntry && !levelTwoStart && !levelTwoArchway && !levelTwoReturnEntry && !levelTwoReturnExitStep && !levelTwoCorridor && !levelTwoImportedSouth && !levelTwoImportedOgreRoomEntry && !levelTwoImportedOgreRoomSouth &&
             !levelTwoHallway && !levelTwoEastRoom && !levelTwoEastRoomWestStart && !levelTwoEastRoomWestDue &&
             !levelTwoEastRoomWestWait && !levelTwoEastRoomWestPursuit && !levelTwoEastRoomSouth && !levelTwoEastRoomEast &&
