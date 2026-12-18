@@ -136,7 +136,11 @@ BLUE_TWENTY_SEVEN = {
     "--check-shade-blue27-melee": (3,),
     "--check-shade-blue27-expiry": (7, 4),
 }
+RANK_FOUR_DOOR = (1, 1) + (3,) * 8 + (4, 42, 3, 3, 2, 2, 1, 1)
 RANK_THREE_ROUTES = BLUE_TWENTY_SEVEN | STATUE_SEVEN | WOLF_NINE | GIANT_TWELVE | CREEPER_NINETEEN | WIGHT_TWENTY | {
+    "--check-shade-search-rank4-14": RANK_FOUR_DOOR + (42,) * 3,
+    "--check-shade-rank4-16": (1,),
+    "--check-shade-rank4-14": RANK_FOUR_DOOR + (1,) * 4 + (3,) * 22 + (2, 2),
     "--check-shade-rank4-13": tuple(42 if a == "s" else int(a) for a in "22211111ssss11888888888881113333333333111ssss11121111132222222"),
     "--check-shade-rank4-11": (6,) * 4 + (7,) * 3 + (1,) * 26 + (3,) * 4,
     "--check-shade-rank4-10": (1,) * 3 + (6,) * 4 + (7, 7) + (42,) * 4 + (7,) * 9 + (5,) + (6,) * 14
@@ -2155,6 +2159,9 @@ run_code = '''        if C2_WRITER_PROBE:
                     **dict.fromkeys(WIGHT_TWENTY, (20, 3, 11, 3, 58476, 24)),
                     **dict.fromkeys(CREEPER_NINETEEN, (19, 9, 45, 14, 54026, 8)),
                     **dict.fromkeys(GIANT_TWELVE, (12, 38, 49, 25, 46801, 14)),
+                    "--check-shade-search-rank4-14": (14, 40, 13, 26, 70176, 17),
+                    "--check-shade-rank4-16": (16, 16, 56, 30, 72026, 15),
+                    "--check-shade-rank4-14": (14, 40, 13, 26, 70176, 17),
                     "--check-shade-rank4-13": (13, 59, 38, 24, 64401, 11),
                     "--check-shade-rank4-11": (11, 29, 62, 34, 63276, 9),
                     "--check-shade-rank4-10": (10, 25, 41, 27, 50151, 5),
@@ -2224,7 +2231,8 @@ run_code = '''        if C2_WRITER_PROBE:
                     if FRESH_CASE in ("--check-shade-four", "--check-shade-fall4", "--check-shade-afterfall6", "--check-shade-bear7", "--check-shade-slow7", "--check-shade-bat8", "--check-shade-ice8", "--check-shade-day6", "--check-shade-five", "--check-shade-wield5", "--check-shade-dog5", "--check-shade-lizard5", "--check-shade-door4", "--check-shade-goblin4", "--check-shade-return5", *RANK_THREE_ROUTES, "--check-shade-render5", *SHADE_SIX, *SHADE_POTIONS, *SHADE_MELEE):
                         after_wight = FRESH_CASE in (*BLUE_TWENTY_SEVEN, "--check-shade-acid27", "--check-shade-giant27", "--check-shade-stair27", "--check-shade-escape27", "--check-shade-water27-heal", "--check-shade-water27", "--check-shade-passage26", "--check-shade-corridor25", "--check-shade-approach23", "--check-shade-interrupt24", "--check-shade-dragon24", "--check-shade-passage24", "--check-shade-red24", "--check-shade-passage23", "--check-shade-bear23", "--check-shade-vampire23", "--check-shade-gas21", "--check-shade-passage22", "--check-shade-passage21", "--check-shade-exit21", "--check-shade-idle21")
                         current = [55, 46, 60, 50] if FRESH_CASE in (*BLUE_TWENTY_SEVEN, "--check-shade-passage26", "--check-shade-acid27", "--check-shade-giant27", "--check-shade-stair27", "--check-shade-escape27", "--check-shade-water27-heal", "--check-shade-water27") else [55, 60, 60, 50] if after_wight else [60, 60, 60, 50]
-                        if FRESH_CASE in ("--check-shade-rank4-10", "--check-shade-rank4-11", "--check-shade-rank4-13"): current = [53, 60, 60, 42]
+                        rank_four = FRESH_CASE in ("--check-shade-rank4-10", "--check-shade-rank4-11", "--check-shade-rank4-13", "--check-shade-rank4-14", "--check-shade-search-rank4-14", "--check-shade-rank4-16")
+                        if rank_four: current = [58, 60, 60, 47] if FRESH_CASE == "--check-shade-rank4-16" else [53, 60, 60, 42]
                         assert cold_data[0x4dee:0x4df6] == bytes([60, 60, 60, 50] + current)
                         stats = (11, (7 if level == 15 else 9) if FRESH_CASE in SAVED_RESISTANCE else 5, 5)
                         if FRESH_CASE in ("--check-shade-fall4", "--check-shade-afterfall6", "--check-shade-bear7", "--check-shade-slow7", "--check-shade-bat8", "--check-shade-ice8", "--check-shade-day6"):
@@ -2250,7 +2258,7 @@ run_code = '''        if C2_WRITER_PROBE:
                                           "--check-shade-devil17", "--check-shade-idle17", "--check-shade-exit17", "--check-shade-passage18", "--check-shade-giant18"):
                             stats = (25, 3, 12)
                             assert struct.unpack_from("<HI", cold_data, 0x4e0a) == (3, 89)
-                        elif FRESH_CASE in ("--check-shade-rank4-10", "--check-shade-rank4-11", "--check-shade-rank4-13"):
+                        elif rank_four:
                             stats = (34, 14, 14)
                             assert struct.unpack_from("<HI", cold_data, 0x4e0a) == (4, 170)
                         elif FRESH_CASE in WOLF_NINE or FRESH_CASE in GIANT_TWELVE:

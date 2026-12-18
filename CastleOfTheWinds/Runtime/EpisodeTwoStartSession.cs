@@ -5431,7 +5431,7 @@ public sealed class EpisodeTwoStartSession
             // CASTLE2 1078:19bb tests the bat before 1078:1142 can wake it.
             bool batWasAwake = actor[1] == 96 && (actor[10] & 1) != 0;
             bool frostGiantOrElemental = coldStartConnector && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFrostGiantOrMagmaElemental(Word(data, 0x0096), actor);
-            bool defaultSpecies118 = actor[1] == 118 && (data[0x4fce] == 0 && Word(data, 0x96) is 17 or 19 or >= 21 and <= 26 && !stairArrival ||
+            bool defaultSpecies118 = actor[1] == 118 && (data[0x4fce] == 0 && Word(data, 0x96) is 14 or 17 or 19 or >= 21 and <= 26 && !stairArrival ||
                 coldStartConnector && Word(data, 0x96) == 15 ||
                 data[0x4fce] is 0 or 1 && Word(data, 0x96) is 11 or 13 || data[0x4fce] == 1 && Word(data, 0x96) is 17 or 21);
             bool species118Turn = defaultSpecies118 && (Word(actor, 24) == ushort.MaxValue ||
@@ -6238,10 +6238,10 @@ public sealed class EpisodeTwoStartSession
             ItemStore.Put(actor, 2, (ushort)Math.Min(Word(actor, 4), Word(actor, 2) + 2));
         if ((!UsesRecoveredGeneratedActorHandler(actor) && !IsImportedFrostGiant(data, actor) && actor[1] != 21 &&
              !(Word(data, 0x96) == 20 && data[0x4fce] == 1 && actor[1] == 133 && actor.Length == 42 && ItemStore.Read32(actor, 14) < now) &&
-             !(Word(data, 0x96) is 9 or 10 or 12 or 19 or 21 or 22 or 23 or 25 or 26 && data[0x4fce] == 0 && actor[1] == 22 && actor.Length == 42 &&
+             !(Word(data, 0x96) is 9 or 10 or 12 or 14 or 19 or 21 or 22 or 23 or 25 or 26 && data[0x4fce] == 0 && actor[1] == 22 && actor.Length == 42 &&
                Word(actor, 10) == 14 && actor[18] == 2 && actor.AsSpan(34) is [8, 0, 0, 0x61, 4, 0x3d, 0, 0xa1]) &&
              !(Word(data, 0x96) == 22 && data[0x4fce] is 0 or 1 && actor[1] == 134 && actor.Length == 42) &&
-             !(Word(data, 0x96) is 13 or 17 or 19 or 21 or 23 or 24 or 25 && data[0x4fce] == 0 && actor[1] == 118 && Word(actor, 10) == 14 &&
+             !(Word(data, 0x96) is 13 or 16 or 17 or 19 or 21 or 23 or 24 or 25 && data[0x4fce] == 0 && actor[1] == 118 && Word(actor, 10) == 14 &&
                Word(actor, 24) == ushort.MaxValue && actor.AsSpan(34) is [4, 0x28, 0, 0x62, 6, 0x38, 0, 0xa1]) &&
              !(Word(data, 0x96) is 13 or 17 or 21 or 26 && data[0x4fce] == 1 && actor[1] == 118 && ItemStore.Read32(actor, 14) < now) &&
              !((Word(data, 0x96) == 14 || Word(data, 0x96) == 17 && data[0x4fce] == 0) && Word(actor, 10) is 14 or 0x10e && Word(actor, 24) == ushort.MaxValue &&

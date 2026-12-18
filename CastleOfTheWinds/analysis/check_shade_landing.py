@@ -494,6 +494,19 @@ def check_rank_four_ogre():
     replay_turns(saved, turns)
 
 
+def check_rank_four_landings():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-rank4-14.sav.gz').read_bytes())
+    for case, end in (("rank4-14", (50, 29, 71951, 29)), ("search-rank4-14", (26, 35, 73026, 31))):
+        turns = check_native_floor(saved, "--check-shade-" + case)["turns"]
+        assert turns[11]["messages"] == ["You find a secret door!"]
+        assert tuple(turns[-1][k] for k in ("x", "y", "clock", "health")) == end
+        replay_turns(saved, turns)
+    landing = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-rank4-16.sav.gz').read_bytes())
+    north = check_native_floor(landing, "--check-shade-rank4-16")["turns"]
+    assert tuple(north[0][k] for k in ("x", "y", "clock", "health")) == (56, 15, 72051, 30)
+    replay_turns(landing, north)
+
+
 def check_statue_seven():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-statue7.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == '1e392066095fa50bafd17fe44047f479d42a59d59ec35368d0c142adae394474'
@@ -2422,6 +2435,7 @@ if __name__ == '__main__':
     check_giant_twelve()
     check_wolf_nine()
     check_rank_four_ogre()
+    check_rank_four_landings()
     check_fall_four()
     check_day_six()
     check_bear_seven()
