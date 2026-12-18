@@ -740,12 +740,31 @@ public static class EpisodeTwoPlayerMovementSelfTest
 
     static void VerifyReturnedDescent(NeImage image, DateTime clock)
     {
-        string path = Path.Combine(AppContext.BaseDirectory, "../../../analysis/fixtures/returned-stair2.sav.gz");
-        using var stream = new GZipStream(File.OpenRead(path), CompressionMode.Decompress);
-        using var save = new MemoryStream();
-        stream.CopyTo(save);
-        var session = new EpisodeTwoStartSession(image, EpisodeTwoApplicationSaveRecovery.CreateCold(image, save.ToArray()),
-            false, false, movementAllowed: true, readLocalClock: () => clock);
+        EpisodeTwoStartSession Load(string name)
+        {
+            string path = Path.Combine(AppContext.BaseDirectory, "../../../analysis/fixtures", name);
+            using var stream = new GZipStream(File.OpenRead(path), CompressionMode.Decompress);
+            using var save = new MemoryStream();
+            stream.CopyTo(save);
+            return new EpisodeTwoStartSession(image, EpisodeTwoApplicationSaveRecovery.CreateCold(image, save.ToArray()),
+                false, false, movementAllowed: true, readLocalClock: () => clock);
+        }
+        var blocked = Load("returned-landing3.sav.gz");
+        Require(!blocked.Move(1).Moved && blocked.Snapshot() is { X: 11, Y: 40, Clock: 5601 } &&
+            ItemStore.Word(blocked.World.Player.Data, 0x023a) == 0, "Blocked move left the keep direction queued.");
+        var east = Load("returned-landing3.sav.gz");
+        Require(east.Move(3).Moved && east.Snapshot() is { X: 12, Y: 40, Clock: 5626 } &&
+            ItemStore.Word(east.World.Player.Data, 0x023a) == 0 &&
+            Convert.ToHexStringLower(SHA256.HashData(east.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "313beae38e02a1fa7ad65c148bea1cbfe4843db5c22d863f8805c694d1f4fe7b", "The keep direction blocked exploration on Level 3.");
+        var thief = Load("returned-thief3.sav.gz");
+        Require(thief.Move(1) is { Moved: true, Message: "You feel a tug on your purse" } &&
+            thief.Snapshot() is { X: 13, Y: 18, Clock: 5651, Health: 11 } &&
+            ItemStore.Read32(thief.World.Player.Data, 0x4fca) == 0x7e11d044 &&
+            Convert.ToHexStringLower(SHA256.HashData(thief.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "2ea0842e15d5f690e0d306d8a6e1e825214e84a6ba2e09f2a30d81bdb305496d" &&
+            ItemStore.Word(thief.World.Player.Data, 0x023a) == 0, "The south step did not follow the north move.");
+        var session = Load("returned-stair2.sav.gz");
         Require(session.Move(10).Moved && session.Snapshot() is { Level: 3, X: 29, Y: 32, Clock: 5601 },
             "Seventh descent differs from CASTLE2 at the Level 3 stairs.");
         _ = session.Scene();

@@ -122,6 +122,23 @@ both CASTLE2 and Firefox returned to (11,40), tick 5701. The native
 comparison checks position, clock, command queue and the Level 2 map.
 The managed test separately verifies the C2R1 random state across reload.
 
+### Exploring after the cached Level 3 landing
+
+On the same (11,40) download, Firefox and CASTLE2 command 3 reach
+(12,40) at tick 5626. The pending south command hits a wall and clears.
+Command 1 instead hits a wall at (11,40) and clears the queue at tick
+5601. Both paths are covered by `returned-landing3.sav.gz`.
+
+On `returned-thief3.sav.gz` (the (13,18) download above), command 1
+moves north and the pending south command moves back at tick 5651.
+An ordinary CASTLE2 reload loses one HP to the thief. The C# reload
+keeps 11 HP and reports a tug on the purse. The original loader ignores
+C2R1 and C2O1. A diagnostic restoring C2R1 before the original command
+matched the message and HP. Restoring the saved C2O1 roster order as
+well matched the entire map and final RNG 0x7e11d044. The C# regression
+checks that continuation. The prepared comparison does not imply that
+an unmodified original reload preserves those extensions.
+
 ## Episode II early keep visits
 
 CASTLE2 action 8 from (28,23) with the page 2 flag set opens a message

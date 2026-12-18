@@ -1866,6 +1866,34 @@ public sealed class EpisodeTwoStartSession
                 return MoveReturnCorridor(action);
             if (currentLevel is >= 6 and <= 27 && data[0x4fce] == 0 && action is >= 1 and <= 8 or 42)
                 return MoveGeneratedDungeonFloor(action);
+            if (currentLevel == 3 && action is >= 1 and <= 8 && data[0x4fce] == 0 &&
+                generatedFloorCaches.ContainsKey(Word(data, 0x3de4)) && Word(data, 0x023a) == 5 && Word(data, 0x023c) == 0)
+            {
+                // CASTLE2 consumes the pending keep exit even when the requested direction hits a wall.
+                var staged = CloneWorld(world) with { SavedLevelCaches = null };
+                ItemStore.Put(staged.Player.Data, 0x023a, 0);
+                var turn = new EpisodeTwoStartSession(image, staged, false, false, true,
+                    readLocalClock: readLocalClock, startupTimeZone: startupTimeZone,
+                    generatedFloorCaches: generatedFloorCaches, generatedFloorNextHandle: generatedFloorNextHandle);
+                turn.nextGeneratedCacheHandle = nextGeneratedCacheHandle;
+                var first = turn.MoveGeneratedDungeonFloor(action);
+                var result = first;
+                if (turn.World.Player.Data[0x4fce] == 0 && Word(turn.World.Player.Data, 0x96) == 3 &&
+                    Word(turn.World.Player.Data, 0x023a) == 0 && turn.pendingLevelUpAttack == null && turn.storyPage == 0)
+                {
+                    var exit = turn.MoveGeneratedDungeonFloor(5);
+                    result = exit with { Moved = first.Moved || exit.Moved,
+                        Message = first.Message == null ? exit.Message : exit.Message == null ? first.Message : first.Message + "\n" + exit.Message };
+                }
+                world = turn.World;
+                generatedFloorCaches.Clear();
+                foreach (var pair in turn.generatedFloorCaches) generatedFloorCaches.Add(pair.Key, pair.Value);
+                nextGeneratedCacheHandle = turn.nextGeneratedCacheHandle;
+                pendingLevelUpAttack = turn.pendingLevelUpAttack;
+                (storyPage, storyText, storyTitle) = (turn.storyPage, turn.storyText, turn.storyTitle);
+                generatedFloorNextHandle = turn.generatedFloorNextHandle;
+                return result;
+            }
             if (currentLevel == 2 && action is >= 1 and <= 8 && data[0x4fce] == 0 &&
                 generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 3 * 36)))
                 return MoveGeneratedDungeonFloor(action);
