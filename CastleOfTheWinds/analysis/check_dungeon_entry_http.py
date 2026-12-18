@@ -3109,6 +3109,11 @@ def walk_to_final_floor_safe_recovery(prefix,state,*,steps=32):
         if level==20 and state.get('mana',1)*6<=state.get('maximumMana',0):
             cover=[p for p,_,_,species,_ in eligible_training_actor_profiles(data,records,True)
                    if species==55 and 4<max(abs(p[0]-origin[0]),abs(p[1]-origin[1]))<=10]
+        # Keep solid cover when a bend briefly reduces the distance to Hrungnir.
+        elif level==20 and state.get('maximumHealth',0) and state['maximumHealth']*2<state['health']*4<state['maximumHealth']*3:
+            cover=[p for p,_,_,species,_ in eligible_training_actor_profiles(data,records,True)
+                   if species==74 and 4<max(abs(p[0]-origin[0]),abs(p[1]-origin[1]))<=10 and
+                   not bolt_path_clear(p,origin,scene,graphics,())]
         if cover and path:
             exposed={(origin[0]+dx,origin[1]+dy) for dx,dy in directions
                      if 0<=origin[0]+dx<width and 0<=origin[1]+dy<height and

@@ -594,7 +594,12 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         with gzip.open(Path(__file__).with_name('fixtures')/'area20-manticore-junction.json.gz','rt') as source:
             self.replay_cover(json.load(source),[3]*14,junction=True)
 
-    def replay_cover(self,frames,actions,retreat=False,junction=False):
+    def test_covered_boss_recovery_before_fatal_phase(self):
+        # area20-opening-8cca4aa2 POST 7602 and seven CASTLE1-matched moves.
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-covered-boss.json.gz','rt') as source:
+            self.replay_cover(json.load(source),[8,1,1,2,3,3,3],boss=True)
+
+    def replay_cover(self,frames,actions,retreat=False,junction=False,boss=False):
         index=0
         def actor_state(*args):
             frame=frames[index]
@@ -602,6 +607,9 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         def scene():return recorded_scene(*actor_state()[:2])
         def player():
             data,_,_=actor_state()
+            if boss:
+                return dict(area=20,x=data[0x4d1d],y=data[0x4d1c],health=data[0x4cfc],maximumHealth=45,
+                            mana=18,maximumMana=26,deathReason=None)
             return dict(area=20,x=data[0x4d1d],y=data[0x4d1c],health=27 if junction else 21 if retreat else 24,deathReason=None,
                         maximumHealth=36,mana=3 if junction else 7,maximumMana=21,spells=[dict(index=4,canCast=True,manaCost=1)])
         def read(path,body=None,**kwargs):
@@ -619,7 +627,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                       eligible_training_actor_profiles=rules.training_actor_profiles)
         tiles=graphics()
         tiles[0x10e]=0x40  # Solid rock blocks the projectile path.
-        if junction:
+        if junction or boss:
             for tile in (16,25,38,39,40,41):tiles[0x10e+4*tile]=0x40
             tiles[0x10f+8]=0
         tiles[0x10e+17*4]=tiles[0x10e+18*4]=0x80  # Open door and up stair.
@@ -646,7 +654,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             return
         result=walk('/api/games/test',player())
         self.assertIsNotNone(result)
-        self.assertEqual((result['x'],result['y'],index),(26,29,14) if junction else (16,25,19))
+        self.assertEqual((result['x'],result['y'],index),(52,28,7) if boss else (26,29,14) if junction else (16,25,19))
 
     def test_critical_walk_uses_intermediate_cover_but_does_not_rest_there(self):
         player=dict(area=20,x=5,y=5,health=17,maximumHealth=36,deathReason=None)

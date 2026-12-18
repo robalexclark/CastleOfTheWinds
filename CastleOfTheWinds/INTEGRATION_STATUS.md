@@ -634,8 +634,18 @@ left the player at -5 HP. The fatal turn matched CASTLE1.
 All 7,635 POST numbers were present, including 5,846 gameplay commands.
 One load of the earned a5c2dfc7 copy, original SHA-256 unchanged. No
 ending or acceptance. The opening change showed no advantage and stays
-out of the controller. Check the walkable cover and nearby threats at
-(49,32) before spending another relocation there.
+out of the controller. At POST 7602, the recovery walk rejected northwest because the step
+reduced the distance to Hrungnir from seven tiles to six. Solid terrain
+blocked the shot before and after that step. On Level 20, above half
+and below three quarters health, the walk now allows that bend behind
+cover while staying more than four tiles from the boss. The existing
+low-mana Manticore rule retains priority.
+
+The recorded regression follows actions 8,1,1,2,3,3,3 to (52,28).
+All seven moves and a separate health rest matched CASTLE1 and C#.
+Health rose from 25 to 26 on the walk and to 45 during rest. Shield
+expired and mana remained at 18. This is a branch comparison from the
+recorded snapshot. The original fatal outcome stands.
 
 ## Episode I return to Level 20 at a0c7fe4b
 
