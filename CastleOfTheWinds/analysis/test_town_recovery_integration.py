@@ -3902,6 +3902,37 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertFalse(clear('/api/games/rehearsal',15))
         self.assertEqual(commands,[7])
 
+    def test_level17_interrupted_retreat_rest_clears_lone_kobold_once(self):
+        # area20-potion-29879c9f POST 1833. Walking west brings the Kobold to the Bandit fight.
+        player=dict(area=17,x=29,y=46,health=33,maximumHealth=36,mana=0,maximumMana=21,
+                    deathReason=None,story=None,clock=8870176)
+        calls=[]
+        def rest(prefix):
+            calls.append('rest')
+            player.update(clock=player['clock']+150,message='You are interrupted!')
+            return dict(player)
+        def read(path,body=None,**kwargs):
+            if body:
+                self.assertEqual(body,dict(action=3))
+                calls.append('attack')
+                if calls.count('attack')==2:actors.clear()
+                return dict(player)
+            objects=[dict(position=dict(x=x,y=y),state=[1,0]) for (x,y),*_ in actors]
+            return dict(state=dict(player),scene=dict(objects=objects))
+        def route(*a,**kw):raise StopIteration('resume')
+        approach=actual('approach_target',request=read,
+            actor_within=lambda *a:False,ranged_actor_can_interrupt_rest=lambda *a:False,
+            training_actor_state=lambda *a:(None,None,True),eligible_training_actor_profiles=lambda *a:actors,
+            early_isolated_adjacent_action=rules.early_isolated_adjacent_action,
+            rest_for_mana=rest,route_to=route)
+        kobold=((30,46),5,5,7,False)
+        for actors,expected in [([kobold],['rest','attack','attack','rest']),([kobold,((27,46),25,25,1,True)],['rest']),
+                                ([((30,46),25,25,1,True)],['rest'])]:
+            calls.clear()
+            with self.assertRaisesRegex(StopIteration,'resume'):
+                approach('/game',(31,15),64,64,17,planned_retreat=True)
+            self.assertEqual(calls,expected)
+
     def test_level17_secret_retreat_rechecks_mana_at_first_clear_tile(self):
         # area20-cover-bcb71cb9 POSTs 939–943. Bandit at (18,57) falls out of range.
         view=dict(cells=[dict(terrain=25)],objects=[])

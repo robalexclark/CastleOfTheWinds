@@ -619,6 +619,29 @@ self-contained Linux x64 build generated (13,7) using the live clock
 and reloaded the downloaded save at tick 34090 with 17 HP. Other clock
 values can produce different maps. This is prepared checkpoint coverage.
 
+## Interrupted Level 17 rest at 29879c9f
+
+The detached gate passed 250 managed groups, 656 native checks with
+171 unchanged exclusions, seven arena tests and 253 recovery tests.
+`area20-potion-29879c9f` loaded one copy of the earned a5c2dfc7 save.
+All 1,854 POSTs were present, including 999 gameplay commands. The
+checkpoint, controller and DLL hashes were unchanged. A Bandit killed
+the player at (13,46) with -3 HP. CASTLE1 matched the fatal turn.
+No ending or acceptance.
+
+At POSTs 1824 (37,46) and 1833 (29,46), a lone Kobold interrupted mana
+rest. Walking on brought the Kobold toward the fight with a Bandit and
+Giant Red Ant. From POST 1849 a step east separated the ant, but the
+Kobold caught up and the player died. Independently from each interrupted
+rest, two east attacks killed the Kobold. Rest then restored 36/36 HP and
+21/21 mana. CASTLE1 and C# matched both attacks and rest in both probes.
+
+The Level 17 town retreat now allows one retry per approach after up to
+two attacks on an isolated adjacent Kobold. Each attack requires at least
+three quarters health and no ranged threat. The existing clearance checks
+still govern rest. The regression failed before the change. The complete
+checkpoint route with this change has yet to be verified.
+
 ## Level 20 potion interruption at 760dc248
 
 The detached gate passed 250 managed groups, 656 native checks with

@@ -2152,6 +2152,7 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
                     allow_route_combat=True,phase_door_health_limit=(1,2),planned_retreat=False,target_handle=None):
     searched=set()
     mana_rest_positions=set()
+    kobold_retry_used=False
     phase_door_attempted=False
     phase_door_positions=set()
     following_boss_shot=False
@@ -2198,6 +2199,22 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
             mana_rest_positions.add(position)
             rested=rest_for_mana(prefix)
             if rested['deathReason'] or rested['area']!=level:return None
+            # A lone Kobold can follow the retreat into the Bandit corridor.
+            if (level==17 and not kobold_retry_used and rested['mana']==0 and
+                    'You are interrupted!' in rested.get('message','').splitlines()):
+                for _ in range(2):
+                    if rested['health']*4<rested['maximumHealth']*3 or ranged_actor_can_interrupt_rest(prefix,rested):break
+                    data,records,_=training_actor_state(prefix,rested)
+                    kobolds=[a for a in eligible_training_actor_profiles(data,records,True) if a[3]==7]
+                    attack=early_isolated_adjacent_action(rested,request(prefix+'/scene')['scene']['objects'],kobolds)
+                    if attack is None:break
+                    kobold_retry_used=True
+                    rested=request(prefix+'/move',{'action':attack},phase_door_positions=phase_door_positions)
+                    if rested['deathReason'] or rested['area']!=level:return None
+                    if rested.get('story') or (rested['x'],rested['y'])!=position:break
+                if kobold_retry_used:
+                    mana_rest_positions.remove(position)
+                    continue
             if any(rested.get(key)!=state.get(key) for key in ('health','mana','clock')):continue
         guards=[(obj['position']['x'],obj['position']['y']) for obj in scene.get('objects',[])
                 if level==20 and target_handle is not None and any(obj['state'][:2]) and
