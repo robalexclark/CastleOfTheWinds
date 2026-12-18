@@ -749,6 +749,25 @@ public static class EpisodeTwoPlayerMovementSelfTest
             return new EpisodeTwoStartSession(image, EpisodeTwoApplicationSaveRecovery.CreateCold(image, save.ToArray()),
                 false, false, movementAllowed: true, readLocalClock: () => generation ?? clock, startupTimeZone: StartupClockRules.CompiledDefault);
         }
+        void VerifySnakeFight(string name, (short Y, short Health, uint Clock, uint Random)[] turns)
+        {
+            var fight = Load(name);
+            foreach (var turn in turns)
+            {
+                var state = fight.Move(1).State;
+                if (turn.Clock == 5676)
+                    fight = new EpisodeTwoStartSession(image,
+                        EpisodeTwoApplicationSaveRecovery.CreateCold(image, fight.EncodeApplicationSave()), false, false);
+                Require(state.Y == turn.Y && state.Health == turn.Health && state.Clock == turn.Clock &&
+                    ItemStore.Read32(fight.World.Player.Data, 0x4fca) == turn.Random,
+                    $"{name} differs from CASTLE2 at {turn.Clock}: {state.Y}, {state.Health}, {state.Clock}, {ItemStore.Read32(fight.World.Player.Data, 0x4fca):x}.");
+            }
+            Require(fight.Snapshot().DeathReason == "Killed by a Large Snake", "Lost Level 4 death attribution.");
+        }
+        VerifySnakeFight("returned-west-4.sav.gz",
+            [(11, 6, 5676, 0x39008b10), (10, 1, 5701, 0xcff96847), (9, 1, 5726, 0xb1ba7768), (8, -4, 5751, 0xd5a81d76)]);
+        VerifySnakeFight("returned-northwest-4.sav.gz",
+            [(16, 10, 5676, 0x322112b7), (15, 10, 5701, 0xb8d5671d), (15, -2, 5751, 0x950d4a2b)]);
         foreach (ushort direction in new ushort[] { 7, 8 })
         {
             var fall = Load("returned-landing3.sav.gz");

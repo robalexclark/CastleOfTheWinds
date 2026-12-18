@@ -159,6 +159,16 @@ at tick 5651 with matching coordinates and HP.
 | West | (30,12) | 6 | 14394 | `d204b47a6a0b122ef1becdf60dd1ab5afc68d2c6c23c57d03362489b80a48e36` |
 | Northwest | (46,17) | 10 | 14758 | `9189e131a12139a7708196dd4f7646bcd6f80f3da5243a3832cf0bb1494fdbe9` |
 
+The two downloads above are preserved as `analysis/fixtures/returned-west-4.sav.gz`
+and `returned-northwest-4.sav.gz`. Decompress each and run
+`analysis/check_episode_two_application_save.py --check-returned-fight SAVE`
+to print CASTLE2's row, health, clock and random state after each north
+command. The probe restores C2R1 before the first command. Ordinary
+CASTLE2 loading ignores that extension. Firefox displayed death by a
+Large Snake at tick 5751 on both paths. The managed regression reloads
+at tick 5676, after the Viper poisons the northwest character, and
+compares all seven turns with the original dispatcher.
+
 ## Episode II early keep visits
 
 CASTLE2 action 8 from (28,23) with the page 2 flag set opens a message
