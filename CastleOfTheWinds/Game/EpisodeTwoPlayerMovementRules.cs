@@ -237,6 +237,8 @@ public static class EpisodeTwoPlayerMovementRules
             data[originCell + 1] == 0x22 && data[originCell + 2] == 0;
         bool levelTwoWestRoomSouthEast = levelTwo && origin.X == 4 && origin.Y == 14 && action == 4 && originTile == 0x0a &&
             data[originCell + 1] == 0x22 && data[originCell + 2] == 0;
+        bool splashRetreat = levelTwo && origin.X == 2 && origin.Y == 13 && action is 2 or 3 or 4 &&
+            originTile == 0x0a && data[originCell + 1] == 0x20 && data[originCell + 2] == 0;
         bool levelTwoOgreRetreat = levelTwo && origin.X == 2 && origin.Y is >= 10 and <= 14 && originTile == 0x0a &&
             data[originCell + 1] == 0x22 && data[originCell + 2] == 0;
         bool levelTwoWandApproach = levelTwo && data[0x4FCE] == 0 && action == 3 && origin.Y == 21 &&
@@ -281,7 +283,7 @@ public static class EpisodeTwoPlayerMovementRules
             !levelTwoEastRoomWestWait && !levelTwoEastRoomWestPursuit && !levelTwoEastRoomSouth && !levelTwoEastRoomEast &&
             !levelTwoEastRoomNorthStart && !levelTwoEastRoomNorthWait && !levelTwoEastRoomNorthDue && !levelTwoEastRoomNorthWallStop &&
             !levelTwoEastRoomEastEdge && !levelTwoEastRoomEastWallStop && !levelTwoEastRoomSouthExit && !levelTwoEastRoomSouthWallStop &&
-            !levelTwoWakeHallway && !levelTwoOgreApproach && !levelTwoWestRoomSouthEast && !levelTwoOgreRetreat && !levelTwoImportedNorthWallStop && !levelTwoWandApproach && !levelTwoWandPursuitContinuation &&
+            !levelTwoWakeHallway && !levelTwoOgreApproach && !levelTwoWestRoomSouthEast && !splashRetreat && !levelTwoOgreRetreat && !levelTwoImportedNorthWallStop && !levelTwoWandApproach && !levelTwoWandPursuitContinuation &&
             (!levelTwoLinkBlockedApproach && !levelTwoShadeStoryMove && !levelTwoShadeStoryReturnMove && !levelTwoShadeStoryStairMove && !levelTwoShadeApproach && (data[originCell + 1] != 6 || data[originCell + 2] != 0 && !TownPile(data[originCell + 2]) || originTile is 13 or 16 ||
             !TerrainRules.CanEnter(2, originTile, tileDefinitions[originTile], data[0x411F + originTile], 0))))
             throw new NotSupportedException("C2 movement from blocked or special terrain, or an object event, is not recovered.");
@@ -312,7 +314,7 @@ public static class EpisodeTwoPlayerMovementRules
             !levelTwoHallwayMove && !levelTwoEastRoomMove && !levelTwoEastRoomWestMove && !levelTwoEastRoomWestDueMove &&
             !levelTwoEastRoomWestWaitMove && !levelTwoEastRoomWestPursuitMove && !levelTwoEastRoomSouthMove && !levelTwoEastRoomEastMove &&
             !levelTwoEastRoomNorthMove && !levelTwoEastRoomEastEdgeMove && !levelTwoEastRoomSouthExitMove &&
-            !levelTwoWakeWestMove && !levelTwoOgreMissEastMove && !levelTwoWestRoomEastMove && !levelTwoWestRoomSouthEastMove && !levelTwoImportedNorthWallMove && !levelTwoWandApproach && !levelTwoWandPursuitContinuation && !levelTwoLinkBlockedApproach && !levelTwoShadeStoryMove && !levelTwoShadeStoryReturnMove && !levelTwoShadeStoryStairMove && !levelTwoShadeApproach)
+            !levelTwoWakeWestMove && !levelTwoOgreMissEastMove && !splashRetreat && !levelTwoWestRoomEastMove && !levelTwoWestRoomSouthEastMove && !levelTwoImportedNorthWallMove && !levelTwoWandApproach && !levelTwoWandPursuitContinuation && !levelTwoLinkBlockedApproach && !levelTwoShadeStoryMove && !levelTwoShadeStoryReturnMove && !levelTwoShadeStoryStairMove && !levelTwoShadeApproach)
             throw new NotSupportedException("C2 level-two movement is recovered only on the captured corridor, hallway, east-room, Huge Ogre and Carrion Creeper routes.");
 
         MapPosition? destination = levelTwoShadeApproach
@@ -421,6 +423,7 @@ public static class EpisodeTwoPlayerMovementRules
         bool levelTwoOgreMissEastTile = levelTwoOgreMissEastMove && destination.Value.Y == 15 && objectIndex == 0 &&
             ((destination.Value.X is 3 or 4 && tile == 0x0a && flags == 0x22) ||
              (destination.Value.X == 5 && tile == 0x11 && flags == 2));
+        bool splashRetreatTile = splashRetreat && tile == 0x0a && flags == 0x20 && objectIndex == 0;
         bool levelTwoOgreApproachTile = levelTwoOgreNorthMove && destination.Value.X == 3 &&
             destination.Value.Y is >= 10 and <= 14 && tile == 0x0a && flags == 0x22 && objectIndex == 0;
         bool levelTwoOgreSideTile = (levelTwoOgreWestMove && destination.Value.X == 2 && destination.Value.Y == 10 ||
@@ -442,13 +445,13 @@ public static class EpisodeTwoPlayerMovementRules
             throw new NotSupportedException("C2 tile-object interactions are not recovered.");
         // Other object events, type16 mutation, and type13 pages are not recovered.
         if (!market && !keepStory && !levelTwoShadeStoryTile && !levelTwoShadeStoryReturnTile && !levelTwoShadeStoryStairTile && !levelTwoShadeApproachTile && !connector && !returnedConnector && !levelTwoConnector && !levelTwoArchwayEntry && !levelTwoReturnEntry && !levelTwoSouthCorridorTile && !levelOneReturnEntry && !levelTwoCorridorTile && !levelTwoImportedSouthTile && !levelTwoImportedOgreRoomEntryTile && !levelTwoImportedOgreRoomSouthTile && !levelTwoHallwayTile && !levelTwoEastRoomTile && !levelTwoEastRoomWestTile && !levelTwoEastRoomWestPursuitTile && !levelTwoEastRoomWestWaitTile && !levelTwoEastRoomWestPursuitNextTile && !levelTwoEastRoomSouthTile && !levelTwoEastRoomEastTile && !levelTwoEastRoomNorthStartTile && !levelTwoEastRoomNorthWaitTile && !levelTwoEastRoomNorthDueTile && !levelTwoEastRoomNorthWallTile && !levelTwoEastRoomEastEdgeTile && !levelTwoEastRoomEastWallTile && !levelTwoEastRoomSouthExitTile && !levelTwoEastRoomSouthWallTile && !levelTwoHallwayReturnTile && !levelTwoHallwayRepeatSlowTile && !levelTwoImportedWestSlowTile &&
-            !levelTwoWakeWestTile && !levelTwoOgreMissEastTile && !levelTwoOgreApproachTile && !levelTwoWandApproachTile && !levelTwoWandPursuitContinuationTile && !levelTwoWestRoomEastTile && !levelTwoWestRoomSouthEastTile && !levelTwoOgreSideTile &&
+            !levelTwoWakeWestTile && !levelTwoOgreMissEastTile && !splashRetreatTile && !levelTwoOgreApproachTile && !levelTwoWandApproachTile && !levelTwoWandPursuitContinuationTile && !levelTwoWestRoomEastTile && !levelTwoWestRoomSouthEastTile && !levelTwoOgreSideTile &&
             !levelTwoOgreWallStop && !levelTwoWallStop && !levelTwoHallwayWallStop && !levelTwoImportedNorthWallTile &&
             (tile is 13 or 16 || flags != 6))
             throw new NotSupportedException($"C2 movement to tile 0x{tile:x2} with flags 0x{flags:x2} at ({destination.Value.X},{destination.Value.Y}) is not recovered.");
         if (levelTwoOgreWallStop || levelTwoHallwayWallStop || levelTwoEastRoomNorthWallTile || levelTwoEastRoomEastWallTile || levelTwoEastRoomSouthWallTile || levelTwoImportedNorthWallTile) return false;
         if (!keepStory && !levelTwoShadeStoryTile && !connector && !returnedConnector && !levelTwoConnector && !levelTwoArchwayEntry && !levelTwoReturnEntry && !levelTwoSouthCorridorTile && !levelOneReturnEntry && !levelTwoCorridorTile && !levelTwoImportedSouthTile && !levelTwoImportedOgreRoomEntryTile && !levelTwoImportedOgreRoomSouthTile && !levelTwoHallwayTile && !levelTwoEastRoomTile && !levelTwoEastRoomWestTile && !levelTwoEastRoomWestPursuitTile && !levelTwoEastRoomWestWaitTile && !levelTwoEastRoomWestPursuitNextTile && !levelTwoEastRoomSouthTile && !levelTwoEastRoomEastTile && !levelTwoEastRoomNorthStartTile && !levelTwoEastRoomNorthWaitTile && !levelTwoEastRoomNorthDueTile && !levelTwoEastRoomNorthWallTile && !levelTwoEastRoomEastEdgeTile && !levelTwoEastRoomEastWallTile && !levelTwoEastRoomSouthExitTile && !levelTwoEastRoomSouthWallTile && !levelTwoHallwayReturnTile && !levelTwoHallwayRepeatSlowTile && !levelTwoImportedWestSlowTile &&
-            !levelTwoWakeWestTile && !levelTwoOgreMissEastTile && !levelTwoOgreApproachTile && !levelTwoWandApproachTile && !levelTwoWandPursuitContinuationTile && !levelTwoWestRoomEastTile && !levelTwoWestRoomSouthEastTile && !levelTwoOgreSideTile &&
+            !levelTwoWakeWestTile && !levelTwoOgreMissEastTile && !splashRetreatTile && !levelTwoOgreApproachTile && !levelTwoWandApproachTile && !levelTwoWandPursuitContinuationTile && !levelTwoWestRoomEastTile && !levelTwoWestRoomSouthEastTile && !levelTwoOgreSideTile &&
             !market && !townSign && !coldStartFloorObjectStep && !levelTwoShadeApproachTile && !levelTwoShadeStoryReturnTile && !levelTwoShadeStoryStairTile && !TerrainRules.CanEnter(2, tile, tileDefinitions[tile], data[0x411F + tile], objectIndex)) return false;
 
         ushort actionTime = levelTwo && (action != 5 || importedModeOne) && (destination.Value.Y == 18 || tile == 0x10) ? (ushort)100 : (ushort)50;

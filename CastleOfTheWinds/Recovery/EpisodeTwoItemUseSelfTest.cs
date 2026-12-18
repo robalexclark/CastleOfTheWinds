@@ -3165,7 +3165,7 @@ public static class EpisodeTwoItemUseSelfTest
             if ((coldBall || fireball || ballLightning) && setup.TryGetProperty("player", out _))
             {
                 byte[] cases = File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(path)!, "../../analysis/fixtures/ogre-splash.json"));
-                Require(Convert.ToHexStringLower(SHA256.HashData(cases)) == "405ead80bcfde0cadf8ac3c079612a9a40e7447b7c0157370eedd792869ebb85",
+                Require(Convert.ToHexStringLower(SHA256.HashData(cases)) == "965b44a5498bbdb2610061c4b165422aa014d459ee941dc88596d8b35591c388",
                     "C2 Ogre splash fixture changed.");
                 using var probes = JsonDocument.Parse(cases);
                 foreach (var probe in probes.RootElement.EnumerateArray().Where(p => p.GetProperty("index").GetInt32() == spellIndex))
@@ -3181,6 +3181,19 @@ public static class EpisodeTwoItemUseSelfTest
                     var replay = new EpisodeTwoStartSession(image, encounter, importedPartOne: false, showPartOneStory: false);
                     replay.CastSpell(spellIndex);
                     var hit = replay.CompleteSpellTarget(1, 13);
+                    ushort move = probe.GetProperty("move").GetUInt16();
+                    if (move != 0)
+                    {
+                        var saved = EpisodeTwoApplicationSaveRecovery.CreateCold(image, replay.EncodeApplicationSave());
+                        var step = replay.Move(move);
+                        var resumed = new EpisodeTwoStartSession(image, saved).Move(move);
+                        Require(step.Moved && resumed.Moved && resumed.State.Map.SequenceEqual(step.State.Map) &&
+                                resumed.State.Clock == step.State.Clock && resumed.State.Health == step.State.Health &&
+                                Convert.ToHexStringLower(SHA256.HashData(replay.World.Player.Data.AsSpan(0, 0x5000))) == probe.GetProperty("data").GetString() &&
+                                EpisodeTwoStartSession.HashWorldHeap(replay.World) == probe.GetProperty("heap").GetString(),
+                            $"C2 {spellName} pursuit move {move} differs from CASTLE2.");
+                        continue;
+                    }
                     Require(hit.Messages.SequenceEqual(probe.GetProperty("messages").EnumerateArray().Select(m => m.GetString())) &&
                             Convert.ToHexStringLower(SHA256.HashData(replay.World.Player.Data.AsSpan(0, 0x5000))) == probe.GetProperty("data").GetString() &&
                             EpisodeTwoStartSession.HashWorldHeap(replay.World) == probe.GetProperty("heap").GetString(),

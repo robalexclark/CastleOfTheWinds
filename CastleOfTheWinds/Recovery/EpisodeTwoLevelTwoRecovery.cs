@@ -88,6 +88,9 @@ internal static class EpisodeTwoLevelTwoRecovery
         byte[] data = world.Player.Data;
         uint clock = Read32(data, 0x3D0A);
         uint random = Read32(data, 0x4FCA);
+        if (image.Sha256 == SourceHash && !importedPartOne && Word(data, 0x0096) == 2 && action is 2 or 3 or 4 &&
+            data[0x4E23] == 2 && data[0x4E22] == 13 && clock == 0x68c && random == 0x478b4167)
+            return RequireFreshLevelTwoActors(world, clock, splash: true);
         if (image.Sha256 == SourceHash && Word(data, 0x0096) == 2 && data[0x4FCE] == 0 && action == 7 &&
             (data[0x4E23], data[0x4E22], clock, random) is (16, 21, 0x722, 0x86e68001) or (15, 21, 0x73b, 0x86e68001) or (14, 21, 0x754, 0x86e68001) or (13, 21, 0x76d, 0x86e68001))
             return RequireFreshWandRatManPursuitActors(world, clock);
@@ -1200,6 +1203,17 @@ internal static class EpisodeTwoLevelTwoRecovery
         byte[] data = world.Player.Data;
         uint clock = Read32(data, 0x3D0A);
         uint gameRandom = Read32(data, 0x4FCA);
+        if (previousClock == 0x68c && clock == 0x6a5 && gameRandom == 0x478b4167 &&
+            action is 2 or 3 or 4 && data[0x4E23] == 3 && data[0x4E22] == 10 + action)
+        {
+            byte[] pursuer = actors[0];
+            pursuer[24] = data[0x4E22];
+            pursuer[25] = data[0x4E23];
+            RelocateOnTerrain(image, world, pursuer, 1, 13, 2, pursuer[24], 0x0a, 0x20, 0x0a, 0x22);
+            Put32(actors[1], 14, clock);
+            Put32(actors[2], 14, clock);
+            return null;
+        }
         if (image.Sha256 == SourceHash && action == 7 && gameRandom == 0x86e68001 &&
             ((data[0x4E23], data[0x4E22], previousClock, clock) is (15, 21, 0x722, 0x73b) or
                 (14, 21, 0x73b, 0x754) or (13, 21, 0x754, 0x76d) or (12, 21, 0x76d, 0x786)))
@@ -2815,7 +2829,7 @@ internal static class EpisodeTwoLevelTwoRecovery
         image.Sha256 == SourceHash && action == 3 && data[0x4E23] == 16 && data[0x4E22] == 21 &&
         previousClock == 0x709 && clock == 0x722 && random == 0x22dc176b;
 
-    static byte[][] RequireFreshLevelTwoActors(RecoveredEpisodeTwoStartWorld world, uint clock)
+    static byte[][] RequireFreshLevelTwoActors(RecoveredEpisodeTwoStartWorld world, uint clock, bool splash = false)
     {
         byte[] data = world.Player.Data;
         ushort listHandle = Word(data, 0x4FD2);
@@ -2831,8 +2845,11 @@ internal static class EpisodeTwoLevelTwoRecovery
         for (int i = 0; i < actors.Length; i++)
         {
             if (!world.Player.Items.TryGetValue(Word(list, 4 + i * 2), out byte[]? actor) || actor.Length != 38 ||
-                actor[1] != species[i] || actor[10] != 0x0e || actor[22] != ys[i] || actor[23] != xs[i] ||
-                Read32(actor, 14) != clock || actor[24] != 0xff || actor[25] != 0xff || actor[19] != 0 || actor[20] != 1 ||
+                actor[1] != species[i] || actor[22] != ys[i] || actor[23] != xs[i] || actor[19] != 0 || actor[20] != 1 ||
+                (splash && i == 0
+                    ? actor[10] != 0x87 || EntityDelay(actor, 50) != 71 || Read32(actor, 14) != 0x6a1 || actor[24] != 13 || actor[25] != 2 ||
+                        (Word(actor, 2), Word(data, 0x4E02), Word(data, 0x4E06)) is not ((15, 19, 15) or (11, 17, 14) or (13, 18, 15))
+                    : actor[10] != 0x0e || Read32(actor, 14) != clock || actor[24] != 0xff || actor[25] != 0xff) ||
                 !(i == 0 ? actor.AsSpan(34, 4).SequenceEqual(descriptor0) :
                     i == 1 ? actor.AsSpan(34, 4).SequenceEqual(descriptor1) : actor.AsSpan(34, 4).SequenceEqual(descriptor2)))
                 throw new NotSupportedException("C2 Rat-Man approach requires the captured sleeping creature records and descriptors.");

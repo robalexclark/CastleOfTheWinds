@@ -1,6 +1,7 @@
 [
   {
     "index": 13,
+    "move": 0,
     "hp": 1,
     "resistance": 1,
     "modifier": 0,
@@ -14,6 +15,7 @@
   },
   {
     "index": 13,
+    "move": 0,
     "hp": 8,
     "resistance": 1,
     "modifier": 0,
@@ -27,6 +29,7 @@
   },
   {
     "index": 13,
+    "move": 0,
     "hp": 17,
     "resistance": 1,
     "modifier": 0,
@@ -40,6 +43,7 @@
   },
   {
     "index": 13,
+    "move": 0,
     "hp": 18,
     "resistance": 1,
     "modifier": 0,
@@ -53,6 +57,7 @@
   },
   {
     "index": 13,
+    "move": 0,
     "hp": 36,
     "resistance": 1,
     "modifier": 0,
@@ -66,6 +71,7 @@
   },
   {
     "index": 13,
+    "move": 0,
     "hp": 36,
     "resistance": 1,
     "modifier": 1,
@@ -80,6 +86,7 @@
   },
   {
     "index": 13,
+    "move": 0,
     "hp": 36,
     "resistance": 1,
     "modifier": -1,
@@ -93,7 +100,38 @@
     "heap": "ed7fc0a96954d72b9359c03c3bc33efe4240ec6b4e8e952b6bffc9a6a5efb8a0"
   },
   {
+    "index": 13,
+    "move": 2,
+    "hp": 36,
+    "resistance": 1,
+    "modifier": 0,
+    "messages": [],
+    "data": "bd48c1bf94583a44ba824ff775b1351e7c72fc01542337f62d8920fe78918d6e",
+    "heap": "e9e26029bc93b384c61b3bbb321c8ef1ac573dafa1e0e420121940fddca8b64b"
+  },
+  {
+    "index": 13,
+    "move": 3,
+    "hp": 36,
+    "resistance": 1,
+    "modifier": 0,
+    "messages": [],
+    "data": "18cdaa15c854db7d5240f24c64cba3f6993de1ecc114c242cddbd18b70f74153",
+    "heap": "19ae65bcaaaaa4ddf895b4160fdeb45bfcd55f84273f6662144da6d57c4639c3"
+  },
+  {
+    "index": 13,
+    "move": 4,
+    "hp": 36,
+    "resistance": 1,
+    "modifier": 0,
+    "messages": [],
+    "data": "ce864bfe5c5e676e9c6ab9283d70fba53498d9e3d37eb9e159c25f430b809a4a",
+    "heap": "f9ddfd8b8ae3dcb5f772a695625439c11c4ae6fdd630029c3129c567fe18e236"
+  },
+  {
     "index": 28,
+    "move": 0,
     "hp": 1,
     "resistance": 0,
     "modifier": 0,
@@ -107,6 +145,7 @@
   },
   {
     "index": 28,
+    "move": 0,
     "hp": 10,
     "resistance": 0,
     "modifier": 0,
@@ -120,6 +159,7 @@
   },
   {
     "index": 28,
+    "move": 0,
     "hp": 19,
     "resistance": 0,
     "modifier": 0,
@@ -133,6 +173,7 @@
   },
   {
     "index": 28,
+    "move": 0,
     "hp": 20,
     "resistance": 0,
     "modifier": 0,
@@ -146,6 +187,7 @@
   },
   {
     "index": 28,
+    "move": 0,
     "hp": 36,
     "resistance": 0,
     "modifier": 0,
@@ -159,6 +201,7 @@
   },
   {
     "index": 28,
+    "move": 0,
     "hp": 36,
     "resistance": 0,
     "modifier": 1,
@@ -173,6 +216,7 @@
   },
   {
     "index": 28,
+    "move": 0,
     "hp": 36,
     "resistance": 0,
     "modifier": -1,
@@ -186,7 +230,38 @@
     "heap": "aaee929499684323d829d6017cd18efd9c35f61846d20f1946a0a094570eb733"
   },
   {
+    "index": 28,
+    "move": 2,
+    "hp": 36,
+    "resistance": 0,
+    "modifier": 0,
+    "messages": [],
+    "data": "8e0158eb0e350c9b5071eb9c925c0f6722851ada746fbcdd3c4d3cf6cb845c0a",
+    "heap": "74f5f974c6599abd895140aa109a803a4aeb8379b64a0dac1edb5bebfbdd12cc"
+  },
+  {
+    "index": 28,
+    "move": 3,
+    "hp": 36,
+    "resistance": 0,
+    "modifier": 0,
+    "messages": [],
+    "data": "923eee8e0d183397a043b2272a8bb8f4a777c270373750766734b2e1ff0e6bbb",
+    "heap": "b862bf316f36c5bfb14a2a8e4d7b0cbec007eb600fa4775a51b1eca0cd2ed963"
+  },
+  {
+    "index": 28,
+    "move": 4,
+    "hp": 36,
+    "resistance": 0,
+    "modifier": 0,
+    "messages": [],
+    "data": "44102a652fb39505c798ba9b0ad5aacff87c653152952fe64c6c7738b78236d7",
+    "heap": "64e086aa796c28de4f61da69d9b6647e774a4d35d8034cde69a7194a026af8eb"
+  },
+  {
     "index": 29,
+    "move": 0,
     "hp": 1,
     "resistance": 2,
     "modifier": 0,
@@ -200,6 +275,7 @@
   },
   {
     "index": 29,
+    "move": 0,
     "hp": 9,
     "resistance": 2,
     "modifier": 0,
@@ -213,6 +289,7 @@
   },
   {
     "index": 29,
+    "move": 0,
     "hp": 18,
     "resistance": 2,
     "modifier": 0,
@@ -226,6 +303,7 @@
   },
   {
     "index": 29,
+    "move": 0,
     "hp": 19,
     "resistance": 2,
     "modifier": 0,
@@ -239,6 +317,7 @@
   },
   {
     "index": 29,
+    "move": 0,
     "hp": 36,
     "resistance": 2,
     "modifier": 0,
@@ -252,6 +331,7 @@
   },
   {
     "index": 29,
+    "move": 0,
     "hp": 36,
     "resistance": 2,
     "modifier": 1,
@@ -266,6 +346,7 @@
   },
   {
     "index": 29,
+    "move": 0,
     "hp": 36,
     "resistance": 2,
     "modifier": -1,
@@ -277,5 +358,35 @@
     ],
     "data": "2b58dfda648bf67cac5bcd77a2155e6dd87c93f461028147d1057249f87cf58f",
     "heap": "bcb0bf77d639e5fa5d7508dc755f9ebc00b3a3243f5d1c0e3897455f07b7081e"
+  },
+  {
+    "index": 29,
+    "move": 2,
+    "hp": 36,
+    "resistance": 2,
+    "modifier": 0,
+    "messages": [],
+    "data": "96ceb44ce1e07b1306d451a62518a5c4b3df2d44c2333825c007c6081663a40b",
+    "heap": "118814eea3077c815048bb4fafe0932c480602065b84242ea2a5088d93278f98"
+  },
+  {
+    "index": 29,
+    "move": 3,
+    "hp": 36,
+    "resistance": 2,
+    "modifier": 0,
+    "messages": [],
+    "data": "0e36955905ce381c3759fa458b45ef995a1180db5073f7b0ddfcd1749fbc3ce0",
+    "heap": "5a8791b873aef6752825906c466d07ba3c10076101eee02ea3109d196fe0d71a"
+  },
+  {
+    "index": 29,
+    "move": 4,
+    "hp": 36,
+    "resistance": 2,
+    "modifier": 0,
+    "messages": [],
+    "data": "027e88a2d66ed4d21fa3d64ec03b2dd4f9511e7e505b120121db49abd271eec9",
+    "heap": "eb65be621055ec231f158774ecc4eafbe0e428e46d5014997f2d1ca60d0f80d6"
   }
 ]

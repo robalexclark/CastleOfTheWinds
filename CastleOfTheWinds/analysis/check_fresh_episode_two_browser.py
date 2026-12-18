@@ -72,6 +72,11 @@ def run(package, folder, saved=None, *, returned_keep=False):
                 assert message == f'Loaded {path.name}.', message
                 if isinstance(expected, tuple) and expected[0] == 'ogre-reload':
                     assert visible_state(browser) == expected[1]
+                    action = expected[2]
+                    browser.click('css selector', f'[data-action="{action}"]')
+                    wait_for(lambda: visible_state(browser)['clock'] == 'Clock 1701', 'Retreat from Ogre')
+                    state = visible_state(browser)
+                    assert state['position'] == f'Column 3, row {10 + action}' and state['health'] == expected[1]['health'], state
                     return
                 if isinstance(expected, tuple) and expected[0] == 'ogre':
                     _, spell, hp, cost, damage = expected
@@ -89,7 +94,7 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     assert browser.script("return document.querySelector('#message').textContent").splitlines() == lines
                     if hp > damage:
                         browser.click('css selector', '#save-character')
-                        return browser.download(set()), ('ogre-reload', state)
+                        return browser.download(set()), ('ogre-reload', state, {'Cold Ball': 2, 'Fireball': 3, 'Ball Lightning': 4}[spell])
                     return
                 if expected in ('gold26', 'gold26-reload'):
                     pickup = expected == 'gold26'
