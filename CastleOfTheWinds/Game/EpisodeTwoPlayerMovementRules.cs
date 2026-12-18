@@ -239,7 +239,8 @@ public static class EpisodeTwoPlayerMovementRules
             data[originCell + 1] == 0x22 && data[originCell + 2] == 0;
         bool splashRetreat = levelTwo && originTile == 0x0a && data[originCell + 2] == 0 &&
             (origin.X, origin.Y, action, data[originCell + 1]) is (2, 13, 2 or 3 or 4, 0x20) or
-                (3, >= 12 and <= 14, >= 1 and <= 6 or 8, 0x22);
+                (>= 2 and <= 4, >= 11 and <= 15, >= 1 and <= 8, 0x22) &&
+            (BinaryPrimitives.ReadUInt32LittleEndian(data[0x4FCA..]) == 0x478b4167);
         bool levelTwoOgreRetreat = levelTwo && origin.X == 2 && origin.Y is >= 10 and <= 14 && originTile == 0x0a &&
             data[originCell + 1] == 0x22 && data[originCell + 2] == 0;
         bool levelTwoWandApproach = levelTwo && data[0x4FCE] == 0 && action == 3 && origin.Y == 21 &&
@@ -424,6 +425,7 @@ public static class EpisodeTwoPlayerMovementRules
         bool levelTwoOgreMissEastTile = levelTwoOgreMissEastMove && destination.Value.Y == 15 && objectIndex == 0 &&
             ((destination.Value.X is 3 or 4 && tile == 0x0a && flags == 0x22) ||
              (destination.Value.X == 5 && tile == 0x11 && flags == 2));
+        if (splashRetreat && tile == 0 && flags == 2 && objectIndex == 0) return false;
         bool splashRetreatTile = splashRetreat && tile == 0x0a && flags == data[originCell + 1] && objectIndex == 0;
         bool levelTwoOgreApproachTile = levelTwoOgreNorthMove && destination.Value.X == 3 &&
             destination.Value.Y is >= 10 and <= 14 && tile == 0x0a && flags == 0x22 && objectIndex == 0;

@@ -368,7 +368,7 @@
     },
     {
       "path": "Game/EpisodeTwoPlayerMovementRules.cs",
-      "sha256": "813cd4cb7de14974f5864a03d900cc1b582040669b3ecaa088e01f9b2353d5f8",
+      "sha256": "23364a0b087d3028cf3fbbb845f8efd25f3d164671fff3c9b228a36b685bb6ff",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -994,7 +994,7 @@
     },
     {
       "path": "Recovery/EpisodeTwoLevelTwoRecovery.cs",
-      "sha256": "3406d379082c9cd79c25d64e46a9f21a2f4b3ef5b5aac33bc842eb8fc78bec08",
+      "sha256": "4699785c53512503bd244116501b4e0a2f90b977fff95283a8e6f0698a2f5102",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

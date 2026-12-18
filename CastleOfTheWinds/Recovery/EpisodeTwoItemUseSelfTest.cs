@@ -3165,7 +3165,7 @@ public static class EpisodeTwoItemUseSelfTest
             if ((coldBall || fireball || ballLightning) && setup.TryGetProperty("player", out _))
             {
                 byte[] cases = File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(path)!, "../../analysis/fixtures/ogre-splash.json"));
-                Require(Convert.ToHexStringLower(SHA256.HashData(cases)) == "40ff8a92ea528fbe816d5a1850a8d170c402014ade96b6862aa2edc1c36f4544",
+                Require(Convert.ToHexStringLower(SHA256.HashData(cases)) == "390955cc85aa0b3506faed442fd814e8bd0dc84e49ee0a428ab166f328d2b0cb",
                     "C2 Ogre splash fixture changed.");
                 using var probes = JsonDocument.Parse(cases);
                 foreach (var probe in probes.RootElement.EnumerateArray().Where(p => p.GetProperty("index").GetInt32() == spellIndex))
@@ -3198,6 +3198,23 @@ public static class EpisodeTwoItemUseSelfTest
                                 Convert.ToHexStringLower(SHA256.HashData(replay.World.Player.Data.AsSpan(0, 0x5000))) == probe.GetProperty("data").GetString() &&
                                 EpisodeTwoStartSession.HashWorldHeap(replay.World) == probe.GetProperty("heap").GetString(),
                             $"C2 {spellName} pursuit move {move} differs from CASTLE2.");
+                        if (probe.TryGetProperty("branches", out var branches))
+                        {
+                            byte[] checkpoint = replay.EncodeApplicationSave();
+                            foreach (var branch in branches.EnumerateObject())
+                            {
+                                ushort action = ushort.Parse(branch.Name);
+                                var live = new EpisodeTwoStartSession(image, replay.World, importedPartOne: false, showPartOneStory: false);
+                                var third = live.Move(action);
+                                var cold = new EpisodeTwoStartSession(image, EpisodeTwoApplicationSaveRecovery.CreateCold(image, checkpoint)).Move(action);
+                                Require(third.Moved == branch.Value[0].GetBoolean() && cold.Moved == third.Moved &&
+                                        cold.State.Map.SequenceEqual(third.State.Map) && cold.State.Clock == third.State.Clock &&
+                                        cold.State.Health == third.State.Health && cold.Message == third.Message &&
+                                        Convert.ToHexStringLower(SHA256.HashData(live.World.Player.Data.AsSpan(0, 0x5000))) == branch.Value[1].GetString() &&
+                                        EpisodeTwoStartSession.HashWorldHeap(live.World) == branch.Value[2].GetString(),
+                                    $"C2 {spellName} third move {action} after {probe.GetProperty("move")},{follow} differs from CASTLE2.");
+                            }
+                        }
                         continue;
                     }
                     Require(hit.Messages.SequenceEqual(probe.GetProperty("messages").EnumerateArray().Select(m => m.GetString())) &&

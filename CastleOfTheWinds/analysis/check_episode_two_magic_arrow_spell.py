@@ -154,6 +154,21 @@ result = dict(sourceSha256=SOURCE_HASH, resultSha256=digest, traces=traces, limi
     "Native1090:0000 learns index3;1090:00e4 starts Magic Arrow targeting;1020:04a4 handles target click and Escape;1090:0332 dispatches to1090:0808.",
     "Cursor/GetCursorPos and an 800x800 client extent are deterministic UI shims. C2 level-two map, actors and RNG are otherwise native; Windows appearance is not covered.",
     "The player is seeded beside a species19 Huge Ogre at (2,13), beside a species13 Rat-Man at (18,23), or at (12,17) for offset-coordinate probes. Native traces capture both creature hits and their turns, two wall hits, empty-floor click (10,16), wall click (11,17) and door click (10,18) with viewport offset (2,0), an invalid click and Escape. USER/GDI drawing and an 800x800 client are shimmed."])
+def cast_and_retreat(index, hp, resistance, modifier, move, follow):
+    reset()
+    assert call(spell_segment, 0, [index]) == 0
+    cpu.mem_write(base + 0x4E02, struct.pack("<4h", hp, 36, 21, 21))
+    cpu.mem_write(base + 0x4A1E + 2 * resistance, struct.pack("<h", modifier))
+    assert call(spell_segment, 0x00E4, [index]) == 1
+    n["status_calls"].clear()
+    assert target(1, 13) == 0
+    if move:
+        n["status_calls"].clear()
+        assert call(5, 0, [move]) == 0
+        if follow:
+            assert call(5, 0, [follow]) == int(follow in (2, 3, 4))
+        assert not n["status_calls"]
+
 # A fatal Ogre counterattack stops the calendar and the following two actors.
 splash = []
 for index, damage, resistance in ((13, 8, 1), (28, 10, 0), (29, 9, 2)):
@@ -161,19 +176,7 @@ for index, damage, resistance in ((13, 8, 1), (28, 10, 0), (29, 9, 2)):
     probes = [(h, m, 0, 0) for h, m in cases + [(36, 1), (36, -1)]]
     probes.extend((36, 0, a, b) for a in (2, 3, 4) for b in (0, 1, 2, 3, 4, 5, 6, 8))
     for hp, modifier, move, follow in probes:
-        reset()
-        assert call(spell_segment, 0, [index]) == 0
-        cpu.mem_write(base + 0x4E02, struct.pack("<4h", hp, 36, 21, 21))
-        cpu.mem_write(base + 0x4A1E + 2 * resistance, struct.pack("<h", modifier))
-        assert call(spell_segment, 0x00E4, [index]) == 1
-        n["status_calls"].clear()
-        assert target(1, 13) == 0
-        if move:
-            n["status_calls"].clear()
-            assert call(5, 0, [move]) == 0
-            if follow:
-                assert call(5, 0, [follow]) == int(follow in (2, 3, 4))
-            assert not n["status_calls"]
+        cast_and_retreat(index, hp, resistance, modifier, move, follow)
         after = snapshot()
         data = bytes.fromhex(after["dataSegment"])
         assert struct.unpack_from("<h", data, 0x4E02)[0] == hp - (damage >> 1 if modifier == 1 else damage << -modifier) - 9
@@ -181,6 +184,26 @@ for index, damage, resistance in ((13, 8, 1), (28, 10, 0), (29, 9, 2)):
                            for a in after["allocations"])
         splash.append(dict(index=index, move=move, follow=follow, hp=hp, resistance=resistance, modifier=modifier, messages=[text for _, text in n["status_calls"]],
                            data=hashlib.sha256(data[:0x5000]).hexdigest(), heap=hashlib.sha256(records).hexdigest()))
+        if follow:
+            # Re-run from the same native checkpoint for each empty room tile or wall.
+            directions = [(0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)]
+            branches = {}
+            for action, (dx, dy) in enumerate(directions, 1):
+                cell = 0xcf2 + ((data[0x4e22] + dy) * 64 + data[0x4e23] + dx) * 3
+                terrain = data[cell:cell+3]
+                if terrain not in (bytes.fromhex("0a2200"), bytes.fromhex("000200")):
+                    continue
+                cast_and_retreat(index, hp, resistance, modifier, move, follow)
+                n["status_calls"].clear()
+                call(5, 0, [action])
+                branch = snapshot()
+                end = bytes.fromhex(branch["dataSegment"])
+                assert not n["status_calls"] and int.from_bytes(end[0x3d0a:0x3d0e], "little") == (1751 if terrain[0] else 1726)
+                branch_heap = b"".join(struct.pack("<HH", a["handle"], a["length"]) + bytes.fromhex(a["hex"])
+                                for a in branch["allocations"])
+                branches[action] = [bool(terrain[0]), hashlib.sha256(end[:0x5000]).hexdigest(), hashlib.sha256(branch_heap).hexdigest()]
+            splash[-1]["branches"] = branches
+assert sum(len(p.get("branches", {})) for p in splash) == 447
 Path(__file__).with_name("fixtures").joinpath("ogre-splash.json").write_text(json.dumps(splash, indent=2) + "\n")
 
 with gzip.open(OUTPUT, "wt", encoding="utf-8") as output:

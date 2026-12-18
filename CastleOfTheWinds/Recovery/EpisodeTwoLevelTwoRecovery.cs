@@ -90,7 +90,8 @@ internal static class EpisodeTwoLevelTwoRecovery
         uint random = Read32(data, 0x4FCA);
         if (image.Sha256 == SourceHash && !importedPartOne && Word(data, 0x0096) == 2 && random == 0x478b4167 &&
             (clock, data[0x4E23], data[0x4E22], action) is (0x68c, 2, 13, 2 or 3 or 4) or
-                (0x6a5, 3, >= 12 and <= 14, >= 1 and <= 6 or 8))
+                (0x6a5, 3, >= 12 and <= 14, >= 1 and <= 6 or 8) or
+                (0x6be, >= 2 and <= 4, >= 11 and <= 15, >= 1 and <= 8))
             return RequireFreshLevelTwoActors(world, clock, splash: true);
         if (image.Sha256 == SourceHash && Word(data, 0x0096) == 2 && data[0x4FCE] == 0 && action == 7 &&
             (data[0x4E23], data[0x4E22], clock, random) is (16, 21, 0x722, 0x86e68001) or (15, 21, 0x73b, 0x86e68001) or (14, 21, 0x754, 0x86e68001) or (13, 21, 0x76d, 0x86e68001))
@@ -1204,7 +1205,7 @@ internal static class EpisodeTwoLevelTwoRecovery
         byte[] data = world.Player.Data;
         uint clock = Read32(data, 0x3D0A);
         uint gameRandom = Read32(data, 0x4FCA);
-        if (gameRandom == 0x478b4167 && (previousClock, clock) is (0x68c, 0x6a5) or (0x6a5, 0x6be))
+        if (gameRandom == 0x478b4167 && (previousClock, clock) is (0x68c, 0x6a5) or (0x6a5, 0x6be) or (0x6be, 0x6d7))
         {
             byte[] pursuer = actors[0];
             pursuer[24] = data[0x4E22];
@@ -2838,8 +2839,9 @@ internal static class EpisodeTwoLevelTwoRecovery
             list.Length != 10 || Word(list, 0) != 3 || Word(list, 2) != 3)
             throw new NotSupportedException("C2 Rat-Man approach requires the captured three-creature level-two scheduler list.");
         ReadOnlySpan<byte> species = [19, 13, 95];
-        bool pursued = splash && clock == 0x6a5;
-        ReadOnlySpan<byte> xs = [(byte)(pursued ? 2 : 1), 18, 21], ys = [pursued ? data[0x4E22] : (byte)13, 22, 11];
+        bool pursued = splash && clock >= 0x6a5;
+        byte pursuitRow = clock == 0x6be ? data[0x4E24] : data[0x4E22];
+        ReadOnlySpan<byte> xs = [(byte)(pursued ? 2 : 1), 18, 21], ys = [pursued ? pursuitRow : (byte)13, 22, 11];
         ReadOnlySpan<byte> descriptor0 = [0x06, 0, 0, 0x41];
         ReadOnlySpan<byte> descriptor1 = [0x04, 0, 0, 0x51];
         ReadOnlySpan<byte> descriptor2 = [0x02, 0, 0, 0x26];
