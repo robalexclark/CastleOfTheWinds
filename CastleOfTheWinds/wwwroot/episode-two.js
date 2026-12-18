@@ -4,7 +4,8 @@ const canvas=document.getElementById('scene'),viewport=document.getElementById('
 const cancelTargetButton=document.getElementById('cancel-target');
 const overdrawDialog=document.getElementById('overdraw-confirmation');
 const fields=[...form.querySelectorAll('input[type=number]')],importFile=document.getElementById('import-save'),importButton=document.getElementById('import-character'),loadFile=document.getElementById('load-save'),loadButton=document.getElementById('load-character'),saveButton=document.getElementById('save-character'),getItemsButton=document.getElementById('get-items'),takeFreeHandButton=document.getElementById('take-free-hand'),buttons=[...document.querySelectorAll('[data-action]')],images=new Map();
-let id=null,state=null,busy=false;
+const targetCursor=document.getElementById('target-cursor');
+let id=null,state=null,busy=false,targetTile=null;
 
 async function request(url,options){
  const response=await fetch(url,options);let data;
@@ -53,7 +54,7 @@ async function renderScene(){
 
 function targetPrompt(target){
  const name=target==='clairvoyance-spell'?'Clairvoyance':target.split('-').map(word=>word[0].toUpperCase()+word.slice(1)).join(' ');
- return name+' is ready. Click a map tile to choose a target or press Escape to cancel.';
+ return name+' is ready. Click a tile or aim with the arrow keys and press Enter. Escape cancels.';
 }
 
 function showState(){
@@ -82,6 +83,9 @@ function showState(){
  canvas.style.cursor=state.targeting?'crosshair':'';
  canvas.setAttribute('aria-label',state.targeting?targetPrompt(state.targeting):'Episode II map. Arrow keys move, S searches, less than climbs up and greater than climbs down.');
  cancelTargetButton.hidden=!state.targeting;
+ targetTile=state.targeting?{x:state.x,y:state.y}:null;
+ targetCursor.hidden=!targetTile;
+ if(targetTile)aim(0);
  for(const [id,items] of [['bag',state.bag],['ground',state.ground],['free-hand',state.freeHand?[state.freeHand]:[]]]){
   const list=document.getElementById(id);list.replaceChildren();
   if(!items.length){const empty=document.createElement('li');empty.textContent='Empty';list.append(empty);continue;}
@@ -315,6 +319,16 @@ async function chooseLevelUpSpell(index){
  finally{finishTurn();}
 }
 
+function aim(action){
+ const [dx,dy]=[[0,0],[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]][action];
+ targetTile.x=Math.max(0,Math.min(state.width-1,targetTile.x+dx));
+ targetTile.y=Math.max(0,Math.min(state.height-1,targetTile.y+dy));
+ targetCursor.style.left=targetTile.x*32+'px';
+ targetCursor.style.top=targetTile.y*32+'px';
+ targetCursor.textContent=`Column ${targetTile.x}, row ${targetTile.y}`;
+ targetCursor.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+
 async function resolveTarget(tile){
  if(!id||busy||!state?.targeting)return;setBusy(true);
  try{
@@ -351,9 +365,17 @@ buttons.forEach(button=>button.addEventListener('click',()=>move(Number(button.d
 document.getElementById('continue-story').addEventListener('click',advanceStory);
 canvas.addEventListener('keydown',event=>{
  if(event.altKey||event.ctrlKey||event.metaKey)return;
- if(event.key==='Escape'&&state?.targeting){event.preventDefault();if(!event.repeat)resolveTarget();return;}
+ if(state?.targeting&&(event.key==='Escape'||event.key==='Enter')){
+  event.preventDefault();
+  if(!event.repeat)resolveTarget(event.key==='Enter'?targetTile:null);
+  return;
+ }
  const actions={r:event.shiftKey?80:59,s:42,'<':9,'>':10,ArrowUp:1,PageUp:2,ArrowRight:3,PageDown:4,ArrowDown:5,End:6,ArrowLeft:7,Home:8,k:1,u:2,l:3,n:4,j:5,b:6,h:7,y:8};
  const action=actions[event.key]||actions[event.key.toLowerCase()];if(!action)return;event.preventDefault();
+ if(state?.targeting){
+  if(!busy&&action<=8)aim(action);
+  return;
+ }
  if(event.repeat&&action>=9)return;
  move(action);
 });

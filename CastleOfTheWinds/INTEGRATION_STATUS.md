@@ -1501,6 +1501,11 @@ synthetic pending states and intercept requests. Managed tests compare
 the spell handlers with the original Level 2 encounters. These checks
 do not establish unrestricted targeting on other floors.
 
+With the map focused, use the eight movement directions to aim from the
+player tile and Enter to confirm. Aiming costs no game time. Packaged
+Firefox produced identical 83,493-byte saves using the keyboard and
+mouse to aim Cold Ball at (5,21). Reload preserved 3/11 HP at tick 29226.
+
 With map focus, Escape cancels the pending target. On the Level 26
 Cold Ball scroll, packaged Firefox produced identical saves from Escape
 and the Cancel target button, both matching the cancellation digest below.

@@ -386,7 +386,7 @@ def run(package, folder, saved=None):
                         'The Abyss Wraith touches you!', 'You lose  Mana', 'You resist the attack!']
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
-                if expected in ('cold26', 'cancel26', 'escape26', 'lethal26', 'resist26', 'direct26', 'kill26', 'indirect26', 'mutual26'):
+                if expected in ('cold26', 'keyboard26', 'mouse26', 'cancel26', 'escape26', 'lethal26', 'resist26', 'direct26', 'kill26', 'indirect26', 'mutual26'):
                     browser.click('css selector', '#bag .use-item')
                     wait_for(lambda: browser.script("return !document.querySelector('#cancel-target').disabled"), expected)
                     if expected in ('cancel26', 'escape26'):
@@ -396,6 +396,22 @@ def run(package, folder, saved=None):
                             browser.command('WebDriver:PerformActions', {'actions': [{'type': 'key', 'id': 'keyboard',
                                 'actions': [{'type': 'keyDown', 'value': '\ue00c'}, {'type': 'keyUp', 'value': '\ue00c'}]}]})
                         text, tick = 'Command Aborted.', 29126
+                    elif expected == 'keyboard26':
+                        def keys(sequence):
+                            browser.command('WebDriver:PerformActions', {'actions': [{'type': 'key', 'id': 'keyboard',
+                                'actions': [{'type': event, 'value': key} for key in sequence for event in ('keyDown', 'keyUp')]}]})
+                        assert browser.script("return document.querySelector('#target-cursor:not([hidden])').textContent") == 'Column 4, row 21'
+                        # Start at (4,21), stop at the left edge, then move northeast and south.
+                        keys('\ue012' * 5 + '\ue00e' + '\ue015' + '\ue014' * 4)
+                        assert browser.script("""
+                            const marker=document.querySelector('#target-cursor'), tile=marker.getBoundingClientRect();
+                            const map=document.querySelector('#scene').getBoundingClientRect();
+                            return [marker.textContent, tile.left-map.left, tile.top-map.top, tile.width, tile.height];
+                        """) == ['Column 5, row 21', 160, 672, 32, 32]
+                        before = visible_state(browser)
+                        assert (before['position'], before['clock']) == ('Column 4, row 21', 'Clock 29126')
+                        keys('\ue007')
+                        text, tick = 'The Cold Ball expodes in midair!\nYou were hit by a Cold Ball!', 29226
                     else:
                         col, row = {'cold26': (10, 18), 'direct26': (21, 10), 'kill26': (21, 10),
                                     'indirect26': (21, 11), 'mutual26': (21, 11)}.get(expected, (5, 21))
@@ -431,6 +447,8 @@ def run(package, folder, saved=None):
                                 return
                         if expected == 'direct26':
                             text = 'The Cold Ball hit the Gruesome Troll!\nThe Gruesome Troll hits you!'
+                        if expected == 'mouse26':
+                            text += '\nYou were hit by a Cold Ball!'
                         if expected == 'resist26':
                             text += '\nYou were hit by a Cold Ball!\nYou resist the attack!'
                     wait_for(lambda: browser.script("return document.querySelector('#message').textContent") == text, expected)
@@ -1246,6 +1264,11 @@ if __name__ == '__main__':
         escape, _ = run(package, output / 'escape', (scroll, 'escape26'))
         assert button.read_bytes() == escape.read_bytes()
         run(package, output / 'cold', (scroll, 'cold26'))
+        aimed = run(package, output / 'keyboard', (scroll, 'keyboard26'))
+        assert aimed[1]['health'] == 'Health 3/11' and aimed[1]['position'] == 'Column 4, row 21'
+        mouse, _ = run(package, output / 'mouse', (scroll, 'mouse26'))
+        assert aimed[0].read_bytes() == mouse.read_bytes()
+        run(package, output / 'keyboard-restart', aimed)
         # Diagnostic copy only. Preserve the original Firefox download.
         sample = bytearray(scroll.read_bytes())
         assert sample[148:150] == bytes([11, 0])
