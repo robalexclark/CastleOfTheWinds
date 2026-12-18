@@ -3715,7 +3715,6 @@ public sealed class EpisodeTwoStartSession
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsFrostGiantOrMagmaElemental(Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourteenThief(Word(data, 0x0096), targetRecord) ||
                     (Word(data, 0x96) == 3 || Word(data, 0x96) is 14 or 16 && data[0x4fce] == 0) && EpisodeTwoGeneratedPlayerMeleeActions.IsCarrionCreeper(targetRecord) ||
-                    Word(data, 0x96) is 13 or 16 && data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.IsEerieGhost(targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeManticore(Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeViper(Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeWildDog(Word(data, 0x0096), targetRecord) ||

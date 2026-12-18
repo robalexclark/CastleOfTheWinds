@@ -405,6 +405,21 @@ def check_giant_twelve():
 def check_wolf_nine():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-wolf9.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == '30ecd58f598bb96542c46b0fd636921b9f1f151f445725d36341a6a2171c15e9'
+    win = check_native_floor(saved, "--check-shade-wolf9-win")["turns"]
+    assert win[18]["messages"][-1] == "The White Wolf is dead!"
+    assert win[40]["messages"][-2:] == ["You learn the spell of Cold Bolt", "The Eerie Ghost is destroyed!"]
+    assert tuple(win[-1][k] for k in ("x", "y", "health", "mana", "experience", "clock")) == (26, 54, 32, 14, 137, 47926)
+    replay_turns(saved, win)
+    download = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-ghost9.sav.gz').read_bytes())
+    assert hashlib.sha256(download).hexdigest() == '5e8b810c7e21e89e73f97ebd71b82f548901f14335a22c5defe119c991f6e4a4'
+    process, base = start_server()
+    try:
+        game, state = load_floor(base, download)
+        assert next(spell for spell in state['spells'] if spell['index'] == 7)['manaCost'] == 2
+        landing = request(base, game + '/move', {'action': 10})['state']
+        assert (landing['level'], landing['clock'], landing['characterLevel'], landing['experience']) == (10, 47951, 4, 137)
+    finally:
+        stop_server(process)
     north = check_native_floor(saved, '--check-shade-wolf9')['turns']
     assert north[-1]['health'] == -3 and north[-1]['messages'][-1] == 'The White Wolf freezes you!'
     replay_turns(saved, north)
@@ -1956,9 +1971,9 @@ def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, scene_check
                 result = request(base, game + '/move', {'action': turn['action']})
             state = result['state']
             if state['levelUpChoices']:
-                if turn.get('learn') == 5 and state['characterLevel'] == 3:
+                if (turn.get("learn"), state["characterLevel"]) in ((5, 3), (7, 4)):
                     assert state['levelUpChoices'][0] == {'index': 1, 'name': 'Detect Objects'}
-                    assert {'index': 5, 'name': 'Shield'} in state['levelUpChoices']
+                    assert {"index": turn["learn"], "name": {5: "Shield", 7: "Cold Bolt"}[turn["learn"]]} in state["levelUpChoices"]
                 else:
                     assert state['levelUpChoices'][0] == {'index': 0, 'name': 'Heal Minor Wounds'}
                 learned = request(base, game + '/spells/learn', {'index': turn.get('learn', 0)})

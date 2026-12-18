@@ -100,6 +100,7 @@ STATUE_SEVEN = {
     "--check-shade-statue7-shield": (6, 5, 5, 5, 42, 42, 5, 7, 7) + (8,) * 4,
 }
 WOLF_NINE = {
+    "--check-shade-wolf9-win": (42, 42) + (21,) * 5 + (5,) + (1,) * 5 + (0, 0, 1, 1, 0, 1, 5, 5, 5, 6, 5, 7, 42, 7, 7, 7) + (5,) * 3 + (6,) * 12 + (5,),
     "--check-shade-wolf9": (1,) * 7 + (2, 1, 1),
     "--check-shade-passage9": (6, 5, 7, 42, 7, 7, 7, 6, 6, 6, 5),
 }
@@ -2467,6 +2468,8 @@ run_code = '''        if C2_WRITER_PROBE:
                                 casting = action in (0, 21)
                             elif FRESH_CASE in GIANT_TWELVE or FRESH_CASE in CREEPER_NINETEEN:
                                 casting = action == 0
+                            elif FRESH_CASE == "--check-shade-wolf9-win":
+                                casting = action in (0, 21) or action == 5 and len(turns) in (7, 29, 30, 31)
                             elif FRESH_CASE in STATUE_SEVEN:
                                 casting = action == 0 or action == 5 and len(turns) == 6
                             if FRESH_CASE in ("--check-shade-stair27", "--check-shade-escape27"):
@@ -2513,6 +2516,9 @@ run_code = '''        if C2_WRITER_PROBE:
                             if FRESH_CASE == "--check-shade-door4":
                                 learning = len(turns) == 23
                                 choice_index = 5
+                            if FRESH_CASE == "--check-shade-wolf9-win":
+                                learning = len(turns) == 40
+                                choice_index = 7
                             if learning:
                                 # Stop at the spell dialog, run the original learn routine and resume the kill.
                                 dialog = segments[8]["address"] + 0x14aa
@@ -2561,6 +2567,8 @@ run_code = '''        if C2_WRITER_PROBE:
                                 turns[-1]["storyPage"] = 23
                             if learning:
                                 turns[-1]["learn"] = choice_index
+                                if FRESH_CASE == "--check-shade-wolf9-win":
+                                    assert after[0x55c + 7 * 12] == 2
                                 if FRESH_CASE == "--check-shade-door4":
                                     assert struct.unpack_from("<HI", after, 0x4e0a) == (3, 50)
                                     assert "You learn the spell of Shield" in turns[-1]["messages"]

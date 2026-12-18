@@ -4460,3 +4460,19 @@ match CASTLE2. Packaged Firefox reopened the download at (52,51),
 tick 68201 with 25 HP, 9 mana and 105 XP. Download SHA-256
 `d42d312eb497ad9a9877de6bf223f5e9528428ab1a5761826fe99c04c6a8b535`.
 A north attack from this save remains lethal. Neither branch is a win.
+
+### Episode II level 4 promotion on dungeon Level 9
+
+Packaged Firefox `--prepared-wolf9-win` starts from shade-wolf9 at 89 XP.
+Two searches, five Resist Acid casts and Shield allow the White Wolf
+fight to end at 117 XP. Three more Shield casts before the southwest
+attack allow the character to defeat the Eerie Ghost. The ghost still
+drains attributes. CASTLE2 and C# agree through the Cold Bolt choice
+and the stairs, including the map, random state and attributes across
+45 turns. Firefox reopened shade-ghost9 at (26,54), tick 47926,
+137 XP, 32/34 HP and 14/14 mana. The managed restart descends to Level
+10 at tick 47951. This is a checkpoint route.
+
+CASTLE2 assigns Cold Bolt a cost of two mana on promotion. Firefox
+displays the correct cost but casting still requires three in the
+current implementation. Dungeon targeting also needs further recovery.

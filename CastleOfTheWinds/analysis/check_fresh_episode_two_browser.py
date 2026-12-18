@@ -17,6 +17,7 @@ STAIRS23 = (5, 5, 5, 42, 42, 5, 6, 6, 7, 8, 8, 1, 1)
 
 
 RANK_THREE_DESCENTS = {
+    'wolf9-win': ([42, 42, *'AAAAAS11111PP11P1555657', 42, *'777SSS', *'6' * 12, 5], 9, 47926, 32, 14, 137),
     'recover27': ('444333332333333333333AAAAAAPPP333', 27, 68201, 25, 9, 105),
     'acid27': ('6AAAAAAP775433333335555555555', 27, 66776, 25, 12, 105),
     'northeast27': ('444333332333333333333332', 27, 67776, 3, 0, 105),
@@ -933,12 +934,16 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     return
                 if isinstance(expected, str) and expected in RANK_THREE_DESCENTS:
                     actions, level, clock, health, mana, xp = RANK_THREE_DESCENTS[expected]
-                    landing = (f'Level {level}', f'Clock {clock}', f'Health {health}/25', f'Mana {mana}/12')
-                    for action in actions:
+                    rank, max_hp, max_mana = (4, 34, 14) if expected == 'wolf9-win' else (3, 25, 12)
+                    landing = (f'Level {level}', f'Clock {clock}', f'Health {health}/{max_hp}', f'Mana {mana}/{max_mana}')
+                    for step, action in enumerate(actions, 1):
                         before = visible_state(browser)['clock']
                         spell = {'A': 'Resist Acid', 'P': 'Heal Minor Wounds', 'S': 'Shield'}.get(action)
                         browser.click('css selector', f'[aria-label="Cast {spell}"]' if spell
                                       else f'[data-action="{action}"]')
+                        if expected == 'wolf9-win' and step == 41:
+                            wait_for(lambda: browser.script("return !!document.querySelector('.level-up-choice:enabled')"), 'Level 4')
+                            browser.click('css selector', '[aria-label="Learn Cold Bolt"]')
                         try:
                             wait_for(lambda: visible_state(browser)['clock'] != before and
                                      browser.script("return !document.querySelector('#save-character').disabled"), expected)
@@ -948,7 +953,9 @@ def run(package, folder, saved=None, *, returned_keep=False):
                             raise TimeoutError(f'{expected} action {action} at {position}, {before}. {message}') from error
                     state = visible_state(browser)
                     assert (state['level'], state['clock'], state['health'], state['mana'], state['progress']) == (
-                        *landing, f'Character level 3 · {xp} XP'), state
+                        *landing, f'Character level {rank} · {xp} XP'), state
+                    if expected == 'wolf9-win':
+                        assert state['position'] == 'Column 26, row 54' and 'Cold Bolt' in state['spells'], state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
                 if expected == 'statue7':
@@ -1590,7 +1597,7 @@ if __name__ == '__main__':
         sys.exit(0)
     if len(sys.argv) > 3 and sys.argv[3] in {f'--prepared-{key}' for key in RANK_THREE_DESCENTS}:
         route = sys.argv[3].removeprefix('--prepared-')
-        fixture = {'recover27': 'blue27', 'acid27': 'giant27', 'passage9': 'wolf9', 'escape27': 'water27', 'stair27': 'water27', 'northeast27': 'blue27'}.get(route, route)
+        fixture = {'recover27': 'blue27', 'acid27': 'giant27', 'passage9': 'wolf9', 'wolf9-win': 'wolf9', 'escape27': 'water27', 'stair27': 'water27', 'northeast27': 'blue27'}.get(route, route)
         landing = output / f'{fixture}.sav'
         landing.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{fixture}.sav.gz').read_bytes()))
         saved = run(package, output / route, (landing, route))
