@@ -198,15 +198,21 @@ public static class EpisodeTwoLevelTransitionRecovery
             data[0x4E23] != 51) return false;
         string mapHash = Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0CF2, 0x3000)));
         int cell = 0x0CF2 + (39 * 64 + 51) * 3;
-        return data[cell] == 0x8C && data[cell + 1] == 7 &&
-            (data[0x4E22] == 38 && (mapHash == LevelOneMapHash && data[cell + 2] == 35 ||
-                                   mapHash == ReenteredLevelOneMapHash && data[cell + 2] == 70) ||
-             data[0x4E22] == 39 && (mapHash == ThirdDescentLevelOneMapHash && data[cell + 2] == 105 ||
-                                    mapHash == FourthDescentLevelOneMapHash && data[cell + 2] == 140 ||
-                                    mapHash == FifthDescentLevelOneMapHash && data[cell + 2] == 175 ||
-                                    mapHash == SixthDescentLevelOneMapHash && data[cell + 2] == 210 ||
-                                    mapHash == SeventhDescentLevelOneMapHash && data[cell + 2] == 245));
+        int entries = mapHash == LevelOneMapHash ? 1 : LevelOneEntries(mapHash);
+        return entries > 0 && data[cell] == 0x8C && data[cell + 1] == 7 && data[cell + 2] == entries * 35 &&
+            (data[0x4E22] == 38 || entries >= 3 && data[0x4E22] == 39);
     }
+
+    static int LevelOneEntries(string mapHash) => mapHash switch
+    {
+        ReenteredLevelOneMapHash => 2,
+        ThirdDescentLevelOneMapHash => 3,
+        FourthDescentLevelOneMapHash => 4,
+        FifthDescentLevelOneMapHash => 5,
+        SixthDescentLevelOneMapHash => 6,
+        SeventhDescentLevelOneMapHash => 7,
+        _ => 0
+    };
 
     public static bool IsReenteredLevelOneReturnStep(RecoveredEpisodeTwoStartWorld world, ushort action)
     {
@@ -216,19 +222,10 @@ public static class EpisodeTwoLevelTransitionRecovery
         string mapHash = Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0CF2, 0x3000)));
         int x = data[0x4E23], y = data[0x4E22];
         int stair = 0x0CF2 + (39 * 64 + 51) * 3;
-        return mapHash == ReenteredLevelOneMapHash && world.MapObjects.Count == 70 && world.ObjectHandles.Count == 70 &&
-                data[stair] == 0x8C && data[stair + 1] == 7 && data[stair + 2] == 70 &&
-                (action == 1 && x == 51 && y == 39 || action == 5 && x == 51 && y == 38) ||
-            mapHash == ThirdDescentLevelOneMapHash && world.MapObjects.Count == 105 && world.ObjectHandles.Count == 105 &&
-                action == 5 && x == 51 && y == 39 && data[stair] == 0x8C && data[stair + 1] == 7 && data[stair + 2] == 105 ||
-            mapHash == FourthDescentLevelOneMapHash && world.MapObjects.Count == 140 && world.ObjectHandles.Count == 140 &&
-                action == 5 && x == 51 && y == 39 && data[stair] == 0x8C && data[stair + 1] == 7 && data[stair + 2] == 140 ||
-            mapHash == FifthDescentLevelOneMapHash && world.MapObjects.Count == 175 && world.ObjectHandles.Count == 175 &&
-                action == 5 && x == 51 && y == 39 && data[stair] == 0x8C && data[stair + 1] == 7 && data[stair + 2] == 175 ||
-            mapHash == SixthDescentLevelOneMapHash && world.MapObjects.Count == 210 && world.ObjectHandles.Count == 210 &&
-                action == 5 && x == 51 && y == 39 && data[stair] == 0x8C && data[stair + 1] == 7 && data[stair + 2] == 210 ||
-            mapHash == SeventhDescentLevelOneMapHash && world.MapObjects.Count == 245 && world.ObjectHandles.Count == 245 &&
-                action == 5 && x == 51 && y == 39 && data[stair] == 0x8C && data[stair + 1] == 7 && data[stair + 2] == 245;
+        int entries = LevelOneEntries(mapHash);
+        return entries >= 2 && world.MapObjects.Count == entries * 35 && world.ObjectHandles.Count == entries * 35 &&
+            data[stair] == 0x8C && data[stair + 1] == 7 && data[stair + 2] == entries * 35 && x == 51 &&
+            (action == 1 && y == 39 || action == 5 && (y == 38 || entries >= 3 && y == 39));
     }
 
     static int TownReturns(byte[] data)
@@ -446,16 +443,7 @@ public static class EpisodeTwoLevelTransitionRecovery
         RecoveredEpisodeTwoStartArea levelOne = EpisodeTwoStartAreaRecovery.Read(image, 1);
         byte[] levelTable = image.Data(image.Segments[7]);
         string mapHash = Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0CF2, 0x3000)));
-        int entries = mapHash switch
-        {
-            ReenteredLevelOneMapHash => 2,
-            ThirdDescentLevelOneMapHash => 3,
-            FourthDescentLevelOneMapHash => 4,
-            FifthDescentLevelOneMapHash => 5,
-            SixthDescentLevelOneMapHash => 6,
-            SeventhDescentLevelOneMapHash => 7,
-            _ => 0
-        };
+        int entries = LevelOneEntries(mapHash);
         int x = data[0x4E23], y = data[0x4E22];
         bool capturedPosition = x == 51 && (y == 39 &&
             ((data[0x4E25] == 20 && data[0x4E24] == 0) || (data[0x4E25] == 51 && (data[0x4E24] == 38 || entries >= 3 && data[0x4E24] == 39))) ||
@@ -614,9 +602,8 @@ public static class EpisodeTwoLevelTransitionRecovery
         if (repeatedReturn)
         {
             RequireReenteredLevelOneReturnSource(image, world);
-            bool expectedHistory = thirdReturn || fourthReturn || fifthReturn || sixthReturn || seventhReturn
-                ? data[0x4E25] == 51 && data[0x4E24] == 39
-                : data[0x4E25] == 51 && data[0x4E24] == 38;
+            bool expectedHistory = data[0x4E25] == 51 &&
+                (data[0x4E24] == 38 || LevelOneEntries(mapHash) >= 3 && data[0x4E24] == 39);
             if (data[0x4E23] != 51 || data[0x4E22] != 39 || !expectedHistory)
                 throw new NotSupportedException("C2 repeated level-one return requires the captured stair arrival.");
         }

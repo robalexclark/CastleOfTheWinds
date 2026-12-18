@@ -1001,7 +1001,8 @@ public static class EpisodeTwoPlayerMovementSelfTest
         void VerifyReturnedKeep()
         {
             var gateReturn = new EpisodeTwoStartSession(image, CopyWorld(branch.World), false, false);
-            foreach (char direction in "5555555555444443345555555")
+            const string approach = "5555555555444443345555555";
+            foreach (char direction in approach)
                 Require(gateReturn.Move((ushort)(direction - '0')).Moved, "Return to the keep was blocked.");
             Require(gateReturn.Move(7).State.Story?.Page == 2 && gateReturn.AdvanceStory().Story?.Page == 3 &&
                     gateReturn.AdvanceStory().Story is null, "Returned southern gate did not open the introduction.");
@@ -1045,6 +1046,21 @@ public static class EpisodeTwoPlayerMovementSelfTest
             _ = EpisodeTwoApplicationSaveRecovery.CreateCold(image, uninterrupted.EncodeApplicationSave());
             Require(ItemStore.Word(gateReload.World.Player.Data, 0x4a66) == 0, "Town reload retained a freed handle.");
             Require(gateReload.Snapshot().Bag.Length == 2, "Returned town lost a keep reward.");
+            foreach (var session in new[] { uninterrupted, gateReload })
+            {
+                foreach (char direction in approach.Reverse())
+                    Require(session.Move((ushort)((direction - '1' + 4) % 8 + 1)).Moved,
+                        "Walk back from the keep was blocked.");
+                Require(session.Snapshot().Level == 1 && session.Snapshot().Bag.Length == 2,
+                    "Dungeon re-entry lost the keep rewards.");
+                _ = session.Scene();
+                var resumed = new EpisodeTwoStartSession(image,
+                    EpisodeTwoApplicationSaveRecovery.CreateCold(image, session.EncodeApplicationSave()), false, false);
+                Require(resumed.Move(1).Moved && resumed.Snapshot().Y == 38 && resumed.Snapshot().Bag.Length == 2,
+                    "Could not leave the stairs with the keep rewards after restart.");
+                Require(resumed.Move(5).Moved && resumed.Snapshot().Level == 0 && resumed.Snapshot().Bag.Length == 2,
+                    "Could not return to town with the keep rewards.");
+            }
         }
 
         VerifyReturnedKeep();

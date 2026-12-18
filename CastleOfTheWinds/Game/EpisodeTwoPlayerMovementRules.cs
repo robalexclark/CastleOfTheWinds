@@ -339,7 +339,7 @@ public static class EpisodeTwoPlayerMovementRules
             (objectIndex == 37 || importedModeOne && objectIndex == 2 || allowReturnedLevelTwoArchwayEntry && objectIndex == 48);
         bool levelOneReturnEntry = levelOne && data[0x4FCE] == 0 && action == 5 && origin.X == 51 && origin.Y == 38 &&
             destination.Value.X == 51 && destination.Value.Y == 39 && tile == 0x8c && flags == 7 &&
-            (objectIndex == 35 || allowRepeatedLevelOneReturn && objectIndex == 70) || repeatedLevelOneReturn;
+            (objectIndex == 35 || allowRepeatedLevelOneReturn && objectIndex is 70 or 105 or 140 or 175 or 210 or 245) || repeatedLevelOneReturn;
         bool coldStartFloorObjectStep = coldConnectorStep && tile == 0x56 && flags == 6 &&
             (action == 4 && destination.Value.X == 21 && destination.Value.Y == 1 && objectIndex == 63 ||
              action == 6 && destination.Value.X == 19 && destination.Value.Y == 1 && objectIndex == 59);
