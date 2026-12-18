@@ -138,6 +138,9 @@ BLUE_TWENTY_SEVEN = {
 }
 RANK_FOUR_DOOR = (1, 1) + (3,) * 8 + (4, 42, 3, 3, 2, 2, 1, 1)
 RANK_FOUR_ROUTES = {
+    "--check-shade-rank4-22": (4,) * 4 + (5,) * 10 + (3,) * 7 + (10,),
+    "--check-shade-stairs-rank4-21": (21, 21, 5, 3, 3, 4, 6) + (5,) * 9 + (0,) + tuple(map(int, "5554444556765")) + (3,) * 16 + (4,) * 6 + (0,) * 3,
+    "--check-shade-rank4-escape21": (3, 3, 4, 6) + (5,) * 9 + (0, 5),
     "--check-shade-escape-rank4-21": (4,) * 4 + (5,) * 11 + (4, 3, 0, 0, 0),
     "--check-shade-rank4-21": (3, 4),
     "--check-shade-rank4-20": (5,) * 5 + (1,) * 4,
@@ -2173,6 +2176,9 @@ run_code = '''        if C2_WRITER_PROBE:
                     "--check-shade-west-rank4-18": (18, 60, 31, 34, 76851, 11),
                     "--check-shade-shield-rank4-19": (19, 2, 54, 34, 78101, 9),
                     "--check-shade-escape-rank4-21": (21, 7, 6, 34, 82451, 25),
+                    "--check-shade-stairs-rank4-21": (21, 23, 12, 34, 83051, 25),
+                    "--check-shade-rank4-escape21": (21, 23, 12, 34, 83051, 25),
+                    "--check-shade-rank4-22": (22, 1, 7, 34, 84626, 12),
                     "--check-shade-rank4-21": (21, 7, 6, 34, 82451, 25),
                     "--check-shade-rank4-20": (20, 43, 4, 34, 82201, 23),
                     "--check-shade-rank4-19": (19, 2, 54, 34, 78101, 9),
@@ -2277,7 +2283,7 @@ run_code = '''        if C2_WRITER_PROBE:
                             stats = (25, 3, 12)
                             assert struct.unpack_from("<HI", cold_data, 0x4e0a) == (3, 89)
                         elif FRESH_CASE in RANK_FOUR_ROUTES:
-                            stats = (34, 11 if level in (20, 21) else 14, 14)
+                            stats = (34, 7 if level == 22 else 8 if FRESH_CASE in ("--check-shade-rank4-escape21", "--check-shade-stairs-rank4-21") else 11 if level in (20, 21) else 14, 14)
                             assert struct.unpack_from("<HI", cold_data, 0x4e0a) == (4, 170)
                         elif FRESH_CASE in WOLF_NINE or FRESH_CASE in GIANT_TWELVE:
                             stats = (25, 2 if FRESH_CASE in WOLF_NINE else 12, 12)
@@ -2370,9 +2376,24 @@ run_code = '''        if C2_WRITER_PROBE:
                         print(json.dumps(dict(nativeLevel=level, sha256=hashlib.sha256(stream).hexdigest(),
                                               map=hashlib.sha256(after[0xcf2:0x3cf2]).hexdigest())))
                         raise SystemExit(0)
+                    import unicorn
+                    import unicorn.x86_const as regs
+                    def install_clock(hour_minute, second):
+                        def generation_clock(uc, interrupt, _):
+                            assert interrupt == 0x21
+                            function = uc.reg_read(regs.UC_X86_REG_AX) >> 8
+                            if function == 0x2a:
+                                uc.reg_write(regs.UC_X86_REG_AX, 0x2a06)
+                                uc.reg_write(regs.UC_X86_REG_CX, 1993)
+                                uc.reg_write(regs.UC_X86_REG_DX, 0x0807)
+                            else:
+                                assert function == 0x2c
+                                uc.reg_write(regs.UC_X86_REG_CX, hour_minute)
+                                uc.reg_write(regs.UC_X86_REG_DX, second)
+                        cpu.hook_add(unicorn.UC_HOOK_INTR, generation_clock)
                     if FRESH_CASE in SHADE_MELEE or FRESH_CASE in SHADE_TURNS or FRESH_CASE in SHADE_POTIONS:
                         offset = struct.unpack_from("<H", stream, 12)[0]
-                        if FRESH_CASE in RESISTANCE_THIRTEEN or FRESH_CASE in ("--check-shade-rank4-17", "--check-shade-rank4-10", "--check-shade-passage26", "--check-shade-interrupt24", "--check-shade-bear23", "--check-shade-passage22", "--check-shade-idle17", "--check-shade-exit17", "--check-shade-fall14", "--check-shade-return5", "--check-shade-afterfall6", "--check-shade-bear7", "--check-shade-slow7", "--check-shade-bat8", "--check-shade-ice8", "--check-shade-trained8", "--check-shade-avoid8", "--check-shade-trained10", "--check-shade-trained11", "--check-shade-trained12", "--check-shade-trained13", *TRAINED_NO_ORDER, "--check-shade-north13", "--check-shade-search13", "--check-shade-wolf13", "--check-shade-create13", "--check-shade-safe13", "--check-shade-east14", "--check-shade-search14"):
+                        if FRESH_CASE in RESISTANCE_THIRTEEN or FRESH_CASE in ("--check-shade-rank4-22", "--check-shade-rank4-17", "--check-shade-rank4-10", "--check-shade-passage26", "--check-shade-interrupt24", "--check-shade-bear23", "--check-shade-passage22", "--check-shade-idle17", "--check-shade-exit17", "--check-shade-fall14", "--check-shade-return5", "--check-shade-afterfall6", "--check-shade-bear7", "--check-shade-slow7", "--check-shade-bat8", "--check-shade-ice8", "--check-shade-trained8", "--check-shade-avoid8", "--check-shade-trained10", "--check-shade-trained11", "--check-shade-trained12", "--check-shade-trained13", *TRAINED_NO_ORDER, "--check-shade-north13", "--check-shade-search13", "--check-shade-wolf13", "--check-shade-create13", "--check-shade-safe13", "--check-shade-east14", "--check-shade-search14"):
                             assert stream[offset+52:offset+60] == bytes(4) + b"C2R1"
                             indices = sorted(cold_data[0xcf4 + (64*cold_data[a+22]+cold_data[a+23])*3] for a in actors)
                         else:
@@ -2493,6 +2514,10 @@ run_code = '''        if C2_WRITER_PROBE:
                         if FRESH_CASE == "--check-shade-throne27":
                             namespace["story_page_mode"] = True
                             namespace["story_page_data"][23] = namespace["source"][0xed1b0:0xed4c0]
+                        if FRESH_CASE == "--check-shade-rank4-22":
+                            # Match the restart server clock for the poison tick on descent.
+                            install_clock(0x0e16, 0x0900)
+                            namespace["next_global_segment"][0] = 0x6000
                         for action in actions:
                             namespace["status_calls"].clear()
                             # Dispatch the full stairs route so CASTLE2 consumes the sleep trap wait.
@@ -2519,10 +2544,12 @@ run_code = '''        if C2_WRITER_PROBE:
                                 casting = action == 21
                             elif FRESH_CASE in WIGHT_TWENTY or FRESH_CASE == "--check-shade-blue27-heal":
                                 casting = action in (0, 21)
-                            elif FRESH_CASE in GIANT_TWELVE or FRESH_CASE in CREEPER_NINETEEN or FRESH_CASE in ("--check-shade-rank4-19", "--check-shade-escape-rank4-21"):
+                            elif FRESH_CASE in GIANT_TWELVE or FRESH_CASE in CREEPER_NINETEEN or FRESH_CASE in ("--check-shade-rank4-19", "--check-shade-escape-rank4-21", "--check-shade-rank4-escape21"):
                                 casting = action == 0
                             elif FRESH_CASE in BOLT_NINE:
                                 casting = action in (0, 21) or action == 5 and len(turns) in (7, 29, 30, 31) or (action == 7 and isinstance(actions[len(turns)+1], tuple))
+                            elif FRESH_CASE == "--check-shade-stairs-rank4-21":
+                                casting = len(turns) < 3 or action == 0
                             elif FRESH_CASE == "--check-shade-shield-rank4-19":
                                 casting = not turns
                             elif FRESH_CASE in STATUE_SEVEN:
@@ -2869,20 +2896,7 @@ run_code = '''        if C2_WRITER_PROBE:
                         if level == 26 and alternate_stair or level == 25 and 42 in actions:
                             # Segment 8:07e3 only caches and clears the departing floor in play mode.
                             # Run the original dispatcher for generation and cached stairs.
-                            import unicorn
-                            import unicorn.x86_const as regs
-                            def generation_clock(uc, interrupt, _):
-                                assert interrupt == 0x21
-                                function = uc.reg_read(regs.UC_X86_REG_AX) >> 8
-                                if function == 0x2a:
-                                    uc.reg_write(regs.UC_X86_REG_AX, 0x2a06)
-                                    uc.reg_write(regs.UC_X86_REG_CX, 1993)
-                                    uc.reg_write(regs.UC_X86_REG_DX, 0x0807)
-                                else:
-                                    assert function == 0x2c
-                                    uc.reg_write(regs.UC_X86_REG_CX, 0x0e17)
-                                    uc.reg_write(regs.UC_X86_REG_DX, 0x1100)
-                            cpu.hook_add(unicorn.UC_HOOK_INTR, generation_clock)
+                            install_clock(0x0e17, 0x1100)
                             cpu.hook_add(UC_HOOK_CODE, trace_cold_rng_call)
                             # Leave the loaded caches intact. New allocations need a free 64 KiB
                             # selector because the last selector of the import arena is nearly full.

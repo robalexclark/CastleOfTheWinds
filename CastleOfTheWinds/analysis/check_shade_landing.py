@@ -536,6 +536,19 @@ def check_rank_four_dragon():
     escape = check_native_floor(saved, "--check-shade-escape-rank4-21")["turns"]
     assert tuple(escape[-1][k] for k in ("x", "y", "clock", "health", "mana")) == (12, 23, 83051, 34, 8)
     replay_turns(saved, escape)
+    corridor = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-rank4-escape21.sav.gz').read_bytes())
+    exposed = check_native_floor(corridor, "--check-shade-rank4-escape21")["turns"]
+    assert exposed[12]["messages"] == ["You trigger a hidden glyph!", "You are hit by Cold!"]
+    assert [t["health"] for t in exposed[-3:]] == [26, 34, 20]
+    assert exposed[-1]["messages"] == ["The Air Elemental buffets you!"]
+    replay_turns(corridor, exposed)
+    stairs = check_native_floor(corridor, "--check-shade-stairs-rank4-21")["turns"]
+    assert tuple(stairs[-1][k] for k in ("x", "y", "clock", "health", "mana")) == (37, 52, 84601, 34, 7)
+    replay_turns(corridor, stairs)
+    poisoned = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-rank4-22.sav.gz').read_bytes())
+    descent = check_native_floor(poisoned, "--check-shade-rank4-22")["turns"]
+    assert tuple(descent[-1][k] for k in ("nativeLevel", "x", "y", "clock", "health")) == (23, 27, 55, 85201, 34)
+    replay_turns(poisoned, descent)
 
 
 def check_statue_seven():
