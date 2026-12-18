@@ -139,6 +139,26 @@ well matched the entire map and final RNG 0x7e11d044. The C# regression
 checks that continuation. The prepared comparison does not imply that
 an unmodified original reload preserves those extensions.
 
+### Trapdoors beside the restored landing
+
+On the (11,40) save both west and northwest lead through kind 22
+trapdoors. With the saved C2R1 and C2O1 state applied to the original
+command dispatcher and the 2026-10-23 10:20:30 clock, both reach
+Level 4 (15,52) at tick 5651 with 7 HP after the queued south step
+and snake bite. The managed test checks both messages, the landing
+and the map hash and RNG after restart. The 2026-12-18 07:21:15 case
+also checks that an out-of-range Cave Bear remains asleep at tick 5651.
+
+Run `analysis/check_fresh_episode_two_browser.py PACKAGE OUTPUT --returned-traps`
+to replay both actions in separate processes from the saved landing.
+With live generation times, Firefox and CASTLE2 reloaded these downloads
+at tick 5651 with matching coordinates and HP.
+
+| Direction | Position | HP | Bytes | SHA-256 |
+| --- | --- | ---: | ---: | --- |
+| West | (30,12) | 6 | 14394 | `d204b47a6a0b122ef1becdf60dd1ab5afc68d2c6c23c57d03362489b80a48e36` |
+| Northwest | (46,17) | 10 | 14758 | `9189e131a12139a7708196dd4f7646bcd6f80f3da5243a3832cf0bb1494fdbe9` |
+
 ## Episode II early keep visits
 
 CASTLE2 action 8 from (28,23) with the page 2 flag set opens a message

@@ -91,6 +91,19 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     assert state['level'] == 'Level 2' and state['position'] == 'Column 12, row 24', state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), 'returned-arch'
+                if expected in ('fall-west', 'fall-northwest'):
+                    action = 7 if expected == 'fall-west' else 8
+                    browser.click('css selector', f'[data-action="{action}"]')
+                    wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Fall to Level 4')
+                    state = visible_state(browser)
+                    assert state['level'] == 'Level 4' and state['clock'] == 'Clock 5651', state
+                    assert 'You fall through a trap door!' in browser.script("return document.querySelector('#message').textContent")
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('fall-reload', state)
+                if isinstance(expected, tuple) and expected[0] == 'fall-reload':
+                    assert visible_state(browser) == expected[1]
+                    print('PASS Firefox trapdoor restart', expected[1]['position'], expected[1]['health'])
+                    return
                 if expected == 'returned-arch':
                     browser.click('css selector', '[data-action="1"]')
                     wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Archway')
@@ -1349,6 +1362,13 @@ if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir()
+    if sys.argv[3:4] == ['--returned-traps']:
+        source = output / 'landing.sav'
+        source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('returned-landing3.sav.gz').read_bytes()))
+        for case in ('fall-west', 'fall-northwest'):
+            saved = run(package, output / case, (source, case))
+            run(package, output / (case + '-reload'), saved)
+        sys.exit(0)
     if sys.argv[3:4] == ['--returned-keep']:
         saved = run(package, output / 'keep', returned_keep=True)
         entrance = run(package, output / 'restart', saved, returned_keep=True)

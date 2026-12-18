@@ -1878,7 +1878,7 @@ public sealed class EpisodeTwoStartSession
                 turn.nextGeneratedCacheHandle = nextGeneratedCacheHandle;
                 var first = turn.MoveGeneratedDungeonFloor(action);
                 var result = first;
-                if (turn.World.Player.Data[0x4fce] == 0 && Word(turn.World.Player.Data, 0x96) == 3 &&
+                if (turn.World.Player.Data[0x4fce] == 0 && Word(turn.World.Player.Data, 0x96) is 3 or 4 &&
                     Word(turn.World.Player.Data, 0x023a) == 0 && turn.pendingLevelUpAttack == null && turn.storyPage == 0)
                 {
                     var exit = turn.MoveGeneratedDungeonFloor(5);
@@ -3630,7 +3630,7 @@ public sealed class EpisodeTwoStartSession
         byte trapIndex = 0;
         bool supportedSpikeTrap = false;
         bool randomTrapdoor = false;
-        bool capturedFallingTrapdoor = false;
+        bool fallingTrapdoor = false;
         bool storyPageTwelve = false;
         bool capturedLevelSixPoisonGas = capturedLevelSixFreshEntry &&
             CapturedLevelSixPoisonGasInputs.Contains($"{levelSixDataHash}:{levelSixHeapHash}");
@@ -3798,15 +3798,20 @@ public sealed class EpisodeTwoStartSession
                     target, out trapIndex, capturedLevelSixPoisonGas);
                 randomTrapdoor = !supportedSpikeTrap && EpisodeTwoDungeonTrapActions.IsRandomTrapdoor(
                     data, tileCategories, stagedWorld.MapObjects, target);
-                capturedFallingTrapdoor = !supportedSpikeTrap && !randomTrapdoor &&
+                fallingTrapdoor = !supportedSpikeTrap && !randomTrapdoor &&
                     EpisodeTwoDungeonTrapActions.IsCapturedFallingTrapdoor(data, tileCategories, stagedWorld.MapObjects, target) &&
-                    action == 3 && Word(data, 0x0096) == 3 &&
-                    Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) ==
-                        "0e84e5b2646aefdd476b68129c1414fe82c16fbd01941d4a787709a1801d9eba" &&
-                    HashWorldHeap(stagedWorld) ==
-                        "e917639117889fd913740a9e0e21258cd5b2f9f3d8b3b9ff5c20eb540f742f69";
-                if (capturedFallingTrapdoor) trapIndex = data[cell + 2];
-                if (!supportedSpikeTrap && !randomTrapdoor && !capturedFallingTrapdoor)
+                    Word(data, 0x0096) == 3;
+                if (fallingTrapdoor)
+                {
+                    bool originalRoute = action == 3 &&
+                        Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) ==
+                            "0e84e5b2646aefdd476b68129c1414fe82c16fbd01941d4a787709a1801d9eba" &&
+                        HashWorldHeap(stagedWorld) ==
+                            "e917639117889fd913740a9e0e21258cd5b2f9f3d8b3b9ff5c20eb540f742f69";
+                    fallingTrapdoor = originalRoute || data[0x4fce] == 0 && generatedFloorCaches.ContainsKey(Word(data, 0x3de4));
+                }
+                if (fallingTrapdoor) trapIndex = data[cell + 2];
+                if (!supportedSpikeTrap && !randomTrapdoor && !fallingTrapdoor)
                     throw new NotSupportedException("This C2 generated-floor event or trap type is not recovered.");
             }
         }
@@ -3814,12 +3819,12 @@ public sealed class EpisodeTwoStartSession
         ushort effectTicks = 0;
         ushort movementElapsed = 0;
         ushort actionTime = 0;
-        bool advancePlayerExpiry = !randomTrapdoor && !capturedFallingTrapdoor &&
+        bool advancePlayerExpiry = !randomTrapdoor && !fallingTrapdoor &&
             (Word(data, 0x4DEC) != 0 || Word(data, 0x4F1E) != 0 &&
              Word(data, 0x4F20) is 3 or (>= 35 and <= 39) or 62 or 93);
         var expiryDayList = advancePlayerExpiry ? DungeonDayHandler(data, items, expiryMessages) : null;
-        bool deferCalendarUntilTrap = supportedSpikeTrap || capturedFallingTrapdoor || advancePlayerExpiry;
-        if (destination is { } effectDestination && !randomTrapdoor && !capturedFallingTrapdoor)
+        bool deferCalendarUntilTrap = supportedSpikeTrap || fallingTrapdoor || advancePlayerExpiry;
+        if (destination is { } effectDestination && !randomTrapdoor && !fallingTrapdoor)
         {
             int effectCell = 0x0cf2 + (effectDestination.Y * 64 + effectDestination.X) * 3;
             actionTime = data[effectCell] == 0x10 ? (ushort)100 : (ushort)50;
@@ -3864,7 +3869,7 @@ public sealed class EpisodeTwoStartSession
             queuedActionFromActorTurn |= queuedActionBefore == 0 && Word(data, 0x023a) == 0x39;
         }
         if (!EpisodeTwoPlayerMovementRules.MoveGeneratedDungeonFloorStep(data, tileDefinitions, tileRevealMarkers, action,
-                supportedSpikeTrap || randomTrapdoor || capturedFallingTrapdoor, allowFloorObject,
+                supportedSpikeTrap || randomTrapdoor || fallingTrapdoor, allowFloorObject,
                 allowStoryPageTwelve: destination is { } eventTarget && data[0x0cf2 + (eventTarget.Y * 64 + eventTarget.X) * 3] == 0x0d,
                 allowShadeEvent: shadeApproach || shadeVisit,
                 coldLoad: coldStartConnector,
@@ -3874,7 +3879,7 @@ public sealed class EpisodeTwoStartSession
                 allowCapturedLevelFourteenMove: capturedLevelFourteenFrontier,
                 allowCapturedLevelTwentyMove: capturedLevelTwentyFirstMove || capturedLevelTwentySecondFrontier ||
                     capturedLevelTwentyThirdFrontier || capturedLevelTwentyFourthFrontier || capturedLevelTwentyFifthFrontier || capturedLevelTwentySixthFrontier || capturedLevelTwentySeventhFrontier,
-                advanceCalendar: !randomTrapdoor && !capturedFallingTrapdoor && !deferCalendarUntilTrap && !deferCalendarForPoisonActors,
+                advanceCalendar: !randomTrapdoor && !fallingTrapdoor && !deferCalendarUntilTrap && !deferCalendarForPoisonActors,
                 dayEffectExpired: expiryMessages.Add, advanceTimedEffects: advanceTimedEffects,
                 advanceDayList: data[0x4fce] == 0
                     ? DungeonDayHandler(data, items, expiryMessages) : null,
@@ -3915,7 +3920,7 @@ public sealed class EpisodeTwoStartSession
             return MoveGeneratedDungeonFloorToLevel(stagedWorld, transition.DestinationLevel, null, null,
                 [transition.Message], actionAlreadyAdvanced: false);
         }
-        if (capturedFallingTrapdoor)
+        if (fallingTrapdoor)
         {
             EpisodeTwoDungeonTrapActions.PrepareFallingTrapdoor(data, destination!.Value,
                 stagedWorld.MapObjects, stagedWorld.ObjectHandles, items, trapIndex);
@@ -5166,6 +5171,8 @@ public sealed class EpisodeTwoStartSession
                                                 generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 8 * 36)))) && destinationLevel == currentLevel + 1 && destinationEntry is 0 or 1 ||
              currentLevel is >= 6 and <= 27 && destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 &&
              generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + destinationLevel * 36)));
+        separateFloors |= !stairTransition && destinationEntry == 4 && currentLevel == 3 && destinationLevel == 4 &&
+            data[0x4fce] == 0 && generatedFloorCaches.ContainsKey(Word(data, 0x3de4));
         separateFloors |= !stairTransition && destinationEntry is null && data[0x4fce] == 0 &&
             currentLevel is 4 or >= 12 and <= 26 && destinationLevel > currentLevel && destinationLevel <= 27 &&
             Word(data, 0x3d9c + destinationLevel * 36) == 0;
@@ -5558,7 +5565,7 @@ public sealed class EpisodeTwoStartSession
                 // Inactive arrivals and the Abyss Fiend synchronize to the floor clock.
                 if ((actor[10] & 1) == 0 || !stairArrival && actor[1] == 121) ItemStore.Put32(actor, 14, now);
             }
-            else if (Word(data, 0x96) == 25 && data[0x4fce] == 1 && actor[1] == 23 &&
+            else if ((Word(data, 0x96), data[0x4fce]) is (4, 0) or (25, 1) && actor[1] == 23 &&
                      Word(actor, 10) == 14 && Word(actor, 24) == ushort.MaxValue &&
                      MovementRules.GetDistance(new(actor[23], actor[22]), actorTarget) >= image.Data(image.Segments[15])[0xbd + 23 * 0x12 + 4])
                 ItemStore.Put32(actor, 14, now);

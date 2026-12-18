@@ -173,6 +173,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
             {
                 1 or 2 when HasCache(0) => savedLevelCaches.Count == 27 &&
                     Enumerable.Range(0, 28).All(level => level == activeLevel || HasCache(level)),
+                4 when HasCache(2) => savedLevelCaches.Count == 2 && HasCache(3) && HasReturnedArchway(),
                 3 when HasCache(2) => savedLevelCaches.Count == 1 && HasReturnedArchway(),
                 >= 5 and <= 11 when HasCache(4) => ValidDeepCaches(),
                 >= 6 and <= 11 when HasCache(5) => ValidDeepCaches(),

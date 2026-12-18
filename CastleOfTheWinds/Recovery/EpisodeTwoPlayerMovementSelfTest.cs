@@ -740,15 +740,35 @@ public static class EpisodeTwoPlayerMovementSelfTest
 
     static void VerifyReturnedDescent(NeImage image, DateTime clock)
     {
-        EpisodeTwoStartSession Load(string name)
+        EpisodeTwoStartSession Load(string name, DateTime? generation = null)
         {
             string path = Path.Combine(AppContext.BaseDirectory, "../../../analysis/fixtures", name);
             using var stream = new GZipStream(File.OpenRead(path), CompressionMode.Decompress);
             using var save = new MemoryStream();
             stream.CopyTo(save);
             return new EpisodeTwoStartSession(image, EpisodeTwoApplicationSaveRecovery.CreateCold(image, save.ToArray()),
-                false, false, movementAllowed: true, readLocalClock: () => clock);
+                false, false, movementAllowed: true, readLocalClock: () => generation ?? clock, startupTimeZone: StartupClockRules.CompiledDefault);
         }
+        foreach (ushort direction in new ushort[] { 7, 8 })
+        {
+            var fall = Load("returned-landing3.sav.gz");
+            var result = fall.Move(direction);
+            Require(result.Moved && result.Message == "You fall through a trap door!\nThe Large Snake bites you!" &&
+                fall.Snapshot() is { Level: 4, X: 15, Y: 52, Clock: 5651, Health: 7 },
+                $"Level 3 trapdoor {direction}: {result.Message}, {result.State.Level} ({result.State.X},{result.State.Y}) {result.State.Clock} HP {result.State.Health}");
+            _ = fall.Scene();
+            var landing = EpisodeTwoApplicationSaveRecovery.CreateCold(image, fall.EncodeApplicationSave());
+            Require(ItemStore.Read32(landing.Player.Data, 0x4fca) == 0xb287c717 &&
+                Convert.ToHexStringLower(SHA256.HashData(landing.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "a3794307afeefbffaf265dae9fb8817d5cfe27b9a2efdd08e233f52f7187cca8",
+                "Level 4 changed across the trapdoor restart.");
+        }
+        var bear = Load("returned-landing3.sav.gz", new DateTime(2026, 12, 18, 7, 21, 15));
+        Require(bear.Move(7).Moved && bear.Snapshot() is { Level: 4, X: 13, Y: 17, Clock: 5651, Health: 9 } &&
+            ItemStore.Read32(bear.World.Player.Data, 0x4fca) == 0x034b541f &&
+            bear.World.Player.Items.Values.Any(actor => actor.Length == 42 && actor[1] == 23 &&
+                actor[10] == 14 && ItemStore.Read32(actor, 14) == 5651),
+            "The inactive Cave Bear did not advance its clock after the fall.");
         var blocked = Load("returned-landing3.sav.gz");
         Require(!blocked.Move(1).Moved && blocked.Snapshot() is { X: 11, Y: 40, Clock: 5601 } &&
             ItemStore.Word(blocked.World.Player.Data, 0x023a) == 0, "Blocked move left the keep direction queued.");
