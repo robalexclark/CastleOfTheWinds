@@ -508,7 +508,7 @@ def check_rank_four_landings():
     assert [t["messages"] for t in crossing[7:] if t["messages"]] == [["You find a secret door!"]] * 2
     assert tuple(crossing[-1][k] for k in ("x", "y", "clock", "health")) == (11, 24, 76626, 34)
     replay_turns(landing, crossing)
-    for level, end in ((17, (24, 28, 76826)), (18, (40, 44, 78076)), (19, (46, 32, 82176))):
+    for level, end in ((17, (24, 28, 76826)), (18, (40, 44, 78076)), (19, (46, 32, 82176)), (20, (4, 44, 82426))):
         saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-rank4-{level}.sav.gz').read_bytes())
         turns = check_native_floor(saved, f"--check-shade-rank4-{level}")["turns"]
         assert tuple(turns[-1][k] for k in ("x", "y", "clock")) == end and turns[-1]["health"] == 34
@@ -525,6 +525,17 @@ def check_rank_four_landings():
             assert west[-1]["health"] == 7 and west[-1]["messages"] == [
                 "You missed the Hill Giant!", "The Hill Giant throws a boulder at you and hits!", "The Spectre hits you!"]
             replay_turns(saved, west)
+
+
+def check_rank_four_dragon():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-rank4-21.sav.gz').read_bytes())
+    fight = check_native_floor(saved, "--check-shade-rank4-21")["turns"]
+    assert fight[-1]["health"] == -16 and fight[-1]["messages"][0] == "You hit the Fire Elemental!"
+    fight[-1]["deathReason"] = "Killed by a Very Old Blue Dragon"
+    replay_turns(saved, fight, check_death_frame=True)
+    escape = check_native_floor(saved, "--check-shade-escape-rank4-21")["turns"]
+    assert tuple(escape[-1][k] for k in ("x", "y", "clock", "health", "mana")) == (12, 23, 83051, 34, 8)
+    replay_turns(saved, escape)
 
 
 def check_statue_seven():
@@ -2458,6 +2469,7 @@ if __name__ == '__main__':
     check_wolf_nine()
     check_rank_four_ogre()
     check_rank_four_landings()
+    check_rank_four_dragon()
     check_fall_four()
     check_day_six()
     check_bear_seven()

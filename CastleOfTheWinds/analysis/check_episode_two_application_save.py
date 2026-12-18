@@ -138,6 +138,9 @@ BLUE_TWENTY_SEVEN = {
 }
 RANK_FOUR_DOOR = (1, 1) + (3,) * 8 + (4, 42, 3, 3, 2, 2, 1, 1)
 RANK_FOUR_ROUTES = {
+    "--check-shade-escape-rank4-21": (4,) * 4 + (5,) * 11 + (4, 3, 0, 0, 0),
+    "--check-shade-rank4-21": (3, 4),
+    "--check-shade-rank4-20": (5,) * 5 + (1,) * 4,
     "--check-shade-search-rank4-14": RANK_FOUR_DOOR + (42,) * 3,
     "--check-shade-west-rank4-18": tuple(map(int, "23333117777777711")),
     "--check-shade-shield-rank4-19": (5,) + tuple(map(int, "555777755566677")),
@@ -2169,6 +2172,9 @@ run_code = '''        if C2_WRITER_PROBE:
                     "--check-shade-search-rank4-14": (14, 40, 13, 26, 70176, 17),
                     "--check-shade-west-rank4-18": (18, 60, 31, 34, 76851, 11),
                     "--check-shade-shield-rank4-19": (19, 2, 54, 34, 78101, 9),
+                    "--check-shade-escape-rank4-21": (21, 7, 6, 34, 82451, 25),
+                    "--check-shade-rank4-21": (21, 7, 6, 34, 82451, 25),
+                    "--check-shade-rank4-20": (20, 43, 4, 34, 82201, 23),
                     "--check-shade-rank4-19": (19, 2, 54, 34, 78101, 9),
                     "--check-shade-rank4-18": (18, 60, 31, 34, 76851, 11),
                     "--check-shade-rank4-17": (17, 21, 17, 34, 76651, 5),
@@ -2271,7 +2277,7 @@ run_code = '''        if C2_WRITER_PROBE:
                             stats = (25, 3, 12)
                             assert struct.unpack_from("<HI", cold_data, 0x4e0a) == (3, 89)
                         elif FRESH_CASE in RANK_FOUR_ROUTES:
-                            stats = (34, 14, 14)
+                            stats = (34, 11 if level in (20, 21) else 14, 14)
                             assert struct.unpack_from("<HI", cold_data, 0x4e0a) == (4, 170)
                         elif FRESH_CASE in WOLF_NINE or FRESH_CASE in GIANT_TWELVE:
                             stats = (25, 2 if FRESH_CASE in WOLF_NINE else 12, 12)
@@ -2513,7 +2519,7 @@ run_code = '''        if C2_WRITER_PROBE:
                                 casting = action == 21
                             elif FRESH_CASE in WIGHT_TWENTY or FRESH_CASE == "--check-shade-blue27-heal":
                                 casting = action in (0, 21)
-                            elif FRESH_CASE in GIANT_TWELVE or FRESH_CASE in CREEPER_NINETEEN or FRESH_CASE == "--check-shade-rank4-19":
+                            elif FRESH_CASE in GIANT_TWELVE or FRESH_CASE in CREEPER_NINETEEN or FRESH_CASE in ("--check-shade-rank4-19", "--check-shade-escape-rank4-21"):
                                 casting = action == 0
                             elif FRESH_CASE in BOLT_NINE:
                                 casting = action in (0, 21) or action == 5 and len(turns) in (7, 29, 30, 31) or (action == 7 and isinstance(actions[len(turns)+1], tuple))
