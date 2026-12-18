@@ -33,6 +33,20 @@ used one load each. Logs and terminal saves are under
 The pre-combat rest experiment was removed. The recorded stop is open.
 No acceptance attempt was started.
 
+## Episode II purse pickups
+
+Get on Levels 6–20 now sends a single ordinary coin stack to the equipped
+purse even when the backpack is missing or occupied. The existing purse
+and player weight checks still leave refused coins on the floor.
+
+The native pickup script varies the level word from 6 through 27 on the
+same Level 2 fixture with a full or missing backpack. All 132 combinations
+of level, backpack and outcome matched the reference for successful
+pickup, player overload and purse overload. The managed pickup group
+repeats the missing-backpack success and both capacity fixtures at each
+level, checking messages, map and inventory records. These controlled
+cases do not establish traversal of the corresponding floors.
+
 ## Episode II keep rewards
 
 CASTLE2 1070:2921..2a48 selects one event per visit. With competing

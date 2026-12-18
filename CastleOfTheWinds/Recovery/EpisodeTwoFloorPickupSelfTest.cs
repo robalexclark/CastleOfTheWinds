@@ -310,6 +310,23 @@ public static class EpisodeTwoFloorPickupSelfTest
             if (caseName == "wand-bag-expand") RequireNativeBagExpansion(trace);
             var pickup = session.Pickup(); world = session.World;
             JsonElement after = trace.GetProperty("after"); byte[] expectedData = Convert.FromHexString(after.GetProperty("dataSegment").GetString()!);
+            if (caseName is "coin-purse-no-bag" or "coin-player-capacity" or "coin-purse-capacity")
+            {
+                for (ushort level = 6; level <= 27; level++)
+                {
+                    var dungeon = RestoreWorld(trace.GetProperty("before"));
+                    dungeon.Player.Data[0x4E22] = before[0x4E22];
+                    dungeon.Player.Data[0x4E23] = before[0x4E23];
+                    ItemStore.Put(dungeon.Player.Data, 0x96, level);
+                    var player = new EpisodeTwoStartSession(image, dungeon, importedPartOne: false, showPartOneStory: false);
+                    var result = player.Pickup();
+                    Require(result.Messages.SequenceEqual(nativeMessages) &&
+                            result.State.Ground.Length == pickup.State.Ground.Length &&
+                            player.World.Player.Data.AsSpan(0x0CF2, 0x3000).SequenceEqual(expectedData.AsSpan(0x0CF2, 0x3000)),
+                        $"C2 level {level} {caseName} changed coin pickup or refusal.");
+                    CompareRecords(new ItemStore(player.World, image).Records, after.GetProperty("allocations"));
+                }
+            }
             if (caseName == "wand-full-bag")
             {
                 Require(pickup.Messages.Length == 0 &&

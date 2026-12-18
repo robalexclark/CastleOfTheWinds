@@ -63,12 +63,12 @@ internal static class EpisodeTwoFloorPickupActions
         bool deepPickup = level is >= 21 and <= 27 && !throneRoom && singleItem;
         bool expandableBag = level is >= 6 and <= 27 && !throneRoom && singleItem &&
             bagRecord != null && (bagRecord[9] & 0x40) == 0;
-        if (laterGeneratedLevel && (contents.Length != 1 || !emptyBag && !expandableBag))
+        bool pursePickup = level is >= 6 and <= 27 && data[0x4fce] == 0 && items.PlayerSlot(14) != 0 &&
+            contents.Length == 1 && items.Record(contents[0]) is { Length: >= 22 } currency && currency[0] == 18;
+        if (laterGeneratedLevel && !pursePickup && (contents.Length != 1 || !emptyBag && !expandableBag))
             throw new NotSupportedException("C2 level-six-to-twenty Get requires a single-item floor object and an empty one-slot bag.");
         List<string> messages = [];
         string? pickupName = null;
-        bool pursePickup = level is >= 21 and <= 27 && data[0x4fce] == 0 && items.PlayerSlot(14) != 0 &&
-            contents.Length == 1 && items.Record(contents[0]) is { Length: >= 22 } currency && currency[0] == 18;
         bool townPile = level == 0 && (mapObject[5] == 0 || EpisodeTwoPlayerMovementRules.IsKeepGate(data, new(data[0x4e23], data[0x4e22])));
         if ((townPile || throneRoom && (mapObject[5] & 0xfc) == 0) && bag != 0 && ItemStore.Word(mapObject, 0) == 0 &&
             contents.All(handle => EpisodeTwoTableItemNameRecovery.IsGetNameSupported(items.Record(handle), data)))
