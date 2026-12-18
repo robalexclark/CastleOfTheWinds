@@ -4434,3 +4434,13 @@ the pool at (37,40). CASTLE2 and C# agree on the two HP loss at tick
 8151 and the step back west at 8176. Packaged Firefox `--pool6` saved
 on the pool and reopened the download in a new process at 16/18 HP,
 8/9 mana and 13 XP.
+
+### Episode II Water Elemental on the Level 26 stairs
+
+From shade-water27, casting Resist Acid three times before ascending lets
+the Water Elemental follow. CASTLE2 keeps the travel delay and attacks on
+the shared stair during the second heal. C# previously granted that heal
+without the attack. All seven turns now match, including the fatal Shield
+turn at tick 65426. Packaged Firefox `--prepared-stair27` saves after
+the first heal and verifies both attacks after restart. The earlier
+escape without the three casts still reaches (23,34).

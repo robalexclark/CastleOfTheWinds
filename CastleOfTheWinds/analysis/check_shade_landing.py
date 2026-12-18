@@ -41,6 +41,11 @@ def check_water_twenty_seven():
     assert [escape[i]["nativeLevel"] for i in (0, 4)] == [26, 27]
     assert tuple(escape[-1][k] for k in ("x", "y", "health", "mana", "clock")) == (23, 34, 16, 1, 65851)
     replay_turns(saved, escape)
+    stair = check_native_floor(saved, "--check-shade-stair27")["turns"]
+    assert [turn["health"] for turn in stair[-3:]] == [16, 8, -9]
+    assert stair[-1]["nativeLevel"] == 26 and stair[-1]["clock"] == 65426
+    assert stair[-1]["messages"][-1] == "The Water Elemental buffets you!"
+    replay_turns(saved, stair)
     turns = check_native_floor(saved, "--check-shade-water27")["turns"]
     assert (turns[-1]["health"], turns[-1]["clock"]) == (-9, 65201)
     assert turns[-1]["messages"][-1] == "The Water Elemental buffets you!"

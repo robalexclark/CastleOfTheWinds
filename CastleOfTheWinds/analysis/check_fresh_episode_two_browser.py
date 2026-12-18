@@ -20,6 +20,7 @@ RANK_THREE_DESCENTS = {
     'northeast27': ('444333332333333333333332', 27, 67776, 3, 0, 105),
     'blue27': ('444333332333333333333333', 27, 67751, 3, 0, 105),
     'giant27': ([*'6P775433333335555555555', 42, 5, 5], 27, 67151, 2, 0, 105),
+    'stair27': ('AAA9P', 26, 65326, 16, 9, 105),
     'escape27': ([9, 'P', 'P', 'S', 10, 4, 4, 5] + [7] * 19, 27, 65851, 16, 1, 105),
     'passage9': ((6, 5, 7, 42, 7, 7, 7, 6, 6, 6, 5, 10), 10, 45301, 25, 2, 89),
     'giant12': ([*'444666666666667677777777877777777777PPP76776776667', 10], 13, 48201, 14, 3, 89),
@@ -1172,6 +1173,16 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     assert visible_state(browser)['health'] == 'Health 18/18'
                     print('PASS Firefox Shield expiry after restart')
                     return
+                if (expected["level"], expected["position"], expected["clock"]) == ("Level 26", "Column 6, row 20", "Clock 65326"):
+                    browser.click('css selector', '[aria-label="Cast Heal Minor Wounds"]')
+                    wait_for(lambda: visible_state(browser)['clock'] == 'Clock 65376', 'Water Elemental pursuit')
+                    assert visible_state(browser)['health'] == 'Health 8/25'
+                    browser.click('css selector', '[aria-label="Cast Shield"]')
+                    wait_for(lambda: browser.script("return document.activeElement.id === 'new-character'"), 'Water Elemental attack')
+                    message = browser.script("return document.querySelector('#message').textContent")
+                    assert message.endswith('Killed by a Water Elemental'), message
+                    print('PASS Firefox Water Elemental follows upstairs and attacks after restart')
+                    return
                 if (expected["level"], expected["position"], expected["clock"]) == ("Level 27", "Column 51, row 51", "Clock 67776"):
                     browser.click("css selector", '[data-action="7"]')
                     wait_for(lambda: visible_state(browser)["clock"] == "Clock 67801", "West of the fiend")
@@ -1577,7 +1588,7 @@ if __name__ == '__main__':
         sys.exit(0)
     if len(sys.argv) > 3 and sys.argv[3] in {f'--prepared-{key}' for key in RANK_THREE_DESCENTS}:
         route = sys.argv[3].removeprefix('--prepared-')
-        fixture = {'passage9': 'wolf9', 'escape27': 'water27', 'northeast27': 'blue27'}.get(route, route)
+        fixture = {'passage9': 'wolf9', 'escape27': 'water27', 'stair27': 'water27', 'northeast27': 'blue27'}.get(route, route)
         landing = output / f'{fixture}.sav'
         landing.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{fixture}.sav.gz').read_bytes()))
         saved = run(package, output / route, (landing, route))

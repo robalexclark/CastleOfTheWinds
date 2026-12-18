@@ -5339,7 +5339,7 @@ public sealed class EpisodeTwoStartSession
         if (freshReturn || separateFloors || freshDescent && destinationLevel is >= 8 and <= 12) stagedWorld = stagedWorld with { Player = stagedWorld.Player with { Items = items.Records } };
 
         if (destinationCacheHandle != 0) SynchronizeGeneratedFloorActorClocks(data, items,
-            destinationLevel is 17 or 27 ? stairActorHandle : null);
+            stairActorHandle);
         var expiryMessages = new List<string>();
         if (!actionAlreadyAdvanced)
         {
@@ -7118,7 +7118,7 @@ public sealed class EpisodeTwoStartSession
         foreach (byte[] actor in ReadScheduledActors(data, items))
         {
             // These followers keep the travel delay added by PlaceStairActor and remember the arrival square.
-            if ((Word(data, 0x96), actor[1]) is (17, 23) or (27, 110) && Word(actor, 28) == follower)
+            if ((Word(data, 0x96), actor[1]) is (17, 23) or (26, 112) or (27, 110) && Word(actor, 28) == follower)
             {
                 actor[24] = actor[22];
                 actor[25] = actor[23];
@@ -7778,7 +7778,7 @@ public sealed class EpisodeTwoStartSession
                 bool inMeleeRange = coldStartConnector && distance == 0 && actor[1] is 115 or 22 or 113 or 120 &&
                     data[playerCell] is 0x12 or 0x13;
                 if (wolfOnArrival && distance == 0 && data[playerCell] == 0x12) inMeleeRange = true;
-                if (distance == 0 && actor[1] == 120 && data[playerCell] == 0x12 &&
+                if (distance == 0 && (actor[1], data[playerCell]) is (120, 0x12) or (112, 0x13) &&
                     Word(data, 0x96) == 26 && data[0x4fce] == 0) inMeleeRange = true;
                 if (distance == 0 && actor[1] == 119 && data[playerCell] == 0x12 &&
                     Word(data, 0x96) == 24 && data[0x4fce] == 0) inMeleeRange = true;
