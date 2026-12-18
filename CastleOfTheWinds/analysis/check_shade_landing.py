@@ -569,6 +569,11 @@ def check_rank_four_dragon():
     retreat = check_native_floor(saved, "--check-shade-retreat-rank4-27")["turns"]
     assert tuple(retreat[-1][k] for k in ("x", "y", "clock", "health")) == (3, 28, 86726, 18)
     replay_turns(saved, retreat)
+    bolts = check_native_floor(saved, "--check-shade-bolt-rank4-27")["turns"]
+    assert [t["mana"] for t in bolts[:6]] == [9, 11, 13, 15, 17, 19]
+    assert bolts[-1]["messages"][-1] == "The Animated Marble Statue is dead!"
+    assert tuple(bolts[-1][k] for k in ("clock", "health", "mana", "experience")) == (87426, 34, 1, 222)
+    replay_turns(saved, bolts)
 
 
 def check_statue_seven():

@@ -25,6 +25,8 @@ RANK_THREE_DESCENTS = {
     'rank4-dart16': ([*'15666776766777777777555557888888888888887777776', 42, *'777775',
                       *[42] * 4, *'5' * 9, 10], 17, 76651, 34, 14, 170),
     'rank4-escape21': ([*'AAS3346555555555P5554444556765', *'3' * 16, *'444444PPP', 10], 22, 84626, 34, 7, 170),
+    'rank4-27': ([*'AAAAAA1111', 'uuuu', 'uuu', 'uu', *'555555', 'kkkkk', 'kkkk', 'kkk',
+                  *'55555', 'kkkkk', 'kkkk', 'kkkk'], 27, 87426, 34, 1, 222),
     'rank4-24': ([6, 6] + [3] * 21 + [5, 5] + [6] * 4, 27, 86301, 34, 7, 170),
     'rank4-23': ([*'33311111111778', 10], 24, 85576, 34, 7, 170),
     'rank4-22': ([4] * 4 + [5] * 10 + [3] * 7 + [10], 23, 85201, 34, 7, 170),
@@ -1027,9 +1029,14 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     landing = (f'Level {level}', f'Clock {clock}', f'Health {health}/{max_hp}', f'Mana {mana}/{max_mana}')
                     for step, action in enumerate(actions, 1):
                         before = visible_state(browser)['clock']
-                        spell = {'A': 'Resist Acid', 'P': 'Heal Minor Wounds', 'S': 'Shield'}.get(action)
-                        browser.click('css selector', f'[aria-label="Cast {spell}"]' if spell
-                                      else f'[data-action="{action}"]')
+                        if isinstance(action, str) and action.startswith(('u', 'k')):
+                            browser.click('css selector', '[aria-label="Cast Cold Bolt"]')
+                            wait_for(lambda: browser.script("return !document.querySelector('#target-cursor').hidden"), 'Cold Bolt')
+                            keys(action + '\ue007')
+                        else:
+                            spell = {'A': 'Resist Acid', 'P': 'Heal Minor Wounds', 'S': 'Shield'}.get(action)
+                            browser.click('css selector', f'[aria-label="Cast {spell}"]' if spell
+                                          else f'[data-action="{action}"]')
                         if expected == 'wolf9-win' and step == 41:
                             wait_for(lambda: browser.script("return !!document.querySelector('.level-up-choice:enabled')"), 'Level 4')
                             browser.click('css selector', '[aria-label="Learn Cold Bolt"]')
