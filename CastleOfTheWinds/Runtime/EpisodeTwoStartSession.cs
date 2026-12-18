@@ -1535,7 +1535,7 @@ public sealed class EpisodeTwoStartSession
     };
     sealed record PendingLevelUpAttack(EpisodeTwoExperienceProgress Progress,
         RecoveredEpisodeTwoStartWorld World, ItemStore Items, byte ObjectIndex, ushort ActorHandle,
-        string? DeathMessage, List<string> ProgressMessages, ushort BaseCost = 50, bool ColdBallSplash = false);
+        string? DeathMessage, List<string> ProgressMessages, ushort BaseCost = 50, bool ColdBallSplash = false, bool ColdBolt = false);
 
     static readonly (ushort Slot, string Label)[] GearSlots =
     [
@@ -4289,7 +4289,7 @@ public sealed class EpisodeTwoStartSession
             }
             EpisodeTwoMoveResult continued = FinishGeneratedFloorAttack(pending.World, pending.Items,
                 pending.ObjectIndex, pending.ActorHandle, true, pending.DeathMessage,
-                pending.ProgressMessages, resumeAfterChoice: true, baseCost: pending.BaseCost, coldBallSplash: pending.ColdBallSplash);
+                pending.ProgressMessages, resumeAfterChoice: true, baseCost: pending.BaseCost, coldBallSplash: pending.ColdBallSplash, coldBolt: pending.ColdBolt);
             pendingLevelUpAttack = null;
             return new(continued.State,
                 (continued.Message ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries));
@@ -4305,7 +4305,7 @@ public sealed class EpisodeTwoStartSession
         bool allowCapturedLevelTwentyTenthFrontier = false, bool allowCapturedLevelTwentyEleventhFrontier = false,
         bool allowCapturedLevelTwentyArrivalAction9 = false, bool preserveLevelTwentyArrivalSpecies24Target = false,
         bool allowCapturedLevelFourteenFrontier = false,
-        ushort baseCost = 50, bool coldBallSplash = false,
+        ushort baseCost = 50, bool coldBallSplash = false, bool coldBolt = false,
         bool allowCapturedLevelFiveArrivalCaveBearClock = false)
     {
         byte[] data = stagedWorld.Player.Data;
@@ -4338,20 +4338,15 @@ public sealed class EpisodeTwoStartSession
             RemoveScheduledActor(items, data, actorHandle);
             items.Free(actorHandle);
             var mapObjects = stagedWorld.MapObjects.ToDictionary();
-            if (loot == 0 && floorList == 0)
+            ItemStore.Put(nativeMapObject, 0, (ushort)0);
+            mapObjects[objectIndex] = nativeMapObject;
+            stagedWorld = stagedWorld with { MapObjects = mapObjects };
+            // CASTLE2 leaves the cleared object linked after a lethal Cold Bolt.
+            if (!coldBolt && loot == 0 && floorList == 0)
             {
-                ItemStore.Put(nativeMapObject, 0, (ushort)0);
-                mapObjects[objectIndex] = nativeMapObject;
-                stagedWorld = stagedWorld with { MapObjects = mapObjects };
                 killedMapObjectToRelease = nativeMapObject;
                 killedMapObjectHandle = mapHandle;
                 killedPosition = new(actor[23], actor[22]);
-            }
-            else
-            {
-                ItemStore.Put(nativeMapObject, 0, (ushort)0);
-                mapObjects[objectIndex] = nativeMapObject;
-                stagedWorld = stagedWorld with { MapObjects = mapObjects };
             }
         }
         // The spell choice and creature death precede player splash, even at lethal health.
@@ -6242,7 +6237,7 @@ public sealed class EpisodeTwoStartSession
             ItemStore.Put(actor, 2, (ushort)Math.Min(Word(actor, 4), Word(actor, 2) + 2));
         if ((!UsesRecoveredGeneratedActorHandler(actor) && !IsImportedFrostGiant(data, actor) && actor[1] != 21 &&
              !(Word(data, 0x96) == 20 && data[0x4fce] == 1 && actor[1] == 133 && actor.Length == 42 && ItemStore.Read32(actor, 14) < now) &&
-             !(Word(data, 0x96) is 9 or 12 or 19 or 21 or 22 or 23 or 25 or 26 && data[0x4fce] == 0 && actor[1] == 22 && actor.Length == 42 &&
+             !(Word(data, 0x96) is 9 or 10 or 12 or 19 or 21 or 22 or 23 or 25 or 26 && data[0x4fce] == 0 && actor[1] == 22 && actor.Length == 42 &&
                Word(actor, 10) == 14 && actor[18] == 2 && actor.AsSpan(34) is [8, 0, 0, 0x61, 4, 0x3d, 0, 0xa1]) &&
              !(Word(data, 0x96) == 22 && data[0x4fce] is 0 or 1 && actor[1] == 134 && actor.Length == 42) &&
              !(Word(data, 0x96) is 13 or 17 or 19 or 21 or 23 or 24 or 25 && data[0x4fce] == 0 && actor[1] == 118 && Word(actor, 10) == 14 &&
@@ -9337,12 +9332,12 @@ public sealed class EpisodeTwoStartSession
                     if (!progress.IsComplete)
                     {
                         world = stagedWorld with { Player = stagedWorld.Player with { Items = inventory.Records.ToDictionary() } };
-                        pendingLevelUpAttack = new(progress, world, inventory, killedIndex, killedHandle, death, feedback, cost, splash);
+                        pendingLevelUpAttack = new(progress, world, inventory, killedIndex, killedHandle, death, feedback, cost, splash, dungeonBolt);
                         pendingMagicArrowTarget = false;
                         return new(ReadState(), feedback.ToArray());
                     }
                     var finished = FinishGeneratedFloorAttack(stagedWorld, inventory, killedIndex, killedHandle,
-                        true, death, feedback, resumeAfterChoice: false, baseCost: cost, coldBallSplash: splash);
+                        true, death, feedback, resumeAfterChoice: false, baseCost: cost, coldBallSplash: splash, coldBolt: dungeonBolt);
                     pendingMagicArrowTarget = false;
                     return new(ReadState(), (finished.Message ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries));
                 }

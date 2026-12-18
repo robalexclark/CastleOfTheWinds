@@ -17,6 +17,8 @@ STAIRS23 = (5, 5, 5, 42, 42, 5, 6, 6, 7, 8, 8, 1, 1)
 
 
 RANK_THREE_DESCENTS = {
+    'rank4-10': ('1', 10, 50176, 27, 14, 170),
+    'trained170': ([*'AAAAAA5555533333332211311', 10], 10, 50151, 27, 14, 170),
     'wolf9-win': ([42, 42, *'AAAAAS11111PP11P1555657', 42, *'777SSS', *'6' * 12, 5], 9, 47926, 32, 14, 137),
     'recover27': ('444333332333333333333AAAAAAPPP333', 27, 68201, 25, 9, 105),
     'acid27': ('6AAAAAAP775433333335555555555', 27, 66776, 25, 12, 105),
@@ -103,6 +105,23 @@ def run(package, folder, saved=None, *, returned_keep=False):
                         shoot(west * 2, 48426, 4, hit + '\nThe Smirking Sneak Thief missed you!')
                         shoot(west, 48476, 2, hit + '\nThe Smirking Sneak Thief is dead!')
                         assert visible_state(browser)['progress'] == 'Character level 4 · 152 XP'
+                        approach('7', 48476)
+                        for tick in range(48551, 48802, 50):
+                            browser.click('css selector', '[aria-label="Cast Resist Acid"]')
+                            wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}', 'Restore mana')
+                        approach('77777', 48801)
+                        north = '\ue013'
+                        ant = 'The Cold Bolt hit the Giant Red Ant!'
+                        shoot(north * 3, 48976, 12, ant)
+                        shoot(north * 2, 49026, 10, ant + '\nThe Giant Red Ant is dead!')
+                        approach('1111', 49026)
+                        wolf = 'The Cold Bolt hit the Gray Wolf!'
+                        shoot(north * 2, 49176, 8, wolf)
+                        shoot(north, 49226, 6, wolf + '\nThe Gray Wolf bites you!')
+                        shoot(north, 49276, 4, wolf + '\nThe Gray Wolf attacks you 2 times and claws you 1 time!')
+                        shoot(north, 49326, 2, wolf + '\nThe Gray Wolf is dead!')
+                        approach('1', 49326)
+                        assert visible_state(browser)['progress'] == 'Character level 4 · 170 XP'
                     elif expected == 'thief9':
                         approach('55755667777', 47926)
                         hit = 'The Cold Bolt hit the Smirking Sneak Thief!'
@@ -980,7 +999,7 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     return
                 if isinstance(expected, str) and expected in RANK_THREE_DESCENTS:
                     actions, level, clock, health, mana, xp = RANK_THREE_DESCENTS[expected]
-                    rank, max_hp, max_mana = (4, 34, 14) if expected == 'wolf9-win' else (3, 25, 12)
+                    rank, max_hp, max_mana = (4, 34, 14) if expected in ('wolf9-win', 'trained170', 'rank4-10') else (3, 25, 12)
                     landing = (f'Level {level}', f'Clock {clock}', f'Health {health}/{max_hp}', f'Mana {mana}/{max_mana}')
                     for step, action in enumerate(actions, 1):
                         before = visible_state(browser)['clock']

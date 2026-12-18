@@ -429,11 +429,29 @@ def check_wolf_nine():
     assert six[-2]["rng"] == far[55]["rng"] == "58c8ad88"
     assert six[-1]["messages"] == far[58]["messages"] == ["The Cold Bolt hit the Smirking Sneak Thief!"]
     assert far[56]["messages"] == ["The Cold Bolt misses the Smirking Sneak Thief!"]
-    assert (far[-1]["experience"], far[-1]["health"], far[-1]["mana"], far[-1]["clock"]) == (152, 33, 2, 48476)
+    assert tuple(far[66][k] for k in ("experience", "health", "mana", "clock")) == (152, 33, 2, 48476)
+    assert far[82]["messages"][-1] == "The Giant Red Ant is dead!"
+    assert far[94]["messages"][-1] == "The Gray Wolf is dead!"
+    assert tuple(far[95][k] for k in ("x", "y", "experience", "health", "mana", "clock")) == (16, 55, 170, 26, 2, 49351)
     replay_turns(download, six[45:])
-    replay_turns(download, far[45:])
+    after_thief = replay_turns(download, far[45:67])
+    cleared = replay_turns(after_thief, far[67:96])
+    trained = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-trained170.sav.gz').read_bytes())
+    assert hashlib.sha256(trained).hexdigest() == 'b997c038cd7124d69645a5300bd5572b74fdc948b551d5d4452ac90a197bc9bf'
+    replay_turns(trained, far[96:])
+    tenth = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-rank4-10.sav.gz').read_bytes())
+    assert hashlib.sha256(tenth).hexdigest() == 'cfaa79cbfc5a8da98031d13cffe529916fa0678be6ffb5a734d253d96016846f'
+    north = check_native_floor(tenth, "--check-shade-rank4-10")["turns"]
+    assert tuple(north[0][k] for k in ("x", "y", "clock")) == (41, 24, 50176)
+    replay_turns(tenth, north)
     process, base = start_server()
     try:
+        _, restored = load_floor(base, cleared)
+        cells = base64.b64decode(restored['map'])
+        for row in (55, 58):
+            index = cells[3 * (row * 64 + 16) + 2]
+            record = next(o for o in restored['objects'] if o['index'] == index)
+            assert index and base64.b64decode(record['state']) == bytes(8)
         game, state = load_floor(base, download)
         assert next(spell for spell in state['spells'] if spell['index'] == 7)['manaCost'] == 2
         landing = request(base, game + '/move', {'action': 10})['state']

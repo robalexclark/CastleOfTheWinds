@@ -105,7 +105,9 @@ BOLT_NINE = {
     "--check-shade-wolf9-win": GHOST_NINE + (7, (26, 53), 7, (25, 54)) + tuple(map(int, "222133331211111112")) + (7, (36, 41)) * 2,
     "--check-shade-six9": GHOST_NINE + tuple(map(int, "557556677")) + (7, (15, 61)),
     "--check-shade-far9": GHOST_NINE + tuple(map(int, "5575566737")) + (7, (15, 61)) * 2 +
-        (7, (17, 60), 7, (19, 60), 7, (20, 60), 7, (21, 60)),
+        (7, (17, 60), 7, (19, 60), 7, (20, 60), 7, (21, 60)) +
+        (7,) + (21,) * 6 + (7,) * 5 + (7, (16, 57), 7, (16, 58)) + (1,) * 4 + (7, (16, 54)) + (7, (16, 55)) * 3 + (1,) +
+        (21,) * 6 + tuple(map(int, "5555533333332211311")),
     "--check-shade-thief9": GHOST_NINE + tuple(map(int, "55755667777")) + (7, (15, 61), 7, (17, 60)) + (7, (18, 60)) * 3,
 }
 WOLF_NINE = BOLT_NINE | {
@@ -135,6 +137,7 @@ BLUE_TWENTY_SEVEN = {
     "--check-shade-blue27-expiry": (7, 4),
 }
 RANK_THREE_ROUTES = BLUE_TWENTY_SEVEN | STATUE_SEVEN | WOLF_NINE | GIANT_TWELVE | CREEPER_NINETEEN | WIGHT_TWENTY | {
+    "--check-shade-rank4-10": (1,),
     "--check-shade-idle21": (1,),
     "--check-shade-interrupt24": (5, 5, 5, 5, 4, 3, 42, 42),
     "--check-shade-acid27": (6,) + (21,) * 6 + (0, 7, 7, 5, 4) + (3,) * 7 + (5,) * 10,
@@ -2148,6 +2151,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     **dict.fromkeys(WIGHT_TWENTY, (20, 3, 11, 3, 58476, 24)),
                     **dict.fromkeys(CREEPER_NINETEEN, (19, 9, 45, 14, 54026, 8)),
                     **dict.fromkeys(GIANT_TWELVE, (12, 38, 49, 25, 46801, 14)),
+                    "--check-shade-rank4-10": (10, 25, 41, 27, 50151, 5),
                     **dict.fromkeys(WOLF_NINE, (9, 48, 34, 24, 44401, 10)),
                     **dict.fromkeys(STATUE_SEVEN, (7, 10, 57, 25, 36551, 10)),
                     "--check-shade-return5": (5, 57, 9, 24, 27126, 20),
@@ -2214,6 +2218,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     if FRESH_CASE in ("--check-shade-four", "--check-shade-fall4", "--check-shade-afterfall6", "--check-shade-bear7", "--check-shade-slow7", "--check-shade-bat8", "--check-shade-ice8", "--check-shade-day6", "--check-shade-five", "--check-shade-wield5", "--check-shade-dog5", "--check-shade-lizard5", "--check-shade-door4", "--check-shade-goblin4", "--check-shade-return5", *RANK_THREE_ROUTES, "--check-shade-render5", *SHADE_SIX, *SHADE_POTIONS, *SHADE_MELEE):
                         after_wight = FRESH_CASE in (*BLUE_TWENTY_SEVEN, "--check-shade-acid27", "--check-shade-giant27", "--check-shade-stair27", "--check-shade-escape27", "--check-shade-water27-heal", "--check-shade-water27", "--check-shade-passage26", "--check-shade-corridor25", "--check-shade-approach23", "--check-shade-interrupt24", "--check-shade-dragon24", "--check-shade-passage24", "--check-shade-red24", "--check-shade-passage23", "--check-shade-bear23", "--check-shade-vampire23", "--check-shade-gas21", "--check-shade-passage22", "--check-shade-passage21", "--check-shade-exit21", "--check-shade-idle21")
                         current = [55, 46, 60, 50] if FRESH_CASE in (*BLUE_TWENTY_SEVEN, "--check-shade-passage26", "--check-shade-acid27", "--check-shade-giant27", "--check-shade-stair27", "--check-shade-escape27", "--check-shade-water27-heal", "--check-shade-water27") else [55, 60, 60, 50] if after_wight else [60, 60, 60, 50]
+                        if FRESH_CASE == "--check-shade-rank4-10": current = [53, 60, 60, 42]
                         assert cold_data[0x4dee:0x4df6] == bytes([60, 60, 60, 50] + current)
                         stats = (11, (7 if level == 15 else 9) if FRESH_CASE in SAVED_RESISTANCE else 5, 5)
                         if FRESH_CASE in ("--check-shade-fall4", "--check-shade-afterfall6", "--check-shade-bear7", "--check-shade-slow7", "--check-shade-bat8", "--check-shade-ice8", "--check-shade-day6"):
@@ -2239,6 +2244,9 @@ run_code = '''        if C2_WRITER_PROBE:
                                           "--check-shade-devil17", "--check-shade-idle17", "--check-shade-exit17", "--check-shade-passage18", "--check-shade-giant18"):
                             stats = (25, 3, 12)
                             assert struct.unpack_from("<HI", cold_data, 0x4e0a) == (3, 89)
+                        elif FRESH_CASE == "--check-shade-rank4-10":
+                            stats = (34, 14, 14)
+                            assert struct.unpack_from("<HI", cold_data, 0x4e0a) == (4, 170)
                         elif FRESH_CASE in WOLF_NINE or FRESH_CASE in GIANT_TWELVE:
                             stats = (25, 2 if FRESH_CASE in WOLF_NINE else 12, 12)
                             assert struct.unpack_from("<HI", cold_data, 0x4e0a) == (3, 89)
@@ -2332,7 +2340,7 @@ run_code = '''        if C2_WRITER_PROBE:
                         raise SystemExit(0)
                     if FRESH_CASE in SHADE_MELEE or FRESH_CASE in SHADE_TURNS or FRESH_CASE in SHADE_POTIONS:
                         offset = struct.unpack_from("<H", stream, 12)[0]
-                        if FRESH_CASE in RESISTANCE_THIRTEEN or FRESH_CASE in ("--check-shade-passage26", "--check-shade-interrupt24", "--check-shade-bear23", "--check-shade-passage22", "--check-shade-idle17", "--check-shade-exit17", "--check-shade-fall14", "--check-shade-return5", "--check-shade-afterfall6", "--check-shade-bear7", "--check-shade-slow7", "--check-shade-bat8", "--check-shade-ice8", "--check-shade-trained8", "--check-shade-avoid8", "--check-shade-trained10", "--check-shade-trained11", "--check-shade-trained12", "--check-shade-trained13", *TRAINED_NO_ORDER, "--check-shade-north13", "--check-shade-search13", "--check-shade-wolf13", "--check-shade-create13", "--check-shade-safe13", "--check-shade-east14", "--check-shade-search14"):
+                        if FRESH_CASE in RESISTANCE_THIRTEEN or FRESH_CASE in ("--check-shade-rank4-10", "--check-shade-passage26", "--check-shade-interrupt24", "--check-shade-bear23", "--check-shade-passage22", "--check-shade-idle17", "--check-shade-exit17", "--check-shade-fall14", "--check-shade-return5", "--check-shade-afterfall6", "--check-shade-bear7", "--check-shade-slow7", "--check-shade-bat8", "--check-shade-ice8", "--check-shade-trained8", "--check-shade-avoid8", "--check-shade-trained10", "--check-shade-trained11", "--check-shade-trained12", "--check-shade-trained13", *TRAINED_NO_ORDER, "--check-shade-north13", "--check-shade-search13", "--check-shade-wolf13", "--check-shade-create13", "--check-shade-safe13", "--check-shade-east14", "--check-shade-search14"):
                             assert stream[offset+52:offset+60] == bytes(4) + b"C2R1"
                             indices = sorted(cold_data[0xcf4 + (64*cold_data[a+22]+cold_data[a+23])*3] for a in actors)
                         else:

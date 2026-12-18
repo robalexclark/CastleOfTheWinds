@@ -4498,3 +4498,20 @@ CASTLE2 and C# agree at the accuracy boundary. The same roll of five
 hits at six tiles and misses at seven. The managed comparison checks
 the random state after each completed shot. These are saved campaign
 segments.
+
+### Episode II Cold Bolt kills and the Level 10 return
+
+The extended `--prepared-far9` continues from the thief kill without
+taking the purse. After the Giant Red Ant and Gray Wolf die, CASTLE2
+keeps an empty eight-byte record on each tile. The C# replay checks
+the map after each action and both records after reload. Firefox
+reproduced shade-trained170 byte for byte at (16,55), tick 49351,
+26/34 HP, 2/14 mana and 170 XP.
+
+`--prepared-trained170` restores mana, returns to the stairs at
+(26,54) and descends at tick 50151 with 27 HP and 14 mana. The live
+clock varies the landing. On the recorded landing at (41,25), a
+sleeping species 22 actor at (51,45) previously blocked every open
+exit after restart. `--prepared-rank4-10` steps north to (41,24),
+matching CASTLE2 at tick 50176. Firefox then saved, reloaded and
+moved north again. These are checkpoint runs.
