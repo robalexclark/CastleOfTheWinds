@@ -9173,17 +9173,23 @@ public sealed class EpisodeTwoStartSession
                 {
                     int resistance = SignedWord(image.Data(image.Segments[15]), 0x77);
                     int hp = SignedWord(data, 0x4e02);
-                    if (hp <= 8 || resistance >= 0 && Word(data, 0x4a1e + resistance * 2) != 0)
-                        throw new NotSupportedException("Cold Ball splash with resistance or lethal damage is not recovered on this floor."); // recovery-guard: e2-projectile-target
-                    ItemStore.Put(data, 0x4e02, (ushort)(hp - 8));
+                    if (resistance >= 0 && Word(data, 0x4a1e + resistance * 2) != 0)
+                        throw new NotSupportedException("Cold Ball splash with resistance is not recovered on this floor."); // recovery-guard: e2-projectile-target
+                    ItemStore.Put(data, 0x4e02, unchecked((ushort)(hp - 8)));
                     feedback.Add("You were hit by a Cold Ball!");
+                    if (hp <= 8)
+                    {
+                        data[0x4fce] = 4;
+                        "Killed by a spell\0"u8.CopyTo(data.AsSpan(0x4e94));
+                    }
                 }
                 var inventory = new ItemStore(stagedWorld, image);
                 if (generatedFloorNextHandle is ushort next) inventory.RestoreNextHandle(next);
                 ItemStore.Put(data, 0x0098, 0);
                 ItemStore.Put(data, 0x0238, 0);
                 ItemStore.Put(data, 0x074e, ushort.MaxValue);
-                AdvanceDungeonAction(stagedWorld, inventory, 100, feedback);
+                if (data[0x4fce] == 4) AdvanceCalendar(data, 100);
+                else AdvanceDungeonAction(stagedWorld, inventory, 100, feedback);
                 world = stagedWorld with { Player = stagedWorld.Player with { Items = inventory.Records.ToDictionary() } };
                 if (generatedFloorNextHandle is not null) generatedFloorNextHandle = inventory.NextHandle;
                 pendingMagicArrowTarget = false;

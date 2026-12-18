@@ -82,7 +82,7 @@ ELEMENTAL_THIRTEEN = {
     "--check-shade-dormant13": SECRET_THIRTEEN + tuple(map(int, "64217715151111")),
 }
 COLD_SCROLL = {"--check-shade-cold26": (10, 18), "--check-shade-splash26": (5, 21),
-               "--check-shade-cancel26": None}
+               "--check-shade-lethal26": (5, 21), "--check-shade-cancel26": None}
 TRAINED_NO_ORDER = ("--check-shade-trained17", "--check-shade-stairs17", "--check-shade-dragon17", "--check-shade-trained18", "--check-shade-trained21", "--check-shade-stairs21")
 TRAINED26 = {"--check-shade-trained26-" + name: (action,)
              for name, action in (("glyph", 1), ("slow", 5), ("heal", 0), ("up", 9))}
@@ -392,6 +392,7 @@ SHADE_SIX = {
     "--check-shade-landing14": (14, 15, 50, 2, 17251, 17),
     "--check-shade-live14": (14, 25, 36, 2, 17251, 6),
     **dict.fromkeys(COLD_SCROLL, (26, 21, 4, 11, 29126, 17)),
+    "--check-shade-lethal26": (26, 21, 4, 8, 29126, 17),
     "--check-shade-summon26": (26, 17, 8, 11, 29076, 17),
     "--check-shade-staff26": (26, 17, 8, 11, 29076, 17),
     "--check-shade-scroll26": (26, 21, 4, 11, 29126, 17),
@@ -2509,6 +2510,9 @@ run_code = '''        if C2_WRITER_PROBE:
                                 clock=struct.unpack_from("<I", after, 0x3d0a)[0], health=struct.unpack_from("<h", after, 0x4e02)[0],
                                 messages=[text for _, text in namespace["status_calls"]], rng=after[0x4fca:0x4fce].hex(),
                                 map=hashlib.sha256(after[0xcf2:0x3cf2]).hexdigest()))
+                            if FRESH_CASE == "--check-shade-lethal26" and action == 41:
+                                assert after[0x4fce] == 4
+                                turns[-1]["deathReason"] = after[0x4e94:0x4ee4].split(bytes(1))[0].decode("latin1")
                             if FRESH_CASE == "--check-shade-vampire23" and len(turns) == len(actions):
                                 assert after[0x4fce] == 1 and not after[0x4e94]
                             if FRESH_CASE == "--check-shade-throne27" and len(turns) == len(actions):

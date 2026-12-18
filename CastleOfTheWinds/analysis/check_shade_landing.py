@@ -1066,9 +1066,12 @@ def check_landing_twenty_four(saved):
 def check_cold_scroll(saved):
     process, base = start_server()
     try:
-        for case, target in (('cold26', (10, 18)), ('splash26', (5, 21)), ('cancel26', None)):
-            pending, done = check_native_floor(saved, '--check-shade-' + case)['turns']
-            loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
+        for case, target in (('cold26', (10, 18)), ('splash26', (5, 21)), ('cancel26', None), ('lethal26', (5, 21))):
+            # Diagnostic copy at the exact splash damage threshold.
+            assert saved[148:150] == bytes([11, 0])
+            sample = saved[:148] + bytes([8, 0]) + saved[150:] if case == 'lethal26' else saved
+            pending, done = check_native_floor(sample, '--check-shade-' + case)['turns']
+            loaded = request(base, '/api/2/games/load', sample, 'application/octet-stream')
             game = '/api/2/games/' + loaded['id']
             scroll, = loaded['state']['bag']
             assert scroll['canUse']
@@ -1081,6 +1084,10 @@ def check_cold_scroll(saved):
             assert result['messages'] == done['messages'] and not state['targeting'] and not state['bag']
             assert (state['health'], state['clock']) == (done['health'], done['clock'])
             assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == done['map']
+            if case == 'lethal26':
+                assert state['deathReason'] == done['deathReason'] == 'Killed by a spell'
+                assert done['rng'] == pending['rng']
+                continue
             current = request(base, game + '/save', binary_response=True)
             offset = int.from_bytes(current[12:14], 'little') + 60
             assert current[offset:offset + 4].hex() == done['rng']

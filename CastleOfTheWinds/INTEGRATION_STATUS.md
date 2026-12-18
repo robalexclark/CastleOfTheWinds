@@ -3605,8 +3605,11 @@ in separate sessions. Both downloads reloaded with an empty bag,
 | Cancel | `2b3908dd6f44536fc5c468e2a5e00d58fd16d4f78e5aaa4a08e54f1790681320` |
 | Distant cast | `4896a96c5a8c3c9b947d3f60d382fcb1d9778a00a59e62062230d686df7e592b` |
 
-Occupied blasts, resisted and lethal splash remain guarded under
-e2-projectile-target. The Level 26 staff use remains open.
+--prepared-cold26 also checks lethal splash on a diagnostic copy of the
+Firefox pickup with 8 HP. CASTLE2 and C# spend 100 ticks, leave the map
+unchanged and report zero health at tick 29226. CASTLE2 leaves RNG unchanged.
+Firefox shows “Killed by a spell” and focuses New Character. Occupied
+blasts and resisted splash remain guarded under e2-projectile-target.
 
 ### Level 26 Staff of Summon Undead
 

@@ -386,23 +386,29 @@ def run(package, folder, saved=None):
                         'The Abyss Wraith touches you!', 'You lose  Mana', 'You resist the attack!']
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
-                if expected in ('cold26', 'cancel26'):
+                if expected in ('cold26', 'cancel26', 'lethal26'):
                     browser.click('css selector', '#bag .use-item')
                     wait_for(lambda: browser.script("return !document.querySelector('#cancel-target').disabled"), expected)
                     if expected == 'cancel26':
                         browser.click('css selector', '#cancel-target')
                         text, tick = 'Command Aborted.', 29126
                     else:
-                        x, y = browser.script("""
+                        x, y = browser.script(f"""
                             const c=document.querySelector('#scene'), v=document.querySelector('#viewport');
                             v.scrollTop=18*32-100; v.scrollLeft=0;
                             const r=c.getBoundingClientRect();
-                            return [Math.floor(r.left+336*r.width/c.width), Math.floor(r.top+592*r.height/c.height)];
+                            return [Math.floor(r.left+{176 if expected == 'lethal26' else 336}*r.width/c.width), Math.floor(r.top+{688 if expected == 'lethal26' else 592}*r.height/c.height)];
                         """)
                         browser.command('WebDriver:PerformActions', {'actions': [{
                             'type': 'pointer', 'id': 'mouse', 'parameters': {'pointerType': 'mouse'},
                             'actions': [{'type': 'pointerMove', 'x': x, 'y': y, 'duration': 0},
                                         {'type': 'pointerDown', 'button': 0}, {'type': 'pointerUp', 'button': 0}]}]})
+                        if expected == 'lethal26':
+                            wait_for(lambda: browser.script("return document.activeElement.id === 'new-character'"), 'Cold Ball death')
+                            message = browser.script("return document.querySelector('#message').textContent")
+                            assert message.splitlines() == ['The Cold Ball expodes in midair!', 'You were hit by a Cold Ball!', 'Killed by a spell'], message
+                            print('PASS Firefox lethal Cold Ball')
+                            return
                         text, tick = 'The Cold Ball expodes in midair!', 29226
                     wait_for(lambda: browser.script("return document.querySelector('#message').textContent") == text, expected)
                     state = visible_state(browser)
@@ -1209,6 +1215,19 @@ if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir()
+    if sys.argv[3:4] == ['--prepared-cold26']:
+        landing = output / 'live26.sav'
+        landing.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-live26.sav.gz').read_bytes()))
+        scroll, _ = run(package, output / 'pickup', (landing, 'scroll26'))
+        run(package, output / 'cold', (scroll, 'cold26'))
+        # Diagnostic copy only. Preserve the original Firefox download.
+        sample = bytearray(scroll.read_bytes())
+        assert sample[148:150] == bytes([11, 0])
+        sample[148] = 8
+        lethal = output / 'lethal26.sav'
+        lethal.write_bytes(sample)
+        run(package, output / 'lethal', (lethal, 'lethal26'))
+        sys.exit(0)
     prepared_routes = {
         '--prepared-landings': ('render14', 'wake17'),
         '--prepared-pursuit24': ('interrupt24', 'dragon24'),
