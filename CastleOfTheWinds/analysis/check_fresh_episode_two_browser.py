@@ -77,7 +77,7 @@ def run(package, folder, saved=None, *, returned_keep=False):
                 def keys(sequence):
                     browser.command('WebDriver:PerformActions', {'actions': [{'type': 'key', 'id': 'keyboard',
                         'actions': [{'type': event, 'value': key} for key in sequence for event in ('keyDown', 'keyUp')]}]})
-                if expected in ('bolt9', 'thief9'):
+                if expected in ('bolt9', 'thief9', 'far9'):
                     def shoot(key, tick, mana, text):
                         browser.click('css selector', '[aria-label="Cast Cold Bolt"]')
                         wait_for(lambda: browser.script("return !document.querySelector('#target-cursor').hidden"), 'Cold Bolt')
@@ -91,7 +91,19 @@ def run(package, folder, saved=None, *, returned_keep=False):
                         for step, action in enumerate(route, 1):
                             browser.click('css selector', f'[data-action="{action}"]')
                             wait_for(lambda: visible_state(browser)['clock'] == f'Clock {clock + step * 25}', expected)
-                    if expected == 'thief9':
+                    if expected == 'far9':
+                        approach('5575566737', 47926)
+                        hit = 'The Cold Bolt hit the Smirking Sneak Thief!'
+                        west = '\ue012'
+                        aim = west * 7 + '\ue015'
+                        shoot(aim, 48226, 12, 'The Cold Bolt misses the Smirking Sneak Thief!')
+                        shoot(aim, 48276, 10, hit)
+                        shoot(west * 5, 48326, 8, hit)
+                        shoot(west * 3, 48376, 6, hit)
+                        shoot(west * 2, 48426, 4, hit + '\nThe Smirking Sneak Thief missed you!')
+                        shoot(west, 48476, 2, hit + '\nThe Smirking Sneak Thief is dead!')
+                        assert visible_state(browser)['progress'] == 'Character level 4 · 152 XP'
+                    elif expected == 'thief9':
                         approach('55755667777', 47926)
                         hit = 'The Cold Bolt hit the Smirking Sneak Thief!'
                         shoot('\ue012' * 4 + '\ue015', 48251, 12, hit)
@@ -1629,9 +1641,9 @@ if __name__ == '__main__':
         saved = run(package, output / 'vampire23', (landing, 'vampire23'))
         run(package, output / 'restart', (saved, 'vampire23-restart'))
         sys.exit(0)
-    if len(sys.argv) > 3 and sys.argv[3] in {f'--prepared-{key}' for key in (*RANK_THREE_DESCENTS, 'bolt9', 'thief9')}:
+    if len(sys.argv) > 3 and sys.argv[3] in {f'--prepared-{key}' for key in (*RANK_THREE_DESCENTS, 'bolt9', 'thief9', 'far9')}:
         route = sys.argv[3].removeprefix('--prepared-')
-        fixture = {'bolt9': 'ghost9', 'thief9': 'ghost9', 'recover27': 'blue27', 'acid27': 'giant27', 'passage9': 'wolf9', 'wolf9-win': 'wolf9', 'escape27': 'water27', 'stair27': 'water27', 'northeast27': 'blue27'}.get(route, route)
+        fixture = {'bolt9': 'ghost9', 'thief9': 'ghost9', 'far9': 'ghost9', 'recover27': 'blue27', 'acid27': 'giant27', 'passage9': 'wolf9', 'wolf9-win': 'wolf9', 'escape27': 'water27', 'stair27': 'water27', 'northeast27': 'blue27'}.get(route, route)
         landing = output / f'{fixture}.sav'
         landing.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{fixture}.sav.gz').read_bytes()))
         saved = run(package, output / route, (landing, route))

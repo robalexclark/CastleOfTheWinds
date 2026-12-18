@@ -101,9 +101,14 @@ STATUE_SEVEN = {
 }
 GHOST_NINE = ((42, 42) + (21,) * 5 + (5,) + (1,) * 5 + (0, 0, 1, 1, 0, 1, 5, 5, 5, 6, 5, 7, 42, 7, 7, 7) +
               (5,) * 3 + (6,) * 12 + (5,))
-WOLF_NINE = {
+BOLT_NINE = {
     "--check-shade-wolf9-win": GHOST_NINE + (7, (26, 53), 7, (25, 54)) + tuple(map(int, "222133331211111112")) + (7, (36, 41)) * 2,
+    "--check-shade-six9": GHOST_NINE + tuple(map(int, "557556677")) + (7, (15, 61)),
+    "--check-shade-far9": GHOST_NINE + tuple(map(int, "5575566737")) + (7, (15, 61)) * 2 +
+        (7, (17, 60), 7, (19, 60), 7, (20, 60), 7, (21, 60)),
     "--check-shade-thief9": GHOST_NINE + tuple(map(int, "55755667777")) + (7, (15, 61), 7, (17, 60)) + (7, (18, 60)) * 3,
+}
+WOLF_NINE = BOLT_NINE | {
     "--check-shade-wolf9": (1,) * 7 + (2, 1, 1),
     "--check-shade-passage9": (6, 5, 7, 42, 7, 7, 7, 6, 6, 6, 5),
 }
@@ -2476,7 +2481,7 @@ run_code = '''        if C2_WRITER_PROBE:
                                 casting = action in (0, 21)
                             elif FRESH_CASE in GIANT_TWELVE or FRESH_CASE in CREEPER_NINETEEN:
                                 casting = action == 0
-                            elif FRESH_CASE in ("--check-shade-wolf9-win", "--check-shade-thief9"):
+                            elif FRESH_CASE in BOLT_NINE:
                                 casting = action in (0, 21) or action == 5 and len(turns) in (7, 29, 30, 31) or (action == 7 and isinstance(actions[len(turns)+1], tuple))
                             elif FRESH_CASE in STATUE_SEVEN:
                                 casting = action == 0 or action == 5 and len(turns) == 6
@@ -2524,7 +2529,7 @@ run_code = '''        if C2_WRITER_PROBE:
                             if FRESH_CASE == "--check-shade-door4":
                                 learning = len(turns) == 23
                                 choice_index = 5
-                            if FRESH_CASE in ("--check-shade-wolf9-win", "--check-shade-thief9"):
+                            if FRESH_CASE in BOLT_NINE:
                                 learning = len(turns) == 40
                                 choice_index = 7
                             if learning:
@@ -2577,7 +2582,7 @@ run_code = '''        if C2_WRITER_PROBE:
                                 turns[-1]["storyPage"] = 23
                             if learning:
                                 turns[-1]["learn"] = choice_index
-                                if FRESH_CASE in ("--check-shade-wolf9-win", "--check-shade-thief9"):
+                                if FRESH_CASE in BOLT_NINE:
                                     assert after[0x55c + 7 * 12] == 2
                                 if FRESH_CASE == "--check-shade-door4":
                                     assert struct.unpack_from("<HI", after, 0x4e0a) == (3, 50)
@@ -3573,7 +3578,7 @@ exec(compile(source, str(source_path), "exec"), {
     "RESISTANCE_FIFTEEN": RESISTANCE_FIFTEEN,
     "SAVED_RESISTANCE": SAVED_RESISTANCE,
     "WIGHT_TWENTY": WIGHT_TWENTY, "CREEPER_NINETEEN": CREEPER_NINETEEN,
-    "GIANT_TWELVE": GIANT_TWELVE, "WOLF_NINE": WOLF_NINE, "RANK_THREE_ROUTES": RANK_THREE_ROUTES,
+    "GIANT_TWELVE": GIANT_TWELVE, "WOLF_NINE": WOLF_NINE, "BOLT_NINE": BOLT_NINE, "RANK_THREE_ROUTES": RANK_THREE_ROUTES,
     "STATUE_SEVEN": STATUE_SEVEN, "SHADE_TURNS": SHADE_TURNS, "LEVEL_UP_SPELL": LEVEL_UP_SPELL,
     "HEALED25": HEALED25,
     "TRAINED26": TRAINED26,

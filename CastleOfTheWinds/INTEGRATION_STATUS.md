@@ -4488,5 +4488,13 @@ before promotion and compares the same commands across the save boundary.
   tick 48451, SHA-256
   `d99f293d979e20daa237a647ae2054b3fd013069f5c5c7b64e8950dcffe384f2`.
 
-Creature accuracy beyond five tiles remains open. These are saved
-campaign segments.
+* `--prepared-far9` opens from seven tiles. The first Cold Bolt misses
+  without waking the thief. The second hits and the thief approaches.
+  The fifth hit kills it. Firefox reopened at (22,60), tick 48476,
+  with 152 XP, 33/34 HP and 2/14 mana. Download SHA-256
+  `848be6f05ee6ee59b3fd3fef0b56fd8bd0122f72ef50980a0e7b01ae659d0279`.
+
+CASTLE2 and C# agree at the accuracy boundary. The same roll of five
+hits at six tiles and misses at seven. The managed comparison checks
+the random state after each completed shot. These are saved campaign
+segments.

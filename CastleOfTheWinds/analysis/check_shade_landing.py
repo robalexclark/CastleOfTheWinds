@@ -422,6 +422,16 @@ def check_wolf_nine():
     assert thief[-1]["messages"][-1] == "The Smirking Sneak Thief is dead!"
     assert (thief[-1]["experience"], thief[-1]["mana"], thief[-1]["clock"]) == (152, 4, 48451)
     replay_turns(download, thief[45:])
+    six = check_native_floor(saved, "--check-shade-six9")["turns"]
+    far = check_native_floor(saved, "--check-shade-far9")["turns"]
+    assert six[:45] == far[:45] == win[:45]
+    # The same roll of five hits at six tiles and misses at seven.
+    assert six[-2]["rng"] == far[55]["rng"] == "58c8ad88"
+    assert six[-1]["messages"] == far[58]["messages"] == ["The Cold Bolt hit the Smirking Sneak Thief!"]
+    assert far[56]["messages"] == ["The Cold Bolt misses the Smirking Sneak Thief!"]
+    assert (far[-1]["experience"], far[-1]["health"], far[-1]["mana"], far[-1]["clock"]) == (152, 33, 2, 48476)
+    replay_turns(download, six[45:])
+    replay_turns(download, far[45:])
     process, base = start_server()
     try:
         game, state = load_floor(base, download)

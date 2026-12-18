@@ -633,7 +633,7 @@
     },
     {
       "path": "Game/MagicArrowRules.cs",
-      "sha256": "cf8311df6bb5ae042dd32911888a7cbddd089ce346c18698c436a0f579669140",
+      "sha256": "aa51376c850aeb695699b74c8528172e6e61ef68017deb7fb2ac4b9d1392e89b",
       "review": "reviewed",
       "notes": "Full file read. Native10a8:094a..096c; five-tile shots use no RNG, with signed16-bit comparisons/wrapping. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
     },
@@ -1404,7 +1404,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "b9821ad733103eb888c229c3232b799c3e8bebcabb9b6aee2a28b02a93dc87a5",
+      "sha256": "86ea2b01a2d0f5dae08b5b11357d7b03766aa969d3f28d3366ff79cd73a2663f",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

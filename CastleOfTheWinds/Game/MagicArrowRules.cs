@@ -3,10 +3,10 @@ namespace CastleOfTheWinds.Game;
 public static class MagicArrowRules
 {
     // Native10a8:094a..096c; five-tile shots use no RNG, with signed16-bit comparisons/wrapping.
-    public static bool Hits(ushort distance, ref uint random)
+    public static bool Hits(ushort distance, ref uint random, RandomStepProvider? next = null)
     {
         if (unchecked((short)distance) <= 5) return true;
-        var roll = OriginalRandomRules.Next(random, 100); random = roll.State;
+        var roll = (next ?? OriginalRandomRules.Next)(random, 100); random = roll.State;
         return unchecked((short)((distance - 5) * 5)) <= roll.Value;
     }
 

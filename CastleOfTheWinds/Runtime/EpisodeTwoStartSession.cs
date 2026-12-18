@@ -9291,11 +9291,18 @@ public sealed class EpisodeTwoStartSession
                             byte[] code = image.Data(image.Segments[15]);
                             int offset = victim[1] * 0x12;
                             ushort traits = Word(code, 0xc7 + offset);
-                            if (MovementRules.GetDistance(origin, point) > 5)
-                                throw new NotSupportedException("Long-range Cold Bolt accuracy is not recovered."); // recovery-guard: e2-projectile-target
+                            name = OriginalTextRecovery.Read(image, (ushort)(Word(code, 0xc32 + victim[1] * 2) & 0x3fff));
+                            uint shotRandom = ItemStore.Read32(data, 0x4fca);
+                            bool hit = MagicArrowRules.Hits((ushort)MovementRules.GetDistance(origin, point),
+                                ref shotRandom, EpisodeTwoRandomRules.Next);
+                            ItemStore.Put32(data, 0x4fca, shotRandom);
+                            if (!hit)
+                            {
+                                feedback[0] = $"The Cold Bolt misses the {name}!";
+                                continue;
+                            }
                             amount = CreatureDamageRules.IsImmune(2, traits, Word(code, 0xc9 + offset)) ? 0 :
                                 CreatureDamageRules.Modify(2, 8, traits, Word(code, 0xcb + offset)).Amount;
-                            name = OriginalTextRecovery.Read(image, (ushort)(Word(code, 0xc32 + victim[1] * 2) & 0x3fff));
                         }
                         bool killed = SignedWord(victim, 2) <= amount;
                         if (scroll && (victim[1] != 20 || killed && killedHandle != 0))
