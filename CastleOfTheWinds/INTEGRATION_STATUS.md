@@ -619,6 +619,24 @@ self-contained Linux x64 build generated (13,7) using the live clock
 and reloaded the downloaded save at tick 34090 with 17 HP. Other clock
 values can produce different maps. This is prepared checkpoint coverage.
 
+## Episode I opening volley diagnostic at 8cca4aa2
+
+`area20-opening-8cca4aa2` allowed a shielded clear volley against a
+full-health boss in the scratch controller. The opening shot still came
+at POST 272, as in the earlier volley run. Three arrows reduced Hrungnir
+to 72 HP. He reached 79 during recovery and returned at 90 under handle
+55744 at POST 7307. The character had earned level 6 and entered with
+45 HP and 25/26 mana. Eight Phase Door casts followed. At POST 7603 the
+player cast from (49,32) with 25 HP. The landing at (40,36) put Hrungnir
+two tiles away. Five Carrion Creeper hits, a Huge Ogre hit and a boulder
+left the player at -5 HP. The fatal turn matched CASTLE1.
+
+All 7,635 POST numbers were present, including 5,846 gameplay commands.
+One load of the earned a5c2dfc7 copy, original SHA-256 unchanged. No
+ending or acceptance. The opening change showed no advantage and stays
+out of the controller. Check the walkable cover and nearby threats at
+(49,32) before spending another relocation there.
+
 ## Episode I return to Level 20 at a0c7fe4b
 
 The scratch radius-7 diagnostic (`area20-radius7-a0c7fe4b`) used one load
