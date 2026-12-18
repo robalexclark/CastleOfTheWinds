@@ -574,6 +574,10 @@ def check_rank_four_dragon():
     assert bolts[-1]["messages"][-1] == "The Animated Marble Statue is dead!"
     assert tuple(bolts[-1][k] for k in ("clock", "health", "mana", "experience")) == (87426, 34, 1, 222)
     replay_turns(saved, bolts)
+    trained = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-trained222.sav.gz').read_bytes())
+    fire = check_native_floor(trained, "--check-shade-trained222")["turns"]
+    assert fire[-1]["health"] == 33 and fire[-1]["messages"] == ["You trigger a hidden glyph!", "You are hit by Fire!"]
+    replay_turns(trained, fire)
 
 
 def check_statue_seven():
