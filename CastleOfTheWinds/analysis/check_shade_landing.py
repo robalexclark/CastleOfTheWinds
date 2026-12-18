@@ -9,6 +9,15 @@ from check_episode_two_staff_restart import check_native_floor, load_floor
 from check_public_save_restart import TEST_NOW, request, start_server, stop_server
 
 
+def check_giant_twenty_seven():
+    saved = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-giant27.sav.gz").read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == "364933eb576424e959774075879a5626ced515a3545baf209e859c04da4f5188"
+    turns = check_native_floor(saved, "--check-shade-giant27")["turns"]
+    assert turns[23]["messages"] == ["You find a secret door!"]
+    assert tuple(turns[-1][k] for k in ("x", "y", "health", "clock")) == (28, 49, 2, 67151)
+    replay_turns(saved, turns)
+
+
 def check_water_twenty_seven():
     saved = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-water27.sav.gz").read_bytes())
     assert hashlib.sha256(saved).hexdigest() == "83772a955f9094a01281bda6f0b498a9a66560288b55164fe7918c2c7b1ad953"
@@ -2229,6 +2238,7 @@ if __name__ == '__main__':
     check_corridor_twenty_five()
     check_passage_twenty_six()
     check_water_twenty_seven()
+    check_giant_twenty_seven()
     check_passage_twenty_four()
     check_pursuit_twenty_four()
     check_passage_twenty_three()

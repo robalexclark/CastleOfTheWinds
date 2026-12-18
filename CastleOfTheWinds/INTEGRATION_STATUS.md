@@ -882,6 +882,13 @@ follower and Water Elemental can clear a remembered row while retaining
 the column. All 27 actions match CASTLE2. Packaged Firefox reloaded the
 west corridor at (23,34), tick 65851 with 16 HP, 1 mana and 105 XP.
 
+--prepared-giant27 starts at (23,34). Moving southwest before healing
+lets the player pass the Fire Giant and find the secret door at (28,48).
+Species 39 pursues its remembered target after losing sight. Both it
+and the Fire Giant can retain the target column after clearing the row.
+All 26 actions match CASTLE2. Packaged Firefox reloaded at (28,49),
+tick 67151 with 2 HP and no mana after the Ancient Blue Dragon attack.
+
 These are gameplay regressions, separate from campaign completion.
 
 ## Episode II trained character on Levels 16 and 17
