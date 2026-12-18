@@ -1656,8 +1656,8 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertEqual(calls,[20,20])
 
     def test_ready_boss_reentry_requires_recorded_damage_and_is_bounded(self):
-        for boss_health in (83,90):
-            with self.subTest(boss_health=boss_health):
+        for boss_health,handle in ((83,24636),(90,24636),(83,25562),(90,25562)):
+            with self.subTest(boss_health=boss_health,handle=handle):
                 with gzip.open(Path(__file__).with_name('fixtures')/'area20-recoverable-terminal.json.gz','rt') as f:
                     terminal=json.load(f)
                 player=dict(terminal,health=36,mana=21);calls=[];progress_used=set()
@@ -1669,10 +1669,16 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                     calls.append('approach')
                     if len(calls)>1:raise StopIteration('reentered')
                     player.update(terminal);return None
-                def retreat(prefix,state):player.update(health=36,mana=21);return dict(player)
+                def retreat(prefix,state):
+                    view['objects'][0]['state'][:2]=handle.to_bytes(2,'little')
+                    player.update(health=36,mana=21)
+                    return dict(player)
                 def dev(path):
-                    health=90 if not calls else boss_health
-                    return dict(state=dict(records={'24636':bytes([0x10,74,health,0,90,0]).hex()},data='00'))
+                    records={'24636':'104a5a005a00'}
+                    if calls:
+                        records['24636']='104901005a00'
+                        records[str(handle)]=bytes([0x10,74,boss_health,0,90,0]).hex()
+                    return dict(state=dict(records=records,data='00'))
                 finish=actual('finish_public_part_one',request=read,actor_within=lambda *a:False,
                     collect_floor_healing=lambda prefix,state,level:state,http_request=dev,
                     has_player_shield=lambda *a:True,should_refresh_final_floor=lambda *a:False,

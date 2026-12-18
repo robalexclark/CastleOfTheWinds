@@ -3754,12 +3754,15 @@ def finish_public_part_one(prefix,state):
             return blocked('injured Level20 return did not recover enough for Hrungnir')
     scene=request(prefix+'/scene')['scene']
     records=http_request('/__dev/games/'+game_id+'/step-state')['state']['records']
-    hrungnir_targets={}
-    for obj in scene['objects']:
-        handle=obj['state'][0]|(obj['state'][1]<<8)
-        record=records.get(str(handle))
-        if record is not None and len(bytes.fromhex(record))>1 and bytes.fromhex(record)[1]==74:
-            hrungnir_targets[(obj['position']['x'],obj['position']['y'])]=handle
+    def find_hrungnir(scene,records):
+        targets={}
+        for obj in scene['objects']:
+            handle=obj['state'][0]|(obj['state'][1]<<8)
+            record=bytes.fromhex(records.get(str(handle)) or '')
+            if len(record)>1 and record[1]==74:
+                targets[(obj['position']['x'],obj['position']['y'])]=handle
+        return targets
+    hrungnir_targets=find_hrungnir(scene,records)
     if hrungnir_targets:
         boss_record=bytes.fromhex(records[str(next(iter(hrungnir_targets.values())))])
         if len(boss_record)>=4:final_floor_boss_health.setdefault(game_id,int.from_bytes(boss_record[2:4],'little',signed=True))
@@ -3946,8 +3949,10 @@ def finish_public_part_one(prefix,state):
                     return finish_public_part_one(prefix,recovered)
                 if (recovered is not None and not recovered['deathReason'] and recovered['area']==20 and
                         final_floor_resources_ready(recovered) and game_id not in final_floor_progress_reentry_attempted):
-                    latest=http_request('/__dev/games/'+game_id+'/step-state')['state']['records'].get(str(target_handle))
-                    boss_record=bytes.fromhex(latest) if latest is not None else b''
+                    # Returning from Level 19 can assign Hrungnir a different handle.
+                    latest=http_request('/__dev/games/'+game_id+'/step-state')['state']['records']
+                    current=find_hrungnir(request(prefix+'/scene')['scene'],latest)
+                    boss_record=bytes.fromhex(latest[str(next(iter(current.values())))]) if current else b''
                     if (len(boss_record)>=4 and boss_record[1]==74 and game_id in final_floor_boss_health and
                             int.from_bytes(boss_record[2:4],'little',signed=True)<final_floor_boss_health[game_id]):
                         final_floor_progress_reentry_attempted.add(game_id)

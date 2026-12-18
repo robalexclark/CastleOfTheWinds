@@ -399,6 +399,20 @@ self-contained Linux x64 build generated (13,7) using the live clock
 and reloaded the downloaded save at tick 34090 with 17 HP. Other clock
 values can produce different maps. This is prepared checkpoint coverage.
 
+## Episode I return to Level 20 at a0c7fe4b
+
+The scratch radius-7 diagnostic (`area20-radius7-a0c7fe4b`) used one load
+and 490 gameplay commands on a copy of the earned a5c2dfc7 checkpoint.
+It exhausted bounded re-entry at (19,22) with 36 HP and 11 mana.
+Hrungnir stayed at 90 HP, but his handle changed from 24636 to 25562
+across floor transitions. No native discrepancy was reported.
+
+The controller now resolves the boss from the current scene after recovery.
+The regression failed with 83 HP under the new handle before this change.
+It checks that only damage permits the extra re-entry for either handle.
+This leaves the observed full-health stop intact. The smaller staging radius
+was diagnostic only. No winner or acceptance attempt resulted.
+
 ## Episode I Cold Bolt replay at 6c3576b9
 
 The first scratch copy could not resolve CASTLE1 and issued zero gameplay
