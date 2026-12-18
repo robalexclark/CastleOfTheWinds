@@ -619,6 +619,40 @@ self-contained Linux x64 build generated (13,7) using the live clock
 and reloaded the downloaded save at tick 34090 with 17 HP. Other clock
 values can produce different maps. This is prepared checkpoint coverage.
 
+## Episode I gated checkpoint replay at bcb71cb9
+
+`area20-cover-bcb71cb9` loaded the earned a5c2dfc7 checkpoint copy once
+with the gated Release DLL and unmodified controller. All 1,099 POST
+numbers were present, including 364 gameplay commands. The checkpoint,
+controller and DLL hashes were unchanged. No new character or acceptance.
+
+The first observed difference in gameplay command results against
+`area20-opening-8cca4aa2` was the interrupted mana rest at POST 429.
+Both started at tick 8285051 and ended with 36 HP and 9 mana. The
+gated replay advanced 69 times instead of 67 before the interrupt.
+The controller requests interruption after 200 ms of wall time, so
+a fixed game clock does not fix the number of advances.
+
+From POST 428 at (42,25), CASTLE1 and C# agreed on each independent
+keyboard interruption below. Shield expired by advance 20.
+
+| Advances | Mana | Hrungnir HP |
+| --- | --- | --- |
+| 1 | 7 | 72 |
+| 20 | 7 | 74 |
+| 30 | 7 | 75 |
+| 40 | 7 | 76 |
+| 50 | 7 | 77 |
+| 60 | 9 | 78 |
+| 67 or 69 | 9 | 79 |
+
+Hrungnir was back at 90 HP on Level 20 re-entry at POST 474.
+The later town retreat reached Level 17 with six mana. The character
+spent the last mana escaping a Smirking Sneak Thief and engaged a Bandit
+at (14,46) from (15,46). At POST 1099 the Bandit parried, hit and fired
+an arrow, leaving -3 HP. The fatal turn matched CASTLE1. The earlier
+covered bend was never reached. The checkpoint replay remains unpassed.
+
 ## Episode I opening volley diagnostic at 8cca4aa2
 
 `area20-opening-8cca4aa2` allowed a shielded clear volley against a
