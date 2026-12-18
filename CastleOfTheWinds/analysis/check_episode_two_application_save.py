@@ -139,7 +139,7 @@ BLUE_TWENTY_SEVEN = {
 RANK_FOUR_DOOR = (1, 1) + (3,) * 8 + (4, 42, 3, 3, 2, 2, 1, 1)
 RANK_THREE_ROUTES = BLUE_TWENTY_SEVEN | STATUE_SEVEN | WOLF_NINE | GIANT_TWELVE | CREEPER_NINETEEN | WIGHT_TWENTY | {
     "--check-shade-search-rank4-14": RANK_FOUR_DOOR + (42,) * 3,
-    "--check-shade-rank4-16": (1,),
+    "--check-shade-rank4-16": tuple(map(int, "15666776766777777777555557888888888888887777776")) + (42,) + (7,) * 5 + (5,) + (42,) * 4 + (5,) * 9,
     "--check-shade-rank4-14": RANK_FOUR_DOOR + (1,) * 4 + (3,) * 22 + (2, 2),
     "--check-shade-rank4-13": tuple(42 if a == "s" else int(a) for a in "22211111ssss11888888888881113333333333111ssss11121111132222222"),
     "--check-shade-rank4-11": (6,) * 4 + (7,) * 3 + (1,) * 26 + (3,) * 4,

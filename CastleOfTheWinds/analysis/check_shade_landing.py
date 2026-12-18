@@ -502,9 +502,12 @@ def check_rank_four_landings():
         assert tuple(turns[-1][k] for k in ("x", "y", "clock", "health")) == end
         replay_turns(saved, turns)
     landing = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-rank4-16.sav.gz').read_bytes())
-    north = check_native_floor(landing, "--check-shade-rank4-16")["turns"]
-    assert tuple(north[0][k] for k in ("x", "y", "clock", "health")) == (56, 15, 72051, 30)
-    replay_turns(landing, north)
+    crossing = check_native_floor(landing, "--check-shade-rank4-16")["turns"]
+    assert tuple(crossing[0][k] for k in ("x", "y", "clock", "health")) == (56, 15, 72051, 30)
+    assert crossing[6]["messages"] == ["You are hit by a dart!"] and crossing[6]["health"] == 27
+    assert [t["messages"] for t in crossing[7:] if t["messages"]] == [["You find a secret door!"]] * 2
+    assert tuple(crossing[-1][k] for k in ("x", "y", "clock", "health")) == (11, 24, 76626, 34)
+    replay_turns(landing, crossing)
 
 
 def check_statue_seven():
