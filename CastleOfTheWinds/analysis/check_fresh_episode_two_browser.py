@@ -499,6 +499,10 @@ def run(package, folder, saved=None):
                         return browser.download(set()), state
                     assert 'Scroll' not in state['bag'] and state['health'] == 'Health -3/11', state
                     assert browser.script("return document.querySelector('#save-character').disabled")
+                    wait_for(lambda: browser.script("return !document.querySelector('#new-character').disabled"), 'Fatal scroll')
+                    message = browser.script("return document.querySelector('#message').textContent")
+                    assert message.splitlines()[-1] == 'Killed by an Old White Dragon', message
+                    assert browser.script("return document.activeElement.id === 'new-character'")
                     print('PASS Level 15 fatal Create Traps', state)
                     return
                 if expected in ('create13', 'resist13', 'resist15'):
@@ -1314,7 +1318,7 @@ if __name__ == '__main__':
         run(package, output / 'restart', saved)
         sys.exit(0)
     prepared_routes = {
-        '--prepared-landings': ('render14', 'wake17'),
+        '--prepared-landings': ('render14', 'create15', 'wake17'),
         '--prepared-pursuit24': ('interrupt24', 'dragon24'),
         '--prepared-water27': ('water27',),
     }
@@ -1322,7 +1326,8 @@ if __name__ == '__main__':
         routes = prepared_routes[sys.argv[3]]
         for route in routes:
             landing = output / f'{route}.sav'
-            landing.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{route}.sav.gz').read_bytes()))
+            fixture = 'live15' if route == 'create15' else route
+            landing.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{fixture}.sav.gz').read_bytes()))
             run(package, output / route, (landing, route))
         sys.exit(0)
     if sys.argv[3:4] == ['--prepared-vampire23']:

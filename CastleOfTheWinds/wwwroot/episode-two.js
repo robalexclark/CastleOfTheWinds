@@ -196,7 +196,6 @@ async function move(action){
    const result=await request(`${api}/${id}/move`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action})});
    state=result.state;
    if(result.message)messages.push(result.message);
-   if(state.deathReason)messages.push(state.deathReason);
    if(!result.restPending||stop){
     if(result.restPending)messages.push('Rest stopped.');
     if(!result.moved&&!messages.length)messages.push(resting?'Already at full capacity.':'Movement blocked.');
@@ -220,7 +219,10 @@ async function move(action){
 function finishTurn(){
  setBusy(false);
  if(state?.story)document.getElementById('continue-story').focus();
- else if(state?.deathReason)document.getElementById('new-character').focus();
+ else if(state?.deathReason){
+  message.textContent=[message.textContent.trimEnd(),state.deathReason].filter(Boolean).join('\n');
+  document.getElementById('new-character').focus();
+ }
  else canvas.focus();
 }
 
@@ -230,14 +232,14 @@ async function getItems(){
   const result=await request(`${api}/${id}/items/get`,{method:'POST'});state=result.state;showState();await renderScene();
   message.textContent=result.messages.join('\n')||' ';
  }catch(error){message.textContent=error.message;}
- finally{setBusy(false);if(state?.story)document.getElementById('continue-story').focus();else canvas.focus();}
+ finally{finishTurn();}
 }
 
 async function takeToFreeHand(){
  if(!id||busy||game.hidden||state?.deathReason||state?.targeting)return;setBusy(true);
  try{const result=await request(`${api}/${id}/items/take-to-free-hand`,{method:'POST'});state=result.state;showState();await renderScene();message.textContent=result.messages.join('\n')||' ';}
  catch(error){message.textContent=error.message;}
- finally{setBusy(false);if(state?.story)document.getElementById('continue-story').focus();else canvas.focus();}
+ finally{finishTurn();}
 }
 
 function appendSale(entry,item){
@@ -267,7 +269,7 @@ async function useItem(handle){
   const result=await request(`${api}/${id}/items/use`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({handle})});
   state=result.state;showState();await renderScene();message.textContent=result.messages?.join('\n')||result.message||' ';
  }catch(error){message.textContent=error.message;}
- finally{setBusy(false);canvas.focus();}
+ finally{finishTurn();}
 }
 
 async function playRingAnimation(animation){
@@ -284,7 +286,7 @@ async function changeEquipment(action,value,targetSlot){
  if(!id||busy||game.hidden||state?.deathReason||state?.targeting)return;setBusy(true);
  try{const body=action==='equip'?{handle:value,slot:targetSlot}:{slot:value};const result=await request(`${api}/${id}/items/${action}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(result.animation)await playRingAnimation(result.animation);state=result.state;showState();await renderScene();message.textContent=result.messages?.join('\n')||result.message||' ';}
  catch(error){message.textContent=error.message;}
- finally{setBusy(false);canvas.focus();}
+ finally{finishTurn();}
 }
 
 function confirmDialog(dialog){
@@ -305,7 +307,7 @@ async function castSpell(index,handle=null){
   const result=await request(`${api}/${id}/spells/cast`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(choice)});
   state=result.state;showState();if(!state.targeting)await renderScene();message.textContent=result.messages?.join('\n')||result.message||' ';
  }catch(error){message.textContent=error.message;}
- finally{setBusy(false);canvas.focus();}
+ finally{finishTurn();}
 }
 
 async function chooseLevelUpSpell(index){
@@ -313,7 +315,6 @@ async function chooseLevelUpSpell(index){
  try{
   const result=await request(`${api}/${id}/spells/learn`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({index})});
   state=result.state;showState();await renderScene();message.textContent=result.messages?.join('\n')||' ';
-  if(state.deathReason)message.textContent+="\n"+state.deathReason;
  }catch(error){message.textContent=error.message;}
  finally{finishTurn();}
 }
@@ -336,7 +337,6 @@ async function resolveTarget(tile){
   if(tile){options.headers={'Content-Type':'application/json'};options.body=JSON.stringify(tile);}
   const result=await request(`${api}/${id}/${group}/${tile?'target':'cancel'}`,options);
   state=result.state;showState();await renderScene();message.textContent=result.messages?.join('\n')||result.message||' ';
-  if(state.deathReason)message.textContent+="\n"+state.deathReason;
  }catch(error){message.textContent=error.message;}
  finally{finishTurn();}
 }

@@ -3405,6 +3405,11 @@ The original loader and a fresh packaged process restored both effects
 and 7/5 mana from SHA-256
 `c8984316d0a8cf07c1ae9f955e5476ffd53ef356ff744e0554e4ccb72845f461`.
 Reading the scroll separately produced the expected death at −3 HP.
+The item handler originally showed the lash and trample but omitted the
+death reason. The shared turn handler now appends the cause and focuses
+New Character. The packaged Firefox `--prepared-landings` check verifies
+“Killed by an Old White Dragon” and keyboard focus from `shade-live15`.
+The Level 26 Cold Ball checks also cover lethal splash after learning.
 
 Returning upstairs and walking south four steps reaches a Suit of Rusty
 Armor. CASTLE2 Get expands the bag from one slot to three and retains
