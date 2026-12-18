@@ -40,6 +40,7 @@ def actual(name, **namespace):
         namespace.setdefault('eligible_training_actor_profiles',lambda *a:[])
     if name=='approach_target':
         namespace.setdefault('actor_safe',rules.actor_safe)
+        namespace.setdefault('final_floor_approach_rested',set())
         namespace.setdefault('http_request',lambda *a:{'state':{'records':{}}})
         namespace.setdefault('uncured_adjacent_poisoner',lambda *a:False)
     if name=='fight_route_blocker':
@@ -2729,6 +2730,10 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             cast_shield=lambda prefix:recover('shield',20),route_to=lambda *args,**kwargs:[])
         result=approach('/api/games/test',(33,36),64,64,20,target_handle=0x6001)
         self.assertEqual((calls,result[0]['mana']),(['rest','shield'],20))
+
+        state.update(mana=15)
+        approach('/api/games/test',(33,36),64,64,20,target_handle=0x6001)
+        self.assertEqual(calls,['rest','shield'])
 
     def test_tracked_boss_withdraws_around_corner_before_routing_back(self):
         state=dict(x=9,y=32,area=20,health=39,mana=14,deathReason=None,story=None,
