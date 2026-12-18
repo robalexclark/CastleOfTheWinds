@@ -54,19 +54,8 @@ internal static class EpisodeTwoManticoreAttacks
                     BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x4fca), roll.State);
                     damage += roll.Value;
                 }
-                short resistance = 0;
                 short resistanceIndex = BinaryPrimitives.ReadInt16LittleEndian(code.AsSpan(0x73 + type * 2));
-                if (resistanceIndex >= 0)
-                {
-                    if (resistanceIndex >= 11) throw new InvalidDataException("C2 Manticore resistance index exceeds the player table.");
-                    resistance = unchecked((short)Word(data, 0x4a1e + resistanceIndex * 2));
-                }
-                if (resistance != 0)
-                {
-                    warning = resistance > 0 ? (ushort)0x159 : (ushort)0x316;
-                    int shift = resistance > 0 ? resistance & 31 : -resistance & 31;
-                    damage = resistance > 0 ? unchecked((short)damage) >> shift : unchecked((ushort)(damage << shift));
-                }
+                damage = EpisodeTwoCreatureAttackActions.ApplyResistance(data, resistanceIndex, damage, ref warning);
                 short health = unchecked((short)Word(data, 0x4e02));
                 BinaryPrimitives.WriteInt16LittleEndian(data.AsSpan(0x4e02), unchecked((short)(health - damage)));
                 if (health <= damage)

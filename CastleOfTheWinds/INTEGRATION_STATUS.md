@@ -3608,8 +3608,14 @@ in separate sessions. Both downloads reloaded with an empty bag,
 --prepared-cold26 also checks lethal splash on a diagnostic copy of the
 Firefox pickup with 8 HP. CASTLE2 and C# spend 100 ticks, leave the map
 unchanged and report zero health at tick 29226. CASTLE2 leaves RNG unchanged.
-Firefox shows “Killed by a spell” and focuses New Character. Occupied
-blasts and resisted splash remain guarded under e2-projectile-target.
+Firefox shows “Killed by a spell” and focuses New Character.
+
+On separate diagnostic copies, cold resistance counters 1, 2 and 4
+reduce splash damage from 8 to 4, 2 and 0. Vulnerability (−1) doubles
+damage to 16 and kills the 11 HP character. The original and C# agree
+on feedback, health, clock and map. Packaged Firefox saved and reloaded
+the first resisted cast with 7 HP and the counter intact. Occupied
+blasts remain guarded under e2-projectile-target.
 
 ### Level 26 Staff of Summon Undead
 

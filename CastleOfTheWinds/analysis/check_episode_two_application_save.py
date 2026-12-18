@@ -2510,7 +2510,7 @@ run_code = '''        if C2_WRITER_PROBE:
                                 clock=struct.unpack_from("<I", after, 0x3d0a)[0], health=struct.unpack_from("<h", after, 0x4e02)[0],
                                 messages=[text for _, text in namespace["status_calls"]], rng=after[0x4fca:0x4fce].hex(),
                                 map=hashlib.sha256(after[0xcf2:0x3cf2]).hexdigest()))
-                            if FRESH_CASE == "--check-shade-lethal26" and action == 41:
+                            if cold_scroll and action == 41 and struct.unpack_from("<h", after, 0x4e02)[0] <= 0:
                                 assert after[0x4fce] == 4
                                 turns[-1]["deathReason"] = after[0x4e94:0x4ee4].split(bytes(1))[0].decode("latin1")
                             if FRESH_CASE == "--check-shade-vampire23" and len(turns) == len(actions):

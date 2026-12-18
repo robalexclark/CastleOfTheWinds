@@ -9173,11 +9173,12 @@ public sealed class EpisodeTwoStartSession
                 {
                     int resistance = SignedWord(image.Data(image.Segments[15]), 0x77);
                     int hp = SignedWord(data, 0x4e02);
-                    if (resistance >= 0 && Word(data, 0x4a1e + resistance * 2) != 0)
-                        throw new NotSupportedException("Cold Ball splash with resistance is not recovered on this floor."); // recovery-guard: e2-projectile-target
-                    ItemStore.Put(data, 0x4e02, unchecked((ushort)(hp - 8)));
+                    ushort warning = 0;
+                    int splashDamage = EpisodeTwoCreatureAttackActions.ApplyResistance(data, resistance, 8, ref warning);
+                    ItemStore.Put(data, 0x4e02, unchecked((ushort)(hp - splashDamage)));
                     feedback.Add("You were hit by a Cold Ball!");
-                    if (hp <= 8)
+                    if (warning != 0) feedback.Add(OriginalTextRecovery.Read(image, warning));
+                    if (SignedWord(data, 0x4e02) <= 0)
                     {
                         data[0x4fce] = 4;
                         "Killed by a spell\0"u8.CopyTo(data.AsSpan(0x4e94));

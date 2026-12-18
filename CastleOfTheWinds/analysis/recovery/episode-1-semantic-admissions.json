@@ -1326,7 +1326,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoCreatureAttackActions.cs",
-      "sha256": "a2e80e9d940c6d5eb46782d072cb83e323f862dabe29bb68f911b3e11f9ad965",
+      "sha256": "b7a9ae56df69b6b9f33e83a388a70ac12539cf7da9c9bb0c84c1f48176fe3796",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1392,7 +1392,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoManticoreAttacks.cs",
-      "sha256": "43b6d09d7ee51d2659ce70e96b96ecdabbe78e0b15cda9dcc3c51e3f678bda5b",
+      "sha256": "9cd037cd98d22086e65ffcfac7427105fd2c25fefc0fb2b612c07ec011812744",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1404,7 +1404,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "60b749b426709a177bee85e14edcb7297217ff151ca4c6ba201ce08a30445a9f",
+      "sha256": "24f156e280d5c30c610c239cba5019a0db8ac2ce4e51d01f0b8c1a2de038d0d2",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

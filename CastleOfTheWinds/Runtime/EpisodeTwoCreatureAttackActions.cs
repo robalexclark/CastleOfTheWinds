@@ -8,6 +8,17 @@ internal static class EpisodeTwoCreatureAttackActions
 {
     static ushort Word(ReadOnlySpan<byte> bytes, int offset) => BinaryPrimitives.ReadUInt16LittleEndian(bytes[offset..]);
 
+    internal static int ApplyResistance(ReadOnlySpan<byte> data, int index, int amount, ref ushort warning)
+    {
+        if (index < 0) return amount;
+        if (index >= 11) throw new InvalidDataException("C2 resistance index exceeds the player table.");
+        short resistance = unchecked((short)Word(data, 0x4a1e + index * 2));
+        if (resistance == 0) return amount;
+        warning = resistance > 0 ? (ushort)0x159 : (ushort)0x316;
+        return resistance > 0 ? unchecked((short)amount) >> (resistance & 31)
+            : unchecked((ushort)(amount << (-resistance & 31)));
+    }
+
     internal static bool SupportsLevelSixTroll(ReadOnlySpan<byte> actor) => actor.Length == 42 && actor[1] == 20 &&
         actor[18] == 2 && actor[20] == 1 && actor[34] == 4 && actor[35] == 0 && actor[36] == 0 &&
         actor[37] == 0x42 && actor[38] == 4 && actor[39] == 0 && actor[40] == 0 && actor[41] == 0x61;
@@ -181,13 +192,7 @@ internal static class EpisodeTwoCreatureAttackActions
                 BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x4fca), roll.State);
                 amount += roll.Value;
             }
-            short resistance = resistanceIndex == -1 ? (short)0 : unchecked((short)Word(data, 0x4a1e + resistanceIndex * 2));
-            if (resistance != 0)
-            {
-                warning = resistance > 0 ? (ushort)0x159 : (ushort)0x316;
-                amount = resistance > 0 ? unchecked((short)amount) >> (resistance & 31)
-                    : unchecked((ushort)(amount << (-resistance & 31)));
-            }
+            amount = ApplyResistance(data, resistanceIndex, amount, ref warning);
             if (manaTouch)
             {
                 messages.Add(EpisodeTwoEquipmentEffectRules.ApplyImmediate(data, 12, unchecked((ushort)-amount), 0, 0, false)!);

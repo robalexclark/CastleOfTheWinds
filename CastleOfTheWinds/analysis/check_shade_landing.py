@@ -1066,10 +1066,17 @@ def check_landing_twenty_four(saved):
 def check_cold_scroll(saved):
     process, base = start_server()
     try:
-        for case, target in (('cold26', (10, 18)), ('splash26', (5, 21)), ('cancel26', None), ('lethal26', (5, 21))):
-            # Diagnostic copy at the exact splash damage threshold.
-            assert saved[148:150] == bytes([11, 0])
-            sample = saved[:148] + bytes([8, 0]) + saved[150:] if case == 'lethal26' else saved
+        assert saved[148:150] == bytes([11, 0]) and saved[338:340] == bytes(2)
+        for case, target, resistance in (
+            ('cold26', (10, 18), 0), ('cancel26', None, 0), ('lethal26', (5, 21), 0),
+            *(('splash26', (5, 21), n) for n in (0, 1, 2, 4, -1)),
+        ):
+            # Diagnostic copies only. The cold counter is the second signed word at DS:4a1e.
+            sample = bytearray(saved)
+            if case == 'lethal26':
+                sample[148] = 8
+            sample[338:340] = resistance.to_bytes(2, 'little', signed=True)
+            sample = bytes(sample)
             pending, done = check_native_floor(sample, '--check-shade-' + case)['turns']
             loaded = request(base, '/api/2/games/load', sample, 'application/octet-stream')
             game = '/api/2/games/' + loaded['id']
@@ -1084,7 +1091,7 @@ def check_cold_scroll(saved):
             assert result['messages'] == done['messages'] and not state['targeting'] and not state['bag']
             assert (state['health'], state['clock']) == (done['health'], done['clock'])
             assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == done['map']
-            if case == 'lethal26':
+            if done['health'] <= 0:
                 assert state['deathReason'] == done['deathReason'] == 'Killed by a spell'
                 assert done['rng'] == pending['rng']
                 continue

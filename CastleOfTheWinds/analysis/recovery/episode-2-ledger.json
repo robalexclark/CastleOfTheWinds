@@ -259,7 +259,7 @@
         "EpisodeTwoItemUseSelfTest"
       ],
       "missingOperations": [
-        "1020:04a4 projectile timing, occupied blast cells and player resistance or death on generated floors."
+        "1020:04a4 projectile timing, occupied blast cells and generated-floor splash beyond the Level 26 Cold Ball scroll."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "061f309e",

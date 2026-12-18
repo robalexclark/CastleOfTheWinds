@@ -356,4 +356,4 @@ general: 0, captured-only: 6, stub: 2, not-started: 0
 | e2-player-expiry | 1068:02e4 | Episode Two player expiry queue and callbacks | stub | 1068:070a player expiry callbacks and their valid producers, including Rune of Return level transitions and queued rollover on arbitrary floors. |
 | e2-timed-effects | 1080:070a | Episode Two timed-damage queue callbacks | stub | Determine semantics and provenance of Episode Two timed queue callback type0x21 and any other C2-only timed effect record types. |
 | e2-application-save | 1098:0e0c | EpisodeTwoApplicationSaveRecovery | captured-only | Imported active floors above Level 23, disk caches, shop stock, custom icons and inventory windows. |
-| e2-projectile-target | 1020:04a4 | Episode Two projectile spell targeting | captured-only | 1020:04a4 projectile timing, occupied blast cells and player resistance or death on generated floors. |
+| e2-projectile-target | 1020:04a4 | Episode Two projectile spell targeting | captured-only | 1020:04a4 projectile timing, occupied blast cells and generated-floor splash beyond the Level 26 Cold Ball scroll. |

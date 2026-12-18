@@ -386,18 +386,19 @@ def run(package, folder, saved=None):
                         'The Abyss Wraith touches you!', 'You lose  Mana', 'You resist the attack!']
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
-                if expected in ('cold26', 'cancel26', 'lethal26'):
+                if expected in ('cold26', 'cancel26', 'lethal26', 'resist26'):
                     browser.click('css selector', '#bag .use-item')
                     wait_for(lambda: browser.script("return !document.querySelector('#cancel-target').disabled"), expected)
                     if expected == 'cancel26':
                         browser.click('css selector', '#cancel-target')
                         text, tick = 'Command Aborted.', 29126
                     else:
+                        col, row = (10, 18) if expected == 'cold26' else (5, 21)
                         x, y = browser.script(f"""
                             const c=document.querySelector('#scene'), v=document.querySelector('#viewport');
                             v.scrollTop=18*32-100; v.scrollLeft=0;
                             const r=c.getBoundingClientRect();
-                            return [Math.floor(r.left+{176 if expected == 'lethal26' else 336}*r.width/c.width), Math.floor(r.top+{688 if expected == 'lethal26' else 592}*r.height/c.height)];
+                            return [Math.floor(r.left+{col*32+16}*r.width/c.width), Math.floor(r.top+{row*32+16}*r.height/c.height)];
                         """)
                         browser.command('WebDriver:PerformActions', {'actions': [{
                             'type': 'pointer', 'id': 'mouse', 'parameters': {'pointerType': 'mouse'},
@@ -410,6 +411,8 @@ def run(package, folder, saved=None):
                             print('PASS Firefox lethal Cold Ball')
                             return
                         text, tick = 'The Cold Ball expodes in midair!', 29226
+                        if expected == 'resist26':
+                            text += '\nYou were hit by a Cold Ball!\nYou resist the attack!'
                     wait_for(lambda: browser.script("return document.querySelector('#message').textContent") == text, expected)
                     state = visible_state(browser)
                     assert state['clock'] == f'Clock {tick}' and state['bag'] == 'Empty', state
@@ -1227,6 +1230,14 @@ if __name__ == '__main__':
         lethal = output / 'lethal26.sav'
         lethal.write_bytes(sample)
         run(package, output / 'lethal', (lethal, 'lethal26'))
+        sample = bytearray(scroll.read_bytes())
+        assert sample[338:340] == bytes(2)
+        sample[338] = 1
+        resisted = output / 'resist26.sav'
+        resisted.write_bytes(sample)
+        saved = run(package, output / 'resisted', (resisted, 'resist26'))
+        assert saved[1]['health'] == 'Health 7/11' and saved[0].read_bytes()[338:340] == bytes([1, 0])
+        run(package, output / 'restart', saved)
         sys.exit(0)
     prepared_routes = {
         '--prepared-landings': ('render14', 'wake17'),
