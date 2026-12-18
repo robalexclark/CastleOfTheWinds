@@ -138,6 +138,8 @@ BLUE_TWENTY_SEVEN = {
 }
 RANK_FOUR_DOOR = (1, 1) + (3,) * 8 + (4, 42, 3, 3, 2, 2, 1, 1)
 RANK_FOUR_ROUTES = {
+    "--check-shade-rank4-24": (6, 6) + (3,) * 21 + (5, 5) + (6,) * 4,
+    "--check-shade-rank4-23": (3,) * 3 + (1,) * 8 + (7, 7, 8, 10),
     "--check-shade-rank4-22": (4,) * 4 + (5,) * 10 + (3,) * 7 + (10,),
     "--check-shade-stairs-rank4-21": (21, 21, 5, 3, 3, 4, 6) + (5,) * 9 + (0,) + tuple(map(int, "5554444556765")) + (3,) * 16 + (4,) * 6 + (0,) * 3,
     "--check-shade-rank4-escape21": (3, 3, 4, 6) + (5,) * 9 + (0, 5),
@@ -2178,6 +2180,8 @@ run_code = '''        if C2_WRITER_PROBE:
                     "--check-shade-escape-rank4-21": (21, 7, 6, 34, 82451, 25),
                     "--check-shade-stairs-rank4-21": (21, 23, 12, 34, 83051, 25),
                     "--check-shade-rank4-escape21": (21, 23, 12, 34, 83051, 25),
+                    "--check-shade-rank4-24": (24, 7, 27, 34, 85576, 26),
+                    "--check-shade-rank4-23": (23, 58, 39, 34, 85201, 11),
                     "--check-shade-rank4-22": (22, 1, 7, 34, 84626, 12),
                     "--check-shade-rank4-21": (21, 7, 6, 34, 82451, 25),
                     "--check-shade-rank4-20": (20, 43, 4, 34, 82201, 23),
@@ -2283,7 +2287,7 @@ run_code = '''        if C2_WRITER_PROBE:
                             stats = (25, 3, 12)
                             assert struct.unpack_from("<HI", cold_data, 0x4e0a) == (3, 89)
                         elif FRESH_CASE in RANK_FOUR_ROUTES:
-                            stats = (34, 7 if level == 22 else 8 if FRESH_CASE in ("--check-shade-rank4-escape21", "--check-shade-stairs-rank4-21") else 11 if level in (20, 21) else 14, 14)
+                            stats = (34, 7 if level in (22, 23, 24) else 8 if FRESH_CASE in ("--check-shade-rank4-escape21", "--check-shade-stairs-rank4-21") else 11 if level in (20, 21) else 14, 14)
                             assert struct.unpack_from("<HI", cold_data, 0x4e0a) == (4, 170)
                         elif FRESH_CASE in WOLF_NINE or FRESH_CASE in GIANT_TWELVE:
                             stats = (25, 2 if FRESH_CASE in WOLF_NINE else 12, 12)
@@ -2514,8 +2518,8 @@ run_code = '''        if C2_WRITER_PROBE:
                         if FRESH_CASE == "--check-shade-throne27":
                             namespace["story_page_mode"] = True
                             namespace["story_page_data"][23] = namespace["source"][0xed1b0:0xed4c0]
-                        if FRESH_CASE == "--check-shade-rank4-22":
-                            # Match the restart server clock for the poison tick on descent.
+                        if FRESH_CASE in ("--check-shade-rank4-22", "--check-shade-rank4-23", "--check-shade-rank4-24"):
+                            # Match the restart server clock for floor generation.
                             install_clock(0x0e16, 0x0900)
                             namespace["next_global_segment"][0] = 0x6000
                         for action in actions:

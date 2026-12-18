@@ -7728,7 +7728,7 @@ public sealed class EpisodeTwoStartSession
                     Word(data, 0x96) == 23 && data[0x4fce] == 1 && actor[1] == 57 ||
                     Word(data, 0x96) == 10 && data[0x4fce] == 0 && actor[1] == 48 ||
                     Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] == 44 ||
-                    (Word(data, 0x96), actor[1]) is (18 or 27, 39) or (21, 45) or (27, 46) && data[0x4fce] == 0 ||
+                    (Word(data, 0x96), actor[1]) is (18 or 27, 39) or (21, 45) or (24 or 27, 46) && data[0x4fce] == 0 ||
                     Word(data, 0x96) == 26 && data[0x4fce] == 0 && actor[1] is 39 or 48 ||
                     Word(data, 0x96) == 22 && data[0x4fce] == 1 && actor[1] is 45 or 48 ||
                     Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] == 36 ||

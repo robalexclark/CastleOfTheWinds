@@ -545,10 +545,14 @@ def check_rank_four_dragon():
     stairs = check_native_floor(corridor, "--check-shade-stairs-rank4-21")["turns"]
     assert tuple(stairs[-1][k] for k in ("x", "y", "clock", "health", "mana")) == (37, 52, 84601, 34, 7)
     replay_turns(corridor, stairs)
-    poisoned = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-rank4-22.sav.gz').read_bytes())
-    descent = check_native_floor(poisoned, "--check-shade-rank4-22")["turns"]
-    assert tuple(descent[-1][k] for k in ("nativeLevel", "x", "y", "clock", "health")) == (23, 27, 55, 85201, 34)
-    replay_turns(poisoned, descent)
+    for level, landing in ((22, (23, 27, 55, 85201, 34)), (23, (24, 23, 32, 85576, 34)),
+                           (24, (27, 9, 43, 86301, 34))):
+        saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-rank4-{level}.sav.gz').read_bytes())
+        descent = check_native_floor(saved, f"--check-shade-rank4-{level}")["turns"]
+        assert tuple(descent[-1][k] for k in ("nativeLevel", "x", "y", "clock", "health")) == landing
+        if level == 24:
+            assert descent[-1]["messages"] == ["You fall through a trap door!"]
+        replay_turns(saved, descent)
 
 
 def check_statue_seven():
