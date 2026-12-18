@@ -445,15 +445,18 @@ public static class EpisodeTwoLevelTransitionRecovery
         string mapHash = Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0CF2, 0x3000)));
         int entries = LevelOneEntries(mapHash);
         int x = data[0x4E23], y = data[0x4E22];
-        bool capturedPosition = x == 51 && (y == 39 &&
-            ((data[0x4E25] == 20 && data[0x4E24] == 0) || (data[0x4E25] == 51 && (data[0x4E24] == 38 || entries >= 3 && data[0x4E24] == 39))) ||
-            y == 38 && data[0x4E25] == 51 && data[0x4E24] == 39);
+        int cell = 0xcf2 + (y * 64 + x) * 3;
+        bool floor = x < 64 && y < 40 && data[cell + 1] == 6 && data[cell + 2] == 0 &&
+            data[cell] is not (13 or 16) && TerrainRules.CanEnter(2, data[cell],
+                image.Data(image.Segments[17])[0xf6 + data[cell] * 4], data[0x411F + data[cell]], 0);
+        bool onStairs = x == 51 && y == 39 &&
+            ((data[0x4E25] == 20 && data[0x4E24] == 0) || (data[0x4E25] == 51 && (data[0x4E24] == 38 || entries >= 3 && data[0x4E24] == 39)));
         if (image.Sha256 != SourceHash || Word(data, 0x0096) != 1 || data[0x4FCE] != 0 || Word(data, 0x4FD2) != 0 ||
-            Word(data, 0x0388) != 40 || Word(data, 0x038A) != 64 || !capturedPosition ||
+            Word(data, 0x0388) != 40 || Word(data, 0x038A) != 64 || (!onStairs && !floor) ||
             world.Width != 64 || world.Height != 40 || world.Player.PlayerHandle != 0x6000 || !HasOwnedInventory(world) ||
             entries is < 2 or > 7 || world.MapObjects.Count != entries * 35 || world.ObjectHandles.Count != entries * 35 ||
             !data.AsSpan(0x3D96, 0x3F0).SequenceEqual(levelTable.AsSpan(0x9B, 0x3F0)))
-            throw new NotSupportedException("C2 return from the repeated level-one entry is recovered only on its captured stair route.");
+            throw new InvalidDataException("Invalid repeated Level 1 layout or player position.");
 
         for (int entry = 0; entry < entries; entry++)
         {

@@ -3135,7 +3135,7 @@ public sealed class EpisodeTwoStartSession
                 }
                 else if (returnedLevelTwoReentry) EpisodeTwoLevelTransitionRecovery.RequireReturnedLevelTwoReentrySource(image, world);
                 else if (levelTwoReturnExitStep) EpisodeTwoLevelTransitionRecovery.RequireLevelTwoReturnExitSource(image, world);
-                else if (repeatedLevelOneReturnStep) EpisodeTwoLevelTransitionRecovery.RequireReenteredLevelOneReturnSource(image, world);
+                else if (world.MapObjects.Count > 35) EpisodeTwoLevelTransitionRecovery.RequireReenteredLevelOneReturnSource(image, world);
                 else EpisodeTwoLevelTransitionRecovery.RequireLevelOneMovementSource(image, world);
             }
             if ((connector || levelTwoConnector) && data[0x4FCE] == 1 && !importedConnector && !importedLevelTwoConnector && !coldConnector)

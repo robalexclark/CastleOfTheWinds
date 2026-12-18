@@ -608,7 +608,6 @@ public static class EpisodeTwoPlayerMovementSelfTest
 
         Require(Convert.ToHexStringLower(digest.GetHashAndReset()) == TransitionResultHash,
             "Episode Two native transition digest differs from the captured route, map, calls and heap records.");
-        RunLevelOneReturnFixture(image, session);
         var freshLevelTwo = RunLevelOneStairRouteFixture(image, session);
         RunLevelOneMovementFixture(image, session);
         return freshLevelTwo;
@@ -675,6 +674,8 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(routeHash == LevelOneStairRouteResultHash &&
                 snapshot.Level == 1 && snapshot.X == 12 && snapshot.Y == 1 && branch.World.MapObjects.Count == 35,
             "C2 level1 stair route digest or final player state changed.");
+
+        RunLevelOneReturnFixture(image, levelOne, root.GetProperty("steps"));
 
         JsonElement entry = root.GetProperty("stairEntry");
         Require(entry.GetProperty("action").GetUInt16() == 1 && entry.GetProperty("nativeReturn").GetByte() == 1,
@@ -796,7 +797,7 @@ public static class EpisodeTwoPlayerMovementSelfTest
             "C2 level1 movement did not update the native-backed player icon.");
     }
 
-    static void RunLevelOneReturnFixture(NeImage image, EpisodeTwoStartSession levelOne)
+    static void RunLevelOneReturnFixture(NeImage image, EpisodeTwoStartSession levelOne, JsonElement stairRoute)
     {
         string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/episode-2-level1-return-oracle.json.gz"));
         using var file = File.OpenRead(path);
@@ -1056,6 +1057,28 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 _ = session.Scene();
                 var resumed = new EpisodeTwoStartSession(image,
                     EpisodeTwoApplicationSaveRecovery.CreateCold(image, session.EncodeApplicationSave()), false, false);
+                if (session == gateReload)
+                {
+                    var corridor = new EpisodeTwoStartSession(image, CopyWorld(resumed.World), false, false);
+                    foreach (JsonElement step in stairRoute.EnumerateArray())
+                    {
+                        Require(corridor.Move(step.GetProperty("action").GetUInt16()).Moved, "Blocked on the repeated Level 1 route.");
+                        byte[] position = Convert.FromHexString(step.GetProperty("state").GetProperty("focusAndHistory").GetString()!);
+                        Require(corridor.World.Player.Data.AsSpan(0x4e22, 4).SequenceEqual(position),
+                            "Repeated Level 1 position differs from the original route.");
+                        if (corridor.Snapshot() is { X: 51, Y: 30 })
+                            corridor = new EpisodeTwoStartSession(image,
+                                EpisodeTwoApplicationSaveRecovery.CreateCold(image, corridor.EncodeApplicationSave()), false, false);
+                    }
+                    Require(corridor.Snapshot() is { Level: 1, X: 12, Y: 1, Bag.Length: 2 }, "Missed the lower stairs.");
+                    corridor.World.Player.Data[0x4e22] = 0; // The lower connector is an event, never ordinary floor.
+                    try
+                    {
+                        corridor.EncodeApplicationSave();
+                        throw new InvalidOperationException("Saved a player standing inside the lower connector.");
+                    }
+                    catch (InvalidDataException ex) when (ex.Message == "Invalid repeated Level 1 layout or player position.") { }
+                }
                 Require(resumed.Move(1).Moved && resumed.Snapshot().Y == 38 && resumed.Snapshot().Bag.Length == 2,
                     "Could not leave the stairs with the keep rewards after restart.");
                 Require(resumed.Move(5).Moved && resumed.Snapshot().Level == 0 && resumed.Snapshot().Bag.Length == 2,
