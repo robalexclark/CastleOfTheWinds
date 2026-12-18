@@ -74,7 +74,6 @@ death_comparisons=[]
 last_stair_comparison=None
 step_comparison_diagnostic={}
 final_floor_refresh_attempted=set()
-final_floor_approach_rested=set()
 final_floor_retreat_resume_attempted=set()
 final_floor_shield_recovery_attempted=set()
 final_floor_reentry_attempted=set()
@@ -2226,24 +2225,6 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
                 target_handle=None
             else:
                 target=(actor['position']['x'],actor['position']['y'])
-                # Recover relocation costs before the first volley. Long rests also heal Hrungnir.
-                if (level==20 and prefix not in final_floor_approach_rested and not following_boss_shot and
-                        state.get('maximumMana',0)>0 and state['maximumMana']<state['mana']*4<=3*state['maximumMana'] and
-                        max(abs(target[0]-position[0]),abs(target[1]-position[1]))>10 and
-                        any(s['index']==5 and s['canCast'] for s in state.get('spells',[])) and
-                        not actor_within(prefix,state,4) and not ranged_actor_can_interrupt_rest(prefix,state)):
-                    path='/__dev/games/'+prefix.split('/')[-1]+'/step-state'
-                    boss=bytes.fromhex(http_request(path)['state']['records'][str(target_handle)])
-                    if boss[1]==74 and boss[2:4]==boss[4:6]:
-                        final_floor_approach_rested.add(prefix)
-                        rested=rest_for_mana(prefix)
-                        if rested['deathReason'] or rested['area']!=level:return None
-                        if not has_player_shield(http_request(path)['state']):
-                            if not any(s['index']==5 and s['canCast'] and s['manaCost']<=rested['mana']
-                                       for s in rested['spells']):return None
-                            rested=cast_shield(prefix)
-                            if rested['deathReason'] or rested['area']!=level:return None
-                        continue
                 if (level==20 and state.get('maximumMana',0)>0 and state['mana']*4<=state['maximumMana']
                         and not actor_within(prefix,state,4) and not ranged_actor_can_interrupt_rest(prefix,state)):
                     rested=rest_for_mana(prefix)

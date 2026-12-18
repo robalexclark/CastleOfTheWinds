@@ -14,6 +14,25 @@ clock or RNG change. The native comparison covers the single prompt.
 The managed regression checks all four edges and a valid retry.
 This diagnostic does not establish a campaign win.
 
+## Level 20 recovery experiments
+
+The gated 85c48d3f diagnostic landed three Magic Arrows before recovery.
+At action 321 Hrungnir had 72 HP and the player had 36 HP and 10 mana.
+Four consecutive arrows in an isolated native comparison left the player
+at 4 HP. A full rest at either action 228 or 233 restored 15 mana to 21
+but expired Shield. Both comparisons matched CASTLE1.
+
+Two controller experiments used separate copies of the same earned
+checkpoint and the 85c48d3f runtime. The first 099b6fdf launcher failed
+to locate CASTLE1 before gameplay. The corrected launch reached 118
+gameplay commands and ran out of mana with Hrungnir at 87/90. Limiting
+the extra rest to once per game in cc01e3d2 exhausted re-entry after 92
+gameplay commands without hitting Hrungnir. Both completed diagnostics
+used one load each. Logs and terminal saves are under
+`~/.local/state/cotw/diagnostics/area20-precast-path-<commit>/`.
+The pre-combat rest experiment was removed. The recorded stop is open.
+No acceptance attempt was started.
+
 ## Episode II keep rewards
 
 CASTLE2 1070:2921..2a48 selects one event per visit. With competing
