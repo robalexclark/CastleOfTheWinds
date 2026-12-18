@@ -50,6 +50,8 @@ async function renderScene(){
  canvas.width=layer.width;canvas.height=layer.height;const output=canvas.getContext('2d');
  if(!output)throw Error('Canvas rendering is unavailable.');output.imageSmoothingEnabled=false;output.drawImage(layer,0,0);
  viewport.hidden=false;
+ viewport.scrollTop=Math.max(0,state.y*32-viewport.clientHeight/2);
+ viewport.scrollLeft=Math.max(0,state.x*32-viewport.clientWidth/2);
 }
 
 function targetPrompt(target){
@@ -129,8 +131,7 @@ function setBusy(value){
 async function attach(data){
  id=data.id;state=data.state;sessionStorage.setItem('castle-episode-two-session',id);
  form.hidden=true;game.hidden=false;showState();await renderScene();
- viewport.scrollTop=Math.max(0,state.y*32-viewport.clientHeight/2);
- viewport.scrollLeft=Math.max(0,state.x*32-viewport.clientWidth/2);canvas.focus();
+ canvas.focus();
  message.textContent=state.deathReason||(state.levelUpChoices?.length?'Choose a spell to continue the level-up.':state.targeting?targetPrompt(state.targeting):'Explore with the arrow keys or movement buttons.');
  if(state.deathReason)document.getElementById('new-character').focus();
 }
@@ -204,8 +205,6 @@ async function move(action){
    message.textContent=`Resting. Health ${state.health}/${state.maximumHealth}, mana ${state.mana}/${state.maximumMana}. Press a key or click to stop.`;
   }
   showState();await renderScene();
-  viewport.scrollTop=Math.max(0,state.y*32-viewport.clientHeight/2);
-  viewport.scrollLeft=Math.max(0,state.x*32-viewport.clientWidth/2);
   message.textContent=messages.join('\n')||' ';
  }catch(error){
   if(resting)showState();
@@ -304,7 +303,7 @@ async function castSpell(index,handle=null){
  try{
   const choice={index,continueOverdraw:!!overdraw};if(handle!==null)choice.handle=handle;
   const result=await request(`${api}/${id}/spells/cast`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(choice)});
-  state=result.state;showState();message.textContent=result.messages?.join('\n')||result.message||' ';
+  state=result.state;showState();if(!state.targeting)await renderScene();message.textContent=result.messages?.join('\n')||result.message||' ';
  }catch(error){message.textContent=error.message;}
  finally{setBusy(false);canvas.focus();}
 }

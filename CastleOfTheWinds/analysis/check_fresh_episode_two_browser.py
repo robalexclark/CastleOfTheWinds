@@ -973,9 +973,18 @@ def run(package, folder, saved=None):
                     print('PASS Firefox Level 5 Berserker', end)
                     return
                 if (expected['level'], expected['clock']) == ('Level 5', 'Clock 7626') and 'Phase Door' in expected['spells']:
-                    for i, (x, y) in enumerate([(56, 47), (57, 41), (55, 35)], 1):
+                    tiles = """return [[57,41],[56,47],[55,35]].map(([x,y]) =>
+                        Array.from(document.querySelector('#scene').getContext('2d').getImageData(x*32,y*32,32,32).data))"""
+                    before = browser.script(tiles)
+                    origin = 0
+                    for i, (x, y, destination) in enumerate([(56, 47, 1), (57, 41, 0), (55, 35, 2)], 1):
                         browser.click('css selector', '[aria-label="Cast Phase Door"]')
-                        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {7626 + i * 50}', 'Repeat Phase Door')
+                        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {7626 + i * 50}' and
+                                 browser.script("return !document.querySelector('#save-character').disabled"), 'Repeat Phase Door')
+                        after = browser.script(tiles)
+                        assert after[origin] != before[origin], (x, y, 'stale origin tile')
+                        assert after[destination] != before[destination], (x, y, 'stale destination tile')
+                        before, origin = after, destination
                         state = visible_state(browser)
                         assert (state['position'], state['mana']) == (f'Column {x}, row {y}', f'Mana {8-i}/9'), state
                     print('PASS Firefox repeated Phase Door after restart')

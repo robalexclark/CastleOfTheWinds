@@ -4,6 +4,16 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Phase Door display
+
+Firefox showed the new coordinates but left the destination tile unchanged
+at (56,47) after a Level 5 restart. Direct spell casts now redraw the scene
+once targeting is complete. Each redraw centers the viewport on the player.
+On the Linux x64 package, Firefox verified changes to both departure and
+arrival tiles for three casts after restart, along with mana, coordinates
+and clock. Shield expiry after restart also passed. Both checks start
+from a diagnostic save and do not establish a campaign win.
+
 ## Episode II market stock and town saves
 
 From a fresh 60/60/60/50 town save, each independent CASTLE2 walk east
