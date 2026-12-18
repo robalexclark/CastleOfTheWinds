@@ -619,6 +619,30 @@ self-contained Linux x64 build generated (13,7) using the live clock
 and reloaded the downloaded save at tick 34090 with 17 HP. Other clock
 values can produce different maps. This is prepared checkpoint coverage.
 
+## Level 20 potion interruption at 760dc248
+
+The detached gate passed 250 managed groups, 656 native checks with
+171 unchanged exclusions, seven arena tests and 252 recovery tests.
+`area20-retreat-760dc248` loaded a copy of the earned a5c2dfc7 checkpoint
+once. All 1,976 POSTs were present, including 570 gameplay commands.
+The controller, Release DLL and checkpoint hashes were unchanged.
+Only Levels 19 and 20 were visited. No acceptance or ending.
+
+After the second volley Hrungnir recovered from 72 to 75 HP. The last
+potion restored 36/36 HP at (16,56) with 7/21 mana. A Manticore at
+(7,46) was now in range. The controller refused to rest and returned
+after three of seven relocations. The terminal diagnostic save is
+75,191 bytes, SHA-256
+`a5eef625296956e001dc1a509685ff4aa07b28aea0ca698f3fb15196efce06de`.
+
+The controller now rechecks the stair route after a successful potion
+when threatened with relocations left and mana above reserve. Replaying
+the recorded responses through POST 1976 requested another Phase Door.
+Separate native and managed comparisons reached (17,46) then (22,48)
+with 36 HP and five mana. Rest there was interrupted without a gain.
+The regression uses a reachable stair after relocation to check ordering.
+A complete escape from this recorded position remains unverified.
+
 ## Level 17 town retreat during the Level 20 replay
 
 In `area20-cover-bcb71cb9` the secret-door approach kept walking through

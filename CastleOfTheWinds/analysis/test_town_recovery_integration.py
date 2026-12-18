@@ -3518,6 +3518,39 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertEqual(retreat('/api/games/test',dict(player))['area'],19)
         self.assertEqual(calls,['phase','phase','phase','phase','ready','heal','up'])
 
+    def test_final_floor_rechecks_escape_when_potion_brings_manticore_into_range(self):
+        # area20-retreat-760dc248 POST 1976. Healing finished with 36 HP and seven mana.
+        player=dict(area=20,x=19,y=56,health=24,maximumHealth=36,mana=10,maximumMana=21,
+                    deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1)],
+                    useMenu=[dict(handle=24604,enabled=True)])
+        calls=[]
+        def phase(prefix):
+            calls.append('phase')
+            player['mana']-=1
+            player['x']-=1
+            return dict(player)
+        def use(prefix,handle):
+            calls.append('heal')
+            player.update(health=36,useMenu=[])
+            return dict(player)
+        def read(path,body=None,**kwargs):
+            if path.endswith('/scene'):return dict(scene=dict(width=1,height=1,cells=[dict(terrain=18)]))
+            self.assertEqual(body,dict(action=9))
+            calls.append('up')
+            return dict(player,area=19)
+        def rest(prefix):
+            self.assertEqual(calls[-1],'up')
+            return dict(player,area=19,mana=21)
+        retreat=actual('retreat_final_floor_for_recovery',request=read,
+            route_to=lambda *a,**k:[] if player['x']==15 else None,
+            actor_within=lambda *a:False,ranged_actor_can_interrupt_rest=lambda *a:calls[-1:]==['heal'],
+            cast_phase_door=phase,use_item_and_compare=use,is_synchronous_healing_item=lambda *a:True,
+            rest_for_mana=rest,
+            http_request=lambda path:dict(state=dict(records={'24604':'0100'})))
+        result=retreat('/api/games/test',dict(player))
+        self.assertIsNotNone(result)
+        self.assertEqual((result['area'],calls),(19,['phase']*3+['heal','phase','up']))
+
     def test_final_floor_retreat_returns_ready_state_after_bounded_recovery(self):
         player=dict(area=20,x=23,y=21,health=25,maximumHealth=36,mana=20,maximumMana=21,
                     deathReason=None,spells=[dict(index=4,canCast=True,manaCost=1)],

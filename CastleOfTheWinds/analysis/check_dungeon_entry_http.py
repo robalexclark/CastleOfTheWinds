@@ -3339,7 +3339,10 @@ def retreat_final_floor_for_recovery(prefix,state,require_safe=False):
                         print('PUBLIC_BOSS_RECOVERY_BLOCKED health did not recover after 3 relocations',flush=True)
                         return None
                 if needs_mana:
-                    if actor_within(prefix,state,4) or ranged_actor_can_interrupt_rest(prefix,state):return None
+                    if actor_within(prefix,state,4) or ranged_actor_can_interrupt_rest(prefix,state):
+                        # Drinking the potion can bring a ranged attacker back into reach.
+                        if potion and relocations<7 and state['mana']>reserve:continue
+                        return None
                     before_mana=state['mana'];before_health=state['health']
                     state=rest_for_mana(prefix)
                     if state['deathReason'] or state['area']!=20:return state
