@@ -114,7 +114,12 @@ WIGHT_TWENTY = {
     "--check-shade-wight20-direct": WIGHT_APPROACH + (1, 1),
     "--check-shade-wight20": WIGHT_APPROACH + (2, 8),
 }
-RANK_THREE_ROUTES = STATUE_SEVEN | WOLF_NINE | GIANT_TWELVE | CREEPER_NINETEEN | WIGHT_TWENTY | {
+BLUE_TWENTY_SEVEN = {
+    "--check-shade-blue27": tuple(map(int, "4443333323333333333333331")),
+    "--check-shade-blue27-melee": (3,),
+    "--check-shade-blue27-expiry": (7, 4),
+}
+RANK_THREE_ROUTES = BLUE_TWENTY_SEVEN | STATUE_SEVEN | WOLF_NINE | GIANT_TWELVE | CREEPER_NINETEEN | WIGHT_TWENTY | {
     "--check-shade-idle21": (1,),
     "--check-shade-interrupt24": (5, 5, 5, 5, 4, 3, 42, 42),
     "--check-shade-giant27": (6, 0, 7, 7, 5, 4) + (3,) * 7 + (5,) * 10 + (42, 5, 5),
@@ -2084,6 +2089,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     "--check-shade-passage23": (23, 6, 19, 25, 60901, 16),
                     "--check-shade-idle21": (21, 32, 9, 25, 59901, 25),
                     "--check-shade-interrupt24": (24, 45, 19, 8, 61001, 13),
+                    **dict.fromkeys(BLUE_TWENTY_SEVEN, (27, 49, 28, 2, 67151, 31)),
                     "--check-shade-giant27": (27, 34, 23, 16, 65851, 31),
                     "--check-shade-escape27": (27, 31, 40, 8, 65101, 30),
                     "--check-shade-water27-heal": (27, 31, 40, 8, 65101, 30),
@@ -2165,8 +2171,8 @@ run_code = '''        if C2_WRITER_PROBE:
                     assert cold_data[0x4e22:0x4e24] == bytes([row, column])
                     stats = (500, 21, 21) if FRESH_CASE == "--check-eight-helm" else (10, 5, 5)
                     if FRESH_CASE in ("--check-shade-four", "--check-shade-fall4", "--check-shade-afterfall6", "--check-shade-bear7", "--check-shade-slow7", "--check-shade-bat8", "--check-shade-ice8", "--check-shade-day6", "--check-shade-five", "--check-shade-wield5", "--check-shade-dog5", "--check-shade-lizard5", "--check-shade-door4", "--check-shade-goblin4", "--check-shade-return5", *RANK_THREE_ROUTES, "--check-shade-render5", *SHADE_SIX, *SHADE_POTIONS, *SHADE_MELEE):
-                        after_wight = FRESH_CASE in ("--check-shade-giant27", "--check-shade-escape27", "--check-shade-water27-heal", "--check-shade-water27", "--check-shade-passage26", "--check-shade-corridor25", "--check-shade-approach23", "--check-shade-interrupt24", "--check-shade-dragon24", "--check-shade-passage24", "--check-shade-red24", "--check-shade-passage23", "--check-shade-bear23", "--check-shade-vampire23", "--check-shade-gas21", "--check-shade-passage22", "--check-shade-passage21", "--check-shade-exit21", "--check-shade-idle21")
-                        current = [55, 46, 60, 50] if FRESH_CASE in ("--check-shade-passage26", "--check-shade-giant27", "--check-shade-escape27", "--check-shade-water27-heal", "--check-shade-water27") else [55, 60, 60, 50] if after_wight else [60, 60, 60, 50]
+                        after_wight = FRESH_CASE in (*BLUE_TWENTY_SEVEN, "--check-shade-giant27", "--check-shade-escape27", "--check-shade-water27-heal", "--check-shade-water27", "--check-shade-passage26", "--check-shade-corridor25", "--check-shade-approach23", "--check-shade-interrupt24", "--check-shade-dragon24", "--check-shade-passage24", "--check-shade-red24", "--check-shade-passage23", "--check-shade-bear23", "--check-shade-vampire23", "--check-shade-gas21", "--check-shade-passage22", "--check-shade-passage21", "--check-shade-exit21", "--check-shade-idle21")
+                        current = [55, 46, 60, 50] if FRESH_CASE in (*BLUE_TWENTY_SEVEN, "--check-shade-passage26", "--check-shade-giant27", "--check-shade-escape27", "--check-shade-water27-heal", "--check-shade-water27") else [55, 60, 60, 50] if after_wight else [60, 60, 60, 50]
                         assert cold_data[0x4dee:0x4df6] == bytes([60, 60, 60, 50] + current)
                         stats = (11, (7 if level == 15 else 9) if FRESH_CASE in SAVED_RESISTANCE else 5, 5)
                         if FRESH_CASE in ("--check-shade-fall4", "--check-shade-afterfall6", "--check-shade-bear7", "--check-shade-slow7", "--check-shade-bat8", "--check-shade-ice8", "--check-shade-day6"):
@@ -2184,7 +2190,7 @@ run_code = '''        if C2_WRITER_PROBE:
                         if FRESH_CASE == "--check-shade-door4":
                             stats, experience = (18, 0, 9), 30
                         if FRESH_CASE in WIGHT_TWENTY or after_wight:
-                            stats = (25, 1 if FRESH_CASE == "--check-shade-giant27" else 4 if FRESH_CASE in ("--check-shade-corridor25", "--check-shade-passage26", "--check-shade-escape27", "--check-shade-water27-heal", "--check-shade-water27") else 5 if after_wight else 0, 12)
+                            stats = (25, 0 if FRESH_CASE in BLUE_TWENTY_SEVEN else 1 if FRESH_CASE == "--check-shade-giant27" else 4 if FRESH_CASE in ("--check-shade-corridor25", "--check-shade-passage26", "--check-shade-escape27", "--check-shade-water27-heal", "--check-shade-water27") else 5 if after_wight else 0, 12)
                             assert struct.unpack_from("<HI", cold_data, 0x4e0a) == (3, 105)
                         elif FRESH_CASE in CREEPER_NINETEEN or FRESH_CASE in ("--check-shade-teleport13", "--check-shade-fall14", "--check-shade-berserker16",
                                           "--check-shade-elemental17", "--check-shade-east17",
@@ -2409,7 +2415,7 @@ run_code = '''        if C2_WRITER_PROBE:
                         for action in actions:
                             namespace["status_calls"].clear()
                             # Dispatch the full stairs route so CASTLE2 consumes the sleep trap wait.
-                            entry = (10, 0x1538) if summon_staff or create_scroll or FRESH_CASE in SHADE_POTIONS else (4, 0x4a4) if action == 42 or FRESH_CASE in ("--check-shade-giant27", "--check-shade-escape27", "--check-shade-water27-heal", "--check-shade-water27", "--check-shade-passage26", "--check-shade-corridor25", "--check-shade-stairs17", "--check-shade-trained26-up") else (5, 0)
+                            entry = (10, 0x1538) if summon_staff or create_scroll or FRESH_CASE in SHADE_POTIONS else (4, 0x4a4) if action == 42 or FRESH_CASE in (*BLUE_TWENTY_SEVEN, "--check-shade-giant27", "--check-shade-escape27", "--check-shade-water27-heal", "--check-shade-water27", "--check-shade-passage26", "--check-shade-corridor25", "--check-shade-stairs17", "--check-shade-trained26-up") else (5, 0)
                             if cold_scroll:
                                 entry = (10, 0x1538) if action == 15 else (4, 0x4a4)
                                 if action == 41:
@@ -3402,6 +3408,7 @@ assert source.count(run_anchor) == 1
 source = source.replace(run_anchor, run_anchor + run_code, 1)
 sys.argv[:] = [str(source_path), "--native-page15-save"]
 exec(compile(source, str(source_path), "exec"), {
+    "BLUE_TWENTY_SEVEN": BLUE_TWENTY_SEVEN,
     "__file__": str(source_path), "__name__": "__main__", "UC_HOOK_MEM_WRITE": UC_HOOK_MEM_WRITE,
     "UC_HOOK_CODE": UC_HOOK_CODE, "MULTICACHE_PROBE": MULTICACHE_PROBE, "RESUME_SAVE": RESUME_SAVE, "FRESH_CASE": FRESH_CASE, "ENCOUNTER": ENCOUNTER, "DEEP_ACTIONS": DEEP_ACTIONS, "THRONE_INSIDE": THRONE_INSIDE, "THRONE_PURSUIT": THRONE_PURSUIT, "THRONE_SURVIVAL": THRONE_SURVIVAL, "THRONE_ESCAPE": THRONE_ESCAPE, "direct_attack": direct_attack, "gate_attack": gate_attack,
     "alternate_stair": alternate_stair,

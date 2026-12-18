@@ -9,6 +9,17 @@ from check_episode_two_staff_restart import check_native_floor, load_floor
 from check_public_save_restart import TEST_NOW, request, start_server, stop_server
 
 
+def check_blue_twenty_seven():
+    saved = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-blue27.sav.gz").read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == "88e8d9693b76626ca34b844f9ac0817186d8c247cdb4a5423438d370388c5dd2"
+    for suffix, health, clock in (("-melee", -30, 67201), ("-expiry", -32, 67201), ("", -10, 67801)):
+        turns = check_native_floor(saved, "--check-shade-blue27" + suffix)["turns"]
+        assert (turns[-1]["health"], turns[-1]["clock"]) == (health, clock)
+        if not suffix:
+            assert tuple(turns[-2][k] for k in ("x", "y", "health", "clock")) == (52, 51, 3, 67751)
+        replay_turns(saved, turns)
+
+
 def check_giant_twenty_seven():
     saved = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-giant27.sav.gz").read_bytes())
     assert hashlib.sha256(saved).hexdigest() == "364933eb576424e959774075879a5626ced515a3545baf209e859c04da4f5188"
@@ -2239,6 +2250,7 @@ if __name__ == '__main__':
     check_passage_twenty_six()
     check_water_twenty_seven()
     check_giant_twenty_seven()
+    check_blue_twenty_seven()
     check_passage_twenty_four()
     check_pursuit_twenty_four()
     check_passage_twenty_three()

@@ -889,6 +889,14 @@ and the Fire Giant can retain the target column after clearing the row.
 All 26 actions match CASTLE2. Packaged Firefox reloaded at (28,49),
 tick 67151 with 2 HP and no mana after the Ancient Blue Dragon attack.
 
+--prepared-blue27 leaves the dragon by moving southeast. The Ancient
+Blue Dragon follows its remembered target and the character reaches
+(52,51) with 3 HP, no mana and 105 XP at tick 67751. Packaged Firefox
+saved and reloaded there. CASTLE2 agrees through the fatal north attack
+on the Abyss Fiend and both earlier dragon deaths. A different approach
+remains open. From (51,51) at tick 67726 attacking northeast instead
+of moving east gives matching RNG but a different map at tick 67776.
+
 These are gameplay regressions, separate from campaign completion.
 
 ## Episode II trained character on Levels 16 and 17
