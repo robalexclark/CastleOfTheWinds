@@ -594,6 +594,17 @@ def check_rank_four_dragon():
                                     "The Adult White Dragon resists the attack!", "The Adult White Dragon breathes Cold!"]
     cold[-1]["deathReason"] = "Killed by an Adult White Dragon"
     replay_turns(east, cold, check_death_frame=True)
+    west = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-return267.sav.gz').read_bytes())
+    direct = check_native_floor(west, "--check-shade-return267")["turns"]
+    assert direct[15]["messages"] == ["You find a secret door!"]
+    assert direct[-3]["messages"] == ["Surtur burns you!"]
+    assert direct[-1]["health"] == -16 and direct[-1]["messages"] == ["Surtur hits you!"]
+    replay_turns(west, direct, check_death_frame=True)
+    south = check_native_floor(west, "--check-shade-south267")["turns"]
+    assert south[-10]["messages"] == ["A cloud of gas surrounds you!"]
+    assert south[-6]["messages"] == ["You trigger a hidden glyph!", "You are hit by Lightning!"]
+    assert [t["health"] for t in south[-7:-4]] == [31, 30, 29]
+    replay_turns(west, south)
 
 
 def check_statue_seven():
