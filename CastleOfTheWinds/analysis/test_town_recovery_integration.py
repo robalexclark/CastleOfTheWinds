@@ -1613,8 +1613,8 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             capture=json.load(f)
         terminal=capture['state'];view=capture['scene'];handle=capture['nearbyActorHandle']
         # The nearby recorded actor stands in for the boss; the route branch is driven by its handle.
-        for succeeds in (True,False):
-            with self.subTest(succeeds=succeeds):
+        for outcome in ('recovered','blocked','death'):
+            with self.subTest(outcome=outcome):
                 player=dict(terminal,health=36,mana=21);calls=[]
                 def read(path,body=None,**kwargs):
                     return dict(scene=view) if path.endswith('/scene') else dict(state=dict(player))
@@ -1622,7 +1622,10 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                     player.update(terminal);return None
                 def retreat(prefix,state):
                     calls.append((state['area'],state['health'],state['mana']))
-                    if not succeeds:return None
+                    if outcome=='death':
+                        player.update(health=-11,mana=9,deathReason='Killed by Hrungnir, The Hill Giant Lord')
+                        return dict(player)
+                    if outcome=='blocked':return None
                     player.update(area=19,health=36,mana=21);return dict(player)
                 finish=actual('finish_public_part_one',request=read,actor_within=lambda *a:False,
                     collect_floor_healing=lambda prefix,state,level:state,
@@ -1634,7 +1637,12 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                 output=io.StringIO()
                 with contextlib.redirect_stdout(output):result=finish('/api/games/test',player)
                 self.assertEqual(calls,[(20,22,13)])
-                if succeeds:self.assertEqual(result,('resumed',19))
+                if outcome=='death':
+                    self.assertIsNone(result)
+                    self.assertIn('death during recovery on the Hrungnir approach',output.getvalue())
+                    self.assertIn(player['deathReason'],output.getvalue())
+                    self.assertNotIn('could not leave Level20',output.getvalue())
+                elif outcome=='recovered':self.assertEqual(result,('resumed',19))
                 else:
                     self.assertIsNone(result)
                     self.assertIn('recovery could not leave Level20',output.getvalue())

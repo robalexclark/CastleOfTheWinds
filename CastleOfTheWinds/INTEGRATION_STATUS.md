@@ -43,9 +43,34 @@ The earlier east-healing and south-rest probes stopped on an unfinished
 animation and a rest-interrupt response respectively. Neither established
 a gameplay outcome. No acceptance run started.
 
-The next route experiment should conserve mana before first contact.
-The recorded approach spent six mana on Phase Door and one on Shield
-before the first shot, leaving only 14 mana against 90 HP.
+### Phase Door staging trials
+
+Four scratch controllers used the same checkpoint, fixed clock and
+one load each. The local Release DLL hash was
+`d703f00e1b121fd55181d16382c31e66dba1abd5efcd5cd01cda7fec6f4d5096`.
+It differs from the detached validation build. Evidence is under
+`~/.local/state/cotw/diagnostics/area20-staging-<trial>-57619e7d/`.
+
+| Trial | Gameplay commands | Final HP / mana | Hrungnir HP | Stop |
+| --- | ---: | ---: | ---: | --- |
+| distance | 617 | 36 / 15 | 90 | Bounded re-entry exhausted |
+| align | 377 | 36 / 13 | 90 | Bounded re-entry exhausted |
+| walk | 132 | 33 / 19 | 90 | Bounded re-entry exhausted |
+| window | 3639 | −11 / 9 | 72 | Killed by Hrungnir during Phase Door |
+
+The original casts from (42,26) cannot land in the room beginning at
+row 36. Phase Door samples vertical offsets −10 through +9. In the
+walk trial four extra steps after the 12-step limit brought the player
+to (37,29). The third Phase Door landed at (32,36) with 36 HP and
+17 mana, enough for fifteen six-damage arrows and two spare casts.
+The adjacent Carrion Creeper forced an immediate escape. A separate
+managed probe firing instead died after three arrows. The next
+constraint is separation from guards at first contact. None of these
+experimental movement policies was adopted.
+
+The window trial matched the native fatal Phase Door result. The
+controller now distinguishes a death during recovery from an alive
+player who cannot leave the floor. No ending or acceptance attempt.
 
 ### Earlier recovery trials
 

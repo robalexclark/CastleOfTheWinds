@@ -4003,6 +4003,8 @@ def finish_public_part_one(prefix,state):
                 if (recovered is not None and not recovered['deathReason'] and recovered['area']==20 and
                         final_floor_resources_ready(recovered)):
                     return blocked('resources recovered on Level20 but bounded boss re-entry exhausted')
+                if recovered['deathReason']:
+                    return blocked('death during recovery on the Hrungnir approach')
                 return blocked('insufficient resources during Hrungnir approach; recovery could not leave Level20')
             label='Hrungnir' if target_handle is not None else 'amulet or item tile'
             if boss_route and target_handle is not None and not shield_recovery_required and relocation<8:
