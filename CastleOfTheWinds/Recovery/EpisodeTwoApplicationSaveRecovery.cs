@@ -326,16 +326,17 @@ internal static class EpisodeTwoApplicationSaveRecovery
 
         if (freshTown || marketSave && activeLevel == 0)
         {
+            bool townPiles = EpisodeTwoStartAreaRecovery.MatchesTownWithPiles(area!, data.AsSpan(0xcf2), objects);
             if (Word(data, 0x038a) != area!.Width || Word(data, 0x0388) != area.Height ||
                 data[0x4e23] >= area.Width || data[0x4e22] >= area.Height ||
-                area.Objects.Any(o => !objects.TryGetValue(o.Index, out var obj) || !obj.AsSpan().SequenceEqual(o.State.ToArray())))
+                !townPiles && area.Objects.Any(o => !objects.TryGetValue(o.Index, out var obj) || !obj.AsSpan().SequenceEqual(o.State.ToArray())))
                 throw new InvalidDataException("Invalid Episode Two fresh town layout.");
             ReadShops();
             var objectRecords = objectHandles.Values.ToHashSet();
             var inventory = items.Records.Where(r => !objectRecords.Contains(r.Key)).ToDictionary();
             var town = new RecoveredEpisodeTwoStartWorld(new(data, playerHandle, inventory),
                 area.Width, area.Height, area.Start, objects, objectHandles, savedLevelCaches);
-            if (objects.Count > area.Objects.Length)
+            if (!townPiles && objects.Count > area.Objects.Length)
                 EpisodeTwoLevelTransitionRecovery.RequireReturnedLevelZeroSource(image, town);
             return town;
         }

@@ -1823,7 +1823,9 @@ public sealed class EpisodeTwoStartSession
             if (Word(world.Player.Data, 0x4fce) == 0)
             {
                 ushort level = Word(world.Player.Data, 0x0096);
-                if (level == 0 && world.MapObjects.Count > 33)
+                if (level == 0 && world.MapObjects.Count > 33 &&
+                    !EpisodeTwoStartAreaRecovery.MatchesTownWithPiles(EpisodeTwoStartAreaRecovery.Read(image),
+                        world.Player.Data.AsSpan(0xcf2), world.MapObjects))
                     EpisodeTwoLevelTransitionRecovery.RequireReturnedLevelZeroSource(image, world);
                 if (level == 1 && !generatedFloorCaches.ContainsKey(Word(world.Player.Data, 0x3de4)))
                 {
@@ -3192,7 +3194,7 @@ public sealed class EpisodeTwoStartSession
             int marketShop = Word(data, 0x96) == 0 &&
                 MovementRules.GetBoundedDestination(action, new(data[0x4e23], data[0x4e22]), world.Width, world.Height, 0)?.Position is { } door
                 ? EpisodeTwoPlayerMovementRules.MarketShop(data, 0xcf2 + (door.Y * 64 + door.X) * 3, world.MapObjects) : -1;
-            RecoveredEpisodeTwoStartWorld movementWorld = levelTwoConnector || levelTwo || fastEffects || marketShop >= 0
+            RecoveredEpisodeTwoStartWorld movementWorld = levelTwoConnector || levelTwo || fastEffects || marketShop >= 0 || keepPage is 10 or 13
                 ? CloneWorld(world) : world;
             byte[][] movementActors = levelTwo
                 ? EpisodeTwoLevelTwoRecovery.RequireSupportedMovementActors(image, movementWorld, action, importedPartOne)
@@ -3324,6 +3326,7 @@ public sealed class EpisodeTwoStartSession
                 EpisodeTwoDungeonContainerPopulationBuilder.OpenMerchant(image, movementData, stock, marketShop);
                 world = CommitItemStore(movementWorld, stock);
             }
+            else if (moved && keepPage is 10 or 13) world = PlaceKeepGift(movementWorld, keepPage);
             else if (moved) world = movementWorld;
             string? shadeApproachMessage = moved && levelTwoShadeApproach ? RunLevelTwoShadeApproachEvent() : null;
             if (moved && shadePage != 0)
@@ -9815,7 +9818,7 @@ public sealed class EpisodeTwoStartSession
                 storyPage = 0;
                 storyText = storyTitle = null;
             }
-            else if (storyPage is 5 or 7 or 12 or 14 or 16 or 22 or 23 or 24 or 25 or 26)
+            else if (storyPage is 5 or 7 or 10 or 12 or 13 or 14 or 16 or 22 or 23 or 24 or 25 or 26)
             {
                 storyPage = 0;
                 storyText = storyTitle = null;
@@ -10119,7 +10122,7 @@ public sealed class EpisodeTwoStartSession
             MovementRules.GetDestination(action, new(data[0x4e23], data[0x4e22])) is not { } target ||
             !EpisodeTwoPlayerMovementRules.IsKeepGate(data, target)) return false;
         byte index = data[0x0cf2 + (target.Y * 64 + target.X) * 3 + 2];
-        return world.MapObjects.TryGetValue(index, out byte[]? obj) && obj.AsSpan().SequenceEqual(new byte[] { 0, 0, 0, 0, 0, 0x60, 0, 0 }) &&
+        return world.MapObjects.TryGetValue(index, out byte[]? obj) && obj.Length == 8 && Word(obj, 0) == 0 && ItemStore.Read32(obj, 4) == 0x6000 &&
             Word(data, 0x4A66 + index * 2) == world.ObjectHandles[index];
     }
 
@@ -10260,16 +10263,48 @@ public sealed class EpisodeTwoStartSession
         return OriginalTextRecovery.Read(image, 0x375);
     }
 
+    // 1070:2993 passes the previous square to the native floor item factory.
+    RecoveredEpisodeTwoStartWorld PlaceKeepGift(RecoveredEpisodeTwoStartWorld staged, ushort page)
+    {
+        var items = new ItemStore(staged, image);
+        byte[] data = staged.Player.Data;
+        uint random = ItemStore.Read32(data, 0x4fca);
+        byte[] definitions = image.Data(image.Segments[11]);
+        byte[] gift = page == 13
+            ? EpisodeTwoRandomItemFactoryRules.CreateKindNine(6, 16, 4, definitions, ref random)
+            : EpisodeTwoRandomItemFactoryRules.CreateKindEleven(6, 12, 5, definitions, ref random);
+        gift[9] |= 1;
+        ushort item = items.Allocate(gift);
+        ItemStore.Put32(data, 0x4fca, random);
+        int cell = 0x0cf4 + (data[0x4e24] * 64 + data[0x4e25]) * 3;
+        byte index = data[cell];
+        if (index == 0)
+        {
+            var occupied = new bool[256];
+            foreach (byte key in staged.MapObjects.Keys) occupied[key] = true;
+            index = MapObjectAllocation.FindFreeSlot(occupied);
+            if (index == 0) throw new InvalidDataException("No free map slot for the keep reward.");
+            ushort handle = items.Allocate(new byte[8]);
+            ((Dictionary<byte, byte[]>)staged.MapObjects).Add(index, items.Record(handle));
+            ((Dictionary<byte, ushort>)staged.ObjectHandles).Add(index, handle);
+            ItemStore.Put(data, 0x4a66 + index * 2, handle);
+            data[cell] = index;
+        }
+        byte[] record = staged.MapObjects[index];
+        ushort floor = Word(record, 2);
+        if (floor == 0) ItemStore.Put(record, 2, floor = items.CreateContainer());
+        if (!items.Append(floor, item, false)) throw new InvalidDataException("Cannot place the keep reward.");
+        return WithRetainedMapRecords(staged, items);
+    }
+
     // CASTLE2 1070:2921..2a48 handles one event per visit, in priority order.
     static ushort KeepPage(ReadOnlySpan<byte> data)
     {
         var seen = data[0x4e34..];
         if (seen[24] != 0 && seen[25] == 0) return 25;
         if (seen[15] != 0 && seen[17] != 0 && seen[19] != 0 && seen[21] != 0 && seen[22] == 0) return 22;
-        // Pages 13 and 10 also create an item on the previous square.
-        if ((ItemStore.Read32(data, 0x4000) != 0 && seen[13] == 0) ||
-            (ItemStore.Read32(data, 0x3f28) != 0 && seen[10] == 0))
-            throw new NotSupportedException("The keep's repeat-story branch is not recovered.");
+        if (ItemStore.Read32(data, 0x4000) != 0 && seen[13] == 0) return 13;
+        if (ItemStore.Read32(data, 0x3f28) != 0 && seen[10] == 0) return 10;
         if (seen[6] != 0) return seen[7] == 0 ? (ushort)7 : (ushort)0;
         return seen[2] == 0 ? (ushort)2 : (ushort)0;
     }

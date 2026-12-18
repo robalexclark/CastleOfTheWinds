@@ -261,6 +261,50 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(rewards.Move(7).Message == "The gate is closed" && ItemStore.Read32(history, 0x4d68) == 70000,
             "C2 keep replayed the rescue reward or opened the introduction after rescue.");
 
+        var gateGift = new EpisodeTwoStartSession(image, [45, 45, 45, 45]);
+        gateGift.Move(7);
+        gateGift.AdvanceStory();
+        gateGift.AdvanceStory();
+        ItemStore.Put32(gateGift.World.Player.Data, 0x4000, 1);
+        ItemStore.Put32(gateGift.World.Player.Data, 0x4fca, 0x12345678);
+        Require(gateGift.Move(1).State.Story?.Page == 13 && gateGift.AdvanceStory().Story is null &&
+                gateGift.Move(5).State.Ground.Length == 1, "Could not return to the gift on the southern gate.");
+        var gateStore = new ItemStore(gateGift.World, image);
+        Require(Convert.ToHexStringLower(gateStore.Record(gateGift.Snapshot().Ground.Single().Handle)) ==
+                "0904c8320000000083033200380c00000f0000000000030c000005000000000000000000000000000000" &&
+                ItemStore.Read32(gateGift.World.Player.Data, 0x4fca) == 0x92c55619, "Gate reward modifier changed.");
+        Require(gateGift.Pickup().State.Ground.Length == 0 &&
+                gateGift.Move(3).Moved && gateGift.Move(7).Message == "The gate is closed", "Gate lost after pickup.");
+
+        var gifts = new EpisodeTwoStartSession(image, [45, 45, 45, 45]);
+        foreach (var (page, hex) in new[] {
+            (13, "090418790000000083033200380c00000f0000000000030c00000f000000000000000000000000000000"),
+            (10, "0b05581b0000000083033200010c00000a0000000000020c000002000000000000000000000000000000") })
+        {
+            // Simulate the visited floor only during the event, without saving a dangling cache handle.
+            int descriptor = page == 13 ? 0x4000 : 0x3f28;
+            ItemStore.Put32(gifts.World.Player.Data, descriptor, 1);
+            ItemStore.Put32(gifts.World.Player.Data, 0x4fca, 0);
+            Require(gifts.Move(7).State.Story?.Page == page && gifts.AdvanceStory().Story is null,
+                $"C2 keep gift page {page} was not shown.");
+            ItemStore.Put32(gifts.World.Player.Data, descriptor, 0);
+            var pile = new ItemStore(gifts.World, image);
+            ushort giftRoot = ItemStore.Word(gifts.World.MapObjects[34], 2);
+            Require(Convert.ToHexStringLower(pile.Record(pile.Contents(giftRoot).Single())) == hex &&
+                    ItemStore.Read32(gifts.World.Player.Data, 0x4fca) == 1, $"C2 keep gift {page} differs from CASTLE2.");
+            _ = gifts.Scene();
+            var invalid = gifts.Snapshot().Map;
+            invalid[(23 * 64 + 28) * 3 + 2] = 0;
+            invalid[(23 * 64 + 29) * 3 + 2] = 34;
+            Require(!EpisodeTwoStartAreaRecovery.MatchesTownWithPiles(EpisodeTwoStartAreaRecovery.Read(image), invalid, gifts.World.MapObjects),
+                "A reward pile outside the keep approach bypassed town map validation.");
+            gifts = new EpisodeTwoStartSession(image, EpisodeTwoApplicationSaveRecovery.CreateCold(image, gifts.EncodeApplicationSave()), false, false);
+            _ = gifts.Scene();
+            Require(gifts.Move(3).State.Ground.Length == 1 && gifts.Pickup().State.Ground.Length == 0,
+                $"Could not collect C2 keep gift {page}.");
+        }
+        Require(gifts.Snapshot().Bag.Length == 2, "Keep gifts were not retained.");
+
         var allocations = actual.Player.Items.Select(item => (Handle: item.Key, Record: item.Value))
             .Concat(actual.ObjectHandles.Select(item => (Handle: item.Value, Record: actual.MapObjects[item.Key])))
             .OrderBy(item => item.Handle).ToArray();

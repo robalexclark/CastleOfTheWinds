@@ -8,7 +8,7 @@ coverage; its counts are not a percentage completion estimate for the game.
 
 CASTLE2 1070:2921..2a48 selects one event per visit. With competing
 story flags, page 25 takes priority over page 22 for the four throne
-rooms. The page 13 and 10 item grants remain guarded. With neither
+rooms. Page 13 takes priority over page 10 after that. With neither
 item due, the prisoner rescue opens page 7 and credits 10,000 copper
 once. The native and managed tests cover the carry from 60,000 to
 70,000 and the closed gate after rescue even without page 2.
@@ -21,6 +21,31 @@ in each. SHA-256 before and after the restart and fourth visit respectively
 was `3f943a8953313eb905faf14a78ca89875b9d09879aae8ba6e892353ba9d9ee04`
 and `693d70a6944bd1122b8bb82f0b8a19cfc7751930ac912a79f7985b3d2472a2e7`.
 These prepared events do not establish an earned rescue or victory.
+
+### Equipment on pages 13 and 10
+
+CASTLE2 1070:2993 places a helmet or gauntlets on the previous square.
+The managed check compares both 42-byte item records, the random state,
+and a second helmet modifier. It exercises pickup on the gate itself
+and confirms that the gate still responds. A town save can also contain
+reward piles on the four ordinary approach tiles. The layout check
+rejects an extra pile moved beyond the approach.
+
+In a diagnostic copy, the southern gate town save was combined with
+the Level 1–17 caches from the direct23 diagnostic. Firefox displayed
+page 13 and saved with the Enchanted Meteoric Steel Helmet on the ground.
+A fresh process picked it up and opened page 10. A third process collected
+the Enchanted Gauntlets of Slaying and showed both items in the bag.
+CASTLE2 loaded each download and accepted the next eastward move.
+
+| Download | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Helmet on ground | 70624 | `50ef4c55ea5b5c7588a2600c16848d19f80eb14d6a01f102a6538069415e105f` |
+| Gauntlets on ground | 70656 | `c6eaf97c9254df699b8a0dcac7254fbd6eb25a11b1b38106b7f4604281be33a5` |
+| Both collected | 70606 | `029701ca47f00e1e57bb3344503dcd70da424caa24faa96567cefe8863791f63` |
+
+This checks the prepared town layout. Repeated dungeon crossings with
+renumbered town objects and both earned campaigns remain separate.
 
 ## Episode II early keep visits
 

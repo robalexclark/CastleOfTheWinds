@@ -275,6 +275,8 @@ public static class EpisodeTwoSceneGraphicsRecovery
         // Each crossing appends the destination objects. A cold town load appends town twice.
         int retained = world.MapObjects.Count - area.Objects.Length;
         if (retained < 0) return false;
+        if (level == 0 && retained is 1 or 2)
+            return EpisodeTwoStartAreaRecovery.MatchesTownWithPiles(area, world.Player.Data.AsSpan(0xcf2), world.MapObjects);
         if (retained > 0)
         {
             var town = level == 0 ? area : EpisodeTwoStartAreaRecovery.Read(image, 0);
@@ -335,7 +337,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
             cells[i] = new(map[offset], map[offset + 1], index);
             if (index == 0) continue;
             if (!world.MapObjects.TryGetValue(index, out var record)) return null;
-            if (level >= 2)
+            if (level >= 2 || level == 0 && Word(record, 2) != 0)
             {
                 short left = (short)(x * 32), top = (short)(y * 32);
                 if ((cells[i].Flags & 2) != 0)

@@ -69,7 +69,8 @@ internal static class EpisodeTwoFloorPickupActions
         string? pickupName = null;
         bool pursePickup = level is >= 21 and <= 27 && data[0x4fce] == 0 && items.PlayerSlot(14) != 0 &&
             contents.Length == 1 && items.Record(contents[0]) is { Length: >= 22 } currency && currency[0] == 18;
-        if (throneRoom && bag != 0 && ItemStore.Word(mapObject, 0) == 0 && (mapObject[5] & 0xfc) == 0 &&
+        bool townPile = level == 0 && (mapObject[5] == 0 || EpisodeTwoPlayerMovementRules.IsKeepGate(data, new(data[0x4e23], data[0x4e22])));
+        if ((townPile || throneRoom && (mapObject[5] & 0xfc) == 0) && bag != 0 && ItemStore.Word(mapObject, 0) == 0 &&
             contents.All(handle => EpisodeTwoTableItemNameRecovery.IsGetNameSupported(items.Record(handle), data)))
         {
             // The original walks the pile backwards. A rejected item stays on the floor.

@@ -783,14 +783,21 @@ for action in (6,):
                               mapSha256=hashlib.sha256(bytes(cpu.mem_read(DATA_BASE + 0x0CF2, 0x3000))).hexdigest()))
 
 story_page_mode = True
-story_page_data.update({7: source[0xeb450:0xeb880], 22: source[0xecf50:0xed1b0], 25: source[0xed700:0xeda00]})
+gifts = {
+    10: (0x3f28, "0b05581b0000000083033200010c00000a0000000000020c000002000000000000000000000000000000"),
+    13: (0x4000, "090418790000000083033200380c00000f0000000000030c00000f000000000000000000000000000000"),
+}
+story_page_data.update({10: source[0xebbd0:0xebef0], 13: source[0xec220:0xec520], 7: source[0xeb450:0xeb880], 22: source[0xecf50:0xed1b0], 25: source[0xed700:0xeda00]})
 thrones = (6, 15, 17, 19, 21, 24)
-for action, seen, page in ((7, thrones, 25), (7, thrones + (25,), 22),
+for action, seen, page in ((7, (), 10), (7, (), 13), (7, thrones, 25), (7, thrones + (25,), 22),
                            (7, thrones + (25, 22), 7), (7, thrones + (25, 22, 7), 0),
                            (7, (), 2), (8, (2,), 0), (8, (), 2)):
     story_page_calls.clear()
     user_calls.clear()
     cpu.mem_write(DATA_BASE, movement_start_data)
+    if page in gifts:
+        cpu.mem_write(DATA_BASE + gifts[page][0], bytes([1]))
+        next_handle = 0x6000 + len(movement_start_heap) * 2
     for flag in seen:
         cpu.mem_write(DATA_BASE + 0x4e34 + flag, bytes([1]))
     if 6 in seen:
@@ -809,6 +816,13 @@ for action, seen, page in ((7, thrones, 25), (7, thrones + (25,), 22),
     assert cpu.reg_read(UC_X86_REG_IP) == WORLD_STOP and cpu.reg_read(UC_X86_REG_SP) == stack + 6
     story_event_state = {name: bytes(cpu.mem_read(DATA_BASE + offset, length)).hex()
                          for name, (offset, length) in MOVEMENT_RANGES.items()}
+    if page in gifts:
+        assert cpu.mem_read(DATA_BASE + 0x4fca, 4) == struct.pack("<I", 1)
+        assert cpu.mem_read(DATA_BASE + 0xcf4 + (23 * 64 + 28) * 3, 1) == bytes([34])
+        assert cpu.mem_read(DATA_BASE + heap[0x6052][0], heap[0x6052][1]).hex() == gifts[page][1]
+        assert cpu.mem_read(DATA_BASE + heap[0x6054][0], 8) == struct.pack("<4H", 0, 0x6056, 0, 0)
+        assert cpu.mem_read(DATA_BASE + heap[0x6056][0] + 43, 2) == struct.pack("<H", 0x6052)
+        continue
     if 6 in seen:
         assert cpu.mem_read(DATA_BASE + 0x4d68, 4) == struct.pack("<I", 70000 if page == 7 else 60000)
     if page:
@@ -822,7 +836,7 @@ for action, seen, page in ((7, thrones, 25), (7, thrones + (25,), 22),
         assert user_calls[-1]["message"] == "The gate is closed"
         if action == 8: revisit_state = story_event_state
 assert revisit_state == story_event_state
-for page in (7, 22, 25): del story_page_data[page]
+for page in (7, 10, 13, 22, 25): del story_page_data[page]
 story_event_map = bytes(cpu.mem_read(DATA_BASE + 0x0CF2, 0x3000))
 story_event_allocations = [dict(handle=handle, length=length,
                                 hex=bytes(cpu.mem_read(DATA_BASE + pointer, length)).hex())

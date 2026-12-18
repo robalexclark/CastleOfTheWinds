@@ -262,6 +262,8 @@ public static class EpisodeTwoPlayerMovementRules
                 originTile == 0x0b && data[originCell + 1] is 0x26 or 0x2c or 0x2d &&
                 data[originCell + 2] == 0);
         bool TownSign(byte tileId, byte index) => levelZero && TownSignTextId(tileId, index, mapObjects) != 0;
+        bool TownPile(byte index) => levelZero && index != 0 && mapObjects != null &&
+            mapObjects.TryGetValue(index, out var obj) && obj is [0, 0, _, _, 0, 0, 0, 0] && Word(obj, 2) != 0;
         bool leavingKeep = IsKeepGate(data, origin);
         if (!leavingKeep && MarketShop(data, originCell, mapObjects) < 0 && !TownSign(originTile, data[originCell + 2]) && !levelOneStart && !returnedDescentStart && !repeatedReturnApproach && !coldConnectorStep && !repeatedDescentEntry && !levelTwoStart && !levelTwoArchway && !levelTwoReturnEntry && !levelTwoReturnExitStep && !levelTwoCorridor && !levelTwoImportedSouth && !levelTwoImportedOgreRoomEntry && !levelTwoImportedOgreRoomSouth &&
             !levelTwoHallway && !levelTwoEastRoom && !levelTwoEastRoomWestStart && !levelTwoEastRoomWestDue &&
@@ -269,7 +271,7 @@ public static class EpisodeTwoPlayerMovementRules
             !levelTwoEastRoomNorthStart && !levelTwoEastRoomNorthWait && !levelTwoEastRoomNorthDue && !levelTwoEastRoomNorthWallStop &&
             !levelTwoEastRoomEastEdge && !levelTwoEastRoomEastWallStop && !levelTwoEastRoomSouthExit && !levelTwoEastRoomSouthWallStop &&
             !levelTwoWakeHallway && !levelTwoOgreApproach && !levelTwoWestRoomSouthEast && !levelTwoOgreRetreat && !levelTwoImportedNorthWallStop && !levelTwoWandApproach && !levelTwoWandPursuitContinuation &&
-            (!levelTwoLinkBlockedApproach && !levelTwoShadeStoryMove && !levelTwoShadeStoryReturnMove && !levelTwoShadeStoryStairMove && !levelTwoShadeApproach && (data[originCell + 1] != 6 || data[originCell + 2] != 0 || originTile is 13 or 16 ||
+            (!levelTwoLinkBlockedApproach && !levelTwoShadeStoryMove && !levelTwoShadeStoryReturnMove && !levelTwoShadeStoryStairMove && !levelTwoShadeApproach && (data[originCell + 1] != 6 || data[originCell + 2] != 0 && !TownPile(data[originCell + 2]) || originTile is 13 or 16 ||
             !TerrainRules.CanEnter(2, originTile, tileDefinitions[originTile], data[0x411F + originTile], 0))))
             throw new NotSupportedException("C2 movement from blocked or special terrain, or an object event, is not recovered.");
 
@@ -425,7 +427,7 @@ public static class EpisodeTwoPlayerMovementRules
             destination.Value.X == 24 && destination.Value.Y == 15 && tile == 0 && flags == 2 && objectIndex == 0;
         bool market = MarketShop(data, targetCell, mapObjects) >= 0;
         bool townSign = TownSign(tile, objectIndex);
-        if (objectIndex != 0 && !market && !townSign && !coldStartFloorObjectStep && !keepStory && !connector && !returnedConnector && !levelTwoConnector && !levelTwoArchwayEntry && !levelTwoReturnEntry && !levelTwoSouthCorridorTile && !levelOneReturnEntry && !levelTwoWandApproachTile && !levelTwoWandPursuitContinuationTile && !levelTwoShadeStoryTile && !levelTwoShadeApproachTile)
+        if (objectIndex != 0 && !TownPile(objectIndex) && !market && !townSign && !coldStartFloorObjectStep && !keepStory && !connector && !returnedConnector && !levelTwoConnector && !levelTwoArchwayEntry && !levelTwoReturnEntry && !levelTwoSouthCorridorTile && !levelOneReturnEntry && !levelTwoWandApproachTile && !levelTwoWandPursuitContinuationTile && !levelTwoShadeStoryTile && !levelTwoShadeApproachTile)
             throw new NotSupportedException("C2 tile-object interactions are not recovered.");
         // Other object events, type16 mutation, and type13 pages are not recovered.
         if (!market && !keepStory && !levelTwoShadeStoryTile && !levelTwoShadeStoryReturnTile && !levelTwoShadeStoryStairTile && !levelTwoShadeApproachTile && !connector && !returnedConnector && !levelTwoConnector && !levelTwoArchwayEntry && !levelTwoReturnEntry && !levelTwoSouthCorridorTile && !levelOneReturnEntry && !levelTwoCorridorTile && !levelTwoImportedSouthTile && !levelTwoImportedOgreRoomEntryTile && !levelTwoImportedOgreRoomSouthTile && !levelTwoHallwayTile && !levelTwoEastRoomTile && !levelTwoEastRoomWestTile && !levelTwoEastRoomWestPursuitTile && !levelTwoEastRoomWestWaitTile && !levelTwoEastRoomWestPursuitNextTile && !levelTwoEastRoomSouthTile && !levelTwoEastRoomEastTile && !levelTwoEastRoomNorthStartTile && !levelTwoEastRoomNorthWaitTile && !levelTwoEastRoomNorthDueTile && !levelTwoEastRoomNorthWallTile && !levelTwoEastRoomEastEdgeTile && !levelTwoEastRoomEastWallTile && !levelTwoEastRoomSouthExitTile && !levelTwoEastRoomSouthWallTile && !levelTwoHallwayReturnTile && !levelTwoHallwayRepeatSlowTile && !levelTwoImportedWestSlowTile &&

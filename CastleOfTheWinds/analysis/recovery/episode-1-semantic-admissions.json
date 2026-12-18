@@ -368,7 +368,7 @@
     },
     {
       "path": "Game/EpisodeTwoPlayerMovementRules.cs",
-      "sha256": "f86a70f8a7b41527eeb9750cf19b199b547236a8393f59f5fa28c3a8767037b1",
+      "sha256": "e99f50939cc30e6fd1b822ba0c0c55bf3cc4952c7c60ec92fa944e776083462e",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -964,7 +964,7 @@
     },
     {
       "path": "Recovery/EpisodeTwoApplicationSaveRecovery.cs",
-      "sha256": "a0874a23f8b430673492f8247a868a15a9a8b06599188db1f1623f90c8c96de3",
+      "sha256": "ef6ad66add26ee870a2862e95f0c913842751c5649265472121e2cb94b557420",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1024,13 +1024,13 @@
     },
     {
       "path": "Recovery/EpisodeTwoSceneGraphicsRecovery.cs",
-      "sha256": "211f9b1e344d24a1e496a1b24d268be36ee7d319671d3f5ed6c5b3e21bd69fd2",
+      "sha256": "77712fb57199619a43e6f7399b0b2d8948b7fe5c869b80b1c4c51f9c4e997057",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
     {
       "path": "Recovery/EpisodeTwoStartAreaRecovery.cs",
-      "sha256": "25a2055eee4f523e02fb89f176c4608c66a778792598b82788715847d20692b4",
+      "sha256": "e5bce41879737f23e82d403c69efcb065b221fc19c6d7c0f289688526f5f8f6c",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1356,7 +1356,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoFloorPickupActions.cs",
-      "sha256": "bd3f246a994f17254f51da88b75ac1eaa5f48efb9e72884561c8fb825354f535",
+      "sha256": "bb2241b27a9f631505a065681b67c849bbb4c9de2e8675f9d2b1d50307a66bfb",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1404,7 +1404,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "afb7fa346bd9a26c6977ec955929c3741ae2fdf4bd07516a99020f9fc0df6243",
+      "sha256": "b6260161dd791079caf48194e57778aadf9ff2223d163a2f094cbdfb288e2809",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
