@@ -8,6 +8,17 @@ internal static class EpisodeTwoCreatureAttackActions
 {
     static ushort Word(ReadOnlySpan<byte> bytes, int offset) => BinaryPrimitives.ReadUInt16LittleEndian(bytes[offset..]);
 
+    internal static void RecordDeath(NeImage image, byte[] data, byte species)
+    {
+        byte[] code = image.Data(image.Segments[15]);
+        // The next string contains the full name for the death record.
+        ushort entry = Word(code, 0x0c32 + species * 2);
+        ushort nameId = (ushort)((entry & 0x3fff) + ((entry & 0x4000) != 0 ? 1 : 0));
+        byte[] reason = System.Text.Encoding.Latin1.GetBytes(DeathTextRecovery.ReadReason(image, nameId) + "\0");
+        if (reason.Length > 80) throw new InvalidDataException("C2 creature death reason exceeds its native buffer.");
+        reason.CopyTo(data.AsSpan(0x4e94));
+    }
+
     internal static int ApplyResistance(ReadOnlySpan<byte> data, int index, int amount, ref ushort warning)
     {
         if (index < 0) return amount;
@@ -220,12 +231,7 @@ internal static class EpisodeTwoCreatureAttackActions
             if (unchecked((short)Word(data, 0x4e02)) < 1)
             {
                 if (!healthTouch) data[0x4fce] = 4;
-                // The next string contains the full name for the death record.
-                ushort entry = Word(code, 0x0c32 + actor[1] * 2);
-                ushort nameId = (ushort)((entry & 0x3fff) + ((entry & 0x4000) != 0 ? 1 : 0));
-                byte[] reason = System.Text.Encoding.Latin1.GetBytes(DeathTextRecovery.ReadReason(image, nameId) + "\0");
-                if (reason.Length > 80) throw new InvalidDataException("C2 creature death reason exceeds its native buffer.");
-                reason.CopyTo(data.AsSpan(0x4e94));
+                RecordDeath(image, data, actor[1]);
             }
             if (data[0x4fce] == 4) break;
         }

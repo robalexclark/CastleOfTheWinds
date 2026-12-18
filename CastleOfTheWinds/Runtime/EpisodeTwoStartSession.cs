@@ -7699,15 +7699,29 @@ public sealed class EpisodeTwoStartSession
                     else if (counter != 0 && Next(4) == 0)
                     {
                         ushort specialType = BinaryPrimitives.ReadUInt16LittleEndian(actor.AsSpan(30));
-                        if (specialType != 27) return false;
+                        if (specialType is not (24 or 27)) return false;
                         messages.Add(EpisodeTwoCreatureAttackTextRecovery.ReadBreath(image, actor[1], (byte)(specialType << 1)));
                         data[0x023e] = 0;
-                        TimedDamageQueue.InsertEpisodeTwo(data, items, 0x40e,
-                            new TimedEffect(BinaryPrimitives.ReadUInt16LittleEndian(actor.AsSpan(2)), TimedDamageQueue.Damage32, 1, 0, 0));
+                        if (specialType == 24)
+                        {
+                            ushort warning = 0;
+                            int damage = EpisodeTwoCreatureAttackActions.ApplyResistance(data,
+                                SignedWord(creatureCode, 0x73 + 2 * specialType), Word(actor, 2), ref warning);
+                            ItemStore.Put(data, 0x4e02, unchecked((ushort)(Word(data, 0x4e02) - damage)));
+                            if (warning != 0) messages.Add(OriginalTextRecovery.Read(image, warning));
+                            if (SignedWord(data, 0x4e02) <= 0)
+                            {
+                                data[0x4fce] = 4;
+                                EpisodeTwoCreatureAttackActions.RecordDeath(image, data, actor[1]);
+                            }
+                        }
+                        else
+                            TimedDamageQueue.InsertEpisodeTwo(data, items, 0x40e,
+                                new TimedEffect(BinaryPrimitives.ReadUInt16LittleEndian(actor.AsSpan(2)), TimedDamageQueue.Damage32, 1, 0, 0));
                         actor[21] = creatureCode[0x00aa7 + (data[0x4e22] - actor[22] + 3) * 7 + data[0x4e23] - actor[23] + 3];
                         Delay();
                         BinaryPrimitives.WriteUInt16LittleEndian(actor.AsSpan(32), (ushort)(counter - 1));
-                        data[0x4e2e] = unchecked((byte)(data[0x4e2e] - 10));
+                        if (specialType == 27) data[0x4e2e] = unchecked((byte)(data[0x4e2e] - 10));
                         return true;
                     }
                 }
@@ -9286,7 +9300,8 @@ public sealed class EpisodeTwoStartSession
                         if (handle == 0) continue;
                         byte[] victim = inventory.Record(handle);
                         bool direct = col == point.X && row == point.Y;
-                        int amount = direct ? 16 : 8;
+                        ushort amount = direct ? (ushort)16 : (ushort)8;
+                        bool resisted = false;
                         string name = "Gruesome Troll";
                         if (dungeonBolt)
                         {
@@ -9303,8 +9318,8 @@ public sealed class EpisodeTwoStartSession
                                 feedback[0] = $"The Cold Bolt misses the {name}!";
                                 continue;
                             }
-                            amount = CreatureDamageRules.IsImmune(2, traits, Word(code, 0xc9 + offset)) ? 0 :
-                                CreatureDamageRules.Modify(2, 8, traits, Word(code, 0xcb + offset)).Amount;
+                            (amount, resisted) = CreatureDamageRules.IsImmune(2, traits, Word(code, 0xc9 + offset))
+                                ? default(CreatureDamage) : CreatureDamageRules.Modify(2, 8, traits, Word(code, 0xcb + offset));
                         }
                         bool killed = SignedWord(victim, 2) <= amount;
                         if (scroll && (victim[1] != 20 || killed && killedHandle != 0))
@@ -9312,6 +9327,7 @@ public sealed class EpisodeTwoStartSession
                         if (direct) feedback.RemoveAt(0); // A direct hit replaces the terrain message.
                         feedback.Add($"The {projectile} hit the {name}!");
                         if (amount == 0) feedback.Add($"The {name} is immune to the attack!");
+                        if (resisted) feedback.Add($"The {name} resists the attack!");
                         bool alerted = (victim[10] & 0x80) != 0;
                         MagicArrowRules.ReactToHit(victim, origin);
                         if (!alerted) AlertGeneratedActors(data, inventory, victim);

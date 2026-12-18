@@ -584,6 +584,16 @@ def check_rank_four_dragon():
     assert wizard[-1]["messages"][-1] == "The Wizard is dead!"
     assert tuple(wizard[-1][k] for k in ("clock", "health", "mana", "experience")) == (89676, 29, 3, 267)
     replay_turns(trained, wizard)
+    east = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-trained267.sav.gz').read_bytes())
+    cold = check_native_floor(east, "--check-shade-trained267")["turns"]
+    assert cold[6]["messages"] == ["You find a secret door!"]
+    assert tuple(cold[93][k] for k in ("x", "y", "clock", "health", "mana")) == (3, 34, 94321, 34, 14)
+    assert [t["health"] for t in cold[-5::2]] == [31, 3, -21]
+    for turn in cold[-3::2]:
+        assert turn["messages"] == ["The Cold Bolt hit the Adult White Dragon!",
+                                    "The Adult White Dragon resists the attack!", "The Adult White Dragon breathes Cold!"]
+    cold[-1]["deathReason"] = "Killed by an Adult White Dragon"
+    replay_turns(east, cold, check_death_frame=True)
 
 
 def check_statue_seven():
