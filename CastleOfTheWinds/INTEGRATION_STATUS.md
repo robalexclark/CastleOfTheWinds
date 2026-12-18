@@ -111,6 +111,17 @@ process and CASTLE2 loaded the same coordinates and tick from the
 `e261e7c35ef17203550318e0cb7bbcc9d065e1dad7eafede290dc7eb8aeed928`).
 The browser checks the generated position against its own download.
 
+The returned-keep route also climbs back to cached Level 2. Run
+`analysis/check_episode_two_application_save.py --check-returned-round OUTPUT/stair/castle2.sav`
+to replay commands 9, 1 and 10. The original movement routine alone
+lands at (9,14), tick 5626. The full command consumes the pending south
+step at 0x023a and ends at (9,15), tick 5651. Firefox saves and restarts
+there before walking north and descending again. With download SHA-256
+`559bfbe8747e74139d1d15759592381c6c11a285dda891c2f222e905d8c85ec1`,
+both CASTLE2 and Firefox returned to (11,40), tick 5701. The native
+comparison checks position, clock, command queue and the Level 2 map.
+The managed test separately verifies the C2R1 random state across reload.
+
 ## Episode II early keep visits
 
 CASTLE2 action 8 from (28,23) with the page 2 flag set opens a message

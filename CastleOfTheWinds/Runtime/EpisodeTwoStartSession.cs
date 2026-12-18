@@ -4669,7 +4669,8 @@ public sealed class EpisodeTwoStartSession
             ?? throw new NotSupportedException("C2 generated-level climb actions require the matching recorded stair and connection.");
         byte[] data = world.Player.Data;
         if (action == 9 && Word(data, 0x0096) == 3 && data[0x4fce] == 0 &&
-            connection.DestinationLevel == 2 && connection.DestinationEntry == 2 && Word(data, 0x3de4) == 0)
+            connection.DestinationLevel == 2 && connection.DestinationEntry == 2 &&
+            (Word(data, 0x3de4) == 0 || generatedFloorCaches.ContainsKey(Word(data, 0x3de4))))
             return MoveGeneratedDungeonFloorToLevel(CloneWorld(world), 2, connection.DestinationEntry,
                 null, [], actionAlreadyAdvanced: false, stairTransition: true);
         bool capturedLevelNineteenToTwenty = connection.DestinationLevel == 20 && Word(data, 0x0096) == 19 &&
@@ -5321,8 +5322,20 @@ public sealed class EpisodeTwoStartSession
         {
             Player = stagedWorld.Player with { Items = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value) }
         };
+        ushort nextItemHandle = items.NextHandle;
+        // The original command loop consumes the keep's pending south step after climbing.
+        if (freshAscent && destinationCacheHandle != 0 && Word(data, 0x023a) == 5 && Word(data, 0x023c) == 0)
+        {
+            ItemStore.Put(data, 0x023a, 0);
+            var arrival = new EpisodeTwoStartSession(image, stagedWorld, false, false, true,
+                generatedFloorCaches: stagedCaches, generatedFloorNextHandle: items.NextHandle);
+            var step = arrival.MoveGeneratedDungeonFloor(5);
+            stagedWorld = arrival.World;
+            nextItemHandle = arrival.generatedFloorNextHandle ?? nextItemHandle;
+            if (step.Message != null) actorMessages.Add(step.Message);
+        }
         world = stagedWorld;
-        generatedFloorNextHandle = items.NextHandle;
+        generatedFloorNextHandle = nextItemHandle;
         generatedFloorCaches.Clear();
         foreach (var pair in stagedCaches) generatedFloorCaches.Add(pair.Key, pair.Value);
         nextGeneratedCacheHandle = checked((ushort)(sourceCacheHandle + 2));

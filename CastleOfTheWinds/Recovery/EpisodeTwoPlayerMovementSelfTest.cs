@@ -755,6 +755,21 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 Convert.ToHexStringLower(SHA256.HashData(state.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "969a5c3e997812e5392fe7d046939051442a27d5255150fdb4ef24a6bf41fef9",
                 "Repeated descent changed the Level 3 map or random state.");
+        var returned = new EpisodeTwoStartSession(image, reload, false, false);
+        Require(returned.Move(9).Moved && returned.Snapshot() is { Level: 2, X: 9, Y: 15, Clock: 5651 },
+            "Cached ascent did not return to the Level 2 landing.");
+        _ = returned.Scene();
+        var restored = EpisodeTwoApplicationSaveRecovery.CreateCold(image, returned.EncodeApplicationSave());
+        foreach (var state in new[] { returned.World, restored })
+            Require(ItemStore.Read32(state.Player.Data, 0x4fca) == 0xb9704b0e &&
+                Convert.ToHexStringLower(SHA256.HashData(state.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "cd954358cfe405eb57a3212a73c459c2a0b5c6b1554324d33152a765c05c0f55",
+                "Cached ascent changed the Level 2 map or random state.");
+        Require(ItemStore.Word(restored.Player.Data, 0x023a) == 0, "The return step was still queued after restart.");
+        var again = new EpisodeTwoStartSession(image, restored, false, false);
+        Require(again.Move(1).Moved && again.Move(10).Moved && again.Snapshot() is { Level: 3, X: 29, Y: 32, Clock: 5701 },
+            "Downstairs did not restore the original Level 3.");
+        _ = EpisodeTwoApplicationSaveRecovery.CreateCold(image, again.EncodeApplicationSave());
     }
 
     static void RunLevelOneMovementFixture(NeImage image, EpisodeTwoStartSession session)

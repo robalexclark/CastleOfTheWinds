@@ -117,7 +117,20 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     return browser.download(set()), state
                 if isinstance(expected, dict) and expected.get('clock') == 'Clock 5601' and expected.get('level') == 'Level 3':
                     assert visible_state(browser) == expected
-                    print('PASS Firefox repeated descent and Level 3 restart', expected['position'])
+                    browser.click('css selector', '[data-action="9"]')
+                    wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Return upstairs')
+                    state = visible_state(browser)
+                    assert (state['level'], state['position'], state['clock']) == ('Level 2', 'Column 9, row 15', 'Clock 5651'), state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('returned-up', expected['position'])
+                if isinstance(expected, tuple) and expected[0] == 'returned-up':
+                    for action, tick in [(1, 5676), (10, 5701)]:
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Revisit Level 3')
+                        state = visible_state(browser)
+                        assert state['clock'] == f'Clock {tick}', state
+                    assert state['level'] == 'Level 3' and state['position'] == expected[1], state
+                    print('PASS Firefox cached Level 2 and Level 3 round trip', state['position'], state['clock'])
                     return
                 if expected == 'import-fall17':
                     state = visible_state(browser)
@@ -1341,7 +1354,8 @@ if __name__ == '__main__':
         entrance = run(package, output / 'restart', saved, returned_keep=True)
         stair = run(package, output / 'arch', entrance)
         landing = run(package, output / 'stair', stair)
-        run(package, output / 'landing', landing)
+        upstairs = run(package, output / 'landing', landing)
+        run(package, output / 'upstairs', upstairs)
         sys.exit(0)
     if sys.argv[3:4] == ['--prepared-cold26']:
         landing = output / 'live26.sav'
