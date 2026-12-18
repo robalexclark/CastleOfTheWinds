@@ -611,6 +611,10 @@ def check_rank_four_dragon():
                                        "The Very Old Red Dragon is dead!"]
     assert tuple(red[-1][k] for k in ("experience", "maximumHealth", "health", "mana")) == (367, 39, 32, 18)
     replay_turns(lower, red)
+    fifth = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-trained367.sav.gz').read_bytes())
+    phase = check_native_floor(fifth, "--check-shade-trained367")["turns"]
+    assert [(t["x"], t["y"]) for t in phase[-2:]] == [(51, 44), (52, 52)]
+    replay_turns(fifth, phase)
 
 
 def check_statue_seven():

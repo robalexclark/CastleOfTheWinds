@@ -33,7 +33,8 @@ public static class EpisodeTwoPhaseDoorRules
             if (objectIndex == 0) return true;
             if (!mapObjects.TryGetValue(objectIndex, out byte[]? record) || record.Length < 4)
                 throw new InvalidDataException("C2 Phase Door found an unresolved floor object.");
-            return Word(record, 0) == 0 && Word(record, 2) == 0;
+            // CASTLE2 permits landing on a ground pile. Only an occupant blocks the tile.
+            return Word(record, 0) == 0;
         }
 
         int left = Math.Max(0, originX - 10), top = Math.Max(0, originY - 10);
