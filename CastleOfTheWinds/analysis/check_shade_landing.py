@@ -553,6 +553,13 @@ def check_rank_four_dragon():
         if level == 24:
             assert descent[-1]["messages"] == ["You fall through a trap door!"]
         replay_turns(saved, descent)
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-rank4-27.sav.gz').read_bytes())
+    dragon = check_native_floor(saved, "--check-shade-rank4-27")["turns"]
+    assert dragon[10]["messages"] == ["You fell into a pit!"]
+    assert dragon[-1]["health"] == 12 and dragon[-1]["messages"] == [
+        "The Adult White Dragon evades your attack!", "The Adult White Dragon lashes you!",
+        "The Adult White Dragon tramples you!"]
+    replay_turns(saved, dragon)
 
 
 def check_statue_seven():
