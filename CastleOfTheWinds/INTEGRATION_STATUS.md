@@ -619,6 +619,35 @@ self-contained Linux x64 build generated (13,7) using the live clock
 and reloaded the downloaded save at tick 34090 with 17 HP. Other clock
 values can produce different maps. This is prepared checkpoint coverage.
 
+## Shielded Level 20 withdrawal at f53e0218
+
+The detached gate passed 250 managed groups, 656 native checks with
+171 unchanged exclusions, seven arena tests and 254 recovery tests.
+`area20-kobold-f53e0218` logged all 6,762 POSTs, 4,753 gameplay commands
+and one load. Five town handoffs kept the same game ID. XP rose from
+429 to 596 and gold fell from 174 to 61. Hrungnir reached 61 HP and
+recovered to 84. Bounded re-entry stopped at (14,12) with 36 HP and
+12 mana. The terminal diagnostic save has 76,810 bytes, SHA-256
+`ebf3bb5092e633f601b4f6dc252a8008298d395c76dd38bbab61fdb036e82bf2`.
+The checkpoint, controller and DLL hashes were unchanged. No ending
+or acceptance.
+
+At POST 6471 the player had 36 HP and 12 mana at (12,29). Hrungnir
+had 67 HP at (10,31). Firing again cost 14 HP. In a separate branch,
+three northeast steps and an arrow followed by seven rounds of two
+northeast steps and an arrow left Hrungnir at 19 HP. Two more steps
+reached (31,10) with 36 HP and four mana. CASTLE1 and C# matched each
+of these moves and shots. A further direct spell probe outside the
+viewport at (27,14) produced zero native random draws versus ten
+managed draws. That discrepancy remains open. The controller requires
+an in-view target and the regression stops before this invalid shot.
+
+The regression uses recorded states and substitutes visibility for the
+two original follow-up targets. The previous controller fired at (10,31)
+instead of withdrawing. The new policy checks Shield, full health, guard
+clearance and spell reserves before opening distance. A full checkpoint
+replay of this change remains outstanding.
+
 ## Interrupted Level 17 rest at 29879c9f
 
 The detached gate passed 250 managed groups, 656 native checks with

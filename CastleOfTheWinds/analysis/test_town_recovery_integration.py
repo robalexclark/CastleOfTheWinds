@@ -2835,6 +2835,47 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         with self.assertRaisesRegex(StopIteration,'escape'):
             approach('/game',(35,38),64,64,20,target_handle=52322)
 
+    def test_shielded_volley_opens_distance_before_next_boulder(self):
+        # area20-kobold-f53e0218 POSTs 6462, 6467, 6471 and CASTLE1-matched moves and shots.
+        with gzip.open(Path(__file__).with_name('fixtures')/'area20-shielded-withdrawal.json.gz','rt') as source:
+            frames=json.load(source)
+        actions=[3,3,2,2,2,3]+[2,2,3]*7+[2,2]
+        index=0
+        def player():
+            data=bytes.fromhex(frames[index]['data'])
+            return dict(area=20,x=data[0x4d1d],y=data[0x4d1c],health=data[0x4cfc],maximumHealth=36,
+                        mana=data[0x4d00],maximumMana=21,deathReason=None,story=None,
+                        spells=[dict(index=i,canCast=True,manaCost=1) for i in (3,4,5)])
+        def advance(action):
+            nonlocal index
+            self.assertEqual(action,actions[index],index)
+            index+=1
+            return player()
+        def read(path,body=None,**kwargs):
+            if body:
+                self.assertTrue(kwargs['withdrawal'])
+                return advance(body['action'])
+            frame=frames[index]
+            if path.endswith('/scene'):
+                return dict(scene=recorded_scene(bytes.fromhex(frame['data']),
+                    {int(k):bytes.fromhex(v) for k,v in frame['records'].items()}),operations=[])
+            return dict(state=player())
+        def cast(prefix,target,tracked):
+            boss=bytes.fromhex(frames[index]['records']['48446'])
+            self.assertEqual(target,(boss[23],boss[22]))
+            self.assertTrue(rules.map_target_in_view(bytes.fromhex(frames[index]['data']),*target))
+            return advance(3)
+        tiles=graphics()
+        for tile in (0,16,25,38,39,40,41):tiles[0x10e+4*tile]=0x40
+        approach=actual('approach_target',request=read,actor_within=lambda *a:True,
+            boss_withdrawal_step=rules.boss_withdrawal_step,has_player_shield=rules.has_player_shield,
+            map_target_in_view=rules.map_target_in_view,visible_bolt_target=lambda *a,**k:((9,32),(10,31))[index-1] if index in (1,2) else None,
+            graphics=tiles,creature_definitions=b'',http_request=lambda *a:dict(state=frames[index]),
+            cast_training_bolt=cast)
+        self.assertIsNone(approach('/game',(8,33),64,64,20,target_handle=48446))
+        self.assertEqual((index,player()['health'],player()['mana']),(len(actions),36,4))
+        self.assertEqual(bytes.fromhex(frames[index]['records']['48446'])[2],19)
+
     def test_recorded_move_intercept_keeps_shielded_boss_volley(self):
         # POST 855. The route requested movement but the movement handler fired instead.
         for health,hit,expected in [(27,True,1),(24,True,0),(27,False,0)]:

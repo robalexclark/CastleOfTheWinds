@@ -2230,12 +2230,12 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
                     rested=rest_for_mana(prefix)
                     if rested['deathReason'] or rested['area']!=level:return None
                     if rested['mana']>state['mana'] or rested['health']!=state['health']:continue
-                # Phase Door can leave a clear shot at the wounded boss across a dark tile.
+                # Phase Door or a withdrawal can leave a clear shot across a dark tile.
+                continuing=following_boss_shot
                 resume_volley=(level==20 and guards and state['health']==state['maximumHealth'] and
                     4<=max(abs(target[0]-position[0]),abs(target[1]-position[1]))<=5 and
-                    actor_safe(position,guards,1) and final_floor_resources_ready(state) and
+                    actor_safe(position,guards,1) and (final_floor_resources_ready(state) or continuing and actor_safe(position,guards,4)) and
                     bolt_path_clear(position,target,scene,graphics,guards))
-                continuing=following_boss_shot
                 if continuing or resume_volley:
                     following_boss_shot=False
                     # Keep the entry gate, but do not rest away damage during a shielded volley.
@@ -2244,11 +2244,22 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
                             state['mana']>=costs[3]+costs[4]+costs[5]):
                         dev=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
                         boss=bytes.fromhex(dev['records'][str(target_handle)])
-                        if (int.from_bytes(boss[2:4],'little')<int.from_bytes(boss[4:6],'little') and
-                                has_player_shield(dev) and (
+                        wounded_shielded=(int.from_bytes(boss[2:4],'little')<int.from_bytes(boss[4:6],'little') and
+                                          has_player_shield(dev))
+                        if (wounded_shielded and continuing and guards and state['health']==state['maximumHealth'] and
+                                actor_safe(position,guards,4) and scene.get('cells') and
+                                (boss_withdrawal or max(abs(target[0]-position[0]),abs(target[1]-position[1]))<=2)):
+                            withdraw=boss_withdrawal_step(state,target,scene,graphics)
+                            if withdraw is not None:
+                                state=request(prefix+'/move',{'action':withdraw},withdrawal=True)
+                                if state['deathReason'] or state['area']!=level:return None
+                                boss_withdrawal=(position,(state['x'],state['y']),target)
+                                following_boss_shot=(state['x'],state['y'])!=position
+                                continue
+                        if wounded_shielded and (
                                     resume_volley and 'data' in dev and map_target_in_view(bytes.fromhex(dev['data']),*target) or
                                     continuing and visible_bolt_target(state,rendered,dev,creature_definitions,
-                                        {target},graphics=graphics,species_filter=74) is not None)):
+                                        {target},graphics=graphics,species_filter=74) is not None):
                             # A walking retreat still allows a boulder when a guard closes in.
                             if (not phase_door_attempted and position not in phase_door_positions and
                                     max(abs(target[0]-position[0]),abs(target[1]-position[1]))<=3 and
