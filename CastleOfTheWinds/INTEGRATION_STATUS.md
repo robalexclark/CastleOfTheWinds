@@ -16,6 +16,39 @@ This diagnostic does not establish a campaign win.
 
 ## Level 20 recovery experiments
 
+### Resource limit at the second firing position
+
+The gated 57619e7d Release server replayed the recorded commands from
+copies of the earned a5c2dfc7 save at the fixed clock. At POST 321 the
+player had 10 mana against 72 HP. At the observed six damage per Magic
+Arrow, even ten uninterrupted hits leave 12 HP. Cold Bolt dealt eight
+damage for two mana. Staying in place cannot finish this fight with
+those spells alone at these damage rates.
+
+| Diagnostic suffix | Last POST | Player HP | Mana | Hrungnir HP | Outcome |
+| --- | ---: | ---: | ---: | ---: | --- |
+| east-volley | 339 | -12 | 4 | 36 | Fatal boulder |
+| east-cold | 334 | 4 | 0 | 36 | Cold Bolt from POST 310 exhausted mana |
+| east-potions | 823 | -1 | 6 | 48 | Two boulders during healing, fatal hit after next shot |
+| east-rest | 334 | 22 | 10 | 72 | Interrupted at the corridor end (54,39) |
+| west-crossfire | 379 | 0 | 4 | 42 | Carrion Creeper after Phase Door |
+| south-wolf | 382 | 34 | 7 | 84 | Wolf-Man killed, Giant Bat interrupted rest |
+
+Each directory under `~/.local/state/cotw/diagnostics/area20-<suffix>-57619e7d/`
+contains the script, checkpoint copy, log and compressed action snapshots.
+POST counts include animation frames. All six copies matched the original
+SHA-256 `43dcfec3fa5bcdfc6897b6f6816b632e9687983c8206484daedfa5d3ac49fd99`.
+These managed probes did not compare the new branches with CASTLE1.
+The earlier east-healing and south-rest probes stopped on an unfinished
+animation and a rest-interrupt response respectively. Neither established
+a gameplay outcome. No acceptance run started.
+
+The next route experiment should conserve mana before first contact.
+The recorded approach spent six mana on Phase Door and one on Shield
+before the first shot, leaving only 14 mana against 90 HP.
+
+### Earlier recovery trials
+
 The gated 85c48d3f diagnostic landed three Magic Arrows before recovery.
 At action 321 Hrungnir had 72 HP and the player had 36 HP and 10 mana.
 Four consecutive arrows in an isolated native comparison left the player
