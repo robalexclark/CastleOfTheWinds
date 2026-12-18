@@ -3745,7 +3745,6 @@ public sealed class EpisodeTwoStartSession
                     Word(data, 0x96) is 8 or 11 && data[0x4fce] == 0 && EpisodeTwoCreatureAttackActions.SupportsLevelSixTroll(targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelSixTroll(
                         Word(data, 0x0096), targetRecord) ||
-                    data[0x4fce] == 0 && Word(data, 0x96) is 9 or 13 && EpisodeTwoGeneratedPlayerMeleeActions.IsBrownBear(targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsSurtur(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFireElemental(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsReturningHornedDevil(Word(data, 0x96), targetRecord) ||

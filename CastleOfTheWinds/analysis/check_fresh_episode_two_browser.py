@@ -871,8 +871,10 @@ def run(package, folder, saved=None, *, returned_keep=False):
                         return new Set(new Uint32Array(ctx.getImageData(416,1248,32,32).data.buffer)).size > 1''')
                     print('PASS Firefox Level 6 terrain 30')
                     return
-                if expected in ('interrupt24', 'dragon24', 'water27'):
-                    if expected == 'interrupt24':
+                if expected in ('interrupt24', 'dragon24', 'water27', 'bear6'):
+                    if expected == 'bear6':
+                        actions, killer = [42, 3, 3, 3], 'Brown Bear'
+                    elif expected == 'interrupt24':
                         actions, killer = [5, 5, 5, 5, 4, 3, 42, 42], 'Horned Devil'
                     elif expected == 'water27':
                         actions, killer = '444', 'Water Elemental'
@@ -1548,12 +1550,13 @@ if __name__ == '__main__':
         '--prepared-landings': ('render14', 'create15', 'wake17'),
         '--prepared-pursuit24': ('interrupt24', 'dragon24'),
         '--prepared-water27': ('water27',),
+        '--bear6': ('bear6',),
     }
     if len(sys.argv) > 3 and sys.argv[3] in prepared_routes:
         routes = prepared_routes[sys.argv[3]]
         for route in routes:
             landing = output / f'{route}.sav'
-            fixture = 'live15' if route == 'create15' else route
+            fixture = {'create15': 'live15', 'bear6': 'trained6'}.get(route, route)
             landing.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{fixture}.sav.gz').read_bytes()))
             run(package, output / route, (landing, route))
         sys.exit(0)

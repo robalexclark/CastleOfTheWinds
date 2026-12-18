@@ -4418,3 +4418,11 @@ Necromancer at (34,36) could not advance its clock. The corrected package
 reopened the same download and moved east to (33,56), tick 18976.
 The west route matches CASTLE2 through the two fatal Dust Elemental hits.
 These are saved segments. No continuous browser campaign is claimed.
+
+### Episode II Level 6 Brown Bear
+
+From the trained Level 6 download at tick 7851, Search and three east
+attacks now match CASTLE2 through death. The first attack previously
+returned HTTP 409. The native replay checks messages, map, clock and
+health (18, 11, 6, -2). The packaged Firefox check `--bear6` confirms
+the Brown Bear death screen. Avoid this exchange on the training route.

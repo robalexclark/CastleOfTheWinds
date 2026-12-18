@@ -1211,6 +1211,10 @@ def check_trained_armor():
     watch = check_native_floor(trained, "--check-shade-watch6")["turns"]
     assert [step["clock"] for step in watch] == [8351, 8401]
     replay_turns(trained, watch)
+    bear = check_native_floor(trained, "--check-shade-bear6")["turns"]
+    assert [step["health"] for step in bear] == [18, 11, 6, -2]
+    assert bear[-1]["messages"][0] == "You hit the Brown Bear!"
+    replay_turns(trained, bear)
     bat = check_native_floor(trained, "--check-shade-bat6")["turns"]
     assert bat[-2]["messages"][-1] == "The Giant Bat is dead!"
     defeated = replay_turns(trained, bat)
