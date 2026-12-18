@@ -486,6 +486,14 @@ def check_wolf_nine():
     replay_turns(saved, south)
 
 
+def check_rank_four_ogre():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-rank4-13.sav.gz').read_bytes())
+    turns = check_native_floor(saved, "--check-shade-rank4-13")["turns"]
+    assert any(turn["messages"] == ["The Huge Ogre hits you!"] for turn in turns)
+    assert tuple(turns[-1][k] for k in ("x", "y", "clock", "health")) == (49, 16, 70151, 26)
+    replay_turns(saved, turns)
+
+
 def check_statue_seven():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-statue7.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == '1e392066095fa50bafd17fe44047f479d42a59d59ec35368d0c142adae394474'
@@ -2413,6 +2421,7 @@ if __name__ == '__main__':
     check_teleport_thirteen()
     check_giant_twelve()
     check_wolf_nine()
+    check_rank_four_ogre()
     check_fall_four()
     check_day_six()
     check_bear_seven()
