@@ -267,7 +267,7 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     assert 'You missed the Abyss Fiend!' in message and 'Surtur summons a whirlwind around you!' in message, message
                     print('PASS Firefox Abyss Fiend and Surtur whirlwind', message)
                     return
-                if expected in ('alt15', 'fall18', 'stairs18', 'stairs19', 'fall22', 'stairs23', 'safe23', 'east24', 'stairs25', 'east26', 'stairs26', 'door27', 'east27', 'dog5', 'trained6', 'cursed6', 'batfight6', 'brace6', 'trained7', 'trained8', 'trained9', 'trained10', 'wizard10', 'trained11', 'trained12', 'trained13', 'trainedFall13', 'wight16', 'trained17', 'trained18', 'trained19', 'trained20', 'trained21', 'trained22', 'trained23', 'trained24', 'trained25', 'trained26', 'heal24', 'healed25', 'healed26', 'healed27', 'west27', 'surtur27', 'throne27'):
+                if expected in ('alt15', 'fall18', 'stairs18', 'stairs19', 'fall22', 'stairs23', 'safe23', 'east24', 'stairs25', 'east26', 'stairs26', 'door27', 'east27', 'dog5', 'trained6', 'cursed6', 'pool6', 'batfight6', 'brace6', 'trained7', 'trained8', 'trained9', 'trained10', 'wizard10', 'trained11', 'trained12', 'trained13', 'trainedFall13', 'wight16', 'trained17', 'trained18', 'trained19', 'trained20', 'trained21', 'trained22', 'trained23', 'trained24', 'trained25', 'trained26', 'heal24', 'healed25', 'healed26', 'healed27', 'west27', 'surtur27', 'throne27'):
                     if expected == 'brace6':
                         actions = (7, 8, 8)
                         level, tick = 'Level 6', 'Clock 8626'
@@ -350,6 +350,9 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     elif expected == 'trained7':
                         actions = (4, 4, 4, 4, 5, 5, 6, 6, 7, 10)
                         level, tick = 'Level 7', 'Clock 8876'
+                    elif expected == 'pool6':
+                        actions = (1,) * 5 + (3,) * 7
+                        level, tick = 'Level 6', 'Clock 8151'
                     elif expected == 'batfight6':
                         actions = (1,) * 20 + (8, 8)
                         level, tick = 'Level 6', 'Clock 8451'
@@ -412,7 +415,10 @@ def run(package, folder, saved=None, *, returned_keep=False):
                             raise AssertionError((before, browser.script("return document.querySelector('#message').textContent"))) from error
                     state = visible_state(browser)
                     hp = {"dog5": 2, "door27": 6, "east24": 10, "safe23": 10, "stairs23": 2, "fall22": 9}.get(expected, 11)
-                    if expected == 'batfight6':
+                    if expected == 'pool6':
+                        assert (state['level'], state['clock'], state['health']) == (level, tick, 'Health 16/18'), state
+                        assert browser.script("return document.querySelector('#message').textContent") == 'You fell into a pool of water!'
+                    elif expected == 'batfight6':
                         assert (state['level'], state['clock'], state['health']) == (level, tick, 'Health 17/18'), state
                     elif expected in ('cursed6', 'brace6'):
                         browser.click('css selector', '#get-items')
@@ -1551,14 +1557,17 @@ if __name__ == '__main__':
         '--prepared-pursuit24': ('interrupt24', 'dragon24'),
         '--prepared-water27': ('water27',),
         '--bear6': ('bear6',),
+        '--pool6': ('pool6',),
     }
     if len(sys.argv) > 3 and sys.argv[3] in prepared_routes:
         routes = prepared_routes[sys.argv[3]]
         for route in routes:
             landing = output / f'{route}.sav'
-            fixture = {'create15': 'live15', 'bear6': 'trained6'}.get(route, route)
+            fixture = {'create15': 'live15', 'bear6': 'trained6', 'pool6': 'trained6'}.get(route, route)
             landing.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{fixture}.sav.gz').read_bytes()))
-            run(package, output / route, (landing, route))
+            saved = run(package, output / route, (landing, route))
+            if route == 'pool6':
+                run(package, output / 'restart', saved)
         sys.exit(0)
     if sys.argv[3:4] == ['--prepared-vampire23']:
         landing = output / 'vampire23.sav'

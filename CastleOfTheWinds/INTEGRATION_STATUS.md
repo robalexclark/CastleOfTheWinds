@@ -4426,3 +4426,11 @@ attacks now match CASTLE2 through death. The first attack previously
 returned HTTP 409. The native replay checks messages, map, clock and
 health (18, 11, 6, -2). The packaged Firefox check `--bear6` confirms
 the Brown Bear death screen. Avoid this exchange on the training route.
+
+### Episode II Level 6 water trap
+
+From the same trained download, five north and seven east steps trigger
+the pool at (37,40). CASTLE2 and C# agree on the two HP loss at tick
+8151 and the step back west at 8176. Packaged Firefox `--pool6` saved
+on the pool and reopened the download in a new process at 16/18 HP,
+8/9 mana and 13 XP.
