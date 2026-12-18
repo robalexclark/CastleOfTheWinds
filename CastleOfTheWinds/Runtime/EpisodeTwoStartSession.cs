@@ -4640,7 +4640,7 @@ public sealed class EpisodeTwoStartSession
             }
             bool actorActive = creatureMoved;
             // Distant actors can move throughout a loaded-floor Search without interrupting it.
-            if (coldStartConnector || Word(data, 0x96) == 7 || Word(data, 0x96) is 4 or 5 or 6 or 9 or 10 or 13 or 14 or 16 or 17 or 23 or 27 && data[0x4fce] == 0) actorActive = false;
+            if (coldStartConnector || Word(data, 0x96) == 7 || Word(data, 0x96) is 4 or 5 or 6 or 9 or 10 or 13 or 14 or 16 or 17 or 19 or 23 or 27 && data[0x4fce] == 0) actorActive = false;
             // A ranged hit interrupts Search even when the attacker is outside sight.
             actorActive |= messages.Count > messagesBefore && Word(data, 0x4e02) < healthBefore;
             if (!allowCapturedLevelFourteenFrontier && (actorActive || HasNearbyScheduledCreature(data, stagedWorld)))
@@ -7308,7 +7308,7 @@ public sealed class EpisodeTwoStartSession
               Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] is 0 or 44 or 76 or 110 or 119 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] is 21 or 36 or 109 or 112 or 120 && actor[24] == 0xff && actor[25] < 64 ||
               (Word(data, 0x96) == 20 && actor[1] is 37 or 51 or 82 || Word(data, 0x96) == 21 && actor[1] == 82) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
-              (Word(data, 0x96), actor[1]) is (5, 1) or (14, 0 or 66) or (13, 19 or 83 or 99) or (23, 3 or 111 or 119) or (21 or 24, 119) or (19, 15) or (17, 23 or 112 or 119) or (15, 3) or (9, 12) or (8, 129) or (7, 104) or (5, 8 or 10) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
+              (Word(data, 0x96), actor[1]) is (5, 1) or (14, 0 or 66) or (13, 19 or 83 or 99) or (23, 3 or 111 or 119) or (21 or 24, 119) or (19, 15 or 119) or (17, 23 or 112 or 119) or (15, 3) or (9, 12) or (8, 129) or (7, 104) or (5, 8 or 10) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
               // The default pursuit step clears only the row on arrival. The next
               // turn may still hold the previous column, including after a reload.
               (Word(data, 0x96) is >= 6 and <= 10 && data[0x4fce] == 0 ||
@@ -9854,7 +9854,7 @@ public sealed class EpisodeTwoStartSession
                         resistanceMessage ?? throw new InvalidDataException("Missing C2 resistance spell message."));
                 ushort elapsed = ActionCostRules.ScaleRatio(checked((ushort)castingTime), Word(data, 0x4E1C), Word(data, 0x4E1A));
                 AdvanceDungeonAction(stagedWorld, items, elapsed, overdrawMessages);
-                world = dungeonSpell ? WithRetainedMapRecords(stagedWorld, items) : CommitItemStore(stagedWorld, items);
+                world = WithRetainedMapRecords(stagedWorld, items);
                 if (generatedFloorNextHandle is not null) generatedFloorNextHandle = items.NextHandle;
                 return new(ReadState(), overdrawMessages.ToArray());
             }

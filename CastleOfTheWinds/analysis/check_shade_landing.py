@@ -508,11 +508,18 @@ def check_rank_four_landings():
     assert [t["messages"] for t in crossing[7:] if t["messages"]] == [["You find a secret door!"]] * 2
     assert tuple(crossing[-1][k] for k in ("x", "y", "clock", "health")) == (11, 24, 76626, 34)
     replay_turns(landing, crossing)
-    for level, end in ((17, (24, 28, 76826)), (18, (40, 44, 78076))):
+    for level, end in ((17, (24, 28, 76826)), (18, (40, 44, 78076)), (19, (46, 32, 82176))):
         saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-rank4-{level}.sav.gz').read_bytes())
         turns = check_native_floor(saved, f"--check-shade-rank4-{level}")["turns"]
         assert tuple(turns[-1][k] for k in ("x", "y", "clock")) == end and turns[-1]["health"] == 34
         replay_turns(saved, turns)
+        if level == 19:
+            shield = check_native_floor(saved, "--check-shade-shield-rank4-19")["turns"]
+            assert shield[-1]["health"] == -5
+            shield[-1]["deathReason"] = "Killed by a Horned Devil"
+            replay_turns(saved, shield, check_death_frame=True)
+            assert "The Horned Devil burns you!" in turns[16]["messages"]
+            assert [(t["health"], t["mana"]) for t in turns[-3:]] == [(21, 13), (29, 12), (34, 11)]
         if level == 18:
             west = check_native_floor(saved, "--check-shade-west-rank4-18")["turns"]
             assert west[-1]["health"] == 7 and west[-1]["messages"] == [
@@ -2048,7 +2055,7 @@ def check_trained_descent(stair_save, second, landing, resources):
         stop_server(process)
 
 
-def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, scene_checks=None, check_marker=False, clock=TEST_NOW):
+def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, check_death_frame=False, scene_checks=None, check_marker=False, clock=TEST_NOW):
     process, base = start_server(clock)
     try:
         loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
@@ -2097,8 +2104,10 @@ def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, scene_check
                 assert state['deathReason'] and turn is turns[-1]
                 if 'deathReason' in turn:
                     assert state['deathReason'] == turn['deathReason']
-                if death_scene:
+                if death_scene or check_death_frame:
                     frame = request(base, game + '/scene')['operations']
+                    assert frame
+                if death_scene:
                     fields = ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'mirrored', 'patternOriginX', 'patternOriginY')
                     draws = [[op[key] for key in fields] for op in frame]
                     assert hashlib.sha256(json.dumps(draws, separators=(',', ':')).encode()).hexdigest() == death_scene
