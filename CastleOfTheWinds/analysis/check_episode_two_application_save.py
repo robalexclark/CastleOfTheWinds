@@ -140,6 +140,7 @@ RANK_FOUR_DOOR = (1, 1) + (3,) * 8 + (4, 42, 3, 3, 2, 2, 1, 1)
 RANK_FOUR_ROUTES = {
     "--check-shade-rank4-27": (5,)*16,
     "--check-shade-statue-rank4-27": (1,) * 4 + (2,) * 7,
+    "--check-shade-retreat-rank4-27": (1,) * 4 + (2,) * 4 + (6,) * 3 + (5,) * 5,
     "--check-shade-rank4-24": (6, 6) + (3,) * 21 + (5, 5) + (6,) * 4,
     "--check-shade-rank4-23": (3,) * 3 + (1,) * 8 + (7, 7, 8, 10),
     "--check-shade-rank4-22": (4,) * 4 + (5,) * 10 + (3,) * 7 + (10,),
@@ -2184,6 +2185,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     "--check-shade-rank4-escape21": (21, 23, 12, 34, 83051, 25),
                     "--check-shade-rank4-27": (27,27,3,34,86301,19),
                     "--check-shade-statue-rank4-27": (27,27,3,34,86301,19),
+                    "--check-shade-retreat-rank4-27": (27,27,3,34,86301,19),
                     "--check-shade-rank4-24": (24, 7, 27, 34, 85576, 26),
                     "--check-shade-rank4-23": (23, 58, 39, 34, 85201, 11),
                     "--check-shade-rank4-22": (22, 1, 7, 34, 84626, 12),
@@ -2401,7 +2403,7 @@ run_code = '''        if C2_WRITER_PROBE:
                         cpu.hook_add(unicorn.UC_HOOK_INTR, generation_clock)
                     if FRESH_CASE in SHADE_MELEE or FRESH_CASE in SHADE_TURNS or FRESH_CASE in SHADE_POTIONS:
                         offset = struct.unpack_from("<H", stream, 12)[0]
-                        if FRESH_CASE in RESISTANCE_THIRTEEN or FRESH_CASE in ("--check-shade-statue-rank4-27", "--check-shade-rank4-27", "--check-shade-rank4-22", "--check-shade-rank4-17", "--check-shade-rank4-10", "--check-shade-passage26", "--check-shade-interrupt24", "--check-shade-bear23", "--check-shade-passage22", "--check-shade-idle17", "--check-shade-exit17", "--check-shade-fall14", "--check-shade-return5", "--check-shade-afterfall6", "--check-shade-bear7", "--check-shade-slow7", "--check-shade-bat8", "--check-shade-ice8", "--check-shade-trained8", "--check-shade-avoid8", "--check-shade-trained10", "--check-shade-trained11", "--check-shade-trained12", "--check-shade-trained13", *TRAINED_NO_ORDER, "--check-shade-north13", "--check-shade-search13", "--check-shade-wolf13", "--check-shade-create13", "--check-shade-safe13", "--check-shade-east14", "--check-shade-search14"):
+                        if FRESH_CASE in RESISTANCE_THIRTEEN or FRESH_CASE in ("--check-shade-retreat-rank4-27", "--check-shade-statue-rank4-27", "--check-shade-rank4-27", "--check-shade-rank4-22", "--check-shade-rank4-17", "--check-shade-rank4-10", "--check-shade-passage26", "--check-shade-interrupt24", "--check-shade-bear23", "--check-shade-passage22", "--check-shade-idle17", "--check-shade-exit17", "--check-shade-fall14", "--check-shade-return5", "--check-shade-afterfall6", "--check-shade-bear7", "--check-shade-slow7", "--check-shade-bat8", "--check-shade-ice8", "--check-shade-trained8", "--check-shade-avoid8", "--check-shade-trained10", "--check-shade-trained11", "--check-shade-trained12", "--check-shade-trained13", *TRAINED_NO_ORDER, "--check-shade-north13", "--check-shade-search13", "--check-shade-wolf13", "--check-shade-create13", "--check-shade-safe13", "--check-shade-east14", "--check-shade-search14"):
                             assert stream[offset+52:offset+60] == bytes(4) + b"C2R1"
                             indices = sorted(cold_data[0xcf4 + (64*cold_data[a+22]+cold_data[a+23])*3] for a in actors)
                         else:

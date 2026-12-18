@@ -566,6 +566,9 @@ def check_rank_four_dragon():
         "You missed the Animated Marble Statue!", "The Animated Marble Statue hits you!"]
     statue[-1]["deathReason"] = "Killed by an Animated Marble Statue"
     replay_turns(saved, statue, check_death_frame=True)
+    retreat = check_native_floor(saved, "--check-shade-retreat-rank4-27")["turns"]
+    assert tuple(retreat[-1][k] for k in ("x", "y", "clock", "health")) == (3, 28, 86726, 18)
+    replay_turns(saved, retreat)
 
 
 def check_statue_seven():
