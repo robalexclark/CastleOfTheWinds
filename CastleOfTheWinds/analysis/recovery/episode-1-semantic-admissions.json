@@ -368,7 +368,7 @@
     },
     {
       "path": "Game/EpisodeTwoPlayerMovementRules.cs",
-      "sha256": "1cc9b0ded9328bf5fe2570916bfdd4353b64acc034b41cd3128af90114b32cab",
+      "sha256": "f53b6c95e0bfafec69d42c7142f14db020f0c572e4b1afeb23acaef0e4dc0eac",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1344,7 +1344,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoDungeonTrapActions.cs",
-      "sha256": "1a15e35008ae66076db5f5e577423ca4208bd172b441eb5eb66a4ac43f5a99aa",
+      "sha256": "68543d35f682460e6203fa481731117a0f6dba743409ad59d034537ca997f0a3",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

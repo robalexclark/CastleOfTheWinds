@@ -763,6 +763,24 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 EpisodeTwoApplicationSaveRecovery.CreateCold(image, stairs.EncodeApplicationSave()), false, false);
         }
         RoundTrip(9, 3, 21, 17, 5676, 0xeeb0b35e, "f409cc4052d798cd39d2e8742fd899b6c24830667e8a112eaffe90d3b834364e");
+        var revisit = new EpisodeTwoStartSession(image,
+            EpisodeTwoApplicationSaveRecovery.CreateCold(image, stairs.EncodeApplicationSave()), false, false);
+        foreach (var (action, steps) in new[] { (6, 1), (4, 1), (3, 7), (4, 5), (6, 5), (7, 5), (6, 11), (7, 1), (9, 1), (10, 1) })
+        {
+            for (int step = 0; step < steps; step++)
+                Require(revisit.Move((ushort)action).Moved, $"West trapdoor revisit stopped at action {action}, step {step}.");
+            if (action is 9 or 10)
+                revisit = new EpisodeTwoStartSession(image,
+                    EpisodeTwoApplicationSaveRecovery.CreateCold(image, revisit.EncodeApplicationSave()), false, false);
+        }
+        var secondFall = revisit.Move(7);
+        var data = revisit.World.Player.Data;
+        Require(secondFall.Moved && secondFall.Message == "You fall through a trap door!" &&
+            secondFall.State is { Level: 4, X: 30, Y: 11, Health: 8, Clock: 6651 } && ItemStore.Read32(data, 0x4fca) == 0x7027e1d0 &&
+            Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0xcf2, 0x3000))) ==
+                "ff364a519e0351f8f24f060ba157d655b06c6860ff15a72894196015ec7a10bd",
+            $"West trapdoor revisit differs at {secondFall.State.Clock}, {secondFall.State.X},{secondFall.State.Y} HP {secondFall.State.Health}, RNG {ItemStore.Read32(data, 0x4fca):x}.");
+        _ = revisit.Scene();
         RoundTrip(10, 4, 30, 12, 5701, 0x41c9e649, "208a74d8f569c58a26ad8d04ae3ac84111d650d4933f71217ec25b67c6aa2bc4");
         void VerifySnakeFight(string name, (short Y, short Health, uint Clock, uint Random)[] turns)
         {

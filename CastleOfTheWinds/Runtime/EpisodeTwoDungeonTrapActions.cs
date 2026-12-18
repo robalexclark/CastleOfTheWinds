@@ -22,8 +22,10 @@ internal static class EpisodeTwoDungeonTrapActions
         IReadOnlyDictionary<byte, byte[]> objects, MapPosition target)
     {
         int cell = Cell(target);
-        return data[cell] == 0x22 && categories[data[cell]] == 11 &&
-            objects.TryGetValue(data[cell + 2], out byte[]? trap) && trap.Length >= 5 && (trap[4] & 0x7f) == 22;
+        if (!objects.TryGetValue(data[cell + 2], out byte[]? trap) || trap.Length < 5) return false;
+        // The cached floor retains a revealed trapdoor after the first fall.
+        return data[cell] == 0x22 && categories[data[cell]] == 11 && (trap[4] & 0x7f) == 22 ||
+            data[cell] == 0x3d && trap[4] == 0x96;
     }
 
     internal static void PrepareFallingTrapdoor(Span<byte> data, MapPosition target,

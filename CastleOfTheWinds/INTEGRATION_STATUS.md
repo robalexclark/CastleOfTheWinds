@@ -179,6 +179,16 @@ The Level 3 scene uses the existing terrain 61 painter for the remembered
 tiles near (9,39). The packaged Firefox `--returned-traps` check also
 loads the fixed west download and restarts after each stair command.
 
+After climbing from the west landing, 36 steps lead back to the Level 2
+stairs. Climb, descend and step west again. The cached Level 3 tile is
+now 0x3d with trap byte 0x96. CASTLE2 still drops the player into the
+cached Level 4. From the Firefox save at tick 6626 (SHA-256
+`273b6c8e2dcc648872bee0341e6e3f953ab968c0261c3fe27aea2848ba785b70`),
+the original dispatcher with C2R1 restored reached (30,11) at tick 6651
+with 8 HP. EpisodeTwoFreshStoryRoute reproduces the walk from the west
+fixture and compares the message, map and random state. Packaged Firefox
+also repeated the fall and reopened the resulting save with 8/11 HP.
+
 ## Episode II early keep visits
 
 CASTLE2 action 8 from (28,23) with the page 2 flag set opens a message
