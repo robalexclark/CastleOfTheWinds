@@ -663,6 +663,10 @@ def check_rank_four_dragon():
     assert tuple(dust[-1][k] for k in ("experience", "clock", "health", "mana")) == (482, 105108, 34, 3)
     cleared = replay_turns(crossing, dust)
     assert cleared == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-dust482.sav.gz").read_bytes())
+    center = check_native_floor(cleared, "--check-shade-center482")["turns"]
+    assert tuple(center[-1][k] for k in ("x", "y", "clock", "health", "mana")) == (32, 30, 106258, 38, 23)
+    landing = replay_turns(cleared, center, check_fire_elemental=True)
+    assert landing == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-center482.sav.gz").read_bytes())
 
 
 def check_statue_seven():
@@ -2193,7 +2197,7 @@ def check_trained_descent(stair_save, second, landing, resources):
         stop_server(process)
 
 
-def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, check_death_frame=False, scene_checks=None, check_marker=False, clock=TEST_NOW):
+def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, check_death_frame=False, scene_checks=None, check_marker=False, check_fire_elemental=False, clock=TEST_NOW):
     process, base = start_server(clock)
     try:
         loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
@@ -2258,6 +2262,10 @@ def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, check_death
                     fields = ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'mirrored', 'patternOriginX', 'patternOriginY')
                     draws = [[op[key] for key in fields] for op in frame]
                     assert hashlib.sha256(json.dumps(draws, separators=(',', ':')).encode()).hexdigest() == scene_checks[turn['clock']]
+                if check_fire_elemental and turn is turns[-1]:
+                    icons = [op["resourceId"] for op in frame if op["kind"] == 2 and
+                             (op["x"], op["y"]) == (32 * 32, 33 * 32)]
+                    assert icons[-2:] == [28, 339], icons
                 if hidden_row is not None:
                     # Native 1088:03e0 mirrors icon 317 on a blank white backing.
                     assert [(d['kind'], d['resourceId'], d['mirrored']) for d in frame
