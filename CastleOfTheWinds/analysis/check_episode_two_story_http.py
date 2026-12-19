@@ -214,16 +214,22 @@ assert comparable_save[1855:1861] == bytes(6)
 comparable_save[188:190] = bytes(2)
 comparable_save[1431:1687] = bytes(256)
 comparable_save[1861:2053] = bytes(192)
+extension = int.from_bytes(native_save[12:14], "little") + 56
+comparable_save[extension:extension+8] = b"C2R1" + bytes.fromhex(imported_fixture["dataHex"])[0x4fca:0x4fce]
 assert managed_save == comparable_save
 state = json_request(f"/api/2/games/{import_id}/move", {"action": 1})["state"]
 assert (state["level"], state["x"], state["y"]) == (0, 28, 22)
 moved_save = download_save(import_id)
 moved_reloaded = binary_json_request("/api/2/games/load", moved_save)
 reloaded_state = moved_reloaded["state"]
-assert reloaded_state["level"] == 0 and (reloaded_state["x"], reloaded_state["y"]) == (20, 0)
+assert reloaded_state["level"] == 0 and (reloaded_state["x"], reloaded_state["y"]) == (28, 22)
 assert (reloaded_state["health"], reloaded_state["maximumHealth"], reloaded_state["mana"],
         reloaded_state["maximumMana"], reloaded_state["clock"], reloaded_state["attributes"]) == (
         state["health"], state["maximumHealth"], state["mana"], state["maximumMana"], state["clock"], state["attributes"])
+
+assert download_save(moved_reloaded["id"]) == moved_save
+resumed = json_request(f"/api/2/games/{moved_reloaded['id']}/move", {"action": 1})["state"]
+assert (resumed["x"], resumed["y"]) == (28, 21)
 
 mode_one = imported_fixture["mode1Connector"]
 for action in mode_one["approachActions"]:

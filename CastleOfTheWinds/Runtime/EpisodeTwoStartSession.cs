@@ -1727,7 +1727,7 @@ public sealed class EpisodeTwoStartSession
         this.coldStartConnector = coldStartConnector && !(Word(world.Player.Data, 0x0096) <= 27 &&
             Word(world.Player.Data, 0x4fce) == 0);
         if (this.coldStartConnector && Word(world.Player.Data, 0x0096) == 0 &&
-            world.MapObjects.Count == 33 && Enumerable.Range(0, 12).Any(i => ItemStore.Read32(world.Player.Data, 0x434 + i * 14) != 0))
+            world.MapObjects.Count == 33)
         {
             this.importedPartOne = true;
             this.coldStartConnector = false;

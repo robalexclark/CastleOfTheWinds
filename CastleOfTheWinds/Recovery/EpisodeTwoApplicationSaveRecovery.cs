@@ -40,8 +40,8 @@ internal static class EpisodeTwoApplicationSaveRecovery
         bool fresh = markedFresh || (savedActiveLevel <= 27 && Word(save, stateOffset) == 0);
         if (savedActiveLevel > 27)
             throw new NotSupportedException("Episode Two application-save loading is recovered only for levels zero through twenty-seven."); // recovery-guard: e2-application-save
-        bool marketSave = !fresh && save.AsSpan(stateOffset + 56, 4).SequenceEqual("C2R1"u8) &&
-            shopsEnd > shopsOffset + 12 * 14;
+        bool managedImport = !fresh && save.AsSpan(stateOffset + 56, 4).SequenceEqual("C2R1"u8) &&
+            (savedActiveLevel == 0 || shopsEnd > shopsOffset + 12 * 14);
         bool freshTown = fresh && savedActiveLevel == 0;
         byte[] data = new byte[65536];
         (coldStart && !fresh ? image.Relocated(image.Segments[27]) : image.Data(image.Segments[27])).CopyTo(data, 0);
@@ -60,7 +60,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
         Put(data, 0x4ef0, playerHandle);
         var player = new RecoveredEpisodeTwoNewPlayer(data, playerHandle, records);
         RecoveredEpisodeTwoStartWorld initialWorld;
-        if (fresh || savedActiveLevel is 1 or 2 or 3 or 4 || (coldStart || marketSave) && savedActiveLevel == 0)
+        if (fresh || savedActiveLevel is 1 or 2 or 3 or 4 || (coldStart || managedImport) && savedActiveLevel == 0)
         {
             RecoveredEpisodeTwoStartArea coldArea = EpisodeTwoStartAreaRecovery.Read(image, 0);
             initialWorld = new(player, coldArea.Width, coldArea.Height, coldArea.Start,
@@ -74,7 +74,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
         EpisodeTwoImportRules.ApplyFixedFields(data, save.AsSpan(inventoryEnd, 15));
         EpisodeTwoImportRules.ApplyStateBlock(data, save.AsSpan(stateOffset, 64), partOne: false);
         if (markedFresh) Put(data, 0x4fce, 0);
-        if ((savedActiveLevel >= 2 || markedFresh || marketSave) && save.AsSpan(stateOffset + 56, 4).SequenceEqual("C2R1"u8))
+        if ((savedActiveLevel >= 2 || markedFresh || managedImport) && save.AsSpan(stateOffset + 56, 4).SequenceEqual("C2R1"u8))
             save.AsSpan(stateOffset + 60, 4).CopyTo(data.AsSpan(0x4fca));
         int auxiliaryBytes = EpisodeTwoImportRules.ApplyAuxiliaryBlock(data, items, save.AsSpan(auxiliaryOffset, auxiliaryEnd - auxiliaryOffset));
         if (auxiliaryOffset + auxiliaryBytes != auxiliaryEnd)
@@ -211,7 +211,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
                 Put(data, 0x4a66 + item.Index * 2, objectHandles[item.Index]);
             }
             // Reserve the two corridor handles before loading merchant records.
-            items.RestoreNextHandle(marketSave ? handle : next);
+            items.RestoreNextHandle(managedImport ? handle : next);
         }
         else if (activeLevel <= 1)
         {
@@ -222,7 +222,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
             if (activeLevel == 0 && (!freshTown || restored.Objects.Count <= 33) && (!restored.Map.AsSpan().SequenceEqual(area.Map) || restored.Objects.Count != 33 ||
                 !restored.Objects.Keys.Order().SequenceEqual(Enumerable.Range(1, 33).Select(index => (byte)index))))
                 throw new NotSupportedException("Episode Two start-map rebinding is recovered only for the captured unmodified level-zero layout.");
-            if ((fresh || marketSave) && restored.SavedClock != ItemStore.Read32(data, 0x3d0a))
+            if ((fresh || managedImport) && restored.SavedClock != ItemStore.Read32(data, 0x3d0a))
                 throw new InvalidDataException("Fresh Episode Two cache clock differs from the save header.");
             byte[] mapTable = cache.AsSpan(16).ToArray();
             _ = LevelMapStorage.Decode(mapTable, out int mapBytes);
@@ -259,7 +259,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
             RecoveredEpisodeTwoStartWorld restored = EpisodeTwoLevelCacheRecovery.Decode(cache, emptyDestination, items, out int cacheBytes);
             if (cacheBytes != cache.Length) throw new InvalidDataException($"C2 active level{activeLevel} cache has trailing bytes.");
             // Slot zero is a spare allocation. The cache stores its old handle but no record to rebind.
-            if (marketSave || fresh && activeLevel is 2 or 4 || coldStart && activeLevel >= 5) Put(data, 0x4a66, 0);
+            if (managedImport || fresh && activeLevel is 2 or 4 || coldStart && activeLevel >= 5) Put(data, 0x4a66, 0);
             if (activeLevel >= 3 && save.AsSpan(stateOffset + 52, 8).SequenceEqual("C2O1C2R1"u8))
             {
                 ReadOnlySpan<byte> order = save.AsSpan(auxiliaryEnd, 256);
@@ -290,7 +290,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
 
         if (activeLevel != 0)
         {
-            if (!fresh && !marketSave && Enumerable.Range(0, shopCount).Any(i =>
+            if (!fresh && !managedImport && Enumerable.Range(0, shopCount).Any(i =>
                 ItemStore.Read32(data, shopTableOffset + i * shopRecordLength + 10) != 0))
                 throw new NotSupportedException("Imported Episode Two active-floor merchant records are not recovered."); // recovery-guard: e2-application-save
             ReadShops();
@@ -340,7 +340,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
             if (shopCursor != shopsEnd) throw new InvalidDataException("Unexpected bytes after Episode Two merchant records.");
         }
 
-        if (freshTown || marketSave && activeLevel == 0)
+        if (freshTown || managedImport && activeLevel == 0)
         {
             bool townPiles = EpisodeTwoStartAreaRecovery.MatchesTownWithPiles(area!, data.AsSpan(0xcf2), objects);
             if (Word(data, 0x038a) != area!.Width || Word(data, 0x0388) != area.Height ||

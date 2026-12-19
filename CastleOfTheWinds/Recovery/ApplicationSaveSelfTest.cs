@@ -583,7 +583,10 @@ public static class ApplicationSaveSelfTest
                 throw new InvalidDataException("Large winner import changed Episode II player state.");
             var session = new EpisodeTwoStartSession(games[1], imported, importedPartOne: true, showPartOneStory: true);
             session.AdvanceStory();
-            var reload = EpisodeTwoApplicationSaveRecovery.CreateCold(games[1], session.EncodeApplicationSave());
+            // This Level 1 effect trace starts at the native cold-load exit rather than the saved town tile.
+            byte[] legacyTown = session.EncodeApplicationSave();
+            legacyTown.AsSpan(Word(legacyTown, 12) + 56, 8).Clear();
+            var reload = EpisodeTwoApplicationSaveRecovery.CreateCold(games[1], legacyTown);
             var resumed = new EpisodeTwoStartSession(games[1], reload, importedPartOne: false, showPartOneStory: false,
                 movementAllowed: true, coldStartConnector: true);
             foreach (int pointer in new[] { 0x40c, 0x40e })
@@ -2163,6 +2166,9 @@ public static class ApplicationSaveSelfTest
         comparableNativeSave.AsSpan(188, 2).Clear();
         comparableNativeSave.AsSpan(1431, 256).Clear();
         comparableNativeSave.AsSpan(1861, 192).Clear();
+        int extension = Word(nativeSave, 12) + 56;
+        "C2R1"u8.CopyTo(comparableNativeSave.AsSpan(extension));
+        sourceBeforeSave.AsSpan(0x4fca, 4).CopyTo(comparableNativeSave.AsSpan(extension + 4));
         if (!managedSave.AsSpan().SequenceEqual(comparableNativeSave))
         {
             int difference = Enumerable.Range(0, Math.Min(managedSave.Length, comparableNativeSave.Length))
@@ -2292,6 +2298,9 @@ public static class ApplicationSaveSelfTest
         comparableNativeSave.AsSpan(188, 2).Clear();
         comparableNativeSave.AsSpan(1431, 256).Clear();
         comparableNativeSave.AsSpan(1861, 192).Clear();
+        int extension = Word(nativeSave, 12) + 56;
+        "C2R1"u8.CopyTo(comparableNativeSave.AsSpan(extension));
+        beforeSave.AsSpan(0x4fca, 4).CopyTo(comparableNativeSave.AsSpan(extension + 4));
         if (!managedSave.AsSpan().SequenceEqual(comparableNativeSave))
         {
             if (managedSave.Length != comparableNativeSave.Length)
@@ -2311,11 +2320,12 @@ public static class ApplicationSaveSelfTest
         EpisodeTwoSessionSnapshot savedState = movedSaveSession.Snapshot(), loadedState = coldSaveSession.Snapshot();
         byte[] EncodeInventory(RecoveredEpisodeTwoStartWorld source) => InventoryStorage.Encode(Word(source.Player.Data, 0x4ef0),
             handle => source.Player.Items.TryGetValue(handle, out byte[]? record) ? record : throw new InvalidDataException("Missing round-trip inventory record."));
-        if (savedState.Health != loadedState.Health || savedState.MaximumHealth != loadedState.MaximumHealth ||
+        if (savedState.X != loadedState.X || savedState.Y != loadedState.Y ||
+            savedState.Health != loadedState.Health || savedState.MaximumHealth != loadedState.MaximumHealth ||
             savedState.Mana != loadedState.Mana || savedState.MaximumMana != loadedState.MaximumMana ||
             savedState.Clock != loadedState.Clock || !savedState.Attributes.AsSpan().SequenceEqual(loadedState.Attributes) ||
             !EncodeInventory(movedSaveSession.World).AsSpan().SequenceEqual(EncodeInventory(coldSaveReload)))
-            throw new InvalidDataException("Episode Two save writing did not preserve the moved character's stats, clock, attributes or item records through cold reload.");
+            throw new InvalidDataException("Episode Two save writing did not preserve the moved character's position, stats, clock, attributes or item records through cold reload.");
 
         RecoveredEpisodeTwoStartWorld managedReload = EpisodeTwoApplicationSaveRecovery.Create(episodeTwo, nativeSave);
         if (managedReload.Player.Data.Length != loadedData.Length ||
@@ -2326,7 +2336,10 @@ public static class ApplicationSaveSelfTest
             Word(managedReload.Player.Data, 0x4ef0) != managedReload.Player.PlayerHandle ||
             managedReload.Player.Items.Keys.Any(handle => handle == 0))
             throw new InvalidDataException("Managed Episode Two application-save recovery differs from its native level-zero re-entry map, object table or player heap.");
-        RecoveredEpisodeTwoStartWorld encodedReload = EpisodeTwoApplicationSaveRecovery.Create(episodeTwo, managedSave);
+        // Replay native placement separately from the managed position-preserving extension.
+        byte[] nativeLayout = managedSave.ToArray();
+        nativeSave.AsSpan(extension, 8).CopyTo(nativeLayout.AsSpan(extension));
+        RecoveredEpisodeTwoStartWorld encodedReload = EpisodeTwoApplicationSaveRecovery.Create(episodeTwo, nativeLayout);
         byte[] expectedReloadData = managedReload.Player.Data.ToArray();
         expectedReloadData.AsSpan(0x4e2a, 2).Clear();
         if (!encodedReload.Player.Data.AsSpan().SequenceEqual(expectedReloadData) ||

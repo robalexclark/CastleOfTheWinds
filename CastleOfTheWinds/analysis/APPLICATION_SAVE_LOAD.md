@@ -232,3 +232,15 @@ A separate prepared check replaced the empty effect tail of the 75,030-byte
 re-save with the two lists from the native effect-list fixture. After two
 fresh C# loads and saves the original loader restored all three entries
 (two slow and one fast) at file offset 75,026 and all 21 inactive caches.
+
+### Imported Episode II town saves
+
+The original cold loader rebuilds the town and places the character at the exit
+(20, 0 in the captured game). Original and older unmarked files retain this
+behavior. To preserve progress across restarts, the C# writer now uses the
+existing C2R1 marker and four random-state bytes at state offsets 56–63 for
+an imported character in the standard 33-object town even before opening a
+shop. The original loader ignores these bytes. C# restores the validated town,
+saved position and random state without taking the native placement rolls.
+The HTTP regression saves after moving north, checks byte-identical re-save
+and walks north again. A separate unmarked native file checks exit placement.
