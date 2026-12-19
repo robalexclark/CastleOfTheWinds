@@ -621,6 +621,11 @@ def check_rank_four_dragon():
     assert [(t["x"], t["y"]) for t in escape[:4]] == [(55, 42), (46, 40), (52, 48), (53, 56)]
     assert tuple(escape[-1][k] for k in ("clock", "health", "mana")) == (99958, 39, 5)
     replay_turns(pile, escape)
+    corridor = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-escape367.sav.gz").read_bytes())
+    giant = check_native_floor(corridor, "--check-shade-escape367")["turns"]
+    assert [t["clock"] for t in giant if "The Fire Giant throws a boulder at you and hits!" in t["messages"]] == [100158, 100458]
+    assert tuple(giant[-1][k] for k in ("clock", "health", "mana")) == (100558, 15, 1)
+    replay_turns(corridor, giant)
 
 
 def check_statue_seven():

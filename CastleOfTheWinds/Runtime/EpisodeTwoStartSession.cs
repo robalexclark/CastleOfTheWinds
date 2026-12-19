@@ -7847,8 +7847,9 @@ public sealed class EpisodeTwoStartSession
                     actor[24] = data[0x4e22];
                     actor[25] = data[0x4e23];
                     // CASTLE2 1078:12a8 rolls for a boulder before pursuing a visible target.
-                    if (Word(data, 0x96) == 12 && data[0x4fce] == 0 && distance >= 2 &&
-                        EpisodeTwoGeneratedPlayerMeleeActions.IsHillGiant(actor) && (actor[10] & 0x36) == 6 &&
+                    if (data[0x4fce] == 0 && distance >= 2 && (actor[10] & 0x36) == 6 &&
+                        (Word(data, 0x96) == 12 && EpisodeTwoGeneratedPlayerMeleeActions.IsHillGiant(actor) ||
+                         EpisodeTwoGeneratedPlayerMeleeActions.SupportsFireGiant(Word(data, 0x96), actor)) &&
                         ((actor[10] & 0x80) != 0 || origin.X >= Word(data, 0x3d84) && origin.X <= Word(data, 0x4dde) &&
                             origin.Y >= Word(data, 0x4be8) && origin.Y <= Word(data, 0x3cf6)) && Next(2) == 1)
                     {
