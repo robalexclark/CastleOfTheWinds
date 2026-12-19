@@ -84,6 +84,25 @@ reload against the existing caps. The diagnostic exercised the live HTTP
 path without an acceptance recorder. Its scripted approach through pickup
 does not establish autonomous boss combat or a new-character victory.
 
+### Controller recovery between volleys
+
+The separate `volley-paced/` diagnostic under the same checkpoint trace
+gave the controller both retreats at POSTs 408 and 497. The ten-tile
+ranged threat check correctly discouraged a long rest but also prevented
+quick healing. After Phase Door, with no actor within four tiles, two
+elixirs restored 7 and 9 HP to 36 while retaining 16 and 11 mana.
+Hrungnir remained wounded. The default display cadence consumed extra
+animation draws and the scripted follow-up hit HTTP 409. Waiting 1.02
+real seconds before the first recovery potion frame reproduced the
+single-frame animation. Other item uses retain their original cadence.
+
+All 13 controller comparisons across the retreats and ending matched
+CASTLE1. The diagnostic omitted the intermediate save at POST 441.
+Its pre-ending bytes differ, while the 75,070-byte ending matches
+`controller-load/ending.sav` and passed the unchanged restart verifier.
+Approach, aiming and movement between retreats still used the recorded
+route. The full gate for 2800d391 predates this change.
+
 ### East corridor guard clearance and full recovery
 
 Release `681306ff` replayed the earned a5c2dfc7 checkpoint through POST 233.

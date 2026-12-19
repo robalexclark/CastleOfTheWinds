@@ -359,7 +359,7 @@ def finish_church_service_animation(prefix,state):
         state=request(prefix+'/spells/frame',{'castId':frame['id'],'sequence':frame['sequence']})
     raise AssertionError('Temple healing animation did not finish within512 rendered frames')
 
-def use_original_item_and_compare(prefix,handle):
+def use_original_item_and_compare(prefix,handle,*,first_frame_delay=1/60):
     game_id=prefix.split('/')[-1]
     state=http_request(prefix)['state']
     state,selection=prepare_original_item_use(transfer_item_and_compare,prefix,state,handle)
@@ -370,9 +370,7 @@ def use_original_item_and_compare(prefix,handle):
     for frame_number in range(512):
         frame=result.get('casting')
         if not frame or frame.get('phase')!='animation' or frame.get('spellIndex') not in (0,4):break
-        # The browser paints one particle batch before requestAnimationFrame.
-        # This component client uses a display-frame cadence, never a synthetic game clock.
-        time.sleep(1/60)
+        time.sleep(first_frame_delay if frame_number==0 else 1/60)
         result=http_request(prefix+'/spells/frame',{'castId':frame['id'],'sequence':frame['sequence']})
     else:raise AssertionError('Ordered item animation did not finish within512 rendered frames')
     after=http_request('/__dev/games/'+game_id+'/step-state')['state']
@@ -3180,6 +3178,23 @@ def walk_to_final_floor_safe_recovery(prefix,state,*,steps=32):
         if state['health']<health:return moved
     return moved
 
+def heal_between_volleys(prefix,state):
+    # A long rest lets Hrungnir regenerate. Try at most two quick potions in cover.
+    ready=[item for item in state.get('useMenu',[]) if item['enabled']]
+    records=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']['records']
+    consumed=0
+    for item in ready+state.get('bag',[]):
+        raw=bytes.fromhex(records[str(item['handle'])])
+        if not is_synchronous_healing_item(raw) or raw[0]!=1:continue
+        if actor_within(prefix,state,4):break
+        health=state['health']
+        # Match the recorded single-frame elixir animation using real elapsed time.
+        state=use_original_item_and_compare(prefix,item['handle'],first_frame_delay=1.02)
+        consumed+=1
+        if (state['deathReason'] or state['area']!=20 or state['health']<=health or
+                state['health']*4>=state['maximumHealth']*3 or consumed==2):break
+    return state
+
 def retreat_final_floor_for_recovery(prefix,state,require_safe=False):
     scene=request(prefix+'/scene')['scene']
     game_id=prefix.split('/')[-1]
@@ -3248,6 +3263,12 @@ def retreat_final_floor_for_recovery(prefix,state,require_safe=False):
         if (require_safe and final_floor_resources_ready(state) and not actor_within(prefix,state,4) and
                 not ranged_actor_can_interrupt_rest(prefix,state)):
             return state
+        if (relocations and game_id in final_floor_boss_wounded and
+                state['health']*2<=state['maximumHealth'] and state['mana']*2>=state['maximumMana'] and
+                (state.get('bag') or state.get('useMenu')) and not actor_within(prefix,state,4)):
+            state=heal_between_volleys(prefix,state)
+            if state['deathReason'] or state['area']!=20:return state
+            if not require_safe and final_floor_resources_ready(state):return state
         boss_threat=False
         if (state['health']*2<=state['maximumHealth'] and any(item['enabled'] for item in state.get('useMenu',[])) and
                 ranged_actor_can_interrupt_rest(prefix,state)):

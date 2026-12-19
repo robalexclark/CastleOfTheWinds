@@ -1885,6 +1885,27 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):result=finish('/api/games/test',initial)
         self.assertEqual((result,calls),(('resumed',19),[]))
 
+    def test_wounded_boss_escape_uses_ready_elixir_first_and_rechecks_danger(self):
+        raw='010a2003000000005402110064100000280010000000'
+        for hp,mana,hand,nearby,expected in (
+                (7,16,True,False,[24588,24598]),(9,11,False,False,[24598,24600]),
+                (7,16,True,True,[24588])):
+            with self.subTest(hp=hp,nearby=nearby):
+                state=dict(area=20,health=hp,maximumHealth=36,mana=mana,deathReason=None,
+                           useMenu=[dict(handle=24588,enabled=True)] if hand else [],
+                           bag=[dict(handle=h) for h in (24598,24600,24602)])
+                used=[]
+                def use(prefix,handle,*,first_frame_delay):
+                    self.assertEqual(first_frame_delay,1.02)
+                    used.append(handle)
+                    return dict(state,health=min(36,hp+16*len(used)))
+                heal=actual('heal_between_volleys',actor_within=lambda *a:nearby and bool(used),
+                    http_request=lambda *a:dict(state=dict(records={str(h):raw for h in (24588,24598,24600,24602)})),
+                    is_synchronous_healing_item=is_synchronous_healing_item,use_original_item_and_compare=use)
+                result=heal('/api/games/test',state)
+                self.assertEqual(used,expected)
+                self.assertEqual(result['mana'],mana)
+
     def test_preending_reload_uses_recorded_bytes_and_restored_amulet(self):
         from unittest.mock import Mock
         recorder=Mock()
