@@ -139,6 +139,8 @@ BLUE_TWENTY_SEVEN = {
 RANK_FOUR_DOOR = (1, 1) + (3,) * 8 + (4, 42, 3, 3, 2, 2, 1, 1)
 RANK_FOUR_ROUTES = {
     "--check-shade-glyph367": (5,) * 5 + (1, 5),
+    "--check-shade-withdraw542": (7,) * 5 + (7, (18, 32)) * 3 + (4, 0),
+    "--check-shade-white542": (7,) * 5 + (7, (18, 32)) * 6,
     "--check-shade-search542": (0, 0) + (21,) * 7 + (5, 5, 7, 7, 7, 42) + (7,) * 6,
     "--check-shade-trap542": (0, 0) + (21,) * 7 + (1, 5, 1, 5, 1),
     "--check-shade-elemental482": (1,) * 8 + (7, (32, 37)) * 8,
@@ -2210,6 +2212,8 @@ run_code = '''        if C2_WRITER_PROBE:
                     "--check-shade-stairs-rank4-21": (21, 23, 12, 34, 83051, 25),
                     "--check-shade-rank4-escape21": (21, 23, 12, 34, 83051, 25),
                     "--check-shade-search542": (27, 22, 32, 28, 106858, 13),
+                    "--check-shade-withdraw542": (27, 24, 23, 37, 108208, 14),
+                    "--check-shade-white542": (27, 24, 23, 37, 108208, 14),
                     "--check-shade-trap542": (27, 22, 32, 28, 106858, 13),
                     "--check-shade-elemental482": (27, 30, 32, 38, 106258, 14),
                     "--check-shade-center482": (27, 14, 27, 34, 105108, 14),
@@ -2313,7 +2317,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     if FRESH_CASE in ("--check-shade-four", "--check-shade-fall4", "--check-shade-afterfall6", "--check-shade-bear7", "--check-shade-slow7", "--check-shade-bat8", "--check-shade-ice8", "--check-shade-day6", "--check-shade-five", "--check-shade-wield5", "--check-shade-dog5", "--check-shade-lizard5", "--check-shade-door4", "--check-shade-goblin4", "--check-shade-return5", *RANK_THREE_ROUTES, "--check-shade-render5", *SHADE_SIX, *SHADE_POTIONS, *SHADE_MELEE):
                         after_wight = FRESH_CASE in (*BLUE_TWENTY_SEVEN, "--check-shade-acid27", "--check-shade-giant27", "--check-shade-stair27", "--check-shade-escape27", "--check-shade-water27-heal", "--check-shade-water27", "--check-shade-passage26", "--check-shade-corridor25", "--check-shade-approach23", "--check-shade-interrupt24", "--check-shade-dragon24", "--check-shade-passage24", "--check-shade-red24", "--check-shade-passage23", "--check-shade-bear23", "--check-shade-vampire23", "--check-shade-gas21", "--check-shade-passage22", "--check-shade-passage21", "--check-shade-exit21", "--check-shade-idle21")
                         current = [55, 46, 60, 50] if FRESH_CASE in (*BLUE_TWENTY_SEVEN, "--check-shade-passage26", "--check-shade-acid27", "--check-shade-giant27", "--check-shade-stair27", "--check-shade-escape27", "--check-shade-water27-heal", "--check-shade-water27") else [55, 60, 60, 50] if after_wight else [60, 60, 60, 50]
-                        if FRESH_CASE in RANK_FOUR_ROUTES:
+                        if FRESH_CASE in RANK_FOUR_ROUTES and FRESH_CASE not in ("--check-shade-withdraw542", "--check-shade-white542"):
                             current = [58, 60, 60, 47] if level >= 16 else [53, 60, 60, 42]
                         assert cold_data[0x4dee:0x4df6] == bytes([60, 60, 60, 50] + current)
                         stats = (11, (7 if level == 15 else 9) if FRESH_CASE in SAVED_RESISTANCE else 5, 5)
@@ -2340,6 +2344,9 @@ run_code = '''        if C2_WRITER_PROBE:
                                           "--check-shade-devil17", "--check-shade-idle17", "--check-shade-exit17", "--check-shade-passage18", "--check-shade-giant18"):
                             stats = (25, 3, 12)
                             assert struct.unpack_from("<HI", cold_data, 0x4e0a) == (3, 89)
+                        elif FRESH_CASE in ("--check-shade-withdraw542", "--check-shade-white542"):
+                            stats = (39, 19, 18)
+                            assert struct.unpack_from("<HI", cold_data, 0x4e0a) == (5, 542)
                         elif FRESH_CASE in ("--check-shade-search542", "--check-shade-trap542"):
                             stats = (39, 7, 18)
                             assert struct.unpack_from("<HI", cold_data, 0x4e0a) == (5, 542)
@@ -2648,7 +2655,9 @@ run_code = '''        if C2_WRITER_PROBE:
                                 casting = action == 0
                             elif FRESH_CASE == "--check-shade-acid442":
                                 casting = action == 21
-                            elif FRESH_CASE in ("--check-shade-elemental482", "--check-shade-dust442", "--check-shade-gate442", "--check-shade-fire367", "--check-shade-escape367", "--check-shade-trained267"):
+                            elif FRESH_CASE == "--check-shade-withdraw542":
+                                casting = action in (4, 0) or action == 7 and isinstance(actions[len(turns)+1], tuple)
+                            elif FRESH_CASE in ("--check-shade-white542", "--check-shade-elemental482", "--check-shade-dust442", "--check-shade-gate442", "--check-shade-fire367", "--check-shade-escape367", "--check-shade-trained267"):
                                 casting = action in (0, 21) or action == 7 and isinstance(actions[len(turns)+1], tuple)
                             elif FRESH_CASE in ("--check-shade-red267", "--check-shade-bolt-rank4-27", "--check-shade-wizard222"):
                                 casting = action in (7, 21)

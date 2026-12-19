@@ -683,6 +683,13 @@ def check_rank_four_dragon():
     assert tuple(search[-1][k] for k in ("x", "y", "clock", "health", "mana")) == (23, 24, 108208, 37, 19)
     chamber = replay_turns(trained, search)
     assert chamber == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-chamber542.sav.gz").read_bytes())
+    white = check_native_floor(chamber, "--check-shade-white542")["turns"]
+    assert [t["health"] for t in white if "target" in t] == [37, 37, 37, 29, 3, -11]
+    replay_turns(chamber, white, check_death_frame=True)
+    withdraw = check_native_floor(chamber, "--check-shade-withdraw542")["turns"]
+    assert tuple(withdraw[-1][k] for k in ("x", "y", "clock", "health", "mana")) == (15, 33, 108583, 39, 11)
+    refuge = replay_turns(chamber, withdraw)
+    assert refuge == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-withdraw542.sav.gz").read_bytes())
 
 
 def check_statue_seven():
