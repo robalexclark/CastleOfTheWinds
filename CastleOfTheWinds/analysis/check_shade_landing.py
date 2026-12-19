@@ -955,7 +955,45 @@ def check_southern_staff(saved):
         assert carried == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-staff822.sav.gz").read_bytes())
     finally:
         stop_server(process)
-    replay_turns(carried, check_native_floor(carried, "--check-shade-north822")["turns"])
+    north = replay_turns(carried, check_native_floor(carried, "--check-shade-north822")["turns"])
+    process, base = start_server()
+    try:
+        game, _ = load_floor(base, carried)
+        for action in (2, 1, 1):
+            request(base, game + "/move", {"action": action})
+        assert request(base, game + "/save", binary_response=True) == north
+        picked = request(base, game + "/items/get", {})["state"]
+        staff, potion = picked["bag"]
+        assert picked["identifyStaffHandles"] == [staff["handle"]]
+        both = request(base, game + "/save", binary_response=True)
+        for invalid in (None, 65535):
+            try:
+                request(base, game + "/items/use", {"handle": staff["handle"], "targetHandle": invalid})
+            except RuntimeError as error:
+                assert "HTTP 400" in str(error)
+            else:
+                raise AssertionError("Invalid staff target accepted")
+            assert request(base, game + "/save", binary_response=True) == both
+        for case in ("cancel822", "use822"):
+            native = check_native_floor(both, "--check-shade-" + case)
+            if case == "cancel822":
+                branch, loaded = load_floor(base, both)
+                handle, target = loaded["bag"][0]["handle"], 0
+            else:
+                branch, handle, target = game, staff["handle"], potion["handle"]
+            used = request(base, branch + "/items/use", {"handle": handle, "targetHandle": target})
+            state = used["state"]
+            assert used["messages"] == native["messages"] == (["Potion of Lose Strength"] if target else [])
+            assert state["bag"][1]["name"] == ("Potion of Lose Strength" if target else "A Potion")
+            assert state["clock"] == native["clock"] == 119808 and state["mana"] == native["mana"] == 22
+            assert hashlib.sha256(base64.b64decode(state["map"])).hexdigest() == native["map"]
+            stream = request(base, branch + "/save", binary_response=True)
+            assert bytes.fromhex(native["staff"]) in stream
+            offset = int.from_bytes(stream[12:14], "little") + 60
+            assert stream[offset:offset+4].hex() == native["rng"]
+        assert stream == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-identify822.sav.gz").read_bytes())
+    finally:
+        stop_server(process)
 
 
 def check_chain_mail(saved):

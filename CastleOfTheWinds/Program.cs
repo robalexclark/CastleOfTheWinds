@@ -269,10 +269,10 @@ app.MapPost("/api/2/games/{id:guid}/merchant/buy", (Guid id, GamePurchase reques
     catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
 });
-app.MapPost("/api/2/games/{id:guid}/items/use", (Guid id, GamePurchase request) =>
+app.MapPost("/api/2/games/{id:guid}/items/use", (Guid id, EpisodeTwoUse request) =>
 {
     if (!episodeTwoSessions.TryGetValue(id, out var session)) return Results.NotFound();
-    try { return Results.Ok(session.Use(request.Handle)); }
+    try { return Results.Ok(session.Use(request.Handle, request.TargetHandle)); }
     catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
 });
@@ -956,6 +956,7 @@ public sealed record GameDoorInteraction(ushort Action, int X, int Y);
 
 public sealed record GameItemUse(ushort? SelectionIndex = null, ushort? Handle = null);
 public sealed record GameItemTransfer(ushort Handle, string Destination, ushort? Slot = null);
+public sealed record EpisodeTwoUse(ushort Handle, ushort? TargetHandle = null);
 public sealed record GamePurchase(ushort Handle, ushort? Slot = null);
 public sealed record GameIdentificationConfirmation(bool? Proceed);
 public sealed record GameMapTarget(int? X, int? Y);

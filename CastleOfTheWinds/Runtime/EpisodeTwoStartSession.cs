@@ -19,7 +19,7 @@ public sealed record EpisodeTwoSessionSnapshot(ushort Level, short X, short Y, s
     ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null, string? Targeting = null,
     ItemView? FreeHand = null, GearView[]? Equipment = null,
     EpisodeTwoLevelUpChoiceView[]? LevelUpChoices = null, string? Sign = null, EpisodeTwoMerchantView? Merchant = null,
-    uint Wallet = 0, uint Bank = 0);
+    uint Wallet = 0, uint Bank = 0, ushort[]? IdentifyStaffHandles = null);
 public sealed record EpisodeTwoMoveResult(bool Moved, EpisodeTwoSessionSnapshot State, string? Message = null, bool RestPending = false);
 public sealed record EpisodeTwoPickupResult(EpisodeTwoSessionSnapshot State, string[] Messages);
 public sealed record EpisodeTwoItemUseResult(EpisodeTwoSessionSnapshot State, string[] Messages,
@@ -8206,6 +8206,11 @@ public sealed class EpisodeTwoStartSession
         AdvanceGeneratedCreatureEffects(data, items, ticks);
     }
 
+    bool CanUseIdentifyStaff(ReadOnlySpan<byte> item) =>
+        Word(world.Player.Data, 0x96) is >= 6 and <= 27 && world.Player.Data[0x4fce] == 0 &&
+        item is [4, 2, _, _, _, _, 0, 0, 0x64, 2 or 3, 0x22, 0, 0, 0, _, 0,
+            0, 0, 0, 0, 0, 0, 0x69, 0x10, 0, 0, 10, 0, 0, 0, 0, 0];
+
     bool CanUseSummonUndeadStaff(ReadOnlySpan<byte> item)
     {
         byte[] data = world.Player.Data;
@@ -8215,7 +8220,7 @@ public sealed class EpisodeTwoStartSession
                 0, 0, 0, 0, 0, 0, 0x7d, 0x10, 0, 0, 0, 0, 0, 0, 0, 0];
     }
 
-    EpisodeTwoItemUseResult UseSummonUndeadStaff(ushort handle)
+    EpisodeTwoItemUseResult UseStaff(ushort handle, ushort? targetHandle)
     {
         var staged = CloneWorld(world);
         var items = new ItemStore(staged, image);
@@ -8232,7 +8237,18 @@ public sealed class EpisodeTwoStartSession
         {
             staff[14] -= 4;
             EpisodeTwoItemKnowledgeRules.Apply(2, data, staff);
-            SummonNearPlayer(data, staged, items, ItemStore.Read32(data, 0x3d0a), 11, ItemStore.Read32(data, 0x4fca));
+            if (staff[1] == 2)
+            {
+                // CASTLE2 charges 300 in value and one use even when the selector returns zero.
+                ItemStore.Put32(staff, 2, unchecked(ItemStore.Read32(staff, 2) - 300u));
+                if (targetHandle is > 0)
+                {
+                    byte[] target = FindIdentifyTarget(items, data, targetHandle.Value);
+                    EpisodeTwoItemKnowledgeRules.Apply(3, data, target);
+                    messages.Add(EpisodeTwoTableItemNameRecovery.ReadName(image, target, data));
+                }
+            }
+            else SummonNearPlayer(data, staged, items, ItemStore.Read32(data, 0x3d0a), 11, ItemStore.Read32(data, 0x4fca));
         }
         AdvanceDungeonAction(staged, items, 100, messages);
         world = staged with { Player = staged.Player with { Items = items.Records.ToDictionary() } };
@@ -8438,7 +8454,7 @@ public sealed class EpisodeTwoStartSession
         }
     }
 
-    public EpisodeTwoItemUseResult Use(ushort handle)
+    public EpisodeTwoItemUseResult Use(ushort handle, ushort? targetHandle = null)
     {
         lock (gate)
         {
@@ -8452,7 +8468,13 @@ public sealed class EpisodeTwoStartSession
             ushort bag = source.PlayerSlot(13);
             if (bag == 0 || !source.Contents(bag).Contains(handle))
                 throw new ArgumentException("The requested item is not in the active Episode Two bag.", nameof(handle));
-            if (CanUseSummonUndeadStaff(source.Record(handle))) return UseSummonUndeadStaff(handle);
+            if (CanUseIdentifyStaff(source.Record(handle)))
+            {
+                if (targetHandle is null && source.Record(handle)[14] >= 4)
+                    throw new ArgumentException("Choose an item or explicitly cancel identification.");
+                return UseStaff(handle, targetHandle);
+            }
+            if (CanUseSummonUndeadStaff(source.Record(handle))) return UseStaff(handle, null);
             if (CanReadCreateTraps(source.Record(handle)) || CanReadFireBook(source.Record(handle)) ||
                 Word(world.Player.Data, 0x96) is >= 6 and <= 27 && world.Player.Data[0x4fce] == 0 &&
                 EpisodeTwoItemUseRules.TryReadAttributeChangePotion(source.Record(handle), out _, out _))
@@ -10060,7 +10082,7 @@ public sealed class EpisodeTwoStartSession
         {
             ushort[] equipmentSlots = EquipmentTargetSlots(snapshotItems, handle);
             return new ItemView(handle, ItemName(handle), 0, CanEquip: equipmentSlots.Length != 0,
-                CanUse: CanUseSummonUndeadStaff(Record(handle)) || CanReadColdBall(Record(handle)) || CanReadCreateTraps(Record(handle)) || CanReadFireBook(Record(handle)) || EpisodeTwoItemUseRules.IsSupported(Record(handle)), EquipmentSlots: equipmentSlots);
+                CanUse: CanUseIdentifyStaff(Record(handle)) || CanUseSummonUndeadStaff(Record(handle)) || CanReadColdBall(Record(handle)) || CanReadCreateTraps(Record(handle)) || CanReadFireBook(Record(handle)) || EpisodeTwoItemUseRules.IsSupported(Record(handle)), EquipmentSlots: equipmentSlots);
         }).ToArray();
         GearView[] equipment = GearSlots.Select(entry =>
         {
@@ -10178,7 +10200,8 @@ public sealed class EpisodeTwoStartSession
             {
                 7 => "cold-bolt", 13 => "cold-ball", 15 => "fire-bolt", 16 => "lightning-bolt", 23 => "sleep-monster", 24 => "slow-monster", 28 => "fireball", 29 => "ball-lightning", 31 => "transmogrify-monster", 33 => "haste-monster", 34 => "teleport-away", 35 => "clone-monster", _ => "magic-arrow"
             } : pendingClairvoyanceSpellTarget ? "clairvoyance-spell" : pendingClairvoyanceTarget ? "clairvoyance" : null,
-            freeHandItem, equipment, levelUpChoices, sign == 0 ? null : OriginalTextRecovery.Read(image, sign), merchant, carried, wallet.Bank);
+            freeHandItem, equipment, levelUpChoices, sign == 0 ? null : OriginalTextRecovery.Read(image, sign), merchant, carried, wallet.Bank,
+            inventory.Where(i => CanUseIdentifyStaff(Record(i.Handle)) && Record(i.Handle)[14] >= 4).Select(i => i.Handle).ToArray());
     }
 
     ushort[] EquipmentTargetSlots(ItemStore items, ushort handle)

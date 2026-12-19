@@ -94,7 +94,15 @@ function showState(){
   if(!items.length){const empty=document.createElement('li');empty.textContent='Empty';list.append(empty);continue;}
   for(const item of items){const entry=document.createElement('li');entry.append(document.createTextNode(item.name));
    if(item.canSell)appendSale(entry,item);
-   if(id==='bag'&&item.canUse){const use=document.createElement('button');use.type='button';use.className='use-item';use.textContent='Use';use.setAttribute('aria-label',`Use ${item.name}`);use.addEventListener('click',()=>useItem(item.handle));entry.append(' ',use);}
+   if(id==='bag'&&item.canUse){
+    let target=null;
+    if(state.identifyStaffHandles?.includes(item.handle)){
+     target=document.createElement('select');target.setAttribute('aria-label','Staff target');
+     for(const choice of state.identifyTargets)target.add(new Option(choice.name,choice.handle));
+     target.add(new Option('No target (spends a charge and a turn)',0));
+     entry.append(' ',target);
+    }
+    const use=document.createElement('button');use.type='button';use.className='use-item';use.textContent='Use';use.setAttribute('aria-label',`Use ${item.name}`);use.addEventListener('click',()=>useItem(item.handle,target?Number(target.value):null));entry.append(' ',use);}
    if((id==='bag'||id==='free-hand')&&item.canEquip){for(const slot of item.equipmentSlots||[]){const equip=document.createElement('button');equip.type='button';equip.className='equipment-action';equip.textContent=(item.equipmentSlots.length>1)?`Equip ${state.equipment.find(gear=>gear.slot===slot)?.label||''}`:'Equip';equip.setAttribute('aria-label',`Equip ${item.name}${item.equipmentSlots.length>1?` in ${state.equipment.find(gear=>gear.slot===slot)?.label||'selected slot'}`:''}`);equip.addEventListener('click',()=>changeEquipment('equip',item.handle,slot));entry.append(' ',equip);}}
    list.append(entry);}
  }
@@ -264,10 +272,10 @@ async function tradeItem(item,action){
  finally{setBusy(false);canvas.focus();}
 }
 
-async function useItem(handle){
+async function useItem(handle,targetHandle){
  if(!id||busy||game.hidden||state?.deathReason||state?.targeting)return;setBusy(true);
  try{
-  const result=await request(`${api}/${id}/items/use`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({handle})});
+  const result=await request(`${api}/${id}/items/use`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({handle,targetHandle})});
   state=result.state;showState();await renderScene();message.textContent=result.messages?.join('\n')||result.message||' ';
  }catch(error){message.textContent=error.message;}
  finally{finishTurn();}

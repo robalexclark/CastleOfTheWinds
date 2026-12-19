@@ -145,6 +145,8 @@ PIT_602 = {
 }
 RANK_FOUR_ROUTES = {
     "--check-shade-drink822": (15,),
+    "--check-shade-cancel822": (15,),
+    "--check-shade-use822": (15,),
     "--check-shade-north822": (2, 1, 1),
     "--check-shade-south822": (4, 3, 3, 3, 1, 1, 1, 1, 7),
     "--check-shade-staff822": (),
@@ -2254,6 +2256,8 @@ run_code = '''        if C2_WRITER_PROBE:
                     "--check-shade-escape-rank4-21": (21, 7, 6, 34, 82451, 25),
                     "--check-shade-stairs-rank4-21": (21, 23, 12, 34, 83051, 25),
                     "--check-shade-drink822": (27, 58, 48, 47, 119408, 10),
+                    "--check-shade-cancel822": (27, 52, 52, 47, 119708, 10),
+                    "--check-shade-use822": (27, 52, 52, 47, 119708, 10),
                     "--check-shade-north822": (27, 55, 51, 47, 119633, 10),
                     "--check-shade-rank4-escape21": (21, 23, 12, 34, 83051, 25),
                     "--check-shade-search542": (27, 22, 32, 28, 106858, 13),
@@ -2385,7 +2389,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     if FRESH_CASE in ("--check-shade-four", "--check-shade-fall4", "--check-shade-afterfall6", "--check-shade-bear7", "--check-shade-slow7", "--check-shade-bat8", "--check-shade-ice8", "--check-shade-day6", "--check-shade-five", "--check-shade-wield5", "--check-shade-dog5", "--check-shade-lizard5", "--check-shade-door4", "--check-shade-goblin4", "--check-shade-return5", *RANK_THREE_ROUTES, "--check-shade-render5", *SHADE_SIX, *SHADE_POTIONS, *SHADE_MELEE):
                         after_wight = FRESH_CASE in (*BLUE_TWENTY_SEVEN, "--check-shade-acid27", "--check-shade-giant27", "--check-shade-stair27", "--check-shade-escape27", "--check-shade-water27-heal", "--check-shade-water27", "--check-shade-passage26", "--check-shade-corridor25", "--check-shade-approach23", "--check-shade-interrupt24", "--check-shade-dragon24", "--check-shade-passage24", "--check-shade-red24", "--check-shade-passage23", "--check-shade-bear23", "--check-shade-vampire23", "--check-shade-gas21", "--check-shade-passage22", "--check-shade-passage21", "--check-shade-exit21", "--check-shade-idle21")
                         current = [55, 46, 60, 50] if FRESH_CASE in (*BLUE_TWENTY_SEVEN, "--check-shade-passage26", "--check-shade-acid27", "--check-shade-giant27", "--check-shade-stair27", "--check-shade-escape27", "--check-shade-water27-heal", "--check-shade-water27") else [55, 60, 60, 50] if after_wight else [60, 60, 60, 50]
-                        if FRESH_CASE in RANK_FOUR_ROUTES and FRESH_CASE not in (*PIT_602, "--check-shade-north822", "--check-shade-south822", "--check-shade-staff822", "--check-shade-drink822", "--check-shade-approach822", "--check-shade-flask822", "--check-shade-shield822", "--check-shade-hand822", "--check-shade-iron822", "--check-shade-east822", "--check-shade-copper822", "--check-shade-adult767", "--check-shade-leather767", "--check-shade-phase767", "--check-shade-worn767", "--check-shade-marker767", "--check-shade-cross767", "--check-shade-fiend767", "--check-shade-white692", "--check-shade-gas692", "--check-shade-firebook542", "--check-shade-walk542", "--check-shade-read542", "--check-shade-book542", "--check-shade-withdraw542", "--check-shade-white542"):
+                        if FRESH_CASE in RANK_FOUR_ROUTES and FRESH_CASE not in (*PIT_602, "--check-shade-cancel822", "--check-shade-use822", "--check-shade-north822", "--check-shade-south822", "--check-shade-staff822", "--check-shade-drink822", "--check-shade-approach822", "--check-shade-flask822", "--check-shade-shield822", "--check-shade-hand822", "--check-shade-iron822", "--check-shade-east822", "--check-shade-copper822", "--check-shade-adult767", "--check-shade-leather767", "--check-shade-phase767", "--check-shade-worn767", "--check-shade-marker767", "--check-shade-cross767", "--check-shade-fiend767", "--check-shade-white692", "--check-shade-gas692", "--check-shade-firebook542", "--check-shade-walk542", "--check-shade-read542", "--check-shade-book542", "--check-shade-withdraw542", "--check-shade-white542"):
                             current = [58, 60, 60, 47] if level >= 16 else [53, 60, 60, 42]
                         assert cold_data[0x4dee:0x4df6] == bytes([60, 60, 60, 50] + current)
                         stats = (11, (7 if level == 15 else 9) if FRESH_CASE in SAVED_RESISTANCE else 5, 5)
@@ -2412,8 +2416,8 @@ run_code = '''        if C2_WRITER_PROBE:
                                           "--check-shade-devil17", "--check-shade-idle17", "--check-shade-exit17", "--check-shade-passage18", "--check-shade-giant18"):
                             stats = (25, 3, 12)
                             assert struct.unpack_from("<HI", cold_data, 0x4e0a) == (3, 89)
-                        elif FRESH_CASE in ("--check-shade-north822", "--check-shade-south822", "--check-shade-staff822", "--check-shade-drink822", "--check-shade-approach822", "--check-shade-flask822", "--check-shade-shield822", "--check-shade-hand822", "--check-shade-copper822", "--check-shade-iron822", "--check-shade-east822"):
-                            stats = (47, 22 if FRESH_CASE in ("--check-shade-north822", "--check-shade-south822", "--check-shade-staff822", "--check-shade-drink822", "--check-shade-approach822", "--check-shade-flask822", "--check-shade-shield822", "--check-shade-iron822", "--check-shade-hand822") else 4, 22)
+                        elif FRESH_CASE in ("--check-shade-cancel822", "--check-shade-use822", "--check-shade-north822", "--check-shade-south822", "--check-shade-staff822", "--check-shade-drink822", "--check-shade-approach822", "--check-shade-flask822", "--check-shade-shield822", "--check-shade-hand822", "--check-shade-copper822", "--check-shade-iron822", "--check-shade-east822"):
+                            stats = (47, 22 if FRESH_CASE in ("--check-shade-cancel822", "--check-shade-use822", "--check-shade-north822", "--check-shade-south822", "--check-shade-staff822", "--check-shade-drink822", "--check-shade-approach822", "--check-shade-flask822", "--check-shade-shield822", "--check-shade-iron822", "--check-shade-hand822") else 4, 22)
                             assert struct.unpack_from("<HI", cold_data, 0x4e0a) == (6, 822)
                         elif FRESH_CASE in ("--check-shade-adult767", "--check-shade-marker767", "--check-shade-leather767", "--check-shade-phase767", "--check-shade-worn767"):
                             stats = (47, 12, 22)
@@ -2632,18 +2636,26 @@ run_code = '''        if C2_WRITER_PROBE:
                         cpu.mem_write(data_base + 0x4fca, stream[offset+60:offset+64])
                         create_scroll = FRESH_CASE in ("--check-shade-create15", "--check-shade-create22", "--check-shade-scroll22", "--check-shade-create13", "--check-shade-safe13")
                         cold_scroll = FRESH_CASE in COLD_SCROLL
+                        use_staff = FRESH_CASE in ("--check-shade-cancel822", "--check-shade-use822")
                         summon_staff = FRESH_CASE == "--check-shade-summon26"
                         drink = FRESH_CASE == "--check-shade-drink822"
                         read_book = FRESH_CASE == "--check-shade-read542"
-                        if drink or read_book or summon_staff or cold_scroll or create_scroll or FRESH_CASE in SHADE_POTIONS:
+                        if use_staff or drink or read_book or summon_staff or cold_scroll or create_scroll or FRESH_CASE in SHADE_POTIONS:
                             # Select the open bag as in the original inventory window.
                             player = pointer_at(0x4ef0)
                             bag = pointer_at(player + 108)
-                            assert struct.unpack_from("<H", cold_data, bag + 36)[0] == 1
+                            assert struct.unpack_from("<H", cold_data, bag + 36)[0] == (2 if use_staff else 1)
                             consumable = pointer_at(bag + 43)
-                            assert cold_data[consumable:consumable+2] == (bytes([1, 37]) if drink else bytes([2, 1]) if read_book else bytes([4, 3]) if summon_staff else bytes([2, 21]) if cold_scroll else bytes([2, 13]) if create_scroll else bytes([1, 10]))
+                            assert cold_data[consumable:consumable+2] == (bytes([4, 2]) if use_staff else bytes([1, 37]) if drink else bytes([2, 1]) if read_book else bytes([4, 3]) if summon_staff else bytes([2, 21]) if cold_scroll else bytes([2, 13]) if create_scroll else bytes([1, 10]))
+                            if use_staff:
+                                # Bound only the Win16 selector, returning the second bag item or cancel.
+                                target = pointer_at(bag + 48)
+                                assert cold_data[target] == 1 and not cold_data[target+9] & 1
+                                choice = bytes(2) if FRESH_CASE == "--check-shade-cancel822" else cold_data[bag+48:bag+50]
+                                selector, = [seg["address"] for seg in segments if seg["original"][0x1b2:0x1b7] == bytes.fromhex("1e58904555")]
+                                cpu.mem_write(selector + 0x1b2, bytes([0xb8]) + choice + bytes([0xca, 2, 0]))
                             cpu.mem_write(data_base + player + 63, cold_data[player+108:player+110])
-                            seen = set() if drink or read_book or summon_staff or cold_scroll or create_scroll else SHADE_POTIONS[FRESH_CASE][1]  # 1088:03e0 after reload
+                            seen = set() if use_staff or drink or read_book or summon_staff or cold_scroll or create_scroll else SHADE_POTIONS[FRESH_CASE][1]  # 1088:03e0 after reload
                             actions = SHADE_TURNS[FRESH_CASE] if summon_staff or cold_scroll else (15,)
                             if summon_staff:
                                 charges = struct.unpack_from("<H", cold_data, consumable + 14)[0]
@@ -2747,7 +2759,7 @@ run_code = '''        if C2_WRITER_PROBE:
                         for action in actions:
                             namespace["status_calls"].clear()
                             # Dispatch the full stairs route so CASTLE2 consumes the sleep trap wait.
-                            entry = (10, 0x1538) if drink or read_book or summon_staff or create_scroll or FRESH_CASE in SHADE_POTIONS else (4, 0x4a4) if action == 42 or FRESH_CASE in (*BLUE_TWENTY_SEVEN, "--check-shade-acid27", "--check-shade-giant27", "--check-shade-stair27", "--check-shade-escape27", "--check-shade-water27-heal", "--check-shade-water27", "--check-shade-passage26", "--check-shade-corridor25", "--check-shade-stairs17", "--check-shade-trained26-up") else (5, 0)
+                            entry = (10, 0x1538) if use_staff or drink or read_book or summon_staff or create_scroll or FRESH_CASE in SHADE_POTIONS else (4, 0x4a4) if action == 42 or FRESH_CASE in (*BLUE_TWENTY_SEVEN, "--check-shade-acid27", "--check-shade-giant27", "--check-shade-stair27", "--check-shade-escape27", "--check-shade-water27-heal", "--check-shade-water27", "--check-shade-passage26", "--check-shade-corridor25", "--check-shade-stairs17", "--check-shade-trained26-up") else (5, 0)
                             bolt = isinstance(action, tuple)
                             if bolt:
                                 x, y = action
@@ -2788,7 +2800,7 @@ run_code = '''        if C2_WRITER_PROBE:
                                 casting = action == 21
                             elif FRESH_CASE == "--check-shade-adult767":
                                 casting = action == 3 and len(turns) + 1 < len(actions)
-                            elif FRESH_CASE in ("--check-shade-north822", "--check-shade-south822", "--check-shade-drink822", "--check-shade-approach822"):
+                            elif FRESH_CASE in ("--check-shade-cancel822", "--check-shade-use822", "--check-shade-north822", "--check-shade-south822", "--check-shade-drink822", "--check-shade-approach822"):
                                 casting = False
                             elif FRESH_CASE == "--check-shade-east822":
                                 casting = action == 21
@@ -2946,6 +2958,10 @@ run_code = '''        if C2_WRITER_PROBE:
                             if FRESH_CASE in ("--check-shade-east16", "--check-shade-door4", "--check-shade-goblin4", "--check-shade-return5", *RANK_THREE_ROUTES):
                                 turns[-1]["attributes"] = after[0x4dee:0x4df6].hex()
                                 turns[-1]["maximumHealth"] = struct.unpack_from("<H", after, 0x4e04)[0]
+                            if use_staff:
+                                assert after[consumable+14] == 32
+                                assert bool(after[target+9] & 1) == (FRESH_CASE == "--check-shade-use822")
+                                turns[-1]["staff"] = after[consumable:consumable+32].hex()
                             if summon_staff:
                                 assert after[0x3d91] & 8
                                 assert struct.unpack_from("<H", after, bag + 36)[0] == 1
