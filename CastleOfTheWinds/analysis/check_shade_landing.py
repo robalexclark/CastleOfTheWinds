@@ -843,6 +843,32 @@ def check_occupied_trap(saved):
         assert request(base, direct + "/move", {"action": 7}) == request(base, via_restart + "/move", {"action": 7})
     finally:
         stop_server(process)
+    check_adult_white_dragon(worn)
+
+
+def check_adult_white_dragon(saved):
+    turns = check_native_floor(saved, "--check-shade-adult767")["turns"]
+    assert all(turn["health"] == 47 for turn in turns)
+    assert turns[-2]["messages"] == ["The Magic Arrow hit the Adult White Dragon!", "The Adult White Dragon is dead!"]
+    assert turns[-1]["experience"] == 822
+    floor = replay_turns(saved, turns)
+    assert floor == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-adult822.sav.gz").read_bytes())
+    pickup = check_native_floor(floor, "--check-shade-copper822")
+    process, base = start_server()
+    try:
+        game, before = load_floor(base, floor)
+        result = request(base, game + "/items/get", {})
+        assert result["messages"] == pickup["messages"] == ["2169 pieces of Copper"]
+        state = result["state"]
+        assert state["wallet"] == before["wallet"] + 2169 and not state["bag"] and not state["ground"]
+        assert state["clock"] == before["clock"]
+        assert hashlib.sha256(base64.b64decode(state["map"])).hexdigest() == pickup["map"]
+        stream = request(base, game + "/save", binary_response=True)
+        assert bytes.fromhex(pickup["item"]) in stream
+        _, restored = load_floor(base, stream)
+        assert restored["wallet"] == 2169 and not restored["ground"]
+    finally:
+        stop_server(process)
 
 
 def check_chain_mail(saved):

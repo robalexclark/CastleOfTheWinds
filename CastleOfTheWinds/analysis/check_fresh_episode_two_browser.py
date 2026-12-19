@@ -26,6 +26,7 @@ RANK_THREE_DESCENTS = {
                       *[42] * 4, *'5' * 9, 10], 17, 76651, 34, 14, 170),
     'rank4-escape21': ([*'AAS3346555555555P5554444556765', *'3' * 16, *'444444PPP', 10], 22, 84626, 34, 7, 170),
     'rank5-book27': (list('7775'), 27, 108783, 38, 11, 542),
+    'rank6-adult27': (['5'] * 3 + ['llll', 'lll', 'll'] + list('6677777') + ['lllll', 'llll', 'lll', 'll', 'l', '3'], 27, 118408, 47, 4, 822),
     'rank6-armor27': (list('FPA'), 27, 117733, 47, 12, 767),
     'rank6-cross27': (list('334777777F884844PP4'), 27, 117483, 40, 12, 767),
     'rank6-fiend27': (list('FF' + 'A' * 11 + '133333333322') + [42, '3', '3', 'nnlllll', 'nlllll'] +
@@ -1078,7 +1079,7 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     for step, action in enumerate(actions, 1):
                         before = visible_state(browser)['clock']
                         if isinstance(action, str) and action.startswith(('u', 'k', 'n', 'l', 'j', 'h', 'b')):
-                            projectile = 'Magic Arrow' if expected in ('rank6-white27', 'rank6-fiend27') else 'Cold Bolt'
+                            projectile = 'Magic Arrow' if expected in ('rank6-adult27', 'rank6-white27', 'rank6-fiend27') else 'Cold Bolt'
                             browser.click('css selector', f'[aria-label="Cast {projectile}"]')
                             wait_for(lambda: browser.script("return !document.querySelector('#target-cursor').hidden"), projectile)
                             keys(action + '\ue007')
@@ -1817,7 +1818,7 @@ if __name__ == '__main__':
         sys.exit(0)
     if len(sys.argv) > 3 and sys.argv[3] in {f'--prepared-{key}' for key in (*RANK_THREE_DESCENTS, 'bolt9', 'thief9', 'far9')}:
         route = sys.argv[3].removeprefix('--prepared-')
-        fixture = {'rank6-armor27': 'cross767', 'rank6-cross27': 'fiend767', 'rank6-fiend27': 'white767', 'rank6-white27': 'green692', 'rank6-green27': 'pit602', 'rank5-mail27': 'pit602', 'rank5-pit27': 'book542', 'rank5-cast27': 'book542', 'rank5-book27': 'withdraw542', 'rank5-withdraw27': 'chamber542', 'rank5-white27': 'chamber542', 'rank5-search27': 'trained542', 'rank5-blade27': 'trained542', 'rank5-elemental27': 'center482', 'rank5-center27': 'dust482', 'rank5-dust27': 'north442', 'rank5-north27': 'northwest442', 'rank5-northwest27': 'acid442', 'rank5-trap27': 'acid442', 'rank5-acid27': 'fire442', 'rank5-gate27': 'fire442', 'rank5-fire27': 'escape367', 'rank5-glyph27': 'escape367', 'rank5-giant27': 'escape367', 'rank5-escape27': 'phase367', 'rank5-phase27': 'trained367', 'rank5-red27': 'south267', 'rank4-south27': 'return267', 'rank4-return27': 'trained267', 'rank4-wizard27': 'trained222', 'rank4-fire27': 'trained222', 'rank4-dart16': 'rank4-16', 'west10-rank4': 'rank4-10', 'east10-rank4': 'rank4-10', 'bolt9': 'ghost9', 'thief9': 'ghost9', 'far9': 'ghost9', 'recover27': 'blue27', 'acid27': 'giant27', 'passage9': 'wolf9', 'wolf9-win': 'wolf9', 'escape27': 'water27', 'stair27': 'water27', 'northeast27': 'blue27'}.get(route, route)
+        fixture = {'rank6-adult27': 'armor767', 'rank6-armor27': 'cross767', 'rank6-cross27': 'fiend767', 'rank6-fiend27': 'white767', 'rank6-white27': 'green692', 'rank6-green27': 'pit602', 'rank5-mail27': 'pit602', 'rank5-pit27': 'book542', 'rank5-cast27': 'book542', 'rank5-book27': 'withdraw542', 'rank5-withdraw27': 'chamber542', 'rank5-white27': 'chamber542', 'rank5-search27': 'trained542', 'rank5-blade27': 'trained542', 'rank5-elemental27': 'center482', 'rank5-center27': 'dust482', 'rank5-dust27': 'north442', 'rank5-north27': 'northwest442', 'rank5-northwest27': 'acid442', 'rank5-trap27': 'acid442', 'rank5-acid27': 'fire442', 'rank5-gate27': 'fire442', 'rank5-fire27': 'escape367', 'rank5-glyph27': 'escape367', 'rank5-giant27': 'escape367', 'rank5-escape27': 'phase367', 'rank5-phase27': 'trained367', 'rank5-red27': 'south267', 'rank4-south27': 'return267', 'rank4-return27': 'trained267', 'rank4-wizard27': 'trained222', 'rank4-fire27': 'trained222', 'rank4-dart16': 'rank4-16', 'west10-rank4': 'rank4-10', 'east10-rank4': 'rank4-10', 'bolt9': 'ghost9', 'thief9': 'ghost9', 'far9': 'ghost9', 'recover27': 'blue27', 'acid27': 'giant27', 'passage9': 'wolf9', 'wolf9-win': 'wolf9', 'escape27': 'water27', 'stair27': 'water27', 'northeast27': 'blue27'}.get(route, route)
         landing = output / f'{fixture}.sav'
         landing.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{fixture}.sav.gz').read_bytes()))
         saved = run(package, output / route, (landing, route))
