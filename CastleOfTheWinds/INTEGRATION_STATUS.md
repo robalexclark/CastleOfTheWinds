@@ -4,6 +4,16 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 7 Rat-Man
+
+The Firefox download at (16,41), tick 10951, faces a Rat-Man to the south.
+CASTLE2 5:0000 resolves four attacks with player HP 9, 9, 6 and -3.
+`check_seven` compares the messages, map and surviving random states,
+then checks the alternative Phase Door cast to (21,36) at tick 11001.
+The `--book6` Firefox run loads the corridor save and checks all four
+turns and the death screen. This covers flags 0x010f and 0x0187. A
+different approach at (16,42) still refuses flags 0x010e.
+
 ## Episode II Level 6 Phase Door book
 
 From the alternate landing at (44,58), two northeast steps and two west

@@ -1097,6 +1097,18 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     assert visible_state(browser) == expected[1]
                     print('PASS Firefox Phase Door, Wraith escape, Level 7 descent and restart')
                     return
+                if expected == 'rat7':
+                    for tick in (11001, 11051, 11101, 11151):
+                        browser.click('css selector', '[data-action="5"]')
+                        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}', 'Fight Rat-Man')
+                        lines = ['You hit the Rat-Man!', 'The Rat-Man missed you!' if tick == 11051 else 'The Rat-Man hits you!']
+                        if tick == 11151:
+                            lines.append('Killed by a Rat-Man')
+                        message = browser.script("return document.querySelector('#message').textContent")
+                        assert message.splitlines() == lines, message
+                    assert browser.script("return document.activeElement.id === 'new-character'")
+                    print('PASS Firefox Level 7 Rat-Man combat and death')
+                    return
                 if expected == 'wraith6':
                     for drain in ('You lose  Mana', 'You feel stupider!'):
                         browser.click('css selector', '[data-action="7"]')
@@ -2119,6 +2131,9 @@ if __name__ == '__main__':
             seventh = run(package, output / 'escape', road)
             run(package, output / 'seventh', seventh)
             run(package, output / 'wraith', (road[0], 'wraith6'))
+            rat = output / 'rat.sav'
+            rat.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-rat7.sav.gz').read_bytes()))
+            run(package, output / 'rat', (rat, 'rat7'))
         if case == 'goblin5':
             for case in ('glyph5', 'ogre5'):
                 run(package, output / case, (saved[0], case))

@@ -3035,6 +3035,23 @@ def check_bandit():
 
 
 def check_seven():
+    rat = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-rat7.sav.gz').read_bytes())
+    assert hashlib.sha256(rat).hexdigest() == '6c2e612c3aa2ee6123da792b19fce6e140c78b401e384cc554e3258e42efcaf4'
+    turns = []
+    for tick, hp, rng, digest in (
+        (11001, 9, '3a406821', 'e8b12568e840a62c3da49ec85b6e67192155eb4cfb4d8cb7360ff8a6ad071f4b'),
+        (11051, 9, 'c888dbed', '615f89ef47408625587033b33e80b9e5c863dd94e5c2831afe7d51b36f6b81a7'),
+        (11101, 6, '9a082254', 'b4a5ebfd083b78614c6d1e7f94e026919d6ee66741d85072e884239464d129bb'),
+        (11151, -3, '28b898b6', '4ba50670b1ccb0e0a0e2b3ef35e488a31c938fcf8a9e0b8f55906d9f76c9f0df'),
+    ):
+        reply = 'The Rat-Man missed you!' if tick == 11051 else 'The Rat-Man hits you!'
+        turns.append(dict(action=5, x=16, y=41, health=hp, clock=tick, rng=rng, map=digest,
+                          messages=['You hit the Rat-Man!', reply]))
+    turns[-1]['deathReason'] = 'Killed by a Rat-Man'
+    replay_turns(rat, turns, check_death_frame=True)
+    replay_turns(rat, [dict(spell=4, x=21, y=36, health=11, mana=0, clock=11001, messages=[], rng='c1695265',
+                            map='7c61bce7a7fd155c0f97caa65c59d0a8bfb48594f7e25e507f1771b5bbe9b98f')])
+
     saved = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-search7.sav.gz").read_bytes())
     turns = check_native_floor(saved, "--check-shade-search7")["turns"]
     assert turns[0]["clock"] == 5251 and turns[0]["messages"] == ["You find a secret door!"]

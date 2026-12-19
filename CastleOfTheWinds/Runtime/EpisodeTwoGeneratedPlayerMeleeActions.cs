@@ -212,6 +212,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
     internal static bool SupportsLevelSevenMelee(ushort level, ReadOnlySpan<byte> actor) =>
         level == 7 && (IsAnimatedWoodenStatue(actor) || actor.Length == 42 && actor[1] == 2 && actor[18] == 2 &&
         actor[34..] is [4, 0, 0, 0x41, 2, 0x45, 0, 0x61] ||
+        actor.Length == 38 && actor[1] == 13 && actor[18] == 1 && actor[34..] is [4, 0, 0, 0x51] ||
         actor.Length == 38 && actor[1] == 73 && actor[18] == 1 && actor[34..] is [2, 0, 0, 0x81]);
 
     internal static bool SupportsFreshSixOpponent(ushort level, ReadOnlySpan<byte> actor) =>
@@ -527,7 +528,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(freshDeepTarget && level is 13 or 24 && actor[1] == 113 && flags == 0x010e) &&
                 !(level == 4 && data[0x4fce] == 0 && actor[1] is 12 or 29 or 30 or 73 or 98 or 106 && flags is 0x010e or 0x010f) &&
                 !(level == 4 && data[0x4fce] == 0 && actor[1] is 12 or 29 or 30 or 98 && flags == 0x0187) &&
-                !(levelSevenMelee && (flags == 0x010f || actor[1] == 129 && flags == 0x010e || actor[1] is 73 or 129 && flags == 0x0187)) &&
+                !(levelSevenMelee && (flags == 0x010f || actor[1] == 129 && flags == 0x010e || actor[1] is 13 or 73 or 129 && flags == 0x0187)) &&
                 !(level == 3 && actor[1] is 2 or 29 or 74 or 93 or 99 && flags is 0x010e or 0x010f) &&
                 !(importedGoblin && (flags & ~0x100) is 0x040f or 0x0487 or 0x0087) &&
                 !(stairOpponent && flags is 0x040f or 0x0487) &&
