@@ -635,6 +635,10 @@ def check_rank_four_dragon():
     assert tuple(fire[-1][k] for k in ("experience", "clock", "health", "mana")) == (442, 101283, 37, 3)
     saved = replay_turns(corridor, fire)
     assert saved == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-fire442.sav.gz").read_bytes())
+    gate = check_native_floor(saved, "--check-shade-gate442")["turns"]
+    assert [t["clock"] for t in gate if "Surtur opens a gate!" in t["messages"]] == [102858, 102908, 102958]
+    assert gate[-1]["health"] == -9 and gate[-1]["messages"][-1] == "Surtur calls lightning down on you!"
+    replay_turns(saved, gate, check_death_frame=True)
 
 
 def check_statue_seven():
@@ -2196,6 +2200,8 @@ def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, check_death
                 assert state["experience"] == turn["experience"]
             if "storyPage" in turn:
                 assert state["story"]["page"] == turn["storyPage"]
+                if turn.get("target") and turn["storyPage"] == 23:
+                    assert request(base, game + "/story/advance", {})["story"] is None
             if "mana" in turn:
                 assert state["mana"] == turn["mana"]
             if "attributes" in turn:

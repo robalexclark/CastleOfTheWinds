@@ -25,6 +25,7 @@ RANK_THREE_DESCENTS = {
     'rank4-dart16': ([*'15666776766777777777555557888888888888887777776', 42, *'777775',
                       *[42] * 4, *'5' * 9, 10], 17, 76651, 34, 14, 170),
     'rank4-escape21': ([*'AAS3346555555555P5554444556765', *'3' * 16, *'444444PPP', 10], 22, 84626, 34, 7, 170),
+    'rank5-gate27': (list('777888777' + 'A' * 22 + '3334') + ['nnnn'] * 5, 27, 102958, -9, 37, 442),
     'rank5-fire27': (list('44444444AAAAAAAA77777777711') + ['k' * 12] * 9, 27, 101283, 37, 3, 442),
     'rank5-glyph27': ('5555515', 27, 100133, 29, 5, 367),
     'rank5-giant27': (['7', 'k' * 6, 'k' * 6] + list('5555555AAA') + ['k' * 13] * 3, 27, 100558, 15, 1, 367),
@@ -1043,7 +1044,7 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     landing = (f'Level {level}', f'Clock {clock}', f'Health {health}/{max_hp}', f'Mana {mana}/{max_mana}')
                     for step, action in enumerate(actions, 1):
                         before = visible_state(browser)['clock']
-                        if isinstance(action, str) and action.startswith(('u', 'k')):
+                        if isinstance(action, str) and action.startswith(('u', 'k', 'n')):
                             browser.click('css selector', '[aria-label="Cast Cold Bolt"]')
                             wait_for(lambda: browser.script("return !document.querySelector('#target-cursor').hidden"), 'Cold Bolt')
                             keys(action + '\ue007')
@@ -1051,6 +1052,16 @@ def run(package, folder, saved=None, *, returned_keep=False):
                             spell = {'A': 'Resist Acid', 'P': 'Heal Minor Wounds', 'S': 'Shield', 'F': 'Phase Door'}.get(action)
                             browser.click('css selector', f'[aria-label="Cast {spell}"]' if spell
                                           else f'[data-action="{action}"]')
+                        if expected == 'rank5-gate27' and step == len(actions) - 2:
+                            wait_for(lambda: browser.script("return !document.querySelector('#story').hidden"), 'Surtur introduction')
+                            assert browser.script("return document.querySelector('#story-text').textContent").startswith('As you attack Surtur')
+                            browser.click('css selector', '#continue-story')
+                        if expected == 'rank5-gate27' and step == len(actions):
+                            wait_for(lambda: browser.script("return document.activeElement.id === 'new-character'"), 'Surtur lightning')
+                            message = browser.script("return document.querySelector('#message').textContent")
+                            assert message.splitlines()[-2:] == ['Surtur calls lightning down on you!', 'Killed by The Demon Lord Surtur'], message
+                            print('PASS Firefox Surtur introduction, gates and lightning death')
+                            return
                         if expected == 'rank5-red27' and step == len(actions):
                             wait_for(lambda: browser.script("return !!document.querySelector('.level-up-choice:enabled')"), 'Level 5')
                             browser.click('css selector', '[aria-label="Learn Phase Door"]')
@@ -1722,10 +1733,12 @@ if __name__ == '__main__':
         sys.exit(0)
     if len(sys.argv) > 3 and sys.argv[3] in {f'--prepared-{key}' for key in (*RANK_THREE_DESCENTS, 'bolt9', 'thief9', 'far9')}:
         route = sys.argv[3].removeprefix('--prepared-')
-        fixture = {'rank5-fire27': 'escape367', 'rank5-glyph27': 'escape367', 'rank5-giant27': 'escape367', 'rank5-escape27': 'phase367', 'rank5-phase27': 'trained367', 'rank5-red27': 'south267', 'rank4-south27': 'return267', 'rank4-return27': 'trained267', 'rank4-wizard27': 'trained222', 'rank4-fire27': 'trained222', 'rank4-dart16': 'rank4-16', 'west10-rank4': 'rank4-10', 'east10-rank4': 'rank4-10', 'bolt9': 'ghost9', 'thief9': 'ghost9', 'far9': 'ghost9', 'recover27': 'blue27', 'acid27': 'giant27', 'passage9': 'wolf9', 'wolf9-win': 'wolf9', 'escape27': 'water27', 'stair27': 'water27', 'northeast27': 'blue27'}.get(route, route)
+        fixture = {'rank5-gate27': 'fire442', 'rank5-fire27': 'escape367', 'rank5-glyph27': 'escape367', 'rank5-giant27': 'escape367', 'rank5-escape27': 'phase367', 'rank5-phase27': 'trained367', 'rank5-red27': 'south267', 'rank4-south27': 'return267', 'rank4-return27': 'trained267', 'rank4-wizard27': 'trained222', 'rank4-fire27': 'trained222', 'rank4-dart16': 'rank4-16', 'west10-rank4': 'rank4-10', 'east10-rank4': 'rank4-10', 'bolt9': 'ghost9', 'thief9': 'ghost9', 'far9': 'ghost9', 'recover27': 'blue27', 'acid27': 'giant27', 'passage9': 'wolf9', 'wolf9-win': 'wolf9', 'escape27': 'water27', 'stair27': 'water27', 'northeast27': 'blue27'}.get(route, route)
         landing = output / f'{fixture}.sav'
         landing.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{fixture}.sav.gz').read_bytes()))
         saved = run(package, output / route, (landing, route))
+        if route == 'rank5-gate27':
+            sys.exit(0)
         run(package, output / 'restart', saved)
         sys.exit(0)
     if sys.argv[3:4] == ["--prepared-statue7"]:

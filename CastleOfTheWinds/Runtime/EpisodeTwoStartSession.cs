@@ -6241,7 +6241,7 @@ public sealed class EpisodeTwoStartSession
     {
         // 1078:30e2 heals Surtur before the wake check, even while asleep.
         if (actor[1] == 131 && Word(data, 0x96) == 27 && Word(actor, 2) < Word(actor, 4))
-            ItemStore.Put(actor, 2, (ushort)Math.Min(Word(actor, 4), Word(actor, 2) + 2));
+            RegenerateSurtur(actor);
         if ((!UsesRecoveredGeneratedActorHandler(actor) && !IsImportedFrostGiant(data, actor) && actor[1] != 21 &&
              !(Word(data, 0x96) == 20 && data[0x4fce] == 1 && actor[1] == 133 && actor.Length == 42 && ItemStore.Read32(actor, 14) < now) &&
              !(Word(data, 0x96) is 9 or 10 or 12 or 14 or 19 or 21 or 22 or 23 or 25 or 26 && data[0x4fce] == 0 && actor[1] == 22 && actor.Length == 42 &&
@@ -6262,6 +6262,9 @@ public sealed class EpisodeTwoStartSession
             actor[1] is 1 or 97 || actor[1] is >= 35 and <= 58) return false;
         return CheckGeneratedActorSight(data, actor, now);
     }
+
+    static void RegenerateSurtur(byte[] actor) =>
+        ItemStore.Put(actor, 2, (ushort)Math.Min(Word(actor, 4), Word(actor, 2) + 2));
 
     bool CheckGeneratedActorSight(byte[] data, byte[] actor, uint now)
     {
@@ -7309,7 +7312,7 @@ public sealed class EpisodeTwoStartSession
               // Reaching a remembered target clears only its row. The old column remains valid.
               data[0x4fce] == 1 && (Word(data, 0x96), actor[1]) is (13, 25 or 83) or (14, 127) or (17, 118) or (22, 4 or 45 or 48 or 112 or 120) or (23, 57 or 120) or (27, 22) && actor[24] == 0xff && actor[25] < 64 ||
               data[0x4fce] == 1 && (Word(data, 0x96) == 7 || Word(data, 0x96) is 8 or 9 && actor[1] == 83 || Word(data, 0x96) == 10 && actor[1] is 96 or 100) && actor[24] == 0xff && actor[25] < Word(data, 0x0388) ||
-              Word(data, 0x96) == 27 && data[0x4fce] == 0 && (actor[1] is 21 or 39 or 46 or 110 or 111 or 112 or 121 or 131 ||
+              Word(data, 0x96) == 27 && data[0x4fce] == 0 && (actor[1] is 21 or 39 or 46 or 110 or 111 or 112 or 118 or 121 or 131 ||
                   EpisodeTwoGeneratedPlayerMeleeActions.SupportsMarbleStatue(27, actor)) && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 26 && data[0x4fce] == 0 && actor[1] is 5 or 39 or 48 or 118 or 121 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] is 0 or 44 or 76 or 110 or 119 && actor[24] == 0xff && actor[25] < 64 ||
@@ -7503,7 +7506,14 @@ public sealed class EpisodeTwoStartSession
                 SpawnGateCreature(data, stagedWorld, items, pair ? (byte)118 : (byte)121, handlerOrigin, now, 0);
             random = ItemStore.Read32(data, 0x4fca);
             Delay();
+            // 1078:342f returns to 30e2 after each gate, even when 3465 clamps the deadline.
+            RegenerateSurtur(actor);
             due = ItemStore.Read32(actor, 14);
+            if (due >= now)
+            {
+                ItemStore.Put32(actor, 14, now);
+                return true;
+            }
         }
         // Segment 16 at 25e7 and 2e29 checks the adjacent burn before the one-use summon.
         bool spikedDevil = EpisodeTwoGeneratedPlayerMeleeActions.SupportsSpikedDevil(Word(data, 0x96), actor);
@@ -9292,6 +9302,7 @@ public sealed class EpisodeTwoStartSession
                 byte killedIndex = 0;
                 ushort killedHandle = 0;
                 ushort cost = Word(data, 0x023C);
+                bool introduceSurtur = false;
                 int radius = scroll ? 1 : 0;
                 for (int row = Math.Max(0, point.Y - radius); row <= Math.Min(world.Height - 1, point.Y + radius); row++)
                     for (int col = Math.Max(0, point.X - radius); col <= Math.Min(world.Width - 1, point.X + radius); col++)
@@ -9305,19 +9316,21 @@ public sealed class EpisodeTwoStartSession
                         ushort amount = direct ? (ushort)16 : (ushort)8;
                         bool resisted = false;
                         string name = "Gruesome Troll";
+                        string targetName = "the Gruesome Troll";
                         if (dungeonBolt)
                         {
                             byte[] code = image.Data(image.Segments[15]);
                             int offset = victim[1] * 0x12;
                             ushort traits = Word(code, 0xc7 + offset);
                             name = OriginalTextRecovery.Read(image, (ushort)(Word(code, 0xc32 + victim[1] * 2) & 0x3fff));
+                            targetName = victim[1] == 131 ? name : $"the {name}";
                             uint shotRandom = ItemStore.Read32(data, 0x4fca);
                             bool hit = MagicArrowRules.Hits((ushort)MovementRules.GetDistance(origin, point),
                                 ref shotRandom, EpisodeTwoRandomRules.Next);
                             ItemStore.Put32(data, 0x4fca, shotRandom);
                             if (!hit)
                             {
-                                feedback[0] = $"The Cold Bolt misses the {name}!";
+                                feedback[0] = $"The Cold Bolt misses {targetName}!";
                                 continue;
                             }
                             (amount, resisted) = CreatureDamageRules.IsImmune(2, traits, Word(code, 0xc9 + offset))
@@ -9327,9 +9340,15 @@ public sealed class EpisodeTwoStartSession
                         if (scroll && (victim[1] != 20 || killed && killedHandle != 0))
                             throw new NotSupportedException("Cold Ball creature damage is not recovered on this floor."); // recovery-guard: e2-projectile-target
                         if (direct) feedback.RemoveAt(0); // A direct hit replaces the terrain message.
-                        feedback.Add($"The {projectile} hit the {name}!");
-                        if (amount == 0) feedback.Add($"The {name} is immune to the attack!");
-                        if (resisted) feedback.Add($"The {name} resists the attack!");
+                        if (!killed && victim[1] == 131 && data[0x4e4b] == 0)
+                        {
+                            introduceSurtur = true;
+                            data[0x4e4b] = 1;
+                        }
+                        string subject = victim[1] == 131 ? name : $"The {name}";
+                        feedback.Add($"The {projectile} hit {targetName}!");
+                        if (amount == 0) feedback.Add($"{subject} is immune to the attack!");
+                        if (resisted) feedback.Add($"{subject} resists the attack!");
                         bool alerted = (victim[10] & 0x80) != 0;
                         MagicArrowRules.ReactToHit(victim, origin);
                         if (!alerted) AlertGeneratedActors(data, inventory, victim);
@@ -9373,6 +9392,12 @@ public sealed class EpisodeTwoStartSession
                 world = stagedWorld with { Player = stagedWorld.Player with { Items = inventory.Records.ToDictionary() } };
                 if (generatedFloorNextHandle is not null) generatedFloorNextHandle = inventory.NextHandle;
                 pendingMagicArrowTarget = false;
+                if (introduceSurtur)
+                {
+                    storyPage = 23;
+                    storyText = ReadStoryPage(image, storyPage);
+                    storyTitle = null;
+                }
                 return new(ReadState(), feedback.ToArray());
             }
             if (areaDamage && (x != 1 || y != 13 || (origin != new MapPosition(3, 14) && origin != new MapPosition(2, 13)) || targetObject == 0 || map[targetCell] != 0x0a))
