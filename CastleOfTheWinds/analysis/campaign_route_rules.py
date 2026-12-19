@@ -1082,6 +1082,21 @@ def find_hrungnir(scene,records):
     return targets
 
 
+def amulet_detour(origin,drop,guards):
+    # Only sidestep a lone adjacent pursuer crossing a short, straight approach.
+    x,y=origin
+    dx,dy=drop[0]-x,drop[1]-y
+    distance=max(abs(dx),abs(dy))
+    if dx*dy or not 2<=distance<=4:return []
+    adjacent=[(x-gx,y-gy) for gx,gy in guards if max(abs(x-gx),abs(y-gy))==1]
+    if len(adjacent)!=1:return []
+    sx,sy=adjacent[0]
+    if sx*dx+sy*dy:return []
+    dx,dy=dx//distance,dy//distance
+    # Move two tiles sideways and pass the drop by three before turning back.
+    return [(dx+sx,dy+sy)]*2+[(dx,dy)]*(distance+1)+[(-sx,-sy)]*2
+
+
 def volley_retreat_step(origin,boss,guards,scene,graphics):
     if not guards:return None
     def distance(a,b):

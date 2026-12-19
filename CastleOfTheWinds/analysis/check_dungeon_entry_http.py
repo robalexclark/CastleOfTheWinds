@@ -6,7 +6,7 @@ import concurrent.futures,hashlib,json,os,struct,subprocess,sys,time,urllib.requ
 from pathlib import Path
 from collections import deque
 from check_public_save_restart import prepare_original_item_use
-from campaign_route_rules import find_hrungnir, volley_retreat_step, transition_handle_maps
+from campaign_route_rules import amulet_detour, find_hrungnir, volley_retreat_step, transition_handle_maps
 from campaign_route_rules import merchant_buy_context, merchant_buy_after_context, merchant_buy_public_messages, map_target_in_view, bolt_path_clear, boss_withdrawal_step, can_cast_training_bolt, training_bolt_index, visible_bolt_target, AnimationClockState, MERCHANT_SALE_ADAPTER_LIMITATION, merchant_sale_context, merchant_sale_after_context, pending_item_target_public_messages, inventory_transfer_context, inventory_transfer_after_context, apply_inventory_transfer_context, CampaignTrainingProgress, campaign_descent_ready, campaign_training_complete, native_depth
 from campaign_route_rules import early_melee_training, campaign_training_profiles, melee_immune_target, uncured_adjacent_poisoner, floor_items, preferred_equipment_slots, pickup_equipment_slot, PaintHostState, paint_comparison_context, require_same_paint_host
 from campaign_route_rules import final_floor_resources_ready
@@ -2179,6 +2179,32 @@ def fire_hrungnir_volley(prefix,state,handle):
     return state
 
 
+def approach_amulet_drop(prefix,state,scene,drop,detour):
+    # Check terrain before committing, then recheck occupancy after every turn.
+    x,y=state['x'],state['y']
+    for dx,dy in detour:
+        x+=dx
+        y+=dy
+        if not (0<=x<scene['width'] and 0<=y<scene['height']):return None
+        terrain=scene['cells'][y*scene['width']+x]['terrain']
+        if not graphics[0x10e+4*terrain]&128 or graphics[0x10f+4*terrain]==11:return None
+    for n in range(len(detour)+9):
+        x,y=state['x'],state['y']
+        if (x,y)==drop:return state,scene,n
+        if n<len(detour):
+            dx,dy=detour[n]
+        else:
+            path=route_to(prefix,drop,allow_events=True)
+            if not path:return None
+            dx,dy=directions[path[0]-1]
+        if any(any(o['state'][:2]) and (o['position']['x'],o['position']['y'])==(x+dx,y+dy)
+               for o in scene['objects']):return None
+        state=request(prefix+'/move',{'action':directions.index((dx,dy))+1},withdrawal=True)
+        if state['deathReason'] or state['area']!=20 or (state['x'],state['y'])!=(x+dx,y+dy):return None
+        scene=request(prefix+'/scene')['scene']
+    return None
+
+
 def approach_target(prefix,target,width,height,level,allow_close_combat=False,avoid_actor_distance=4,
                     allow_route_combat=True,phase_door_health_limit=(1,2),planned_retreat=False,target_handle=None):
     searched=set()
@@ -2253,6 +2279,14 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
         if target_handle is not None:
             actor=next((obj for obj in scene['objects'] if (obj['state'][0]|obj['state'][1]<<8)==target_handle),None)
             if actor is None:
+                if level==20 and guards and state['health']*4<=state['maximumHealth'] and state.get('mana')==1:
+                    dev=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
+                    records={int(h):bytes.fromhex(raw) for h,raw in dev['records'].items()}
+                    drops=floor_item_tiles(scene,bytes.fromhex(dev['data']),records,5,10)
+                    if len(drops)==1:
+                        target=drops[0]
+                        detour=amulet_detour(position,target,guards)
+                        if detour:return approach_amulet_drop(prefix,state,scene,target,detour)
                 target_handle=None
             else:
                 target=(actor['position']['x'],actor['position']['y'])

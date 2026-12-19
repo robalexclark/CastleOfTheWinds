@@ -133,6 +133,24 @@ This diagnostic called the volley routine at the three recorded Phase
 Door landings. Travel between fights, the initial approach and walking
 to the drop remain scripted. The full campaign entry path is unverified.
 
+### Walking to the live amulet drop
+
+After the third volley, the last known boss position was stale. The
+floor item list showed the Amulet of Kings at (35,39). The shortest
+route from (32,39) went northeast into a lethal Huge Ogre attack
+(`direct-drop/`, matched by CASTLE1). Turning back after six steps
+survived pickup but the ogre killed the character during transfer.
+
+In `drop-final/` the controller closed pages 10 and 11, located the
+drop and led the pursuing guard past it before routing back. It arrived
+after 11 moves with 3 HP and 1 mana. The diagnostic issued Get, then
+the controller completed both uses, the explicit reload and ending.
+The unchanged restart verifier passed on the 75,074-byte download
+with SHA-256 `9165fd42b43af1413b55c461b8161214e67b4a3414f6c0825ca2af95e190f451`.
+The change applies to a short straight approach with a single adjacent
+pursuer to the side. Initial travel and the three firing positions still
+came from the recorded route.
+
 ### East corridor guard clearance and full recovery
 
 Release `681306ff` replayed the earned a5c2dfc7 checkpoint through POST 233.

@@ -1905,6 +1905,33 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             fire('/api/games/test',player,24636)
             self.assertEqual(shots,[(38,39),(39,39)][:expected])
 
+    def test_critical_amulet_route_draws_adjacent_guard_past_drop(self):
+        self.assertEqual(rules.amulet_detour((32,39),(35,39),[(32,38)]),
+                         [(1,1)]*2+[(1,0)]*4+[(0,-1)]*2)
+        self.assertEqual(rules.amulet_detour((10,10),(10,7),[(11,10)]),
+                         [(-1,-1)]*2+[(0,-1)]*4+[(1,0)]*2)
+        self.assertEqual(rules.amulet_detour((32,39),(35,39),[(32,37)]),[])
+        self.assertEqual(rules.amulet_detour((32,39),(35,39),[(33,39)]),[])
+
+    def test_amulet_detour_stops_when_guard_moves_into_next_step(self):
+        player=dict(x=2,y=2,area=20,deathReason=None)
+        view=dict(width=8,height=8,cells=[dict(terrain=1)]*64,objects=[])
+        tiles=bytearray(0x200)
+        tiles[0x112]=128
+        moves=[]
+        def send(path,body=None,**options):
+            if path.endswith('/scene'):
+                return dict(scene=dict(view,objects=[dict(position=dict(x=4,y=4),state=[1,0])]))
+            self.assertTrue(options['withdrawal'])
+            moves.append(body['action'])
+            return dict(player,x=3,y=3)
+        approach=actual('approach_amulet_drop',graphics=tiles,directions=DIRECTIONS,request=send)
+        detour=rules.amulet_detour((2,2),(5,2),[(2,1)])
+        self.assertIsNone(approach('/game',player,view,(5,2),detour))
+        self.assertEqual(moves,[])  # Turn would leave the eight-column map.
+        self.assertIsNone(approach('/game',player,view,(4,2),rules.amulet_detour((2,2),(4,2),[(2,1)])))
+        self.assertEqual(moves,[4])
+
     def test_ogre_flank_keeps_a_clear_shot_and_increases_boss_distance(self):
         tiles=bytearray(0x200)
         tiles[0x112]=128
