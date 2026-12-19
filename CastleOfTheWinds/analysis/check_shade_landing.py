@@ -801,9 +801,30 @@ def check_occupied_trap(saved):
         game, state = load_floor(base, crossed)
         armor, = state["ground"]
         assert armor["name"] == "Suit of Studded Leather Armor"
-        picked = request(base, game + "/items/get", {})["state"]
+        pickup = check_native_floor(crossed, "--check-shade-leather767")
+        result = request(base, game + "/items/get", {})
+        assert result["messages"] == pickup["messages"] == [armor["name"]]
+        picked = result["state"]
+        assert hashlib.sha256(base64.b64decode(picked["map"])).hexdigest() == pickup["map"]
         assert not picked["ground"] and picked["clock"] == state["clock"]
         assert [item["name"] for item in picked["bag"]] == [armor["name"]]
+        carried = request(base, game + "/save", binary_response=True)
+        assert bytes.fromhex(pickup["item"]) in carried
+        turns = check_native_floor(carried, "--check-shade-phase767")["turns"]
+        replay_turns(carried, turns)
+        for turn in turns:
+            cast = request(base, game + "/spells/cast", {"index": turn["spell"]})
+            state = cast["state"]
+            assert (state["x"], state["y"], state["clock"], state["health"], state["mana"]) == (
+                turn["x"], turn["y"], turn["clock"], turn["health"], turn["mana"])
+            assert cast["messages"] == turn["messages"]
+        item, = state["bag"]
+        equipped = request(base, game + "/items/equip", {"handle": item["handle"], "slot": 0})
+        assert equipped["messages"] == ["Equipped."]
+        worn = request(base, game + "/save", binary_response=True)
+        assert worn == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-armor767.sav.gz").read_bytes())
+        native = check_native_floor(worn, "--check-shade-worn767")
+        assert hashlib.sha256(base64.b64decode(equipped["state"]["map"])).hexdigest() == native["map"]
     finally:
         stop_server(process)
 
