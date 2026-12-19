@@ -792,6 +792,10 @@ def check_occupied_trap(saved):
     assert turns[-1]["messages"] == ["You trigger a hidden glyph!"]
     crossed = replay_turns(saved, turns)
     assert crossed == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-cross767.sav.gz").read_bytes())
+    marker = check_native_floor(crossed, "--check-shade-marker767")["turns"]
+    assert [(t["x"], t["y"], t["health"]) for t in marker] == [(45, 43, 31), (45, 43, 14)]
+    assert marker[1]["messages"][0] == "You missed the Abyss Fiend!"
+    replay_turns(crossed, marker)
     process, base = start_server()
     try:
         game, state = load_floor(base, crossed)
