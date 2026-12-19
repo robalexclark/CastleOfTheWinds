@@ -50,6 +50,10 @@ Bat interrupts the search at tick 5651, leaving 5/11 HP. The replay
 checks both messages, RNG 0x93964ade and the snake at (44,44) due at
 tick 5671. Firefox repeats the search through the published controls.
 
+Attacking north then kills the Giant Bat. CASTLE2 segment 5 offset 0
+awards 2 XP for a total of 3 at tick 5701 with 5/11 HP. The replay
+checks the combat text, experience, health, clock and RNG 0x12832f83.
+
 ## Episode II Level 4 Giant Bat timing
 
 Run `analysis/venv/bin/python analysis/check_fresh_episode_two_browser.py PACKAGE NEW_DIRECTORY --bat4`.

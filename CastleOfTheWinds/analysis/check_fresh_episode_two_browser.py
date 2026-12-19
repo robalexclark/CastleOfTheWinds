@@ -1054,7 +1054,13 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     assert message.splitlines() == ['The Giant Bat bites you!', 'You are interrupted!'], message
                     state = visible_state(browser)
                     assert (state['clock'], state['health']) == ('Clock 5651', 'Health 5/11'), state
-                    print('PASS Firefox Level 5 Goblin, Large Snake, teleport escape, rest, restart and interrupted search')
+                    browser.click('css selector', '[data-action="1"]')
+                    wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Attack bat')
+                    message = browser.script("return document.querySelector('#message').textContent")
+                    assert message.splitlines() == ["You crush the Giant Bat's skull into jelly.", 'The Giant Bat is dead!'], message
+                    state = visible_state(browser)
+                    assert (state['clock'], state['health']) == ('Clock 5701', 'Health 5/11'), state
+                    print('PASS Firefox Level 5 Goblin, Large Snake, teleport escape, rest, restart, interrupted search and bat kill')
                     return
                 if expected == 'goblin5':
                     for selector in ('[data-action="3"]', '#get-items'):

@@ -327,7 +327,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04000061"));
 
     internal static bool SupportsLevelThreeGiantBat(ushort level, ReadOnlySpan<byte> actor) =>
-        level is 3 or 6 or 8 && actor.Length == 38 && actor[1] == 96 && actor[18] == 1 && actor[26] == 0 &&
+        level is 3 or 5 or 6 or 8 && actor.Length == 38 && actor[1] == 96 && actor[18] == 1 && actor[26] == 0 &&
         actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("022a0021"));
 
     internal static bool SupportsLevelFourGiantBat(ushort level, ReadOnlySpan<byte> actor) =>
@@ -555,6 +555,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(level == 6 && data[0x4fce] == 0 && levelThreeTrapdoorSpider && flags == 0x0187) &&
                 !(level == 5 && actor[1] == 94 && flags is 0x010f or 0x87 or 0x187) &&
                 !(level == 5 && actor[1] == 8 && flags == 0x87) &&
+                !(level == 5 && data[0x4fce] == 0 && levelThreeGiantBat && flags == 0x010f) &&
                 !(level == 5 && data[0x4fce] == 0 && actor[1] is 4 or 8 or 29 or 31 && flags is 0x010f or 0x0187) &&
                 !(level == 5 && data[0x4fce] == 0 && actor[1] == 31 && flags == 0x87) &&
                 !(level == 5 && IsGiantRedAnt(actor) && flags is 0x010f or 0x0187) &&

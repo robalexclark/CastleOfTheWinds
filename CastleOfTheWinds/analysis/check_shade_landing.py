@@ -2739,6 +2739,14 @@ def check_decorated_five():
         offset = int.from_bytes(saved[12:14], 'little')
         assert saved[offset+60:offset+64].hex() == 'de4a9693'
         check_saved_actors(saved, {'actors': [(29, 44, 44, 0x87, 5671)]})
+        request(base, game + "/scene")
+        hit = request(base, game + "/move", {"action": 1})
+        assert hit["message"].splitlines() == ["You crush the Giant Bat's skull into jelly.", "The Giant Bat is dead!"], hit["message"]
+        assert (hit["state"]["clock"], hit["state"]["health"]) == (5701, 5)
+        assert hit["state"]["experience"] == 3
+        saved = request(base, game + "/save", binary_response=True)
+        offset = int.from_bytes(saved[12:14], "little")
+        assert saved[offset+60:offset+64].hex() == "832f8312"
     finally:
         stop_server(process)
 
