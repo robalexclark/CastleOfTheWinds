@@ -994,6 +994,12 @@ def check_southern_staff(saved):
         assert stream == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-identify822.sav.gz").read_bytes())
     finally:
         stop_server(process)
+    turns = check_native_floor(stream, "--check-shade-lure822")["turns"]
+    assert turns[2]["storyPage"] == 23 and turns[2]["messages"] == ["Your swing goes wide!", "Surtur opens a gate!"]
+    assert (turns[3]["x"], turns[3]["y"]) == (44, 43)
+    assert (turns[-1]["x"], turns[-1]["y"], turns[-1]["health"], turns[-1]["mana"]) == (46, 43, 47, 17)
+    escaped = replay_turns(stream, turns)
+    assert escaped == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-lure822.sav.gz").read_bytes())
 
 
 def check_chain_mail(saved):
@@ -2594,7 +2600,7 @@ def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, check_death
                 assert state["experience"] == turn["experience"]
             if "storyPage" in turn:
                 assert state["story"]["page"] == turn["storyPage"]
-                if turn.get("target") and turn["storyPage"] == 23:
+                if turn is not turns[-1] and turn["storyPage"] == 23:
                     assert request(base, game + "/story/advance", {})["story"] is None
             if "mana" in turn:
                 assert state["mana"] == turn["mana"]

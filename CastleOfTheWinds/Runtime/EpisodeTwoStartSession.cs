@@ -3789,14 +3789,11 @@ public sealed class EpisodeTwoStartSession
                 generatedFloorCaches.ContainsKey(Word(data, 0x3e08)))
                 returnArch = true;
             // CASTLE2 keeps the empty room marker linked when the player crosses it.
-            else if (Word(data, 0x96) == 10 && data[0x4fce] == 0 &&
+            else if (data[0x4fce] == 0 &&
                 stagedWorld.MapObjects.TryGetValue(objectIndex, out var roomMarker) &&
                 roomMarker is [0, 0, 0, 0, var room, 0, 0, 0] &&
-                (data[cell], data[cell + 1], room) is (1, 0x37, 20) or (0x1d, 0x23, 7))
-                markedRoom = allowFloorObject = true;
-            else if (Word(data, 0x96) == 18 && data[0x4fce] == 0 && data[cell] == 0x3b && data[cell + 1] == 0x27 &&
-                stagedWorld.MapObjects.TryGetValue(objectIndex, out byte[]? marker) &&
-                marker is [0, 0, 0, 0, 14, 0, 0, 0])
+                (Word(data, 0x96), data[cell], data[cell + 1], room) is
+                    (10, 1, 0x37, 20) or (10, 0x1d, 0x23, 7) or (18, 0x3b, 0x27, 14) or (27, 0x3b, 0x27, 10))
                 markedRoom = allowFloorObject = true;
             else if ((data[cell + 1] & 1) != 0 && !shadeApproach && !shadeVisit)
             {
