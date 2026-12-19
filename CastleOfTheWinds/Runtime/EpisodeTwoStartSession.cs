@@ -1914,7 +1914,7 @@ public sealed class EpisodeTwoStartSession
                     return BumpGeneratedFloorMelee(CloneWorld(world), index);
             }
             if (data[0x4fce] == 0 && (currentLevel is 7 or 8 && action == 9 && generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + (currentLevel + 1) * 36)) ||
-                currentLevel is 11 or 12 && action == 9 && Word(data, 0x3d9c + (currentLevel - 1) * 36) == 0 ||
+                currentLevel is 11 or 12 or 27 && action == 9 && Word(data, 0x3d9c + (currentLevel - 1) * 36) == 0 ||
                 currentLevel is 8 or 11 && action == 10 ||
                 currentLevel is >= 12 and <= 26 && action == 10 && Word(data, 0x3d9c + (currentLevel + 1) * 36) == 0 || currentLevel is 9 or 10 && action is 9 or 10))
                 return MoveGeneratedDungeonStair(action);
@@ -4847,7 +4847,7 @@ public sealed class EpisodeTwoStartSession
             connection.DestinationLevel == Word(data, 0x0096) + 1 &&
             data[0x4fce] == 0 && completeObjectTable;
         if (connection.DestinationLevel is < 3 or > 6 && !capturedLevelSevenEntry && !capturedLevelSevenSouthwestEntry && !capturedLevelSevenReentry && !capturedSouthwestStairReentry &&
-            !importedLowerDescent && !freshLowerFloor && !(Word(data, 0x96) is >= 8 and <= 12 && connection.DestinationLevel == Word(data, 0x96) - 1 && data[0x4fce] == 0 && completeObjectTable) &&
+            !importedLowerDescent && !freshLowerFloor && !(Word(data, 0x96) is >= 8 and <= 12 or 27 && connection.DestinationLevel == Word(data, 0x96) - 1 && data[0x4fce] == 0 && completeObjectTable) &&
             !capturedLevelEightEntry && !capturedLevelNineDescent && !capturedLevelNineToTen && !capturedLevelTenToEleven &&
             !capturedLevelElevenToTen && !capturedLevelTenReturnToEleven && !capturedLevelElevenToTwelve &&
             !capturedLevelTwelveToThirteen && !capturedLevelThirteenToTwelve && !capturedLevelNineteenToTwenty)
@@ -5165,7 +5165,7 @@ public sealed class EpisodeTwoStartSession
                  currentLevel == 4 && destinationLevel == 3 && destinationEntry is 2 or 3) ||
              currentLevel is >= 4 and <= 10 && destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 &&
              generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + (currentLevel + 1) * 36)) ||
-             currentLevel is 5 or 11 or 12 && destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 ||
+             currentLevel is 5 or 11 or 12 or 27 && destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 ||
              (currentLevel is 5 or 7 or 8 or >= 12 and <= 26 ||
               currentLevel == 4 && generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 5 * 36)) ||
               currentLevel == 6 && (generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 4 * 36)) ||

@@ -1120,6 +1120,16 @@ def check_giant_loot(saved):
     assert (hammer[-9]["health"], hammer[-1]["health"], hammer[-1]["experience"]) == (4, 47, 1167)
     recovered = replay_turns(chamber, hammer)
     assert recovered == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-hammer1167.sav.gz").read_bytes())
+    check_skipped_level_26(recovered)
+
+
+def check_skipped_level_26(saved):
+    turns = check_native_floor(saved, "--check-shade-up1167")["turns"]
+    assert [(t["nativeLevel"], t["x"], t["y"]) for t in turns[-2:]] == [(26, 9, 36), (27, 17, 25)]
+    # Replay the clock sampled by the published Firefox build when it generated Level 26.
+    landing = replay_turns(saved, turns[:-1], clock="2026-12-19T06:46:04Z")
+    assert landing == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-up1167.sav.gz").read_bytes())
+    replay_turns(landing, turns[-1:])
 
 
 def check_chain_mail(saved):
