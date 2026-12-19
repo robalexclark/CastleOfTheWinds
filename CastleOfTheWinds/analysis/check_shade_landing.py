@@ -726,7 +726,13 @@ def check_fire_book(refuge):
         stop_server(process)
     cast = check_native_floor(saved, "--check-shade-firebook542")["turns"]
     assert cast[0]["mana"] == 8 and cast[0]["messages"] == ["You feel more resistant to Fire!"]
-    replay_turns(saved, cast)
+    assert any("You carefully skirt the pit." in t["messages"] for t in cast)
+    assert sum("You resist the attack!" in t["messages"] for t in cast) == 5
+    kill = next(t for t in cast if "The Fire Elemental is dead!" in t["messages"])
+    assert (kill["experience"], kill["health"], kill["mana"]) == (602, 5, 0)
+    assert (cast[-1]["clock"], cast[-1]["health"], cast[-1]["mana"]) == (110383, 39, 5)
+    recovered = replay_turns(saved, cast)
+    assert recovered == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-pit602.sav.gz").read_bytes())
 
 
 def check_statue_seven():

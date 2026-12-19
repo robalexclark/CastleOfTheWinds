@@ -142,7 +142,7 @@ RANK_FOUR_ROUTES = {
     "--check-shade-walk542": (7, 7, 7, 5),
     "--check-shade-book542": (),
     "--check-shade-read542": (),
-    "--check-shade-firebook542": (18,),
+    "--check-shade-firebook542": (18,) + (21,) * 5 + (6, 7, 6) + (7,) * 6 + (5,) * 5 + (7, (2, 45), 7, (3, 44), 7, (3, 43)) + (7, (3, 42)) * 6 + (21,) * 5 + (0,) * 5,
     "--check-shade-withdraw542": (7,) * 5 + (7, (18, 32)) * 3 + (4, 0),
     "--check-shade-white542": (7,) * 5 + (7, (18, 32)) * 6,
     "--check-shade-search542": (0, 0) + (21,) * 7 + (5, 5, 7, 7, 7, 42) + (7,) * 6,
@@ -2668,7 +2668,7 @@ run_code = '''        if C2_WRITER_PROBE:
                             elif FRESH_CASE == "--check-shade-acid442":
                                 casting = action == 21
                             elif FRESH_CASE in ("--check-shade-walk542", "--check-shade-firebook542"):
-                                casting = action == 18
+                                casting = action in (0, 18, 21) or action == 7 and isinstance(actions[len(turns)+1], tuple)
                             elif FRESH_CASE == "--check-shade-withdraw542":
                                 casting = action in (4, 0) or action == 7 and isinstance(actions[len(turns)+1], tuple)
                             elif FRESH_CASE in ("--check-shade-white542", "--check-shade-elemental482", "--check-shade-dust442", "--check-shade-gate442", "--check-shade-fire367", "--check-shade-escape367", "--check-shade-trained267"):
