@@ -2719,6 +2719,25 @@ def check_decorated_five():
             check_native_frame(frame, count, frame_hash)
         wand = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-wand5.sav.gz').read_bytes())
         assert hashlib.sha256(wand).hexdigest() == 'b569f2a0ba0d268f7cb015a63993068940d37738e4b6c62bbed447aaa5566555'
+        passage, _ = load_floor(base, wand)
+        for action in (3,) * 8 + (1,) * 9 + (3,):
+            request(base, passage + '/move', {'action': action})
+            request(base, passage + '/scene')
+        before = request(base, passage + '/save', binary_response=True)
+        for action, tick, x, bat_x, due, rng in (
+            (3, 4851, 41, 39, 4882, 'c568f4ad'),
+            (42, 4926, 40, 37, 4948, '5764213f'),
+        ):
+            branch, _ = load_floor(base, before)
+            turn = request(base, branch + '/move', {'action': action})
+            assert tuple(turn['state'][k] for k in ('x', 'y', 'clock', 'health')) == (x, 17, tick, 10)
+            if action == 42:
+                assert turn['message'] == 'You are interrupted!'
+            request(base, branch + '/scene')
+            after = request(base, branch + '/save', binary_response=True)
+            offset = int.from_bytes(after[12:14], 'little')
+            assert after[offset+60:offset+64].hex() == rng
+            check_saved_actors(after, {'actors': [(96, bat_x, 19, 0x0f, due)]})
         east, _ = load_floor(base, wand)
         for action in (3, 3, 3, 3, 3, 5, 5):
             request(base, east + '/move', {'action': action})

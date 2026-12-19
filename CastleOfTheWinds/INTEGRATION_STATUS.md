@@ -32,6 +32,13 @@ as a miss and six Carrion Creeper hits, leaving 0 HP at tick 4601.
 The API replay starts from the wand download. Firefox branches from
 the tick 4226 save and checks the death text and new-character focus.
 
+Continuing east past the Creeper and turning north reaches (40,17)
+at tick 4826. The Giant Bat at (39,19) has forgotten the target row
+but retains column 39. CASTLE2 segment 5 offset 0 leaves it there on
+an east step, due at 4882. Search through segment 4 offset 0x04a4
+instead moves it to (37,19), due at 4948. Both branches compare the
+saved random state and creature record. Firefox takes the east step.
+
 After a restart and rest, the player reaches tick 5126 with 5/11 HP.
 CASTLE2 draws the Large Snake at (44,33) on terrain 3 with flags 6
 during both map painting and creature repaint. The saved scene matches

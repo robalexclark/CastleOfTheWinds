@@ -1010,12 +1010,22 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     assert browser.script("return document.activeElement.id === 'new-character'")
                     print('PASS Level 26 Firefox Spiked Devil encounter')
                     return
-                if expected == 'creeper5':
-                    for action in '222355g3333355':
+                if expected in ('creeper5', 'east5'):
+                    route = '3333355' if expected == 'creeper5' else '3' * 8 + '1' * 9 + '33'
+                    for action in '222355g' + route:
                         selector = '#get-items' if action == 'g' else f'[data-action="{action}"]'
                         browser.click('css selector', selector)
                         wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), selector)
                     state = visible_state(browser)
+                    if expected == 'east5':
+                        assert (state['clock'], state['position'], state['health']) == (
+                            'Clock 4851', 'Column 41, row 17', 'Health 10/11'), state
+                        browser.click('css selector', '#save-character')
+                        saved = browser.download(set())
+                        from check_shade_landing import check_saved_actors
+                        check_saved_actors(saved.read_bytes(), {'actors': [(96, 39, 19, 0x0f, 4882)]})
+                        print('PASS Firefox Level 5 eastern passage and Giant Bat turn')
+                        return
                     assert (state['clock'], state['position'], state['health']) == (
                         'Clock 4551', 'Column 36, row 28', 'Health 9/11'), state
                     browser.click('css selector', '[data-action="5"]')
@@ -1955,6 +1965,7 @@ if __name__ == '__main__':
         saved = run(package, output / 'steps', (source, case))
         road = run(package, output / 'restart', saved)
         if case == 'goblin5':
+            run(package, output / 'east', (saved[0], 'east5'))
             run(package, output / 'creeper', (saved[0], 'creeper5'))
             rested = run(package, output / 'road', road)
             run(package, output / 'rested', rested)
