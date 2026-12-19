@@ -1169,6 +1169,9 @@ def check_skipped_level_26(saved):
     assert (fight[-1]["maximumHealth"], fight[-1]["experience"]) == (36, 1362)
     vampire = replay_turns(glyph, fight)
     assert vampire == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-vamp1362.sav.gz").read_bytes())
+    spent = check_native_floor(vampire, "--check-shade-spent1362")["turns"]
+    rendered = replay_turns(vampire, spent, final_icons=(41, 4, [27, 351]))
+    assert rendered == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-spent1362.sav.gz").read_bytes())
     retreat = check_native_floor(vampire, "--check-shade-fiend1362")["turns"]
     assert sum("The Lightning Bolt hit the Abyss Fiend!" in turn["messages"] for turn in retreat) == 2
     assert replay_turns(vampire, retreat) == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-fiend1362.sav.gz").read_bytes())
