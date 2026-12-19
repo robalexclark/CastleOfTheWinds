@@ -1034,6 +1034,9 @@ def check_giant_escape(saved):
     assert (escape[-1]["health"], escape[-1]["experience"]) == (47, 882)
     healed = replay_turns(saved, escape)
     assert healed == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-ember822.sav.gz").read_bytes())
+    west = check_native_floor(healed, "--check-shade-west882")["turns"]
+    assert (west[-1]["x"], west[-1]["y"], west[-1]["mana"]) == (18, 31, 17)
+    assert replay_turns(healed, west) == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-west882.sav.gz").read_bytes())
 
 
 def check_chain_mail(saved):

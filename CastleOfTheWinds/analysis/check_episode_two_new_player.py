@@ -339,7 +339,7 @@ def hook(cpu, address, size, user):
         ret(4, handle)
     elif ordinal == 6:
         flags, length, handle = struct.unpack("<HHH", cpu.mem_read(args, 6))
-        assert flags == 0x42 and 0 < length <= 512, (flags, length, handle)
+        assert flags == 0x42 and length > 0 and (handle >= 0x6060 or length <= 512), (flags, length, handle)
         pointer, old_length = heap[handle]
         if length > old_length:
             if handle < 0x6060:
