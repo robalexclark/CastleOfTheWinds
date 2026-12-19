@@ -811,7 +811,7 @@ def check_occupied_trap(saved):
         carried = request(base, game + "/save", binary_response=True)
         assert bytes.fromhex(pickup["item"]) in carried
         turns = check_native_floor(carried, "--check-shade-phase767")["turns"]
-        replay_turns(carried, turns)
+        resumed = replay_turns(carried, turns)
         for turn in turns:
             cast = request(base, game + "/spells/cast", {"index": turn["spell"]})
             state = cast["state"]
@@ -825,6 +825,22 @@ def check_occupied_trap(saved):
         assert worn == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-armor767.sav.gz").read_bytes())
         native = check_native_floor(worn, "--check-shade-worn767")
         assert hashlib.sha256(base64.b64decode(equipped["state"]["map"])).hexdigest() == native["map"]
+
+        other, restored = load_floor(base, resumed)
+        leather, = restored["bag"]
+        request(base, other + "/items/equip", {"handle": leather["handle"], "slot": 0})
+        restarted = request(base, other + "/save", binary_response=True)
+        check_native_floor(restarted, "--check-shade-worn767")
+        direct, first = load_floor(base, worn)
+        via_restart, second = load_floor(base, restarted)
+        assert first == second and not first["bag"]
+        # This fixture retains the former handle in the empty bag's unused first slot.
+        a = request(base, direct + "/save", binary_response=True)
+        b = request(base, via_restart + "/save", binary_response=True)
+        assert a[0x4e6:0x4e8] == item["handle"].to_bytes(2, "little")
+        assert b[0x4e6:0x4e8] == leather["handle"].to_bytes(2, "little")
+        assert a[:0x4e6] == b[:0x4e6] and a[0x4e8:] == b[0x4e8:]
+        assert request(base, direct + "/move", {"action": 7}) == request(base, via_restart + "/move", {"action": 7})
     finally:
         stop_server(process)
 

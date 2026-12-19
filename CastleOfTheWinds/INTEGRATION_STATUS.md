@@ -4,6 +4,18 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 27 armor reload
+
+Firefox saved the equipped studded leather at (36,50), tick 117733,
+with 47 HP, 12 mana and 767 XP. The uninterrupted replay reproduces
+all 114991 bytes of `shade-armor767.sav.gz` after decompression.
+Reloading after pickup and again before equipping renumbers the armor
+from 0x606a to 0x6008. CASTLE2 opens both saves with an empty bag and
+the same equipped armor. After loading and saving both in C#, only
+byte 0x4e6 differs in the unused bag slot. The regression checks the
+old handle there, every other byte, the loaded states and the next
+westward move. The original Firefox download remains unchanged.
+
 ## Episode I spell targeting
 
 In the last shielded withdrawal frame on Level 20 the client starts at
