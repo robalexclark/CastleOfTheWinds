@@ -1036,7 +1036,38 @@ def check_giant_escape(saved):
     assert healed == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-ember822.sav.gz").read_bytes())
     west = check_native_floor(healed, "--check-shade-west882")["turns"]
     assert (west[-1]["x"], west[-1]["y"], west[-1]["mana"]) == (18, 31, 17)
-    assert replay_turns(healed, west) == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-west882.sav.gz").read_bytes())
+    floor = replay_turns(healed, west)
+    assert floor == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-west882.sav.gz").read_bytes())
+
+    check_west_sword(floor)
+
+
+def check_west_sword(floor):
+    pickup = check_native_floor(floor, "--check-shade-sword882")
+    process, base = start_server()
+    try:
+        game, _ = load_floor(base, floor)
+        picked = request(base, game + "/items/get", {})
+        assert picked["messages"] == pickup["messages"] == ["Bastard Sword"]
+        assert hashlib.sha256(base64.b64decode(picked["state"]["map"])).hexdigest() == pickup["map"]
+        staff, potion, sword = picked["state"]["bag"]
+        carried = request(base, game + "/save", binary_response=True)
+        assert bytes.fromhex(pickup["item"]) in carried
+        native = check_native_floor(carried, "--check-shade-identify882")
+        used = request(base, game + "/items/use", {"handle": staff["handle"], "targetHandle": sword["handle"]})
+        state = used["state"]
+        assert used["messages"] == native["messages"]
+        assert state["bag"][2]["name"] == "Enchanted Bastard Sword"
+        assert state["bag"][1] == potion
+        assert state["clock"] == native["clock"] == 123633
+        assert hashlib.sha256(base64.b64decode(state["map"])).hexdigest() == native["map"]
+        stream = request(base, game + "/save", binary_response=True)
+        assert bytes.fromhex(native["staff"]) in stream
+        offset = int.from_bytes(stream[12:14], "little") + 60
+        assert stream[offset:offset+4].hex() == native["rng"]
+        assert stream == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-sword882.sav.gz").read_bytes())
+    finally:
+        stop_server(process)
 
 
 def check_chain_mail(saved):
