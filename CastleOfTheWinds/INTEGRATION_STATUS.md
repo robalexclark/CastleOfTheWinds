@@ -4,6 +4,16 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 11 rest and search
+
+At (19,8), tick 25200, the player has zero mana and two active Slow
+effects. CASTLE2 4:04a4 action 42 discovers the secret door at tick
+26400. Action 80 from the same save restores 5/5 mana at tick 108600,
+with two speed recovery messages. Distant movement alone does not
+interrupt either action. Nearby creatures and damage still interrupt.
+`check_rest_eleven` compares both maps and RNG states. `--rest11`
+checks both commands in Firefox and reloads the rested save.
+
 ## Episode II Level 11 slowing glyph
 
 From the Level 10 download at (30,32), the fresh character reached

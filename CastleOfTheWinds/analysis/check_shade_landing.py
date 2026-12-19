@@ -1363,6 +1363,31 @@ def check_bear_seven():
     replay_turns(saved, turns)
 
 
+def check_rest_eleven():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-rest11.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == 'f2d38d76e912af6038ed9c89c00d5054196a0cd932eb82a314baa1a65494da6b'
+    replay_turns(saved, [
+        dict(action=42, x=19, y=8, clock=26400, health=11, mana=0, rng='23bdea33',
+             map='73883fd170f7411eb38b01ea0243d4ad6fa7bccc214298dc6b0613913164ee8f',
+             messages=['You find a secret door!']),
+    ])
+    process, base = start_server()
+    try:
+        game, _ = load_floor(base, saved)
+        for turn in range(139):
+            result = request(base, game + '/move', {'action': 80})
+            assert result['restPending'] == (turn < 138)
+            assert (result['message'] or '') == ('You feel faster' if turn in (23, 28) else '')
+        state = result['state']
+        assert (state['clock'], state['health'], state['mana']) == (108600, 11, 5)
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == '9acf931e59d60706dcaf26a597ed385b5a8c07e5920d6816a9bfcafb80d77eea'
+        after = request(base, game + '/save', binary_response=True)
+        offset = int.from_bytes(after[12:14], 'little') + 60
+        assert after[offset:offset+4].hex() == 'e7ef0510'
+    finally:
+        stop_server(process)
+
+
 def check_slow_eleven():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-slow11.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == 'c35923d9128dbe43c624b690ab7fb6dea5a2d47a40e8411d19f4d668982c5922'
@@ -3599,6 +3624,7 @@ if __name__ == '__main__':
     check_slow_seven()
     check_slow_nine()
     check_slow_eleven()
+    check_rest_eleven()
     check_bat_eight()
     check_slow_resistance()
     check_render_five()

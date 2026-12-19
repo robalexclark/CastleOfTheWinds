@@ -1063,6 +1063,24 @@ def run(package, folder, saved=None, *, returned_keep=False):
                         'You missed the Evil Warrior!', 'The Evil Warrior hits you!', 'Killed by an Evil Warrior'], message
                     print('PASS Firefox Level 6 Evil Warrior death')
                     return
+                if expected == 'search11':
+                    browser.click('css selector', '[data-action="42"]')
+                    wait_for(lambda: visible_state(browser)['clock'] == 'Clock 26400', 'Search while slowed')
+                    assert browser.script("return document.querySelector('#message').textContent") == 'You find a secret door!'
+                    print('PASS Firefox Level 11 secret door search')
+                    return
+                if expected == 'rest11':
+                    browser.click('css selector', '[data-action="80"]')
+                    wait_for(lambda: visible_state(browser)['clock'] == 'Clock 108600', 'Recover mana while slowed')
+                    message = browser.script("return document.querySelector('#message').textContent")
+                    assert message.splitlines() == ['You feel faster'] * 2, message
+                    state = visible_state(browser)
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('rest11-restart', state)
+                if isinstance(expected, tuple) and expected[0] == 'rest11-restart':
+                    assert visible_state(browser) == expected[1]
+                    print('PASS Firefox Level 11 mana rest, both slow expiries and restart')
+                    return
                 if expected == 'slow11':
                     browser.click('css selector', '[data-action="7"]')
                     wait_for(lambda: visible_state(browser)['clock'] == 'Clock 24250', 'Trigger slowing glyph')
@@ -2176,11 +2194,13 @@ if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir()
-    if sys.argv[3:4] in (['--slow11'], ['--slow9'], ['--book6'], ['--bat4'], ['--goblin5'], ['--thief6']):
+    if sys.argv[3:4] in (['--rest11'], ['--slow11'], ['--slow9'], ['--book6'], ['--bat4'], ['--goblin5'], ['--thief6']):
         case = sys.argv[3][2:]
-        fixture = {'slow11': 'shade-slow11', 'slow9': 'shade-slow9', 'book6': 'shade-book6', 'goblin5': 'shade-decorated5', 'thief6': 'shade-west6', 'bat4': 'bat4'}[case]
+        fixture = {'rest11': 'shade-rest11', 'slow11': 'shade-slow11', 'slow9': 'shade-slow9', 'book6': 'shade-book6', 'goblin5': 'shade-decorated5', 'thief6': 'shade-west6', 'bat4': 'bat4'}[case]
         source = output / 'landing.sav'
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'{fixture}.sav.gz').read_bytes()))
+        if case == 'rest11':
+            run(package, output / 'search', (source, 'search11'))
         if case == 'thief6':
             run(package, output / 'warrior', (source, 'warrior6'))
             wand = run(package, output / 'wand', (source, 'wand6'))
