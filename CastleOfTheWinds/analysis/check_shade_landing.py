@@ -1100,6 +1100,12 @@ def check_giant_loot(saved):
     assert (turns[-5]["experience"], turns[-1]["health"]) == (1032, 47)
     escaped = replay_turns(carried, turns)
     assert escaped == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-corridor1032.sav.gz").read_bytes())
+    ice = check_native_floor(escaped, "--check-shade-ice1032")["turns"]
+    assert ice[5]["messages"] == ["You carefully skirt the pit."]
+    assert ice[-9]["messages"][-1] == "The Fire Elemental is dead!"
+    assert (ice[-1]["experience"], ice[-1]["health"], ice[-1]["mana"]) == (1092, 47, 10)
+    healed = replay_turns(escaped, ice)
+    assert healed == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-ice1092.sav.gz").read_bytes())
 
 
 def check_chain_mail(saved):
