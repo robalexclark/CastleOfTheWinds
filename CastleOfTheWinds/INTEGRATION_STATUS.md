@@ -26,6 +26,12 @@ retained column 31. CASTLE2 moves it north to (32,14), due at 4630. The
 test verifies this actor and RNG 0x404d7330 at tick 4576, with the player
 at (44,39) and 4/11 HP.
 
+Going east instead after collecting the wand reaches (36,28) with 9/11
+HP at tick 4551. CASTLE2 segment 5 offset 0 resolves the south attack
+as a miss and six Carrion Creeper hits, leaving 0 HP at tick 4601.
+The API replay starts from the wand download. Firefox branches from
+the tick 4226 save and checks the death text and new-character focus.
+
 After a restart and rest, the player reaches tick 5126 with 5/11 HP.
 CASTLE2 draws the Large Snake at (44,33) on terrain 3 with flags 6
 during both map painting and creature repaint. The saved scene matches

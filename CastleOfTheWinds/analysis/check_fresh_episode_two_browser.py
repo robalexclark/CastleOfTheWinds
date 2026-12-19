@@ -1010,6 +1010,23 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     assert browser.script("return document.activeElement.id === 'new-character'")
                     print('PASS Level 26 Firefox Spiked Devil encounter')
                     return
+                if expected == 'creeper5':
+                    for action in '222355g3333355':
+                        selector = '#get-items' if action == 'g' else f'[data-action="{action}"]'
+                        browser.click('css selector', selector)
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), selector)
+                    state = visible_state(browser)
+                    assert (state['clock'], state['position'], state['health']) == (
+                        'Clock 4551', 'Column 36, row 28', 'Health 9/11'), state
+                    browser.click('css selector', '[data-action="5"]')
+                    wait_for(lambda: browser.script("return document.activeElement.id === 'new-character'"), 'Creeper death')
+                    message = browser.script("return document.querySelector('#message').textContent")
+                    assert message.splitlines() == [
+                        'The Carrion Creeper avoids your blow.',
+                        'The Carrion Creeper attacks you 6 times and hits you 6 times!',
+                        'Killed by a Carrion Creeper'], message
+                    print('PASS Firefox Level 5 Carrion Creeper death flow')
+                    return
                 if isinstance(expected, tuple) and expected[0] == 'goblin5-restart':
                     assert visible_state(browser) == expected[1]
                     for action in '222355g11111111':
@@ -1938,6 +1955,7 @@ if __name__ == '__main__':
         saved = run(package, output / 'steps', (source, case))
         road = run(package, output / 'restart', saved)
         if case == 'goblin5':
+            run(package, output / 'creeper', (saved[0], 'creeper5'))
             rested = run(package, output / 'road', road)
             run(package, output / 'rested', rested)
             north = run(package, output / 'north', (rested[0], 'road5-north'))

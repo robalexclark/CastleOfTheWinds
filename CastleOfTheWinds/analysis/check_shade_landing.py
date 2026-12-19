@@ -2717,6 +2717,16 @@ def check_decorated_five():
             loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
             frame = request(base, '/api/2/games/' + loaded['id'] + '/scene')['operations']
             check_native_frame(frame, count, frame_hash)
+        wand = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-wand5.sav.gz').read_bytes())
+        assert hashlib.sha256(wand).hexdigest() == 'b569f2a0ba0d268f7cb015a63993068940d37738e4b6c62bbed447aaa5566555'
+        east, _ = load_floor(base, wand)
+        for action in (3, 3, 3, 3, 3, 5, 5):
+            request(base, east + '/move', {'action': action})
+            request(base, east + '/scene')
+        creeper = request(base, east + '/move', {'action': 5})
+        assert creeper['message'].splitlines() == [
+            'The Carrion Creeper avoids your blow.', 'The Carrion Creeper attacks you 6 times and hits you 6 times!']
+        assert (creeper['state']['clock'], creeper['state']['health']) == (4601, 0)
         road = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-road5.sav.gz').read_bytes())
         north, _ = load_floor(base, road)
         for _ in range(2):
