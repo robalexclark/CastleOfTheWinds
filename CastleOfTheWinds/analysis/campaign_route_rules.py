@@ -1082,6 +1082,22 @@ def find_hrungnir(scene,records):
     return targets
 
 
+def east_guard_corridor(scene,origin,boss):
+    x,y=origin
+    bx,by=boss
+    if not scene.get('cells') or x-bx<=10 or not 5<=by-y<=9:return None
+    def floor(u,v):
+        return (0<=u<scene['width'] and 0<=v<scene['height'] and
+                scene['cells'][v*scene['width']+u]['terrain']==1)
+    if not floor(x+1,y) or not floor(x+2,y) or floor(x,y+1):return None
+    for row in range(by-2,by+4):
+        if not floor(x-1,row) or floor(x,row-1) or floor(x,row+1):continue
+        end=x
+        while floor(end,row):end+=1
+        if 9<=end-x<=12:return x-1,row,end-1
+    return None
+
+
 def north_passage_steps(scene,origin,boss,*,reentry=False):
     # Stage across the wall only when a clear north passage leads above the boss.
     x,y=origin

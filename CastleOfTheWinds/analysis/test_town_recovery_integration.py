@@ -1906,6 +1906,30 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             fire('/api/games/test',player,24636)
             self.assertEqual(shots,[(38,39),(39,39)][:expected])
 
+    def test_east_guard_recovery_stops_on_interruption_or_wrong_landing(self):
+        for danger in (True,False):
+            player=dict(area=20,x=20,y=6,mana=15,maximumMana=21,health=36,maximumHealth=36,deathReason=None)
+            actions=[]
+            def act(name,**changes):
+                actions.append(name)
+                player.update(changes)
+                return player
+            clear=actual('clear_east_guards',rest_for_mana=lambda prefix:act('rest',mana=21),
+                actor_within=lambda *a:danger,cast_shield=lambda prefix:act('shield',mana=20),
+                request=lambda *a,**kw:act('move',x=player['x']+1),
+                cast_phase_door=lambda prefix:act('phase',x=18,y=14,mana=19))
+            clear('/game',player,(19,14,29))
+            self.assertEqual(actions,['rest'] if danger else ['rest','shield','move','move','phase'])
+
+    def test_east_guard_corridor_requires_cover_and_clear_exit(self):
+        view=dict(width=40,height=24,cells=[dict(terrain=0) for _ in range(960)])
+        for y,start,end in [(6,18,23),(14,10,30)]:
+            for x in range(start,end):view['cells'][y*40+x]['terrain']=1
+        self.assertEqual(rules.east_guard_corridor(view,(20,6),(9,12)),(19,14,29))
+        self.assertIsNone(rules.east_guard_corridor(view,(20,6),(13,12)))
+        view['cells'][14*40+24]['terrain']=0
+        self.assertIsNone(rules.east_guard_corridor(view,(20,6),(9,12)))
+
     def test_north_passage_staging_uses_terrain_and_stops_before_wall(self):
         scene=dict(width=48,height=32,cells=[dict(terrain=0) for _ in range(1536)])
         for y,left,right in [(8,21,38),(9,4,20),(9,23,28),(9,34,38),(10,23,28),(10,34,38),(11,23,28),(17,12,26)]:

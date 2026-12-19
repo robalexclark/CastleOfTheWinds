@@ -6,7 +6,7 @@ import concurrent.futures,hashlib,json,os,struct,subprocess,sys,time,urllib.requ
 from pathlib import Path
 from collections import deque
 from check_public_save_restart import prepare_original_item_use
-from campaign_route_rules import north_passage_steps, amulet_detour, find_hrungnir, volley_retreat_step, transition_handle_maps
+from campaign_route_rules import east_guard_corridor, north_passage_steps, amulet_detour, find_hrungnir, volley_retreat_step, transition_handle_maps
 from campaign_route_rules import merchant_buy_context, merchant_buy_after_context, merchant_buy_public_messages, map_target_in_view, bolt_path_clear, boss_withdrawal_step, can_cast_training_bolt, training_bolt_index, visible_bolt_target, AnimationClockState, MERCHANT_SALE_ADAPTER_LIMITATION, merchant_sale_context, merchant_sale_after_context, pending_item_target_public_messages, inventory_transfer_context, inventory_transfer_after_context, apply_inventory_transfer_context, CampaignTrainingProgress, campaign_descent_ready, campaign_training_complete, native_depth
 from campaign_route_rules import early_melee_training, campaign_training_profiles, melee_immune_target, uncured_adjacent_poisoner, floor_items, preferred_equipment_slots, pickup_equipment_slot, PaintHostState, paint_comparison_context, require_same_paint_host
 from campaign_route_rules import final_floor_resources_ready
@@ -159,7 +159,7 @@ def cast_targeted_spell(prefix,target,index):
         state=http_request(prefix+'/spells/target',dict(castId=frame['id'],x=x,y=y))
     while state.get('casting') and state['casting']['phase']=='animation':
         frame=state['casting']
-        time.sleep(1/60)
+        time.sleep(1.02 if index==0 and frame['sequence']==0 else 1/60)
         state=http_request(prefix+'/spells/frame',dict(castId=frame['id'],sequence=frame['sequence']))
     state,choices=select_pending_spells(game_id,state)
     if choices:inputs['spellChoices']=choices
@@ -168,7 +168,7 @@ def cast_targeted_spell(prefix,target,index):
         death_comparisons.append(proof)
         print('PUBLIC_DEATH spell-immediate',index,state['deathReason'],flush=True)
         print('PUBLIC_DEATH_CLASSIFICATION '+json.dumps(proof,separators=(',',':')),flush=True)
-    print({7:'PUBLIC_COLD_BOLT',3:'PUBLIC_MAGIC_ARROW'}.get(index,'PUBLIC_LIGHT'),target,state['message'],proof['status'],flush=True)
+    print({0:'PUBLIC_HEAL',7:'PUBLIC_COLD_BOLT',3:'PUBLIC_MAGIC_ARROW'}.get(index,'PUBLIC_LIGHT'),target,state['message'],proof['status'],flush=True)
     return state
 
 def cast_magic_arrow_at_adjacent_actor(prefix,state,allowed_targets=None):
@@ -2146,6 +2146,51 @@ def search_secret_route(prefix,target,width,height,level,searched,scene,phase_do
             searched.add((door,position))
     return attempted
 
+def clear_east_guards(prefix,state,corridor):
+    entrance,row,end=corridor
+    def interrupted():
+        return state['deathReason'] or state['area']!=20 or state.get('story')
+    def east():
+        return request(prefix+'/move',{'action':3},withdrawal=True)
+    state=rest_for_mana(prefix)
+    if interrupted() or state['mana']<state['maximumMana'] or actor_within(prefix,state,4):return state
+    state=cast_shield(prefix)
+    for _ in range(2):
+        if interrupted() or actor_within(prefix,state,1):return state
+        state=east()
+    if interrupted():return state
+    state=cast_phase_door(prefix)
+    if interrupted() or (state['x'],state['y'])!=(entrance,row):return state
+    # Draw the guards into single file. Aim down the corridor at the moving boss.
+    for species in (12,16):
+        for _ in range(24):
+            data,records,_=training_actor_state(prefix,state)
+            actors=eligible_training_actor_profiles(data,records,True)
+            boss=next((pt for pt,_,_,kind,_ in actors if kind==74),None)
+            guards=[pt for pt,_,_,kind,_ in actors if kind==species and
+                    entrance-2<=pt[0]<state['x'] and abs(pt[1]-row)<=1]
+            if not guards:break
+            if boss is None or state['mana']<=2:return state
+            if state['x']<end and (state['x']-entrance<4 or state['x']-max(x for x,y in guards)<3):
+                state=east()
+            else:
+                state=cast_training_bolt(prefix,boss,True)
+            if interrupted() or state['health']*2<=state['maximumHealth']:return state
+        else:return state
+        if state['x']!=end:return state
+        if species==12:
+            state=rest_for_mana(prefix)
+            if interrupted():return state
+    if state['health']<state['maximumHealth']:
+        state=cast_targeted_spell(prefix,None,0)
+        if interrupted():return state
+    state=rest_for_mana(prefix)
+    if interrupted() or state['mana']<1:return state
+    state=cast_phase_door(prefix)
+    if interrupted() or actor_within(prefix,state,4) or ranged_actor_can_interrupt_rest(prefix,state):return state
+    return rest_for_mana(prefix)
+
+
 def fire_hrungnir_volley(prefix,state,handle):
     # Reacquire after each action. Keep one Phase Door for escape or pickup.
     retreat_steps=0
@@ -4069,8 +4114,13 @@ def finish_public_part_one(prefix,state):
         boss_route=point in hrungnir_targets
         target_handle=hrungnir_targets.get(point)
         shield_recovery_required=False
+        corridor_attempted=False
         for relocation in range(9):
-            if passage is not None and boss_route and relocation<8 and final_floor_resources_ready(state):
+            # Repeat a planned volley only after actual boss damage and recovery.
+            for _ in range(3):
+                if passage is None or not boss_route or not final_floor_resources_ready(state):break
+                before=http_request('/__dev/games/'+game_id+'/step-state')['state']['records']
+                previous_hp=int.from_bytes(bytes.fromhex(before[str(target_handle)])[2:4],'little')
                 for action in passage:
                     dx,dy=directions[action-1]
                     expected=(state['x']+dx,state['y']+dy)
@@ -4092,10 +4142,11 @@ def finish_public_part_one(prefix,state):
                         scene=request(prefix+'/scene')['scene']
                         records=http_request('/__dev/games/'+game_id+'/step-state')['state']['records']
                         current=find_hrungnir(scene,records)
-                        if target_handle in current.values():
+                        if (target_handle in current.values() and
+                                int.from_bytes(bytes.fromhex(records[str(target_handle)])[2:4],'little')<previous_hp):
                             point=next(pt for pt,h in current.items() if h==target_handle)
                             passage=north_passage_steps(scene,(state['x'],state['y']),point,reentry=True)
-                continue
+            passage=None
             approached=None if shield_recovery_required else approach_target(prefix,point,scene['width'],scene['height'],20,
                 allow_close_combat=not hrungnir_targets and point in priority,target_handle=target_handle,
                 avoid_actor_distance=0 if boss_route and relocation==8 else 4)
@@ -4191,6 +4242,21 @@ def finish_public_part_one(prefix,state):
             volley_ready=(boss_route and target_handle is not None and not shield_recovery_required and
                           final_floor_resources_ready(state) and
                           any(spell['index']==3 and spell['canCast'] for spell in state['spells']))
+            if (not corridor_attempted and volley_ready and phase and relocation<=6 and state['health']==state['maximumHealth'] and
+                    state['mana']<state['maximumMana'] and not actor_within(prefix,state,4) and
+                    not ranged_actor_can_interrupt_rest(prefix,state)):
+                scene=request(prefix+'/scene')['scene']
+                current=find_hrungnir(scene,http_request('/__dev/games/'+game_id+'/step-state')['state']['records'])
+                corridor=east_guard_corridor(scene,(state['x'],state['y']),next(iter(current))) if current else None
+                if corridor:
+                    corridor_attempted=True
+                    state=clear_east_guards(prefix,state,corridor)
+                    if state['deathReason'] or state['area']!=20:return blocked('interrupted clearing east corridor')
+                    scene=request(prefix+'/scene')['scene']
+                    current=find_hrungnir(scene,http_request('/__dev/games/'+game_id+'/step-state')['state']['records'])
+                    if current and state['mana']==state['maximumMana']:
+                        passage=north_passage_steps(scene,(state['x'],state['y']),next(iter(current)))
+                    continue
             if phase is not None:state=cast_phase_door(prefix)
             else:
                 records=http_request('/__dev/games/'+game_id+'/step-state')['state']['records']

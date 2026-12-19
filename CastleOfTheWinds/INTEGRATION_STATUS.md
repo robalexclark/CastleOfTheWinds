@@ -28,6 +28,32 @@ This diagnostic does not establish a campaign win.
 
 ## Level 20 recovery experiments
 
+### Autonomous Level 20 checkpoint victory
+
+The complete `check_dungeon_entry_http.py` executable loaded the earned
+a5c2dfc7 B/D0 checkpoint through a diagnostic host at the fixed clock.
+The wrapper supplied the session ID, enforced the cap and captured logs.
+It supplied no movement, targets, spells or intermediate saves. The
+controller reached page 15, Save and A Total Winner after 682 gameplay
+POSTs and one explicit pre-ending reload after the initial load.
+
+Evidence is in
+`~/.local/state/cotw/diagnostics/area20-amulet-phase-61ff2e9e/complete-controller/`.
+The unchanged restart verifier passed on the downloaded 75,074 bytes.
+The ending SHA-256 is `9165fd42b43af1413b55c461b8161214e67b4a3414f6c0825ca2af95e190f451`.
+Both checkpoint copies still match the original. The generic campaign
+success line mentions a new character even for continuations. This run
+is strictly a checkpoint diagnostic and leaves every seal intact.
+
+At POST 233 the previous controller phased into combat without clearing
+the guards. The revised route rests behind the wall and draws guards
+into the east corridor. The first corridor probe combined planned
+volleys with search retries, walked away at POST 537 and exhausted its
+diagnostic cap. The final route allows three planned volleys, requiring
+damage and recovery before repeating. Unreachable targets retain the
+eight relocation bound. Earlier experiments below describe intermediate
+versions of this route.
+
 ### Recorded stop reaches A Total Winner
 
 From the project directory with the Release build available, run
