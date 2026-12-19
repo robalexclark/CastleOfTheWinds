@@ -9331,12 +9331,12 @@ public sealed class EpisodeTwoStartSession
                 throw new NotSupportedException("C2 Transmogrify Monster target completion is recovered only for the captured level-two Huge Ogre.");
             if (sleepMonster && (x != 1 || y != 13 || origin != new MapPosition(3, 14) || targetObject == 0 || map[targetCell] != 0x0a))
                 throw new NotSupportedException("C2 Sleep Monster target completion is recovered only for the captured level-two Huge Ogre.");
-            bool dungeonBolt = spellIndex is 3 or 7 && Word(data, 0x96) >= 3 && point != origin;
+            bool dungeonBolt = spellIndex is 3 or 7 or 16 && Word(data, 0x96) >= 3 && point != origin;
             if (scroll || dungeonBolt)
             {
                 var inventory = new ItemStore(stagedWorld, image);
                 if (generatedFloorNextHandle is ushort next) inventory.RestoreNextHandle(next);
-                string projectile = scroll ? "Cold Ball" : coldBolt ? "Cold Bolt" : "Magic Arrow";
+                string projectile = scroll ? "Cold Ball" : coldBolt ? "Cold Bolt" : lightningBolt ? "Lightning Bolt" : "Magic Arrow";
                 List<string> feedback = [map[targetCell] switch
                 {
                     0 => $"The {projectile} hit the wall!",
@@ -9377,8 +9377,8 @@ public sealed class EpisodeTwoStartSession
                                 feedback[0] = $"The {projectile} misses {targetName}!";
                                 continue;
                             }
-                            byte attackType = coldBolt ? (byte)2 : (byte)19;
-                            byte baseDamage = coldBolt ? (byte)8 : (byte)6;
+                            byte attackType = coldBolt ? (byte)2 : lightningBolt ? (byte)4 : (byte)19;
+                            byte baseDamage = coldBolt ? (byte)8 : lightningBolt ? (byte)10 : (byte)6;
                             (amount, resisted) = CreatureDamageRules.IsImmune(attackType, traits, Word(code, 0xc9 + offset))
                                 ? default(CreatureDamage) : CreatureDamageRules.Modify(attackType, baseDamage, traits, Word(code, 0xcb + offset));
                         }
@@ -9749,7 +9749,7 @@ public sealed class EpisodeTwoStartSession
                 throw new NotSupportedException("This C2 Clone Monster mana cost is not recovered.");
             if (index == 15 && manaCost != 4)
                 throw new NotSupportedException("This C2 Fire Bolt mana cost is not recovered.");
-            if (index == 16 && manaCost != 4)
+            if (index == 16 && manaCost is not (3 or 4))
                 throw new NotSupportedException("This C2 Lightning Bolt mana cost is not recovered.");
             if (index == 3 && castingTime != 50)
                 throw new NotSupportedException("This C2 Magic Arrow cast time is not recovered.");
@@ -9822,7 +9822,7 @@ public sealed class EpisodeTwoStartSession
                 BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x023C), checked((uint)castingTime));
                 BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x074E), (ushort)index);
                 // Keep the dungeon scheduler mode while the player targets Magic Arrow or Cold Bolt.
-                if (index is not (3 or 7) || Word(data, 0x96) < 3) data[0x4FCE] = 1;
+                if (index is not (3 or 7 or 16) || Word(data, 0x96) < 3) data[0x4FCE] = 1;
                 pendingLightTarget = index == 2;
                 pendingMagicArrowTarget = index is 3 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 31 or 33 or 34 or 35;
                 HashSet<ushort> pendingObjects = stagedWorld.ObjectHandles.Values.ToHashSet();
@@ -10115,7 +10115,8 @@ public sealed class EpisodeTwoStartSession
                     index == 9 && data[0x55C + index * 12] == 3 && Word(data, 0x55E + index * 12) == 300 ||
                     index == 1 && data[0x55C + index * 12] == 1 && Word(data, 0x55E + index * 12) == 300 ||
                     index == 7 && data[0x55C + index * 12] is 2 or 3 && Word(data, 0x55E + index * 12) == 50 ||
-                    (index is 3 or 15 or 16) && data[0x55C + index * 12] == (index == 3 ? 1 : 4) && Word(data, 0x55E + index * 12) == 50 ||
+                    index == 16 && data[0x55C + index * 12] is 3 or 4 && Word(data, 0x55E + index * 12) == 50 ||
+                    (index is 3 or 15) && data[0x55C + index * 12] == (index == 3 ? 1 : 4) && Word(data, 0x55E + index * 12) == 50 ||
                     index == 13 && data[0x55C + index * 12] == 6 && Word(data, 0x55E + index * 12) == 50 ||
                     index == 28 && data[0x55C + index * 12] == 7 && Word(data, 0x55E + index * 12) == 50 ||
                     index == 29 && data[0x55C + index * 12] == 6 && Word(data, 0x55E + index * 12) == 50 ||

@@ -1147,7 +1147,14 @@ def check_skipped_level_26(saved):
     assert corner == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-marble1245.sav.gz").read_bytes())
     turns = check_native_floor(corner, "--check-shade-rank7-26")["turns"]
     assert turns[-1]["messages"][-3:] == ["Welcome to Level 7", "You learn the spell of Lightning Bolt", "The Animated Marble Statue is dead!"]
-    assert replay_turns(corner, turns) == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-statue1297.sav.gz").read_bytes())
+    statue = replay_turns(corner, turns)
+    assert statue == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-statue1297.sav.gz").read_bytes())
+    turns = check_native_floor(statue, "--check-shade-lightning1297")["turns"]
+    assert turns[-1]["messages"] == ["The Lightning Bolt expodes in midair!"]
+    assert replay_turns(statue, turns) == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-lightning1297.sav.gz").read_bytes())
+    turns = check_native_floor(statue, "--check-shade-bull1297")["turns"]
+    assert turns[-1]["messages"][0] == "The Lightning Bolt hit the Bull-Man!"
+    assert replay_turns(statue, turns) == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-bull1297.sav.gz").read_bytes())
 
 
 def check_chain_mail(saved):
@@ -2758,7 +2765,7 @@ def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, check_death
             assert (result['message'] or '').splitlines() == turn['messages']
             assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == turn["map"], turn
             if state['targeting']:
-                assert (turn.get('spell'), state['targeting']) in ((7, 'cold-bolt'), (3, 'magic-arrow'))
+                assert (turn.get('spell'), state['targeting']) in ((7, 'cold-bolt'), (3, 'magic-arrow'), (16, 'lightning-bolt'))
                 continue
             if check_marker and 10776 <= state["clock"] <= 10826:
                 index = base64.b64decode(state["map"])[3 * (44 * 64 + 30) + 2]
