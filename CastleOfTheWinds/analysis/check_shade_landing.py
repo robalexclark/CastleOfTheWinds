@@ -1155,6 +1155,29 @@ def check_skipped_level_26(saved):
     turns = check_native_floor(statue, "--check-shade-bull1297")["turns"]
     assert turns[-1]["messages"][0] == "The Lightning Bolt hit the Bull-Man!"
     assert replay_turns(statue, turns) == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-bull1297.sav.gz").read_bytes())
+    plate = replay_turns(statue, check_native_floor(statue, "--check-shade-plate1297")["turns"])
+    assert plate == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-plate1297.sav.gz").read_bytes())
+    refusal = check_native_floor(plate, "--check-shade-heavy1297")
+    process, base = start_server()
+    try:
+        game, state = load_floor(base, plate)
+        assert state["ground"][0]["name"] == "Suit of Meteoric Steel Plate Armor"
+        before = request(base, game + "/save", binary_response=True)
+        assert request(base, game + "/items/get", {})["messages"] == refusal["messages"] == ["It's too heavy for your Small Pack"]
+        assert request(base, game + "/save", binary_response=True) == before
+        removed = request(base, game + "/items/unequip", {"slot": 0})
+        assert removed["messages"] == ["Your Episode Two bag cannot hold that equipment."]
+        assert request(base, game + "/save", binary_response=True) == before
+
+        weapon = next(item for item in state["equipment"] if item["slot"] == 2)
+        packed = request(base, game + "/items/unequip", {"slot": 2})["state"]
+        assert packed["clock"] == state["clock"] + 50
+        assert any(item["handle"] == weapon["handle"] for item in packed["bag"])
+        armed = request(base, game + "/items/equip", {"slot": 2, "handle": weapon["handle"]})["state"]
+        assert armed["clock"] == packed["clock"] + 100
+        assert armed["equipment"] == state["equipment"] and armed["bag"] == state["bag"]
+    finally:
+        stop_server(process)
 
 
 def check_chain_mail(saved):
