@@ -1010,6 +1010,23 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     assert browser.script("return document.activeElement.id === 'new-character'")
                     print('PASS Level 26 Firefox Spiked Devil encounter')
                     return
+                if expected == 'bat4':
+                    from check_shade_landing import check_saved_actors
+                    # CASTLE2 movement dispatcher, two south steps from tick 3926.
+                    for y, tick, bat_y, due in [(18, 3951, 42, 3958), (19, 3976, 41, 3991)]:
+                        browser.click('css selector', '[data-action="5"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Bat corridor')
+                        state = visible_state(browser)
+                        assert (state['position'], state['clock']) == (f'Column 44, row {y}', f'Clock {tick}'), (
+                            browser.script("return document.querySelector('#message').textContent"), state)
+                        previous = set(browser.directory.glob('*.sav'))
+                        browser.click('css selector', '#save-character')
+                        saved = browser.download(previous)
+                        raw = saved.read_bytes()
+                        offset = int.from_bytes(raw[12:14], 'little')
+                        assert raw[offset+56:offset+64] == b'C2R1' + bytes.fromhex('787d0a53')
+                        check_saved_actors(raw, {'actors': [(96, 44, bat_y, 15, due)]})
+                    return saved, state
                 if expected == 'bat8':
                     for action in map(int, '3333455555'):
                         browser.click('css selector', f'[data-action="{action}"]')
@@ -1808,6 +1825,12 @@ if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir()
+    if sys.argv[3:4] == ['--bat4']:
+        source = output / 'landing.sav'
+        source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('bat4.sav.gz').read_bytes()))
+        saved = run(package, output / 'steps', (source, 'bat4'))
+        run(package, output / 'restart', saved)
+        sys.exit(0)
     if sys.argv[3:4] == ['--ring-mace3']:
         source = output / 'landing.sav'
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('ring-mace3.sav.gz').read_bytes()))

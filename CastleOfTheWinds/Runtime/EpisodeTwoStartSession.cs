@@ -5539,7 +5539,7 @@ public sealed class EpisodeTwoStartSession
             else if ((stairArrival && Word(data, 0x96) is 7 or 9 || Word(data, 0x96) == 8 && actor[1] == 22) && data[0x4fce] == 0 &&
                      actor[1] is 22 or 96 && (actor[10] & 1) != 0 && due > now)
                 continue;
-            else if ((Word(data, 0x96) is 5 or 6 || stairArrival && Word(data, 0x96) == 4) && data[0x4fce] == 0 && actor[1] == 96 && due >= now && (actor[10] & 1) != 0)
+            else if (Word(data, 0x96) is 4 or 5 or 6 && data[0x4fce] == 0 && actor[1] == 96 && due >= now && (actor[10] & 1) != 0)
                 continue;
             else if (stairArrival && (Word(data, 0x96) == 20 || Word(data, 0x96) == 25 && actor[1] == 5 || Word(data, 0x96) == 23 && actor[1] is 0 or 5) && data[0x4fce] == 0 && due > now &&
                      actor[1] is 0 or 5 or 22 or 23 or 121 or 133 && Word(actor, 10) is 14 or 15 && Word(actor, 24) == ushort.MaxValue)

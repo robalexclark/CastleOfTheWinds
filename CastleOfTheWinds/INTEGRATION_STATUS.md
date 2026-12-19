@@ -4,6 +4,17 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 4 Giant Bat timing
+
+Run `analysis/venv/bin/python analysis/check_fresh_episode_two_browser.py PACKAGE NEW_DIRECTORY --bat4`.
+The Firefox save starts at (44,17), tick 3926. With the saved RNG restored,
+CASTLE2 segment 5 offset 0 leaves the awake Giant Bat at (44,42) on the
+first south step, tick 3951, because its deadline is 3958. On the second
+step it moves to (44,41) and its deadline advances to 3991. The Firefox
+test checks both downloaded actor records, RNG 0x530a7d78 on both steps,
+and the second save in a new process. The previous Level 4 check handled
+an awake bat waiting for its deadline only on stair arrival.
+
 ## Episode II Level 3 ring and mace
 
 Run `analysis/venv/bin/python analysis/check_fresh_episode_two_browser.py PACKAGE NEW_DIRECTORY --ring-mace3`
