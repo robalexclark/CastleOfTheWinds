@@ -5461,7 +5461,10 @@ public sealed class EpisodeTwoStartSession
                 actorActive |= manticoreActive;
             }
             else if (species118Turn && due >= now)
+            {
+                if (Word(data, 0x96) == 27) ItemStore.Put32(actor, 14, now);
                 continue;
+            }
             else if ((coldStartConnector || Word(data, 0x96) is 16 or 17 && data[0x4fce] is 0 or 4 ||
                      Word(data, 0x96) == 14 && data[0x4fce] == 4 ||
                      stairArrival && Word(data, 0x96) == 18 && data[0x4fce] <= 1) && (Word(data, 0x0096), actor[1], actor.Length) is (14, 0, 38) or (15 or 16 or 17, 22, 42) or

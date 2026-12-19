@@ -1111,6 +1111,10 @@ def check_giant_loot(saved):
     assert (gates[-1]["x"], gates[-1]["y"]) == (3, 23)
     north = replay_turns(healed, gates)
     assert north == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-gates1092.sav.gz").read_bytes())
+    east = check_native_floor(north, "--check-shade-east1092")["turns"]
+    assert (east[9]["x"], east[9]["y"], east[9]["clock"]) == (11, 13, 128805)
+    chamber = replay_turns(north, east)
+    assert chamber == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-east1092.sav.gz").read_bytes())
 
 
 def check_chain_mail(saved):
