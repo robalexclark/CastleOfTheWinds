@@ -733,6 +733,40 @@ def check_fire_book(refuge):
     assert (cast[-1]["clock"], cast[-1]["health"], cast[-1]["mana"]) == (110383, 39, 5)
     recovered = replay_turns(saved, cast)
     assert recovered == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-pit602.sav.gz").read_bytes())
+    check_chain_mail(recovered)
+
+
+def check_chain_mail(saved):
+    turns = check_native_floor(saved, "--check-shade-south602")["turns"]
+    assert turns[-2]["messages"] == ["You are hit by a dart!"]
+    floor = replay_turns(saved, turns)
+    pickup = check_native_floor(floor, "--check-shade-mail602")
+    process, base = start_server()
+    try:
+        game, _ = load_floor(base, floor)
+        result = request(base, game + "/items/get", {})
+        assert result["messages"] == pickup["messages"] == ["Suit of Chain Mail"]
+        assert hashlib.sha256(base64.b64decode(result["state"]["map"])).hexdigest() == pickup["map"]
+        assert bytes.fromhex(pickup["item"]) in request(base, game + "/save", binary_response=True)
+        armor, = result["state"]["bag"]
+        assert armor["canEquip"] and armor["equipmentSlots"] == [0]
+        result = request(base, game + "/items/equip", {"handle": armor["handle"], "slot": 0})
+        assert result["messages"] == ["You feel less protected!", "Equipped."]
+        state = result["state"]
+        assert state["clock"] == 110808 and not state["bag"]
+        worn = request(base, game + "/save", binary_response=True)
+        native = check_native_floor(worn, "--check-shade-worn602")
+        assert hashlib.sha256(base64.b64decode(state["map"])).hexdigest() == native["map"]
+    finally:
+        stop_server(process)
+    process, base = start_server()
+    try:
+        _, restored = load_floor(base, worn)
+        gear = restored["equipment"][0]
+        assert gear["name"] == "Cursed Suit of Chain Mail" and not gear["canRemove"]
+        assert not restored["bag"] and restored["map"] == state["map"]
+    finally:
+        stop_server(process)
 
 
 def check_statue_seven():
