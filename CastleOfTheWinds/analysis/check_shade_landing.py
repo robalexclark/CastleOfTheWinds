@@ -2700,6 +2700,26 @@ def check_south_stairs():
         stop_server(process)
 
 
+def check_decorated_five():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-decorated5.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == '103e91ef04fff48b4c9c524e2a97d15afb7888900353e7dc9f9549ecea5bad76'
+    process, base = start_server()
+    try:
+        loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
+        frame = request(base, '/api/2/games/' + loaded['id'] + '/scene')['operations']
+        check_native_frame(frame, 1244, 'ca9c77e38e1e583887d87286f1911e39a428c453307e2c175eff9751a897cfa8')
+    finally:
+        stop_server(process)
+
+
+def check_native_frame(frame, count, digest):
+    fields = ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'mirrored', 'patternOriginX', 'patternOriginY')
+    # Native 1088:03e0. Keep paint order within each cell across roster reordering.
+    draws = sorted(([op[key] for key in fields] for op in frame), key=lambda draw: draw[2:4])
+    assert len(draws) == count, len(draws)
+    assert hashlib.sha256(json.dumps(draws, separators=(',', ':')).encode()).hexdigest() == digest
+
+
 def check_eighth_scene():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-corridor8.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == '770aa2b852520ae297b63d774ea19c23c1fd187fd6b0088670c0c0258ecd19ff'
@@ -2713,12 +2733,7 @@ def check_eighth_scene():
         assert [op['resourceId'] for op in scene if (op['x'], op['y']) == (320, 288)] == [0x9201]
         loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
         frame = request(base, '/api/2/games/' + loaded['id'] + '/scene')['operations']
-        fields = ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'mirrored', 'patternOriginX', 'patternOriginY')
-        # Native 1088:03e0. Keep paint order within each cell across roster reordering.
-        draws = sorted(([op[key] for key in fields] for op in frame), key=lambda draw: draw[2:4])
-        assert len(draws) == 1420
-        assert hashlib.sha256(json.dumps(draws, separators=(',', ':')).encode()).hexdigest() == (
-            '96586df14eb82a36e98401715fef13266556acc106ba4cc9a208f38989f44761')
+        check_native_frame(frame, 1420, '96586df14eb82a36e98401715fef13266556acc106ba4cc9a208f38989f44761')
         game = '/api/2/games/' + loaded['id']
         request(base, game + '/move', {'action': 3})
         frame = request(base, game + '/scene')['operations']
@@ -3217,6 +3232,7 @@ if __name__ == '__main__':
     check_six()
     check_seven()
     check_bandit()
+    check_decorated_five()
     check_eighth_scene()
     check_south_stairs()
     check_southeast_turns()

@@ -4,6 +4,18 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 5 decorated terrain
+
+The Level 5 Firefox save at (26,27), tick 4051, failed to render on the
+Linux package. CASTLE2's 1088:03e0 painter draws brush 0x9201 and icon 9
+at (48,17) for terrain 58 with flags 38. It also draws brush 0x9102 and
+icon 53 at (51,39) for terrain 140. The first repair alone drew 1242
+operations. With both cells restored, `check_decorated_five` matches all
+1244 native operations grouped by coordinate, preserving paint order
+within each cell. The republished Firefox build loaded the map, moved
+east and saved after collecting an amulet at tick 4076. The next attack
+on the Goblin still needs melee recovery.
+
 ## Episode II Level 4 Giant Bat timing
 
 Run `analysis/venv/bin/python analysis/check_fresh_episode_two_browser.py PACKAGE NEW_DIRECTORY --bat4`.
