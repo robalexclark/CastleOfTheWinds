@@ -483,7 +483,8 @@ public static class EpisodeTwoPlayerMovementRules
 
     internal static void AdvanceCalendar(Span<byte> data, ushort elapsed, bool allowKnownDayEffectTick = false,
         Action<string>? dayEffectExpired = null, bool runeBlockedByHelm = false, Action<ushort>? advancePlayerExpiry = null,
-        Action<ushort>? advanceDayList = null, Action? advanceMonth = null, Action<ushort>? advanceTimedEffects = null, Action? advanceYear = null)
+        Action<ushort>? advanceDayList = null, Action? advanceMonth = null, Action<ushort>? advanceTimedEffects = null, Action? advanceYear = null,
+        bool handlesHourlyEffects = false)
     {
         uint clock = BinaryPrimitives.ReadUInt32LittleEndian(data[0x3D0A..]);
         if (uint.MaxValue - clock < elapsed) throw new NotSupportedException("C2 movement clock rollover is not recovered.");
@@ -523,7 +524,7 @@ public static class EpisodeTwoPlayerMovementRules
         if (days >= remainingEffect && fastnessCallback && remainingEffect != 0 && dayEffectExpired is null)
             throw new NotSupportedException("C2 Slow expiry requires the player-effect message continuation.");
         if (days != 0 &&
-            (Word(data, 0x040C) != 0 && advanceTimedEffects is null || Word(data, 0x040E) != 0 ||
+            (Word(data, 0x040C) != 0 && advanceTimedEffects is null || Word(data, 0x040E) != 0 && !handlesHourlyEffects ||
              Word(data, 0x4EE6) != 0 && !capturedLevelSevenBaseRoomEffect && advanceDayList is null ||
              advancePlayerExpiry is null && (Word(data, 0x4DEC) != 0 || remainingEffect != 0 && !singleKnownDayEffect) || Word(data, 0x425A) != 0))
             throw new NotSupportedException("C2 movement day rollover with active time effects or level spawning is not recovered.");

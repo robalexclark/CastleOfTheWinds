@@ -1535,7 +1535,7 @@ public sealed class EpisodeTwoStartSession
     };
     sealed record PendingLevelUpAttack(EpisodeTwoExperienceProgress Progress,
         RecoveredEpisodeTwoStartWorld World, ItemStore Items, byte ObjectIndex, ushort ActorHandle,
-        string? DeathMessage, List<string> ProgressMessages, ushort BaseCost = 50, bool ColdBallSplash = false, bool ColdBolt = false);
+        string? DeathMessage, List<string> ProgressMessages, ushort BaseCost = 50, bool ColdBallSplash = false, bool DungeonProjectile = false);
 
     static readonly (ushort Slot, string Label)[] GearSlots =
     [
@@ -3395,14 +3395,16 @@ public sealed class EpisodeTwoStartSession
     static void AdvanceCalendar(byte[] data, ushort elapsed, Action<string>? dayEffectExpired = null,
         bool allowKnownDayEffectTick = false, Action<ushort>? advancePlayerExpiry = null,
         Action<ushort>? advanceDayList = null, Action? advanceMonth = null, bool allowQueuedSleepAction = false,
-        Action<ushort>? advanceTimedEffects = null, Action? advanceYear = null)
+        Action<ushort>? advanceTimedEffects = null, Action? advanceYear = null,
+        bool handlesHourlyEffects = false)
     {
         if (!allowQueuedSleepAction) RequireNoGlobParalysisAction(data);
         else if (Word(data, 0x023a) != 0x39)
             throw new NotSupportedException("C2 queued sleep action changed before movement time advanced.");
         EpisodeTwoPlayerMovementRules.AdvanceCalendar(data, elapsed, allowKnownDayEffectTick,
             dayEffectExpired: dayEffectExpired, advancePlayerExpiry: advancePlayerExpiry, advanceDayList: advanceDayList,
-            advanceMonth: advanceMonth, advanceTimedEffects: advanceTimedEffects, advanceYear: advanceYear);
+            advanceMonth: advanceMonth, advanceTimedEffects: advanceTimedEffects, advanceYear: advanceYear,
+            handlesHourlyEffects: handlesHourlyEffects);
     }
 
     static void AdvanceDeadActionClock(Span<byte> data, ushort elapsed)
@@ -3824,7 +3826,7 @@ public sealed class EpisodeTwoStartSession
         ushort movementElapsed = 0;
         ushort actionTime = 0;
         bool advancePlayerExpiry = !randomTrapdoor && !fallingTrapdoor &&
-            (Word(data, 0x4DEC) != 0 || Word(data, 0x4F1E) != 0 &&
+            (Word(data, 0x040E) != 0 || Word(data, 0x4DEC) != 0 || Word(data, 0x4F1E) != 0 &&
              Word(data, 0x4F20) is 3 or (>= 35 and <= 39) or 62 or 93);
         var expiryDayList = advancePlayerExpiry ? DungeonDayHandler(data, items, expiryMessages) : null;
         bool deferCalendarUntilTrap = supportedSpikeTrap || fallingTrapdoor || advancePlayerExpiry;
@@ -3988,12 +3990,12 @@ public sealed class EpisodeTwoStartSession
                 AdvanceActors();
                 actorsAdvanced = true;
                 if (data[0x4FCE] == 4) return;
-                if (Word(data, 0x040C) != 0 && advanceTimedEffects is null || Word(data, 0x040E) != 0 ||
+                if (Word(data, 0x040C) != 0 && advanceTimedEffects is null ||
                     Word(data, 0x425A) != 0 || Word(data, 0x4EE6) != 0 && expiryDayList is null || Word(data, 0x023A) != 0 && !trapSleep)
                     throw new NotSupportedException("C2 movement expiry after a lethal actor turn or a new timed or queued action is not recovered.");
                 expiryMessages.AddRange(PlayerExpiryQueue.AdvanceEpisodeTwo(data, items, days, Carries(items, 9, 8)));
             }, advanceTimedEffects: advanceTimedEffects, advanceDayList: expiryDayList, advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items),
-                allowQueuedSleepAction: trapSleep, advanceYear: data[0x4fce] == 0 ? () => yearElapsed = true : null);
+                handlesHourlyEffects: true, allowQueuedSleepAction: trapSleep, advanceYear: data[0x4fce] == 0 ? () => yearElapsed = true : null);
         else if (supportedSpikeTrap)
             AdvanceCalendar(data, movementElapsed, expiryMessages.Add,
                 allowQueuedSleepAction: Word(data, 0x023a) == 0x39,
@@ -4291,7 +4293,7 @@ public sealed class EpisodeTwoStartSession
             }
             EpisodeTwoMoveResult continued = FinishGeneratedFloorAttack(pending.World, pending.Items,
                 pending.ObjectIndex, pending.ActorHandle, true, pending.DeathMessage,
-                pending.ProgressMessages, resumeAfterChoice: true, baseCost: pending.BaseCost, coldBallSplash: pending.ColdBallSplash, coldBolt: pending.ColdBolt);
+                pending.ProgressMessages, resumeAfterChoice: true, baseCost: pending.BaseCost, coldBallSplash: pending.ColdBallSplash, dungeonProjectile: pending.DungeonProjectile);
             pendingLevelUpAttack = null;
             return new(continued.State,
                 (continued.Message ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries));
@@ -4307,7 +4309,7 @@ public sealed class EpisodeTwoStartSession
         bool allowCapturedLevelTwentyTenthFrontier = false, bool allowCapturedLevelTwentyEleventhFrontier = false,
         bool allowCapturedLevelTwentyArrivalAction9 = false, bool preserveLevelTwentyArrivalSpecies24Target = false,
         bool allowCapturedLevelFourteenFrontier = false,
-        ushort baseCost = 50, bool coldBallSplash = false, bool coldBolt = false,
+        ushort baseCost = 50, bool coldBallSplash = false, bool dungeonProjectile = false,
         bool allowCapturedLevelFiveArrivalCaveBearClock = false)
     {
         byte[] data = stagedWorld.Player.Data;
@@ -4344,7 +4346,7 @@ public sealed class EpisodeTwoStartSession
             mapObjects[objectIndex] = nativeMapObject;
             stagedWorld = stagedWorld with { MapObjects = mapObjects };
             // CASTLE2 leaves the cleared object linked after a lethal Cold Bolt.
-            if (!coldBolt && loot == 0 && floorList == 0)
+            if (!dungeonProjectile && loot == 0 && floorList == 0)
             {
                 killedMapObjectToRelease = nativeMapObject;
                 killedMapObjectHandle = mapHandle;
@@ -4430,11 +4432,11 @@ public sealed class EpisodeTwoStartSession
                 {
                     AdvanceActors();
                     if ((freshDeepMelee || importedMelee) && data[0x4fce] == 4) return;
-                    if (data[0x4FCE] == 4 || Word(data, 0x040E) != 0 || Word(data, 0x425A) != 0 ||
+                    if (data[0x4FCE] == 4 || Word(data, 0x425A) != 0 ||
                         Word(data, 0x4EE6) != 0 && meleeDayList is null || Word(data, 0x023A) != 0)
                         throw new NotSupportedException("C2 melee poison day rollover after a lethal actor turn or a new queued action is not recovered.");
                     expiryMessages.AddRange(PlayerExpiryQueue.AdvanceEpisodeTwo(data, items, days, Carries(items, 9, 8)));
-                }, advanceTimedEffects: advanceTimedEffects, advanceDayList: meleeDayList,
+                }, advanceTimedEffects: advanceTimedEffects, advanceDayList: meleeDayList, handlesHourlyEffects: true,
                 advanceMonth: freshDeepMelee || importedMelee ? () => AdvanceMonthlyCreatureHealth(data, items) : null);
         }
         else
@@ -4622,7 +4624,7 @@ public sealed class EpisodeTwoStartSession
             bool timedSpell = Word(data, 0x4f1e) != 0 && Word(data, 0x4f20) is 3 or 38 or 39;
             bool levelSix = Word(data, 0x96) == 6 && data[0x4fce] == 0 &&
                 Word(data, 0x4dec) == 0 && Word(data, 0x4f1e) == 0;
-            AdvanceCalendar(data, step, messages.Add, advanceDayList: advanceDayList,
+            AdvanceCalendar(data, step, messages.Add, handlesHourlyEffects: true, advanceDayList: advanceDayList,
                 advancePlayerExpiry: timedSpell || levelSix ? days =>
                 {
                     AdvanceActors();
@@ -8190,7 +8192,7 @@ public sealed class EpisodeTwoStartSession
                 throw new NotSupportedException("C2 generated action reached an unsupported creature turn."); // recovery-guard: e2-actor-scheduler
             advanced = true;
         }
-        AdvanceCalendar(data, elapsed, messages.Add,
+        AdvanceCalendar(data, elapsed, messages.Add, handlesHourlyEffects: true,
             advanceDayList: DungeonDayHandler(data, items, messages),
             advanceTimedEffects: PoisonDayHandler(data, items),
             advancePlayerExpiry: days =>
@@ -9301,12 +9303,12 @@ public sealed class EpisodeTwoStartSession
                 throw new NotSupportedException("C2 Transmogrify Monster target completion is recovered only for the captured level-two Huge Ogre.");
             if (sleepMonster && (x != 1 || y != 13 || origin != new MapPosition(3, 14) || targetObject == 0 || map[targetCell] != 0x0a))
                 throw new NotSupportedException("C2 Sleep Monster target completion is recovered only for the captured level-two Huge Ogre.");
-            bool dungeonBolt = coldBolt && Word(data, 0x96) >= 3 && point != origin;
+            bool dungeonBolt = spellIndex is 3 or 7 && Word(data, 0x96) >= 3 && point != origin;
             if (scroll || dungeonBolt)
             {
                 var inventory = new ItemStore(stagedWorld, image);
                 if (generatedFloorNextHandle is ushort next) inventory.RestoreNextHandle(next);
-                string projectile = scroll ? "Cold Ball" : "Cold Bolt";
+                string projectile = scroll ? "Cold Ball" : coldBolt ? "Cold Bolt" : "Magic Arrow";
                 List<string> feedback = [map[targetCell] switch
                 {
                     0 => $"The {projectile} hit the wall!",
@@ -9347,8 +9349,10 @@ public sealed class EpisodeTwoStartSession
                                 feedback[0] = $"The Cold Bolt misses {targetName}!";
                                 continue;
                             }
-                            (amount, resisted) = CreatureDamageRules.IsImmune(2, traits, Word(code, 0xc9 + offset))
-                                ? default(CreatureDamage) : CreatureDamageRules.Modify(2, 8, traits, Word(code, 0xcb + offset));
+                            byte attackType = coldBolt ? (byte)2 : (byte)19;
+                            byte baseDamage = coldBolt ? (byte)8 : (byte)6;
+                            (amount, resisted) = CreatureDamageRules.IsImmune(attackType, traits, Word(code, 0xc9 + offset))
+                                ? default(CreatureDamage) : CreatureDamageRules.Modify(attackType, baseDamage, traits, Word(code, 0xcb + offset));
                         }
                         bool killed = SignedWord(victim, 2) <= amount;
                         if (scroll && (victim[1] != 20 || killed && killedHandle != 0))
@@ -9395,7 +9399,7 @@ public sealed class EpisodeTwoStartSession
                         return new(ReadState(), feedback.ToArray());
                     }
                     var finished = FinishGeneratedFloorAttack(stagedWorld, inventory, killedIndex, killedHandle,
-                        true, death, feedback, resumeAfterChoice: false, baseCost: cost, coldBallSplash: splash, coldBolt: dungeonBolt);
+                        true, death, feedback, resumeAfterChoice: false, baseCost: cost, coldBallSplash: splash, dungeonProjectile: dungeonBolt);
                     pendingMagicArrowTarget = false;
                     return new(ReadState(), (finished.Message ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries));
                 }
@@ -9789,8 +9793,8 @@ public sealed class EpisodeTwoStartSession
                 BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x0238), 0x29);
                 BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x023C), checked((uint)castingTime));
                 BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x074E), (ushort)index);
-                // Keep the dungeon scheduler mode while the player chooses a Cold Bolt target.
-                if (index != 7 || Word(data, 0x96) < 3) data[0x4FCE] = 1;
+                // Keep the dungeon scheduler mode while the player targets Magic Arrow or Cold Bolt.
+                if (index is not (3 or 7) || Word(data, 0x96) < 3) data[0x4FCE] = 1;
                 pendingLightTarget = index == 2;
                 pendingMagicArrowTarget = index is 3 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 31 or 33 or 34 or 35;
                 HashSet<ushort> pendingObjects = stagedWorld.ObjectHandles.Values.ToHashSet();

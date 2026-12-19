@@ -748,6 +748,24 @@ def check_green_dragon(saved):
     assert tuple(hits[-1][k] for k in ("clock", "health", "mana", "experience")) == (112158, 20, 22, 692)
     trained = replay_turns(saved, turns)
     assert trained == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-green692.sav.gz").read_bytes())
+    check_white_dragon(trained)
+
+
+def check_white_dragon(saved):
+    walk = check_native_floor(saved, "--check-shade-gas692")["turns"]
+    assert [t["health"] for t in walk] == [20, 18, 18, 17]
+    assert walk[-1]["messages"] == ["The Magic Arrow expodes in midair!"]
+    replay_turns(saved, walk)
+    turns = check_native_floor(saved, "--check-shade-white692")["turns"]
+    assert [t["health"] for t in turns[:4]] == [27, 35, 43, 46]
+    hits = [t for t in turns if "target" in t]
+    assert len(hits) == 10
+    assert all(t["messages"][0] == "The Magic Arrow hit the Old White Dragon!" for t in hits)
+    assert "The Old White Dragon breathes Cold!" in hits[5]["messages"]
+    assert hits[-1]["messages"][-1] == "The Old White Dragon is dead!"
+    assert tuple(turns[-1][k] for k in ("clock", "health", "mana", "experience")) == (113508, 47, 3, 767)
+    recovered = replay_turns(saved, turns)
+    assert recovered == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-white767.sav.gz").read_bytes())
 
 
 def check_chain_mail(saved):
@@ -2358,7 +2376,7 @@ def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, check_death
             assert (result['message'] or '').splitlines() == turn['messages']
             assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == turn["map"], turn
             if state['targeting']:
-                assert turn.get('spell') == 7 and state['targeting'] == 'cold-bolt'
+                assert (turn.get('spell'), state['targeting']) in ((7, 'cold-bolt'), (3, 'magic-arrow'))
                 continue
             if check_marker and 10776 <= state["clock"] <= 10826:
                 index = base64.b64decode(state["map"])[3 * (44 * 64 + 30) + 2]
