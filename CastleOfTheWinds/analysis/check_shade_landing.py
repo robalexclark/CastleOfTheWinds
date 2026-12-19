@@ -1411,12 +1411,28 @@ def check_render_five():
         stop_server(process)
 
 
-def check_thief_six():
-    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-thief6.sav.gz').read_bytes())
-    assert hashlib.sha256(saved).hexdigest() == '250084a242494cd9b2d37c2f26b7da56298036954af0ba654d99cc360bd1ffce'
+def check_west_six():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-west6.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == '1f0d3006cfdb7ea81b8cd6586003a43d9f022f84b7aafcd443fb4d5c363190e8'
     process, base = start_server()
     try:
         game, _ = load_floor(base, saved)
+        for _ in range(5):
+            result = request(base, game + '/move', {'action': 5})
+            request(base, game + '/scene')
+        assert result['message'].splitlines() == ['You missed the Evil Warrior!', 'The Evil Warrior hits you!']
+        assert tuple(result['state'][k] for k in ('x', 'y', 'clock', 'health')) == (6, 32, 5701, -9)
+        assert result['state']['deathReason'] == 'Killed by an Evil Warrior', result['state']['deathReason']
+
+        game, _ = load_floor(base, saved)
+        request(base, game + '/scene')
+        for turn in range(35):
+            rest = request(base, game + '/move', {'action': 59})
+            assert rest['restPending'] == (turn < 34)
+        assert rest['state']['clock'] == 7301
+        for _ in range(4):
+            request(base, game + '/scene')
+            request(base, game + '/move', {'action': 1})
         hit = 'The Smirking Sneak Thief hits you!'
         for tick, due, rng, messages in (
             (7451, 7467, '1967ac09', ['You slash at air as the Smirking Sneak Thief dances back.', hit, hit]),
@@ -3361,7 +3377,7 @@ if __name__ == '__main__':
     check_bat_eight()
     check_slow_resistance()
     check_render_five()
-    check_thief_six()
+    check_west_six()
     check_six()
     check_seven()
     check_bandit()

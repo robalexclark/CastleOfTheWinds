@@ -1010,7 +1010,22 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     assert browser.script("return document.activeElement.id === 'new-character'")
                     print('PASS Level 26 Firefox Spiked Devil encounter')
                     return
+                if expected == 'warrior6':
+                    for _ in range(4):
+                        browser.click('css selector', '[data-action="5"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'South')
+                    browser.click('css selector', '[data-action="5"]')
+                    wait_for(lambda: browser.script("return document.activeElement.id === 'new-character'"), 'Evil Warrior')
+                    message = browser.script("return document.querySelector('#message').textContent")
+                    assert message.splitlines() == [
+                        'You missed the Evil Warrior!', 'The Evil Warrior hits you!', 'Killed by an Evil Warrior'], message
+                    print('PASS Firefox Level 6 Evil Warrior death')
+                    return
                 if expected == 'thief6':
+                    for action in (59, 1, 1, 1, 1):
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Approach thief')
+                    assert visible_state(browser)['clock'] == 'Clock 7401'
                     hit = 'The Smirking Sneak Thief hits you!'
                     for tick, messages in (
                         (7451, ['You slash at air as the Smirking Sneak Thief dances back.', hit, hit]),
@@ -2006,9 +2021,11 @@ if __name__ == '__main__':
     output.mkdir()
     if sys.argv[3:4] in (['--bat4'], ['--goblin5'], ['--thief6']):
         case = sys.argv[3][2:]
-        fixture = {'goblin5': 'shade-decorated5', 'thief6': 'shade-thief6', 'bat4': 'bat4'}[case]
+        fixture = {'goblin5': 'shade-decorated5', 'thief6': 'shade-west6', 'bat4': 'bat4'}[case]
         source = output / 'landing.sav'
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'{fixture}.sav.gz').read_bytes()))
+        if case == 'thief6':
+            run(package, output / 'warrior', (source, 'warrior6'))
         saved = run(package, output / 'steps', (source, case))
         road = run(package, output / 'restart', saved)
         if case == 'goblin5':
