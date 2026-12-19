@@ -27,6 +27,12 @@ and its re-save with the same effect and three remaining bag items.
 Bag capacity shrinks from four to three on reload and handles change.
 The Firefox check compares visible state, RNG and the timed effect.
 
+The wand from (31,26) on Level 5 casts Detect Objects. CASTLE2 segment
+10 offset 0x1538 with slot 17 spends four charge units and reduces the
+value by 125. The API checks both floor maps and the 1290 Level 5 draws,
+including the two revealed items on terrain 10. Firefox verifies the
+remaining charges and RNG after reopening the Level 6 download.
+
 ## Episode II Level 5 decorated terrain
 
 The Level 5 Firefox save at (26,27), tick 4051, failed to render on the

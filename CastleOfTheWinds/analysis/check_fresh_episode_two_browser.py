@@ -1010,6 +1010,25 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     assert browser.script("return document.activeElement.id === 'new-character'")
                     print('PASS Level 26 Firefox Spiked Devil encounter')
                     return
+                if expected == 'wand6':
+                    browser.click('css selector', '[aria-label="Use Wand"]')
+                    wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Detect Objects')
+                    message = browser.script("return document.querySelector('#message').textContent")
+                    assert message == 'You sense objects', message
+                    state = visible_state(browser)
+                    assert state['clock'] == 'Clock 5651', state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('wand6-restart', state)
+                if isinstance(expected, tuple) and expected[0] == 'wand6-restart':
+                    assert visible_state(browser) == expected[1]
+                    browser.click('css selector', '#save-character')
+                    for download in (path, browser.download(set())):
+                        raw = download.read_bytes()
+                        assert bytes.fromhex('03039a1000000000640222000000280000000000000069100000010000000000') in raw
+                        offset = int.from_bytes(raw[12:14], 'little')
+                        assert raw[offset+60:offset+64].hex() == 'bef8048b'
+                    print('PASS Firefox Level 6 Detect Objects wand and charge persistence')
+                    return
                 if expected == 'potion6':
                     for action in (9, 5, 5, 5, 'get', 1, 1, 1, 10):
                         selector = '#get-items' if action == 'get' else f'[data-action="{action}"]'
@@ -2049,6 +2068,8 @@ if __name__ == '__main__':
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'{fixture}.sav.gz').read_bytes()))
         if case == 'thief6':
             run(package, output / 'warrior', (source, 'warrior6'))
+            wand = run(package, output / 'wand', (source, 'wand6'))
+            run(package, output / 'detected', wand)
             potion = run(package, output / 'potion', (source, 'potion6'))
             run(package, output / 'levitating', potion)
         saved = run(package, output / 'steps', (source, case))

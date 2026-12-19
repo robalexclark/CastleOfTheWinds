@@ -1411,6 +1411,23 @@ def check_render_five():
         stop_server(process)
 
 
+def check_detection_wand(base, saved, tick, rng, digest, messages):
+    game, state = load_floor(base, saved)
+    wand, = (item for item in state['bag'] if item['name'] == 'Wand')
+    assert wand['canUse'], wand
+    result = request(base, game + '/items/use', {'handle': wand['handle']})
+    assert result['messages'] == ['You sense objects', *messages], result['messages']
+    assert (result['state']['clock'], result['state']['health']) == (tick, 6)
+    assert hashlib.sha256(base64.b64decode(result['state']['map'])).hexdigest() == digest
+    frame = request(base, game + '/scene')['operations']
+    if state['level'] == 5:
+        check_native_frame(frame, 1290, '89cedc26cc775d55a302656307ad9f9d5c5b051e0f8b240c254d40728728a8e0')
+    after = request(base, game + '/save', binary_response=True)
+    offset = int.from_bytes(after[12:14], 'little')
+    assert after[offset+60:offset+64].hex() == rng
+    assert bytes.fromhex('03039a1000000000640222000000280000000000000069100000010000000000') in after
+
+
 def check_west_six():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-west6.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == '1f0d3006cfdb7ea81b8cd6586003a43d9f022f84b7aafcd443fb4d5c363190e8'
@@ -1431,7 +1448,10 @@ def check_west_six():
         assert after[offset+60:offset+64].hex() == '27d65a8c'
         for action in (1, 1, 1, 10):
             request(base, game + '/move', {'action': action})
-        game, state = load_floor(base, request(base, game + '/save', binary_response=True))
+        returned = request(base, game + '/save', binary_response=True)
+        check_detection_wand(base, returned, 5851, 'a1f20809',
+                             'f0d526f1192d3dee7184f33a46bd9606bc9c210e2ed7f78aa9c00e66df2660dc', [])
+        game, state = load_floor(base, returned)
         potion, = (item for item in state['bag'] if item['name'] == 'A Potion')
         assert potion['canUse'], potion
         drink = request(base, game + '/items/use', {'handle': potion['handle']})
@@ -2808,6 +2828,9 @@ def check_decorated_five():
         request(base, west + '/scene')
         wand = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-wand5.sav.gz').read_bytes())
         assert hashlib.sha256(wand).hexdigest() == 'b569f2a0ba0d268f7cb015a63993068940d37738e4b6c62bbed447aaa5566555'
+        check_detection_wand(base, wand, 4476, '242f8aab',
+                             'ca0e9d28b2b07d5f9ce99bb9644894c7ef2b1e73e4808375be4c97e858e6a7af',
+                             ['The Large Snake missed you!', 'The Large Snake bites you!'])
         passage, _ = load_floor(base, wand)
         for action in (3,) * 8 + (1,) * 9 + (3,):
             request(base, passage + '/move', {'action': action})

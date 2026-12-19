@@ -8218,6 +8218,11 @@ public sealed class EpisodeTwoStartSession
         AdvanceGeneratedCreatureEffects(data, items, ticks);
     }
 
+    bool CanUseDetectionWand(ReadOnlySpan<byte> item) =>
+        Word(world.Player.Data, 0x96) is 5 or 6 && world.Player.Data[0x4fce] == 0 &&
+        item is [3, 3, _, _, _, _, 0, 0, 0x64, 2 or 3, 0x22, 0, 0, 0, _, 0,
+            0, 0, 0, 0, 0, 0, 0x69, 0x10, 0, 0, 1, 0, 0, 0, 0, 0];
+
     bool CanUseIdentifyStaff(ReadOnlySpan<byte> item) =>
         Word(world.Player.Data, 0x96) is >= 6 and <= 27 && world.Player.Data[0x4fce] == 0 &&
         item is [4, 2, _, _, _, _, 0, 0, 0x64, 2 or 3, 0x22, 0, 0, 0, _, 0,
@@ -8232,27 +8237,33 @@ public sealed class EpisodeTwoStartSession
                 0, 0, 0, 0, 0, 0, 0x7d, 0x10, 0, 0, 0, 0, 0, 0, 0, 0];
     }
 
-    EpisodeTwoItemUseResult UseStaff(ushort handle, ushort? targetHandle)
+    EpisodeTwoItemUseResult UseChargedItem(ushort handle, ushort? targetHandle)
     {
         var staged = CloneWorld(world);
         var items = new ItemStore(staged, image);
         if (generatedFloorNextHandle is ushort next) items.RestoreNextHandle(next);
-        byte[] data = staged.Player.Data, staff = items.Record(handle);
+        byte[] data = staged.Player.Data, item = items.Record(handle);
         List<string> messages = [];
-        // Only an attempted use after depletion identifies the staff.
-        if (staff[14] < 4)
+        // Only an attempted use after depletion identifies the item.
+        if (item[14] < 4)
         {
-            EpisodeTwoItemKnowledgeRules.Apply(3, data, staff);
+            EpisodeTwoItemKnowledgeRules.Apply(3, data, item);
             messages.Add("Phhhhttt");
         }
         else
         {
-            staff[14] -= 4;
-            EpisodeTwoItemKnowledgeRules.Apply(2, data, staff);
-            if (staff[1] == 2)
+            item[14] -= 4;
+            EpisodeTwoItemKnowledgeRules.Apply(2, data, item);
+            if (item[0] == 3)
+            {
+                ItemStore.Put32(item, 2, unchecked(ItemStore.Read32(item, 2) - 125u));
+                ObjectDetectionRules.Reveal(data.AsSpan(0x0cf2, 0x3000), staged.Width, staged.Height, staged.MapObjects);
+                messages.Add("You sense objects");
+            }
+            else if (item[1] == 2)
             {
                 // CASTLE2 charges 300 in value and one use even when the selector returns zero.
-                ItemStore.Put32(staff, 2, unchecked(ItemStore.Read32(staff, 2) - 300u));
+                ItemStore.Put32(item, 2, unchecked(ItemStore.Read32(item, 2) - 300u));
                 if (targetHandle is > 0)
                 {
                     byte[] target = FindIdentifyTarget(items, data, targetHandle.Value);
@@ -8493,9 +8504,10 @@ public sealed class EpisodeTwoStartSession
             {
                 if (targetHandle is null && source.Record(handle)[14] >= 4)
                     throw new ArgumentException("Choose an item or explicitly cancel identification.");
-                return UseStaff(handle, targetHandle);
+                return UseChargedItem(handle, targetHandle);
             }
-            if (CanUseSummonUndeadStaff(source.Record(handle))) return UseStaff(handle, null);
+            if (CanUseDetectionWand(source.Record(handle)) || CanUseSummonUndeadStaff(source.Record(handle)))
+                return UseChargedItem(handle, null);
             if (CanDrinkLevitationPotion(source.Record(handle)) || CanReadCreateTraps(source.Record(handle)) || CanReadFireBook(source.Record(handle)) ||
                 Word(world.Player.Data, 0x96) is >= 6 and <= 27 && world.Player.Data[0x4fce] == 0 &&
                 EpisodeTwoItemUseRules.TryReadAttributeChangePotion(source.Record(handle), out _, out _))
@@ -10103,7 +10115,7 @@ public sealed class EpisodeTwoStartSession
         {
             ushort[] equipmentSlots = EquipmentTargetSlots(snapshotItems, handle);
             return new ItemView(handle, ItemName(handle), 0, CanEquip: equipmentSlots.Length != 0,
-                CanUse: CanDrinkLevitationPotion(Record(handle)) || CanUseIdentifyStaff(Record(handle)) || CanUseSummonUndeadStaff(Record(handle)) || CanReadColdBall(Record(handle)) || CanReadCreateTraps(Record(handle)) || CanReadFireBook(Record(handle)) || EpisodeTwoItemUseRules.IsSupported(Record(handle)), EquipmentSlots: equipmentSlots);
+                CanUse: CanUseDetectionWand(Record(handle)) || CanDrinkLevitationPotion(Record(handle)) || CanUseIdentifyStaff(Record(handle)) || CanUseSummonUndeadStaff(Record(handle)) || CanReadColdBall(Record(handle)) || CanReadCreateTraps(Record(handle)) || CanReadFireBook(Record(handle)) || EpisodeTwoItemUseRules.IsSupported(Record(handle)), EquipmentSlots: equipmentSlots);
         }).ToArray();
         GearView[] equipment = GearSlots.Select(entry =>
         {
