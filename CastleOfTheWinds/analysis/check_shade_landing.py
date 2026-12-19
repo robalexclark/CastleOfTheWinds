@@ -1363,6 +1363,29 @@ def check_bear_seven():
     replay_turns(saved, turns)
 
 
+def check_thief_thirteen():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-thief13.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == 'aed2ebabf460e2c186d2985b06847ffcacd8e6a5775c78c8c07c8213e758ed45'
+    process, base = start_server()
+    try:
+        game, _ = load_floor(base, saved)
+        trace = hashlib.sha256()
+        for action in (1,) * 9 + (3,) + (2,) * 12:
+            request(base, game + '/scene')
+            result = request(base, game + '/move', {'action': action})
+            state = result['state']
+            assert not result['message'] and state['health'] == 11
+            after = request(base, game + '/save', binary_response=True)
+            offset = int.from_bytes(after[12:14], 'little') + 60
+            # CASTLE2 5:0000 reports position in row, column order.
+            row = (hashlib.sha256(base64.b64decode(state['map'])).hexdigest() +
+                   bytes([state['y'], state['x']]).hex() + str(state['clock']) + after[offset:offset+4].hex())
+            trace.update(row.encode())
+        assert trace.hexdigest() == '94f6975226681f00b9b8360168c97189f38b089e698e08efe083ab5c312ef352'
+    finally:
+        stop_server(process)
+
+
 def check_rest_eleven():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-rest11.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == 'f2d38d76e912af6038ed9c89c00d5054196a0cd932eb82a314baa1a65494da6b'
@@ -3625,6 +3648,7 @@ if __name__ == '__main__':
     check_slow_nine()
     check_slow_eleven()
     check_rest_eleven()
+    check_thief_thirteen()
     check_bat_eight()
     check_slow_resistance()
     check_render_five()

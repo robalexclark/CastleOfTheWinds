@@ -4,6 +4,16 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 13 distant thief
+
+The rested Level 11 character found the secret door and descended
+through Level 12 to (26,35) on Level 13 at tick 113650. The inactive
+thief at (49,50) is outside wake range. CASTLE2 advances its overdue
+clock without moving it. `check_thief_thirteen` compares the map,
+position, clock and RNG for all 22 moves to (39,14) against CASTLE2
+5:0000. The `--thief13` Firefox check descends at tick 114225 and
+reloads the generated Level 14 save in a new process.
+
 ## Episode II Level 11 rest and search
 
 At (19,8), tick 25200, the player has zero mana and two active Slow
