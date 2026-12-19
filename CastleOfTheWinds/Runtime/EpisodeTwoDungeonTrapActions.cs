@@ -91,9 +91,11 @@ internal static class EpisodeTwoDungeonTrapActions
         ushort level = BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]);
         int cell = Cell(target);
         index = data[cell + 2];
-        if (index == 0 || data[cell] != 0x22 || (data[cell + 1] & 1) == 0 || categories[data[cell]] != 11 ||
+        if (index == 0 || (data[cell + 1] & 1) == 0 || categories[data[cell]] != 11 ||
             !objects.TryGetValue(index, out byte[]? trap) || trap.Length < 5) return false;
         byte kind = (byte)(trap[4] & 0x7f);
+        if (data[cell] == 0x3d) return level == 27 && data[0x4fce] == 0 && kind is 2 or 16;
+        if (data[cell] != 0x22) return false;
         return level is >= 3 and <= 5 && (kind is >= 1 and <= 10 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21) ||
             level == 13 && data[0x4fce] == 0 && kind == 3 ||
             allowCapturedLevelSixPoisonGas && level == 6 && kind == 13 ||

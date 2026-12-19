@@ -61,7 +61,7 @@ public static class EpisodeTwoPlayerMovementRules
         if (!enteringRoom && !markedRoom && !returnArch && !allowShadeEvent)
         {
             if ((!allowSpikeTrap && !capturedRouteDoor && (data[cell + 2] != 0 && !allowFloorObject || (flags & 0x09) != 0 && flags != 0x2c)) ||
-                (allowSpikeTrap && (tile != 0x22 && !(level == 3 && tile == 0x3d) || data[cell + 2] == 0 || (flags & 1) == 0)) ||
+                (allowSpikeTrap && (tile != 0x22 && !(level is 3 or 27 && tile == 0x3d) || data[cell + 2] == 0 || (flags & 1) == 0)) ||
                 (tile == 0x0D && !allowStoryPageTwelve))
                 throw new NotSupportedException("C2 generated-floor movement through objects, events or traps is not recovered.");
         }

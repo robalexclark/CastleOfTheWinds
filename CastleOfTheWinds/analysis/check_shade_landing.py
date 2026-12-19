@@ -1000,6 +1000,21 @@ def check_southern_staff(saved):
     assert (turns[-1]["x"], turns[-1]["y"], turns[-1]["health"], turns[-1]["mana"]) == (46, 43, 47, 17)
     escaped = replay_turns(stream, turns)
     assert escaped == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-lure822.sav.gz").read_bytes())
+    check_throne_traps(escaped)
+
+
+def check_throne_traps(saved):
+    repeat = check_native_floor(saved, "--check-shade-ne822")["turns"]
+    assert [t["health"] for t in repeat] == [43, 41, 41, 41]
+    assert [t["messages"] for t in repeat] == [
+        ["You are hit by an arrow!"], ["You trigger a hidden glyph!", "You are hit by Lightning!"],
+        ["You are barely missed by an arrow!"], []]
+    replay_turns(saved, repeat)
+    east = check_native_floor(saved, "--check-shade-eastgate822")["turns"]
+    assert east[:2] == repeat[:2]
+    assert (east[-1]["x"], east[-1]["y"], east[-1]["health"]) == (56, 41, 47)
+    healed = replay_turns(saved, east)
+    assert healed == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-eastgate822.sav.gz").read_bytes())
 
 
 def check_chain_mail(saved):
