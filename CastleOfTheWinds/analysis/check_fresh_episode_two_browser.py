@@ -1010,6 +1010,29 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     assert browser.script("return document.activeElement.id === 'new-character'")
                     print('PASS Level 26 Firefox Spiked Devil encounter')
                     return
+                if expected == 'potion6':
+                    for action in (9, 5, 5, 5, 'get', 1, 1, 1, 10):
+                        selector = '#get-items' if action == 'get' else f'[data-action="{action}"]'
+                        browser.click('css selector', selector)
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), selector)
+                    browser.click('css selector', '[aria-label="Use A Potion"]')
+                    wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Levitation')
+                    message = browser.script("return document.querySelector('#message').textContent")
+                    assert message == 'You float into the air!', message
+                    state = visible_state(browser)
+                    assert (state['level'], state['clock'], state['health']) == ('Level 6', 'Clock 5851', 'Health 6/11')
+                    assert 'Potion' not in state['bag']
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('potion6-restart', state)
+                if isinstance(expected, tuple) and expected[0] == 'potion6-restart':
+                    assert visible_state(browser) == expected[1]
+                    browser.click('css selector', '#save-character')
+                    for download in (path, browser.download(set())):
+                        raw = download.read_bytes()
+                        offset = int.from_bytes(raw[12:14], 'little')
+                        assert raw[offset+60:offset+74].hex() == 'a1f208091e003e00ffff00000000'
+                    print('PASS Firefox Level 5 pickup, Level 6 Levitation and effect persistence')
+                    return
                 if expected == 'warrior6':
                     for _ in range(4):
                         browser.click('css selector', '[data-action="5"]')
@@ -2026,6 +2049,8 @@ if __name__ == '__main__':
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'{fixture}.sav.gz').read_bytes()))
         if case == 'thief6':
             run(package, output / 'warrior', (source, 'warrior6'))
+            potion = run(package, output / 'potion', (source, 'potion6'))
+            run(package, output / 'levitating', potion)
         saved = run(package, output / 'steps', (source, case))
         road = run(package, output / 'restart', saved)
         if case == 'goblin5':

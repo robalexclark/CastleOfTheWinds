@@ -105,6 +105,9 @@ public static class EpisodeTwoItemUseRules
     public static bool IsSpellLearningBook(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 2 && item[1] == 1 &&
         item[2..16].SequenceEqual(SpellLearningBook.AsSpan(2, 14)) && item[18..].SequenceEqual(SpellLearningBook.AsSpan(18)) &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) < 32;
+    internal static bool IsDungeonLevitationPotion(ReadOnlySpan<byte> item) =>
+        item.Length == 32 && item[10] == 0x22 && item[..10].SequenceEqual(LevitationPotion.AsSpan(0, 10)) &&
+        item[11..].SequenceEqual(LevitationPotion.AsSpan(11, 21));
     public static bool IsLevitationPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(LevitationPotion);
     public static bool IsLevitationScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(LevitationScroll);
     public static bool IsType102Potion(ReadOnlySpan<byte> item) => item.SequenceEqual(Type102Potion);

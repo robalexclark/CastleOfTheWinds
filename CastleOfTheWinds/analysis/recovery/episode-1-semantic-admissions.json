@@ -350,7 +350,7 @@
     },
     {
       "path": "Game/EpisodeTwoItemUseRules.cs",
-      "sha256": "83bd1726f0fad99e071f5ad0b6156017791a875f2b2cd7f3070f0d2af0dce41c",
+      "sha256": "484d75349560d11fd5515265badc94f7da269c2e14d11399e56494fbcc772337",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1404,7 +1404,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "f54842e71eb1a9abfc291022a599e4fb747a3db2ed182450e93131be796d4999",
+      "sha256": "6ab5329051545d2ebc256a1e811ee3670ec770292761764c21823e230361dd1b",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

@@ -17,6 +17,16 @@ against the player. The second attack ends with a tug on the purse.
 health, clock, next creature turn and random state. The `--thief6` Firefox
 case downloads the tick 7501 save and compares visible state after restart.
 
+The same landing allows a return to (9,40) on Level 5 and a potion
+pickup three steps south. The 32-byte Levitation potion has flags 0x22
+in place of 0x32 on the 42-byte version. CASTLE2 segment 10 offset
+0x1538, slot 18, grants effect 62 for 30 timer units. Drinking it on
+Level 5 leaves 5 HP after a bat bite. Carrying it downstairs first
+leaves 6 HP at tick 5851. CASTLE2 loads both the initial post-use save
+and its re-save with the same effect and three remaining bag items.
+Bag capacity shrinks from four to three on reload and handles change.
+The Firefox check compares visible state, RNG and the timed effect.
+
 ## Episode II Level 5 decorated terrain
 
 The Level 5 Firefox save at (26,27), tick 4051, failed to render on the

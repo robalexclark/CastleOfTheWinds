@@ -1417,6 +1417,37 @@ def check_west_six():
     process, base = start_server()
     try:
         game, _ = load_floor(base, saved)
+        for action in (9, 5, 5, 5):
+            request(base, game + '/move', {'action': action})
+        pickup = request(base, game + '/items/get', {})
+        assert pickup['messages'] == ['A Potion']
+        fifth, state = load_floor(base, request(base, game + '/save', binary_response=True))
+        potion, = (item for item in state['bag'] if item['name'] == 'A Potion')
+        drink = request(base, fifth + '/items/use', {'handle': potion['handle']})
+        assert drink['messages'] == ['You float into the air!', 'The Giant Bat bites you!']
+        assert (drink['state']['clock'], drink['state']['health']) == (5751, 5)
+        after = request(base, fifth + '/save', binary_response=True)
+        offset = int.from_bytes(after[12:14], 'little')
+        assert after[offset+60:offset+64].hex() == '27d65a8c'
+        for action in (1, 1, 1, 10):
+            request(base, game + '/move', {'action': action})
+        game, state = load_floor(base, request(base, game + '/save', binary_response=True))
+        potion, = (item for item in state['bag'] if item['name'] == 'A Potion')
+        assert potion['canUse'], potion
+        drink = request(base, game + '/items/use', {'handle': potion['handle']})
+        assert drink['messages'] == ['You float into the air!'], drink['messages']
+        assert (drink['state']['clock'], drink['state']['health']) == (5851, 6)
+        after = request(base, game + '/save', binary_response=True)
+        offset = int.from_bytes(after[12:14], 'little')
+        assert after[offset+60:offset+64].hex() == 'a1f20809'
+        assert after[offset+64:offset+74] == bytes.fromhex('1e003e00ffff00000000')
+        resumed, restored = load_floor(base, after)
+        assert [item['name'] for item in restored['bag']] == ['A Ring', 'An Amulet', 'Wand']
+        again = request(base, resumed + '/save', binary_response=True)
+        start = int.from_bytes(again[12:14], 'little')
+        assert again[start+60:start+74] == after[offset+60:offset+74]
+
+        game, _ = load_floor(base, saved)
         for _ in range(5):
             result = request(base, game + '/move', {'action': 5})
             request(base, game + '/scene')
