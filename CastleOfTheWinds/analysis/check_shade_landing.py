@@ -2747,6 +2747,22 @@ def check_decorated_five():
         saved = request(base, game + "/save", binary_response=True)
         offset = int.from_bytes(saved[12:14], "little")
         assert saved[offset+60:offset+64].hex() == "832f8312"
+        request(base, game + '/scene')
+        search = request(base, game + '/move', {'action': 42})
+        assert search['message'] == 'You are interrupted!'
+        assert (search['state']['clock'], search['state']['health']) == (6001, 6)
+        request(base, game + '/scene')
+        bandit = request(base, game + '/move', {'action': 1})
+        assert bandit['message'].splitlines() == [
+            'The Bandit evades your swing!', 'The Bandit fires an arrow at you and hits!']
+        assert (bandit['state']['clock'], bandit['state']['health']) == (6051, 4)
+        saved = request(base, game + '/save', binary_response=True)
+        offset = int.from_bytes(saved[12:14], 'little')
+        assert saved[offset+60:offset+64].hex() == '6f96a1d4'
+        check_saved_actors(saved, {'actors': [(19, 44, 40, 0x0f, 6114)]})
+        request(base, game + '/scene')
+        death = request(base, game + '/move', {'action': 1})['state']
+        assert (death['clock'], death['health'], death['deathReason']) == (6101, 0, 'Killed by a Bandit')
     finally:
         stop_server(process)
 

@@ -54,6 +54,12 @@ Attacking north then kills the Giant Bat. CASTLE2 segment 5 offset 0
 awards 2 XP for a total of 3 at tick 5701 with 5/11 HP. The replay
 checks the combat text, experience, health, clock and RNG 0x12832f83.
 
+The next search ends at tick 6001. During the attack north, species 19
+retains its target column after clearing its row and moves from (44,39)
+to (44,40), due at 6114. The Bandit evades the swing and hits with an
+arrow. The replay checks the messages, 4/11 HP and RNG 0xd4a1966f at
+tick 6051. A second attack ends this branch at 0 HP at tick 6101.
+
 ## Episode II Level 4 Giant Bat timing
 
 Run `analysis/venv/bin/python analysis/check_fresh_episode_two_browser.py PACKAGE NEW_DIRECTORY --bat4`.

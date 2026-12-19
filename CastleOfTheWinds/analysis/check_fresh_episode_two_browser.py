@@ -1060,7 +1060,22 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     assert message.splitlines() == ["You crush the Giant Bat's skull into jelly.", 'The Giant Bat is dead!'], message
                     state = visible_state(browser)
                     assert (state['clock'], state['health']) == ('Clock 5701', 'Health 5/11'), state
-                    print('PASS Firefox Level 5 Goblin, Large Snake, teleport escape, rest, restart, interrupted search and bat kill')
+                    for action, tick, hp, messages in (
+                        (42, 6001, 6, ['You are interrupted!']),
+                        (1, 6051, 4, ['The Bandit evades your swing!', 'The Bandit fires an arrow at you and hits!']),
+                    ):
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Bandit')
+                        message = browser.script("return document.querySelector('#message').textContent")
+                        assert message.splitlines() == messages, message
+                        state = visible_state(browser)
+                        assert (state['clock'], state['health']) == (f'Clock {tick}', f'Health {hp}/11'), state
+                    browser.click('css selector', '[data-action="1"]')
+                    wait_for(lambda: browser.script("return document.activeElement.id === 'new-character'"), 'Bandit death')
+                    message = browser.script("return document.querySelector('#message').textContent")
+                    assert message.splitlines() == [
+                        'You deal the Bandit a solid blow!', 'The Bandit hits you!', 'Killed by a Bandit'], message
+                    print('PASS Firefox Level 5 Goblin, Large Snake, teleport, restart, bat kill and Bandit death flow')
                     return
                 if expected == 'goblin5':
                     for selector in ('[data-action="3"]', '#get-items'):
