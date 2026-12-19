@@ -68,6 +68,17 @@ above. The separate managed `stage-east-rest` probe was interrupted
 without gaining mana. Guard separation was possible, but the landing
 did not provide a clear shot or establish a win.
 
+### Western passage after separating the guards
+
+From (49,47), one northwest step and Phase Door reached (40,49).
+Rest advanced the clock from 8389201 to 8410501. Shield expired and
+the rest was interrupted with mana unchanged at 17. Hrungnir moved
+from (35,37) to (5,42) at full health. The next Phase Door landed
+at (32,51) with 16 mana. All four actions matched CASTLE1 and the
+managed turn driver at POSTs 316, 349, 350 and 383 in
+`area20-postboot-west-rest-74624a73/paint.log` under the diagnostics
+root. This route loses contact with Hrungnir without recovering mana.
+
 ### Resource limit at the second firing position
 
 The gated 57619e7d Release server replayed the recorded commands from
