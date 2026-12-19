@@ -1886,6 +1886,34 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):result=finish('/api/games/test',initial)
         self.assertEqual((result,calls),(('resumed',19),[]))
 
+    def test_hrungnir_volley_retargets_then_preserves_escape_mana(self):
+        for mana,hp,clear,expected in [(4,12,True,1),(4,6,True,2),(2,6,True,1),(4,6,False,0)]:
+            shots=[]
+            player=dict(area=20,x=39,y=36,health=28,maximumHealth=36,mana=mana,
+                        spells=[dict(index=i,canCast=True,manaCost=1) for i in (3,4)],deathReason=None)
+            def read(path):
+                actor=dict(position=dict(x=38+len(shots),y=39),state=[60,96])
+                return dict(scene=dict(objects=[actor]))
+            def cast(prefix,target,boss):
+                shots.append(target)
+                return dict(player,health=7,mana=mana-len(shots),message='The Magic Arrow hit Hrungnir!',
+                            story=dict(id=10) if len(shots)==2 else None)
+            fire=actual('fire_hrungnir_volley',request=read,find_hrungnir=rules.find_hrungnir,
+                http_request=lambda path:dict(state=dict(data='',records={'24636':f'104a{hp:02x}00'})),
+                map_target_in_view=lambda *a:True,bolt_path_clear=lambda *a:clear,
+                graphics=graphics(),cast_training_bolt=cast)
+            fire('/api/games/test',player,24636)
+            self.assertEqual(shots,[(38,39),(39,39)][:expected])
+
+    def test_ogre_flank_keeps_a_clear_shot_and_increases_boss_distance(self):
+        tiles=bytearray(0x200)
+        tiles[0x112]=128
+        view=dict(width=64,height=64,cells=[dict(terrain=1)]*4096)
+        view['cells'][35*64+34]=dict(terrain=0)
+        for origin,boss in [((35,36),(41,36)),((34,37),(40,36)),((33,38),(40,36))]:
+            self.assertEqual(rules.volley_retreat_step(origin,boss,[(34,36)],view,tiles),6)
+        self.assertIsNone(rules.volley_retreat_step((35,36),(41,36),[(34,36),(34,37)],view,tiles))
+
     def test_wounded_boss_escape_uses_ready_elixir_first_and_rechecks_danger(self):
         raw='010a2003000000005402110064100000280010000000'
         for hp,mana,hand,nearby,expected in (

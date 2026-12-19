@@ -1082,6 +1082,24 @@ def find_hrungnir(scene,records):
     return targets
 
 
+def volley_retreat_step(origin,boss,guards,scene,graphics):
+    if not guards:return None
+    def distance(a,b):
+        return max(abs(a[0]-b[0]),abs(a[1]-b[1]))
+    candidates=[]
+    for action,(dx,dy) in enumerate(DIRECTIONS,1):
+        point=(origin[0]+dx,origin[1]+dy)
+        if not (0<=point[0]<scene['width'] and 0<=point[1]<scene['height']):continue
+        if point in guards or distance(point,boss)<=distance(origin,boss):continue
+        terrain=scene['cells'][point[1]*scene['width']+point[0]]['terrain']
+        if not graphics[0x10e+4*terrain]&128 or graphics[0x10f+4*terrain]==11:continue
+        if not bolt_path_clear(point,boss,scene,graphics,guards):continue
+        clearance=min(distance(point,guard) for guard in guards)
+        if clearance>=min(distance(origin,guard) for guard in guards):
+            candidates.append((-clearance,action))
+    return min(candidates)[1] if candidates else None
+
+
 def boss_withdrawal_step(player,boss,scene,graphics):
     origin=(player['x'],player['y'])
     def distance(a,b):return max(abs(a[0]-b[0]),abs(a[1]-b[1]))

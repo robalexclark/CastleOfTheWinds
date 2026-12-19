@@ -117,6 +117,22 @@ arrows hit a wall and a Huge Ogre killed the character. This is evidence
 for checking the firing line and deciding after each resolved spell.
 The diagnostic still prescribed the firing windows and movement.
 
+### Controller decisions during the three volleys
+
+In `free-volley/` firing continually from the third landing let a Huge
+Ogre kill the character with 3 mana left. In `auto-volley-final/` the
+controller chose the number of arrows and the retreat steps from live
+state. The first two volleys stopped at 7 HP and 17 mana, then 9 HP
+and 12 mana. During the last volley the controller moved away from
+Hrungnir while keeping a clear shot and preserving guard clearance.
+It opened page 10 with 3 HP and 1 mana. At critical health the final
+shot relies on the observed six damage per hit for this character.
+The ending again matched the 75,070-byte restart stream.
+
+This diagnostic called the volley routine at the three recorded Phase
+Door landings. Travel between fights, the initial approach and walking
+to the drop remain scripted. The full campaign entry path is unverified.
+
 ### East corridor guard clearance and full recovery
 
 Release `681306ff` replayed the earned a5c2dfc7 checkpoint through POST 233.

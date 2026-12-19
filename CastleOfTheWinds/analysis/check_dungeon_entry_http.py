@@ -6,7 +6,7 @@ import concurrent.futures,hashlib,json,os,struct,subprocess,sys,time,urllib.requ
 from pathlib import Path
 from collections import deque
 from check_public_save_restart import prepare_original_item_use
-from campaign_route_rules import find_hrungnir, transition_handle_maps
+from campaign_route_rules import find_hrungnir, volley_retreat_step, transition_handle_maps
 from campaign_route_rules import merchant_buy_context, merchant_buy_after_context, merchant_buy_public_messages, map_target_in_view, bolt_path_clear, boss_withdrawal_step, can_cast_training_bolt, training_bolt_index, visible_bolt_target, AnimationClockState, MERCHANT_SALE_ADAPTER_LIMITATION, merchant_sale_context, merchant_sale_after_context, pending_item_target_public_messages, inventory_transfer_context, inventory_transfer_after_context, apply_inventory_transfer_context, CampaignTrainingProgress, campaign_descent_ready, campaign_training_complete, native_depth
 from campaign_route_rules import early_melee_training, campaign_training_profiles, melee_immune_target, uncured_adjacent_poisoner, floor_items, preferred_equipment_slots, pickup_equipment_slot, PaintHostState, paint_comparison_context, require_same_paint_host
 from campaign_route_rules import final_floor_resources_ready
@@ -2146,6 +2146,39 @@ def search_secret_route(prefix,target,width,height,level,searched,scene,phase_do
             searched.add((door,position))
     return attempted
 
+def fire_hrungnir_volley(prefix,state,handle):
+    # Reacquire after each action. Keep one Phase Door for escape or pickup.
+    retreat_steps=0
+    for _ in range(state['mana']+3):
+        if state['deathReason'] or state['area']!=20 or state.get('story'):break
+        scene=request(prefix+'/scene')['scene']
+        dev=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
+        target=next((pt for pt,h in find_hrungnir(scene,dev['records']).items() if h==handle),None)
+        if target is None or not map_target_in_view(bytes.fromhex(dev['data']),*target):break
+        costs={spell['index']:spell['manaCost'] for spell in state['spells'] if spell['canCast']}
+        if not {3,4}<=costs.keys() or state['mana']<costs[3]+costs[4]:break
+        hp=int.from_bytes(bytes.fromhex(dev['records'][str(handle)])[2:4],'little')
+        # Six damage was observed on every hit in the earned Level 20 replay.
+        if state['health']*4<=state['maximumHealth'] and hp>6:break
+        origin=state['x'],state['y']
+        guards=[(o['position']['x'],o['position']['y']) for o in scene['objects']
+                if any(o['state'][:2]) and (o['state'][0]|o['state'][1]<<8)!=handle]
+        distance=max(abs(origin[0]-target[0]),abs(origin[1]-target[1]))
+        if distance>8 or not bolt_path_clear(origin,target,scene,graphics,guards):break
+        if (retreat_steps<3 and state['health']==state['maximumHealth'] and
+                (retreat_steps or distance==6 and not actor_safe(origin,guards,1))):
+            action=volley_retreat_step(origin,target,guards,scene,graphics)
+            if action is not None:
+                state=request(prefix+'/move',{'action':action},withdrawal=True)
+                retreat_steps+=1
+                if (state['x'],state['y'])==origin:break
+                continue
+        mana=state['mana']
+        state=cast_training_bolt(prefix,target,True)
+        if state['mana']>=mana or 'The Magic Arrow hit Hrungnir!' not in state['message'].splitlines():break
+    return state
+
+
 def approach_target(prefix,target,width,height,level,allow_close_combat=False,avoid_actor_distance=4,
                     allow_route_combat=True,phase_door_health_limit=(1,2),planned_retreat=False,target_handle=None):
     searched=set()
@@ -4090,6 +4123,9 @@ def finish_public_part_one(prefix,state):
                 break
             phase=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and
                         spell['manaCost']<=state['mana']),None)
+            volley_ready=(boss_route and target_handle is not None and not shield_recovery_required and
+                          final_floor_resources_ready(state) and
+                          any(spell['index']==3 and spell['canCast'] for spell in state['spells']))
             if phase is not None:state=cast_phase_door(prefix)
             else:
                 records=http_request('/__dev/games/'+game_id+'/step-state')['state']['records']
@@ -4099,6 +4135,13 @@ def finish_public_part_one(prefix,state):
                     unreachable_items.append((point,'no Phase Door or scroll available'))
                     break
             if state['deathReason'] or state['area']!=20:return blocked(f'death or floor transition relocating toward {label}')
+            if (phase is not None and volley_ready and state['health']*4>=state['maximumHealth']*3 and
+                    ranged_actor_can_interrupt_rest(prefix,state)):
+                state=fire_hrungnir_volley(prefix,state,target_handle)
+                if state['deathReason'] or state['area']!=20:return blocked('interrupted firing at Hrungnir')
+                if state.get('story'):
+                    # Let approach_target close the story before walking to the drop.
+                    continue
             # Seek cover inside the relocation budget before starting another retreat.
             if (boss_route and (
                     game_id in final_floor_retreat_resume_attempted and
