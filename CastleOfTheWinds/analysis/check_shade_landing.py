@@ -672,6 +672,12 @@ def check_rank_four_dragon():
     assert tuple(elemental[-1][k] for k in ("experience", "clock", "health", "mana")) == (542, 106858, 28, 7)
     trained = replay_turns(landing, elemental)
     assert trained == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-trained542.sav.gz").read_bytes())
+    blade = check_native_floor(trained, "--check-shade-trap542")["turns"]
+    assert [(t["health"], t["messages"]) for t in blade if t["y"] == 21] == [
+        (39, ["You are barely missed by a scything blade!"]),
+        (39, ["You are barely missed by a scything blade!"]),
+        (28, ["You are hit by a scything blade!"])]
+    replay_turns(trained, blade)
 
 
 def check_statue_seven():
