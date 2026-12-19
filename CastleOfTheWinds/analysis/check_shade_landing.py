@@ -777,6 +777,31 @@ def check_fiend_pursuit(saved):
     assert tuple(turns[-1][k] for k in ("clock", "health", "mana", "experience")) == (116908, 47, 15, 767)
     escaped = replay_turns(saved, turns)
     assert escaped == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-fiend767.sav.gz").read_bytes())
+    check_occupied_trap(escaped)
+
+
+def check_occupied_trap(saved):
+    turns = check_native_floor(saved, "--check-shade-cross767")["turns"]
+    assert (turns[2]["x"], turns[2]["y"]) == (40, 39)
+    assert turns[2]["messages"] == [
+        "You hit the Fire Elemental!", "The Fire Elemental burns you!", "You resist the attack!"]
+    first, repeat = turns[11], turns[13]
+    assert (first["x"], first["y"]) == (repeat["x"], repeat["y"]) == (41, 40)
+    assert first["messages"] == ["You are hit by falling rocks!"]
+    assert not repeat["messages"] and first["health"] == repeat["health"] == 36
+    assert turns[-1]["messages"] == ["You trigger a hidden glyph!"]
+    crossed = replay_turns(saved, turns)
+    assert crossed == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-cross767.sav.gz").read_bytes())
+    process, base = start_server()
+    try:
+        game, state = load_floor(base, crossed)
+        armor, = state["ground"]
+        assert armor["name"] == "Suit of Studded Leather Armor"
+        picked = request(base, game + "/items/get", {})["state"]
+        assert not picked["ground"] and picked["clock"] == state["clock"]
+        assert [item["name"] for item in picked["bag"]] == [armor["name"]]
+    finally:
+        stop_server(process)
 
 
 def check_chain_mail(saved):
