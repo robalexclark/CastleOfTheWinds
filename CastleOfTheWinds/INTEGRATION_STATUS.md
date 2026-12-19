@@ -39,6 +39,12 @@ retained column 31. CASTLE2 moves it north to (32,14), due at 4630. The
 test verifies this actor and RNG 0x404d7330 at tick 4576, with the player
 at (44,39) and 4/11 HP.
 
+From that download the western route takes one northwest step, 34 west
+and two south. Firefox reaches the connected stair at (9,40) at tick
+5526. The descent reaches Level 6 at tick 5551 with 6/11 HP. The landing
+varies with the clock, so the restart check compares the downloaded
+character against the visible state immediately after descent.
+
 Going east instead after collecting the wand reaches (36,28) with 9/11
 HP at tick 4551. CASTLE2 segment 5 offset 0 resolves the south attack
 as a miss and six Carrion Creeper hits, leaving 0 HP at tick 4601.

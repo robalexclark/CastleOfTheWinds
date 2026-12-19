@@ -1010,6 +1010,22 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     assert browser.script("return document.activeElement.id === 'new-character'")
                     print('PASS Level 26 Firefox Spiked Devil encounter')
                     return
+                if expected == 'west-stair5':
+                    for action in (8,) + (7,) * 34 + (5, 5):
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'West stair')
+                    state = visible_state(browser)
+                    assert (state['position'], state['clock']) == ('Column 9, row 40', 'Clock 5526'), state
+                    browser.click('css selector', '[data-action="10"]')
+                    wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Descend')
+                    state = visible_state(browser)
+                    assert (state['level'], state['clock'], state['health']) == ('Level 6', 'Clock 5551', 'Health 6/11'), state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('west-stair6', state)
+                if isinstance(expected, tuple) and expected[0] == 'west-stair6':
+                    assert visible_state(browser) == expected[1]
+                    print('PASS Firefox Level 5 western stair and Level 6 restart')
+                    return
                 if expected in ('glyph5', 'ogre5'):
                     glyph = expected == 'glyph5'
                     for action in ((6, 5, 5) if glyph else ()):
@@ -1982,6 +1998,8 @@ if __name__ == '__main__':
                 run(package, output / case, (saved[0], case))
             run(package, output / 'east', (saved[0], 'east5'))
             run(package, output / 'creeper', (saved[0], 'creeper5'))
+            sixth = run(package, output / 'west', (road[0], 'west-stair5'))
+            run(package, output / 'sixth', sixth)
             rested = run(package, output / 'road', road)
             run(package, output / 'rested', rested)
             north = run(package, output / 'north', (rested[0], 'road5-north'))
