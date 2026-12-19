@@ -3063,6 +3063,26 @@ public static class EpisodeTwoGeneratedRoomSelfTest
             mixed[0xcf2 + (32 * 64 + 31) * 3] != 7 || mixed[0xcf2 + (33 * 64 + 31) * 3] != 7)
             throw new InvalidDataException("Level 3 did not preserve the mixed edge around the rolled corridor.");
 
+        // Fresh Level 3 at 2026-12-19 10:40:15 UTC. The rolled exit at (36,35)
+        // is clear even though the same wall contains inherited terrain 0x59.
+        byte[] edge = new byte[65536];
+        ItemStore.Put(edge, 0x96, 3);
+        ItemStore.Put(edge, 0x388, 48);
+        ItemStore.Put(edge, 0x38a, 48);
+        for (int y = 30; y <= 35; y++)
+        {
+            int cell = 0xcf2 + (y * 64 + 36) * 3;
+            edge[cell] = y switch { 31 or 32 => 7, 33 => 0x59, _ => 4 };
+            edge[cell + 1] = 6;
+        }
+        uint edgeSeed = 3566234961;
+        EpisodeTwoDungeonConnectionRules.Connect(edge, new byte[256], new byte[256], [], 2,
+            8, 7, 28, 29, (_, _) => throw new InvalidOperationException(), ref edgeSeed);
+        if (edge[0xcf2 + (33 * 64 + 36) * 3] != 0x59 || edge[0xcf2 + (31 * 64 + 36) * 3] != 7 ||
+            !edge.AsSpan(0xcf2 + (35 * 64 + 36) * 3, 3).SequenceEqual(new byte[] { 1, 6, 0 }) ||
+            edge[0xcf2 + (35 * 64 + 41) * 3] != 1 || edgeSeed != 3462190986)
+            throw new InvalidDataException("Level 3 failed to carve the rolled clear corridor beside inherited terrain.");
+
         // A blocked north side can still join a southern passage across one empty tile.
         byte[] adjacent = new byte[65536];
         ItemStore.Put(adjacent, 0x96, 11);

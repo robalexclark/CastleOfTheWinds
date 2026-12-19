@@ -2980,16 +2980,16 @@ def check_fixed_area_search(layout="staff"):
             stop_server(process)
 
 
-def check_route(steps, restart_level_two=False, restart_stair=False):
+def check_route(steps, restart_level_two=False, restart_stair=False, *, mixed_edge=False):
     shade = fixture('level-two-story-event')
     stairs = fixture('level1-stair-route')
     corridor = stairs["actions"] if steps == 77 else [8] * 15 + [1, 5] * ((steps - 39) // 2) + [7] + [8] * 23
     delta = (len(stairs['actions']) - len(corridor)) * 25
     town = fixture('level-transition')
-    clock = '2026-10-25T10:20:30.400Z'
+    clock = '2026-12-19T10:40:15Z' if mixed_edge else '2026-10-25T10:20:30.400Z'
     process, base = start_server(clock)
     try:
-        game = request(base, '/api/2/games', {'attributes': [45] * 4})
+        game = request(base, '/api/2/games', {'attributes': [60, 60, 60, 50] if mixed_edge else [45] * 4})
         path = '/api/2/games/' + game['id']
 
         def move(action):
@@ -3012,6 +3012,8 @@ def check_route(steps, restart_level_two=False, restart_stair=False):
                     for item in snapshot[key]:
                         item['handle'] = bool(item['handle'])
                 assert state[key] == loaded['state'][key], key
+            if mixed_edge:
+                assert comparable_floor(loaded["state"]) == comparable_floor(state)
             assert request(base, path + '/scene')['operations'] == draws
             return save
 
@@ -3038,6 +3040,12 @@ def check_route(steps, restart_level_two=False, restart_stair=False):
             assert hashlib.sha256(encoded).hexdigest() == '4a0690f7258a8ab72e95aa19ef57d2c570a2e16c83422e1284cda1897c2bf5fa'
             restart()
         state = move(shade['descent']['action'])['state']
+        if mixed_edge:
+            assert (state['level'], state['x'], state['y'], state['clock']) == (3, 12, 9, 2951)
+            assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == (
+                'f3eb0e64c4efadc89f15d91926a5ac8c13f4a44949ace0c433e732c97e2cd6a1')
+            restart()
+            return
         assert (state['level'], state['x'], state['y'], state['clock']) == (3, 28, 23, 3901 - delta)
         arrival = restart()
         for turn in [shade['levelThreeMove'], shade['levelThreeFollowup'], *shade['levelThreeContinuedMoves']]:
@@ -3157,6 +3165,7 @@ if __name__ == '__main__':
     check_fixed_area_search("lit")
     check_fixed_area_search("blocked")
     check_fixed_area_search("background")
+    check_route(39, mixed_edge=True)
     for steps in (39, 59, 77):
         uninterrupted = check_route(steps)
         resumed = check_route(steps, restart_level_two=True)

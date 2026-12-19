@@ -30,7 +30,7 @@ public static class EpisodeTwoDungeonConnectionRules
 
         bool reuseBackground = false, findBackground = false;
         if (roomRecord.IsEmpty && HasNoEmptyTargetEdge(data, mapWidth, mapHeight, direction,
-                roomWidth, roomHeight, originX, originY, out bool onlyBackground, out bool hasPassage, out bool mixedBackground))
+                roomWidth, roomHeight, originX, originY, out bool onlyBackground, out bool hasPassage, out bool scanAllowed))
         {
             // 1038:1328 retries this same side forever. Keep the existing passage
             // when the room already has one, without drawing a new random target.
@@ -43,7 +43,7 @@ public static class EpisodeTwoDungeonConnectionRules
             // Keep the original random target and let Carve replace that one cell.
             reuseBackground = onlyBackground && Word(data, 0x96) == 3 && data[0x4fce] == 0;
             findBackground = data[0x4fce] == 0 && (Word(data, 0x96) is >= 4 and <= 12 ||
-                Word(data, 0x96) == 3 && !reuseBackground && mixedBackground);
+                Word(data, 0x96) == 3 && !reuseBackground && scanAllowed);
             if (!reuseBackground && !findBackground)
                 RefuseBlockedEdge();
         }
@@ -195,9 +195,9 @@ public static class EpisodeTwoDungeonConnectionRules
     }
 
     static bool HasNoEmptyTargetEdge(ReadOnlySpan<byte> data, ushort mapWidth, ushort mapHeight,
-        ushort direction, ushort roomWidth, ushort roomHeight, ushort originX, ushort originY, out bool onlyBackground, out bool hasPassage, out bool mixedBackground)
+        ushort direction, ushort roomWidth, ushort roomHeight, ushort originX, ushort originY, out bool onlyBackground, out bool hasPassage, out bool scanAllowed)
     {
-        onlyBackground = mixedBackground = true;
+        onlyBackground = scanAllowed = true;
         hasPassage = false;
         int count = direction is 0 or 4 ? roomWidth : roomHeight;
         if (count <= 1) return false;
@@ -225,7 +225,8 @@ public static class EpisodeTwoDungeonConnectionRules
                 int stride = direction switch { 0 => -192, 2 => 3, 4 => 192, _ => -3 };
                 hasPassage |= data[cell - stride] == 1 && data[cell + stride] == 1;
             }
-            mixedBackground &= y >= 25 && data[cell + 2] == 0 && IsBackground(data, cell);
+            // The Level 3 scan checks each candidate and its path. Other terrain on the edge stays intact.
+            scanAllowed &= y >= 25 && data[cell + 1] == 6 && data[cell + 2] == 0;
             onlyBackground &= y >= 25 && data[cell] == 4 && data[cell + 1] == 6 && data[cell + 2] == 0;
         }
         return blocked;
