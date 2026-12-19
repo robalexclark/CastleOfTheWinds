@@ -1095,6 +1095,11 @@ def check_giant_loot(saved):
         assert carried == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-pile957.sav.gz").read_bytes())
     finally:
         stop_server(process)
+    turns = check_native_floor(carried, "--check-shade-corridor957")["turns"]
+    assert turns[-5]["messages"][-1] == "The Fire Giant falls dead with a mighty crash!"
+    assert (turns[-5]["experience"], turns[-1]["health"]) == (1032, 47)
+    escaped = replay_turns(carried, turns)
+    assert escaped == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-corridor1032.sav.gz").read_bytes())
 
 
 def check_chain_mail(saved):
