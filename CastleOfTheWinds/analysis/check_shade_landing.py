@@ -678,6 +678,11 @@ def check_rank_four_dragon():
         (39, ["You are barely missed by a scything blade!"]),
         (28, ["You are hit by a scything blade!"])]
     replay_turns(trained, blade)
+    search = check_native_floor(trained, "--check-shade-search542")["turns"]
+    assert "You find a secret door!" in search[14]["messages"]
+    assert tuple(search[-1][k] for k in ("x", "y", "clock", "health", "mana")) == (23, 24, 108208, 37, 19)
+    chamber = replay_turns(trained, search)
+    assert chamber == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-chamber542.sav.gz").read_bytes())
 
 
 def check_statue_seven():
