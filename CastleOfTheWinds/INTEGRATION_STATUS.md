@@ -45,9 +45,12 @@ Terrain 32 at (12,5) uses brush 0x9200 and icon 10. The fixed-clock
 `check_book_six` replay compares all 78 draws with CASTLE2 1088:03e0.
 
 A local diagnostic replayed the corridor escape and descent for each
-second of 2026-12-19 12:27 UTC. Of 60 cases, 58 rendered. Second 05
-reaches (15,4) but refuses terrain 31. Second 24 refuses a species 0
-turn at (23,8) with flags 0x000e before completing the descent.
+second of 2026-12-19 12:27 UTC. All 60 rendered after the fixes, up from 58. At second
+05 the landing at (15,4) now renders terrain 31 and matches all 79
+CASTLE2 drawing operations. At second 24 the inactive thief at (23,8)
+uses the sight check on arrival and on the next turn. After reloading
+the generated save in CASTLE2, moving north reaches (13,8) at tick 6326.
+The C# regression checks the resulting map, messages, health and RNG.
 
 ## Episode II Level 6 western landing
 

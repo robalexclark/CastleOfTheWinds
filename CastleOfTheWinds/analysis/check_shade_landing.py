@@ -1500,6 +1500,26 @@ def check_book_six():
     finally:
         stop_server(process)
 
+    for second, position in ((5, (15, 4)), (24, (13, 9))):
+        process, base = start_server(f'2026-12-19T12:27:{second:02d}Z')
+        try:
+            game, _ = load_floor(base, corridor)
+            request(base, game + '/scene')
+            request(base, game + '/spells/cast', {'index': 4})
+            for action in (1, 1, 10):
+                request(base, game + '/scene')
+                state = request(base, game + '/move', {'action': action})['state']
+            assert (state['level'], state['clock'], state['x'], state['y']) == (7, 6301, *position)
+            frame = request(base, game + '/scene')['operations']
+            if second == 5:
+                check_native_frame(frame, 79, '393fcda947f23a8a67cce80417c012f51d2e91d369334282e1ee5f7db63e2bd1')
+            else:
+                landing = request(base, game + '/save', binary_response=True)
+        finally:
+            stop_server(process)
+    replay_turns(landing, [dict(action=1, x=13, y=8, health=7, clock=6326, rng='a508399e', messages=[],
+                                map='835673e761ed9da84496a936deb1275cffa644f55c6cf7772c274f967119ac85')])
+
 
 def check_west_six():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-west6.sav.gz').read_bytes())
