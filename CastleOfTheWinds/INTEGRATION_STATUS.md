@@ -13,8 +13,13 @@ icon 53 at (51,39) for terrain 140. The first repair alone drew 1242
 operations. With both cells restored, `check_decorated_five` matches all
 1244 native operations grouped by coordinate, preserving paint order
 within each cell. The republished Firefox build loaded the map, moved
-east and saved after collecting an amulet at tick 4076. The next attack
-on the Goblin still needs melee recovery.
+east and saved after collecting an amulet at tick 4076. The `--goblin5` Firefox regression continues from this same fixture.
+It kills the Goblin for 1 XP and attacks the Large Snake twice. At tick
+4226 the player has 9/11 HP. Each save matches the RNG after the original
+movement dispatcher executes with the saved C2O1 creature order and C2R1
+random state restored. The original loader alone rebuilds the roster in
+map order, which changes the snake's hit rolls. The test also checks the
+combat messages and reopens the final download in a new process.
 
 ## Episode II Level 4 Giant Bat timing
 

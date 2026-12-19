@@ -1010,6 +1010,35 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     assert browser.script("return document.activeElement.id === 'new-character'")
                     print('PASS Level 26 Firefox Spiked Devil encounter')
                     return
+                if isinstance(expected, tuple) and expected[0] == 'goblin5-restart':
+                    assert visible_state(browser) == expected[1]
+                    print('PASS Firefox Level 5 Goblin and Large Snake melee, save and restart')
+                    return
+                if expected == 'goblin5':
+                    for selector in ('[data-action="3"]', '#get-items'):
+                        browser.click('css selector', selector)
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), selector)
+                    assert 'An Amulet' in visible_state(browser)['bag']
+                    # CASTLE2 segment 5 with the saved creature order and random state.
+                    for action, tick, hp, attack, rng in (
+                        (8, 4126, 8, 'You deal the Goblin a crushing blow!\nThe Goblin is dead!', '32eeebbc'),
+                        (5, 4176, 8, 'You hit the Large Snake in the head!', '3668dc4e'),
+                        (5, 4226, 9, 'The Large Snake dodges your swing!', '7bca6158'),
+                    ):
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Melee')
+                        message = browser.script("return document.querySelector('#message').textContent")
+                        assert message == attack + '\nThe Large Snake missed you!', message
+                        state = visible_state(browser)
+                        assert (state['clock'], state['health'], state['progress']) == (
+                            f'Clock {tick}', f'Health {hp}/11', 'Character level 1 · 1 XP'), state
+                        previous = set(browser.directory.glob('*.sav'))
+                        browser.click('css selector', '#save-character')
+                        saved = browser.download(previous)
+                        raw = saved.read_bytes()
+                        offset = int.from_bytes(raw[12:14], 'little')
+                        assert raw[offset+60:offset+64].hex() == rng
+                    return saved, ('goblin5-restart', state)
                 if expected == 'bat4':
                     from check_shade_landing import check_saved_actors
                     # CASTLE2 movement dispatcher, two south steps from tick 3926.
@@ -1825,10 +1854,12 @@ if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir()
-    if sys.argv[3:4] == ['--bat4']:
+    if sys.argv[3:4] in (['--bat4'], ['--goblin5']):
+        case = sys.argv[3][2:]
+        fixture = 'shade-decorated5' if case == 'goblin5' else 'bat4'
         source = output / 'landing.sav'
-        source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('bat4.sav.gz').read_bytes()))
-        saved = run(package, output / 'steps', (source, 'bat4'))
+        source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'{fixture}.sav.gz').read_bytes()))
+        saved = run(package, output / 'steps', (source, case))
         run(package, output / 'restart', saved)
         sys.exit(0)
     if sys.argv[3:4] == ['--ring-mace3']:
