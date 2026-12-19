@@ -934,6 +934,28 @@ def check_clumsiness_potion(saved):
         assert restored["attributes"] == state["attributes"] and not restored["bag"]
     finally:
         stop_server(process)
+    check_southern_staff(floor)
+
+
+def check_southern_staff(saved):
+    turns = check_native_floor(saved, "--check-shade-south822")["turns"]
+    floor = replay_turns(saved, turns)
+    pickup = check_native_floor(floor, "--check-shade-staff822")
+    process, base = start_server()
+    try:
+        game, _ = load_floor(base, saved)
+        for turn in turns:
+            request(base, game + "/move", {"action": turn["action"]})
+        assert request(base, game + "/save", binary_response=True) == floor
+        result = request(base, game + "/items/get", {})
+        assert result["messages"] == pickup["messages"] == ["Staff"]
+        assert hashlib.sha256(base64.b64decode(result["state"]["map"])).hexdigest() == pickup["map"]
+        carried = request(base, game + "/save", binary_response=True)
+        assert bytes.fromhex(pickup["item"]) in carried
+        assert carried == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-staff822.sav.gz").read_bytes())
+    finally:
+        stop_server(process)
+    replay_turns(carried, check_native_floor(carried, "--check-shade-north822")["turns"])
 
 
 def check_chain_mail(saved):
