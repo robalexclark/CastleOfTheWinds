@@ -4,6 +4,23 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 3 ring and mace
+
+Run `analysis/venv/bin/python analysis/check_fresh_episode_two_browser.py PACKAGE NEW_DIRECTORY --ring-mace3`
+against the extracted Linux build. The fixture is a Firefox download from
+the 60/60/60/50 fresh route at (11,5), tick 2951. The player picks up
+a ring, crosses a scything blade trap and reaches the mace at (12,16).
+The original Get routine (segment 4, offset 0x0af6) expanded the one-slot
+bag to three slots and reported “Mace”. The C# early-floor restriction
+previously refused the second item. Fresh Levels 3–5 now use the existing
+checked expandable-bag append for single non-currency pickups.
+
+Firefox saved at tick 3251 with 10/11 HP, reloaded both items and moved
+north. CASTLE2 also loaded the Firefox save
+`19b75c55ddc3aa365d029a573a05277f41f211c512cc827dcf40b980a501846d`
+with two occupied slots and matching ring and mace record prefixes.
+The loader restores capacity to count. This is a route segment only.
+
 ## Episode II Level 27 armor reload
 
 Firefox saved the equipped studded leather at (36,50), tick 117733,

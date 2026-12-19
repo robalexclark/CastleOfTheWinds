@@ -184,6 +184,17 @@ def run(package, folder, saved=None, *, returned_keep=False):
                 def keys(sequence):
                     browser.command('WebDriver:PerformActions', {'actions': [{'type': 'key', 'id': 'keyboard',
                         'actions': [{'type': event, 'value': key} for key in sequence for event in ('keyDown', 'keyUp')]}]})
+                if expected == 'ring-mace3':
+                    for action in '35g5555555555g':
+                        selector = '#get-items' if action == 'g' else f'[data-action="{action}"]'
+                        browser.click('css selector', selector)
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), selector)
+                    state = visible_state(browser)
+                    message = browser.script("return document.querySelector('#message').textContent")
+                    assert message == 'Mace' and 'A Ring' in state['bag'] and 'Mace' in state['bag'], (message, state)
+                    assert (state['position'], state['clock'], state['health']) == ('Column 12, row 16', 'Clock 3251', 'Health 10/11')
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), state
                 if expected in ('bolt9', 'thief9', 'far9'):
                     def shoot(key, tick, mana, text):
                         browser.click('css selector', '[aria-label="Cast Cold Bolt"]')
@@ -1782,6 +1793,12 @@ if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir()
+    if sys.argv[3:4] == ['--ring-mace3']:
+        source = output / 'landing.sav'
+        source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('ring-mace3.sav.gz').read_bytes()))
+        saved = run(package, output / 'pickup', (source, 'ring-mace3'))
+        run(package, output / 'restart', saved)
+        sys.exit(0)
     if sys.argv[3:4] == ['--ogre']:
         for spell, cost, damage, ogre in [('Cold Ball', 6, 17, 15), ('Fireball', 7, 19, 11), ('Ball Lightning', 6, 18, 13)]:
             for hp in (10, 36):

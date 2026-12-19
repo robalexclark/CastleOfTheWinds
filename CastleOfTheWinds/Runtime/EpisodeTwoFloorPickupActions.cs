@@ -63,7 +63,7 @@ internal static class EpisodeTwoFloorPickupActions
              ItemStore.Word(bagRecord, 38) == 0 && (bagRecord[9] & 0x40) == 0);
         bool singleItem = data[0x4fce] == 0 && contents.Length == 1 && items.Record(contents[0]) is [not 18, ..];
         bool deepPickup = level is >= 21 and <= 27 && !throneRoom && singleItem;
-        bool expandableBag = level is >= 6 and <= 27 && !throneRoom && singleItem &&
+        bool expandableBag = level is >= 3 and <= 27 && !throneRoom && singleItem &&
             bagRecord != null && (bagRecord[9] & 0x40) == 0;
         bool coinPickup = level is >= 6 and <= 27 && data[0x4fce] == 0 &&
             contents.Length == 1 && items.Record(contents[0]) is { Length: >= 22 } currency && currency[0] == 18;
@@ -189,7 +189,7 @@ internal static class EpisodeTwoFloorPickupActions
                 bool capturedChainMail = item[0] == 7 && item[1] == 5 && item[9] == 0;
                 pickupName = capturedChainMail ? "Suit of Chain Mail" : CapturedName(item, data, image, items);
                 if (!(capturedChainMail || EpisodeTwoTableItemNameRecovery.IsGetNameSupported(item, data)) || !bagSupported)
-                    throw new NotSupportedException("C2 Get requires a supported named item and an empty or captured one-item bag.");
+                    throw new NotSupportedException("C2 Get requires a supported named item and a compatible bag.");
                 bool beltSlot = item[0] == 15 && (item[9] & 0x80) != 0 && items.PlayerSlot(4) == 0;
                 if (!beltSlot && IsFullNonExpandingContainer(items, bag, contents[0]))
                     return (world, []);

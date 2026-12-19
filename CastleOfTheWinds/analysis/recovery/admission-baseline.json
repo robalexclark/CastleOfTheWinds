@@ -819,7 +819,7 @@
       "bool capturedChainMail = item[0] == 7 && item[1] == 5 && item[9] == 0;",
       "pickupName = capturedChainMail ? \"Suit of Chain Mail\" : CapturedName(item, data, image, items);",
       "if (!(capturedChainMail || EpisodeTwoTableItemNameRecovery.IsGetNameSupported(item, data)) || !bagSupported)",
-      "throw new NotSupportedException(\"C2 Get requires a supported named item and an empty or captured one-item bag.\");",
+      "throw new NotSupportedException(\"C2 Get requires a supported named item and a compatible bag.\");",
       "static string CapturedName(byte[] item, byte[] data, NeImage image, ItemStore items)"
     ],
     "Runtime/EpisodeTwoGeneratedLevelBuilder.cs": [
@@ -6124,7 +6124,7 @@
       "throw new NotSupportedException(\"C2 multi-item Get is recovered only for captured wand, staff or potion with Amulet of Kings piles, and supported potion, scroll or mixed potion/scroll pairs.\");",
       "if (contents.Length != 1) throw new NotSupportedException(\"C2 Get does not support this floor-list shape.\");",
       "throw new NotSupportedException(\"C2 Get item naming is not recovered for this floor record.\");",
-      "throw new NotSupportedException(\"C2 Get requires a supported named item and an empty or captured one-item bag.\");",
+      "throw new NotSupportedException(\"C2 Get requires a supported named item and a compatible bag.\");",
       "throw new NotSupportedException(\"C2 Get inventory admission is still being recovered.\");",
       "throw new NotSupportedException(\"C2 Get item naming is not recovered for this floor record.\");"
     ],
