@@ -1167,7 +1167,11 @@ def check_skipped_level_26(saved):
     assert fight[4]["messages"][1:3] == ["The Vampire touches you!", "You resist the attack!"]
     assert fight[-1]["messages"] == ["The Magic Arrow hit the Vampire!", "The Vampire is destroyed!"]
     assert (fight[-1]["maximumHealth"], fight[-1]["experience"]) == (36, 1362)
-    assert replay_turns(glyph, fight) == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-vamp1362.sav.gz").read_bytes())
+    vampire = replay_turns(glyph, fight)
+    assert vampire == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-vamp1362.sav.gz").read_bytes())
+    retreat = check_native_floor(vampire, "--check-shade-fiend1362")["turns"]
+    assert sum("The Lightning Bolt hit the Abyss Fiend!" in turn["messages"] for turn in retreat) == 2
+    assert replay_turns(vampire, retreat) == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-fiend1362.sav.gz").read_bytes())
     refusal = check_native_floor(plate, "--check-shade-heavy1297")
     process, base = start_server()
     try:
