@@ -2719,6 +2719,11 @@ def check_decorated_five():
             check_native_frame(frame, count, frame_hash)
         goblin = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-goblin5.sav.gz').read_bytes())
         assert hashlib.sha256(goblin).hexdigest() == '3efbefe71cef2f8a2e28d61bc1b245362f748eb86bfcf5c6e5bb6e1b6fe99c0c'
+        northwest, _ = load_floor(base, goblin)
+        ogre = request(base, northwest + '/move', {'action': 8})
+        assert ogre['message'].splitlines() == ['You missed the Huge Ogre!', 'The Huge Ogre hits you!']
+        assert tuple(ogre['state'][k] for k in ('x', 'y', 'clock', 'health')) == (27, 27, 4276, -1)
+        request(base, northwest + '/scene')
         west, _ = load_floor(base, goblin)
         for action in (6, 5, 5):
             step = request(base, west + '/move', {'action': action})

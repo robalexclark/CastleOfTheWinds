@@ -1010,16 +1010,18 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     assert browser.script("return document.activeElement.id === 'new-character'")
                     print('PASS Level 26 Firefox Spiked Devil encounter')
                     return
-                if expected == 'glyph5':
-                    for action in (6, 5, 5):
+                if expected in ('glyph5', 'ogre5'):
+                    glyph = expected == 'glyph5'
+                    for action in ((6, 5, 5) if glyph else ()):
                         browser.click('css selector', f'[data-action="{action}"]')
                         wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Approach glyph')
-                    browser.click('css selector', '[data-action="5"]')
-                    wait_for(lambda: browser.script("return document.activeElement.id === 'new-character'"), 'Occupied glyph')
+                    browser.click('css selector', '[data-action="5"]' if glyph else '[data-action="8"]')
+                    wait_for(lambda: browser.script("return document.activeElement.id === 'new-character'"), expected)
                     message = browser.script("return document.querySelector('#message').textContent")
-                    assert message.splitlines() == [
-                        'You missed the Bandit!', 'The Large Snake bites you!', 'Killed by a Large Snake'], message
-                    print('PASS Firefox Level 5 Bandit on a glyph and Large Snake death')
+                    lines = (['You missed the Bandit!', 'The Large Snake bites you!', 'Killed by a Large Snake']
+                             if glyph else ['You missed the Huge Ogre!', 'The Huge Ogre hits you!', 'Killed by a Huge Ogre'])
+                    assert message.splitlines() == lines, message
+                    print('PASS Firefox Level 5', lines[-1])
                     return
                 if expected in ('creeper5', 'east5'):
                     route = '3333355' if expected == 'creeper5' else '3' * 8 + '1' * 9 + '33'
@@ -1976,7 +1978,8 @@ if __name__ == '__main__':
         saved = run(package, output / 'steps', (source, case))
         road = run(package, output / 'restart', saved)
         if case == 'goblin5':
-            run(package, output / 'glyph', (saved[0], 'glyph5'))
+            for case in ('glyph5', 'ogre5'):
+                run(package, output / case, (saved[0], case))
             run(package, output / 'east', (saved[0], 'east5'))
             run(package, output / 'creeper', (saved[0], 'creeper5'))
             rested = run(package, output / 'road', road)

@@ -21,6 +21,11 @@ random state restored. The original loader alone rebuilds the roster in
 map order, which changes the snake's hit rolls. The test also checks the
 combat messages and reopens the tick 4226 download in a new process.
 
+On a northwest attack from (27,27), CASTLE2 segment 5 offset 0 resolves
+a miss against the Huge Ogre and a lethal counterattack at tick 4276.
+The HTTP replay checks the unchanged position and -1 HP. Firefox
+checks the attack messages, death cause and new-character focus.
+
 The southwest branch from that download reaches (26,30) at tick 4301
 with 2 HP. A Bandit occupies the glyph at (26,31). CASTLE2 segment 5
 offset 0 resolves melee before checking the trap. The player misses and
