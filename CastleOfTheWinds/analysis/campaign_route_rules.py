@@ -1082,6 +1082,31 @@ def find_hrungnir(scene,records):
     return targets
 
 
+def north_passage_steps(scene,origin,boss,*,reentry=False):
+    # Stage across the wall only when a clear north passage leads above the boss.
+    x,y=origin
+    bx,by=boss
+    if not 6<=by-y<=9 or not scene.get('cells'):return None
+    def floor(u,v):
+        return (0<=u<scene['width'] and 0<=v<scene['height'] and
+                scene['cells'][v*scene['width']+u]['terrain']==1)
+    if not floor(x,y) or not floor(bx,by) or not any(not floor(bx,v) for v in range(y+1,by)):return None
+    if reentry and abs(x-bx)<=2:return []
+    if reentry and x<bx:
+        end=x
+        while end-x<10 and floor(end+1,y):end+=1
+        if abs(end-1-bx)>1 or floor(end+1,y):return None
+        return [3]*(end-1-x)
+    if not 12<=x-bx<=22:return None
+    # Cross the narrow bridge, then turn south into the first open room.
+    if not any(floor(u,y-2) and not floor(u,y-1) and not floor(u,y) for u in range(bx,x)):return None
+    for end in range(bx+2,bx+7):
+        if not all(floor(end,v) for v in (y-1,y,y+1)):continue
+        if floor(end+1,y-1) and all(floor(u,y-2) for u in range(end+2,x-1)) and floor(x-1,y-1):
+            return [8,8]+[7]*(x-end-4)+[6,6]
+    return None
+
+
 def amulet_detour(origin,drop,guards):
     # Only sidestep a lone adjacent pursuer crossing a short, straight approach.
     x,y=origin

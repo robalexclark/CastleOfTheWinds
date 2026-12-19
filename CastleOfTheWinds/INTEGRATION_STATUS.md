@@ -151,6 +151,24 @@ The change applies to a short straight approach with a single adjacent
 pursuer to the side. Initial travel and the three firing positions still
 came from the recorded route.
 
+### Full controller from POST 350
+
+In `finish350/` the controller cast Shield immediately and used several
+Phase Doors before reaching Hrungnir. It stopped after exhausting the
+bounded boss re-entry allowance. The north passage policy checks for
+a walkable bridge over the wall and an open room at the far end. It
+starts only at full HP and mana with Shield, Phase Door and Magic Arrow
+available. It defers Shield on that approach and rechecks resources
+before crossing. Return paths are restricted to the same relocation loop.
+
+In `north350/` and `north350-repeat/` only the first 350 POSTs were
+scripted. From (58,30) the complete finish_public_part_one routine
+selected all movement, casts, healing, pickup, reload and ending actions.
+Both runs produced identical pre-ending and ending saves. Each passed
+the unchanged restart verifier with the 75,074-byte ending SHA-256
+`9165fd42b43af1413b55c461b8161214e67b4a3414f6c0825ca2af95e190f451`.
+These are checkpoint diagnostics, with no acceptance registration.
+
 ### East corridor guard clearance and full recovery
 
 Release `681306ff` replayed the earned a5c2dfc7 checkpoint through POST 233.

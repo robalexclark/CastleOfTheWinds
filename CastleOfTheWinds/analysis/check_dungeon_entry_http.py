@@ -6,7 +6,7 @@ import concurrent.futures,hashlib,json,os,struct,subprocess,sys,time,urllib.requ
 from pathlib import Path
 from collections import deque
 from check_public_save_restart import prepare_original_item_use
-from campaign_route_rules import amulet_detour, find_hrungnir, volley_retreat_step, transition_handle_maps
+from campaign_route_rules import north_passage_steps, amulet_detour, find_hrungnir, volley_retreat_step, transition_handle_maps
 from campaign_route_rules import merchant_buy_context, merchant_buy_after_context, merchant_buy_public_messages, map_target_in_view, bolt_path_clear, boss_withdrawal_step, can_cast_training_bolt, training_bolt_index, visible_bolt_target, AnimationClockState, MERCHANT_SALE_ADAPTER_LIMITATION, merchant_sale_context, merchant_sale_after_context, pending_item_target_public_messages, inventory_transfer_context, inventory_transfer_after_context, apply_inventory_transfer_context, CampaignTrainingProgress, campaign_descent_ready, campaign_training_complete, native_depth
 from campaign_route_rules import early_melee_training, campaign_training_profiles, melee_immune_target, uncured_adjacent_poisoner, floor_items, preferred_equipment_slots, pickup_equipment_slot, PaintHostState, paint_comparison_context, require_same_paint_host
 from campaign_route_rules import final_floor_resources_ready
@@ -4051,7 +4051,12 @@ def finish_public_part_one(prefix,state):
                 final_floor_reentry_attempted.add(game_id)
                 return finish_public_part_one(prefix,recovered)
         return blocked('insufficient resources for Hrungnir after bounded recovery')
-    if hrungnir_targets and state['health']*2>state['maximumHealth'] and prepare_shield:
+    passage=None
+    if (hrungnir_targets and state['health']==state['maximumHealth'] and state['mana']==state['maximumMana']
+            and {3,4,5}<={spell['index'] for spell in state['spells'] if spell['canCast']}):
+        # Enter from the far side of the bridge. Shorter paths are for re-entry only.
+        passage=north_passage_steps(scene,(state['x'],state['y']),next(iter(hrungnir_targets)))
+    if passage is None and hrungnir_targets and state['health']*2>state['maximumHealth'] and prepare_shield:
         state=cast_shield(prefix)
         if state['deathReason'] or state['area']!=20:return blocked('death while shielding before Hrungnir')
     targets={(obj['position']['x'],obj['position']['y']) for obj in scene['objects']
@@ -4065,6 +4070,32 @@ def finish_public_part_one(prefix,state):
         target_handle=hrungnir_targets.get(point)
         shield_recovery_required=False
         for relocation in range(9):
+            if passage is not None and boss_route and relocation<8 and final_floor_resources_ready(state):
+                for action in passage:
+                    dx,dy=directions[action-1]
+                    expected=(state['x']+dx,state['y']+dy)
+                    if actor_within(prefix,state,1):return blocked('guard intercepted the north passage')
+                    state=request(prefix+'/move',{'action':action},withdrawal=True)
+                    if (state['deathReason'] or state['area']!=20 or not final_floor_resources_ready(state) or
+                            (state['x'],state['y'])!=expected):return blocked('north passage staging interrupted')
+                state=cast_phase_door(prefix)
+                passage=None
+                if state['deathReason'] or state['area']!=20:return blocked('interrupted crossing the north passage')
+                if state['health']*4>=state['maximumHealth']*3:
+                    state=fire_hrungnir_volley(prefix,state,target_handle)
+                if state['deathReason'] or state['area']!=20:return blocked('interrupted firing from the north passage')
+                if not state.get('story') and state['health']*4<=state['maximumHealth']:
+                    state=retreat_final_floor_for_recovery(prefix,state)
+                    if state is None or state['deathReason'] or state['area']!=20:
+                        return blocked('north passage recovery interrupted')
+                    if final_floor_resources_ready(state):
+                        scene=request(prefix+'/scene')['scene']
+                        records=http_request('/__dev/games/'+game_id+'/step-state')['state']['records']
+                        current=find_hrungnir(scene,records)
+                        if target_handle in current.values():
+                            point=next(pt for pt,h in current.items() if h==target_handle)
+                            passage=north_passage_steps(scene,(state['x'],state['y']),point,reentry=True)
+                continue
             approached=None if shield_recovery_required else approach_target(prefix,point,scene['width'],scene['height'],20,
                 allow_close_combat=not hrungnir_targets and point in priority,target_handle=target_handle,
                 avoid_actor_distance=0 if boss_route and relocation==8 else 4)

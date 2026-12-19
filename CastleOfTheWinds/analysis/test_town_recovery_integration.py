@@ -30,6 +30,7 @@ def actual(name, **namespace):
         namespace.setdefault('eligible_training_actor_profiles',lambda *a:[])
     if name=='finish_public_part_one':
         namespace.setdefault('find_hrungnir',rules.find_hrungnir)
+        namespace.setdefault('north_passage_steps',rules.north_passage_steps)
         namespace.setdefault('final_floor_retreat_resume_attempted',set())
         namespace.setdefault('stage_toward_final_boss',lambda prefix,state,handle:state)
         namespace.setdefault('final_floor_reentry_attempted',{'test'})
@@ -1904,6 +1905,17 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                 graphics=graphics(),cast_training_bolt=cast)
             fire('/api/games/test',player,24636)
             self.assertEqual(shots,[(38,39),(39,39)][:expected])
+
+    def test_north_passage_staging_uses_terrain_and_stops_before_wall(self):
+        scene=dict(width=48,height=32,cells=[dict(terrain=0) for _ in range(1536)])
+        for y,left,right in [(8,21,38),(9,4,20),(9,23,28),(9,34,38),(10,23,28),(10,34,38),(11,23,28),(17,12,26)]:
+            for x in range(left,right+1):scene['cells'][y*48+x]['terrain']=1
+        self.assertEqual(rules.north_passage_steps(scene,(38,10),(18,17)),[8,8]+[7]*11+[6,6])
+        self.assertIsNone(rules.north_passage_steps(scene,(12,9),(18,17)))
+        self.assertEqual(rules.north_passage_steps(scene,(12,9),(18,17),reentry=True),[3]*7)
+        self.assertEqual(rules.north_passage_steps(scene,(25,10),(24,17),reentry=True),[])
+        scene['cells'][8*48+30]['terrain']=0
+        self.assertIsNone(rules.north_passage_steps(scene,(38,10),(18,17)))
 
     def test_critical_amulet_route_draws_adjacent_guard_past_drop(self):
         self.assertEqual(rules.amulet_detour((32,39),(35,39),[(32,38)]),
