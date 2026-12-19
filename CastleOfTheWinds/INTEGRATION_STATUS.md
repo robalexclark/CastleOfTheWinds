@@ -15,11 +15,20 @@ bag to three slots and reported “Mace”. The C# early-floor restriction
 previously refused the second item. Fresh Levels 3–5 now use the existing
 checked expandable-bag append for single non-currency pickups.
 
-Firefox saved at tick 3251 with 10/11 HP, reloaded both items and moved
-north. CASTLE2 also loaded the Firefox save
+Firefox saved at tick 3251 with 10/11 HP and reloaded both items. CASTLE2 also loaded the Firefox save
 `19b75c55ddc3aa365d029a573a05277f41f211c512cc827dcf40b980a501846d`
 with two occupied slots and matching ring and mace record prefixes.
 The loader restores capacity to count. This is a route segment only.
+
+Fresh Level 3 saves can contain a spare map handle without its allocation.
+The loader now clears that handle as it does on Levels 2 and 4. Otherwise
+equipping the mace after a reload failed when a creature needed a new map
+record. The regression equips the Enchanted Mace, checks tick 3351 and RNG
+0xd71f9d24, saves, restarts and moves north. CASTLE2's weapon transfer and
+100-tick scheduler moved species 73 from (32,7) to (32,8), due at 3352.
+The equipped Firefox save loaded in CASTLE2 with the same actor position,
+deadline and saved RNG bytes. The native comparison restored the saved RNG
+before the scheduler call.
 
 ## Episode II Level 27 armor reload
 

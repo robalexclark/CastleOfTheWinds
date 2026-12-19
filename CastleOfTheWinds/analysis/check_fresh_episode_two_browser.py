@@ -184,6 +184,21 @@ def run(package, folder, saved=None, *, returned_keep=False):
                 def keys(sequence):
                     browser.command('WebDriver:PerformActions', {'actions': [{'type': 'key', 'id': 'keyboard',
                         'actions': [{'type': event, 'value': key} for key in sequence for event in ('keyDown', 'keyUp')]}]})
+                if isinstance(expected, tuple) and expected[0] == 'equip-mace3':
+                    assert visible_state(browser) == expected[1]
+                    browser.click('css selector', '[aria-label="Equip Mace"]')
+                    wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Equip mace')
+                    state = visible_state(browser)
+                    assert state['clock'] == 'Clock 3351' and 'Weapon: Enchanted Mace' in state['equipment'], (
+                        browser.script("return document.querySelector('#message').textContent"), state)
+                    assert 'A Ring' in state['bag'] and 'Mace' not in state['bag']
+                    browser.click('css selector', '#save-character')
+                    equipped = browser.download(set())
+                    raw = equipped.read_bytes()
+                    # CASTLE2 1040:0bb6 after the native weapon transfer and 100 ticks.
+                    offset = int.from_bytes(raw[12:14], 'little')
+                    assert raw[offset+56:offset+64] == b'C2R1' + bytes.fromhex('249d1fd7')
+                    return equipped, state
                 if expected == 'ring-mace3':
                     for action in '35g5555555555g':
                         selector = '#get-items' if action == 'g' else f'[data-action="{action}"]'
@@ -1797,7 +1812,8 @@ if __name__ == '__main__':
         source = output / 'landing.sav'
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('ring-mace3.sav.gz').read_bytes()))
         saved = run(package, output / 'pickup', (source, 'ring-mace3'))
-        run(package, output / 'restart', saved)
+        equipped = run(package, output / 'restart', (saved[0], ('equip-mace3', saved[1])))
+        run(package, output / 'equipped', equipped)
         sys.exit(0)
     if sys.argv[3:4] == ['--ogre']:
         for spell, cost, damage, ogre in [('Cold Ball', 6, 17, 15), ('Fireball', 7, 19, 11), ('Ball Lightning', 6, 18, 13)]:
