@@ -867,6 +867,24 @@ def check_adult_white_dragon(saved):
         assert bytes.fromhex(pickup["item"]) in stream
         _, restored = load_floor(base, stream)
         assert restored["wallet"] == 2169 and not restored["ground"]
+        turns = check_native_floor(stream, "--check-shade-east822")["turns"]
+        restarted = replay_turns(stream, turns)
+        for turn in turns:
+            if "spell" in turn:
+                request(base, game + "/spells/cast", {"index": turn["spell"]})
+            else:
+                request(base, game + "/move", {"action": turn["action"]})
+        shield = request(base, game + "/save", binary_response=True)
+        assert shield == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-iron822.sav.gz").read_bytes())
+        native = check_native_floor(shield, "--check-shade-iron822")
+        game, before = load_floor(base, shield)
+        assert before == load_floor(base, restarted)[1]
+        assert [item["name"] for item in before["ground"]] == ["Large Iron Shield"]
+        unchanged = request(base, game + "/save", binary_response=True)
+        refused = request(base, game + "/items/get", {})
+        assert refused["messages"] == native["messages"] == ["There's no room in your Small Pack"]
+        assert refused["state"] == before
+        assert request(base, game + "/save", binary_response=True) == unchanged
     finally:
         stop_server(process)
 

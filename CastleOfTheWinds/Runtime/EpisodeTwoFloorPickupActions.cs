@@ -68,6 +68,14 @@ internal static class EpisodeTwoFloorPickupActions
         if (laterGeneratedLevel && !coinPickup && (contents.Length != 1 || !emptyBag && !expandableBag))
             throw new NotSupportedException("C2 level-six-to-twenty Get requires a single-item floor object and an empty one-slot bag.");
         List<string> messages = [];
+        bool AppendToBag(ushort handle) => items.Append(bag, handle, message: id =>
+        {
+            string text = OriginalTextRecovery.Read(image, id);
+            if (id is 0x2bd or 0x2be)
+                text += EpisodeTwoTableItemNameRecovery.ReadName(image, items.Record(items.Admission(bag, handle).FailedContainer), data);
+            messages.Add(text);
+        });
+
         string? pickupName = null;
         bool townPile = level == 0 && (mapObject[5] == 0 || EpisodeTwoPlayerMovementRules.IsKeepGate(data, new(data[0x4e23], data[0x4e22])));
         if ((townPile || throneRoom && (mapObject[5] & 0xfc) == 0) && bag != 0 && ItemStore.Word(mapObject, 0) == 0 &&
@@ -78,13 +86,7 @@ internal static class EpisodeTwoFloorPickupActions
             {
                 string name = EpisodeTwoTableItemNameRecovery.ReadGetName(image, items.Record(handle), data, items);
                 items.Remove(root, handle);
-                if (items.Append(bag, handle, message: id =>
-                {
-                    string text = OriginalTextRecovery.Read(image, id);
-                    if (id is 0x2bd or 0x2be)
-                        text += EpisodeTwoTableItemNameRecovery.ReadName(image, items.Record(items.Admission(bag, handle).FailedContainer), data);
-                    messages.Add(text);
-                })) messages.Add(name);
+                if (AppendToBag(handle)) messages.Add(name);
                 else if (!items.Append(root, handle, false))
                     throw new InvalidDataException("Failed to return rejected loot to the floor.");
             }
@@ -189,10 +191,11 @@ internal static class EpisodeTwoFloorPickupActions
                     return (world, []);
 
                 items.Remove(root, contents[0]);
-                bool inserted = beltSlot ? items.InsertPlayer(4, contents[0]) : items.Append(bag, contents[0]);
+                bool inserted = beltSlot ? items.InsertPlayer(4, contents[0]) : AppendToBag(contents[0]);
                 if (!inserted)
                 {
                     if (!items.Append(root, contents[0], false)) throw new InvalidDataException("Native floor restoration failed.");
+                    if (messages.Count > 0) return (world, messages.ToArray());
                     throw new NotSupportedException("C2 Get inventory admission is still being recovered.");
                 }
             }
