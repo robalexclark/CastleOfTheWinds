@@ -139,6 +139,7 @@ BLUE_TWENTY_SEVEN = {
 RANK_FOUR_DOOR = (1, 1) + (3,) * 8 + (4, 42, 3, 3, 2, 2, 1, 1)
 RANK_FOUR_ROUTES = {
     "--check-shade-glyph367": (5,) * 5 + (1, 5),
+    "--check-shade-dust442": (7,) * 6 + (7, (49, 14)) * 7,
     "--check-shade-north442": (7, 7) + (1,) * 18 + (2,) * 6 + (1, 1) + (2,) * 4 + (3,) * 8 + (4,) * 3 + (3,) * 9,
     "--check-shade-northwest442": (0, 0) + (7,) * 18 + (1,) * 7 + (7, 7, 8) + (1,) * 6,
     "--check-shade-trap442": (0, 0) + (7,) * 20 + (1,) * 5,
@@ -2204,6 +2205,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     "--check-shade-escape-rank4-21": (21, 7, 6, 34, 82451, 25),
                     "--check-shade-stairs-rank4-21": (21, 23, 12, 34, 83051, 25),
                     "--check-shade-rank4-escape21": (21, 23, 12, 34, 83051, 25),
+                    "--check-shade-dust442": (27, 14, 33, 35, 104608, 15),
                     "--check-shade-north442": (27, 41, 5, 37, 103308, 15),
                     "--check-shade-northwest442": (27, 55, 26, 28, 102358, 15),
                     "--check-shade-trap442": (27, 55, 26, 28, 102358, 15),
@@ -2330,7 +2332,7 @@ run_code = '''        if C2_WRITER_PROBE:
                                           "--check-shade-devil17", "--check-shade-idle17", "--check-shade-exit17", "--check-shade-passage18", "--check-shade-giant18"):
                             stats = (25, 3, 12)
                             assert struct.unpack_from("<HI", cold_data, 0x4e0a) == (3, 89)
-                        elif FRESH_CASE == "--check-shade-north442":
+                        elif FRESH_CASE in ("--check-shade-dust442", "--check-shade-north442"):
                             stats = (39, 17, 18)
                             assert struct.unpack_from("<HI", cold_data, 0x4e0a) == (5, 442)
                         elif FRESH_CASE in ("--check-shade-northwest442", "--check-shade-trap442"):
@@ -2625,7 +2627,7 @@ run_code = '''        if C2_WRITER_PROBE:
                                 casting = action == 0
                             elif FRESH_CASE == "--check-shade-acid442":
                                 casting = action == 21
-                            elif FRESH_CASE in ("--check-shade-gate442", "--check-shade-fire367", "--check-shade-escape367", "--check-shade-trained267"):
+                            elif FRESH_CASE in ("--check-shade-dust442", "--check-shade-gate442", "--check-shade-fire367", "--check-shade-escape367", "--check-shade-trained267"):
                                 casting = action in (0, 21) or action == 7 and isinstance(actions[len(turns)+1], tuple)
                             elif FRESH_CASE in ("--check-shade-red267", "--check-shade-bolt-rank4-27", "--check-shade-wizard222"):
                                 casting = action in (7, 21)

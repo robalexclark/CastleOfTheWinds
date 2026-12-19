@@ -25,6 +25,7 @@ RANK_THREE_DESCENTS = {
     'rank4-dart16': ([*'15666776766777777777555557888888888888887777776', 42, *'777775',
                       *[42] * 4, *'5' * 9, 10], 17, 76651, 34, 14, 170),
     'rank4-escape21': ([*'AAS3346555555555P5554444556765', *'3' * 16, *'444444PPP', 10], 22, 84626, 34, 7, 170),
+    'rank5-dust27': (['7'] * 6 + ['l' * 22] * 7, 27, 105108, 34, 3, 482),
     'rank5-north27': ('77' + '1' * 18 + '2' * 6 + '112222' + '3' * 8 + '444' + '3' * 9, 27, 104608, 35, 17, 442),
     'rank5-northwest27': ('PP' + '7' * 18 + '1' * 7 + '778' + '1' * 6, 27, 103308, 37, 17, 442),
     'rank5-trap27': ('PP' + '7' * 20 + '1' * 5, 27, 103083, 35, 17, 442),
@@ -1048,7 +1049,7 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     landing = (f'Level {level}', f'Clock {clock}', f'Health {health}/{max_hp}', f'Mana {mana}/{max_mana}')
                     for step, action in enumerate(actions, 1):
                         before = visible_state(browser)['clock']
-                        if isinstance(action, str) and action.startswith(('u', 'k', 'n')):
+                        if isinstance(action, str) and action.startswith(('u', 'k', 'n', 'l')):
                             browser.click('css selector', '[aria-label="Cast Cold Bolt"]')
                             wait_for(lambda: browser.script("return !document.querySelector('#target-cursor').hidden"), 'Cold Bolt')
                             keys(action + '\ue007')
@@ -1084,6 +1085,8 @@ def run(package, folder, saved=None, *, returned_keep=False):
                         *landing, f'Character level {rank} · {xp} XP'), state
                     if expected == 'rank5-glyph27':
                         assert state['position'] == 'Column 53, row 58', state
+                    if expected == 'rank5-dust27':
+                        assert state['position'] == 'Column 27, row 14', state
                     if expected == 'rank5-north27':
                         assert state['position'] == 'Column 33, row 14', state
                     if expected == 'rank5-northwest27':
@@ -1745,7 +1748,7 @@ if __name__ == '__main__':
         sys.exit(0)
     if len(sys.argv) > 3 and sys.argv[3] in {f'--prepared-{key}' for key in (*RANK_THREE_DESCENTS, 'bolt9', 'thief9', 'far9')}:
         route = sys.argv[3].removeprefix('--prepared-')
-        fixture = {'rank5-north27': 'northwest442', 'rank5-northwest27': 'acid442', 'rank5-trap27': 'acid442', 'rank5-acid27': 'fire442', 'rank5-gate27': 'fire442', 'rank5-fire27': 'escape367', 'rank5-glyph27': 'escape367', 'rank5-giant27': 'escape367', 'rank5-escape27': 'phase367', 'rank5-phase27': 'trained367', 'rank5-red27': 'south267', 'rank4-south27': 'return267', 'rank4-return27': 'trained267', 'rank4-wizard27': 'trained222', 'rank4-fire27': 'trained222', 'rank4-dart16': 'rank4-16', 'west10-rank4': 'rank4-10', 'east10-rank4': 'rank4-10', 'bolt9': 'ghost9', 'thief9': 'ghost9', 'far9': 'ghost9', 'recover27': 'blue27', 'acid27': 'giant27', 'passage9': 'wolf9', 'wolf9-win': 'wolf9', 'escape27': 'water27', 'stair27': 'water27', 'northeast27': 'blue27'}.get(route, route)
+        fixture = {'rank5-dust27': 'north442', 'rank5-north27': 'northwest442', 'rank5-northwest27': 'acid442', 'rank5-trap27': 'acid442', 'rank5-acid27': 'fire442', 'rank5-gate27': 'fire442', 'rank5-fire27': 'escape367', 'rank5-glyph27': 'escape367', 'rank5-giant27': 'escape367', 'rank5-escape27': 'phase367', 'rank5-phase27': 'trained367', 'rank5-red27': 'south267', 'rank4-south27': 'return267', 'rank4-return27': 'trained267', 'rank4-wizard27': 'trained222', 'rank4-fire27': 'trained222', 'rank4-dart16': 'rank4-16', 'west10-rank4': 'rank4-10', 'east10-rank4': 'rank4-10', 'bolt9': 'ghost9', 'thief9': 'ghost9', 'far9': 'ghost9', 'recover27': 'blue27', 'acid27': 'giant27', 'passage9': 'wolf9', 'wolf9-win': 'wolf9', 'escape27': 'water27', 'stair27': 'water27', 'northeast27': 'blue27'}.get(route, route)
         landing = output / f'{fixture}.sav'
         landing.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{fixture}.sav.gz').read_bytes()))
         saved = run(package, output / route, (landing, route))
