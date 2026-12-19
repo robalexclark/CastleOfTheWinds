@@ -44,8 +44,29 @@ The east corridor trials also failed to restore enough mana.
 Evidence is in `~/.local/state/cotw/diagnostics/area20-<suffix>-74624a73/`.
 All eleven completed probes used separate copies matching the earned
 a5c2dfc7 SHA-256 below. The first `stage-paced` script failed to parse
-before loading. These were managed diagnostics only. No CASTLE1 comparison,
-controller change, new character or acceptance run was made.
+before loading. The initial probes used only the managed server. No controller change,
+new character or acceptance run was made.
+
+### CASTLE1 comparison of the paced approach
+
+The recorded rest, Shield, two westward moves, Phase Door and both
+Magic Arrows in `area20-stage-paced-shield-74624a73/verify-all.py`
+matched CASTLE1, the managed turn driver and the public server (seven
+comparisons in `all.log`). An earlier headless check omitted the recorded
+paint host and disagreed on four actor visibility flags. Repeating with
+the controller's actual paint host and animation clock resolved the
+difference with the original record checks intact.
+
+The east branch started from the same Shield result. Two eastward
+moves and Phase Door landed at (44,39) with 36 HP and 19 mana. Walking
+ten tiles east and resting until interrupted drew the Wolf-Man and
+Huge Ogre down the passage. Hrungnir stayed at (38,36) with 90 HP.
+Phase Door then reached (49,47) with 36 HP and 18 mana. All 15 steps
+after Shield matched in `area20-stage-east-return-74624a73/paint.log`
+using `verify-east.py`. Both directories are under the diagnostics root
+above. The separate managed `stage-east-rest` probe was interrupted
+without gaining mana. Guard separation was possible, but the landing
+did not provide a clear shot or establish a win.
 
 ### Resource limit at the second firing position
 
