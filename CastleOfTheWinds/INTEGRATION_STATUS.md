@@ -62,10 +62,27 @@ The 75,070-byte ending reloads in a fresh process with matching player
 fields, inventory names, effects, story flags and 21 inactive caches.
 The stricter restart check **fails** when comparing this stream with
 the ending generated after loading the 75,054-byte pre-ending save.
-That second stream differs in 162 bytes. Only the separate
+That second stream differs in 162 bytes. The separate
 `replayed-ending.sav` passes the restart check against its own replay
 (SHA-256 `4d8e0043ee266e5740923e2b2cdf52aed2daf83d172357a290e5fe9b0a9a1ab9`).
 Keep both artifacts distinct. Acceptance remains closed.
+
+### Controller ending with one recorded reload
+
+A separate diagnostic in `controller-load/` replayed through the pickup
+at POST 641, then ran the controller's ending code. At 3/36 HP with an
+adjacent enemy the controller spent its last mana on Phase Door before
+transferring the amulet. The escape, transfer and both uses matched
+CASTLE1. After page 14 the controller explicitly loads the just-saved
+checkpoint in the live application. The amulet handle changed from
+24650 to 24588. The second use opened page 15 and the downloaded ending
+matched the 75,070-byte restart stream above. The unchanged verifier
+passed on those exact bytes in `controller-load/restart.log`.
+
+The recorder requires same-character save provenance and charges the
+reload against the existing caps. The diagnostic exercised the live HTTP
+path without an acceptance recorder. Its scripted approach through pickup
+does not establish autonomous boss combat or a new-character victory.
 
 ### East corridor guard clearance and full recovery
 

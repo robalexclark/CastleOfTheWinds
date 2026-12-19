@@ -1885,6 +1885,19 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):result=finish('/api/games/test',initial)
         self.assertEqual((result,calls),(('resumed',19),[]))
 
+    def test_preending_reload_uses_recorded_bytes_and_restored_amulet(self):
+        from unittest.mock import Mock
+        recorder=Mock()
+        amulet=dict(name='Enchanted Amulet of Kings',handle=24588,enabled=True)
+        recorder.reload_recorded_bytes.return_value=dict(id='loaded',state=dict(area=20,useMenu=[amulet]))
+        restore=actual('reload_preending',campaign_recorder=recorder)
+        self.assertEqual(restore('/api/games/test',b'earned'),('/api/games/loaded',amulet))
+        recorder.reload_recorded_bytes.assert_called_once_with(
+            b'earned','pre-ending persistence checkpoint',retain_live_context=True)
+        recorder.reload_recorded_bytes.side_effect=RuntimeError('Total reload budget exhausted')
+        with self.assertRaisesRegex(RuntimeError,'budget exhausted'):
+            restore('/api/games/test',b'earned')
+
     def test_boss_defeat_sweeps_amulet_dropped_on_another_tile(self):
         player=dict(area=20,x=1,y=1,mana=21,maximumMana=21,health=36,maximumHealth=36,
                     deathReason=None,spells=[],ground=[],bag=[])
@@ -1893,7 +1906,9 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         def read(path,body=None,**kwargs):
             if path.endswith('/scene'):return dict(scene=view)
             if body is None:return dict(state=player)
-            if path.endswith('/items/get'):player['bag']=[dict(handle=17,name='Amulet of Kings')]
+            if path.endswith('/items/get'):
+                player.update(bag=[dict(handle=17,name='Amulet of Kings')],health=3,mana=1,
+                              spells=[dict(index=4,canCast=True,manaCost=1)])
             return player
         def approach(prefix,point,*args,**kwargs):
             routes.append(point)
@@ -1901,8 +1916,14 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                 view['objects']=[dict(position=dict(x=3,y=3),state=[0,0,100,0])]
             else:player['ground']=[{}]
             return player,view,0
-        def use(prefix,handle):raise StopIteration('found amulet')
-        finish=actual('finish_public_part_one',request=read,actor_within=lambda *a:False,
+        def escape(prefix):
+            routes.append('phase')
+            player.update(mana=0,x=30,y=40)
+            return player
+        def use(prefix,handle):
+            self.assertEqual((player['mana'],handle),(0,17))
+            raise StopIteration('found amulet')
+        finish=actual('finish_public_part_one',request=read,actor_within=lambda *a:bool(player['bag']),cast_phase_door=escape,
             collect_floor_healing=lambda prefix,state,level:state,
             http_request=lambda path:dict(state=dict(records={'24636':'104a5a005a00'},data='00')),
             has_player_shield=lambda *a:False,can_cast_training_bolt=lambda *a:False,
@@ -1911,7 +1932,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             approach_target=approach,use_original_item_and_compare=use)
         with self.assertRaisesRegex(StopIteration,'found amulet'):
             finish('/api/games/test',player)
-        self.assertEqual(routes,[(2,1),(3,3)])
+        self.assertEqual(routes,[(2,1),(3,3),'phase'])
 
     def test_ground_sweep_continues_past_unreachable_item(self):
         player=dict(area=20,x=1,y=1,mana=21,maximumMana=21,health=36,maximumHealth=36,

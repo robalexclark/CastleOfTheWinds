@@ -3726,6 +3726,21 @@ def stage_toward_final_boss(prefix,state,target_handle):
         if state['deathReason'] or state['area']!=20 or state['health']<health:break
     return state
 
+def reload_preending(prefix,raw):
+    # Match the restart verifier's load boundary, including native handle reassignment.
+    recorder=globals().get('campaign_recorder')
+    if recorder is not None:
+        loaded=recorder.reload_recorded_bytes(raw,'pre-ending persistence checkpoint',retain_live_context=True)
+    else:
+        load=urllib.request.Request(BASE+'/api/games/load?currentGameId='+prefix.split('/')[-1],
+            data=raw,headers={'Content-Type':'application/octet-stream'})
+        with urllib.request.urlopen(load) as response:loaded=json.load(response)
+    state=loaded['state']
+    amulets=[item for item in state['useMenu'] if item['enabled'] and 'amulet of kings' in item['name'].casefold()]
+    if state['area']!=20 or len(amulets)!=1:
+        raise AssertionError('Pre-ending reload did not restore the usable Amulet of Kings on Level 20')
+    return '/api/games/'+loaded['id'],amulets[0]
+
 def finish_public_part_one(prefix,state):
     game_id=prefix.split('/')[-1]
     def retreat_after_interruption(current):
@@ -4140,6 +4155,13 @@ def finish_public_part_one(prefix,state):
                             if len(obj['state'])>3 and any(obj['state'][2:4])}
                     points.extend(nearest_campaign_target_order(ground,(state['x'],state['y']),priority))
             continue
+        # Moving the amulet to the free hand costs a turn beside the surviving guards.
+        if (state['health']*4<=state['maximumHealth'] and
+                any(spell['index']==4 and spell['canCast'] and spell['manaCost']<=state['mana']
+                    for spell in state['spells']) and actor_within(prefix,state,1)):
+            state=cast_phase_door(prefix)
+            if state['deathReason'] or state['area']!=20:
+                return blocked('interrupted escaping after amulet pickup')
         state=use_original_item_and_compare(prefix,amulet['handle'])
         if state['story'] is None or state['story']['id']!=12:return blocked('amulet did not open page12')
         for page in (13,14):
@@ -4153,6 +4175,9 @@ def finish_public_part_one(prefix,state):
         if preending_path:
             preending=urllib.request.urlopen(BASE+prefix+'/save').read()
             Path(preending_path).write_bytes(preending)
+            prefix,amulet=reload_preending(prefix,preending)
+            game_id=prefix.split('/')[-1]
+            print('PUBLIC_PREENDING_RELOAD',prefix,hashlib.sha256(preending).hexdigest(),flush=True)
         state=use_original_item_and_compare(prefix,amulet['handle'])
         if state['story'] is None or state['story']['id']!=15:return blocked('second amulet use did not open page15')
         state=request(prefix+'/story/close',{})
