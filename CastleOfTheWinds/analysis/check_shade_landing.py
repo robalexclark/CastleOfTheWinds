@@ -630,6 +630,11 @@ def check_rank_four_dragon():
     assert [(t["health"], t["messages"]) for t in glyph if (t["x"], t["y"]) == (53, 58)] == [
         (29, ["You trigger a hidden glyph!"]), (29, [])]
     replay_turns(corridor, glyph)
+    fire = check_native_floor(corridor, "--check-shade-fire367")["turns"]
+    assert fire[-1]["messages"][-1] == "The Fire Giant falls dead with a mighty crash!"
+    assert tuple(fire[-1][k] for k in ("experience", "clock", "health", "mana")) == (442, 101283, 37, 3)
+    saved = replay_turns(corridor, fire)
+    assert saved == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-fire442.sav.gz").read_bytes())
 
 
 def check_statue_seven():
