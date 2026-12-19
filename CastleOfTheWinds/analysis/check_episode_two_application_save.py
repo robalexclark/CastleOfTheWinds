@@ -145,6 +145,7 @@ PIT_602 = {
 }
 RANK_FOUR_ROUTES = {
     "--check-shade-drink822": (15,),
+    "--check-shade-dark1167": (21,) * 10 + (7, (4, 34), 7, (5, 35), 7, (6, 36), 7, (7, 36)) + (7, (8, 36)) * 4,
     "--check-shade-up1167": (1,) * 10 + (7,) * 10 + (6, 7, 7, 7, 7, 9, 10),
     "--check-shade-hammer1092": (7, (29, 35)) * 4 + (3, 7, (31, 34)) + (7, (32, 34)) * 3 + (7, 7, 0, 0, 0, 21, 21, 0, 0),
     "--check-shade-east1092": tuple(map(int, "22222211222233333333444333334555555")) + (21,) * 5 + (4,) + (5,) * 5,
@@ -2274,6 +2275,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     "--check-shade-search-rank4-14": (14, 40, 13, 26, 70176, 17),
                     "--check-shade-west-rank4-18": (18, 60, 31, 34, 76851, 11),
                     "--check-shade-shield-rank4-19": (19, 2, 54, 34, 78101, 9),
+                    "--check-shade-dark1167": (26, 36, 9, 47, 131993, 9),
                     "--check-shade-up1167": (27, 34, 32, 47, 131057, 10),
                     "--check-shade-hammer1092": (27, 34, 32, 47, 130185, 11),
                     "--check-shade-east1092": (27, 23, 3, 47, 128445, 11),
@@ -2428,7 +2430,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     if FRESH_CASE in ("--check-shade-four", "--check-shade-fall4", "--check-shade-afterfall6", "--check-shade-bear7", "--check-shade-slow7", "--check-shade-bat8", "--check-shade-ice8", "--check-shade-day6", "--check-shade-five", "--check-shade-wield5", "--check-shade-dog5", "--check-shade-lizard5", "--check-shade-door4", "--check-shade-goblin4", "--check-shade-return5", *RANK_THREE_ROUTES, "--check-shade-render5", *SHADE_SIX, *SHADE_POTIONS, *SHADE_MELEE):
                         after_wight = FRESH_CASE in (*BLUE_TWENTY_SEVEN, "--check-shade-acid27", "--check-shade-giant27", "--check-shade-stair27", "--check-shade-escape27", "--check-shade-water27-heal", "--check-shade-water27", "--check-shade-passage26", "--check-shade-corridor25", "--check-shade-approach23", "--check-shade-interrupt24", "--check-shade-dragon24", "--check-shade-passage24", "--check-shade-red24", "--check-shade-passage23", "--check-shade-bear23", "--check-shade-vampire23", "--check-shade-gas21", "--check-shade-passage22", "--check-shade-passage21", "--check-shade-exit21", "--check-shade-idle21")
                         current = [55, 46, 60, 50] if FRESH_CASE in (*BLUE_TWENTY_SEVEN, "--check-shade-passage26", "--check-shade-acid27", "--check-shade-giant27", "--check-shade-stair27", "--check-shade-escape27", "--check-shade-water27-heal", "--check-shade-water27") else [55, 60, 60, 50] if after_wight else [60, 60, 60, 50]
-                        if FRESH_CASE in RANK_FOUR_ROUTES and FRESH_CASE not in (*PIT_602, "--check-shade-up1167", "--check-shade-hammer1092", "--check-shade-east1092", "--check-shade-gate1092", "--check-shade-ice1032", "--check-shade-corridor957", "--check-shade-step957", "--check-shade-pile957", "--check-shade-crash882", "--check-shade-sword882", "--check-shade-identify882", "--check-shade-west882", "--check-shade-ember822", "--check-shade-stand822", "--check-shade-giant822", "--check-shade-eastgate822", "--check-shade-ne822", "--check-shade-lure822", "--check-shade-cancel822", "--check-shade-use822", "--check-shade-north822", "--check-shade-south822", "--check-shade-staff822", "--check-shade-drink822", "--check-shade-approach822", "--check-shade-flask822", "--check-shade-shield822", "--check-shade-hand822", "--check-shade-iron822", "--check-shade-east822", "--check-shade-copper822", "--check-shade-adult767", "--check-shade-leather767", "--check-shade-phase767", "--check-shade-worn767", "--check-shade-marker767", "--check-shade-cross767", "--check-shade-fiend767", "--check-shade-white692", "--check-shade-gas692", "--check-shade-firebook542", "--check-shade-walk542", "--check-shade-read542", "--check-shade-book542", "--check-shade-withdraw542", "--check-shade-white542"):
+                        if FRESH_CASE in RANK_FOUR_ROUTES and FRESH_CASE not in (*PIT_602, "--check-shade-dark1167", "--check-shade-up1167", "--check-shade-hammer1092", "--check-shade-east1092", "--check-shade-gate1092", "--check-shade-ice1032", "--check-shade-corridor957", "--check-shade-step957", "--check-shade-pile957", "--check-shade-crash882", "--check-shade-sword882", "--check-shade-identify882", "--check-shade-west882", "--check-shade-ember822", "--check-shade-stand822", "--check-shade-giant822", "--check-shade-eastgate822", "--check-shade-ne822", "--check-shade-lure822", "--check-shade-cancel822", "--check-shade-use822", "--check-shade-north822", "--check-shade-south822", "--check-shade-staff822", "--check-shade-drink822", "--check-shade-approach822", "--check-shade-flask822", "--check-shade-shield822", "--check-shade-hand822", "--check-shade-iron822", "--check-shade-east822", "--check-shade-copper822", "--check-shade-adult767", "--check-shade-leather767", "--check-shade-phase767", "--check-shade-worn767", "--check-shade-marker767", "--check-shade-cross767", "--check-shade-fiend767", "--check-shade-white692", "--check-shade-gas692", "--check-shade-firebook542", "--check-shade-walk542", "--check-shade-read542", "--check-shade-book542", "--check-shade-withdraw542", "--check-shade-white542"):
                             current = [58, 60, 60, 47] if level >= 16 else [53, 60, 60, 42]
                         assert cold_data[0x4dee:0x4df6] == bytes([60, 60, 60, 50] + current)
                         stats = (11, (7 if level == 15 else 9) if FRESH_CASE in SAVED_RESISTANCE else 5, 5)
@@ -2455,7 +2457,7 @@ run_code = '''        if C2_WRITER_PROBE:
                                           "--check-shade-devil17", "--check-shade-idle17", "--check-shade-exit17", "--check-shade-passage18", "--check-shade-giant18"):
                             stats = (25, 3, 12)
                             assert struct.unpack_from("<HI", cold_data, 0x4e0a) == (3, 89)
-                        elif FRESH_CASE == "--check-shade-up1167":
+                        elif FRESH_CASE in ("--check-shade-dark1167", "--check-shade-up1167"):
                             stats = (47, 2, 22)
                             assert struct.unpack_from("<HI", cold_data, 0x4e0a) == (6, 1167)
                         elif FRESH_CASE == "--check-shade-hammer1092":
@@ -2689,7 +2691,7 @@ run_code = '''        if C2_WRITER_PROBE:
                         cpu.hook_add(unicorn.UC_HOOK_INTR, generation_clock)
                     if FRESH_CASE in SHADE_MELEE or FRESH_CASE in SHADE_TURNS or FRESH_CASE in SHADE_POTIONS:
                         offset = struct.unpack_from("<H", stream, 12)[0]
-                        if FRESH_CASE in RESISTANCE_THIRTEEN or FRESH_CASE in ("--check-shade-phase367", "--check-shade-trained367", "--check-shade-red267", "--check-shade-south267", "--check-shade-return267", "--check-shade-trained267", "--check-shade-wizard222", "--check-shade-trained222", "--check-shade-bolt-rank4-27", "--check-shade-retreat-rank4-27", "--check-shade-statue-rank4-27", "--check-shade-rank4-27", "--check-shade-rank4-22", "--check-shade-rank4-17", "--check-shade-rank4-10", "--check-shade-passage26", "--check-shade-interrupt24", "--check-shade-bear23", "--check-shade-passage22", "--check-shade-idle17", "--check-shade-exit17", "--check-shade-fall14", "--check-shade-return5", "--check-shade-afterfall6", "--check-shade-bear7", "--check-shade-slow7", "--check-shade-bat8", "--check-shade-ice8", "--check-shade-trained8", "--check-shade-avoid8", "--check-shade-trained10", "--check-shade-trained11", "--check-shade-trained12", "--check-shade-trained13", *TRAINED_NO_ORDER, "--check-shade-north13", "--check-shade-search13", "--check-shade-wolf13", "--check-shade-create13", "--check-shade-safe13", "--check-shade-east14", "--check-shade-search14"):
+                        if FRESH_CASE in RESISTANCE_THIRTEEN or FRESH_CASE == "--check-shade-dark1167" or FRESH_CASE in ("--check-shade-phase367", "--check-shade-trained367", "--check-shade-red267", "--check-shade-south267", "--check-shade-return267", "--check-shade-trained267", "--check-shade-wizard222", "--check-shade-trained222", "--check-shade-bolt-rank4-27", "--check-shade-retreat-rank4-27", "--check-shade-statue-rank4-27", "--check-shade-rank4-27", "--check-shade-rank4-22", "--check-shade-rank4-17", "--check-shade-rank4-10", "--check-shade-passage26", "--check-shade-interrupt24", "--check-shade-bear23", "--check-shade-passage22", "--check-shade-idle17", "--check-shade-exit17", "--check-shade-fall14", "--check-shade-return5", "--check-shade-afterfall6", "--check-shade-bear7", "--check-shade-slow7", "--check-shade-bat8", "--check-shade-ice8", "--check-shade-trained8", "--check-shade-avoid8", "--check-shade-trained10", "--check-shade-trained11", "--check-shade-trained12", "--check-shade-trained13", *TRAINED_NO_ORDER, "--check-shade-north13", "--check-shade-search13", "--check-shade-wolf13", "--check-shade-create13", "--check-shade-safe13", "--check-shade-east14", "--check-shade-search14"):
                             assert stream[offset+52:offset+60] == bytes(4) + b"C2R1"
                             indices = sorted(cold_data[0xcf4 + (64*cold_data[a+22]+cold_data[a+23])*3] for a in actors)
                         else:
@@ -2874,6 +2876,8 @@ run_code = '''        if C2_WRITER_PROBE:
                                 casting = action == 21
                             elif FRESH_CASE == "--check-shade-adult767":
                                 casting = action == 3 and len(turns) + 1 < len(actions)
+                            elif FRESH_CASE == "--check-shade-dark1167":
+                                casting = not bolt
                             elif FRESH_CASE == "--check-shade-up1167":
                                 casting = False
                             elif FRESH_CASE == "--check-shade-hammer1092":

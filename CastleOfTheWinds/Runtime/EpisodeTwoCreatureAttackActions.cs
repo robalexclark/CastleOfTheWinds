@@ -138,9 +138,11 @@ internal static class EpisodeTwoCreatureAttackActions
             damageByte is 0x01 or 0x21 or 0x31 ||
             actor[1] == 77 && descriptor is [5, 0x12, 4, 0x01 or 0x21 or 0x31] ||
             actor[1] == 78 && descriptor is [7, 0x12, 4, 0x01 or 0x21 or 0x31] ||
+            actor[1] == 81 && descriptor is [7, 0x12, 4, 0x11] ||
             actor[1] == 80 && descriptor is [5, 0x12, 4, 0x11] ||
             actor[1] == 74 && descriptor is [5, 0x12, 2, 0x01 or 0x31];
         bool manaTouch = actor[1] == 82 && descriptor is [7, 0x1c, 0, 0x41] ||
+            actor[1] == 81 && descriptor is [5, 0x1c, 2, 0x51] ||
             actor[1] == 80 && descriptor is [3, 0x1c, 2, 0x41];
         bool healthTouch = actor[1] == 76 && descriptor is [5, 0x46, 5, 0x31];
         bool touch = attributeTouch || manaTouch || healthTouch;

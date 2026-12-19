@@ -1130,6 +1130,13 @@ def check_skipped_level_26(saved):
     landing = replay_turns(saved, turns[:-1], clock="2026-12-19T06:46:04Z")
     assert landing == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-up1167.sav.gz").read_bytes())
     replay_turns(landing, turns[-1:])
+    dark = check_native_floor(landing, "--check-shade-dark1167")["turns"]
+    assert [turn["mana"] for turn in dark[-7::2]] == [8, 6, 2, 0]
+    assert dark[-5]["attributes"] == "3c3c3c323c393c32"
+    assert dark[-1]["messages"][-1] == "The Dark Wraith is destroyed!"
+    assert dark[-1]["experience"] == 1217
+    cleared = replay_turns(landing, dark)
+    assert cleared == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-dark1217.sav.gz").read_bytes())
 
 
 def check_chain_mail(saved):
