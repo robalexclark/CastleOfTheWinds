@@ -27,7 +27,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
 
     internal static string DeathMessage(NeImage image, ReadOnlySpan<byte> actor) =>
         EpisodeTwoPlayerAttackTextRecovery.ReadGeneratedMelee(image, actor[1], actor,
-            actor[1] is 74 or 77 or 81 or 83 ? (ushort)0x72 : actor[1] == 21 ? (ushort)0x73 : (ushort)0x1d);
+            actor[1] is 74 or 76 or 77 or 81 or 83 ? (ushort)0x72 : actor[1] == 21 ? (ushort)0x73 : (ushort)0x1d);
 
     internal static bool SupportsReturnedLevelFourMeleeCreature(ushort level, ReadOnlySpan<byte> data,
         ReadOnlySpan<byte> actor) => level == 4 && data.Length >= 0x6000 && data[0x4fce] == 0 &&

@@ -5775,7 +5775,7 @@ public sealed class EpisodeTwoStartSession
                 bool handled = RunGeneratedDefaultActor(data, stagedWorld, items, actor, actorTarget, now, messages,
                     allowCapturedSpecialDescriptor: capturedLevelTwelveRouteTurn || capturedLevelTwelveFirstMoveTurn || capturedLevelTwelveSecondMoveTurn ||
                         frostGiantOrElemental ||
-                        Word(data, 0x96) is 23 or 25 && data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.IsVampire(actor) ||
+                        Word(data, 0x96) is 23 or 25 or 26 && data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.IsVampire(actor) ||
                         capturedLevelTwelveThirdMoveTurn ||
                         capturedLevelTwelveFourthMoveTurn ||
                         allowCapturedLevelNineteenDownStairRoute && actor[1] == 119 ||
