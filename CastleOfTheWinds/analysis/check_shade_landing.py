@@ -2718,6 +2718,12 @@ def check_decorated_five():
             frame = request(base, '/api/2/games/' + loaded['id'] + '/scene')['operations']
             check_native_frame(frame, count, frame_hash)
         road = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-road5.sav.gz').read_bytes())
+        north, _ = load_floor(base, road)
+        for _ in range(2):
+            step = request(base, north + '/move', {'action': 1})
+            frame = request(base, north + '/scene')['operations']
+        assert (step['state']['clock'], step['state']['health']) == (5201, 3)
+        check_native_frame(frame, 1242, '24e41f68130aa50a32aad5931e3093dfac2784cf96666c8ca572349747432e0b')
         game, _ = load_floor(base, road)
         for row in range(40, 51):
             state = request(base, game + '/move', {'action': 5})['state']

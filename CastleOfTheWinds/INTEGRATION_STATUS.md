@@ -32,6 +32,11 @@ during both map painting and creature repaint. The saved scene matches
 all 1239 native operations grouped by coordinate. The Firefox regression
 reopens the rested save in another process and compares visible state.
 
+Taking two north actions from the rested save reaches (44,38) at tick
+5201. CASTLE2 paints icon 318 unmirrored on terrain 99 at (39,29) and
+mirrors the Large Snake on terrain 1 at (44,35). The replay compares
+all 1242 normalized operations and Firefox reloads the northern save.
+
 The next two south steps at ticks 5151 and 5176 put the Large Snake
 on terrain 99 at (44,34). CASTLE2 paints the tile into a scratch bitmap
 and flips it onto the map. Representing each flip as a mirrored snake

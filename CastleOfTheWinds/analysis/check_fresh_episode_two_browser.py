@@ -1038,6 +1038,19 @@ def run(package, folder, saved=None, *, returned_keep=False):
                         'Clock 5126', 'Column 44, row 39', 'Health 5/11'), state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), ('road5-restart', state)
+                if expected == 'road5-north':
+                    for tick in (5176, 5201):
+                        browser.click('css selector', '[data-action="1"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'North')
+                        state = visible_state(browser)
+                        assert state['clock'] == f'Clock {tick}', state
+                    assert (state['position'], state['health']) == ('Column 44, row 38', 'Health 3/11')
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('north5-restart', state)
+                if isinstance(expected, tuple) and expected[0] == 'north5-restart':
+                    assert visible_state(browser) == expected[1]
+                    print('PASS Firefox Level 5 north passage and restart')
+                    return
                 if isinstance(expected, tuple) and expected[0] == 'road5-restart':
                     assert visible_state(browser) == expected[1]
                     for tick in range(5151, 5402, 25):
@@ -1927,6 +1940,8 @@ if __name__ == '__main__':
         if case == 'goblin5':
             rested = run(package, output / 'road', road)
             run(package, output / 'rested', rested)
+            north = run(package, output / 'north', (rested[0], 'road5-north'))
+            run(package, output / 'north-restart', north)
         sys.exit(0)
     if sys.argv[3:4] == ['--ring-mace3']:
         source = output / 'landing.sav'
