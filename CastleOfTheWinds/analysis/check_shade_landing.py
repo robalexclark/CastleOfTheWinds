@@ -1137,6 +1137,17 @@ def check_skipped_level_26(saved):
     assert dark[-1]["experience"] == 1217
     cleared = replay_turns(landing, dark)
     assert cleared == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-dark1217.sav.gz").read_bytes())
+    wolf = check_native_floor(cleared, "--check-shade-wolf1217")["turns"]
+    assert wolf[-1]["messages"][-1] == "The White Wolf is dead!"
+    assert wolf[-1]["experience"] == 1245
+    recovered = replay_turns(cleared, wolf)
+    assert recovered == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-wolf1245.sav.gz").read_bytes())
+    turns = check_native_floor(recovered, "--check-shade-marble1245")["turns"]
+    corner = replay_turns(recovered, turns)
+    assert corner == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-marble1245.sav.gz").read_bytes())
+    turns = check_native_floor(corner, "--check-shade-rank7-26")["turns"]
+    assert turns[-1]["messages"][-3:] == ["Welcome to Level 7", "You learn the spell of Lightning Bolt", "The Animated Marble Statue is dead!"]
+    assert replay_turns(corner, turns) == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-statue1297.sav.gz").read_bytes())
 
 
 def check_chain_mail(saved):
@@ -2723,9 +2734,9 @@ def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, check_death
                 result = request(base, game + '/move', {'action': turn['action']})
             state = result['state']
             if state['levelUpChoices']:
-                if (turn.get("learn"), state["characterLevel"]) in ((5, 3), (7, 4), (4, 5), (3, 6)):
+                if (turn.get("learn"), state["characterLevel"]) in ((5, 3), (7, 4), (4, 5), (3, 6), (16, 7)):
                     assert state['levelUpChoices'][0] == {'index': 1, 'name': 'Detect Objects'}
-                    assert {"index": turn["learn"], "name": {3: "Magic Arrow", 4: "Phase Door", 5: "Shield", 7: "Cold Bolt"}[turn["learn"]]} in state["levelUpChoices"]
+                    assert {"index": turn["learn"], "name": {3: "Magic Arrow", 4: "Phase Door", 5: "Shield", 7: "Cold Bolt", 16: "Lightning Bolt"}[turn["learn"]]} in state["levelUpChoices"]
                 else:
                     assert state['levelUpChoices'][0] == {'index': 0, 'name': 'Heal Minor Wounds'}
                 learned = request(base, game + '/spells/learn', {'index': turn.get('learn', 0)})

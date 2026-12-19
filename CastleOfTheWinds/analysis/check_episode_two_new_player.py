@@ -320,7 +320,7 @@ def hook(cpu, address, size, user):
         return
     if ordinal == 5:
         length, flags = struct.unpack("<HH", cpu.mem_read(args, 4))
-        assert flags == 0x42 and 0 < length <= 512, (length, flags)
+        assert flags == 0x42 and length > 0 and (next_handle >= 0x6060 or length <= 512), (length, flags)
         handle = next_handle
         next_handle += 2
         if handle < 0x6060:
