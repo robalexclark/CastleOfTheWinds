@@ -2717,6 +2717,20 @@ def check_decorated_five():
             loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
             frame = request(base, '/api/2/games/' + loaded['id'] + '/scene')['operations']
             check_native_frame(frame, count, frame_hash)
+        goblin = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-goblin5.sav.gz').read_bytes())
+        assert hashlib.sha256(goblin).hexdigest() == '3efbefe71cef2f8a2e28d61bc1b245362f748eb86bfcf5c6e5bb6e1b6fe99c0c'
+        west, _ = load_floor(base, goblin)
+        for action in (6, 5, 5):
+            step = request(base, west + '/move', {'action': action})
+            request(base, west + '/scene')
+        cell = (31 * 64 + 26) * 3
+        glyph = base64.b64decode(step['state']['map'])[cell:cell+3]
+        assert glyph == bytes([34, 23, 83])
+        attack = request(base, west + '/move', {'action': 5})
+        assert attack['message'].splitlines() == ['You missed the Bandit!', 'The Large Snake bites you!'], attack['message']
+        assert tuple(attack['state'][k] for k in ('x', 'y', 'clock', 'health')) == (26, 30, 4351, -3)
+        assert base64.b64decode(attack['state']['map'])[cell:cell+3] == glyph
+        request(base, west + '/scene')
         wand = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-wand5.sav.gz').read_bytes())
         assert hashlib.sha256(wand).hexdigest() == 'b569f2a0ba0d268f7cb015a63993068940d37738e4b6c62bbed447aaa5566555'
         passage, _ = load_floor(base, wand)

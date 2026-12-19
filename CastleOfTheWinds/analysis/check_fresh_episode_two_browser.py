@@ -1010,6 +1010,17 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     assert browser.script("return document.activeElement.id === 'new-character'")
                     print('PASS Level 26 Firefox Spiked Devil encounter')
                     return
+                if expected == 'glyph5':
+                    for action in (6, 5, 5):
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Approach glyph')
+                    browser.click('css selector', '[data-action="5"]')
+                    wait_for(lambda: browser.script("return document.activeElement.id === 'new-character'"), 'Occupied glyph')
+                    message = browser.script("return document.querySelector('#message').textContent")
+                    assert message.splitlines() == [
+                        'You missed the Bandit!', 'The Large Snake bites you!', 'Killed by a Large Snake'], message
+                    print('PASS Firefox Level 5 Bandit on a glyph and Large Snake death')
+                    return
                 if expected in ('creeper5', 'east5'):
                     route = '3333355' if expected == 'creeper5' else '3' * 8 + '1' * 9 + '33'
                     for action in '222355g' + route:
@@ -1965,6 +1976,7 @@ if __name__ == '__main__':
         saved = run(package, output / 'steps', (source, case))
         road = run(package, output / 'restart', saved)
         if case == 'goblin5':
+            run(package, output / 'glyph', (saved[0], 'glyph5'))
             run(package, output / 'east', (saved[0], 'east5'))
             run(package, output / 'creeper', (saved[0], 'creeper5'))
             rested = run(package, output / 'road', road)

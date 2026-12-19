@@ -20,6 +20,14 @@ movement dispatcher executes with the saved C2O1 creature order and C2R1
 random state restored. The original loader alone rebuilds the roster in
 map order, which changes the snake's hit rolls. The test also checks the
 combat messages and reopens the tick 4226 download in a new process.
+
+The southwest branch from that download reaches (26,30) at tick 4301
+with 2 HP. A Bandit occupies the glyph at (26,31). CASTLE2 segment 5
+offset 0 resolves melee before checking the trap. The player misses and
+the Large Snake bites, leaving -3 HP at tick 4351. The replay checks
+that the glyph stays intact and the player stays at (26,30). Firefox
+checks the death cause and new-character focus.
+
 The player escapes northeast, picks up a wand and triggers a teleport
 trap. At tick 4551 species 73 has cleared its remembered target row but
 retained column 31. CASTLE2 moves it north to (32,14), due at 4630. The
