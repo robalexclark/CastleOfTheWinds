@@ -8044,8 +8044,9 @@ public sealed class EpisodeTwoStartSession
             ushort handle = currentItems.PlayerSlot(slot);
             if (handle == 0) throw new ArgumentException("That equipment slot is empty.");
             byte[] item = currentItems.Record(handle);
-            if ((item[9] & 6) == 4)
-                throw new NotSupportedException("Removing cursed Episode Two equipment requires the original confirmation prompt.");
+            // CASTLE2 10c8:1152 calls 1050:14f4 before any transfer or time charge.
+            if (EquipmentRules.CannotRemove(slot, item))
+                return new(ReadState(), [OriginalTextRecovery.Read(image, 0x28d)]);
             if (!CanApplyEquipmentEffects(currentData, slot, item, false, currentItems))
                 throw new NotSupportedException("This item's Episode Two removal effects are not recovered.");
 
@@ -10056,8 +10057,11 @@ public sealed class EpisodeTwoStartSession
         {
             ushort handle = snapshotItems.PlayerSlot(entry.Slot);
             byte[]? item = handle == 0 ? null : snapshotItems.Record(handle);
+            bool blocked = item is not null && EquipmentRules.CannotRemove(entry.Slot, item);
+            bool available = item is not null && CanEquipmentAction(data);
             return new GearView(entry.Slot, entry.Label, handle, item is null ? "Empty" : ItemName(handle),
-                item is not null && (item[9] & 6) != 4 && CanEquipmentAction(data) && CanApplyEquipmentEffects(data, entry.Slot, item, false, snapshotItems));
+                available && !blocked && CanApplyEquipmentEffects(data, entry.Slot, item, false, snapshotItems),
+                RemovalBlockedByCurse: available && blocked);
         }).ToArray();
         int cell = 0x0CF2 + (data[0x4E22] * 64 + data[0x4E23]) * 3;
         byte objectIndex = data[cell + 2];

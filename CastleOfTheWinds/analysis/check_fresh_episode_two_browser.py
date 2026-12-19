@@ -1102,7 +1102,12 @@ def run(package, folder, saved=None, *, returned_keep=False):
                         wait_for(lambda: browser.script("return !!document.querySelector('#bag .equipment-action:enabled')"), 'Get chain mail')
                         browser.click('css selector', '#bag .equipment-action')
                         wait_for(lambda: visible_state(browser)['clock'] == landing[1], 'Equip chain mail')
-                        assert 'Armor: Cursed Suit of Chain Mail' in visible_state(browser)['equipment']
+                        worn = visible_state(browser)
+                        assert 'Armor: Cursed Suit of Chain Mail' in worn['equipment']
+                        browser.click('css selector', '[aria-label="Unequip Cursed Suit of Chain Mail"]')
+                        wait_for(lambda: browser.script("return document.querySelector('#message').textContent") ==
+                                 "It's cursed! You can't move it!", 'Cursed armor refusal')
+                        assert visible_state(browser) == worn
                     if expected == 'rank5-book27':
                         browser.click('css selector', '#get-items')
                         wait_for(lambda: browser.script("return !!document.querySelector('#bag .use-item:enabled')"), 'Get spellbook')

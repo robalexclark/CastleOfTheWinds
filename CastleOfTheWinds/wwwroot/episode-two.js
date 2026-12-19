@@ -101,7 +101,7 @@ function showState(){
  const equipment=document.getElementById('equipment');equipment.replaceChildren();
  for(const gear of state.equipment||[]){const entry=document.createElement('li');entry.append(document.createTextNode(`${gear.label}: ${gear.name}`));
   if(gear.canSell)appendSale(entry,gear);
-  if(gear.canRemove){const remove=document.createElement('button');remove.type='button';remove.className='equipment-action';remove.textContent='Unequip';remove.setAttribute('aria-label',`Unequip ${gear.name}`);remove.addEventListener('click',()=>changeEquipment('unequip',gear.slot));entry.append(' ',remove);}
+  if(gear.canRemove||gear.removalBlockedByCurse){const remove=document.createElement('button');remove.type='button';remove.className='equipment-action';remove.textContent='Unequip';remove.setAttribute('aria-label',`Unequip ${gear.name}`);remove.addEventListener('click',()=>changeEquipment('unequip',gear.slot));entry.append(' ',remove);}
   equipment.append(entry);}
  const spells=document.getElementById('spells');spells.replaceChildren();
  for(const spell of state.spells||[]){const entry=document.createElement('li');const mana=spell.manaCost<0?`${-spell.manaCost} mana gained`:`${spell.manaCost} mana`;entry.append(document.createTextNode(`${spell.name} (${mana})`));

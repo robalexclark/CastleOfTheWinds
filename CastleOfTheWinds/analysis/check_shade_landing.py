@@ -761,10 +761,16 @@ def check_chain_mail(saved):
         stop_server(process)
     process, base = start_server()
     try:
-        _, restored = load_floor(base, worn)
+        game, restored = load_floor(base, worn)
         gear = restored["equipment"][0]
         assert gear["name"] == "Cursed Suit of Chain Mail" and not gear["canRemove"]
         assert not restored["bag"] and restored["map"] == state["map"]
+        assert gear["removalBlockedByCurse"]
+        before = request(base, game + "/save", binary_response=True)
+        refused = request(base, game + "/items/unequip", {"slot": 0})
+        assert refused["messages"] == ["It's cursed! You can't move it!"]
+        assert refused["state"] == restored
+        assert request(base, game + "/save", binary_response=True) == before
     finally:
         stop_server(process)
 

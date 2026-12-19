@@ -3454,7 +3454,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "43b5beadbc2efecdbc828521687fbad25f39b54175b9159cb08828674fef60a3",
+        "Runtime/OpeningGameSession.cs": "d5286db7fe64507c5d8874a6c3e5a58d35eadad7b0ba912a2f65b7e35d879056",
         "Runtime/PlayerExpiryQueue.cs": "9118efb60c75c8ff49f06606e1800170f273ae764505e832b53aa32554b9b731",
         "Runtime/LevelWorld.cs": "29a633baf9624bfda17775ecf786ab4750cb9ff535186b28bf70215eb789e4de",
         "Runtime/TimedDamageQueue.cs": "81867a8df6f16db7466d88b97c0b9404d283ebed8c26d6975c3ae5b81f2c5777"
@@ -3503,7 +3503,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "43b5beadbc2efecdbc828521687fbad25f39b54175b9159cb08828674fef60a3",
+        "Runtime/OpeningGameSession.cs": "d5286db7fe64507c5d8874a6c3e5a58d35eadad7b0ba912a2f65b7e35d879056",
         "Runtime/PlayerExpiryQueue.cs": "9118efb60c75c8ff49f06606e1800170f273ae764505e832b53aa32554b9b731",
         "Runtime/LevelWorld.cs": "29a633baf9624bfda17775ecf786ab4750cb9ff535186b28bf70215eb789e4de",
         "Runtime/TimedDamageQueue.cs": "81867a8df6f16db7466d88b97c0b9404d283ebed8c26d6975c3ae5b81f2c5777"
@@ -3552,7 +3552,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "43b5beadbc2efecdbc828521687fbad25f39b54175b9159cb08828674fef60a3",
+        "Runtime/OpeningGameSession.cs": "d5286db7fe64507c5d8874a6c3e5a58d35eadad7b0ba912a2f65b7e35d879056",
         "Runtime/PlayerExpiryQueue.cs": "9118efb60c75c8ff49f06606e1800170f273ae764505e832b53aa32554b9b731",
         "Runtime/LevelWorld.cs": "29a633baf9624bfda17775ecf786ab4750cb9ff535186b28bf70215eb789e4de",
         "Runtime/TimedDamageQueue.cs": "81867a8df6f16db7466d88b97c0b9404d283ebed8c26d6975c3ae5b81f2c5777"
@@ -3603,7 +3603,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "43b5beadbc2efecdbc828521687fbad25f39b54175b9159cb08828674fef60a3",
+        "Runtime/OpeningGameSession.cs": "d5286db7fe64507c5d8874a6c3e5a58d35eadad7b0ba912a2f65b7e35d879056",
         "Runtime/PlayerExpiryQueue.cs": "9118efb60c75c8ff49f06606e1800170f273ae764505e832b53aa32554b9b731",
         "Runtime/LevelWorld.cs": "29a633baf9624bfda17775ecf786ab4750cb9ff535186b28bf70215eb789e4de",
         "Runtime/TimedDamageQueue.cs": "81867a8df6f16db7466d88b97c0b9404d283ebed8c26d6975c3ae5b81f2c5777"
@@ -4213,7 +4213,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "43b5beadbc2efecdbc828521687fbad25f39b54175b9159cb08828674fef60a3",
+        "Runtime/OpeningGameSession.cs": "d5286db7fe64507c5d8874a6c3e5a58d35eadad7b0ba912a2f65b7e35d879056",
         "Runtime/PlayerExpiryQueue.cs": "9118efb60c75c8ff49f06606e1800170f273ae764505e832b53aa32554b9b731",
         "Runtime/LevelWorld.cs": "29a633baf9624bfda17775ecf786ab4750cb9ff535186b28bf70215eb789e4de",
         "Runtime/TimedDamageQueue.cs": "81867a8df6f16db7466d88b97c0b9404d283ebed8c26d6975c3ae5b81f2c5777"
@@ -9980,7 +9980,7 @@
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
         "Runtime/LevelWorld.cs": "29a633baf9624bfda17775ecf786ab4750cb9ff535186b28bf70215eb789e4de",
-        "Runtime/OpeningGameSession.cs": "43b5beadbc2efecdbc828521687fbad25f39b54175b9159cb08828674fef60a3"
+        "Runtime/OpeningGameSession.cs": "d5286db7fe64507c5d8874a6c3e5a58d35eadad7b0ba912a2f65b7e35d879056"
       },
       "tableCases": [
         {
