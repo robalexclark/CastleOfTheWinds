@@ -28,6 +28,32 @@ This diagnostic does not establish a campaign win.
 
 ## Level 20 recovery experiments
 
+### East corridor guard clearance and full recovery
+
+Release `681306ff` replayed the earned a5c2dfc7 checkpoint through POST 233.
+CASTLE1 matched all 31 subsequent operations through POST 350, including
+the interrupted rests. This diagnostic used a scratch copy. Acceptance
+remains unopened and the controller is unchanged.
+
+Rest for mana at (45,31), cast Shield with the paced first frame, walk
+east twice and cast Phase Door. From (44,39), walk east four times and
+cast Magic Arrow. Repeat two east steps and one arrow three times.
+Cast twice more at (54,39). The arrows aimed at Hrungnir intercept the
+Wolf-Man, killing it at POST 302. Rest for mana once, then cast five
+more arrows along the same line to kill the Huge Ogre at POST 313
+with 20 HP and 8 mana remaining.
+
+Heal Minor Wounds, rest for mana until interrupted, cast Phase Door
+and rest for mana at (58,30). POST 350 ends at clock 8676276 with
+36/36 HP and 21/21 mana. Shield has expired. Hrungnir is still at
+(38,37) with 90 HP. The remaining task is to reach and defeat him,
+recover the amulet and finish the ending flow.
+
+Local evidence in `~/.local/state/cotw/diagnostics/area20-kite-phase-681306ff/`
+includes `probe.py`, `verify.py`, `native.log` and `actions.jsonl.gz`.
+The compressed action log SHA-256 is
+`2aee2179f05811d16f4aee29920b2bd79b96b0cf8c454a63dd358606b9bbfdb6`.
+
 ### Shield timing and the southern rest
 
 Release 74624a73 replayed the recorded prefix through POST 233 at the
