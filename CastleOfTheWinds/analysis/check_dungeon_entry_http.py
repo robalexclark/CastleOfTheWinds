@@ -6,7 +6,7 @@ import concurrent.futures,hashlib,json,os,struct,subprocess,sys,time,urllib.requ
 from pathlib import Path
 from collections import deque
 from check_public_save_restart import prepare_original_item_use
-from campaign_route_rules import transition_handle_maps
+from campaign_route_rules import find_hrungnir, transition_handle_maps
 from campaign_route_rules import merchant_buy_context, merchant_buy_after_context, merchant_buy_public_messages, map_target_in_view, bolt_path_clear, boss_withdrawal_step, can_cast_training_bolt, training_bolt_index, visible_bolt_target, AnimationClockState, MERCHANT_SALE_ADAPTER_LIMITATION, merchant_sale_context, merchant_sale_after_context, pending_item_target_public_messages, inventory_transfer_context, inventory_transfer_after_context, apply_inventory_transfer_context, CampaignTrainingProgress, campaign_descent_ready, campaign_training_complete, native_depth
 from campaign_route_rules import early_melee_training, campaign_training_profiles, melee_immune_target, uncured_adjacent_poisoner, floor_items, preferred_equipment_slots, pickup_equipment_slot, PaintHostState, paint_comparison_context, require_same_paint_host
 from campaign_route_rules import final_floor_resources_ready
@@ -3833,14 +3833,6 @@ def finish_public_part_one(prefix,state):
             return blocked('injured Level20 return did not recover enough for Hrungnir')
     scene=request(prefix+'/scene')['scene']
     records=http_request('/__dev/games/'+game_id+'/step-state')['state']['records']
-    def find_hrungnir(scene,records):
-        targets={}
-        for obj in scene['objects']:
-            handle=obj['state'][0]|(obj['state'][1]<<8)
-            record=bytes.fromhex(records.get(str(handle)) or '')
-            if len(record)>1 and record[1]==74:
-                targets[(obj['position']['x'],obj['position']['y'])]=handle
-        return targets
     hrungnir_targets=find_hrungnir(scene,records)
     if hrungnir_targets:
         boss_record=bytes.fromhex(records[str(next(iter(hrungnir_targets.values())))])
@@ -4167,9 +4159,8 @@ def finish_public_part_one(prefix,state):
             if boss_route:
                 scene=request(prefix+'/scene')['scene']
                 dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
-                records={int(handle):bytes.fromhex(record) for handle,record in dev['records'].items()}
-                if not any((record:=records.get(obj['state'][0]|obj['state'][1]<<8)) is not None and
-                           len(record)>1 and record[1]==74 for obj in scene['objects']):
+                if not find_hrungnir(scene,dev['records']):
+                    records={int(handle):bytes.fromhex(record) for handle,record in dev['records'].items()}
                     hrungnir_targets={}
                     priority=floor_item_tiles(scene,bytes.fromhex(dev['data']),records,5,10)
                     ground={(obj['position']['x'],obj['position']['y']) for obj in scene['objects']

@@ -6,18 +6,19 @@ import os
 from pathlib import Path
 import time
 
+from campaign_route_rules import find_hrungnir
 from check_public_save_restart import request, start_server, stop_server
 
 CLOCK = '1993-08-08T14:22:09Z'
 CHECKPOINT = '43dcfec3fa5bcdfc6897b6f6816b632e9687983c8206484daedfa5d3ac49fd99'
-# Digit runs are movement actions. Arrow targets are recorded map coordinates.
+# Digit runs are movement actions. Guard shots use recorded coordinates. Boss shots follow the live actor.
 ROUTE = """
 shield 778777765555 phase 466787777655 phase 4555556665188888876777 phase 44455 phase 4444444665 phase 88777
 rest shield 33 phase 3333 37,38 33 37,37 33 37,37 33 38,37 37,36 38,37 rest 37,36 38,36 37,36 38,36 38,37 heal rest phase rest snapshot
-887777777777766 phase snapshot 38,39 39,38 39,38 phase snapshot
-use elixir use 3333333 phase 40,38 40,38 41,37 phase
+887777777777766 phase snapshot boss boss boss phase snapshot
+use elixir use 3333333 phase boss boss boss phase
 elixir use elixir use
-phase 43,36 42,36 666 39,36 38,37 37,38 36,39 35,39 35,39 35,39
+phase boss boss 666 boss boss boss boss boss boss boss
 close close 44333311876 get
 phase amulet use close close close
 use close
@@ -60,8 +61,13 @@ def replay(base, checkpoint, output):
             post('/story/close')
             if not state['story'] and pages[-1] == 14:
                 (output / 'pre-ending.sav').write_bytes(request(base, path + '/save', binary_response=True))
-        elif ',' in action:
-            x, y = map(int, action.split(','))
+        elif action == 'boss' or ',' in action:
+            if action == 'boss':
+                scene = request(base, path + '/scene')['scene']
+                records = request(base, '/__dev/games/' + loaded['id'] + '/step-state')['state']['records']
+                (x, y), = find_hrungnir(scene, records)
+            else:
+                x, y = map(int, action.split(','))
             post('/spells/cast', index=3)
             post('/spells/target', castId=state['casting']['id'], x=x, y=y)
         else:

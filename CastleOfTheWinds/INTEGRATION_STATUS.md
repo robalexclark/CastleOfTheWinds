@@ -42,7 +42,9 @@ This diagnostic pins the earned checkpoint and both output hashes.
 It replays recorded coordinates through public controls in one process
 with no reload after the initial load. Omitting the three intermediate
 Save requests changed byte 3395 (one-based) in the ending stream.
-The runner refuses existing output directories and reads the source
+The runner uses the controller’s species lookup on the current scene and
+development records for each of the 15 boss shots. Guard coordinates
+and movement remain scripted. It refuses existing output directories and reads the source
 save into memory. It neither starts a character nor registers an attempt.
 
 After POST 441 at (32,29), use two elixirs, go east seven steps and
@@ -102,6 +104,18 @@ Its pre-ending bytes differ, while the 75,070-byte ending matches
 `controller-load/ending.sav` and passed the unchanged restart verifier.
 Approach, aiming and movement between retreats still used the recorded
 route. The full gate for 2800d391 predates this change.
+
+### Live targeting during the recorded fight
+
+The `live-aim2/` diagnostic used the controller's Magic Arrow cast for
+15 live targets and triggered recovery at a quarter health with at least
+half mana. All 15 hit Hrungnir. The 28 comparisons including recovery
+and the ending matched CASTLE1. The ending matched the restart stream
+and passed fresh-process verification. An earlier probe skipped the
+first retreat because its trigger was tied to an animation frame. Two
+arrows hit a wall and a Huge Ogre killed the character. This is evidence
+for checking the firing line and deciding after each resolved spell.
+The diagnostic still prescribed the firing windows and movement.
 
 ### East corridor guard clearance and full recovery
 

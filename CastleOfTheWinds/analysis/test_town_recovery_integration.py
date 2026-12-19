@@ -29,6 +29,7 @@ def actual(name, **namespace):
         namespace.setdefault('training_actor_state',lambda *a:(None,None,None))
         namespace.setdefault('eligible_training_actor_profiles',lambda *a:[])
     if name=='finish_public_part_one':
+        namespace.setdefault('find_hrungnir',rules.find_hrungnir)
         namespace.setdefault('final_floor_retreat_resume_attempted',set())
         namespace.setdefault('stage_toward_final_boss',lambda prefix,state,handle:state)
         namespace.setdefault('final_floor_reentry_attempted',{'test'})

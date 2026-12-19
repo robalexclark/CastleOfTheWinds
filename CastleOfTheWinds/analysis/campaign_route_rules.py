@@ -1072,6 +1072,16 @@ def can_cast_training_bolt(spells, mana):
     return training_bolt_index(spells,mana) is not None
 
 
+def find_hrungnir(scene,records):
+    targets={}
+    for obj in scene['objects']:
+        handle=obj['state'][0]|(obj['state'][1]<<8)
+        record=bytes.fromhex(records.get(str(handle)) or '')
+        if len(record)>1 and record[1]==74:
+            targets[(obj['position']['x'],obj['position']['y'])]=handle
+    return targets
+
+
 def boss_withdrawal_step(player,boss,scene,graphics):
     origin=(player['x'],player['y'])
     def distance(a,b):return max(abs(a[0]-b[0]),abs(a[1]-b[1]))
