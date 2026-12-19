@@ -139,6 +139,7 @@ BLUE_TWENTY_SEVEN = {
 RANK_FOUR_DOOR = (1, 1) + (3,) * 8 + (4, 42, 3, 3, 2, 2, 1, 1)
 RANK_FOUR_ROUTES = {
     "--check-shade-glyph367": (5,) * 5 + (1, 5),
+    "--check-shade-acid442": tuple(map(int, "777888777")) + (21,) * 8 + (7,) * 10 + (8,) + (7,) * 6,
     "--check-shade-gate442": tuple(map(int, "777888777")) + (21,) * 22 + (3, 3, 3, 4) + (7, (51, 61)) * 5,
     "--check-shade-fire367": (4,) * 8 + (21,) * 8 + (7,) * 9 + (1, 1) + (7, (52, 47)) * 9,
     "--check-shade-escape367": (7,) + (7, (52, 47)) * 2 + (5,) * 7 + (21,) * 3 + (7, (52, 47)) * 3,
@@ -2200,6 +2201,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     "--check-shade-escape-rank4-21": (21, 7, 6, 34, 82451, 25),
                     "--check-shade-stairs-rank4-21": (21, 23, 12, 34, 83051, 25),
                     "--check-shade-rank4-escape21": (21, 23, 12, 34, 83051, 25),
+                    "--check-shade-acid442": (27, 59, 52, 37, 101283, 15),
                     "--check-shade-gate442": (27, 59, 52, 37, 101283, 15),
                     "--check-shade-fire367": (27, 53, 53, 39, 99958, 16),
                     "--check-shade-glyph367": (27, 53, 53, 39, 99958, 16),
@@ -2322,7 +2324,7 @@ run_code = '''        if C2_WRITER_PROBE:
                                           "--check-shade-devil17", "--check-shade-idle17", "--check-shade-exit17", "--check-shade-passage18", "--check-shade-giant18"):
                             stats = (25, 3, 12)
                             assert struct.unpack_from("<HI", cold_data, 0x4e0a) == (3, 89)
-                        elif FRESH_CASE == "--check-shade-gate442":
+                        elif FRESH_CASE in ("--check-shade-gate442", "--check-shade-acid442"):
                             stats = (39, 3, 18)
                             assert struct.unpack_from("<HI", cold_data, 0x4e0a) == (5, 442)
                         elif FRESH_CASE in ("--check-shade-fire367", "--check-shade-glyph367", "--check-shade-escape367", "--check-shade-trained367", "--check-shade-phase367"):
@@ -2605,6 +2607,8 @@ run_code = '''        if C2_WRITER_PROBE:
                                 casting = len(turns) in (1, 2)
                             elif FRESH_CASE in ("--check-shade-trained367", "--check-shade-phase367"):
                                 casting = action in (0, 4)
+                            elif FRESH_CASE == "--check-shade-acid442":
+                                casting = action == 21
                             elif FRESH_CASE in ("--check-shade-gate442", "--check-shade-fire367", "--check-shade-escape367", "--check-shade-trained267"):
                                 casting = action in (0, 21) or action == 7 and isinstance(actions[len(turns)+1], tuple)
                             elif FRESH_CASE in ("--check-shade-red267", "--check-shade-bolt-rank4-27", "--check-shade-wizard222"):

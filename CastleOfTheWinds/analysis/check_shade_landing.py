@@ -639,6 +639,11 @@ def check_rank_four_dragon():
     assert [t["clock"] for t in gate if "Surtur opens a gate!" in t["messages"]] == [102858, 102908, 102958]
     assert gate[-1]["health"] == -9 and gate[-1]["messages"][-1] == "Surtur calls lightning down on you!"
     replay_turns(saved, gate, check_death_frame=True)
+    acid = check_native_floor(saved, "--check-shade-acid442")["turns"]
+    assert acid[-1]["messages"] == ["You are sprayed with acid!"]
+    assert tuple(acid[-1][k] for k in ("x", "y", "clock", "health", "mana")) == (26, 55, 102358, 28, 19)
+    west = replay_turns(saved, acid)
+    assert west == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-acid442.sav.gz").read_bytes())
 
 
 def check_statue_seven():
