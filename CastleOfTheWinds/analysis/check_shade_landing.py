@@ -1428,6 +1428,36 @@ def check_detection_wand(base, saved, tick, rng, digest, messages):
     assert bytes.fromhex('03039a1000000000640222000000280000000000000069100000010000000000') in after
 
 
+def check_book_six():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-book6.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == '42a1e6600e90ccefab0b08b07ff8b804cfc084e112df917890db0d678c77231e'
+    process, base = start_server()
+    try:
+        game, _ = load_floor(base, saved)
+        for action in (2, 2, 7, 7):
+            request(base, game + '/move', {'action': action})
+            request(base, game + '/scene')
+        pickup = request(base, game + '/items/get', {})
+        assert pickup['messages'] == ['A Book of Spells']
+        book, = (item for item in pickup['state']['bag'] if item['name'] == 'A Book of Spells')
+        result = request(base, game + '/items/use', {'handle': book['handle']})
+        assert result['messages'] == ['You learn the spell of Phase Door'], result['messages']
+        after = request(base, game + '/save', binary_response=True)
+        offset = int.from_bytes(after[12:14], 'little')
+        assert after[offset+60:offset+64].hex() == '93a13a49'
+        resumed, state = load_floor(base, after)
+        assert (state['clock'], state['health']) == (5751, 6)
+        assert [item['name'] for item in state['bag']] == ['A Ring', 'An Amulet', 'Wand']
+        assert any(spell['index'] == 4 and spell['canCast'] for spell in state['spells']), state['spells']
+        cast = request(base, resumed + "/spells/cast", {"index": 4})["state"]
+        assert (cast["x"], cast["y"], cast["mana"], cast["clock"]) == (48, 50, 4, 5801)
+        saved = request(base, resumed + "/save", binary_response=True)
+        offset = int.from_bytes(saved[12:14], "little")
+        assert saved[offset+60:offset+64].hex() == "7247d351"
+    finally:
+        stop_server(process)
+
+
 def check_west_six():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-west6.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == '1f0d3006cfdb7ea81b8cd6586003a43d9f022f84b7aafcd443fb4d5c363190e8'
@@ -3431,6 +3461,7 @@ if __name__ == '__main__':
     check_bat_eight()
     check_slow_resistance()
     check_render_five()
+    check_book_six()
     check_west_six()
     check_six()
     check_seven()

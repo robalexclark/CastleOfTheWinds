@@ -1063,6 +1063,21 @@ def run(package, folder, saved=None, *, returned_keep=False):
                         'You missed the Evil Warrior!', 'The Evil Warrior hits you!', 'Killed by an Evil Warrior'], message
                     print('PASS Firefox Level 6 Evil Warrior death')
                     return
+                if expected == 'book6':
+                    for action in (2, 2, 7, 7, '#get-items', '[aria-label="Use A Book of Spells"]'):
+                        selector = action if isinstance(action, str) else f'[data-action="{action}"]'
+                        browser.click('css selector', selector)
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), selector)
+                    state = visible_state(browser)
+                    assert state['clock'] == 'Clock 5751' and 'Phase Door' in state['spells'], state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('book6-restart', state)
+                if isinstance(expected, tuple) and expected[0] == 'book6-restart':
+                    assert visible_state(browser) == expected[1]
+                    browser.click('css selector', '[aria-label="Cast Phase Door"]')
+                    wait_for(lambda: visible_state(browser)['clock'] == 'Clock 5801', 'Cast Phase Door')
+                    print('PASS Firefox Level 6 book pickup, Phase Door learning, restart and cast')
+                    return
                 if expected == 'thief6':
                     for action in (59, 1, 1, 1, 1):
                         browser.click('css selector', f'[data-action="{action}"]')
@@ -2061,9 +2076,9 @@ if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir()
-    if sys.argv[3:4] in (['--bat4'], ['--goblin5'], ['--thief6']):
+    if sys.argv[3:4] in (['--book6'], ['--bat4'], ['--goblin5'], ['--thief6']):
         case = sys.argv[3][2:]
-        fixture = {'goblin5': 'shade-decorated5', 'thief6': 'shade-west6', 'bat4': 'bat4'}[case]
+        fixture = {'book6': 'shade-book6', 'goblin5': 'shade-decorated5', 'thief6': 'shade-west6', 'bat4': 'bat4'}[case]
         source = output / 'landing.sav'
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'{fixture}.sav.gz').read_bytes()))
         if case == 'thief6':

@@ -4,6 +4,15 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 6 Phase Door book
+
+From the alternate landing at (44,58), two northeast steps and two west
+reach the book at (44,56). CASTLE2 10:1538 teaches Phase Door at tick
+5751. Casting through 18:00e4 moves the player to (48,50) at tick 5801.
+`check_book_six` checks both random states and casts after reload. The
+`--book6` Firefox check picks up and reads the book, downloads the save,
+then casts the learned spell in a fresh process.
+
 ## Episode II Level 6 western landing
 
 The western descent landed at (6,28) at tick 5551. Five south actions

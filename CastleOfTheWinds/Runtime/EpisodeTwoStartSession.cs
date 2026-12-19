@@ -8331,9 +8331,13 @@ public sealed class EpisodeTwoStartSession
         Word(world.Player.Data, 0x96) is 5 or 6 && world.Player.Data[0x4fce] == 0 &&
         EpisodeTwoItemUseRules.IsDungeonLevitationPotion(item);
 
-    bool CanReadFireBook(ReadOnlySpan<byte> item) =>
-        item is [2, 1, 0x10, 0x0e, 0, 0, 0, 0, 0x54, 2, 17, 0, 0x68, 16, 0, 0, 18, 0, 0, 0, 0, 0] &&
-        Word(world.Player.Data, 0x96) == 27 && world.Player.Data[0x4fce] == 0;
+    bool CanReadDungeonBook(ReadOnlySpan<byte> item) =>
+        world.Player.Data[0x4fce] == 0 && (Word(world.Player.Data, 0x96) switch
+        {
+            6 => EpisodeTwoItemUseRules.IsSpellLearningBook(item) && Word(item, 16) == 4,
+            27 => item is [2, 1, 0x10, 0x0e, 0, 0, 0, 0, 0x54, 2, 17, 0, 0x68, 16, 0, 0, 18, 0, 0, 0, 0, 0],
+            _ => false
+        });
 
     EpisodeTwoItemUseResult UseDungeonItem(ushort bag, ushort handle)
     {
@@ -8348,7 +8352,7 @@ public sealed class EpisodeTwoStartSession
             if (EpisodeTwoItemUseRules.ApplyLevitation(staged.Player.Data, items, scroll: false))
                 messages.Add("You float into the air!");
         }
-        else if (CanReadFireBook(items.Record(handle)))
+        else if (CanReadDungeonBook(items.Record(handle)))
             messages.Add(LearnFromBook(staged.Player.Data, Word(items.Record(handle), 16)));
         else
         {
@@ -8508,7 +8512,7 @@ public sealed class EpisodeTwoStartSession
             }
             if (CanUseDetectionWand(source.Record(handle)) || CanUseSummonUndeadStaff(source.Record(handle)))
                 return UseChargedItem(handle, null);
-            if (CanDrinkLevitationPotion(source.Record(handle)) || CanReadCreateTraps(source.Record(handle)) || CanReadFireBook(source.Record(handle)) ||
+            if (CanDrinkLevitationPotion(source.Record(handle)) || CanReadCreateTraps(source.Record(handle)) || CanReadDungeonBook(source.Record(handle)) ||
                 Word(world.Player.Data, 0x96) is >= 6 and <= 27 && world.Player.Data[0x4fce] == 0 &&
                 EpisodeTwoItemUseRules.TryReadAttributeChangePotion(source.Record(handle), out _, out _))
                 return UseDungeonItem(bag, handle);
@@ -10115,7 +10119,7 @@ public sealed class EpisodeTwoStartSession
         {
             ushort[] equipmentSlots = EquipmentTargetSlots(snapshotItems, handle);
             return new ItemView(handle, ItemName(handle), 0, CanEquip: equipmentSlots.Length != 0,
-                CanUse: CanUseDetectionWand(Record(handle)) || CanDrinkLevitationPotion(Record(handle)) || CanUseIdentifyStaff(Record(handle)) || CanUseSummonUndeadStaff(Record(handle)) || CanReadColdBall(Record(handle)) || CanReadCreateTraps(Record(handle)) || CanReadFireBook(Record(handle)) || EpisodeTwoItemUseRules.IsSupported(Record(handle)), EquipmentSlots: equipmentSlots);
+                CanUse: CanUseDetectionWand(Record(handle)) || CanDrinkLevitationPotion(Record(handle)) || CanUseIdentifyStaff(Record(handle)) || CanUseSummonUndeadStaff(Record(handle)) || CanReadColdBall(Record(handle)) || CanReadCreateTraps(Record(handle)) || CanReadDungeonBook(Record(handle)) || EpisodeTwoItemUseRules.IsSupported(Record(handle)), EquipmentSlots: equipmentSlots);
         }).ToArray();
         GearView[] equipment = GearSlots.Select(entry =>
         {
