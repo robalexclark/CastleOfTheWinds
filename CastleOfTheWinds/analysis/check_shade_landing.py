@@ -665,7 +665,7 @@ def check_rank_four_dragon():
     assert cleared == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-dust482.sav.gz").read_bytes())
     center = check_native_floor(cleared, "--check-shade-center482")["turns"]
     assert tuple(center[-1][k] for k in ("x", "y", "clock", "health", "mana")) == (32, 30, 106258, 38, 23)
-    landing = replay_turns(cleared, center, check_fire_elemental=True)
+    landing = replay_turns(cleared, center, final_icons=(32, 33, [28, 339]))
     assert landing == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-center482.sav.gz").read_bytes())
     elemental = check_native_floor(landing, "--check-shade-elemental482")["turns"]
     assert elemental[-1]["messages"][-1] == "The Fire Elemental is dead!"
@@ -1021,6 +1021,19 @@ def check_throne_traps(saved):
     assert pursuit[13]["health"] == 47 and pursuit[-1]["mana"] == 12
     recovered = replay_turns(healed, pursuit)
     assert recovered == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-giant822.sav.gz").read_bytes())
+    check_giant_escape(recovered)
+
+
+def check_giant_escape(saved):
+    stand = check_native_floor(saved, "--check-shade-stand822")["turns"]
+    assert stand[-1]["health"] == 16
+    replay_turns(saved, stand, final_icons=(47, 41, [27, 351]))
+    escape = check_native_floor(saved, "--check-shade-ember822")["turns"]
+    assert escape[:3] == stand[:3]
+    assert escape[-5]["messages"][-1] == "The Fire Elemental is dead!"
+    assert (escape[-1]["health"], escape[-1]["experience"]) == (47, 882)
+    healed = replay_turns(saved, escape)
+    assert healed == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-ember822.sav.gz").read_bytes())
 
 
 def check_chain_mail(saved):
@@ -2590,7 +2603,7 @@ def check_trained_descent(stair_save, second, landing, resources):
         stop_server(process)
 
 
-def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, check_death_frame=False, scene_checks=None, check_marker=False, check_fire_elemental=False, clock=TEST_NOW):
+def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, check_death_frame=False, scene_checks=None, check_marker=False, final_icons=None, clock=TEST_NOW):
     process, base = start_server(clock)
     try:
         loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
@@ -2655,10 +2668,11 @@ def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, check_death
                     fields = ('kind', 'resourceId', 'x', 'y', 'width', 'height', 'mirrored', 'patternOriginX', 'patternOriginY')
                     draws = [[op[key] for key in fields] for op in frame]
                     assert hashlib.sha256(json.dumps(draws, separators=(',', ':')).encode()).hexdigest() == scene_checks[turn['clock']]
-                if check_fire_elemental and turn is turns[-1]:
+                if final_icons and turn is turns[-1]:
+                    x, y, expected = final_icons
                     icons = [op["resourceId"] for op in frame if op["kind"] == 2 and
-                             (op["x"], op["y"]) == (32 * 32, 33 * 32)]
-                    assert icons[-2:] == [28, 339], icons
+                             (op["x"], op["y"]) == (x * 32, y * 32)]
+                    assert icons[-len(expected):] == expected, icons
                 if hidden_row is not None:
                     # Native 1088:03e0 mirrors icon 317 on a blank white backing.
                     assert [(d['kind'], d['resourceId'], d['mirrored']) for d in frame
