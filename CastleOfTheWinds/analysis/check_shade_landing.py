@@ -653,6 +653,11 @@ def check_rank_four_dragon():
     assert tuple(detour[-1][k] for k in ("x", "y", "clock", "health", "mana")) == (5, 41, 103308, 37, 17)
     northwest = replay_turns(west, detour)
     assert northwest == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-northwest442.sav.gz").read_bytes())
+    north = check_native_floor(northwest, "--check-shade-north442")["turns"]
+    assert north[4]["messages"] == ["You carefully skirt the pit."]
+    assert tuple(north[-1][k] for k in ("x", "y", "clock", "health", "mana")) == (33, 14, 104608, 35, 17)
+    crossing = replay_turns(northwest, north)
+    assert crossing == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-north442.sav.gz").read_bytes())
 
 
 def check_statue_seven():
