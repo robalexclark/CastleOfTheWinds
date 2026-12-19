@@ -28,6 +28,45 @@ This diagnostic does not establish a campaign win.
 
 ## Level 20 recovery experiments
 
+### Recorded stop reaches A Total Winner
+
+From the project directory with the Release build available, run
+
+```sh
+analysis/venv/bin/python analysis/check_level20_replay.py \
+  ~/.local/state/cotw/candidate-a5c2dfc7/B/D0/artifacts/deepest.sav \
+  "$(mktemp -d)/replay"
+```
+
+This diagnostic pins the earned checkpoint and both output hashes.
+It replays recorded coordinates through public controls in one process
+with no reload after the initial load. Omitting the three intermediate
+Save requests changed byte 3395 (one-based) in the ending stream.
+The runner refuses existing output directories and reads the source
+save into memory. It neither starts a character nor registers an attempt.
+
+After POST 441 at (32,29), use two elixirs, go east seven steps and
+cast Phase Door. Three arrows leave Hrungnir at 54 HP. Escape again,
+use two more elixirs and phase to (35,36). Fire twice, move southwest
+three times and fire seven times. Page 10 opens at POST 627 with 3 HP
+and 1 mana left. Close pages 10 and 11 and collect the loot at (35,39).
+Transferring the amulet here proved fatal. Spend the last mana on Phase
+Door first, then transfer at (30,40). Use the amulet, close pages 12
+through 14, save and use it again. POST 680 opens page 15, 681 opens
+the Save prompt and 682 confirms the download and returns A Total Winner.
+
+The original evidence is under
+`~/.local/state/cotw/diagnostics/area20-amulet-phase-61ff2e9e/`.
+The trace SHA-256 is `4e666de06f767ba6ab38a61a121d9cf11b9b09fdfbddb20f073324ecc82b994f`.
+The 75,070-byte ending reloads in a fresh process with matching player
+fields, inventory names, effects, story flags and 21 inactive caches.
+The stricter restart check **fails** when comparing this stream with
+the ending generated after loading the 75,054-byte pre-ending save.
+That second stream differs in 162 bytes. Only the separate
+`replayed-ending.sav` passes the restart check against its own replay
+(SHA-256 `4d8e0043ee266e5740923e2b2cdf52aed2daf83d172357a290e5fe9b0a9a1ab9`).
+Keep both artifacts distinct. Acceptance remains closed.
+
 ### East corridor guard clearance and full recovery
 
 Release `681306ff` replayed the earned a5c2dfc7 checkpoint through POST 233.
