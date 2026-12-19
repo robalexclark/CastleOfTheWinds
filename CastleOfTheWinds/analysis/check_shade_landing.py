@@ -1466,6 +1466,14 @@ def check_book_six():
         saved = request(base, escape + '/save', binary_response=True)
         offset = int.from_bytes(saved[12:14], 'little')
         assert saved[offset+60:offset+64].hex() == 'a6cacfae'
+        terrain = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-terrain61-7.sav.gz").read_bytes())
+        assert hashlib.sha256(terrain).hexdigest() == "bd64d295a985e832864f9586a6e667c3d0d4c06a0c031ed6aa785874503e59e6"
+        landing, state = load_floor(base, terrain)
+        assert (state["level"], state["x"], state["y"], state["clock"]) == (7, 17, 5, 6301)
+        seventh, _ = load_floor(base, request(base, landing + "/save", binary_response=True))
+        for game in (landing, seventh):
+            frame = request(base, game + '/scene')['operations']
+            check_native_frame(frame, 113, '2d41b3a1b007f66f5b637dba0f16a61d266529f9089623b973170de5e51ea86f')
         fight, _ = load_floor(base, corridor)
         for attack, drain, intelligence, rng in (
             ('The Pale Wraith ignores your puny attack.', 'You lose  Mana', 60, 'd22b3d69'),

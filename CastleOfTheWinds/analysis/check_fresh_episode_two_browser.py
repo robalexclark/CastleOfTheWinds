@@ -1085,10 +1085,18 @@ def run(package, folder, saved=None, *, returned_keep=False):
                 if expected == 'escape6':
                     browser.click('css selector', '[aria-label="Cast Phase Door"]')
                     wait_for(lambda: visible_state(browser)['position'] == 'Column 27, row 49', 'Escape Wraith')
+                    for action in (1, 1, 10):
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Descend to Level 7')
+                    state = visible_state(browser)
+                    assert (state['level'], state['health'], state['clock']) == ('Level 7', 'Health 7/11', 'Clock 6301'), state
+                    assert 'recovery' not in browser.script("return document.querySelector('#message').textContent")
                     browser.click('css selector', '#save-character')
-                    saved = browser.download(set())
-                    print('PASS Firefox Level 6 book pickup, Phase Door learning, restart and Wraith escape')
-                    return saved
+                    return browser.download(set()), ('book7-restart', state)
+                if isinstance(expected, tuple) and expected[0] == 'book7-restart':
+                    assert visible_state(browser) == expected[1]
+                    print('PASS Firefox Phase Door, Wraith escape, Level 7 descent and restart')
+                    return
                 if expected == 'wraith6':
                     for drain in ('You lose  Mana', 'You feel stupider!'):
                         browser.click('css selector', '[data-action="7"]')
@@ -2108,7 +2116,8 @@ if __name__ == '__main__':
         saved = run(package, output / 'steps', (source, case))
         road = run(package, output / 'restart', saved)
         if case == 'book6':
-            run(package, output / 'escape', road)
+            seventh = run(package, output / 'escape', road)
+            run(package, output / 'seventh', seventh)
             run(package, output / 'wraith', (road[0], 'wraith6'))
         if case == 'goblin5':
             for case in ('glyph5', 'ogre5'):

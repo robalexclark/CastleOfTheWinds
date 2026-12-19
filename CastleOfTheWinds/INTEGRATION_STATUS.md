@@ -20,6 +20,13 @@ in death from the Dust Elemental. Casting Phase Door before combat
 instead reaches (27,49) at tick 6226. The same checks cover both paths
 from the corridor save, with the fatal third attack checked by API.
 
+Two north steps after the escape reach the down stair. The live Firefox
+check descends at tick 6301 and reloads the generated Level 7 download.
+The recorded landing at (17,5) has terrain 61 at (17,4) and (19,5).
+CASTLE2 1088:03e0 paints both with brush 0x9201. After folding the two
+mirrored icon copies into mirrored draws, all 113 operations match the
+managed scene. The fixture checks that frame before and after resaving.
+
 ## Episode II Level 6 western landing
 
 The western descent landed at (6,28) at tick 5551. Five south actions
