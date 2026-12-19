@@ -1068,6 +1068,12 @@ def check_west_sword(floor):
         assert stream == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-sword882.sav.gz").read_bytes())
     finally:
         stop_server(process)
+    fight = check_native_floor(stream, "--check-shade-crash882")["turns"]
+    assert fight[0]["messages"] == ["You find a secret door!"]
+    assert fight[-9]["messages"][-1] == "The Fire Giant falls dead with a mighty crash!"
+    assert (fight[-9]["health"], fight[-9]["experience"], fight[-1]["health"]) == (2, 957, 47)
+    recovered = replay_turns(stream, fight)
+    assert recovered == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-crash957.sav.gz").read_bytes())
 
 
 def check_chain_mail(saved):
