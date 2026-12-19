@@ -690,6 +690,43 @@ def check_rank_four_dragon():
     assert tuple(withdraw[-1][k] for k in ("x", "y", "clock", "health", "mana")) == (15, 33, 108583, 39, 11)
     refuge = replay_turns(chamber, withdraw)
     assert refuge == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-withdraw542.sav.gz").read_bytes())
+    check_fire_book(refuge)
+
+
+def check_fire_book(refuge):
+    floor = replay_turns(refuge, check_native_floor(refuge, "--check-shade-walk542")["turns"])
+    pickup = check_native_floor(floor, "--check-shade-book542")
+    process, base = start_server()
+    try:
+        game, _ = load_floor(base, refuge)
+        for action in (7, 7, 7, 5):
+            request(base, game + "/move", {"action": action})
+            request(base, game + "/scene")
+        assert request(base, game + "/save", binary_response=True) == floor
+        result = request(base, game + "/items/get", {})
+        assert result["messages"] == pickup["messages"] == ["A Book of Spells"]
+        assert hashlib.sha256(base64.b64decode(result["state"]["map"])).hexdigest() == pickup["map"]
+        book, = result["state"]["bag"]
+        assert book["canUse"] and result["state"]["clock"] == 108683
+        picked = request(base, game + "/save", binary_response=True)
+        assert bytes.fromhex(pickup["item"]) in picked
+        native = check_native_floor(picked, "--check-shade-read542")
+        result = request(base, game + "/items/use", {"handle": book["handle"]})
+        state = result["state"]
+        assert result["messages"] == native["messages"] == ["You learn the spell of Resist Fire"]
+        assert all(state[key] == native[key] for key in ("health", "mana", "clock", "experience", "x", "y"))
+        assert hashlib.sha256(base64.b64decode(state["map"])).hexdigest() == native["map"]
+        saved = request(base, game + "/save", binary_response=True)
+        assert not state["bag"]
+        assert bytes.fromhex(native["learnedSpell"]) in saved
+        offset = int.from_bytes(saved[12:14], "little") + 60
+        assert saved[offset:offset+4].hex() == native["rng"]
+        assert saved == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-book542.sav.gz").read_bytes())
+    finally:
+        stop_server(process)
+    cast = check_native_floor(saved, "--check-shade-firebook542")["turns"]
+    assert cast[0]["mana"] == 8 and cast[0]["messages"] == ["You feel more resistant to Fire!"]
+    replay_turns(saved, cast)
 
 
 def check_statue_seven():

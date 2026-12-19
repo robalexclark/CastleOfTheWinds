@@ -8260,16 +8260,51 @@ public sealed class EpisodeTwoStartSession
         catch (NotSupportedException) { return false; }
     }
 
-    EpisodeTwoItemUseResult ReadCreateTraps(ushort bag, ushort handle)
+    string LearnFromBook(byte[] data, ushort index)
+    {
+        Span<short> slots = stackalloc short[10];
+        for (int i = 0; i < slots.Length; i++) slots[i] = unchecked((short)Word(data, 0x73A + i * 2));
+        var learned = SpellLearningRules.Learn(data.AsSpan(0x558, 432), slots,
+            index, Word(data, 0x4E0A));
+        for (int i = 0; i < slots.Length; i++)
+            BinaryPrimitives.WriteInt16LittleEndian(data.AsSpan(0x73A + i * 2), slots[i]);
+        if (learned.RefreshMenu)
+        {
+            int slotCount = slots.Length;
+            while (slotCount > 0 && slots[slotCount - 1] == -1) slotCount--;
+            BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x738), checked((ushort)slotCount));
+        }
+        return learned.NewlyLearned
+            ? "You learn the spell of " + EpisodeTwoTableItemNameRecovery.ReadSpellName(image, learned.Index!.Value)
+            : learned.Message switch
+            {
+                0 => "",
+                0x209 => "You already know the spell",
+                _ => throw new NotSupportedException("C2 spell-learning message is not recovered.")
+            };
+    }
+
+    bool CanReadFireBook(ReadOnlySpan<byte> item) =>
+        item is [2, 1, 0x10, 0x0e, 0, 0, 0, 0, 0x54, 2, 17, 0, 0x68, 16, 0, 0, 18, 0, 0, 0, 0, 0] &&
+        Word(world.Player.Data, 0x96) == 27 && world.Player.Data[0x4fce] == 0;
+
+    EpisodeTwoItemUseResult ReadDungeonItem(ushort bag, ushort handle)
     {
         var staged = CloneWorld(world);
         var items = new ItemStore(staged, image);
         if (generatedFloorNextHandle is ushort nextHandle) items.RestoreNextHandle(nextHandle);
-        CreateTraps(staged, items);
+        string message;
+        if (CanReadFireBook(items.Record(handle)))
+            message = LearnFromBook(staged.Player.Data, Word(items.Record(handle), 16));
+        else
+        {
+            CreateTraps(staged, items);
+            message = "You feel endangered!!";
+        }
         EpisodeTwoItemKnowledgeRules.Apply(2, staged.Player.Data, items.Record(handle));
         items.Remove(bag, handle);
         items.FreeInventory(handle);
-        List<string> messages = ["You feel endangered!!"];
+        List<string> messages = [message];
         AdvanceDungeonAction(staged, items, 100, messages);
         world = staged with { Player = staged.Player with { Items = items.Records.ToDictionary() } };
         if (generatedFloorNextHandle is not null) generatedFloorNextHandle = items.NextHandle;
@@ -8413,7 +8448,7 @@ public sealed class EpisodeTwoStartSession
             if (bag == 0 || !source.Contents(bag).Contains(handle))
                 throw new ArgumentException("The requested item is not in the active Episode Two bag.", nameof(handle));
             if (CanUseSummonUndeadStaff(source.Record(handle))) return UseSummonUndeadStaff(handle);
-            if (CanReadCreateTraps(source.Record(handle))) return ReadCreateTraps(bag, handle);
+            if (CanReadCreateTraps(source.Record(handle)) || CanReadFireBook(source.Record(handle))) return ReadDungeonItem(bag, handle);
             bool detectMonsters = EpisodeTwoItemUseRules.IsDetectMonstersPotion(source.Record(handle));
             bool detectMonstersScroll = EpisodeTwoItemUseRules.IsDetectMonstersScroll(source.Record(handle));
             bool detectObjects = EpisodeTwoItemUseRules.IsDetectObjectsPotion(source.Record(handle));
@@ -8988,29 +9023,7 @@ public sealed class EpisodeTwoStartSession
                 attributeChangeMessages = EpisodeTwoItemUseRules.ApplyAttributeChangePotion(data, changedAttribute, increaseAttribute, items);
             if (neutralizePoison) EpisodeTwoItemUseRules.ApplyNeutralizePoison(data, items);
             string spellMessage = "";
-            if (spellLearningBook)
-            {
-                Span<short> slots = stackalloc short[10];
-                for (int i = 0; i < slots.Length; i++) slots[i] = unchecked((short)Word(data, 0x73A + i * 2));
-                var learned = SpellLearningRules.Learn(data.AsSpan(0x558, 432), slots,
-                    Word(items.Record(handle), 16), Word(data, 0x4E0A));
-                for (int i = 0; i < slots.Length; i++)
-                    BinaryPrimitives.WriteInt16LittleEndian(data.AsSpan(0x73A + i * 2), slots[i]);
-                if (learned.RefreshMenu)
-                {
-                    int slotCount = slots.Length;
-                    while (slotCount > 0 && slots[slotCount - 1] == -1) slotCount--;
-                    BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x738), checked((ushort)slotCount));
-                }
-                spellMessage = learned.NewlyLearned
-                    ? "You learn the spell of " + EpisodeTwoTableItemNameRecovery.ReadSpellName(image, learned.Index!.Value)
-                    : learned.Message switch
-                    {
-                        0 => "",
-                        0x209 => "You already know the spell",
-                        _ => throw new NotSupportedException("C2 spell-learning message is not recovered.")
-                    };
-            }
+            if (spellLearningBook) spellMessage = LearnFromBook(data, Word(items.Record(handle), 16));
             bool consumedDetectPotionForQueue = false;
             var generatedFloorActorMessages = new List<string>();
             if (addDetectMonstersExpiry)
@@ -9667,7 +9680,7 @@ public sealed class EpisodeTwoStartSession
             if (data[spell + 4] == 0xFF || data[spell + 4] == 0xFE && index is not (21 or 22)) throw new ArgumentException("This spell is not learned.");
             int manaCost = unchecked((sbyte)data[spell + 4]);
             int castingTime = Word(data, spell + 6);
-            if (manaCost == 0 || (index is 6 or >= 18 and <= 20 && manaCost != 4) || (index is 21 or 22 && manaCost != -2) || castingTime != (index is 1 or 6 or 8 or 9 ? 300 : index is 10 or 17 ? 600 : 50))
+            if (manaCost == 0 || (index is 6 or >= 18 and <= 20 && manaCost != 4 && !DungeonFireSpell(data, index)) || (index is 21 or 22 && manaCost != -2) || castingTime != (index is 1 or 6 or 8 or 9 ? 300 : index is 10 or 17 ? 600 : 50))
                 throw new NotSupportedException("This C2 spell cost or duration is not recovered.");
             if (index == 0 && manaCost != 1)
                 throw new NotSupportedException("This C2 Heal Minor Wounds mana cost is not recovered.");
@@ -9783,7 +9796,7 @@ public sealed class EpisodeTwoStartSession
                 world = stagedWorld with { Player = stagedWorld.Player with { Items = items.Records.Where(pair => !pendingObjects.Contains(pair.Key)).ToDictionary(pair => pair.Key, pair => pair.Value) } };
                 return new(ReadState(), overdrawMessages.Concat(["Command Pending: Magic Spell..."]).ToArray());
             }
-            bool dungeonSpell = index is 4 or 5 or 21 or 22 && SupportsDungeonSpellScheduling(data);
+            bool dungeonSpell = (index is 4 or 5 or 21 or 22 || DungeonFireSpell(data, index)) && SupportsDungeonSpellScheduling(data);
             if (dungeonSpell && generatedFloorNextHandle is ushort spellNext)
                 items.RestoreNextHandle(spellNext);
             bool dungeonHealing = index is 0 or 14 or 27 or 30 && Word(data, 0x96) >= 3 && data[0x4fce] != 4;
@@ -10037,7 +10050,7 @@ public sealed class EpisodeTwoStartSession
         {
             ushort[] equipmentSlots = EquipmentTargetSlots(snapshotItems, handle);
             return new ItemView(handle, ItemName(handle), 0, CanEquip: equipmentSlots.Length != 0,
-                CanUse: CanUseSummonUndeadStaff(Record(handle)) || CanReadColdBall(Record(handle)) || CanReadCreateTraps(Record(handle)) || EpisodeTwoItemUseRules.IsSupported(Record(handle)), EquipmentSlots: equipmentSlots);
+                CanUse: CanUseSummonUndeadStaff(Record(handle)) || CanReadColdBall(Record(handle)) || CanReadCreateTraps(Record(handle)) || CanReadFireBook(Record(handle)) || EpisodeTwoItemUseRules.IsSupported(Record(handle)), EquipmentSlots: equipmentSlots);
         }).ToArray();
         GearView[] equipment = GearSlots.Select(entry =>
         {
@@ -10073,7 +10086,7 @@ public sealed class EpisodeTwoStartSession
                     (index is 31 or 33 or 34 or 35) && data[0x55C + index * 12] == 9 && Word(data, 0x55E + index * 12) == 50 ||
                     index is 23 or 24 && data[0x55C + index * 12] == 6 && Word(data, 0x55E + index * 12) == 50 ||
                     index == 8 && data[0x55C + index * 12] == 3 && Word(data, 0x55E + index * 12) == 300 ||
-                    index is >= 18 and <= 22 && unchecked((sbyte)data[0x55C + index * 12]) == (index >= 21 ? -2 : 4) && Word(data, 0x55E + index * 12) == 50 &&
+                    index is >= 18 and <= 22 && unchecked((sbyte)data[0x55C + index * 12]) == (index >= 21 ? -2 : DungeonFireSpell(data, index) ? 3 : 4) && Word(data, 0x55E + index * 12) == 50 &&
                     ResistanceSpellStateSupported(data, index, snapshotItems) ||
                     index is 4 or 14 && unchecked((sbyte)data[0x55C + index * 12]) > 0 && Word(data, 0x55E + index * 12) == 50 ||
                     index == 25 && data[0x55C + index * 12] == 4 && Word(data, 0x55E + index * 12) == 50 ||
@@ -11218,26 +11231,30 @@ public sealed class EpisodeTwoStartSession
     static bool SupportsDungeonSpellScheduling(ReadOnlySpan<byte> data) =>
         Word(data, 0x96) >= 3 && data[0x4fce] is 0 or 1;
 
+    static bool DungeonFireSpell(byte[] data, int index) =>
+        index == 18 && Word(data, 0x96) == 27 && data[0x55C + 18 * 12] == 3;
+
     static bool ResistanceSpellStateSupported(byte[] data, int index, ItemStore items)
     {
         ushort current = Word(data, 0x4F1E), currentType = Word(data, 0x4F20);
         bool noResistanceCounters = Word(data, 0x4A1E) == 0 && Word(data, 0x4A20) == 0 &&
             Word(data, 0x4A22) == 0 && Word(data, 0x4A24) == 0 && Word(data, 0x4A26) == 0;
         if (current == 0 && Word(data, 0x4DEC) == 0 && noResistanceCounters) return true;
-        if (index is 21 or 22 && currentType is 3 or 38 or 39 or 64 && current != 0 && SupportsDungeonSpellScheduling(data) &&
-            Word(data, 0x4a1e) == 0 && Word(data, 0x4a20) == 0 && Word(data, 0x4a22) == 0)
+        if ((index is 21 or 22 || DungeonFireSpell(data, index)) && currentType is 3 or 35 or 38 or 39 or 64 && current != 0 && SupportsDungeonSpellScheduling(data) &&
+            Word(data, 0x4a20) == 0 && Word(data, 0x4a22) == 0)
         {
             var (active, pending) = PlayerExpiryQueue.ReadEpisodeTwo(data, items);
-            int acid = 0, fear = 0;
+            int fire = 0, acid = 0, fear = 0;
             foreach (var effect in pending.Prepend(active))
             {
                 if (effect.Type is 3 or 64) continue; // ReadEpisodeTwo validates Shield and Slow.
                 if (effect.Parameter != ushort.MaxValue || effect.Arg0 != 0 || effect.Arg1 != 0) return false;
-                if (effect.Type == 38) acid++;
+                if (effect.Type == 35) fire++;
+                else if (effect.Type == 38) acid++;
                 else if (effect.Type == 39) fear++;
                 else return false;
             }
-            return Word(data, 0x4a24) == acid && Word(data, 0x4a26) == fear;
+            return Word(data, 0x4a1e) == fire && Word(data, 0x4a24) == acid && Word(data, 0x4a26) == fear;
         }
         if (Word(data, 0x4DEC) != 0) return false;
         bool onlyFireCounter = Word(data, 0x4A1E) == 1 && Word(data, 0x4A20) == 0 &&
