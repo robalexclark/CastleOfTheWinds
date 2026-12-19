@@ -1074,6 +1074,27 @@ def check_west_sword(floor):
     assert (fight[-9]["health"], fight[-9]["experience"], fight[-1]["health"]) == (2, 957, 47)
     recovered = replay_turns(stream, fight)
     assert recovered == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-crash957.sav.gz").read_bytes())
+    check_giant_loot(recovered)
+
+
+def check_giant_loot(saved):
+    floor = replay_turns(saved, check_native_floor(saved, "--check-shade-step957")["turns"])
+    native = check_native_floor(floor, "--check-shade-pile957")
+    process, base = start_server()
+    try:
+        game, before = load_floor(base, floor)
+        pickup = request(base, game + "/items/get", {})
+        state = pickup["state"]
+        assert pickup["messages"] == native["messages"] == ["Mace", "A Scroll", "Small Meteoric Steel Shield"]
+        assert state["bag"][:3] == before["bag"] and not state["ground"]
+        assert [item["name"] for item in state["bag"][3:]] == native["messages"]
+        assert state["clock"] == before["clock"] == 125337
+        assert hashlib.sha256(base64.b64decode(state["map"])).hexdigest() == native["map"]
+        carried = request(base, game + "/save", binary_response=True)
+        assert all(bytes.fromhex(record) in carried for record in native["loot"])
+        assert carried == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-pile957.sav.gz").read_bytes())
+    finally:
+        stop_server(process)
 
 
 def check_chain_mail(saved):

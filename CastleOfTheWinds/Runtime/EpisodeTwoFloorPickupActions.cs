@@ -67,7 +67,9 @@ internal static class EpisodeTwoFloorPickupActions
             bagRecord != null && (bagRecord[9] & 0x40) == 0;
         bool coinPickup = level is >= 6 and <= 27 && data[0x4fce] == 0 &&
             contents.Length == 1 && items.Record(contents[0]) is { Length: >= 22 } currency && currency[0] == 18;
-        if (laterGeneratedLevel && !coinPickup && (contents.Length != 1 || !emptyBag && !expandableBag))
+        bool dungeonPile = level is >= 6 and <= 27 && data[0x4fce] == 0 && contents.Length > 1 &&
+            (mapObject[5] & 0xfc) == 0 && contents.All(handle => items.Record(handle) is [>= 1 and <= 14, ..]);
+        if (laterGeneratedLevel && !dungeonPile && !coinPickup && (contents.Length != 1 || !emptyBag && !expandableBag))
             throw new NotSupportedException("C2 level-six-to-twenty Get requires a single-item floor object and an empty one-slot bag.");
         List<string> messages = [];
         bool AppendToBag(ushort handle) => items.Append(bag, handle, message: id =>
@@ -80,7 +82,7 @@ internal static class EpisodeTwoFloorPickupActions
 
         string? pickupName = null;
         bool townPile = level == 0 && (mapObject[5] == 0 || EpisodeTwoPlayerMovementRules.IsKeepGate(data, new(data[0x4e23], data[0x4e22])));
-        if ((townPile || throneRoom && (mapObject[5] & 0xfc) == 0) && bag != 0 && ItemStore.Word(mapObject, 0) == 0 &&
+        if ((townPile || dungeonPile || throneRoom && (mapObject[5] & 0xfc) == 0) && bag != 0 && ItemStore.Word(mapObject, 0) == 0 &&
             contents.All(handle => EpisodeTwoTableItemNameRecovery.IsGetNameSupported(items.Record(handle), data)))
         {
             // The original walks the pile backwards. A rejected item stays on the floor.
