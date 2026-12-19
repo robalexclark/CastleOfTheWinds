@@ -1115,6 +1115,11 @@ def check_giant_loot(saved):
     assert (east[9]["x"], east[9]["y"], east[9]["clock"]) == (11, 13, 128805)
     chamber = replay_turns(north, east)
     assert chamber == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-east1092.sav.gz").read_bytes())
+    hammer = check_native_floor(chamber, "--check-shade-hammer1092")["turns"]
+    assert hammer[-9]["messages"][-1] == "The Fire Giant falls dead with a mighty crash!"
+    assert (hammer[-9]["health"], hammer[-1]["health"], hammer[-1]["experience"]) == (4, 47, 1167)
+    recovered = replay_turns(chamber, hammer)
+    assert recovered == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-hammer1167.sav.gz").read_bytes())
 
 
 def check_chain_mail(saved):
