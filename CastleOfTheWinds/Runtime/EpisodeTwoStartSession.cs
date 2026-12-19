@@ -6152,7 +6152,16 @@ public sealed class EpisodeTwoStartSession
     void SummonDevil(byte[] data, RecoveredEpisodeTwoStartWorld stagedWorld, ItemStore items,
         byte[] actor, MapPosition origin, uint now, List<string> messages)
     {
-        SpawnGateCreature(data, stagedWorld, items, actor[1], origin, now, 1);
+        // CASTLE2 1078:2ef8 selects two Spiked Devils or one Abyss Fiend.
+        bool pair = false;
+        if (actor[1] == 121)
+        {
+            RandomStep roll = EpisodeTwoRandomRules.Next(ItemStore.Read32(data, 0x4fca), 100);
+            ItemStore.Put32(data, 0x4fca, roll.State);
+            pair = roll.Value < 60;
+        }
+        for (int i = 0; i < (pair ? 2 : 1); i++)
+            SpawnGateCreature(data, stagedWorld, items, pair ? (byte)118 : actor[1], origin, now, 1);
         messages.Add($"The {OriginalTextRecovery.Read(image,
             (ushort)(Word(image.Data(image.Segments[15]), 0x0c32 + actor[1] * 2) & 0x3fff))} opens a gate!");
         actor[26] = 0;

@@ -1169,6 +1169,10 @@ def check_skipped_level_26(saved):
     assert (fight[-1]["maximumHealth"], fight[-1]["experience"]) == (36, 1362)
     vampire = replay_turns(glyph, fight)
     assert vampire == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-vamp1362.sav.gz").read_bytes())
+    for case, size in (("gate1362", 1), ("pair1362", 2)):
+        gated = check_native_floor(vampire, "--check-shade-" + case)["turns"]
+        assert len(gated[-4]["summons"]) == size
+        assert replay_turns(vampire, gated) == gzip.decompress(Path(__file__).with_name("fixtures").joinpath(f"shade-{case}.sav.gz").read_bytes())
     spent = check_native_floor(vampire, "--check-shade-spent1362")["turns"]
     rendered = replay_turns(vampire, spent, final_icons=(41, 4, [27, 351]))
     assert rendered == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-spent1362.sav.gz").read_bytes())
@@ -2853,6 +2857,11 @@ def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, check_death
                     assert [(d['kind'], d['resourceId'], d['mirrored']) for d in frame
                             if (d['x'], d['y']) == (640, hidden_row * 32)] == [(1, 0x9000, False), (2, 317, True)]
             current = request(base, game + '/save', binary_response=True)
+            for summon in turn.get("summons", []):
+                # Offset 28 holds a process-local inventory handle.
+                actor = bytes.fromhex(summon)
+                pos = current.find(actor[:28])
+                assert pos >= 0 and current[pos+30:pos+32] == actor[30:32], summon
             if "fiend" in turn:
                 x, y, hp = turn["fiend"]
                 assert any(current[i+22:i+24] == bytes([y, x]) for i in range(len(current)-24)
