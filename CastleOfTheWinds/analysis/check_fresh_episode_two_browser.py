@@ -1010,6 +1010,24 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     assert browser.script("return document.activeElement.id === 'new-character'")
                     print('PASS Level 26 Firefox Spiked Devil encounter')
                     return
+                if expected == 'thief6':
+                    hit = 'The Smirking Sneak Thief hits you!'
+                    for tick, messages in (
+                        (7451, ['You slash at air as the Smirking Sneak Thief dances back.', hit, hit]),
+                        (7501, ['You missed the Smirking Sneak Thief!', 'You feel a tug on your purse']),
+                    ):
+                        browser.click('css selector', '[data-action="1"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Attack thief')
+                        message = browser.script("return document.querySelector('#message').textContent")
+                        assert message.splitlines() == messages, message
+                        state = visible_state(browser)
+                        assert (state['clock'], state['health']) == (f'Clock {tick}', 'Health 3/11'), state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('thief6-restart', state)
+                if isinstance(expected, tuple) and expected[0] == 'thief6-restart':
+                    assert visible_state(browser) == expected[1]
+                    print('PASS Firefox Level 6 Smirking Sneak Thief melee, purse attempt and restart')
+                    return
                 if expected == 'west-stair5':
                     for action in (8,) + (7,) * 34 + (5, 5):
                         browser.click('css selector', f'[data-action="{action}"]')
@@ -1986,9 +2004,9 @@ if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir()
-    if sys.argv[3:4] in (['--bat4'], ['--goblin5']):
+    if sys.argv[3:4] in (['--bat4'], ['--goblin5'], ['--thief6']):
         case = sys.argv[3][2:]
-        fixture = 'shade-decorated5' if case == 'goblin5' else 'bat4'
+        fixture = {'goblin5': 'shade-decorated5', 'thief6': 'shade-thief6', 'bat4': 'bat4'}[case]
         source = output / 'landing.sav'
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'{fixture}.sav.gz').read_bytes()))
         saved = run(package, output / 'steps', (source, case))

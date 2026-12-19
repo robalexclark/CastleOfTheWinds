@@ -4,6 +4,16 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 6 Smirking Sneak Thief
+
+The western descent landed at (6,28) at tick 5551. Rest and four north
+steps reached (6,24) with 9/11 HP at tick 7401. CASTLE2 segment 5 offset
+0 resolves the first attack against the sleeping thief with two hits
+against the player. The second attack ends with a tug on the purse.
+`check_thief_six` checks both turns against the native messages, position,
+health, clock, next creature turn and random state. The `--thief6` Firefox
+case downloads the tick 7501 save and compares visible state after restart.
+
 ## Episode II Level 5 decorated terrain
 
 The Level 5 Firefox save at (26,27), tick 4051, failed to render on the

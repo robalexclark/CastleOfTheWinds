@@ -1411,6 +1411,29 @@ def check_render_five():
         stop_server(process)
 
 
+def check_thief_six():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-thief6.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == '250084a242494cd9b2d37c2f26b7da56298036954af0ba654d99cc360bd1ffce'
+    process, base = start_server()
+    try:
+        game, _ = load_floor(base, saved)
+        hit = 'The Smirking Sneak Thief hits you!'
+        for tick, due, rng, messages in (
+            (7451, 7467, '1967ac09', ['You slash at air as the Smirking Sneak Thief dances back.', hit, hit]),
+            (7501, 7501, '323b276b', ['You missed the Smirking Sneak Thief!', 'You feel a tug on your purse']),
+        ):
+            request(base, game + '/scene')
+            result = request(base, game + '/move', {'action': 1})
+            assert result['message'].splitlines() == messages, result['message']
+            assert tuple(result['state'][k] for k in ('x', 'y', 'clock', 'health')) == (6, 24, tick, 3)
+            after = request(base, game + '/save', binary_response=True)
+            offset = int.from_bytes(after[12:14], 'little')
+            assert after[offset+60:offset+64].hex() == rng
+            check_saved_actors(after, {'actors': [(1, 6, 23, 0x87, due)]})
+    finally:
+        stop_server(process)
+
+
 def check_six():
     landing = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-render5.sav.gz').read_bytes())
     for second, case in [(1, 'follower'), (9, 'render'), (23, 'passage'), (27, 'visible'), (31, 'hidden')]:
@@ -3338,6 +3361,7 @@ if __name__ == '__main__':
     check_bat_eight()
     check_slow_resistance()
     check_render_five()
+    check_thief_six()
     check_six()
     check_seven()
     check_bandit()

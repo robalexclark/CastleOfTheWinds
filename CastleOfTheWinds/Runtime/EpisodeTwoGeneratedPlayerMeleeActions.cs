@@ -549,7 +549,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(freshDeepTarget && flags is 0x010f or 0x040f or 0x050f or 0x87 or 0x187 or 0x487 or 0x587) &&
                 !(level == 11 && levelSixTroll && flags is 0x87 or 0x187 or 0x010f) &&
                 !(freshSixOpponent && flags is 0x010f or 0x050f) &&
-                !(level == 6 && data[0x4fce] == 0 && actor[1] == 31 && flags is 0x010e or 0x0187) &&
+                !(level == 6 && data[0x4fce] == 0 && actor[1] is 1 or 31 && flags is 0x010e or 0x0187) &&
                 !(level is 6 or 8 && data[0x4fce] == 0 && actor[1] == 96 && (flags is 0x010e or 0x0187 || level == 8 && flags == 0x010f)) &&
                 !(level == 6 && (levelThreeWildDog || levelThreeTrapdoorSpider) && flags == 0x010f) &&
                 !(level == 6 && data[0x4fce] == 0 && levelThreeTrapdoorSpider && flags == 0x0187) &&
