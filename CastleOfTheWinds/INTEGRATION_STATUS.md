@@ -19,7 +19,12 @@ It kills the Goblin for 1 XP and attacks the Large Snake twice. At tick
 movement dispatcher executes with the saved C2O1 creature order and C2R1
 random state restored. The original loader alone rebuilds the roster in
 map order, which changes the snake's hit rolls. The test also checks the
-combat messages and reopens the final download in a new process.
+combat messages and reopens the tick 4226 download in a new process.
+The player escapes northeast, picks up a wand and triggers a teleport
+trap. At tick 4551 species 73 has cleared its remembered target row but
+retained column 31. CASTLE2 moves it north to (32,14), due at 4630. The
+test verifies this actor and RNG 0x404d7330 at tick 4576, with the player
+at (44,39) and 4/11 HP.
 
 ## Episode II Level 4 Giant Bat timing
 

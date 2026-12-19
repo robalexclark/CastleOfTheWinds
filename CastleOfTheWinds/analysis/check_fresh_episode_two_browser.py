@@ -1012,7 +1012,23 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     return
                 if isinstance(expected, tuple) and expected[0] == 'goblin5-restart':
                     assert visible_state(browser) == expected[1]
-                    print('PASS Firefox Level 5 Goblin and Large Snake melee, save and restart')
+                    for action in '222355g11111111':
+                        selector = '#get-items' if action == 'g' else f'[data-action="{action}"]'
+                        browser.click('css selector', selector)
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), selector)
+                    state = visible_state(browser)
+                    assert (state['clock'], state['position'], state['health']) == (
+                        'Clock 4576', 'Column 44, row 39', 'Health 4/11'), (
+                        browser.script("return document.querySelector('#message').textContent"), state)
+                    assert 'Wand' in state['bag']
+                    browser.click('css selector', '#save-character')
+                    saved = browser.download(set())
+                    raw = saved.read_bytes()
+                    offset = int.from_bytes(raw[12:14], 'little')
+                    assert raw[offset+60:offset+64].hex() == '30734d40'
+                    from check_shade_landing import check_saved_actors
+                    check_saved_actors(raw, {'actors': [(73, 32, 14, 15, 4630)]})
+                    print('PASS Firefox Level 5 Goblin, Large Snake, restart and teleport escape')
                     return
                 if expected == 'goblin5':
                     for selector in ('[data-action="3"]', '#get-items'):
