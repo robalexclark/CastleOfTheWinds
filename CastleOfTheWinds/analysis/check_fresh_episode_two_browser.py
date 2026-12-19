@@ -1090,19 +1090,39 @@ def run(package, folder, saved=None, *, returned_keep=False):
                         wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Descend to Level 7')
                     state = visible_state(browser)
                     assert (state['level'], state['health'], state['clock']) == ('Level 7', 'Health 7/11', 'Clock 6301'), state
-                    assert 'recovery' not in browser.script("return document.querySelector('#message').textContent")
+                    message = browser.script("return document.querySelector('#message').textContent")
                     browser.click('css selector', '#save-character')
-                    return browser.download(set()), ('book7-restart', state)
+                    saved = browser.download(set())
+                    assert 'recovery' not in message, (state, message, saved)
+                    return saved, ('book7-restart', state)
                 if isinstance(expected, tuple) and expected[0] == 'book7-restart':
                     assert visible_state(browser) == expected[1]
                     print('PASS Firefox Phase Door, Wraith escape, Level 7 descent and restart')
                     return
-                if expected == 'rat7':
-                    for tick in (11001, 11051, 11101, 11151):
+                if expected == 'rat-escape':
+                    for selector in ('[aria-label="Cast Phase Door"]', '[data-action="8"]', '[data-action="1"]', '[data-action="10"]'):
+                        browser.click('css selector', selector)
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), selector)
+                    state = visible_state(browser)
+                    assert (state['level'], state['clock'], state['health']) == ('Level 8', 'Clock 20001', 'Health 11/11'), state
+                    message = browser.script("return document.querySelector('#message').textContent")
+                    browser.click('css selector', '#save-character')
+                    saved = browser.download(set())
+                    assert 'recovery' not in message, (state, message, saved)
+                    return saved, ('rat8-restart', state)
+                if isinstance(expected, tuple) and expected[0] == 'rat8-restart':
+                    assert visible_state(browser) == expected[1]
+                    print('PASS Firefox Rat-Man escape, Level 8 descent and restart')
+                    return
+                if expected in ('rat7', 'rat7-south'):
+                    ticks = (11001, 11051, 11101, 11151) if expected == 'rat7' else (19926, 19976, 20026)
+                    for tick in ticks:
                         browser.click('css selector', '[data-action="5"]')
                         wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}', 'Fight Rat-Man')
-                        lines = ['You hit the Rat-Man!', 'The Rat-Man missed you!' if tick == 11051 else 'The Rat-Man hits you!']
-                        if tick == 11151:
+                        attack = {19926: 'You slash at air as the Rat-Man dances back.',
+                                  20026: 'The Rat-Man dodges your swing!'}.get(tick, 'You hit the Rat-Man!')
+                        lines = [attack, 'The Rat-Man missed you!' if tick == ticks[1] else 'The Rat-Man hits you!']
+                        if tick == ticks[-1]:
                             lines.append('Killed by a Rat-Man')
                         message = browser.script("return document.querySelector('#message').textContent")
                         assert message.splitlines() == lines, message
@@ -2134,6 +2154,11 @@ if __name__ == '__main__':
             rat = output / 'rat.sav'
             rat.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-rat7.sav.gz').read_bytes()))
             run(package, output / 'rat', (rat, 'rat7'))
+            south = output / 'south.sav'
+            south.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-rat7-south.sav.gz').read_bytes()))
+            run(package, output / 'south', (south, 'rat7-south'))
+            eighth = run(package, output / 'stairs8', (south, 'rat-escape'))
+            run(package, output / 'eighth', eighth)
         if case == 'goblin5':
             for case in ('glyph5', 'ogre5'):
                 run(package, output / case, (saved[0], case))

@@ -1431,7 +1431,7 @@ def check_detection_wand(base, saved, tick, rng, digest, messages):
 def check_book_six():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-book6.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == '42a1e6600e90ccefab0b08b07ff8b804cfc084e112df917890db0d678c77231e'
-    process, base = start_server()
+    process, base = start_server("2026-12-19T12:27:39Z")
     try:
         game, _ = load_floor(base, saved)
         for action in (2, 2, 7, 7):
@@ -1466,6 +1466,13 @@ def check_book_six():
         saved = request(base, escape + '/save', binary_response=True)
         offset = int.from_bytes(saved[12:14], 'little')
         assert saved[offset+60:offset+64].hex() == 'a6cacfae'
+        for action in (1, 1, 10):
+            request(base, escape + '/scene')
+            state = request(base, escape + '/move', {'action': action})['state']
+        assert (state['level'], state['x'], state['y']) == (7, 12, 6)
+        assert base64.b64decode(state['map'])[3 * (5 * 64 + 12)] == 32
+        check_native_frame(request(base, escape + '/scene')['operations'], 78,
+                           '3286be2071f62bf82aa17b5be1a93da8a77654ea3cbfd1112430766cfa0edfd6')
         terrain = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-terrain61-7.sav.gz").read_bytes())
         assert hashlib.sha256(terrain).hexdigest() == "bd64d295a985e832864f9586a6e667c3d0d4c06a0c031ed6aa785874503e59e6"
         landing, state = load_floor(base, terrain)
@@ -3035,6 +3042,21 @@ def check_bandit():
 
 
 def check_seven():
+    south = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-rat7-south.sav.gz').read_bytes())
+    assert hashlib.sha256(south).hexdigest() == '7b401162d8eea265988a4e46d651a34890bbbea32aceb04f9fb1ed08f479065c'
+    replay_turns(south, [dict(spell=4, x=17, y=49, health=11, mana=0, clock=19926, messages=[], rng='2a1e0d48',
+                              map='aabc05f01089de65be2f549419dedc2ea0f98f499bf65cf67a3f2393c6888fca')])
+    replay_turns(south, [
+        dict(action=5, x=16, y=42, clock=19926, health=6, rng='d432a287',
+             map='651acce857a32db04cc07ffa4d9355539c83075bf2a59a224c7553658b72698d',
+             messages=['You slash at air as the Rat-Man dances back.', 'The Rat-Man hits you!']),
+        dict(action=5, x=16, y=42, clock=19976, health=6, rng='c6f60ce3',
+             map='400695d23cba9441d0f5019929f7b3efcbe73f2c3899a638f83480ed9d17c14c',
+             messages=['You hit the Rat-Man!', 'The Rat-Man missed you!']),
+        dict(action=5, x=16, y=42, clock=20026, health=0, deathReason='Killed by a Rat-Man',
+             map='23581b6c7fe9a797948ff1237ca5a897df569285d6cec3e31bb32ec23fb86192',
+             messages=['The Rat-Man dodges your swing!', 'The Rat-Man hits you!']),
+    ], check_death_frame=True)
     rat = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-rat7.sav.gz').read_bytes())
     assert hashlib.sha256(rat).hexdigest() == '6c2e612c3aa2ee6123da792b19fce6e140c78b401e384cc554e3258e42efcaf4'
     turns = []

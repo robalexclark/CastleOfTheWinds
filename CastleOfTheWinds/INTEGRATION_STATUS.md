@@ -11,8 +11,11 @@ CASTLE2 5:0000 resolves four attacks with player HP 9, 9, 6 and -3.
 `check_seven` compares the messages, map and surviving random states,
 then checks the alternative Phase Door cast to (21,36) at tick 11001.
 The `--book6` Firefox run loads the corridor save and checks all four
-turns and the death screen. This covers flags 0x010f and 0x0187. A
-different approach at (16,42) still refuses flags 0x010e.
+turns and the death screen. At (16,42) the Rat-Man starts with flags
+0x010e. CASTLE2 resolves three attacks with player HP 6, 6 and 0. The
+alternative Phase Door cast reaches (17,49) with 11 HP and zero mana.
+The browser check takes the northwest and north steps, descends at
+tick 20001 and reloads the resulting Level 8 download in a new process.
 
 ## Episode II Level 6 Phase Door book
 
@@ -36,6 +39,15 @@ The recorded landing at (17,5) has terrain 61 at (17,4) and (19,5).
 CASTLE2 1088:03e0 paints both with brush 0x9201. After folding the two
 mirrored icon copies into mirrored draws, all 113 operations match the
 managed scene. The fixture checks that frame before and after resaving.
+
+At 2026-12-19T12:27:39Z the same descent generates a landing at (12,6).
+Terrain 32 at (12,5) uses brush 0x9200 and icon 10. The fixed-clock
+`check_book_six` replay compares all 78 draws with CASTLE2 1088:03e0.
+
+A local diagnostic replayed the corridor escape and descent for each
+second of 2026-12-19 12:27 UTC. Of 60 cases, 58 rendered. Second 05
+reaches (15,4) but refuses terrain 31. Second 24 refuses a species 0
+turn at (23,8) with flags 0x000e before completing the descent.
 
 ## Episode II Level 6 western landing
 
