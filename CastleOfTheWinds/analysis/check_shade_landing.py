@@ -626,6 +626,10 @@ def check_rank_four_dragon():
     assert [t["clock"] for t in giant if "The Fire Giant throws a boulder at you and hits!" in t["messages"]] == [100158, 100458]
     assert tuple(giant[-1][k] for k in ("clock", "health", "mana")) == (100558, 15, 1)
     replay_turns(corridor, giant)
+    glyph = check_native_floor(corridor, "--check-shade-glyph367")["turns"]
+    assert [(t["health"], t["messages"]) for t in glyph if (t["x"], t["y"]) == (53, 58)] == [
+        (29, ["You trigger a hidden glyph!"]), (29, [])]
+    replay_turns(corridor, glyph)
 
 
 def check_statue_seven():
