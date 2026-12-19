@@ -1047,7 +1047,14 @@ def run(package, folder, saved=None, *, returned_keep=False):
                         assert not message.strip(), message
                         assert visible_state(browser)['clock'] == f'Clock {tick}'
                     assert visible_state(browser)['position'] == 'Column 44, row 50'
-                    print('PASS Firefox Level 5 Goblin, Large Snake, teleport escape, rest, restart and south passage')
+                    for action in (6, 6, 5, 5, 42):
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Search')
+                    message = browser.script("return document.querySelector('#message').textContent")
+                    assert message.splitlines() == ['The Giant Bat bites you!', 'You are interrupted!'], message
+                    state = visible_state(browser)
+                    assert (state['clock'], state['health']) == ('Clock 5651', 'Health 5/11'), state
+                    print('PASS Firefox Level 5 Goblin, Large Snake, teleport escape, rest, restart and interrupted search')
                     return
                 if expected == 'goblin5':
                     for selector in ('[data-action="3"]', '#get-items'):

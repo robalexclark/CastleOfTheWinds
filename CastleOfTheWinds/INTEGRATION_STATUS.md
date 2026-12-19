@@ -44,6 +44,12 @@ to 0x26 at tick 5401 and leaves RNG 0xde27738f unchanged. The HTTP
 replay compares the full map and saved RNG after eleven south steps
 from the rested save. Firefox follows those steps across the threshold.
 
+At (42,54), search runs CASTLE2 segment 4 offset 0x04a4 with action 42.
+The Large Snake clears its target row and retains column 44. The Giant
+Bat interrupts the search at tick 5651, leaving 5/11 HP. The replay
+checks both messages, RNG 0x93964ade and the snake at (44,44) due at
+tick 5671. Firefox repeats the search through the published controls.
+
 ## Episode II Level 4 Giant Bat timing
 
 Run `analysis/venv/bin/python analysis/check_fresh_episode_two_browser.py PACKAGE NEW_DIRECTORY --bat4`.

@@ -7319,7 +7319,7 @@ public sealed class EpisodeTwoStartSession
               allowCapturedSpecies79MixedSentinel && Word(data, 0x0096) == 20 && actor[1] == 79 ||
               levelFiveGiantScorpionMixedSentinel ||
               Word(data, 0x96) == 4 && data[0x4fce] == 0 && actor[1] is 29 or 30 && actor[24] == 0xff && actor[25] < 64 ||
-              Word(data, 0x96) == 5 && data[0x4fce] == 0 && actor[1] == 2 && actor[24] == 0xff && actor[25] < 64 ||
+              Word(data, 0x96) == 5 && data[0x4fce] == 0 && actor[1] is 2 or 29 && actor[24] == 0xff && actor[25] < 64 ||
               // Reaching a remembered target clears only its row. The old column remains valid.
               data[0x4fce] == 1 && (Word(data, 0x96), actor[1]) is (13, 25 or 83) or (14, 127) or (17, 118) or (22, 4 or 45 or 48 or 112 or 120) or (23, 57 or 120) or (27, 22) && actor[24] == 0xff && actor[25] < 64 ||
               data[0x4fce] == 1 && (Word(data, 0x96) == 7 || Word(data, 0x96) is 8 or 9 && actor[1] == 83 || Word(data, 0x96) == 10 && actor[1] is 96 or 100) && actor[24] == 0xff && actor[25] < Word(data, 0x0388) ||
