@@ -16,6 +16,37 @@ This diagnostic does not establish a campaign win.
 
 ## Level 20 recovery experiments
 
+### Shield timing and the southern rest
+
+Release 74624a73 replayed the recorded prefix through POST 233 at the
+fixed clock. Resting at (45,31) restored 36 HP and 21 mana. Three probes
+matched clock 8388426 and RNG bytes `88d97477` at POST 234. The Shield
+animation then consumed different numbers of frames. At clock 8388476
+the RNG bytes already differed, before walking west or casting Phase Door.
+
+| Diagnostic suffix | Shield frames | RNG bytes after Shield | Landing after two westward steps |
+| --- | ---: | --- | --- |
+| stage-paced-shield | 1 | c48216af | (40,39), 15 HP after boulder and statue |
+| stage-west-volley | 375 | c5d1cef8 | (36,39), adjacent bat |
+| stage-west | 455 | 42c7ec1d | (33,39), after two additional blocked moves |
+
+Use the controller's 1.02 second first-frame wait when comparing routes.
+The two fast-polling probes cannot establish a repeatable firing position.
+The paced two-step volley ended at −6 HP with Hrungnir at 78 HP. One
+westward step instead landed at (45,21), behind a wall.
+
+In `south-bat`, killing the Giant Bat after the Wolf-Man allowed another
+rest, but mana only reached 8 before a Manticore interrupted. Hrungnir
+had regenerated to 90 HP. In `south-shift`, walking southwest six times
+before resting left Hrungnir adjacent at (49,49), again with 8 mana.
+The east corridor trials also failed to restore enough mana.
+
+Evidence is in `~/.local/state/cotw/diagnostics/area20-<suffix>-74624a73/`.
+All eleven completed probes used separate copies matching the earned
+a5c2dfc7 SHA-256 below. The first `stage-paced` script failed to parse
+before loading. These were managed diagnostics only. No CASTLE1 comparison,
+controller change, new character or acceptance run was made.
+
 ### Resource limit at the second firing position
 
 The gated 57619e7d Release server replayed the recorded commands from
