@@ -137,13 +137,18 @@ BLUE_TWENTY_SEVEN = {
     "--check-shade-blue27-expiry": (7, 4),
 }
 RANK_FOUR_DOOR = (1, 1) + (3,) * 8 + (4, 42, 3, 3, 2, 2, 1, 1)
-MAIL_602 = {
+PIT_602 = {
+    "--check-shade-green602": (27, 41, 3, 39, 110383, 13),
     "--check-shade-south602": (27, 41, 3, 39, 110383, 13),
     "--check-shade-mail602": (27, 53, 6, 35, 110708, 13),
     "--check-shade-worn602": (27, 53, 6, 35, 110808, 13),
 }
 RANK_FOUR_ROUTES = {
-    **dict.fromkeys(MAIL_602, ()),
+    **dict.fromkeys(PIT_602, ()),
+    "--check-shade-green602": (21,) * 11 + (1,) * 18 + (4,) +
+        (7, (13, 11), 7, (12, 12), 7, (11, 13), 7, (10, 13), 6, 6, 7) +
+        (7, (8, 14), 7, (7, 15), 7, (6, 15), 2, 2, 3, 3, 3, 3) +
+        (7, (8, 13), 7, (9, 13), 7, (10, 13)),
     "--check-shade-south602": (5, 5, 5, 4, 4, 4, 5, 3, 4, 6, 5, 6, 5),
     "--check-shade-glyph367": (5,) * 5 + (1, 5),
     "--check-shade-walk542": (7, 7, 7, 5),
@@ -2223,7 +2228,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     "--check-shade-stairs-rank4-21": (21, 23, 12, 34, 83051, 25),
                     "--check-shade-rank4-escape21": (21, 23, 12, 34, 83051, 25),
                     "--check-shade-search542": (27, 22, 32, 28, 106858, 13),
-                    **MAIL_602,
+                    **PIT_602,
                     "--check-shade-walk542": (27, 33, 15, 39, 108583, 14),
                     "--check-shade-book542": (27, 34, 12, 38, 108683, 14),
                     "--check-shade-firebook542": (27, 34, 12, 38, 108783, 14),
@@ -2333,7 +2338,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     if FRESH_CASE in ("--check-shade-four", "--check-shade-fall4", "--check-shade-afterfall6", "--check-shade-bear7", "--check-shade-slow7", "--check-shade-bat8", "--check-shade-ice8", "--check-shade-day6", "--check-shade-five", "--check-shade-wield5", "--check-shade-dog5", "--check-shade-lizard5", "--check-shade-door4", "--check-shade-goblin4", "--check-shade-return5", *RANK_THREE_ROUTES, "--check-shade-render5", *SHADE_SIX, *SHADE_POTIONS, *SHADE_MELEE):
                         after_wight = FRESH_CASE in (*BLUE_TWENTY_SEVEN, "--check-shade-acid27", "--check-shade-giant27", "--check-shade-stair27", "--check-shade-escape27", "--check-shade-water27-heal", "--check-shade-water27", "--check-shade-passage26", "--check-shade-corridor25", "--check-shade-approach23", "--check-shade-interrupt24", "--check-shade-dragon24", "--check-shade-passage24", "--check-shade-red24", "--check-shade-passage23", "--check-shade-bear23", "--check-shade-vampire23", "--check-shade-gas21", "--check-shade-passage22", "--check-shade-passage21", "--check-shade-exit21", "--check-shade-idle21")
                         current = [55, 46, 60, 50] if FRESH_CASE in (*BLUE_TWENTY_SEVEN, "--check-shade-passage26", "--check-shade-acid27", "--check-shade-giant27", "--check-shade-stair27", "--check-shade-escape27", "--check-shade-water27-heal", "--check-shade-water27") else [55, 60, 60, 50] if after_wight else [60, 60, 60, 50]
-                        if FRESH_CASE in RANK_FOUR_ROUTES and FRESH_CASE not in (*MAIL_602, "--check-shade-firebook542", "--check-shade-walk542", "--check-shade-read542", "--check-shade-book542", "--check-shade-withdraw542", "--check-shade-white542"):
+                        if FRESH_CASE in RANK_FOUR_ROUTES and FRESH_CASE not in (*PIT_602, "--check-shade-firebook542", "--check-shade-walk542", "--check-shade-read542", "--check-shade-book542", "--check-shade-withdraw542", "--check-shade-white542"):
                             current = [58, 60, 60, 47] if level >= 16 else [53, 60, 60, 42]
                         assert cold_data[0x4dee:0x4df6] == bytes([60, 60, 60, 50] + current)
                         stats = (11, (7 if level == 15 else 9) if FRESH_CASE in SAVED_RESISTANCE else 5, 5)
@@ -2360,7 +2365,7 @@ run_code = '''        if C2_WRITER_PROBE:
                                           "--check-shade-devil17", "--check-shade-idle17", "--check-shade-exit17", "--check-shade-passage18", "--check-shade-giant18"):
                             stats = (25, 3, 12)
                             assert struct.unpack_from("<HI", cold_data, 0x4e0a) == (3, 89)
-                        elif FRESH_CASE in MAIL_602:
+                        elif FRESH_CASE in PIT_602:
                             stats = (39, 5, 18)
                             assert struct.unpack_from("<HI", cold_data, 0x4e0a) == (5, 602)
                         elif FRESH_CASE in ("--check-shade-firebook542", "--check-shade-walk542", "--check-shade-read542", "--check-shade-book542"):
@@ -2686,6 +2691,8 @@ run_code = '''        if C2_WRITER_PROBE:
                                 casting = action == 0
                             elif FRESH_CASE == "--check-shade-acid442":
                                 casting = action == 21
+                            elif FRESH_CASE == "--check-shade-green602":
+                                casting = action == 21 or len(turns) == 29 or action == 7 and isinstance(actions[len(turns)+1], tuple)
                             elif FRESH_CASE in ("--check-shade-south602", "--check-shade-walk542", "--check-shade-firebook542"):
                                 casting = action in (0, 18, 21) or action == 7 and isinstance(actions[len(turns)+1], tuple)
                             elif FRESH_CASE == "--check-shade-withdraw542":
@@ -2752,6 +2759,9 @@ run_code = '''        if C2_WRITER_PROBE:
                             if FRESH_CASE == "--check-shade-red267":
                                 learning = len(turns) == len(actions) - 1
                                 choice_index = 4
+                            if FRESH_CASE == "--check-shade-green602":
+                                learning = len(turns) == len(actions) - 1
+                                choice_index = 3
                             if learning:
                                 # Stop at the spell dialog, run the original learn routine and resume the kill.
                                 dialog = segments[8]["address"] + 0x14aa
@@ -3794,7 +3804,7 @@ exec(compile(source, str(source_path), "exec"), {
     "RESISTANCE_FIFTEEN": RESISTANCE_FIFTEEN,
     "SAVED_RESISTANCE": SAVED_RESISTANCE,
     "WIGHT_TWENTY": WIGHT_TWENTY, "CREEPER_NINETEEN": CREEPER_NINETEEN,
-    "GIANT_TWELVE": GIANT_TWELVE, "WOLF_NINE": WOLF_NINE, "BOLT_NINE": BOLT_NINE, "RANK_THREE_ROUTES": RANK_THREE_ROUTES, "MAIL_602": MAIL_602, "RANK_FOUR_ROUTES": RANK_FOUR_ROUTES,
+    "GIANT_TWELVE": GIANT_TWELVE, "WOLF_NINE": WOLF_NINE, "BOLT_NINE": BOLT_NINE, "RANK_THREE_ROUTES": RANK_THREE_ROUTES, "PIT_602": PIT_602, "RANK_FOUR_ROUTES": RANK_FOUR_ROUTES,
     "STATUE_SEVEN": STATUE_SEVEN, "SHADE_TURNS": SHADE_TURNS, "LEVEL_UP_SPELL": LEVEL_UP_SPELL,
     "HEALED25": HEALED25,
     "TRAINED26": TRAINED26,

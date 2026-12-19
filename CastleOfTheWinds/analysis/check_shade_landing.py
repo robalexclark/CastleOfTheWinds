@@ -734,6 +734,20 @@ def check_fire_book(refuge):
     recovered = replay_turns(saved, cast)
     assert recovered == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-pit602.sav.gz").read_bytes())
     check_chain_mail(recovered)
+    check_green_dragon(recovered)
+
+
+def check_green_dragon(saved):
+    turns = check_native_floor(saved, "--check-shade-green602")["turns"]
+    hits = [t for t in turns if "target" in t]
+    assert len(hits) == 10
+    assert all(t["messages"][0] == "The Cold Bolt hit the Very Old Green Dragon!" for t in hits)
+    assert "The Very Old Green Dragon breathes Poison Gas!" in hits[6]["messages"]
+    assert hits[-1]["messages"][1:] == [
+        "Welcome to Level 6", "You learn the spell of Magic Arrow", "The Very Old Green Dragon is dead!"]
+    assert tuple(hits[-1][k] for k in ("clock", "health", "mana", "experience")) == (112158, 20, 22, 692)
+    trained = replay_turns(saved, turns)
+    assert trained == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-green692.sav.gz").read_bytes())
 
 
 def check_chain_mail(saved):
@@ -2320,9 +2334,9 @@ def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, check_death
                 result = request(base, game + '/move', {'action': turn['action']})
             state = result['state']
             if state['levelUpChoices']:
-                if (turn.get("learn"), state["characterLevel"]) in ((5, 3), (7, 4), (4, 5)):
+                if (turn.get("learn"), state["characterLevel"]) in ((5, 3), (7, 4), (4, 5), (3, 6)):
                     assert state['levelUpChoices'][0] == {'index': 1, 'name': 'Detect Objects'}
-                    assert {"index": turn["learn"], "name": {4: "Phase Door", 5: "Shield", 7: "Cold Bolt"}[turn["learn"]]} in state["levelUpChoices"]
+                    assert {"index": turn["learn"], "name": {3: "Magic Arrow", 4: "Phase Door", 5: "Shield", 7: "Cold Bolt"}[turn["learn"]]} in state["levelUpChoices"]
                 else:
                     assert state['levelUpChoices'][0] == {'index': 0, 'name': 'Heal Minor Wounds'}
                 learned = request(base, game + '/spells/learn', {'index': turn.get('learn', 0)})
@@ -2342,7 +2356,7 @@ def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, check_death
                 assert base64.b64decode(state["attributes"]).hex() == turn["attributes"]
                 assert state["maximumHealth"] == turn["maximumHealth"]
             assert (result['message'] or '').splitlines() == turn['messages']
-            assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == turn['map']
+            assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == turn["map"], turn
             if state['targeting']:
                 assert turn.get('spell') == 7 and state['targeting'] == 'cold-bolt'
                 continue
