@@ -38,6 +38,12 @@ and flips it onto the map. Representing each flip as a mirrored snake
 produces 1232 and 1229 operations respectively. The first frame is pinned
 in `check_decorated_five`. Firefox checks both steps for rendering errors.
 
+Continuing south from (44,49), CASTLE2 segment 5 offset 0 enters the
+empty terrain 18 threshold at (44,50). The reveal changes flags 0x2e
+to 0x26 at tick 5401 and leaves RNG 0xde27738f unchanged. The HTTP
+replay compares the full map and saved RNG after eleven south steps
+from the rested save. Firefox follows those steps across the threshold.
+
 ## Episode II Level 4 Giant Bat timing
 
 Run `analysis/venv/bin/python analysis/check_fresh_episode_two_browser.py PACKAGE NEW_DIRECTORY --bat4`.

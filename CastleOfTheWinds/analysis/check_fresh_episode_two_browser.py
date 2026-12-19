@@ -1040,12 +1040,13 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     return browser.download(set()), ('road5-restart', state)
                 if isinstance(expected, tuple) and expected[0] == 'road5-restart':
                     assert visible_state(browser) == expected[1]
-                    for tick in (5151, 5176):
+                    for tick in range(5151, 5402, 25):
                         browser.click('css selector', '[data-action="5"]')
                         wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'South')
                         message = browser.script("return document.querySelector('#message').textContent")
                         assert not message.strip(), message
                         assert visible_state(browser)['clock'] == f'Clock {tick}'
+                    assert visible_state(browser)['position'] == 'Column 44, row 50'
                     print('PASS Firefox Level 5 Goblin, Large Snake, teleport escape, rest, restart and south passage')
                     return
                 if expected == 'goblin5':

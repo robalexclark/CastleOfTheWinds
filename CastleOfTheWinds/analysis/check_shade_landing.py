@@ -2717,6 +2717,18 @@ def check_decorated_five():
             loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
             frame = request(base, '/api/2/games/' + loaded['id'] + '/scene')['operations']
             check_native_frame(frame, count, frame_hash)
+        road = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-road5.sav.gz').read_bytes())
+        game, _ = load_floor(base, road)
+        for row in range(40, 51):
+            state = request(base, game + '/move', {'action': 5})['state']
+            assert (state['x'], state['y']) == (44, row)
+            request(base, game + '/scene')
+        assert state['clock'] == 5401
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == (
+            '8c6b5177b69b4a34876b0220454916ba7476ce1e92cacea87516d172ff0867f8')
+        saved = request(base, game + '/save', binary_response=True)
+        offset = int.from_bytes(saved[12:14], 'little')
+        assert saved[offset+60:offset+64].hex() == '8f7327de'
     finally:
         stop_server(process)
 
