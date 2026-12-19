@@ -6251,7 +6251,7 @@ public sealed class EpisodeTwoStartSession
         bool allowCapturedLevelNineteenDownStairRoute = false)
     {
         // Both demons heal before the wake check, including turns spent out of sight.
-        if (actor[1] is 121 or 131 && Word(data, 0x96) == 27 && Word(actor, 2) < Word(actor, 4))
+        if ((Word(data, 0x96), actor[1]) is (26 or 27, 121) or (27, 131) && Word(actor, 2) < Word(actor, 4))
             RegenerateDemon(actor);
         if ((!UsesRecoveredGeneratedActorHandler(actor) && !IsImportedFrostGiant(data, actor) && actor[1] != 21 &&
              !(Word(data, 0x96) == 20 && data[0x4fce] == 1 && actor[1] == 133 && actor.Length == 42 && ItemStore.Read32(actor, 14) < now) &&
@@ -7544,6 +7544,8 @@ public sealed class EpisodeTwoStartSession
                 if (Next(100) < (spikedDevil ? 30 : 70))
                 {
                     SummonDevil(data, stagedWorld, items, actor, handlerOrigin, now, messages);
+                    // The roster rescan after registration runs the Fiend's healing check again.
+                    if (!spikedDevil) RegenerateDemon(actor);
                     ItemStore.Put32(actor, 14, now);
                 }
                 else Delay();
