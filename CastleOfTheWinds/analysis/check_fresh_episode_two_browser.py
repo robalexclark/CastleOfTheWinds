@@ -25,6 +25,8 @@ RANK_THREE_DESCENTS = {
     'rank4-dart16': ([*'15666776766777777777555557888888888888887777776', 42, *'777775',
                       *[42] * 4, *'5' * 9, 10], 17, 76651, 34, 14, 170),
     'rank4-escape21': ([*'AAS3346555555555P5554444556765', *'3' * 16, *'444444PPP', 10], 22, 84626, 34, 7, 170),
+    'rank5-northwest27': ('PP' + '7' * 18 + '1' * 7 + '778' + '1' * 6, 27, 103308, 37, 17, 442),
+    'rank5-trap27': ('PP' + '7' * 20 + '1' * 5, 27, 103083, 35, 17, 442),
     'rank5-acid27': (list('777888777' + 'A' * 8 + '7' * 10 + '8' + '7' * 6), 27, 102358, 28, 19, 442),
     'rank5-gate27': (list('777888777' + 'A' * 22 + '3334') + ['nnnn'] * 5, 27, 102958, -9, 37, 442),
     'rank5-fire27': (list('44444444AAAAAAAA77777777711') + ['k' * 12] * 9, 27, 101283, 37, 3, 442),
@@ -1081,6 +1083,10 @@ def run(package, folder, saved=None, *, returned_keep=False):
                         *landing, f'Character level {rank} · {xp} XP'), state
                     if expected == 'rank5-glyph27':
                         assert state['position'] == 'Column 53, row 58', state
+                    if expected == 'rank5-northwest27':
+                        assert state['position'] == 'Column 5, row 41', state
+                    if expected == 'rank5-trap27':
+                        assert state['position'] == 'Column 35, row 54', state
                     if expected == 'rank5-acid27':
                         assert state['position'] == 'Column 26, row 55', state
                     if expected == 'rank5-fire27':
@@ -1736,7 +1742,7 @@ if __name__ == '__main__':
         sys.exit(0)
     if len(sys.argv) > 3 and sys.argv[3] in {f'--prepared-{key}' for key in (*RANK_THREE_DESCENTS, 'bolt9', 'thief9', 'far9')}:
         route = sys.argv[3].removeprefix('--prepared-')
-        fixture = {'rank5-acid27': 'fire442', 'rank5-gate27': 'fire442', 'rank5-fire27': 'escape367', 'rank5-glyph27': 'escape367', 'rank5-giant27': 'escape367', 'rank5-escape27': 'phase367', 'rank5-phase27': 'trained367', 'rank5-red27': 'south267', 'rank4-south27': 'return267', 'rank4-return27': 'trained267', 'rank4-wizard27': 'trained222', 'rank4-fire27': 'trained222', 'rank4-dart16': 'rank4-16', 'west10-rank4': 'rank4-10', 'east10-rank4': 'rank4-10', 'bolt9': 'ghost9', 'thief9': 'ghost9', 'far9': 'ghost9', 'recover27': 'blue27', 'acid27': 'giant27', 'passage9': 'wolf9', 'wolf9-win': 'wolf9', 'escape27': 'water27', 'stair27': 'water27', 'northeast27': 'blue27'}.get(route, route)
+        fixture = {'rank5-northwest27': 'acid442', 'rank5-trap27': 'acid442', 'rank5-acid27': 'fire442', 'rank5-gate27': 'fire442', 'rank5-fire27': 'escape367', 'rank5-glyph27': 'escape367', 'rank5-giant27': 'escape367', 'rank5-escape27': 'phase367', 'rank5-phase27': 'trained367', 'rank5-red27': 'south267', 'rank4-south27': 'return267', 'rank4-return27': 'trained267', 'rank4-wizard27': 'trained222', 'rank4-fire27': 'trained222', 'rank4-dart16': 'rank4-16', 'west10-rank4': 'rank4-10', 'east10-rank4': 'rank4-10', 'bolt9': 'ghost9', 'thief9': 'ghost9', 'far9': 'ghost9', 'recover27': 'blue27', 'acid27': 'giant27', 'passage9': 'wolf9', 'wolf9-win': 'wolf9', 'escape27': 'water27', 'stair27': 'water27', 'northeast27': 'blue27'}.get(route, route)
         landing = output / f'{fixture}.sav'
         landing.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{fixture}.sav.gz').read_bytes()))
         saved = run(package, output / route, (landing, route))

@@ -644,6 +644,15 @@ def check_rank_four_dragon():
     assert tuple(acid[-1][k] for k in ("x", "y", "clock", "health", "mana")) == (26, 55, 102358, 28, 19)
     west = replay_turns(saved, acid)
     assert west == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-acid442.sav.gz").read_bytes())
+    trap = check_native_floor(west, "--check-shade-trap442")["turns"]
+    assert trap[-3]["messages"] == ["You are hit by a dart!"]
+    assert trap[-1]["messages"] == ["You trigger a teleport trap!"]
+    assert tuple(trap[-1][k] for k in ("x", "y", "clock", "health", "mana")) == (35, 54, 103083, 35, 17)
+    replay_turns(west, trap)
+    detour = check_native_floor(west, "--check-shade-northwest442")["turns"]
+    assert tuple(detour[-1][k] for k in ("x", "y", "clock", "health", "mana")) == (5, 41, 103308, 37, 17)
+    northwest = replay_turns(west, detour)
+    assert northwest == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-northwest442.sav.gz").read_bytes())
 
 
 def check_statue_seven():
