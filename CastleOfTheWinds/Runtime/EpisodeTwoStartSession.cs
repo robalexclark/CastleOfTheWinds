@@ -8292,23 +8292,24 @@ public sealed class EpisodeTwoStartSession
         item is [2, 1, 0x10, 0x0e, 0, 0, 0, 0, 0x54, 2, 17, 0, 0x68, 16, 0, 0, 18, 0, 0, 0, 0, 0] &&
         Word(world.Player.Data, 0x96) == 27 && world.Player.Data[0x4fce] == 0;
 
-    EpisodeTwoItemUseResult ReadDungeonItem(ushort bag, ushort handle)
+    EpisodeTwoItemUseResult UseDungeonItem(ushort bag, ushort handle)
     {
         var staged = CloneWorld(world);
         var items = new ItemStore(staged, image);
         if (generatedFloorNextHandle is ushort nextHandle) items.RestoreNextHandle(nextHandle);
-        string message;
-        if (CanReadFireBook(items.Record(handle)))
-            message = LearnFromBook(staged.Player.Data, Word(items.Record(handle), 16));
+        List<string> messages = [];
+        if (EpisodeTwoItemUseRules.TryReadAttributeChangePotion(items.Record(handle), out int attribute, out bool increase))
+            messages.AddRange(EpisodeTwoItemUseRules.ApplyAttributeChangePotion(staged.Player.Data, attribute, increase, items));
+        else if (CanReadFireBook(items.Record(handle)))
+            messages.Add(LearnFromBook(staged.Player.Data, Word(items.Record(handle), 16)));
         else
         {
             CreateTraps(staged, items);
-            message = "You feel endangered!!";
+            messages.Add("You feel endangered!!");
         }
         EpisodeTwoItemKnowledgeRules.Apply(2, staged.Player.Data, items.Record(handle));
         items.Remove(bag, handle);
         items.FreeInventory(handle);
-        List<string> messages = [message];
         AdvanceDungeonAction(staged, items, 100, messages);
         world = staged with { Player = staged.Player with { Items = items.Records.ToDictionary() } };
         if (generatedFloorNextHandle is not null) generatedFloorNextHandle = items.NextHandle;
@@ -8452,7 +8453,10 @@ public sealed class EpisodeTwoStartSession
             if (bag == 0 || !source.Contents(bag).Contains(handle))
                 throw new ArgumentException("The requested item is not in the active Episode Two bag.", nameof(handle));
             if (CanUseSummonUndeadStaff(source.Record(handle))) return UseSummonUndeadStaff(handle);
-            if (CanReadCreateTraps(source.Record(handle)) || CanReadFireBook(source.Record(handle))) return ReadDungeonItem(bag, handle);
+            if (CanReadCreateTraps(source.Record(handle)) || CanReadFireBook(source.Record(handle)) ||
+                Word(world.Player.Data, 0x96) is >= 6 and <= 27 && world.Player.Data[0x4fce] == 0 &&
+                EpisodeTwoItemUseRules.TryReadAttributeChangePotion(source.Record(handle), out _, out _))
+                return UseDungeonItem(bag, handle);
             bool detectMonsters = EpisodeTwoItemUseRules.IsDetectMonstersPotion(source.Record(handle));
             bool detectMonstersScroll = EpisodeTwoItemUseRules.IsDetectMonstersScroll(source.Record(handle));
             bool detectObjects = EpisodeTwoItemUseRules.IsDetectObjectsPotion(source.Record(handle));

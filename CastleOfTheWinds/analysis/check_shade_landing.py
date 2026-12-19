@@ -902,6 +902,38 @@ def check_adult_white_dragon(saved):
         assert hashlib.sha256(base64.b64decode(equipped["state"]["map"])).hexdigest() == native["map"]
     finally:
         stop_server(process)
+    check_clumsiness_potion(worn)
+
+
+def check_clumsiness_potion(saved):
+    turns = check_native_floor(saved, "--check-shade-approach822")["turns"]
+    floor = replay_turns(saved, turns)
+    assert floor == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-flask822.sav.gz").read_bytes())
+    pickup = check_native_floor(floor, "--check-shade-flask822")
+    process, base = start_server()
+    try:
+        game, _ = load_floor(base, floor)
+        result = request(base, game + "/items/get", {})
+        assert result["messages"] == pickup["messages"] == ["A Potion"]
+        carried = request(base, game + "/save", binary_response=True)
+        assert bytes.fromhex(pickup["item"]) in carried
+        native = check_native_floor(carried, "--check-shade-drink822")
+        game, before = load_floor(base, carried)
+        potion, = before["bag"]
+        used = request(base, game + "/items/use", {"handle": potion["handle"]})
+        assert used["messages"] == native["messages"] == ["You feel clumsier!"]
+        state = used["state"]
+        assert not state["bag"] and not state["ground"]
+        assert state["clock"] == native["clock"] == before["clock"] + 100
+        assert base64.b64decode(state["attributes"]).hex() == native["attributes"] == "3c3c3c323c3c3c2e"
+        assert hashlib.sha256(base64.b64decode(state["map"])).hexdigest() == native["map"]
+        stream = request(base, game + "/save", binary_response=True)
+        offset = int.from_bytes(stream[12:14], "little") + 60
+        assert stream[offset:offset+4].hex() == native["rng"]
+        _, restored = load_floor(base, stream)
+        assert restored["attributes"] == state["attributes"] and not restored["bag"]
+    finally:
+        stop_server(process)
 
 
 def check_chain_mail(saved):
