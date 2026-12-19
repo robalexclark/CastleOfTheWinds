@@ -1015,6 +1015,12 @@ def check_throne_traps(saved):
     assert (east[-1]["x"], east[-1]["y"], east[-1]["health"]) == (56, 41, 47)
     healed = replay_turns(saved, east)
     assert healed == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-eastgate822.sav.gz").read_bytes())
+    pursuit = check_native_floor(healed, "--check-shade-giant822")["turns"]
+    assert all(turn["messages"][0] == "The Cold Bolt hit the Fire Giant!" for turn in pursuit[1:10:2])
+    assert (pursuit[10]["x"], pursuit[10]["y"], pursuit[10]["health"]) == (47, 40, 23)
+    assert pursuit[13]["health"] == 47 and pursuit[-1]["mana"] == 12
+    recovered = replay_turns(healed, pursuit)
+    assert recovered == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-giant822.sav.gz").read_bytes())
 
 
 def check_chain_mail(saved):
