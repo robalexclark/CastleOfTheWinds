@@ -2652,6 +2652,8 @@ run_code = '''        if C2_WRITER_PROBE:
                                 after = bytes(cpu.mem_read(data_base, 65536))
                                 bag = heap[bag_handle][0]
                                 if FRESH_CASE in ("--check-shade-iron822", "--check-shade-heavy1297"):
+                                    if FRESH_CASE == "--check-shade-heavy1297":
+                                        assert struct.unpack_from("<HH", cold_data, pointer_at(0x4dec)) == (42, 42)
                                     assert struct.unpack_from("<HH", after, bag + 36) == ((6, 6) if FRESH_CASE == "--check-shade-heavy1297" else (0, 0))
                                     assert after[0xcf2:0x3cf2] == cold_data[0xcf2:0x3cf2]
                                     assert struct.unpack_from("<I", after, 0x3d0a)[0] == clock

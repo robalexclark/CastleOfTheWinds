@@ -3,6 +3,7 @@ import base64
 import gzip
 import hashlib
 import json
+import struct
 from pathlib import Path
 
 from check_episode_two_staff_restart import check_native_floor, load_floor
@@ -1163,6 +1164,12 @@ def check_skipped_level_26(saved):
         game, state = load_floor(base, plate)
         assert state["ground"][0]["name"] == "Suit of Meteoric Steel Plate Armor"
         before = request(base, game + "/save", binary_response=True)
+        # CASTLE2 reloads only the live timed effects, discarding spare list capacity.
+        effects = struct.unpack_from("<I", plate, 16)[0] + 12
+        assert struct.unpack_from("<HH", plate, effects) == (42, 46)
+        expected = bytearray(plate)
+        struct.pack_into("<H", expected, effects + 2, 42)
+        assert before == expected
         assert request(base, game + "/items/get", {})["messages"] == refusal["messages"] == ["It's too heavy for your Small Pack"]
         assert request(base, game + "/save", binary_response=True) == before
         removed = request(base, game + "/items/unequip", {"slot": 0})
@@ -1176,6 +1183,13 @@ def check_skipped_level_26(saved):
         armed = request(base, game + "/items/equip", {"slot": 2, "handle": weapon["handle"]})["state"]
         assert armed["clock"] == packed["clock"] + 100
         assert armed["equipment"] == state["equipment"] and armed["bag"] == state["bag"]
+    finally:
+        stop_server(process)
+    process, base = start_server()
+    try:
+        game, restored = load_floor(base, before)
+        assert restored == state
+        assert request(base, game + "/save", binary_response=True) == before
     finally:
         stop_server(process)
 
