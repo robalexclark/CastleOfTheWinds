@@ -54,6 +54,33 @@ includes `probe.py`, `verify.py`, `native.log` and `actions.jsonl.gz`.
 The compressed action log SHA-256 is
 `2aee2179f05811d16f4aee29920b2bd79b96b0cf8c454a63dd358606b9bbfdb6`.
 
+### North passage re-entry and healing between volleys
+
+The `withdraw3heal` diagnostic at `3a441b4f` replayed from the same
+earned checkpoint. Its POST 350 development state matched the complete
+state from `kite-phase`. CASTLE1 matched all 24 subsequent operations
+through POST 449, bringing the comparison from POST 233 to 55 operations.
+
+From (58,30), move northwest twice, west eleven times and southwest
+twice. Cast Phase Door from (43,30). At (39,36) the first boulder
+leaves 28 HP. Three Magic Arrows reduce Hrungnir to 72 HP and leave
+the character at 7 HP and 17 mana. Phase Door lands at (32,29).
+Four Heal Minor Wounds casts restore 36/36 HP with 12/21 mana.
+Hrungnir remains at (41,36) with 72 HP. This leaves exactly enough
+mana for twelve successful six-damage arrows before any further movement
+spells, misses or regeneration.
+
+Two separate managed probes show the tradeoff. In `withdraw3`, resting
+after escape restores both sides to full health. In `return-volley`,
+healing three times then casting Phase Door lands at (36,36). Two
+more hits leave Hrungnir at 60 HP and the character dead at −4 HP.
+
+The diagnostic directory is
+`~/.local/state/cotw/diagnostics/area20-withdraw3heal-3a441b4f/`.
+The SHA-256 of `actions.jsonl.gz` is
+`00a32c419a62a2cb476f24640046cba26e9c17a47d2b8bc56b6cbf6de428bcce`.
+No controller changes or acceptance attempts were made.
+
 ### Shield timing and the southern rest
 
 Release 74624a73 replayed the recorded prefix through POST 233 at the
