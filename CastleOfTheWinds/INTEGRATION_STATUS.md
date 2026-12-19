@@ -13,6 +13,13 @@ reach the book at (44,56). CASTLE2 10:1538 teaches Phase Door at tick
 `--book6` Firefox check picks up and reads the book, downloads the save,
 then casts the learned spell in a fresh process.
 
+Fifteen steps from that cast reach (33,48) at tick 6176. CASTLE2 5:0000
+resolves two west attacks against the Pale Wraith with mana dropping
+from 4 to 3 and current intelligence from 60 to 58. A third attack ends
+in death from the Dust Elemental. Casting Phase Door before combat
+instead reaches (27,49) at tick 6226. The same checks cover both paths
+from the corridor save, with the fatal third attack checked by API.
+
 ## Episode II Level 6 western landing
 
 The western descent landed at (6,28) at tick 5551. Five south actions

@@ -221,6 +221,8 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                         actor[1] == 3 && actor[34..] is [6, 0, 0, 0x61] ||
                         actor[1] == 31 && actor[34..] is [2, 0x2a, 0, 0xa1] ||
                         actor[1] == 106 && actor[34..] is [2, 0x0a, 0, 0x81]) ||
+                       actor.Length == 42 && actor[1] == 80 && actor[18] == 2 &&
+                       actor[34..] is [5, 0x12, 4, 0x11, 3, 0x1c, 2, 0x41] ||
                        actor.Length == 42 && actor[1] == 97 && actor[18] == 2 &&
                        actor[34..] is [2, 0x28, 0, 0x32, 2, 0x2a, 0, 0x81]);
 
@@ -550,7 +552,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(freshDeepTarget && flags is 0x010f or 0x040f or 0x050f or 0x87 or 0x187 or 0x487 or 0x587) &&
                 !(level == 11 && levelSixTroll && flags is 0x87 or 0x187 or 0x010f) &&
                 !(freshSixOpponent && flags is 0x010f or 0x050f) &&
-                !(level == 6 && data[0x4fce] == 0 && actor[1] is 1 or 31 && flags is 0x010e or 0x0187) &&
+                !(level == 6 && data[0x4fce] == 0 && actor[1] is 1 or 31 or 80 && flags is 0x010e or 0x0187) &&
                 !(level is 6 or 8 && data[0x4fce] == 0 && actor[1] == 96 && (flags is 0x010e or 0x0187 || level == 8 && flags == 0x010f)) &&
                 !(level == 6 && (levelThreeWildDog || levelThreeTrapdoorSpider) && flags == 0x010f) &&
                 !(level == 6 && data[0x4fce] == 0 && levelThreeTrapdoorSpider && flags == 0x0187) &&

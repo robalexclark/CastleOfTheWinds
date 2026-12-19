@@ -1454,6 +1454,34 @@ def check_book_six():
         saved = request(base, resumed + "/save", binary_response=True)
         offset = int.from_bytes(saved[12:14], "little")
         assert saved[offset+60:offset+64].hex() == "7247d351"
+        for action in (7, 7, 8, 8) + (7,) * 11:
+            move = request(base, resumed + '/move', {'action': action})
+            request(base, resumed + '/scene')
+        state = move['state']
+        assert (state['x'], state['y'], state['clock']) == (33, 48, 6176)
+        corridor = request(base, resumed + '/save', binary_response=True)
+        escape, _ = load_floor(base, corridor)
+        cast = request(base, escape + '/spells/cast', {'index': 4})['state']
+        assert (cast['x'], cast['y'], cast['mana'], cast['clock']) == (27, 49, 3, 6226)
+        saved = request(base, escape + '/save', binary_response=True)
+        offset = int.from_bytes(saved[12:14], 'little')
+        assert saved[offset+60:offset+64].hex() == 'a6cacfae'
+        fight, _ = load_floor(base, corridor)
+        for attack, drain, intelligence, rng in (
+            ('The Pale Wraith ignores your puny attack.', 'You lose  Mana', 60, 'd22b3d69'),
+            ('You missed the Pale Wraith!', 'You feel stupider!', 58, 'e322beca'),
+        ):
+            result = request(base, fight + '/move', {'action': 7})
+            assert result['message'].splitlines() == [
+                attack, 'The Pale Wraith touches you!', drain, 'You resist the attack!']
+            state = result['state']
+            assert (state['health'], state['mana'], base64.b64decode(state['attributes'])[5]) == (7, 3, intelligence)
+            saved = request(base, fight + '/save', binary_response=True)
+            offset = int.from_bytes(saved[12:14], 'little')
+            assert saved[offset+60:offset+64].hex() == rng
+        result = request(base, fight + '/move', {'action': 7})
+        assert result['message'].splitlines() == ['The Pale Wraith avoids your blow.', 'The Dust Elemental buffets you!']
+        assert result['state']['deathReason'] == 'Killed by a Dust Elemental'
     finally:
         stop_server(process)
 

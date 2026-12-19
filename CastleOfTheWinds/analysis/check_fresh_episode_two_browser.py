@@ -1076,7 +1076,25 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     assert visible_state(browser) == expected[1]
                     browser.click('css selector', '[aria-label="Cast Phase Door"]')
                     wait_for(lambda: visible_state(browser)['clock'] == 'Clock 5801', 'Cast Phase Door')
-                    print('PASS Firefox Level 6 book pickup, Phase Door learning, restart and cast')
+                    for action in (7, 7, 8, 8) + (7,) * 11:
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Approach Wraith')
+                    assert visible_state(browser)['position'] == 'Column 33, row 48'
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), 'escape6'
+                if expected == 'escape6':
+                    browser.click('css selector', '[aria-label="Cast Phase Door"]')
+                    wait_for(lambda: visible_state(browser)['position'] == 'Column 27, row 49', 'Escape Wraith')
+                    browser.click('css selector', '#save-character')
+                    saved = browser.download(set())
+                    print('PASS Firefox Level 6 book pickup, Phase Door learning, restart and Wraith escape')
+                    return saved
+                if expected == 'wraith6':
+                    for drain in ('You lose  Mana', 'You feel stupider!'):
+                        browser.click('css selector', '[data-action="7"]')
+                        wait_for(lambda: drain in browser.script("return document.querySelector('#message').textContent"), drain)
+                    assert visible_state(browser)['clock'] == 'Clock 6276'
+                    print('PASS Firefox Pale Wraith mana and intelligence drain')
                     return
                 if expected == 'thief6':
                     for action in (59, 1, 1, 1, 1):
@@ -2089,6 +2107,9 @@ if __name__ == '__main__':
             run(package, output / 'levitating', potion)
         saved = run(package, output / 'steps', (source, case))
         road = run(package, output / 'restart', saved)
+        if case == 'book6':
+            run(package, output / 'escape', road)
+            run(package, output / 'wraith', (road[0], 'wraith6'))
         if case == 'goblin5':
             for case in ('glyph5', 'ogre5'):
                 run(package, output / case, (saved[0], case))
