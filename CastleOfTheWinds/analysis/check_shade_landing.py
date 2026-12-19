@@ -1106,6 +1106,11 @@ def check_giant_loot(saved):
     assert (ice[-1]["experience"], ice[-1]["health"], ice[-1]["mana"]) == (1092, 47, 10)
     healed = replay_turns(escaped, ice)
     assert healed == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-ice1092.sav.gz").read_bytes())
+    gates = check_native_floor(healed, "--check-shade-gate1092")["turns"]
+    assert [turn["messages"] for turn in gates[:3]] == [["Surtur opens a gate!"]] * 3
+    assert (gates[-1]["x"], gates[-1]["y"]) == (3, 23)
+    north = replay_turns(healed, gates)
+    assert north == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-gates1092.sav.gz").read_bytes())
 
 
 def check_chain_mail(saved):

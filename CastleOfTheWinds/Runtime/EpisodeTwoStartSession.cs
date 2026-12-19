@@ -5435,7 +5435,8 @@ public sealed class EpisodeTwoStartSession
             bool defaultSpecies118 = actor[1] == 118 && (data[0x4fce] == 0 && Word(data, 0x96) is 14 or >= 17 and <= 19 or >= 21 and <= 26 && !stairArrival ||
                 coldStartConnector && Word(data, 0x96) == 15 ||
                 data[0x4fce] is 0 or 1 && Word(data, 0x96) is 11 or 13 || data[0x4fce] == 1 && Word(data, 0x96) is 17 or 21);
-            bool species118Turn = defaultSpecies118 && (Word(actor, 24) == ushort.MaxValue ||
+            bool species118Turn = Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] == 118 && actor[0] == 14 && actor[27] == 0 ||
+                defaultSpecies118 && (Word(actor, 24) == ushort.MaxValue ||
                 Word(data, 0x96) is 17 or 19 or 21 or 23 or 24 or 25 or 26 && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64);
             if (frostGiantOrElemental && due >= now) continue;
             if (actor[1] == 1 && (allowCapturedLevelFourteenFrontier ||
@@ -5743,7 +5744,6 @@ public sealed class EpisodeTwoStartSession
                     actor[24] == data[0x4e22] && actor[25] == data[0x4e23] &&
                     actor[1] == 134 && actor.AsSpan(34) is [12, 0, 0, 0x61, 6, 0x3d, 0, 0xa1] ||
                  Word(data, 0x96) == 27 && data[0x4fce] <= 1 && actor[1] is 21 or 131 ||
-                 Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] == 118 && actor[0] == 14 && actor[27] == 0 ||
                  Word(data, 0x96) == 20 && data[0x4fce] == 1 && actor[1] == 23 && actor.Length == 42 && actor[18] == 2 ||
                  stairArrival && Word(data, 0x96) == 20 && data[0x4fce] == 1 && actor[1] == 5 && Word(actor, 24) == ushort.MaxValue ||
                  Word(data, 0x96) is 17 or 19 or 21 or >= 23 and <= 27 && data[0x4fce] == 0 && actor[1] == 5 ||
@@ -7462,8 +7462,8 @@ public sealed class EpisodeTwoStartSession
         if (actor[1] == 120 && due < now && !seesPlayerAtHandlerEntry && !unseenWander &&
             !(Word(data, 0x96) == 23 && data[0x4fce] == 1 && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64) &&
             !(Word(data, 0x96) == 22 && data[0x4fce] is 0 or 1 && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64)) return false;
-        // Segment 16 at 31aa tries a special action before ordinary pursuit.
-        while (actor[1] == 131 && due < now && seesPlayerAtHandlerEntry && Word(data, 0x96) == 27)
+        // 1078:32db checks line of sight even beyond the wake range.
+        while (actor[1] == 131 && due < now && handlerLineOfSight && Word(data, 0x96) == 27)
         {
             // 1078:3150 rolls for escape after regeneration, before summons and spell selection.
             if (Word(actor, 2) < 20 && Next(3) != 0)
