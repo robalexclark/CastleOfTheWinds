@@ -6241,9 +6241,9 @@ public sealed class EpisodeTwoStartSession
     internal bool TryWakeGeneratedDefaultActor(byte[] data, byte[] actor, uint now,
         bool allowCapturedLevelNineteenDownStairRoute = false)
     {
-        // 1078:30e2 heals Surtur before the wake check, even while asleep.
-        if (actor[1] == 131 && Word(data, 0x96) == 27 && Word(actor, 2) < Word(actor, 4))
-            RegenerateSurtur(actor);
+        // Both demons heal before the wake check, including turns spent out of sight.
+        if (actor[1] is 121 or 131 && Word(data, 0x96) == 27 && Word(actor, 2) < Word(actor, 4))
+            RegenerateDemon(actor);
         if ((!UsesRecoveredGeneratedActorHandler(actor) && !IsImportedFrostGiant(data, actor) && actor[1] != 21 &&
              !(Word(data, 0x96) == 20 && data[0x4fce] == 1 && actor[1] == 133 && actor.Length == 42 && ItemStore.Read32(actor, 14) < now) &&
              !(Word(data, 0x96) is 9 or 10 or 12 or 14 or 19 or 21 or 22 or 23 or 25 or 26 && data[0x4fce] == 0 && actor[1] == 22 && actor.Length == 42 &&
@@ -6265,7 +6265,7 @@ public sealed class EpisodeTwoStartSession
         return CheckGeneratedActorSight(data, actor, now);
     }
 
-    static void RegenerateSurtur(byte[] actor) =>
+    static void RegenerateDemon(byte[] actor) =>
         ItemStore.Put(actor, 2, (ushort)Math.Min(Word(actor, 4), Word(actor, 2) + 2));
 
     bool CheckGeneratedActorSight(byte[] data, byte[] actor, uint now)
@@ -7509,7 +7509,7 @@ public sealed class EpisodeTwoStartSession
             random = ItemStore.Read32(data, 0x4fca);
             Delay();
             // 1078:342f returns to 30e2 after each gate, even when 3465 clamps the deadline.
-            RegenerateSurtur(actor);
+            RegenerateDemon(actor);
             due = ItemStore.Read32(actor, 14);
             if (due >= now)
             {
@@ -7527,7 +7527,8 @@ public sealed class EpisodeTwoStartSession
                 EpisodeTwoCreatureAttackActions.RunDescriptor(data, actor, image, messages, spikedDevil ? [4, 2, 0, 0x61] : [6, 2, 0, 0x61]);
                 return true;
             }
-            if (Word(actor, 30) == 0 && seesPlayerAtHandlerEntry && (actor[10] & 0x80) != 0 && Next(100) < 10)
+            // Gate rolls use line of sight even beyond the wake range.
+            if (Word(actor, 30) == 0 && handlerLineOfSight && (actor[10] & 0x80) != 0 && Next(100) < 10)
             {
                 ItemStore.Put(actor, 30, 1);
                 if (Next(100) < (spikedDevil ? 30 : 70))
@@ -9346,7 +9347,7 @@ public sealed class EpisodeTwoStartSession
                             ItemStore.Put32(data, 0x4fca, shotRandom);
                             if (!hit)
                             {
-                                feedback[0] = $"The Cold Bolt misses {targetName}!";
+                                feedback[0] = $"The {projectile} misses {targetName}!";
                                 continue;
                             }
                             byte attackType = coldBolt ? (byte)2 : (byte)19;

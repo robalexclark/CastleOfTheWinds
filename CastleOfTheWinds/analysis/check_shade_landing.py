@@ -766,6 +766,17 @@ def check_white_dragon(saved):
     assert tuple(turns[-1][k] for k in ("clock", "health", "mana", "experience")) == (113508, 47, 3, 767)
     recovered = replay_turns(saved, turns)
     assert recovered == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-white767.sav.gz").read_bytes())
+    check_fiend_pursuit(recovered)
+
+
+def check_fiend_pursuit(saved):
+    turns = check_native_floor(saved, "--check-shade-fiend767")["turns"]
+    assert any("You find a secret door!" in t["messages"] for t in turns)
+    assert [t["fiend"][2] for t in turns if "fiend" in t] == [
+        104, 100, 96, 92, 88, 84, 80, 76, 96, 92, 88, 84, 80, 76, 86, 82, 78]
+    assert tuple(turns[-1][k] for k in ("clock", "health", "mana", "experience")) == (116908, 47, 15, 767)
+    escaped = replay_turns(saved, turns)
+    assert escaped == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-fiend767.sav.gz").read_bytes())
 
 
 def check_chain_mail(saved):
@@ -2361,7 +2372,7 @@ def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, check_death
                 state = learned['state']
                 result['message'] += '\n' + '\n'.join(learned['messages'])
             assert (state['x'], state['y']) == (turn['x'], turn['y'])
-            assert (state['health'], state['clock']) == (turn['health'], turn['clock'])
+            assert (state['health'], state['clock']) == (turn['health'], turn['clock']), (turn,state["health"],result.get("message"))
             if "experience" in turn:
                 assert state["experience"] == turn["experience"]
             if "storyPage" in turn:
@@ -2409,6 +2420,10 @@ def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, check_death
                     assert [(d['kind'], d['resourceId'], d['mirrored']) for d in frame
                             if (d['x'], d['y']) == (640, hidden_row * 32)] == [(1, 0x9000, False), (2, 317, True)]
             current = request(base, game + '/save', binary_response=True)
+            if "fiend" in turn:
+                x, y, hp = turn["fiend"]
+                assert any(current[i+22:i+24] == bytes([y, x]) for i in range(len(current)-24)
+                           if current[i+1] == 121 and current[i+2:i+6] == bytes([hp, 0, 108, 0])), turn
             offset = int.from_bytes(current[12:14], 'little') + 60
             assert current[offset:offset + 4].hex() == turn['rng']
         if turns and state['health'] > 0:
