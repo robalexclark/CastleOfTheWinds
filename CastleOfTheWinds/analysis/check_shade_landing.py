@@ -2708,6 +2708,9 @@ def check_decorated_five():
              1244, 'ca9c77e38e1e583887d87286f1911e39a428c453307e2c175eff9751a897cfa8'),
             ('shade-road5', 'bc23afa00b028b387a2b3508a6f3b3362a9842d5ca248c7b42825ca8ceaa9642',
              1239, '4a465cd75e2f94208a85c4de2966fcb9007fdfdd56c941a9179855acf1e247e8'),
+            # Collapse the two scratch bitmap flips at (44,34) into mirrored snake draws.
+            ('shade-south5', '7fa70f462fdcab825fe273a3888ccbb766f70421671c77e2f2cc7c1f0b2335dc',
+             1232, '184dcdd24775b3611792276ee747b270f6c3f06414589164a43e7bfc021eba0b'),
         ):
             saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'{name}.sav.gz').read_bytes())
             assert hashlib.sha256(saved).hexdigest() == save_hash, name

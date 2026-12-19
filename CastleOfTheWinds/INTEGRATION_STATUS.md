@@ -32,6 +32,12 @@ during both map painting and creature repaint. The saved scene matches
 all 1239 native operations grouped by coordinate. The Firefox regression
 reopens the rested save in another process and compares visible state.
 
+The next two south steps at ticks 5151 and 5176 put the Large Snake
+on terrain 99 at (44,34). CASTLE2 paints the tile into a scratch bitmap
+and flips it onto the map. Representing each flip as a mirrored snake
+produces 1232 and 1229 operations respectively. The first frame is pinned
+in `check_decorated_five`. Firefox checks both steps for rendering errors.
+
 ## Episode II Level 4 Giant Bat timing
 
 Run `analysis/venv/bin/python analysis/check_fresh_episode_two_browser.py PACKAGE NEW_DIRECTORY --bat4`.
