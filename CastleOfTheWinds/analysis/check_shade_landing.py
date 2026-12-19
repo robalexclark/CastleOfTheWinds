@@ -1363,6 +1363,36 @@ def check_bear_seven():
     replay_turns(saved, turns)
 
 
+def check_slow_eleven():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-slow11.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == 'c35923d9128dbe43c624b690ab7fb6dea5a2d47a40e8411d19f4d668982c5922'
+    slowed = replay_turns(saved, [
+        dict(action=7, x=30, y=8, clock=24250, health=11, rng='8e3b38b1',
+             map='66d5ed53483e0aafc8f1476f1cdeabcc0aa4659ccc53117bae51f09fcad8e0c8',
+             messages=['You trigger a hidden glyph!', 'You feel slower']),
+    ])
+    replay_turns(slowed, [
+        dict(action=3, x=31, y=8, clock=24300, health=11, rng='189aaade',
+             map='feef697d55d1cb36c1466da69cebc1fce162a0167e986bdf2ab60fc6674b3b87', messages=[]),
+    ])
+    process, base = start_server()
+    try:
+        game, _ = load_floor(base, slowed)
+        tick = 24250
+        for step in range(1, 378):
+            result = request(base, game + '/move', {'action': 3 if step % 2 else 7})
+            tick += 50 if step <= 296 else 37 if step <= 376 else 25
+            assert result['state']['clock'] == tick
+            assert (result['message'] or '') == ('You feel faster' if step in (296, 376) else '')
+            if step in (296, 376):
+                saved = request(base, game + '/save', binary_response=True)
+                offset = int.from_bytes(saved[12:14], 'little') + 60
+                assert saved[offset:offset+4].hex() == ('6eb60eb8' if step == 296 else '7ce80f06')
+                game, _ = load_floor(base, saved)
+    finally:
+        stop_server(process)
+
+
 def check_slow_nine():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-slow9.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == '6452630ddb7f7ef4e69744cdc5ad27ae963bf55203e25c7e1088678ff72ba2e1'
@@ -3568,6 +3598,7 @@ if __name__ == '__main__':
     check_bear_seven()
     check_slow_seven()
     check_slow_nine()
+    check_slow_eleven()
     check_bat_eight()
     check_slow_resistance()
     check_render_five()

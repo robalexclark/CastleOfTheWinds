@@ -4,6 +4,17 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 11 slowing glyph
+
+From the Level 10 download at (30,32), the fresh character reached
+Level 11 at tick 23608. Moving west from (31,8) at tick 24200 triggers
+glyph 18 while the gas effect is still active. CASTLE2 and C# both take
+50 ticks per move. The first 361 map hashes match on alternating steps.
+The gas expires at tick 39050, restoring 37-tick moves. CASTLE2 loaded
+the C# save at tick 41936 and confirmed expiry at tick 42010, followed
+by a 25-tick move. `check_slow_eleven` checks both expiries and reloads.
+The `--slow11` Firefox case checks the trigger and first move after restart.
+
 ## Episode II Level 9 slowing gas
 
 The fresh character reached (23,42) at tick 21351 with 11 HP. Moving

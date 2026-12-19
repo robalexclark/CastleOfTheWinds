@@ -1063,6 +1063,21 @@ def run(package, folder, saved=None, *, returned_keep=False):
                         'You missed the Evil Warrior!', 'The Evil Warrior hits you!', 'Killed by an Evil Warrior'], message
                     print('PASS Firefox Level 6 Evil Warrior death')
                     return
+                if expected == 'slow11':
+                    browser.click('css selector', '[data-action="7"]')
+                    wait_for(lambda: visible_state(browser)['clock'] == 'Clock 24250', 'Trigger slowing glyph')
+                    message = browser.script("return document.querySelector('#message').textContent")
+                    assert message.splitlines() == ['You trigger a hidden glyph!', 'You feel slower'], message
+                    state = visible_state(browser)
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('slow11-restart', state)
+                if isinstance(expected, tuple) and expected[0] == 'slow11-restart':
+                    assert visible_state(browser) == expected[1]
+                    browser.click('css selector', '[data-action="3"]')
+                    wait_for(lambda: visible_state(browser)['clock'] == 'Clock 24300', 'Move under both slow effects')
+                    assert visible_state(browser)['position'] == 'Column 31, row 8'
+                    print('PASS Firefox Level 11 slowing glyph after gas and restart')
+                    return
                 if expected == 'slow9':
                     browser.click('css selector', '[data-action="8"]')
                     wait_for(lambda: visible_state(browser)['clock'] == 'Clock 21388', 'Trigger slowing gas')
@@ -2161,9 +2176,9 @@ if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir()
-    if sys.argv[3:4] in (['--slow9'], ['--book6'], ['--bat4'], ['--goblin5'], ['--thief6']):
+    if sys.argv[3:4] in (['--slow11'], ['--slow9'], ['--book6'], ['--bat4'], ['--goblin5'], ['--thief6']):
         case = sys.argv[3][2:]
-        fixture = {'slow9': 'shade-slow9', 'book6': 'shade-book6', 'goblin5': 'shade-decorated5', 'thief6': 'shade-west6', 'bat4': 'bat4'}[case]
+        fixture = {'slow11': 'shade-slow11', 'slow9': 'shade-slow9', 'book6': 'shade-book6', 'goblin5': 'shade-decorated5', 'thief6': 'shade-west6', 'bat4': 'bat4'}[case]
         source = output / 'landing.sav'
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'{fixture}.sav.gz').read_bytes()))
         if case == 'thief6':

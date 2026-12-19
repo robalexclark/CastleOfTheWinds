@@ -119,7 +119,7 @@ internal static class EpisodeTwoDungeonTrapActions
             level == 22 && data[0x4fce] == 1 && kind is 6 or 16 or 17 or 21 ||
             level == 16 && data[0x4fce] == 1 && kind is 7 or 19 or 21 ||
             kind == 20 && SupportsManaGlyph(level, data[0x4fce]) ||
-            level == 11 && data[0x4fce] == 0 && kind is 6 or 15 ||
+            level == 11 && data[0x4fce] == 0 && kind is 6 or 15 or 18 ||
             level is 11 or 12 && data[0x4fce] == 0 && kind == 9 ||
             (level is 10 or 19 && kind == 19 || level == 26 && kind is 10 or 18 or 19) && data[0x4fce] == 0 ||
             level == 14 && data[0x4fce] == 0 && kind is 15 or 19 ||
