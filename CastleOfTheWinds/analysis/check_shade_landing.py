@@ -1158,6 +1158,10 @@ def check_skipped_level_26(saved):
     assert replay_turns(statue, turns) == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-bull1297.sav.gz").read_bytes())
     plate = replay_turns(statue, check_native_floor(statue, "--check-shade-plate1297")["turns"])
     assert plate == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-plate1297.sav.gz").read_bytes())
+    turns = check_native_floor(plate, "--check-shade-trap1297")["turns"]
+    assert turns[-1]["messages"] == ["You trigger a hidden glyph!"]
+    assert turns[-1]["health"] == 22
+    assert replay_turns(plate, turns) == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-glyph1297.sav.gz").read_bytes())
     refusal = check_native_floor(plate, "--check-shade-heavy1297")
     process, base = start_server()
     try:
