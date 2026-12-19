@@ -1028,7 +1028,19 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     assert raw[offset+60:offset+64].hex() == '30734d40'
                     from check_shade_landing import check_saved_actors
                     check_saved_actors(raw, {'actors': [(73, 32, 14, 15, 4630)]})
-                    print('PASS Firefox Level 5 Goblin, Large Snake, restart and teleport escape')
+                    return saved, ('road5', state)
+                if isinstance(expected, tuple) and expected[0] == 'road5':
+                    assert visible_state(browser) == expected[1]
+                    browser.click('css selector', '[data-action="59"]')
+                    wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Rest')
+                    state = visible_state(browser)
+                    assert (state['clock'], state['position'], state['health']) == (
+                        'Clock 5126', 'Column 44, row 39', 'Health 5/11'), state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('road5-restart', state)
+                if isinstance(expected, tuple) and expected[0] == 'road5-restart':
+                    assert visible_state(browser) == expected[1]
+                    print('PASS Firefox Level 5 Goblin, Large Snake, teleport escape, rest and restart')
                     return
                 if expected == 'goblin5':
                     for selector in ('[data-action="3"]', '#get-items'):
@@ -1876,7 +1888,10 @@ if __name__ == '__main__':
         source = output / 'landing.sav'
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'{fixture}.sav.gz').read_bytes()))
         saved = run(package, output / 'steps', (source, case))
-        run(package, output / 'restart', saved)
+        road = run(package, output / 'restart', saved)
+        if case == 'goblin5':
+            rested = run(package, output / 'road', road)
+            run(package, output / 'rested', rested)
         sys.exit(0)
     if sys.argv[3:4] == ['--ring-mace3']:
         source = output / 'landing.sav'

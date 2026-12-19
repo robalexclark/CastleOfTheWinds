@@ -2701,13 +2701,19 @@ def check_south_stairs():
 
 
 def check_decorated_five():
-    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-decorated5.sav.gz').read_bytes())
-    assert hashlib.sha256(saved).hexdigest() == '103e91ef04fff48b4c9c524e2a97d15afb7888900353e7dc9f9549ecea5bad76'
     process, base = start_server()
     try:
-        loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
-        frame = request(base, '/api/2/games/' + loaded['id'] + '/scene')['operations']
-        check_native_frame(frame, 1244, 'ca9c77e38e1e583887d87286f1911e39a428c453307e2c175eff9751a897cfa8')
+        for name, save_hash, count, frame_hash in (
+            ('shade-decorated5', '103e91ef04fff48b4c9c524e2a97d15afb7888900353e7dc9f9549ecea5bad76',
+             1244, 'ca9c77e38e1e583887d87286f1911e39a428c453307e2c175eff9751a897cfa8'),
+            ('shade-road5', 'bc23afa00b028b387a2b3508a6f3b3362a9842d5ca248c7b42825ca8ceaa9642',
+             1239, '4a465cd75e2f94208a85c4de2966fcb9007fdfdd56c941a9179855acf1e247e8'),
+        ):
+            saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'{name}.sav.gz').read_bytes())
+            assert hashlib.sha256(saved).hexdigest() == save_hash, name
+            loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
+            frame = request(base, '/api/2/games/' + loaded['id'] + '/scene')['operations']
+            check_native_frame(frame, count, frame_hash)
     finally:
         stop_server(process)
 

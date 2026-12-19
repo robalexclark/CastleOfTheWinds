@@ -26,6 +26,12 @@ retained column 31. CASTLE2 moves it north to (32,14), due at 4630. The
 test verifies this actor and RNG 0x404d7330 at tick 4576, with the player
 at (44,39) and 4/11 HP.
 
+After a restart and rest, the player reaches tick 5126 with 5/11 HP.
+CASTLE2 draws the Large Snake at (44,33) on terrain 3 with flags 6
+during both map painting and creature repaint. The saved scene matches
+all 1239 native operations grouped by coordinate. The Firefox regression
+reopens the rested save in another process and compares visible state.
+
 ## Episode II Level 4 Giant Bat timing
 
 Run `analysis/venv/bin/python analysis/check_fresh_episode_two_browser.py PACKAGE NEW_DIRECTORY --bat4`.
