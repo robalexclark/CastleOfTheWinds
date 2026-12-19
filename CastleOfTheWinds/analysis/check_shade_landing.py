@@ -667,6 +667,11 @@ def check_rank_four_dragon():
     assert tuple(center[-1][k] for k in ("x", "y", "clock", "health", "mana")) == (32, 30, 106258, 38, 23)
     landing = replay_turns(cleared, center, check_fire_elemental=True)
     assert landing == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-center482.sav.gz").read_bytes())
+    elemental = check_native_floor(landing, "--check-shade-elemental482")["turns"]
+    assert elemental[-1]["messages"][-1] == "The Fire Elemental is dead!"
+    assert tuple(elemental[-1][k] for k in ("experience", "clock", "health", "mana")) == (542, 106858, 28, 7)
+    trained = replay_turns(landing, elemental)
+    assert trained == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-trained542.sav.gz").read_bytes())
 
 
 def check_statue_seven():
