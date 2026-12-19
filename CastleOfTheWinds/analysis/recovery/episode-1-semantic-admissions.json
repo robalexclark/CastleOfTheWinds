@@ -1356,7 +1356,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoFloorPickupActions.cs",
-      "sha256": "9c3b0a0cf442d6152fdeb491ad5aa1ff22eb1d052f652c542226e9fe3deda3a0",
+      "sha256": "ef0d02625c5768629bce088a5bda6d3e06bee501ed8c41dfbbd58ed53045eb55",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

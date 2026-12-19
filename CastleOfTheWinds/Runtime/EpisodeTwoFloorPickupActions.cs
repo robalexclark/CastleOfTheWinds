@@ -5,6 +5,9 @@ namespace CastleOfTheWinds.Runtime;
 
 internal static class EpisodeTwoFloorPickupActions
 {
+    static NotSupportedException UnsupportedFreeHandPickup() =>
+        new NotSupportedException("C2 free-hand pickup requires a supported item in a single-item floor object.");
+
     public static (RecoveredEpisodeTwoStartWorld World, string[] Messages) TakeToFreeHand(
         RecoveredEpisodeTwoStartWorld world, ItemStore items, NeImage image)
     {
@@ -13,11 +16,10 @@ internal static class EpisodeTwoFloorPickupActions
         byte index = data[cell];
         if (index == 0) return (world, ["Floor is Empty!"]);
         ushort level = ItemStore.Word(data, 0x0096);
-        bool laterGeneratedLevel = level is >= 6 and <= 20;
-        if (level is < 2 or > 5 && !laterGeneratedLevel ||
+        if (level is < 2 or > 27 ||
             !world.MapObjects.TryGetValue(index, out byte[]? mapObject) ||
             !world.ObjectHandles.TryGetValue(index, out ushort objectHandle))
-            throw new NotSupportedException("C2 free-hand pickup is recovered for supported items on levels two through twenty.");
+            throw UnsupportedFreeHandPickup();
         ushort root = ItemStore.Word(mapObject, 2);
         ushort[] contents = items.Contents(root);
         if (contents.Length == 0) return (world, ["Floor is Empty!"]);
@@ -25,7 +27,7 @@ internal static class EpisodeTwoFloorPickupActions
         if (contents.Length != 1 || items.Record(contents[0]) is not { Length: >= 12 } item ||
             !EpisodeTwoTableItemNameRecovery.IsGetNameSupported(item, data) ||
             ItemStore.Word(mapObject, 0) != 0 || (mapObject[5] & 0xFC) != 0 || (mapObject[4] & 0x7F) != 0 || ItemStore.Word(mapObject, 6) != 0)
-            throw new NotSupportedException("C2 free-hand pickup requires a supported item in a single-item floor object.");
+            throw UnsupportedFreeHandPickup();
 
         items.Remove(root, contents[0]);
         if (!items.InsertPlayer(7, contents[0], recalculatePlayerLoad: false))

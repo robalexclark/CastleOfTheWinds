@@ -885,6 +885,21 @@ def check_adult_white_dragon(saved):
         assert refused["messages"] == native["messages"] == ["There's no room in your Small Pack"]
         assert refused["state"] == before
         assert request(base, game + "/save", binary_response=True) == unchanged
+
+        hand = check_native_floor(shield, "--check-shade-hand822")
+        taken = request(base, game + "/items/take-to-free-hand", {})
+        assert taken["messages"] == hand["messages"] == ["Large Iron Shield"]
+        held = taken["state"]
+        assert not held["ground"] and not held["bag"] and held["clock"] == before["clock"]
+        assert hashlib.sha256(base64.b64decode(held["map"])).hexdigest() == hand["map"]
+        assert bytes.fromhex(hand["item"]) in request(base, game + "/save", binary_response=True)
+        equipped = request(base, game + "/items/equip", {"handle": held["freeHand"]["handle"], "slot": 5})
+        assert equipped["messages"] == ["You feel protected!", "Equipped."]
+        assert equipped["state"]["freeHand"] is None
+        worn = request(base, game + "/save", binary_response=True)
+        assert worn == gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-shield822.sav.gz").read_bytes())
+        native = check_native_floor(worn, "--check-shade-shield822")
+        assert hashlib.sha256(base64.b64decode(equipped["state"]["map"])).hexdigest() == native["map"]
     finally:
         stop_server(process)
 
