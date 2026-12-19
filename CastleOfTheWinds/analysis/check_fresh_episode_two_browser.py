@@ -1063,6 +1063,33 @@ def run(package, folder, saved=None, *, returned_keep=False):
                         'You missed the Evil Warrior!', 'The Evil Warrior hits you!', 'Killed by an Evil Warrior'], message
                     print('PASS Firefox Level 6 Evil Warrior death')
                     return
+                if expected == 'slow9':
+                    browser.click('css selector', '[data-action="8"]')
+                    wait_for(lambda: visible_state(browser)['clock'] == 'Clock 21388', 'Trigger slowing gas')
+                    message = browser.script("return document.querySelector('#message').textContent")
+                    assert message.splitlines() == ['A cloud of gas surrounds you!', 'You feel slower'], message
+                    state = visible_state(browser)
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('slow9-restart', state)
+                if isinstance(expected, tuple) and expected[0] == 'slow9-restart':
+                    assert visible_state(browser) == expected[1]
+                    browser.click('css selector', '[data-action="3"]')
+                    wait_for(lambda: visible_state(browser)['clock'] == 'Clock 21425', 'Move while slowed')
+                    assert visible_state(browser)['position'] == 'Column 23, row 41'
+                    for action in (3,) * 5 + (1,) * 5 + (8,) + (1,) * 16 + (10,):
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Level 10 stairs')
+                    state = visible_state(browser)
+                    assert (state['level'], state['clock'], state['health']) == ('Level 10', 'Clock 22461', 'Health 11/11'), state
+                    message = browser.script("return document.querySelector('#message').textContent")
+                    browser.click('css selector', '#save-character')
+                    saved = browser.download(set())
+                    assert 'recovery' not in message, (state, message, saved)
+                    return saved, ('slow10-restart', state)
+                if isinstance(expected, tuple) and expected[0] == 'slow10-restart':
+                    assert visible_state(browser) == expected[1]
+                    print('PASS Firefox Level 9 slowing gas, Level 10 descent and both restarts')
+                    return
                 if expected == 'book6':
                     for action in (2, 2, 7, 7, '#get-items', '[aria-label="Use A Book of Spells"]'):
                         selector = action if isinstance(action, str) else f'[data-action="{action}"]'
@@ -2134,9 +2161,9 @@ if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir()
-    if sys.argv[3:4] in (['--book6'], ['--bat4'], ['--goblin5'], ['--thief6']):
+    if sys.argv[3:4] in (['--slow9'], ['--book6'], ['--bat4'], ['--goblin5'], ['--thief6']):
         case = sys.argv[3][2:]
-        fixture = {'book6': 'shade-book6', 'goblin5': 'shade-decorated5', 'thief6': 'shade-west6', 'bat4': 'bat4'}[case]
+        fixture = {'slow9': 'shade-slow9', 'book6': 'shade-book6', 'goblin5': 'shade-decorated5', 'thief6': 'shade-west6', 'bat4': 'bat4'}[case]
         source = output / 'landing.sav'
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'{fixture}.sav.gz').read_bytes()))
         if case == 'thief6':
@@ -2147,6 +2174,8 @@ if __name__ == '__main__':
             run(package, output / 'levitating', potion)
         saved = run(package, output / 'steps', (source, case))
         road = run(package, output / 'restart', saved)
+        if case == 'slow9':
+            run(package, output / 'tenth', road)
         if case == 'book6':
             seventh = run(package, output / 'escape', road)
             run(package, output / 'seventh', seventh)

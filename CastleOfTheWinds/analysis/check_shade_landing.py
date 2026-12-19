@@ -1363,6 +1363,20 @@ def check_bear_seven():
     replay_turns(saved, turns)
 
 
+def check_slow_nine():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-slow9.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == '6452630ddb7f7ef4e69744cdc5ad27ae963bf55203e25c7e1088678ff72ba2e1'
+    slowed = replay_turns(saved, [
+        dict(action=8, x=22, y=41, clock=21388, health=11, rng='b1611c5a',
+             map='257ab290897a2aa13ad0bf96eb4f412eac0c18f5a4f60539e2795116fb59dd17',
+             messages=['A cloud of gas surrounds you!', 'You feel slower']),
+    ])
+    replay_turns(slowed, [
+        dict(action=3, x=23, y=41, clock=21425, health=11, rng='27496c74',
+             map='44f7898238279630f15effd254112f17e30f6857e84a0b364ab15d9f35fafa7e', messages=[]),
+    ])
+
+
 def check_slow_seven():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-bear7.sav.gz').read_bytes())
     turns = check_native_floor(saved, '--check-shade-slow7')['turns']
@@ -3553,6 +3567,7 @@ if __name__ == '__main__':
     check_day_six()
     check_bear_seven()
     check_slow_seven()
+    check_slow_nine()
     check_bat_eight()
     check_slow_resistance()
     check_render_five()

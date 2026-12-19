@@ -4,6 +4,16 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 9 slowing gas
+
+The fresh character reached (23,42) at tick 21351 with 11 HP. Moving
+northwest triggers trap 14. CASTLE2 5:0000 reports a gas cloud and
+slowing at tick 21388, then reaches (23,41) at tick 21425 when moving
+east. `check_slow_nine` checks both maps and RNG states, with a save
+and server restart between moves. The `--slow9` Firefox case repeats
+the two moves across a downloaded save, reaches the stairs at (27,19),
+then descends at tick 22461 and reloads the new Level 10 save.
+
 ## Episode II Level 7 Rat-Man
 
 The Firefox download at (16,41), tick 10951, faces a Rat-Man to the south.
