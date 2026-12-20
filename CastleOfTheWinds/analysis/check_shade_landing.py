@@ -1399,6 +1399,10 @@ def check_armed_nine():
     assert len(passage) == 50 and (passage[-1]["clock"], passage[-1]["health"]) == (24952, 1)
     dust = json.loads(gzip.decompress((fixtures / "shade-dust9.json.gz").read_bytes()))
     assert len(dust) == 36 and (dust[-1]["clock"], dust[-1]["health"]) == (19294, -2)
+    hobgoblin = json.loads(gzip.decompress((fixtures / "shade-hob9.json.gz").read_bytes()))
+    assert len(hobgoblin) == 38 and (hobgoblin[-1]["clock"], hobgoblin[-1]["health"]) == (20193, -2)
+    replay_turns(landing, hobgoblin, check_death_frame=True, scene_checks={
+        20119: "7a28b8f9fadde0b24327602cc25bf36825691f632fd41ad922dd2723669de34c"})
     replay_turns(landing, dust, check_death_frame=True)
     replay_turns(landing, passage)
     replay_turns(landing, turns, check_death_frame=True)

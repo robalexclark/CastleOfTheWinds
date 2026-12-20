@@ -434,7 +434,7 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                             'pass9': (10, 24989, 1)}
                 continuation = isinstance(expected, tuple) and expected[0] in ('retreat4', 'north4', 'dragon-search4', 'statue4', 'snakes4', 'wraith5', 'thief5')
                 traces = ('east-bat3', 'star4', 'blue5', 'helmet5', 'armed6', 'armed7', 'armed8',
-                          'gas8', 'pass8', 'armed9', 'dust9', 'pass9', 'armed10', 'stair10', 'rest10')
+                          'gas8', 'pass8', 'armed9', 'hob9', 'dust9', 'pass9', 'armed10', 'stair10', 'rest10')
                 if continuation or expected in ('shadow4', 'shelter4') or expected in traces:
                     fixtures = Path(__file__).with_name('fixtures')
                     if continuation:
@@ -465,7 +465,7 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                         assert 'Dust Elemental' in lines[-1], lines
                         print('PASS Firefox Level 10 Dust Elemental', expected)
                         return
-                    if expected in ('armed9', 'dust9'):
+                    if expected in ('armed9', 'hob9', 'dust9'):
                         killer = 'Dust Elemental' if expected == 'dust9' else 'Young Adult Green Dragon'
                         assert killer in lines[-1], lines
                         print('PASS Firefox Level 9 arrow trap and fatal attack by', killer)
@@ -3113,6 +3113,7 @@ if __name__ == '__main__':
             descended = run(package, output / 'pass', (source, 'pass8'))
         if route == 'armed9':
             run(package, output / 'dust', (source, 'dust9'))
+            run(package, output / 'hobgoblin', (source, 'hob9'))
             descended = run(package, output / 'pass', (source, 'pass9'))
         run(package, output / 'restart', descended)
         sys.exit(0)

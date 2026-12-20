@@ -4,6 +4,16 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 9 arrow near-miss
+
+Two searches on the armed Level 9 landing lead to an arrow near-miss.
+At tick 20119 terrain 42 with flags 2 at (41,6) previously stopped
+scene rendering. All 158 normalized draws now match the uninterrupted
+CASTLE2 frame, including icon 28 and both mirrored creatures. The
+Hobgoblin hits at tick 20156 and the Young Adult Green Dragon kills
+at tick 20193. The 38-turn trace runs in `check_armed_nine` and in
+the published Firefox `--armed9` regression.
+
 ## Episode II Level 6 Goblin Fighter and gas trap
 
 Four north inputs on the recorded Level 6 gas route now resolve the
