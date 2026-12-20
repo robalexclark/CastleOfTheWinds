@@ -6,6 +6,13 @@ coverage; its counts are not a percentage completion estimate for the game.
 
 ## Episode II map and messages
 
+Press X and aim with movement keys, then Enter to inspect or Escape to
+cancel. Right-click also works on the scaled map and shows up to ten
+entries. Look uses scene visibility on a copy of the world. The release
+check compares save bytes around inspections of a pile, an unexplored
+tile and an Air Elemental. Injury status is currently binary, some
+terrain descriptions remain generic and an actor can obscure items.
+
 Press M with the map focused or choose Map overview to fit the rendered
 level in the viewport. This scales the existing scene without revealing
 hidden terrain or spending a turn. Targeting restores normal scale.

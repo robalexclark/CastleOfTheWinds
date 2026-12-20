@@ -10058,6 +10058,57 @@ public sealed class EpisodeTwoStartSession
         }
     }
 
+    public List<string> Look(int x, int y)
+    {
+        lock (gate)
+        {
+            if (x < 0 || x >= world.Width || y < 0 || y >= world.Height)
+                throw new ArgumentOutOfRangeException(nameof(x), "Choose a site inside the map.");
+            // Scene composition marks actors seen. Inspection must not change the live world.
+            var copy = CloneWorld(world);
+            var graphics = EpisodeTwoSceneGraphicsRecovery.Read(image, copy);
+            int at = y * world.Width + x;
+            var cell = graphics.Scene.Cells[at];
+            string? marker = graphics.MapSymbols?.GetValueOrDefault(at);
+            byte[] data = copy.Player.Data;
+            ushort level = Word(data, 0x96);
+            bool explored = level < 2 || (cell.Flags & 2) != 0;
+            List<string> lines = [];
+            if (marker == "@") lines.Add("You are here.");
+            if (explored)
+            {
+                ushort sign = level == 0 ? EpisodeTwoPlayerMovementRules.TownSignTextId(cell.Terrain, cell.ObjectIndex, copy.MapObjects) : (ushort)0;
+                if (sign != 0) lines.Add(OriginalTextRecovery.Read(image, sign));
+                if (level >= 2 && cell.Terrain is 18 or 19) lines.Add(cell.Terrain == 18 ? "Stairs up" : "Stairs down");
+                else if (marker == "*") lines.Add("Dungeon feature");
+            }
+            if (cell.ObjectIndex != 0 && copy.MapObjects.TryGetValue(cell.ObjectIndex, out var record))
+            {
+                if (marker == "☹")
+                {
+                    byte[] actor = copy.Player.Items[Word(record, 0)];
+                    ushort name = (ushort)(Word(image.Data(image.Segments[15]), 0xc32 + actor[1] * 2) & 0x3fff);
+                    string condition = Word(actor, 2) < Word(actor, 4) ? "injured" : "uninjured";
+                    lines.Add($"{OriginalTextRecovery.Read(image, name)} ({condition})");
+                }
+                ushort floor = Word(record, 2);
+                if (explored && floor != 0 && marker is "†" or "@")
+                {
+                    var items = new ItemStore(copy, image);
+                    foreach (ushort handle in items.Contents(floor))
+                    {
+                        byte[] item = items.Record(handle);
+                        lines.Add(EpisodeTwoTableItemNameRecovery.IsGetNameSupported(item, data)
+                            ? EpisodeTwoTableItemNameRecovery.ReadGetName(image, item, data, items)
+                            : DescribeItem(item, data));
+                    }
+                }
+            }
+            if (lines.Count == 0) lines.Add(explored ? "No visible contents." : "Unexplored.");
+            return lines;
+        }
+    }
+
     public RecoveredSceneGraphics Scene()
     {
         lock (gate) return EpisodeTwoSceneGraphicsRecovery.Read(image, world);

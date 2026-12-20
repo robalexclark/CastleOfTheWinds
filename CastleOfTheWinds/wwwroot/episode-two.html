@@ -87,6 +87,7 @@
 <button type="button" data-action="6" aria-label="Move southwest">↙</button><button type="button" data-action="5" aria-label="Move south">↓</button><button type="button" data-action="4" aria-label="Move southeast">↘</button>
 </div>
 <div class="dungeon-actions" role="group" aria-label="Dungeon actions">
+<button type="button" id="look" aria-keyshortcuts="X">Look (X)</button>
 <button type="button" data-action="59" aria-keyshortcuts="R">Rest for health (R)</button>
 <button type="button" data-action="80" aria-keyshortcuts="Shift+R">Rest for mana (Shift+R)</button>
 <button type="button" data-action="42" aria-keyshortcuts="S">Search (S)</button>
@@ -96,6 +97,7 @@
 <button id="cancel-target" type="button" hidden>Cancel target</button><button id="save-character" type="button" disabled>Save Episode II</button><button id="new-character" type="button">New character</button></div>
 <section id="story" hidden role="dialog" aria-modal="true" aria-labelledby="story-title"><h2 id="story-title">Story</h2><div id="story-text"></div><button id="continue-story" type="button">Next page</button></section>
 </section>
+<dialog id="site" aria-labelledby="site-title"><h2 id="site-title"></h2><p style="white-space:pre-wrap"></p><form method="dialog"><button>Close</button></form></dialog>
 <dialog id="purchase-confirmation" aria-labelledby="purchase-title" aria-describedby="purchase-text"><h2 id="purchase-title">Buy item</h2><p id="purchase-text"></p><form method="dialog"><button value="no">Cancel</button> <button value="yes">Buy</button></form></dialog>
 <dialog id="overdraw-confirmation" aria-labelledby="overdraw-title" aria-describedby="overdraw-text"><h2 id="overdraw-title">Cast Spell</h2><p id="overdraw-text">You don't have enough mana.  Casting this spell may damage your health. Continue?</p><form method="dialog"><button value="no">No</button> <button value="yes">Yes</button></form></dialog>
 <p id="message" role="status" aria-live="polite" tabindex="-1">Create a character to explore the recovered Episode II areas.</p>

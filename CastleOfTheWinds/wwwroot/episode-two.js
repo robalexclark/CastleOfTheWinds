@@ -148,7 +148,7 @@ function showState(){
   price.textContent=item.price.toLocaleString();row.append(item.name+' ',price,buy);return row;
  }));
  canvas.style.cursor=state.targeting?'crosshair':'';
- canvas.setAttribute('aria-label',state.targeting?targetPrompt(state.targeting):'Episode II map. Arrow keys or keypad move, M toggles map overview, G gets items, F takes to free hand, S searches, less than climbs up and greater than climbs down.');
+ canvas.setAttribute('aria-label',state.targeting?targetPrompt(state.targeting):'Episode II map. Arrow keys or keypad move, M toggles map overview, X inspects a tile, G gets items, F takes to free hand, S searches, less than climbs up and greater than climbs down.');
  cancelTargetButton.hidden=!state.targeting;
  targetTile=state.targeting?{x:state.x,y:state.y}:null;
  targetCursor.hidden=!targetTile;
@@ -208,7 +208,7 @@ function setBusy(value){
  importFile.disabled=value||choosingLevelUp;importButton.disabled=value||choosingLevelUp;loadFile.disabled=value||choosingLevelUp;loadButton.disabled=value||choosingLevelUp;
  saveButton.disabled=value||choosingLevelUp||!id||!!state?.story||!!state?.deathReason||!!state?.targeting;
  rename.disabled=saveButton.disabled;
- mapButton.disabled=fastMap.disabled=saveButton.disabled;
+ lookButton.disabled=mapButton.disabled=fastMap.disabled=saveButton.disabled;
  cancelTargetButton.disabled=value||choosingLevelUp||!state?.targeting;
  getItemsButton.disabled=value||choosingLevelUp||!id||!!state?.story||!!state?.deathReason||!!state?.targeting;
  takeFreeHandButton.disabled=value||choosingLevelUp||!id||!!state?.story||!!state?.deathReason||!!state?.targeting;
@@ -447,21 +447,68 @@ saveButton.addEventListener('click',saveCharacter);
 getItemsButton.addEventListener('click',getItems);
 takeFreeHandButton.addEventListener('click',takeToFreeHand);
 cancelTargetButton.addEventListener('click',()=>resolveTarget());
+const lookButton=document.getElementById('look'),site=document.getElementById('site');
+let looking=false;
+function stopLooking(){
+ if(!looking)return;
+ looking=false;targetTile=null;targetCursor.hidden=true;message.textContent=' ';
+}
+lookButton.onclick=()=>{
+ setOverview(false);
+ looking=true;targetCursor.hidden=false;targetTile={x:state.x,y:state.y};
+ message.textContent='Look. Choose a tile or aim with arrows. Enter inspects and Escape cancels.';
+ canvas.focus();aim(0);
+};
+canvas.addEventListener('blur',stopLooking);
+function tileAt(event){
+ const bounds=canvas.getBoundingClientRect();
+ return {x:Math.floor((event.clientX-bounds.left)*canvas.width/bounds.width/32),
+         y:Math.floor((event.clientY-bounds.top)*canvas.height/bounds.height/32)};
+}
+async function inspectSite({x,y},popup){
+ if(lookButton.disabled)return;
+ stopLooking();setBusy(true);
+ try{
+  const lines=await request(`${api}/${id}/look?x=${x}&y=${y}`);
+  const title=`Column ${x}, row ${y}`;
+  if(popup){
+   document.getElementById('site-title').textContent=title;
+   site.querySelector('p').textContent=lines.length>10?lines.slice(0,10).join('\n')+' more ...':lines.join('\n');
+   site.showModal();
+  }else message.textContent=[title,...lines].join('\n');
+ }catch(error){message.textContent=error.message;}
+ finally{setBusy(false);}
+}
+canvas.addEventListener('contextmenu',event=>{
+ if(lookButton.disabled)return;
+ event.preventDefault();inspectSite(tileAt(event),true);
+});
 canvas.addEventListener('click',event=>{
- if(!state?.targeting)return;
- const bounds=canvas.getBoundingClientRect(),x=Math.floor((event.clientX-bounds.left)*canvas.width/bounds.width/32),y=Math.floor((event.clientY-bounds.top)*canvas.height/bounds.height/32);
- resolveTarget({x,y});
+ if(looking)inspectSite(tileAt(event),false);
+ else if(state?.targeting)resolveTarget(tileAt(event));
 });
 buttons.forEach(button=>button.addEventListener('click',()=>move(Number(button.dataset.action))));
 document.getElementById('continue-story').addEventListener('click',advanceStory);
 canvas.addEventListener('keydown',event=>{
  if(event.altKey||event.ctrlKey||event.metaKey)return;
+ if(looking&&(event.key==='Escape'||event.key==='Enter')){
+  event.preventDefault();
+  if(event.key==='Escape')stopLooking();
+  else if(!event.repeat)inspectSite(targetTile,false);
+  return;
+ }
  if(state?.targeting&&(event.key==='Escape'||event.key==='Enter')){
   event.preventDefault();
   if(!event.repeat)resolveTarget(event.key==='Enter'?targetTile:null);
   return;
  }
  const key=event.key.toLowerCase();
+ if(key==='x'){
+  event.preventDefault();
+  if(!event.repeat)lookButton.click();
+  return;
+ }
+ if(looking&&['m','g','f'].includes(key))return;
  if(key==='m'){
   event.preventDefault();
   if(!event.repeat)mapButton.click();
@@ -474,7 +521,7 @@ canvas.addEventListener('keydown',event=>{
  }
  const actions={8:1,9:2,6:3,3:4,2:5,1:6,4:7,7:8,r:event.shiftKey?80:59,s:42,'<':9,'>':10,ArrowUp:1,PageUp:2,ArrowRight:3,PageDown:4,ArrowDown:5,End:6,ArrowLeft:7,Home:8,k:1,u:2,l:3,n:4,j:5,b:6,h:7,y:8};
  const action=actions[event.key]||actions[key];if(!action)return;event.preventDefault();
- if(state?.targeting){
+ if(looking||state?.targeting){
   if(!busy&&action<=8)aim(action);
   return;
  }

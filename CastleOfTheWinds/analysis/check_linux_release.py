@@ -1,4 +1,5 @@
 """Exercise both episodes from an extracted self-contained Linux x64 release."""
+import gzip
 import subprocess
 import sys
 import tempfile
@@ -175,10 +176,25 @@ def check_market(browser, save, imported=False):
         original_pixel = player_pixel()
         click('#fast-map')
         assert player_pixel() == [255, 223, 85, 255] and player_pixel() != original_pixel
+        browser.script(r"""
+            const c=document.querySelector('#scene'), b=c.getBoundingClientRect();
+            const [x,y]=document.querySelector('#position').textContent.match(/\d+/g).map(Number);
+            c.dispatchEvent(new MouseEvent('contextmenu',{clientX:b.left+(32*x+16)*b.width/c.width,
+                clientY:b.top+(32*y+16)*b.height/c.height,button:2}));
+        """)
+        wait_for(lambda: browser.script("return document.querySelector('#site[open] p')?.textContent.includes('You are here.')"), 'Fast map site popup')
+        click('#site button')
         click('#map-mode')
         assert player_pixel() == original_pixel
         click('#fast-map')
         assert browser.script("return document.querySelector('#scene').clientWidth===document.querySelector('#scene').width")
+        assert browser.script("return document.querySelector('#clock').textContent") == clock
+        for key in ('x', '6', '\ue00c'):
+            browser.command('WebDriver:ElementSendKeys', {'id': scene, 'text': key})
+        assert browser.script("return document.querySelector('#target-cursor').hidden")
+        for key in ('x', '\ue007'):
+            browser.command('WebDriver:ElementSendKeys', {'id': scene, 'text': key})
+        wait_for(lambda: ready() and browser.script("return document.querySelector('#message').textContent.includes('You are here.')"), 'Inspect player')
         assert browser.script("return document.querySelector('#clock').textContent") == clock
         for key in 'gf':
             browser.command('WebDriver:ElementSendKeys', {'id': scene, 'text': key})
@@ -277,6 +293,20 @@ def check_market(browser, save, imported=False):
     return stock()
 
 
+def check_look(base):
+    for fixture, expected in [
+        ('shade-acid442', {(52, 11): ['Broken Pack', 'A Scroll'], (0, 0): ['Unexplored.']}),
+        ('shade-air21', {(56, 40): ['Air Elemental (uninjured)']}),
+    ]:
+        data = gzip.decompress((Path(__file__).parent / 'fixtures' / f'{fixture}.sav.gz').read_bytes())
+        game = api.request(base, '/api/2/games/load', data, 'application/octet-stream')
+        path = '/api/2/games/' + game['id']
+        before = api.request(base, path + '/save', binary_response=True)
+        for (x, y), lines in expected.items():
+            assert api.request(base, f'{path}/look?x={x}&y={y}') == lines
+        assert api.request(base, path + '/save', binary_response=True) == before
+
+
 def main(package):
     for name in ('castle1/CASTLE1.EXE', 'castle2/CASTLE2.EXE'):
         assert (package / 'castwind' / name).read_bytes() == (api.SOURCE / name).read_bytes()
@@ -301,6 +331,8 @@ def main(package):
                     wait_for(ready, 'Packaged game startup')
                     mappings = Path(f'/proc/{server.pid}/maps').read_text()
                     assert str(package / 'libcoreclr.so') in mappings
+                    if not stage:
+                        check_look(base)
                     browser = Firefox(folder)
                     try:
                         game = browser.load(base, first)
