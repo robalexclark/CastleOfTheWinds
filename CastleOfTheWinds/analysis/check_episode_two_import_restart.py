@@ -461,8 +461,28 @@ def check_southwest(base, other, twelve):
         assert (state['x'], state['y'], state['clock'], state['mana']) == endpoint
         assert state['mana'] == native['mana']
     arrival = request(base, game + '/move', {'action': 10})['state']
+    assert (arrival['level'], arrival['x'], arrival['y'], arrival['clock']) == (14, 6, 1, 27250)
+    current = request(base, game + '/save', binary_response=True)
+    resumed = '/api/2/games/' + request(other, '/api/2/games/load', current, 'application/octet-stream')['id']
+    compare(base, game, other, resumed)
+    for host, session in ((base, game), (other, resumed)):
+        assert request(host, session + '/move', {'action': 5})['moved']
+    state = compare(base, game, other, resumed)
+    assert (state['x'], state['y'], state['mana']) == (6, 2, 5)
+    # CASTLE2 4:04a4 from the landing generated with the corrected kind-five reroll.
+    assert_matches_native(base, game, state, dict(clock=27275, health=17, rng='f894ec44',
+        map='061cefee6c07b7185ec33f127b3f1a48ad6fc367b37bf81a1bdd42f02b6183ca'), 27275)
+    check_legacy_fourteen(base, other)
+
+
+def check_legacy_fourteen(base, other):
+    # Keep the statue and deeper routes on their original pre-market map.
+    fourteen = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('import14-6723de2e.sav.gz').read_bytes())
+    assert hashlib.sha256(fourteen).hexdigest() == '137e3de9eb089f8bad9500f604cb8109f83b8f5a94e2518c2f14586226c7a918'
+    loaded = request(base, '/api/2/games/load', fourteen, 'application/octet-stream')
+    game = '/api/2/games/' + loaded['id']
+    arrival = loaded['state']
     assert (arrival['level'], arrival['x'], arrival['y'], arrival['clock']) == (14, 60, 41, 27250)
-    fourteen = request(base, game + '/save', binary_response=True)
     native = check_native_floor(fourteen, '--check-import-fourteen')
     landing = '/api/2/games/' + request(other, '/api/2/games/load', fourteen, 'application/octet-stream')['id']
     compare(base, game, other, landing)
@@ -1426,7 +1446,7 @@ def check():
             stop_server(second)
     finally:
         stop_server(process)
-    print('PASS prepared Episode II import, Level 4 Bandit, Level 5 native movement, cached stair round trip and Level 6 through 23 restarts')
+    print('PASS prepared Episode II import through Level 14, cached stair round trip and separate legacy Level 14 through 23 restart routes')
 
 
 if __name__ == '__main__':

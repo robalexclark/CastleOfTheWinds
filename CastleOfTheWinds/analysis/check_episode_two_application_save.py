@@ -1802,7 +1802,7 @@ run_code = '''        if C2_WRITER_PROBE:
                             before_fall = bytes(cpu.mem_read(data_base, 65536))
                         if level == 10 and not east and index == len(commands) - 3:
                             before_combat = bytes(cpu.mem_read(data_base, 65536))
-                        action = int(command) if command.isdigit() else {"H": 0, "S": 42, "R": 59, "M": 80}[command]
+                        action = int(command) if isinstance(command, int) or command.isdigit() else {"H": 0, "S": 42, "R": 59, "M": 80}[command]
                         spell = command == "H" or action in (21, 22)
                         segment = segments[18 if spell else 4 if action in (42, 59, 80) else 5]["address"]
                         cpu.mem_write(data_base + 0xf800, struct.pack("<3H", 0xfff0, data_selector, action))

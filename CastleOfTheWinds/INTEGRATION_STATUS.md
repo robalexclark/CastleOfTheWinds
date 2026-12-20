@@ -16,9 +16,23 @@ a stale spare map handle on Level 3. The first south step then refused
 to move species 93 off a pile. Clearing the unbound spare on Levels 3
 and 4 lets seven south steps match CASTLE2 map hashes, RNG and resources.
 Firefox checked the live import and restart separately from those seven
-steps on the recorded map because the published game uses live time. The separate prepared
-import route reached (6,1) instead of (60,41) on Level 14 at tick 27250,
-including when the new rest test was omitted. Neither is campaign proof.
+steps on the recorded map because the published game uses live time. These
+are diagnostic checks only.
+
+## Prepared import and the two Level 14 maps
+
+The kind-five correction in f9afddb7 affects dungeon generation as well
+as shops. CASTLE2 segment index 11 at 00bc rerolls subtypes 0 and 1
+when mode bit 2 is set. Applying just that change to 6723de2e moved
+the same Level 13 save's landing from (60,41) to (6,1) at tick 27250.
+The current route checks the landing, reload and south step to (6,2)
+against the post-step map and RNG from CASTLE2 loading the C# save.
+This does not independently verify native generation.
+
+The separate statue and deeper restart tests begin on the preserved
+6723de2e landing. CASTLE2 checks its original map digest, actor count
+and first south step. The Level 23 native runner accepts numeric spell
+and direction commands alongside the letter commands for rest and search.
 
 ## Episode II trained return to Level 27
 
