@@ -4,6 +4,22 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 4 Morning Star
+
+On the separately generated Firefox landing at (24,43), moving east
+avoids the snakes to the north. The 25 moves in `shade-star4.json.gz`
+match CASTLE2 from the prepared `shade-star4.sav.gz` through tick 3651.
+The Linux Firefox check `--morning-star4` picked up the Morning Star at
+(49,44), equipped it as a Normal Morning Star and restored the equipment
+and 11/11 HP in a fresh process. The CASTLE2 harness loaded the download
+at (49,44), tick 3751. This branch is outside campaign proof.
+The download `~/.local/state/cotw/room-I4N3rfVP/star-green/armed/castle2.sav`
+has SHA-256 `566fa5a18132eeb623fd29bada479abb1f1f16078ebe6369aacef939774dabed`.
+
+The prepared import restart suite passed on 16c466f3 through Level 14
+and on separate legacy segments through Level 27. It predates the
+Level 4 statue and Level 3 bat changes.
+
 ## Episode II Level 4 west approach
 
 From the post-retreat junction at (30,34), the west branch passes

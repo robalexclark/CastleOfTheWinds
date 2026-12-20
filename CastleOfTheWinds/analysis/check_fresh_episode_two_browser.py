@@ -430,14 +430,14 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), 'returned-arch'
                 continuation = isinstance(expected, tuple) and expected[0] in ('retreat4', 'north4', 'dragon-search4', 'statue4')
-                if continuation or expected in ('shadow4', 'shelter4', 'east-bat3'):
+                if continuation or expected in ('shadow4', 'shelter4', 'east-bat3', 'star4'):
                     fixtures = Path(__file__).with_name('fixtures')
                     if continuation:
                         assert visible_state(browser) == expected[1]
                         name = 'wolf-retreat4' if expected[0] == 'retreat4' else expected[0]
                         turns = json.loads(gzip.decompress((fixtures / f'shade-{name}.json.gz').read_bytes()))
-                    elif expected == 'east-bat3':
-                        turns = json.loads(gzip.decompress((fixtures / 'shade-east-bat3.json.gz').read_bytes()))
+                    elif expected in ('east-bat3', 'star4'):
+                        turns = json.loads(gzip.decompress((fixtures / f'shade-{expected}.json.gz').read_bytes()))
                     else:
                         name = 'shadow' if expected == 'shadow4' else 'wolf'
                         turns = json.loads(gzip.decompress((fixtures / f'shade-{name}-trapdoor4.json.gz').read_bytes()))
@@ -453,6 +453,15 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                         if turn['messages']:
                             lines = browser.script("return document.querySelector('#message').textContent").splitlines()
                             assert lines[:len(turn['messages'])] == turn['messages'], lines
+                    if expected == 'star4':
+                        browser.click('css selector', '#get-items')
+                        wait_for(lambda: 'Morning Star' in visible_state(browser)['bag'], 'Pick up Morning Star')
+                        browser.click('css selector', '[aria-label="Equip Morning Star"]')
+                        wait_for(lambda: 'Weapon: Normal Morning Star' in visible_state(browser)['equipment'], 'Equip Morning Star')
+                        state = visible_state(browser)
+                        assert state['clock'] == 'Clock 3751' and state['health'] == 'Health 11/11', state
+                        browser.click('css selector', '#save-character')
+                        return browser.download(set()), ('fall-reload', state)
                     if expected == 'east-bat3':
                         assert 'Giant Bat' in lines[-1], lines
                         print('PASS Firefox Level 3 Giant Bat melee and day rollover')
@@ -3035,6 +3044,12 @@ if __name__ == '__main__':
         digest = hashlib.sha256(saved[0].read_bytes()).hexdigest()
         assert json.loads(native) == {'nativeGold': 44, 'sha256': digest}
         print('PASS Episode II gold pickup, fresh-process reload and CASTLE2 purse', digest)
+        sys.exit(0)
+    if sys.argv[3:4] == ['--morning-star4']:
+        source = output / 'landing.sav'
+        source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-star4.sav.gz').read_bytes()))
+        armed = run(package, output / 'armed', (source, 'star4'))
+        run(package, output / 'restart', armed)
         sys.exit(0)
     if sys.argv[3:4] == ['--trapdoor4']:
         source = output / 'landing.sav'

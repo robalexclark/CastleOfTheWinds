@@ -2137,7 +2137,13 @@ def check_slow_resistance():
 
 
 def check_trapdoor_four_melee():
+    # A second Firefox landing has an unguarded route to a Morning Star.
     fixtures = Path(__file__).with_name('fixtures')
+    landing = gzip.decompress((fixtures / "shade-star4.sav.gz").read_bytes())
+    walk = json.loads(gzip.decompress((fixtures / "shade-star4.json.gz").read_bytes()))
+    assert len(walk) == 25 and (walk[-1]["x"], walk[-1]["y"], walk[-1]["clock"]) == (49, 44, 3651)
+    replay_turns(landing, walk)
+
     saved = gzip.decompress((fixtures / 'shade-trapdoor4.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == '2f34cdc6c7c32555bbe940bea65914d9a8b37314b5c7531220d9908dad60570e'
     # CASTLE2 4:04a4 from the same Firefox landing, with two different approaches.
