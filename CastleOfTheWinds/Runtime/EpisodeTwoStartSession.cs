@@ -5521,7 +5521,7 @@ public sealed class EpisodeTwoStartSession
                     throw new NotSupportedException($"C2 species24 due turn is unrecovered at ({actor[23]},{actor[22]}), flags 0x{ItemStore.Word(actor, 10):x4}, due 0x{due:x8}, world 0x{now:x8}, RNG 0x{ItemStore.Read32(data, 0x4fca):x8}.");
                 actorActive = true;
             }
-            else if (Word(data, 0x96) == 10 && (data[0x4fce] == 1 || !levelTenArrival && data[0x4fce] == 0) && actor[1] == 96 && due >= now && (actor[10] & 1) != 0)
+            else if (((Word(data, 0x96) is 3 or 10 && data[0x4fce] == 1) || (Word(data, 0x96) == 10 && !levelTenArrival && data[0x4fce] == 0)) && actor[1] == 96 && due >= now && (actor[10] & 1) != 0)
             {
                 // Sight updates the remembered position even before the next movement deadline.
                 var origin = new MapPosition(actor[23], actor[22]);

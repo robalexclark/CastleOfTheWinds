@@ -4,6 +4,25 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II diagnostic import through the east passage
+
+From the Level 3 download at (6,17), 43 commands reach (30,27) at
+tick 400282 with 31 HP and 21 mana. CASTLE2 and C# agree after each
+turn on position, health, mana, messages, map and RNG. The Hobgoblin
+survives three strikes before dying on the fourth. Rendering marks
+it seen, including after the first hit. The tick 400100 scene matches
+all 149 original drawing operations in order. The lit pile and concealed
+trap use pattern brush 0x9201. A published Level 4 save at (30,1)
+also needs terrain 25 at (33,7), drawn like the wall beside the door.
+
+A separate live descent stopped with an awake Giant Bat at (5,21)
+seven ticks before its deadline. Replaying from a reconstructed Level 2
+save at 2026-12-20T11:02:37Z first exposed another stale spare handle
+on cold load. Clearing it restores descent. The bat can update sight
+without moving early. CASTLE2 loading the resulting Level 3 save agrees
+on four south steps through the White Wolf bite and gas trap. These
+diagnostic imports do not establish earned campaign completion.
+
 ## Episode II imported mana recovery
 
 The diagnostic Episode I ending from 61ff2e9e imports with 4/36 HP,

@@ -2,6 +2,7 @@
 import base64
 import gzip
 import hashlib
+import json
 from pathlib import Path
 
 from check_episode_two_staff_restart import check_native_floor, fixture
@@ -1341,6 +1342,42 @@ def check_import_landing():
     replay_turns(saved, [dict(action=5, x=6, y=17+i, clock=399068+26*i, health=36, mana=21,
                               messages=[], rng=rng, map=digest)
                          for i, (rng, digest) in enumerate(frames, 1)])
+    east = Path(__file__).with_name('fixtures') / 'import3-hobgoblin.json.gz'
+    turns = json.loads(gzip.decompress(east.read_bytes()))
+    assert len(turns) == 43 and turns[30]['messages'][-1] == 'The Hobgoblin is dead!'
+    replay_turns(saved, turns, scene_checks={
+        400100: 'bab639e52562b672c9d1b0f5712198a70d037ff4c283eda3ffce9cf6ea64b657'})
+
+
+def check_import_bat():
+    # Firefox's live Level 3 descent had an awake bat seven ticks short of its deadline.
+    clock = '2026-12-20T11:02:37Z'
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('import2-bat.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == 'b10a841b20d5384ef56adea5c81fb5b387464cd4daf47a0a19d2e225b48b3592'
+    process, base = start_server(clock)
+    try:
+        loaded = request(base, '/api/2/games/load', saved, 'application/octet-stream')
+        game = '/api/2/games/' + loaded['id']
+        state = request(base, game + '/move', {'action': 10})['state']
+        assert (state['level'], state['x'], state['y'], state['clock']) == (3, 32, 1, 399068)
+        # CASTLE2 action 5 from the resulting landing.
+        frames = [
+            ('dd2433ab', '74a0abd0a830ae88d802a46a3cc3c36b6c069265fae032a131026b4b71e56dff'),
+            ('d8b6d056', '95f93f78cba1f802d16b1161315f72068432374ecc3c12d06ad354cb3bf334a7'),
+            ('afad0279', 'c1cafc79699922e7b86785523b9d74b247466dad77cd6a07ba713fb1aacd871c'),
+            ('afad0279', 'b3f024ce1bc005c0738830e15912cb9d16ac71d1a3341a79e5fda0bcea06ad1d'),
+        ]
+        for step, ((rng, digest), message) in enumerate(zip(frames, (
+                'The White Wolf bites you!', 'A cloud of gas surrounds you!', None, None), strict=True), 1):
+            request(base, game + '/scene')
+            result = request(base, game + '/move', {'action': 5})
+            assert result['message'] == message
+            state = result['state']
+            assert (state['x'], state['y'], state['mana']) == (32, 1+step, 21)
+            tick = 399068 + 26*step
+            assert_matches_native(base, game, state, dict(clock=tick, health=32, rng=rng, map=digest), tick, health=32)
+    finally:
+        stop_server(process)
 
 
 def check_town_mana():
@@ -1391,6 +1428,7 @@ def check_mana_rest(base, game, state, start, days, calendar):
 def check():
     check_town_mana()
     check_import_landing()
+    check_import_bat()
     imported = fixture('part-one-native-page15-import')
     shade = fixture('level-two-story-event')
     process, base = start_server()

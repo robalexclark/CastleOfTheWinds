@@ -204,8 +204,28 @@ def run(package, folder, saved=None, *, returned_keep=False):
                 assert message == f'Loaded {path.name}.', message
                 if isinstance(expected, tuple) and expected[0] == 'diagnostic-restart':
                     assert visible_state(browser) == expected[1]
-                    print('PASS Firefox diagnostic Episode I import, town rest, Shade, Level 3 save and restart')
+                    print('PASS Firefox diagnostic import restart', expected[1]['level'], expected[1]['clock'])
                     return
+                if expected == 'import-secret4':
+                    state = visible_state(browser)
+                    assert (state['level'], state['position'], state['clock'], state['health']) == (
+                        'Level 4', 'Column 30, row 1', 'Clock 400308', 'Health 31/36'), state
+                    print('PASS Firefox imported Level 4 secret door restart')
+                    return
+                if expected == 'import-east3':
+                    trace = Path(__file__).with_name('fixtures') / 'import3-hobgoblin.json.gz'
+                    for turn in json.loads(gzip.decompress(trace.read_bytes())):
+                        browser.click('css selector', f'[data-action="{turn["action"]}"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'East passage')
+                        state = opening_snapshot(browser)
+                        assert (state['position'], state['clock'], state['health']) == (
+                            f'Column {turn["x"]}, row {turn["y"]}', f'Clock {turn["clock"]}', f'Health {turn["health"]}/36'), state
+                    browser.click('css selector', '[data-action="10"]')
+                    wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Descend')
+                    landing = visible_state(browser)
+                    assert (landing['level'], landing['clock']) == ('Level 4', 'Clock 400308'), landing
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('diagnostic-restart', landing)
                 if expected == 'import-south3':
                     for step in range(1, 8):
                         browser.click('css selector', '[data-action="5"]')
@@ -2683,6 +2703,11 @@ if __name__ == '__main__':
         floor = output / 'import3.sav'
         floor.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('diagnostic-import3.sav.gz').read_bytes()))
         run(package, output / 'south', (floor, 'import-south3'))
+        fourth = run(package, output / 'east', (floor, 'import-east3'))
+        run(package, output / 'fourth', fourth)
+        secret = output / 'secret4.sav'
+        secret.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('import4-secret.sav.gz').read_bytes()))
+        run(package, output / 'secret', (secret, 'import-secret4'))
         sys.exit(0)
     if sys.argv[3:4] in (['--phase26'], ['--gas24'], ['--west24'], ['--rest23'], ['--debt22'], ['--glyph20'], ['--lightning19'], ['--wake18'], ['--wander16'], ['--bear15'], ['--cold14'], ['--thief13'], ['--rest11'], ['--slow11'], ['--slow9'], ['--book6'], ['--bat4'], ['--goblin5'], ['--thief6']):
         case = sys.argv[3][2:]

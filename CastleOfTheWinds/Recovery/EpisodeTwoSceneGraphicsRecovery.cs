@@ -463,7 +463,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
             if (level == 2 && tile is not (0 or 1 or 4 or 8 or 9 or 10 or 11 or 16 or 17 or 19 or 20 or 60 or 74 or 97 or >= 132 and <= 139)) return null;
             if (level >= 3)
             {
-                if (level == 4 && world.Player.Data[0x4fce] is not (0 or 4) && tile is not (0 or 1 or 2 or 16 or 17 or 18 or 19 or 34 or >= 38 and <= 41 or 61 or 65 or 68)) return null;
+                if (level == 4 && world.Player.Data[0x4fce] is not (0 or 4) && tile is not (0 or 1 or 2 or 16 or 17 or 18 or 19 or 25 or 34 or >= 38 and <= 41 or 61 or 65 or 68)) return null;
                 if (level >= 5 && !(level is >= 5 and <= 27 && world.Player.Data[0x4fce] is 0 or 4) && tile is not (0 or 1 or 18 or 19 or 34) && !(level is 8 or 9 && tile == 37) &&
                     !(level == 23 && world.Player.Data[0x4fce] == 1 && tile is 16 or 17 or 25) &&
                     !(level == 27 && world.Player.Data[0x4fce] == 1 && tile is 2 or 59 or 60) &&
@@ -946,6 +946,11 @@ public static class EpisodeTwoSceneGraphicsRecovery
             .ToDictionary(tile => (tile.GetProperty("terrain").GetByte(), tile.GetProperty("flags").GetByte()));
         // CASTLE2 1088:089e paints the lit down stair with the same white fill and icon 5.
         if (level == 3) recipes.TryAdd((19, 38), recipes[(19, 34)]);
+        // The lit room floor beneath the pile uses the same pattern brush (0x9201).
+        if (level == 3) recipes.TryAdd((2, 38), recipes[(2, 2)]);
+        // CASTLE2 hides the glyph icon while the trap is concealed.
+        if (level == 3) recipes.TryAdd((61, 55), recipes[(2, 2)]);
+        if (level == 3) recipes.TryAdd((34, 35), recipes[(34, 3)]);
         var objectRecipes = fixture.GetProperty("mapObjectOverrides").EnumerateArray()
             .Where(tile => tile.GetProperty("level").GetUInt16() == level)
             .ToDictionary(tile => (tile.GetProperty("terrain").GetByte(), tile.GetProperty("flags").GetByte(),
@@ -1001,7 +1006,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
             {
                 SceneDraw[] draws = recipe.GetProperty("operations").EnumerateArray().Select(ReadOperation).ToArray();
                 // The native Shade arrival composites the floor icon on bitmap 2 before mirroring the actor.
-                if (draws.Length == 1 && draws[0].ResourceId == 0x9200 && floorIcon != 0 && tileIcon is null)
+                if (draws.Length == 1 && draws[0].ResourceId == 0x9200 && (floorIcon != 0 || level == 3 && data[0x4fce] == 1) && tileIcon is null)
                 {
                     AddRecipe(recipe, x, y);
                     AddActorIcon(floorIcon, x, y, false);
