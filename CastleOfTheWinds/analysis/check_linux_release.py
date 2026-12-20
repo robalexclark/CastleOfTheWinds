@@ -522,6 +522,12 @@ def check_site_actions(browser, folder, base):
         ('phase-door', bytes.fromhex('02065802000000005402110069100000040000000000'),
          108783, 'Health 38/39', [], '3dbe2f0e',
          'b5b7658aaa23fd765525c81ce71487111effe54003d28c88fc24c0a9ea6bd889'),
+        ('teleport-target', bytes.fromhex('02100000000000005402110069100000060000000000'),
+         108783, 'Health 38/39', ['You feel clairvoyant!'], '3dbe2f0e',
+         '6fd5aca36e7757c76c28b9651276918acb19a31980ba1d0cb8db5d28ae20fdb1'),
+        ('teleport-cancel', bytes.fromhex('02100000000000005402110069100000060000000000'),
+         108683, 'Health 38/39', ['Command Aborted.'], '7a07f819',
+         'bdb7a4c9b6c159ffd55962558b0b95f0d5808ac7f6f3fc063c41747a5b84c299'),
         ('water', bytes.fromhex('01000000000000005000100000000000000000000000'),
          108783, 'Health 38/39', ['Nothing happens...'], '3dbe2f0e',
          'b5b7658aaa23fd765525c81ce71487111effe54003d28c88fc24c0a9ea6bd889'),
@@ -563,6 +569,16 @@ def check_site_actions(browser, folder, base):
         load(path)
         wait_for(lambda: at(3451 if record is None else 108683), f'Load {name}')
         browser.click('css selector', '#bag .use-item')
+        if name.startswith('teleport-'):
+            wait_for(lambda: browser.script("return !document.querySelector('#cancel-target').hidden && "
+                                            "!document.querySelector('#cancel-target').disabled"), 'Scroll target')
+            assert browser.script("return document.querySelector('#save-character').disabled")
+            if name == 'teleport-target':
+                press('6')
+                press('6')
+                press('\ue007')
+            else:
+                press('\ue00c')
         wait_for(lambda: at(tick), f'Use {name}')
         assert browser.script("return document.querySelector('#health').textContent") == hp
         assert browser.script("return document.querySelector('#message').textContent").strip().splitlines() == messages
@@ -602,12 +618,25 @@ def check_site_actions(browser, folder, base):
                         'levitation-scroll': '03003e00ffff00000000'}
             if name in expected:
                 assert stream[start+410:start+420].hex() == expected[name]
-        restored = api.request(base, '/api/2/games/load', stream, 'application/octet-stream')['state']
+        loaded = api.request(base, '/api/2/games/load', stream, 'application/octet-stream')
+        restored = loaded['state']
         if name == 'phase-door':
             assert (restored['x'], restored['y']) == (3, 32)
             assert stream[180:184].hex() == '2003220c'
         assert not restored['bag'] and restored['clock'] == tick
         assert hashlib.sha256(base64.b64decode(restored['map'])).hexdigest() == digest
+
+        if name.startswith('teleport-'):
+            # Poison damage coincides with Acid protection expiring. Neither interrupts Search.
+            searched = api.request(base, '/api/2/games/' + loaded['id'] + '/move', {'action': 42})['state']
+            assert searched['clock'] == tick + 600 and searched['health'] == 37
+            expected_map = ('55bc27a893bb412009adaddaeb4229ba77ed8bebdb52b1e9ac017ae264d604e9'
+                            if name == 'teleport-target' else
+                            '6630b3dc68744820202a3bac5615aee01e74f524ceb70c5824c6e9263fb61ed9')
+            assert hashlib.sha256(base64.b64decode(searched['map'])).hexdigest() == expected_map
+            press('6')
+            wait_for(lambda: at(tick + 25), 'Move east after scroll')
+            assert browser.script("return document.querySelector('#position').textContent") == 'Column 13, row 34'
 
     # The unmodified Level 27 save has two poison entries and active Acid resistance.
     effects = int.from_bytes(original[32:36], 'little')

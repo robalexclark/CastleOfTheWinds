@@ -4714,15 +4714,17 @@ public sealed class EpisodeTwoStartSession
             ushort effectTicks = EffectHours(data, step);
             byte[] calendar = data.AsSpan(0x4d58, 7).ToArray();
             byte[][] actors = emptyFixedArea ? [] : ReadScheduledActors(data, items);
-            ushort healthBefore = Word(data, 0x4e02);
-            int messagesBefore = messages.Count;
-            bool actorsAdvanced = false, creatureMoved = false;
+            bool actorsAdvanced = false, creatureMoved = false, actorHit = false;
             void AdvanceActors()
             {
+                ushort healthBefore = Word(data, 0x4e02);
+                int messagesBefore = messages.Count;
                 if (!RunGeneratedFloorActors(data, stagedWorld, items, actors, actorTarget, messages,
                         out bool actorActive, allowCapturedSpecies77: capturedLevelTenFloor,
                         allowCapturedLevelFourteenFrontier: allowCapturedLevelFourteenFrontier))
                     throw new NotSupportedException("C2 generated-floor Search reached an unrecovered scheduled actor turn.");
+                // Poison and expiry notices in the same calendar step are not ranged attacks.
+                actorHit = messages.Count > messagesBefore && Word(data, 0x4e02) < healthBefore;
                 creatureMoved = actorActive;
                 actorsAdvanced = true;
             }
@@ -4751,7 +4753,7 @@ public sealed class EpisodeTwoStartSession
             // Distant actors can move throughout a loaded-floor Search without interrupting it.
             if (coldStartConnector || Word(data, 0x96) == 7 || Word(data, 0x96) is 4 or 5 or 6 or 9 or 10 or 11 or 13 or 14 or 16 or 17 or >= 19 and <= 23 or 27 && data[0x4fce] == 0) actorActive = false;
             // A ranged hit interrupts Search even when the attacker is outside sight.
-            actorActive |= messages.Count > messagesBefore && Word(data, 0x4e02) < healthBefore;
+            actorActive |= actorHit;
             if (!allowCapturedLevelFourteenFrontier && (actorActive || HasNearbyScheduledCreature(data, stagedWorld)))
             {
                 interrupted = true;
@@ -8804,20 +8806,20 @@ public sealed class EpisodeTwoStartSession
             if (!coldBallScroll && !EpisodeTwoItemUseRules.IsSupported(source.Record(handle)))
                 throw new NotSupportedException("C2 item use is not recovered for this item.");
             ushort level = Word(world.Player.Data, 0x0096);
-            bool generatedTeleportTarget = teleportScroll && level is >= 3 and <= 5 &&
-                world.Width == 24 + level * 8 && world.Height == world.Width;
+            bool generatedTeleportTarget = teleportScroll && level is >= 3 and <= 27 &&
+                world.Width == Math.Min(64, 24 + level * 8) && world.Height == world.Width;
             if (!(level == 2 && world.Width == 25 && world.Height == 25 && !type102Potion && !trueSightPotion && !invisibilityPotion && !speedPotion && !resistancePotion || coldBallScroll || generatedTeleportTarget) ||
-                !coldBallScroll && Word(source.Record(source.PlayerHandle), 0x3F) != bag || world.Player.Data[0x4FCE] != 0)
-                throw new NotSupportedException("C2 item use is recovered only for level two and captured Scroll of Teleport routes on levels3-5.");
+                !coldBallScroll && !generatedTeleportTarget && Word(source.Record(source.PlayerHandle), 0x3F) != bag || world.Player.Data[0x4FCE] != 0)
+                throw new NotSupportedException("C2 item use is recovered only for level two and supported dungeon scrolls.");
 
             RecoveredEpisodeTwoStartWorld stagedWorld = CloneWorld(world);
             var items = new ItemStore(stagedWorld, image);
             byte[] data = stagedWorld.Player.Data;
             string[] restoreAttributeMessages = [];
             string[] attributeChangeMessages = [];
-            if ((Word(data, 0x4E1A) != 100 || Word(data, 0x4E1C) != 100) ||
+            if (!generatedTeleportTarget && (Word(data, 0x4E1A) != 100 || Word(data, 0x4E1C) != 100 ||
                 Word(data, 0x4DEC) != 0 || Word(data, 0x425A) != 0 || Word(data, 0x4EE6) != 0 ||
-                Word(data, 0x3D98 + 2 * 0x24) != 0)
+                Word(data, 0x3D98 + 2 * 0x24) != 0))
                 throw new NotSupportedException("C2 potion-use time is not recovered with the current effects or level-spawn state.");
 
             if (teleportScroll || coldBallScroll)
@@ -8833,7 +8835,8 @@ public sealed class EpisodeTwoStartSession
                 if (coldBallScroll) pendingMagicArrowTarget = true;
                 else
                 {
-                    data[0x4FCE] = 1;
+                    // Deep dungeon movement needs the active exploration mode. The pending flag locks input.
+                    if (level <= 5) data[0x4FCE] = 1;
                     pendingClairvoyanceTarget = true;
                 }
                 HashSet<ushort> pendingObjects = stagedWorld.ObjectHandles.Values.ToHashSet();
@@ -8944,8 +8947,7 @@ public sealed class EpisodeTwoStartSession
             if (!pendingClairvoyanceSpellTarget)
             {
                 ushort level = Word(data, 0x0096);
-                bool generatedDungeon = level is >= 3 and <= 5 && world.Width == 24 + level * 8 && world.Height == world.Width;
-                if (generatedDungeon)
+                if (level is >= 3 and <= 27)
                 {
                     ItemStore.Put(data, 0x3D92, (ushort)0);
                     ItemStore.Put(data, 0x4CEE, (ushort)0);
@@ -8955,18 +8957,18 @@ public sealed class EpisodeTwoStartSession
                     ItemStore.Put(data, 0x4E6E, checked((ushort)world.Height));
                     ItemStore.Put(data, 0x4232, checked((ushort)(world.Width * 32)));
                     ItemStore.Put(data, 0x4234, checked((ushort)(world.Height * 32)));
+                    if (generatedFloorNextHandle is ushort nextHandle) items.RestoreNextHandle(nextHandle);
+                    ushort elapsed = ActionCostRules.ScaleRatio(100, Word(data, 0x4E1C), Word(data, 0x4E1A));
+                    AdvanceDungeonAction(stagedWorld, items, elapsed, resultMessages);
+                    stagedWorld = stagedWorld with { Player = stagedWorld.Player with { Items = items.Records.ToDictionary() } };
+                    if (generatedFloorNextHandle is not null) generatedFloorNextHandle = items.NextHandle;
                 }
-                AdvanceCalendar(data, 100);
-                if (generatedDungeon)
+                else
                 {
-                    List<string> actorMessages = [];
-                    if (!RunGeneratedFloorActors(data, stagedWorld, items, ReadScheduledActors(data, items),
-                            new(data[0x4E23], data[0x4E22]), actorMessages, out _))
-                        throw new NotSupportedException("C2 generated-floor target time reached an unrecovered actor turn.");
-                    resultMessages.AddRange(actorMessages);
+                    AdvanceCalendar(data, 100);
+                    if (!EpisodeTwoLevelTwoRecovery.TryRunClockOnlyDefaultActors(image, data, ReadScheduledActors(data, items)))
+                        throw new NotSupportedException("C2 target completion requires inactive, non-waking default-dispatch creatures.");
                 }
-                else if (!EpisodeTwoLevelTwoRecovery.TryRunClockOnlyDefaultActors(image, data, ReadScheduledActors(data, items)))
-                    throw new NotSupportedException("C2 target completion requires inactive, non-waking default-dispatch creatures.");
             }
             BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x0098), 0);
             BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x0238), 0);

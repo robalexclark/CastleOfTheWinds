@@ -4,6 +4,17 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Scroll of Teleport and Search
+
+CASTLE2 selector 6 reveals the chosen area. Escape consumes the scroll
+without advancing time. On Levels 6–27 the browser session keeps its
+exploration mode and uses the pending target flag to block saving and
+movement. This differs from the native dispatcher mode byte and allows
+the next movement without reloading. Packaged Firefox checks both paths
+on a controlled Level 27 save, then moves east. Search on each reloaded
+save matches the native 600 ticks, health and map. Poison damage combined
+with an expiry notice no longer counts as a ranged hit.
+
 ## Episode II Phase Door scrolls
 
 Dungeon scrolls use the same relocation routine as the spell. Managed
