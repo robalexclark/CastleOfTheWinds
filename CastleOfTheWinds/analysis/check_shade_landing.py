@@ -2174,6 +2174,9 @@ def check_trapdoor_four_melee():
 def check_fresh_trap_three():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-fresh-trap3.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == 'cac36d81dbb766bbdbb1a7b2da2ac3a2a79333266ba259430b20d7e5af5a6f49'
+    east = json.loads(gzip.decompress(Path(__file__).with_name("fixtures").joinpath("shade-east-bat3.json.gz").read_bytes()))
+    assert len(east) == 6 and (east[-1]["clock"], east[-1]["health"]) == (3251, 0)
+    replay_turns(saved, east, check_death_frame=True)
     # CASTLE2 4:04a4 from the Firefox opening. Both trapdoors lead to the same entry.
     fall = dict(x=49, y=7, health=11, mana=5, clock=2976, messages=['You fall through a trap door!'],
                 rng='0ffda5ee', map='9481578ec8ba97d14e5acbd625267a5a9e1c616d0834dea9bfda1cdb6d92cd89')

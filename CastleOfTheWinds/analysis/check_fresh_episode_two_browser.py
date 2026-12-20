@@ -430,12 +430,14 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), 'returned-arch'
                 continuation = isinstance(expected, tuple) and expected[0] in ('retreat4', 'north4', 'dragon-search4', 'statue4')
-                if continuation or expected in ('shadow4', 'shelter4'):
+                if continuation or expected in ('shadow4', 'shelter4', 'east-bat3'):
                     fixtures = Path(__file__).with_name('fixtures')
                     if continuation:
                         assert visible_state(browser) == expected[1]
                         name = 'wolf-retreat4' if expected[0] == 'retreat4' else expected[0]
                         turns = json.loads(gzip.decompress((fixtures / f'shade-{name}.json.gz').read_bytes()))
+                    elif expected == 'east-bat3':
+                        turns = json.loads(gzip.decompress((fixtures / 'shade-east-bat3.json.gz').read_bytes()))
                     else:
                         name = 'shadow' if expected == 'shadow4' else 'wolf'
                         turns = json.loads(gzip.decompress((fixtures / f'shade-{name}-trapdoor4.json.gz').read_bytes()))
@@ -451,6 +453,10 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                         if turn['messages']:
                             lines = browser.script("return document.querySelector('#message').textContent").splitlines()
                             assert lines[:len(turn['messages'])] == turn['messages'], lines
+                    if expected == 'east-bat3':
+                        assert 'Giant Bat' in lines[-1], lines
+                        print('PASS Firefox Level 3 Giant Bat melee and day rollover')
+                        return
                     if continuation and expected[0] == 'statue4':
                         assert 'Animated Wooden Statue' in lines[-1], lines
                         print('PASS Firefox Level 4 statue miss, hit and fatal counterattack')
@@ -3043,6 +3049,7 @@ if __name__ == '__main__':
     if sys.argv[3:4] == ['--fresh-trap3']:
         source = output / 'fresh3.sav'
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-fresh-trap3.sav.gz').read_bytes()))
+        run(package, output / 'east', (source, 'east-bat3'))
         landing = run(package, output / 'fall', (source, 'fresh-fall-west'))
         run(package, output / 'restart', landing)
         sys.exit(0)

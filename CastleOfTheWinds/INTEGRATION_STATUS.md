@@ -73,6 +73,17 @@ The download at `~/.local/state/cotw/room-I4N3rfVP/wolf4-live/south/castle2.sav`
 has SHA-256 `f10b81d578040ae5854c26cb0a0be3a9b2f7fcb6876bd1eb896482b9cbac0504`.
 These branches use a prepared download across builds.
 
+## Episode II Level 3 east stair fight
+
+From the (22,4) Firefox download, six east attacks against the Giant
+Bat end at tick 3251 with zero HP. CASTLE2 resolves the first two
+bites before day-boundary healing at tick 3001, leaving 8 HP. C# now
+accepts the seen and alerted bat states and applies the same melee
+ordering on fresh Level 3. The trace in `shade-east-bat3.json.gz`
+checks all six turns. Packaged Firefox `--fresh-trap3` reproduced the
+fight and separately reopened the west trapdoor landing. These runs
+use a prepared Level 3 save.
+
 ## Episode II fresh Level 3 trapdoors and Level 4 restart
 
 The Level 3 download at (22,4) below has no cached Level 2. West and
