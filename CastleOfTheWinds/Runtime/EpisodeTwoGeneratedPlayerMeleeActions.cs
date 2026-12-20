@@ -543,6 +543,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(SupportsLevelTenBullMan(level, actor) && flags is 0x87 or 0x187 or 0x10f) &&
                 !((levelNineCreature || freshTenTarget || level == 4 && data[0x4fce] == 0) && actor[1] == 83 && flags is 0x87 or 0x0187) &&
                 // Rendering the landing marks visible opponents as seen before the next attack.
+                !(freshDeepTarget && level == 13 && IsHillGiant(actor) && flags == 0x010e) &&
                 !(freshDeepTarget && level is 13 or 24 && actor[1] == 113 && flags == 0x010e) &&
                 !(level == 4 && data[0x4fce] == 0 && actor[1] is 12 or 14 or 29 or 30 or 73 or 83 or 98 or 106 && flags is 0x010e or 0x010f) &&
                 !(level == 4 && data[0x4fce] == 0 && IsAnimatedWoodenStatue(actor) && flags is 0x010f or 0x0187) &&

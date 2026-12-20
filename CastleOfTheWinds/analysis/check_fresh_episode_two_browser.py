@@ -440,21 +440,26 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                             'armed6': (7, 12326, 11), 'armed7': (8, 13351, 6), 'pass8': (9, 17023, 11),
                             'pass9': (10, 24989, 1), 'bypass9': (10, 23302, 2),
                             'pass10': (11, 23376, 2), 'pass11': (12, 25599, 1), 'pass12': (13, 25673, 1)}
-                continuation = isinstance(expected, tuple) and expected[0] in ('retreat4', 'north4', 'dragon-search4', 'statue4', 'snakes4', 'wraith5', 'thief5')
+                continuation = isinstance(expected, tuple) and expected[0] in ('retreat4', 'north4', 'dragon-search4', 'statue4', 'snakes4', 'wraith5', 'thief5', 'hill-after13')
                 traces = ('east-bat3', 'rat3', 'star4', 'blue5', 'helmet5', 'armed6', 'armed7', 'armed8',
                           'gas8', 'pass8', 'armed9', 'hob9', 'dust9', 'pass9', 'bypass9', 'escape10', 'pass10', 'pass11', 'pass12', 'north11', 'wraith11',
-                          'armed10', 'stair10', 'rest10', 'pursuit10', 'giant13', 'glob13', 'dragon13', 'pursuit13', 'bear13', 'trail13')
+                          'armed10', 'stair10', 'rest10', 'pursuit10', 'giant13', 'glob13', 'dragon13', 'pursuit13', 'bear13', 'trail13', 'hill-wait13')
                 if continuation or expected in ('shadow4', 'shelter4') or expected in traces:
                     fixtures = Path(__file__).with_name('fixtures')
                     if continuation:
                         assert visible_state(browser) == expected[1]
                         name = 'wolf-retreat4' if expected[0] == 'retreat4' else expected[0]
                         turns = json.loads(gzip.decompress((fixtures / f'shade-{name}.json.gz').read_bytes()))
+                        if name == 'hill-after13':
+                            expected = 'giant13'
                         if name == 'thief5':
                             approach = json.loads(gzip.decompress((fixtures / 'shade-wraith5.json.gz').read_bytes()))
                             turns = approach[:48] + turns
                     elif expected in traces:
                         turns = json.loads(gzip.decompress((fixtures / f'shade-{expected}.json.gz').read_bytes()))
+                        if expected == 'hill-wait13':
+                            approach = json.loads(gzip.decompress((fixtures / 'shade-giant13.json.gz').read_bytes()))
+                            turns = approach[:-1] + turns
                     else:
                         name = 'shadow' if expected == 'shadow4' else 'wolf'
                         turns = json.loads(gzip.decompress((fixtures / f'shade-{name}-trapdoor4.json.gz').read_bytes()))
@@ -472,14 +477,14 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                         if turn['messages']:
                             lines = browser.script("return document.querySelector('#message').textContent").splitlines()
                             assert lines[:len(turn['messages'])] == turn['messages'], lines
-                    if expected in ('escape10', 'north11', 'wraith11', 'pursuit13', 'trail13'):
+                    if expected in ('escape10', 'north11', 'wraith11', 'pursuit13', 'trail13', 'hill-wait13'):
                         if expected == 'wraith11':
                             assert state['mana'] == 'Mana 4/5', state
-                        level = {'escape10': 10, 'north11': 11, 'wraith11': 11, 'pursuit13': 13, 'trail13': 13}[expected]
+                        level = {'escape10': 10, 'north11': 11, 'wraith11': 11, 'pursuit13': 13, 'trail13': 13, 'hill-wait13': 13}[expected]
                         assert state['level'] == f'Level {level}', state
                         assert state['progress'] == 'Character level 1 · 8 XP', state
                         browser.click('css selector', '#save-character')
-                        return browser.download(set()), ('fall-reload', state)
+                        return browser.download(set()), ('hill-after13' if expected == 'hill-wait13' else 'fall-reload', state)
                     if expected in ('giant13', 'glob13', 'dragon13', 'bear13'):
                         killer = {'giant13': 'Hill Giant', 'glob13': 'Gelatinous Glob',
                                   'dragon13': 'Adult Green Dragon', 'bear13': 'Bear-Man'}[expected]
@@ -3137,11 +3142,11 @@ if __name__ == '__main__':
         assert json.loads(native) == {'nativeGold': 44, 'sha256': digest}
         print('PASS Episode II gold pickup, fresh-process reload and CASTLE2 purse', digest)
         sys.exit(0)
-    if sys.argv[3:4] in (['--giant13'], ['--glob13'], ['--dragon13'], ['--pursuit13'], ['--bear13'], ['--trail13']):
+    if sys.argv[3:4] in (['--giant13'], ['--glob13'], ['--dragon13'], ['--pursuit13'], ['--bear13'], ['--trail13'], ['--hill-wait13']):
         source = output / 'landing.sav'
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-landing13.sav.gz').read_bytes()))
         saved = run(package, output / 'fight', (source, sys.argv[3][2:]))
-        if sys.argv[3] in ('--pursuit13', '--trail13'):
+        if sys.argv[3] in ('--pursuit13', '--trail13', '--hill-wait13'):
             run(package, output / 'restart', saved)
         sys.exit(0)
     if sys.argv[3:4] in (['--north11'], ['--pass11']):

@@ -4,6 +4,16 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Hill Giant combat after reloading
+
+Run `analysis/check_fresh_episode_two_browser.py PACKAGE OUTPUT --hill-wait13`
+to replay 81 actions from the Level 13 landing in Firefox and download
+the save at (45,7). CASTLE2 loads the adjacent Hill Giant with flags
+`0x010e`. The two northeast attacks in `shade-hill-after13.json.gz`
+come from that download. After restarting, Firefox checks the boulder
+hit at tick 36168 (4 HP) and lethal reply at tick 36218 (-6 HP).
+This diagnostic starts from a save and ends in death.
+
 ## Episode II Level 13 waiting near the Hill Giant
 
 After the first 60 turns of `shade-giant13.json.gz`, the 21 actions in
