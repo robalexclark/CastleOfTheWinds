@@ -496,13 +496,11 @@
       "bool levelThreeCapturedMeleeRecord = EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeCapturedMeleeRecords(3, actor);",
       "bool levelFourCapturedMeleeRecord = EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourCapturedMeleeRecords(4, actor);",
       "bool levelFiveCapturedMeleeRecord = EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFiveCapturedMeleeRecords(5, actor);",
-      "\"0a7e30003000283200000f0000001d100000010001002a252925000090610000000004000071\"));",
-      "!levelThreeCapturedMeleeRecord && !levelFourCapturedMeleeRecord && !levelFiveCapturedMeleeRecord && !returnedLevelFourBronzeStatue)",
+      "!levelThreeCapturedMeleeRecord && !levelFourCapturedMeleeRecord && !levelFiveCapturedMeleeRecord)",
       "actor.Slice(34, 16).SequenceEqual(Convert.FromHexString(\"0228004202380081022c00a1082a0041\"));",
       "actor.Slice(34, 4).SequenceEqual(Convert.FromHexString(\"02000061\"));",
       "actor.Slice(34, 4).SequenceEqual(Convert.FromHexString(\"02000081\"));",
-      "actor.Slice(34, 4).SequenceEqual(Convert.FromHexString(\"02000026\"));",
-      "bool returnedLevelFourBronzeStatue = species == 126 && actor.SequenceEqual(Convert.FromHexString("
+      "actor.Slice(34, 4).SequenceEqual(Convert.FromHexString(\"02000026\"));"
     ],
     "Recovery/EpisodeTwoQuantityNameRecovery.cs": [
       "const string SourceHash = \"a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e\";"
@@ -904,21 +902,16 @@
     "Runtime/EpisodeTwoGeneratedPlayerMeleeActions.cs": [
       "internal const string SourceHash = \"a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e\";",
       "\"0110390039003232ea650e0000007a090000020001ff2530ffff0000e865000000000400005204000081\");",
-      "\"095332003200323200000f00000005100000010001ff28252925000098620000000004000041\");",
-      "\"0a7e30003000283200000f0000001d100000010001002a252925000090610000000004000071\");",
-      "Convert.ToHexStringLower(SHA256.HashData(data[..0x6000])) ==",
-      "\"c11e41868d31ac717b73e353d9fda509b17f0a0c0a5733e42deff109564482c8\" &&",
       "internal static bool SupportsLevelThreeCapturedMeleeRecords(ushort level, ReadOnlySpan<byte> actor) => level == 3 &&",
       "internal static bool SupportsLevelFourCapturedMeleeRecords(ushort level, ReadOnlySpan<byte> actor) => level == 4 &&",
       "internal static bool SupportsLevelFiveCapturedMeleeRecords(ushort level, ReadOnlySpan<byte> actor) => level == 5 &&",
       "bool levelThreeCapturedMeleeRecord = SupportsLevelThreeCapturedMeleeRecords(level, actor);",
       "bool levelFourCapturedMeleeRecord = SupportsLevelFourCapturedMeleeRecords(level, actor);",
       "bool levelFiveCapturedMeleeRecord = SupportsLevelFiveCapturedMeleeRecords(level, actor);",
-      "bool capturedReturnedLevelFourMelee = SupportsReturnedLevelFourMeleeCreature(level, data, actor);",
       "levelThreeAnimatedWoodenStatue || levelThreeGiantBat || levelFourGiantBat || levelThreeCapturedMeleeRecord ||",
       "levelFourCapturedMeleeRecord) || levelFiveCapturedMeleeRecord ||",
-      "data[0x4FCE] != 1 && !levelSevenMelee && !freshSixOpponent && !newPlayerLevelThreeDragon && !levelFiveYoungAdultGreenDragon && !levelFiveGiantScorpion && !levelThreeSneakThief && !levelThreeCarrionCreeper && !levelThreeManticore && !levelThreeViper && !levelThreeGlob && !levelThreeGoblinFighter && !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider && !levelThreeAnimatedWoodenStatue && !levelThreeGiantBat && !levelFourGiantBat && !levelThreeCapturedMeleeRecord && !levelFourCapturedMeleeRecord && !levelFiveCapturedMeleeRecord && !capturedReturnedLevelFourMelee ||",
-      "!supportedSpecies && !capturedReturnedLevelFourMelee && !levelFourteenThief && !levelEightCreature && !levelSixTroll && !levelSevenMelee && !levelSixPlayerMelee && !levelNineCreature && !levelElevenBullMan && !levelTwentyHornedDevil && !levelTwentyStoneGiant && !levelThreeSneakThief && !levelFourSneakThief && !levelThreeManticore && !levelThreeViper && !levelThreeGlob && !levelThreeGoblinFighter && !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider && !levelThreeAnimatedWoodenStatue && !levelThreeGiantBat && !levelFourGiantBat && !levelThreeCapturedMeleeRecord && !levelFourCapturedMeleeRecord && !levelFiveCapturedMeleeRecord ||",
+      "data[0x4FCE] != 1 && !levelSevenMelee && !freshSixOpponent && !newPlayerLevelThreeDragon && !levelFiveYoungAdultGreenDragon && !levelFiveGiantScorpion && !levelThreeSneakThief && !levelThreeCarrionCreeper && !levelThreeManticore && !levelThreeViper && !levelThreeGlob && !levelThreeGoblinFighter && !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider && !levelThreeAnimatedWoodenStatue && !levelThreeGiantBat && !levelFourGiantBat && !levelThreeCapturedMeleeRecord && !levelFourCapturedMeleeRecord && !levelFiveCapturedMeleeRecord ||",
+      "!supportedSpecies && !levelFourteenThief && !levelEightCreature && !levelSixTroll && !levelSevenMelee && !levelSixPlayerMelee && !levelNineCreature && !levelElevenBullMan && !levelTwentyHornedDevil && !levelTwentyStoneGiant && !levelThreeSneakThief && !levelFourSneakThief && !levelThreeManticore && !levelThreeViper && !levelThreeGlob && !levelThreeGoblinFighter && !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider && !levelThreeAnimatedWoodenStatue && !levelThreeGiantBat && !levelFourGiantBat && !levelThreeCapturedMeleeRecord && !levelFourCapturedMeleeRecord && !levelFiveCapturedMeleeRecord ||",
       "!(levelFiveCapturedMeleeRecord && actor[1] == 93 && flags == 0x87) &&",
       "actor.Slice(34, 4).SequenceEqual(Convert.FromHexString(\"02000061\")) ||",
       "(actor[1] == 12 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString(\"04000041\")) ||",
@@ -6616,7 +6609,7 @@
       "kind": "short-record-byte-comparisons",
       "note": "Previously present matches omitted by the original 64-digit detector; these are unreviewed candidates, not new permissions.",
       "added": {
-        "Recovery/EpisodeTwoPlayerAttackTextRecovery.cs": 5,
+        "Recovery/EpisodeTwoPlayerAttackTextRecovery.cs": 4,
         "Runtime/EpisodeTwoGeneratedPlayerMeleeActions.cs": 97,
         "Runtime/EpisodeTwoStartSession.cs": 3,
         "Runtime/OpeningGameSession.cs": 0
@@ -6643,12 +6636,6 @@
         {
           "path": "Recovery/EpisodeTwoPlayerAttackTextRecovery.cs",
           "statement": "actor.Slice(34, 4).SequenceEqual(Convert.FromHexString(\"02000026\"));",
-          "ledgerId": "e2-player-melee",
-          "expiresAt": "episode-2-complete"
-        },
-        {
-          "path": "Recovery/EpisodeTwoPlayerAttackTextRecovery.cs",
-          "statement": "bool returnedLevelFourBronzeStatue = species == 126 && actor.SequenceEqual(Convert.FromHexString(",
           "ledgerId": "e2-player-melee",
           "expiresAt": "episode-2-complete"
         },

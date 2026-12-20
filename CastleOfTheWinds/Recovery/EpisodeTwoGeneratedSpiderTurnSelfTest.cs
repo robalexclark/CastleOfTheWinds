@@ -693,7 +693,7 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
                 block => Convert.FromHexString(block.GetProperty("hex").GetString()!));
         JsonElement[] moves = root.GetProperty("levelThreeReturnDownStairThirdMoves").EnumerateArray().ToArray();
         if (moves.Length != 8) throw new InvalidDataException("C2 regenerated level-four live third frontier is incomplete.");
-        int matched = 0, refused = 0;
+        int matched = 0;
         foreach (JsonElement step in moves)
         {
             var world = new RecoveredEpisodeTwoStartWorld(
@@ -706,23 +706,7 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
                 startupTimeZone: StartupClockRules.CompiledDefault,
                 generatedFloorCaches: caches,
                 generatedFloorNextHandle: sourceOutput.GetProperty("nextHandle").GetUInt16());
-            byte[] beforeData = session.World.Player.Data.ToArray();
-            Dictionary<ushort, byte[]> beforeRecords = SessionRecords(session);
-            Dictionary<ushort, byte[]> beforeCaches = session.GeneratedFloorCaches
-                .ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
-            EpisodeTwoMoveResult result;
-            try { result = session.Move(step.GetProperty("action").GetUInt16()); }
-            catch (NotSupportedException exception)
-            {
-                Dictionary<ushort, byte[]> afterRecords = SessionRecords(session);
-                if (!session.World.Player.Data.AsSpan().SequenceEqual(beforeData) || beforeRecords.Count != afterRecords.Count ||
-                    beforeRecords.Any(pair => !afterRecords.TryGetValue(pair.Key, out byte[]? actual) || !actual.AsSpan().SequenceEqual(pair.Value)) ||
-                    beforeCaches.Count != session.GeneratedFloorCaches.Count || beforeCaches.Any(pair =>
-                        !session.GeneratedFloorCaches.TryGetValue(pair.Key, out byte[]? actual) || !actual.AsSpan().SequenceEqual(pair.Value)))
-                    throw new InvalidDataException($"C2 live third-frontier action {step.GetProperty("action").GetUInt16()} mutated state before refusing: {exception.Message}");
-                refused++;
-                continue;
-            }
+            EpisodeTwoMoveResult result = session.Move(step.GetProperty("action").GetUInt16());
             byte[] expectedData = Convert.FromHexString(step.GetProperty("output").GetProperty("dataSegment").GetString()!);
             Dictionary<ushort, byte[]> expectedRecords = ReadAllocations(step.GetProperty("output").GetProperty("allocations"));
             Dictionary<ushort, byte[]> actualRecords = SessionRecords(session);
@@ -743,7 +727,7 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
                 throw new InvalidDataException($"C2 live third-frontier action {step.GetProperty("action").GetUInt16()} differs from native gameplay, cache, actor or complete heap state.");
             matched++;
         }
-        Console.WriteLine($"PASS C2 regenerated level-four live third frontier: {matched} native branches match; {refused} unsupported combat/event branches explicitly refuse without mutation.");
+        Console.WriteLine($"PASS C2 regenerated level-four live third frontier: {matched} native branches match.");
     }
 
     static void RunLevelFourTile18Route(NeImage image)
