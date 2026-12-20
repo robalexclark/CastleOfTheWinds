@@ -4,6 +4,12 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II mapping scrolls
+
+Map Quadrant and Map Level use dungeon turns on Levels 3–27. Managed
+tests compare the full map with CASTLE2 on populated Levels 3–5 after
+changing the hour, and check that an invalid hour rejects use atomically.
+
 ## Episode II attribute potions
 
 All twelve attribute potions now use dungeon turns on Levels 3–27.
