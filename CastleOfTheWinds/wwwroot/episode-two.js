@@ -432,8 +432,14 @@ canvas.addEventListener('keydown',event=>{
   if(!event.repeat)resolveTarget(event.key==='Enter'?targetTile:null);
   return;
  }
- const actions={r:event.shiftKey?80:59,s:42,'<':9,'>':10,ArrowUp:1,PageUp:2,ArrowRight:3,PageDown:4,ArrowDown:5,End:6,ArrowLeft:7,Home:8,k:1,u:2,l:3,n:4,j:5,b:6,h:7,y:8};
- const action=actions[event.key]||actions[event.key.toLowerCase()];if(!action)return;event.preventDefault();
+ const key=event.key.toLowerCase();
+ if(key==='g'||key==='f'){
+  event.preventDefault();
+  if(!event.repeat)(key==='g'?getItemsButton:takeFreeHandButton).click();
+  return;
+ }
+ const actions={8:1,9:2,6:3,3:4,2:5,1:6,4:7,7:8,r:event.shiftKey?80:59,s:42,'<':9,'>':10,ArrowUp:1,PageUp:2,ArrowRight:3,PageDown:4,ArrowDown:5,End:6,ArrowLeft:7,Home:8,k:1,u:2,l:3,n:4,j:5,b:6,h:7,y:8};
+ const action=actions[event.key]||actions[key];if(!action)return;event.preventDefault();
  if(state?.targeting){
   if(!busy&&action<=8)aim(action);
   return;

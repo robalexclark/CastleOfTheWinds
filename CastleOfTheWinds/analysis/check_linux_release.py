@@ -134,9 +134,38 @@ def check_market(browser, save, imported=False):
         click('#begin')
         wait_for(ready, 'Market character creation')
         check_character_details()
-        for action in '3333311':
-            click(f'[data-action="{action}"]')
-            wait_for(ready, 'Walk to market')
+        scene = browser.element('css selector', '#scene')
+        # Check all directions and pickup dispatch without moving the market route.
+        assert browser.script("""
+            const script=document.createElement('script');
+            script.textContent=`(() => {
+                const original=move, calls=[];
+                const capture=e=>{calls.push(e.currentTarget.id);e.stopImmediatePropagation();};
+                const pickups=[getItemsButton,takeFreeHandButton];
+                try {
+                    move=action=>calls.push(action);
+                    pickups.forEach(b=>b.addEventListener('click',capture,true));
+                    for(const key of '89632147gf'){
+                        canvas.dispatchEvent(new KeyboardEvent('keydown',{key}));
+                        canvas.dispatchEvent(new KeyboardEvent('keydown',{key,ctrlKey:true}));
+                        if(key==='g'||key==='f')canvas.dispatchEvent(new KeyboardEvent('keydown',{key,repeat:true}));
+                    }
+                    canvas.dataset.calls=JSON.stringify(calls);
+                } finally {
+                    move=original;
+                    pickups.forEach(b=>b.removeEventListener('click',capture,true));
+                }
+            })();`;
+            document.body.append(script);script.remove();
+            return JSON.parse(document.querySelector('#scene').dataset.calls);
+        """) == [1,2,3,4,5,6,7,8,'get-items','take-free-hand']
+        for count, key in enumerate('gf', 1):
+            browser.command('WebDriver:ElementSendKeys', {'id': scene, 'text': key})
+            wait_for(ready, 'Check empty floor')
+            assert browser.script("return Array.from(document.querySelectorAll('#message-history li'), e=>e.textContent).filter(t=>t==='Floor is Empty!').length") == count
+        for key in '6666688':
+            browser.command('WebDriver:ElementSendKeys', {'id': scene, 'text': key})
+            wait_for(ready, 'Walk to market with numeric keys')
         title, names, hidden, position, funds = stock()
         assert funds == 'Carrying 0 with 0 in the bank.'
         assert title == "Steinthor Thorlaksson's House of Magic" and not hidden
