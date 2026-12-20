@@ -2506,6 +2506,15 @@ frame it now uses the executable renderer, which draws the mirrored
 creature twice as observed in the original paint and roster repaint.
 The complete fresh browser campaign and a repeatable pass across generated layouts remain open.
 
+The alternate ridge approach from the prepared Level 23 import
+returns upstairs to (46,7) on Level 22 at tick 38175. Northeast
+previously refused the Horned Devil collision. CASTLE2 resolves the
+same parry and lethal counterattack at tick 38225 with or without
+the visibility flag set by painting. C# matches the messages, map
+and −7 HP. Packaged Firefox `--prepared-import23` reloaded the ridge
+download (SHA-256 `f733c342d184ebde518ed12fb0cc0d59bf24f418527be8e8f542f60bff158759`)
+and returned focus to New Character. This branch ends in death.
+
 On the prepared Level 23 import at tick 37425, going upstairs,
 searching 37 or 59 times and reloading before descending exposed
 two HTTP 409 failures. CASTLE2 moves species 118 north from (54,22)

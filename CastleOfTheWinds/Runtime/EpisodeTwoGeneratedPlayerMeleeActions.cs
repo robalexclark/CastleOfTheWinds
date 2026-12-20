@@ -242,8 +242,9 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor.Length == 46 && actor[1] == 120 && actor[18] == 3 && actor[20] == 3 &&
         actor[34..] is [2, 0x28, 0, 0xa2, 4, 0x2a, 1, 0x41, 6, 0x38, 0, 0x51];
 
-    internal static bool SupportsReturningHornedDevil(ushort level, ReadOnlySpan<byte> actor) =>
-        level is 17 or 19 or 21 or 23 or 24 or 25 && actor.Length == 46 && actor[1] == 119 && actor[18] == 3 && actor[20] == 3 &&
+    internal static bool SupportsReturningHornedDevil(byte[] data, ReadOnlySpan<byte> actor) =>
+        (data[0x4fce], ItemStore.Word(data, 0x96)) is (0, 17 or 19 or 21 or 23 or 24 or 25) or (1, 22) &&
+        actor.Length == 46 && actor[1] == 119 && actor[18] == 3 && actor[20] == 3 &&
         actor[34..] is [4, 0x28, 0, 0x62, 2, 0x2a, 1, 0x81, 2, 0x38, 0, 0xa1];
 
     internal static bool SupportsLevelTwentyHornedDevil(ushort level, ReadOnlySpan<byte> actor) =>
@@ -483,19 +484,20 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool levelNineCreature = SupportsLevelNineCreature(level, actor);
         bool freshTenTarget = data[0x4fce] == 0 && SupportsFreshLevelTenMelee(level, actor);
         bool magmaElemental = level == 24 && data[0x4fce] == 0 && SupportsFrostGiantOrMagmaElemental(level, actor);
+        bool hornedDevil = SupportsReturningHornedDevil(data, actor);
         bool freshDeepTarget = data[0x4fce] == 0 && (magmaElemental || level == 11 && (IsHillGiant(actor) || IsGiantRedAnt(actor)) || SupportsFreshMidDungeonMelee(level, actor) ||
             level is 14 or 16 && IsCarrionCreeper(actor) ||
             level is 16 or 22 or 23 or 26 && SupportsIceDevil(actor) ||
             levelTwentyStoneGiant && actor[1] == 79 ||
             SupportsFreshLevelEighteenMelee(level, actor) || SupportsFreshLevelNineteenMelee(level, actor) ||
-            SupportsReturningHornedDevil(level, actor) || SupportsNecromancer(level, actor) || SupportsFireElemental(level, actor) || SupportsFireGiant(level, actor) || SupportsSurtur(level, actor) || SupportsAbyssWraith(level, actor) || SupportsSpikedDevil(level, actor) || SupportsAbyssFiend(level, actor) || SupportsMarbleStatue(level, actor) || SupportsFreshDeepDragon(level, actor));
+            hornedDevil || SupportsNecromancer(level, actor) || SupportsFireElemental(level, actor) || SupportsFireGiant(level, actor) || SupportsSurtur(level, actor) || SupportsAbyssWraith(level, actor) || SupportsSpikedDevil(level, actor) || SupportsAbyssFiend(level, actor) || SupportsMarbleStatue(level, actor) || SupportsFreshDeepDragon(level, actor));
         bool importedElemental = SupportsImportedElemental(data, actor);
         bool importedCreeperOrStatue = SupportsImportedCreeper(data, actor) || SupportsImportedIronStatue(data, actor);
         bool importedBerserker = SupportsImportedBerserker(data, actor);
         bool importedBearOrDragon = SupportsImportedBearMan(data, actor) || SupportsImportedDragon(data, actor);
         bool freshSixOpponent = data[0x4fce] == 0 && SupportsFreshSixOpponent(level, actor);
         bool levelSevenMelee = data[0x4fce] == 0 && SupportsLevelSevenMelee(level, actor);
-        bool levelSixPlayerMelee = level is 6 or 8 && data[0x4fce] == 0 && levelThreeGiantBat || freshSixOpponent || importedBerserker || importedBearOrDragon || importedCreeperOrStatue || importedElemental || SupportsLevelTenBullMan(level, actor) || freshTenTarget || freshDeepTarget || level == 27 && data[0x4fce] == 1 && SupportsAbyssFiend(level, actor) || SupportsLevelSixPlayerMelee(level, actor) || level is 6 or 8 or 10 && (levelThreeWildDog || levelThreeTrapdoorSpider);
+        bool levelSixPlayerMelee = level is 6 or 8 && data[0x4fce] == 0 && levelThreeGiantBat || freshSixOpponent || hornedDevil || importedBerserker || importedBearOrDragon || importedCreeperOrStatue || importedElemental || SupportsLevelTenBullMan(level, actor) || freshTenTarget || freshDeepTarget || level == 27 && data[0x4fce] == 1 && SupportsAbyssFiend(level, actor) || SupportsLevelSixPlayerMelee(level, actor) || level is 6 or 8 or 10 && (levelThreeWildDog || levelThreeTrapdoorSpider);
         bool capturedReturnedLevelFourMelee = SupportsReturnedLevelFourMeleeCreature(level, data, actor);
         bool importedGoblin = SupportsImportedGoblin(data, actor);
         bool stairOpponent = level == 4 && data[0x4fce] == 1 && actor.Length == 42 && actor[1] == 2 &&
@@ -524,7 +526,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
             !supportedSpecies && !capturedReturnedLevelFourMelee && !levelFourteenThief && !levelEightCreature && !levelSixTroll && !levelSevenMelee && !levelSixPlayerMelee && !levelNineCreature && !levelElevenBullMan && !levelTwentyHornedDevil && !levelTwentyStoneGiant && !levelThreeSneakThief && !levelFourSneakThief && !levelThreeManticore && !levelThreeViper && !levelThreeGlob && !levelThreeGoblinFighter && !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider && !levelThreeAnimatedWoodenStatue && !levelThreeGiantBat && !levelFourGiantBat && !levelThreeCapturedMeleeRecord && !levelFourCapturedMeleeRecord && !levelFiveCapturedMeleeRecord ||
             !newPlayerLevelThreeDragon && flags is not (0x0e or 0x0f) && !(actor[1] == 65 && flags == 0x05) &&
                 !(importedBerserker && flags is 0x10f or 0x87 or 0x187) &&
-                !(importedBearOrDragon && flags == 0x10f) &&
+                !((importedBearOrDragon || hornedDevil) && flags == 0x10f) &&
                 !(importedElemental && flags == 0x10f) &&
                 !(SupportsImportedIronStatue(data, actor) && flags == 0x10e) &&
                 !(importedCreeperOrStatue && flags is 0x10f or 0x87 or 0x187) &&

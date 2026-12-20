@@ -3748,7 +3748,7 @@ public sealed class EpisodeTwoStartSession
                         Word(data, 0x0096), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsSurtur(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFireElemental(Word(data, 0x96), targetRecord) ||
-                    data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsReturningHornedDevil(Word(data, 0x96), targetRecord) ||
+                    EpisodeTwoGeneratedPlayerMeleeActions.SupportsReturningHornedDevil(data, targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsNecromancer(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFireGiant(Word(data, 0x96), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsSpikedDevil(Word(data, 0x96), targetRecord) ||

@@ -814,6 +814,27 @@ def check_year_boundary(base, saved):
         'The Ice Devil attacks you 2 times and claws you 1 time!']
 
 
+def check_import_ridge_return(base, saved):
+    game = '/api/2/games/' + request(base, '/api/2/games/load', saved, 'application/octet-stream')['id']
+    for action in '92222333333434333333332222222':
+        state = request(base, game + '/move', {'action': int(action)})['state']
+    assert (state['level'], state['x'], state['y'], state['clock']) == (22, 46, 7, 38175)
+    ridge = request(base, game + '/save', binary_response=True)
+    for paint in (False, True):
+        game = '/api/2/games/' + request(base, '/api/2/games/load', ridge, 'application/octet-stream')['id']
+        if paint:
+            request(base, game + '/scene')
+        # CASTLE2 4:04a4, northeast into the Horned Devil at (47,6).
+        attack = request(base, game + '/move', {'action': 2})
+        state = attack['state']
+        assert attack['message'].splitlines() == [
+            'The Horned Devil easily parries your strike.', 'The Horned Devil bites you!',
+            'The Horned Devil lashes you!', 'The Horned Devil attacks you 2 times and claws you 2 times!']
+        assert (state['clock'], state['health'], state['deathReason']) == (38225, -7, 'Killed by a Horned Devil')
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == (
+            '62f2031674efa9c4622375d13a68eb8f3583e9546417522171196913e8fe51ef')
+
+
 def check_import_stair_wander(base, saved):
     # CASTLE2 4:04a4 after loading the upstairs saves at ticks 59650 and 72850.
     for searches, turns in (
@@ -1072,6 +1093,7 @@ def check_level_22_route(base, other, saved, route):
         check_fatal_encounter(other, twenty_three, '--check-import-search23', '773737373737377777777781S',
                               (38075, -10), hits + ['You are interrupted!'], 'an Ice Devil')
         check_import_stair_wander(base, twenty_three)
+        check_import_ridge_return(base, twenty_three)
         check_hidden_door(base, twenty_three)
         check_east_search(base, twenty_three)
         check_import_resistance(base, other, twenty_three)

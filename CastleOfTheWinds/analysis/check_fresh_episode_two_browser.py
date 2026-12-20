@@ -510,6 +510,24 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     return browser.download(set()), state
                 if expected == 'rungnir':
                     return check_rungnir(browser)
+                if expected == 'import-ridge22':
+                    for action in '92222333333434333333332222222':
+                        before = visible_state(browser)['clock']
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: visible_state(browser)['clock'] != before and
+                                 browser.script("return !document.querySelector('#save-character').disabled"), 'Approach ridge')
+                    state = visible_state(browser)
+                    assert (state['position'], state['clock']) == ('Column 46, row 7', 'Clock 38175')
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('import-horned22', state)
+                if isinstance(expected, tuple) and expected[0] == 'import-horned22':
+                    assert visible_state(browser) == expected[1]
+                    browser.click('css selector', '[data-action="2"]')
+                    wait_for(lambda: browser.script("return document.activeElement.id === 'new-character'"), 'Horned Devil')
+                    assert opening_snapshot(browser)['message'].endswith('Killed by a Horned Devil')
+                    assert visible_state(browser)['health'] == 'Health -7/17'
+                    print('PASS Firefox imported ridge restart and Horned Devil combat')
+                    return
                 if expected == 'import-wait22':
                     assert visible_state(browser)['clock'] == 'Clock 37425'
                     for step in range(38):
@@ -3039,6 +3057,8 @@ if __name__ == '__main__':
         sys.exit(0)
     if sys.argv[3:4] == ["--prepared-import23"]:
         prepared = Path(sys.argv[4]).resolve(strict=True)
+        ridge = run(package, output / 'ridge22', (prepared, 'import-ridge22'))
+        run(package, output / 'horned22', ridge)
         upstairs = run(package, output / 'wait22', (prepared, 'import-wait22'))
         run(package, output / 'wander23', upstairs)
         saved = run(package, output / 'pursuit', (prepared, 'import-pursuit23'))
