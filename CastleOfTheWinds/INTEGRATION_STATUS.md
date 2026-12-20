@@ -4,14 +4,17 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
-## Episode II Level 9 Young Adult Green Dragon
+## Episode II Level 9 Young Adult Green Dragon and Hobgoblin
 
 The armed Shade checkpoint reproduces two previously refused player attacks
 after nine or twelve Searches followed by the recorded approach. CASTLE2
 segment 4 offset 04a4 resolves both as deaths. The packaged HTTP regression
 checks the evasion and deflection messages, retaliation order, unchanged
 position, 75 ticks, final HP (-19 and -16), cause of death and map hashes.
-The five-Search approach still refuses movement at action index 33.
+After five Searches the northeast attack instead kills a Hobgoblin at
+action index 33. CASTLE2 and the packaged game both leave Shade at (35,13)
+with 10 HP at tick 22672. Moving northeast again restores the path, but
+the Walking Corpse kills Shade one step short of the stairs.
 These are diagnostic replays. The fresh browser campaign remains open.
 
 ## Episode II movement and Search at day rollover

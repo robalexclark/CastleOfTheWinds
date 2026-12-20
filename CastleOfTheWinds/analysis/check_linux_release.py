@@ -806,8 +806,8 @@ def check_dungeon_expiry(base, original):
         assert saved[start+76:start+78].hex() == '1a00'
 
 
-def check_green_dragon(base):
-    # CASTLE2 04:04a4, two approaches to the same dragon from the armed checkpoint.
+def check_level_nine_melee(base):
+    # CASTLE2 04:04a4, three attacks from the armed checkpoint.
     fixtures = Path(__file__).parent / 'fixtures'
     save = gzip.decompress((fixtures / 'shade-armed9.sav.gz').read_bytes())
     turns = json.loads(gzip.decompress((fixtures / 'shade-pass9.json.gz').read_bytes()))
@@ -817,6 +817,9 @@ def check_green_dragon(base):
     bites = dragon + 'bites you!'
     claws = dragon + 'attacks you 2 times and claws you 1 time!'
     for searches, end, action, position, messages, health, digest in [
+        (5, 35, 2, (35, 13, 22597, 10),
+         ["You crush the Hobgoblin's spine into useless pulp.", "The Hobgoblin is dead!"], 10,
+         '0d30b539bb093513624b6f0f8ec628355b0a9c1a50ce0aa9dd50cadcd4e80555'),
         (9, 43, 7, (40, 5, 26493, 9),
          [dragon + 'evades your swing!', lashes, tramples, bites, claws], -19,
          '9e7aef8a8b048ea127c739609aa269c43d978a12d10f866f7d2e9509f35b5b6d'),
@@ -834,7 +837,7 @@ def check_green_dragon(base):
         assert result['message'].splitlines() == messages
         x, y, tick, _ = position
         assert (state['x'], state['y'], state['clock'], state['health']) == (x, y, tick + 75, health)
-        assert state['deathReason'] == 'Killed by a Young Adult Green Dragon'
+        assert state.get('deathReason') == ('Killed by a Young Adult Green Dragon' if health <= 0 else None)
         assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == digest
 
 
@@ -1077,7 +1080,7 @@ def main(package):
                         check_door_combat(base)
                         check_disarm(base)
                         check_equipment_turns(base)
-                        check_green_dragon(base)
+                        check_level_nine_melee(base)
                         check_dungeon_resistances(base)
                     browser = Firefox(folder)
                     try:
