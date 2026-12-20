@@ -429,7 +429,7 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     assert state['level'] == 'Level 2' and state['position'] == 'Column 12, row 24', state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), 'returned-arch'
-                continuation = isinstance(expected, tuple) and expected[0] in ('retreat4', 'north4', 'dragon-search4', 'statue4')
+                continuation = isinstance(expected, tuple) and expected[0] in ('retreat4', 'north4', 'dragon-search4', 'statue4', 'snakes4')
                 if continuation or expected in ('shadow4', 'shelter4', 'east-bat3', 'star4'):
                     fixtures = Path(__file__).with_name('fixtures')
                     if continuation:
@@ -460,6 +460,15 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                         wait_for(lambda: 'Weapon: Normal Morning Star' in visible_state(browser)['equipment'], 'Equip Morning Star')
                         state = visible_state(browser)
                         assert state['clock'] == 'Clock 3751' and state['health'] == 'Health 11/11', state
+                        browser.click('css selector', '#save-character')
+                        return browser.download(set()), ('snakes4', state)
+                    if continuation and expected[0] == 'snakes4':
+                        assert state['progress'] == 'Character level 1 · 6 XP', state
+                        browser.click('css selector', '[data-action="10"]')
+                        wait_for(lambda: visible_state(browser)['level'] == 'Level 5', 'Descend after the snake fights')
+                        state = visible_state(browser)
+                        assert (state['clock'], state['health']) == ('Clock 4876', 'Health 10/11'), state
+                        assert 'Weapon: Normal Morning Star' in state['equipment'], state
                         browser.click('css selector', '#save-character')
                         return browser.download(set()), ('fall-reload', state)
                     if expected == 'east-bat3':
@@ -3049,7 +3058,8 @@ if __name__ == '__main__':
         source = output / 'landing.sav'
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-star4.sav.gz').read_bytes()))
         armed = run(package, output / 'armed', (source, 'star4'))
-        run(package, output / 'restart', armed)
+        descended = run(package, output / 'restart', armed)
+        run(package, output / 'level5', descended)
         sys.exit(0)
     if sys.argv[3:4] == ['--trapdoor4']:
         source = output / 'landing.sav'

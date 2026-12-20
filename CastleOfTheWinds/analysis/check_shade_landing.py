@@ -2142,7 +2142,21 @@ def check_trapdoor_four_melee():
     landing = gzip.decompress((fixtures / "shade-star4.sav.gz").read_bytes())
     walk = json.loads(gzip.decompress((fixtures / "shade-star4.json.gz").read_bytes()))
     assert len(walk) == 25 and (walk[-1]["x"], walk[-1]["y"], walk[-1]["clock"]) == (49, 44, 3651)
-    replay_turns(landing, walk)
+    floor = replay_turns(landing, walk)
+    process, base = start_server()
+    try:
+        game, _ = load_floor(base, floor)
+        weapon, = request(base, game + '/items/get', {})['state']['bag']
+        assert weapon['name'] == 'Morning Star'
+        request(base, game + '/items/equip', {'handle': weapon['handle'], 'slot': 2})
+        armed = request(base, game + '/save', binary_response=True)
+    finally:
+        stop_server(process)
+    snakes = json.loads(gzip.decompress((fixtures / 'shade-snakes4.json.gz').read_bytes()))
+    assert len(snakes) == 39 and snakes[-1]['clock'] == 4851
+    snakes[24]['experience'] = 3
+    snakes[32]['experience'] = 6
+    replay_turns(armed, snakes)
 
     saved = gzip.decompress((fixtures / 'shade-trapdoor4.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == '2f34cdc6c7c32555bbe940bea65914d9a8b37314b5c7531220d9908dad60570e'

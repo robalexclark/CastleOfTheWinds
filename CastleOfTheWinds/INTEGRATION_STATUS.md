@@ -13,6 +13,13 @@ The Linux Firefox check `--morning-star4` picked up the Morning Star at
 (49,44), equipped it as a Normal Morning Star and restored the equipment
 and 11/11 HP in a fresh process. The CASTLE2 harness loaded the download
 at (49,44), tick 3751. This branch is outside campaign proof.
+The next 39 turns in `shade-snakes4.json.gz` match CASTLE2 through
+tick 4851. Two Large Snake kills earn 3 XP each. Packaged Firefox
+descended and reopened Level 5 with the weapon and 10/11 HP. The
+CASTLE2 harness loaded this generated landing at (1,37), tick 4876.
+The prepared download `~/.local/state/cotw/room-I4N3rfVP/snake5-live/restart/castle2.sav`
+has SHA-256 `e64cd4ed487de6b5f2efc576478c9088e9ebb040b1e08227e27b67516e9e2fea`.
+
 The download `~/.local/state/cotw/room-I4N3rfVP/star-green/armed/castle2.sav`
 has SHA-256 `566fa5a18132eeb623fd29bada479abb1f1f16078ebe6369aacef939774dabed`.
 
