@@ -1374,6 +1374,33 @@ def check_bear_seven():
     replay_turns(saved, turns)
 
 
+def check_shelter_twenty_six():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-pursuit1362.sav.gz').read_bytes())
+    process, base = start_server()
+    try:
+        game, _ = load_floor(base, saved)
+        for _ in range(2):
+            request(base, game + '/move', {'action': 7})
+        # CASTLE2 4:04a4 action 80 runs until interrupted. The HTTP path yields every 600 ticks.
+        for count, clock, mana, rng, digest in [
+            (182, 248817, 6, '9a8b3ad6', '79699fc39cd6e4a445cbe1a3d1e108db516ff4a05899d4415ae45fbf461b3788'),
+            (113, 316317, 9, '5de65283', '24163b3ae71ab8b6676079a54a68770cb3c353f2e18dc92a48a590996e559b68'),
+        ]:
+            request(base, game + '/spells/cast', {'index': 4})
+            for i in range(count):
+                result = request(base, game + '/move', {'action': 80})
+                assert result['restPending'] == (i < count - 1), (i, result.get('message'))
+            state = result['state']
+            assert result['message'] == 'You are interrupted!'
+            assert (state['clock'], state['health'], state['mana']) == (clock, 36, mana)
+            assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == digest
+            stream = request(base, game + '/save', binary_response=True)
+            offset = int.from_bytes(stream[12:14], 'little') + 60
+            assert stream[offset:offset+4].hex() == rng
+    finally:
+        stop_server(process)
+
+
 def check_phase_twenty_six():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-phase26.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == '69f41c503b6b3b283f5f917325a1cf6bfbe571aa8fcffaa374546c01aa4b62a6'
@@ -4137,6 +4164,7 @@ if __name__ == '__main__':
     check_thief_thirteen()
     check_cold_fourteen()
     check_bear_fifteen()
+    check_shelter_twenty_six()
     check_phase_twenty_six()
     check_entry_twenty_five()
     check_gas_twenty_four()

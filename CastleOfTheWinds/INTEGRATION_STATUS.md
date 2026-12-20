@@ -4,6 +4,20 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II trained character recovery on Level 26
+
+From `shade-pursuit1362`, two west steps and Phase Door separate the
+character from the Abyss Fiend. Rest ends at tick 248817 with 36 HP
+and 6 mana. A second Phase Door reaches (36,9). Rest previously stopped
+with HTTP 409 when species 23 became active at (2,36) after tick 288467.
+The existing scheduled handler now runs that turn on Level 26.
+
+Both interruptions match CASTLE2 action 80 on the corresponding saves
+for time, HP, mana, map and RNG. Packaged Firefox
+`--prepared-rank7-shelter26` reopens the second save at tick 316317
+with 36 HP, 9 mana and 1362 XP. This is a prepared regression.
+Four southwest moves from that save expose a separate Bull-Man turn.
+
 ## Episode II Level 26 pursuit
 
 From the Firefox save at (24,26), Phase Door reaches (26,18).
