@@ -429,8 +429,10 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     assert state['level'] == 'Level 2' and state['position'] == 'Column 12, row 24', state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), 'returned-arch'
+                descents = {'snakes4': (5, 4876, 10), 'wraith5': (6, 8476, 5),
+                            'armed6': (7, 12326, 11), 'armed7': (8, 13351, 6), 'pass8': (9, 17023, 11)}
                 continuation = isinstance(expected, tuple) and expected[0] in ('retreat4', 'north4', 'dragon-search4', 'statue4', 'snakes4', 'wraith5', 'thief5')
-                if continuation or expected in ('shadow4', 'shelter4', 'east-bat3', 'star4', 'blue5', 'helmet5'):
+                if continuation or expected in ('shadow4', 'shelter4', 'east-bat3', 'star4', 'blue5', 'helmet5', 'armed6', 'armed7', 'armed8', 'gas8', 'pass8'):
                     fixtures = Path(__file__).with_name('fixtures')
                     if continuation:
                         assert visible_state(browser) == expected[1]
@@ -439,7 +441,7 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                         if name == 'thief5':
                             approach = json.loads(gzip.decompress((fixtures / 'shade-wraith5.json.gz').read_bytes()))
                             turns = approach[:48] + turns
-                    elif expected in ('east-bat3', 'star4', 'blue5', 'helmet5'):
+                    elif expected in ('east-bat3', 'star4', 'blue5', 'helmet5', 'armed6', 'armed7', 'armed8', 'gas8', 'pass8'):
                         turns = json.loads(gzip.decompress((fixtures / f'shade-{expected}.json.gz').read_bytes()))
                     else:
                         name = 'shadow' if expected == 'shadow4' else 'wolf'
@@ -456,6 +458,14 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                         if turn['messages']:
                             lines = browser.script("return document.querySelector('#message').textContent").splitlines()
                             assert lines[:len(turn['messages'])] == turn['messages'], lines
+                    if expected == 'gas8':
+                        assert state['health'] == 'Health 1/11', state
+                        browser.click('css selector', '#save-character')
+                        return browser.download(set()), ('fall-reload', state)
+                    if expected == 'armed8':
+                        assert 'Gray Wolf' in lines[-1], lines
+                        print('PASS Firefox Level 8 Gray Wolf on a trap')
+                        return
                     if expected == 'blue5':
                         assert 'Young Blue Dragon' in lines[-1], lines
                         print('PASS Firefox Level 5 Young Blue Dragon counterattack')
@@ -476,19 +486,19 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                         assert 'Weapon: Normal Morning Star' in state['equipment'], state
                         browser.click('css selector', '#save-character')
                         return browser.download(set()), (stage, state)
-                    if continuation and expected[0] in ('snakes4', 'wraith5', 'thief5'):
-                        if expected[0] == 'thief5':
-                            assert state['health'] == 'Health 4/11', state
-                            print('PASS Firefox Cave Bear and Smirking Sneak Thief damage')
-                            return
-                        level = 5 if expected[0] == 'snakes4' else 6
+                    route = expected[0] if continuation else expected
+                    if route == 'thief5':
+                        assert state['health'] == 'Health 4/11', state
+                        print('PASS Firefox Cave Bear and Smirking Sneak Thief damage')
+                        return
+                    if route in descents:
+                        level, tick, hp = descents[route]
                         assert state['progress'] == 'Character level 1 · 6 XP', state
                         browser.click('css selector', '[data-action="10"]')
                         wait_for(lambda: visible_state(browser)['level'] == f'Level {level}', f'Descend to Level {level}')
                         state = visible_state(browser)
-                        tick, hp = (4876, 10) if level == 5 else (8476, 5)
                         assert (state['clock'], state['health']) == (f'Clock {tick}', f'Health {hp}/11'), state
-                        if level == 6:
+                        if level >= 6:
                             assert 'Helmet: Enchanted Leather Helmet' in state['equipment'], state
                         assert 'Weapon: Normal Morning Star' in state['equipment'], state
                         browser.click('css selector', '#save-character')
@@ -3075,6 +3085,19 @@ if __name__ == '__main__':
         digest = hashlib.sha256(saved[0].read_bytes()).hexdigest()
         assert json.loads(native) == {'nativeGold': 44, 'sha256': digest}
         print('PASS Episode II gold pickup, fresh-process reload and CASTLE2 purse', digest)
+        sys.exit(0)
+    if sys.argv[3:4] in (['--armed6'], ['--armed7'], ['--armed8']):
+        route = sys.argv[3][2:]
+        source = output / 'landing.sav'
+        source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{route}.sav.gz').read_bytes()))
+        descended = run(package, output / 'stairs', (source, route))
+        if route == 'armed8':
+            slowed = run(package, output / 'gas', (source, 'gas8'))
+            run(package, output / 'reload', slowed)
+            passed = run(package, output / 'pass', (source, 'pass8'))
+            run(package, output / 'level9', passed)
+            sys.exit(0)
+        run(package, output / 'restart', descended)
         sys.exit(0)
     if sys.argv[3:4] == ['--blue5']:
         source = output / 'landing.sav'

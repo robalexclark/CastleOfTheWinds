@@ -3705,7 +3705,7 @@ public sealed class EpisodeTwoStartSession
                 stagedWorld.MapObjects.TryGetValue(objectIndex, out byte[]? floorObject) && floorObject.Length >= 8 &&
                 Word(floorObject, 0) == 0)
                 allowFloorObject = true;
-            if (((data[cell + 1] & 1) == 0 || (Word(data, 0x96) == 10 || (Word(data, 0x96), data[cell]) is (5 or 17 or 21 or 22, 34) or (18, 59) or (27, 32 or 34 or 59)) && data[0x4fce] == 0) && objectIndex != 0 &&
+            if (((data[cell + 1] & 1) == 0 || (Word(data, 0x96) == 10 || (Word(data, 0x96), data[cell]) is (5 or 8 or 17 or 21 or 22, 34) or (18, 59) or (27, 32 or 34 or 59)) && data[0x4fce] == 0) && objectIndex != 0 &&
                 stagedWorld.MapObjects.TryGetValue(objectIndex, out byte[]? mapObject) && mapObject.Length >= 8 &&
                 Word(mapObject, 0) != 0)
             {

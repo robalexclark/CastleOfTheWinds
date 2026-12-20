@@ -1359,11 +1359,34 @@ def check_fall_four():
 
 
 def check_day_six():
+    fixtures = Path(__file__).with_name("fixtures")
+    for level, count, end in ((6, 15, (5, 34, 12301, 11)), (7, 40, (4, 54, 13326, 6))):
+        landing = gzip.decompress((fixtures / f"shade-armed{level}.sav.gz").read_bytes())
+        approach = json.loads(gzip.decompress((fixtures / f"shade-armed{level}.json.gz").read_bytes()))
+        assert len(approach) == count
+        assert tuple(approach[-1][k] for k in ("x", "y", "clock", "health")) == end
+        replay_turns(landing, approach)
+
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-day6.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == '024935d2d2216f12f15563aa79b6c4109bfa3b6f8bc83f53fedfbcdbdcdb2c06'
     turns = check_native_floor(saved, '--check-shade-day6')['turns']
     assert turns[0]['messages'] == ['You hear somebody screaming for help!']
     replay_turns(saved, turns, clock="2026-10-23T10:20:30+00:00")
+
+
+def check_armed_eight():
+    fixtures = Path(__file__).with_name("fixtures")
+    landing = gzip.decompress((fixtures / "shade-armed8.sav.gz").read_bytes())
+    turns = json.loads(gzip.decompress((fixtures / "shade-armed8.json.gz").read_bytes()))
+    assert len(turns) == 20 and (turns[-1]["clock"], turns[-1]["health"]) == (13901, -3)
+    delayed = json.loads(gzip.decompress((fixtures / "shade-gas8.json.gz").read_bytes()))
+    assert len(delayed) == 24 and delayed[-1]["clock"] == 14624
+    passage = json.loads(gzip.decompress((fixtures / "shade-pass8.json.gz").read_bytes()))
+    assert len(passage) == 28 and (passage[-1]["clock"], passage[-1]["health"]) == (16986, 11)
+    replay_turns(landing, passage)
+    # CASTLE2 1088:03e0 mirrors the wolf over blank terrain on the unseen stair.
+    replay_turns(landing, delayed, scene_checks={14512: "f396d243827edc04514abd372a8bff53d9bce7a7898f161e255a1cd7ba9ccff6"})
+    replay_turns(landing, turns, check_death_frame=True)
 
 
 def check_bear_seven():
@@ -4442,6 +4465,7 @@ if __name__ == '__main__':
     check_fall_four()
     check_day_six()
     check_bear_seven()
+    check_armed_eight()
     check_slow_seven()
     check_slow_nine()
     check_slow_eleven()
