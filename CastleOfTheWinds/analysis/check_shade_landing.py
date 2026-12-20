@@ -1484,6 +1484,7 @@ def check_shelter_twenty_six():
     escaped = replay_turns(passage, json.loads(gzip.decompress(strike.read_bytes())))
     whirl = phase.with_name("shade-whirl27.json.gz")
     replay_turns(escaped, json.loads(gzip.decompress(whirl.read_bytes())), check_death_frame=True)
+    check_controlled_helm_drop(escaped)
     replay_turns(recovered, [
         dict(action=3, x=17, y=25, clock=485043, health=28, mana=15, rng='35128ade',
              map='4259d18ce1a6d717a32cdfa47dc74a680f68fedbe17a526efe71135b54e41a65',
@@ -1498,6 +1499,48 @@ def check_shelter_twenty_six():
              map='0ff71ee61e29cfa8d699521ae4171dfff94a0f062c1318c25b9c755ca815f345',
              messages=['You missed the Spiked Devil!', 'The Spiked Devil lashes you!', 'The Spiked Devil attacks you 2 times and claws you 1 time!']),
     ], check_death_frame=True)
+
+
+def check_controlled_helm_drop(escaped):
+    # Isolate a lethal Lightning Bolt on a copy. Never feed this branch into campaign evidence.
+    controlled = bytearray(escaped)
+    boss = bytes.fromhex('1083f400fa004b32')
+    assert controlled.count(boss) == 1
+    controlled[controlled.index(boss) + 2] = 10
+    process, base = start_server()
+    try:
+        game, _ = load_floor(base, bytes(controlled))
+        request(base, game + '/spells/cast', {'index': 16})
+        hit = request(base, game + '/spells/target', {'x': 33, 'y': 8})
+        assert hit['messages'] == ['The Lightning Bolt hit Surtur!']
+        assert hit['state']['story']['page'] == 24 and hit['state']['experience'] == 1706
+        closed = request(base, game + '/story/advance', {})
+        assert closed['story'] is None and closed['clock'] == 829917
+        assert hashlib.sha256(base64.b64decode(closed['map'])).hexdigest() == (
+            '41d1fe4e96a46470141f44b87be583d419e61d426ec7b0b1458ca6459af57a30')
+        for action in (8, 8, 8, 7, 7):
+            state = request(base, game + '/move', {'action': action})['state']
+        assert [item['name'] for item in state['ground']] == ['Helm of Storms']
+        pickup = request(base, game + '/items/get', {})
+        assert pickup['messages'] == ['Helm of Storms']
+        saved = request(base, game + '/save', binary_response=True)
+        assert saved[221:224] == bytes((1, 1, 0))
+        rng = int.from_bytes(saved[12:14], 'little') + 60
+        assert saved[rng:rng+4].hex() == 'ba3ea15e'
+    finally:
+        stop_server(process)
+    process, base = start_server()
+    try:
+        game, restored = load_floor(base, saved)
+        for state in (pickup['state'], restored):
+            assert (state['x'], state['y'], state['clock']) == (33, 8, 830097)
+            assert not state['ground'] and [item['name'] for item in state['bag']].count('Helm of Storms') == 1
+            # CASTLE2 4:0af6 removes the empty floor object without spending a turn.
+            assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == (
+                'e0bc8dcd926e98620b0a8f44062be2f5fddffc9b1855975c5a65307288351ac8')
+        assert request(base, game + '/save', binary_response=True)[221:224] == saved[221:224]
+    finally:
+        stop_server(process)
 
 
 def check_phase_twenty_six():

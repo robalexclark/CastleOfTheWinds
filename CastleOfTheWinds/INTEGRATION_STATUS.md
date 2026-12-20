@@ -21,6 +21,16 @@ the player. The C# replay checks the two native traces in
 boss HP, position and next turn. Firefox stops before this fatal
 branch. This prepared route provides no campaign win.
 
+### Controlled lethal Lightning Bolt
+
+`check_controlled_helm_drop` sets Surtur's HP to 10 on a disposable
+copy of the escape checkpoint. CASTLE2 18:00e4 and 4:04a4 targeting
+(33,8) triggered page 24. After five moves (88877), 4:0af6 picked up
+the Helm of Storms at tick 830097. The C# test checks the kill and
+pickup maps, final RNG, and a fresh-process reload with exactly one
+Helm in the bag and the keep visit still pending. The altered branch
+ends there and is excluded from campaign evidence.
+
 ## Episode II Level 27 northern passage
 
 From the tick 828305 Firefox download, CASTLE2 species 115 at
