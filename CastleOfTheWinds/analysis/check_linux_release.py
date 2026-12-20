@@ -843,6 +843,31 @@ def check_level_eleven_landing(base):
         assert restored['attributes'] == state['attributes'] and restored['map'] == state['map']
 
 
+def check_level_eleven_melee(base):
+    # CASTLE2 04:04a4 from the landing, the dart trap and the north corridor.
+    save = gzip.decompress((Path(__file__).parent / 'fixtures/shade-landing11.sav.gz').read_bytes())
+    glob_hit = 'The Gelatinous Glob hits you!'
+    for actions, messages, tick, health, killer, digest in [
+        ([9], ['The Smirking Sneak Thief flinches as you score a hit.', glob_hit],
+         23451, -3, 'Gelatinous Glob', 'bd036e0ba6d036a86b0f8e6ddfcdcffb141fc47278fbddbb4d7cff94904c223f'),
+        ([5, 5], ['You miss the Gelatinous Glob by a league!', 'The Gelatinous Glob paralyzes you!',
+                  "You can't move!", 'You feel a tug on your purse', glob_hit,
+                  'The Gelatinous Glob missed you!'] + [glob_hit] * 7,
+         24088, -32, 'Gelatinous Glob', '15884c78bad177eacd01ad8463b2a5f763546db72bb339a567e761a3ed67b6d8'),
+        ([1] * 14 + [5, 5], ['The Smirking Sneak Thief cringes from your strike behind its shield.']
+         + ['The Smirking Sneak Thief hits you!'] * 3,
+         24044, -7, 'Smirking Sneak Thief', '8c89bb8204b31327951a66828209b626afec731d15632d6652eb8699050d89db'),
+    ]:
+        game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
+        move = '/api/2/games/' + game['id'] + '/move'
+        for action in actions:
+            result = api.request(base, move, {'action': action})
+        state = result['state']
+        assert result['message'].splitlines() == messages
+        assert (state['clock'], state['health'], state['deathReason']) == (tick, health, 'Killed by a ' + killer)
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == digest
+
+
 def check_level_ten_thief(base):
     # CASTLE2 04:04a4, south instead of southeast at the stairs.
     save = gzip.decompress((Path(__file__).parent / 'fixtures/shade-pass10.sav.gz').read_bytes())
@@ -1135,6 +1160,7 @@ def main(package):
                         check_level_nine_melee(base)
                         check_level_ten_thief(base)
                         check_level_eleven_landing(base)
+                        check_level_eleven_melee(base)
                         check_dungeon_resistances(base)
                     browser = Firefox(folder)
                     try:

@@ -4,6 +4,16 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 11 melee and paralysis
+
+The packaged HTTP regression replays three CASTLE2 segment 4 offset 04a4
+fights from the same landing. Trying to climb attacks the overlapping
+Smirking Sneak Thief. Turning south twice at the north corridor exit fights
+the pursuing thief. Moving south twice from the landing attacks a Gelatinous
+Glob. Melee now consumes the queued paralysis wait before returning control.
+In the Glob replay that advances the clock from 23488 to 24088 and resolves
+the remaining attacks, ending at -32 HP. All three are diagnostic deaths.
+
 ## Episode II Level 10 stair landing and Smirking Sneak Thief
 
 A second Firefox download from the Level 9 bypass landed at (42,1).

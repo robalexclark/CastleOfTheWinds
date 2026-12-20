@@ -4473,6 +4473,8 @@ public sealed class EpisodeTwoStartSession
                 preserveLevelTwentyArrivalSpecies24Target: preserveLevelTwentyArrivalSpecies24Target))
             throw new NotSupportedException("C2 level-twenty gate-summon roster rescan reached an unrecovered actor turn.");
         if (data[0x4fce] == 4) calendar.CopyTo(data.AsSpan(0x4d5b));
+        else if (Word(data, 0x023a) == 0x39)
+            DispatchGeneratedQueuedTime(data, stagedWorld, items, actorMessages);
         AdvanceGeneratedCreatureEffects(data, items, effectTicks);
         stagedWorld = stagedWorld with
         {

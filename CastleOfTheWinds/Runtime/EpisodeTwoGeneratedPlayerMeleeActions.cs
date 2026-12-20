@@ -122,9 +122,10 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor.Length == 38 && actor[1] == 76 && actor[18] == 1 && actor[34..] is [5, 0x46, 5, 0x31];
 
     internal static bool SupportsFreshMidDungeonMelee(ushort level, ReadOnlySpan<byte> actor) =>
+        level == 11 && actor.Length == 38 && actor[1] == 1 && actor[18] == 1 && actor[34..] is [2, 0, 0, 0x81] ||
         level == 14 && actor.Length == 46 && actor[1] == 78 && actor[18] == 3 &&
             actor[34..] is [7, 0x12, 4, 0x31, 7, 0x12, 4, 1, 7, 0x12, 4, 0x21] ||
-        level == 20 && IsGelatinousGlob(actor) ||
+        level is 11 or 20 && IsGelatinousGlob(actor) ||
         level == 22 && actor.Length == 42 && actor[1] == 80 && actor[18] == 2 &&
             actor[34..] is [5, 0x12, 4, 0x11, 3, 0x1c, 2, 0x41] ||
         level is 9 or 13 or 16 && IsEerieGhost(actor) ||
