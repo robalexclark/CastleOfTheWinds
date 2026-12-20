@@ -148,7 +148,7 @@ function showState(){
   price.textContent=item.price.toLocaleString();row.append(item.name+' ',price,buy);return row;
  }));
  canvas.style.cursor=state.targeting?'crosshair':'';
- canvas.setAttribute('aria-label',state.targeting?targetPrompt(state.targeting):'Episode II map. Arrow keys or keypad move, M toggles map overview, X inspects a tile, G gets items, F takes to free hand, S searches, less than climbs up and greater than climbs down.');
+ canvas.setAttribute('aria-label',state.targeting?targetPrompt(state.targeting):'Episode II map. Arrow keys or keypad move, M toggles map overview, X inspects a tile, D disarms a trap, G gets items, F takes to free hand, S searches, less than climbs up and greater than climbs down.');
  cancelTargetButton.hidden=!state.targeting;
  targetTile=state.targeting?{x:state.x,y:state.y}:null;
  targetCursor.hidden=!targetTile;
@@ -208,7 +208,7 @@ function setBusy(value){
  importFile.disabled=value||choosingLevelUp;importButton.disabled=value||choosingLevelUp;loadFile.disabled=value||choosingLevelUp;loadButton.disabled=value||choosingLevelUp;
  saveButton.disabled=value||choosingLevelUp||!id||!!state?.story||!!state?.deathReason||!!state?.targeting;
  rename.disabled=saveButton.disabled;
- openDoor.disabled=closeDoor.disabled=lookButton.disabled=mapButton.disabled=fastMap.disabled=saveButton.disabled;
+ disarmButton.disabled=openDoor.disabled=closeDoor.disabled=lookButton.disabled=mapButton.disabled=fastMap.disabled=saveButton.disabled;
  cancelTargetButton.disabled=value||choosingLevelUp||!state?.targeting;
  getItemsButton.disabled=value||choosingLevelUp||!id||!!state?.story||!!state?.deathReason||!!state?.targeting;
  takeFreeHandButton.disabled=value||choosingLevelUp||!id||!!state?.story||!!state?.deathReason||!!state?.targeting;
@@ -448,13 +448,14 @@ getItemsButton.addEventListener('click',getItems);
 takeFreeHandButton.addEventListener('click',takeToFreeHand);
 cancelTargetButton.addEventListener('click',()=>resolveTarget());
 const lookButton=document.getElementById('look'),site=document.getElementById('site');
-const openDoor=document.getElementById('open-door'),closeDoor=document.getElementById('close-door');
+const disarmButton=document.getElementById('disarm'),openDoor=document.getElementById('open-door'),closeDoor=document.getElementById('close-door');
 let siteCommand=null;
 function stopSiteCommand(){
  if(!siteCommand)return;
  siteCommand=null;targetTile=null;targetCursor.hidden=true;message.textContent=' ';
 }
 lookButton.onclick=()=>chooseSite('Look');
+disarmButton.onclick=()=>chooseSite('Disarm');
 openDoor.onclick=()=>chooseSite('Open');
 closeDoor.onclick=()=>chooseSite('Close');
 function chooseSite(command){
@@ -467,10 +468,10 @@ canvas.addEventListener('blur',stopSiteCommand);
 async function useSite({x,y}){
  if(lookButton.disabled)return;
  if(siteCommand==='Look')return inspectSite({x,y},false);
- const action=siteCommand==='Open'?11:siteCommand==='Close'?22:24;
+ const action={Open:11,Close:22,Disarm:53}[siteCommand]??24;
  stopSiteCommand();setBusy(true);
  try{
-  const result=await request(`${api}/${id}/door?action=${action}&x=${x}&y=${y}`,{method:'POST'});
+  const result=await request(`${api}/${id}/site?action=${action}&x=${x}&y=${y}`,{method:'POST'});
   state=result.state;showState();
   if(result.moved)await renderScene();
   message.textContent=result.message||' ';
@@ -521,9 +522,9 @@ canvas.addEventListener('keydown',event=>{
   return;
  }
  const key=event.key.toLowerCase();
- if(['x','o','c'].includes(key)){
+ if(['x','o','c','d'].includes(key)){
   event.preventDefault();
-  if(!event.repeat)({x:lookButton,o:openDoor,c:closeDoor})[key].click();
+  if(!event.repeat)({x:lookButton,o:openDoor,c:closeDoor,d:disarmButton})[key].click();
   return;
  }
  if(siteCommand&&['m','g','f'].includes(key))return;

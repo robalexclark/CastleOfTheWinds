@@ -4,6 +4,18 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II trap disarming
+
+Press D, aim and press Enter or click the adjacent tile. Escape cancels.
+CASTLE2 segment 6 at 0d36 waits 600 scaled units before rolling. A failed
+roll above 94 queues a step onto the trap. The Linux release check covers
+success on Level 9, forced movement into a slowing glyph on Level 11,
+failure on Level 14 and a Berserker interruption on Level 16. It checks
+native map hashes, RNG, clock, XP, health, messages and C# reloads.
+Firefox performs the Level 9 action. A separate synthetic XP boundary
+checks a level-up, spell selection and reload. These prepared cases do
+not establish campaign progress or cover every triggered trap.
+
 ## Episode II doors
 
 Press O or C, aim and press Enter, or click an adjacent door to toggle it.

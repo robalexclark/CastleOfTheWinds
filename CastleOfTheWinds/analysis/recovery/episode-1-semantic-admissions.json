@@ -934,7 +934,7 @@
     },
     {
       "path": "Program.cs",
-      "sha256": "ca2dd95f4a0194d3c19c4496e26c19f6eb1da26145c84c3c29a9fee6369fc6e4",
+      "sha256": "08af614387f2da7dec866ed89cfb3fbc78c1f784f441dcc4accbac6c8d966523",
       "review": "reviewed",
       "notes": "E1 HTTP endpoints dispatch session commands; new/load RNG seed samples configured clock, no seed equality admission. Development step/export routes are preprocessor excluded from distribution. Reviewed native0ba6 live option/view/RNG inheritance and138a..139b forced-disk reconstruction; session GUID identifies current host, not captured gameplay. Fresh loads retain defaults; no hash/seed/position admission. Validation pending. Public original-stair translation and operation-specific preflight reviewed; unknown-host/cache guards remain. No seed, hash, position, move-count or fixture admission. Reviewed request-scoped rest interruption and deferred input; request identity is session coordination, not gameplay-state admission."
     },
@@ -1404,7 +1404,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "b3451980c300fcd7ffb4f67b113324dd7a468685f6c468833e60a891cda6e2fc",
+      "sha256": "a8562cf56ff125676226e689299e2c18681614c6869b7158f56e2eb28956eff4",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1873,13 +1873,13 @@
     },
     {
       "path": "wwwroot/episode-two.html",
-      "sha256": "426fc9cd3f0724d7a5d42b2a1f1bb459c8d91387c50b71140f1281566565032b",
+      "sha256": "7ca22b941eae8860e8480805b15402e03b486a18300072d0f43e640d1fc3cf1a",
       "review": "excluded",
       "notes": "Reviewed fatal scalar attribute4..7 merchant owner transition; prepared original-command comparisons pass and operation guards remain. Reviewed fatal world32/world106 and timed32 phase2 transition integration; strict prepared native comparisons pass and existing guards remain. Episode II-only entry/caller path, outside Episode I semantic scope."
     },
     {
       "path": "wwwroot/episode-two.js",
-      "sha256": "ef97acdddf294f89b9fc0f2b24bb481077c74dbc57adf62f61927eac58da0690",
+      "sha256": "730899a980b28d2e15532c192cdaa4eafc251c586fe8a36e5c0dbf58a108cb92",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

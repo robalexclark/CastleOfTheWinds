@@ -1657,6 +1657,7 @@ public sealed class EpisodeTwoStartSession
     bool pendingLightTarget;
     bool pendingMagicArrowTarget;
     PendingLevelUpAttack? pendingLevelUpAttack;
+    (EpisodeTwoExperienceProgress Progress, List<string> Messages)? disarmLevelUp;
 
     internal RecoveredEpisodeTwoStartWorld World => world;
     internal byte[]? LevelZeroCache => levelZeroCache;
@@ -3412,7 +3413,7 @@ public sealed class EpisodeTwoStartSession
 
     void RequireNoPendingLevelUpChoice()
     {
-        if (pendingLevelUpAttack is not null)
+        if (pendingLevelUpAttack is not null || disarmLevelUp != null)
             throw new NotSupportedException("Choose a level-up spell before continuing Episode Two.");
     }
 
@@ -3936,22 +3937,7 @@ public sealed class EpisodeTwoStartSession
             trapMessages = EpisodeTwoDungeonTrapActions.Trigger(image, data, stagedWorld.MapObjects,
                 stagedWorld.ObjectHandles, items, tileDefinitions, tileCategories, tileRevealMarkers, trapIndex,
                 out bool removedMapObject, capturedLevelSixFreshEntry);
-            if (removedMapObject)
-            {
-                var mapObjects = stagedWorld.MapObjects.ToDictionary();
-                var objectHandles = stagedWorld.ObjectHandles.ToDictionary();
-                ushort handle = objectHandles[trapIndex];
-                mapObjects.Remove(trapIndex);
-                objectHandles.Remove(trapIndex);
-                ItemStore.Put(data, 0x4a66 + trapIndex * 2, (ushort)0);
-                if (ItemStore.Word(data, 0x4a66) == 0)
-                {
-                    items.Record(handle).AsSpan().Clear();
-                    ItemStore.Put(data, 0x4a66, handle);
-                }
-                else items.Free(handle);
-                stagedWorld = stagedWorld with { MapObjects = mapObjects, ObjectHandles = objectHandles };
-            }
+            if (removedMapObject) stagedWorld = ReleaseTrapObject(stagedWorld, items, trapIndex);
         }
         if (supportedSpikeTrap && triggeredTrapKind is 14 or 18)
         {
@@ -4277,6 +4263,13 @@ public sealed class EpisodeTwoStartSession
     {
         lock (gate)
         {
+            if (disarmLevelUp is { } disarm)
+            {
+                disarm.Messages.Clear();
+                disarm.Progress.Choose(index);
+                if (disarm.Progress.IsComplete) disarmLevelUp = null;
+                return new(ReadState(), disarm.Messages.ToArray());
+            }
             PendingLevelUpAttack pending = pendingLevelUpAttack ??
                 throw new ArgumentException("There is no pending Episode Two level-up spell choice.", nameof(index));
             pending.ProgressMessages.Clear();
@@ -4572,7 +4565,68 @@ public sealed class EpisodeTwoStartSession
         }
     }
 
-    public EpisodeTwoMoveResult Door(ushort action, int x, int y)
+    static RecoveredEpisodeTwoStartWorld ReleaseTrapObject(RecoveredEpisodeTwoStartWorld stagedWorld, ItemStore items, byte trapIndex)
+    {
+        byte[] data = stagedWorld.Player.Data;
+        var mapObjects = stagedWorld.MapObjects.ToDictionary();
+        var objectHandles = stagedWorld.ObjectHandles.ToDictionary();
+        ushort handle = objectHandles[trapIndex];
+        mapObjects.Remove(trapIndex);
+        objectHandles.Remove(trapIndex);
+        ItemStore.Put(data, 0x4a66 + trapIndex * 2, (ushort)0);
+        if (ItemStore.Word(data, 0x4a66) == 0)
+        {
+            items.Record(handle).AsSpan().Clear();
+            ItemStore.Put(data, 0x4a66, handle);
+        }
+        else items.Free(handle);
+        return stagedWorld with { MapObjects = mapObjects, ObjectHandles = objectHandles };
+    }
+
+    // CASTLE2 segment 6 at 0da6..0ea8 rolls only after the interruptible 600-unit wait.
+    RecoveredEpisodeTwoStartWorld Disarm(RecoveredEpisodeTwoStartWorld staged, ItemStore items, int cell, List<string> messages, out ushort forcedMove)
+    {
+        forcedMove = 0;
+        byte[] data = staged.Player.Data;
+        byte index = data[cell + 2];
+        if (!staged.MapObjects.TryGetValue(index, out var trap) || (trap[4] & 0x7f) is < 1 or > 23)
+            throw new InvalidOperationException("The trap is no longer present.");
+        byte difficulty = data[0x24a + (trap[4] & 0x7f)];
+        RandomStep roll = EpisodeTwoRandomRules.Next(ItemStore.Read32(data, 0x4fca), 100);
+        ItemStore.Put32(data, 0x4fca, roll.State);
+        if (!DisarmTrapRules.Succeeds(unchecked((sbyte)data[0x4df5]), Word(data, 0x4e0a), difficulty, roll.Value))
+        {
+            if (roll.Value > 94)
+            {
+                int tile = (cell - 0xcf2) / 3;
+                int direction = (tile / 64 - data[0x4e22] + 1) * 3 + tile % 64 - data[0x4e23] + 1;
+                forcedMove = Word(data, 0x262 + direction * 2);
+            }
+            messages.Add(OriginalTextRecovery.Read(image, roll.Value > 94 ? (ushort)0x254 : (ushort)0x253));
+            return staged;
+        }
+        data[cell] = DisarmTrapRules.ClearedTerrain(data[cell]);
+        data[cell + 1] &= 0xfe;
+        trap[4] &= 0x80;
+        items.Record(staged.ObjectHandles[index])[4] = trap[4];
+        ushort contents = Word(trap, 2);
+        if (new MapObjectRecord(Word(trap, 0), contents, trap[4], trap[5], Word(trap, 6),
+            contents == 0 ? (ushort)0 : Word(items.Record(contents), 36)).IsDiscardable)
+        {
+            data[cell + 2] = 0;
+            staged = ReleaseTrapObject(staged, items, index);
+        }
+        messages.Add(OriginalTextRecovery.Read(image, 0x252));
+        var progress = new EpisodeTwoExperienceProgress(data, DisarmTrapRules.Experience(difficulty), request =>
+        {
+            if (request.Kind is ExperienceCall.LevelMessage or ExperienceCall.LearnMessage)
+                messages.Add(ProgressionTextRecovery.Read(image, request));
+        });
+        if (!progress.IsComplete) disarmLevelUp = (progress, messages);
+        return staged;
+    }
+
+    public EpisodeTwoMoveResult SiteAction(ushort action, int x, int y)
     {
         lock (gate)
         {
@@ -4582,9 +4636,15 @@ public sealed class EpisodeTwoStartSession
             byte[] data = world.Player.Data;
             RequireNoGlobParalysisAction(data);
             if (storyPage != 0 || data[0x4fce] == 4 || pendingClairvoyanceTarget || pendingLightTarget || pendingMagicArrowTarget)
-                throw new InvalidOperationException("Door actions are unavailable right now.");
+                throw new InvalidOperationException("Site actions are unavailable right now.");
             int cell = 0xcf2 + (y * 64 + x) * 3;
             world.MapObjects.TryGetValue(data[cell + 2], out var record);
+            if (action == 0x35)
+            {
+                var refusal = DisarmTrapRules.Refusal(new(data[0x4e23], data[0x4e22]), new((short)x, (short)y), data[cell]);
+                if (refusal.HasValue) return new(false, ReadState(), OriginalTextRecovery.Read(image, refusal.Value));
+                return SearchGeneratedDungeonFloor(disarmCell: cell);
+            }
             // CASTLE2 segment 6 at 090e, 0aaa and 0bcb charges 50 base ticks only on success.
             var result = PlayerDoorRules.Apply(action, new(data[0x4e23], data[0x4e22]), new((short)x, (short)y),
                 data[cell], tileCategories[data[cell]], record == null ? (ushort)0 : Word(record, 0),
@@ -4595,7 +4655,7 @@ public sealed class EpisodeTwoStartSession
         }
     }
 
-    EpisodeTwoMoveResult SearchGeneratedDungeonFloor(ushort? elapsedOverride = null, ushort restAction = 0, (int Cell, byte Terrain)? door = null,
+    EpisodeTwoMoveResult SearchGeneratedDungeonFloor(ushort? elapsedOverride = null, ushort restAction = 0, (int Cell, byte Terrain)? door = null, int? disarmCell = null,
         bool allowCapturedLevelFourteenFrontier = false)
     {
         RecoveredEpisodeTwoStartWorld stagedWorld = CloneWorld(world);
@@ -4674,16 +4734,35 @@ public sealed class EpisodeTwoStartSession
 
         if (yearElapsed && data[0x4fce] != 4) AdvanceDungeonYear(stagedWorld, items, messages);
         if (mana) data[0x4fcf] &= 0xbf;
+        ushort forcedMove = 0;
         if (door == null)
         {
             if (interrupted) messages.Add(OriginalTextRecovery.Read(image, 0x27f));
+            else if (disarmCell is int cell) stagedWorld = Disarm(stagedWorld, items, cell, messages, out forcedMove);
             else if (restAction == 0) SearchNearbyTiles(stagedWorld, messages);
         }
+        var previous = world;
+        var previousHandle = generatedFloorNextHandle;
         world = emptyFixedArea ? CommitItemStore(stagedWorld, items) : stagedWorld with
         {
             Player = stagedWorld.Player with { Items = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value) }
         };
         if (generatedFloorNextHandle is not null) generatedFloorNextHandle = items.NextHandle;
+        if (forcedMove != 0)
+        {
+            try
+            {
+                var step = Move(forcedMove);
+                if (step.Message != null) messages.Add(step.Message);
+                return step with { Moved = true, Message = string.Join("\n", messages) };
+            }
+            catch
+            {
+                world = previous;
+                generatedFloorNextHandle = previousHandle;
+                throw;
+            }
+        }
         return new(true, ReadState(), messages.Count == 0 ? null : string.Join("\n", messages),
             RestPending: restAction != 0 && !interrupted && NeedsRest());
     }
@@ -10295,7 +10374,7 @@ public sealed class EpisodeTwoStartSession
         string? deathReason = data[0x4FCE] == 4
             ? Encoding.Latin1.GetString(data.AsSpan(0x4E94, 80)).Split('\0')[0]
             : null;
-        EpisodeTwoLevelUpChoiceView[] levelUpChoices = pendingLevelUpAttack?.Progress.Choices
+        EpisodeTwoLevelUpChoiceView[] levelUpChoices = (pendingLevelUpAttack?.Progress ?? disarmLevelUp?.Progress)?.Choices
             .Select(index => new EpisodeTwoLevelUpChoiceView(index, EpisodeTwoTableItemNameRecovery.ReadSpellName(image, index)))
             .ToArray() ?? [];
         var wallet = snapshotItems.Wallet();

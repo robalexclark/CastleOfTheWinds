@@ -300,7 +300,7 @@ def check_market(browser, save, imported=False):
     return stock()
 
 
-def check_doors(browser, folder):
+def check_site_actions(browser, folder):
     path = folder / 'corridor.sav'
     path.write_bytes(gzip.decompress((Path(__file__).parent / 'fixtures/shade-corridor8.sav.gz').read_bytes()))
     browser.click('css selector', '#new-character')
@@ -320,6 +320,60 @@ def check_doors(browser, folder):
         wait_for(lambda: at(tick), 'Operate east door')
         assert browser.script("return document.querySelector('#position').textContent") == 'Column 24, row 22'
         assert not browser.script("return document.querySelector('#message').textContent.trim()")
+
+    path = folder / 'slow9.sav'
+    path.write_bytes(gzip.decompress((Path(__file__).parent / 'fixtures/shade-slow9.sav.gz').read_bytes()))
+    browser.click('css selector', '#new-character')
+    browser.command('WebDriver:ElementSendKeys', {
+        'id': browser.element('css selector', '#load-save'), 'text': str(path)})
+    browser.click('css selector', '#load-character')
+    wait_for(lambda: at(21351), 'Load Level 9 trap')
+    for key in ('d', '7', '\ue007'):
+        browser.command('WebDriver:ElementSendKeys', {
+            'id': browser.element('css selector', '#scene'), 'text': key})
+    wait_for(lambda: at(21951), 'Disarm northwest trap')
+    assert browser.script("return document.querySelector('#message').textContent") == 'You disarmed the trap.'
+
+
+def check_disarm(base):
+    # CASTLE2 segment 6 at 0d36. A critical failure queues west movement on Level 11.
+    for fixture, x, y, tick, xp, hp, message, rng, map_hash in [
+        ('slow9', 22, 41, 21951, 4, 11, 'You disarmed the trap.', '9cb85d3f',
+         '0414ecabda335106b0020d7c07b522b30a27624860db67750e599e6adcd62d0a'),
+        ('cold14', 22, 21, 114900, 1, 11, 'You failed to disarm the trap.', 'e0f7f6ae',
+         '7b18b5609c48cf8cd946233141b3bcea4fdb044754739f74c79f2aac818b06bf'),
+        ('berserker16', 30, 29, 51826, 89, 10, 'The Berserker attacks you 2 times and hits you 2 times!\nYou are interrupted!', '95048a3d',
+         '68160372ea3eca5a975e58a73ef3ca00715d83768c5e54dba6082480555935b0'),
+        ('slow11', 30, 8, 25150, 1, 11, 'You set off the trap!\nYou trigger a hidden glyph!\nYou feel slower', '57db7f2a',
+         'ab161c161a028a6fd11551860099170c69ba3607c35bb7ab8dbdae6586693a0b'),
+    ]:
+        data = gzip.decompress((Path(__file__).parent / f'fixtures/shade-{fixture}.sav.gz').read_bytes())
+        game = api.request(base, '/api/2/games/load', data, 'application/octet-stream')
+        path = '/api/2/games/' + game['id']
+        turn = api.request(base, path + f'/site?action=53&x={x}&y={y}', {})
+        state = turn['state']
+        assert (state['clock'], state['experience'], state['health'], turn['message']) == (tick, xp, hp, message), fixture
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == map_hash
+        stream = api.request(base, path + '/save', binary_response=True)
+        offset = int.from_bytes(stream[12:14], 'little') + 60
+        assert stream[offset:offset+4].hex() == rng
+        restored = api.request(base, '/api/2/games/load', stream, 'application/octet-stream')['state']
+        for key in ('map', 'clock', 'experience', 'health', 'x', 'y'):
+            assert state[key] == restored[key], (fixture, key)
+
+    # Synthetic XP boundary, separate from the original-save comparisons above.
+    near_level = bytearray(gzip.decompress((Path(__file__).parent / 'fixtures/shade-slow9.sav.gz').read_bytes()))
+    near_level[158:166] = (9).to_bytes(4, 'little') * 2
+    game = api.request(base, '/api/2/games/load', bytes(near_level), 'application/octet-stream')
+    path = '/api/2/games/' + game['id']
+    state = api.request(base, path + '/site?action=53&x=22&y=41', {})['state']
+    assert state['characterLevel'] == 2 and state['experience'] == 12
+    choice = state['levelUpChoices'][0]['index']
+    learned = api.request(base, path + '/spells/learn', {'index': choice})['state']
+    assert not learned['levelUpChoices'] and learned['clock'] == state['clock']
+    stream = api.request(base, path + '/save', binary_response=True)
+    restored = api.request(base, '/api/2/games/load', stream, 'application/octet-stream')['state']
+    assert restored['experience'] == 12 and restored['spells'] == learned['spells']
 
 
 def check_door_combat(base):
@@ -401,6 +455,7 @@ def main(package):
                     if not stage:
                         check_look(base)
                         check_door_combat(base)
+                        check_disarm(base)
                     browser = Firefox(folder)
                     try:
                         game = browser.load(base, first)
@@ -431,7 +486,7 @@ def main(package):
                             assert market == original_market
                         else:
                             original_market = market
-                            check_doors(browser, folder)
+                            check_site_actions(browser, folder)
                         print(f'PASS Firefox {browser.version} both episodes, stage {stage + 1}')
                     finally:
                         browser.close()
