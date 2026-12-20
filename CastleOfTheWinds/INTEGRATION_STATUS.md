@@ -4,6 +4,15 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II running
+
+Hold Shift and press a direction to run. Press another key or click to stop.
+Running stops before closed doors, creatures and discovered traps. The
+default “Stop running on special sites” option also stops after stepping
+onto items or special terrain or leaving a room. The published Firefox
+checks cover a four-step corridor run and verify that stopping before a
+door or discovered trap costs no time.
+
 ## Episode II mouse movement
 
 Drag from the player and release on a destination to take direct steps.

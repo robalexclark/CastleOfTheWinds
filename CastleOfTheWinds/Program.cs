@@ -254,10 +254,10 @@ app.MapPost("/api/2/games/{id:guid}/character/name", (Guid id, JsonElement reque
     catch (InvalidOperationException ex) { return Results.Conflict(new { Message = ex.Message }); }
     catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
 });
-app.MapPost("/api/2/games/{id:guid}/move", (Guid id, GameMove request) =>
+app.MapPost("/api/2/games/{id:guid}/move", (Guid id, EpisodeTwoMove request) =>
 {
     if (!episodeTwoSessions.TryGetValue(id, out var session)) return Results.NotFound();
-    try { return Results.Ok(session.Move(request.Action)); }
+    try { return Results.Ok(request.Run ? session.RunStep(request.Action, request.StopOnSpecial) : session.Move(request.Action)); }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
     catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
 });
@@ -970,6 +970,7 @@ return 0;
 
 public sealed record GameCreation(int[]? Attributes, bool Female, int StartingSpell = 0, int Difficulty = 0);
 public sealed record EpisodeTwoGameCreation(int[]? Attributes);
+public sealed record EpisodeTwoMove(ushort Action, bool Run = false, bool StopOnSpecial = true);
 public sealed record GameMove(ushort Action, short? ClientX = null, short? ClientY = null);
 public sealed record GamePlayerMove(ushort Action, short? ClientX = null, short? ClientY = null, bool Regenerate = false, Guid? RestRequestId = null);
 public sealed record GameRestInterrupt(Guid RequestId);

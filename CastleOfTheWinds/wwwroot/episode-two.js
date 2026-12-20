@@ -149,7 +149,7 @@ function showState(){
   price.textContent=item.price.toLocaleString();row.append(item.name+' ',price,buy);return row;
  }));
  canvas.style.cursor=state.targeting?'crosshair':'';
- canvas.setAttribute('aria-label',state.targeting?targetPrompt(state.targeting):'Episode II map. Arrow keys or keypad move, M toggles map overview, X inspects a tile, D disarms a trap, G gets items, F takes to free hand, S searches, less than climbs up and greater than climbs down.');
+ canvas.setAttribute('aria-label',state.targeting?targetPrompt(state.targeting):'Episode II map. Arrow keys or keypad move, Shift with a direction runs, M toggles map overview, X inspects a tile, D disarms a trap, G gets items, F takes to free hand, S searches, less than climbs up and greater than climbs down.');
  cancelTargetButton.hidden=!state.targeting;
  targetTile=state.targeting?{x:state.x,y:state.y}:null;
  targetCursor.hidden=!targetTile;
@@ -268,7 +268,7 @@ async function saveCharacter(){
  finally{setBusy(false);canvas.focus();}
 }
 
-async function move(action){
+async function move(action,run=false){
  if(!id||busy||game.hidden||state?.story||state?.deathReason||state?.targeting||state?.levelUpChoices?.length)return;setBusy(true);
  const resting=action===59||action===80;
  let stop=false;
@@ -285,9 +285,11 @@ async function move(action){
  }
  try{
   const messages=[];
+  let runPending=false;
   while(true){
-   const result=await request(`${api}/${id}/move`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action})});
+   const result=await request(`${api}/${id}/move`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,run,stopOnSpecial:document.getElementById('stop-special').checked})});
    state=result.state;
+   runPending=result.runPending;
    if(result.message)messages.push(result.message);
    if(!result.restPending||stop){
     if(result.restPending)messages.push('Rest stopped.');
@@ -298,7 +300,7 @@ async function move(action){
   }
   showState();await renderScene();
   message.textContent=messages.join('\n')||' ';
-  return messages.length===0;
+  return messages.length===0&&(!run||runPending);
  }catch(error){
   if(resting)showState();
   message.textContent=error.message;
@@ -528,29 +530,32 @@ canvas.addEventListener('pointerdown',event=>{
  canvas.setPointerCapture(drag);
 });
 canvas.addEventListener('lostpointercapture',()=>{drag=null;});
-canvas.addEventListener('pointerup',async event=>{
+canvas.addEventListener('pointerup',event=>{
  if(event.pointerId!==drag)return;
  drag=null;
  const tile=tileAt(event);
  if(tile.x<0||tile.y<0||tile.x>=state.width||tile.y>=state.height)return;
+ travel(tile);
+});
+async function travel(tile,runAction=0){
  const session=id,level=state.level;
  let stopped=false;
- const stop=()=>{stopped=true;};
+ const stop=event=>{if(!event.repeat)stopped=true;};
  document.addEventListener('keydown',stop,true);
  document.addEventListener('pointerdown',stop,true);
  try{
   while(!stopped&&!lookButton.disabled&&session===id&&state.level===level){
-   const action=directionTo(tile);
+   const action=runAction||directionTo(tile);
    if(!action)break;
    const {x,y,health}=state;
    const [dx,dy]=directions[action];
-   if(!await move(action)||state.health<health||state.x!==x+dx||state.y!==y+dy)break;
+   if(!await move(action,!!runAction)||state.health<health||state.x!==x+dx||state.y!==y+dy)break;
   }
  }finally{
   document.removeEventListener('keydown',stop,true);
   document.removeEventListener('pointerdown',stop,true);
  }
-});
+}
 canvas.addEventListener('dblclick',event=>{
  if(lookButton.disabled||siteCommand||directionTo(tileAt(event))!==0)return;
  const terrain=mapCells[state.y*state.width+state.x].terrain;
@@ -602,6 +607,10 @@ canvas.addEventListener('keydown',event=>{
  const action=actions[event.key]||actions[key];if(!action)return;event.preventDefault();
  if(siteCommand||state?.targeting){
   if(!busy&&action<=8)aim(action);
+  return;
+ }
+ if(event.shiftKey&&action<=8){
+  if(!event.repeat)travel(null,action);
   return;
  }
  if(event.repeat&&action>=9)return;

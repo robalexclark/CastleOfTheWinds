@@ -323,6 +323,16 @@ def check_site_actions(browser, folder):
             document.querySelector('#clock').textContent==='Clock {tick}'""")
 
     wait_for(lambda: at(10301), 'Load Level 8 corridor')
+    def run_until_blocked(key, tick, position):
+        press('\ue008' + key)
+        wait_for(lambda: at(tick) and browser.script(
+            "return document.querySelector('#message').textContent==='Movement blocked.'"), 'Stop running')
+        assert browser.script("return document.querySelector('#position').textContent") == position
+
+    run_until_blocked('l', 10301, 'Column 24, row 22')
+    run_until_blocked('k', 10401, 'Column 24, row 18')
+    load(path)
+    wait_for(lambda: at(10301), 'Reload Level 8 corridor')
     for command, tick in [('o', 10351), ('c', 10401)]:
         for key in (command, '6', '\ue007'):
             press(key)
@@ -344,7 +354,7 @@ def check_site_actions(browser, folder):
     press('d')
     assert browser.script("return document.querySelector('#target-cursor').textContent") == 'Column 22, row 41'
     press('\ue00c')
-    assert at(21951)
+    run_until_blocked('y', 21951, 'Column 23, row 42')
 
     load(path)
     wait_for(lambda: at(21351), 'Reload original Level 9 trap')

@@ -22,7 +22,7 @@ public sealed record EpisodeTwoSessionSnapshot(ushort Level, short X, short Y, s
     ItemView? FreeHand = null, GearView[]? Equipment = null,
     EpisodeTwoLevelUpChoiceView[]? LevelUpChoices = null, string? Sign = null, EpisodeTwoMerchantView? Merchant = null,
     uint Wallet = 0, uint Bank = 0, ushort[]? IdentifyStaffHandles = null);
-public sealed record EpisodeTwoMoveResult(bool Moved, EpisodeTwoSessionSnapshot State, string? Message = null, bool RestPending = false);
+public sealed record EpisodeTwoMoveResult(bool Moved, EpisodeTwoSessionSnapshot State, string? Message = null, bool RestPending = false, bool RunPending = false);
 public sealed record EpisodeTwoPickupResult(EpisodeTwoSessionSnapshot State, string[] Messages);
 public sealed record EpisodeTwoItemUseResult(EpisodeTwoSessionSnapshot State, string[] Messages,
     EpisodeTwoRingAnimationView? Animation = null)
@@ -1828,6 +1828,30 @@ public sealed class EpisodeTwoStartSession
                 }
             }
             return EpisodeTwoApplicationSavePrefix.Encode(world, generatedFloorCaches, nextGeneratedCacheHandle, freshOrigin);
+        }
+    }
+
+    public EpisodeTwoMoveResult RunStep(ushort action, bool stopOnSpecial)
+    {
+        lock (gate)
+        {
+            if (action is < 1 or > 8) throw new ArgumentOutOfRangeException(nameof(action));
+            byte[] data = world.Player.Data;
+            var origin = new MapPosition(data[0x4e23], data[0x4e22]);
+            var target = MovementRules.GetDestination(action, origin)!.Value;
+            if (target.X < 0 || target.Y < 0 || target.X >= world.Width || target.Y >= world.Height)
+                return new(false, ReadState());
+            int cell = 0xcf2 + (target.Y * 64 + target.X) * 3;
+            world.MapObjects.TryGetValue(data[cell + 2], out var record);
+            // CASTLE2 segment 6 at 01b2, 01fb, 027f and 03e2. Running never auto-opens or attacks.
+            if (data[cell] == 16 || record != null && Word(record, 0) != 0)
+                return new(false, ReadState());
+            var decision = RunningRules.Evaluate(data[cell], tileCategories[data[cell]], data[cell + 1],
+                data[0xcf3 + (origin.Y * 64 + origin.X) * 3], 1, Word(data, 0x240),
+                stopOnSpecial ? (ushort)1 : (ushort)0, record == null ? null : Word(record, 2));
+            if (!decision.CommitAllowed) return new(false, ReadState());
+            var step = Move(action);
+            return step with { RunPending = step.Moved && decision.Repeat != 0 && step.State.X == target.X && step.State.Y == target.Y };
         }
     }
 
