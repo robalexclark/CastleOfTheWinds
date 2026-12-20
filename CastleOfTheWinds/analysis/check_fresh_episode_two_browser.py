@@ -429,13 +429,16 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     assert state['level'] == 'Level 2' and state['position'] == 'Column 12, row 24', state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), 'returned-arch'
-                continuation = isinstance(expected, tuple) and expected[0] in ('retreat4', 'north4', 'dragon-search4', 'statue4', 'snakes4')
+                continuation = isinstance(expected, tuple) and expected[0] in ('retreat4', 'north4', 'dragon-search4', 'statue4', 'snakes4', 'wraith5', 'thief5')
                 if continuation or expected in ('shadow4', 'shelter4', 'east-bat3', 'star4', 'blue5', 'helmet5'):
                     fixtures = Path(__file__).with_name('fixtures')
                     if continuation:
                         assert visible_state(browser) == expected[1]
                         name = 'wolf-retreat4' if expected[0] == 'retreat4' else expected[0]
                         turns = json.loads(gzip.decompress((fixtures / f'shade-{name}.json.gz').read_bytes()))
+                        if name == 'thief5':
+                            approach = json.loads(gzip.decompress((fixtures / 'shade-wraith5.json.gz').read_bytes()))
+                            turns = approach[:48] + turns
                     elif expected in ('east-bat3', 'star4', 'blue5', 'helmet5'):
                         turns = json.loads(gzip.decompress((fixtures / f'shade-{expected}.json.gz').read_bytes()))
                     else:
@@ -463,7 +466,7 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                             tick, health, stage = 3751, 11, 'snakes4'
                         else:
                             item, equipped = 'Leather Helmet', 'Helmet: Enchanted Leather Helmet'
-                            tick, health, stage = 5176, 10, 'fall-reload'
+                            tick, health, stage = 5176, 10, 'wraith5'
                         browser.click('css selector', '#get-items')
                         wait_for(lambda: item in visible_state(browser)['bag'], f'Pick up {item}')
                         browser.click('css selector', f'[aria-label="Equip {item}"]')
@@ -473,12 +476,20 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                         assert 'Weapon: Normal Morning Star' in state['equipment'], state
                         browser.click('css selector', '#save-character')
                         return browser.download(set()), (stage, state)
-                    if continuation and expected[0] == 'snakes4':
+                    if continuation and expected[0] in ('snakes4', 'wraith5', 'thief5'):
+                        if expected[0] == 'thief5':
+                            assert state['health'] == 'Health 4/11', state
+                            print('PASS Firefox Cave Bear and Smirking Sneak Thief damage')
+                            return
+                        level = 5 if expected[0] == 'snakes4' else 6
                         assert state['progress'] == 'Character level 1 · 6 XP', state
                         browser.click('css selector', '[data-action="10"]')
-                        wait_for(lambda: visible_state(browser)['level'] == 'Level 5', 'Descend after the snake fights')
+                        wait_for(lambda: visible_state(browser)['level'] == f'Level {level}', f'Descend to Level {level}')
                         state = visible_state(browser)
-                        assert (state['clock'], state['health']) == ('Clock 4876', 'Health 10/11'), state
+                        tick, hp = (4876, 10) if level == 5 else (8476, 5)
+                        assert (state['clock'], state['health']) == (f'Clock {tick}', f'Health {hp}/11'), state
+                        if level == 6:
+                            assert 'Helmet: Enchanted Leather Helmet' in state['equipment'], state
                         assert 'Weapon: Normal Morning Star' in state['equipment'], state
                         browser.click('css selector', '#save-character')
                         return browser.download(set()), ('fall-reload', state)
@@ -3070,7 +3081,9 @@ if __name__ == '__main__':
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-blue5.sav.gz').read_bytes()))
         run(package, output / 'dragon', (source, 'blue5'))
         equipped = run(package, output / 'helmet', (source, 'helmet5'))
-        run(package, output / 'reload', equipped)
+        run(package, output / 'thief', (equipped[0], ('thief5', equipped[1][1])))
+        descended = run(package, output / 'reload', equipped)
+        run(package, output / 'level6', descended)
         sys.exit(0)
     if sys.argv[3:4] == ['--morning-star4']:
         source = output / 'landing.sav'

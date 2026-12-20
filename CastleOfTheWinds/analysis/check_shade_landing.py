@@ -2143,7 +2143,22 @@ def check_blue_five():
     assert len(turns) == 10 and (turns[-1]["clock"], turns[-1]["health"]) == (5151, -8)
     helmet = json.loads(gzip.decompress((fixtures / "shade-helmet5.json.gz").read_bytes()))
     assert len(helmet) == 8 and helmet[-1]["clock"] == 5076
-    replay_turns(saved, helmet)
+    floor = replay_turns(saved, helmet)
+    process, base = start_server()
+    try:
+        game, _ = load_floor(base, floor)
+        item, = request(base, game + "/items/get", {})["state"]["bag"]
+        assert item["name"] == "Leather Helmet"
+        request(base, game + "/items/equip", {"handle": item["handle"], "slot": 12})
+        protected = request(base, game + "/save", binary_response=True)
+    finally:
+        stop_server(process)
+    escape = json.loads(gzip.decompress((fixtures / "shade-wraith5.json.gz").read_bytes()))
+    assert len(escape) == 61 and escape[-1]["clock"] == 8451
+    replay_turns(protected, escape)
+    thief = json.loads(gzip.decompress((fixtures / "shade-thief5.json.gz").read_bytes()))
+    assert (thief[-1]["clock"], thief[-1]["health"]) == (9051, 4)
+    replay_turns(protected, escape[:48] + thief)
     replay_turns(saved, turns, check_death_frame=True)
 
 

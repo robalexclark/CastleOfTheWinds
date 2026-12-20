@@ -5461,7 +5461,7 @@ public sealed class EpisodeTwoStartSession
             if (actor[1] == 1 && (allowCapturedLevelFourteenFrontier ||
                     Word(data, 0x96) is 9 or 10 && data[0x4fce] is 0 or 1 && IsGeneratedSneakThief(actor) ||
                     data[0x4fce] == 0 && (Word(data, 0x96) == 6 ||
-                        Word(data, 0x96) == 5 && (Word(actor, 10) == 0x010f || (actor[11] & 4) != 0 &&
+                        Word(data, 0x96) == 5 && (Word(actor, 10) is 0x000f or 0x010f || (actor[11] & 4) != 0 &&
                         data[0xcf2 + (actor[22] * 64 + actor[23]) * 3] == 0x12)) ||
                     stairArrival && Word(data, 0x96) is 11 or 12 && data[0x4fce] == 0 && (actor[10] & 1) == 0 ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeSneakThief(Word(data, 0x0096), actor) ||
@@ -7343,7 +7343,7 @@ public sealed class EpisodeTwoStartSession
               allowCapturedSpecies79MixedSentinel && Word(data, 0x0096) == 20 && actor[1] == 79 ||
               levelFiveGiantScorpionMixedSentinel ||
               Word(data, 0x96) == 4 && data[0x4fce] == 0 && actor[1] is 14 or 29 or 30 or 35 or 83 or 129 && actor[24] == 0xff && actor[25] < 64 ||
-              Word(data, 0x96) == 5 && data[0x4fce] == 0 && actor[1] is 2 or 19 or 29 or 96 && actor[24] == 0xff && actor[25] < 64 ||
+              Word(data, 0x96) == 5 && data[0x4fce] == 0 && actor[1] is 2 or 19 or 29 or 41 or 80 or 96 && actor[24] == 0xff && actor[25] < 64 ||
               // Reaching a remembered target clears only its row. The old column remains valid.
               data[0x4fce] == 1 && (Word(data, 0x96), actor[1]) is (13, 25 or 83) or (14, 127) or (17, 118) or (22, 4 or 45 or 48 or 112 or 120) or (23, 57 or 120) or (24, 120) or (27, 22) && actor[24] == 0xff && actor[25] < 64 ||
               data[0x4fce] == 1 && (Word(data, 0x96) == 7 || Word(data, 0x96) is 8 or 9 && actor[1] == 83 || Word(data, 0x96) == 10 && actor[1] is 96 or 100) && actor[24] == 0xff && actor[25] < Word(data, 0x0388) ||
@@ -7796,7 +7796,7 @@ public sealed class EpisodeTwoStartSession
                     Word(data, 0x96) == 23 && data[0x4fce] == 1 && actor[1] == 57 ||
                     Word(data, 0x96) == 10 && data[0x4fce] == 0 && actor[1] == 48 ||
                     Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] == 44 ||
-                    (Word(data, 0x96), actor[1]) is (4, 35) or (16, 38) or (18 or 27, 39) or (21, 45) or (24 or 27, 46) or (27, 49 or 50 or 57 or 58) && data[0x4fce] == 0 ||
+                    (Word(data, 0x96), actor[1]) is (4, 35) or (5, 41) or (16, 38) or (18 or 27, 39) or (21, 45) or (24 or 27, 46) or (27, 49 or 50 or 57 or 58) && data[0x4fce] == 0 ||
                     Word(data, 0x96) == 26 && data[0x4fce] == 0 && actor[1] is 39 or 48 or 57 ||
                     Word(data, 0x96) == 22 && data[0x4fce] == 1 && actor[1] is 45 or 48 ||
                     Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] == 36 ||
