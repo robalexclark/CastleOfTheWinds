@@ -223,6 +223,14 @@ app.MapGet("/api/2/games/{id:guid}/save", (Guid id) =>
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
     catch (InvalidDataException ex) { return Results.Conflict(new { Message = ex.Message }); }
 });
+app.MapPost("/api/2/games/{id:guid}/door", (Guid id, ushort action, int x, int y) =>
+{
+    if (!episodeTwoSessions.TryGetValue(id, out var session)) return Results.NotFound();
+    try { return Results.Ok(session.Door(action, x, y)); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+    catch (InvalidOperationException ex) { return Results.Conflict(new { Message = ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
 app.MapGet("/api/2/games/{id:guid}/look", (Guid id, int x, int y) =>
 {
     if (!episodeTwoSessions.TryGetValue(id, out var session)) return Results.NotFound();

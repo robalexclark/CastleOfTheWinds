@@ -208,7 +208,7 @@ function setBusy(value){
  importFile.disabled=value||choosingLevelUp;importButton.disabled=value||choosingLevelUp;loadFile.disabled=value||choosingLevelUp;loadButton.disabled=value||choosingLevelUp;
  saveButton.disabled=value||choosingLevelUp||!id||!!state?.story||!!state?.deathReason||!!state?.targeting;
  rename.disabled=saveButton.disabled;
- lookButton.disabled=mapButton.disabled=fastMap.disabled=saveButton.disabled;
+ openDoor.disabled=closeDoor.disabled=lookButton.disabled=mapButton.disabled=fastMap.disabled=saveButton.disabled;
  cancelTargetButton.disabled=value||choosingLevelUp||!state?.targeting;
  getItemsButton.disabled=value||choosingLevelUp||!id||!!state?.story||!!state?.deathReason||!!state?.targeting;
  takeFreeHandButton.disabled=value||choosingLevelUp||!id||!!state?.story||!!state?.deathReason||!!state?.targeting;
@@ -448,18 +448,35 @@ getItemsButton.addEventListener('click',getItems);
 takeFreeHandButton.addEventListener('click',takeToFreeHand);
 cancelTargetButton.addEventListener('click',()=>resolveTarget());
 const lookButton=document.getElementById('look'),site=document.getElementById('site');
-let looking=false;
-function stopLooking(){
- if(!looking)return;
- looking=false;targetTile=null;targetCursor.hidden=true;message.textContent=' ';
+const openDoor=document.getElementById('open-door'),closeDoor=document.getElementById('close-door');
+let siteCommand=null;
+function stopSiteCommand(){
+ if(!siteCommand)return;
+ siteCommand=null;targetTile=null;targetCursor.hidden=true;message.textContent=' ';
 }
-lookButton.onclick=()=>{
+lookButton.onclick=()=>chooseSite('Look');
+openDoor.onclick=()=>chooseSite('Open');
+closeDoor.onclick=()=>chooseSite('Close');
+function chooseSite(command){
  setOverview(false);
- looking=true;targetCursor.hidden=false;targetTile={x:state.x,y:state.y};
- message.textContent='Look. Choose a tile or aim with arrows. Enter inspects and Escape cancels.';
+ siteCommand=command;targetCursor.hidden=false;targetTile={x:state.x,y:state.y};
+ message.textContent=command+'. Choose a tile or aim with arrows. Enter confirms and Escape cancels.';
  canvas.focus();aim(0);
 };
-canvas.addEventListener('blur',stopLooking);
+canvas.addEventListener('blur',stopSiteCommand);
+async function useSite({x,y}){
+ if(lookButton.disabled)return;
+ if(siteCommand==='Look')return inspectSite({x,y},false);
+ const action=siteCommand==='Open'?11:siteCommand==='Close'?22:24;
+ stopSiteCommand();setBusy(true);
+ try{
+  const result=await request(`${api}/${id}/door?action=${action}&x=${x}&y=${y}`,{method:'POST'});
+  state=result.state;showState();
+  if(result.moved)await renderScene();
+  message.textContent=result.message||' ';
+ }catch(error){message.textContent=error.message;}
+ finally{finishTurn();}
+}
 function tileAt(event){
  const bounds=canvas.getBoundingClientRect();
  return {x:Math.floor((event.clientX-bounds.left)*canvas.width/bounds.width/32),
@@ -467,7 +484,7 @@ function tileAt(event){
 }
 async function inspectSite({x,y},popup){
  if(lookButton.disabled)return;
- stopLooking();setBusy(true);
+ stopSiteCommand();setBusy(true);
  try{
   const lines=await request(`${api}/${id}/look?x=${x}&y=${y}`);
   const title=`Column ${x}, row ${y}`;
@@ -484,17 +501,18 @@ canvas.addEventListener('contextmenu',event=>{
  event.preventDefault();inspectSite(tileAt(event),true);
 });
 canvas.addEventListener('click',event=>{
- if(looking)inspectSite(tileAt(event),false);
- else if(state?.targeting)resolveTarget(tileAt(event));
+ const tile=tileAt(event);
+ if(state?.targeting)resolveTarget(tile);
+ else if(siteCommand||state&&Math.max(Math.abs(tile.x-state.x),Math.abs(tile.y-state.y))===1)useSite(tile);
 });
 buttons.forEach(button=>button.addEventListener('click',()=>move(Number(button.dataset.action))));
 document.getElementById('continue-story').addEventListener('click',advanceStory);
 canvas.addEventListener('keydown',event=>{
  if(event.altKey||event.ctrlKey||event.metaKey)return;
- if(looking&&(event.key==='Escape'||event.key==='Enter')){
+ if(siteCommand&&(event.key==='Escape'||event.key==='Enter')){
   event.preventDefault();
-  if(event.key==='Escape')stopLooking();
-  else if(!event.repeat)inspectSite(targetTile,false);
+  if(event.key==='Escape')stopSiteCommand();
+  else if(!event.repeat)useSite(targetTile);
   return;
  }
  if(state?.targeting&&(event.key==='Escape'||event.key==='Enter')){
@@ -503,12 +521,12 @@ canvas.addEventListener('keydown',event=>{
   return;
  }
  const key=event.key.toLowerCase();
- if(key==='x'){
+ if(['x','o','c'].includes(key)){
   event.preventDefault();
-  if(!event.repeat)lookButton.click();
+  if(!event.repeat)({x:lookButton,o:openDoor,c:closeDoor})[key].click();
   return;
  }
- if(looking&&['m','g','f'].includes(key))return;
+ if(siteCommand&&['m','g','f'].includes(key))return;
  if(key==='m'){
   event.preventDefault();
   if(!event.repeat)mapButton.click();
@@ -521,7 +539,7 @@ canvas.addEventListener('keydown',event=>{
  }
  const actions={8:1,9:2,6:3,3:4,2:5,1:6,4:7,7:8,r:event.shiftKey?80:59,s:42,'<':9,'>':10,ArrowUp:1,PageUp:2,ArrowRight:3,PageDown:4,ArrowDown:5,End:6,ArrowLeft:7,Home:8,k:1,u:2,l:3,n:4,j:5,b:6,h:7,y:8};
  const action=actions[event.key]||actions[key];if(!action)return;event.preventDefault();
- if(looking||state?.targeting){
+ if(siteCommand||state?.targeting){
   if(!busy&&action<=8)aim(action);
   return;
  }

@@ -4572,11 +4572,35 @@ public sealed class EpisodeTwoStartSession
         }
     }
 
-    EpisodeTwoMoveResult SearchGeneratedDungeonFloor(ushort? elapsedOverride = null, ushort restAction = 0,
+    public EpisodeTwoMoveResult Door(ushort action, int x, int y)
+    {
+        lock (gate)
+        {
+            if (x < 0 || x >= world.Width || y < 0 || y >= world.Height)
+                throw new ArgumentOutOfRangeException(nameof(x), "Choose a site inside the map.");
+            RequireNoPendingLevelUpChoice();
+            byte[] data = world.Player.Data;
+            RequireNoGlobParalysisAction(data);
+            if (storyPage != 0 || data[0x4fce] == 4 || pendingClairvoyanceTarget || pendingLightTarget || pendingMagicArrowTarget)
+                throw new InvalidOperationException("Door actions are unavailable right now.");
+            int cell = 0xcf2 + (y * 64 + x) * 3;
+            world.MapObjects.TryGetValue(data[cell + 2], out var record);
+            // CASTLE2 segment 6 at 090e, 0aaa and 0bcb charges 50 base ticks only on success.
+            var result = PlayerDoorRules.Apply(action, new(data[0x4e23], data[0x4e22]), new((short)x, (short)y),
+                data[cell], tileCategories[data[cell]], record == null ? (ushort)0 : Word(record, 0),
+                record == null ? (ushort)0 : Word(record, 2));
+            if (result.Message is ushort message) return new(false, ReadState(), OriginalTextRecovery.Read(image, message));
+            ushort elapsed = ActionCostRules.ScaleRatio(result.Elapsed, Word(data, 0x4e1c), Word(data, 0x4e1a));
+            return SearchGeneratedDungeonFloor(elapsed, door: (cell, result.Terrain));
+        }
+    }
+
+    EpisodeTwoMoveResult SearchGeneratedDungeonFloor(ushort? elapsedOverride = null, ushort restAction = 0, (int Cell, byte Terrain)? door = null,
         bool allowCapturedLevelFourteenFrontier = false)
     {
         RecoveredEpisodeTwoStartWorld stagedWorld = CloneWorld(world);
         byte[] data = stagedWorld.Player.Data;
+        if (door is { } change) data[change.Cell] = change.Terrain;
         var items = new ItemStore(stagedWorld, image);
         if (generatedFloorNextHandle is ushort nextHandle) items.RestoreNextHandle(nextHandle);
         var actorTarget = new MapPosition(data[0x4e23], data[0x4e22]);
@@ -4650,8 +4674,11 @@ public sealed class EpisodeTwoStartSession
 
         if (yearElapsed && data[0x4fce] != 4) AdvanceDungeonYear(stagedWorld, items, messages);
         if (mana) data[0x4fcf] &= 0xbf;
-        if (interrupted) messages.Add(OriginalTextRecovery.Read(image, 0x27f));
-        else if (restAction == 0) SearchNearbyTiles(stagedWorld, messages);
+        if (door == null)
+        {
+            if (interrupted) messages.Add(OriginalTextRecovery.Read(image, 0x27f));
+            else if (restAction == 0) SearchNearbyTiles(stagedWorld, messages);
+        }
         world = emptyFixedArea ? CommitItemStore(stagedWorld, items) : stagedWorld with
         {
             Player = stagedWorld.Player with { Items = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value) }

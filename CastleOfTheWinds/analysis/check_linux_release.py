@@ -196,6 +196,11 @@ def check_market(browser, save, imported=False):
             browser.command('WebDriver:ElementSendKeys', {'id': scene, 'text': key})
         wait_for(lambda: ready() and browser.script("return document.querySelector('#message').textContent.includes('You are here.')"), 'Inspect player')
         assert browser.script("return document.querySelector('#clock').textContent") == clock
+        for key, expected in [('o', 'Nothing there to open'), ('c', "You're in the way!")]:
+            for stroke in (key, '\ue007'):
+                browser.command('WebDriver:ElementSendKeys', {'id': scene, 'text': stroke})
+            wait_for(lambda: ready() and browser.script("return document.querySelector('#message').textContent") == expected, 'Door refusal')
+            assert browser.script("return document.querySelector('#clock').textContent") == clock
         for key in 'gf':
             browser.command('WebDriver:ElementSendKeys', {'id': scene, 'text': key})
             wait_for(ready, 'Check empty floor')
@@ -293,6 +298,28 @@ def check_market(browser, save, imported=False):
     return stock()
 
 
+def check_doors(browser, folder):
+    path = folder / 'corridor.sav'
+    path.write_bytes(gzip.decompress((Path(__file__).parent / 'fixtures/shade-corridor8.sav.gz').read_bytes()))
+    browser.click('css selector', '#new-character')
+    browser.command('WebDriver:ElementSendKeys', {
+        'id': browser.element('css selector', '#load-save'), 'text': str(path)})
+    browser.click('css selector', '#load-character')
+
+    def at(tick):
+        return browser.script(f"""return !document.querySelector('#save-character').disabled &&
+            document.querySelector('#clock').textContent==='Clock {tick}'""")
+
+    wait_for(lambda: at(10301), 'Load Level 8 corridor')
+    for command, tick in [('o', 10351), ('c', 10401)]:
+        for key in (command, '6', '\ue007'):
+            browser.command('WebDriver:ElementSendKeys', {
+                'id': browser.element('css selector', '#scene'), 'text': key})
+        wait_for(lambda: at(tick), 'Operate east door')
+        assert browser.script("return document.querySelector('#position').textContent") == 'Column 24, row 22'
+        assert not browser.script("return document.querySelector('#message').textContent.trim()")
+
+
 def check_look(base):
     for fixture, expected in [
         ('shade-acid442', {
@@ -312,6 +339,17 @@ def check_look(base):
             actual = api.request(base, f'{path}/look?x={x}&y={y}')
             assert actual == lines, (fixture, x, y, actual)
         assert api.request(base, path + '/save', binary_response=True) == before
+        if fixture == 'shade-corridor8':
+            for action, tick, text in [(22, 10301, 'A closed door'), (11, 10351, 'An open door'),
+                                       (22, 10401, 'A closed door'), (24, 10451, 'An open door')]:
+                turn = api.request(base, path + f'/door?action={action}&x=25&y=22', {})
+                assert turn['state']['clock'] == tick
+                saved = api.request(base, path + '/save', binary_response=True)
+                if tick == 10301:
+                    assert turn['message'] == 'Nothing there to close!' and saved == before
+                game = api.request(base, '/api/2/games/load', saved, 'application/octet-stream')
+                path = '/api/2/games/' + game['id']
+                assert api.request(base, path + '/look?x=25&y=22') == [text]
 
 
 def main(package):
@@ -370,6 +408,7 @@ def main(package):
                             assert market == original_market
                         else:
                             original_market = market
+                            check_doors(browser, folder)
                         print(f'PASS Firefox {browser.version} both episodes, stage {stage + 1}')
                     finally:
                         browser.close()

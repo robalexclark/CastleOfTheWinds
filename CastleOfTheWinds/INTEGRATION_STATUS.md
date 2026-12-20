@@ -4,6 +4,16 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II doors
+
+Press O or C, aim and press Enter, or click an adjacent door to toggle it.
+CASTLE2 segment 6 at 090e, 0aaa and 0bcb sets the successful action cost
+to 50 before scaling. Door turns use the stationary scheduler without
+searching for traps. The packaged Level 8 check opens and closes the east
+door in Firefox without moving, at ticks 10351 and 10401. HTTP tests
+reload each change, including toggle, and compare saves on refusal.
+Later-floor combat during door actions still needs native turn comparison.
+
 ## Episode II map and messages
 
 Press X and aim with movement keys, then Enter to inspect or Escape to
