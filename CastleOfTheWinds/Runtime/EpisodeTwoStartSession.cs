@@ -11566,7 +11566,7 @@ public sealed class EpisodeTwoStartSession
         Word(data, 0x96) >= 3 && data[0x4fce] is 0 or 1;
 
     static bool DungeonFireSpell(byte[] data, int index) =>
-        index == 18 && Word(data, 0x96) == 27 && data[0x55C + 18 * 12] == 3;
+        index == 18 && SupportsDungeonSpellScheduling(data) && data[0x55C + 18 * 12] == 3;
 
     static bool ResistanceSpellStateSupported(byte[] data, int index, ItemStore items)
     {

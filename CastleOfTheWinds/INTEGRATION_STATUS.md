@@ -4,6 +4,13 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Resist Fire before Level 27
+
+Learned three-mana Resist Fire uses the dungeon spell scheduler wherever
+that scheduler is available. The Level 26 marble1245 and plate1297 Firefox
+checks cast over active Acid resistance, verify the queued Fire effect,
+and compare mana, clock, map and RNG with CASTLE2 after save and reload.
+
 ## Episode II free hand transfers
 
 Equipment turns now use the generated-floor scheduler through Level 27.

@@ -371,7 +371,7 @@ def check_market(browser, save, imported=False):
     return stock()
 
 
-def check_site_actions(browser, folder):
+def check_site_actions(browser, folder, base):
     path = folder / 'corridor.sav'
     path.write_bytes(gzip.decompress((Path(__file__).parent / 'fixtures/shade-corridor8.sav.gz').read_bytes()))
 
@@ -431,6 +431,36 @@ def check_site_actions(browser, folder):
         press(key)
     wait_for(lambda: at(21951), 'Disarm northwest trap')
     assert browser.script("return document.querySelector('#message').textContent") == 'You disarmed the trap.'
+
+
+    # CASTLE2 segment 19 at 00e4, spell 18 with Acid resistance already queued.
+    for fixture, tick, mana, rng, digest in [
+        ('marble1245', 135459, 'Mana 10/22', '698c53e2',
+         'ab7832046ad8c8856920bdf4171ca5d4c260ee72f74a205b38fc11ead3fd94b8'),
+        ('plate1297', 136467, 'Mana 11/24', '9282065b',
+         'f46cece4d0c27353b1a52a88c79a35622e09a0536f8f73664a2bd36432c66b69'),
+    ]:
+        path = folder / (fixture + '.sav')
+        path.write_bytes(gzip.decompress((Path(__file__).parent / f'fixtures/shade-{fixture}.sav.gz').read_bytes()))
+        load(path)
+        wait_for(lambda: at(tick - 50), 'Load Level 26 before Resist Fire')
+        browser.click('css selector', '[aria-label="Cast Resist Fire"]')
+        wait_for(lambda: at(tick), 'Cast Resist Fire')
+        assert browser.script("return document.querySelector('#message').textContent") == 'You feel more resistant to Fire!'
+        previous = set(browser.directory.glob('*.sav'))
+        browser.click('css selector', '#save-character')
+        saved = browser.download(previous)
+        stream = saved.read_bytes()
+        start = int.from_bytes(stream[12:14], 'little')
+        assert stream[start+60:start+64].hex() == rng
+        count = int.from_bytes(stream[start+76:start+78], 'little')
+        assert sum(stream[i+2:i+10] == bytes.fromhex('2300ffff00000000')
+                   for i in range(start+80, start+80+10*count, 10)) == 1
+        load(saved)
+        wait_for(lambda: at(tick), 'Reload Level 26 with Resist Fire')
+        assert browser.script("return document.querySelector('#mana').textContent") == mana
+        restored = api.request(base, '/api/2/games/load', stream, 'application/octet-stream')['state']
+        assert hashlib.sha256(base64.b64decode(restored['map'])).hexdigest() == digest
 
 
 def check_equipment_turns(base):
@@ -668,7 +698,7 @@ def main(package):
                             assert market == original_market
                         else:
                             original_market = market
-                            check_site_actions(browser, folder)
+                            check_site_actions(browser, folder, base)
                         print(f'PASS Firefox {browser.version} both episodes, stage {stage + 1}')
                     finally:
                         browser.close()
