@@ -295,17 +295,22 @@ def check_market(browser, save, imported=False):
 
 def check_look(base):
     for fixture, expected in [
-        ('shade-acid442', {(52, 11): ['Broken Pack', 'A Scroll'], (0, 0): ['Unexplored.']}),
-        ('shade-bull1297', {(25, 4): ['Bull-Man (barely scratched)']}),
-        ('shade-goblin5', {(27, 28): ['Large Snake (slightly injured)']}),
-        ('shade-air21', {(56, 40): ['Air Elemental (uninjured)']}),
+        ('shade-acid442', {
+            (52, 11): ['The dungeon floor', 'Broken Pack', 'A Scroll'], (0, 0): ['Unexplored.'],
+            (54, 6): ['An open door'], (52, 5): ['Rock'], (3, 38): ['A pit'],
+            (47, 41): ['The dungeon floor'], (53, 58): ['The dungeon floor']}),
+        ('shade-corridor8', {(9, 21): ['A closed door']}),
+        ('shade-bull1297', {(25, 4): ['The dungeon floor', 'Bull-Man (barely scratched)']}),
+        ('shade-goblin5', {(27, 28): ['The dungeon floor', 'A Scroll', 'Large Snake (slightly injured)']}),
+        ('shade-air21', {(56, 40): ['The dungeon floor', 'Air Elemental (uninjured)']}),
     ]:
         data = gzip.decompress((Path(__file__).parent / 'fixtures' / f'{fixture}.sav.gz').read_bytes())
         game = api.request(base, '/api/2/games/load', data, 'application/octet-stream')
         path = '/api/2/games/' + game['id']
         before = api.request(base, path + '/save', binary_response=True)
         for (x, y), lines in expected.items():
-            assert api.request(base, f'{path}/look?x={x}&y={y}') == lines
+            actual = api.request(base, f'{path}/look?x={x}&y={y}')
+            assert actual == lines, (fixture, x, y, actual)
         assert api.request(base, path + '/save', binary_response=True) == before
 
 

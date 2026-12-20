@@ -10058,6 +10058,26 @@ public sealed class EpisodeTwoStartSession
         }
     }
 
+    // CASTLE2 segment 7, 06fe..078c. The tile accessors are in segment 18 at 2228, 224e and 2290.
+    ushort SiteTextId(SceneCell cell, byte[] data, byte[]? record)
+    {
+        var tiles = image.Data(image.Segments[17]);
+        int offset = 0xf5 + cell.Terrain * 4;
+        int symbol = tiles[offset + 2];
+        if (symbol == 11)
+        {
+            if ((cell.Flags & 16) != 0) return Word(data, 0x2fe);
+            int trap = record == null ? 0 : record[4] & 0x7f;
+            return trap is >= 1 and <= 23 ? Word(data, 0x34c + trap * 2) : Word(data, 0x298);
+        }
+        if (symbol != 0) return Word(data, 0x282 + symbol * 2);
+        int brush = tiles[offset] & 0x7f;
+        if (brush != 0) return Word(data, 0x2fa + brush * 2);
+        int bitmap = tiles[offset + 1] & 0x3f;
+        if (bitmap == 48) bitmap = data[0x411f + cell.Terrain];
+        return bitmap is >= 1 and <= 27 ? Word(data, 0x2c2 + bitmap * 2) : (ushort)0;
+    }
+
     public List<string> Look(int x, int y)
     {
         lock (gate)
@@ -10071,31 +10091,19 @@ public sealed class EpisodeTwoStartSession
             var cell = graphics.Scene.Cells[at];
             string? marker = graphics.MapSymbols?.GetValueOrDefault(at);
             byte[] data = copy.Player.Data;
-            ushort level = Word(data, 0x96);
-            bool explored = level < 2 || (cell.Flags & 2) != 0;
+            bool explored = (cell.Flags & 2) != 0;
+            copy.MapObjects.TryGetValue(cell.ObjectIndex, out var record);
             List<string> lines = [];
             if (marker == "@") lines.Add("You are here.");
             if (explored)
             {
-                ushort sign = level == 0 ? EpisodeTwoPlayerMovementRules.TownSignTextId(cell.Terrain, cell.ObjectIndex, copy.MapObjects) : (ushort)0;
-                if (sign != 0) lines.Add(OriginalTextRecovery.Read(image, sign));
-                if (level >= 2 && cell.Terrain is 18 or 19) lines.Add(cell.Terrain == 18 ? "Stairs up" : "Stairs down");
-                else if (marker == "*") lines.Add("Dungeon feature");
+                ushort text = SiteTextId(cell, data, record);
+                if (text != 0) lines.Add(OriginalTextRecovery.Read(image, text));
             }
-            if (cell.ObjectIndex != 0 && copy.MapObjects.TryGetValue(cell.ObjectIndex, out var record))
+            if (record != null)
             {
-                if (marker == "☹")
-                {
-                    byte[] actor = copy.Player.Items[Word(record, 0)];
-                    ushort name = (ushort)(Word(image.Data(image.Segments[15]), 0xc32 + actor[1] * 2) & 0x3fff);
-                    // CASTLE2 segment 7 at 0803 and 0ae3 indexes the six original strings by HP quintile.
-                    int health = Word(actor, 2), maximum = Word(actor, 4);
-                    if (maximum == 0 || health > maximum) throw new InvalidDataException("Invalid monster health.");
-                    string condition = OriginalTextRecovery.Read(image, Word(data, 0x37c + 2 * (5 * health / maximum))).ToLowerInvariant();
-                    lines.Add($"{OriginalTextRecovery.Read(image, name)} ({condition})");
-                }
                 ushort floor = Word(record, 2);
-                if (explored && floor != 0 && marker is "†" or "@")
+                if (explored && floor != 0)
                 {
                     var items = new ItemStore(copy, image);
                     foreach (ushort handle in items.Contents(floor))
@@ -10105,6 +10113,18 @@ public sealed class EpisodeTwoStartSession
                             ? EpisodeTwoTableItemNameRecovery.ReadGetName(image, item, data, items)
                             : DescribeItem(item, data));
                     }
+                }
+                if (explored && (record[5] & 0xfc) == 0x4c && Word(record, 6) != 0)
+                    lines.Add(OriginalTextRecovery.Read(image, Word(record, 6)));
+                if (marker == "☹")
+                {
+                    byte[] actor = copy.Player.Items[Word(record, 0)];
+                    ushort name = (ushort)(Word(image.Data(image.Segments[15]), 0xc32 + actor[1] * 2) & 0x3fff);
+                    // CASTLE2 segment 7 at 0803 and 0ae3 indexes the six original strings by HP quintile.
+                    int health = Word(actor, 2), maximum = Word(actor, 4);
+                    if (maximum == 0 || health > maximum) throw new InvalidDataException("Invalid monster health.");
+                    string condition = OriginalTextRecovery.Read(image, Word(data, 0x37c + 2 * (5 * health / maximum))).ToLowerInvariant();
+                    lines.Add($"{OriginalTextRecovery.Read(image, name)} ({condition})");
                 }
             }
             if (lines.Count == 0) lines.Add(explored ? "No visible contents." : "Unexplored.");

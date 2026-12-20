@@ -15,8 +15,16 @@ at 0803 and 0ae3 selects one of six injury descriptions from DS:037c
 using the integer quotient of five times current HP divided by maximum HP.
 Both instruction sequences matched the calculation across 906 cases.
 The original loader confirmed 52/62 HP for the barely scratched Bull-Man
-and 6/10 HP for the slightly injured Large Snake. Some
-terrain descriptions remain generic and an actor can obscure items.
+and 6/10 HP for the slightly injured Large Snake.
+
+Look follows CASTLE2 segment 7 at 06dc..07bb for explored terrain,
+floor contents and signs. Segment 18 at 2228, 224e and 2290 selects
+the brush, bitmap and symbol indices. A concealed trap displays the
+dungeon floor. The release check covers both concealed trap tiles, a
+discovered pit, open and closed doors, rock and the scroll under the
+Large Snake. The original loader confirmed one kind-2 item there.
+A separate published check inspected 348 visible monsters in 224
+saves without changing the serialized bytes.
 
 Press M with the map focused or choose Map overview to fit the rendered
 level in the viewport. This scales the existing scene without revealing
