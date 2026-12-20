@@ -443,6 +443,7 @@ def check_equipment_turns(base):
          'a63456bf6938cec98563b456acf19e82617366c30bde380820da397f10135cbb', '489a5165'),
         ('debt22', 181775, 'e2bf0ce6797b9be1eb165b1553fa79b55e6cdce0351cc946777dca7be6e2beaa', 'a04a590e',
          'a19e052eacdbffeff7edbdb046d48e5c26c2f450846f63041f7f4f4efe08926a', 'd3cd88e3'),
+        ('rat7', 11051, 'a745071a952396a3dcdb7f884cefe7d51a86b83072fc28331453ace6ce30d74c', None, None, None),
         ('air21', 181325, 'ed38a60fe87aef6f0f177a03998c47087ef92c435fae7a74686195d26d28b9bc', None, None, None),
     ]:
         data = gzip.decompress((Path(__file__).parent / f'fixtures/shade-{fixture}.sav.gz').read_bytes())
@@ -458,6 +459,10 @@ def check_equipment_turns(base):
             state = turn['state']
             assert state['clock'] == clock, fixture
             assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == digest, fixture
+            if fixture == 'rat7':
+                assert state['health'] == -1 and state['deathReason'] == 'Killed by a Rat-Man'
+                assert turn['messages'].count('The Rat-Man hits you!') == 2
+                break
             if fixture == 'air21':
                 assert state['health'] == -22 and state['deathReason'] == 'Killed by an Air Elemental'
                 assert turn['messages'].count('The Air Elemental buffets you!') == 3
@@ -469,6 +474,22 @@ def check_equipment_turns(base):
             assert restored['clock'] == clock and restored['map'] == state['map']
             assert bool(restored.get('freeHand')) == (action == 'equip')
             assert len(restored['bag']) == len(game['state']['bag']) - (action == 'equip')
+
+
+    # Day event 0x90 is pending here as well as in the lethal rat7 case.
+    data = gzip.decompress((Path(__file__).parent / 'fixtures/shade-armed7.sav.gz').read_bytes())
+    game = api.request(base, '/api/2/games/load', data, 'application/octet-stream')
+    path = '/api/2/games/' + game['id']
+    assert next(g for g in game['state']['equipment'] if g['slot'] == 2)['canRemove']
+    state = api.request(base, path + '/items/unequip', {'slot': 2})['state']
+    assert state['clock'] == 12376 and state['health'] == 11
+    assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == '90a5a67b738d9977534b3d625a9dc10b4df1c9c5b0191e3c5334f00f3d2a50bb'
+    stream = api.request(base, path + '/save', binary_response=True)
+    offset = int.from_bytes(stream[12:14], 'little') + 60
+    assert stream[offset:offset+4].hex() == '7b27ee69'
+    restored = api.request(base, '/api/2/games/load', stream, 'application/octet-stream')['state']
+    assert [item['name'] for item in restored['bag']] == ['Normal Morning Star']
+    assert not next(g for g in restored['equipment'] if g['slot'] == 2)['handle']
 
 
 def check_disarm(base):

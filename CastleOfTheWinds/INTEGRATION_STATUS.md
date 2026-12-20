@@ -11,6 +11,9 @@ Active effects and unsupported scheduler events can still block a transfer.
 The release checks compare hand transfers against native scheduler map,
 clock and random state on Levels 9, 20 and 22 and reload both positions.
 Level 21 checks a lethal Air Elemental turn during the transfer.
+Equipment uses the same eligibility check as the dungeon day handler for
+event 0x90. Level 7 checks cover a lethal Rat-Man attack during a hand
+transfer and removing a Morning Star, saving and reloading it in the bag.
 
 Where equipment turns are supported, Hold in free hand moves a bag item
 to empty slot 7 without activating it. Move to bag returns it. CASTLE2

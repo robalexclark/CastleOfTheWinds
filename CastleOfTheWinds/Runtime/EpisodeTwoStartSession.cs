@@ -4563,11 +4563,13 @@ public sealed class EpisodeTwoStartSession
                 effect => EpisodeTwoCreatureAttackActions.ApplyTimedPoisonGas(data, image, effect));
         } : null;
 
+    bool SupportsDungeonDay(byte[] data) =>
+        (Word(data, 0x0096) is 6 or 7 or 8 || Word(data, 0x96) == 5 && data[0x4fce] == 0 &&
+            generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 6 * 36))) && Word(data, 0x4ee8) == 0x90;
+
     Action<ushort>? DungeonDayHandler(byte[] data, ItemStore items, List<string> messages)
     {
-        return (Word(data, 0x0096) is 6 or 7 or 8 || Word(data, 0x96) == 5 && data[0x4fce] == 0 &&
-            generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 6 * 36))) && Word(data, 0x4ee8) == 0x90
-            ? AdvanceDungeonDay : null;
+        return SupportsDungeonDay(data) ? AdvanceDungeonDay : null;
         void AdvanceDungeonDay(ushort days)
         {
             ushort remaining = Word(data, 0x4ee6), parameter = Word(data, 0x4eea);
@@ -8259,7 +8261,7 @@ public sealed class EpisodeTwoStartSession
             data[0x4FCE] != 0 && !(freshOrigin && data[0x4FCE] == 1))
             throw new NotSupportedException("Episode Two equipment requires an active turn in town or on levels two through twenty-seven."); // recovery-guard: e2-actor-scheduler
         PlayerExpiryQueue.RequireSupportedEpisodeTwo(data, items);
-        if (Word(data, 0x425A) != 0 || Word(data, 0x4EE6) != 0 && !(Word(data, 0x96) == 6 && Word(data, 0x4EE8) == 0x90) ||
+        if (Word(data, 0x425A) != 0 || Word(data, 0x4EE6) != 0 && !SupportsDungeonDay(data) ||
             Word(data, 0x40E) != 0 || Word(data, 0x3D98 + 2 * 0x24) != 0)
             throw new NotSupportedException("Episode Two equipment time is not recovered with active player or level effects.");
     }
