@@ -1374,6 +1374,46 @@ def check_bear_seven():
     replay_turns(saved, turns)
 
 
+def check_phase_twenty_six():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-phase26.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == '69f41c503b6b3b283f5f917325a1cf6bfbe571aa8fcffaa374546c01aa4b62a6'
+    # CASTLE2 4:04a4 after Phase Door. Species 57 pursues (26,21) after losing sight.
+    turns = [dict(spell=4, continueOverdraw=True, x=26, y=18, clock=293325, health=8, mana=-5,
+                  rng='404c678c', map='37036126657897c437f9aadb54025351ed6e16adc086b8c425d98c3ff33b0069',
+                  messages=['You feel frailer!'])]
+    passage = [
+        (5, 26, 19, 8, '0ec4b14f', 'e64a286f0f6f555ccad590deeedbf83c604d2b05250c679c2c02de63c9804c5c'),
+        (5, 26, 20, 8, 'babffa33', '3beff7044cf9dff912f352a01383564a06065a016781e76d088242d1eb315a94'),
+        (5, 26, 21, 8, 'babffa33', 'b8fa241e267d1b940162d8ab095b6c2084bc87047bc5faa719019e3d1161adb1'),
+        (7, 25, 21, 9, 'babffa33', 'c100e7f34957e5e186f3b67fe7ffb2a2584d043af281be81879ad44ce7174c71'),
+        (7, 24, 21, 9, 'b9175046', '1272c07e01df13004f900ef364ae189fc3ff738a026b76a6940b79aebc6b4b35'),
+        (7, 23, 21, 9, 'b9175046', 'cdbcec6fadce5cbfa126a523bce6100d4b4edb55f3071a1799e386a9cfa50c12'),
+        (7, 22, 21, 9, 'e49bda34', 'a21088dee009c5e2e2ca8cf5d024a8775c36b693f1740f4d40249a3ff1e1e590'),
+        (7, 21, 21, 9, 'e49bda34', 'a578348d541437919129c470f9234bad9c2463f2da20cb3e8d5dd099f72d2b80'),
+        (7, 20, 21, 9, 'e49bda34', 'a799772ad1d65879aad68c7efbea377c1232e66f4fea1ba13e7ab902263ad4fe'),
+        (7, 19, 21, 9, 'aba45911', 'dcc913c69231fac9dca7727e18156a7833cb1733e71300d754464de2aec58568'),
+        (7, 18, 21, 9, 'aba45911', '1bc7b82701595fac80d8cd86bcec46aec520c9f1df5010514133ae83bbb6dfc8'),
+        (7, 17, 21, 9, '3e176822', '3925c1da5d387c6ee00c4f8490eecff18ac637341a79eed7cf7babae49de291e'),
+        (7, 16, 21, 9, '3e176822', 'e02baf7379940fd74bfd0ac454389b978bf78108c4cd94041229ab81a405b974'),
+        (7, 15, 21, 9, '3e176822', '6992cb1f18ce3e0fd550619c495bcaa3e3f477e229210123d23591f7e1464150'),
+        (8, 14, 20, 9, 'ea3d2d1b', 'd191fcde1b403d9f53953bb7a093d079295bc121ad86832620ea6f7d0d3269f8'),
+        (8, 13, 19, 9, 'ea3d2d1b', '876b6b7b1d800467d9d7c0123507eadb72d9a1565ec2aefb70aae7330729322b'),
+        (7, 12, 19, 9, 'a9a55ec3', 'ad036d22f2fc202bc9b9b3408abc668bf2e2a7e3b855a38c2a96c9ba9be994ec'),
+        (7, 11, 19, 9, 'a9a55ec3', 'c65c7cc34b7555749b66a96743cf9d67d21fb86c93d0af93cfe957c65542994c'),
+        (7, 10, 19, 9, 'a9a55ec3', '1dcad90912cd246e26c514c3d63dc38678d7ae81b35d8bf2ff43751d260c0c3c'),
+        (7, 9, 19, 9, '85aefac0', 'e471f0b9d98a4ce6950842b3b58cf95a257a709ac7a21466f9c3776ad5a11cf3'),
+        (7, 8, 19, 9, '85aefac0', '4b0d81751d0588c989136648b1944e9c5f260259f684a1d8520bb72f508848c0'),
+        (7, 7, 19, 9, '6e36602a', 'bca8d750238b5e33edef06bf404156efa6e9b1ba9f803cf805453d76775f2367'),
+        (7, 6, 19, 9, '6e36602a', 'e224ada46012012897bfdabe1802c79eecf9575e9d050b5b06308d9ba0194bd4'),
+        (7, 5, 19, 9, '6e36602a', '90ae27ff1ddc22c7af5a35652bd158d8e9b23558b786888c599a8b30b56a5249'),
+        (7, 4, 19, 9, '99af91a7', '04ddfd3bf14ddc7718e68408e450635554a7c5daf50ff89ad9e29bd405553dd6'),
+    ]
+    for i, (action, x, y, hp, rng, digest) in enumerate(passage, 1):
+        turns.append(dict(action=action, x=x, y=y, clock=293325 + 25*i, health=hp, mana=-5,
+                          rng=rng, map=digest, messages=[]))
+    replay_turns(saved, turns)
+
+
 def check_entry_twenty_five():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-entry25.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == '0f4677d354e13de9b069b128d91364f0aa061eb94b5affbac2075783dff32d0c'
@@ -4097,6 +4137,7 @@ if __name__ == '__main__':
     check_thief_thirteen()
     check_cold_fourteen()
     check_bear_fifteen()
+    check_phase_twenty_six()
     check_entry_twenty_five()
     check_gas_twenty_four()
     check_rest_twenty_three()

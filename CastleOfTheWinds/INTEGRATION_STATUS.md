@@ -4,6 +4,20 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 26 pursuit
+
+From the Firefox save at (24,26), Phase Door reaches (26,18).
+Species 57 remembers (26,21) when the player turns west. At tick
+293450 it moves to (26,23), then reaches its target at tick 293550
+and clears only the row. Previously it wandered to (27,25).
+All 25 steps after the cast now match CASTLE2 through (4,19),
+including map and RNG. Packaged Firefox `--phase26` descends and
+reopens Level 27 at tick 293975 with 9 HP and −5 mana.
+
+The post-fix browser save landed at (46,8). A separate earlier
+landing at (26,44) ended in a lethal Surtur hit after six north
+commands in both engines. Neither establishes an earned victory.
+
 ## Episode II Levels 24–26
 
 On the fixed-clock landing at (56,44), moving north triggers sleep gas.

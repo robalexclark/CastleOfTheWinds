@@ -1314,6 +1314,26 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     assert visible_state(browser) == expected[1]
                     print('PASS Firefox Level 13 distant thief, Level 14 descent and restart')
                     return
+                if expected == 'phase26':
+                    browser.click('css selector', '[aria-label="Cast Phase Door"]')
+                    browser.click('css selector', '#overdraw-confirmation button[value="yes"]')
+                    wait_for(lambda: visible_state(browser)['position'] == 'Column 26, row 18', 'Phase Door')
+                    for action in [5]*3 + [7]*11 + [8]*2 + [7]*9:
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Level 26 passage')
+                    state = visible_state(browser)
+                    assert (state['position'], state['clock']) == ('Column 4, row 19', 'Clock 293950'), state
+                    browser.click('css selector', '[data-action="10"]')
+                    wait_for(lambda: visible_state(browser)['level'] == 'Level 27' and
+                             browser.script("return !document.querySelector('#save-character').disabled"), 'Level 27 landing')
+                    state = visible_state(browser)
+                    assert (state['clock'], state['health'], state['mana']) == ('Clock 293975', 'Health 9/10', 'Mana -5/5'), state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('phase26-restart', state)
+                if isinstance(expected, tuple) and expected[0] == 'phase26-restart':
+                    assert visible_state(browser) == expected[1]
+                    print('PASS Firefox Level 26 Phase Door, Level 27 descent and restart', expected[1]['position'])
+                    return
                 if expected == 'entry25':
                     state = visible_state(browser)
                     assert (state['level'], state['position'], state['clock']) == (
@@ -2588,9 +2608,9 @@ if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir()
-    if sys.argv[3:4] in (['--gas24'], ['--west24'], ['--rest23'], ['--debt22'], ['--glyph20'], ['--lightning19'], ['--wake18'], ['--wander16'], ['--bear15'], ['--cold14'], ['--thief13'], ['--rest11'], ['--slow11'], ['--slow9'], ['--book6'], ['--bat4'], ['--goblin5'], ['--thief6']):
+    if sys.argv[3:4] in (['--phase26'], ['--gas24'], ['--west24'], ['--rest23'], ['--debt22'], ['--glyph20'], ['--lightning19'], ['--wake18'], ['--wander16'], ['--bear15'], ['--cold14'], ['--thief13'], ['--rest11'], ['--slow11'], ['--slow9'], ['--book6'], ['--bat4'], ['--goblin5'], ['--thief6']):
         case = sys.argv[3][2:]
-        fixture = {'gas24': 'shade-gas24', 'west24': 'shade-west24', 'rest23': 'shade-rest23', 'debt22': 'shade-debt22', 'glyph20': 'shade-glyph20', 'lightning19': 'shade-lightning19', 'wake18': 'shade-wake18', 'wander16': 'shade-wander16', 'bear15': 'shade-bear15', 'cold14': 'shade-cold14', 'thief13': 'shade-thief13', 'rest11': 'shade-rest11', 'slow11': 'shade-slow11', 'slow9': 'shade-slow9', 'book6': 'shade-book6', 'goblin5': 'shade-decorated5', 'thief6': 'shade-west6', 'bat4': 'bat4'}[case]
+        fixture = {'phase26': 'shade-phase26', 'gas24': 'shade-gas24', 'west24': 'shade-west24', 'rest23': 'shade-rest23', 'debt22': 'shade-debt22', 'glyph20': 'shade-glyph20', 'lightning19': 'shade-lightning19', 'wake18': 'shade-wake18', 'wander16': 'shade-wander16', 'bear15': 'shade-bear15', 'cold14': 'shade-cold14', 'thief13': 'shade-thief13', 'rest11': 'shade-rest11', 'slow11': 'shade-slow11', 'slow9': 'shade-slow9', 'book6': 'shade-book6', 'goblin5': 'shade-decorated5', 'thief6': 'shade-west6', 'bat4': 'bat4'}[case]
         source = output / 'landing.sav'
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'{fixture}.sav.gz').read_bytes()))
         if case == 'west24':
