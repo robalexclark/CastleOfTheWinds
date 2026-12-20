@@ -229,6 +229,14 @@ app.MapGet("/api/2/games/{id:guid}/scene", (Guid id) =>
     try { return Results.Ok(session.Scene()); }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
 });
+app.MapPost("/api/2/games/{id:guid}/character/name", (Guid id, JsonElement request) =>
+{
+    if (!episodeTwoSessions.TryGetValue(id, out var session)) return Results.NotFound();
+    if (request.ValueKind != JsonValueKind.String) return Results.BadRequest(new { Message = "Supply a character name." });
+    try { return Results.Ok(session.Rename(request.GetString()!)); }
+    catch (InvalidOperationException ex) { return Results.Conflict(new { Message = ex.Message }); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+});
 app.MapPost("/api/2/games/{id:guid}/move", (Guid id, GameMove request) =>
 {
     if (!episodeTwoSessions.TryGetValue(id, out var session)) return Results.NotFound();

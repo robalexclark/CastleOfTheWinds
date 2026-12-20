@@ -81,6 +81,15 @@ def check_market(browser, save, imported=False):
 
     def check_character_details():
         click('#character-stats summary')
+        if not save.exists():
+            click('#rename')
+            browser.command('WebDriver:ElementSendKeys', {
+                'id': browser.element('css selector', '#name-input'), 'text': 'Éira'})
+            click('#name-dialog [value=apply]')
+            wait_for(ready, 'Apply character name')
+        else:
+            assert save.read_bytes()[256:261] == b'\xc9ira\0'
+        assert browser.script("return document.querySelector('#character-name').textContent") == 'Éira'
         assert browser.script("""return Array.from(document.querySelectorAll('#attribute-values tr'),
             row=>[row.cells[0].textContent,...Array.from(row.querySelectorAll('meter'),m=>m.value)])""") == [
             ['Strength', 60, 60], ['Intelligence', 60, 60], ['Constitution', 60, 60], ['Dexterity', 50, 50]]

@@ -74,6 +74,7 @@ const attributeMeters=fields.map(field=>{
 
 function showState(){
  const stats=state.stats;
+ document.getElementById('character-name').textContent=stats.name||'Unnamed';
  document.getElementById("difficulty").textContent=["Easy","Intermediate","Difficult","Experts Only"][stats.difficulty]??"Unknown";
  document.getElementById("difficulty-symbol").textContent=["🟢","🟦","◆","⚠️"][stats.difficulty]??"";
  document.getElementById('next-level').textContent=stats.nextLevelAt==null?'Maximum level':stats.nextLevelAt.toLocaleString()+' XP';
@@ -148,10 +149,28 @@ function showState(){
  if(state.story){document.getElementById('story-title').textContent=state.story.title||'Story';document.getElementById('story-text').textContent=state.story.text;document.getElementById('continue-story').textContent=state.story.title?'OK':state.story.hasNext?'Next page':'Done';}
 }
 
+const rename=document.getElementById('rename'),nameDialog=document.getElementById('name-dialog'),nameInput=document.getElementById('name-input');
+rename.onclick=()=>{
+ nameInput.value=state.stats.name;
+ nameDialog.returnValue='';
+ nameDialog.showModal();
+ nameInput.select();
+};
+nameDialog.onclose=async()=>{
+ if(nameDialog.returnValue!=='apply'||rename.disabled)return;
+ setBusy(true);
+ try{
+  state=await request(`${api}/${id}/character/name`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(nameInput.value)});
+  showState();message.textContent='Name updated.';
+ }catch(error){message.textContent=error.message;}
+ finally{finishTurn();}
+};
+
 function setBusy(value){
  busy=value;const choosingLevelUp=!!state?.levelUpChoices?.length;fields.forEach(field=>field.disabled=value||choosingLevelUp);document.getElementById('begin').disabled=value||choosingLevelUp;
  importFile.disabled=value||choosingLevelUp;importButton.disabled=value||choosingLevelUp;loadFile.disabled=value||choosingLevelUp;loadButton.disabled=value||choosingLevelUp;
  saveButton.disabled=value||choosingLevelUp||!id||!!state?.story||!!state?.deathReason||!!state?.targeting;
+ rename.disabled=saveButton.disabled;
  cancelTargetButton.disabled=value||choosingLevelUp||!state?.targeting;
  getItemsButton.disabled=value||choosingLevelUp||!id||!!state?.story||!!state?.deathReason||!!state?.targeting;
  takeFreeHandButton.disabled=value||choosingLevelUp||!id||!!state?.story||!!state?.deathReason||!!state?.targeting;

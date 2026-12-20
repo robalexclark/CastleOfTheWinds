@@ -6,6 +6,12 @@ coverage; its counts are not a percentage completion estimate for the game.
 
 ## Episode II character details
 
+Rename updates the 80-byte name field at save offset 256 without advancing
+the clock. It accepts up to 79 printable Latin-1 characters and rejects
+invalid input before writing. The packaged Firefox check walks to market
+as Éira, checks the downloaded bytes and reloads in a new process.
+A separate Level 3 check confirmed CASTLE2 loaded Éira at 0x41a0.
+
 The Character details panel shows current and base attributes, the
 next experience threshold, armor, weight and rated capacity in grams,
 bulk and capacity in cubic centimeters, overall speed and movement speed.

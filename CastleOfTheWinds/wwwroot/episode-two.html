@@ -63,6 +63,11 @@
 </section>
 <div class="items" aria-label="Character and items">
 <details id="character-stats"><summary>Character details</summary>
+<p>Name <strong id="character-name"></strong> <button type="button" id="rename">Rename</button></p>
+<dialog id="name-dialog" aria-label="Rename character"><form method="dialog">
+<label>Character name <input id="name-input" maxlength="79" autofocus></label>
+<button value="apply">Apply</button> <button value="cancel">Cancel</button>
+</form></dialog>
 <table aria-label="Character attributes"><thead><tr><th>Attribute</th><th>Current</th><th>Base</th></tr></thead>
 <tbody id="attribute-values"></tbody></table>
 <table aria-label="Character statistics"><tbody>
