@@ -4,6 +4,18 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 18 dormant creature and dragon
+
+On the Firefox landing at (49,12), species 118 at (1,7) stays asleep.
+CASTLE2 5:0000 advances its due tick to the world clock on each move,
+including the door at (51,13). `check_wake_eighteen` verifies the
+saved actor across reloads and checks both routes from (53,13).
+Continuing east leads to a fatal Old Blue Dragon attack at tick
+119900. Phase Door (18:00e4) lands at (56,18) with 11 HP and no
+mana. The next south step reaches the stairs. The packaged Firefox
+`--wake18` regression descends and reopens Level 19 in a fresh
+process at tick 119950.
+
 ## Episode II Level 16 to 18 browser route
 
 The packaged Firefox `--wander16` check also takes the first Phase

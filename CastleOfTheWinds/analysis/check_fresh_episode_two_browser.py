@@ -1069,6 +1069,20 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     assert browser.script("return document.querySelector('#message').textContent") == 'You find a secret door!'
                     print('PASS Firefox Level 11 secret door search')
                     return
+                if expected == 'wake18':
+                    for action, tick in zip((4, 3, 3, 3, None, 5, 10),
+                                            (119750, 119800, 119825, 119850, 119900, 119925, 119950), strict=True):
+                        selector = '[aria-label="Cast Phase Door"]' if action is None else f'[data-action="{action}"]'
+                        browser.click('css selector', selector)
+                        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}', 'Level 18 dragon escape')
+                    state = visible_state(browser)
+                    assert (state['level'], state['health']) == ('Level 19', 'Health 11/11'), state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('wake19-restart', state)
+                if isinstance(expected, tuple) and expected[0] == 'wake19-restart':
+                    assert visible_state(browser) == expected[1]
+                    print('PASS Firefox Level 18 wake check, Phase Door and Level 19 restart')
+                    return
                 if expected == 'stairs16':
                     for action in (None, 7, 7, 7, 5, 5, 42, 7, 7, 7, 7, 7, None, 3, 3, 3, 4, 4, 4, 10):
                         selector = '[aria-label="Cast Phase Door"]' if action is None else f'[data-action="{action}"]'
@@ -2305,9 +2319,9 @@ if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir()
-    if sys.argv[3:4] in (['--wander16'], ['--bear15'], ['--cold14'], ['--thief13'], ['--rest11'], ['--slow11'], ['--slow9'], ['--book6'], ['--bat4'], ['--goblin5'], ['--thief6']):
+    if sys.argv[3:4] in (['--wake18'], ['--wander16'], ['--bear15'], ['--cold14'], ['--thief13'], ['--rest11'], ['--slow11'], ['--slow9'], ['--book6'], ['--bat4'], ['--goblin5'], ['--thief6']):
         case = sys.argv[3][2:]
-        fixture = {'wander16': 'shade-wander16', 'bear15': 'shade-bear15', 'cold14': 'shade-cold14', 'thief13': 'shade-thief13', 'rest11': 'shade-rest11', 'slow11': 'shade-slow11', 'slow9': 'shade-slow9', 'book6': 'shade-book6', 'goblin5': 'shade-decorated5', 'thief6': 'shade-west6', 'bat4': 'bat4'}[case]
+        fixture = {'wake18': 'shade-wake18', 'wander16': 'shade-wander16', 'bear15': 'shade-bear15', 'cold14': 'shade-cold14', 'thief13': 'shade-thief13', 'rest11': 'shade-rest11', 'slow11': 'shade-slow11', 'slow9': 'shade-slow9', 'book6': 'shade-book6', 'goblin5': 'shade-decorated5', 'thief6': 'shade-west6', 'bat4': 'bat4'}[case]
         source = output / 'landing.sav'
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'{fixture}.sav.gz').read_bytes()))
         if case == 'rest11':

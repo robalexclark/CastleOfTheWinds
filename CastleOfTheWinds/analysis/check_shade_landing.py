@@ -1363,6 +1363,32 @@ def check_bear_seven():
     replay_turns(saved, turns)
 
 
+def check_wake_eighteen():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-wake18.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == '5f3aafb5e5b5472a6d02986c1ca49815e5817b0fa075d81f6406b02da09e0391'
+    # CASTLE2 5:0000 advances the dormant creature's due tick even while opening the door.
+    for action, x, tick, digest in (
+        (4, 50, 119750, 'ee63e08f5cf8b4e099f5527d5dffc7007d8a8625fe38b3e1739f3560c2f2961a'),
+        (3, 51, 119800, '9230048e95674b1cd468afb883a10bb551cbd42ac5431fdcc3e89531d670c2ca'),
+        (3, 52, 119825, 'f036d11efa1eb21973e2e5d8edb544ed73d05c2ce7817914290c1ae88b175043'),
+        (3, 53, 119850, '3dad0ce161359cb248a9363c6b02eb932d0c7bda5a9de42aeb2578634934216d'),
+        (3, 54, 119875, '2a50860fcf78bc8b26799c14aed8f614f35f9bfb8cf34eb646c8298bca1d07da'),
+    ):
+        saved = replay_turns(saved, [dict(action=action, x=x, y=13, clock=tick, health=11,
+                                          map=digest, rng='1fa72465', messages=[])])
+        check_saved_actors(saved, {'actors': [(118, 1, 7, 14, tick)]})
+        if x == 53:
+            replay_turns(saved, [
+                dict(spell=4, x=56, y=18, clock=119900, health=11, mana=0, rng='618c1dbd', messages=[],
+                     map='4545ea7cbf2cce653b2f46e9089f153416fc9a762996cc2dbede4961646032c7'),
+                dict(action=5, x=56, y=19, clock=119925, health=11, mana=0, rng='618c1dbd', messages=[],
+                     map='b6a9714a2debcf24de581a6907a1ec722f5f76081672d5be2fa1db8216cc2478'),
+            ])
+    replay_turns(saved, [dict(action=3, x=55, y=13, clock=119900, health=-7, rng='618c1dbd',
+                              map='b21fc9dda688ae0677e699a97fce4f73229cd9534fa15ce803bd8b8c453516bb',
+                              messages=['The Old Blue Dragon lashes you!', 'The Old Blue Dragon tramples you!'])])
+
+
 def check_wander_sixteen():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-wander16.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == '849e81bc5623b4079702ca970e51ebc737c214e540e14354dfffa3f6b2914a48'
@@ -3722,6 +3748,7 @@ if __name__ == '__main__':
     check_thief_thirteen()
     check_cold_fourteen()
     check_bear_fifteen()
+    check_wake_eighteen()
     check_wander_sixteen()
     check_bat_eight()
     check_slow_resistance()
