@@ -34,6 +34,15 @@ The packaged `--glyph20` check reopens Level 22 at tick 181675
 with the mana debt intact. These Level 21 branches start from the
 recorded landing, independent of the newly generated descent.
 
+After recovery, one Phase Door and a north attack lead to a lethal
+Ancient Green Dragon encounter at tick 288575. A separate branch
+casts five times, moves west and then northeast four times. The next
+northeast command attacks the Pale Wraith on a hidden glyph. CASTLE2
+resolves combat before the trap and drains mana to −2 at tick 288900.
+The regression checks both branches against native movement and
+combat. Firefox verifies the Wraith messages and reopens the drained
+save with the player still at (20,35).
+
 ## Episode II Level 21 Air Elemental and occupied glyph
 
 The packaged Firefox `--glyph20` check continues west, rests for

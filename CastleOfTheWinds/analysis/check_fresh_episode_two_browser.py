@@ -1320,12 +1320,29 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     wait_for(lambda: visible_state(browser)['mana'] == 'Mana 5/5' and
                              browser.script("return !document.querySelector('#save-character').disabled"), 'Recover mana debt')
                     state = visible_state(browser)
-                    assert state['health'] == 'Health 11/11', state
+                    assert (state['clock'], state['health']) == ('Clock 288475', 'Health 11/11'), state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), ('debt22-restart', state)
                 if isinstance(expected, tuple) and expected[0] == 'debt22-restart':
                     assert visible_state(browser) == expected[1]
-                    print('PASS Firefox Level 22 mana recovery and restart')
+                    for mana in range(4, -1, -1):
+                        browser.click('css selector', '[aria-label="Cast Phase Door"]')
+                        wait_for(lambda: visible_state(browser)['mana'] == f'Mana {mana}/5', 'Level 22 Phase Door')
+                    for action in (7, 2, 2, 2, 2, 2):
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Pale Wraith')
+                    state = visible_state(browser)
+                    assert (state['clock'], state['mana'], state['position']) == (
+                        'Clock 288900', 'Mana -2/5', 'Column 20, row 35'), state
+                    message = browser.script("return document.querySelector('#message').textContent")
+                    assert message.splitlines() == [
+                        'The Pale Wraith ignores your feeble flailings.', 'The Pale Wraith touches you!',
+                        'You lose  Mana', 'You resist the attack!'], message
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('wraith22-restart', state)
+                if isinstance(expected, tuple) and expected[0] == 'wraith22-restart':
+                    assert visible_state(browser) == expected[1]
+                    print('PASS Firefox Level 22 mana recovery, Wraith drain and both restarts')
                     return
                 if expected == 'rest11':
                     browser.click('css selector', '[data-action="80"]')
@@ -2472,6 +2489,8 @@ if __name__ == '__main__':
             run(package, output / "west", (escaped, "west16"))
             landing = run(package, output / 'stairs', (saved[0], 'stairs16'))
             run(package, output / 'landing', landing)
+        if case == 'debt22':
+            run(package, output / 'drained', road)
         if case == 'glyph20':
             door = run(package, output / 'west', road)
             mana = run(package, output / 'rest', door)

@@ -1394,6 +1394,36 @@ def check_debt_twenty_two():
     finally:
         stop_server(process)
 
+    phase = [
+        (11, 44, 288525, '1955f533', 'c8fb317f88dab4505ff0a826f6c52de4a2e6fca02a57f2419ed0ef79768a28b3'),
+        (10, 51, 288575, '9168ca22', '2bc496f9331a58a88a297a37f028c54e0e187af19d029faf6b5b27ab7719d6c3'),
+        (9, 56, 288625, '36bb1026', 'b237f8048263d6580d4d12280fcabdb19a3c90e36bf4f9aeb34de91cbd396072'),
+        (11, 47, 288675, '80de1578', '1588f34d398bea2a5c4ea9915403b759c41014cdbd824e99eadcf8f32ccd54eb'),
+        (17, 39, 288725, 'd8d8d3d4', 'e68faeb5968284cbf03570e0d96bb24c1a5cf6c7e84ba0356de98c8c43794409'),
+    ]
+    casts = [dict(spell=4, x=x, y=y, clock=t, health=11, mana=4-i, rng=r, map=h, messages=[])
+             for i, (x, y, t, r, h) in enumerate(phase)]
+    replay_turns(after, casts[:1] + [
+        dict(action=1, x=11, y=44, clock=288575, health=-12, mana=4, rng='9ce74ec4',
+             map='635b041dd282ca7d2c295b39d44c8162dafcf0eb1d04f570c9c8e69b085fa541',
+             messages=['You missed the Ancient Green Dragon!', 'The Ancient Green Dragon lashes you!',
+                       'The Ancient Green Dragon tramples you!']),
+    ])
+    approach = [
+        (16, 39, 288750, 'aff76360', 'c8363cb5711d41bd6e961c38ee42da4133133880b3c332fb5dae430f58979fda'),
+        (17, 38, 288775, '243a503b', '893516ff892c76aba5ef764c7868d7142dc75b162e7c5a1ccedc6e0ca470f912'),
+        (18, 37, 288800, '30ae7f17', 'dcea0c6c2e8fb5038fb5e4e841dfc743ea9fc88b5c4def31802f07c9276b0396'),
+        (19, 36, 288825, '7e133ebe', '05ac1d1bd35321efd7a2d3136e7b338c4bff95b7d254190029ab9051ddbf5882'),
+        (20, 35, 288850, 'cdd522ec', '28745c25cf533636a4860ff9d3755d62dfd2ce3e1b72fe4af2fa72c89f96f858'),
+    ]
+    walk = [dict(action=7 if x == 16 else 2, x=x, y=y, clock=t, health=11, mana=0, rng=r, map=h, messages=[])
+            for x, y, t, r, h in approach]
+    replay_turns(after, casts + walk + [
+        dict(action=2, x=20, y=35, clock=288900, health=11, mana=-2, rng='e06942f6',
+             map='d08e9a92a10be909f0e439e5eeb03ddc999f2b21e1f087808afb3f8a264a4a07',
+             messages=['The Pale Wraith ignores your feeble flailings.', 'The Pale Wraith touches you!',
+                       'You lose  Mana', 'You resist the attack!']),
+    ])
     steps = [
         (5, 12, 55, 181700, '85759bb0', '417753d333bdfc638094f0cd3b0543c7534fc9d39e2348c6f9211b7e093028a4'),
         (5, 12, 56, 181725, '1b2ecae2', '829145ecc2b556ecfaca5ef44d6f1eaf7ecc3f9483554ab6e32138838162626b'),
