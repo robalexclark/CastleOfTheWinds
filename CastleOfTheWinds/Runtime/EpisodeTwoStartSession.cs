@@ -7978,6 +7978,8 @@ public sealed class EpisodeTwoStartSession
                     Word(data, 0x96) == 19 && data[0x4fce] == 0) inMeleeRange = true;
                 if (distance == 0 && actor[1] == 23 && data[playerCell] == 0x12 &&
                     Word(data, 0x96) == 18 && data[0x4fce] == 0) inMeleeRange = true;
+                if (distance == 0 && actor[1] == 114 && data[playerCell] == 0x12 &&
+                    Word(data, 0x96) == 13 && data[0x4fce] == 0) inMeleeRange = true;
                 // A faster Elemental finishes its due stair attacks even after the first lethal hit.
                 if (distance == 0 && actor[1] == 115 && data[playerCell] == 0x12 &&
                     (Word(data, 0x96), data[0x4fce]) is (10, 0 or 4) or (12, 0)) inMeleeRange = true;

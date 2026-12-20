@@ -4,6 +4,16 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II southern Level 13 passage
+
+The `--glob13` Firefox replay follows 41 commands from the Level 13 landing.
+At (18,50) the player attacks the Gelatinous Glob, misses, suffers paralysis
+and dies after nine hits at tick 27828. The packaged HTTP test compares
+the route with CASTLE2 segment 4 offset 04a4. The same landing also tests
+two consecutive Searches. The Ice Elemental sharing the stair interrupts
+the second Search with a lethal attack at tick 25773. Neither diagnostic
+is a campaign completion.
+
 ## Episode II passage to Level 13
 
 With the extracted Linux package, `--pass11` replays the north corridor,
