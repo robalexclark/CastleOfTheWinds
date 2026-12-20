@@ -1374,6 +1374,20 @@ def check_day_six():
     replay_turns(saved, turns, clock="2026-10-23T10:20:30+00:00")
 
 
+def check_armed_nine():
+    fixtures = Path(__file__).with_name("fixtures")
+    landing = gzip.decompress((fixtures / "shade-armed9.sav.gz").read_bytes())
+    turns = json.loads(gzip.decompress((fixtures / "shade-armed9.json.gz").read_bytes()))
+    assert len(turns) == 36 and (turns[-1]["clock"], turns[-1]["health"]) == (18431, -5)
+    passage = json.loads(gzip.decompress((fixtures / "shade-pass9.json.gz").read_bytes()))
+    assert len(passage) == 50 and (passage[-1]["clock"], passage[-1]["health"]) == (24952, 1)
+    dust = json.loads(gzip.decompress((fixtures / "shade-dust9.json.gz").read_bytes()))
+    assert len(dust) == 36 and (dust[-1]["clock"], dust[-1]["health"]) == (19294, -2)
+    replay_turns(landing, dust, check_death_frame=True)
+    replay_turns(landing, passage)
+    replay_turns(landing, turns, check_death_frame=True)
+
+
 def check_armed_eight():
     fixtures = Path(__file__).with_name("fixtures")
     landing = gzip.decompress((fixtures / "shade-armed8.sav.gz").read_bytes())
@@ -4466,6 +4480,7 @@ if __name__ == '__main__':
     check_day_six()
     check_bear_seven()
     check_armed_eight()
+    check_armed_nine()
     check_slow_seven()
     check_slow_nine()
     check_slow_eleven()

@@ -4,6 +4,24 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 9 arrow trap and Dust Elemental
+
+The Level 9 landing from the armed route below retains the slowing
+effect. CASTLE2 and C# both charge 900 ticks per search and 37 per
+ordinary step on this route. The direct approach triggers an arrow at
+(40,8) and ends in a Young Adult Green Dragon attack. One search first
+leads to a fatal Dust Elemental counterattack. Seven searches let the
+player reach the stairs at (33,2) with 1 HP. The three native traces in
+`check_armed_nine` cover 36, 36 and 50 turns, including both deaths.
+
+Packaged Firefox `--armed9` reproduced all three prepared branches and
+reopened Level 10 with 1/11 HP, 6 XP, the Morning Star and helmet.
+The CASTLE2 harness loaded the download at (38,51), tick 24989, with
+RNG bytes `fe613553`. The file
+`~/.local/state/cotw/room-I4N3rfVP/arrow9-live/pass/castle2.sav`
+has SHA-256 `39a66d760f40ced5a1453a812d8eb884fa435d6facd78a28829fbac3f2d2b870`.
+The slowing effect has not expired by this checkpoint.
+
 ## Episode II armed route through Level 8
 
 From the Level 5 snake-route landing, Firefox reproduced the Young Blue

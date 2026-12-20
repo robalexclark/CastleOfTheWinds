@@ -430,9 +430,12 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), 'returned-arch'
                 descents = {'snakes4': (5, 4876, 10), 'wraith5': (6, 8476, 5),
-                            'armed6': (7, 12326, 11), 'armed7': (8, 13351, 6), 'pass8': (9, 17023, 11)}
+                            'armed6': (7, 12326, 11), 'armed7': (8, 13351, 6), 'pass8': (9, 17023, 11),
+                            'pass9': (10, 24989, 1)}
                 continuation = isinstance(expected, tuple) and expected[0] in ('retreat4', 'north4', 'dragon-search4', 'statue4', 'snakes4', 'wraith5', 'thief5')
-                if continuation or expected in ('shadow4', 'shelter4', 'east-bat3', 'star4', 'blue5', 'helmet5', 'armed6', 'armed7', 'armed8', 'gas8', 'pass8'):
+                traces = ('east-bat3', 'star4', 'blue5', 'helmet5', 'armed6', 'armed7', 'armed8',
+                          'gas8', 'pass8', 'armed9', 'dust9', 'pass9')
+                if continuation or expected in ('shadow4', 'shelter4') or expected in traces:
                     fixtures = Path(__file__).with_name('fixtures')
                     if continuation:
                         assert visible_state(browser) == expected[1]
@@ -441,7 +444,7 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                         if name == 'thief5':
                             approach = json.loads(gzip.decompress((fixtures / 'shade-wraith5.json.gz').read_bytes()))
                             turns = approach[:48] + turns
-                    elif expected in ('east-bat3', 'star4', 'blue5', 'helmet5', 'armed6', 'armed7', 'armed8', 'gas8', 'pass8'):
+                    elif expected in traces:
                         turns = json.loads(gzip.decompress((fixtures / f'shade-{expected}.json.gz').read_bytes()))
                     else:
                         name = 'shadow' if expected == 'shadow4' else 'wolf'
@@ -458,6 +461,11 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                         if turn['messages']:
                             lines = browser.script("return document.querySelector('#message').textContent").splitlines()
                             assert lines[:len(turn['messages'])] == turn['messages'], lines
+                    if expected in ('armed9', 'dust9'):
+                        killer = 'Dust Elemental' if expected == 'dust9' else 'Young Adult Green Dragon'
+                        assert killer in lines[-1], lines
+                        print('PASS Firefox Level 9 arrow trap and fatal attack by', killer)
+                        return
                     if expected == 'gas8':
                         assert state['health'] == 'Health 1/11', state
                         browser.click('css selector', '#save-character')
@@ -3086,7 +3094,7 @@ if __name__ == '__main__':
         assert json.loads(native) == {'nativeGold': 44, 'sha256': digest}
         print('PASS Episode II gold pickup, fresh-process reload and CASTLE2 purse', digest)
         sys.exit(0)
-    if sys.argv[3:4] in (['--armed6'], ['--armed7'], ['--armed8']):
+    if sys.argv[3:4] in (['--armed6'], ['--armed7'], ['--armed8'], ['--armed9']):
         route = sys.argv[3][2:]
         source = output / 'landing.sav'
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{route}.sav.gz').read_bytes()))
@@ -3094,9 +3102,10 @@ if __name__ == '__main__':
         if route == 'armed8':
             slowed = run(package, output / 'gas', (source, 'gas8'))
             run(package, output / 'reload', slowed)
-            passed = run(package, output / 'pass', (source, 'pass8'))
-            run(package, output / 'level9', passed)
-            sys.exit(0)
+            descended = run(package, output / 'pass', (source, 'pass8'))
+        if route == 'armed9':
+            run(package, output / 'dust', (source, 'dust9'))
+            descended = run(package, output / 'pass', (source, 'pass9'))
         run(package, output / 'restart', descended)
         sys.exit(0)
     if sys.argv[3:4] == ['--blue5']:
