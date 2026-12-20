@@ -2403,14 +2403,27 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     assert "You feel clumsier!" in message and message.endswith("Killed by an Old White Dragon"), message
                     print("PASS Firefox Wight drain, restart and Old White Dragon death")
                     return
-                if expected['level'] == 'Level 27' and (expected['clock'] == 'Clock 485805' or
-                                                         escape27 and expected['clock'] == 'Clock 828305'):
-                    retreat = expected['clock'] == 'Clock 485805'
-                    assert expected['position'] == ('Column 29, row 38' if retreat else 'Column 55, row 53')
-                    trace = Path(__file__).with_name('fixtures') / ('shade-escape27.json.gz' if retreat else 'shade-phase27.json.gz')
-                    for turn in json.loads(gzip.decompress(trace.read_bytes()))[21 if retreat else 0:]:
-                        selector = '[aria-label="Cast Phase Door"]' if 'spell' in turn else f'[data-action="{turn["action"]}"]'
-                        browser.click('css selector', selector)
+                traces = {
+                    'Clock 485805': ('escape', 21, 'Column 29, row 38'),
+                    'Clock 829351': ('strike', 0, 'Column 30, row 18'),
+                }
+                if escape27:
+                    traces['Clock 828305'] = ('phase', 0, 'Column 55, row 53')
+                if expected['level'] == 'Level 27' and expected['clock'] in traces:
+                    name, start, position = traces[expected['clock']]
+                    assert expected['position'] == position
+                    trace = Path(__file__).with_name('fixtures') / f'shade-{name}27.json.gz'
+                    for turn in json.loads(gzip.decompress(trace.read_bytes()))[start:]:
+                        if turn.get('spell') == 16:
+                            browser.click('css selector', '[aria-label="Cast Lightning Bolt"]')
+                            wait_for(lambda: browser.script("return !document.querySelector('#target-cursor').hidden"), 'Lightning Bolt')
+                            continue
+                        if 'target' in turn:
+                            assert turn['target'] == {'x': 31, 'y': 10}
+                            keys('b\ue007')
+                        else:
+                            selector = '[aria-label="Cast Phase Door"]' if 'spell' in turn else f'[data-action="{turn["action"]}"]'
+                            browser.click('css selector', selector)
                         wait_for(lambda: visible_state(browser)['clock'] == f'Clock {turn["clock"]}' and
                                  browser.script("return !document.querySelector('#save-character').disabled"), 'Retreat from Surtur')
                         state = visible_state(browser)
@@ -2420,9 +2433,9 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                             assert opening_snapshot(browser)['message'].splitlines() == turn['messages']
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
-                if (expected['level'], expected['clock']) == ('Level 27', 'Clock 829351'):
-                    assert expected['position'] == 'Column 30, row 18'
-                    print('PASS Firefox Level 27 northern passage and restart')
+                if (expected['level'], expected['clock']) == ('Level 27', 'Clock 829867'):
+                    assert expected['position'] == 'Column 38, row 11'
+                    print('PASS Firefox Level 27 Lightning Bolt against Surtur, escape and restart')
                     return
                 if (expected['level'], expected['clock']) == ('Level 27', 'Clock 828305'):
                     for key in '77711':
@@ -2967,7 +2980,8 @@ if __name__ == '__main__':
             rested = run(package, output / 'duel27', escape)
             run(package, output / 'dust27', rested)
             phase = run(package, output / 'phase27', rested, escape27=True)
-            run(package, output / 'reload-phase27', phase)
+            strike = run(package, output / 'reload-phase27', phase)
+            run(package, output / 'reload-strike27', strike)
         if route in ('rank5-white27', 'rank5-gate27'):
             sys.exit(0)
         run(package, output / 'restart', saved)

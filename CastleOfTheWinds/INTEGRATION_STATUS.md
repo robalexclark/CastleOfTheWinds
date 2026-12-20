@@ -4,6 +4,23 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 27 ranged attack and escape
+
+From the northern passage, one north step and Phase Door bypass
+the Spiked Devil. Search at (32,9) ends when Surtur approaches.
+Lightning Bolt hits him at (31,10), leaving 242/250 HP. His lightning
+counterattack leaves the player at 16/36 HP. After Phase Door he has
+244 HP. The packaged Firefox `--prepared-rank7-return27` route saves
+and reopens (38,11) at tick 829867 with 6 mana. Download SHA-256
+`8151a7a346f4f332a60762db70d4b83e72174053acbcc775f758b06185ae2af6`.
+
+CASTLE2 loaded this download. Another bolt at (33,8) leaves Surtur
+at 236 HP. Repeating the same target misses and his whirlwind kills
+the player. The C# replay checks the two native traces in
+`shade-strike27.json.gz` and `shade-whirl27.json.gz`, including saved
+boss HP, position and next turn. Firefox stops before this fatal
+branch. This prepared route provides no campaign win.
+
 ## Episode II Level 27 northern passage
 
 From the tick 828305 Firefox download, CASTLE2 species 115 at

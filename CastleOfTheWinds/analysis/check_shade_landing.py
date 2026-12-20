@@ -1479,7 +1479,11 @@ def check_shelter_twenty_six():
     dust = Path(__file__).with_name('fixtures') / 'shade-dust27.json.gz'
     replay_turns(rested, json.loads(gzip.decompress(dust.read_bytes())), check_death_frame=True)
     phase = dust.with_name("shade-phase27.json.gz")
-    replay_turns(rested, json.loads(gzip.decompress(phase.read_bytes())))
+    passage = replay_turns(rested, json.loads(gzip.decompress(phase.read_bytes())))
+    strike = phase.with_name("shade-strike27.json.gz")
+    escaped = replay_turns(passage, json.loads(gzip.decompress(strike.read_bytes())))
+    whirl = phase.with_name("shade-whirl27.json.gz")
+    replay_turns(escaped, json.loads(gzip.decompress(whirl.read_bytes())), check_death_frame=True)
     replay_turns(recovered, [
         dict(action=3, x=17, y=25, clock=485043, health=28, mana=15, rng='35128ade',
              map='4259d18ce1a6d717a32cdfa47dc74a680f68fedbe17a526efe71135b54e41a65',
@@ -3912,6 +3916,11 @@ def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, check_death
                 actor = bytes.fromhex(summon)
                 pos = current.find(actor[:28])
                 assert pos >= 0 and current[pos+30:pos+32] == actor[30:32], summon
+            if "surtur" in turn:
+                # Skip the process-local handle at offset 8.
+                actor = bytes.fromhex(turn["surtur"])
+                pos = current.index(actor[:8])
+                assert current[pos+10:pos+26] == actor[10:26], turn
             if "fiend" in turn:
                 x, y, hp = turn["fiend"]
                 assert any(current[i+22:i+24] == bytes([y, x]) for i in range(len(current)-24)
