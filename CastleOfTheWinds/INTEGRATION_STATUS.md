@@ -4,6 +4,14 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II visibility potions
+
+Blindness, True Sight and Invisibility use dungeon turns on Levels 3–27.
+Managed checks cover shifted hours, repeat doses, invalid timers and
+expiry. Controlled Level 27 Firefox cases match CASTLE2 silent use,
+counters, queued effects, clock, RNG and map after reload. These checks
+do not establish visual parity for every creature or terrain type.
+
 ## Episode II resistance potions
 
 Fire, Cold, Lightning, Acid and Fear potions use dungeon turns on Levels

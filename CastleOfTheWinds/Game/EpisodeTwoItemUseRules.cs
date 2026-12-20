@@ -118,8 +118,8 @@ public static class EpisodeTwoItemUseRules
         item[11..].SequenceEqual(LevitationPotion.AsSpan(11, 21));
     public static bool IsLevitationPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(LevitationPotion);
     public static bool IsLevitationScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(LevitationScroll);
-    public static bool IsType102Potion(ReadOnlySpan<byte> item) => item.SequenceEqual(Type102Potion);
-    public static bool IsTrueSightPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(TrueSightPotion);
+    public static bool IsType102Potion(ReadOnlySpan<byte> item) => MatchesTwoEffectItem(item, Type102Potion);
+    public static bool IsTrueSightPotion(ReadOnlySpan<byte> item) => MatchesTwoEffectItem(item, TrueSightPotion);
     public static bool IsSpeedPotion(ReadOnlySpan<byte> item) => MatchesTwoEffectItem(item, SpeedPotion);
     public static bool TryReadResistancePotion(ReadOnlySpan<byte> item, out int resistance)
     {
@@ -351,18 +351,6 @@ public static class EpisodeTwoItemUseRules
         data[scroll ? 0x3D8D : 0x3D7C] |= scroll ? (byte)0x08 : (byte)0x02;
         return announce;
     }
-
-    internal static void ApplyType102Potion(byte[] data, ItemStore items)
-    {
-        if (BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x4F1E)) != 0 ||
-            data.AsSpan(0x4F20, 8).IndexOfAnyExcept((byte)0) >= 0 ||
-            ItemStore.Word(data, 0x4DEC) != 0)
-            throw new NotSupportedException("C2 Potion of Blindness with an existing timed effect is not recovered.");
-        PlayerExpiryQueue.InsertEpisodeTwoType102(data, items, 30);
-    }
-
-    internal static void ApplyType102PotionStack(byte[] data, ItemStore items) =>
-        PlayerExpiryQueue.InsertEpisodeTwoType102(data, items, 30);
 
     internal static void ApplyTrueSightPotion(byte[] data, ItemStore items)
     {

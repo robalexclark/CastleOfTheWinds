@@ -4754,7 +4754,7 @@ public static class EpisodeTwoItemUseSelfTest
         {
             RecoveredEpisodeTwoStartWorld altered = RestoreWorld(trace.GetProperty("before"));
             altered.Player.Data[0x4D5C] ^= 1;
-            if (resistanceRecord || speedRecord || shieldScrollRecord || monsterDetectionRecord || objectDetectionRecord || trapDetectionRecord || mapScrollRecord || spellLearningBookRecord || healingRecord || manaRecord || neutralizePoisonRecord || attributeChangeRecord || restoreAttributeRecord)
+            if (blindnessRecord || trueSightRecord || invisibilityRecord || resistanceRecord || speedRecord || shieldScrollRecord || monsterDetectionRecord || objectDetectionRecord || trapDetectionRecord || mapScrollRecord || spellLearningBookRecord || healingRecord || manaRecord || neutralizePoisonRecord || attributeChangeRecord || restoreAttributeRecord)
             {
                 var shifted = new EpisodeTwoStartSession(image, altered, importedPartOne: false, showPartOneStory: false);
                 var read = shifted.Use(handle);
@@ -4870,10 +4870,8 @@ public static class EpisodeTwoItemUseSelfTest
         {
             RecoveredEpisodeTwoStartWorld unsupported = RestoreWorld(trace.GetProperty("before"));
             ItemStore unsupportedItems = new(unsupported, image);
-            if (itemKind == "blindness-potion") ItemStore.Put(unsupported.Player.Data, 0x4F1E, 29);
-            else if (itemKind == "levitation-potion") ItemStore.Put(unsupported.Player.Data, 0x4A34, 3);
-            else if (resistanceRecord || shieldScrollRecord || speedRecord) ItemStore.Put(unsupported.Player.Data, 0x4F20, 0xffff);
-            else ItemStore.Put(unsupported.Player.Data, itemKind == "true-sight-potion" ? 0x4A46 : 0x4A42, 2);
+            if (itemKind == "levitation-potion") ItemStore.Put(unsupported.Player.Data, 0x4A34, 3);
+            else ItemStore.Put(unsupported.Player.Data, 0x4F20, 0xffff);
             byte[] unchangedData = unsupported.Player.Data.ToArray();
             var unchangedRecords = unsupportedItems.Records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
             bool refused = false;
@@ -4883,7 +4881,7 @@ public static class EpisodeTwoItemUseSelfTest
             Require(refused && unsupported.Player.Data.AsSpan().SequenceEqual(unchangedData) &&
                     unchangedRecords.Count == recordsAfterRefusal.Count &&
                     unchangedRecords.All(pair => recordsAfterRefusal.TryGetValue(pair.Key, out byte[]? raw) && raw.AsSpan().SequenceEqual(pair.Value)),
-                $"C2 repeated {itemKind} outside the captured counter state did not refuse without mutation.");
+                $"C2 repeated {itemKind} with invalid effect state did not refuse without mutation.");
         }
         if (trueSightRecord && !repeatedActive)
         {

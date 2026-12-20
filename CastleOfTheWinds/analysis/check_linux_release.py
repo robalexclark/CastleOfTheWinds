@@ -485,6 +485,11 @@ def check_site_actions(browser, folder, base):
         'Acid': bytes.fromhex('0115dc05000000005402320026907800ffff0000000026100000010000000000'),
         'Fear': bytes.fromhex('0116dc05000000005402320027907800ffff0000000027100000010000000000'),
     }
+    visibility = {
+        'blindness': ('01039001000000005402320066907800ffff0000000066100000010000000000', '000000000000', 102),
+        'true-sight': ('0109d007000000005402320049907800ffff0000000049100000010000000000', '000000000100', 73),
+        'invisibility': ('010dd007000000005402320047907800ffff0000000047100000010000000000', '010000000000', 71),
+    }
     for name, record, tick, hp, messages, rng, digest in [
         ('north', None, 3551, 'Health 6/11', ['You feel healthier!', 'The Goblin hits you!', 'The Goblin hits you!'],
          'e3dd6081', '915f3b7fc5a6c972f9654482a3043b316da73e39de412f70484cba5a38248279'),
@@ -508,6 +513,9 @@ def check_site_actions(browser, folder, base):
         ('traps-scroll', bytes.fromhex('0209e803000000005402110069100000090000000000'),
          108783, 'Health 38/39', ['You sense traps'], '4b42433a',
          '7cab43fe58f78fb05318b47bc3c257db2cc4ca0a9a59929aa67721c6c92afb3b'),
+        *((name, bytes.fromhex(item), 108783, 'Health 38/39', [], '3dbe2f0e',
+           'b5b7658aaa23fd765525c81ce71487111effe54003d28c88fc24c0a9ea6bd889')
+          for name, (item, _, _) in visibility.items()),
         *((element, item, 108783, 'Health 38/39', [f'You feel more resistant to {element}!'],
            '3dbe2f0e', 'b5b7658aaa23fd765525c81ce71487111effe54003d28c88fc24c0a9ea6bd889')
           for element, item in resistances.items()),
@@ -545,7 +553,7 @@ def check_site_actions(browser, folder, base):
         browser.click('css selector', '#bag .use-item')
         wait_for(lambda: at(tick), f'Use {name}')
         assert browser.script("return document.querySelector('#health').textContent") == hp
-        assert browser.script("return document.querySelector('#message').textContent").splitlines() == messages
+        assert browser.script("return document.querySelector('#message').textContent").strip().splitlines() == messages
         previous = set(browser.directory.glob('*.sav'))
         browser.click('css selector', '#save-character')
         stream = browser.download(previous).read_bytes()
@@ -556,10 +564,14 @@ def check_site_actions(browser, folder, base):
             assert stream[166:168] == bytes.fromhex('0600')
             assert stream[start+76:start+78] == bytes.fromhex('2200')
             assert hashlib.sha256(stream[start+80:start+420]).hexdigest() == 'aac886c696754781775c610d4b3c7f810e52b844aa7922cfdee4a8c3434e7a92'
-        if name in resistances or name == 'speed' or name.startswith('monsters-'):
+        if name in visibility or name in resistances or name == 'speed' or name.startswith('monsters-'):
             # CASTLE2 appends the new effect after 33 pending entries, using relative times.
             old = int.from_bytes(original[12:14], 'little')
-            if name in resistances:
+            if name in visibility:
+                _, counters, effect = visibility[name]
+                assert stream[372:378].hex() == counters
+                assert stream[start+410:start+420] == bytes([18, 0, effect, 0, 255, 255, 0, 0, 0, 0])
+            elif name in resistances:
                 index = list(resistances).index(name)
                 counters = bytearray.fromhex('00000000000022000000')
                 counters[2 * index] += 1
