@@ -15,6 +15,14 @@ After five Searches the northeast attack instead kills a Hobgoblin at
 action index 33. CASTLE2 and the packaged game both leave Shade at (35,13)
 with 10 HP at tick 22672. Moving northeast again restores the path, but
 the Walking Corpse kills Shade one step short of the stairs.
+Taking the northwest step one turn earlier on the final approach avoids
+that death. Run `check_fresh_episode_two_browser.py PACKAGE OUTPUT --bypass9`
+with the extracted Linux package and a new output directory. Firefox reaches
+Level 10 with 8 XP and 2/11 HP at tick 23302 and reloads its download in a
+fresh process. Level 10 generation uses live time. The separate four-step
+southeast replay starts from the browser download in `shade-escape10.sav.gz`
+(uncompressed SHA-256 `6124de936805c6d60b82f1eb87d420946e47e652ceed7578c146de62f410c09e`).
+It saves and reloads at (61,54) with 3/11 HP at tick 23450.
 These are diagnostic replays. The fresh browser campaign remains open.
 
 ## Episode II movement and Search at day rollover

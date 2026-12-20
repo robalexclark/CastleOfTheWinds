@@ -438,10 +438,11 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     return browser.download(set()), 'returned-arch'
                 descents = {'snakes4': (5, 4876, 10), 'wraith5': (6, 8476, 5),
                             'armed6': (7, 12326, 11), 'armed7': (8, 13351, 6), 'pass8': (9, 17023, 11),
-                            'pass9': (10, 24989, 1)}
+                            'pass9': (10, 24989, 1), 'bypass9': (10, 23302, 2)}
                 continuation = isinstance(expected, tuple) and expected[0] in ('retreat4', 'north4', 'dragon-search4', 'statue4', 'snakes4', 'wraith5', 'thief5')
                 traces = ('east-bat3', 'rat3', 'star4', 'blue5', 'helmet5', 'armed6', 'armed7', 'armed8',
-                          'gas8', 'pass8', 'armed9', 'hob9', 'dust9', 'pass9', 'armed10', 'stair10', 'rest10', 'pursuit10')
+                          'gas8', 'pass8', 'armed9', 'hob9', 'dust9', 'pass9', 'bypass9', 'escape10',
+                          'armed10', 'stair10', 'rest10', 'pursuit10')
                 if continuation or expected in ('shadow4', 'shelter4') or expected in traces:
                     fixtures = Path(__file__).with_name('fixtures')
                     if continuation:
@@ -470,6 +471,10 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                         if turn['messages']:
                             lines = browser.script("return document.querySelector('#message').textContent").splitlines()
                             assert lines[:len(turn['messages'])] == turn['messages'], lines
+                    if expected == 'escape10':
+                        assert state['level'] == 'Level 10' and state['progress'] == 'Character level 1 · 8 XP', state
+                        browser.click('css selector', '#save-character')
+                        return browser.download(set()), ('fall-reload', state)
                     if expected in ('armed10', 'stair10', 'rest10', 'pursuit10'):
                         assert 'Dust Elemental' in lines[-1], lines
                         print('PASS Firefox Level 10 Dust Elemental', expected)
@@ -514,7 +519,8 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                         return
                     if route in descents:
                         level, tick, hp = descents[route]
-                        assert state['progress'] == 'Character level 1 · 6 XP', state
+                        xp = 8 if route == 'bypass9' else 6
+                        assert state['progress'] == f'Character level 1 · {xp} XP', state
                         browser.click('css selector', '[data-action="10"]')
                         wait_for(lambda: visible_state(browser)['level'] == f'Level {level}', f'Descend to Level {level}')
                         state = visible_state(browser)
@@ -3119,6 +3125,17 @@ if __name__ == '__main__':
         digest = hashlib.sha256(saved[0].read_bytes()).hexdigest()
         assert json.loads(native) == {'nativeGold': 44, 'sha256': digest}
         print('PASS Episode II gold pickup, fresh-process reload and CASTLE2 purse', digest)
+        sys.exit(0)
+    if sys.argv[3:4] == ['--bypass9']:
+        source = output / 'landing.sav'
+        source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-armed9.sav.gz').read_bytes()))
+        landing = run(package, output / 'bypass', (source, 'bypass9'))
+        run(package, output / 'landing-restart', landing)
+        # The published game generates Level 10 using live time. Replay the captured browser landing.
+        captured = output / 'escape.sav'
+        captured.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-escape10.sav.gz').read_bytes()))
+        escaped = run(package, output / 'escape', (captured, 'escape10'))
+        run(package, output / 'restart', escaped)
         sys.exit(0)
     if sys.argv[3:4] in (['--armed6'], ['--armed7'], ['--armed8'], ['--armed9'], ['--armed10']):
         route = sys.argv[3][2:]
