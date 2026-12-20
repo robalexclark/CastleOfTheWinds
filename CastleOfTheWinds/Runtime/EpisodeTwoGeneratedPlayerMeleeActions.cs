@@ -197,6 +197,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         IsHillGiant(actor) ||
         actor.Length == 38 && actor[18] == 1 &&
         (actor[1] == 0 && actor[34..] is [2, 0, 0, 0x61] ||
+         actor[1] == 1 && actor[34..] is [2, 0, 0, 0x81] ||
          actor[1] == 8 && actor[34..] is [2, 0, 0, 0x31] ||
          actor[1] == 83 && actor[34..] is [4, 0, 0, 0x41] ||
          actor[1] == 104 && actor[34..] is [2, 0x2a, 0, 0x81] ||

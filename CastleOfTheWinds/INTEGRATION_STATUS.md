@@ -4,6 +4,21 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 10 stair landing and Smirking Sneak Thief
+
+A second Firefox download from the Level 9 bypass landed at (42,1).
+The uncompressed SHA-256 of `shade-pass10.sav.gz` is
+`3368baaf721542a77c4bcacaf88c329096f142bac36697972cdcfb0dc507c482`.
+Run `check_fresh_episode_two_browser.py PACKAGE OUTPUT --pass10` to move
+southeast, descend and reload the new Level 11 download in a fresh process.
+Shade reaches tick 23376 with 2/11 HP and 8 XP. This checkpoint replay
+does not establish a full campaign. The first recorded Level 11 landing
+at (30,43) refuses a north step while scheduling species 22 at (25,32).
+
+Moving south on the Level 10 landing attacks the thief. The packaged HTTP
+test checks the miss, purse tug and two fatal Dust Elemental attacks against
+CASTLE2 segment 4 offset 04a4, including the map hash and -19 HP at tick 23377.
+
 ## Episode II Level 9 Young Adult Green Dragon and Hobgoblin
 
 The armed Shade checkpoint reproduces two previously refused player attacks

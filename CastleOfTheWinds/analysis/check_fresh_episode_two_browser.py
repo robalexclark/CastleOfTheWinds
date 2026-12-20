@@ -438,10 +438,11 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     return browser.download(set()), 'returned-arch'
                 descents = {'snakes4': (5, 4876, 10), 'wraith5': (6, 8476, 5),
                             'armed6': (7, 12326, 11), 'armed7': (8, 13351, 6), 'pass8': (9, 17023, 11),
-                            'pass9': (10, 24989, 1), 'bypass9': (10, 23302, 2)}
+                            'pass9': (10, 24989, 1), 'bypass9': (10, 23302, 2),
+                            'pass10': (11, 23376, 2)}
                 continuation = isinstance(expected, tuple) and expected[0] in ('retreat4', 'north4', 'dragon-search4', 'statue4', 'snakes4', 'wraith5', 'thief5')
                 traces = ('east-bat3', 'rat3', 'star4', 'blue5', 'helmet5', 'armed6', 'armed7', 'armed8',
-                          'gas8', 'pass8', 'armed9', 'hob9', 'dust9', 'pass9', 'bypass9', 'escape10',
+                          'gas8', 'pass8', 'armed9', 'hob9', 'dust9', 'pass9', 'bypass9', 'escape10', 'pass10',
                           'armed10', 'stair10', 'rest10', 'pursuit10')
                 if continuation or expected in ('shadow4', 'shelter4') or expected in traces:
                     fixtures = Path(__file__).with_name('fixtures')
@@ -519,7 +520,7 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                         return
                     if route in descents:
                         level, tick, hp = descents[route]
-                        xp = 8 if route == 'bypass9' else 6
+                        xp = 8 if route in ('bypass9', 'pass10') else 6
                         assert state['progress'] == f'Character level 1 · {xp} XP', state
                         browser.click('css selector', '[data-action="10"]')
                         wait_for(lambda: visible_state(browser)['level'] == f'Level {level}', f'Descend to Level {level}')
@@ -3125,6 +3126,12 @@ if __name__ == '__main__':
         digest = hashlib.sha256(saved[0].read_bytes()).hexdigest()
         assert json.loads(native) == {'nativeGold': 44, 'sha256': digest}
         print('PASS Episode II gold pickup, fresh-process reload and CASTLE2 purse', digest)
+        sys.exit(0)
+    if sys.argv[3:4] == ['--pass10']:
+        source = output / 'landing.sav'
+        source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-pass10.sav.gz').read_bytes()))
+        descended = run(package, output / 'stairs', (source, 'pass10'))
+        run(package, output / 'restart', descended)
         sys.exit(0)
     if sys.argv[3:4] == ['--bypass9']:
         source = output / 'landing.sav'

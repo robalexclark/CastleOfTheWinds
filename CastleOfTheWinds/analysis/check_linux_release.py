@@ -806,6 +806,21 @@ def check_dungeon_expiry(base, original):
         assert saved[start+76:start+78].hex() == '1a00'
 
 
+def check_level_ten_thief(base):
+    # CASTLE2 04:04a4, south instead of southeast at the stairs.
+    save = gzip.decompress((Path(__file__).parent / 'fixtures/shade-pass10.sav.gz').read_bytes())
+    game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
+    result = api.request(base, '/api/2/games/' + game['id'] + '/move', {'action': 5})
+    state = result['state']
+    assert result['message'].splitlines() == [
+        'You missed the Smirking Sneak Thief!', 'You feel a tug on your purse',
+        'The Dust Elemental buffets you!', 'The Dust Elemental buffets you!']
+    assert (state['x'], state['y'], state['clock'], state['health']) == (42, 1, 23377, -19)
+    assert state['deathReason'] == 'Killed by a Dust Elemental'
+    assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == (
+        '90102c912c7032be9c3f4a11a3bfcdf9f30ffe8a49865810b458c95d4bda9b5d')
+
+
 def check_level_nine_melee(base):
     # CASTLE2 04:04a4, three attacks from the armed checkpoint.
     fixtures = Path(__file__).parent / 'fixtures'
@@ -1081,6 +1096,7 @@ def main(package):
                         check_disarm(base)
                         check_equipment_turns(base)
                         check_level_nine_melee(base)
+                        check_level_ten_thief(base)
                         check_dungeon_resistances(base)
                     browser = Firefox(folder)
                     try:
