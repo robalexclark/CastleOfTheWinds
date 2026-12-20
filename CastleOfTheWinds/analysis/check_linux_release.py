@@ -109,6 +109,11 @@ def check_market(browser, save, imported=False):
 
     wait_for(lambda: browser.script("return !document.querySelector('#new-character').disabled"), 'New character ready')
     click('#new-character')
+    held = save.with_name('held.sav')
+
+    def clock_tick():
+        return int(browser.script("return document.querySelector('#clock').textContent.split(' ')[1]"))
+
     if imported:
         loading = save.exists()
         browser.command('WebDriver:ElementSendKeys', {
@@ -258,20 +263,7 @@ def check_market(browser, save, imported=False):
             wait_for(ready, 'Rest at full health')
         assert browser.script("return document.querySelectorAll('#description p').length") == 30
         assert not browser.script("return document.querySelector('#message-history').textContent.includes('Name updated.')")
-    else:
-        browser.command('WebDriver:ElementSendKeys', {
-            'id': browser.element('css selector', '#load-save'), 'text': str(save)})
-        click('#load-character')
-        wait_for(ready, 'Reload market')
-        check_character_details()
         restored = stock()
-        click('[data-action="5"]')
-        wait_for(ready, 'Leave market')
-        assert stock()[2]
-        click('[data-action="1"]')
-        wait_for(ready, 'Revisit market')
-        assert stock() == restored
-
         # Use only the original fresh inventory and proceeds in this branch.
         click('#inventory')
         for key in ('\ue004', '\ue004'):
@@ -302,6 +294,42 @@ def check_market(browser, save, imported=False):
         assert 'Potion of Levitation' in browser.script("return document.querySelector('#site[open] h2').textContent")
         assert browser.script("return document.querySelector('#site p').textContent") == 'Weight 200 g\nBulk 200 cm³'
         click('#site button')
+
+        before = clock_tick()
+        click('#bag .hand-transfer')
+        wait_for(lambda: ready() and browser.script("return !!document.querySelector('#free-hand .hand-transfer')"), 'Hold potion')
+        assert clock_tick() == before + 100
+        assert browser.script("return document.querySelector('#bag').textContent") == 'Empty'
+        previous = set(browser.directory.glob('*.sav'))
+        click('#save-character')
+        browser.download(previous).rename(held)
+        return restored
+    else:
+        browser.command('WebDriver:ElementSendKeys', {
+            'id': browser.element('css selector', '#load-save'), 'text': str(save)})
+        click('#load-character')
+        wait_for(ready, 'Reload market')
+        check_character_details()
+        restored = stock()
+        click('[data-action="5"]')
+        wait_for(ready, 'Leave market')
+        assert stock()[2]
+        click('[data-action="1"]')
+        wait_for(ready, 'Revisit market')
+        assert stock() == restored
+
+        click('#new-character')
+        browser.command('WebDriver:ElementSendKeys', {
+            'id': browser.element('css selector', '#load-save'), 'text': str(held)})
+        click('#load-character')
+        wait_for(ready, 'Reload held potion')
+        held_tick = clock_tick()
+        assert browser.script("return document.querySelector('#bag').textContent") == 'Empty'
+        assert 'Potion of Levitation' in browser.script("return document.querySelector('#free-hand').textContent")
+        click('#free-hand .hand-transfer')
+        wait_for(lambda: ready() and browser.script("return !!document.querySelector('#bag .hand-transfer')"), 'Stow potion')
+        assert clock_tick() == held_tick + 50
+        assert browser.script("return document.querySelector('#free-hand').textContent") == 'Empty'
 
         for steps, title in [('5577777111111117777777711177', 'Geirmund the Sage'),
                              ('3311111111117', "Olaf's Junk Store")]:

@@ -4,6 +4,14 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II free hand transfers
+
+Where equipment turns are supported, Hold in free hand moves a bag item
+to empty slot 7 without activating it. Move to bag returns it. CASTLE2
+10c8 at 1097, 1144 and 190a selects 100 and 50 base ticks respectively.
+The packaged Firefox test buys a potion, holds it, saves and checks the
+empty bag and occupied hand in a fresh process before stowing and selling it.
+
 ## Episode II keyboard inventory
 
 Press I on the map to focus the free hand. Tab and Shift+Tab move between

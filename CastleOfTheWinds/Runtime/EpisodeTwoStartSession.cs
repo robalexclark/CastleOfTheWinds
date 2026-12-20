@@ -22,7 +22,7 @@ public sealed record EpisodeTwoSessionSnapshot(ushort Level, short X, short Y, s
     ItemView? FreeHand = null, GearView[]? Equipment = null,
     EpisodeTwoLevelUpChoiceView[]? LevelUpChoices = null, string? Sign = null, EpisodeTwoMerchantView? Merchant = null,
     uint Wallet = 0, uint Bank = 0, ushort[]? IdentifyStaffHandles = null,
-    Dictionary<ushort, string[]>? ItemDetails = null);
+    Dictionary<ushort, string[]>? ItemDetails = null, bool CanTransferHand = false);
 public sealed record EpisodeTwoMoveResult(bool Moved, EpisodeTwoSessionSnapshot State, string? Message = null, bool RestPending = false, bool RunPending = false);
 public sealed record EpisodeTwoPickupResult(EpisodeTwoSessionSnapshot State, string[] Messages);
 public sealed record EpisodeTwoItemUseResult(EpisodeTwoSessionSnapshot State, string[] Messages,
@@ -8158,12 +8158,12 @@ public sealed class EpisodeTwoStartSession
                 throw new ArgumentException("Select equipment in your Episode Two bag or free hand.", nameof(handle));
             byte[] item = currentItems.Record(handle);
             ushort slot = targetSlot ?? EquipmentSlot(item[0]);
-            if (!GearSlots.Any(entry => entry.Slot == slot)) throw new ArgumentOutOfRangeException(nameof(targetSlot));
-            if (!EquipmentSlots(item[0]).Contains(slot))
+            if (slot != 7 && !GearSlots.Any(entry => entry.Slot == slot)) throw new ArgumentOutOfRangeException(nameof(targetSlot));
+            if (slot != 7 && !EquipmentSlots(item[0]).Contains(slot))
                 throw new ArgumentException("That Episode Two equipment kind cannot use the selected slot.", nameof(targetSlot));
             if (currentItems.PlayerSlot(slot) != 0)
                 throw new ArgumentException("Remove the equipped item from that slot first.");
-            if (!CanApplyEquipmentEffects(currentData, slot, item, true, currentItems))
+            if (slot != 7 && !CanApplyEquipmentEffects(currentData, slot, item, true, currentItems))
                 throw new NotSupportedException("This item's Episode Two activation effects are not recovered.");
 
             RecoveredEpisodeTwoStartWorld stagedWorld = CloneWorld(world);
@@ -8174,7 +8174,7 @@ public sealed class EpisodeTwoStartSession
                 return new(ReadState(), ["That equipment cannot be placed in the slot."]);
             byte actionPhase = data[0x4FCE];
             data[0x4FCE] = 1;
-            string[] effectMessages = EpisodeTwoEquipmentEffectRules.ApplyItemEffects(data, slot,
+            string[] effectMessages = slot == 7 ? [] : EpisodeTwoEquipmentEffectRules.ApplyItemEffects(data, slot,
                 items.Record(handle), true, effect => PlayerExpiryQueue.InsertEpisodeTwoEffect(data, items, effect), items.Record(items.PlayerHandle));
             data[0x4FCE] = actionPhase;
             bool playMonsterSenseRing = data[0x00B6] != 0 &&
@@ -8186,7 +8186,7 @@ public sealed class EpisodeTwoStartSession
                 ? new(unchecked((short)(state.X * 32 + 16)), unchecked((short)(state.Y * 32 + 16)),
                     Enumerable.Range(0, 12).Select(ObjectDetectionRules.AnimationRadii).ToArray(), 14)
                 : null;
-            return new(state, [.. effectMessages, "Equipped.", .. actorMessages], animation);
+            return new(state, [.. effectMessages, slot == 7 ? "Moved to your free hand." : "Equipped.", .. actorMessages], animation);
         }
     }
 
@@ -8198,27 +8198,28 @@ public sealed class EpisodeTwoStartSession
             byte[] currentData = world.Player.Data;
             var currentItems = new ItemStore(world, image);
             RequireEquipmentAction(currentData, currentItems);
-            if (!GearSlots.Any(entry => entry.Slot == slot)) throw new ArgumentOutOfRangeException(nameof(slot));
+            if (slot != 7 && !GearSlots.Any(entry => entry.Slot == slot)) throw new ArgumentOutOfRangeException(nameof(slot));
             ushort handle = currentItems.PlayerSlot(slot);
             if (handle == 0) throw new ArgumentException("That equipment slot is empty.");
             byte[] item = currentItems.Record(handle);
             // CASTLE2 10c8:1152 calls 1050:14f4 before any transfer or time charge.
             if (EquipmentRules.CannotRemove(slot, item))
                 return new(ReadState(), [OriginalTextRecovery.Read(image, 0x28d)]);
-            if (!CanApplyEquipmentEffects(currentData, slot, item, false, currentItems))
+            if (slot != 7 && !CanApplyEquipmentEffects(currentData, slot, item, false, currentItems))
                 throw new NotSupportedException("This item's Episode Two removal effects are not recovered.");
 
             RecoveredEpisodeTwoStartWorld stagedWorld = CloneWorld(world);
             var items = new ItemStore(stagedWorld, image);
             byte[] data = stagedWorld.Player.Data;
             ushort bag = items.PlayerSlot(13);
+            if (bag == 0) throw new ArgumentException("You have no bag.");
             items.Remove(items.PlayerHandle, handle);
             if (!items.Append(bag, handle))
             {
                 if (!items.InsertPlayer(slot, handle, recalculatePlayerLoad: false)) throw new InvalidDataException("Equipment could not be restored to its Episode Two slot.");
                 return new(ReadState(), ["Your Episode Two bag cannot hold that equipment."]);
             }
-            string[] effectMessages = EpisodeTwoEquipmentEffectRules.ApplyItemEffects(data, slot,
+            string[] effectMessages = slot == 7 ? [] : EpisodeTwoEquipmentEffectRules.ApplyItemEffects(data, slot,
                 items.Record(handle), false, effect => PlayerExpiryQueue.InsertEpisodeTwoEffect(data, items, effect), items.Record(items.PlayerHandle));
             string[] actorMessages = AdvanceEquipmentTime(data, stagedWorld, items, 50);
             world = WithRetainedMapRecords(stagedWorld, items);
@@ -10491,7 +10492,7 @@ public sealed class EpisodeTwoStartSession
                 7 => "cold-bolt", 13 => "cold-ball", 15 => "fire-bolt", 16 => "lightning-bolt", 23 => "sleep-monster", 24 => "slow-monster", 28 => "fireball", 29 => "ball-lightning", 31 => "transmogrify-monster", 33 => "haste-monster", 34 => "teleport-away", 35 => "clone-monster", _ => "magic-arrow"
             } : pendingClairvoyanceSpellTarget ? "clairvoyance-spell" : pendingClairvoyanceTarget ? "clairvoyance" : null,
             freeHandItem, equipment, levelUpChoices, sign == 0 ? null : OriginalTextRecovery.Read(image, sign), merchant, carried, wallet.Bank,
-            inventory.Where(i => CanUseIdentifyStaff(Record(i.Handle)) && Record(i.Handle)[14] >= 4).Select(i => i.Handle).ToArray(), details);
+            inventory.Where(i => CanUseIdentifyStaff(Record(i.Handle)) && Record(i.Handle)[14] >= 4).Select(i => i.Handle).ToArray(), details, bag != 0 && (inventory.Length != 0 || freeHand != 0) && CanEquipmentAction(data));
     }
 
     ushort[] EquipmentTargetSlots(ItemStore items, ushort handle)

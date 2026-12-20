@@ -170,6 +170,13 @@ function showState(){
     }
     const use=document.createElement('button');use.type='button';use.className='use-item';use.textContent='Use';use.setAttribute('aria-label',`Use ${item.name}`);use.addEventListener('click',()=>useItem(item.handle,target?Number(target.value):null));entry.append(' ',use);}
    if((id==='bag'||id==='free-hand')&&item.canEquip){for(const slot of item.equipmentSlots||[]){const equip=document.createElement('button');equip.type='button';equip.className='equipment-action';equip.textContent=(item.equipmentSlots.length>1)?`Equip ${state.equipment.find(gear=>gear.slot===slot)?.label||''}`:'Equip';equip.setAttribute('aria-label',`Equip ${item.name}${item.equipmentSlots.length>1?` in ${state.equipment.find(gear=>gear.slot===slot)?.label||'selected slot'}`:''}`);equip.addEventListener('click',()=>changeEquipment('equip',item.handle,slot));entry.append(' ',equip);}}
+   if(state.canTransferHand&&(id==='free-hand'||id==='bag'&&!state.freeHand)){
+    const transfer=document.createElement('button'),holding=id==='free-hand';
+    transfer.type='button';transfer.className='hand-transfer';
+    transfer.textContent=holding?'Move to bag':'Hold in free hand';
+    transfer.onclick=()=>holding?changeEquipment('unequip',7):changeEquipment('equip',item.handle,7);
+    entry.append(' ',transfer);
+   }
    list.append(entry);}
  }
  const equipment=document.getElementById('equipment');equipment.replaceChildren();
@@ -216,7 +223,7 @@ function setBusy(value){
  getItemsButton.disabled=value||choosingLevelUp||!id||!!state?.story||!!state?.deathReason||!!state?.targeting;
  takeFreeHandButton.disabled=value||choosingLevelUp||!id||!!state?.story||!!state?.deathReason||!!state?.targeting;
  document.querySelectorAll('.use-item,.market-buy,.market-sell').forEach(button=>button.disabled=value||choosingLevelUp||!!state?.story||!!state?.deathReason||!!state?.targeting);
- document.querySelectorAll('.equipment-action').forEach(button=>button.disabled=value||choosingLevelUp||!!state?.story||!!state?.deathReason||!!state?.targeting);
+ document.querySelectorAll('.equipment-action,.hand-transfer').forEach(button=>button.disabled=value||choosingLevelUp||!!state?.story||!!state?.deathReason||!!state?.targeting);
  document.querySelectorAll('.cast-spell').forEach(button=>button.disabled=value||choosingLevelUp||!!state?.story||!!state?.deathReason||!!state?.targeting);
  document.querySelectorAll('.level-up-choice').forEach(button=>button.disabled=value);
  buttons.forEach(button=>button.disabled=value||choosingLevelUp||!!state?.story||!!state?.deathReason||!!state?.targeting);document.getElementById('new-character').disabled=value||choosingLevelUp||!!state?.story||!!state?.targeting;
