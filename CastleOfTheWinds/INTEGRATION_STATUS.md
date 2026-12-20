@@ -10,7 +10,12 @@ Press X and aim with movement keys, then Enter to inspect or Escape to
 cancel. Right-click also works on the scaled map and shows up to ten
 entries. Look uses scene visibility on a copy of the world. The release
 check compares save bytes around inspections of a pile, an unexplored
-tile and an Air Elemental. Injury status is currently binary, some
+tile, an Air Elemental, a Bull-Man and a Large Snake. CASTLE2 segment 7
+at 0803 and 0ae3 selects one of six injury descriptions from DS:037c
+using the integer quotient of five times current HP divided by maximum HP.
+Both instruction sequences matched the calculation across 906 cases.
+The original loader confirmed 52/62 HP for the barely scratched Bull-Man
+and 6/10 HP for the slightly injured Large Snake. Some
 terrain descriptions remain generic and an actor can obscure items.
 
 Press M with the map focused or choose Map overview to fit the rendered

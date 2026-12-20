@@ -10088,7 +10088,10 @@ public sealed class EpisodeTwoStartSession
                 {
                     byte[] actor = copy.Player.Items[Word(record, 0)];
                     ushort name = (ushort)(Word(image.Data(image.Segments[15]), 0xc32 + actor[1] * 2) & 0x3fff);
-                    string condition = Word(actor, 2) < Word(actor, 4) ? "injured" : "uninjured";
+                    // CASTLE2 segment 7 at 0803 and 0ae3 indexes the six original strings by HP quintile.
+                    int health = Word(actor, 2), maximum = Word(actor, 4);
+                    if (maximum == 0 || health > maximum) throw new InvalidDataException("Invalid monster health.");
+                    string condition = OriginalTextRecovery.Read(image, Word(data, 0x37c + 2 * (5 * health / maximum))).ToLowerInvariant();
                     lines.Add($"{OriginalTextRecovery.Read(image, name)} ({condition})");
                 }
                 ushort floor = Word(record, 2);

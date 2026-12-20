@@ -296,6 +296,8 @@ def check_market(browser, save, imported=False):
 def check_look(base):
     for fixture, expected in [
         ('shade-acid442', {(52, 11): ['Broken Pack', 'A Scroll'], (0, 0): ['Unexplored.']}),
+        ('shade-bull1297', {(25, 4): ['Bull-Man (barely scratched)']}),
+        ('shade-goblin5', {(27, 28): ['Large Snake (slightly injured)']}),
         ('shade-air21', {(56, 40): ['Air Elemental (uninjured)']}),
     ]:
         data = gzip.decompress((Path(__file__).parent / 'fixtures' / f'{fixture}.sav.gz').read_bytes())
