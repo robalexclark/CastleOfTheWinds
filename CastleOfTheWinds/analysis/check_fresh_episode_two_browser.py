@@ -433,7 +433,7 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                             'armed6': (7, 12326, 11), 'armed7': (8, 13351, 6), 'pass8': (9, 17023, 11),
                             'pass9': (10, 24989, 1)}
                 continuation = isinstance(expected, tuple) and expected[0] in ('retreat4', 'north4', 'dragon-search4', 'statue4', 'snakes4', 'wraith5', 'thief5')
-                traces = ('east-bat3', 'star4', 'blue5', 'helmet5', 'armed6', 'armed7', 'armed8',
+                traces = ('east-bat3', 'rat3', 'star4', 'blue5', 'helmet5', 'armed6', 'armed7', 'armed8',
                           'gas8', 'pass8', 'armed9', 'hob9', 'dust9', 'pass9', 'armed10', 'stair10', 'rest10', 'pursuit10')
                 if continuation or expected in ('shadow4', 'shelter4') or expected in traces:
                     fixtures = Path(__file__).with_name('fixtures')
@@ -454,7 +454,9 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                             turns = turns[:43] + recovery[:5]
                     for turn in turns:
                         browser.click('css selector', f'[data-action="{turn["action"]}"]')
-                        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {turn["clock"]}', f'Step {turn["clock"]}')
+                        # The clock updates before the scene and combat messages finish rendering.
+                        wait_for(lambda: browser.script("return !document.querySelector('#new-character').disabled") and
+                                 visible_state(browser)["clock"] == f'Clock {turn["clock"]}', f'Step {turn["clock"]}')
                         state = visible_state(browser)
                         assert state['health'] == f'Health {turn["health"]}/11', state
                         assert state['position'] == f'Column {turn["x"]}, row {turn["y"]}', state
@@ -515,6 +517,10 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                         assert 'Weapon: Normal Morning Star' in state['equipment'], state
                         browser.click('css selector', '#save-character')
                         return browser.download(set()), ('fall-reload', state)
+                    if expected == 'rat3':
+                        assert 'Huge Lizard' in lines[-1], lines
+                        print('PASS Firefox Level 3 Giant Rat kill and Huge Lizard attack')
+                        return
                     if expected == 'east-bat3':
                         assert 'Giant Bat' in lines[-1], lines
                         print('PASS Firefox Level 3 Giant Bat melee and day rollover')
@@ -3149,6 +3155,9 @@ if __name__ == '__main__':
     if sys.argv[3:4] == ['--fresh-trap3']:
         source = output / 'fresh3.sav'
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-fresh-trap3.sav.gz').read_bytes()))
+        rat = output / 'rat3.sav'
+        rat.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-rat3.sav.gz').read_bytes()))
+        run(package, output / 'rat', (rat, 'rat3'))
         run(package, output / 'east', (source, 'east-bat3'))
         landing = run(package, output / 'fall', (source, 'fresh-fall-west'))
         run(package, output / 'restart', landing)

@@ -2278,6 +2278,15 @@ def check_trapdoor_four_melee():
     replay_turns(corner, searches, check_death_frame=True)
 
 
+def check_rat_three():
+    fixtures = Path(__file__).with_name('fixtures')
+    saved = gzip.decompress((fixtures / 'shade-rat3.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == '1c401b98c2728a623bb074b57fdb50c649a7a5d0480fa9f00d611633a7208dfb'
+    turns = json.loads(gzip.decompress((fixtures / 'shade-rat3.json.gz').read_bytes()))
+    assert len(turns) == 7 and (turns[-1]['clock'], turns[-1]['health']) == (3251, -3)
+    replay_turns(saved, turns, check_death_frame=True)
+
+
 def check_fresh_trap_three():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-fresh-trap3.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == 'cac36d81dbb766bbdbb1a7b2da2ac3a2a79333266ba259430b20d7e5af5a6f49'
@@ -4526,6 +4535,7 @@ if __name__ == '__main__':
     check_wander_sixteen()
     check_bat_eight()
     check_slow_resistance()
+    check_rat_three()
     check_fresh_trap_three()
     check_trapdoor_four_melee()
     check_blue_five()

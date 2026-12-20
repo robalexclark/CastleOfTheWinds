@@ -4,6 +4,20 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 3 Giant Rat and Huge Lizard
+
+Firefox 162 created a 60/60/60/50 character on the Linux x64 package
+from `c05590ce` and reached (11,5) at tick 2951. The 7,760-byte
+download has SHA-256
+`1c401b98c2728a623bb074b57fdb50c649a7a5d0480fa9f00d611633a7208dfb`.
+A fresh packaged process and CASTLE2 both loaded it. The browser
+refused the second south attack at tick 3026.
+
+The seven-action CASTLE2 trace in `check_rat_three` covers the repeated
+attacks, the kill at tick 3176, and the fatal Huge Lizard bite at tick
+3251. The published Firefox `--fresh-trap3` test replays this download
+on the corrected build. The route ends in death and is diagnostic only.
+
 ## Episode II Level 10 Dust Elemental pursuit
 
 The published Firefox Level 9 passage produced a second Level 10
