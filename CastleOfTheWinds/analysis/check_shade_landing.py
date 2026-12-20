@@ -1398,6 +1398,43 @@ def check_air_twenty_one():
              messages=['You missed the Very Old Red Dragon!', 'The Very Old Red Dragon lashes you!',
                        'The Very Old Red Dragon tramples you!']),
     ], check_death_frame=True)
+    phase = [
+        dict(spell=4, x=58, y=32, clock=181275, health=11, rng='102e3f42', messages=[],
+             map='2a912a282dab12b314cfe9ef2d2c547ee1eb9ba66e38cd3fb3e3be57fb33c88f'),
+    ]
+    replay_turns(saved, phase + [
+        dict(spell=4, continueOverdraw=True, x=52, y=22, clock=181325, health=11, mana=-1,
+             rng='8eb54ebf', map='d3f6d05d0cfe0b69790b01c13e33acb27d251ef2fd623e6d3e5a58caf3c204e5', messages=[]),
+    ])
+    corridor = replay_turns(saved, phase + [
+        dict(action=1, x=58, y=31, clock=181300, health=11, rng='470710aa', messages=[],
+             map='c51b16a45dd320626b93ec5a85a0b69b565af750c3076a677187de739b0241ec'),
+        dict(action=1, x=58, y=30, clock=181325, health=11, rng='7f14095d', messages=[],
+             map='50aa3ba92230cdc1e9b2eaafc4d6a858361fb56fb094724f1d72a6e734129958'),
+        dict(action=1, x=58, y=29, clock=181350, health=11, rng='bb01154e', messages=[],
+             map='5950af12a41ed662c5231fa0aac235579663b0763b816aa3b893f20cea7b900f'),
+        dict(action=1, x=58, y=28, clock=181375, health=11, rng='1ddd3a3e', messages=[],
+             map='16825096460c37992a29614fcdead5a34ab0c7787680c0340f8081fe1983feaa'),
+    ])
+    replay_turns(corridor, [
+        dict(action=42, x=58, y=28, clock=181975, health=11, rng='cb52853b', messages=[],
+             map='e95fb7c34bce56e4244cf1a4cca08045e7b0cdefc11581247a6cea86ea6e164e'),
+    ])
+    process, base = start_server()
+    try:
+        game, _ = load_floor(base, corridor)
+        for turn in range(23):
+            result = request(base, game + '/move', {'action': 80})
+            assert result['restPending'] == (turn < 22)
+            assert (result['message'] or '') == ('' if turn < 22 else 'You are interrupted!')
+        state = result['state']
+        assert (state['clock'], state['health'], state['mana']) == (194625, 11, 0)
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == '450ae176539629f3e281b9ed6a8e36ec998dfeb45d3bb30e596e0afe582724eb'
+        after = request(base, game + '/save', binary_response=True)
+        offset = int.from_bytes(after[12:14], 'little') + 60
+        assert after[offset:offset+4].hex() == '4569663b'
+    finally:
+        stop_server(process)
 
 
 def check_glyph_twenty():
@@ -3435,7 +3472,10 @@ def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, check_death
                 result = request(base, game + '/spells/target', turn['target'])
                 result['message'] = '\n'.join(result['messages'])
             elif 'spell' in turn:
-                result = request(base, game + '/spells/cast', {'index': turn['spell']})
+                choice = {'index': turn['spell']}
+                if 'continueOverdraw' in turn:
+                    choice['continueOverdraw'] = turn['continueOverdraw']
+                result = request(base, game + '/spells/cast', choice)
                 result['message'] = '\n'.join(result['messages'])
             else:
                 result = request(base, game + '/move', {'action': turn['action']})

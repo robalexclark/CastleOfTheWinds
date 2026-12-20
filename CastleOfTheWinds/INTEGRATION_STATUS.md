@@ -4,6 +4,22 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 21 rest and Level 22 descent
+
+From the recorded Air Elemental landing, Phase Door and four north
+steps lead to (58,28). CASTLE2 4:04a4 completes Search at tick
+181975 despite distant movement. Rest for mana from the same spot
+is interrupted at 194625 with 11 HP and zero mana. The C# map,
+clock, messages and RNG match both actions. Firefox reopens the
+interrupted rest save.
+
+On a separate branch, casting Phase Door twice and confirming
+overdraw in Firefox reaches (52,22). CASTLE2 18:00e4 also leaves
+11 HP and −1 mana. Eight north and five west steps reach the stairs.
+The packaged `--glyph20` check reopens Level 22 at tick 181675
+with the mana debt intact. These Level 21 branches start from the
+recorded landing, independent of the newly generated descent.
+
 ## Episode II Level 21 Air Elemental and occupied glyph
 
 The packaged Firefox `--glyph20` check continues west, rests for

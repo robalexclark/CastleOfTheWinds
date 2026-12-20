@@ -1069,6 +1069,40 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     assert browser.script("return document.querySelector('#message').textContent") == 'You find a secret door!'
                     print('PASS Firefox Level 11 secret door search')
                     return
+                if expected == 'escape21':
+                    for row in (32, 22):
+                        browser.click('css selector', '[aria-label="Cast Phase Door"]')
+                        if row == 22:
+                            browser.click('css selector', '#overdraw-confirmation button[value="yes"]')
+                        wait_for(lambda: visible_state(browser)['position'].endswith(f'row {row}'), 'Phase Door')
+                    for action in (1,) * 8 + (7,) * 5 + (10,):
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Level 22 stairs')
+                    state = visible_state(browser)
+                    assert (state['level'], state['health'], state['mana'], state['clock']) == (
+                        'Level 22', 'Health 11/11', 'Mana -1/5', 'Clock 181675'), state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('escape22-restart', state)
+                if isinstance(expected, tuple) and expected[0] == 'escape22-restart':
+                    assert visible_state(browser) == expected[1]
+                    print('PASS Firefox Phase Door overdraw and Level 22 restart')
+                    return
+                if expected == 'rest21':
+                    browser.click('css selector', '[aria-label="Cast Phase Door"]')
+                    wait_for(lambda: visible_state(browser)['position'] == 'Column 58, row 32', 'Escape Air Elemental')
+                    for y in range(31, 27, -1):
+                        browser.click('css selector', '[data-action="1"]')
+                        wait_for(lambda: visible_state(browser)['position'] == f'Column 58, row {y}', 'North corridor')
+                    browser.click('css selector', '[data-action="80"]')
+                    wait_for(lambda: visible_state(browser)['clock'] == 'Clock 194625' and
+                             browser.script("return !document.querySelector('#save-character').disabled"), 'Rest interruption')
+                    assert browser.script("return document.querySelector('#message').textContent") == 'You are interrupted!'
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('rest21-restart', visible_state(browser))
+                if isinstance(expected, tuple) and expected[0] == 'rest21-restart':
+                    assert visible_state(browser) == expected[1]
+                    print('PASS Firefox Level 21 rest interruption and restart')
+                    return
                 if expected in ('air21', 'red21'):
                     dragon = expected == 'red21'
                     actions = (1, 1, None, 1, 1) if dragon else (5,)
@@ -2432,6 +2466,10 @@ if __name__ == '__main__':
             run(package, output / 'landing', stairs)
             recorded = output / 'air21.sav'
             recorded.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-air21.sav.gz').read_bytes()))
+            escaped = run(package, output / 'escape21', (recorded, 'escape21'))
+            run(package, output / 'landing22', escaped)
+            rested = run(package, output / 'rest21', (recorded, 'rest21'))
+            run(package, output / 'resumed21', rested)
             for encounter in ('air21', 'red21'):
                 run(package, output / encounter, (recorded, encounter))
         if case == 'lightning19':
