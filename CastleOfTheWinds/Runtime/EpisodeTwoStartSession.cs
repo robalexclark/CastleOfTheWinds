@@ -13,7 +13,7 @@ public sealed record EpisodeTwoLevelUpChoiceView(int Index, string Name);
 public sealed record EpisodeTwoStoryView(ushort Page, string Text, bool HasNext, string? Title = null);
 public sealed record EpisodeTwoMerchantView(ushort Type, string Name, ItemView[] Stock, uint Carried, uint Bank, ItemView[] Appraisals);
 public sealed record EpisodeTwoCharacterStats(uint? NextLevelAt, short Armor, uint Weight, uint RatedWeight,
-    uint Bulk, uint MaximumBulk, int? Speed, int? MovementSpeed);
+    uint Bulk, uint MaximumBulk, int? Speed, int? MovementSpeed, ushort Difficulty);
 public sealed record EpisodeTwoSessionSnapshot(ushort Level, short X, short Y, short Health, short MaximumHealth,
     short Mana, short MaximumMana, uint Clock, byte[] Attributes, short Width, short Height, ushort PlayerHandle,
     byte[] Map, EpisodeTwoObjectSnapshot[] Objects, ItemView[] Bag, ItemView[] Ground,
@@ -10229,7 +10229,7 @@ public sealed class EpisodeTwoStartSession
             SignedWord(data, 0x4e14), ItemStore.Read32(playerRecord, 12), ItemStore.Read32(playerRecord, 20),
             ItemStore.Read32(playerRecord, 16), ItemStore.Read32(playerRecord, 24),
             actionDelay == 0 ? null : unchecked((ushort)(100 * Word(data, 0x4e1a))) / actionDelay,
-            movementDelay == 0 ? null : 10000 / movementDelay);
+            movementDelay == 0 ? null : 10000 / movementDelay, Word(data, 0x4d66));
         ushort sign = Word(data, 0x96) == 0
             ? EpisodeTwoPlayerMovementRules.TownSignTextId(data[cell], objectIndex, world.MapObjects) : (ushort)0;
         return new(Word(data, 0x0096), data[0x4E23], data[0x4E22], SignedWord(data, 0x4E02),

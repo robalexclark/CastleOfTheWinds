@@ -9,6 +9,9 @@ coverage; its counts are not a percentage completion estimate for the game.
 The Character details panel shows current and base attributes, the
 next experience threshold, armor, weight and rated capacity in grams,
 bulk and capacity in cubic centimeters, overall speed and movement speed.
+Game difficulty shows the saved setting with its text label and symbol.
+The display is read-only. The Linux release check verifies Easy at creation
+and after loading the fresh character save.
 The experience threshold uses the same rule as level advancement.
 
 The published Firefox market test checks the fresh 60/60/60/50 character

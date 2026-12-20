@@ -276,7 +276,7 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                         53, 60, 60, 60, 60, 60, 42, 50]
                     assert browser.script("""return Array.from(document.querySelectorAll('#character-stats table:last-child td'),
                         cell=>cell.textContent.replace(/[^0-9()%a-z³]/gi,''))""") == [
-                        '290XP', '24', '2900(30000)g', '9150(1000000)cm³', '100%', '200%']
+                        'Easy', '290XP', '24', '2900(30000)g', '9150(1000000)cm³', '100%', '200%']
                     browser.click('css selector', '#character-stats summary')
                     def shoot(key, tick, mana, text):
                         browser.click('css selector', '[aria-label="Cast Cold Bolt"]')

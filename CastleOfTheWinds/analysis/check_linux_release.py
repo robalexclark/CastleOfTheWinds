@@ -86,7 +86,7 @@ def check_market(browser, save, imported=False):
             ['Strength', 60, 60], ['Intelligence', 60, 60], ['Constitution', 60, 60], ['Dexterity', 50, 50]]
         assert browser.script("""return Array.from(document.querySelectorAll('#character-stats table:last-child td'),
             cell=>cell.textContent.replace(/[^0-9()%a-z³]/gi,''))""") == [
-            '10XP', '0', '1500(37000)g', '1650(1000000)cm³', '100%', '200%']
+            'Easy', '10XP', '0', '1500(37000)g', '1650(1000000)cm³', '100%', '200%']
         click('#character-stats summary')
 
     def stock():

@@ -74,6 +74,8 @@ const attributeMeters=fields.map(field=>{
 
 function showState(){
  const stats=state.stats;
+ document.getElementById("difficulty").textContent=["Easy","Intermediate","Difficult","Experts Only"][stats.difficulty]??"Unknown";
+ document.getElementById("difficulty-symbol").textContent=["🟢","🟦","◆","⚠️"][stats.difficulty]??"";
  document.getElementById('next-level').textContent=stats.nextLevelAt==null?'Maximum level':stats.nextLevelAt.toLocaleString()+' XP';
  document.getElementById('armor-value').textContent=stats.armor;
  document.getElementById('weight').textContent=stats.weight.toLocaleString()+' ('+stats.ratedWeight.toLocaleString()+') g';
