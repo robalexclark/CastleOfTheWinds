@@ -50,6 +50,21 @@ async function renderScene(){
  canvas.width=layer.width;canvas.height=layer.height;const output=canvas.getContext('2d');
  if(!output)throw Error('Canvas rendering is unavailable.');output.imageSmoothingEnabled=false;output.drawImage(layer,0,0);
  viewport.hidden=false;
+ centerMap();
+}
+
+const mapButton=document.getElementById('map-mode');
+function setOverview(enabled){
+ viewport.classList.toggle('overview',enabled);
+ mapButton.setAttribute('aria-pressed',String(enabled));
+ centerMap();
+}
+mapButton.onclick=()=>{
+ setOverview(!viewport.classList.contains('overview'));
+ canvas.focus({preventScroll:true});
+};
+
+function centerMap(){
  viewport.scrollTop=Math.max(0,state.y*32-viewport.clientHeight/2);
  viewport.scrollLeft=Math.max(0,state.x*32-viewport.clientWidth/2);
 }
@@ -111,11 +126,11 @@ function showState(){
   price.textContent=item.price.toLocaleString();row.append(item.name+' ',price,buy);return row;
  }));
  canvas.style.cursor=state.targeting?'crosshair':'';
- canvas.setAttribute('aria-label',state.targeting?targetPrompt(state.targeting):'Episode II map. Arrow keys move, S searches, less than climbs up and greater than climbs down.');
+ canvas.setAttribute('aria-label',state.targeting?targetPrompt(state.targeting):'Episode II map. Arrow keys or keypad move, M toggles map overview, G gets items, F takes to free hand, S searches, less than climbs up and greater than climbs down.');
  cancelTargetButton.hidden=!state.targeting;
  targetTile=state.targeting?{x:state.x,y:state.y}:null;
  targetCursor.hidden=!targetTile;
- if(targetTile)aim(0);
+ if(targetTile){setOverview(false);aim(0);}
  for(const [id,items] of [['bag',state.bag],['ground',state.ground],['free-hand',state.freeHand?[state.freeHand]:[]]]){
   const list=document.getElementById(id);list.replaceChildren();
   if(!items.length){const empty=document.createElement('li');empty.textContent='Empty';list.append(empty);continue;}
@@ -171,6 +186,7 @@ function setBusy(value){
  importFile.disabled=value||choosingLevelUp;importButton.disabled=value||choosingLevelUp;loadFile.disabled=value||choosingLevelUp;loadButton.disabled=value||choosingLevelUp;
  saveButton.disabled=value||choosingLevelUp||!id||!!state?.story||!!state?.deathReason||!!state?.targeting;
  rename.disabled=saveButton.disabled;
+ mapButton.disabled=saveButton.disabled;
  cancelTargetButton.disabled=value||choosingLevelUp||!state?.targeting;
  getItemsButton.disabled=value||choosingLevelUp||!id||!!state?.story||!!state?.deathReason||!!state?.targeting;
  takeFreeHandButton.disabled=value||choosingLevelUp||!id||!!state?.story||!!state?.deathReason||!!state?.targeting;
@@ -183,7 +199,7 @@ function setBusy(value){
 }
 
 async function attach(data){
- id=data.id;state=data.state;sessionStorage.setItem('castle-episode-two-session',id);
+ id=data.id;state=data.state;setOverview(false);sessionStorage.setItem('castle-episode-two-session',id);
  form.hidden=true;game.hidden=false;showState();await renderScene();
  canvas.focus();
  message.textContent=state.deathReason||(state.levelUpChoices?.length?'Choose a spell to continue the level-up.':state.targeting?targetPrompt(state.targeting):'Explore with the arrow keys or movement buttons.');
@@ -270,7 +286,6 @@ async function move(action){
  }
 }
 
-const messagesPanel=document.getElementById('messages'),messageHistory=document.getElementById('message-history');
 function finishTurn(){
  setBusy(false);
  if(state?.story)document.getElementById('continue-story').focus();
@@ -279,14 +294,6 @@ function finishTurn(){
   document.getElementById('new-character').focus();
  }
  else canvas.focus();
- for(const line of message.textContent.split('\n')){
-  if(!line.trim())continue;
-  const entry=document.createElement('li');
-  entry.textContent=line;
-  messageHistory.prepend(entry);
-  if(messageHistory.childElementCount>30)messageHistory.lastElementChild.remove();
- }
- messagesPanel.hidden=!messageHistory.childElementCount;
 }
 
 async function getItems(){
@@ -323,7 +330,7 @@ async function tradeItem(item,action){
   const result=await request(`${api}/${id}/merchant/${action.toLowerCase()}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({handle:item.handle})});
   state=result.state;showState();message.textContent=result.messages.join('\n');
  }catch(error){message.textContent=error.message;}
- finally{finishTurn();}
+ finally{setBusy(false);canvas.focus();}
 }
 
 async function useItem(handle,targetHandle){
@@ -433,6 +440,11 @@ canvas.addEventListener('keydown',event=>{
   return;
  }
  const key=event.key.toLowerCase();
+ if(key==='m'){
+  event.preventDefault();
+  if(!event.repeat)mapButton.click();
+  return;
+ }
  if(key==='g'||key==='f'){
   event.preventDefault();
   if(!event.repeat)(key==='g'?getItemsButton:takeFreeHandButton).click();
@@ -449,7 +461,6 @@ canvas.addEventListener('keydown',event=>{
 });
 document.getElementById('new-character').addEventListener('click',()=>{
  if(busy)return;sessionStorage.removeItem('castle-episode-two-session');id=null;state=null;game.hidden=true;form.hidden=false;fields[0].focus();
- messageHistory.replaceChildren();messagesPanel.hidden=true;messagesPanel.open=false;
  message.textContent='Enter four attributes to begin a fresh Episode II session.';
 });
 

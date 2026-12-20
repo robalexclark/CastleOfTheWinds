@@ -1873,13 +1873,13 @@
     },
     {
       "path": "wwwroot/episode-two.html",
-      "sha256": "8ef5ae8efddd86588a0beb9622bfb7b0bb70f21c90344d61df053dead4e04d93",
+      "sha256": "ba768d2bce1d627883641aa230f39d2caf5b80adfbfb05508a204183872bb336",
       "review": "excluded",
       "notes": "Reviewed fatal scalar attribute4..7 merchant owner transition; prepared original-command comparisons pass and operation guards remain. Reviewed fatal world32/world106 and timed32 phase2 transition integration; strict prepared native comparisons pass and existing guards remain. Episode II-only entry/caller path, outside Episode I semantic scope."
     },
     {
       "path": "wwwroot/episode-two.js",
-      "sha256": "720043534369ee1a4309793882e025aa12c86041973b4151e0799ab21a9fdfc7",
+      "sha256": "c2c52884b2de5a844e65360c5bc947f687764348217bab3eaef6c4906a822b8c",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

@@ -159,10 +159,21 @@ def check_market(browser, save, imported=False):
             document.body.append(script);script.remove();
             return JSON.parse(document.querySelector('#scene').dataset.calls);
         """) == [1,2,3,4,5,6,7,8,'get-items','take-free-hand']
-        for count, key in enumerate('gf', 1):
+        clock = browser.script("return document.querySelector('#clock').textContent")
+        browser.command('WebDriver:ElementSendKeys', {'id': scene, 'text': 'm'})
+        assert browser.script("""
+            const v=document.querySelector('#viewport'), c=document.querySelector('#scene');
+            return document.querySelector('#map-mode').getAttribute('aria-pressed')==='true' &&
+                v.scrollWidth===v.clientWidth && v.scrollHeight===v.clientHeight &&
+                c.clientHeight<c.height && Math.abs(c.clientWidth*c.height/c.width-c.clientHeight)<2;
+        """)
+        click('#map-mode')
+        assert browser.script("return document.querySelector('#scene').clientWidth===document.querySelector('#scene').width")
+        assert browser.script("return document.querySelector('#clock').textContent") == clock
+        for key in 'gf':
             browser.command('WebDriver:ElementSendKeys', {'id': scene, 'text': key})
             wait_for(ready, 'Check empty floor')
-            assert browser.script("return Array.from(document.querySelectorAll('#message-history li'), e=>e.textContent).filter(t=>t==='Floor is Empty!').length") == count
+            assert browser.script("return document.querySelector('#message').textContent") == 'Floor is Empty!'
         for key in '6666688':
             browser.command('WebDriver:ElementSendKeys', {'id': scene, 'text': key})
             wait_for(ready, 'Walk to market with numeric keys')
@@ -179,17 +190,15 @@ def check_market(browser, save, imported=False):
         wait_for(lambda: ready() and browser.script("return document.querySelector('#message').textContent") ==
                  'You cannot afford that item.', 'Reject unaffordable purchase')
         assert stock() == original
-        click('#messages summary')
-        history = browser.script("return Array.from(document.querySelectorAll('#message-history li'), e=>e.textContent)")
-        assert history[0] == 'You cannot afford that item.' and history[-1] == 'Name updated.', history
-        click('#messages summary')
+        history = browser.script("return Array.from(document.querySelectorAll('#description p'), e=>e.textContent)")
+        assert history[-1] == 'You cannot afford that item.' and 'Name updated.' in history, history
         previous = set(browser.directory.glob('*.sav'))
         click('#save-character')
         browser.download(previous).rename(save)
-        for _ in range(31):
-            click('[data-action="59"]')
+        for action in [59, 80] * 16:
+            click(f'[data-action="{action}"]')
             wait_for(ready, 'Rest at full health')
-        assert browser.script("return document.querySelectorAll('#message-history li').length") == 30
+        assert browser.script("return document.querySelectorAll('#description p').length") == 30
         assert not browser.script("return document.querySelector('#message-history').textContent.includes('Name updated.')")
     else:
         browser.command('WebDriver:ElementSendKeys', {
@@ -236,7 +245,7 @@ def check_market(browser, save, imported=False):
         data[bank:bank+4] = (500).to_bytes(4, 'little')
         funded.write_bytes(data)
         click('#new-character')
-        assert browser.script("return document.querySelector('#messages').hidden && !document.querySelector('#message-history').childElementCount")
+        assert browser.script("return document.querySelectorAll('#message-history').length===1 && !document.querySelector('#message-history').childElementCount")
         browser.command('WebDriver:ElementSendKeys', {
             'id': browser.element('css selector', '#load-save'), 'text': str(funded)})
         click('#load-character')

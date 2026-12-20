@@ -4,12 +4,16 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
-## Episode II recent messages
+## Episode II map and messages
 
-The browser keeps the last 30 nonblank lines from completed turns, newest
-first. Recent messages is keyboard scrollable. Starting another character
-or reloading the page clears it. The Linux release check verifies merchant
-feedback, eviction after repeated rests and clearing on New Character.
+Press M with the map focused or choose Map overview to fit the rendered
+level in the viewport. This scales the existing scene without revealing
+hidden terrain or spending a turn. Targeting restores normal scale.
+The separate Fast Map option remains outstanding.
+
+The shared Description panel shows the current message and up to 29
+previous messages. Firefox checks the map dimensions, unchanged clock,
+merchant feedback, message eviction and clearing on New Character.
 
 ## Episode II character details
 
