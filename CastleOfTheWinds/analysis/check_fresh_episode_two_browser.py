@@ -429,7 +429,7 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     assert state['level'] == 'Level 2' and state['position'] == 'Column 12, row 24', state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), 'returned-arch'
-                continuation = isinstance(expected, tuple) and expected[0] in ('retreat4', 'north4', 'dragon-search4')
+                continuation = isinstance(expected, tuple) and expected[0] in ('retreat4', 'north4', 'dragon-search4', 'statue4')
                 if continuation or expected in ('shadow4', 'shelter4'):
                     fixtures = Path(__file__).with_name('fixtures')
                     if continuation:
@@ -451,6 +451,10 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                         if turn['messages']:
                             lines = browser.script("return document.querySelector('#message').textContent").splitlines()
                             assert lines[:len(turn['messages'])] == turn['messages'], lines
+                    if continuation and expected[0] == 'statue4':
+                        assert 'Animated Wooden Statue' in lines[-1], lines
+                        print('PASS Firefox Level 4 statue miss, hit and fatal counterattack')
+                        return
                     if continuation and expected[0] == 'dragon-search4':
                         assert 'Young Red Dragon' in lines[-1], lines
                         print('PASS Firefox Level 4 search interruption and fatal dragon attack')
@@ -3031,6 +3035,7 @@ if __name__ == '__main__':
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-trapdoor4.sav.gz').read_bytes()))
         rested = run(package, output / 'south', (source, 'shelter4'))
         escaped = run(package, output / 'restart', rested)
+        run(package, output / 'statue', (escaped[0], ('statue4', escaped[1][1])))
         north = run(package, output / 'retreat', escaped)
         run(package, output / 'north', north)
         run(package, output / 'northeast', (source, 'shadow4'))

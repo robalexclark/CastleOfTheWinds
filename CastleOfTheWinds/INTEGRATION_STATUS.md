@@ -4,6 +4,16 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 4 west approach
+
+From the post-retreat junction at (30,34), the west branch passes
+chain mail at (20,10). The 37-turn CASTLE2 trace in `shade-statue4.json.gz`
+leaves the armor on the floor. The Animated Wooden Statue hits at tick
+8226. The player misses at 8276 and hits at 8326 before a fatal
+counterattack. The port now accepts both observed flags for this
+statue. Packaged Firefox `--trapdoor4` reproduced the prepared branch
+alongside the dragon and snake deaths.
+
 ## Episode II Level 4 north passage
 
 The Wolf-Man moves west after the retreat. The next 41 turns in
