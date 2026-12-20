@@ -4,6 +4,28 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II prepared import from Level 25 to 27
+
+Starting with the Firefox download below, five moves bring the character
+to (43,9). Search reveals a secret door at tick 46300. The imported
+route now handles the distant Abyss Fiend, Ice Devil and sleeping
+creature turns. On the fixed test clock, 36 actions reach Level 26 at
+(60,41) with 4 HP. Another 23 reach Level 27 at (17,32) with 5 HP.
+The two traces in `import25-stairs.json.gz` and `import26-stairs.json.gz`
+come from CASTLE2 movement dispatch at 4:04a4. The replay compares
+each turn and checks each landing in a fresh C# process.
+The packaged Firefox `--prepared-import25` route saved and reopened
+Level 26. CASTLE2 loaded that live-clock download at (55,19), tick 47100.
+Download SHA-256
+`e8be8eb9ce85cf2af17d2947ed32dc59de1921ca94c81df1adb8b883b102f534`.
+
+CASTLE2 also loaded the C# Level 27 save at tick 47700 with RNG bytes
+`5e7d9aa8` and map SHA-256
+`5ecd9f9051e6a9568596123af1635781f928eda8ad1be2692164e4307cb602f6`.
+Four alternate Level 26 arrivals check the effects of sight and wake
+rolls on the saved random state. The prepared character has an empty
+bag and no mana at Level 27. The earned import campaign remains open.
+
 ## Episode II prepared import from Level 24 to 25
 
 The Firefox Level 24 download in `import24-fcbada29.sav.gz` starts at
@@ -2474,7 +2496,7 @@ layouts. A single published-build campaign remains open.
 | Workstream | Verified | Remaining proof |
 | --- | --- | --- |
 | Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
-| Episode II import | Prepared import segments through Level 25 and restart | Continuous earned import and Level 25 onward |
+| Episode II import | Prepared import segments through Level 27 and restart | Continuous earned import, boss fight and ending |
 | Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 27 via the Level 22 scroll and Level 23 stairs, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Self-contained Linux x64 preview, both episodes in Firefox with searchable offline help | Complete campaign validation |

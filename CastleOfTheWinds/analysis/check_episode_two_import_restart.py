@@ -1,4 +1,4 @@
-"""Prepared native page-15 import through the Shade to Level 24, plus a Firefox checkpoint to Level 25."""
+"""Prepared native page-15 import through the Shade to Level 24, plus Firefox checkpoints to Level 27."""
 import base64
 import gzip
 import hashlib
@@ -1447,6 +1447,42 @@ def check_import_landing():
         400100: 'bab639e52562b672c9d1b0f5712198a70d037ff4c283eda3ffce9cf6ea64b657'})
 
 
+def check_import_twenty_six():
+    from check_shade_landing import replay_turns
+
+    fixtures = Path(__file__).with_name('fixtures')
+    saved = gzip.decompress((fixtures / 'import25-8a5b8d38.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == '8a5b8d38cd0342568b4ca336a18968c36f31b0633ad440eedeab5f133e4274fb'
+    # CASTLE2 4:04a4, including Search beside the hidden door.
+    turns = json.loads(gzip.decompress((fixtures / 'import25-stairs.json.gz').read_bytes()))
+    assert [t['action'] for t in turns] == [1, 1, 8, 7, 7, 42, 8] + [7] * 10 + [6] + [7] * 17 + [10]
+    assert turns[5]['messages'] == ['You find a secret door!']
+    stairs = replay_turns(saved, turns[:-1])
+    # CASTLE2 alternate arrivals include a nearby creature waking at (15,20).
+    for second, x, y, rng, digest in (
+        (1, 19, 60, '5a28c97c', 'b4d3447b435031363cc839fecddb344085115c1e3c9e660ff2aa8a3c91fcd74a'),
+        (2, 14, 23, '980b54cc', 'f8b61e8423f4031fd8b210e4b42bc766e34aa05257e8daf18457a85a8e58c29c'),
+        (4, 6, 57, 'b30818ae', '6417f3ea5251a8cce2c92095bbdc503ca00e9450e90eef691452c9eb60346f52'),
+        (6, 14, 19, '5397fec0', '0ece17eaf4d6d3ba3dd7471b77453429d20ca49f945c6bfdf194140795d2f5d9'),
+    ):
+        replay_turns(stairs, [dict(turns[-1], x=x, y=y, rng=rng, map=digest)],
+                     clock=f'2026-12-20T12:48:{second:02d}+00:00')
+    landing = replay_turns(stairs, turns[-1:])
+    for level, x, y, tick, hp in ((26, 60, 41, 47100, 4), (27, 17, 32, 47700, 5)):
+        if level == 27:
+            turns = json.loads(gzip.decompress((fixtures / 'import26-stairs.json.gz').read_bytes()))
+            assert [t['action'] for t in turns] == list(map(int, '5466678776678877776445')) + [10]
+            landing = replay_turns(landing, turns)
+        process, base = start_server()
+        try:
+            restored = request(base, '/api/2/games/load', landing, 'application/octet-stream')
+            state = restored['state']
+            assert (state['level'], state['x'], state['y']) == (level, x, y)
+            assert_matches_native(base, '/api/2/games/' + restored['id'], state, turns[-1], tick, hp)
+        finally:
+            stop_server(process)
+
+
 def check_import_twenty_five():
     from check_shade_landing import replay_turns
 
@@ -1557,6 +1593,7 @@ def check():
     check_import_landing()
     check_import_bat()
     check_import_twenty_five()
+    check_import_twenty_six()
     imported = fixture('part-one-native-page15-import')
     shade = fixture('level-two-story-event')
     process, base = start_server()
@@ -1612,7 +1649,7 @@ def check():
             stop_server(second)
     finally:
         stop_server(process)
-    print('PASS prepared Episode II import through Level 14, cached stair round trip and separate legacy Level 14 through 24 restart routes')
+    print('PASS prepared Episode II import through Level 14, cached stair round trip and separate legacy restart segments through Level 27')
 
 
 if __name__ == '__main__':
