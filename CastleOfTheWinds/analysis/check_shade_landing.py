@@ -1429,6 +1429,61 @@ def check_shelter_twenty_six():
              messages=['You missed the Very Old White Dragon!', 'The Very Old White Dragon bites you!',
                        'The Very Old White Dragon attacks you 2 times and claws you 1 time!']),
     ], check_death_frame=True)
+    # The second staircase returns to the cached floor outside Surtur's reach.
+    detour = [
+        (None, 31, 20, 316511, 8, '540811fe', '90da7aa4677abaa1af231d0d91cc21beea94582e03e2126ad6ea773834c9ed64'),
+        (5, 31, 21, 316547, 8, '60d78770', '96448a11cc8031547b961a4dfbf70aa2e503d078ba213e5a414997b710ca7e2d'),
+        (5, 31, 22, 316583, 8, 'da991085', '316fbe1916dda7e1fb32f069254063a2ffa8cc70d99788cebea922455684ddf6'),
+        (5, 31, 23, 316619, 8, '4b24ea04', 'ca1a7bf2c3e42b30f220f4dbb3fedaa7f12940e67c92531c8fe83c651da4712f'),
+        (7, 30, 23, 316655, 8, '474cf0e5', '5a1144e37fafcbb1206fa7409f7a563df6107854e10771a02a4df59b98e73f25'),
+        (7, 29, 23, 316691, 8, '03aa55a4', 'd22de92ea26ad2e18655030af56cf5642abc343d011de9c745cd09e9b5050129'),
+        (7, 28, 23, 316727, 8, 'b43da5ea', 'd41046be00d8abe7697c0f7a37675eba520bd6bcbf9e2841b55725149e568235'),
+        (7, 27, 23, 316763, 8, '8e4e395f', '862c06911f8ddbd10d71c16897965fd8b524e625c0b457a4389aa2ce133d4de1'),
+        (None, 18, 22, 316813, 7, 'a63ec018', '9345742fd12727f5fb907720ac1e0c324de3cbd802e0921ff8b1b9204c3b2cee'),
+        (None, 14, 28, 316863, 6, 'b1938f37', '9884ffdf8cbc6c7673a2f10e4b9702ba82ede0622f668f8dc71f8b69bad16ddb'),
+        (None, 5, 34, 316913, 5, '14237e72', 'ddc2f8c1f833f1ae66acd411dc7229f17d33e6e6703a1cca7565c6d7f4155973'),
+        (4, 6, 35, 316949, 5, '9bafbf7a', '7240046b3c6fca499851abd631850473597bc745cbbc1c4ff861be506d7e6697'),
+        (4, 7, 36, 316985, 5, 'ee0005b3', '5243844377bbb028ea1e080145d7ab9ca14c2f94b6e36d85c18f9ba90e8f5703'),
+        (3, 8, 36, 317021, 5, '537f7f69', '38b0a04a3e452caa1dab9a797aecd7a7cd18058d0cd607fd0db0a04169ba1927'),
+        (3, 9, 36, 317057, 5, '19b4a482', '978f95b4820cb65e7191a65a43fd8048fab2b36a3c156a3436bec8aec2c1b5ae'),
+        (10, 17, 25, 317093, 5, '4193f295', 'e44e98b2d85aa4d9b2ad5bb118538d9c69b25002dfbfbaa597c5a1d124c2761c'),
+    ]
+    approach = [dict(action=action, x=x, y=y, clock=316317 + 36*i, health=36, mana=9,
+                     rng=rng, map=digest, messages=[])
+                for i, (action, x, y, rng, digest) in enumerate(corridor[:4], 1)]
+    for action, x, y, clock, mana, rng, digest in detour:
+        command = dict(spell=4) if action is None else dict(action=action)
+        approach.append(dict(**command, x=x, y=y, clock=clock, health=36, mana=mana, rng=rng, map=digest, messages=[]))
+    landing = replay_turns(stream, approach)
+    process, base = start_server()
+    try:
+        game, _ = load_floor(base, landing)
+        for i in range(280):
+            result = request(base, game + '/move', {'action': 80})
+            assert result['restPending'] == (i < 279)
+        state = result['state']
+        assert (state['clock'], state['health'], state['mana']) == (484993, 36, 15)
+        assert result['message'] == 'You are interrupted!'
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == 'cb8591c07cdbbdc21b589d3886514738c4592350c487e4e3c159795b6e1fbc8c'
+        recovered = request(base, game + '/save', binary_response=True)
+        offset = int.from_bytes(recovered[12:14], 'little') + 60
+        assert recovered[offset:offset+4].hex() == '0896c4df'
+    finally:
+        stop_server(process)
+    replay_turns(recovered, [
+        dict(action=3, x=17, y=25, clock=485043, health=28, mana=15, rng='35128ade',
+             map='4259d18ce1a6d717a32cdfa47dc74a680f68fedbe17a526efe71135b54e41a65',
+             messages=['The Spiked Devil dodges your attack!', 'The Spiked Devil burns you!']),
+        dict(action=3, x=17, y=25, clock=485093, health=2, mana=15, rng='d229bb88',
+             map='06ae4f8a4cb6c22e767709d80c3da702c9cdade4ed5d3432e180fdd2c1add393',
+             messages=['You hit the Spiked Devil!', 'The Spiked Devil lashes you!', 'The Spiked Devil attacks you 2 times and claws you 2 times!']),
+        dict(action=3, x=17, y=25, clock=485143, health=2, mana=15, rng='5381a572',
+             map='54af007e62386a5ed9b954628deb59c0bedcedcbc46c73343821717105b688b5',
+             messages=['You strike a ringing blow against the Spiked Devil, which stumbles under your assault.', 'The Spiked Devil opens a gate!']),
+        dict(action=3, x=17, y=25, clock=485193, health=-22, mana=15, rng='e58a8d60',
+             map='0ff71ee61e29cfa8d699521ae4171dfff94a0f062c1318c25b9c755ca815f345',
+             messages=['You missed the Spiked Devil!', 'The Spiked Devil lashes you!', 'The Spiked Devil attacks you 2 times and claws you 1 time!']),
+    ], check_death_frame=True)
 
 
 def check_phase_twenty_six():

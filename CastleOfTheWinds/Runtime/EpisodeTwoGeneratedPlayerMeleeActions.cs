@@ -83,7 +83,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor[34..] is [6, 0, 0, 0xa1];
 
     internal static bool SupportsSpikedDevil(ushort level, ReadOnlySpan<byte> actor) =>
-        level is 25 or 26 && actor.Length == 42 && actor[1] == 118 && actor[18] == 2 && actor[20] == 2 &&
+        level is 25 or 26 or 27 && actor.Length == 42 && actor[1] == 118 && actor[18] == 2 && actor[20] == 2 &&
         actor[34..] is [4, 0x28, 0, 0x62, 6, 0x38, 0, 0xa1];
 
     internal static bool SupportsAbyssFiend(ushort level, ReadOnlySpan<byte> actor) =>
@@ -556,7 +556,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(freshDeepTarget && level is 15 or 18 or 19 or 20 or 21 or 23 && flags == 0x010e) &&
                 !(level == 27 && data[0x4fce] == 1 && flags is 6 or 0x106 && SupportsAbyssFiend(level, actor)) &&
                 !(freshDeepTarget && level == 27 && flags == 0x106 && (SupportsSurtur(level, actor) || SupportsAbyssFiend(level, actor))) &&
-                !(level == 27 && (SupportsFireElemental(level, actor) || SupportsFireGiant(level, actor) || SupportsAbyssFiend(level, actor) || SupportsSurtur(level, actor)) && flags is 7 or 0x107) &&
+                !(level == 27 && (SupportsFireElemental(level, actor) || SupportsFireGiant(level, actor) || SupportsAbyssFiend(level, actor) || SupportsSurtur(level, actor) || SupportsSpikedDevil(level, actor)) && flags is 7 or 0x107) &&
                 !(freshDeepTarget && flags is 0x010f or 0x040f or 0x050f or 0x87 or 0x187 or 0x487 or 0x587) &&
                 !(level == 11 && levelSixTroll && flags is 0x87 or 0x187 or 0x010f) &&
                 !(freshSixOpponent && flags is 0x010f or 0x050f) &&

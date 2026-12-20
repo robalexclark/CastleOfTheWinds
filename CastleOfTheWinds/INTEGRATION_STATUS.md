@@ -4,6 +4,22 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II trained return to Level 27
+
+From the Level 26 shelter, the west detour uses Phase Door to bypass
+the dragon and reaches the stairs at (9,36). All 20 actions through
+the cached Level 27 landing at (17,25) match CASTLE2, including map
+and RNG. Packaged Firefox `--prepared-rank7-return27` saves at tick
+317093 with 36 HP, 5 mana and 1362 XP. Two builds produced the same
+save SHA-256 `69b77272b55a85184eb7a32b9e2ebd0a97542eae342f6ef97abaf6347e548058`.
+
+After restart, CASTLE2 action 80 and 280 C# rest requests both stop
+at tick 484993 with 36 HP, 15 mana and RNG bytes `0896c4df`.
+The Spiked Devil at (18,25) uses the existing burn and gate handler.
+Four east attacks now reproduce the burn, lash, gate and lethal turn.
+The Firefox regression ends in death. The earlier landing remains
+available for another approach to Surtur.
+
 ## Episode II trained character recovery on Level 26
 
 From `shade-pursuit1362`, two west steps and Phase Door separate the
