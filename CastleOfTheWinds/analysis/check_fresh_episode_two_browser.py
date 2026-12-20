@@ -1314,6 +1314,47 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     assert visible_state(browser) == expected[1]
                     print('PASS Firefox Level 13 distant thief, Level 14 descent and restart')
                     return
+                if expected == 'entry25':
+                    state = visible_state(browser)
+                    assert (state['level'], state['position'], state['clock']) == (
+                        'Level 25', 'Column 49, row 30', 'Clock 293075'), state
+                    for action in [2]*3 + [3]*4 + [10]:
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Level 26 stairs')
+                    state = visible_state(browser)
+                    assert (state['level'], state['clock'], state['health']) == ('Level 26', 'Clock 293275', 'Health 8/10'), state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('entry26-restart', state)
+                if isinstance(expected, tuple) and expected[0] == 'entry26-restart':
+                    assert visible_state(browser) == expected[1]
+                    print('PASS Firefox Level 25 terrain 31 reload, Level 26 descent and restart')
+                    return
+                if expected == 'gas24':
+                    browser.click('css selector', '[data-action="1"]')
+                    wait_for(lambda: visible_state(browser)['clock'] == 'Clock 291500', 'Sleep trap')
+                    state = visible_state(browser)
+                    assert (state['position'], state['health']) == ('Column 56, row 43', 'Health 5/10'), state
+                    message = browser.script("return document.querySelector('#message').textContent")
+                    assert message.splitlines() == ['A cloud of gas surrounds you!', 'You fall asleep!'], message
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('gas24-restart', state)
+                if expected == 'west24':
+                    for action in [2]*3 + [3] + [1]*13 + [7]*9 + [8, 42, 42] + [7]*8 + [5, 5]:
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Level 24 west passage')
+                    state = visible_state(browser)
+                    assert (state['position'], state['clock']) == ('Column 7, row 16', 'Clock 293050'), state
+                    browser.click('css selector', '[data-action="10"]')
+                    wait_for(lambda: visible_state(browser)['level'] == 'Level 25' and
+                             browser.script("return !document.querySelector('#save-character').disabled"), 'Level 25 landing')
+                    state = visible_state(browser)
+                    assert (state['clock'], state['health'], state['mana']) == ('Clock 293075', 'Health 8/10', 'Mana -4/5'), state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('west24-restart', state)
+                if isinstance(expected, tuple) and expected[0] in ('gas24-restart', 'west24-restart'):
+                    assert visible_state(browser) == expected[1]
+                    print('PASS Firefox', expected[0], expected[1]['level'], expected[1]['position'])
+                    return
                 if expected == 'east23':
                     for action in [1]*5 + [3, 3, 4] + [3]*12 + [1] + [8]*7 + [1]*4:
                         browser.click('css selector', f'[data-action="{action}"]')
@@ -2547,11 +2588,16 @@ if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir()
-    if sys.argv[3:4] in (['--rest23'], ['--debt22'], ['--glyph20'], ['--lightning19'], ['--wake18'], ['--wander16'], ['--bear15'], ['--cold14'], ['--thief13'], ['--rest11'], ['--slow11'], ['--slow9'], ['--book6'], ['--bat4'], ['--goblin5'], ['--thief6']):
+    if sys.argv[3:4] in (['--gas24'], ['--west24'], ['--rest23'], ['--debt22'], ['--glyph20'], ['--lightning19'], ['--wake18'], ['--wander16'], ['--bear15'], ['--cold14'], ['--thief13'], ['--rest11'], ['--slow11'], ['--slow9'], ['--book6'], ['--bat4'], ['--goblin5'], ['--thief6']):
         case = sys.argv[3][2:]
-        fixture = {'rest23': 'shade-rest23', 'debt22': 'shade-debt22', 'glyph20': 'shade-glyph20', 'lightning19': 'shade-lightning19', 'wake18': 'shade-wake18', 'wander16': 'shade-wander16', 'bear15': 'shade-bear15', 'cold14': 'shade-cold14', 'thief13': 'shade-thief13', 'rest11': 'shade-rest11', 'slow11': 'shade-slow11', 'slow9': 'shade-slow9', 'book6': 'shade-book6', 'goblin5': 'shade-decorated5', 'thief6': 'shade-west6', 'bat4': 'bat4'}[case]
+        fixture = {'gas24': 'shade-gas24', 'west24': 'shade-west24', 'rest23': 'shade-rest23', 'debt22': 'shade-debt22', 'glyph20': 'shade-glyph20', 'lightning19': 'shade-lightning19', 'wake18': 'shade-wake18', 'wander16': 'shade-wander16', 'bear15': 'shade-bear15', 'cold14': 'shade-cold14', 'thief13': 'shade-thief13', 'rest11': 'shade-rest11', 'slow11': 'shade-slow11', 'slow9': 'shade-slow9', 'book6': 'shade-book6', 'goblin5': 'shade-decorated5', 'thief6': 'shade-west6', 'bat4': 'bat4'}[case]
         source = output / 'landing.sav'
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'{fixture}.sav.gz').read_bytes()))
+        if case == 'west24':
+            entry = output / 'entry25.sav'
+            entry.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-entry25.sav.gz').read_bytes()))
+            floor = run(package, output / 'entry25', (entry, 'entry25'))
+            run(package, output / 'entry26', floor)
         if case == 'rest11':
             run(package, output / 'search', (source, 'search11'))
         if case == 'thief6':

@@ -4,6 +4,23 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Levels 24–26
+
+On the fixed-clock landing at (56,44), moving north triggers sleep gas.
+CASTLE2 4:04a4 and the C# handler both spend 25 ticks moving and 600
+asleep, ending at tick 291500 with 5 HP, −4 mana and RNG bytes
+`1dc729d4`. Packaged Firefox `--gas24` reopens the resulting save.
+
+On the separate Firefox landing at (21,31), two searches reveal the
+secret door. All 39 actions to (7,16) matched CASTLE2. Packaged
+Firefox `--west24` checks the descent and reload on a generated Level 25.
+It also opens the recorded Level 25 landing at (49,30) where terrain 31
+previously prevented rendering. The scene matches all 78 native drawing
+operations, preserving paint order within each cell. Seven moves to
+(56,27) matched CASTLE2. Firefox descends from there and reopens
+Level 26 at tick 293275 with 8 HP. These are separate save-based
+segments across builds, with no end-to-end campaign claim.
+
 ## Episode II Level 23 Abyss Fiend
 
 From the Firefox landing at (23,57), `check_rest_twenty_three` compares

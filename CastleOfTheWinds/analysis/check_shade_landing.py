@@ -1374,6 +1374,29 @@ def check_bear_seven():
     replay_turns(saved, turns)
 
 
+def check_entry_twenty_five():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-entry25.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == '0f4677d354e13de9b069b128d91364f0aa061eb94b5affbac2075783dff32d0c'
+    process, base = start_server()
+    try:
+        game, _ = load_floor(base, saved)
+        frame = request(base, game + '/scene')['operations']
+        check_native_frame(frame, 78, '5dc29b7020c1bcee3c11ddc52dfd688106fd8c600dff6d3f460137f73d924998')
+    finally:
+        stop_server(process)
+
+
+def check_gas_twenty_four():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-gas24.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == 'c4f8068672174b9d4ed382cc2bf1909f26ee1a6320143455c7d074fd738102bd'
+    # CASTLE2 4:04a4 dispatches both the north step and the queued 600-tick sleep.
+    replay_turns(saved, [
+        dict(action=1, x=56, y=43, clock=291500, health=5, mana=-4, rng='1dc729d4',
+             map='a5e1c3ff914cc9148c7a922beaeba0a8e233c9c73997243fd8b7df406cb399e2',
+             messages=['A cloud of gas surrounds you!', 'You fall asleep!']),
+    ])
+
+
 def check_rest_twenty_three():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-rest23.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == '71a79c3ec1dc29b47354f5ae1f81e03f7d4eb34bda9d8391ca9c966ab09914b5'
@@ -4074,6 +4097,8 @@ if __name__ == '__main__':
     check_thief_thirteen()
     check_cold_fourteen()
     check_bear_fifteen()
+    check_entry_twenty_five()
+    check_gas_twenty_four()
     check_rest_twenty_three()
     check_debt_twenty_two()
     check_air_twenty_one()

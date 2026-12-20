@@ -114,7 +114,7 @@ internal static class EpisodeTwoDungeonTrapActions
             (level, data[0x4fce]) is (17, 0) or (25, 1) && kind == 12 ||
             level is 20 or 27 && data[0x4fce] == 0 && kind == 1 ||
             level == 21 && data[0x4fce] == 0 && kind is 2 or 7 or 13 or 16 or 17 ||
-            level == 24 && data[0x4fce] == 0 && kind == 16 ||
+            level == 24 && data[0x4fce] == 0 && kind is 12 or 16 ||
             level == 22 && data[0x4fce] == 0 && kind is 5 or 9 or 13 or 18 ||
             level == 22 && data[0x4fce] == 1 && kind is 6 or 16 or 17 or 21 ||
             level == 16 && data[0x4fce] == 1 && kind is 7 or 19 or 21 ||
