@@ -177,6 +177,24 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     return play(browser, base, returned_keep)
                 path, expected = saved
                 browser.command('WebDriver:Navigate', {'url': base + '/episode-two.html'})
+                if expected == 'diagnostic-import':
+                    browser.command('WebDriver:ElementSendKeys', {
+                        'id': browser.element('css selector', '#import-save'), 'text': str(path)})
+                    browser.click('css selector', '#import-character')
+                    wait_for(lambda: browser.script("return !document.querySelector('#story').hidden"), 'Import story')
+                    browser.click('css selector', '#continue-story')
+                    wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Enter town')
+                    state = visible_state(browser)
+                    assert (state['progress'], state['health'], state['mana']) == (
+                        'Character level 5 · 538 XP', 'Health 4/36', 'Mana 0/21'), state
+                    browser.click('css selector', '[data-action="80"]')
+                    wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Restore mana')
+                    rested = visible_state(browser)
+                    assert (rested['clock'], rested['health'], rested['mana']) == (
+                        'Clock 396000', 'Health 36/36', 'Mana 21/21'), rested
+                    download, landing = walk_to_shade(browser)
+                    assert (landing['progress'], landing['clock']) == (state['progress'], 'Clock 399068'), landing
+                    return download, ('diagnostic-restart', landing)
                 browser.command('WebDriver:ElementSendKeys', {
                     'id': browser.element('css selector', '#load-save'), 'text': str(path)})
                 browser.click('css selector', '#load-character')
@@ -184,6 +202,10 @@ def run(package, folder, saved=None, *, returned_keep=False):
                 wait_for(lambda: browser.script("return !document.querySelector('#viewport').hidden"), 'Render saved floor')
                 message = browser.script("return document.querySelector('#message').textContent")
                 assert message == f'Loaded {path.name}.', message
+                if isinstance(expected, tuple) and expected[0] == 'diagnostic-restart':
+                    assert visible_state(browser) == expected[1]
+                    print('PASS Firefox diagnostic Episode I import, town rest, Shade, Level 3 save and restart')
+                    return
                 def keys(sequence):
                     browser.command('WebDriver:PerformActions', {'actions': [{'type': 'key', 'id': 'keyboard',
                         'actions': [{'type': event, 'value': key} for key in sequence for event in ('keyDown', 'keyUp')]}]})
@@ -2581,13 +2603,14 @@ def visible_state(browser):
         .map(id=>[id,document.getElementById(id).textContent]))""")
 
 
+def opening_snapshot(browser):
+    return browser.script("""return Object.fromEntries(['level','health','mana','position','clock','message']
+        .map(id=>[id,document.getElementById(id).textContent]))""")
+
+
 def play(browser, base, returned_keep=False):
     def click(selector):
         browser.click('css selector', selector)
-
-    def snapshot():
-        return browser.script("""return Object.fromEntries(['level','health','mana','position','clock','message']
-            .map(id=>[id,document.getElementById(id).textContent]))""")
 
     browser.command('WebDriver:Navigate', {'url': base + '/episode-two.html'})
     attributes = [60, 60, 60, 50]
@@ -2599,36 +2622,40 @@ def play(browser, base, returned_keep=False):
     print(json.dumps(dict(firefox=browser.version, attributes=attributes)), flush=True)
     click('#begin')
     wait_for(lambda: browser.script("return !document.querySelector('#begin').disabled"), 'Character creation')
-    print(snapshot(), flush=True)
-    assert snapshot()['level'] == 'Level 0'
+    print(opening_snapshot(browser), flush=True)
+    assert opening_snapshot(browser)['level'] == 'Level 0'
     if returned_keep:
         stairs = '15' + '5115' + '515' + '15' * 3
         for key in '1111111877888881111111111' + stairs + KEEP_APPROACH:
-            before = snapshot()
+            before = opening_snapshot(browser)
             click(f'[data-action="{key}"]')
             wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Return from stairs')
-            assert snapshot()['clock'] != before['clock'], snapshot()
+            assert opening_snapshot(browser)['clock'] != before['clock'], opening_snapshot(browser)
         click('[data-action="7"]')
         for label in ('Next page', 'Done'):
             wait_for(lambda: browser.script("return document.activeElement.id === 'continue-story' && document.activeElement.textContent") == label, label)
             click('#continue-story')
         wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Close keep')
-        assert snapshot()['position'] == 'Column 27, row 23' and snapshot()['clock'] == 'Clock 1651'
+        assert opening_snapshot(browser)['position'] == 'Column 27, row 23' and opening_snapshot(browser)['clock'] == 'Clock 1651'
         click('#save-character')
         return browser.download(set()), visible_state(browser)
+    return walk_to_shade(browser)
+
+
+def walk_to_shade(browser):
     for level, actions in [(1, [1]*7+[8,7,7]+[8]*5+[1]*10), (2, [8]*15+[7]+[8]*23+[1]),
                            (2, [1]*19+[7]*9), (3, [3]*9+[5]*10+[7]*3+[1,10])]:
         for action in actions:
-            before = snapshot()
-            click(f'[data-action="{action}"]')
+            before = opening_snapshot(browser)
+            browser.click('css selector', f'[data-action="{action}"]')
             wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled || !document.querySelector('#story').hidden"), 'Finish move')
-            after = snapshot()
+            after = opening_snapshot(browser)
             print(action, after, flush=True)
             assert after['clock'] != before['clock'] or after['level'] != before['level'], after
         assert after['level'] == f'Level {level}'
         if actions[-1] == 7:
-            click('#continue-story')
-    click('#save-character')
+            browser.click('css selector', '#continue-story')
+    browser.click('css selector', '#save-character')
     path = browser.download(set())
     print(path.name, path.stat().st_size, hashlib.sha256(path.read_bytes()).hexdigest())
     return path, visible_state(browser)
@@ -2638,6 +2665,12 @@ if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir()
+    if sys.argv[3:4] == ['--diagnostic-import']:
+        source = output / 'ending.sav'
+        source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('diagnostic-ending-61ff2e9e.sav.gz').read_bytes()))
+        landing = run(package, output / 'import', (source, 'diagnostic-import'))
+        run(package, output / 'restart', landing)
+        sys.exit(0)
     if sys.argv[3:4] in (['--phase26'], ['--gas24'], ['--west24'], ['--rest23'], ['--debt22'], ['--glyph20'], ['--lightning19'], ['--wake18'], ['--wander16'], ['--bear15'], ['--cold14'], ['--thief13'], ['--rest11'], ['--slow11'], ['--slow9'], ['--book6'], ['--bat4'], ['--goblin5'], ['--thief6']):
         case = sys.argv[3][2:]
         fixture = {'phase26': 'shade-phase26', 'gas24': 'shade-gas24', 'west24': 'shade-west24', 'rest23': 'shade-rest23', 'debt22': 'shade-debt22', 'glyph20': 'shade-glyph20', 'lightning19': 'shade-lightning19', 'wake18': 'shade-wake18', 'wander16': 'shade-wander16', 'bear15': 'shade-bear15', 'cold14': 'shade-cold14', 'thief13': 'shade-thief13', 'rest11': 'shade-rest11', 'slow11': 'shade-slow11', 'slow9': 'shade-slow9', 'book6': 'shade-book6', 'goblin5': 'shade-decorated5', 'thief6': 'shade-west6', 'bat4': 'bat4'}[case]

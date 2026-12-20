@@ -1,6 +1,8 @@
 """Prepared native page-15 import through the Shade to Levels 4 through 23 with restarts."""
 import base64
+import gzip
 import hashlib
+from pathlib import Path
 
 from check_episode_two_staff_restart import check_native_floor, fixture
 from check_public_save_restart import NATIVE_PAGE15_SAVE, request, start_server, stop_server
@@ -1301,7 +1303,53 @@ def check_shadow(base, saved):
     assert result[offset+60:offset+64].hex() == native['rng']
 
 
+def check_town_mana():
+    # Diagnostic ending from the earned Level 20 checkpoint, outside acceptance.
+    ending = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('diagnostic-ending-61ff2e9e.sav.gz').read_bytes())
+    assert hashlib.sha256(ending).hexdigest() == '9165fd42b43af1413b55c461b8161214e67b4a3414f6c0825ca2af95e190f451'
+    process, base = start_server()
+    try:
+        imported = request(base, '/api/2/games/import', ending, 'application/octet-stream')
+        game = '/api/2/games/' + imported['id']
+        state = imported['state']
+        assert (state['story']['page'], state['health'], state['mana'], state['experience']) == (1, 4, 0, 538)
+        assert base64.b64decode(state['attributes']) == bytes([60, 60, 60, 50] * 2)
+        request(base, game + '/story/advance', {})
+        check_mana_rest(base, game, state, 0, 660, '000b0000000000')
+        connector = request(base, '/api/2/games/import', ending, 'application/octet-stream')
+        game = '/api/2/games/' + connector['id']
+        request(base, game + '/story/advance', {})
+        for action in [1]*7 + [8, 7, 7] + [8]*5 + [1]*10:
+            state = request(base, game + '/move', {'action': action})['state']
+        assert (state['level'], state['clock'], state['health']) == (1, 650, 5)
+        check_mana_rest(base, game, state, 650, 659, '000b0000010000')
+    finally:
+        stop_server(process)
+
+
+def check_mana_rest(base, game, state, start, days, calendar):
+    # CASTLE2 4:04a4 action 80 restores two mana per year on both empty maps.
+    for i in range(1, days + 1):
+        rest = request(base, game + '/move', {'action': 80})
+        after = rest['state']
+        clock = start + 600*i
+        assert rest['restPending'] == (i < days)
+        assert (after['clock'], after['health'], after['mana']) == (
+            clock, min(36, state['health'] + i), min(21, 2*(clock//36000)))
+    assert after['attributes'] == state['attributes']
+    saved = request(base, game + '/save', binary_response=True)
+    offset = int.from_bytes(saved[12:14], 'little')
+    assert saved[offset+4:offset+11].hex() == calendar
+    process, other = start_server()
+    try:
+        loaded = request(other, '/api/2/games/load', saved, 'application/octet-stream')
+        assert loaded['state'] == after
+    finally:
+        stop_server(process)
+
+
 def check():
+    check_town_mana()
     imported = fixture('part-one-native-page15-import')
     shade = fixture('level-two-story-event')
     process, base = start_server()

@@ -4,6 +4,18 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II imported mana recovery
+
+The diagnostic Episode I ending from 61ff2e9e imports with 4/36 HP,
+0/21 mana and 538 XP. CASTLE2 action 80 restores two mana per year in
+town and on the empty Level 1 connector. The HTTP check covers all 660
+and 659 rest steps respectively and reloads each save in a fresh process.
+Firefox on the self-contained build completed the Shade encounter and
+reloaded Level 3 at (6,17), tick 399068, with full HP and mana. The first
+south step refused a creature move after reload. The separate prepared
+import route reached (6,1) instead of (60,41) on Level 14 at tick 27250,
+including when the new rest test was omitted. Neither is campaign proof.
+
 ## Episode II trained return to Level 27
 
 From the Level 26 shelter, the west detour uses Phase Door to bypass
