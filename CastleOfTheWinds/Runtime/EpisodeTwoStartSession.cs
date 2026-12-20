@@ -8284,19 +8284,22 @@ public sealed class EpisodeTwoStartSession
                 throw new NotSupportedException("Episode Two equipment time reached an unrecovered generated-floor creature turn.");
         }
         bool actorsAdvanced = false;
+        var advanceTimedEffects = PoisonDayHandler(data, items);
+        var advanceDayList = DungeonDayHandler(data, items, messages);
         Action<ushort>? advanceExpiry = Word(data, 0x4DEC) == 0 ? null : days =>
         {
             AdvanceActors();
             actorsAdvanced = true;
             if (data[0x4FCE] == 4)
                 throw new NotSupportedException("C2 equipment expiry after a lethal actor turn is not recovered.");
-            if (Word(data, 0x040C) != 0 || Word(data, 0x040E) != 0 || Word(data, 0x425A) != 0 ||
-                Word(data, 0x4EE6) != 0 || Word(data, 0x023A) != 0)
+            if (Word(data, 0x040C) != 0 && advanceTimedEffects is null || Word(data, 0x040E) != 0 || Word(data, 0x425A) != 0 ||
+                Word(data, 0x4EE6) != 0 && advanceDayList is null || Word(data, 0x023A) != 0)
                 throw new NotSupportedException("C2 equipment expiry after an actor creates another timed or queued action is not recovered.");
             messages.AddRange(PlayerExpiryQueue.AdvanceEpisodeTwo(data, items, days, Carries(items, 9, 8)));
         };
         AdvanceCalendar(data, elapsed, messages.Add, allowKnownDayEffectTick: true, advancePlayerExpiry: advanceExpiry,
-            advanceDayList: DungeonDayHandler(data, items, messages));
+            advanceDayList: advanceDayList, advanceTimedEffects: advanceTimedEffects,
+            advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items));
         if (!actorsAdvanced) AdvanceActors();
         return messages.ToArray();
     }

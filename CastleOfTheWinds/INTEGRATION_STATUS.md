@@ -14,6 +14,10 @@ Level 21 checks a lethal Air Elemental turn during the transfer.
 Equipment uses the same eligibility check as the dungeon day handler for
 event 0x90. Level 7 checks cover a lethal Rat-Man attack during a hand
 transfer and removing a Morning Star, saving and reloading it in the bag.
+Equipment turns also process supported timed damage queues and monthly
+creature healing. The Level 26 month and Level 27 day rollover checks
+compare calendar and resistance bytes, clock, map and random state
+with the original scheduler, then reload the resulting saves.
 
 Where equipment turns are supported, Hold in free hand moves a bag item
 to empty slot 7 without activating it. Move to bag returns it. CASTLE2

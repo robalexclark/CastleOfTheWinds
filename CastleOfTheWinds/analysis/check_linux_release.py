@@ -443,6 +443,10 @@ def check_equipment_turns(base):
          'a63456bf6938cec98563b456acf19e82617366c30bde380820da397f10135cbb', '489a5165'),
         ('debt22', 181775, 'e2bf0ce6797b9be1eb165b1553fa79b55e6cdce0351cc946777dca7be6e2beaa', 'a04a590e',
          'a19e052eacdbffeff7edbdb046d48e5c26c2f450846f63041f7f4f4efe08926a', 'd3cd88e3'),
+        ('up1167', 132093, '87de4cbdb07eaeba96f9fa795f36e3c9f8922b75a56ee399d1d1c58e13ded2c7', '227d2678',
+         '21c1f74e9877096a9a606f71bde9adb595b54bb419efb85f5dcca08c9c9fb9ab', '4167bcae'),
+        ('giant822', 121183, 'e478e4b009f94e94ee8b660e9cacd9cbd4a3a47ad2cee3e712bff6078dd66602', 'c8de7038',
+         'dde4f48034d0635b57d17da6eb3819f8c56e65543b375e96b8262b29e36a6052', 'eeb4cc96'),
         ('rat7', 11051, 'a745071a952396a3dcdb7f884cefe7d51a86b83072fc28331453ace6ce30d74c', None, None, None),
         ('air21', 181325, 'ed38a60fe87aef6f0f177a03998c47087ef92c435fae7a74686195d26d28b9bc', None, None, None),
     ]:
@@ -468,8 +472,18 @@ def check_equipment_turns(base):
                 assert turn['messages'].count('The Air Elemental buffets you!') == 3
                 break
             stream = api.request(base, path + '/save', binary_response=True)
-            offset = int.from_bytes(stream[12:14], 'little') + 60
-            assert stream[offset:offset+4].hex() == rng
+            start = int.from_bytes(stream[12:14], 'little')
+            assert stream[start+60:start+64].hex() == rng
+            if fixture in ('up1167', 'giant822'):
+                holding = action == 'equip'
+                if fixture == 'up1167':
+                    calendar = '00030400010402' if holding else '00030400020402'
+                    assert turn['messages'].count('You feel less resistant to Acid!') == (3 if holding else 0)
+                else:
+                    calendar = '000302010b0302' if holding else '00030202000302'
+                remaining = 3 if fixture == 'giant822' and not holding else 4
+                assert stream[start+4:start+11].hex() == calendar
+                assert stream[start+64:start+74] == bytes([remaining]) + bytes.fromhex('002600ffff00000000')
             restored = api.request(base, '/api/2/games/load', stream, 'application/octet-stream')['state']
             assert restored['clock'] == clock and restored['map'] == state['map']
             assert bool(restored.get('freeHand')) == (action == 'equip')
