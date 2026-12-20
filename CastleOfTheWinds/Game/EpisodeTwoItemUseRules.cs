@@ -97,7 +97,9 @@ public static class EpisodeTwoItemUseRules
 
     public static bool IsDetectMonstersPotion(ReadOnlySpan<byte> item) => MatchesTwoEffectItem(item, DetectMonstersPotion);
     public static bool IsDetectMonstersScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(DetectMonstersScroll);
-    public static bool IsDistillationOfWater(ReadOnlySpan<byte> item) => item.SequenceEqual(DistillationOfWater);
+    public static bool IsDistillationOfWater(ReadOnlySpan<byte> item) =>
+        item.Length == DistillationOfWater.Length && item[10] is 0 or 0x10 &&
+        item[..10].SequenceEqual(DistillationOfWater.AsSpan(0, 10)) && item[11..].SequenceEqual(DistillationOfWater.AsSpan(11));
     public static bool IsDetectObjectsPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(DetectObjectsPotion);
     public static bool IsPhaseDoorScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(PhaseDoorScroll);
     public static bool IsShieldScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(ShieldScroll);
@@ -113,10 +115,7 @@ public static class EpisodeTwoItemUseRules
         BinaryPrimitives.ReadUInt32LittleEndian(item[2..]) == 400 * tier * tier &&
         item[6..16].SequenceEqual(SpellLearningBook.AsSpan(6, 10)) && item[18..].SequenceEqual(SpellLearningBook.AsSpan(18)) &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) < 32;
-    internal static bool IsDungeonLevitationPotion(ReadOnlySpan<byte> item) =>
-        item.Length == 32 && item[10] == 0x22 && item[..10].SequenceEqual(LevitationPotion.AsSpan(0, 10)) &&
-        item[11..].SequenceEqual(LevitationPotion.AsSpan(11, 21));
-    public static bool IsLevitationPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(LevitationPotion);
+    public static bool IsLevitationPotion(ReadOnlySpan<byte> item) => MatchesTwoEffectItem(item, LevitationPotion);
     public static bool IsLevitationScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(LevitationScroll);
     public static bool IsType102Potion(ReadOnlySpan<byte> item) => MatchesTwoEffectItem(item, Type102Potion);
     public static bool IsTrueSightPotion(ReadOnlySpan<byte> item) => MatchesTwoEffectItem(item, TrueSightPotion);
@@ -344,10 +343,9 @@ public static class EpisodeTwoItemUseRules
         _ => throw new ArgumentOutOfRangeException(nameof(attribute))
     }} is critically low!";
 
-    internal static bool ApplyLevitation(byte[] data, ItemStore items, bool scroll, bool allowCapturedPotionStack = false)
+    internal static bool ApplyLevitation(byte[] data, ItemStore items, bool scroll)
     {
-        bool announce = ApplyLevitationEffect(data, items, scroll ? (ushort)15 : (ushort)30, !scroll,
-            allowCapturedPotionStack);
+        bool announce = ApplyLevitationEffect(data, items, scroll ? (ushort)15 : (ushort)30, !scroll);
         data[scroll ? 0x3D8D : 0x3D7C] |= scroll ? (byte)0x08 : (byte)0x02;
         return announce;
     }
@@ -444,25 +442,17 @@ public static class EpisodeTwoItemUseRules
         TimedDamageQueue.RemoveType(data, items, 0x40E, TimedDamageQueue.Damage32);
     }
 
-    static bool ApplyLevitationEffect(byte[] data, ItemStore? items, ushort duration, bool allowPotionStack,
-        bool allowCapturedPotionStack = false)
+    static bool ApplyLevitationEffect(byte[] data, ItemStore? items, ushort duration, bool allowPotionStack)
     {
         if (data.Length != 65536)
             throw new ArgumentException("C2 Levitation requires a complete data segment.", nameof(data));
-        bool capturedActorfulStack = allowCapturedPotionStack &&
-            BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x4A34)) == 1 &&
-            BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x4F1E)) == 30 &&
-            BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x4F20)) == 62 &&
-            BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x4F22)) == 0xFFFF &&
-            BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x4F24)) == 0 &&
-            BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x4DEC)) == 0;
         bool capturedLevelTwoStack = allowPotionStack &&
             BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x4A34)) == 1 &&
             BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x4F1E)) == 7 &&
             BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x4F20)) == 62 &&
             BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x4F22)) == 0xFFFF &&
             BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x4F24)) == 0;
-        if (capturedActorfulStack || capturedLevelTwoStack)
+        if (capturedLevelTwoStack)
         {
             PlayerExpiryQueue.InsertEpisodeTwoLevitation(data, items ?? throw new InvalidOperationException("Missing C2 item store."), duration);
             return false;

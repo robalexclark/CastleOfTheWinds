@@ -8476,10 +8476,6 @@ public sealed class EpisodeTwoStartSession
             };
     }
 
-    bool CanDrinkLevitationPotion(ReadOnlySpan<byte> item) =>
-        Word(world.Player.Data, 0x96) is 5 or 6 && world.Player.Data[0x4fce] == 0 &&
-        EpisodeTwoItemUseRules.IsDungeonLevitationPotion(item);
-
     bool CanReadDungeonBook(ReadOnlySpan<byte> item)
     {
         byte[] data = world.Player.Data;
@@ -8582,11 +8578,16 @@ public sealed class EpisodeTwoStartSession
             messages.AddRange(EpisodeTwoItemUseRules.ApplyRestoreAttribute(staged.Player.Data, restore, items));
         else if (EpisodeTwoItemUseRules.TryReadAttributeChangePotion(items.Record(handle), out int attribute, out bool increase))
             messages.AddRange(EpisodeTwoItemUseRules.ApplyAttributeChangePotion(staged.Player.Data, attribute, increase, items));
-        else if (CanDrinkLevitationPotion(items.Record(handle)))
+        else if (EpisodeTwoItemUseRules.IsLevitationPotion(items.Record(handle)) ||
+                 EpisodeTwoItemUseRules.IsLevitationScroll(items.Record(handle)))
         {
-            if (EpisodeTwoItemUseRules.ApplyLevitation(staged.Player.Data, items, scroll: false))
-                messages.Add("You float into the air!");
+            bool announce = Word(staged.Player.Data, 0x4A34) == 0;
+            ushort duration = EpisodeTwoItemUseRules.IsLevitationScroll(items.Record(handle)) ? (ushort)15 : (ushort)30;
+            PlayerExpiryQueue.InsertEpisodeTwoLevitation(staged.Player.Data, items, duration);
+            if (announce) messages.Add("You float into the air!");
         }
+        else if (EpisodeTwoItemUseRules.IsDistillationOfWater(items.Record(handle)))
+            messages.Add(EpisodeTwoItemUseRules.NoEffectMessage);
         else if (CanReadDungeonBook(items.Record(handle)))
             messages.Add(LearnFromBook(staged.Player.Data, Word(items.Record(handle), 16)));
         else if (!monsterDetection)
@@ -8751,6 +8752,9 @@ public sealed class EpisodeTwoStartSession
             }
             if (CanUseDetectionWand(source.Record(handle)) || CanUseSummonUndeadStaff(source.Record(handle)))
                 return UseChargedItem(handle, null);
+            bool levitationPotion = EpisodeTwoItemUseRules.IsLevitationPotion(source.Record(handle));
+            bool levitationScroll = EpisodeTwoItemUseRules.IsLevitationScroll(source.Record(handle));
+            bool distillationOfWater = EpisodeTwoItemUseRules.IsDistillationOfWater(source.Record(handle));
             bool type102Potion = EpisodeTwoItemUseRules.IsType102Potion(source.Record(handle));
             bool trueSightPotion = EpisodeTwoItemUseRules.IsTrueSightPotion(source.Record(handle));
             bool invisibilityPotion = EpisodeTwoItemUseRules.IsInvisibilityPotion(source.Record(handle));
@@ -8766,7 +8770,7 @@ public sealed class EpisodeTwoStartSession
             bool mapQuadrant = EpisodeTwoItemUseRules.IsMapQuadrantScroll(source.Record(handle));
             bool mapLevel = EpisodeTwoItemUseRules.IsMapLevelScroll(source.Record(handle));
             if (Word(world.Player.Data, 0x96) is >= 3 and <= 27 && world.Player.Data[0x4fce] == 0 &&
-                (type102Potion || trueSightPotion || invisibilityPotion ||
+                (levitationPotion || levitationScroll || distillationOfWater || type102Potion || trueSightPotion || invisibilityPotion ||
                  resistancePotion || speedPotion || shieldScroll || detectMonsters || detectMonstersScroll || detectObjects || detectObjectsScroll || detectTrapsPotion || detectTrapsScroll ||
                  mapQuadrant || mapLevel || HealingItemRules.TryRead(source.Record(handle), out _, out _) ||
                  ManaRestorationItemRules.TryRead(source.Record(handle), out _, out _) ||
@@ -8774,14 +8778,11 @@ public sealed class EpisodeTwoStartSession
                  EpisodeTwoItemUseRules.TryReadRestoreAttributePotion(source.Record(handle), out _) ||
                  EpisodeTwoItemUseRules.TryReadAttributeChangePotion(source.Record(handle), out _, out _)))
                 return UseDungeonItem(bag, handle);
-            if (CanDrinkLevitationPotion(source.Record(handle)) || CanReadCreateTraps(source.Record(handle)) || CanReadDungeonBook(source.Record(handle)))
+            if (CanReadCreateTraps(source.Record(handle)) || CanReadDungeonBook(source.Record(handle)))
                 return UseDungeonItem(bag, handle);
             bool spellLearningBook = EpisodeTwoItemUseRules.IsSpellLearningBook(source.Record(handle));
-            bool levitationPotion = EpisodeTwoItemUseRules.IsLevitationPotion(source.Record(handle));
-            bool levitationScroll = EpisodeTwoItemUseRules.IsLevitationScroll(source.Record(handle));
             bool phaseDoor = EpisodeTwoItemUseRules.IsPhaseDoorScroll(source.Record(handle));
             bool teleportScroll = EpisodeTwoItemUseRules.IsTeleportScroll(source.Record(handle));
-            bool distillationOfWater = EpisodeTwoItemUseRules.IsDistillationOfWater(source.Record(handle));
             int restoreAttribute = EpisodeTwoItemUseRules.TryReadRestoreAttributePotion(source.Record(handle), out int attribute) ? attribute : -1;
             bool restoreAttributePotion = restoreAttribute >= 0;
             bool attributeChangePotion = EpisodeTwoItemUseRules.TryReadAttributeChangePotion(source.Record(handle), out int changedAttribute, out bool increaseAttribute);
@@ -8795,29 +8796,9 @@ public sealed class EpisodeTwoStartSession
             ushort level = Word(world.Player.Data, 0x0096);
             bool generatedTeleportTarget = teleportScroll && level is >= 3 and <= 5 &&
                 world.Width == 24 + level * 8 && world.Height == world.Width;
-            bool generatedFloorShape = level is >= 3 and <= 5 && world.Width == 24 + level * 8 && world.Height == world.Width;
-            bool generatedFloorEmptyActorList = Word(world.Player.Data, 0x4FD2) == 0;
-            bool generatedFloorWater = distillationOfWater && generatedFloorShape && generatedFloorEmptyActorList;
-            string generatedFloorItemUseDataHash = Convert.ToHexStringLower(SHA256.HashData(world.Player.Data.AsSpan(0, 0x6000)));
-            string generatedFloorItemUseHeapHash = HashWorldHeap(world);
-            bool generatedFloorActorfulLevitation = (levitationPotion || levitationScroll) && generatedFloorShape &&
-                (level, generatedFloorItemUseDataHash, generatedFloorItemUseHeapHash) is
-                    (3, "5d3210d1d4084c9250b1fadb6da77b855c98b1ceef57b507cf74d2b214238787", "6dc9d9a9de3df88228282dfdd1d95df68a31946983495848f093c08e16c13eec") or
-                    (4, "21db963c7d7745d66550374dafbd63a1867497703744601096da6ceae7cd8349", "392bb14eb35c801ab43105331d0ee7f4d235d98375e7eaabd4a88cb9c3a11edc") or
-                    (5, "5188955c06fea2e35173c171fa251109acc2598cb27b9437f4f3b66d43ffecf1", "21ff4d255050818afe3d4ea10489053156255470fe089f6dcb2ce74862578832") or
-                    (3, "5d3210d1d4084c9250b1fadb6da77b855c98b1ceef57b507cf74d2b214238787", "5ffd4bd1a9fa875fe8bf94748cf193467a26e9de177d8ee34a12587f2ac07e96") or
-                    (4, "21db963c7d7745d66550374dafbd63a1867497703744601096da6ceae7cd8349", "07ff70e8e2c24292e91c78a3782a32465b50174cdefb7bbe1d9b1a32ec80b7af") or
-                    (5, "5188955c06fea2e35173c171fa251109acc2598cb27b9437f4f3b66d43ffecf1", "45e324df80c822845204594684b85b9f593dcb7a094a11f18be400adc8fe53d0");
-            bool generatedFloorActorfulLevitationRepeat = levitationPotion && generatedFloorShape &&
-                (level, generatedFloorItemUseDataHash, generatedFloorItemUseHeapHash) is
-                    (3, "0efdc911dce7b5e67f0bc6e1ac22f069cf98281208bebddb966860b221d6d5d9", "a90a113b36641be889f7f7c29a75493b924ed6daacc63e013e872c1e18c51484") or
-                    (4, "68211b91de06b763a5d7c4ecefb109165fc58db181411cde691e13f230fe175d", "4ee11f1ce62ba8579025544b0194d34e2c483ba278dc5183fa4936b9bea6fd5e") or
-                    (5, "54e8cd5b81163b6ffaa9041adafee27f4c558028a13544c9e784cc8ceaf2d39e", "def32f3d8b73f211a6665d6d643af695582b484de9920bc84fb7d2bf6adaf4fd");
-            bool generatedFloorLevitation = (levitationPotion || levitationScroll) && generatedFloorShape &&
-                (generatedFloorEmptyActorList || generatedFloorActorfulLevitation || generatedFloorActorfulLevitationRepeat);
-            if (!(level == 2 && world.Width == 25 && world.Height == 25 && !type102Potion && !trueSightPotion && !invisibilityPotion && !speedPotion && !resistancePotion || coldBallScroll || generatedTeleportTarget || generatedFloorWater || generatedFloorLevitation) ||
+            if (!(level == 2 && world.Width == 25 && world.Height == 25 && !type102Potion && !trueSightPotion && !invisibilityPotion && !speedPotion && !resistancePotion || coldBallScroll || generatedTeleportTarget) ||
                 !coldBallScroll && Word(source.Record(source.PlayerHandle), 0x3F) != bag || world.Player.Data[0x4FCE] != 0)
-                throw new NotSupportedException("C2 item use is recovered only for level two, captured generated-floor water/levitation cases on levels3-5, and captured Scroll of Teleport routes on levels3-5.");
+                throw new NotSupportedException("C2 item use is recovered only for level two and captured Scroll of Teleport routes on levels3-5.");
 
             RecoveredEpisodeTwoStartWorld stagedWorld = CloneWorld(world);
             var items = new ItemStore(stagedWorld, image);
@@ -8864,8 +8845,7 @@ public sealed class EpisodeTwoStartSession
             bool shieldApplied = false;
             bool addDetectMonstersExpiry = false;
             if (levitationPotion || levitationScroll)
-                announceLevitation = EpisodeTwoItemUseRules.ApplyLevitation(data, items, levitationScroll,
-                    generatedFloorActorfulLevitationRepeat);
+                announceLevitation = EpisodeTwoItemUseRules.ApplyLevitation(data, items, levitationScroll);
             if (shieldScroll) shieldApplied = EpisodeTwoItemUseRules.ApplyShieldScroll(data, items);
             if (detectTrapsScroll || detectTrapsPotion) RevealTraps(data);
             if (detectMonsters)
@@ -8889,7 +8869,6 @@ public sealed class EpisodeTwoStartSession
             string spellMessage = "";
             if (spellLearningBook) spellMessage = LearnFromBook(data, Word(items.Record(handle), 16));
             bool consumedDetectPotionForQueue = false;
-            var generatedFloorActorMessages = new List<string>();
             if (addDetectMonstersExpiry)
             {
                 items.Remove(bag, handle);
@@ -8898,7 +8877,7 @@ public sealed class EpisodeTwoStartSession
                 consumedDetectPotionForQueue = true;
             }
             if (data[0x4FCE] == 4) AdvanceDeadActionClock(data, 100);
-            else if (addDetectMonstersExpiry || generatedFloorActorfulLevitationRepeat)
+            else if (addDetectMonstersExpiry)
             {
                 AdvanceCalendar(data, 100, allowKnownDayEffectTick: true,
                     advancePlayerExpiry: days =>
@@ -8911,22 +8890,9 @@ public sealed class EpisodeTwoStartSession
                     });
             }
             else AdvanceCalendar(data, 100);
-            if (generatedFloorWater || generatedFloorLevitation)
-            {
-                bool actorfulItemUse = generatedFloorActorfulLevitation || generatedFloorActorfulLevitationRepeat;
-                byte[][] actors = actorfulItemUse ? ReadScheduledActors(data, items) : [];
-                if (!actorfulItemUse && Word(data, 0x4FD2) != 0 ||
-                    !RunGeneratedFloorActors(data, stagedWorld, items, actors,
-                        new(data[0x4E23], data[0x4E22]), generatedFloorActorMessages, out _) ||
-                    generatedFloorActorMessages.Count != 0)
-                    throw new NotSupportedException("C2 generated-floor potion use requires a captured scheduled-actor state.");
-            }
-            else
-            {
-                byte[][] actors = ReadScheduledActors(data, items);
-                if (!EpisodeTwoLevelTwoRecovery.TryRunClockOnlyDefaultActors(image, data, actors))
-                    throw new NotSupportedException("C2 potion-use time requires inactive, non-waking default-dispatch creatures.");
-            }
+            byte[][] actors = ReadScheduledActors(data, items);
+            if (!EpisodeTwoLevelTwoRecovery.TryRunClockOnlyDefaultActors(image, data, actors))
+                throw new NotSupportedException("C2 potion-use time requires inactive, non-waking default-dispatch creatures.");
 
             if (detectMonsters || detectMonstersScroll || detectObjects || detectObjectsScroll || detectTrapsScroll || detectTrapsPotion || mapQuadrant || mapLevel || spellLearningBook || levitationPotion || levitationScroll || shieldScroll || phaseDoor || distillationOfWater || healingItem || restoreMana || neutralizePoison || restoreAttributePotion || attributeChangePotion)
             {
@@ -8951,7 +8917,7 @@ public sealed class EpisodeTwoStartSession
                 healingItem ? "You feel healthier!" : restoreMana ? "You feel full of mystic power!" : restoreAttributePotion || attributeChangePotion ? "" : neutralizePoison ? EpisodeTwoItemUseRules.NeutralizePoisonMessage :
                 EpisodeTwoItemUseRules.NoEffectMessage;
             string[] messages = restoreAttributePotion ? restoreAttributeMessages : attributeChangePotion ? attributeChangeMessages : message.Length == 0 ? [] : [message];
-            return new(ReadState(), [.. messages, .. generatedFloorActorMessages]);
+            return new(ReadState(), messages);
         }
     }
 
@@ -10003,7 +9969,7 @@ public sealed class EpisodeTwoStartSession
         {
             ushort[] equipmentSlots = EquipmentTargetSlots(snapshotItems, handle);
             return new ItemView(handle, ItemName(handle), 0, CanEquip: equipmentSlots.Length != 0,
-                CanUse: CanUseDetectionWand(Record(handle)) || CanDrinkLevitationPotion(Record(handle)) || CanUseIdentifyStaff(Record(handle)) || CanUseSummonUndeadStaff(Record(handle)) || CanReadColdBall(Record(handle)) || CanReadCreateTraps(Record(handle)) || CanReadDungeonBook(Record(handle)) || EpisodeTwoItemUseRules.IsSupported(Record(handle)), EquipmentSlots: equipmentSlots);
+                CanUse: CanUseDetectionWand(Record(handle)) || CanUseIdentifyStaff(Record(handle)) || CanUseSummonUndeadStaff(Record(handle)) || CanReadColdBall(Record(handle)) || CanReadCreateTraps(Record(handle)) || CanReadDungeonBook(Record(handle)) || EpisodeTwoItemUseRules.IsSupported(Record(handle)), EquipmentSlots: equipmentSlots);
         }).ToArray();
         GearView[] equipment = GearSlots.Select(entry =>
         {

@@ -4,6 +4,14 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Levitation and Distillation of Water
+
+Levels 3–27 use dungeon turns for Levitation potions and scrolls and
+Distillation of Water. Water now accepts zero spare capacity after
+inventory reload. Managed checks cover changed hours, stacking and
+expiry. Controlled Level 27 Firefox tests match CASTLE2 messages, clock,
+RNG and map, plus both Levitation timers alongside 33 pending entries.
+
 ## Episode II visibility potions
 
 Blindness, True Sight and Invisibility use dungeon turns on Levels 3–27.

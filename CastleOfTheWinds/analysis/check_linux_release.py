@@ -519,6 +519,15 @@ def check_site_actions(browser, folder, base):
         *((element, item, 108783, 'Health 38/39', [f'You feel more resistant to {element}!'],
            '3dbe2f0e', 'b5b7658aaa23fd765525c81ce71487111effe54003d28c88fc24c0a9ea6bd889')
           for element, item in resistances.items()),
+        ('water', bytes.fromhex('01000000000000005000100000000000000000000000'),
+         108783, 'Health 38/39', ['Nothing happens...'], '3dbe2f0e',
+         'b5b7658aaa23fd765525c81ce71487111effe54003d28c88fc24c0a9ea6bd889'),
+        ('levitation-potion', bytes.fromhex('0101900100000000540232003e907800ffff000000003e100000010000000000'),
+         108783, 'Health 38/39', ['You float into the air!'], '3dbe2f0e',
+         'b5b7658aaa23fd765525c81ce71487111effe54003d28c88fc24c0a9ea6bd889'),
+        ('levitation-scroll', bytes.fromhex('020b90010000000054021100691000000b0000000000'),
+         108783, 'Health 38/39', ['You float into the air!'], '3dbe2f0e',
+         'b5b7658aaa23fd765525c81ce71487111effe54003d28c88fc24c0a9ea6bd889'),
         ('speed', bytes.fromhex('010fd00700000000540232003c907800ceff000000003c100000320000000000'),
          108749, 'Health 38/39', ['You feel faster'], 'e1a57d68',
          'ec7c404d71ec8015d482afe69c29e43976830203219777e441870ee4410a0783'),
@@ -564,7 +573,7 @@ def check_site_actions(browser, folder, base):
             assert stream[166:168] == bytes.fromhex('0600')
             assert stream[start+76:start+78] == bytes.fromhex('2200')
             assert hashlib.sha256(stream[start+80:start+420]).hexdigest() == 'aac886c696754781775c610d4b3c7f810e52b844aa7922cfdee4a8c3434e7a92'
-        if name in visibility or name in resistances or name == 'speed' or name.startswith('monsters-'):
+        if name in visibility or name in resistances or name == 'speed' or name.startswith(('monsters-', 'levitation-')):
             # CASTLE2 appends the new effect after 33 pending entries, using relative times.
             old = int.from_bytes(original[12:14], 'little')
             if name in visibility:
@@ -577,6 +586,8 @@ def check_site_actions(browser, folder, base):
                 counters[2 * index] += 1
                 assert stream[336:346] == counters
                 assert stream[start+410:start+420] == bytes([18, 0, 35 + index, 0, 255, 255, 0, 0, 0, 0])
+            elif name.startswith('levitation-'):
+                assert stream[358:360] == bytes.fromhex('0100')
             elif name == 'speed':
                 assert stream[172:176] == bytes.fromhex('96006400')
             else:
@@ -584,7 +595,8 @@ def check_site_actions(browser, folder, base):
             assert stream[start+76:start+78] == bytes.fromhex('2200')
             assert stream[start+80:start+410] == original[old+80:old+410]
             expected = {'speed': '12003c00ceff00000000', 'monsters-potion': '12005d00ffff00000000',
-                        'monsters-scroll': '03005d00ffff00000000'}
+                        'monsters-scroll': '03005d00ffff00000000', 'levitation-potion': '12003e00ffff00000000',
+                        'levitation-scroll': '03003e00ffff00000000'}
             if name in expected:
                 assert stream[start+410:start+420].hex() == expected[name]
         restored = api.request(base, '/api/2/games/load', stream, 'application/octet-stream')['state']
