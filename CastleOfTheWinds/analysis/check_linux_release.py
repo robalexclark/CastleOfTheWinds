@@ -874,7 +874,7 @@ def check_level_thirteen_giant(base):
 
 def check_shade_route(base, branch):
     fixtures = Path(__file__).parent / 'fixtures'
-    if branch in ('giant13', 'glob13', 'dragon13', 'pursuit13'):
+    if branch in ('giant13', 'glob13', 'dragon13', 'pursuit13', 'para13'):
         landing, steps = 'landing13', (branch,)
     elif branch == 'pass12':
         landing, steps = 'pass12', (branch,)
@@ -894,7 +894,7 @@ def check_shade_route(base, branch):
             assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == turn['map']
             if turn['health'] <= 0:
                 killer = {'giant13': 'a Hill Giant', 'glob13': 'a Gelatinous Glob',
-                          'dragon13': 'an Adult Green Dragon'}[branch]
+                          'para13': 'a Gelatinous Glob', 'dragon13': 'an Adult Green Dragon'}[branch]
                 assert state['deathReason'] == 'Killed by ' + killer
                 return
             stream = api.request(base, route + '/save', binary_response=True)
@@ -1232,7 +1232,7 @@ def main(package):
                         check_level_eleven_landing(base)
                         check_level_eleven_melee(base)
                         check_level_thirteen_giant(base)
-                        for branch in ('wraith11', 'pass11', 'pass12', 'giant13', 'glob13', 'dragon13', 'pursuit13'):
+                        for branch in ('wraith11', 'pass11', 'pass12', 'giant13', 'glob13', 'dragon13', 'pursuit13', 'para13'):
                             check_shade_route(base, branch)
                         check_dungeon_resistances(base)
                     browser = Firefox(folder)

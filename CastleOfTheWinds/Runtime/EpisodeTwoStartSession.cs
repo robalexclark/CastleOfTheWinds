@@ -3996,7 +3996,7 @@ public sealed class EpisodeTwoStartSession
                 actorsAdvanced = true;
                 if (data[0x4FCE] == 4) return;
                 if (Word(data, 0x040C) != 0 && advanceTimedEffects is null ||
-                    Word(data, 0x425A) != 0 || Word(data, 0x4EE6) != 0 && expiryDayList is null || Word(data, 0x023A) != 0 && !trapSleep)
+                    Word(data, 0x425A) != 0 || Word(data, 0x4EE6) != 0 && expiryDayList is null || Word(data, 0x023A) != 0 && !trapSleep && !queuedActionFromActorTurn)
                     throw new NotSupportedException("C2 movement expiry after a lethal actor turn or a new timed or queued action is not recovered.");
                 expiryMessages.AddRange(PlayerExpiryQueue.AdvanceEpisodeTwo(data, items, days, Carries(items, 9, 8)));
             }, advanceTimedEffects: advanceTimedEffects, advanceDayList: expiryDayList, advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items),

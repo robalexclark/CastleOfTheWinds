@@ -13,7 +13,10 @@ column 21. CASTLE2 lets it move from (21,60) to (22,59). Shade reaches
 branch attacks an Adult Green Dragon and ends at -22 HP at tick 27994.
 The packaged HTTP tests compare both traces from the Level 13 landing
 with CASTLE2 segment 4 offset 04a4, including saved RNG on surviving turns.
-Neither route reaches Level 14.
+A separate 65-turn HTTP replay, `shade-para13.json.gz`, reaches day
+rollover as the Glob paralyzes Shade. Movement now processes player expiry
+and the queued 600-tick wait in the same command. CASTLE2 and the port end
+at tick 28817 with -40 HP. None of these routes reaches Level 14.
 
 ## Episode II southern Level 13 passage
 
