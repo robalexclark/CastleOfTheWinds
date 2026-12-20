@@ -442,7 +442,7 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                             'pass10': (11, 23376, 2)}
                 continuation = isinstance(expected, tuple) and expected[0] in ('retreat4', 'north4', 'dragon-search4', 'statue4', 'snakes4', 'wraith5', 'thief5')
                 traces = ('east-bat3', 'rat3', 'star4', 'blue5', 'helmet5', 'armed6', 'armed7', 'armed8',
-                          'gas8', 'pass8', 'armed9', 'hob9', 'dust9', 'pass9', 'bypass9', 'escape10', 'pass10',
+                          'gas8', 'pass8', 'armed9', 'hob9', 'dust9', 'pass9', 'bypass9', 'escape10', 'pass10', 'north11',
                           'armed10', 'stair10', 'rest10', 'pursuit10')
                 if continuation or expected in ('shadow4', 'shelter4') or expected in traces:
                     fixtures = Path(__file__).with_name('fixtures')
@@ -472,8 +472,9 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                         if turn['messages']:
                             lines = browser.script("return document.querySelector('#message').textContent").splitlines()
                             assert lines[:len(turn['messages'])] == turn['messages'], lines
-                    if expected == 'escape10':
-                        assert state['level'] == 'Level 10' and state['progress'] == 'Character level 1 · 8 XP', state
+                    if expected in ('escape10', 'north11'):
+                        assert state['level'] == ('Level 10' if expected == 'escape10' else 'Level 11'), state
+                        assert state['progress'] == 'Character level 1 · 8 XP', state
                         browser.click('css selector', '#save-character')
                         return browser.download(set()), ('fall-reload', state)
                     if expected in ('armed10', 'stair10', 'rest10', 'pursuit10'):
@@ -3126,6 +3127,12 @@ if __name__ == '__main__':
         digest = hashlib.sha256(saved[0].read_bytes()).hexdigest()
         assert json.loads(native) == {'nativeGold': 44, 'sha256': digest}
         print('PASS Episode II gold pickup, fresh-process reload and CASTLE2 purse', digest)
+        sys.exit(0)
+    if sys.argv[3:4] == ['--north11']:
+        source = output / 'landing.sav'
+        source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-landing11.sav.gz').read_bytes()))
+        saved = run(package, output / 'north', (source, 'north11'))
+        run(package, output / 'restart', saved)
         sys.exit(0)
     if sys.argv[3:4] == ['--pass10']:
         source = output / 'landing.sav'

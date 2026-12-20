@@ -19,7 +19,12 @@ On the first north or south step the dormant Frost Giant at (25,32)
 advances its deadline and the pursuing Smirking Sneak Thief attempts theft.
 Packaged HTTP checks compare CASTLE2 segment 4 offset 04a4 messages, map,
 position, tick 23413, 3 HP and saved RNG bytes 2df4fe59 in both directions.
-The next north step still refuses a hidden glyph.
+The second north step triggers an attribute glyph. The packaged HTTP
+check verifies the three native messages, consumed glyph, map hash, saved
+RNG 2522e694 and reload with base Dexterity 50 and effective Dexterity 33.
+Run `check_fresh_episode_two_browser.py PACKAGE OUTPUT --north11` to follow
+the 14 CASTLE2 north steps through Firefox and reload at (30,29) with
+3/11 HP and 8 XP at tick 23894. This is a checkpoint replay.
 
 Moving south on the Level 10 landing attacks the thief. The packaged HTTP
 test checks the miss, purse tug and two fatal Dust Elemental attacks against

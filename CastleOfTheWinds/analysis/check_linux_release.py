@@ -826,6 +826,21 @@ def check_level_eleven_landing(base):
         stream = api.request(base, route + '/save', binary_response=True)
         start = int.from_bytes(stream[12:14], 'little')
         assert stream[start+60:start+64].hex() == '2df4fe59'
+        if action != 1:
+            continue
+        result = api.request(base, route + '/move', {'action': 1})
+        state = result['state']
+        assert result['message'].splitlines() == [
+            'You trigger a hidden glyph!', 'You feel clumsier!', 'You lose  Dexterity']
+        assert (state['x'], state['y'], state['clock'], state['health']) == (30, 41, 23450, 3)
+        assert base64.b64decode(state['attributes']) == bytes([60, 60, 60, 50, 60, 60, 60, 33])
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == (
+            'a7a402b8a1c29c153cf77e68b39b2a73954731534569455fdaaafd2f38206821')
+        stream = api.request(base, route + '/save', binary_response=True)
+        start = int.from_bytes(stream[12:14], 'little')
+        assert stream[start+60:start+64].hex() == '2522e694'
+        restored = api.request(base, '/api/2/games/load', stream, 'application/octet-stream')['state']
+        assert restored['attributes'] == state['attributes'] and restored['map'] == state['map']
 
 
 def check_level_ten_thief(base):
