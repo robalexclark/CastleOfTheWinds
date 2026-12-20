@@ -4727,7 +4727,7 @@ public sealed class EpisodeTwoStartSession
                 actorsAdvanced = true;
             }
             // Resolve attacks before day-boundary healing and spell expiry.
-            bool timedSpell = Word(data, 0x4f1e) != 0 && Word(data, 0x4f20) is 3 or 38 or 39 or 64;
+            bool timedSpell = Word(data, 0x4f1e) != 0 && Word(data, 0x4f20) is 3 or (>= 35 and <= 39) or 64;
             bool levelSix = Word(data, 0x96) == 6 && data[0x4fce] == 0 &&
                 Word(data, 0x4dec) == 0 && Word(data, 0x4f1e) == 0;
             AdvanceCalendar(data, step, messages.Add, handlesHourlyEffects: true, advanceDayList: advanceDayList,
@@ -9898,7 +9898,7 @@ public sealed class EpisodeTwoStartSession
             if (data[spell + 4] == 0xFF || data[spell + 4] == 0xFE && index is not (21 or 22)) throw new ArgumentException("This spell is not learned.");
             int manaCost = unchecked((sbyte)data[spell + 4]);
             int castingTime = Word(data, spell + 6);
-            if (manaCost == 0 || (index is 6 or >= 18 and <= 20 && manaCost != 4 && !DungeonFireSpell(data, index)) || (index is 21 or 22 && manaCost != -2) || castingTime != (index is 1 or 6 or 8 or 9 ? 300 : index is 10 or 17 ? 600 : 50))
+            if (manaCost == 0 || (index is 6 or >= 18 and <= 20 && manaCost != 4 && !ThreeManaResistance(data, index)) || (index is 21 or 22 && manaCost != -2) || castingTime != (index is 1 or 6 or 8 or 9 ? 300 : index is 10 or 17 ? 600 : 50))
                 throw new NotSupportedException("This C2 spell cost or duration is not recovered.");
             if (index == 0 && manaCost != 1)
                 throw new NotSupportedException("This C2 Heal Minor Wounds mana cost is not recovered.");
@@ -10014,7 +10014,7 @@ public sealed class EpisodeTwoStartSession
                 world = stagedWorld with { Player = stagedWorld.Player with { Items = items.Records.Where(pair => !pendingObjects.Contains(pair.Key)).ToDictionary(pair => pair.Key, pair => pair.Value) } };
                 return new(ReadState(), overdrawMessages.Concat(["Command Pending: Magic Spell..."]).ToArray());
             }
-            bool dungeonSpell = (index is 4 or 5 or 21 or 22 || DungeonFireSpell(data, index)) && SupportsDungeonSpellScheduling(data);
+            bool dungeonSpell = (index is 4 or 5 or 21 or 22 || ThreeManaResistance(data, index)) && SupportsDungeonSpellScheduling(data);
             if (dungeonSpell && generatedFloorNextHandle is ushort spellNext)
                 items.RestoreNextHandle(spellNext);
             bool dungeonHealing = index is 0 or 14 or 27 or 30 && Word(data, 0x96) >= 3 && data[0x4fce] != 4;
@@ -10408,7 +10408,7 @@ public sealed class EpisodeTwoStartSession
                     (index is 31 or 33 or 34 or 35) && data[0x55C + index * 12] == 9 && Word(data, 0x55E + index * 12) == 50 ||
                     index is 23 or 24 && data[0x55C + index * 12] == 6 && Word(data, 0x55E + index * 12) == 50 ||
                     index == 8 && data[0x55C + index * 12] == 3 && Word(data, 0x55E + index * 12) == 300 ||
-                    index is >= 18 and <= 22 && unchecked((sbyte)data[0x55C + index * 12]) == (index >= 21 ? -2 : DungeonFireSpell(data, index) ? 3 : 4) && Word(data, 0x55E + index * 12) == 50 &&
+                    index is >= 18 and <= 22 && unchecked((sbyte)data[0x55C + index * 12]) == (index >= 21 ? -2 : ThreeManaResistance(data, index) ? 3 : 4) && Word(data, 0x55E + index * 12) == 50 &&
                     ResistanceSpellStateSupported(data, index, snapshotItems) ||
                     index is 4 or 14 && unchecked((sbyte)data[0x55C + index * 12]) > 0 && Word(data, 0x55E + index * 12) == 50 ||
                     index == 25 && data[0x55C + index * 12] == 4 && Word(data, 0x55E + index * 12) == 50 ||
@@ -11565,8 +11565,8 @@ public sealed class EpisodeTwoStartSession
     static bool SupportsDungeonSpellScheduling(ReadOnlySpan<byte> data) =>
         Word(data, 0x96) >= 3 && data[0x4fce] is 0 or 1;
 
-    static bool DungeonFireSpell(byte[] data, int index) =>
-        index == 18 && SupportsDungeonSpellScheduling(data) && data[0x55C + 18 * 12] == 3;
+    static bool ThreeManaResistance(byte[] data, int index) =>
+        index is >= 18 and <= 20 && SupportsDungeonSpellScheduling(data) && data[0x55C + index * 12] == 3;
 
     static bool ResistanceSpellStateSupported(byte[] data, int index, ItemStore items)
     {
@@ -11574,21 +11574,22 @@ public sealed class EpisodeTwoStartSession
         bool noResistanceCounters = Word(data, 0x4A1E) == 0 && Word(data, 0x4A20) == 0 &&
             Word(data, 0x4A22) == 0 && Word(data, 0x4A24) == 0 && Word(data, 0x4A26) == 0;
         if (current == 0 && Word(data, 0x4DEC) == 0 && noResistanceCounters) return true;
-        if ((index is 21 or 22 || DungeonFireSpell(data, index)) && currentType is 3 or 35 or 38 or 39 or 64 && current != 0 && SupportsDungeonSpellScheduling(data) &&
-            Word(data, 0x4a20) == 0 && Word(data, 0x4a22) == 0)
+        if (current != 0 && currentType is 3 or (>= 35 and <= 39) or 64 && SupportsDungeonSpellScheduling(data) &&
+            (index is 21 or 22 || ThreeManaResistance(data, index)))
         {
             var (active, pending) = PlayerExpiryQueue.ReadEpisodeTwo(data, items);
-            int fire = 0, acid = 0, fear = 0;
+            Span<int> counts = stackalloc int[5];
+            counts.Clear();
             foreach (var effect in pending.Prepend(active))
             {
                 if (effect.Type is 3 or 64) continue; // ReadEpisodeTwo validates Shield and Slow.
-                if (effect.Parameter != ushort.MaxValue || effect.Arg0 != 0 || effect.Arg1 != 0) return false;
-                if (effect.Type == 35) fire++;
-                else if (effect.Type == 38) acid++;
-                else if (effect.Type == 39) fear++;
-                else return false;
+                if (effect.Type is < 35 or > 39 || effect.Parameter != ushort.MaxValue ||
+                    effect.Arg0 != 0 || effect.Arg1 != 0) return false;
+                counts[effect.Type - 35]++;
             }
-            return Word(data, 0x4a1e) == fire && Word(data, 0x4a24) == acid && Word(data, 0x4a26) == fear;
+            for (int i = 0; i < counts.Length; i++)
+                if (Word(data, 0x4a1e + i * 2) != counts[i]) return false;
+            return true;
         }
         if (Word(data, 0x4DEC) != 0) return false;
         bool onlyFireCounter = Word(data, 0x4A1E) == 1 && Word(data, 0x4A20) == 0 &&

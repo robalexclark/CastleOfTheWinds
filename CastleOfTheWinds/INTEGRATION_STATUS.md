@@ -4,6 +4,14 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Cold and Lightning resistance
+
+The dungeon scheduler accepts learned three-mana Cold and Lightning
+resistance spells alongside Fire, Acid and Fear. Each counter must match
+the active and queued effects. A controlled Level 26 copy uses spell costs
+from CASTLE2 learning, then casts Cold and Lightning and searches across
+a day boundary with reloads between turns. This is diagnostic coverage.
+
 ## Episode II Resist Fire before Level 27
 
 Learned three-mana Resist Fire uses the dungeon spell scheduler wherever

@@ -463,6 +463,40 @@ def check_site_actions(browser, folder, base):
         assert hashlib.sha256(base64.b64decode(restored['map'])).hexdigest() == digest
 
 
+def check_dungeon_resistances(base):
+    # Controlled copy only. CASTLE2 segment 19:0000 learns these two spells at cost 3.
+    data = bytearray(gzip.decompress((Path(__file__).parent / 'fixtures/shade-marble1245.sav.gz').read_bytes()))
+    for index in (19, 20):
+        offset = 430 + 12 * index + 4
+        assert data[offset] == 255
+        data[offset] = 3
+    for index, tick, mana, rng, counters, digest in [
+        (19, 135459, 10, '698c53e2', '0000010000002e000000',
+         'ab7832046ad8c8856920bdf4171ca5d4c260ee72f74a205b38fc11ead3fd94b8'),
+        (20, 135509, 7, '54c2a1c9', '0000010001002e000000',
+         '27f06de1661bfc8ecc050de161ebc27645864f2c9fab30b2edecd4ffe0da2c78'),
+        (42, 136109, 7, 'a6e8dd5b', '0000010001002e000000',
+         'e3bd3878aa2fa97d9e3cc147185b7ce3e7eb6e8ec9a2e31dd9e3d1badbeb8c12'),
+    ]:
+        game = api.request(base, '/api/2/games/load', bytes(data), 'application/octet-stream')
+        path = '/api/2/games/' + game['id']
+        if index == 42:
+            state = api.request(base, path + '/move', {'action': 42})['state']
+        else:
+            spell = next(s for s in game['state']['spells'] if s['index'] == index)
+            assert spell['canCast'] and spell['manaCost'] == 3
+            turn = api.request(base, path + '/spells/cast', {'index': index})
+            element = 'Cold' if index == 19 else 'Lightning'
+            assert turn['messages'] == [f'You feel more resistant to {element}!']
+            state = turn['state']
+        assert (state['clock'], state['mana']) == (tick, mana)
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == digest
+        data = api.request(base, path + '/save', binary_response=True)
+        start = int.from_bytes(data[12:14], 'little')
+        assert data[start+60:start+64].hex() == rng and data[336:346].hex() == counters
+        assert data[start+64] == (1 if index == 42 else 2)
+
+
 def check_equipment_turns(base):
     # CASTLE2 1040:0bb6 with the 100 and 50 tick costs from 10c8:0ed2.
     # The native scheduler comparison covers elapsed time, map and RNG, not the drag UI.
@@ -668,6 +702,7 @@ def main(package):
                         check_door_combat(base)
                         check_disarm(base)
                         check_equipment_turns(base)
+                        check_dungeon_resistances(base)
                     browser = Firefox(folder)
                     try:
                         game = browser.load(base, first)
