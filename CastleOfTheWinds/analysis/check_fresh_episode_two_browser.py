@@ -2405,7 +2405,27 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     return
                 if (expected['level'], expected['clock']) == ('Level 27', 'Clock 485805'):
                     assert expected['position'] == 'Column 29, row 38'
-                    print('PASS Firefox Level 27 Phase Door escape and restart beside Surtur')
+                    trace = Path(__file__).with_name('fixtures') / 'shade-escape27.json.gz'
+                    for turn in json.loads(gzip.decompress(trace.read_bytes()))[21:]:
+                        selector = '[aria-label="Cast Phase Door"]' if 'spell' in turn else '[data-action="80"]'
+                        browser.click('css selector', selector)
+                        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {turn["clock"]}' and
+                                 browser.script("return !document.querySelector('#save-character').disabled"), 'Retreat from Surtur')
+                        state = visible_state(browser)
+                        assert (state['position'], state['health'], state['mana']) == (
+                            f'Column {turn["x"]}, row {turn["y"]}', f'Health {turn["health"]}/36', f'Mana {turn["mana"]}/24'), state
+                        if turn['messages']:
+                            assert opening_snapshot(browser)['message'].splitlines() == turn['messages']
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), state
+                if (expected['level'], expected['clock']) == ('Level 27', 'Clock 828305'):
+                    for key in '77711':
+                        before = visible_state(browser)['clock']
+                        browser.click('css selector', f'[data-action="{key}"]')
+                        wait_for(lambda: visible_state(browser)['clock'] != before, 'Dust Elemental melee')
+                    message = opening_snapshot(browser)['message']
+                    assert message.endswith('Killed by a Dust Elemental'), message
+                    print('PASS Firefox Level 27 full recovery, restart and Dust Elemental melee')
                     return
                 if (expected['level'], expected['clock']) == ('Level 27', 'Clock 317093'):
                     browser.click('css selector', '[data-action="80"]')
@@ -2413,7 +2433,7 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                              browser.script("return !document.querySelector('#save-character').disabled"), 'Spiked Devil interruption')
                     if escape27:
                         trace = Path(__file__).with_name('fixtures') / 'shade-escape27.json.gz'
-                        for turn in json.loads(gzip.decompress(trace.read_bytes())):
+                        for turn in json.loads(gzip.decompress(trace.read_bytes()))[:21]:
                             selector = '[aria-label="Cast Phase Door"]' if 'spell' in turn else f'[data-action="{turn["action"]}"]'
                             browser.click('css selector', selector)
                             wait_for(lambda: visible_state(browser)['clock'] == f'Clock {turn["clock"]}', 'Escape to the throne room')
@@ -2938,7 +2958,8 @@ if __name__ == '__main__':
         saved = run(package, output / route, (landing, route))
         if route == 'rank7-return27':
             escape = run(package, output / 'escape27', saved, escape27=True)
-            run(package, output / 'duel27', escape)
+            rested = run(package, output / 'duel27', escape)
+            run(package, output / 'dust27', rested)
         if route in ('rank5-white27', 'rank5-gate27'):
             sys.exit(0)
         run(package, output / 'restart', saved)

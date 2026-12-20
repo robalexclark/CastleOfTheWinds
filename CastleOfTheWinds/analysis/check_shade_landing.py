@@ -1471,9 +1471,13 @@ def check_shelter_twenty_six():
     finally:
         stop_server(process)
     escape = json.loads(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-escape27.json.gz').read_bytes()))
-    assert len(escape) == 21 and escape[-1]['messages'] == ['Surtur hits you!']
-    replay_turns(recovered, escape, scene_checks={
+    assert len(escape) == 31 and escape[20]['messages'] == ['Surtur hits you!']
+    assert [(t['clock'], t['restSteps']) for t in escape if t.get('action') == 80] == [(490305, 8), (559955, 116), (828305, 447)]
+    # CASTLE2 confirmed the last 47 rest steps from the tick 800105 checkpoint.
+    rested = replay_turns(recovered, escape, scene_checks={
         485655: '3937e14261e6f656a3300ed36562aca31a878fc8e30cb78e72aeef76d0159872'})
+    dust = Path(__file__).with_name('fixtures') / 'shade-dust27.json.gz'
+    replay_turns(rested, json.loads(gzip.decompress(dust.read_bytes())), check_death_frame=True)
     replay_turns(recovered, [
         dict(action=3, x=17, y=25, clock=485043, health=28, mana=15, rng='35128ade',
              map='4259d18ce1a6d717a32cdfa47dc74a680f68fedbe17a526efe71135b54e41a65',
@@ -3837,7 +3841,10 @@ def replay_turns(saved, turns, hidden_row=None, *, death_scene=None, check_death
                 result = request(base, game + '/spells/cast', choice)
                 result['message'] = '\n'.join(result['messages'])
             else:
-                result = request(base, game + '/move', {'action': turn['action']})
+                for step in range(turn.get('restSteps', 1)):
+                    result = request(base, game + '/move', {'action': turn['action']})
+                    if 'restSteps' in turn:
+                        assert result['restPending'] == (step + 1 < turn['restSteps'])
             state = result['state']
             if state['levelUpChoices']:
                 if (turn.get("learn"), state["characterLevel"]) in ((5, 3), (7, 4), (4, 5), (3, 6), (16, 7)):

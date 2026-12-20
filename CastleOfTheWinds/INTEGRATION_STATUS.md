@@ -4,6 +4,25 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 27 recovery after Surtur's first hit
+
+Two Phase Doors from (29,38) reach (24,44). On the second cast
+species 58 moves from (34,36) to the remembered (34,37) and clears
+only the row. Wandering instead changed the map and RNG at tick
+485905 and delayed the interruption by 750 ticks. The first two
+rests now match CASTLE2 at ticks 490305 and 559955. The third rest
+takes 447 HTTP steps. CASTLE2 did not return from that entire rest
+in the emulator. From a C# checkpoint at tick 800105 the final 47
+steps match the original endpoint, map and RNG at tick 828305.
+
+Packaged Firefox `--prepared-rank7-return27` reopens the full 36 HP,
+24 mana save at (55,53). SHA-256 of this download was
+`e13c51cbd1ab157278947031b13abc96aa670aaabba49e0c95344354ff84ef95`.
+CASTLE2 loaded it and reproduced the five moves west and north
+through the Dust Elemental death at tick 828513. C# now handles both
+north attacks instead of refusing the first. The restored save remains
+available for a different approach. This is a diagnostic route.
+
 ## Episode II Level 27 escape to Surtur
 
 From the interrupted rest at tick 484993, Phase Door, two southeast
