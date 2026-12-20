@@ -4,6 +4,40 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II armed route through Level 8
+
+From the Level 5 snake-route landing, Firefox reproduced the Young Blue
+Dragon death and separately equipped the Enchanted Leather Helmet.
+On the northwest detour the dragon and Pale Wraith clear the remembered
+row after pursuing the player. Taking an extra search brings a Smirking
+Sneak Thief into range. Its theft roll before attacking leaves the player
+at 3 HP after both hits at tick 8976. The first route reached Level 6
+with 5/11 HP. The prepared `--blue5` download at
+`~/.local/state/cotw/room-I4N3rfVP/thief5-live/reload/castle2.sav`
+has SHA-256 `83ba50b6bb3cafa4e2a37cdcd066f486f91997dc03b1f04e13031a25e95f5aae`.
+
+Six searches restore full health on Level 6. A Bear-Man hits on Level 7.
+CASTLE2 and C# agree on all 15 and 40 approach turns respectively.
+The Linux Firefox checks `--armed6` and `--armed7` descended and
+reopened each generated floor.
+
+Three Level 8 routes start at (8,18) with 6 HP. The direct approach
+attacks a Gray Wolf occupying a trap and ends in death at tick 13901.
+One search lets the wolf move. Slowing gas at (26,21) increases the
+step cost to 37. At tick 14512 the 156 normalized draw operations
+match 1088:03e0, including the mirrored wolf on a blank backing at
+(30,25). Firefox reopened this branch at 1 HP. Five searches instead
+reach the stairs at tick 16986 with 11 HP. The native traces cover
+20, 24 and 28 turns.
+
+Packaged Firefox `--armed8` on archive SHA-256
+`9d949d43b390358eae22f56c72cbaf2d71ab3fb9bbcd380665f36f4640b706bf`
+reopened Level 9 at (7,12) with both items and full health. CASTLE2
+loaded the same download at tick 17023 with RNG bytes `0e22210d`.
+The file `~/.local/state/cotw/room-I4N3rfVP/pass8-live/pass/castle2.sav`
+has SHA-256 `8f7af4a315af10bb1378bacaa68147b6c08ed6ba1a03e67fd45fa0c22a0dd714`.
+These cross-build segments do not prove an earned campaign.
+
 ## Episode II Level 4 Morning Star
 
 On the separately generated Firefox landing at (24,43), moving east
