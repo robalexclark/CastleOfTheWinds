@@ -1,5 +1,7 @@
 """Exercise both episodes from an extracted self-contained Linux x64 release."""
+import base64
 import gzip
+import hashlib
 import subprocess
 import sys
 import tempfile
@@ -320,6 +322,26 @@ def check_doors(browser, folder):
         assert not browser.script("return document.querySelector('#message').textContent.trim()")
 
 
+def check_door_combat(base):
+    # CASTLE2 segment 6, Open 08b2, Close 09f8, Toggle 0b12 on the same loaded floor.
+    data = gzip.decompress((Path(__file__).parent / 'fixtures/shade-gate1362.sav.gz').read_bytes())
+    game = api.request(base, '/api/2/games/load', data, 'application/octet-stream')
+    path = '/api/2/games/' + game['id']
+    hit = 'The Abyss Fiend hits you!'
+    for action, tick, hp, message, rng, map_hash in [
+        (11, 138327, 36, None, 'bfcc2cd6', '2e3ec16fcbf6188fa084a77a1424611fbabba540c456d930e62e0751807cc2da'),
+        (22, 138377, 20, f'{hit}\n{hit}', 'cc48ea22', '7ddbc58436b8b2b95ca6903a14b68890d11dde8c85419546d5f438f62c81ee38'),
+        (24, 138427, 6, 'The Abyss Fiend burns you!', 'e62ea36a', 'b8efc104ca0cfe12ed9ace6e19f3818d2f8cbac73f974e47c707ccc259db48c4'),
+    ]:
+        turn = api.request(base, path + f'/door?action={action}&x=38&y=5', {})
+        state = turn['state']
+        assert (state['clock'], state['health'], turn['message']) == (tick, hp, message)
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == map_hash
+        stream = api.request(base, path + '/save', binary_response=True)
+        offset = int.from_bytes(stream[12:14], 'little') + 60
+        assert stream[offset:offset+4].hex() == rng
+
+
 def check_look(base):
     for fixture, expected in [
         ('shade-acid442', {
@@ -378,6 +400,7 @@ def main(package):
                     assert str(package / 'libcoreclr.so') in mappings
                     if not stage:
                         check_look(base)
+                        check_door_combat(base)
                     browser = Firefox(folder)
                     try:
                         game = browser.load(base, first)

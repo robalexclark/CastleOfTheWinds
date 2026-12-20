@@ -12,7 +12,11 @@ to 50 before scaling. Door turns use the stationary scheduler without
 searching for traps. The packaged Level 8 check opens and closes the east
 door in Firefox without moving, at ticks 10351 and 10401. HTTP tests
 reload each change, including toggle, and compare saves on refusal.
-Later-floor combat during door actions still needs native turn comparison.
+On Level 26 the release check compares the shade-gate1362 save against
+CASTLE2 segment 6 at 08b2, 09f8 and 0b12. Opening, closing and toggling
+the door at (38,5) match all three native map hashes, RNG states, combat
+messages, clocks and HP values (36, 20, 6). This prepared fixture covers
+the Abyss Fiend encounter only.
 
 ## Episode II map and messages
 
