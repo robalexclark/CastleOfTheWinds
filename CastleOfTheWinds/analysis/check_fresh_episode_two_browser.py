@@ -1069,6 +1069,19 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     assert browser.script("return document.querySelector('#message').textContent") == 'You find a secret door!'
                     print('PASS Firefox Level 11 secret door search')
                     return
+                if expected == 'stairs16':
+                    for action in (None, 7, 7, 7, 5, 5, 42, 7, 7, 7, 7, 7, None, 3, 3, 3, 4, 4, 4, 10):
+                        selector = '[aria-label="Cast Phase Door"]' if action is None else f'[data-action="{action}"]'
+                        browser.click('css selector', selector)
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Level 17 stairs')
+                    state = visible_state(browser)
+                    assert (state['level'], state['clock'], state['health']) == ('Level 17', 'Clock 119150', 'Health 11/11'), state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('stairs17-restart', state)
+                if isinstance(expected, tuple) and expected[0] == 'stairs17-restart':
+                    assert visible_state(browser) == expected[1]
+                    print('PASS Firefox Level 16 secret door, Level 17 descent and restart')
+                    return
                 if expected == "west16":
                     for x in range(35, 29, -1):
                         browser.click("css selector", '[data-action="7"]')
@@ -2310,6 +2323,8 @@ if __name__ == '__main__':
         if case == 'wander16':
             escaped = run(package, output / "phase", (saved[0], "phase16"))
             run(package, output / "west", (escaped, "west16"))
+            landing = run(package, output / 'stairs', (saved[0], 'stairs16'))
+            run(package, output / 'landing', landing)
         if case == 'cold14':
             run(package, output / 'fifteenth', road)
         if case == 'slow9':

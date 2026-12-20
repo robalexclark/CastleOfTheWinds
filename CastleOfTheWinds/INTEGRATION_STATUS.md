@@ -4,6 +4,22 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 16 to 18 browser route
+
+The packaged Firefox `--wander16` check also takes the first Phase
+Door landing west to the secret doors at (30,35). Five west steps
+and another cast reach (24,27). Three east and three southeast steps
+reach the stairs. The check descends and compares the displayed
+state after reopening Level 17 in a fresh process at tick 119150.
+
+The recorded Level 17 landing at (7,38) is specific to that generated
+floor. North, Phase Door, east, southeast, eleven east and six north
+reached (28,35) in Firefox. The Level 18 download reopened at (49,12)
+with 11 HP and 1 mana at tick 119725. Its SHA-256 was
+`5f3aafb5e5b5472a6d02986c1ca49815e5817b0fa075d81f6406b02da09e0391`.
+These are campaign segments across builds. Release campaign proof
+remains outstanding.
+
 ## Episode II Level 16 Ice Devil and dragon
 
 From the Firefox save at (50,14), `check_wander_sixteen` checks the
