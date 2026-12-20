@@ -4,6 +4,17 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 13 pursuit after Search
+
+Search after five southwest moves changes the encounter timing. On the
+55-turn `--pursuit13` route the Glob clears its remembered row but keeps
+column 21. CASTLE2 lets it move from (21,60) to (22,59). Shade reaches
+(24,58) with 5 HP and 3 mana at tick 27771. The 60-turn `--dragon13`
+branch attacks an Adult Green Dragon and ends at -22 HP at tick 27994.
+The packaged HTTP tests compare both traces from the Level 13 landing
+with CASTLE2 segment 4 offset 04a4, including saved RNG on surviving turns.
+Neither route reaches Level 14.
+
 ## Episode II southern Level 13 passage
 
 The `--glob13` Firefox replay follows 41 commands from the Level 13 landing.

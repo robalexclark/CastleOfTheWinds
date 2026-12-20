@@ -874,7 +874,7 @@ def check_level_thirteen_giant(base):
 
 def check_shade_route(base, branch):
     fixtures = Path(__file__).parent / 'fixtures'
-    if branch in ('giant13', 'glob13'):
+    if branch in ('giant13', 'glob13', 'dragon13', 'pursuit13'):
         landing, steps = 'landing13', (branch,)
     elif branch == 'pass12':
         landing, steps = 'pass12', (branch,)
@@ -893,8 +893,9 @@ def check_shade_route(base, branch):
             assert all(state[key] == turn[key] for key in ('x', 'y', 'health', 'mana', 'clock')), turn
             assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == turn['map']
             if turn['health'] <= 0:
-                killer = {'giant13': 'Hill Giant', 'glob13': 'Gelatinous Glob'}[branch]
-                assert state['deathReason'] == 'Killed by a ' + killer
+                killer = {'giant13': 'a Hill Giant', 'glob13': 'a Gelatinous Glob',
+                          'dragon13': 'an Adult Green Dragon'}[branch]
+                assert state['deathReason'] == 'Killed by ' + killer
                 return
             stream = api.request(base, route + '/save', binary_response=True)
             start = int.from_bytes(stream[12:14], 'little')
@@ -902,7 +903,8 @@ def check_shade_route(base, branch):
     restored = api.request(base, '/api/2/games/load', stream, 'application/octet-stream')['state']
     intelligence = 59 if branch == 'wraith11' else 60
     assert base64.b64decode(restored['attributes']) == bytes([60, 60, 60, 50, 60, intelligence, 60, 33])
-    assert (restored['mana'], restored['health']) == ((4, 3) if branch == 'wraith11' else (3, 1))
+    assert (restored['mana'], restored['health']) == (turn['mana'], turn['health'])
+    assert restored['map'] == state['map'] and restored['clock'] == turn['clock']
 
 
 def check_level_eleven_melee(base):
@@ -1230,7 +1232,7 @@ def main(package):
                         check_level_eleven_landing(base)
                         check_level_eleven_melee(base)
                         check_level_thirteen_giant(base)
-                        for branch in ('wraith11', 'pass11', 'pass12', 'giant13', 'glob13'):
+                        for branch in ('wraith11', 'pass11', 'pass12', 'giant13', 'glob13', 'dragon13', 'pursuit13'):
                             check_shade_route(base, branch)
                         check_dungeon_resistances(base)
                     browser = Firefox(folder)
