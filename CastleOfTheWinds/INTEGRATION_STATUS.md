@@ -4,6 +4,22 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II imported Level 26 room and Abyss Fiend
+
+The live-clock Firefox save at (55,19) below has a Horned Devil moving
+offscreen. CASTLE2 opens the door at (54,21), then reveals the northern
+room at (40,13). A Spiked Devil and an Abyss Fiend wake during the
+approach. The C# replay of `import26-fiend.json.gz` checks 25 actions,
+including rendering the revealed room before combat. At (40,11) the
+character misses and takes two hits, dropping from 5 HP to −4 at tick
+47775. The direct southern path also proved fatal in CASTLE2 when a
+Gruesome Troll blocked the corridor. These are diagnostic outcomes.
+
+Packaged Firefox `--prepared-import26` saved before the attack and
+reopened the encounter. CASTLE2 loaded that download and repeated
+the same miss, hits, final HP, map and clock. Download SHA-256
+`cb82f35781627d51dab890d52176af8012a53d26fe052896f6686c72797b9661`.
+
 ## Episode II prepared import from Level 25 to 27
 
 Starting with the Firefox download below, five moves bring the character

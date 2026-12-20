@@ -1447,6 +1447,19 @@ def check_import_landing():
         400100: 'bab639e52562b672c9d1b0f5712198a70d037ff4c283eda3ffce9cf6ea64b657'})
 
 
+def check_import_fiend():
+    from check_shade_landing import replay_turns
+
+    fixtures = Path(__file__).with_name('fixtures')
+    saved = gzip.decompress((fixtures / 'import26-e8be8eb9.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == 'e8be8eb9ce85cf2af17d2947ed32dc59de1921ca94c81df1adb8b883b102f534'
+    # CASTLE2 4:04a4 from the live-clock Firefox landing. The northern route is fatal.
+    turns = json.loads(gzip.decompress((fixtures / 'import26-fiend.json.gz').read_bytes()))
+    assert [t['action'] for t in turns] == list(map(int, '5678777777777778111111111'))
+    assert turns[-1]['health'] == -4
+    replay_turns(saved, turns, check_death_frame=True)
+
+
 def check_import_twenty_six():
     from check_shade_landing import replay_turns
 
@@ -1594,6 +1607,7 @@ def check():
     check_import_bat()
     check_import_twenty_five()
     check_import_twenty_six()
+    check_import_fiend()
     imported = fixture('part-one-native-page15-import')
     shade = fixture('level-two-story-event')
     process, base = start_server()

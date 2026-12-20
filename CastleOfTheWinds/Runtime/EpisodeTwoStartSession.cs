@@ -3428,7 +3428,7 @@ public sealed class EpisodeTwoStartSession
     }
 
     static bool SupportsAbyssFiend(ReadOnlySpan<byte> data, ReadOnlySpan<byte> actor) =>
-        (data[0x4fce] == 0 || Word(data, 0x96) == 27 && data[0x4fce] == 1) &&
+        (data[0x4fce] == 0 || Word(data, 0x96) is 26 or 27 && data[0x4fce] == 1) &&
         EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), actor);
 
     bool DispatchGeneratedQueuedTime(byte[] data, RecoveredEpisodeTwoStartWorld stagedWorld,
@@ -5445,7 +5445,8 @@ public sealed class EpisodeTwoStartSession
             bool frostGiantOrElemental = coldStartConnector && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFrostGiantOrMagmaElemental(Word(data, 0x0096), actor);
             bool defaultSpecies118 = actor[1] == 118 && (data[0x4fce] == 0 && Word(data, 0x96) is 14 or >= 17 and <= 19 or >= 21 and <= 26 && !stairArrival ||
                 coldStartConnector && Word(data, 0x96) == 15 ||
-                data[0x4fce] is 0 or 1 && Word(data, 0x96) is 11 or 13 || data[0x4fce] == 1 && Word(data, 0x96) is 17 or 21 or 23);
+                data[0x4fce] is 0 or 1 && Word(data, 0x96) is 11 or 13 || data[0x4fce] == 1 && Word(data, 0x96) is 17 or 21 or 23 ||
+                data[0x4fce] == 1 && Word(data, 0x96) == 26 && !stairArrival);
             bool species118Turn = Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] == 118 && actor[0] == 14 && actor[27] == 0 ||
                 defaultSpecies118 && (Word(actor, 24) == ushort.MaxValue ||
                 Word(data, 0x96) is 17 or 19 or 21 or 23 or 24 or 25 or 26 && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64);
@@ -5512,7 +5513,7 @@ public sealed class EpisodeTwoStartSession
                     uint randomBefore = ItemStore.Read32(data, 0x4fca);
                     if (!(allowCapturedLevelTwentyFirstMove || allowCapturedLevelTwentyArrivalAction9 ||
                           Word(data, 0x96) is 17 or >= 19 and <= 27 && data[0x4fce] == 0 ||
-                          Word(data, 0x96) is 19 or 22 or 23 or 24 or 27 && data[0x4fce] == 1 ||
+                          Word(data, 0x96) is 19 or 22 or 23 or 24 or 26 or 27 && data[0x4fce] == 1 ||
                           coldStartConnector && Word(data, 0x0096) == 20 ||
                           allowCapturedLevelTwentySecondFrontier ||
                           allowCapturedLevelTwentyThirdFrontier || allowCapturedLevelTwentyFourthFrontier ||

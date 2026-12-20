@@ -1464,10 +1464,23 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     assert visible_state(browser) == expected[1]
                     print('PASS Firefox Level 25 terrain 31 reload, Level 26 descent and restart')
                     return
-                if expected in ('import-stairs24', 'import-stairs25'):
+                if isinstance(expected, tuple) and expected[0] == 'fiend26-restart':
+                    assert visible_state(browser) == expected[1]
+                    browser.click('css selector', '[data-action="1"]')
+                    wait_for(lambda: visible_state(browser)['clock'] == 'Clock 47775', 'Abyss Fiend attack')
+                    message = browser.script("return document.querySelector('#message').textContent")
+                    assert message.splitlines() == ['You missed the Abyss Fiend!', 'The Abyss Fiend hits you!',
+                                                    'The Abyss Fiend hits you!', 'Killed by an Abyss Fiend'], message
+                    print('PASS Firefox Level 26 imported room, restart and fatal Abyss Fiend encounter')
+                    return
+                if expected in ('import-stairs24', 'import-stairs25', 'import-fiend26'):
                     level = int(expected[-2:])
-                    trace = Path(__file__).with_name('fixtures') / f'import{level}-stairs.json.gz'
+                    name = 'import26-fiend.json.gz' if level == 26 else f'import{level}-stairs.json.gz'
+                    trace = Path(__file__).with_name('fixtures') / name
                     for turn in json.loads(gzip.decompress(trace.read_bytes())):
+                        if turn['health'] <= 0:
+                            browser.click('css selector', '#save-character')
+                            return browser.download(set()), ('fiend26-restart', state)
                         browser.click('css selector', f'[data-action="{turn["action"]}"]')
                         wait_for(lambda: visible_state(browser)['clock'] == f'Clock {turn["clock"]}' and
                                  browser.script("return !document.querySelector('#save-character').disabled"), f'Step {turn["clock"]}')
@@ -3102,6 +3115,12 @@ if __name__ == '__main__':
         case = 'rest20' if sys.argv[3] == '--prepared-rest20' else 'import-fall17'
         saved = run(package, output / case, (prepared, case))
         run(package, output / 'restart', saved)
+        sys.exit(0)
+    if sys.argv[3:4] == ['--prepared-import26']:
+        source = output / 'import26.sav'
+        source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('import26-e8be8eb9.sav.gz').read_bytes()))
+        encounter = run(package, output / 'fiend26', (source, 'import-fiend26'))
+        run(package, output / 'restart26', encounter)
         sys.exit(0)
     if sys.argv[3:4] in (['--prepared-import24'], ['--prepared-import25']):
         level = int(sys.argv[3][-2:])

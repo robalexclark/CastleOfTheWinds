@@ -497,7 +497,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool importedBearOrDragon = SupportsImportedBearMan(data, actor) || SupportsImportedDragon(data, actor);
         bool freshSixOpponent = data[0x4fce] == 0 && SupportsFreshSixOpponent(level, actor);
         bool levelSevenMelee = data[0x4fce] == 0 && SupportsLevelSevenMelee(level, actor);
-        bool levelSixPlayerMelee = level is 6 or 8 && data[0x4fce] == 0 && levelThreeGiantBat || freshSixOpponent || hornedDevil || importedBerserker || importedBearOrDragon || importedCreeperOrStatue || importedElemental || SupportsLevelTenBullMan(level, actor) || freshTenTarget || freshDeepTarget || level == 27 && data[0x4fce] == 1 && SupportsAbyssFiend(level, actor) || SupportsLevelSixPlayerMelee(level, actor) || level is 6 or 8 or 10 && (levelThreeWildDog || levelThreeTrapdoorSpider);
+        bool levelSixPlayerMelee = level is 6 or 8 && data[0x4fce] == 0 && levelThreeGiantBat || freshSixOpponent || hornedDevil || importedBerserker || importedBearOrDragon || importedCreeperOrStatue || importedElemental || SupportsLevelTenBullMan(level, actor) || freshTenTarget || freshDeepTarget || level is 26 or 27 && data[0x4fce] == 1 && SupportsAbyssFiend(level, actor) || SupportsLevelSixPlayerMelee(level, actor) || level is 6 or 8 or 10 && (levelThreeWildDog || levelThreeTrapdoorSpider);
         bool capturedReturnedLevelFourMelee = SupportsReturnedLevelFourMeleeCreature(level, data, actor);
         bool importedGoblin = SupportsImportedGoblin(data, actor);
         bool stairOpponent = level == 4 && data[0x4fce] == 1 && actor.Length == 42 && actor[1] == 2 &&
@@ -526,6 +526,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
             !supportedSpecies && !capturedReturnedLevelFourMelee && !levelFourteenThief && !levelEightCreature && !levelSixTroll && !levelSevenMelee && !levelSixPlayerMelee && !levelNineCreature && !levelElevenBullMan && !levelTwentyHornedDevil && !levelTwentyStoneGiant && !levelThreeSneakThief && !levelFourSneakThief && !levelThreeManticore && !levelThreeViper && !levelThreeGlob && !levelThreeGoblinFighter && !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider && !levelThreeAnimatedWoodenStatue && !levelThreeGiantBat && !levelFourGiantBat && !levelThreeCapturedMeleeRecord && !levelFourCapturedMeleeRecord && !levelFiveCapturedMeleeRecord ||
             !newPlayerLevelThreeDragon && flags is not (0x0e or 0x0f) && !(actor[1] == 65 && flags == 0x05) &&
                 !(importedBerserker && flags is 0x10f or 0x87 or 0x187) &&
+                !(level == 26 && data[0x4fce] == 1 && flags == 0x10f && SupportsAbyssFiend(level, actor)) &&
                 !((importedBearOrDragon || hornedDevil) && flags == 0x10f) &&
                 !(importedElemental && flags == 0x10f) &&
                 !(SupportsImportedIronStatue(data, actor) && flags == 0x10e) &&
