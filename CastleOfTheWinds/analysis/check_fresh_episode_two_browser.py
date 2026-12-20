@@ -1069,6 +1069,31 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     assert browser.script("return document.querySelector('#message').textContent") == 'You find a secret door!'
                     print('PASS Firefox Level 11 secret door search')
                     return
+                if expected == 'cold14':
+                    browser.click('css selector', '[data-action="5"]')
+                    wait_for(lambda: visible_state(browser)['clock'] == 'Clock 114325', 'Trigger cold glyph')
+                    message = browser.script("return document.querySelector('#message').textContent")
+                    assert message.splitlines() == ['You trigger a hidden glyph!', 'You are hit by Cold!'], message
+                    state = visible_state(browser)
+                    assert state['health'] == 'Health 7/11'
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('cold14-restart', state)
+                if isinstance(expected, tuple) and expected[0] == 'cold14-restart':
+                    assert visible_state(browser) == expected[1]
+                    for action in (4,) * 15 + (3, 3, 4, 6, 6, 10):
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Level 15 stairs')
+                    state = visible_state(browser)
+                    assert (state['level'], state['clock']) == ('Level 15', 'Clock 114850'), state
+                    message = browser.script("return document.querySelector('#message').textContent")
+                    browser.click('css selector', '#save-character')
+                    saved = browser.download(set())
+                    assert 'recovery' not in message, (state, message, saved)
+                    return saved, ('cold15-restart', state)
+                if isinstance(expected, tuple) and expected[0] == 'cold15-restart':
+                    assert visible_state(browser) == expected[1]
+                    print('PASS Firefox Level 14 cold glyph, Level 15 descent and both restarts')
+                    return
                 if expected == 'thief13':
                     for action in (1,) * 9 + (3,) + (2,) * 12:
                         browser.click('css selector', f'[data-action="{action}"]')
@@ -2213,9 +2238,9 @@ if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir()
-    if sys.argv[3:4] in (['--thief13'], ['--rest11'], ['--slow11'], ['--slow9'], ['--book6'], ['--bat4'], ['--goblin5'], ['--thief6']):
+    if sys.argv[3:4] in (['--cold14'], ['--thief13'], ['--rest11'], ['--slow11'], ['--slow9'], ['--book6'], ['--bat4'], ['--goblin5'], ['--thief6']):
         case = sys.argv[3][2:]
-        fixture = {'thief13': 'shade-thief13', 'rest11': 'shade-rest11', 'slow11': 'shade-slow11', 'slow9': 'shade-slow9', 'book6': 'shade-book6', 'goblin5': 'shade-decorated5', 'thief6': 'shade-west6', 'bat4': 'bat4'}[case]
+        fixture = {'cold14': 'shade-cold14', 'thief13': 'shade-thief13', 'rest11': 'shade-rest11', 'slow11': 'shade-slow11', 'slow9': 'shade-slow9', 'book6': 'shade-book6', 'goblin5': 'shade-decorated5', 'thief6': 'shade-west6', 'bat4': 'bat4'}[case]
         source = output / 'landing.sav'
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'{fixture}.sav.gz').read_bytes()))
         if case == 'rest11':
@@ -2228,6 +2253,8 @@ if __name__ == '__main__':
             run(package, output / 'levitating', potion)
         saved = run(package, output / 'steps', (source, case))
         road = run(package, output / 'restart', saved)
+        if case == 'cold14':
+            run(package, output / 'fifteenth', road)
         if case == 'slow9':
             run(package, output / 'tenth', road)
         if case == 'book6':

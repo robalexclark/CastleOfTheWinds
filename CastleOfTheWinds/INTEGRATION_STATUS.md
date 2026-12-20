@@ -4,6 +4,15 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 14 cold glyph
+
+Moving south from (22,20) triggers glyph 17 at tick 114325. CASTLE2
+5:0000 and C# both reduce health from 11 to 7. The map, position,
+clock and random state matched on all 21 moves to (38,39).
+`check_cold_fourteen` checks the hit and the first step after reload.
+The `--cold14` Firefox run reloads after the glyph and again after
+descending to Level 15 at tick 114850.
+
 ## Episode II Level 13 distant thief
 
 The rested Level 11 character found the secret door and descended

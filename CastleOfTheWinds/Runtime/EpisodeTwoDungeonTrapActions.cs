@@ -122,7 +122,7 @@ internal static class EpisodeTwoDungeonTrapActions
             level == 11 && data[0x4fce] == 0 && kind is 6 or 15 or 18 ||
             level is 11 or 12 && data[0x4fce] == 0 && kind == 9 ||
             (level is 10 or 19 && kind == 19 || level == 26 && kind is 10 or 18 or 19) && data[0x4fce] == 0 ||
-            level == 14 && data[0x4fce] == 0 && kind is 15 or 19 ||
+            level == 14 && data[0x4fce] == 0 && kind is 15 or 17 or 19 ||
             level is 8 or 17 or 21 or 25 && data[0x4fce] == 0 && kind == 21 ||
             level == 13 && kind is 5 or 13 ||
             level == 13 && data[0x4fce] == 0 && kind == 8 ||
@@ -152,7 +152,7 @@ internal static class EpisodeTwoDungeonTrapActions
                 !(data[0x4fce] == 0 && ItemStore.Word(data, 0x96) is 21 or 24 or 27) &&
                 !(data[0x4fce] == 1 && ItemStore.Word(data, 0x96) == 22)) ||
             ((trap[4] & 0x7f) == 17 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is not (>= 3 and <= 5 or 8) &&
-                !((ItemStore.Word(data, 0x96), data[0x4fce]) is (22, 1) or (21 or 23, 0))) ||
+                !((ItemStore.Word(data, 0x96), data[0x4fce]) is (22, 1) or (14 or 21 or 23, 0))) ||
             ((trap[4] & 0x7f) == 13 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is not (>= 3 and <= 5 or 13) &&
                 !(data[0x4fce] == 0 && ItemStore.Word(data, 0x96) is 19 or 21 or 22 or 23 or 27) &&
                 !(allowCapturedLevelSixPoisonGas && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) == 6)) ||

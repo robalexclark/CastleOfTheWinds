@@ -1363,6 +1363,20 @@ def check_bear_seven():
     replay_turns(saved, turns)
 
 
+def check_cold_fourteen():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-cold14.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == '29f3dfaad9f0060d8016ca5895f41582da56bb1f7b7bbdafd5cfb0fda1d390e8'
+    hit = replay_turns(saved, [
+        dict(action=5, x=22, y=21, clock=114325, health=7, rng='4e6e700e',
+             map='1f0fe3108dd3ca0631e01bc31c239e64dda0ede7437b94a3f49a41aa354bf42c',
+             messages=['You trigger a hidden glyph!', 'You are hit by Cold!']),
+    ])
+    replay_turns(hit, [
+        dict(action=4, x=23, y=22, clock=114350, health=7, rng='4cacaa95',
+             map='26b90e4be5a1c7b9ab2398bdbb90f3161ca56ef0ccc2c2cfab38f4db372ae8af', messages=[]),
+    ])
+
+
 def check_thief_thirteen():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-thief13.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == 'aed2ebabf460e2c186d2985b06847ffcacd8e6a5775c78c8c07c8213e758ed45'
@@ -3649,6 +3663,7 @@ if __name__ == '__main__':
     check_slow_eleven()
     check_rest_eleven()
     check_thief_thirteen()
+    check_cold_fourteen()
     check_bat_eight()
     check_slow_resistance()
     check_render_five()
