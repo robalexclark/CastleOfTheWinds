@@ -4,6 +4,13 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II object and trap detection
+
+Both potions and both scrolls use dungeon turns on Levels 3–27. Managed
+checks cover changed hours on populated Levels 3–5. Controlled Level 27
+Firefox cases match CASTLE2 messages, health, clock, RNG and saved maps,
+including the random rolls for distant traps.
+
 ## Episode II mapping scrolls
 
 Map Quadrant and Map Level use dungeon turns on Levels 3–27. Managed

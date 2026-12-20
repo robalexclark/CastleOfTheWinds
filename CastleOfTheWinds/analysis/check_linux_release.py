@@ -477,7 +477,7 @@ def check_site_actions(browser, folder, base):
     north = gzip.decompress((Path(__file__).parent / 'fixtures/shade-north6.sav.gz').read_bytes())
     potion = bytes.fromhex('010a2003000000005402110064100000280010000000')
     assert potion in north
-    # Both mapping scrolls were replayed from this turn in CASTLE2 at 1050:1538.
+    # Mapping and detection items were replayed from this turn in CASTLE2 at 1050:1538.
     for name, record, tick, hp, messages, rng, digest in [
         ('north', None, 3551, 'Health 6/11', ['You feel healthier!', 'The Goblin hits you!', 'The Goblin hits you!'],
          'e3dd6081', '915f3b7fc5a6c972f9654482a3043b316da73e39de412f70484cba5a38248279'),
@@ -489,6 +489,18 @@ def check_site_actions(browser, folder, base):
         ('level', bytes.fromhex('0226c40900000000540211003a100000020000000000'),
          108783, 'Health 38/39', ['You feel knowledgable!'], '3dbe2f0e',
          '26f00a8b5e5c330f79e99e8aae186fce47ba5bab35a473ecee922fec79532012'),
+        ('objects-potion', bytes.fromhex('0105e80300000000540211005c100000010000000000'),
+         108783, 'Health 38/39', ['You sense objects'], '3dbe2f0e',
+         '4b61b71d523d72a5655a4ce2080ae1919039effb6c107065fa7d10c34ebcab77'),
+        ('objects-scroll', bytes.fromhex('0207e80300000000540211005c100000000000000000'),
+         108783, 'Health 38/39', ['You sense objects'], '3dbe2f0e',
+         '4b61b71d523d72a5655a4ce2080ae1919039effb6c107065fa7d10c34ebcab77'),
+        ('traps-potion', bytes.fromhex('0108e80300000000540211005f100000010000000000'),
+         108783, 'Health 38/39', ['You sense traps'], '4b42433a',
+         '7cab43fe58f78fb05318b47bc3c257db2cc4ca0a9a59929aa67721c6c92afb3b'),
+        ('traps-scroll', bytes.fromhex('0209e803000000005402110069100000090000000000'),
+         108783, 'Health 38/39', ['You sense traps'], '4b42433a',
+         '7cab43fe58f78fb05318b47bc3c257db2cc4ca0a9a59929aa67721c6c92afb3b'),
     ]:
         path = folder / f'{name}.sav'
         path.write_bytes(north if record is None else original[:book] + record + original[book+22:])
