@@ -149,7 +149,7 @@ function showState(){
   price.textContent=item.price.toLocaleString();row.append(item.name+' ',price,buy);return row;
  }));
  canvas.style.cursor=state.targeting?'crosshair':'';
- canvas.setAttribute('aria-label',state.targeting?targetPrompt(state.targeting):'Episode II map. Arrow keys or keypad move, Shift with a direction runs, M toggles map overview, X inspects a tile, D disarms a trap, G gets items, F takes to free hand, S searches, less than climbs up and greater than climbs down.');
+ canvas.setAttribute('aria-label',state.targeting?targetPrompt(state.targeting):'Episode II map. Arrow keys or keypad move, Shift with a direction runs, M toggles map overview, V scrolls the map, X inspects a tile, D disarms a trap, G gets items, F takes to free hand, S searches, less than climbs up and greater than climbs down.');
  cancelTargetButton.hidden=!state.targeting;
  targetTile=state.targeting?{x:state.x,y:state.y}:null;
  targetCursor.hidden=!targetTile;
@@ -209,7 +209,7 @@ function setBusy(value){
  importFile.disabled=value||choosingLevelUp;importButton.disabled=value||choosingLevelUp;loadFile.disabled=value||choosingLevelUp;loadButton.disabled=value||choosingLevelUp;
  saveButton.disabled=value||choosingLevelUp||!id||!!state?.story||!!state?.deathReason||!!state?.targeting;
  rename.disabled=saveButton.disabled;
- disarmButton.disabled=openDoor.disabled=closeDoor.disabled=lookButton.disabled=mapButton.disabled=fastMap.disabled=saveButton.disabled;
+ disarmButton.disabled=openDoor.disabled=closeDoor.disabled=lookButton.disabled=viewButton.disabled=mapButton.disabled=fastMap.disabled=saveButton.disabled;
  cancelTargetButton.disabled=value||choosingLevelUp||!state?.targeting;
  getItemsButton.disabled=value||choosingLevelUp||!id||!!state?.story||!!state?.deathReason||!!state?.targeting;
  takeFreeHandButton.disabled=value||choosingLevelUp||!id||!!state?.story||!!state?.deathReason||!!state?.targeting;
@@ -452,13 +452,21 @@ saveButton.addEventListener('click',saveCharacter);
 getItemsButton.addEventListener('click',getItems);
 takeFreeHandButton.addEventListener('click',takeToFreeHand);
 cancelTargetButton.addEventListener('click',()=>resolveTarget());
+const viewButton=document.getElementById('view');
 const lookButton=document.getElementById('look'),site=document.getElementById('site');
 const disarmButton=document.getElementById('disarm'),openDoor=document.getElementById('open-door'),closeDoor=document.getElementById('close-door');
 let siteCommand=null;
 function stopSiteCommand(){
  if(!siteCommand)return;
+ if(siteCommand==='View')centerMap();
  siteCommand=null;targetTile=null;targetCursor.hidden=true;message.textContent=' ';
 }
+viewButton.onclick=()=>{
+ setOverview(false);
+ siteCommand='View';
+ message.textContent='View. Scroll with movement keys. Press V, Enter or Escape to return.';
+ canvas.focus({preventScroll:true});
+};
 lookButton.onclick=()=>chooseSite('Look');
 disarmButton.onclick=()=>chooseSite('Disarm');
 openDoor.onclick=()=>chooseSite('Open');
@@ -484,6 +492,7 @@ function chooseSite(command){
 canvas.addEventListener('blur',stopSiteCommand);
 async function useSite({x,y}){
  if(lookButton.disabled)return;
+ if(siteCommand==='View')return stopSiteCommand();
  if(siteCommand==='Look')return inspectSite({x,y},false);
  const action={Open:11,Close:22,Disarm:53}[siteCommand]??24;
  stopSiteCommand();setBusy(true);
@@ -577,7 +586,7 @@ canvas.addEventListener('keydown',event=>{
  if(event.altKey||event.ctrlKey||event.metaKey)return;
  if(siteCommand&&(event.key==='Escape'||event.key==='Enter')){
   event.preventDefault();
-  if(event.key==='Escape')stopSiteCommand();
+  if(event.key==='Escape'||siteCommand==='View')stopSiteCommand();
   else if(!event.repeat)useSite(targetTile);
   return;
  }
@@ -587,6 +596,14 @@ canvas.addEventListener('keydown',event=>{
   return;
  }
  const key=event.key.toLowerCase();
+ if(key==='v'&&!state?.targeting){
+  event.preventDefault();
+  if(!event.repeat){
+   if(siteCommand==='View')stopSiteCommand();
+   else if(!siteCommand)viewButton.click();
+  }
+  return;
+ }
  if(['x','o','c','d'].includes(key)){
   event.preventDefault();
   if(!event.repeat)({x:lookButton,o:openDoor,c:closeDoor,d:disarmButton})[key].click();
@@ -606,7 +623,12 @@ canvas.addEventListener('keydown',event=>{
  const actions={8:1,9:2,6:3,3:4,2:5,1:6,4:7,7:8,r:event.shiftKey?80:59,s:42,'<':9,'>':10,ArrowUp:1,PageUp:2,ArrowRight:3,PageDown:4,ArrowDown:5,End:6,ArrowLeft:7,Home:8,k:1,u:2,l:3,n:4,j:5,b:6,h:7,y:8};
  const action=actions[event.key]||actions[key];if(!action)return;event.preventDefault();
  if(siteCommand||state?.targeting){
-  if(!busy&&action<=8)aim(action);
+  if(!busy&&action<=8){
+   if(siteCommand==='View'){
+    const [dx,dy]=directions[action];
+    viewport.scrollBy(dx*32,dy*32);
+   }else aim(action);
+  }
   return;
  }
  if(event.shiftKey&&action<=8){

@@ -4,6 +4,12 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II dungeon view
+
+Press V or select View to scroll the dungeon with movement keys. V, Enter
+or Escape recenters the map. Firefox checks that scrolling leaves the
+player position and clock unchanged on the packaged build.
+
 ## Episode II running
 
 Hold Shift and press a direction to run. Press another key or click to stop.

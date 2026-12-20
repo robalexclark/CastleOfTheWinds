@@ -191,6 +191,18 @@ def check_market(browser, save, imported=False):
         click('#fast-map')
         assert browser.script("return document.querySelector('#scene').clientWidth===document.querySelector('#scene').width")
         assert browser.script("return document.querySelector('#clock').textContent") == clock
+        def view_position():
+            return browser.script("return [document.querySelector('#viewport').scrollTop, document.querySelector('#position').textContent, document.querySelector('#clock').textContent]")
+        top, position, tick = view_position()
+        for key in ('v', 'k'):
+            browser.command('WebDriver:ElementSendKeys', {'id': scene, 'text': key})
+        assert view_position() == [top - 32, position, tick]
+        browser.command('WebDriver:ElementSendKeys', {'id': scene, 'text': '\ue00c'})
+        assert view_position() == [top, position, tick]
+        for key in ('v', 'j', '\ue007'):
+            browser.command('WebDriver:ElementSendKeys', {'id': scene, 'text': key})
+        assert view_position() == [top, position, tick]
+        assert not browser.script("return document.querySelector('#message').textContent.trim()")
         for key in ('x', '6', '\ue00c'):
             browser.command('WebDriver:ElementSendKeys', {'id': scene, 'text': key})
         assert browser.script("return document.querySelector('#target-cursor').hidden")
