@@ -4,6 +4,15 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 15 Cave Bear
+
+From the Firefox landing at (54,35), the Cave Bear at (48,50) stays
+inactive and its due tick follows the world clock. The map, position,
+clock and RNG matched CASTLE2 5:0000 on all 23 moves to (32,33).
+`check_bear_fifteen` checks the saved bear clock before and after
+reloading. The `--bear15` Firefox run follows the west corridor,
+descends at tick 115475 and reopens the Level 16 download.
+
 ## Episode II Level 14 cold glyph
 
 Moving south from (22,20) triggers glyph 17 at tick 114325. CASTLE2

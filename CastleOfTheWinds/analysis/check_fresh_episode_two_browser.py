@@ -1069,6 +1069,25 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     assert browser.script("return document.querySelector('#message').textContent") == 'You find a secret door!'
                     print('PASS Firefox Level 11 secret door search')
                     return
+                if expected == 'bear15':
+                    for action in (8,) + (7,) * 4 + (8,) + (7,) * 14 + (6, 7, 1):
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'West corridor')
+                    state = visible_state(browser)
+                    assert (state['position'], state['clock']) == ('Column 32, row 33', 'Clock 115450'), state
+                    browser.click('css selector', '[data-action="10"]')
+                    wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Level 16 stairs')
+                    state = visible_state(browser)
+                    assert (state['level'], state['clock']) == ('Level 16', 'Clock 115475'), state
+                    message = browser.script("return document.querySelector('#message').textContent")
+                    browser.click('css selector', '#save-character')
+                    saved = browser.download(set())
+                    assert 'recovery' not in message, (state, message, saved)
+                    return saved, ('bear16-restart', state)
+                if isinstance(expected, tuple) and expected[0] == 'bear16-restart':
+                    assert visible_state(browser) == expected[1]
+                    print('PASS Firefox Level 15 Cave Bear clock, Level 16 descent and restart')
+                    return
                 if expected == 'cold14':
                     browser.click('css selector', '[data-action="5"]')
                     wait_for(lambda: visible_state(browser)['clock'] == 'Clock 114325', 'Trigger cold glyph')
@@ -2238,9 +2257,9 @@ if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir()
-    if sys.argv[3:4] in (['--cold14'], ['--thief13'], ['--rest11'], ['--slow11'], ['--slow9'], ['--book6'], ['--bat4'], ['--goblin5'], ['--thief6']):
+    if sys.argv[3:4] in (['--bear15'], ['--cold14'], ['--thief13'], ['--rest11'], ['--slow11'], ['--slow9'], ['--book6'], ['--bat4'], ['--goblin5'], ['--thief6']):
         case = sys.argv[3][2:]
-        fixture = {'cold14': 'shade-cold14', 'thief13': 'shade-thief13', 'rest11': 'shade-rest11', 'slow11': 'shade-slow11', 'slow9': 'shade-slow9', 'book6': 'shade-book6', 'goblin5': 'shade-decorated5', 'thief6': 'shade-west6', 'bat4': 'bat4'}[case]
+        fixture = {'bear15': 'shade-bear15', 'cold14': 'shade-cold14', 'thief13': 'shade-thief13', 'rest11': 'shade-rest11', 'slow11': 'shade-slow11', 'slow9': 'shade-slow9', 'book6': 'shade-book6', 'goblin5': 'shade-decorated5', 'thief6': 'shade-west6', 'bat4': 'bat4'}[case]
         source = output / 'landing.sav'
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'{fixture}.sav.gz').read_bytes()))
         if case == 'rest11':

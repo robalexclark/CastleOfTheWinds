@@ -1363,6 +1363,18 @@ def check_bear_seven():
     replay_turns(saved, turns)
 
 
+def check_bear_fifteen():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-bear15.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == '3ffba0e78e5d87ab8487de867e9e765f3e13f41fda1c92b01ef0ea7d5faab120'
+    for action, x, tick, digest in (
+        (8, 53, 114875, 'fcb262e1cc087874a7f0e0d2bf1e1810814e80fb9aa7efe45bc94a6bc31e5773'),
+        (7, 52, 114900, '3866ee1fb845906aebddc5f55b49d577c02aa04dfc1afa9c58710a0c4b888a86'),
+    ):
+        saved = replay_turns(saved, [dict(action=action, x=x, y=34, clock=tick, health=8,
+                                          map=digest, rng='31b7745c', messages=[])])
+        check_saved_actors(saved, {'actors': [(23, 48, 50, 14, tick)]})
+
+
 def check_cold_fourteen():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-cold14.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == '29f3dfaad9f0060d8016ca5895f41582da56bb1f7b7bbdafd5cfb0fda1d390e8'
@@ -3664,6 +3676,7 @@ if __name__ == '__main__':
     check_rest_eleven()
     check_thief_thirteen()
     check_cold_fourteen()
+    check_bear_fifteen()
     check_bat_eight()
     check_slow_resistance()
     check_render_five()
