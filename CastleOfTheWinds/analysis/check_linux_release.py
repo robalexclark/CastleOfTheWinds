@@ -872,7 +872,7 @@ def check_level_thirteen_giant(base):
                 'd258c117c16de2f319e43bbf21318f9092d4eeb04cb5010cf5fd7a926830f177')
 
 
-def check_shade_route(base, branch):
+def check_shade_route(base, branch, suffix=None):
     fixtures = Path(__file__).parent / 'fixtures'
     if branch in ('giant13', 'glob13', 'dragon13', 'pursuit13', 'para13'):
         landing, steps = 'landing13', (branch,)
@@ -884,7 +884,11 @@ def check_shade_route(base, branch):
     game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
     route = '/api/2/games/' + game['id']
     for name in steps:
-        for turn in json.loads(gzip.decompress((fixtures / f'shade-{name}.json.gz').read_bytes())):
+        turns = json.loads(gzip.decompress((fixtures / f'shade-{name}.json.gz').read_bytes()))
+        if suffix is not None:
+            assert name == 'giant13' and turns[-2]['clock'] == 27969
+            turns = turns[:-1] + suffix
+        for turn in turns:
             result = api.request(base, route + '/move', {'action': turn['action']})
             if name == 'north11':
                 continue
@@ -1232,6 +1236,9 @@ def main(package):
                         check_level_eleven_landing(base)
                         check_level_eleven_melee(base)
                         check_level_thirteen_giant(base)
+                        melee = Path(__file__).parent / 'fixtures/shade-hill-melee13.json.gz'
+                        for suffix in json.loads(gzip.decompress(melee.read_bytes())):
+                            check_shade_route(base, 'giant13', suffix)
                         for branch in ('wraith11', 'pass11', 'pass12', 'giant13', 'glob13', 'dragon13', 'pursuit13', 'para13'):
                             check_shade_route(base, branch)
                         check_dungeon_resistances(base)

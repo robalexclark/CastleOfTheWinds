@@ -4,6 +4,16 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 13 Hill Giant melee
+
+The packaged HTTP suite replays the first 60 turns of `shade-giant13`
+and two alternate approaches recorded in `shade-hill-melee13.json.gz`.
+Searching before stepping east allows Shade to attack the Hill Giant
+at (46,6). CASTLE2 parries the first approach. On the second, Shade
+lands a hit and the melee turn crosses a month boundary. Both end in
+death at ticks 28981 and 30031 respectively. The port now runs the
+existing dungeon calendar handlers for fresh Level 13 melee.
+
 ## Episode II Level 13 pursuit after Search
 
 Search after five southwest moves changes the encounter timing. On the
