@@ -4421,7 +4421,7 @@ public sealed class EpisodeTwoStartSession
                 effect => EpisodeTwoCreatureAttackActions.ApplyTimedPoisonGas(data, image, effect));
         } : null;
         var meleeDayList = freshDeepMelee ? DungeonDayHandler(data, items, expiryMessages) : null;
-        if (meleeDayList is not null || importedMelee || deferCalendarForPoisonActors || freshDeepMelee && Word(data, 0x96) is 4 or 5 or 8 or 9 or 10 or 11 or 12 or 16 or 18 or 19 or 21 or 23 or 24 or 25 or 27)
+        if (meleeDayList is not null || importedMelee || deferCalendarForPoisonActors || freshDeepMelee && Word(data, 0x96) is 4 or 5 or 8 or 9 or 10 or 11 or 12 or 16 or 18 or 19 or 21 or >= 23 and <= 27)
         {
             if (elapsed != 0) data[0x4e2e] = 0;
             AdvanceCalendar(data, elapsed, dayEffectExpired: expiryMessages.Add,
@@ -7327,7 +7327,7 @@ public sealed class EpisodeTwoStartSession
               data[0x4fce] == 1 && (Word(data, 0x96) == 7 || Word(data, 0x96) is 8 or 9 && actor[1] == 83 || Word(data, 0x96) == 10 && actor[1] is 96 or 100) && actor[24] == 0xff && actor[25] < Word(data, 0x0388) ||
               Word(data, 0x96) == 27 && data[0x4fce] == 0 && (actor[1] is 21 or 39 or 46 or 49 or 50 or 57 or 110 or 111 or 112 or 118 or 121 or 131 ||
                   EpisodeTwoGeneratedPlayerMeleeActions.SupportsMarbleStatue(27, actor)) && actor[24] == 0xff && actor[25] < 64 ||
-              Word(data, 0x96) == 26 && data[0x4fce] == 0 && (actor[1] is 5 or 39 or 48 or 57 or 118 or 121 ||
+              Word(data, 0x96) == 26 && data[0x4fce] == 0 && (actor[1] is 5 or 16 or 39 or 48 or 57 or 118 or 121 ||
                   EpisodeTwoGeneratedPlayerMeleeActions.SupportsMarbleStatue(26, actor)) && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] is 0 or 44 or 76 or 110 or 119 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] is 21 or 36 or 80 or 109 or 112 or 120 && actor[24] == 0xff && actor[25] < 64 ||

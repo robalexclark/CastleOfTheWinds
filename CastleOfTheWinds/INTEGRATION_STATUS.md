@@ -16,7 +16,16 @@ Both interruptions match CASTLE2 action 80 on the corresponding saves
 for time, HP, mana, map and RNG. Packaged Firefox
 `--prepared-rank7-shelter26` reopens the second save at tick 316317
 with 36 HP, 9 mana and 1362 XP. This is a prepared regression.
-Four southwest moves from that save expose a separate Bull-Man turn.
+On the third southwest step the Bull-Man reaches (35,10), clears
+its target row and retains the column. The next turn now accepts
+that state. The 13 moves to (23,15) match the original map and RNG.
+
+The Very Old White Dragon at (22,16) uses the same four attacks
+as on Levels 20 and 24. CASTLE2 writes HP 30, 21 and then 22 on
+the first melee turn. Level 26 now resolves attacks before daily
+healing. The second attack kills the character at tick 316885 with
+−4 HP. Firefox confirms the fatal branch after reloading the rested
+save. The recorded save remains available for other routes.
 
 ## Episode II Level 26 pursuit
 

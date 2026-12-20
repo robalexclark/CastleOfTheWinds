@@ -1399,6 +1399,36 @@ def check_shelter_twenty_six():
             assert stream[offset:offset+4].hex() == rng
     finally:
         stop_server(process)
+    # The Bull-Man reaches (35,10) on step three and retains only the column.
+    corridor = [
+        (6, 35, 10, '79fc7a21', '33e7047ad27d4a4c2937e8c41e58bbd6f3f1a4ab033ffa6f52f1e8cbe7d54151'),
+        (6, 34, 11, 'a42fbde8', 'cd731acc00da62157fdc0d732bd212411fddafda60155f905645eb4ffd8c2895'),
+        (6, 33, 12, 'fe3c234a', 'ab2d8415544b2c5558bf41175786b48ea09f4751038b6e3773a2d438909211b1'),
+        (6, 32, 13, '7ce612dd', 'e0a4c7ee0843c718c8255f3b0629136dfc1c63d4893aa43c31cd6af7c6c92f80'),
+        (7, 31, 13, '69ba76de', 'e3b7675c68c51fdd49f7979f84ba5c7ea9daac3c5cb52db0cdd684202eb812a3'),
+        (7, 30, 13, '60d78770', '07abfaeb4e3564340f08a1deadbed348c3268642b35ff07932def8508a61027c'),
+        (7, 29, 13, '3d90411c', '2b1c2e74c8dec3aff88cbaa0bc84ff284ae64fc7b3c9c65d1beb5d43f3b5ff2b'),
+        (7, 28, 13, 'b82d84b1', 'e6429a694e9b0c47e3e76f7a6a49fb0a76f0e54183e36f4e9fbff4fe0d2f1ef0'),
+        (7, 27, 13, '10dfa1f7', '17cf2820a3d6f32bf0129bc35a69a882b22c766d7dffc4314c026c538a7dfaf1'),
+        (7, 26, 13, '684b3e9c', 'fba12e0acbd656cdc3fcf6e5b293d6e90604ea51ac701914ab79fc04b387e33b'),
+        (7, 25, 13, 'c183d677', 'e6ccb70429f58400f873fe09fb80ff35633d217ea4cb09a05c1ca48a0be2e9de'),
+        (6, 24, 14, '1d2a67bc', '57a17f301cd0309b3d2e5a4d963cadb20324e9dfcafab45b3d4d78ae05a06a86'),
+        (6, 23, 15, '649abb44', '8ca2cfa753a754cbe3ad7b0d5bd41b83dc36ab05146371909b2828dfe23ecf20'),
+    ]
+    replay_turns(stream, [
+        dict(action=action, x=x, y=y, clock=316317 + 36*i, health=36, mana=9,
+             rng=rng, map=digest, messages=[])
+        for i, (action, x, y, rng, digest) in enumerate(corridor, 1)
+    ] + [
+        dict(action=6, x=23, y=15, clock=316835, health=22, mana=9, rng='051bde39',
+             map='e6b811579c0f031b09998f5eb72cc603030ffa001a8f46222937ce8036def1f1',
+             messages=['You missed the Very Old White Dragon!', 'The Very Old White Dragon lashes you!',
+                       'The Very Old White Dragon tramples you!']),
+        dict(action=6, x=23, y=15, clock=316885, health=-4, mana=9,
+             map='d3d8ce99e4854277adafa607a98e0286229376f82d3c24fae83dfdfda27318d0',
+             messages=['You missed the Very Old White Dragon!', 'The Very Old White Dragon bites you!',
+                       'The Very Old White Dragon attacks you 2 times and claws you 1 time!']),
+    ], check_death_frame=True)
 
 
 def check_phase_twenty_six():

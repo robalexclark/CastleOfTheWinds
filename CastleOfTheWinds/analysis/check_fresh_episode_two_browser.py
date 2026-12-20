@@ -2350,6 +2350,18 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     assert "You feel clumsier!" in message and message.endswith("Killed by an Old White Dragon"), message
                     print("PASS Firefox Wight drain, restart and Old White Dragon death")
                     return
+                if (expected['level'], expected['clock']) == ('Level 26', 'Clock 316317'):
+                    for action in [6]*4 + [7]*7 + [6]*3:
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Bull-Man pursuit')
+                    state = visible_state(browser)
+                    assert (state['health'], state['clock']) == ('Health 22/36', 'Clock 316835'), state
+                    browser.click('css selector', '[data-action="6"]')
+                    wait_for(lambda: browser.script("return document.activeElement.id === 'new-character'"), 'White Dragon attack')
+                    message = browser.script("return document.querySelector('#message').textContent")
+                    assert message.endswith('Killed by a Very Old White Dragon'), message
+                    print('PASS Firefox Level 26 interrupted rests, restart, Bull-Man and White Dragon melee')
+                    return
                 if expected['level'] in ('Level 4', 'Level 6', 'Level 7', 'Level 8', 'Level 9', 'Level 12', 'Level 13', 'Level 14', 'Level 15', 'Level 18', 'Level 19', 'Level 20', 'Level 22', 'Level 23', 'Level 24', 'Level 25', 'Level 26', 'Level 27'):
                     print('PASS Firefox reload', expected)
                     return
