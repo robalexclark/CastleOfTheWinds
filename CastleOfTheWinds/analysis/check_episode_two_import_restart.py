@@ -850,6 +850,15 @@ def check_import_second_stair(base, other, saved):
     landing = request(base, game + '/save', binary_response=True)
     restored = request(other, '/api/2/games/load', landing, 'application/octet-stream')
     compare(base, game, other, '/api/2/games/' + restored['id'])
+    # CASTLE2 writes HP directly from 9 to -5 during the queued 600 ticks, before regeneration.
+    for host, path in ((base, game), (other, '/api/2/games/' + restored['id'])):
+        result = request(host, path + '/move', {'action': 1})
+        state = result['state']
+        assert result['message'].splitlines() == [
+            'A cloud of gas surrounds you!', 'You fall asleep!', 'The Ice Devil freezes you!']
+        assert (state['clock'], state['health'], state['deathReason']) == (45925, -5, 'Killed by an Ice Devil')
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == (
+            '2693d0f45a7b506a6c690c0c665ffecedb79bc90a664743bdba4b0f7bb9fb27f')
 
 
 def check_import_ridge_return(base, saved):

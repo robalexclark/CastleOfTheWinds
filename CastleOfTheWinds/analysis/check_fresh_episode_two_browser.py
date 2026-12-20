@@ -1464,6 +1464,15 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     assert visible_state(browser) == expected[1]
                     print('PASS Firefox Level 25 terrain 31 reload, Level 26 descent and restart')
                     return
+                if expected == 'import-gas24':
+                    browser.click('css selector', '[data-action="1"]')
+                    wait_for(lambda: browser.script("return document.activeElement.id === 'new-character'"), 'Ice Devil during sleep')
+                    state = visible_state(browser)
+                    assert (state['clock'], state['health']) == ('Clock 45925', 'Health -5/17'), state
+                    assert opening_snapshot(browser)['message'].splitlines() == [
+                        'A cloud of gas surrounds you!', 'You fall asleep!', 'The Ice Devil freezes you!', 'Killed by an Ice Devil']
+                    print('PASS Firefox imported Level 24 lethal sleep gas')
+                    return
                 if expected == 'gas24':
                     browser.click('css selector', '[data-action="1"]')
                     wait_for(lambda: visible_state(browser)['clock'] == 'Clock 291500', 'Sleep trap')
@@ -2830,6 +2839,8 @@ if __name__ == '__main__':
         fixture = {'phase26': 'shade-phase26', 'gas24': 'shade-gas24', 'west24': 'shade-west24', 'rest23': 'shade-rest23', 'debt22': 'shade-debt22', 'glyph20': 'shade-glyph20', 'lightning19': 'shade-lightning19', 'wake18': 'shade-wake18', 'wander16': 'shade-wander16', 'bear15': 'shade-bear15', 'cold14': 'shade-cold14', 'thief13': 'shade-thief13', 'rest11': 'shade-rest11', 'slow11': 'shade-slow11', 'slow9': 'shade-slow9', 'book6': 'shade-book6', 'goblin5': 'shade-decorated5', 'thief6': 'shade-west6', 'bat4': 'bat4'}[case]
         source = output / 'landing.sav'
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'{fixture}.sav.gz').read_bytes()))
+        if case == 'gas24' and len(sys.argv) == 5:
+            run(package, output / 'import', (Path(sys.argv[4]).resolve(strict=True), 'import-gas24'))
         if case == 'west24':
             entry = output / 'entry25.sav'
             entry.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-entry25.sav.gz').read_bytes()))

@@ -2511,9 +2511,15 @@ stair at (53,27). On cached Level 23 the following Horned Devil
 shares (22,3) and waits. The east step onto the next stairs triggers
 its burn, leaving 9/17 HP. CASTLE2 and C# match position, HP, map
 and RNG at tick 45300 on two Level 24 layouts, including an Abyss
-Fiend due exactly at arrival. The fixed 1993 landing at (56,44)
-still refuses the sleep gas north of the stairs. Enabling that trap
-alone left one extra HP during the lethal queued turn.
+Fiend due exactly at arrival.
+
+North from the fixed 1993 landing at (56,44), sleep gas queues a
+600-tick wait. CASTLE2 writes HP directly from 9 to −5 at tick 45925
+when the Ice Devil attacks. C# now runs the scheduled actors before
+daily regeneration. The import regression checks the lethal turn
+both immediately and after reload. Packaged Firefox `--gas24 SAVE`
+checks the same death with the fixed Level 24 import download and
+also verifies the surviving fresh-character sleep and restart.
 
 Packaged Firefox `--prepared-import23` saved the live-clock landing
 at (2,14) and reopened it in a fresh process. CASTLE2 loaded the

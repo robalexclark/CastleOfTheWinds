@@ -3448,11 +3448,22 @@ public sealed class EpisodeTwoStartSession
         {
             ushort effectTicks = EffectHours(data, elapsed);
             bool yearElapsed = false;
-            AdvanceCalendar(data, elapsed, messages.Add, advancePlayerExpiry: days => messages.AddRange(PlayerExpiryQueue.AdvanceEpisodeTwo(data, items, days, Carries(items, 9, 8))), advanceDayList: DungeonDayHandler(data, items, messages), advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items),
-                advanceYear: () => yearElapsed = true);
-            if (!RunGeneratedFloorActors(data, stagedWorld, items, ReadScheduledActors(data, items),
-                    new(data[0x4e23], data[0x4e22]), messages, out _))
-                throw new NotSupportedException("C2 queued paralysis time reached an unrecovered actor turn.");
+            bool actorsAdvanced = false;
+            void AdvanceActors()
+            {
+                if (!RunGeneratedFloorActors(data, stagedWorld, items, ReadScheduledActors(data, items),
+                        new(data[0x4e23], data[0x4e22]), messages, out _))
+                    throw new NotSupportedException("C2 queued paralysis time reached an unrecovered actor turn.");
+                actorsAdvanced = true;
+            }
+            AdvanceCalendar(data, elapsed, messages.Add, advancePlayerExpiry: days =>
+            {
+                AdvanceActors();
+                if (data[0x4fce] != 4)
+                    messages.AddRange(PlayerExpiryQueue.AdvanceEpisodeTwo(data, items, days, Carries(items, 9, 8)));
+            }, advanceDayList: DungeonDayHandler(data, items, messages),
+                advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items), advanceYear: () => yearElapsed = true);
+            if (!actorsAdvanced) AdvanceActors();
             if (Word(data, 0x023a) != 0)
                 throw new NotSupportedException($"C2 queued action 0x{Word(data, 0x023a):x4} was raised during the recovered paralysis wait.");
             if (yearElapsed && data[0x4fce] != 4) AdvanceDungeonYear(stagedWorld, items, messages);
@@ -5501,7 +5512,7 @@ public sealed class EpisodeTwoStartSession
                     uint randomBefore = ItemStore.Read32(data, 0x4fca);
                     if (!(allowCapturedLevelTwentyFirstMove || allowCapturedLevelTwentyArrivalAction9 ||
                           Word(data, 0x96) is 17 or >= 19 and <= 27 && data[0x4fce] == 0 ||
-                          Word(data, 0x96) is 19 or 22 or 23 or 27 && data[0x4fce] == 1 ||
+                          Word(data, 0x96) is 19 or 22 or 23 or 24 or 27 && data[0x4fce] == 1 ||
                           coldStartConnector && Word(data, 0x0096) == 20 ||
                           allowCapturedLevelTwentySecondFrontier ||
                           allowCapturedLevelTwentyThirdFrontier || allowCapturedLevelTwentyFourthFrontier ||
