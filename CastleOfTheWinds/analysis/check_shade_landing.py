@@ -1438,6 +1438,25 @@ def check_rest_twenty_three():
                   mana=-3, rng=rng, map=digest, messages=messages.get(i, []))
              for i, (action, x, y, rng, digest) in enumerate(passage, 1)]
     replay_turns(saved, turns)
+    # CASTLE2 5:0000 after Phase Door. Species 5 reaches (28,33) on step two.
+    phase = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-phase23.sav.gz').read_bytes())
+    assert hashlib.sha256(phase).hexdigest() == 'de652cbd25348ba9aeadaa18c44814da640042290d68a32d65f7e9f5c9ba157e'
+    northwest = [
+        (3, '9c755281', '66a3bae7b32312b0d1ddf4ed7e391565a1765f47999a847a37b606608de69746'),
+        (3, '9c755281', '06e27681f9931328f0e41cb1adf49e764a67f37883136b34854035178706bffc'),
+        (3, '9c755281', '07a56e56fbfdd7bdb52b54273367d3eee4dd9ccbc8f48610b58b3ed0896d73b2'),
+        (3, '9c755281', '7fb9b69202d000a349c737536db6098f0c1c7eafc7f2a294795f2d3c050b4b43'),
+        (3, '9c755281', '9a6eb220ab4f00bfb6612db7baa690c5ce6a1f1a374c0dda5d43231fc0ae9e1f'),
+        (3, '9c755281', 'c8e633fc9fcbdbc8e7bea4e3aeb41a1c9d2370457219a71d464e04a2b4a8f5b0'),
+        (4, 'c37295ac', '753553a6baade4f58817247e7b2d9c75582cd68d767a7857aa038d409a71ac9d'),
+        (4, 'c37295ac', '5177ad1ca27d51b6c47dd6d1115d726d885178f2a1c1db2fdd43c1c0e9e109b3'),
+    ]
+    replay_turns(phase, [
+        dict(action=8, x=20-i, y=23-i, clock=290250 + 25*i, health=hp, mana=-4,
+             rng=rng, map=digest, messages=[])
+        for i, (hp, rng, digest) in enumerate(northwest, 1)
+    ])
+
 
 
 def check_debt_twenty_two():

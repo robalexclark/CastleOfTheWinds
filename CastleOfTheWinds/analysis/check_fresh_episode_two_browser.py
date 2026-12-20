@@ -1324,7 +1324,19 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     return browser.download(set()), ('east23-restart', state)
                 if isinstance(expected, tuple) and expected[0] == 'east23-restart':
                     assert visible_state(browser) == expected[1]
-                    print('PASS Firefox Level 23 east passage and restart')
+                    for action in [8]*3 + [1]*5:
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Dragon approach')
+                    browser.click('css selector', '[aria-label="Cast Phase Door"]')
+                    browser.click('css selector', '#overdraw-confirmation button[value="yes"]')
+                    wait_for(lambda: visible_state(browser)['position'] == 'Column 20, row 23', 'Phase Door')
+                    for _ in range(8):
+                        browser.click('css selector', '[data-action="8"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Northwest passage')
+                    state = visible_state(browser)
+                    assert (state['position'], state['clock'], state['health'], state['mana']) == (
+                        'Column 12, row 15', 'Clock 290450', 'Health 4/10', 'Mana -4/5'), state
+                    print('PASS Firefox Level 23 east passage, restart and Phase Door escape')
                     return
                 if expected == 'rest23':
                     browser.click('css selector', '[data-action="80"]')

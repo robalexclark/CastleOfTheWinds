@@ -17,9 +17,16 @@ their target column after clearing the row. All 32 steps check map,
 RNG, position, time, HP, mana and messages through (31,41) at tick
 290000. Firefox `--rest23` exercises both branches with save and restart.
 
-Further exploration remains open. Approaching (28,31) directly proved
-fatal. Casting Phase Door at (28,33) and walking northwest three times
-from (20,23) exposed an unsupported species 5 turn at (28,33).
+Approaching (28,31) directly proved fatal. Phase Door at (28,33)
+lands at (20,23). Species 5 reaches the old target and clears only
+the row. CASTLE2 synchronizes its future deadline to tick 290350,
+three ticks earlier than the queued turn. Without that adjustment
+the actor falls one tile behind on step eight. The eight northwest
+steps from `shade-phase23.sav.gz` match CASTLE2 through tick 290450.
+Packaged Firefox `--rest23` also takes this route after restart.
+
+Five more northwest steps expose terrain 42 at (7,9). Scene rendering
+at (7,10) still refuses this layout at tick 290575.
 
 ## Episode II Level 22 mana debt
 
