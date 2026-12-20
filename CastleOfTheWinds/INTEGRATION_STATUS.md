@@ -6,6 +6,12 @@ coverage; its counts are not a percentage completion estimate for the game.
 
 ## Episode II free hand transfers
 
+Equipment turns now use the generated-floor scheduler through Level 27.
+Active effects and unsupported scheduler events can still block a transfer.
+The release checks compare hand transfers against native scheduler map,
+clock and random state on Levels 9, 20 and 22 and reload both positions.
+Level 21 checks a lethal Air Elemental turn during the transfer.
+
 Where equipment turns are supported, Hold in free hand moves a bag item
 to empty slot 7 without activating it. Move to bag returns it. CASTLE2
 10c8 at 1097, 1144 and 190a selects 100 and 50 base ticks respectively.

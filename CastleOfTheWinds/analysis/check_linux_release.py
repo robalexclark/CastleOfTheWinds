@@ -433,6 +433,44 @@ def check_site_actions(browser, folder):
     assert browser.script("return document.querySelector('#message').textContent") == 'You disarmed the trap.'
 
 
+def check_equipment_turns(base):
+    # CASTLE2 1040:0bb6 with the 100 and 50 tick costs from 10c8:0ed2.
+    # The native scheduler comparison covers elapsed time, map and RNG, not the drag UI.
+    for fixture, tick, hold_map, hold_rng, bag_map, bag_rng in [
+        ('slow9', 21451, '1599c91ba0a073338e3eff74b26dc0ec6dc3093e921c96d80c5b3cd053a808ac', '0dbf78f8',
+         '1143241c0148dea8fb37e755bbcdeb851bfc961c060d113a5e15371563ddfa9e', '2918dbfe'),
+        ('glyph20', 120725, 'b9b1d54c0f32d7addb389fbac16f0013ec0d7f69abbe9b8096c2ff0ee919c514', '310d758f',
+         'a63456bf6938cec98563b456acf19e82617366c30bde380820da397f10135cbb', '489a5165'),
+        ('debt22', 181775, 'e2bf0ce6797b9be1eb165b1553fa79b55e6cdce0351cc946777dca7be6e2beaa', 'a04a590e',
+         'a19e052eacdbffeff7edbdb046d48e5c26c2f450846f63041f7f4f4efe08926a', 'd3cd88e3'),
+        ('air21', 181325, 'ed38a60fe87aef6f0f177a03998c47087ef92c435fae7a74686195d26d28b9bc', None, None, None),
+    ]:
+        data = gzip.decompress((Path(__file__).parent / f'fixtures/shade-{fixture}.sav.gz').read_bytes())
+        game = api.request(base, '/api/2/games/load', data, 'application/octet-stream')
+        path = '/api/2/games/' + game['id']
+        assert game['state']['canTransferHand']
+        handle = game['state']['bag'][0]['handle']
+        for action, body, clock, digest, rng in [
+            ('equip', {'slot': 7, 'handle': handle}, tick, hold_map, hold_rng),
+            ('unequip', {'slot': 7}, tick + 50, bag_map, bag_rng),
+        ]:
+            turn = api.request(base, path + '/items/' + action, body)
+            state = turn['state']
+            assert state['clock'] == clock, fixture
+            assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == digest, fixture
+            if fixture == 'air21':
+                assert state['health'] == -22 and state['deathReason'] == 'Killed by an Air Elemental'
+                assert turn['messages'].count('The Air Elemental buffets you!') == 3
+                break
+            stream = api.request(base, path + '/save', binary_response=True)
+            offset = int.from_bytes(stream[12:14], 'little') + 60
+            assert stream[offset:offset+4].hex() == rng
+            restored = api.request(base, '/api/2/games/load', stream, 'application/octet-stream')['state']
+            assert restored['clock'] == clock and restored['map'] == state['map']
+            assert bool(restored.get('freeHand')) == (action == 'equip')
+            assert len(restored['bag']) == len(game['state']['bag']) - (action == 'equip')
+
+
 def check_disarm(base):
     # CASTLE2 segment 6 at 0d36. A critical failure queues west movement on Level 11.
     for fixture, x, y, tick, xp, hp, message, rng, map_hash in [
@@ -564,6 +602,7 @@ def main(package):
                         check_look(base)
                         check_door_combat(base)
                         check_disarm(base)
+                        check_equipment_turns(base)
                     browser = Firefox(folder)
                     try:
                         game = browser.load(base, first)
