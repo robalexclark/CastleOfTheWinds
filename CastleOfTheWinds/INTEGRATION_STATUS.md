@@ -2506,6 +2506,17 @@ frame it now uses the executable renderer, which draws the mirrored
 creature twice as observed in the original paint and roster repaint.
 The complete fresh browser campaign and a repeatable pass across generated layouts remain open.
 
+On the prepared Level 23 import at tick 37425, going upstairs,
+searching 37 or 59 times and reloading before descending exposed
+two HTTP 409 failures. CASTLE2 moves species 118 north from (54,22)
+in the first case and species 76 northwest from (14,22) in the second.
+Both C# descents and two west steps now match the original maps,
+health, clock and RNG. Packaged Firefox `--prepared-import23` repeats
+the 37-search branch. CASTLE2 loaded its Level 22 download (SHA-256
+`164eb3cd40d5d7e50faa44c720021149e17db34383e25550bc61cafc57f8bced`)
+and matched the return to (25,55) at tick 59725 with 17 HP.
+This covers a cached stair return on the legacy import route.
+
 The Level 22 cloak route now also checks a delayed descent. After 57
 Search commands upstairs, the imported character reaches Level 23 at
 71625 with 17 HP and zero mana. Search and ordinary movement previously

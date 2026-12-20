@@ -5434,7 +5434,7 @@ public sealed class EpisodeTwoStartSession
             bool frostGiantOrElemental = coldStartConnector && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFrostGiantOrMagmaElemental(Word(data, 0x0096), actor);
             bool defaultSpecies118 = actor[1] == 118 && (data[0x4fce] == 0 && Word(data, 0x96) is 14 or >= 17 and <= 19 or >= 21 and <= 26 && !stairArrival ||
                 coldStartConnector && Word(data, 0x96) == 15 ||
-                data[0x4fce] is 0 or 1 && Word(data, 0x96) is 11 or 13 || data[0x4fce] == 1 && Word(data, 0x96) is 17 or 21);
+                data[0x4fce] is 0 or 1 && Word(data, 0x96) is 11 or 13 || data[0x4fce] == 1 && Word(data, 0x96) is 17 or 21 or 23);
             bool species118Turn = Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] == 118 && actor[0] == 14 && actor[27] == 0 ||
                 defaultSpecies118 && (Word(actor, 24) == ushort.MaxValue ||
                 Word(data, 0x96) is 17 or 19 or 21 or 23 or 24 or 25 or 26 && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64);
@@ -7466,7 +7466,7 @@ public sealed class EpisodeTwoStartSession
             (handlerDistance < handlerRange || (data[handlerPlayerCell + 1] & 4) != 0);
         // Unseen actors without a remembered target only wander. No attack descriptor runs.
         bool unseenWander = !seesPlayerAtHandlerEntry && Word(actor, 24) == ushort.MaxValue &&
-            (data[0x4fce] == 1 && Word(data, 0x96) == 26 && actor[1] == 76 ||
+            (data[0x4fce] == 1 && Word(data, 0x96) is 23 or 26 && actor[1] == 76 ||
              (data[0x4fce] == 1 && Word(data, 0x96) is 19 or 20 or 22 or 23 or 24 && actor[1] == 120) ||
              data[0x4fce] == 0 && (Word(data, 0x96) == 18 && actor[1] is 76 or 120 ||
                 Word(data, 0x96) is 19 or 20 or 23 or 24 or 26 && actor[1] == 76 ||

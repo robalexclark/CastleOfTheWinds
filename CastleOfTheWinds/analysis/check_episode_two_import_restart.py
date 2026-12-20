@@ -814,6 +814,33 @@ def check_year_boundary(base, saved):
         'The Ice Devil attacks you 2 times and claws you 1 time!']
 
 
+def check_import_stair_wander(base, saved):
+    # CASTLE2 4:04a4 after loading the upstairs saves at ticks 59650 and 72850.
+    for searches, turns in (
+        (37, (
+            ('23bced13', '62723955ebb63ec782ed683dc5ef9b00be9233ab9505e0bc82bd9760fd3c8492'),
+            ('23bced13', 'cea1e4d92aacd7a8c6c5f23e7605ec7625aa5e9b0fffb79ab36a8542b7491145'),
+            ('602abdd2', '49f8a130445e1467ad99ed111accd4ad0663f612108eb3f6bec7b2d79362ab30'),
+        )),
+        (59, (
+            ('7d4790ec', 'a2cbb83ae40915954ab7f4d65f830a84cca54127280b8e431f303895104205a2'),
+            ('7d4790ec', 'b002608b22e4d78daf037b4e47492b0ab40168f2b3b8dca332d2505d20892005'),
+            ('9e71df59', '5fecb2afbf09ae806c121d8e661aff1714c2adfb8e53564b05da0931906f2f8a'),
+        )),
+    ):
+        game = '/api/2/games/' + request(base, '/api/2/games/load', saved, 'application/octet-stream')['id']
+        for action in [9] + [42] * searches:
+            state = request(base, game + '/move', {'action': action})['state']
+        assert (state['level'], state['clock']) == (22, 37450 + 600 * searches)
+        upstairs = request(base, game + '/save', binary_response=True)
+        game = '/api/2/games/' + request(base, '/api/2/games/load', upstairs, 'application/octet-stream')['id']
+        for step, (action, (rng, digest)) in enumerate(zip((10, 7, 7), turns, strict=True)):
+            state = request(base, game + '/move', {'action': action})['state']
+            assert (state['level'], state['x'], state['y']) == (23, 27 - step, 55)
+            clock = 37475 + 600 * searches + 25 * step
+            assert_matches_native(base, game, state, dict(clock=clock, health=17, map=digest, rng=rng), clock)
+
+
 def check_hidden_door(base, saved):
     _, state, messages = follow_import_route(base, saved, '--check-import-door23', '773737373737777777778113')
     assert messages == ['The Ice Devil freezes you!']
@@ -1044,6 +1071,7 @@ def check_level_22_route(base, other, saved, route):
                               (37725, -8), hits, 'an Ice Devil')
         check_fatal_encounter(other, twenty_three, '--check-import-search23', '773737373737377777777781S',
                               (38075, -10), hits + ['You are interrupted!'], 'an Ice Devil')
+        check_import_stair_wander(base, twenty_three)
         check_hidden_door(base, twenty_three)
         check_east_search(base, twenty_three)
         check_import_resistance(base, other, twenty_three)

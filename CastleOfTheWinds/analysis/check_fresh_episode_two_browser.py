@@ -510,6 +510,26 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     return browser.download(set()), state
                 if expected == 'rungnir':
                     return check_rungnir(browser)
+                if expected == 'import-wait22':
+                    assert visible_state(browser)['clock'] == 'Clock 37425'
+                    for step in range(38):
+                        action = 42 if step else 9
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {37450 + step * 600}' and
+                                 browser.script("return !document.querySelector('#save-character').disabled"), 'Wait upstairs')
+                    state = visible_state(browser)
+                    assert state['level'] == 'Level 22'
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('import-wander23', state)
+                if isinstance(expected, tuple) and expected[0] == 'import-wander23':
+                    assert visible_state(browser) == expected[1]
+                    for step, action in enumerate((10, 7, 7)):
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {59675 + step * 25}', 'Return to Level 23')
+                    state = visible_state(browser)
+                    assert (state['level'], state['position'], state['health']) == ('Level 23', 'Column 25, row 55', 'Health 17/17')
+                    print('PASS Firefox imported Level 22 restart, delayed descent and two west steps')
+                    return
                 if expected == 'import-pursuit23':
                     return check_import_pursuit(browser)
                 if isinstance(expected, tuple) and expected[0] == 'import-return23':
@@ -3019,6 +3039,8 @@ if __name__ == '__main__':
         sys.exit(0)
     if sys.argv[3:4] == ["--prepared-import23"]:
         prepared = Path(sys.argv[4]).resolve(strict=True)
+        upstairs = run(package, output / 'wait22', (prepared, 'import-wait22'))
+        run(package, output / 'wander23', upstairs)
         saved = run(package, output / 'pursuit', (prepared, 'import-pursuit23'))
         run(package, output / 'return', saved)
         sys.exit(0)
