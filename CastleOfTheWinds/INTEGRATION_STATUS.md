@@ -4,6 +4,19 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 20 Dexterity glyph and west passage
+
+From the recorded Level 20 landing (31,15), CASTLE2 5:0000 and C#
+reduce current Dexterity from 50 to 36 at (33,13) and retain base
+Dexterity 50. The spent glyph loses its empty map object. Continuing
+northeast ends in combat with a Gelatinous Glob at tick 120750.
+
+The west route passes a dormant creature at (37,11). Painting it
+sets the seen bit without waking it. CASTLE2 4:04a4 completes Search
+at (24,12) despite distant movement. The packaged Firefox `--glyph20`
+run restarts after the glyph and again before Search, finds the
+secret door and enters (23,12) at tick 121550 with 8 HP.
+
 ## Episode II Level 19 lightning and Abyss Fiend
 
 The Level 19 Firefox save at (13,20) reproduces the hidden lightning

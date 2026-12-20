@@ -371,6 +371,8 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
         Require(globRecord.AsSpan(34, 4).SequenceEqual(Convert.FromHexString("04000041")) &&
                 EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeGlob(3, globRecord) &&
                 !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeGlob(4, globRecord) &&
+                EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshMidDungeonMelee(20, globRecord) &&
+                !EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshMidDungeonMelee(20, unsupportedGlob) &&
                 !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeGlob(3, unsupportedGlob),
             "C2 level-three Gelatinous Glob melee admission no longer matches the native descriptor.");
         JsonElement[] goblinMelee = additional.Where(trace => trace.GetProperty("targetSpecies").GetInt32() == 12 &&

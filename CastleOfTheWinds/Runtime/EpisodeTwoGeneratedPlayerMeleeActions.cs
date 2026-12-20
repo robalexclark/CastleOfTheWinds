@@ -133,6 +133,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor.Length == 38 && actor[1] == 76 && actor[18] == 1 && actor[34..] is [5, 0x46, 5, 0x31];
 
     internal static bool SupportsFreshMidDungeonMelee(ushort level, ReadOnlySpan<byte> actor) =>
+        level == 20 && IsGelatinousGlob(actor) ||
         level is 9 or 13 or 16 && IsEerieGhost(actor) ||
         level is 6 or 8 or 9 or 13 && IsBrownBear(actor) ||
         level == 23 && IsVampire(actor) ||
@@ -293,7 +294,10 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("022a0061020a0081"));
 
     internal static bool SupportsLevelThreeGlob(ushort level, ReadOnlySpan<byte> actor) =>
-        level == 3 && actor.Length == 38 && actor[1] == 66 && actor[18] == 1 &&
+        level == 3 && IsGelatinousGlob(actor);
+
+    static bool IsGelatinousGlob(ReadOnlySpan<byte> actor) =>
+        actor.Length == 38 && actor[1] == 66 && actor[18] == 1 &&
         actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04000041"));
 
     internal static bool SupportsImportedGoblin(byte[] data, ReadOnlySpan<byte> actor) =>

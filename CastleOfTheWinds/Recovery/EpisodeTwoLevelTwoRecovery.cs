@@ -2785,7 +2785,8 @@ internal static class EpisodeTwoLevelTwoRecovery
             }
             ushort flags = Word(actor, 10);
             bool active = (flags & 1) != 0;
-            if (actor[1] == 133 && (actor.Length != 42 || flags != 0x0e || actor[18] != 2 ||
+            if (actor[1] == 133 && (actor.Length != 42 || flags != 0x0e &&
+                !(flags == 0x10e && Word(data, 0x96) == 20 && data[0x4fce] == 0) || actor[18] != 2 ||
                 !actor.AsSpan(34, 8).SequenceEqual(new byte[] { 0x0a, 0, 0, 0x61, 0x06, 0x3b, 0, 0xc1 }))) return false;
             if (actor[1] == 97)
             {

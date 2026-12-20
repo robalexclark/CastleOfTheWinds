@@ -1374,6 +1374,48 @@ def check_bear_seven():
     replay_turns(saved, turns)
 
 
+def check_glyph_twenty():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-glyph20.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == 'd5fd7276b3288782a574e53ec2edf7b4edf73b745737e75045fd112b52588f4a'
+    hit = replay_turns(saved, [
+        dict(action=2, x=32, y=14, clock=120650, health=7, rng='f3576b39', messages=[],
+             map='b7b3fad30b949e8b429bc37d1280c8518589b69a6cdff47ca08b16fbf284384c'),
+        dict(action=2, x=33, y=13, clock=120675, health=7, rng='52b39ef9',
+             map='ccb56d8371bf8e7223c40ca28b26844199962ab1315a96e95d659c47421637f7',
+             attributes='3c3c3c323c3c3c24', maximumHealth=11,
+             messages=['You trigger a hidden glyph!', 'You feel clumsier!', 'You lose  Dexterity']),
+    ])
+    replay_turns(hit, [
+        dict(action=2, x=34, y=12, clock=120700, health=2, rng='ea932361',
+             map='1c3a04f5631a61995c7a08ae847552bf26242c637fc17e5542cce47e1f554e81',
+             attributes='3c3c3c323c3c3c24', maximumHealth=11, messages=['The Gelatinous Glob hits you!']),
+        dict(action=2, x=34, y=12, clock=120750, health=-4, rng='17aac2d2',
+             map='2aef844584bd630fa97c605ad627faf3b3867aaeaf2b33e6082c8f0825fa4b0e',
+             messages=['You barely hit the Gelatinous Glob.', 'The Gelatinous Glob hits you!']),
+    ])
+    west = [
+        (32, 120700, '8de2e0db', 'd5d36aec4a63c33fa37772db379b442fb08f1aa64f0a16f93b8ef24112887dca'),
+        (31, 120725, '6354ea2b', 'b6b8a7e751136dc4926545e3e50410abecb3f7c7c978c59d2d558f4d6b1bf050'),
+        (30, 120750, '1bede097', 'f32c48470f8a31cac1a3e9c80171fe776336eaccd6161aca12191b78f69a52b4'),
+        (29, 120775, 'a03d43f8', '19ba6065add316eb6b9dda29aa468f4a68edce762d7003b151329f697a996b08'),
+        (28, 120800, '6c5f9c52', 'c9fbef65ad44f6c548d2eeeec44ead24b3f30597b49edb43f5540e03e52f3e53'),
+        (27, 120825, '7de57c77', '7d4877cd32941969c99a00cdd5812d3af974cee15a21b829742752bfc9f2f9c0'),
+        (26, 120850, 'f8db3d81', '599ccec08fd910b495341575db510b6e561343378ef3b60f6b66297361846cdd'),
+        (25, 120875, '99bdac7e', 'eb7b7ced5e8f47c9a89189195f490dd999bd500d5af04e0ee61400b9d470c700'),
+        (24, 120900, '4ff1a7d1', 'fe34ee5dc2cd797c7de3428eb55d6441c3b681652eb749dce0efe832a08d2061'),
+    ]
+    escaped = replay_turns(hit, [dict(action=8 if x == 32 else 7, x=x, y=12, clock=t, health=7,
+                                      rng=r, map=h, messages=[]) for x, t, r, h in west])
+    check_saved_actors(escaped, {'actors': [(133, 37, 11, 14, 120900)]})
+    replay_turns(escaped, [
+        dict(action=42, x=24, y=12, clock=121500, health=8, rng='a4ec0c28',
+             map='e900ed6cfd69637f421b6650b22eb82593c9527104524a5034ab0d3e73a05fe6',
+             messages=['You find a secret door!']),
+        dict(action=7, x=23, y=12, clock=121550, health=8, rng='b0c84df7', messages=[],
+             map='36f822559d4d4a9c905a2de6d893c969865f3e73025b83ae3f5e9477dcfcaf3e'),
+    ])
+
+
 def check_lightning_nineteen():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-lightning19.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == '90ee4fbe5e876fe343d06f50cac3f9dd8be094d15d8328d3e9293b243448aceb'
@@ -3786,6 +3828,7 @@ if __name__ == '__main__':
     check_thief_thirteen()
     check_cold_fourteen()
     check_bear_fifteen()
+    check_glyph_twenty()
     check_lightning_nineteen()
     check_wake_eighteen()
     check_wander_sixteen()
