@@ -16,8 +16,19 @@ Packaged Firefox `--trapdoor4` reopened this prepared branch. CASTLE2
 loaded the download at tick 8376 with matching map and RNG `fce5f885`.
 The file `~/.local/state/cotw/room-I4N3rfVP/north4-live/retreat/castle2.sav`
 has SHA-256 `378b1599971c94bfce4ae896187db745aaf0521d82dda3aa93bb6068d83787cd`.
-The next search diverges. CASTLE2 finds a secret door at tick 8976,
-while C# interrupts at 8526. A second managed search rejects species 129.
+That older download retained the Young Red Dragon's target row after
+it reached (35,9). CASTLE2 found a secret door at tick 8976 from that
+file. Playing the approach continuously in CASTLE2 instead clears the
+row, retains column 35 and interrupts Search at tick 8526.
+
+C# now follows the remembered target and clears its row on arrival.
+The second search also accepts species 129 after it clears its row.
+The corrected Firefox download at
+`~/.local/state/cotw/room-I4N3rfVP/door4-live/retreat/castle2.sav` has
+SHA-256 `5a32e833f3a17f33da47a9b96b78c44dfdc28231ce51a321a065102de02b5c71`.
+Both packaged Firefox and the CASTLE2 harness reopened it, interrupted
+the first search at 8526 and reproduced the fatal dragon attack at
+8576. This branch ends in death.
 
 ## Episode II Level 4 Wolf-Man retreat
 

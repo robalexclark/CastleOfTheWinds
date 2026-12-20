@@ -429,12 +429,12 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     assert state['level'] == 'Level 2' and state['position'] == 'Column 12, row 24', state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), 'returned-arch'
-                continuation = isinstance(expected, tuple) and expected[0] in ('retreat4', 'north4')
+                continuation = isinstance(expected, tuple) and expected[0] in ('retreat4', 'north4', 'dragon-search4')
                 if continuation or expected in ('shadow4', 'shelter4'):
                     fixtures = Path(__file__).with_name('fixtures')
                     if continuation:
                         assert visible_state(browser) == expected[1]
-                        name = 'wolf-retreat4' if expected[0] == 'retreat4' else 'north4'
+                        name = 'wolf-retreat4' if expected[0] == 'retreat4' else expected[0]
                         turns = json.loads(gzip.decompress((fixtures / f'shade-{name}.json.gz').read_bytes()))
                     else:
                         name = 'shadow' if expected == 'shadow4' else 'wolf'
@@ -451,12 +451,16 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                         if turn['messages']:
                             lines = browser.script("return document.querySelector('#message').textContent").splitlines()
                             assert lines[:len(turn['messages'])] == turn['messages'], lines
+                    if continuation and expected[0] == 'dragon-search4':
+                        assert 'Young Red Dragon' in lines[-1], lines
+                        print('PASS Firefox Level 4 search interruption and fatal dragon attack')
+                        return
                     if expected == 'shadow4':
                         assert lines[-1] == 'Killed by a Large Snake', lines
                         print('PASS Firefox Shadow melee and fatal snake attack')
                         return
                     browser.click('css selector', '#save-character')
-                    next_stage = {'retreat4': 'north4', 'north4': 'fall-reload'}[expected[0]] if continuation else 'retreat4'
+                    next_stage = {'retreat4': 'north4', 'north4': 'dragon-search4'}[expected[0]] if continuation else 'retreat4'
                     return browser.download(set()), (next_stage, state)
                 if expected in ('fall-west', 'fall-northwest', 'fresh-fall-west'):
                     action = 8 if expected == 'fall-northwest' else 7

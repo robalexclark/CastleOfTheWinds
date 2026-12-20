@@ -2158,7 +2158,13 @@ def check_trapdoor_four_melee():
     assert len(retreat) == 11 and (retreat[-1]["clock"], retreat[-1]["health"]) == (7351, 6)
     north = json.loads(gzip.decompress((fixtures / "shade-north4.json.gz").read_bytes()))
     assert len(north) == 41 and (north[-1]["clock"], north[-1]["health"]) == (8376, 3)
-    replay_turns(saved, approach[:43] + recovery[:5] + retreat + north)
+    searches = json.loads(gzip.decompress((fixtures / "shade-dragon-search4.json.gz").read_bytes()))
+    assert [turn["clock"] for turn in searches] == [8526, 8576]
+    corner = replay_turns(saved, approach[:43] + recovery[:5] + retreat + north)
+    # CASTLE2 clears the remembered row on reaching (35,9), even across a save.
+    dragon = corner.index(bytes.fromhex("0423150015003232"))
+    assert corner[dragon+22:dragon+26] == bytes([9, 35, 255, 35])
+    replay_turns(corner, searches, check_death_frame=True)
 
 
 def check_fresh_trap_three():
