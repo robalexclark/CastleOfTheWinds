@@ -502,6 +502,30 @@ def check_site_actions(browser, folder, base):
         assert not restored['bag'] and restored['clock'] == tick
         assert hashlib.sha256(base64.b64decode(restored['map'])).hexdigest() == digest
 
+    # The unmodified Level 27 save has two poison entries and active Acid resistance.
+    effects = int.from_bytes(original[32:36], 'little')
+    assert original[effects+2:effects+6] == bytes.fromhex('02000200')
+    assert all(original[effects+i:effects+i+2] == bytes.fromhex('2000') for i in (8, 18))
+    for record in ('010bdc05000000005402110078100000010000000000',
+                   '020fdc05000000005402110078100000000000000000'):
+        path = folder / f'cure-{record[:2]}.sav'
+        path.write_bytes(original[:book] + bytes.fromhex(record) + original[book+22:])
+        load(path)
+        wait_for(lambda: at(108683), 'Load controlled poison cure')
+        browser.click('css selector', '#bag .use-item')
+        wait_for(lambda: at(108783), 'Neutralize poison')
+        assert browser.script("return document.querySelector('#message').textContent") == 'Your body feels purged of toxins'
+        previous = set(browser.directory.glob('*.sav'))
+        browser.click('css selector', '#save-character')
+        stream = browser.download(previous).read_bytes()
+        assert stream[int.from_bytes(stream[32:36], 'little'):] == bytes(4)
+        start = int.from_bytes(stream[12:14], 'little')
+        assert stream[start+60:start+74].hex() == '3dbe2f0e01002600ffff00000000'
+        assert stream[342:344] == original[342:344] == bytes.fromhex('2200')
+        restored = api.request(base, '/api/2/games/load', stream, 'application/octet-stream')['state']
+        assert not restored['bag'] and restored['health'] == 38
+        assert hashlib.sha256(base64.b64decode(restored['map'])).hexdigest() == 'b5b7658aaa23fd765525c81ce71487111effe54003d28c88fc24c0a9ea6bd889'
+
     # Controlled mana cases replayed through CASTLE2 1050:1538, including overdraw.
     for record, before, after in [
         ('010cd0070000000054021100721000001e000c000000', 5, 20),

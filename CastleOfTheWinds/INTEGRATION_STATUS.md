@@ -4,6 +4,14 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II poison cures
+
+The Neutralize Poison potion and scroll use the dungeon scheduler on
+Levels 3–27. Managed checks cover different hours on populated floors.
+Two controlled Level 27 copies replace a book with a cure. Packaged
+Firefox saves show both poison entries cleared and Acid resistance
+preserved, matching CASTLE2. Both saves reload with the item consumed.
+
 ## Episode II mana potions
 
 All three strengths use the dungeon turn handler on Levels 3–27.
