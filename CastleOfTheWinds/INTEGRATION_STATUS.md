@@ -4,6 +4,14 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Elixir of Speed
+
+Dungeon consumables on Levels 3–27 use the speed ratio after applying
+the item. Managed checks cover three successive doses and their expiry.
+Controlled Level 27 Firefox cases match CASTLE2 for a reloaded elixir
+and a separate Shield scroll with the speed divisor set to 150. Both
+cost 66 ticks and match the native map, RNG and queued effects.
+
 ## Episode II Shield scrolls
 
 Shield scrolls use dungeon turns on Levels 3–27. Managed checks cover

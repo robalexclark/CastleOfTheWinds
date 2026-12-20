@@ -8544,6 +8544,11 @@ public sealed class EpisodeTwoStartSession
             RevealTraps(staged.Player.Data);
             messages.Add("You sense traps");
         }
+        else if (EpisodeTwoItemUseRules.IsSpeedPotion(items.Record(handle)))
+        {
+            EpisodeTwoItemUseRules.ApplySpeedPotion(staged.Player.Data, items);
+            messages.Add("You feel faster");
+        }
         else if (EpisodeTwoItemUseRules.IsShieldScroll(items.Record(handle)))
             messages.Add(EpisodeTwoItemUseRules.ApplyShieldScroll(staged.Player.Data, items)
                 ? "You feel protected!" : EpisodeTwoItemUseRules.NoEffectMessage);
@@ -8584,7 +8589,8 @@ public sealed class EpisodeTwoStartSession
         if (monsterDetection && EpisodeTwoItemUseRules.ScheduleDetectMonsters(staged.Player.Data, items,
                 monsterPotion ? (ushort)30 : (ushort)15))
             messages.Add("You sense monsters");
-        AdvanceDungeonAction(staged, items, 100, messages);
+        ushort elapsed = ActionCostRules.ScaleRatio(100, Word(staged.Player.Data, 0x4E1C), Word(staged.Player.Data, 0x4E1A));
+        AdvanceDungeonAction(staged, items, elapsed, messages);
         world = staged with { Player = staged.Player with { Items = items.Records.ToDictionary() } };
         if (generatedFloorNextHandle is not null) generatedFloorNextHandle = items.NextHandle;
         return new(ReadState(), messages.ToArray());
@@ -8734,6 +8740,7 @@ public sealed class EpisodeTwoStartSession
             }
             if (CanUseDetectionWand(source.Record(handle)) || CanUseSummonUndeadStaff(source.Record(handle)))
                 return UseChargedItem(handle, null);
+            bool speedPotion = EpisodeTwoItemUseRules.IsSpeedPotion(source.Record(handle));
             bool shieldScroll = EpisodeTwoItemUseRules.IsShieldScroll(source.Record(handle));
             bool detectMonsters = EpisodeTwoItemUseRules.IsDetectMonstersPotion(source.Record(handle));
             bool detectMonstersScroll = EpisodeTwoItemUseRules.IsDetectMonstersScroll(source.Record(handle));
@@ -8744,7 +8751,7 @@ public sealed class EpisodeTwoStartSession
             bool mapQuadrant = EpisodeTwoItemUseRules.IsMapQuadrantScroll(source.Record(handle));
             bool mapLevel = EpisodeTwoItemUseRules.IsMapLevelScroll(source.Record(handle));
             if (Word(world.Player.Data, 0x96) is >= 3 and <= 27 && world.Player.Data[0x4fce] == 0 &&
-                (shieldScroll || detectMonsters || detectMonstersScroll || detectObjects || detectObjectsScroll || detectTrapsPotion || detectTrapsScroll ||
+                (speedPotion || shieldScroll || detectMonsters || detectMonstersScroll || detectObjects || detectObjectsScroll || detectTrapsPotion || detectTrapsScroll ||
                  mapQuadrant || mapLevel || HealingItemRules.TryRead(source.Record(handle), out _, out _) ||
                  ManaRestorationItemRules.TryRead(source.Record(handle), out _, out _) ||
                  CurePoisonItemRules.Matches(source.Record(handle)) ||
@@ -8759,7 +8766,6 @@ public sealed class EpisodeTwoStartSession
             bool type102Potion = EpisodeTwoItemUseRules.IsType102Potion(source.Record(handle));
             bool trueSightPotion = EpisodeTwoItemUseRules.IsTrueSightPotion(source.Record(handle));
             bool invisibilityPotion = EpisodeTwoItemUseRules.IsInvisibilityPotion(source.Record(handle));
-            bool speedPotion = EpisodeTwoItemUseRules.IsSpeedPotion(source.Record(handle));
             bool resistancePotion = EpisodeTwoItemUseRules.TryReadResistancePotion(source.Record(handle), out int resistancePotionIndex);
             bool phaseDoor = EpisodeTwoItemUseRules.IsPhaseDoorScroll(source.Record(handle));
             bool teleportScroll = EpisodeTwoItemUseRules.IsTeleportScroll(source.Record(handle));
@@ -8805,21 +8811,6 @@ public sealed class EpisodeTwoStartSession
                     (3, "5d3210d1d4084c9250b1fadb6da77b855c98b1ceef57b507cf74d2b214238787", "4aa874a4edc5db6d6ad74608fff29a873be6f9296d86b137fa449a9182534feb") or
                     (4, "21db963c7d7745d66550374dafbd63a1867497703744601096da6ceae7cd8349", "537b0c9fe129339a7ec4a5a502f8239bde6b10ebf3e1b852df261b4487d4328f") or
                     (5, "5188955c06fea2e35173c171fa251109acc2598cb27b9437f4f3b66d43ffecf1", "54c5b5c64673b8597c93b9cb3daed2adf9b9692b248454b5b393a8235e61e943");
-            bool generatedFloorActorfulSpeed = speedPotion && generatedFloorShape &&
-                (level, generatedFloorItemUseDataHash, generatedFloorItemUseHeapHash) is
-                    (3, "5d3210d1d4084c9250b1fadb6da77b855c98b1ceef57b507cf74d2b214238787", "e806704e9f13757ea8bafeba6921a6d62c4e8d15b6aa2eb65493c59066fca1c2") or
-                    (4, "21db963c7d7745d66550374dafbd63a1867497703744601096da6ceae7cd8349", "3ca3aecc55be0ed444f97af53d07e1fd0acc5629622b11f28ca75ca45586c6ee") or
-                    (5, "5188955c06fea2e35173c171fa251109acc2598cb27b9437f4f3b66d43ffecf1", "1b554112f283d26d7eff2520be6b4e310231ae53040b7a968732533a1a17d112");
-            bool generatedFloorActorfulSpeedStack = speedPotion && generatedFloorShape &&
-                (level, generatedFloorItemUseDataHash, generatedFloorItemUseHeapHash) is
-                    (3, "225598cbe3cc9901e91542cdf2df44df4cd497eb184f89a7b41e1c09a75cb43e", "7ee096c48c2f004ec0690aefe675ca60faba70f664e1534050e0e85f06a6f5be") or
-                    (4, "3be32aa5fa837df6eb25c0f7bbf42cd3d006291728da72961a01346cdb6ccbad", "4e802b02b0418018000edc7c5320692216c98538a4f008d3f7171b832a615c2f") or
-                    (5, "2b7a1e038300d9e25677a27b64a99320841da33788dcc01c16ceef5cfe7477d8", "081f3a3143803945f238afe19842538147928efc477d612868463710a661194c");
-            bool generatedFloorActorfulSpeedThirdStack = speedPotion && generatedFloorShape &&
-                (level, generatedFloorItemUseDataHash, generatedFloorItemUseHeapHash) is
-                    (3, "dffa3b2302657106525be11530d682c3886519319f29ad007156fde2584976f4", "e2d0dfdccac92682cd068166cc5f1c576f1e15cff141c481eaadd804e2e242c1") or
-                    (4, "737d891a446e8a43676381cbad5373b42f5844f9f9f3644d21f9b2c61f8ce618", "dc8aa0db28f41c02d66f004e772baa2313eb989ea354c9ba55f3319e615b1875") or
-                    (5, "b11a43ad8a4aedf2da900ba601c3b152f56526cd7339bdd8713bb017424c5ecc", "c3278534a7e55a0f198c32e9744dceca887816aed43cad6848004d7fd8920501");
             bool generatedFloorActorfulBlindness = type102Potion && generatedFloorShape &&
                 (level, generatedFloorItemUseDataHash, generatedFloorItemUseHeapHash) is
                     (3, "5d3210d1d4084c9250b1fadb6da77b855c98b1ceef57b507cf74d2b214238787", "c8a256897d1b2b8672747073d2b5e4aa24be0072f57c628cbd233e195cb0ba0f") or
@@ -8827,12 +8818,6 @@ public sealed class EpisodeTwoStartSession
                     (5, "5188955c06fea2e35173c171fa251109acc2598cb27b9437f4f3b66d43ffecf1", "5234589cc3880bbd5ddf5203e05a48157312f13298dc81f48f51af69c64f879c");
             bool generatedFloorLevitation = (levitationPotion || levitationScroll) && generatedFloorShape &&
                 (generatedFloorEmptyActorList || generatedFloorActorfulLevitation || generatedFloorActorfulLevitationRepeat);
-            bool generatedFloorSpeed = speedPotion && generatedFloorShape &&
-                (generatedFloorActorfulSpeed || generatedFloorActorfulSpeedStack || generatedFloorActorfulSpeedThirdStack);
-            bool generatedFloorSpeedStackTime = generatedFloorActorfulSpeedStack &&
-                Word(world.Player.Data, 0x4E1A) == 150 && Word(world.Player.Data, 0x4E1C) == 100 ||
-                generatedFloorActorfulSpeedThirdStack && Word(world.Player.Data, 0x4E1A) == 200 &&
-                Word(world.Player.Data, 0x4E1C) == 100;
             int resistanceCounterOffset = resistancePotion ? 0x4A1E + resistancePotionIndex * 2 : -1;
             string resistanceDataHash = Convert.ToHexStringLower(SHA256.HashData(world.Player.Data.AsSpan(0, 0x6000)));
             string resistanceHeapHash = HashWorldHeap(world);
@@ -8952,7 +8937,7 @@ public sealed class EpisodeTwoStartSession
                 Word(world.Player.Data, 0x4F22) == 0xffff && Word(world.Player.Data, 0x4F24) == 0 &&
                 Word(world.Player.Data, 0x4F26) == 0 && Word(world.Player.Data, 0x4DEC) == 0 &&
                 Word(world.Player.Data, 0x4A42) == 1;
-            if (!(level == 2 && world.Width == 25 && world.Height == 25 && !type102Potion && !trueSightPotion && !invisibilityPotion && !speedPotion && !resistancePotion || coldBallScroll || generatedTeleportTarget || generatedFloorWater || generatedFloorLevitation || generatedFloorSpeed || generatedFloorResistance || generatedFloorResistanceStack || generatedFloorResistanceThirdStack || generatedFloorBlindness || generatedFloorBlindnessStack || generatedFloorTrueSight || generatedFloorInvisibility || generatedFloorTrueSightStack || generatedFloorInvisibilityStack) ||
+            if (!(level == 2 && world.Width == 25 && world.Height == 25 && !type102Potion && !trueSightPotion && !invisibilityPotion && !speedPotion && !resistancePotion || coldBallScroll || generatedTeleportTarget || generatedFloorWater || generatedFloorLevitation || generatedFloorResistance || generatedFloorResistanceStack || generatedFloorResistanceThirdStack || generatedFloorBlindness || generatedFloorBlindnessStack || generatedFloorTrueSight || generatedFloorInvisibility || generatedFloorTrueSightStack || generatedFloorInvisibilityStack) ||
                 !coldBallScroll && Word(source.Record(source.PlayerHandle), 0x3F) != bag || world.Player.Data[0x4FCE] != 0)
                 throw new NotSupportedException("C2 item use is recovered only for level two, captured generated-floor water/levitation/resistance/blindness/true-sight/invisibility cases on levels3-5, and captured Scroll of Teleport routes on levels3-5.");
 
@@ -8961,8 +8946,8 @@ public sealed class EpisodeTwoStartSession
             byte[] data = stagedWorld.Player.Data;
             string[] restoreAttributeMessages = [];
             string[] attributeChangeMessages = [];
-            if ((Word(data, 0x4E1A) != 100 || Word(data, 0x4E1C) != 100) && !generatedFloorSpeedStackTime ||
-                Word(data, 0x4DEC) != 0 && !generatedFloorResistanceThirdStack && !generatedFloorActorfulSpeedThirdStack || Word(data, 0x425A) != 0 || Word(data, 0x4EE6) != 0 ||
+            if ((Word(data, 0x4E1A) != 100 || Word(data, 0x4E1C) != 100) ||
+                Word(data, 0x4DEC) != 0 && !generatedFloorResistanceThirdStack || Word(data, 0x425A) != 0 || Word(data, 0x4EE6) != 0 ||
                 Word(data, 0x3D98 + 2 * 0x24) != 0)
                 throw new NotSupportedException("C2 potion-use time is not recovered with the current effects or level-spawn state.");
 
@@ -9012,7 +8997,6 @@ public sealed class EpisodeTwoStartSession
             }
             if (trueSightPotion) EpisodeTwoItemUseRules.ApplyTrueSightPotion(data, items);
             if (invisibilityPotion) EpisodeTwoItemUseRules.ApplyInvisibilityPotion(data, items);
-            if (speedPotion) EpisodeTwoItemUseRules.ApplySpeedPotion(data, items);
             if (generatedFloorResistance || generatedFloorResistanceStack || generatedFloorResistanceThirdStack)
                 EpisodeTwoItemUseRules.ApplyResistancePotion(data, items, resistancePotionIndex);
             if (detectTrapsScroll || detectTrapsPotion) RevealTraps(data);
@@ -9058,11 +9042,10 @@ public sealed class EpisodeTwoStartSession
                             throw new NotSupportedException("C2 stacked potion expiry during use time is not recovered.");
                     });
             }
-            else AdvanceCalendar(data, checked((ushort)(generatedFloorSpeed
-                ? ActionCostRules.ScaleRatio(100, Word(data, 0x4E1C), Word(data, 0x4E1A)) : 100)));
-            if (generatedFloorWater || generatedFloorLevitation || generatedFloorSpeed || generatedFloorResistance || generatedFloorResistanceStack || generatedFloorResistanceThirdStack || generatedFloorBlindness || generatedFloorBlindnessStack || generatedFloorTrueSight || generatedFloorInvisibility || generatedFloorTrueSightStack || generatedFloorInvisibilityStack)
+            else AdvanceCalendar(data, 100);
+            if (generatedFloorWater || generatedFloorLevitation || generatedFloorResistance || generatedFloorResistanceStack || generatedFloorResistanceThirdStack || generatedFloorBlindness || generatedFloorBlindnessStack || generatedFloorTrueSight || generatedFloorInvisibility || generatedFloorTrueSightStack || generatedFloorInvisibilityStack)
             {
-                bool actorfulItemUse = generatedFloorActorfulLevitation || generatedFloorActorfulLevitationRepeat || generatedFloorActorfulSpeed || generatedFloorActorfulSpeedStack || generatedFloorActorfulSpeedThirdStack || generatedFloorActorfulBlindness || generatedFloorActorfulBlindnessStack || generatedFloorActorfulTrueSight || generatedFloorActorfulTrueSightStack || generatedFloorActorfulInvisibility || generatedFloorActorfulInvisibilityStack || generatedFloorActorfulResistance || generatedFloorActorfulResistanceStack;
+                bool actorfulItemUse = generatedFloorActorfulLevitation || generatedFloorActorfulLevitationRepeat || generatedFloorActorfulBlindness || generatedFloorActorfulBlindnessStack || generatedFloorActorfulTrueSight || generatedFloorActorfulTrueSightStack || generatedFloorActorfulInvisibility || generatedFloorActorfulInvisibilityStack || generatedFloorActorfulResistance || generatedFloorActorfulResistanceStack;
                 byte[][] actors = actorfulItemUse ? ReadScheduledActors(data, items) : [];
                 if (!actorfulItemUse && Word(data, 0x4FD2) != 0 ||
                     !RunGeneratedFloorActors(data, stagedWorld, items, actors,
@@ -9096,7 +9079,7 @@ public sealed class EpisodeTwoStartSession
                         .ToDictionary(pair => pair.Key, pair => pair.Value)
                 }
             };
-            string message = phaseDoor || type102Potion || trueSightPotion || invisibilityPotion ? "" : speedPotion ? "You feel faster" : shieldScroll ? shieldApplied ? "You feel protected!" : EpisodeTwoItemUseRules.NoEffectMessage : resistancePotion ? EpisodeTwoItemUseRules.ResistancePotionMessage(resistancePotionIndex) : spellLearningBook ? spellMessage : levitationPotion || levitationScroll ? announceLevitation ? "You float into the air!" : "" : detectMonsters || detectMonstersScroll ? announceDetectMonsters ? "You sense monsters" : "" : detectObjects || detectObjectsScroll ? "You sense objects" : detectTrapsScroll || detectTrapsPotion ? "You sense traps" : mapQuadrant || mapLevel ? "You feel knowledgable!" :
+            string message = phaseDoor || type102Potion || trueSightPotion || invisibilityPotion ? "" : shieldScroll ? shieldApplied ? "You feel protected!" : EpisodeTwoItemUseRules.NoEffectMessage : resistancePotion ? EpisodeTwoItemUseRules.ResistancePotionMessage(resistancePotionIndex) : spellLearningBook ? spellMessage : levitationPotion || levitationScroll ? announceLevitation ? "You float into the air!" : "" : detectMonsters || detectMonstersScroll ? announceDetectMonsters ? "You sense monsters" : "" : detectObjects || detectObjectsScroll ? "You sense objects" : detectTrapsScroll || detectTrapsPotion ? "You sense traps" : mapQuadrant || mapLevel ? "You feel knowledgable!" :
                 healingItem ? "You feel healthier!" : restoreMana ? "You feel full of mystic power!" : restoreAttributePotion || attributeChangePotion ? "" : neutralizePoison ? EpisodeTwoItemUseRules.NeutralizePoisonMessage :
                 EpisodeTwoItemUseRules.NoEffectMessage;
             string[] messages = restoreAttributePotion ? restoreAttributeMessages : attributeChangePotion ? attributeChangeMessages : message.Length == 0 ? [] : [message];

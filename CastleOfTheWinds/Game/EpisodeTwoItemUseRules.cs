@@ -90,10 +90,12 @@ public static class EpisodeTwoItemUseRules
     internal const string RuneOfReturnExpiredMessage = "You feel yourself yanked in a direction you didn't know existed!";
     internal const string RuneOfReturnHelmMessage = "The charge is absorbed by the helm!";
     // InventoryStorage restores capacity to the two saved effects, dropping the spare slot.
-    public static bool IsDetectMonstersPotion(ReadOnlySpan<byte> item) =>
-        item.SequenceEqual(DetectMonstersPotion) ||
-        item.Length == 32 && item[10] == 0x22 && item[..10].SequenceEqual(DetectMonstersPotion.AsSpan(0, 10)) &&
-        item[11..].SequenceEqual(DetectMonstersPotion.AsSpan(11, 21));
+    static bool MatchesTwoEffectItem(ReadOnlySpan<byte> item, ReadOnlySpan<byte> factory) =>
+        item.SequenceEqual(factory) ||
+        item.Length == 32 && item[10] == 0x22 && item[..10].SequenceEqual(factory[..10]) &&
+        item[11..].SequenceEqual(factory[11..32]);
+
+    public static bool IsDetectMonstersPotion(ReadOnlySpan<byte> item) => MatchesTwoEffectItem(item, DetectMonstersPotion);
     public static bool IsDetectMonstersScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(DetectMonstersScroll);
     public static bool IsDistillationOfWater(ReadOnlySpan<byte> item) => item.SequenceEqual(DistillationOfWater);
     public static bool IsDetectObjectsPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(DetectObjectsPotion);
@@ -118,7 +120,7 @@ public static class EpisodeTwoItemUseRules
     public static bool IsLevitationScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(LevitationScroll);
     public static bool IsType102Potion(ReadOnlySpan<byte> item) => item.SequenceEqual(Type102Potion);
     public static bool IsTrueSightPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(TrueSightPotion);
-    public static bool IsSpeedPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(SpeedPotion);
+    public static bool IsSpeedPotion(ReadOnlySpan<byte> item) => MatchesTwoEffectItem(item, SpeedPotion);
     public static bool TryReadResistancePotion(ReadOnlySpan<byte> item, out int resistance)
     {
         for (resistance = 0; resistance < ResistancePotions.Length; resistance++)
@@ -378,21 +380,7 @@ public static class EpisodeTwoItemUseRules
 
     internal static void ApplySpeedPotion(byte[] data, ItemStore items)
     {
-        ushort queueHandle = ItemStore.Word(data, 0x4DEC);
-        bool first = ItemStore.Word(data, 0x4E1A) == 100 && data.AsSpan(0x4F1E, 10).IndexOfAnyExcept((byte)0) < 0;
-        bool stacked = ItemStore.Word(data, 0x4E1A) == 150 && ItemStore.Word(data, 0x4F1E) == 30 &&
-            ItemStore.Word(data, 0x4F20) == 60 && ItemStore.Word(data, 0x4F22) == 0xFFCE &&
-            ItemStore.Word(data, 0x4F24) == 0 && ItemStore.Word(data, 0x4F26) == 0;
-        byte[]? queued = queueHandle == 0 ? null : items.Record(queueHandle);
-        bool stackedTwice = ItemStore.Word(data, 0x4E1A) == 200 && ItemStore.Word(data, 0x4F1E) == 30 &&
-            ItemStore.Word(data, 0x4F20) == 60 && ItemStore.Word(data, 0x4F22) == 0xFFCE &&
-            ItemStore.Word(data, 0x4F24) == 0 && ItemStore.Word(data, 0x4F26) == 0 && queued is { Length: 14 } &&
-            ItemStore.Word(queued, 0) == 1 && ItemStore.Word(queued, 2) == 1 && ItemStore.Word(queued, 4) == 0 &&
-            ItemStore.Word(queued, 6) == 60 && ItemStore.Word(queued, 8) == 0xFFCE &&
-            ItemStore.Word(queued, 10) == 0 && ItemStore.Word(queued, 12) == 0;
-        if ((!first && !stacked && !stackedTwice) || queueHandle != 0 && !stackedTwice)
-            throw new NotSupportedException("C2 Elixir of Speed supports only the captured base or up to two active doses.");
-        ItemStore.Put(data, 0x4E1A, unchecked((ushort)(ItemStore.Word(data, 0x4E1A) + 50)));
+        ItemStore.Put(data, 0x4E1A, checked((ushort)(ItemStore.Word(data, 0x4E1A) + 50)));
         PlayerExpiryQueue.InsertEpisodeTwoEffect(data, items, new TimedEffect(30, 60, 0xFFCE, 0, 0));
     }
 

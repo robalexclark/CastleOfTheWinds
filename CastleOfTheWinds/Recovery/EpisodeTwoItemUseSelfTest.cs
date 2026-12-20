@@ -4754,7 +4754,7 @@ public static class EpisodeTwoItemUseSelfTest
         {
             RecoveredEpisodeTwoStartWorld altered = RestoreWorld(trace.GetProperty("before"));
             altered.Player.Data[0x4D5C] ^= 1;
-            if (shieldScrollRecord || monsterDetectionRecord || objectDetectionRecord || trapDetectionRecord || mapScrollRecord || spellLearningBookRecord || healingRecord || manaRecord || neutralizePoisonRecord || attributeChangeRecord || restoreAttributeRecord)
+            if (speedRecord || shieldScrollRecord || monsterDetectionRecord || objectDetectionRecord || trapDetectionRecord || mapScrollRecord || spellLearningBookRecord || healingRecord || manaRecord || neutralizePoisonRecord || attributeChangeRecord || restoreAttributeRecord)
             {
                 var shifted = new EpisodeTwoStartSession(image, altered, importedPartOne: false, showPartOneStory: false);
                 var read = shifted.Use(handle);
@@ -4882,7 +4882,7 @@ public static class EpisodeTwoItemUseSelfTest
             if (itemKind == "blindness-potion") ItemStore.Put(unsupported.Player.Data, 0x4F1E, 29);
             else if (resistanceRecord) ItemStore.Put(unsupported.Player.Data, 0x4A1E + (subtype - 18) * 2, repeatCount == 1 ? (ushort)2 : (ushort)3);
             else if (itemKind == "levitation-potion") ItemStore.Put(unsupported.Player.Data, 0x4A34, 3);
-            else if (shieldScrollRecord) ItemStore.Put(unsupported.Player.Data, 0x4F20, 0xffff);
+            else if (shieldScrollRecord || speedRecord) ItemStore.Put(unsupported.Player.Data, 0x4F20, 0xffff);
             else ItemStore.Put(unsupported.Player.Data, itemKind == "true-sight-potion" ? 0x4A46 : 0x4A42, 2);
             byte[] unchangedData = unsupported.Player.Data.ToArray();
             var unchangedRecords = unsupportedItems.Records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
