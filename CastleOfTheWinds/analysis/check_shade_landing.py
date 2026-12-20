@@ -263,7 +263,18 @@ def check_wight_twenty():
             landing = request(base, game + '/save', binary_response=True)
         finally:
             stop_server(process)
-        assert hashlib.sha256(landing).hexdigest() == expected[0]['sha256'], second
+        if second == '30':
+            # The original movement oracle started from e5b82c56's save. CASTLE2
+            # 4:04a4 schedules the Wizard at (10,5) at 59901 on arrival.
+            legacy = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-wight21-second30.sav.gz').read_bytes())
+            assert hashlib.sha256(legacy).hexdigest() == expected[0]['sha256']
+            replay_turns(legacy, expected)
+            wizard = bytes.fromhex('0000270027004b322c620f000000fde90000010001ff050affff00002a62fd070a0002000061')
+            old_wizard = wizard[:14] + (59909).to_bytes(4, 'little') + wizard[18:]
+            assert legacy.count(old_wizard) == 1
+            assert landing == legacy.replace(old_wizard, wizard)
+        else:
+            assert hashlib.sha256(landing).hexdigest() == expected[0]['sha256'], second
         replay_turns(landing, expected)
 
 
