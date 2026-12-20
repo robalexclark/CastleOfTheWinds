@@ -1069,6 +1069,14 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     assert browser.script("return document.querySelector('#message').textContent") == 'You find a secret door!'
                     print('PASS Firefox Level 11 secret door search')
                     return
+                if expected == "west16":
+                    for x in range(35, 29, -1):
+                        browser.click("css selector", '[data-action="7"]')
+                        wait_for(lambda: visible_state(browser)["position"] == f"Column {x}, row 33", "West after Phase Door")
+                    state = visible_state(browser)
+                    assert (state["health"], state["clock"]) == ("Health 11/11", "Clock 118350"), state
+                    browser.click("css selector", "#save-character")
+                    return browser.download(set())
                 if expected == 'phase16':
                     for x, y in ((33, 33), (38, 29), (33, 25), (36, 33)):
                         browser.click('css selector', '[aria-label="Cast Phase Door"]')
@@ -2300,7 +2308,8 @@ if __name__ == '__main__':
         saved = run(package, output / 'steps', (source, case))
         road = run(package, output / 'restart', saved)
         if case == 'wander16':
-            run(package, output / 'phase', (saved[0], 'phase16'))
+            escaped = run(package, output / "phase", (saved[0], "phase16"))
+            run(package, output / "west", (escaped, "west16"))
         if case == 'cold14':
             run(package, output / 'fifteenth', road)
         if case == 'slow9':

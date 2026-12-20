@@ -15,9 +15,17 @@ with 11 HP at tick 118200. The fourth cast leaves dragon 38 pursuing
 the last visible position (33,25), where it clears its remembered row.
 
 Maps, clocks and RNG match CASTLE2 18:00e4 on all four casts and
-5:0000 on the south step after reload. Full actor parity remains open.
-Byte 11 bit 0 was set in managed saves for the Ice Devil after cast
-three and the dragon after cast four, clear in the native memory trace.
+5:0000 on the south step after reload.
+After reopening the escape save, Firefox reaches (30,33) at tick
+118350 with 11 HP. All six westward moves match CASTLE2 maps,
+clocks and RNG, including the Ice Devil resuming its wander after
+reaching (33,25).
+
+With the same four casts and no scene requests, both 46-byte actor
+records match the native trace after each cast. Rendering between
+casts marks visible actors seen (byte 11 bit 0) in
+`EpisodeTwoSceneGraphicsRecovery.Package`. The native spell trace
+omits paint, so it cannot verify that rendering side effect.
 
 ## Episode II Level 15 Cave Bear
 

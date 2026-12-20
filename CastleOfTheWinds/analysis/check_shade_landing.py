@@ -1395,6 +1395,17 @@ def check_wander_sixteen():
     # CASTLE2 clears only the remembered row when the dragon reaches (33,25).
     replay_turns(escaped, [dict(action=5, x=36, y=34, clock=118225, health=11, rng="ef92baf6", messages=[],
                                 map="bedd4e17654f68c6dcd61ef48d768546cd4c3d95ae12aff72b3825ad2743b0ae")])
+    # Once the Ice Devil reaches the old target, it resumes wandering.
+    west = [
+        (35, 118225, 'ef92baf6', '2f10760e11f2e230e1f99f88e0caccf572d0f1606e636981eefa5a027ae9f9ce'),
+        (34, 118250, '15c0c429', 'a3c01a21a8e90bb3f6580e40f95c85f72afcf46b0c2fcbbd6fac3db64b31aa59'),
+        (33, 118275, '15c0c429', 'ed32a84dc68736a788293d7b0c7f6596941eb1e472b27bf5068909c7b8f68e07'),
+        (32, 118300, '70044762', '4c4ec285c63f5f2f96f5a91a8888619952a5c0e9575fd1e19ca045ad79342e76'),
+        (31, 118325, 'b13d8852', '6070921d01a33382bed5899b07a729ca1e9e45ad53722188a79a45d6459b570f'),
+        (30, 118350, '27851a95', 'f05f8350506949590cb0eeb93d4294fa84d7ee81f0be310fcd3d7a90fad51303'),
+    ]
+    replay_turns(escaped, [dict(action=7, x=x, y=33, clock=tick, health=11, rng=rng, messages=[], map=digest)
+                           for x, tick, rng, digest in west])
 
 
 def check_bear_fifteen():
