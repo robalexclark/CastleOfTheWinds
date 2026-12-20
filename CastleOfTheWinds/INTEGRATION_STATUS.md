@@ -4,6 +4,21 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 4 Wolf-Man retreat
+
+From the rested southern checkpoint below, CASTLE2 actions `77778433333`
+leave the player at (30,34) with 6/11 HP. On move nine C# previously
+refused the Wolf-Man's turn at (24,33). Reaching its remembered target
+cleared the row while retaining column 24. The Level 4 movement guard now
+accepts that state for the Wolf-Man. All 11 turns match the native trace
+in `check_trapdoor_four_melee`, including map and RNG.
+
+Packaged Firefox `--trapdoor4` reopened the rested save, played the retreat
+and reopened the new download. CASTLE2 loaded it at tick 7351 with matching
+map and RNG bytes `18af1bab`. This is a prepared branch.
+The file `~/.local/state/cotw/room-I4N3rfVP/boot4-live/restart/castle2.sav`
+has SHA-256 `e6bcba86f0077477bdfe92bbab1255d5db32c9c75246abc6e2bf71cd30aaace9`.
+
 ## Episode II Level 4 southern passage and melee
 
 From the Firefox trapdoor landing at (6,45), the northeast approach

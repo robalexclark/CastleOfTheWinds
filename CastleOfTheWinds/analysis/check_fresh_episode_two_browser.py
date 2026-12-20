@@ -429,13 +429,18 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     assert state['level'] == 'Level 2' and state['position'] == 'Column 12, row 24', state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), 'returned-arch'
-                if expected in ('shadow4', 'shelter4'):
+                retreat = isinstance(expected, tuple) and expected[0] == 'retreat4'
+                if retreat or expected in ('shadow4', 'shelter4'):
                     fixtures = Path(__file__).with_name('fixtures')
-                    name = 'shadow' if expected == 'shadow4' else 'wolf'
-                    turns = json.loads(gzip.decompress((fixtures / f'shade-{name}-trapdoor4.json.gz').read_bytes()))
-                    if expected == 'shelter4':
-                        recovery = json.loads(gzip.decompress((fixtures / 'shade-wolf-recovery4.json.gz').read_bytes()))
-                        turns = turns[:43] + recovery[:5]
+                    if retreat:
+                        assert visible_state(browser) == expected[1]
+                        turns = json.loads(gzip.decompress((fixtures / 'shade-wolf-retreat4.json.gz').read_bytes()))
+                    else:
+                        name = 'shadow' if expected == 'shadow4' else 'wolf'
+                        turns = json.loads(gzip.decompress((fixtures / f'shade-{name}-trapdoor4.json.gz').read_bytes()))
+                        if expected == 'shelter4':
+                            recovery = json.loads(gzip.decompress((fixtures / 'shade-wolf-recovery4.json.gz').read_bytes()))
+                            turns = turns[:43] + recovery[:5]
                     for turn in turns:
                         browser.click('css selector', f'[data-action="{turn["action"]}"]')
                         wait_for(lambda: visible_state(browser)['clock'] == f'Clock {turn["clock"]}', f'Step {turn["clock"]}')
@@ -450,7 +455,7 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                         print('PASS Firefox Shadow melee and fatal snake attack')
                         return
                     browser.click('css selector', '#save-character')
-                    return browser.download(set()), ('fall-reload', state)
+                    return browser.download(set()), ('fall-reload' if retreat else 'retreat4', state)
                 if expected in ('fall-west', 'fall-northwest', 'fresh-fall-west'):
                     action = 8 if expected == 'fall-northwest' else 7
                     browser.click('css selector', f'[data-action="{action}"]')
@@ -3019,7 +3024,8 @@ if __name__ == '__main__':
         source = output / 'landing.sav'
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-trapdoor4.sav.gz').read_bytes()))
         rested = run(package, output / 'south', (source, 'shelter4'))
-        run(package, output / 'restart', rested)
+        escaped = run(package, output / 'restart', rested)
+        run(package, output / 'retreat', escaped)
         run(package, output / 'northeast', (source, 'shadow4'))
         sys.exit(0)
     if sys.argv[3:4] == ['--fresh-trap3']:
