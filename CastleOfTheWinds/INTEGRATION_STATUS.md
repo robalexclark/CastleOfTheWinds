@@ -4,6 +4,14 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Search at day rollover
+
+Dungeon Search uses the player expiry queue for active timed effects.
+Six controlled Level 27 HTTP checks on the packaged server compare
+Levitation, Detect Monsters, Invisibility, True Sight, Blindness and Speed
+expiry with CASTLE2, including the following Acid resistance expirations,
+clock, health, messages, random state and full map.
+
 ## Episode II Scroll of Teleport and Search
 
 CASTLE2 selector 6 reveals the chosen area. Escape consumes the scroll

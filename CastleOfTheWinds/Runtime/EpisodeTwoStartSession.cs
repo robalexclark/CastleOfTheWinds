@@ -4729,7 +4729,7 @@ public sealed class EpisodeTwoStartSession
                 actorsAdvanced = true;
             }
             // Resolve attacks before day-boundary healing and spell expiry.
-            bool timedSpell = Word(data, 0x4f1e) != 0 && Word(data, 0x4f20) is 3 or (>= 35 and <= 39) or 64;
+            bool timedSpell = Word(data, 0x4f1e) != 0 && (Word(data, 0x96) >= 3 || Word(data, 0x4f20) is 3 or (>= 35 and <= 39) or 64);
             bool levelSix = Word(data, 0x96) == 6 && data[0x4fce] == 0 &&
                 Word(data, 0x4dec) == 0 && Word(data, 0x4f1e) == 0;
             AdvanceCalendar(data, step, messages.Add, handlesHourlyEffects: true, advanceDayList: advanceDayList,

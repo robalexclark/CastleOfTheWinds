@@ -471,6 +471,7 @@ def check_site_actions(browser, folder, base):
         api.request(base, route + '/move', {'action': action})
     api.request(base, route + '/items/get', {})
     original = api.request(base, route + '/save', binary_response=True)
+    check_search_expiry(base, original)
     book = original.index(bytes.fromhex('0201100e000000005402110068100000120000000000'))
     assert book < int.from_bytes(original[12:14], 'little')
     # Original Level 6 potion, plus a controlled Level 27 substitution for the book.
@@ -743,6 +744,44 @@ def check_site_actions(browser, folder, base):
         browser.click('css selector', selector)
         wait_for(lambda: at(108833), 'Cast learned spell')
         assert f'You feel more resistant to {element}!' in browser.script("return document.querySelector('#message').textContent")
+
+
+def check_search_expiry(base, original):
+    # CASTLE2 segment 4 at 04a4, command 42. Replace the first of 34 Acid effects only.
+    start = int.from_bytes(original[12:14], 'little')
+    assert original[start+64:start+70].hex() == '01002600ffff' and original[342] == 34
+    for effect, counter, notice in [
+        (62, 358, 'You float gently to the ground'),
+        (93, 378, 'You can no longer sense monsters'),
+        (71, 372, None), (73, 376, None), (102, None, None),
+        (60, 172, 'You feel slower'),
+    ]:
+        data = bytearray(original)
+        data[342] -= 1
+        data[start+66] = effect
+        if counter is not None:
+            data[counter] += 50 if effect == 60 else 1
+        if effect == 60:
+            data[start+68] = 0xce
+        game = api.request(base, '/api/2/games/load', data, 'application/octet-stream')
+        route = '/api/2/games/' + game['id']
+        if effect == 60:
+            first = api.request(base, route + '/move', {'action': 42})
+            assert first['state']['clock'] == 109083 and not first['message']
+        result = api.request(base, route + '/move', {'action': 42})
+        state = result['state']
+        assert result['message'].splitlines() == ([notice] if notice else []) + ['You feel less resistant to Acid!'] * 6
+        assert state['clock'] == (109483 if effect == 60 else 109283) and state['health'] == 37
+        digest = ('a67f2f72fe601dd780b84f93e8ec8001eec7ac8b84cd2e17a31f01f96a3be0b5' if effect == 60 else
+                  '6630b3dc68744820202a3bac5615aee01e74f524ceb70c5824c6e9263fb61ed9')
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == digest
+        saved = api.request(base, route + '/save', binary_response=True)
+        assert saved[342:344].hex() == '1b00'
+        if counter is not None:
+            assert saved[counter:counter+2] == original[counter:counter+2]
+        assert saved[start+60:start+64].hex() == ('f413ce88' if effect == 60 else '9d1f8494')
+        assert saved[start+64:start+74].hex() == '02002600ffff00000000'
+        assert saved[start+76:start+78].hex() == '1a00'
 
 
 def check_dungeon_resistances(base):
