@@ -7,6 +7,10 @@ coverage; its counts are not a percentage completion estimate for the game.
 ## Episode II trap disarming
 
 Press D, aim and press Enter or click the adjacent tile. Escape cancels.
+Disarm initially selects an adjacent revealed trap in terrain order
+34, 61, 161 and clockwise from north within each group. Firefox verifies
+that the Level 9 northwest trap is skipped until Search reveals it and
+that Escape cancels without advancing the clock.
 CASTLE2 segment 6 at 0d36 waits 600 scaled units before rolling. A failed
 roll above 94 queues a step onto the trap. The Linux release check covers
 success on Level 9, forced movement into a slowing glyph on Level 11,

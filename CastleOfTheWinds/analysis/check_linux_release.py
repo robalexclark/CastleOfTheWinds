@@ -303,10 +303,18 @@ def check_market(browser, save, imported=False):
 def check_site_actions(browser, folder):
     path = folder / 'corridor.sav'
     path.write_bytes(gzip.decompress((Path(__file__).parent / 'fixtures/shade-corridor8.sav.gz').read_bytes()))
-    browser.click('css selector', '#new-character')
-    browser.command('WebDriver:ElementSendKeys', {
-        'id': browser.element('css selector', '#load-save'), 'text': str(path)})
-    browser.click('css selector', '#load-character')
+
+    def load(path):
+        browser.click('css selector', '#new-character')
+        browser.command('WebDriver:ElementSendKeys', {
+            'id': browser.element('css selector', '#load-save'), 'text': str(path)})
+        browser.click('css selector', '#load-character')
+
+    def press(key):
+        browser.command('WebDriver:ElementSendKeys', {
+            'id': browser.element('css selector', '#scene'), 'text': key})
+
+    load(path)
 
     def at(tick):
         return browser.script(f"""return !document.querySelector('#save-character').disabled &&
@@ -315,22 +323,31 @@ def check_site_actions(browser, folder):
     wait_for(lambda: at(10301), 'Load Level 8 corridor')
     for command, tick in [('o', 10351), ('c', 10401)]:
         for key in (command, '6', '\ue007'):
-            browser.command('WebDriver:ElementSendKeys', {
-                'id': browser.element('css selector', '#scene'), 'text': key})
+            press(key)
         wait_for(lambda: at(tick), 'Operate east door')
         assert browser.script("return document.querySelector('#position').textContent") == 'Column 24, row 22'
         assert not browser.script("return document.querySelector('#message').textContent.trim()")
 
     path = folder / 'slow9.sav'
     path.write_bytes(gzip.decompress((Path(__file__).parent / 'fixtures/shade-slow9.sav.gz').read_bytes()))
-    browser.click('css selector', '#new-character')
-    browser.command('WebDriver:ElementSendKeys', {
-        'id': browser.element('css selector', '#load-save'), 'text': str(path)})
-    browser.click('css selector', '#load-character')
+    load(path)
     wait_for(lambda: at(21351), 'Load Level 9 trap')
+
+    press('d')
+    assert browser.script("return document.querySelector('#target-cursor').textContent") == 'Column 23, row 42'
+    press('\ue00c')
+    press('s')
+    wait_for(lambda: at(21951), 'Search for northwest trap')
+    assert 'You find a trap!' in browser.script("return document.querySelector('#message').textContent")
+    press('d')
+    assert browser.script("return document.querySelector('#target-cursor').textContent") == 'Column 22, row 41'
+    press('\ue00c')
+    assert at(21951)
+
+    load(path)
+    wait_for(lambda: at(21351), 'Reload original Level 9 trap')
     for key in ('d', '7', '\ue007'):
-        browser.command('WebDriver:ElementSendKeys', {
-            'id': browser.element('css selector', '#scene'), 'text': key})
+        press(key)
     wait_for(lambda: at(21951), 'Disarm northwest trap')
     assert browser.script("return document.querySelector('#message').textContent") == 'You disarmed the trap.'
 

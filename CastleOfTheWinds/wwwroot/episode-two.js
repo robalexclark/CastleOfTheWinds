@@ -49,13 +49,14 @@ async function renderScene(){
  }
  mapLayer=layer;
  mapSymbols=graphics.mapSymbols;
+ mapCells=graphics.scene.cells;
  canvas.width=layer.width;canvas.height=layer.height;
  viewport.hidden=false;
  paintMap();
  centerMap();
 }
 
-let mapLayer,mapSymbols;
+let mapLayer,mapSymbols,mapCells;
 const fastMap=document.getElementById('fast-map');
 fastMap.onchange=paintMap;
 function paintMap(){
@@ -411,8 +412,9 @@ async function chooseLevelUpSpell(index){
  finally{finishTurn();}
 }
 
+const directions=[[0,0],[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];
 function aim(action){
- const [dx,dy]=[[0,0],[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]][action];
+ const [dx,dy]=directions[action];
  targetTile.x=Math.max(0,Math.min(state.width-1,targetTile.x+dx));
  targetTile.y=Math.max(0,Math.min(state.height-1,targetTile.y+dy));
  targetCursor.style.left=targetTile.x*32+'px';
@@ -458,11 +460,23 @@ lookButton.onclick=()=>chooseSite('Look');
 disarmButton.onclick=()=>chooseSite('Disarm');
 openDoor.onclick=()=>chooseSite('Open');
 closeDoor.onclick=()=>chooseSite('Close');
+function nearbyTrap(){
+ // CASTLE2 0c79..0cd4 searches each terrain family clockwise from north.
+ for(const terrain of [34,61,161]){
+  for(let action=1;action<=8;action++){
+   const [dx,dy]=directions[action],x=state.x+dx,y=state.y+dy;
+   if(x<0||x>=state.width||y<0||y>=state.height)continue;
+   const cell=mapCells[y*state.width+x];
+   if(cell.terrain===terrain&&(cell.flags&0x12)===2)return action;
+  }
+ }
+ return 0;
+}
 function chooseSite(command){
  setOverview(false);
  siteCommand=command;targetCursor.hidden=false;targetTile={x:state.x,y:state.y};
  message.textContent=command+'. Choose a tile or aim with arrows. Enter confirms and Escape cancels.';
- canvas.focus();aim(0);
+ canvas.focus();aim(command==='Disarm'?nearbyTrap():0);
 };
 canvas.addEventListener('blur',stopSiteCommand);
 async function useSite({x,y}){
