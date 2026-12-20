@@ -4754,7 +4754,7 @@ public static class EpisodeTwoItemUseSelfTest
         {
             RecoveredEpisodeTwoStartWorld altered = RestoreWorld(trace.GetProperty("before"));
             altered.Player.Data[0x4D5C] ^= 1;
-            if (monsterDetectionRecord || objectDetectionRecord || trapDetectionRecord || mapScrollRecord || spellLearningBookRecord || healingRecord || manaRecord || neutralizePoisonRecord || attributeChangeRecord || restoreAttributeRecord)
+            if (shieldScrollRecord || monsterDetectionRecord || objectDetectionRecord || trapDetectionRecord || mapScrollRecord || spellLearningBookRecord || healingRecord || manaRecord || neutralizePoisonRecord || attributeChangeRecord || restoreAttributeRecord)
             {
                 var shifted = new EpisodeTwoStartSession(image, altered, importedPartOne: false, showPartOneStory: false);
                 var read = shifted.Use(handle);
@@ -4778,7 +4778,19 @@ public static class EpisodeTwoItemUseSelfTest
                         recordsAfterRefusal.TryGetValue(pair.Key, out byte[]? raw) && raw.AsSpan().SequenceEqual(pair.Value)),
                 "C2 invalid generated-floor item use succeeded or mutated state before refusal.");
         }
-        if (shieldScrollRecord)
+        if (shieldScrollRecord && repeatedActive)
+        {
+            var shorter = RestoreWorld(trace.GetProperty("before"));
+            ItemStore.Put(shorter.Player.Data, 0x4F1E, 8);
+            var sessionWithShorterShield = new EpisodeTwoStartSession(image, shorter, importedPartOne: false, showPartOneStory: false);
+            var stacked = sessionWithShorterShield.Use(handle);
+            var stackedWorld = sessionWithShorterShield.World;
+            Require(stacked.State.Bag.All(item => item.Handle != handle) &&
+                    ItemStore.Word(stackedWorld.Player.Data, 0x4E14) == ItemStore.Word(expectedData, 0x4E14) &&
+                    PlayerExpiryQueue.CountEpisodeTwoShields(stackedWorld.Player.Data, new ItemStore(stackedWorld, image)) == repeatCount + 1,
+                "C2 failed to stack Shield with eight units remaining.");
+        }
+        if (shieldScrollRecord && !repeatedActive)
         {
             RecoveredEpisodeTwoStartWorld activeShield = RestoreWorld(trace.GetProperty("before"));
             activeShield.Player.Data[0x4F1E] = 1;
@@ -4793,7 +4805,7 @@ public static class EpisodeTwoItemUseSelfTest
             Require(refused && activeShield.Player.Data.AsSpan().SequenceEqual(unchangedData) &&
                     remainingRecords.Count == unchangedRecords.Count && unchangedRecords.All(pair =>
                         remainingRecords.TryGetValue(pair.Key, out byte[]? record) && record.AsSpan().SequenceEqual(pair.Value)),
-                "C2 generated-floor Shield scroll accepted an existing timed effect or mutated before refusing.");
+                "C2 generated-floor Shield scroll accepted a timer without an effect or mutated before refusing.");
         }
         if (itemKind == "mana")
         {
@@ -4870,8 +4882,7 @@ public static class EpisodeTwoItemUseSelfTest
             if (itemKind == "blindness-potion") ItemStore.Put(unsupported.Player.Data, 0x4F1E, 29);
             else if (resistanceRecord) ItemStore.Put(unsupported.Player.Data, 0x4A1E + (subtype - 18) * 2, repeatCount == 1 ? (ushort)2 : (ushort)3);
             else if (itemKind == "levitation-potion") ItemStore.Put(unsupported.Player.Data, 0x4A34, 3);
-            else if (shieldScrollRecord) ItemStore.Put(unsupported.Player.Data, 0x4F1E,
-                ItemStore.Word(unsupported.Player.Data, 0x4F1E) == 9 ? (ushort)8 : (ushort)9);
+            else if (shieldScrollRecord) ItemStore.Put(unsupported.Player.Data, 0x4F20, 0xffff);
             else ItemStore.Put(unsupported.Player.Data, itemKind == "true-sight-potion" ? 0x4A46 : 0x4A42, 2);
             byte[] unchangedData = unsupported.Player.Data.ToArray();
             var unchangedRecords = unsupportedItems.Records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());

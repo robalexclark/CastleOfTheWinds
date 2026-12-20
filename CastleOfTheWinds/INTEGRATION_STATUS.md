@@ -4,6 +4,14 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Shield scrolls
+
+Shield scrolls use dungeon turns on Levels 3–27. Managed checks cover
+changed hours, shorter active timers, invalid effects and native combat
+through a sixth use at the five-shield limit. A controlled Level 27 Firefox
+case matches CASTLE2 protection and the full saved queue of 34 entries
+after Shield is inserted among existing Acid resistance effects.
+
 ## Episode II monster detection
 
 On Levels 3–27 the potion and scroll schedule 30 and 15 units of monster

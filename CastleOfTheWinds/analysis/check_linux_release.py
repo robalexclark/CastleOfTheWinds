@@ -477,7 +477,7 @@ def check_site_actions(browser, folder, base):
     north = gzip.decompress((Path(__file__).parent / 'fixtures/shade-north6.sav.gz').read_bytes())
     potion = bytes.fromhex('010a2003000000005402110064100000280010000000')
     assert potion in north
-    # Mapping and detection items were replayed from this turn in CASTLE2 at 1050:1538.
+    # Mapping, Shield and detection items were replayed from this turn in CASTLE2 at 1050:1538.
     for name, record, tick, hp, messages, rng, digest in [
         ('north', None, 3551, 'Health 6/11', ['You feel healthier!', 'The Goblin hits you!', 'The Goblin hits you!'],
          'e3dd6081', '915f3b7fc5a6c972f9654482a3043b316da73e39de412f70484cba5a38248279'),
@@ -501,6 +501,9 @@ def check_site_actions(browser, folder, base):
         ('traps-scroll', bytes.fromhex('0209e803000000005402110069100000090000000000'),
          108783, 'Health 38/39', ['You sense traps'], '4b42433a',
          '7cab43fe58f78fb05318b47bc3c257db2cc4ca0a9a59929aa67721c6c92afb3b'),
+        ('shield', bytes.fromhex('02049001000000005402110069100000050000000000'),
+         108783, 'Health 38/39', ['You feel protected!'], '3dbe2f0e',
+         'b5b7658aaa23fd765525c81ce71487111effe54003d28c88fc24c0a9ea6bd889'),
         ('monsters-potion', bytes.fromhex('0104e80300000000540232005d907800ffff000000005d100000010000000000'),
          108783, 'Health 38/39', ['You sense monsters'], '3dbe2f0e',
          'b5b7658aaa23fd765525c81ce71487111effe54003d28c88fc24c0a9ea6bd889'),
@@ -530,6 +533,11 @@ def check_site_actions(browser, folder, base):
         stream = browser.download(previous).read_bytes()
         start = int.from_bytes(stream[12:14], 'little')
         assert stream[start+60:start+64].hex() == rng
+        if name == 'shield':
+            # CASTLE2 inserts Shield between pending Acid resistance expirations.
+            assert stream[166:168] == bytes.fromhex('0600')
+            assert stream[start+76:start+78] == bytes.fromhex('2200')
+            assert hashlib.sha256(stream[start+80:start+420]).hexdigest() == 'aac886c696754781775c610d4b3c7f810e52b844aa7922cfdee4a8c3434e7a92'
         if name.startswith('monsters-'):
             # CASTLE2 appends effect 93 after 33 pending entries, using relative times.
             old = int.from_bytes(original[12:14], 'little')
