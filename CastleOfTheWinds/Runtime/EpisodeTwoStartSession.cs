@@ -3847,8 +3847,7 @@ public sealed class EpisodeTwoStartSession
         // On Level 4 a bite at the day boundary lands before the player regenerates.
         bool advancePlayerExpiry = !randomTrapdoor && !fallingTrapdoor &&
             ((Word(data, 0x96) == 4 && data[0x4fce] == 0 && !supportedSpikeTrap) ||
-             Word(data, 0x040E) != 0 || Word(data, 0x4DEC) != 0 || Word(data, 0x4F1E) != 0 &&
-             Word(data, 0x4F20) is 3 or (>= 35 and <= 39) or 62 or 93);
+             Word(data, 0x040E) != 0 || Word(data, 0x4DEC) != 0 || Word(data, 0x4F1E) != 0);
         var expiryDayList = advancePlayerExpiry ? DungeonDayHandler(data, items, expiryMessages) : null;
         bool deferCalendarUntilTrap = supportedSpikeTrap || fallingTrapdoor || advancePlayerExpiry;
         if (destination is { } effectDestination && !randomTrapdoor && !fallingTrapdoor)

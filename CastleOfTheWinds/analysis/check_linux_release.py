@@ -471,7 +471,7 @@ def check_site_actions(browser, folder, base):
         api.request(base, route + '/move', {'action': action})
     api.request(base, route + '/items/get', {})
     original = api.request(base, route + '/save', binary_response=True)
-    check_search_expiry(base, original)
+    check_dungeon_expiry(base, original)
     book = original.index(bytes.fromhex('0201100e000000005402110068100000120000000000'))
     assert book < int.from_bytes(original[12:14], 'little')
     # Original Level 6 potion, plus a controlled Level 27 substitution for the book.
@@ -746,7 +746,11 @@ def check_site_actions(browser, folder, base):
         assert f'You feel more resistant to {element}!' in browser.script("return document.querySelector('#message').textContent")
 
 
-def check_search_expiry(base, original):
+def check_dungeon_expiry(base, original):
+    # A single effect expires on a north step starting five ticks before day rollover.
+    landing = gzip.decompress((Path(__file__).parent / 'fixtures/shade-live27.sav.gz').read_bytes())
+    offset = int.from_bytes(landing[12:14], 'little')
+    assert landing[offset+64:offset+76] == bytes(12)
     # CASTLE2 segment 4 at 04a4, command 42. Replace the first of 34 Acid effects only.
     start = int.from_bytes(original[12:14], 'little')
     assert original[start+64:start+70].hex() == '01002600ffff' and original[342] == 34
@@ -756,6 +760,23 @@ def check_search_expiry(base, original):
         (71, 372, None), (73, 376, None), (102, None, None),
         (60, 172, 'You feel slower'),
     ]:
+        single = bytearray(landing)
+        single[offset+8:offset+11] = bytes([11, 4, 5])
+        single[offset+64:offset+70] = bytes([1, 0, effect, 0, 206 if effect == 60 else 255, 255])
+        if counter is not None:
+            single[counter] += 50 if effect == 60 else 1
+        game = api.request(base, '/api/2/games/load', single, 'application/octet-stream')
+        route = '/api/2/games/' + game['id']
+        step = api.request(base, route + '/move', {'action': 1})
+        state = step['state']
+        assert step['message'] == notice and (state['x'], state['y'], state['health']) == (5, 31, 11)
+        assert state['clock'] == (30667 if effect == 60 else 30676)
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == 'd6cf81a75058ad5c346adb8cd7965dbe8f5ec7b7b713e9eab5f1b781c51ea7ed'
+        saved = api.request(base, route + '/save', binary_response=True)
+        assert saved[offset+60:offset+66].hex() == 'fb8a4acc0000'
+        if counter is not None:
+            assert saved[counter:counter+2] == landing[counter:counter+2]
+
         data = bytearray(original)
         data[342] -= 1
         data[start+66] = effect
