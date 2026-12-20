@@ -410,6 +410,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
              actor[1] == 115 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04400081"))) ||
          actor.Length == 42 && actor[18] == 2 &&
             (actor[1] == 20 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("0400004204000061")) ||
+             actor[1] == 14 && actor[34..] is [4, 0x28, 0, 0x32, 4, 0, 0, 0x61] ||
              actor[1] == 30 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("022a0061020a0081")) ||
              actor[1] == 97 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("02280032022a0081")) ||
              actor[1] == 98 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("02280052042a0041")) ||
@@ -533,11 +534,11 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(importedCreeperOrStatue && flags is 0x10f or 0x87 or 0x187) &&
                 !(levelNineCreature && actor[1] == 65 && flags == 0x85) &&
                 !(SupportsLevelTenBullMan(level, actor) && flags is 0x87 or 0x187 or 0x10f) &&
-                !((levelNineCreature || freshTenTarget) && actor[1] == 83 && flags is 0x87 or 0x0187) &&
+                !((levelNineCreature || freshTenTarget || level == 4 && data[0x4fce] == 0) && actor[1] == 83 && flags is 0x87 or 0x0187) &&
                 // Rendering the landing marks visible opponents as seen before the next attack.
                 !(freshDeepTarget && level is 13 or 24 && actor[1] == 113 && flags == 0x010e) &&
-                !(level == 4 && data[0x4fce] == 0 && actor[1] is 12 or 29 or 30 or 73 or 98 or 106 && flags is 0x010e or 0x010f) &&
-                !(level == 4 && data[0x4fce] == 0 && actor[1] is 12 or 29 or 30 or 98 && flags == 0x0187) &&
+                !(level == 4 && data[0x4fce] == 0 && actor[1] is 12 or 14 or 29 or 30 or 73 or 83 or 98 or 106 && flags is 0x010e or 0x010f) &&
+                !(level == 4 && data[0x4fce] == 0 && actor[1] is 12 or 14 or 29 or 30 or 98 && flags == 0x0187) &&
                 !(levelSevenMelee && (flags == 0x010f || actor[1] is 13 or 129 && flags == 0x010e || actor[1] is 13 or 73 or 129 && flags == 0x0187)) &&
                 !(level == 3 && actor[1] is 2 or 29 or 74 or 93 or 99 && flags is 0x010e or 0x010f) &&
                 !(importedGoblin && (flags & ~0x100) is 0x040f or 0x0487 or 0x0087) &&

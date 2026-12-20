@@ -429,6 +429,28 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     assert state['level'] == 'Level 2' and state['position'] == 'Column 12, row 24', state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), 'returned-arch'
+                if expected in ('shadow4', 'shelter4'):
+                    fixtures = Path(__file__).with_name('fixtures')
+                    name = 'shadow' if expected == 'shadow4' else 'wolf'
+                    turns = json.loads(gzip.decompress((fixtures / f'shade-{name}-trapdoor4.json.gz').read_bytes()))
+                    if expected == 'shelter4':
+                        recovery = json.loads(gzip.decompress((fixtures / 'shade-wolf-recovery4.json.gz').read_bytes()))
+                        turns = turns[:43] + recovery[:5]
+                    for turn in turns:
+                        browser.click('css selector', f'[data-action="{turn["action"]}"]')
+                        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {turn["clock"]}', f'Step {turn["clock"]}')
+                        state = visible_state(browser)
+                        assert state['health'] == f'Health {turn["health"]}/11', state
+                        assert state['position'] == f'Column {turn["x"]}, row {turn["y"]}', state
+                        if turn['messages']:
+                            lines = browser.script("return document.querySelector('#message').textContent").splitlines()
+                            assert lines[:len(turn['messages'])] == turn['messages'], lines
+                    if expected == 'shadow4':
+                        assert lines[-1] == 'Killed by a Large Snake', lines
+                        print('PASS Firefox Shadow melee and fatal snake attack')
+                        return
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('fall-reload', state)
                 if expected in ('fall-west', 'fall-northwest', 'fresh-fall-west'):
                     action = 8 if expected == 'fall-northwest' else 7
                     browser.click('css selector', f'[data-action="{action}"]')
@@ -2992,6 +3014,13 @@ if __name__ == '__main__':
         digest = hashlib.sha256(saved[0].read_bytes()).hexdigest()
         assert json.loads(native) == {'nativeGold': 44, 'sha256': digest}
         print('PASS Episode II gold pickup, fresh-process reload and CASTLE2 purse', digest)
+        sys.exit(0)
+    if sys.argv[3:4] == ['--trapdoor4']:
+        source = output / 'landing.sav'
+        source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-trapdoor4.sav.gz').read_bytes()))
+        rested = run(package, output / 'south', (source, 'shelter4'))
+        run(package, output / 'restart', rested)
+        run(package, output / 'northeast', (source, 'shadow4'))
         sys.exit(0)
     if sys.argv[3:4] == ['--fresh-trap3']:
         source = output / 'fresh3.sav'

@@ -2136,6 +2136,24 @@ def check_slow_resistance():
     replay_turns(stacked, turns[3:])
 
 
+def check_trapdoor_four_melee():
+    fixtures = Path(__file__).with_name('fixtures')
+    saved = gzip.decompress((fixtures / 'shade-trapdoor4.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == '2f34cdc6c7c32555bbe940bea65914d9a8b37314b5c7531220d9908dad60570e'
+    # CASTLE2 4:04a4 from the same Firefox landing, with two different approaches.
+    for name, steps, tick, hp in (('shadow', 11, 3326, -2), ('wolf', 49, 4251, -1)):
+        turns = json.loads(gzip.decompress((fixtures / f'shade-{name}-trapdoor4.json.gz').read_bytes()))
+        assert len(turns) == steps and (turns[-1]['clock'], turns[-1]['health']) == (tick, hp)
+        replay_turns(saved, turns, check_death_frame=True)
+
+    # Search while sheltered, then fight a second round against the alerted Wolf-Man.
+    approach = json.loads(gzip.decompress((fixtures / 'shade-wolf-trapdoor4.json.gz').read_bytes()))
+    recovery = json.loads(gzip.decompress((fixtures / 'shade-wolf-recovery4.json.gz').read_bytes()))
+    assert (recovery[4]['clock'], recovery[4]['health']) == (7076, 11)
+    assert (recovery[-1]['clock'], recovery[-1]['health']) == (7901, 0)
+    replay_turns(saved, approach[:43] + recovery, check_death_frame=True)
+
+
 def check_fresh_trap_three():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-fresh-trap3.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == 'cac36d81dbb766bbdbb1a7b2da2ac3a2a79333266ba259430b20d7e5af5a6f49'
@@ -4379,6 +4397,7 @@ if __name__ == '__main__':
     check_bat_eight()
     check_slow_resistance()
     check_fresh_trap_three()
+    check_trapdoor_four_melee()
     check_lit_three()
     check_render_five()
     check_book_six()

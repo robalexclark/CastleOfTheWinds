@@ -4,6 +4,24 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 4 southern passage and melee
+
+From the Firefox trapdoor landing at (6,45), the northeast approach
+ends at (14,41). The Shadow hits twice and a Large Snake kills the
+character at tick 3326. The southern detour avoids the Shadow. The
+Wolf-Man blocks the north passage at (24,32). CASTLE2 and C# agree
+on the fatal attacks at ticks 4251 and 7901 on the direct and rested
+approaches. The three traces in `check_trapdoor_four_melee` exercise
+the seen and alerted opponents through their death frames.
+
+Packaged Firefox `--trapdoor4` reproduced the northeast death. On the
+separate southern route it took 43 moves and five searches to reach
+11/11 HP at (29,34), tick 7076. Firefox reopened the checkpoint.
+CASTLE2 loaded it with the same map and RNG bytes `04875849`.
+The download at `~/.local/state/cotw/room-I4N3rfVP/wolf4-live/south/castle2.sav`
+has SHA-256 `f10b81d578040ae5854c26cb0a0be3a9b2f7fcb6876bd1eb896482b9cbac0504`.
+These branches use a prepared download across builds.
+
 ## Episode II fresh Level 3 trapdoors and Level 4 restart
 
 The Level 3 download at (22,4) below has no cached Level 2. West and
