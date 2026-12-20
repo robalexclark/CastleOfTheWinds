@@ -4,6 +4,14 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II resistance potions
+
+Fire, Cold, Lightning, Acid and Fear potions use dungeon turns on Levels
+3–27, including after inventory reload. Managed checks cover shifted
+hours, stacked protection and invalid timers. Controlled Level 27 Firefox
+cases match CASTLE2 counters and queue entries for all five potions,
+including increasing Acid resistance from 34 to 35.
+
 ## Episode II Elixir of Speed
 
 Dungeon consumables on Levels 3–27 use the speed ratio after applying

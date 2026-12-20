@@ -124,7 +124,7 @@ public static class EpisodeTwoItemUseRules
     public static bool TryReadResistancePotion(ReadOnlySpan<byte> item, out int resistance)
     {
         for (resistance = 0; resistance < ResistancePotions.Length; resistance++)
-            if (item.SequenceEqual(ResistancePotions[resistance])) return true;
+            if (MatchesTwoEffectItem(item, ResistancePotions[resistance])) return true;
         resistance = -1;
         return false;
     }
