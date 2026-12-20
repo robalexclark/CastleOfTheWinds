@@ -1323,14 +1323,30 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     assert (state['clock'], state['health']) == ('Clock 288475', 'Health 11/11'), state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), ('debt22-restart', state)
-                if isinstance(expected, tuple) and expected[0] == 'debt22-restart':
+                if isinstance(expected, tuple) and expected[0] in ('debt22-restart', 'escape22'):
                     assert visible_state(browser) == expected[1]
                     for mana in range(4, -1, -1):
                         browser.click('css selector', '[aria-label="Cast Phase Door"]')
                         wait_for(lambda: visible_state(browser)['mana'] == f'Mana {mana}/5', 'Level 22 Phase Door')
-                    for action in (7, 2, 2, 2, 2, 2):
+                    def move(action):
                         browser.click('css selector', f'[data-action="{action}"]')
-                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Pale Wraith')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Level 22 corridor')
+                    move(7)
+                    move(2)
+                    if expected[0] == 'escape22':
+                        for mana in (-1, -2, -3):
+                            browser.click('css selector', '[aria-label="Cast Phase Door"]')
+                            browser.click('css selector', '#overdraw-confirmation button[value="yes"]')
+                            wait_for(lambda: visible_state(browser)['mana'] == f'Mana {mana}/5', 'Confirm Phase Door')
+                        for action in (2, 2) + (8,) * 8 + (10,):
+                            move(action)
+                        state = visible_state(browser)
+                        assert (state['level'], state['clock'], state['health'], state['mana']) == (
+                            'Level 23', 'Clock 289200', 'Health 6/10', 'Mana -3/5'), state
+                        browser.click('css selector', '#save-character')
+                        return browser.download(set()), ('stairs23-restart', state)
+                    for _ in range(4):
+                        move(2)
                     state = visible_state(browser)
                     assert (state['clock'], state['mana'], state['position']) == (
                         'Clock 288900', 'Mana -2/5', 'Column 20, row 35'), state
@@ -1340,6 +1356,10 @@ def run(package, folder, saved=None, *, returned_keep=False):
                         'You lose  Mana', 'You resist the attack!'], message
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), ('wraith22-restart', state)
+                if isinstance(expected, tuple) and expected[0] == 'stairs23-restart':
+                    assert visible_state(browser) == expected[1]
+                    print('PASS Firefox Pale Wraith escape, acid spray and Level 23 restart')
+                    return
                 if isinstance(expected, tuple) and expected[0] == 'wraith22-restart':
                     assert visible_state(browser) == expected[1]
                     print('PASS Firefox Level 22 mana recovery, Wraith drain and both restarts')
@@ -2491,6 +2511,8 @@ if __name__ == '__main__':
             run(package, output / 'landing', landing)
         if case == 'debt22':
             run(package, output / 'drained', road)
+            stairs = run(package, output / 'escape', (saved[0], ('escape22', saved[1][1])))
+            run(package, output / 'landing', stairs)
         if case == 'glyph20':
             door = run(package, output / 'west', road)
             mana = run(package, output / 'rest', door)

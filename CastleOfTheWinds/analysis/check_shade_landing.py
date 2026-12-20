@@ -1424,6 +1424,30 @@ def check_debt_twenty_two():
              messages=['The Pale Wraith ignores your feeble flailings.', 'The Pale Wraith touches you!',
                        'You lose  Mana', 'You resist the attack!']),
     ])
+    # CASTLE2 18:00e4 overdraw, then 5:0000 through the acid spray to the stairs.
+    escape = [
+        (12, 36, 288825, 'fc403e90', '3fb322a077a755cb5f6162533c1a589b301045868e4f08cbad2186e9a566ab13'),
+        (18, 39, 288875, 'd4b2be85', 'a4c3d6bafd781459952b583511cbabeda593b5e7b8681c694454b652800afe7b'),
+        (23, 32, 288925, '8f2a5e9a', 'a9b5a3a295e05e360c680e900985488afa106d24da8136e0a6d907d51023cd09'),
+        (24, 31, 288950, '9011d9d3', '3aa4d8663911756912ae2bf24f5adbae93188dce76f470cb2b26fe221f0a83a0'),
+        (25, 30, 288975, '516047bc', '8b32ff84bf92bf7bcc3490bd6a82f941552b36d5447b74a5f95471592611ad64'),
+        (24, 29, 289000, '83b64d03', '4ca70732bdfb4c6947838bb30c452f2b856b08ca7d15dcda584d3f06f4089c46'),
+        (23, 28, 289025, 'e8cd024e', 'baee9cdfd834d0644a49e804dd4742cd1374aad8974a5a8f5f35a34d1d45aecb'),
+        (22, 27, 289050, 'ff0dc084', '529044dfaaebc1db9e44f4f643a44860f1dd6dd46acc01d8591f83cb849d5173'),
+        (21, 26, 289075, '3428801c', 'd35a3f61569b4496755056790e75d6a01f65bfa04fbe2a3408d63eda2b8ef296'),
+        (20, 25, 289100, '41940eff', 'a828736ecedb90403a793cbe2ec36bcd8930956754d2e61f077ca4240d3b84de'),
+        (19, 24, 289125, '37c204a4', 'eab4ee8b8697f458f6267f3a8c8e17453f028c12ca4c976302df415cf1a0ddf8'),
+        (18, 23, 289150, 'f3561bb1', '02d500ee6ef8addea690c26dbe773e535d6294f15fef1fc623823cb2e9e07a32'),
+        (17, 22, 289175, 'b9fcfd6e', '1139912690dd0a254a0e86bfa3b9095beed2f16814b925a02d7e422afddeb00d'),
+    ]
+    route = casts + walk[:2]
+    for i, (x, y, tick, rng, digest) in enumerate(escape):
+        command = dict(spell=4, continueOverdraw=True) if i < 3 else dict(action=2 if i < 5 else 8)
+        messages = {288925: ['You feel frailer!'], 289100: ['You are sprayed with acid!']}
+        route.append(dict(**command, x=x, y=y, clock=tick, mana=-min(i+1, 3), rng=rng, map=digest,
+                          health=11 if i < 2 else 10 if tick < 289100 else 6, messages=messages.get(tick, [])))
+    stairs = replay_turns(after, route)
+    check_saved_actors(stairs, {'actors': [(80, 27, 30, 15, 289175)]})
     steps = [
         (5, 12, 55, 181700, '85759bb0', '417753d333bdfc638094f0cd3b0543c7534fc9d39e2348c6f9211b7e093028a4'),
         (5, 12, 56, 181725, '1b2ecae2', '829145ecc2b556ecfaca5ef44d6f1eaf7ecc3f9483554ab6e32138838162626b'),

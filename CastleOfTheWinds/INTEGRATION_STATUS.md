@@ -43,6 +43,13 @@ The regression checks both branches against native movement and
 combat. Firefox verifies the Wraith messages and reopens the drained
 save with the player still at (20,35).
 
+On the escape branch, three further Phase Door casts with confirmed
+overdraw lower maximum health to 10. The Pale Wraith reaches (25,30)
+at tick 289050 and clears the remembered row while retaining column
+25. The player crosses acid spray and reaches (17,22) with 6 HP and
+−3 mana. The movement regression checks all 20 native turns through
+the stairs. Firefox descends and reopens Level 23 at tick 289200.
+
 ## Episode II Level 21 Air Elemental and occupied glyph
 
 The packaged Firefox `--glyph20` check continues west, rests for
