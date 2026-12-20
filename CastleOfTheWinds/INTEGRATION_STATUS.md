@@ -12,6 +12,13 @@ invalid input before writing. The packaged Firefox check walks to market
 as Éira, checks the downloaded bytes and reloads in a new process.
 A separate Level 3 check confirmed CASTLE2 loaded Éira at 0x41a0.
 
+The fresh Firefox route renames the character before leaving town.
+At tick 2926 the Level 2 stair comparison previously rejected the four
+changed bytes at save offsets 256–259. Its comparison copy now omits
+the name. Firefox reached Level 3, saved, restarted and moved at tick
+2976. CASTLE2 read Éira from the 7,735-byte download with SHA-256
+`1be5afeed05899344128a4b270c94a8e2121b52d91a0c182e66b0ac0ab0540af`.
+
 The Character details panel shows current and base attributes, the
 next experience threshold, armor, weight and rated capacity in grams,
 bulk and capacity in cubic centimeters, overall speed and movement speed.
@@ -24,7 +31,7 @@ The published Firefox market test checks the fresh 60/60/60/50 character
 and its reload. The `--prepared-bolt9` check covers the Level 9 save
 with modified strength and dexterity. CASTLE2 loaded that save with
 armor 24, weight 2,900 of 30,000 g and bulk 9,150 of 1,000,000 cm³.
-These checks cover the displayed values. Character renaming, custom
+These checks cover the displayed values. Custom
 icons and difficulty selection are outside this panel's current scope.
 
 ## Episode II Level 3 Giant Rat and Huge Lizard

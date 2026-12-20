@@ -2948,7 +2948,16 @@ def play(browser, base, returned_keep=False):
         assert opening_snapshot(browser)['position'] == 'Column 27, row 23' and opening_snapshot(browser)['clock'] == 'Clock 1651'
         click('#save-character')
         return browser.download(set()), visible_state(browser)
-    return walk_to_shade(browser)
+    click('#character-stats summary')
+    click('#rename')
+    browser.command('WebDriver:ElementSendKeys', {
+        'id': browser.element('css selector', '#name-input'), 'text': 'Éira'})
+    click('#name-dialog [value=apply]')
+    wait_for(lambda: browser.script("return document.querySelector('#character-name').textContent") == 'Éira', 'Rename')
+    click('#character-stats summary')
+    path, state = walk_to_shade(browser)
+    assert path.read_bytes()[256:261] == b'\xc9ira\0'
+    return path, state
 
 
 def walk_to_shade(browser):

@@ -10744,6 +10744,8 @@ public sealed class EpisodeTwoStartSession
         freshStorySignature.Slice(0x0980, 0x20).Clear();
         freshStorySignature.Slice(0x0A3A, 2).Clear();
         freshStorySignature.Slice(0x4186, 0x14).Clear();
+        // Renaming changes only this display field. Keep the live name through generation.
+        freshStorySignature.Slice(0x41a0, 80).Clear();
         freshStorySignature.Slice(0x4EF8, 0x28).Clear();
         freshStorySignature.Slice(0x3d0a, 4).Clear();
         freshStorySignature.Slice(0x4d5b, 4).Clear();
