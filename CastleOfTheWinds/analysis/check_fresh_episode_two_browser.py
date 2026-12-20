@@ -443,7 +443,7 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                 continuation = isinstance(expected, tuple) and expected[0] in ('retreat4', 'north4', 'dragon-search4', 'statue4', 'snakes4', 'wraith5', 'thief5')
                 traces = ('east-bat3', 'rat3', 'star4', 'blue5', 'helmet5', 'armed6', 'armed7', 'armed8',
                           'gas8', 'pass8', 'armed9', 'hob9', 'dust9', 'pass9', 'bypass9', 'escape10', 'pass10', 'pass11', 'pass12', 'north11', 'wraith11',
-                          'armed10', 'stair10', 'rest10', 'pursuit10')
+                          'armed10', 'stair10', 'rest10', 'pursuit10', 'giant13')
                 if continuation or expected in ('shadow4', 'shelter4') or expected in traces:
                     fixtures = Path(__file__).with_name('fixtures')
                     if continuation:
@@ -479,6 +479,10 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                         assert state['progress'] == 'Character level 1 · 8 XP', state
                         browser.click('css selector', '#save-character')
                         return browser.download(set()), ('fall-reload', state)
+                    if expected == 'giant13':
+                        assert 'Hill Giant' in lines[-1], lines
+                        print('PASS Firefox Level 13 Ice Elemental pursuit and Hill Giant attack')
+                        return
                     if expected in ('armed10', 'stair10', 'rest10', 'pursuit10'):
                         assert 'Dust Elemental' in lines[-1], lines
                         print('PASS Firefox Level 10 Dust Elemental', expected)
@@ -3129,6 +3133,11 @@ if __name__ == '__main__':
         digest = hashlib.sha256(saved[0].read_bytes()).hexdigest()
         assert json.loads(native) == {'nativeGold': 44, 'sha256': digest}
         print('PASS Episode II gold pickup, fresh-process reload and CASTLE2 purse', digest)
+        sys.exit(0)
+    if sys.argv[3:4] == ['--giant13']:
+        source = output / 'landing.sav'
+        source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-landing13.sav.gz').read_bytes()))
+        run(package, output / 'giant', (source, 'giant13'))
         sys.exit(0)
     if sys.argv[3:4] in (['--north11'], ['--pass11']):
         source = output / 'landing.sav'

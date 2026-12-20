@@ -16,9 +16,17 @@ Run `--pass12` on that landing to descend and reload at tick 25673.
 Live generation varies. These are checkpoint replays.
 
 The resulting Firefox download `shade-landing13.sav.gz` starts at (27,16).
-The dormant Cave Bear at (46,6) synchronizes its clock without moving.
+The dormant Hill Giant at (46,6) synchronizes its clock without moving.
 Packaged tests compare northeast, southwest and Search with CASTLE2
-segment 4 offset 04a4 and check the saved bear deadline and random state.
+segment 4 offset 04a4 and check the saved giant deadline and random state.
+
+The earlier Cave Bear label for species 23 was incorrect. The original
+attack text identifies the Hill Giant. Run `--giant13` to replay 61 turns
+from the same landing. The pursuing Ice Elemental clears its remembered
+row while retaining column 21. The Hill Giant wakes at (46,6) as Shade
+reaches (45,7) and kills Shade with a boulder at tick 28006. The packaged
+HTTP check compares the native map, messages, resources, position and clock
+at every turn and the saved random state on each surviving turn.
 
 ## Episode II Level 11 Pale Wraith
 

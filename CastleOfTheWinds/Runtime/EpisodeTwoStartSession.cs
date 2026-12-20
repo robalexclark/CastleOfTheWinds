@@ -5870,7 +5870,7 @@ public sealed class EpisodeTwoStartSession
             else if (actor[1] == 23 && !allowCapturedLevelFiveArrivalCaveBearClock && (actor[10] & 1) == 0 && due < now)
             {
                 // After the wake check an inactive Cave Bear synchronizes without taking a turn.
-                bool freshLowerFloor = Word(data, 0x96) is 6 or 10 or 11 or 12 or 13 or 14 or 15 or 17 or 19 or 21 or 23 or 24 or 25 && data[0x4fce] == 0;
+                bool freshLowerFloor = Word(data, 0x96) is 6 or 10 or 11 or 12 or 14 or 15 or 17 or 19 or 21 or 23 or 24 or 25 && data[0x4fce] == 0;
                 if (!freshLowerFloor && (Word(data, 0x0096) != 5 || actor[22] != 8 || actor[23] != 48 ||
                     due != now - 0x25 && due != now - 0x4b))
                     throw new NotSupportedException("C2 inactive Cave Bear due clock sync is only recovered at its captured floor coordinate and clock offsets.");
@@ -5898,7 +5898,7 @@ public sealed class EpisodeTwoStartSession
                  (Word(data, 0x96), data[0x4fce]) is (19 or 20 or 21 or 23 or 24 or 25, 0) or (25, 1) && actor[1] == 121 && actor.Length == 42 &&
                     (Word(actor, 24) == ushort.MaxValue || Word(data, 0x96) == 19 && actor[24] < 64 && actor[25] < 64) ||
                  (Word(data, 0x96), data[0x4fce]) is (8 or 9 or 10 or 11 or 12 or 17 or 19 or 21 or 22 or 23 or 25, 0) or (19, 1) && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 ||
-                 Word(data, 0x96) is 7 or 17 or 19 or 21 or 23 or 25 or 26 && data[0x4fce] == 0 && actor[1] == 23 && actor.Length == 42 && actor[18] == 2 ||
+                 Word(data, 0x96) is 7 or 13 or 17 or 19 or 21 or 23 or 25 or 26 && data[0x4fce] == 0 && actor[1] == 23 && actor.Length == 42 && actor[18] == 2 ||
                  Word(data, 0x96) == 18 && data[0x4fce] == 0 && actor[1] is 22 or 23 or 132 && actor.Length == 42 && actor[18] == 2 ||
                  actor[1] == 23 && (coldStartConnector && Word(data, 0x96) == 9 ||
                     data[0x4fce] == 0 && Word(data, 0x96) is 9 or 10 or 11 or 12) ||
@@ -6399,6 +6399,7 @@ public sealed class EpisodeTwoStartSession
         if ((Word(data, 0x96), actor[1]) is (26 or 27, 121) or (27, 131) && Word(actor, 2) < Word(actor, 4))
             RegenerateDemon(actor);
         if ((!UsesRecoveredGeneratedActorHandler(actor) && !IsImportedFrostGiant(data, actor) && actor[1] != 21 &&
+             !(Word(data, 0x96) == 13 && data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.IsHillGiant(actor)) &&
              !(Word(data, 0x96) == 20 && data[0x4fce] == 1 && actor[1] == 133 && actor.Length == 42 && ItemStore.Read32(actor, 14) < now) &&
              !(Word(data, 0x96) is 9 or 10 or 11 or 12 or 14 or 19 or 21 or 22 or 23 or 25 or 26 && data[0x4fce] == 0 && actor[1] == 22 && actor.Length == 42 &&
                Word(actor, 10) == 14 && actor[18] == 2 && actor.AsSpan(34) is [8, 0, 0, 0x61, 4, 0x3d, 0, 0xa1]) &&
@@ -7475,7 +7476,7 @@ public sealed class EpisodeTwoStartSession
               Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] is 0 or 44 or 76 or 110 or 119 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] is 21 or 36 or 80 or 109 or 112 or 120 && actor[24] == 0xff && actor[25] < 64 ||
               (Word(data, 0x96) == 20 && actor[1] is 37 or 51 or 82 || Word(data, 0x96) == 21 && actor[1] == 82) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
-              (Word(data, 0x96), actor[1]) is (5, 1) or (14, 0 or 66) or (13, 19 or 83 or 99) or (23, 3 or 4 or 5 or 111 or 119 or 121) or (21 or 24, 119) or (19, 15 or 119) or (17, 23 or 112 or 119) or (15, 3) or (9, 12) or (8, 129) or (7, 104) or (5, 8 or 10 or 73) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
+              (Word(data, 0x96), actor[1]) is (5, 1) or (14, 0 or 66) or (13, 19 or 83 or 99 or 114) or (23, 3 or 4 or 5 or 111 or 119 or 121) or (21 or 24, 119) or (19, 15 or 119) or (17, 23 or 112 or 119) or (15, 3) or (9, 12) or (8, 129) or (7, 104) or (5, 8 or 10 or 73) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
               // The default pursuit step clears only the row on arrival. The next
               // turn may still hold the previous column, including after a reload.
               (Word(data, 0x96) is >= 6 and <= 10 && data[0x4fce] == 0 ||

@@ -843,8 +843,8 @@ def check_level_eleven_landing(base):
         assert restored['attributes'] == state['attributes'] and restored['map'] == state['map']
 
 
-def check_level_thirteen_bear(base):
-    # CASTLE2 04:04a4 synchronizes the sleeping bear at (46,6) to the world clock.
+def check_level_thirteen_giant(base):
+    # CASTLE2 04:04a4 synchronizes the sleeping Hill Giant at (46,6) to the world clock.
     save = gzip.decompress((Path(__file__).parent / 'fixtures/shade-landing13.sav.gz').read_bytes())
     for action, x, y, tick, digest in [
         (2, 28, 15, 25710, '87ef63d016e63de852bb35a06235355fa1b9f4b086dceeb80007ab2952f7509d'),
@@ -861,13 +861,18 @@ def check_level_thirteen_bear(base):
         stream = api.request(base, route + '/save', binary_response=True)
         start = int.from_bytes(stream[12:14], 'little')
         assert stream[start+60:start+64].hex() == '6fffc998'
-        bear = bytes.fromhex('0217370037002d3200000e000000') + tick.to_bytes(4, 'little')
-        assert stream.count(bear + bytes.fromhex('020001ff062e')) == 1
+        giant = bytes.fromhex('0217370037002d3200000e000000') + tick.to_bytes(4, 'little')
+        assert stream.count(giant + bytes.fromhex('020001ff062e')) == 1
 
 
 def check_shade_route(base, branch):
     fixtures = Path(__file__).parent / 'fixtures'
-    landing, steps = ('pass12', ('pass12',)) if branch == 'pass12' else ('landing11', ('north11', branch))
+    if branch == 'giant13':
+        landing, steps = 'landing13', (branch,)
+    elif branch == 'pass12':
+        landing, steps = 'pass12', (branch,)
+    else:
+        landing, steps = 'landing11', ('north11', branch)
     save = gzip.decompress((fixtures / f'shade-{landing}.sav.gz').read_bytes())
     game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
     route = '/api/2/games/' + game['id']
@@ -880,6 +885,9 @@ def check_shade_route(base, branch):
             assert (result['message'] or '').splitlines() == turn['messages']
             assert all(state[key] == turn[key] for key in ('x', 'y', 'health', 'mana', 'clock')), turn
             assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == turn['map']
+            if turn['health'] <= 0:
+                assert branch == 'giant13' and state['deathReason'] == 'Killed by a Hill Giant'
+                return
             stream = api.request(base, route + '/save', binary_response=True)
             start = int.from_bytes(stream[12:14], 'little')
             assert stream[start+60:start+64].hex() == turn['rng']
@@ -1213,8 +1221,8 @@ def main(package):
                         check_level_ten_thief(base)
                         check_level_eleven_landing(base)
                         check_level_eleven_melee(base)
-                        check_level_thirteen_bear(base)
-                        for branch in ('wraith11', 'pass11', 'pass12'):
+                        check_level_thirteen_giant(base)
+                        for branch in ('wraith11', 'pass11', 'pass12', 'giant13'):
                             check_shade_route(base, branch)
                         check_dungeon_resistances(base)
                     browser = Firefox(folder)
