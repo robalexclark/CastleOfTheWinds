@@ -286,8 +286,9 @@ def check_fresh_five(base, server, floor, fields):
          '3b7a9fa7b6a96c1f7652273c961cb5d8ac477d7d1b107d2bce2efe2dad240310'),
         (42, (5, 25, 23, 5901), '7fab495fe922c9cb91578035a2bb037ca3a89b32a96cf18044a53913592d8074',
          'd8ddc781c62db4b08525ec2d6646b54bbf0db9f564a5382a652f321f3fc25b8a'),
-        (9, (4, 37, 23, 5326), '62bf0fe647e4573b397c48164b2321af42fc575564780067f401180007ab3dad',
-         'bee870be5c3dceb991dc81ea9e9ec7740b55b03a7edeba9b565590093194c909'),
+        # CASTLE2 active-play reload at 14:22:00 caches Level 5 before generating Level 4.
+        (9, (4, 27, 16, 5326), 'b7f3da1bd7d7a08d15a523b7345cff222cd42dd11642094d5168dc173a77436d',
+         '948eae63e915ab96bf52622ccb1c9fe054f290dc8d91573064c3a004d2d9cf50'),
     ):
         restarted, _ = load_floor(server, five)
         result = request(server, restarted + '/move', {'action': action})
@@ -295,6 +296,9 @@ def check_fresh_five(base, server, floor, fields):
         saved = verify(restarted, result['state'], expected, map_hash, frame_hash)
         if action == 42:
             check_native_floor(saved, '--check-five-search')
+        elif action == 9:
+            offset = struct.unpack_from('<H', saved, 12)[0]
+            assert saved[offset + 60:offset + 64].hex() == '683fb20b'
     check_five_combat(base, server, five)
     check_fresh_six(base, server, five, fields)
 
