@@ -1150,15 +1150,29 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     assert visible_state(browser) == expected[1]
                     print('PASS Firefox Level 15 Cave Bear clock, Level 16 descent and restart')
                     return
-                if expected == 'cold14':
-                    browser.click('css selector', '[data-action="5"]')
-                    wait_for(lambda: visible_state(browser)['clock'] == 'Clock 114325', 'Trigger cold glyph')
+                if expected in ('cold14', 'lightning19'):
+                    action, tick, element, hp = (5, 114325, 'Cold', 7) if expected == 'cold14' else (1, 120300, 'Lightning', 6)
+                    browser.click('css selector', f'[data-action="{action}"]')
+                    wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}', f'Trigger {element} glyph')
                     message = browser.script("return document.querySelector('#message').textContent")
-                    assert message.splitlines() == ['You trigger a hidden glyph!', 'You are hit by Cold!'], message
+                    assert message.splitlines() == ['You trigger a hidden glyph!', f'You are hit by {element}!'], message
                     state = visible_state(browser)
-                    assert state['health'] == 'Health 7/11'
+                    assert state['health'] == f'Health {hp}/11'
                     browser.click('css selector', '#save-character')
-                    return browser.download(set()), ('cold14-restart', state)
+                    return browser.download(set()), (expected + '-restart', state)
+                if isinstance(expected, tuple) and expected[0] == 'lightning19-restart':
+                    assert visible_state(browser) == expected[1]
+                    for action in (2,) * 4 + (1, 1) + (8,) * 4 + (7, 7, 10):
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Level 20 stairs')
+                    state = visible_state(browser)
+                    assert (state['level'], state['clock']) == ('Level 20', 'Clock 120625'), state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('lightning20-restart', state)
+                if isinstance(expected, tuple) and expected[0] == 'lightning20-restart':
+                    assert visible_state(browser) == expected[1]
+                    print('PASS Firefox Level 19 lightning, pursuit and Level 20 restart')
+                    return
                 if isinstance(expected, tuple) and expected[0] == 'cold14-restart':
                     assert visible_state(browser) == expected[1]
                     for action in (4,) * 15 + (3, 3, 4, 6, 6, 10):
@@ -2319,9 +2333,9 @@ if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir()
-    if sys.argv[3:4] in (['--wake18'], ['--wander16'], ['--bear15'], ['--cold14'], ['--thief13'], ['--rest11'], ['--slow11'], ['--slow9'], ['--book6'], ['--bat4'], ['--goblin5'], ['--thief6']):
+    if sys.argv[3:4] in (['--lightning19'], ['--wake18'], ['--wander16'], ['--bear15'], ['--cold14'], ['--thief13'], ['--rest11'], ['--slow11'], ['--slow9'], ['--book6'], ['--bat4'], ['--goblin5'], ['--thief6']):
         case = sys.argv[3][2:]
-        fixture = {'wake18': 'shade-wake18', 'wander16': 'shade-wander16', 'bear15': 'shade-bear15', 'cold14': 'shade-cold14', 'thief13': 'shade-thief13', 'rest11': 'shade-rest11', 'slow11': 'shade-slow11', 'slow9': 'shade-slow9', 'book6': 'shade-book6', 'goblin5': 'shade-decorated5', 'thief6': 'shade-west6', 'bat4': 'bat4'}[case]
+        fixture = {'lightning19': 'shade-lightning19', 'wake18': 'shade-wake18', 'wander16': 'shade-wander16', 'bear15': 'shade-bear15', 'cold14': 'shade-cold14', 'thief13': 'shade-thief13', 'rest11': 'shade-rest11', 'slow11': 'shade-slow11', 'slow9': 'shade-slow9', 'book6': 'shade-book6', 'goblin5': 'shade-decorated5', 'thief6': 'shade-west6', 'bat4': 'bat4'}[case]
         source = output / 'landing.sav'
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'{fixture}.sav.gz').read_bytes()))
         if case == 'rest11':
@@ -2339,6 +2353,8 @@ if __name__ == '__main__':
             run(package, output / "west", (escaped, "west16"))
             landing = run(package, output / 'stairs', (saved[0], 'stairs16'))
             run(package, output / 'landing', landing)
+        if case == 'lightning19':
+            run(package, output / 'twentieth', road)
         if case == 'cold14':
             run(package, output / 'fifteenth', road)
         if case == 'slow9':

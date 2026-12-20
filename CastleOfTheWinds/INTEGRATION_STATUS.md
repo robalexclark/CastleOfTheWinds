@@ -4,6 +4,16 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 19 lightning and Abyss Fiend
+
+The Level 19 Firefox save at (13,20) reproduces the hidden lightning
+glyph. CASTLE2 5:0000 and C# both take 5 HP on the north step.
+`check_lightning_nineteen` checks the messages, health, map, clock
+and RNG, then reloads and checks twelve steps to (11,9). The Abyss
+Fiend at (19,12) pursues with a valid remembered target. The packaged
+Firefox `--lightning19` run restarts after the hit and again on
+Level 20 at tick 120625.
+
 ## Episode II Level 18 dormant creature and dragon
 
 On the Firefox landing at (49,12), species 118 at (1,7) stays asleep.

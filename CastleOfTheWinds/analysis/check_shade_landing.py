@@ -1363,6 +1363,33 @@ def check_bear_seven():
     replay_turns(saved, turns)
 
 
+def check_lightning_nineteen():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-lightning19.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == '90ee4fbe5e876fe343d06f50cac3f9dd8be094d15d8328d3e9293b243448aceb'
+    hit = replay_turns(saved, [
+        dict(action=1, x=13, y=19, clock=120300, health=6, rng='7cba3761',
+             map='6e9f014fc280570d8e13b37b6d3a7c0b1bb83a10566c5689d0f1b81a8265111e',
+             messages=['You trigger a hidden glyph!', 'You are hit by Lightning!']),
+    ])
+    # CASTLE2 5:0000, including the Abyss Fiend pursuing a remembered target.
+    steps = [
+        (2, 14, 18, 120325, '2361a020', '39357581347a1e7f102c56b4138350bcf48f330213d25dbe6e4205fd24ea5e35'),
+        (2, 15, 17, 120350, '08907fa6', '09ff0fe1ec1846110b5049798fa2f3a50bb1ba21ebd2d027cf446b9a80ea366e'),
+        (2, 16, 16, 120375, '545c881b', '3160fc404f2d2422b1f1947ab4e9a2bc74d3bd1d68e63d3602fe1a3bacbcba50'),
+        (2, 17, 15, 120400, '45333655', '72eaaaac45271f64e38ffbf9b8faba038dbc12a0bc02cb125c3ea7be0c3141e4'),
+        (1, 17, 14, 120425, '606b06b8', 'e7c92343b20a81e6e37b22b7cb55926ad4ceb7d12329f33af1378bb101b1a7e8'),
+        (1, 17, 13, 120450, 'e1dbf71b', '0f8b20b68e3ab22a79f0b1e8c5fa1f83988a7d1808578a96dbbc4ae09ebf7f31'),
+        (8, 16, 12, 120475, '2cc9709b', '0c069bec6ec8ec641a930c91ab7e184d1b6a7fac36cc74abbe1b8559361f6db5'),
+        (8, 15, 11, 120500, 'da8debd8', '18a62e6d8d8f813ff01c2bae2196a7174d99bc6bc8d8b35d861a1956fa9e8fed'),
+        (8, 14, 10, 120525, '93a9ae38', 'b0766a87f6c15f0d07e0578dd33543aceb0126ae0f87cb48f5a46a1dfb1661ba'),
+        (8, 13, 9, 120550, '0fda9c8e', '7ee5b8caef6c6d5e55b69c0bbc5a5d069bb3b889eeec06deaafb03a0d19b28a9'),
+        (7, 12, 9, 120575, '0461bc04', 'be94914948ed10dd9f5366adf6b8ec34d9f7aaad5f84ab6d8f8f7b1f8ca976b4'),
+        (7, 11, 9, 120600, '35e4cabc', 'cd48f5744cf22e3791e82d40a0ffce24c5a01d2e381fca80f07d78c300a9a284'),
+    ]
+    replay_turns(hit, [dict(action=a, x=x, y=y, clock=t, health=6, rng=r, map=h, messages=[])
+                       for a, x, y, t, r, h in steps])
+
+
 def check_wake_eighteen():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-wake18.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == '5f3aafb5e5b5472a6d02986c1ca49815e5817b0fa075d81f6406b02da09e0391'
@@ -3748,6 +3775,7 @@ if __name__ == '__main__':
     check_thief_thirteen()
     check_cold_fourteen()
     check_bear_fifteen()
+    check_lightning_nineteen()
     check_wake_eighteen()
     check_wander_sixteen()
     check_bat_eight()
