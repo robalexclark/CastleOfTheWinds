@@ -4,6 +4,21 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 4 north passage
+
+The Wolf-Man moves west after the retreat. The next 41 turns in
+`shade-north4.json.gz` follow the passage north and skirt a Shadow.
+On turn 39 the Shadow has reached (30,9) and cleared its remembered
+row. C# now accepts the retained column as CASTLE2 does. The player
+survives two Young Red Dragon hits and reaches (37,8) with 3/11 HP.
+
+Packaged Firefox `--trapdoor4` reopened this prepared branch. CASTLE2
+loaded the download at tick 8376 with matching map and RNG `fce5f885`.
+The file `~/.local/state/cotw/room-I4N3rfVP/north4-live/retreat/castle2.sav`
+has SHA-256 `378b1599971c94bfce4ae896187db745aaf0521d82dda3aa93bb6068d83787cd`.
+The next search diverges. CASTLE2 finds a secret door at tick 8976,
+while C# interrupts at 8526. A second managed search rejects species 129.
+
 ## Episode II Level 4 Wolf-Man retreat
 
 From the rested southern checkpoint below, CASTLE2 actions `77778433333`

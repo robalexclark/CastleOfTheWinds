@@ -2156,7 +2156,9 @@ def check_trapdoor_four_melee():
     # Retreat after the hit. The Wolf-Man reaches the last seen tile and keeps its column.
     retreat = json.loads(gzip.decompress((fixtures / "shade-wolf-retreat4.json.gz").read_bytes()))
     assert len(retreat) == 11 and (retreat[-1]["clock"], retreat[-1]["health"]) == (7351, 6)
-    replay_turns(saved, approach[:43] + recovery[:5] + retreat)
+    north = json.loads(gzip.decompress((fixtures / "shade-north4.json.gz").read_bytes()))
+    assert len(north) == 41 and (north[-1]["clock"], north[-1]["health"]) == (8376, 3)
+    replay_turns(saved, approach[:43] + recovery[:5] + retreat + north)
 
 
 def check_fresh_trap_three():
