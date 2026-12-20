@@ -9,6 +9,8 @@ coverage; its counts are not a percentage completion estimate for the game.
 Map Quadrant and Map Level use dungeon turns on Levels 3–27. Managed
 tests compare the full map with CASTLE2 on populated Levels 3–5 after
 changing the hour, and check that an invalid hour rejects use atomically.
+Packaged Firefox checks both scrolls on controlled Level 27 saves against
+CASTLE2 messages, health, clock, RNG and the full map after reload.
 
 ## Episode II attribute potions
 

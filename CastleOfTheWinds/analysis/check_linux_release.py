@@ -477,22 +477,27 @@ def check_site_actions(browser, folder, base):
     north = gzip.decompress((Path(__file__).parent / 'fixtures/shade-north6.sav.gz').read_bytes())
     potion = bytes.fromhex('010a2003000000005402110064100000280010000000')
     assert potion in north
-    deep = original[:book] + potion + original[book+len(potion):]
-    for data, tick, hp, attacks, rng, digest in [
-        (north, 3551, 'Health 6/11', 2, 'e3dd6081',
-         '915f3b7fc5a6c972f9654482a3043b316da73e39de412f70484cba5a38248279'),
-        (deep, 108783, 'Health 39/39', 0, '3dbe2f0e',
-         'b5b7658aaa23fd765525c81ce71487111effe54003d28c88fc24c0a9ea6bd889'),
+    # Both mapping scrolls were replayed from this turn in CASTLE2 at 1050:1538.
+    for name, record, tick, hp, messages, rng, digest in [
+        ('north', None, 3551, 'Health 6/11', ['You feel healthier!', 'The Goblin hits you!', 'The Goblin hits you!'],
+         'e3dd6081', '915f3b7fc5a6c972f9654482a3043b316da73e39de412f70484cba5a38248279'),
+        ('heal', potion, 108783, 'Health 39/39', ['You feel healthier!'],
+         '3dbe2f0e', 'b5b7658aaa23fd765525c81ce71487111effe54003d28c88fc24c0a9ea6bd889'),
+        ('quadrant', bytes.fromhex('0212080700000000540211003a100000010000000000'),
+         108783, 'Health 38/39', ['You feel knowledgable!'], '3dbe2f0e',
+         'ca9a6a9ba5fcde3b8325000bda3c61e07e47c0f104818c70016ec6c975cbd3d7'),
+        ('level', bytes.fromhex('0226c40900000000540211003a100000020000000000'),
+         108783, 'Health 38/39', ['You feel knowledgable!'], '3dbe2f0e',
+         '26f00a8b5e5c330f79e99e8aae186fce47ba5bab35a473ecee922fec79532012'),
     ]:
-        path = folder / f'heal-{tick}.sav'
-        path.write_bytes(data)
+        path = folder / f'{name}.sav'
+        path.write_bytes(north if record is None else original[:book] + record + original[book+22:])
         load(path)
-        wait_for(lambda: at(tick - 100), 'Load healing potion')
+        wait_for(lambda: at(tick - 100), f'Load {name}')
         browser.click('css selector', '#bag .use-item')
-        wait_for(lambda: at(tick), 'Drink healing potion')
+        wait_for(lambda: at(tick), f'Use {name}')
         assert browser.script("return document.querySelector('#health').textContent") == hp
-        assert browser.script("return document.querySelector('#message').textContent").splitlines() == [
-            'You feel healthier!', *(['The Goblin hits you!'] * attacks)]
+        assert browser.script("return document.querySelector('#message').textContent").splitlines() == messages
         previous = set(browser.directory.glob('*.sav'))
         browser.click('css selector', '#save-character')
         stream = browser.download(previous).read_bytes()
