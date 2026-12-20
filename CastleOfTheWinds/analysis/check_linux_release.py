@@ -463,6 +463,44 @@ def check_site_actions(browser, folder, base):
         assert hashlib.sha256(base64.b64decode(restored['map'])).hexdigest() == digest
 
 
+    # Obtain the original Fire book, then vary only the spell on disposable copies.
+    source = gzip.decompress((Path(__file__).parent / 'fixtures/shade-withdraw542.sav.gz').read_bytes())
+    game = api.request(base, '/api/2/games/load', source, 'application/octet-stream')
+    route = '/api/2/games/' + game['id']
+    for action in (7, 7, 7, 5):
+        api.request(base, route + '/move', {'action': action})
+    api.request(base, route + '/items/get', {})
+    original = api.request(base, route + '/save', binary_response=True)
+    book = original.index(bytes.fromhex('0201100e000000005402110068100000120000000000'))
+    assert book < int.from_bytes(original[12:14], 'little')
+    for index, element in enumerate(('Fire', 'Cold', 'Lightning'), 18):
+        copy = bytearray(original)
+        copy[book+16] = index
+        path = folder / f'{element}.sav'
+        path.write_bytes(copy)
+        load(path)
+        wait_for(lambda: at(108683), 'Load unread book')
+        selector = f'[aria-label="Cast Resist {element}"]'
+        assert not browser.script(f"return !!document.querySelector('{selector}')")
+        browser.click('css selector', '#bag .use-item')
+        wait_for(lambda: at(108783), 'Read book')
+        assert browser.script("return document.querySelector('#message').textContent") == f'You learn the spell of Resist {element}'
+        assert browser.script("return document.querySelector('#bag').textContent") == 'Empty'
+        previous = set(browser.directory.glob('*.sav'))
+        browser.click('css selector', '#save-character')
+        saved = browser.download(previous)
+        stream = saved.read_bytes()
+        start = int.from_bytes(stream[12:14], 'little')
+        assert stream[start+60:start+64].hex() == '3dbe2f0e'
+        restored = api.request(base, '/api/2/games/load', stream, 'application/octet-stream')['state']
+        assert hashlib.sha256(base64.b64decode(restored['map'])).hexdigest() == 'b5b7658aaa23fd765525c81ce71487111effe54003d28c88fc24c0a9ea6bd889'
+        load(saved)
+        wait_for(lambda: at(108783), 'Reload learned spell')
+        browser.click('css selector', selector)
+        wait_for(lambda: at(108833), 'Cast learned spell')
+        assert f'You feel more resistant to {element}!' in browser.script("return document.querySelector('#message').textContent")
+
+
 def check_dungeon_resistances(base):
     # Controlled copy only. CASTLE2 segment 19:0000 learns these two spells at cost 3.
     data = bytearray(gzip.decompress((Path(__file__).parent / 'fixtures/shade-marble1245.sav.gz').read_bytes()))

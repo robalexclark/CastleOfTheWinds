@@ -8480,13 +8480,15 @@ public sealed class EpisodeTwoStartSession
         Word(world.Player.Data, 0x96) is 5 or 6 && world.Player.Data[0x4fce] == 0 &&
         EpisodeTwoItemUseRules.IsDungeonLevitationPotion(item);
 
-    bool CanReadDungeonBook(ReadOnlySpan<byte> item) =>
-        world.Player.Data[0x4fce] == 0 && (Word(world.Player.Data, 0x96) switch
-        {
-            6 => EpisodeTwoItemUseRules.IsSpellLearningBook(item) && Word(item, 16) == 4,
-            27 => item is [2, 1, 0x10, 0x0e, 0, 0, 0, 0, 0x54, 2, 17, 0, 0x68, 16, 0, 0, 18, 0, 0, 0, 0, 0],
-            _ => false
-        });
+    bool CanReadDungeonBook(ReadOnlySpan<byte> item)
+    {
+        byte[] data = world.Player.Data;
+        if (data[0x4fce] != 0 || Word(data, 0x96) is < 6 or > 27 || item.Length != 22) return false;
+        int index = Word(item, 16);
+        // CreateKindTwo prices books by spell tier and skips disabled spells.
+        return index < 32 && data[0x55c + index * 12] != 0xfe &&
+            EpisodeTwoItemUseRules.IsSpellLearningBook(item, data[0x55a + index * 12]);
+    }
 
     EpisodeTwoItemUseResult UseDungeonItem(ushort bag, ushort handle)
     {

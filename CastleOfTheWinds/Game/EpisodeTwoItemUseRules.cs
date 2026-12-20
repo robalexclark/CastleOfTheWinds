@@ -102,8 +102,10 @@ public static class EpisodeTwoItemUseRules
     public static bool IsDetectTrapsPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(DetectTrapsPotion);
     public static bool IsMapQuadrantScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(MapQuadrantScroll);
     public static bool IsMapLevelScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(MapLevelScroll);
-    public static bool IsSpellLearningBook(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 2 && item[1] == 1 &&
-        item[2..16].SequenceEqual(SpellLearningBook.AsSpan(2, 14)) && item[18..].SequenceEqual(SpellLearningBook.AsSpan(18)) &&
+    public static bool IsSpellLearningBook(ReadOnlySpan<byte> item, int tier = 1) => tier is >= 1 and <= 5 &&
+        item.Length == 22 && item[0] == 2 && item[1] == 1 &&
+        BinaryPrimitives.ReadUInt32LittleEndian(item[2..]) == 400 * tier * tier &&
+        item[6..16].SequenceEqual(SpellLearningBook.AsSpan(6, 10)) && item[18..].SequenceEqual(SpellLearningBook.AsSpan(18)) &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) < 32;
     internal static bool IsDungeonLevitationPotion(ReadOnlySpan<byte> item) =>
         item.Length == 32 && item[10] == 0x22 && item[..10].SequenceEqual(LevitationPotion.AsSpan(0, 10)) &&
