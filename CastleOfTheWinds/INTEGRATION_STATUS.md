@@ -4,6 +4,19 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 6 Goblin Fighter and gas trap
+
+Four north inputs on the recorded Level 6 gas route now resolve the
+Goblin Fighter exchange. The player deals one damage and the fighter
+misses. Returning to the gas trap uses the existing tile and trap
+record checks throughout this route. The initial Level 6 entry still
+requires the recorded builder or stair state.
+
+The generated-room test now requires all 8,008 fourth through eighth
+moves to match CASTLE2, including 18 combat and four gas trap outcomes
+previously accepted as refusals. It checks messages, movement, data,
+random state, heap records, floor caches and the next handle.
+
 ## Episode II staff restart and Level 14 Barrow Wight
 
 On the Level 13 staff route, northwest, west and down at 1993-08-07

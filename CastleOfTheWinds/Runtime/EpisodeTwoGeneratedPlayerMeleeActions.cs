@@ -235,6 +235,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                        actor[34..] is [2, 0x28, 0, 0x32, 2, 0x2a, 0, 0x81]);
 
     internal static bool SupportsLevelSixPlayerMelee(ushort level, ReadOnlySpan<byte> actor) =>
+        level == 6 && IsGoblinFighter(actor) ||
         level == 6 && actor.Length is 38 or 42 or 50 && actor[1] is 19 or 31 or 35 or 47 or 83 or 97 or 106 &&
         actor[18] is > 0 and <= 4 && actor.Length >= 34 + actor[18] * 4;
 
@@ -313,7 +314,10 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         Math.Abs(actor[22] - data[0x4e22]) <= 1 && Math.Abs(actor[23] - data[0x4e23]) <= 1;
 
     internal static bool SupportsLevelThreeGoblinFighter(ushort level, ReadOnlySpan<byte> actor) =>
-        level == 3 && actor.Length == 38 && actor[1] == 12 && actor[18] == 1 &&
+        level == 3 && IsGoblinFighter(actor);
+
+    static bool IsGoblinFighter(ReadOnlySpan<byte> actor) =>
+        actor.Length == 38 && actor[1] == 12 && actor[18] == 1 &&
         actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04000041"));
 
     internal static bool SupportsLevelThreeWildDog(ushort level, ReadOnlySpan<byte> actor) =>

@@ -685,35 +685,6 @@ public sealed class EpisodeTwoStartSession
         "04d04dbe57724d9bcb29c30e182ec778376747de69036afe5a0ab0951bf2ecf1:61a78f99fb709c6685536a8175a7a9ed23704857226fdc8ff387f78f90b14304",
         "97134add4b7036c51c67fe0fc0c715846fd6b03f3d9bbb90893524bb2a0e3615:51b04ebb8e225da5e3433dbc52ebf63149fb4009ef2674eee58d88ec4b9e4fea"
     };
-    static readonly HashSet<string> CapturedLevelSixPoisonGasInputs = new(StringComparer.Ordinal)
-    {
-        "0006d4a36d3d35065fbb691a55e52f555d592a9e4eb0738b5de8230a165d8b0a:94b8e8de35ef502a14ec32a8cd97aa27d992fab32a7ef3ebc3bd2fedfd249ca2",
-        "08680530d65c5135189b21f22d22abd85133669da06916ab4472378d49783a1a:b2c0221d44ada834c85dc0d07160b86633a57ccb51407b7cadd7996c598c8d9e",
-        "0baead4b9c1b56d741820fb211250d7114918897fa817d1b4f8c8d1ab95475c7:ff2e00ab3e21f4e40639cc591f350d5738f1ba2324d05fa4f1f1cb5cebd6b4a1",
-        "1425a7a719c17cdf89d0f680578224d3412024106bdd3a0e4567cc558cb35863:c4aa7cd306dafd7d44287949bf30dddab4db9b8978e729bd10c81452302ede46",
-        "1b198672aa24327f0737be4525717086ce55d19a3c2012384cc64618917e7014:6c3488e000a1d1d7a1064ae14f91a32ab1921d0668248ae878918be57c9f0121",
-        "265ea06b789bb7d6c1ee9b40ebd534ae9296c27f74358e52d55c58f87cd1a884:cdf93dc4d23a9d75b8353ff765e299a1d2dca8df62154daa9a79b44481206d9c",
-        "29f5ec4f5b7165722a37abf162d03832296f8d3bfe56f9a07f3db18af8f47d4a:f91980f3ba75ab67e54cb2432d5c3feebbd95fbb333ffc1a764e1fc111b2441d",
-        "2e8eadbf356e96b203a2ea70a2409b6affe7d899ec3f019b44b12f6f38903995:e7927005321c3d817dac7e5bb0579cd9597ed2e0634c01f2e5c6c5b08b5faa9a",
-        "3dfdb4b4e2c97c69025d4d3f2c3c98cbc7a66d192cdcabdbe7af8a1fe5492737:a8a739c4a93b7e2df5aef6c1947dc2b6461964c1f11371f538240468272007d7",
-        "564653c5a085acc8ce03d56f9c17028aec3dac578f793b01643d4983fc6ee70b:94c95f896b7e3341ad22df04ef301f7b7cb1dc9a9e9a27a65916cb51857c2ee7",
-        "5a18c3cd0bad4948bc5ea68fdadf8340c864a3eb43778a2178330b40bae1e495:d4577f01f41d1c6addbebff56dc44331b2c80b0662a46bc919ba3724583c0d64",
-        "5b23c756a2478f0cc6e9f7efe14f5c59201b61e257c9b07542db6215961b0ac4:3b9272489681f308dc2228ec19ed0a4e17e0287a11fc179ae78d6914d56f0fbc",
-        "5d24e944c1ea6afd24bb52046228eb79f65bdada5a6ca931a51e001795ad7be0:0d2e980a8bee8e097d93246b9f296af4a787ab8014063d6f87a0a98bd494e819",
-        "655435cbc166b08ddc4afa58ae90ac6673dc7d6424c43366137a4471148493f8:2e85700f0f05f3c1a6bd9ff3429d2d4f600ac533c9d9ea78f8e978cd559c8b3c",
-        "6708c9ea96ef11189461c956b97892c4856081512167783568a19c390caef139:59970f48c52c95eb9dc3a41e847f4e0da1ebf4032a00e8e75c00bbd90a8efe00",
-        "6ac16412919dd1b776575c37d16186035d9144772b7ab37965b1bd4ba959e19b:b2c0221d44ada834c85dc0d07160b86633a57ccb51407b7cadd7996c598c8d9e",
-        "7df55bb29df394eb94726d72ea65686a1abbe4c0998ab928575159bffd6da9a7:65bc46c57d8a0923b8a597eca2e52f2993de2ed554a11dd788711e9bacf915b2",
-        "7f3543cd017271b2f03544479d8010af896710bd9fbb722bb3acf7da8823bbf6:39ee7ffe60f432675059639cb465280928a9dcdff678ff79153721dabd36a0cb",
-        "bbd27fcaccbd3d78432d9ca92ff3e25306453e5afdf2fb894ebc6c4feab2a944:b2c0221d44ada834c85dc0d07160b86633a57ccb51407b7cadd7996c598c8d9e",
-        "c6be758b0fe98dd278c9cb3baf090baa6b3b6ef0551af4ac3734ad7786055bd6:1f9c810783fe98868f9264d83568fefcd997d1eca2f940f304c14d208b91f40f",
-        "c8c9da056da2688090401784093b671af16fad6b13ac7f5753a551201dbe4602:c5a7ee32a94c0316bfee26a96ccee29115d5069d5dc5bf65f91cda020bde383b",
-        "d40d2e5c504f90c515e963dc74731251065aff1d2d99cfd76e05acfbfb5e7740:59f95fd2993d1105dd0388df915288126054cd7622c6796ffa1a5f9fd6ab0a55",
-        "e295cc67e0a5272cce20a32624c79e793401a909ed035a832af17a26d357c344:179a974c3ad79892be436c011e629b55ee45de8ca5ddff0f2f928531856dfa9e",
-        "eefc216d89e9f186987ac8373f91914121c13458a5d3ca6952d2cd55dfe09d49:2feee4eeb105a0c37b39e690fcf9d8ca4c2bef9c1a91196650348836ef0e8703",
-        "f587323ba08992c815d9362417185ec13fa99c286512ca24fcf30587967d48b8:b2c0221d44ada834c85dc0d07160b86633a57ccb51407b7cadd7996c598c8d9e",
-        "f6570416543f2f60a99a321124af5d75fa2fbd797f1023bf85fd5d61fb4cf643:41ec4409f23d0f20156ce3408ec9ab08bebd2d3daba815cb1ab1b133afb049e0"
-    };
     static readonly HashSet<string> CapturedLevelSixSixthMoveInputs = new(StringComparer.Ordinal)
     {
         "bb30cd5d2492d987c4ca98fb4e8cde7204ede7024e35ebf89dca7ff947123025:51b04ebb8e225da5e3433dbc52ebf63149fb4009ef2674eee58d88ec4b9e4fea",
@@ -3649,8 +3620,6 @@ public sealed class EpisodeTwoStartSession
         bool randomTrapdoor = false;
         bool fallingTrapdoor = false;
         bool storyPageTwelve = false;
-        bool capturedLevelSixPoisonGas = capturedLevelSixFreshEntry &&
-            CapturedLevelSixPoisonGasInputs.Contains($"{levelSixDataHash}:{levelSixHeapHash}");
         bool allowFloorObject = false;
         bool markedRoom = false;
         bool returnArch = false;
@@ -3809,7 +3778,7 @@ public sealed class EpisodeTwoStartSession
             else if ((data[cell + 1] & 1) != 0 && !shadeApproach && !shadeVisit)
             {
                 supportedSpikeTrap = EpisodeTwoDungeonTrapActions.Supports(data, tileCategories, stagedWorld.MapObjects,
-                    target, out trapIndex, capturedLevelSixPoisonGas);
+                    target, out trapIndex, capturedLevelSixFreshEntry);
                 randomTrapdoor = !supportedSpikeTrap && EpisodeTwoDungeonTrapActions.IsRandomTrapdoor(
                     data, tileCategories, stagedWorld.MapObjects, target);
                 fallingTrapdoor = !supportedSpikeTrap && !randomTrapdoor &&
@@ -3950,7 +3919,7 @@ public sealed class EpisodeTwoStartSession
         {
             trapMessages = EpisodeTwoDungeonTrapActions.Trigger(image, data, stagedWorld.MapObjects,
                 stagedWorld.ObjectHandles, items, tileDefinitions, tileCategories, tileRevealMarkers, trapIndex,
-                out bool removedMapObject, capturedLevelSixPoisonGas);
+                out bool removedMapObject, capturedLevelSixFreshEntry);
             if (removedMapObject)
             {
                 var mapObjects = stagedWorld.MapObjects.ToDictionary();
