@@ -12,8 +12,14 @@ The uncompressed SHA-256 of `shade-pass10.sav.gz` is
 Run `check_fresh_episode_two_browser.py PACKAGE OUTPUT --pass10` to move
 southeast, descend and reload the new Level 11 download in a fresh process.
 Shade reaches tick 23376 with 2/11 HP and 8 XP. This checkpoint replay
-does not establish a full campaign. The first recorded Level 11 landing
-at (30,43) refuses a north step while scheduling species 22 at (25,32).
+does not establish a full campaign. The browser download at (30,43) is
+`shade-landing11.sav.gz` (uncompressed SHA-256
+`8f261a5527f385c40b2d4300e24307b7b0fffcb3b382f395337fd9024e7503a7`).
+On the first north or south step the dormant Frost Giant at (25,32)
+advances its deadline and the pursuing Smirking Sneak Thief attempts theft.
+Packaged HTTP checks compare CASTLE2 segment 4 offset 04a4 messages, map,
+position, tick 23413, 3 HP and saved RNG bytes 2df4fe59 in both directions.
+The next north step still refuses a hidden glyph.
 
 Moving south on the Level 10 landing attacks the thief. The packaged HTTP
 test checks the miss, purse tug and two fatal Dust Elemental attacks against

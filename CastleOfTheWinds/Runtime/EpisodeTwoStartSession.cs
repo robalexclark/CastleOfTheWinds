@@ -5579,7 +5579,7 @@ public sealed class EpisodeTwoStartSession
             if (frostGiantOrElemental && due >= now) continue;
             if (actor[1] == 1 && (allowCapturedLevelFourteenFrontier ||
                     Word(data, 0x96) is 9 or 10 && data[0x4fce] is 0 or 1 && IsGeneratedSneakThief(actor) ||
-                    data[0x4fce] == 0 && (Word(data, 0x96) == 6 ||
+                    data[0x4fce] == 0 && (Word(data, 0x96) == 6 || !stairArrival && Word(data, 0x96) == 11 ||
                         Word(data, 0x96) == 5 && (Word(actor, 10) is 0x000f or 0x010f || (actor[11] & 4) != 0 &&
                         data[0xcf2 + (actor[22] * 64 + actor[23]) * 3] == 0x12)) ||
                     stairArrival && Word(data, 0x96) is 11 or 12 && data[0x4fce] == 0 && (actor[10] & 1) == 0 ||
@@ -6398,7 +6398,7 @@ public sealed class EpisodeTwoStartSession
             RegenerateDemon(actor);
         if ((!UsesRecoveredGeneratedActorHandler(actor) && !IsImportedFrostGiant(data, actor) && actor[1] != 21 &&
              !(Word(data, 0x96) == 20 && data[0x4fce] == 1 && actor[1] == 133 && actor.Length == 42 && ItemStore.Read32(actor, 14) < now) &&
-             !(Word(data, 0x96) is 9 or 10 or 12 or 14 or 19 or 21 or 22 or 23 or 25 or 26 && data[0x4fce] == 0 && actor[1] == 22 && actor.Length == 42 &&
+             !(Word(data, 0x96) is 9 or 10 or 11 or 12 or 14 or 19 or 21 or 22 or 23 or 25 or 26 && data[0x4fce] == 0 && actor[1] == 22 && actor.Length == 42 &&
                Word(actor, 10) == 14 && actor[18] == 2 && actor.AsSpan(34) is [8, 0, 0, 0x61, 4, 0x3d, 0, 0xa1]) &&
              !(Word(data, 0x96) == 22 && data[0x4fce] is 0 or 1 && actor[1] == 134 && actor.Length == 42) &&
              !(Word(data, 0x96) is 13 or >= 16 and <= 19 or >= 21 and <= 25 && data[0x4fce] == 0 && actor[1] == 118 && Word(actor, 10) == 14 &&

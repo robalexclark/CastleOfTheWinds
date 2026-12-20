@@ -806,6 +806,28 @@ def check_dungeon_expiry(base, original):
         assert saved[start+76:start+78].hex() == '1a00'
 
 
+def check_level_eleven_landing(base):
+    # CASTLE2 04:04a4. The dormant Frost Giant and pursuing thief are both due.
+    save = gzip.decompress((Path(__file__).parent / 'fixtures/shade-landing11.sav.gz').read_bytes())
+    for action, y, messages, digest in [
+        (1, 42, ['You feel a tug on your purse'],
+         '3f3ea5b3607535a6366df056c7ed63efbd0410c84b598d0167976f6849005f14'),
+        (5, 44, ['You are barely missed by a dart!', 'The Gelatinous Glob missed you!',
+                 'You feel a tug on your purse'],
+         '9aed954eeed9e6b8c2980cdcc6ae028860cb867f7d2821fad7a9feb733a70844'),
+    ]:
+        game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
+        route = '/api/2/games/' + game['id']
+        result = api.request(base, route + '/move', {'action': action})
+        state = result['state']
+        assert result['message'].splitlines() == messages
+        assert (state['x'], state['y'], state['clock'], state['health']) == (30, y, 23413, 3)
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == digest
+        stream = api.request(base, route + '/save', binary_response=True)
+        start = int.from_bytes(stream[12:14], 'little')
+        assert stream[start+60:start+64].hex() == '2df4fe59'
+
+
 def check_level_ten_thief(base):
     # CASTLE2 04:04a4, south instead of southeast at the stairs.
     save = gzip.decompress((Path(__file__).parent / 'fixtures/shade-pass10.sav.gz').read_bytes())
@@ -1097,6 +1119,7 @@ def main(package):
                         check_equipment_turns(base)
                         check_level_nine_melee(base)
                         check_level_ten_thief(base)
+                        check_level_eleven_landing(base)
                         check_dungeon_resistances(base)
                     browser = Firefox(folder)
                     try:
