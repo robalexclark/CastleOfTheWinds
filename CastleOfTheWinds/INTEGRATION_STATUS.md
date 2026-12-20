@@ -4,6 +4,16 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 9 Young Adult Green Dragon
+
+The armed Shade checkpoint reproduces two previously refused player attacks
+after nine or twelve Searches followed by the recorded approach. CASTLE2
+segment 4 offset 04a4 resolves both as deaths. The packaged HTTP regression
+checks the evasion and deflection messages, retaliation order, unchanged
+position, 75 ticks, final HP (-19 and -16), cause of death and map hashes.
+The five-Search approach still refuses movement at action index 33.
+These are diagnostic replays. The fresh browser campaign remains open.
+
 ## Episode II movement and Search at day rollover
 
 Dungeon Search uses the player expiry queue for active timed effects.

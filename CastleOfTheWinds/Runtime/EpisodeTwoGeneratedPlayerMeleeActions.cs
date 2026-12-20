@@ -40,7 +40,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor[1] == 41 && actor.Slice(34, 16).SequenceEqual(Convert.FromHexString("0228003202380071022c0091062a0051"));
 
     internal static bool SupportsLevelNineCreature(ushort level, ReadOnlySpan<byte> actor) =>
-        level == 9 && (IsYoungBlueDragon(actor) || IsManticore(actor)) ||
+        level == 9 && (IsYoungBlueDragon(actor) || IsManticore(actor) || IsYoungAdultGreenDragon(actor)) ||
         level == 9 && actor.Length == 38 && actor[18] == 1 &&
         (actor[1] == 12 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04000041")) ||
          actor[1] == 65 && actor[34..] is [2, 6, 0, 0xa1] ||
@@ -250,7 +250,10 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor.Slice(34, 12).SequenceEqual(Convert.FromHexString("091204310912040109120421"));
 
     internal static bool SupportsLevelFiveYoungAdultGreenDragon(ushort level, ReadOnlySpan<byte> actor) =>
-        level == 5 && actor.Length == 50 && actor[1] == 54 && actor[18] == 4 &&
+        level == 5 && IsYoungAdultGreenDragon(actor);
+
+    static bool IsYoungAdultGreenDragon(ReadOnlySpan<byte> actor) =>
+        actor.Length == 50 && actor[1] == 54 && actor[18] == 4 &&
         actor.Slice(34, 16).SequenceEqual(Convert.FromHexString("0228004202380081022c00a1082a0041"));
 
     internal static bool SupportsLevelFiveGiantScorpion(ushort level, ReadOnlySpan<byte> actor) =>
@@ -517,7 +520,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         supportedSpecies |= importedGoblin || stairOpponent || frostGiantOrElemental || iceDevil;
         bool levelElevenBullMan = SupportsLevelElevenBullMan(level, actor);
         if (image.Sha256 != SourceHash || level is not (3 or 4 or 5) && !importedGoblin && !iceDevil && !frostGiantOrElemental && !levelFourteenThief && !levelEightCreature && !levelSixTroll && !levelSevenMelee && !levelSixPlayerMelee && !levelNineCreature && !levelElevenBullMan && !levelTwentyHornedDevil && !levelTwentyStoneGiant ||
-            !(levelNineCreature && actor[1] is 41 or 65 or 83 or 97 or 115 && data[0x4fce] == 0) && !freshDeepTarget && !freshTenTarget && !(levelSixTroll && data[0x4FCE] == 0) &&
+            !(levelNineCreature && actor[1] is 41 or 54 or 65 or 83 or 97 or 115 && data[0x4fce] == 0) && !freshDeepTarget && !freshTenTarget && !(levelSixTroll && data[0x4FCE] == 0) &&
             data[0x4FCE] != 1 && !levelSevenMelee && !freshSixOpponent && !newPlayerLevelThreeDragon && !levelFiveYoungAdultGreenDragon && !levelFiveGiantScorpion && !levelThreeSneakThief && !levelThreeCarrionCreeper && !levelThreeManticore && !levelThreeViper && !levelThreeGlob && !levelThreeGoblinFighter && !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider && !levelThreeAnimatedWoodenStatue && !levelThreeGiantBat && !levelFourGiantBat && !levelThreeCapturedMeleeRecord && !levelFourCapturedMeleeRecord && !levelFiveCapturedMeleeRecord ||
             !supportedSpecies && !levelFourteenThief && !levelEightCreature && !levelSixTroll && !levelSevenMelee && !levelSixPlayerMelee && !levelNineCreature && !levelElevenBullMan && !levelTwentyHornedDevil && !levelTwentyStoneGiant && !levelThreeSneakThief && !levelFourSneakThief && !levelThreeManticore && !levelThreeViper && !levelThreeGlob && !levelThreeGoblinFighter && !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider && !levelThreeAnimatedWoodenStatue && !levelThreeGiantBat && !levelFourGiantBat && !levelThreeCapturedMeleeRecord && !levelFourCapturedMeleeRecord && !levelFiveCapturedMeleeRecord ||
             !newPlayerLevelThreeDragon && flags is not (0x0e or 0x0f) && !(actor[1] == 65 && flags == 0x05) &&
@@ -527,6 +530,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(importedElemental && flags == 0x10f) &&
                 !(SupportsImportedIronStatue(data, actor) && flags == 0x10e) &&
                 !(importedCreeperOrStatue && flags is 0x10f or 0x87 or 0x187) &&
+                !(levelNineCreature && actor[1] == 54 && flags == 0x87) &&
                 !(levelNineCreature && actor[1] == 65 && flags == 0x85) &&
                 !(SupportsLevelTenBullMan(level, actor) && flags is 0x87 or 0x187 or 0x10f) &&
                 !((levelNineCreature || freshTenTarget || level == 4 && data[0x4fce] == 0) && actor[1] == 83 && flags is 0x87 or 0x0187) &&
