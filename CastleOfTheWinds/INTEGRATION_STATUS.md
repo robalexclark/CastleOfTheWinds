@@ -4,6 +4,22 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II passage to Level 13
+
+With the extracted Linux package, `--pass11` replays the north corridor,
+restarts and takes the alternate 42-turn path to (17,7). The packaged
+HTTP regression compares each of those 42 turns with CASTLE2, including
+map, messages, position, resources, clock and saved random state.
+Firefox descends and reloads at tick 25599 with 1 HP and 3 mana.
+The captured download `shade-pass12.sav.gz` has stairs one step south.
+Run `--pass12` on that landing to descend and reload at tick 25673.
+Live generation varies. These are checkpoint replays.
+
+The resulting Firefox download `shade-landing13.sav.gz` starts at (27,16).
+The dormant Cave Bear at (46,6) synchronizes its clock without moving.
+Packaged tests compare northeast, southwest and Search with CASTLE2
+segment 4 offset 04a4 and check the saved bear deadline and random state.
+
 ## Episode II Level 11 Pale Wraith
 
 The published Firefox `--north11` replay now continues from the corridor

@@ -843,26 +843,50 @@ def check_level_eleven_landing(base):
         assert restored['attributes'] == state['attributes'] and restored['map'] == state['map']
 
 
-def check_level_eleven_wraith(base):
+def check_level_thirteen_bear(base):
+    # CASTLE2 04:04a4 synchronizes the sleeping bear at (46,6) to the world clock.
+    save = gzip.decompress((Path(__file__).parent / 'fixtures/shade-landing13.sav.gz').read_bytes())
+    for action, x, y, tick, digest in [
+        (2, 28, 15, 25710, '87ef63d016e63de852bb35a06235355fa1b9f4b086dceeb80007ab2952f7509d'),
+        (6, 26, 17, 25710, 'acd1a2435b77b899b87050b65c1d484b0405f9d9f00e9fbaf9affd1ccc95e092'),
+        (42, 27, 16, 25723, 'e4d735eaefffb14809d5b041b599bc038920417d6de32d61c82b41a168e2e648'),
+    ]:
+        game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
+        route = '/api/2/games/' + game['id']
+        result = api.request(base, route + '/move', {'action': action})
+        state = result['state']
+        assert result['message'] == ('You are interrupted!' if action == 42 else None)
+        assert (state['x'], state['y'], state['clock'], state['health']) == (x, y, tick, 1)
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == digest
+        stream = api.request(base, route + '/save', binary_response=True)
+        start = int.from_bytes(stream[12:14], 'little')
+        assert stream[start+60:start+64].hex() == '6fffc998'
+        bear = bytes.fromhex('0217370037002d3200000e000000') + tick.to_bytes(4, 'little')
+        assert stream.count(bear + bytes.fromhex('020001ff062e')) == 1
+
+
+def check_shade_route(base, branch):
     fixtures = Path(__file__).parent / 'fixtures'
-    save = gzip.decompress((fixtures / 'shade-landing11.sav.gz').read_bytes())
+    landing, steps = ('pass12', ('pass12',)) if branch == 'pass12' else ('landing11', ('north11', branch))
+    save = gzip.decompress((fixtures / f'shade-{landing}.sav.gz').read_bytes())
     game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
     route = '/api/2/games/' + game['id']
-    for name in ('north11', 'wraith11'):
+    for name in steps:
         for turn in json.loads(gzip.decompress((fixtures / f'shade-{name}.json.gz').read_bytes())):
             result = api.request(base, route + '/move', {'action': turn['action']})
             if name == 'north11':
                 continue
             state = result['state']
             assert (result['message'] or '').splitlines() == turn['messages']
-            assert state['mana'] == turn['mana'] and state['clock'] == turn['clock']
+            assert all(state[key] == turn[key] for key in ('x', 'y', 'health', 'mana', 'clock')), turn
             assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == turn['map']
             stream = api.request(base, route + '/save', binary_response=True)
             start = int.from_bytes(stream[12:14], 'little')
             assert stream[start+60:start+64].hex() == turn['rng']
     restored = api.request(base, '/api/2/games/load', stream, 'application/octet-stream')['state']
-    assert base64.b64decode(restored['attributes']) == bytes([60, 60, 60, 50, 60, 59, 60, 33])
-    assert restored['mana'] == 4 and restored['health'] == 3
+    intelligence = 59 if branch == 'wraith11' else 60
+    assert base64.b64decode(restored['attributes']) == bytes([60, 60, 60, 50, 60, intelligence, 60, 33])
+    assert (restored['mana'], restored['health']) == ((4, 3) if branch == 'wraith11' else (3, 1))
 
 
 def check_level_eleven_melee(base):
@@ -1189,7 +1213,9 @@ def main(package):
                         check_level_ten_thief(base)
                         check_level_eleven_landing(base)
                         check_level_eleven_melee(base)
-                        check_level_eleven_wraith(base)
+                        check_level_thirteen_bear(base)
+                        for branch in ('wraith11', 'pass11', 'pass12'):
+                            check_shade_route(base, branch)
                         check_dungeon_resistances(base)
                     browser = Firefox(folder)
                     try:
