@@ -4,6 +4,22 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II staff restart and Level 14 Barrow Wight
+
+On the Level 13 staff route, northwest, west and down at 1993-08-07
+14:23:17 UTC lead to (17,15) with 2 HP. Southwest attacks the Barrow
+Wight at (16,16). CASTLE2 and C# agree on the miss, the Carrion
+Creeper's two hits in six attacks, the map and death at tick 19576.
+Previously the browser received HTTP 409 before the attack.
+
+The public HTTP regression in `analysis/check_episode_two_staff_restart.py`
+also compares the Level 5 ascent at 14:22:00 and Level 14 arrival at
+14:23:50 with the active-play CASTLE2 map and random state. The two
+`staff-legacy14` fixtures come from commit `27e7c7f8` at 14:23:50
+and 14:23:17 respectively (the latter has the west suffix). They retain
+the earlier Creeper, glyph and western stair paths. These are separate
+save compatibility checks. Neither is an earned campaign.
+
 ## Episode II Level 10 arrival with a Dust Elemental
 
 The prepared Level 10 download below starts at (38,51) with the Dust

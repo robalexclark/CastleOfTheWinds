@@ -1794,7 +1794,19 @@ def check_fifteen_descent(restart_server, thirteen, check):
         process, server = start_server(f'1993-08-07T14:23:{second}Z')
         try:
             path, _ = load_floor(server, thirteen)
-            for action in (8, 7, 10) + route:
+            for action in (8, 7, 10):
+                landing = request(server, path + '/move', {'action': action})['state']
+            if second == 17:
+                check(landing, (14, 17, 15, 19526, 2), '6a478f41093200ee647cdd1fffa791f98e2d0a7d9b58651124141bed7f7f56ce')
+                fight = request(server, path + '/move', {'action': 6})
+                check(fight['state'], (14, 17, 15, 19576, 0), 'c3aee6b89f0f504f22a2fdb8c02ea39baab659c664c07798f8f25030ea8e8b86',
+                      'Killed by a Carrion Creeper')
+                assert fight['message'] == ('You missed the Barrow Wight!\n'
+                                            'The Carrion Creeper attacks you 6 times and hits you 2 times!')
+                # The western stair route starts on the earlier layout without the Wight.
+                path, _ = load_floor(server, gzip.decompress(
+                    Path(__file__).with_name('fixtures').joinpath('staff-legacy14-west.sav.gz').read_bytes()))
+            for action in route:
                 landing = request(server, path + '/move', {'action': action})['state']
             check(landing, expected, digest)
             frame = request(server, path + '/scene')['operations']
