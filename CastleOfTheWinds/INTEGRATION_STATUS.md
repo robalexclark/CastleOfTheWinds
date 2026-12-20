@@ -9,8 +9,11 @@ coverage; its counts are not a percentage completion estimate for the game.
 Press I on the map to focus the free hand. Tab and Shift+Tab move between
 item lists. Movement keys select rows. Enter focuses the first available
 control, then Tab reaches other actions. I or Escape returns to the map
-from a row or button. This uses the existing actions. Arbitrary transfers
-and the original item property popup remain outstanding.
+from a row or button. This uses the existing actions. Right-click an item or
+press Shift+Enter on a selected row to see its name, weight and bulk.
+The popup stays open until dismissed for keyboard accessibility. Identified
+items also display immediate armor and burden effects. Other properties
+and arbitrary transfers remain outstanding.
 
 ## Episode II dungeon view
 

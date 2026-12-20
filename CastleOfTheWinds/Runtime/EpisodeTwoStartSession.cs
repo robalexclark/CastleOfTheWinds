@@ -21,7 +21,8 @@ public sealed record EpisodeTwoSessionSnapshot(ushort Level, short X, short Y, s
     ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null, string? Targeting = null,
     ItemView? FreeHand = null, GearView[]? Equipment = null,
     EpisodeTwoLevelUpChoiceView[]? LevelUpChoices = null, string? Sign = null, EpisodeTwoMerchantView? Merchant = null,
-    uint Wallet = 0, uint Bank = 0, ushort[]? IdentifyStaffHandles = null);
+    uint Wallet = 0, uint Bank = 0, ushort[]? IdentifyStaffHandles = null,
+    Dictionary<ushort, string[]>? ItemDetails = null);
 public sealed record EpisodeTwoMoveResult(bool Moved, EpisodeTwoSessionSnapshot State, string? Message = null, bool RestPending = false, bool RunPending = false);
 public sealed record EpisodeTwoPickupResult(EpisodeTwoSessionSnapshot State, string[] Messages);
 public sealed record EpisodeTwoItemUseResult(EpisodeTwoSessionSnapshot State, string[] Messages,
@@ -10324,8 +10325,33 @@ public sealed class EpisodeTwoStartSession
                 throw new InvalidDataException("Invalid Episode Two item container in snapshot.");
             return Enumerable.Range(0, count).Select(index => ItemStore.Word(container, 43 + index * 5)).ToArray();
         }
-        string ItemName(ushort handle) => DescribeItem(Record(handle), data);
         ItemStore snapshotItems = new(world, image);
+        var details = new Dictionary<ushort, string[]>();
+        string ItemName(ushort handle)
+        {
+            byte[] item = Record(handle);
+            string name = DescribeItem(item, data);
+            if (details.ContainsKey(handle)) return name;
+            var load = snapshotItems.Contribution(handle);
+            var lines = new List<string> { $"Weight {load.Weight} g", $"Bulk {load.Word10} cm³" };
+            if ((item[9] & 0x81) == 1 && item.Length >= 12)
+            {
+                for (int i = 0; i < (item[10] & 15); i++)
+                {
+                    int offset = 12 + i * 10;
+                    ushort flags = Word(item, offset);
+                    if ((flags & 0x8400) != 0x400) continue;
+                    short amount = SignedWord(item, offset + 4);
+                    switch (flags & 0x3ff)
+                    {
+                        case 3 or 56: lines.Add($"While equipped, armor {amount:+0;-0;0}"); break;
+                        case 57: lines.Add("While equipped, weight +20000 g"); break;
+                    }
+                }
+            }
+            details.Add(handle, lines.ToArray());
+            return name;
+        }
         byte[] playerRecord = Record(world.Player.PlayerHandle);
         ushort bag = ItemStore.Word(playerRecord, 43 + 13 * 5);
         ushort freeHand = ItemStore.Word(playerRecord, 43 + 7 * 5);
@@ -10465,7 +10491,7 @@ public sealed class EpisodeTwoStartSession
                 7 => "cold-bolt", 13 => "cold-ball", 15 => "fire-bolt", 16 => "lightning-bolt", 23 => "sleep-monster", 24 => "slow-monster", 28 => "fireball", 29 => "ball-lightning", 31 => "transmogrify-monster", 33 => "haste-monster", 34 => "teleport-away", 35 => "clone-monster", _ => "magic-arrow"
             } : pendingClairvoyanceSpellTarget ? "clairvoyance-spell" : pendingClairvoyanceTarget ? "clairvoyance" : null,
             freeHandItem, equipment, levelUpChoices, sign == 0 ? null : OriginalTextRecovery.Read(image, sign), merchant, carried, wallet.Bank,
-            inventory.Where(i => CanUseIdentifyStaff(Record(i.Handle)) && Record(i.Handle)[14] >= 4).Select(i => i.Handle).ToArray());
+            inventory.Where(i => CanUseIdentifyStaff(Record(i.Handle)) && Record(i.Handle)[14] >= 4).Select(i => i.Handle).ToArray(), details);
     }
 
     ushort[] EquipmentTargetSlots(ItemStore items, ushort handle)

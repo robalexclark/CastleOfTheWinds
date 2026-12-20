@@ -1404,7 +1404,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "90f128c29b334649d3c757e0aa46f8e6932bda90314c04dec8e66dc75ad0712a",
+      "sha256": "4c162e22e247d1036ecbc2207a74de05ee59bacd2939641c0d1c2de45b0ea21a",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1473,7 +1473,7 @@
     },
     {
       "path": "Runtime/ItemStore.cs",
-      "sha256": "253169450e5dbc8c385c5ac876f34e1a01e4b94dbb6a38e05149754ef5145866",
+      "sha256": "ba19174b33d3219e7be5121c962bd9e5858a2f3e0e1e3eff122d5f394ac66415",
       "review": "reviewed",
       "notes": [
         "Reviewed container growth routed through the existing shared Resize operation; no captured-state admission or evidence lookup was introduced.",
@@ -1879,7 +1879,7 @@
     },
     {
       "path": "wwwroot/episode-two.js",
-      "sha256": "b8db7095df339ff8dd827af4f676b4fb77e8a7e372dd51cdc098ccb408c0cf07",
+      "sha256": "34fa5a16d1978495071a882979c699f8cd31bdaeb99f599a1767ffd7064150c9",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

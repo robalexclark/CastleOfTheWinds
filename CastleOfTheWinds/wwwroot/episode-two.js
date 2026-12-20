@@ -146,6 +146,7 @@ function showState(){
   const buy=document.createElement('button');buy.type='button';buy.className='market-buy';buy.textContent=action;
   buy.setAttribute('aria-label',`${action} ${item.name} for ${item.price} copper`);
   buy.addEventListener('click',()=>tradeItem(item,action));
+  enableInspection(row,item);
   price.textContent=item.price.toLocaleString();row.append(item.name+' ',price,buy);return row;
  }));
  canvas.style.cursor=state.targeting?'crosshair':'';
@@ -157,7 +158,7 @@ function showState(){
  for(const [id,items] of [['bag',state.bag],['ground',state.ground],['free-hand',state.freeHand?[state.freeHand]:[]]]){
   const list=document.getElementById(id);list.replaceChildren();
   if(!items.length){const empty=document.createElement('li');empty.textContent='Empty';list.append(empty);continue;}
-  for(const item of items){const entry=document.createElement('li');entry.append(document.createTextNode(item.name));
+  for(const item of items){const entry=document.createElement('li');entry.append(document.createTextNode(item.name));enableInspection(entry,item);
    if(item.canSell)appendSale(entry,item);
    if(id==='bag'&&item.canUse){
     let target=null;
@@ -175,6 +176,7 @@ function showState(){
  for(const gear of state.equipment||[]){const entry=document.createElement('li');entry.append(document.createTextNode(`${gear.label}: ${gear.name}`));
   if(gear.canSell)appendSale(entry,gear);
   if(gear.canRemove||gear.removalBlockedByCurse){const remove=document.createElement('button');remove.type='button';remove.className='equipment-action';remove.textContent='Unequip';remove.setAttribute('aria-label',`Unequip ${gear.name}`);remove.addEventListener('click',()=>changeEquipment('unequip',gear.slot));entry.append(' ',remove);}
+  if(gear.handle)enableInspection(entry,gear);
   equipment.append(entry);}
  const spells=document.getElementById('spells');spells.replaceChildren();
  for(const spell of state.spells||[]){const entry=document.createElement('li');const mana=spell.manaCost<0?`${-spell.manaCost} mana gained`:`${spell.manaCost} mana`;entry.append(document.createTextNode(`${spell.name} (${mana})`));
@@ -455,6 +457,20 @@ cancelTargetButton.addEventListener('click',()=>resolveTarget());
 const movementKeys={8:1,9:2,6:3,3:4,2:5,1:6,4:7,7:8,ArrowUp:1,PageUp:2,ArrowRight:3,PageDown:4,ArrowDown:5,End:6,ArrowLeft:7,Home:8,k:1,u:2,l:3,n:4,j:5,b:6,h:7,y:8};
 const inventoryButton=document.getElementById('inventory');
 const inventoryLists=['free-hand','bag','equipment','ground'].map(id=>document.getElementById(id));
+function enableInspection(row,item){
+ const details=state.itemDetails[item.handle];
+ function inspect(event){
+  event.preventDefault();
+  if(inventoryButton.disabled||site.open)return;
+  document.getElementById('site-title').textContent=item.name;
+  site.querySelector('p').textContent=details.join('\n');
+  site.showModal();
+ }
+ row.oncontextmenu=inspect;
+ row.onkeydown=event=>{
+  if(event.shiftKey&&event.key==='Enter'&&!event.repeat)inspect(event);
+ };
+}
 function focusItem(row){
  row.tabIndex=-1;
  row.focus();

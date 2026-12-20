@@ -55,6 +55,7 @@ internal sealed class ItemStore
             throw new ArgumentOutOfRangeException(nameof(nativeNext), "Native C2 allocation handle must be aligned and above retained heap records.");
         next = nativeNext;
     }
+    internal ItemContribution Contribution(ushort handle) => ItemContributionRules.Read(Record(handle), tables);
     internal IReadOnlyDictionary<ushort, byte[]> Records => records;
     internal Action<ushort>? FreeObserver { get; set; }
     internal void ObserveExternalFree(ushort handle) => FreeObserver?.Invoke(handle);

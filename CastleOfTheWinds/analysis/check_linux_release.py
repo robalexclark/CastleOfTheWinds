@@ -237,6 +237,9 @@ def check_market(browser, save, imported=False):
         assert title == "Steinthor Thorlaksson's House of Magic" and not hidden
         assert position == 'Column 33, row 21' and len(names) == 15 and names[0] == 'Potion of Levitation 440'
         original = stock()
+        browser.script("document.querySelector('#market-stock li').dispatchEvent(new MouseEvent('contextmenu'))")
+        assert browser.script("return document.querySelector('#site[open] p').textContent") == 'Weight 200 g\nBulk 200 cm³'
+        click('#site button')
         click('#market-stock li:first-child .market-buy')
         click('#purchase-confirmation [value=no]')
         assert stock() == original
@@ -292,6 +295,13 @@ def check_market(browser, save, imported=False):
         click('#purchase-confirmation [value=yes]')
         wait_for(lambda: ready() and stock()[4] == 'Carrying 11,560 with 0 in the bank.', 'Buy with sale proceeds')
         assert 'Potion of Levitation' in browser.script("return document.querySelector('#bag').textContent")
+
+        click('#inventory')
+        browser.command('WebDriver:ElementSendKeys', {'id': browser.element('css selector', '#free-hand li'), 'text': '\ue004'})
+        browser.command('WebDriver:ElementSendKeys', {'id': browser.element('css selector', '#bag li:focus'), 'text': '\ue008\ue007'})
+        assert 'Potion of Levitation' in browser.script("return document.querySelector('#site[open] h2').textContent")
+        assert browser.script("return document.querySelector('#site p').textContent") == 'Weight 200 g\nBulk 200 cm³'
+        click('#site button')
 
         for steps, title in [('5577777111111117777777711177', 'Geirmund the Sage'),
                              ('3311111111117', "Olaf's Junk Store")]:
@@ -420,6 +430,16 @@ def check_disarm(base):
         restored = api.request(base, '/api/2/games/load', stream, 'application/octet-stream')['state']
         for key in ('map', 'clock', 'experience', 'health', 'x', 'y'):
             assert state[key] == restored[key], (fixture, key)
+
+    for fixture, section, name, expected in [
+        ('giant822', 'equipment', 'Enchanted Large Iron Shield',
+         ['Weight 6000 g', 'Bulk 50000 cm³', 'While equipped, armor +12', 'While equipped, armor +5']),
+        ('up1167', 'bag', 'Small Meteoric Steel Shield', ['Weight 2500 g', 'Bulk 10000 cm³']),
+    ]:
+        data = gzip.decompress((Path(__file__).parent / f'fixtures/shade-{fixture}.sav.gz').read_bytes())
+        state = api.request(base, '/api/2/games/load', data, 'application/octet-stream')['state']
+        shield = next(item for item in state[section] if item['name'] == name)
+        assert state['itemDetails'][str(shield['handle'])] == expected
 
     # Synthetic XP boundary, separate from the original-save comparisons above.
     near_level = bytearray(gzip.decompress((Path(__file__).parent / 'fixtures/shade-slow9.sav.gz').read_bytes()))
