@@ -4,6 +4,20 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II character details
+
+The Character details panel shows current and base attributes, the
+next experience threshold, armor, weight and rated capacity in grams,
+bulk and capacity in cubic centimeters, overall speed and movement speed.
+The experience threshold uses the same rule as level advancement.
+
+The published Firefox market test checks the fresh 60/60/60/50 character
+and its reload. The `--prepared-bolt9` check covers the Level 9 save
+with modified strength and dexterity. CASTLE2 loaded that save with
+armor 24, weight 2,900 of 30,000 g and bulk 9,150 of 1,000,000 cm³.
+These checks cover the displayed values. Character renaming, custom
+icons and difficulty selection are outside this panel's current scope.
+
 ## Episode II Level 3 Giant Rat and Huge Lizard
 
 Firefox 162 created a 60/60/60/50 character on the Linux x64 package

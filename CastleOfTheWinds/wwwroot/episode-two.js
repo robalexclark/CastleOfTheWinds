@@ -73,6 +73,13 @@ const attributeMeters=fields.map(field=>{
 });
 
 function showState(){
+ const stats=state.stats;
+ document.getElementById('next-level').textContent=stats.nextLevelAt==null?'Maximum level':stats.nextLevelAt.toLocaleString()+' XP';
+ document.getElementById('armor-value').textContent=stats.armor;
+ document.getElementById('weight').textContent=stats.weight.toLocaleString()+' ('+stats.ratedWeight.toLocaleString()+') g';
+ document.getElementById('bulk').textContent=stats.bulk.toLocaleString()+' ('+stats.maximumBulk.toLocaleString()+') cm³';
+ document.getElementById('speed').textContent=stats.speed==null?'—':stats.speed+'%';
+ document.getElementById('movement-speed').textContent=stats.movementSpeed==null?'—':stats.movementSpeed+'%';
  const attributes=atob(state.attributes);
  attributeMeters.forEach(([current,base],i)=>{
   current(attributes.charCodeAt(i+4));base(attributes.charCodeAt(i));

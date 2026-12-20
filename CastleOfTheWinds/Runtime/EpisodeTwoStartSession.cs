@@ -12,10 +12,12 @@ public sealed record EpisodeTwoSpellView(int Index, string Name, int ManaCost, b
 public sealed record EpisodeTwoLevelUpChoiceView(int Index, string Name);
 public sealed record EpisodeTwoStoryView(ushort Page, string Text, bool HasNext, string? Title = null);
 public sealed record EpisodeTwoMerchantView(ushort Type, string Name, ItemView[] Stock, uint Carried, uint Bank, ItemView[] Appraisals);
+public sealed record EpisodeTwoCharacterStats(uint? NextLevelAt, short Armor, uint Weight, uint RatedWeight,
+    uint Bulk, uint MaximumBulk, int? Speed, int? MovementSpeed);
 public sealed record EpisodeTwoSessionSnapshot(ushort Level, short X, short Y, short Health, short MaximumHealth,
     short Mana, short MaximumMana, uint Clock, byte[] Attributes, short Width, short Height, ushort PlayerHandle,
     byte[] Map, EpisodeTwoObjectSnapshot[] Objects, ItemView[] Bag, ItemView[] Ground,
-    EpisodeTwoSpellView[] Spells, ushort CharacterLevel, uint Experience, EpisodeTwoStoryView? Story = null, string? DeathReason = null,
+    EpisodeTwoSpellView[] Spells, ushort CharacterLevel, uint Experience, EpisodeTwoCharacterStats Stats, EpisodeTwoStoryView? Story = null, string? DeathReason = null,
     ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null, string? Targeting = null,
     ItemView? FreeHand = null, GearView[]? Equipment = null,
     EpisodeTwoLevelUpChoiceView[]? LevelUpChoices = null, string? Sign = null, EpisodeTwoMerchantView? Merchant = null,
@@ -10104,8 +10106,9 @@ public sealed class EpisodeTwoStartSession
         }
         string ItemName(ushort handle) => DescribeItem(Record(handle), data);
         ItemStore snapshotItems = new(world, image);
-        ushort bag = ItemStore.Word(Record(world.Player.PlayerHandle), 43 + 13 * 5);
-        ushort freeHand = ItemStore.Word(Record(world.Player.PlayerHandle), 43 + 7 * 5);
+        byte[] playerRecord = Record(world.Player.PlayerHandle);
+        ushort bag = ItemStore.Word(playerRecord, 43 + 13 * 5);
+        ushort freeHand = ItemStore.Word(playerRecord, 43 + 7 * 5);
         ushort[] handSlots = freeHand == 0 ? [] : EquipmentTargetSlots(snapshotItems, freeHand);
         ItemView? freeHandItem = freeHand == 0 ? null : new ItemView(freeHand, ItemName(freeHand), 0,
             CanEquip: handSlots.Length != 0, EquipmentSlots: handSlots);
@@ -10219,6 +10222,14 @@ public sealed class EpisodeTwoStartSession
                     (Record(h)[9] & 1) == 0).Select(h => new ItemView(h, ItemName(h),
                         MerchantPricingRules.IdentificationFee(Record(h)[0]))).ToArray() : []);
         }
+        ushort characterLevel = Word(data, 0x4e0a);
+        ushort actionDelay = Word(data, 0x4e1c), movementDelay = Word(data, 0x4e1e);
+        var stats = new EpisodeTwoCharacterStats(
+            characterLevel < 29 ? ExperienceRules.Threshold(characterLevel, Word(data, 0x4d66), Word(data, 0xae)) : null,
+            SignedWord(data, 0x4e14), ItemStore.Read32(playerRecord, 12), ItemStore.Read32(playerRecord, 20),
+            ItemStore.Read32(playerRecord, 16), ItemStore.Read32(playerRecord, 24),
+            actionDelay == 0 ? null : unchecked((ushort)(100 * Word(data, 0x4e1a))) / actionDelay,
+            movementDelay == 0 ? null : 10000 / movementDelay);
         ushort sign = Word(data, 0x96) == 0
             ? EpisodeTwoPlayerMovementRules.TownSignTextId(data[cell], objectIndex, world.MapObjects) : (ushort)0;
         return new(Word(data, 0x0096), data[0x4E23], data[0x4E22], SignedWord(data, 0x4E02),
@@ -10226,7 +10237,7 @@ public sealed class EpisodeTwoStartSession
             BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x3D0A)), data.AsSpan(0x4DEE, 8).ToArray(),
             world.Width, world.Height, world.Player.PlayerHandle, data.AsSpan(0x0CF2, 0x3000).ToArray(),
             world.MapObjects.OrderBy(item => item.Key).Select(item => new EpisodeTwoObjectSnapshot(item.Key, item.Value.ToArray())).ToArray(),
-            inventory, ground, spells, Word(data, 0x4e0a), ItemStore.Read32(data, 0x4e0c),
+            inventory, ground, spells, characterLevel, ItemStore.Read32(data, 0x4e0c), stats,
             storyPage == 0 ? null : new(storyPage, storyText!, storyPage == 2, storyTitle), deathReason,
             identifyTargets, curseTargets, pendingLightTarget ? "light" : pendingMagicArrowTarget ? Word(data, 0x074E) switch
             {
