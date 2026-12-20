@@ -2456,7 +2456,7 @@ layouts. A single published-build campaign remains open.
 | Workstream | Verified | Remaining proof |
 | --- | --- | --- |
 | Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
-| Episode II import | Prepared native page 15 import through Level 23 and restart | Level 23 traversal onward and deep imported saves |
+| Episode II import | Prepared import segments through Level 24 and restart | Continuous earned import and Level 24 onward |
 | Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 27 via the Level 22 scroll and Level 23 stairs, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Self-contained Linux x64 preview, both episodes in Firefox with searchable offline help | Complete campaign validation |
@@ -2505,6 +2505,22 @@ previously refused the mirrored actor at (38,4). Without an exact native
 frame it now uses the executable renderer, which draws the mirrored
 creature twice as observed in the original paint and roster repaint.
 The complete fresh browser campaign and a repeatable pass across generated layouts remain open.
+
+The prepared import now reaches Level 24 via the second Level 22
+stair at (53,27). On cached Level 23 the following Horned Devil
+shares (22,3) and waits. The east step onto the next stairs triggers
+its burn, leaving 9/17 HP. CASTLE2 and C# match position, HP, map
+and RNG at tick 45300 on two Level 24 layouts, including an Abyss
+Fiend due exactly at arrival. The fixed 1993 landing at (56,44)
+still refuses the sleep gas north of the stairs. Enabling that trap
+alone left one extra HP during the lethal queued turn.
+
+Packaged Firefox `--prepared-import23` saved the live-clock landing
+at (2,14) and reopened it in a fresh process. CASTLE2 loaded the
+same download (SHA-256
+`fcbada295d5a0771da1e80bb578be93b80d192ce4f40567691362742bef4faba`)
+with matching map, health, position and tick. This uses the legacy
+prepared import and does not establish a continuous campaign.
 
 The alternate ridge approach from the prepared Level 23 import
 returns upstairs to (46,7) on Level 22 at tick 38175. Northeast

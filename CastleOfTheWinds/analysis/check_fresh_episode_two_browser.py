@@ -510,6 +510,29 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     return browser.download(set()), state
                 if expected == 'rungnir':
                     return check_rungnir(browser)
+                if expected == 'import-second22':
+                    from check_episode_two_import_restart import SECOND_STAIR
+                    for key in SECOND_STAIR:
+                        before = visible_state(browser)['clock']
+                        action = 42 if key == 'q' else key
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: visible_state(browser)['clock'] != before and
+                                 browser.script("return !document.querySelector('#save-character').disabled"), f'Second stairs after {before}')
+                    state = visible_state(browser)
+                    assert (state['position'], state['clock']) == ('Column 53, row 27', 'Clock 45225')
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('import-cross23', state)
+                if isinstance(expected, tuple) and expected[0] == 'import-cross23':
+                    assert visible_state(browser) == expected[1]
+                    for action, clock, hp in ((10, 45250, 17), (3, 45275, 9), (10, 45300, 9)):
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {clock}' and
+                                 browser.script("return !document.querySelector('#save-character').disabled"), f'Stair route {clock}')
+                        state = visible_state(browser)
+                        assert state['health'] == f'Health {hp}/17', state
+                    assert state['level'] == 'Level 24'
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('diagnostic-restart', state)
                 if expected == 'import-ridge22':
                     for action in '92222333333434333333332222222':
                         before = visible_state(browser)['clock']
@@ -3057,6 +3080,9 @@ if __name__ == '__main__':
         sys.exit(0)
     if sys.argv[3:4] == ["--prepared-import23"]:
         prepared = Path(sys.argv[4]).resolve(strict=True)
+        second = run(package, output / 'second22', (prepared, 'import-second22'))
+        landing = run(package, output / 'cross23', second)
+        run(package, output / 'restart24', landing)
         ridge = run(package, output / 'ridge22', (prepared, 'import-ridge22'))
         run(package, output / 'horned22', ridge)
         upstairs = run(package, output / 'wait22', (prepared, 'import-wait22'))

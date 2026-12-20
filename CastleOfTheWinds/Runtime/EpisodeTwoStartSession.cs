@@ -5480,6 +5480,13 @@ public sealed class EpisodeTwoStartSession
                 continue;
             else if (actor[1] == 119 && !allowCapturedLevelNineteenDownStairRoute)
             {
+                // A Horned Devil sharing the imported arrival square waits until the player steps off.
+                if (stairArrival && data[0x4fce] == 1 && Word(data, 0x96) == 23 &&
+                    Word(actor, 10) is 0x040f or 0x050f && Word(actor, 22) == Word(data, 0x4e22))
+                {
+                    ItemStore.Put32(actor, 14, now);
+                    continue;
+                }
                 if ((actor[10] & 1) == 0 || due >= now)
                 {
                     if (!EpisodeTwoCreatureMovementRules.TryRunSpecies119NoDueTurn(data, actor,
@@ -5494,7 +5501,7 @@ public sealed class EpisodeTwoStartSession
                     uint randomBefore = ItemStore.Read32(data, 0x4fca);
                     if (!(allowCapturedLevelTwentyFirstMove || allowCapturedLevelTwentyArrivalAction9 ||
                           Word(data, 0x96) is 17 or >= 19 and <= 27 && data[0x4fce] == 0 ||
-                          Word(data, 0x96) is 19 or 22 or 27 && data[0x4fce] == 1 ||
+                          Word(data, 0x96) is 19 or 22 or 23 or 27 && data[0x4fce] == 1 ||
                           coldStartConnector && Word(data, 0x0096) == 20 ||
                           allowCapturedLevelTwentySecondFrontier ||
                           allowCapturedLevelTwentyThirdFrontier || allowCapturedLevelTwentyFourthFrontier ||
@@ -5554,7 +5561,7 @@ public sealed class EpisodeTwoStartSession
             else if (stairArrival && Word(data, 0x96) is 19 or 21 or 22 or 23 or 24 or 25 or 26 or 27 && data[0x4fce] == 0 && due > now &&
                      actor[1] is 22 or 23 && Word(actor, 10) == 15 && Word(actor, 24) == ushort.MaxValue)
                 continue;
-            else if ((stairArrival || Word(data, 0x96) is 19 or 21 or 23 or 24 && actor[1] == 5) && (data[0x4fce] == 0 || Word(data, 0x96) == 26 && data[0x4fce] == 1 && actor[1] == 118) && due >= now &&
+            else if ((stairArrival || Word(data, 0x96) is 19 or 21 or 23 or 24 && actor[1] == 5) && (data[0x4fce] == 0 || data[0x4fce] == 1 && (Word(data, 0x96), actor[1]) is (26, 118) or (24, 121)) && due >= now &&
                      (Word(data, 0x96), actor[1]) is (9, 0 or 22) or (19 or 23 or 25, 0 or 5 or 22 or 23 or 118 or 121) or (20, 22 or 23 or 118) or (21, 5 or 22 or 118) or (22, 0 or 5 or 23 or 118 or 121) or (24, 5 or 22 or 23 or 118 or 121) or (26, 0 or 5 or 22 or 23 or 118) or (27, 5 or 22) &&
                      (Word(actor, 10) is 14 or 0x10e || actor[1] is 5 or 118 or 121 && Word(actor, 10) == 15) && Word(actor, 24) == ushort.MaxValue)
                 ItemStore.Put32(actor, 14, now);

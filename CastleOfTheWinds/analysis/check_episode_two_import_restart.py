@@ -1,4 +1,4 @@
-"""Prepared native page-15 import through the Shade to Levels 4 through 23 with restarts."""
+"""Prepared native page-15 import through the Shade to Levels 4 through 24 with restarts."""
 import base64
 import gzip
 import hashlib
@@ -814,6 +814,44 @@ def check_year_boundary(base, saved):
         'The Ice Devil attacks you 2 times and claws you 1 time!']
 
 
+SECOND_STAIR = '9' + 'q'*7 + '22223333334343333334666666644466665555555554444444444443333333322222244321111111111qq1888877811'
+
+
+def check_import_second_stair(base, other, saved):
+    game = '/api/2/games/' + request(base, '/api/2/games/load', saved, 'application/octet-stream')['id']
+    for action in SECOND_STAIR:
+        state = request(base, game + '/move', {'action': 42 if action == 'q' else int(action)})['state']
+    assert (state['level'], state['x'], state['y'], state['clock']) == (22, 53, 27, 45225)
+    stairs = request(base, game + '/save', binary_response=True)
+    game = '/api/2/games/' + request(base, '/api/2/games/load', stairs, 'application/octet-stream')['id']
+    # CASTLE2 4:04a4, DOS clock 1993-08-07 14:22:09.
+    for action, level, x, y, clock, health, rng, digest in (
+        (10, 23, 22, 3, 45250, 17, 'd5f753a3', '5bd75195c83b93aa94227e4ff38748c8a969714ae480cdf3fdb42f48f817d964'),
+        (3, 23, 23, 3, 45275, 9, '71512272', '4120c0aec3a45270d049058a21a66433f48105f1d9715325db2ba58c13a2820f'),
+        (10, 24, 56, 44, 45300, 9, 'ace0ea84', '12f9a16e3e95df90140169b1a48a0ecf4d482af382d95e0a3553474f96f5bcc9'),
+    ):
+        result = request(base, game + '/move', {'action': action})
+        state = result['state']
+        assert result['message'] == ('The Horned Devil burns you!' if action == 3 else None)
+        assert (state['level'], state['x'], state['y']) == (level, x, y)
+        assert_matches_native(base, game, state, dict(clock=clock, health=health, map=digest, rng=rng), clock, health)
+    # A second CASTLE2 layout has an awake Abyss Fiend due exactly at arrival.
+    process, alternate = start_server('2026-12-20T12:40:09+00:00')
+    try:
+        route = '/api/2/games/' + request(alternate, '/api/2/games/load', stairs, 'application/octet-stream')['id']
+        for action in (10, 3, 10):
+            request(alternate, route + '/scene')
+            state = request(alternate, route + '/move', {'action': action})['state']
+        assert (state['level'], state['x'], state['y']) == (24, 16, 16)
+        assert_matches_native(alternate, route, state, dict(clock=45300, health=9, rng='88de7111',
+            map='2f72e41cb4bc4a627897dbc678a3519b1cb4facecfcc863b7aedf030962b6973'), 45300, 9)
+    finally:
+        stop_server(process)
+    landing = request(base, game + '/save', binary_response=True)
+    restored = request(other, '/api/2/games/load', landing, 'application/octet-stream')
+    compare(base, game, other, '/api/2/games/' + restored['id'])
+
+
 def check_import_ridge_return(base, saved):
     game = '/api/2/games/' + request(base, '/api/2/games/load', saved, 'application/octet-stream')['id']
     for action in '92222333333434333333332222222':
@@ -1094,6 +1132,7 @@ def check_level_22_route(base, other, saved, route):
                               (38075, -10), hits + ['You are interrupted!'], 'an Ice Devil')
         check_import_stair_wander(base, twenty_three)
         check_import_ridge_return(base, twenty_three)
+        check_import_second_stair(base, other, twenty_three)
         check_hidden_door(base, twenty_three)
         check_east_search(base, twenty_three)
         check_import_resistance(base, other, twenty_three)
@@ -1534,7 +1573,7 @@ def check():
             stop_server(second)
     finally:
         stop_server(process)
-    print('PASS prepared Episode II import through Level 14, cached stair round trip and separate legacy Level 14 through 23 restart routes')
+    print('PASS prepared Episode II import through Level 14, cached stair round trip and separate legacy Level 14 through 24 restart routes')
 
 
 if __name__ == '__main__':
