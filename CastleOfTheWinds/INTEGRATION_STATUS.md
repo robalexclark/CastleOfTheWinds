@@ -4,6 +4,36 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II fresh Level 3 bat arrival
+
+The Firefox opening on 1f4876f6 stopped at (9,14) on Level 2, tick
+2926. At 2026-12-20 12:56:52 UTC the fixed-clock replay reproduced
+the same refusal for an awake Giant Bat at (12,7). It is due at 2959,
+eight ticks after arrival. The sight check now leaves its turn pending.
+
+The native fresh-floor diagnostic exhausted its instruction budget in
+the corridor routine. This layout tests the C# fallback. Original
+generation parity is unproven. CASTLE2 loaded the C# landing at (30,15)
+and moved southeast twice and east once. The restart test compares
+the three subsequent maps, RNG states, clocks, health and mana.
+The browser opening now downloads the Level 2 save before descending.
+The failed opening has no winner or continuation claim.
+
+A separate Firefox opening reached (22,9) but failed to paint. The
+recorded download `shade-lit3.sav.gz` now renders in packaged Firefox.
+All 922 drawing operations match CASTLE2 1088:03e0 on kind, resource,
+position and size. This includes the roster repaint over terrain 46.
+
+A new 60/60/60/50 opening with Linux package SHA-256
+`6fbd7ac795e67e1604b49fb6328c936a27f6df824f9b1d0445632a1831376053`
+reached (22,4), tick 2951 with 11 HP and 5 mana. Firefox restarted
+from the download and CASTLE2 loaded it at the same position and clock.
+Save SHA-256
+`cac36d81dbb766bbdbb1a7b2da2ac3a2a79333266ba259430b20d7e5af5a6f49`.
+The action log and both downloads are under
+`~/.local/state/cotw/room-I4N3rfVP/lit3-browser.log` and
+`lit3-browser/create/` in that directory.
+
 ## Episode II imported Level 26 room and Abyss Fiend
 
 The live-clock Firefox save at (55,19) below has a Horned Devil moving

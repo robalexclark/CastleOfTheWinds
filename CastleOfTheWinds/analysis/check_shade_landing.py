@@ -2136,6 +2136,23 @@ def check_slow_resistance():
     replay_turns(stacked, turns[3:])
 
 
+def check_lit_three():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-lit3.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == '4a5b11a655d6bb9c9caa248741a5019a8709f25c4cca7f992f27d56f51c3c86d'
+    process, base = start_server()
+    try:
+        game, state = load_floor(base, saved)
+        assert (state['level'], state['x'], state['y']) == (3, 22, 9)
+        # CASTLE2 1088:03e0 paints terrain 46, its symbol and the actor twice.
+        draws = request(base, game + '/scene')['operations']
+        fields = ('kind', 'resourceId', 'x', 'y', 'width', 'height')
+        encoded = json.dumps([[op[k] for k in fields] for op in draws], separators=(',', ':')).encode()
+        assert len(draws) == 922
+        assert hashlib.sha256(encoded).hexdigest() == 'd1191a344ccc7a41265300945874a75b25a0a7d1426d4544899adecf920c97ef'
+    finally:
+        stop_server(process)
+
+
 def check_render_five():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-render5.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == '5a442dc4934defc9ff320925653880ff8a658f718c9c23327114e33455641805'
@@ -4327,6 +4344,7 @@ if __name__ == '__main__':
     check_wander_sixteen()
     check_bat_eight()
     check_slow_resistance()
+    check_lit_three()
     check_render_five()
     check_book_six()
     check_west_six()

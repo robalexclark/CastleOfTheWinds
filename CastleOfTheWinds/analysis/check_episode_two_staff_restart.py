@@ -2980,16 +2980,18 @@ def check_fixed_area_search(layout="staff"):
             stop_server(process)
 
 
-def check_route(steps, restart_level_two=False, restart_stair=False, *, mixed_edge=False):
+def check_route(steps, restart_level_two=False, restart_stair=False, *, mixed_edge=False, bat_arrival=False):
     shade = fixture('level-two-story-event')
     stairs = fixture('level1-stair-route')
     corridor = stairs["actions"] if steps == 77 else [8] * 15 + [1, 5] * ((steps - 39) // 2) + [7] + [8] * 23
     delta = (len(stairs['actions']) - len(corridor)) * 25
     town = fixture('level-transition')
     clock = '2026-12-19T10:40:15Z' if mixed_edge else '2026-10-25T10:20:30.400Z'
+    if bat_arrival:
+        clock = '2026-12-20T12:56:52Z'
     process, base = start_server(clock)
     try:
-        game = request(base, '/api/2/games', {'attributes': [60, 60, 60, 50] if mixed_edge else [45] * 4})
+        game = request(base, '/api/2/games', {'attributes': [60, 60, 60, 50] if mixed_edge or bat_arrival else [45] * 4})
         path = '/api/2/games/' + game['id']
 
         def move(action):
@@ -3012,7 +3014,7 @@ def check_route(steps, restart_level_two=False, restart_stair=False, *, mixed_ed
                     for item in snapshot[key]:
                         item['handle'] = bool(item['handle'])
                 assert state[key] == loaded['state'][key], key
-            if mixed_edge:
+            if mixed_edge or bat_arrival:
                 assert comparable_floor(loaded["state"]) == comparable_floor(state)
             assert request(base, path + '/scene')['operations'] == draws
             return save
@@ -3040,6 +3042,23 @@ def check_route(steps, restart_level_two=False, restart_stair=False, *, mixed_ed
             assert hashlib.sha256(encoded).hexdigest() == '4a0690f7258a8ab72e95aa19ef57d2c570a2e16c83422e1284cda1897c2bf5fa'
             restart()
         state = move(shade['descent']['action'])['state']
+        if bat_arrival:
+            # C# corridor fallback. CASTLE2 resumed the downloaded floor for these three moves.
+            assert (state['level'], state['x'], state['y'], state['clock']) == (3, 30, 15, 2951)
+            arrival = restart()
+            assert bytes.fromhex('0a60050005004b3200000f0000008f0b0000010001ff070cffff') in arrival
+            for action, tick, rng, digest in (
+                (4, 2976, 'b0bf2c45', '7f06366659db9fbd9086aaa1c952e2191eb1c65a1b2f5e23b924aff52efa04a0'),
+                (4, 3001, '080007a1', 'bf8df21d4c691ec795f1e05f213624ababe28b41fba11d6e692edf5b7f195346'),
+                (3, 3026, '080007a1', '2cfb8aa31721616ac4c47a6be77744d500d0741531191408735b789caa8fb1aa'),
+            ):
+                state = move(action)['state']
+                assert (state['clock'], state['health'], state['mana']) == (tick, 11, 5)
+                assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == digest
+                save = request(base, path + '/save', binary_response=True)
+                offset = int.from_bytes(save[12:14], 'little') + 60
+                assert save[offset:offset+4].hex() == rng
+            return
         if mixed_edge:
             assert (state['level'], state['x'], state['y'], state['clock']) == (3, 12, 9, 2951)
             assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == (
@@ -3166,6 +3185,7 @@ if __name__ == '__main__':
     check_fixed_area_search("blocked")
     check_fixed_area_search("background")
     check_route(39, mixed_edge=True)
+    check_route(39, bat_arrival=True)
     for steps in (39, 59, 77):
         uninterrupted = check_route(steps)
         resumed = check_route(steps, restart_level_two=True)

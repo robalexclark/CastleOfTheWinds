@@ -5540,21 +5540,11 @@ public sealed class EpisodeTwoStartSession
                     throw new NotSupportedException($"C2 species24 due turn is unrecovered at ({actor[23]},{actor[22]}), flags 0x{ItemStore.Word(actor, 10):x4}, due 0x{due:x8}, world 0x{now:x8}, RNG 0x{ItemStore.Read32(data, 0x4fca):x8}.");
                 actorActive = true;
             }
-            else if (((Word(data, 0x96) is 3 or 10 && data[0x4fce] == 1) || (Word(data, 0x96) == 10 && !levelTenArrival && data[0x4fce] == 0)) && actor[1] == 96 && due >= now && (actor[10] & 1) != 0)
-            {
-                // Sight updates the remembered position even before the next movement deadline.
-                var origin = new MapPosition(actor[23], actor[22]);
-                var player = new MapPosition(data[0x4e23], data[0x4e22]);
-                int cell = 0x0cf2 + (player.Y * 64 + player.X) * 3;
-                byte range = image.Data(image.Segments[15])[0xbd + actor[1] * 18 + 4];
-                if ((MovementRules.GetDistance(origin, player) < range || (data[cell + 1] & 4) != 0) &&
-                    VisibilityRules.HasLineOfSight(origin, player, point =>
-                        (terrainDefinitions[0xf6 + data[0x0cf2 + (point.Y * 64 + point.X) * 3] * 4] & 0x40) == 0))
-                {
-                    actor[24] = data[0x4e22];
-                    actor[25] = data[0x4e23];
-                }
-            }
+            else if (actor[1] == 96 && due >= now && (actor[10] & 1) != 0 &&
+                     ((Word(data, 0x96), data[0x4fce]) is (3 or 10, 1) ||
+                      data[0x4fce] == 0 && (stairArrival && Word(data, 0x96) == 3 ||
+                                           !levelTenArrival && Word(data, 0x96) == 10)))
+                CheckGeneratedActorSight(data, actor, now);
             else if ((stairArrival && Word(data, 0x96) is 7 or 9 || Word(data, 0x96) == 8 && actor[1] == 22) && data[0x4fce] == 0 &&
                      actor[1] is 22 or 96 && (actor[10] & 1) != 0 && due > now)
                 continue;

@@ -206,6 +206,12 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     assert visible_state(browser) == expected[1]
                     print('PASS Firefox diagnostic import restart', expected[1]['level'], expected[1]['clock'])
                     return
+                if expected == 'lit3':
+                    state = visible_state(browser)
+                    assert (state['level'], state['position'], state['clock']) == (
+                        'Level 3', 'Column 22, row 9', 'Clock 2951'), state
+                    print('PASS Firefox Level 3 lit landing')
+                    return
                 if expected == 'import-secret4':
                     state = visible_state(browser)
                     assert (state['level'], state['position'], state['clock'], state['health']) == (
@@ -2719,6 +2725,9 @@ def check_south(package, output):
 
 
 def check_landing(package, output):
+    lit = output / 'shade-lit3.sav'
+    lit.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-lit3.sav.gz').read_bytes()))
+    run(package, output / 'lit3', (lit, 'lit3'))
     check_south(package, output)
     check_search(package, output)
     check_north(package, output)
@@ -2824,9 +2833,15 @@ def play(browser, base, returned_keep=False):
 
 
 def walk_to_shade(browser):
+    previous = set()
     for level, actions in [(1, [1]*7+[8,7,7]+[8]*5+[1]*10), (2, [8]*15+[7]+[8]*23+[1]),
                            (2, [1]*19+[7]*9), (3, [3]*9+[5]*10+[7]*3+[1,10])]:
         for action in actions:
+            if action == 10:
+                browser.click('css selector', '#save-character')
+                stairs = browser.download(previous).rename(browser.directory / 'before-level3.sav')
+                previous.add(stairs)
+                print(stairs.name, stairs.stat().st_size, hashlib.sha256(stairs.read_bytes()).hexdigest(), flush=True)
             before = opening_snapshot(browser)
             browser.click('css selector', f'[data-action="{action}"]')
             wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled || !document.querySelector('#story').hidden"), 'Finish move')
@@ -2837,7 +2852,7 @@ def walk_to_shade(browser):
         if actions[-1] == 7:
             browser.click('css selector', '#continue-story')
     browser.click('css selector', '#save-character')
-    path = browser.download(set())
+    path = browser.download(previous)
     print(path.name, path.stat().st_size, hashlib.sha256(path.read_bytes()).hexdigest())
     return path, visible_state(browser)
 

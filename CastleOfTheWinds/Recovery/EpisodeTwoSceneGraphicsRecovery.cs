@@ -411,6 +411,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                                 !(level == 6 && world.Player.Data[0x4fce] is 0 or 1 && cells[i].Terrain == 57) &&
                                 !(level == 27 && world.Player.Data[0x4fce] is 0 or 4 && cells[i].Terrain is 32 or 64) &&
                                 !(level == 27 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 42 && actor[1] is 111 or 121) &&
+                                !(level == 3 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 46 && cells[i].Flags == 34) &&
                                 !(level == 26 && cells[i].Terrain is 37 or 43 or 70) &&
                                 !(level is 18 or 20 or 24 or 27 && cells[i].Terrain is 59 or 60) &&
                                 !(level == 19 && world.Player.Data[0x4fce] is 0 or 4 && cells[i].Terrain == 58 && cells[i].Flags == 38) &&
@@ -489,6 +490,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                     !(level == 10 && tile is 2 or 16 or 17 or 25 or 31 or 33 or >= 38 and <= 41 or 61 or >= 65 and <= 68)) return null;
                 if (tile == 121 || tile == 140 && level != 8 && !(level is 5 or 9 or 10 && world.Player.Data[0x4fce] is 0 or 4)) { x++; continue; }
                 if (!(level == 5 && tile == 10 && cells[at].Flags == 34 && overlays.ContainsKey(at) || level == 4 && tile == 58 || level == 5 && tile == 58 && cells[at].Flags == 38 || level == 25 && tile == 43 || level == 19 && tile is 31 or 43 or 58 or 61 || level == 27 && tile == 32 || level == 20 && tile is 29 or 31 or 32 or 33 or 61 ||
+                      level == 3 && world.Player.Data[0x4fce] == 0 && tile is 10 or 46 && cells[at].Flags == 34 ||
                       level == 23 && world.Player.Data[0x4fce] == 0 && tile is 42 or 103 ||
                       level == 27 && world.Player.Data[0x4fce] is 0 or 4 && tile is 31 or 64 ||
                       level is 19 or 27 && world.Player.Data[0x4fce] == 0 && tile == 36 ||
