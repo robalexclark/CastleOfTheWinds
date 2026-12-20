@@ -1374,6 +1374,72 @@ def check_bear_seven():
     replay_turns(saved, turns)
 
 
+def check_rest_twenty_three():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-rest23.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == '71a79c3ec1dc29b47354f5ae1f81e03f7d4eb34bda9d8391ca9c966ab09914b5'
+    process, base = start_server()
+    try:
+        game, _ = load_floor(base, saved)
+        for turn in range(18):
+            result = request(base, game + '/move', {'action': 80})
+            assert result['restPending'] == (turn < 17)
+            assert (result['message'] or '') == ('' if turn < 17 else 'You are interrupted!')
+        state = result['state']
+        assert (state['clock'], state['health'], state['mana']) == (299550, 10, -3)
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == 'f389280273d334620f9b3054e9db6bd436728de78b7d6da8c938a2881a2010bf'
+        after = request(base, game + '/save', binary_response=True)
+        offset = int.from_bytes(after[12:14], 'little') + 60
+        assert after[offset:offset+4].hex() == '9447b46e'
+        check_saved_actors(after, {'actors': [(121, 22, 57, 15, 299550)]})
+    finally:
+        stop_server(process)
+    replay_turns(after, [
+        dict(action=1, x=23, y=56, clock=299575, health=1, mana=-3, rng='7dbeff41',
+             map='9edefe6ef478b1108258580e1abc9955ba3754d0de836df5f0b57630c89f19c0',
+             messages=['The Abyss Fiend hits you!', 'The Abyss Fiend hits you!']),
+    ])
+    # CASTLE2 5:0000. The Fiend reaches (23,52), then follows the corridor east.
+    passage = [
+        (1, 23, 56, '7f888300', '7a14be1e96ba3a55202416397fb5fb865b9b72759e632d69a37692c1f10fa5e6'),
+        (1, 23, 55, 'a2e2bbd2', '4082a9e40be6700715c4282c9c85747ec9116121e7ad47bd6f40dcc3d153a50a'),
+        (1, 23, 54, 'c15a829d', '0847830769b2c36eeb31ff136806ea680c5e457cb28e90dca86b8d049f6508ed'),
+        (1, 23, 53, '8cf982db', 'f77a062e47e94971328bd74b3083cdd30467d4e821e4c8580825865952cc06a1'),
+        (1, 23, 52, '1df11968', 'f3e77fd80aac6c93096317baf9ff170d984e94a68cb84e7c7755f71c62f95029'),
+        (3, 24, 52, '186869d7', '0c9dda69620a888911960466caa5f2f05d77d01d5e401cbedf5cc4b91ab63106'),
+        (3, 25, 52, '3993c941', 'c8c484bc56f36d48ccdfb0650db5e6dc8d0280295d26fb03b0d8e4a3e29e6245'),
+        (4, 26, 53, 'efe7bd4a', '24832c1f23ce65e503b73ff6c3b5f18d9bc8c9a8b06091de43e3dce6690c893c'),
+        (3, 27, 53, 'd29a9816', '471fe165e97ea3f83b1264e9f1cd1d446ca5991219666cae402d5ae84d6166db'),
+        (3, 28, 53, 'd29a9816', 'd49e19d25ed2f2c00e47ba44e5a1761c3cdd5d17712fbf4d7d26b354bf4e996e'),
+        (3, 29, 53, 'b12ac100', '5497ae307c33aaad3f1916addc0ecffefa930e73a050add1104d1f1c591df5d9'),
+        (3, 30, 53, 'be2c8b94', '2da5eb1bb7f48527b361031d9b5250131347bafc5e0d32301bfc14089c43f179'),
+        (3, 31, 53, '0d98b0c9', 'c1bef3c6b199b73f69049e2ad313223fad1bb27371762a12e19bf107d2e0d5bb'),
+        (3, 32, 53, '6a6b2f12', '677237a6f1ce71a8c3aeb012a489f1672e519b9d206f62bdd26081af50398489'),
+        (3, 33, 53, 'd602ec79', '7c1e5ce7b788d277e266a5d98bce9804f7af91567676efaf4443e549313ee41a'),
+        (3, 34, 53, '1426acb1', '81333f4762c2618786d1f1518dab8e9771aea56b131b9544473f3b4fb9729b91'),
+        (3, 35, 53, '025f0015', 'd3d39fcfe7e60380cd0983505008dd47c57c2dbd2352a0770c55e3741a981f81'),
+        (3, 36, 53, '20318b69', '53df659790f69ab3a635e5dc7b3db9a006abad367c5dfa5b085e97a0e0d43799'),
+        (3, 37, 53, 'eeabf072', '51bf0fe33d2fa9fcb9cde91645b748f9dbbc8f760aac19624c0ba05144cef927'),
+        (3, 38, 53, 'eeabf072', '6b8e3df9e6811c9786154e4cc95fd90bcd646397ac8220ae25979f335234f568'),
+        (1, 38, 52, 'ec4a9c79', '164ffeebeea53be022a73adb48ae76204beb9a7a48310e14efe83e836093e8eb'),
+        (8, 37, 51, 'fdfae19c', '0827d562b36ca9b831d82c10638a726cd61d0d27024bc7190d3e4c624f925aac'),
+        (8, 36, 50, '9ad5b115', '414111605faf82e69e9f4e2ac65ef5f33d8425ce57bf9333b000dfee35c16d4e'),
+        (8, 35, 49, '53deda3c', 'be88dde44401e8d884272365807033080083f954efc4a6a20fb02d6fb40b04e4'),
+        (8, 34, 48, '53deda3c', 'bc2997b51dc308b1883bcd630397b02c426cac065a24308e035d225ef67729fb'),
+        (8, 33, 47, '783fe1b6', '529c79d4ce15c9c6d85391cceddafec5c8ffb0ccc312cbf0167bb5062330088e'),
+        (8, 32, 46, '19eb1022', '42b9c5b0457ea984e4bb8be2cade0a4c096eda883d8a3115116f10b46cc206b5'),
+        (8, 31, 45, '19eb1022', 'c22073876c4590159ba1104240e575008ab814a6c1d326da500bea8565030f79'),
+        (1, 31, 44, '19eb1022', 'c2aacdc2a5bb2b78b39514a910860e86b0b1702d9d730a4ef35e2e65b5038218'),
+        (1, 31, 43, '19eb1022', '2d59239255b3472cd6f50aef842a4d1ed838b084c0ed93a95ffa6459a8398cfd'),
+        (1, 31, 42, 'c49ab6ac', 'e5bbb44f1b4aa5426fc66f4400a992ea31c5c26d60d470aade51e9e11b2f7e3d'),
+        (1, 31, 41, 'c49ab6ac', '7cb5b633f8d8b7638fa83ae6a9f35404a39b42ef0d248484a7d5a84571d83623'),
+    ]
+    messages = {10: ['You see a door open!'], 31: ['The Necromancer hits you!']}
+    turns = [dict(action=action, x=x, y=y, clock=289200 + 25*i, health=7 if i < 25 else 8 if i < 31 else 3,
+                  mana=-3, rng=rng, map=digest, messages=messages.get(i, []))
+             for i, (action, x, y, rng, digest) in enumerate(passage, 1)]
+    replay_turns(saved, turns)
+
+
 def check_debt_twenty_two():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-debt22.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == 'c7b6fec9cd337b93f46a4c2786fbea16360559bae1f508843532016e16e99ffb'
@@ -3984,6 +4050,7 @@ if __name__ == '__main__':
     check_thief_thirteen()
     check_cold_fourteen()
     check_bear_fifteen()
+    check_rest_twenty_three()
     check_debt_twenty_two()
     check_air_twenty_one()
     check_glyph_twenty()

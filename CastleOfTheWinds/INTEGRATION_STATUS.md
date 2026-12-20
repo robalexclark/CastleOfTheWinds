@@ -4,6 +4,23 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 23 Abyss Fiend
+
+From the Firefox landing at (23,57), `check_rest_twenty_three` compares
+two branches with CASTLE2. Rest is interrupted at tick 299550 with 10 HP
+and −3 mana. After reload, moving north triggers two Fiend hits and
+leaves 1 HP. Level 23 now uses the existing Fiend attack sequence,
+including the burn roll.
+
+The other branch walks east without resting. Species 121 and 4 retain
+their target column after clearing the row. All 32 steps check map,
+RNG, position, time, HP, mana and messages through (31,41) at tick
+290000. Firefox `--rest23` exercises both branches with save and restart.
+
+Further exploration remains open. Approaching (28,31) directly proved
+fatal. Casting Phase Door at (28,33) and walking northwest three times
+from (20,23) exposed an unsupported species 5 turn at (28,33).
+
 ## Episode II Level 22 mana debt
 
 On the recorded landing at (12,54), the unsigned mana comparison
