@@ -7799,8 +7799,9 @@ public sealed class EpisodeTwoStartSession
                 int distance = MovementRules.GetDistance(origin, player);
                 byte range = creatureCode[0x00bd + actor[1] * 0x12 + 4];
                 int playerCell = 0x0cf2 + (player.Y * 64 + player.X) * 3;
-                // A Necromancer can regain sight after reaching the last known position in the same turn.
-                bool reacquiring = actor[1] == 5 && Word(data, 0x96) == 27 && !seesPlayerAtHandlerEntry && origin != handlerOrigin;
+                // Recheck sight after a pursuit step in the same scheduled turn.
+                bool reacquiring = !seesPlayerAtHandlerEntry && origin != handlerOrigin &&
+                    (Word(data, 0x96), actor[1]) is (27, 5) or (10, 115);
                 bool visible = actor[1] == 98 || reacquiring
                     ? VisibilityRules.HasLineOfSight(origin, player, point =>
                           (terrainDefinitions[0xf6 + data[0x0cf2 + (point.Y * 64 + point.X) * 3] * 4] & 0x40) == 0) &&

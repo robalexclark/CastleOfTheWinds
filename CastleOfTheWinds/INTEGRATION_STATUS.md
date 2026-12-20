@@ -4,6 +4,18 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 10 Dust Elemental pursuit
+
+The published Firefox Level 9 passage produced a second Level 10
+landing at (33,14), tick 24989, with 1 HP. Its download has SHA-256
+`a1de4b823041396aa6459b46c4a7d2b1a96529debd32eb43dd6c7a42a4ba6568`.
+After four south moves and one southeast move, the Dust Elemental
+reaches (33,18), regains sight and attacks in the same turn. Previously
+C# moved it south again and left the player alive. The recorded CASTLE2
+trace now matches through the fatal hit at tick 25174 with signed HP
+of -11. The HTTP and packaged Firefox `--armed10` checks retain both
+landings. These are diagnostic saves from separate builds.
+
 ## Episode II Level 9 arrow near-miss
 
 Two searches on the armed Level 9 landing lead to an arrow near-miss.

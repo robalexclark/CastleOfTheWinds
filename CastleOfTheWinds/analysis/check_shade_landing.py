@@ -1376,6 +1376,10 @@ def check_day_six():
 
 def check_armed_ten():
     fixtures = Path(__file__).with_name("fixtures")
+    pursuit = gzip.decompress((fixtures / "shade-pursuit10.sav.gz").read_bytes())
+    chase = json.loads(gzip.decompress((fixtures / "shade-pursuit10.json.gz").read_bytes()))
+    assert len(chase) == 5 and (chase[-1]["clock"], chase[-1]["health"]) == (25174, -11)
+    replay_turns(pursuit, chase, check_death_frame=True)
     landing = gzip.decompress((fixtures / "shade-armed10.sav.gz").read_bytes())
     turns = json.loads(gzip.decompress((fixtures / "shade-armed10.json.gz").read_bytes()))
     assert len(turns) == 5 and (turns[-1]["clock"], turns[-1]["health"]) == (25174, -3)

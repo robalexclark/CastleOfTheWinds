@@ -434,7 +434,7 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                             'pass9': (10, 24989, 1)}
                 continuation = isinstance(expected, tuple) and expected[0] in ('retreat4', 'north4', 'dragon-search4', 'statue4', 'snakes4', 'wraith5', 'thief5')
                 traces = ('east-bat3', 'star4', 'blue5', 'helmet5', 'armed6', 'armed7', 'armed8',
-                          'gas8', 'pass8', 'armed9', 'hob9', 'dust9', 'pass9', 'armed10', 'stair10', 'rest10')
+                          'gas8', 'pass8', 'armed9', 'hob9', 'dust9', 'pass9', 'armed10', 'stair10', 'rest10', 'pursuit10')
                 if continuation or expected in ('shadow4', 'shelter4') or expected in traces:
                     fixtures = Path(__file__).with_name('fixtures')
                     if continuation:
@@ -461,7 +461,7 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                         if turn['messages']:
                             lines = browser.script("return document.querySelector('#message').textContent").splitlines()
                             assert lines[:len(turn['messages'])] == turn['messages'], lines
-                    if expected in ('armed10', 'stair10', 'rest10'):
+                    if expected in ('armed10', 'stair10', 'rest10', 'pursuit10'):
                         assert 'Dust Elemental' in lines[-1], lines
                         print('PASS Firefox Level 10 Dust Elemental', expected)
                         return
@@ -3106,6 +3106,9 @@ if __name__ == '__main__':
         if route == 'armed10':
             run(package, output / 'climb', (source, 'stair10'))
             run(package, output / 'search', (source, 'rest10'))
+            pursuit = output / 'pursuit.sav'
+            pursuit.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-pursuit10.sav.gz').read_bytes()))
+            run(package, output / 'pursuit', (pursuit, 'pursuit10'))
             sys.exit(0)
         if route == 'armed8':
             slowed = run(package, output / 'gas', (source, 'gas8'))
