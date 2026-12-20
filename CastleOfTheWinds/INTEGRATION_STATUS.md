@@ -4,6 +4,23 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 27 escape to Surtur
+
+From the interrupted rest at tick 484993, Phase Door, two southeast
+steps, eight east and seven south reach (32,31) with 36 HP. The Abyss
+Fiend stands on terrain 42 at (32,33). CASTLE2 paints icon 351 over
+icon 28 twice. All 845 draw operations match in order at tick 485655.
+Three more Phase Doors reach (29,38) with 27 HP and 11 mana after
+Surtur hits. The 21 turns match the native map, RNG, messages and stats.
+
+Packaged Firefox `--prepared-rank7-return27` checks the original lethal
+Spiked Devil branch and reopens the escape download at tick 485805.
+The escape save SHA-256 was
+`885c9192307abc689abb592086679718a73d8dd0fc88cf7344bc929b801e8b83`.
+CASTLE2 loaded that save with Surtur at (28,38) and 250/250 HP.
+Attacking west immediately ends at tick 485855 with −2 HP in both
+engines. This prepared route reaches the fight without proving a win.
+
 ## Episode II diagnostic import through the east passage
 
 From the Level 3 download at (6,17), 43 commands reach (30,27) at

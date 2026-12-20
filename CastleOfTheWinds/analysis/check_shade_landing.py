@@ -1470,6 +1470,10 @@ def check_shelter_twenty_six():
         assert recovered[offset:offset+4].hex() == '0896c4df'
     finally:
         stop_server(process)
+    escape = json.loads(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-escape27.json.gz').read_bytes()))
+    assert len(escape) == 21 and escape[-1]['messages'] == ['Surtur hits you!']
+    replay_turns(recovered, escape, scene_checks={
+        485655: '3937e14261e6f656a3300ed36562aca31a878fc8e30cb78e72aeef76d0159872'})
     replay_turns(recovered, [
         dict(action=3, x=17, y=25, clock=485043, health=28, mana=15, rng='35128ade',
              map='4259d18ce1a6d717a32cdfa47dc74a680f68fedbe17a526efe71135b54e41a65',

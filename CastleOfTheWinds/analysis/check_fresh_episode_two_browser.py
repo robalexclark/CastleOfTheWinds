@@ -156,7 +156,7 @@ RANK_THREE_DESCENTS = {
 KEEP_APPROACH = '5555555555444443345555555'
 
 
-def run(package, folder, saved=None, *, returned_keep=False):
+def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
     folder.mkdir()
     base = f'http://127.0.0.1:{port()}'
     env = {'CASTLE_HTTP_URL': base, 'HOME': str(folder), 'PATH': '', 'DOTNET_ROOT': str(folder),
@@ -2403,10 +2403,26 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     assert "You feel clumsier!" in message and message.endswith("Killed by an Old White Dragon"), message
                     print("PASS Firefox Wight drain, restart and Old White Dragon death")
                     return
+                if (expected['level'], expected['clock']) == ('Level 27', 'Clock 485805'):
+                    assert expected['position'] == 'Column 29, row 38'
+                    print('PASS Firefox Level 27 Phase Door escape and restart beside Surtur')
+                    return
                 if (expected['level'], expected['clock']) == ('Level 27', 'Clock 317093'):
                     browser.click('css selector', '[data-action="80"]')
                     wait_for(lambda: visible_state(browser)['clock'] == 'Clock 484993' and
                              browser.script("return !document.querySelector('#save-character').disabled"), 'Spiked Devil interruption')
+                    if escape27:
+                        trace = Path(__file__).with_name('fixtures') / 'shade-escape27.json.gz'
+                        for turn in json.loads(gzip.decompress(trace.read_bytes())):
+                            selector = '[aria-label="Cast Phase Door"]' if 'spell' in turn else f'[data-action="{turn["action"]}"]'
+                            browser.click('css selector', selector)
+                            wait_for(lambda: visible_state(browser)['clock'] == f'Clock {turn["clock"]}', 'Escape to the throne room')
+                            state = visible_state(browser)
+                            assert (state['position'], state['health'], state['mana']) == (
+                                f'Column {turn["x"]}, row {turn["y"]}', f'Health {turn["health"]}/36', f'Mana {turn["mana"]}/24'), state
+                        assert 'Surtur hits you!' in opening_snapshot(browser)['message']
+                        browser.click('css selector', '#save-character')
+                        return browser.download(set()), state
                     for tick, health in [(485043, 28), (485093, 2), (485143, 2)]:
                         browser.click('css selector', '[data-action="3"]')
                         wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}', 'Spiked Devil melee')
@@ -2920,6 +2936,9 @@ if __name__ == '__main__':
         landing = output / f'{fixture}.sav'
         landing.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{fixture}.sav.gz').read_bytes()))
         saved = run(package, output / route, (landing, route))
+        if route == 'rank7-return27':
+            escape = run(package, output / 'escape27', saved, escape27=True)
+            run(package, output / 'duel27', escape)
         if route in ('rank5-white27', 'rank5-gate27'):
             sys.exit(0)
         run(package, output / 'restart', saved)
