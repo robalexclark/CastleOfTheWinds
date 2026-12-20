@@ -4,6 +4,19 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 27 northern passage
+
+From the tick 828305 Firefox download, CASTLE2 species 115 at
+(52,48) retained column 52 with a cleared target row after six
+Phase Doors. C# previously refused the seventh cast with HTTP 409.
+The Level 27 pursuit check now accepts that state. The 24 actions
+in `shade-phase27.json.gz` match CASTLE2 through eleven casts,
+eleven north moves including six damage from a blade trap, and two
+more casts. Packaged Firefox `--prepared-rank7-return27` saved and
+reopened (30,18) at tick 829351 with 30 HP and 11 mana. The Spiked
+Devil at (30,14) guards the approach to Surtur at (28,7). This is
+a prepared checkpoint.
+
 ## Episode II Level 27 recovery after Surtur's first hit
 
 Two Phase Doors from (29,38) reach (24,44). On the second cast

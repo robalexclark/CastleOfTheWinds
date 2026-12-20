@@ -2403,11 +2403,13 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     assert "You feel clumsier!" in message and message.endswith("Killed by an Old White Dragon"), message
                     print("PASS Firefox Wight drain, restart and Old White Dragon death")
                     return
-                if (expected['level'], expected['clock']) == ('Level 27', 'Clock 485805'):
-                    assert expected['position'] == 'Column 29, row 38'
-                    trace = Path(__file__).with_name('fixtures') / 'shade-escape27.json.gz'
-                    for turn in json.loads(gzip.decompress(trace.read_bytes()))[21:]:
-                        selector = '[aria-label="Cast Phase Door"]' if 'spell' in turn else '[data-action="80"]'
+                if expected['level'] == 'Level 27' and (expected['clock'] == 'Clock 485805' or
+                                                         escape27 and expected['clock'] == 'Clock 828305'):
+                    retreat = expected['clock'] == 'Clock 485805'
+                    assert expected['position'] == ('Column 29, row 38' if retreat else 'Column 55, row 53')
+                    trace = Path(__file__).with_name('fixtures') / ('shade-escape27.json.gz' if retreat else 'shade-phase27.json.gz')
+                    for turn in json.loads(gzip.decompress(trace.read_bytes()))[21 if retreat else 0:]:
+                        selector = '[aria-label="Cast Phase Door"]' if 'spell' in turn else f'[data-action="{turn["action"]}"]'
                         browser.click('css selector', selector)
                         wait_for(lambda: visible_state(browser)['clock'] == f'Clock {turn["clock"]}' and
                                  browser.script("return !document.querySelector('#save-character').disabled"), 'Retreat from Surtur')
@@ -2418,6 +2420,10 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                             assert opening_snapshot(browser)['message'].splitlines() == turn['messages']
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), state
+                if (expected['level'], expected['clock']) == ('Level 27', 'Clock 829351'):
+                    assert expected['position'] == 'Column 30, row 18'
+                    print('PASS Firefox Level 27 northern passage and restart')
+                    return
                 if (expected['level'], expected['clock']) == ('Level 27', 'Clock 828305'):
                     for key in '77711':
                         before = visible_state(browser)['clock']
@@ -2960,6 +2966,8 @@ if __name__ == '__main__':
             escape = run(package, output / 'escape27', saved, escape27=True)
             rested = run(package, output / 'duel27', escape)
             run(package, output / 'dust27', rested)
+            phase = run(package, output / 'phase27', rested, escape27=True)
+            run(package, output / 'reload-phase27', phase)
         if route in ('rank5-white27', 'rank5-gate27'):
             sys.exit(0)
         run(package, output / 'restart', saved)

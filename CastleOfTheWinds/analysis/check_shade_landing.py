@@ -1478,6 +1478,8 @@ def check_shelter_twenty_six():
         485655: '3937e14261e6f656a3300ed36562aca31a878fc8e30cb78e72aeef76d0159872'})
     dust = Path(__file__).with_name('fixtures') / 'shade-dust27.json.gz'
     replay_turns(rested, json.loads(gzip.decompress(dust.read_bytes())), check_death_frame=True)
+    phase = dust.with_name("shade-phase27.json.gz")
+    replay_turns(rested, json.loads(gzip.decompress(phase.read_bytes())))
     replay_turns(recovered, [
         dict(action=3, x=17, y=25, clock=485043, health=28, mana=15, rng='35128ade',
              map='4259d18ce1a6d717a32cdfa47dc74a680f68fedbe17a526efe71135b54e41a65',
