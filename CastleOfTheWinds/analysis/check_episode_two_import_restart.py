@@ -1303,6 +1303,26 @@ def check_shadow(base, saved):
     assert result[offset+60:offset+64].hex() == native['rng']
 
 
+def check_import_landing():
+    from check_shade_landing import replay_turns
+
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('diagnostic-import3.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == '9b41c59d626747abc6b17d12589fdc5e73cf0335349d546d1a15a362b71d793c'
+    # CASTLE2 4:04a4, seven south steps from the Firefox download.
+    frames = [
+        ('08f45f03', '8574d6d0c2f745b62d561c9350aec28cc4e685cde9e983d0164de10410f5ceee'),
+        ('9f26c946', '23b267c7c00f3dd0ace8b1a69ab09f0cb7ea03f8fcaffb8c10f1e07207ea3a16'),
+        ('9f26c946', 'af6a71964284946080b8617f7a31115917c54fdbf4e0d269193d341432f0e4bf'),
+        ('5400a90c', 'ee4ed90ca58713e008ee4901e09c4b36b5d6ecdf5aba4a5fed06e981ef74a17c'),
+        ('5400a90c', 'a11da04b0c9569b68cff9565193a0fa54939e77da0753784efbb8ec0a573b4e8'),
+        ('5400a90c', 'f472694b849278f4f27d1899dc506daf7c48f430b007497c95797270b46d48c4'),
+        ('4587adb8', '5d2833c2660ce855575731d81d3bad42b4db345e5fd54f6db1a53a121ea9c8bc'),
+    ]
+    replay_turns(saved, [dict(action=5, x=6, y=17+i, clock=399068+26*i, health=36, mana=21,
+                              messages=[], rng=rng, map=digest)
+                         for i, (rng, digest) in enumerate(frames, 1)])
+
+
 def check_town_mana():
     # Diagnostic ending from the earned Level 20 checkpoint, outside acceptance.
     ending = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('diagnostic-ending-61ff2e9e.sav.gz').read_bytes())
@@ -1350,6 +1370,7 @@ def check_mana_rest(base, game, state, start, days, calendar):
 
 def check():
     check_town_mana()
+    check_import_landing()
     imported = fixture('part-one-native-page15-import')
     shade = fixture('level-two-story-event')
     process, base = start_server()

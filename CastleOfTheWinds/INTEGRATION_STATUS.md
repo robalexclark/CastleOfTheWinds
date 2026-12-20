@@ -11,8 +11,12 @@ The diagnostic Episode I ending from 61ff2e9e imports with 4/36 HP,
 town and on the empty Level 1 connector. The HTTP check covers all 660
 and 659 rest steps respectively and reloads each save in a fresh process.
 Firefox on the self-contained build completed the Shade encounter and
-reloaded Level 3 at (6,17), tick 399068, with full HP and mana. The first
-south step refused a creature move after reload. The separate prepared
+reloaded Level 3 at (6,17), tick 399068, with full HP and mana. A cold load used to retain
+a stale spare map handle on Level 3. The first south step then refused
+to move species 93 off a pile. Clearing the unbound spare on Levels 3
+and 4 lets seven south steps match CASTLE2 map hashes, RNG and resources.
+Firefox checked the live import and restart separately from those seven
+steps on the recorded map because the published game uses live time. The separate prepared
 import route reached (6,1) instead of (60,41) on Level 14 at tick 27250,
 including when the new rest test was omitted. Neither is campaign proof.
 

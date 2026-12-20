@@ -206,6 +206,15 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     assert visible_state(browser) == expected[1]
                     print('PASS Firefox diagnostic Episode I import, town rest, Shade, Level 3 save and restart')
                     return
+                if expected == 'import-south3':
+                    for step in range(1, 8):
+                        browser.click('css selector', '[data-action="5"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Move south')
+                        after = visible_state(browser)
+                        assert (after['position'], after['clock'], after['health'], after['mana']) == (
+                            f'Column 6, row {17+step}', f'Clock {399068+26*step}', 'Health 36/36', 'Mana 21/21'), after
+                    print('PASS Firefox recorded Level 3 import and seven south steps')
+                    return
                 def keys(sequence):
                     browser.command('WebDriver:PerformActions', {'actions': [{'type': 'key', 'id': 'keyboard',
                         'actions': [{'type': event, 'value': key} for key in sequence for event in ('keyDown', 'keyUp')]}]})
@@ -2670,6 +2679,10 @@ if __name__ == '__main__':
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('diagnostic-ending-61ff2e9e.sav.gz').read_bytes()))
         landing = run(package, output / 'import', (source, 'diagnostic-import'))
         run(package, output / 'restart', landing)
+        # The published game uses live time, so the recorded path needs its own map.
+        floor = output / 'import3.sav'
+        floor.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('diagnostic-import3.sav.gz').read_bytes()))
+        run(package, output / 'south', (floor, 'import-south3'))
         sys.exit(0)
     if sys.argv[3:4] in (['--phase26'], ['--gas24'], ['--west24'], ['--rest23'], ['--debt22'], ['--glyph20'], ['--lightning19'], ['--wake18'], ['--wander16'], ['--bear15'], ['--cold14'], ['--thief13'], ['--rest11'], ['--slow11'], ['--slow9'], ['--book6'], ['--bat4'], ['--goblin5'], ['--thief6']):
         case = sys.argv[3][2:]

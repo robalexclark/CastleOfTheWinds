@@ -259,7 +259,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
             RecoveredEpisodeTwoStartWorld restored = EpisodeTwoLevelCacheRecovery.Decode(cache, emptyDestination, items, out int cacheBytes);
             if (cacheBytes != cache.Length) throw new InvalidDataException($"C2 active level{activeLevel} cache has trailing bytes.");
             // Slot zero is a spare allocation. The cache stores its old handle but no record to rebind.
-            if (managedImport || fresh && activeLevel is 2 or 3 or 4 || coldStart && activeLevel >= 5) Put(data, 0x4a66, 0);
+            if (managedImport || fresh && activeLevel is 2 or 3 or 4 || coldStart && activeLevel >= 3) Put(data, 0x4a66, 0);
             if (activeLevel >= 3 && save.AsSpan(stateOffset + 52, 8).SequenceEqual("C2O1C2R1"u8))
             {
                 ReadOnlySpan<byte> order = save.AsSpan(auxiliaryEnd, 256);
