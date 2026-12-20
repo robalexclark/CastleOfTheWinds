@@ -874,7 +874,7 @@ def check_level_thirteen_giant(base):
 
 def check_shade_route(base, branch, suffix=None):
     fixtures = Path(__file__).parent / 'fixtures'
-    if branch in ('giant13', 'glob13', 'dragon13', 'pursuit13', 'para13', 'bear13', 'trail13'):
+    if branch.endswith('13'):
         landing, steps = 'landing13', (branch,)
     elif branch == 'pass12':
         landing, steps = 'pass12', (branch,)
@@ -886,7 +886,7 @@ def check_shade_route(base, branch, suffix=None):
     for name in steps:
         turns = json.loads(gzip.decompress((fixtures / f'shade-{name}.json.gz').read_bytes()))
         if suffix is not None:
-            assert name == 'giant13' and turns[-2]['clock'] == 27969
+            assert (name, turns[-2]['clock']) in (('giant13', 27969), ('search13', 27342))
             turns = turns[:-1] + suffix
         for turn in turns:
             result = api.request(base, route + '/move', {'action': turn['action']})
@@ -898,7 +898,8 @@ def check_shade_route(base, branch, suffix=None):
             assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == turn['map']
             if turn['health'] <= 0:
                 killer = {'giant13': 'a Hill Giant', 'glob13': 'a Gelatinous Glob',
-                          'para13': 'a Gelatinous Glob', 'dragon13': 'an Adult Green Dragon', 'bear13': 'a Bear-Man'}[branch]
+                          'para13': 'a Gelatinous Glob', 'search13': 'a Gelatinous Glob',
+                          'dragon13': 'an Adult Green Dragon', 'bear13': 'a Bear-Man'}[branch]
                 assert state['deathReason'] == 'Killed by ' + killer
                 return
             stream = api.request(base, route + '/save', binary_response=True)
@@ -1239,7 +1240,12 @@ def main(package):
                         melee = Path(__file__).parent / 'fixtures/shade-hill-melee13.json.gz'
                         for suffix in json.loads(gzip.decompress(melee.read_bytes())):
                             check_shade_route(base, 'giant13', suffix)
-                        for branch in ('wraith11', 'pass11', 'pass12', 'giant13', 'glob13', 'dragon13', 'pursuit13', 'para13', 'bear13', 'trail13'):
+                        # CASTLE2 health rest and Search both interrupt before the same paralysis wait.
+                        search = Path(__file__).parent / 'fixtures/shade-search13.json.gz'
+                        last = json.loads(gzip.decompress(search.read_bytes()))[-1]
+                        check_shade_route(base, 'search13', [dict(last, action=59)])
+                        for branch in ('wraith11', 'pass11', 'pass12', 'giant13', 'glob13', 'dragon13',
+                                       'pursuit13', 'para13', 'bear13', 'trail13', 'search13'):
                             check_shade_route(base, branch)
                         check_dungeon_resistances(base)
                     browser = Firefox(folder)

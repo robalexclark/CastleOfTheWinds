@@ -4,6 +4,14 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II paralysis during Search and rest
+
+At (18,47) on the Level 13 route in `shade-search13.json.gz`, a Glob
+paralyzes Shade on the third Search. CASTLE2 prints the interruption
+before resolving the queued 600 ticks. Health rest instead of the last
+Search produces the same messages, map and death at tick 27992 with
+-45 HP. The packaged HTTP suite checks both commands from the landing.
+
 ## Episode II Level 13 Bear-Man
 
 Two paths from the Level 13 landing use Search at different points.

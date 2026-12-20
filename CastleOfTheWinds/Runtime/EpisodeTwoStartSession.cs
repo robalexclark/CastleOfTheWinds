@@ -4771,6 +4771,8 @@ public sealed class EpisodeTwoStartSession
             else if (disarmCell is int cell) stagedWorld = Disarm(stagedWorld, items, cell, messages, out forcedMove);
             else if (restAction == 0) SearchNearbyTiles(stagedWorld, messages);
         }
+        if (interrupted && data[0x4fce] != 4 && Word(data, 0x023a) == 0x39)
+            DispatchGeneratedQueuedTime(data, stagedWorld, items, messages);
         var previous = world;
         var previousHandle = generatedFloorNextHandle;
         world = emptyFixedArea ? CommitItemStore(stagedWorld, items) : stagedWorld with
