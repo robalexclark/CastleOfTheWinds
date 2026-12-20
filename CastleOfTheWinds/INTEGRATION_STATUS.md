@@ -4,6 +4,14 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II paralysis during melee
+
+On turn 77 of `shade-roll13.json.gz`, attacking south from (18,54)
+crosses a day boundary. The Gelatinous Glob queues paralysis during
+the actor turn. CASTLE2 resolves the wait and records death at tick
+30023 with -22 HP. The packaged HTTP test compares each turn from
+the Level 13 landing, including the final messages, map and killer.
+
 ## Episode II paralysis during Search and rest
 
 At (18,47) on the Level 13 route in `shade-search13.json.gz`, a Glob

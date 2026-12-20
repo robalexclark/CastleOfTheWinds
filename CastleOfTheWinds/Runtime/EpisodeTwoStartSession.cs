@@ -4442,10 +4442,11 @@ public sealed class EpisodeTwoStartSession
             AdvanceCalendar(data, elapsed, dayEffectExpired: expiryMessages.Add,
                 advancePlayerExpiry: days =>
                 {
+                    ushort queuedBefore = Word(data, 0x023a);
                     AdvanceActors();
                     if ((freshDeepMelee || importedMelee) && data[0x4fce] == 4) return;
                     if (data[0x4FCE] == 4 || Word(data, 0x425A) != 0 ||
-                        Word(data, 0x4EE6) != 0 && meleeDayList is null || Word(data, 0x023A) != 0)
+                        Word(data, 0x4EE6) != 0 && meleeDayList is null || Word(data, 0x023A) != 0 && (queuedBefore != 0 || Word(data, 0x023A) != 0x39))
                         throw new NotSupportedException("C2 melee poison day rollover after a lethal actor turn or a new queued action is not recovered.");
                     expiryMessages.AddRange(PlayerExpiryQueue.AdvanceEpisodeTwo(data, items, days, Carries(items, 9, 8)));
                 }, advanceTimedEffects: advanceTimedEffects, advanceDayList: meleeDayList, handlesHourlyEffects: true,

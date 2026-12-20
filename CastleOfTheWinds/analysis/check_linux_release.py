@@ -899,6 +899,7 @@ def check_shade_route(base, branch, suffix=None):
             if turn['health'] <= 0:
                 killer = {'giant13': 'a Hill Giant', 'glob13': 'a Gelatinous Glob',
                           'para13': 'a Gelatinous Glob', 'search13': 'a Gelatinous Glob',
+                          'roll13': 'a Gelatinous Glob',
                           'dragon13': 'an Adult Green Dragon', 'bear13': 'a Bear-Man'}[branch]
                 assert state['deathReason'] == 'Killed by ' + killer
                 return
@@ -1245,7 +1246,7 @@ def main(package):
                         last = json.loads(gzip.decompress(search.read_bytes()))[-1]
                         check_shade_route(base, 'search13', [dict(last, action=59)])
                         for branch in ('wraith11', 'pass11', 'pass12', 'giant13', 'glob13', 'dragon13',
-                                       'pursuit13', 'para13', 'bear13', 'trail13', 'search13'):
+                                       'pursuit13', 'para13', 'bear13', 'trail13', 'search13', 'roll13'):
                             check_shade_route(base, branch)
                         check_dungeon_resistances(base)
                     browser = Firefox(folder)
