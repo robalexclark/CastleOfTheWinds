@@ -4585,7 +4585,7 @@ public sealed class EpisodeTwoStartSession
         var messages = new List<string>();
         bool emptyFixedArea = Word(data, 0x96) <= 1 && Word(data, 0x4fd2) == 0;
         bool mana = restAction == 80;
-        bool NeedsRest() => mana ? Word(data, 0x4e06) < Word(data, 0x4e08) : Word(data, 0x4e02) < Word(data, 0x4e04);
+        bool NeedsRest() => mana ? SignedWord(data, 0x4e06) < Word(data, 0x4e08) : Word(data, 0x4e02) < Word(data, 0x4e04);
         if (restAction != 0 && !NeedsRest()) return new(false, ReadState());
         if (mana) data[0x4fcf] |= 0x40;
         ushort elapsed = restAction switch
@@ -4640,7 +4640,7 @@ public sealed class EpisodeTwoStartSession
             }
             bool actorActive = creatureMoved;
             // Distant actors can move throughout a loaded-floor Search without interrupting it.
-            if (coldStartConnector || Word(data, 0x96) == 7 || Word(data, 0x96) is 4 or 5 or 6 or 9 or 10 or 11 or 13 or 14 or 16 or 17 or >= 19 and <= 21 or 23 or 27 && data[0x4fce] == 0) actorActive = false;
+            if (coldStartConnector || Word(data, 0x96) == 7 || Word(data, 0x96) is 4 or 5 or 6 or 9 or 10 or 11 or 13 or 14 or 16 or 17 or >= 19 and <= 23 or 27 && data[0x4fce] == 0) actorActive = false;
             // A ranged hit interrupts Search even when the attacker is outside sight.
             actorActive |= messages.Count > messagesBefore && Word(data, 0x4e02) < healthBefore;
             if (!allowCapturedLevelFourteenFrontier && (actorActive || HasNearbyScheduledCreature(data, stagedWorld)))
@@ -5615,7 +5615,7 @@ public sealed class EpisodeTwoStartSession
             else if (Word(data, 0x96) == 27 && data[0x4fce] <= 1 && actor[1] is 131 or 21 or 111 or 121 &&
                      ((actor[10] & 1) == 0 || actor[1] == 131 && due >= now && data[0x4fce] == 0))
                 ItemStore.Put32(actor, 14, now);
-            else if (Word(data, 0x96) is 19 or 21 or 23 or 24 or 27 && data[0x4fce] == 0 && actor[1] == 0 && (actor[10] & 1) == 0)
+            else if (Word(data, 0x96) is 19 or >= 21 and <= 24 or 27 && data[0x4fce] == 0 && actor[1] == 0 && (actor[10] & 1) == 0)
                 ItemStore.Put32(actor, 14, now);
             else if (Word(data, 0x96) == 18 && data[0x4fce] <= 1 && actor[1] == 132 && due >= now)
                 continue;
@@ -6265,7 +6265,7 @@ public sealed class EpisodeTwoStartSession
              !((Word(data, 0x96) == 14 || Word(data, 0x96) is 7 or 17 && data[0x4fce] == 0) && Word(actor, 10) is 14 or 0x10e && Word(actor, 24) == ushort.MaxValue &&
                (data[0x4fce] == 1 && actor[1] is 0 or 118 || data[0x4fce] == 0 && actor[1] == 0 && actor.Length == 38)) &&
              !(Word(data, 0x96) == 27 && data[0x4fce] <= 1 && actor[1] == 131 && ItemStore.Read32(actor, 14) < now) &&
-             !(Word(data, 0x96) is 16 or 17 or 19 or 21 or >= 23 and <= 27 && data[0x4fce] == 0 && actor[1] == 5 && ItemStore.Read32(actor, 14) < now) &&
+             !(Word(data, 0x96) is 16 or 17 or 19 or >= 21 and <= 27 && data[0x4fce] == 0 && actor[1] == 5 && ItemStore.Read32(actor, 14) < now) &&
              !((Word(data, 0x96) == 26 || ItemStore.Read32(actor, 14) < now) && SupportsAbyssFiend(data, actor)) &&
              !(Word(data, 0x96) == 24 && data[0x4fce] == 0 && actor[1] == 135 && ItemStore.Read32(actor, 14) < now) &&
              !(Word(data, 0x96) == 9 && data[0x4fce] == 0 && actor[1] == 23 && ItemStore.Read32(actor, 14) >= now && Word(actor, 10) == 14) &&
@@ -11228,7 +11228,7 @@ public sealed class EpisodeTwoStartSession
             if (drain > 0)
                 messages.AddRange(EpisodeTwoItemUseRules.ApplyCreatureAttributeEffect(data, i, (short)Math.Min(5, drain), 2, items));
         }
-        int mana = Word(data, 0x4e06), maximum = Word(data, 0x4e08);
+        int mana = SignedWord(data, 0x4e06), maximum = Word(data, 0x4e08);
         if (mana < maximum)
             ItemStore.Put(data, 0x4e06, (ushort)Math.Min(maximum, mana + ((data[0x4fcf] & 0x40) != 0 ? 2 : 1)));
 

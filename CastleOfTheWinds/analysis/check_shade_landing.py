@@ -1374,6 +1374,42 @@ def check_bear_seven():
     replay_turns(saved, turns)
 
 
+def check_debt_twenty_two():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-debt22.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == 'c7b6fec9cd337b93f46a4c2786fbea16360559bae1f508843532016e16e99ffb'
+    # CASTLE2 4:04a4 action 80 rests through three mana recovery intervals.
+    process, base = start_server()
+    try:
+        game, _ = load_floor(base, saved)
+        for turn in range(178):
+            result = request(base, game + '/move', {'action': 80})
+            assert result['restPending'] == (turn < 177)
+            assert (result['message'] or '') == ('You feel nimbler!' if turn == 57 else '')
+        state = result['state']
+        assert (state['clock'], state['health'], state['mana']) == (288475, 11, 5)
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == 'a1010039e33d43d7743818b4dfa6a97c8be9fd7b80c2062c0a939d79d34b45e2'
+        after = request(base, game + '/save', binary_response=True)
+        offset = int.from_bytes(after[12:14], 'little') + 60
+        assert after[offset:offset+4].hex() == '977de068'
+    finally:
+        stop_server(process)
+
+    steps = [
+        (5, 12, 55, 181700, '85759bb0', '417753d333bdfc638094f0cd3b0543c7534fc9d39e2348c6f9211b7e093028a4'),
+        (5, 12, 56, 181725, '1b2ecae2', '829145ecc2b556ecfaca5ef44d6f1eaf7ecc3f9483554ab6e32138838162626b'),
+        (5, 12, 57, 181750, '443cbda0', '086e1f537281544d7dfe77170355458b50cf9e6d7566acbdb3aadccbcb2af19c'),
+        (5, 12, 58, 181775, '8b34ac4a', 'de5f13b93c47ec406aeb1d0d432eacbeb1e81407866cda95ea7f860589c7eeb8'),
+        (42, 12, 58, 182375, '8c10e231', 'd08a4b15b0eee4c284adbf4b354763669c2b965d67636d836bd5b0b44a4521e4'),
+        (3, 13, 58, 182425, '64d4e433', '78a2509d394f340d4ef4458d99c7c1dbae23eb470e0e5a8417dd7b9f15dbb6ec'),
+    ]
+    for action, x, y, tick, rng, digest in steps:
+        saved = replay_turns(saved, [
+            dict(action=action, x=x, y=y, clock=tick, health=11, mana=-1, rng=rng, map=digest,
+                 messages=['You find a secret door!'] if action == 42 else []),
+        ])
+        check_saved_actors(saved, {'actors': [(5, 51, 52, 14, tick), (0, 29, 21, 14, tick)]})
+
+
 def check_air_twenty_one():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-air21.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == 'e07920f12fdcf2e892b1a8225b96c6cabf7ff0b9b79cf64049054572b17d1dbe'
@@ -3894,6 +3930,7 @@ if __name__ == '__main__':
     check_thief_thirteen()
     check_cold_fourteen()
     check_bear_fifteen()
+    check_debt_twenty_two()
     check_air_twenty_one()
     check_glyph_twenty()
     check_lightning_nineteen()

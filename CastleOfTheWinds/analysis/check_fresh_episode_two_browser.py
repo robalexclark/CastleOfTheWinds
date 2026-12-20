@@ -1314,6 +1314,19 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     assert visible_state(browser) == expected[1]
                     print('PASS Firefox Level 13 distant thief, Level 14 descent and restart')
                     return
+                if expected == 'debt22':
+                    assert visible_state(browser)['mana'] == 'Mana -1/5'
+                    browser.click('css selector', '[data-action="80"]')
+                    wait_for(lambda: visible_state(browser)['mana'] == 'Mana 5/5' and
+                             browser.script("return !document.querySelector('#save-character').disabled"), 'Recover mana debt')
+                    state = visible_state(browser)
+                    assert state['health'] == 'Health 11/11', state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('debt22-restart', state)
+                if isinstance(expected, tuple) and expected[0] == 'debt22-restart':
+                    assert visible_state(browser) == expected[1]
+                    print('PASS Firefox Level 22 mana recovery and restart')
+                    return
                 if expected == 'rest11':
                     browser.click('css selector', '[data-action="80"]')
                     wait_for(lambda: visible_state(browser)['clock'] == 'Clock 108600', 'Recover mana while slowed')
@@ -2439,9 +2452,9 @@ if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir()
-    if sys.argv[3:4] in (['--glyph20'], ['--lightning19'], ['--wake18'], ['--wander16'], ['--bear15'], ['--cold14'], ['--thief13'], ['--rest11'], ['--slow11'], ['--slow9'], ['--book6'], ['--bat4'], ['--goblin5'], ['--thief6']):
+    if sys.argv[3:4] in (['--debt22'], ['--glyph20'], ['--lightning19'], ['--wake18'], ['--wander16'], ['--bear15'], ['--cold14'], ['--thief13'], ['--rest11'], ['--slow11'], ['--slow9'], ['--book6'], ['--bat4'], ['--goblin5'], ['--thief6']):
         case = sys.argv[3][2:]
-        fixture = {'glyph20': 'shade-glyph20', 'lightning19': 'shade-lightning19', 'wake18': 'shade-wake18', 'wander16': 'shade-wander16', 'bear15': 'shade-bear15', 'cold14': 'shade-cold14', 'thief13': 'shade-thief13', 'rest11': 'shade-rest11', 'slow11': 'shade-slow11', 'slow9': 'shade-slow9', 'book6': 'shade-book6', 'goblin5': 'shade-decorated5', 'thief6': 'shade-west6', 'bat4': 'bat4'}[case]
+        fixture = {'debt22': 'shade-debt22', 'glyph20': 'shade-glyph20', 'lightning19': 'shade-lightning19', 'wake18': 'shade-wake18', 'wander16': 'shade-wander16', 'bear15': 'shade-bear15', 'cold14': 'shade-cold14', 'thief13': 'shade-thief13', 'rest11': 'shade-rest11', 'slow11': 'shade-slow11', 'slow9': 'shade-slow9', 'book6': 'shade-book6', 'goblin5': 'shade-decorated5', 'thief6': 'shade-west6', 'bat4': 'bat4'}[case]
         source = output / 'landing.sav'
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'{fixture}.sav.gz').read_bytes()))
         if case == 'rest11':

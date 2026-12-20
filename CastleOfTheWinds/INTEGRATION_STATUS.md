@@ -4,6 +4,20 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 22 mana debt
+
+On the recorded landing at (12,54), the unsigned mana comparison
+treated −1 as full. Rest and regeneration now read current mana as
+signed. CASTLE2 4:04a4 action 80 and the C# rest loop both end at
+tick 288475 with 11 HP, 5 mana, RNG bytes `977de068` and the same
+map and Dexterity recovery message. Packaged Firefox `--debt22`
+rests from −1 and reopens the full-mana save.
+
+Without resting, four south steps and Search reveal the east door.
+`check_debt_twenty_two` compares all six turns including entry against
+CASTLE2 and checks the sleeping actors at (51,52) and (29,21)
+across reloads.
+
 ## Episode II Level 21 rest and Level 22 descent
 
 From the recorded Air Elemental landing, Phase Door and four north
