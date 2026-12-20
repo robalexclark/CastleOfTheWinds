@@ -95,7 +95,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
 
     internal static bool SupportsFreshDeepDragon(ushort level, ReadOnlySpan<byte> actor) =>
         actor.Length == 50 && actor[18] == 4 && actor[20] == 2 &&
-        (level is 17 or 26 && IsVeryOldRedDragon(actor) ||
+        (level is 17 or 21 or 26 && IsVeryOldRedDragon(actor) ||
          level == 15 && actor[1] == 47 && actor[34..] is [2, 0x28, 0, 0x32, 2, 0x38, 0, 0x61, 2, 0x2c, 0, 0x81, 6, 0x2a, 0, 0x41] ||
          level == 26 && actor[1] == 48 && actor[34..] is [2, 0x28, 0, 0x42, 2, 0x38, 0, 0x81, 2, 0x2c, 0, 0xa1, 8, 0x2a, 0, 0x41] ||
          (level, actor[1]) is (21 or 27, 52) or (25, 58) && actor[34..] is [4, 0x28, 0, 0x72, 4, 0x38, 0, 0x71, 6, 0x2c, 0, 0x61, 16, 0x2a, 0, 0x51] ||
@@ -149,7 +149,8 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level is 12 or 23 && actor.Length == 38 && actor[1] == 0 && actor[18] == 1 && actor[34..] is [2, 0, 0, 0x61] ||
         level == 12 && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 && actor[34..] is [8, 0, 0, 0x61, 4, 0x3d, 0, 0xa1] ||
         actor.Length >= 38 && actor.Length == 34 + actor[18] * 4 &&
-        (level == 12 || level is 13 or 16 or 23 && actor[1] == 115 || level == 23 && actor[1] == 101) &&
+        (level == 12 || level is 13 or 16 or 23 && actor[1] == 115 || level == 23 && actor[1] == 101 ||
+         level == 21 && actor[1] == 109) &&
         (IsViper(actor) || IsGrayWolf(actor) || IsWildDog(actor) ||
          actor[1] == 101 && actor[34..] is [4, 0x28, 0, 0x42, 4, 0x2a, 0, 0x71] ||
          actor[1] == 105 && actor[34..] is [2, 0x2a, 0, 0x81] ||

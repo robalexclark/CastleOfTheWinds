@@ -1069,6 +1069,22 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     assert browser.script("return document.querySelector('#message').textContent") == 'You find a secret door!'
                     print('PASS Firefox Level 11 secret door search')
                     return
+                if expected in ('air21', 'red21'):
+                    dragon = expected == 'red21'
+                    actions = (1, 1, None, 1, 1) if dragon else (5,)
+                    for action in actions:
+                        selector = '[aria-label="Cast Phase Door"]' if action is None else f'[data-action="{action}"]'
+                        browser.click('css selector', selector)
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled || document.activeElement.id==='new-character'"), 'Level 21 combat')
+                    message = browser.script("return document.querySelector('#message').textContent")
+                    expected_lines = [
+                        'You missed the Very Old Red Dragon!', 'The Very Old Red Dragon lashes you!',
+                        'The Very Old Red Dragon tramples you!', 'Killed by a Very Old Red Dragon'] if dragon else [
+                        'The Air Elemental evades your swing!', 'The Air Elemental buffets you!',
+                        'The Air Elemental buffets you!', 'Killed by an Air Elemental']
+                    assert message.splitlines() == expected_lines, message
+                    print('PASS Firefox', expected, expected_lines[-1])
+                    return
                 if expected == 'glyph20':
                     for tick in (120650, 120675):
                         browser.click('css selector', '[data-action="2"]')
@@ -1101,8 +1117,29 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     state = visible_state(browser)
                     assert (state['position'], state['health']) == ('Column 23, row 12', 'Health 8/11'), state
                     browser.click('css selector', '#save-character')
-                    browser.download(set())
-                    print('PASS Firefox Level 20 Dexterity glyph, both restarts and secret door')
+                    return browser.download(set()), ('door20-restart', state)
+                if isinstance(expected, tuple) and expected[0] == 'door20-restart':
+                    assert visible_state(browser) == expected[1]
+                    for action in (7, 7, 7, 80):
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Rest west')
+                    state = visible_state(browser)
+                    assert (state['clock'], state['health']) == ('Clock 179625', 'Health 11/11'), state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('mana20-restart', state)
+                if isinstance(expected, tuple) and expected[0] == 'mana20-restart':
+                    assert visible_state(browser) == expected[1]
+                    for action in (3, None, 5, 5, 5, None, 3, 3, 3, 3, 42, 42, 3, 4, 10):
+                        selector = '[aria-label="Cast Phase Door"]' if action is None else f'[data-action="{action}"]'
+                        browser.click('css selector', selector)
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Level 21 stairs')
+                    state = visible_state(browser)
+                    assert (state['level'], state['clock'], state['health']) == ('Level 21', 'Clock 181225', 'Health 11/11'), state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('stairs21-restart', state)
+                if isinstance(expected, tuple) and expected[0] == 'stairs21-restart':
+                    assert visible_state(browser) == expected[1]
+                    print('PASS Firefox Level 20 glyph, rest, secret doors and Level 21 restart')
                     return
                 if expected == 'wake18':
                     for action, tick in zip((4, 3, 3, 3, None, 5, 10),
@@ -2389,7 +2426,14 @@ if __name__ == '__main__':
             landing = run(package, output / 'stairs', (saved[0], 'stairs16'))
             run(package, output / 'landing', landing)
         if case == 'glyph20':
-            run(package, output / 'west', road)
+            door = run(package, output / 'west', road)
+            mana = run(package, output / 'rest', door)
+            stairs = run(package, output / 'stairs', mana)
+            run(package, output / 'landing', stairs)
+            recorded = output / 'air21.sav'
+            recorded.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-air21.sav.gz').read_bytes()))
+            for encounter in ('air21', 'red21'):
+                run(package, output / encounter, (recorded, encounter))
         if case == 'lightning19':
             run(package, output / 'twentieth', road)
         if case == 'cold14':

@@ -4,6 +4,21 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 21 Air Elemental and occupied glyph
+
+The packaged Firefox `--glyph20` check continues west, rests for
+mana and uses Phase Door twice. Two searches reveal the door at
+(28,27). The player descends at (29,28) and the Level 21 download
+reopens at tick 181225 with 11 HP.
+
+From the recorded landing at (56,39), south attacks an Air Elemental.
+Two north steps, Phase Door and two north commands instead attack a
+Very Old Red Dragon standing on a hidden glyph. CASTLE2 5:0000
+resolves melee before the glyph. Both encounters are fatal.
+`check_air_twenty_one` verifies the native maps, RNG, clock, health
+and combat text. Firefox checks both death messages from the same
+recorded landing because the generated floor varies with the clock.
+
 ## Episode II Level 20 Dexterity glyph and west passage
 
 From the recorded Level 20 landing (31,15), CASTLE2 5:0000 and C#

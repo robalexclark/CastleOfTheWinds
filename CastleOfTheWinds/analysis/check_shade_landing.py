@@ -1374,6 +1374,32 @@ def check_bear_seven():
     replay_turns(saved, turns)
 
 
+def check_air_twenty_one():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-air21.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == 'e07920f12fdcf2e892b1a8225b96c6cabf7ff0b9b79cf64049054572b17d1dbe'
+    replay_turns(saved, [
+        dict(action=5, x=56, y=39, clock=181275, health=-14, rng='102e3f42',
+             map='97994f757999306c5182bf40df9611e94e5767daadad4bfbf6dda585beb4bd9f',
+             messages=['The Air Elemental evades your swing!', 'The Air Elemental buffets you!',
+                       'The Air Elemental buffets you!'], deathReason='Killed by an Air Elemental'),
+    ], check_death_frame=True)
+    # The dragon occupies a hidden glyph. CASTLE2 resolves combat before the trap.
+    replay_turns(saved, [
+        dict(action=1, x=56, y=38, clock=181250, health=11, rng='dbf81cc7', messages=[],
+             map='b62565eefc3dc3f99a382cff552fa4114f6b16e7fc7ff7cc9b406e0b78243463'),
+        dict(action=1, x=56, y=37, clock=181275, health=11, rng='4baf85d6', messages=[],
+             map='199cae7de183b3e97955f08ebdb5f8b09b0a9cf677f9a3e676c8af3bb2090268'),
+        dict(spell=4, x=46, y=32, clock=181325, health=11, rng='b4dcce0a', messages=[],
+             map='7791f510ef81c3135143595ed2a17108bb7d7e3ed7da166f8d83ad759c79845e'),
+        dict(action=1, x=46, y=31, clock=181350, health=11, rng='bb01154e', messages=[],
+             map='6657736eafb4c7f3c04982a099f8b002c639282ed4b9a9edb1ad2b7e37a677c0'),
+        dict(action=1, x=46, y=31, clock=181400, health=-11, rng='18c4d119',
+             map='aa875d106fd967663197e58841b01cd6a41c0e52bd1938231a1cda4f9e36a2bd',
+             messages=['You missed the Very Old Red Dragon!', 'The Very Old Red Dragon lashes you!',
+                       'The Very Old Red Dragon tramples you!']),
+    ], check_death_frame=True)
+
+
 def check_glyph_twenty():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-glyph20.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == 'd5fd7276b3288782a574e53ec2edf7b4edf73b745737e75045fd112b52588f4a'
@@ -3828,6 +3854,7 @@ if __name__ == '__main__':
     check_thief_thirteen()
     check_cold_fourteen()
     check_bear_fifteen()
+    check_air_twenty_one()
     check_glyph_twenty()
     check_lightning_nineteen()
     check_wake_eighteen()
