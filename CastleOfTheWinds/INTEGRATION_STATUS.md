@@ -25,8 +25,14 @@ the actor falls one tile behind on step eight. The eight northwest
 steps from `shade-phase23.sav.gz` match CASTLE2 through tick 290450.
 Packaged Firefox `--rest23` also takes this route after restart.
 
-Five more northwest steps expose terrain 42 at (7,9). Scene rendering
-at (7,10) still refuses this layout at tick 290575.
+Five more northwest steps expose terrain 42 at (7,9). At tick 290575
+the renderer now matches all 308 CASTLE2 1088:03e0 drawing operations,
+including brush 0x9200 and icon 28. The route continues to (5,14)
+at tick 290850. Packaged Firefox `--rest23` descends and reopens
+Level 24 with 4 HP and −4 mana at tick 290875. The landing depends
+on the local clock, so the test compares the entire visible state
+before and after restart. This is a recorded segment of a fresh
+character campaign. End-to-end release evidence remains outstanding.
 
 ## Episode II Level 22 mana debt
 

@@ -1450,12 +1450,17 @@ def check_rest_twenty_three():
         (3, '9c755281', 'c8e633fc9fcbdbc8e7bea4e3aeb41a1c9d2370457219a71d464e04a2b4a8f5b0'),
         (4, 'c37295ac', '753553a6baade4f58817247e7b2d9c75582cd68d767a7857aa038d409a71ac9d'),
         (4, 'c37295ac', '5177ad1ca27d51b6c47dd6d1115d726d885178f2a1c1db2fdd43c1c0e9e109b3'),
+        (4, '28cd433d', 'f40d5dcd0ff99cd10a5833737112d99029d85760a163c1f8f99eb93013c7cbe7'),
+        (4, '28cd433d', 'c3d881da13e38962eb39a5a0afe7e83ede5e49859c37c07400973d0f5fac5a8b'),
+        (4, '0951de4d', '75079fa9d5f447af922382656ad86d624e9f1f081351b493fb89d04ecf4d7c84'),
+        (4, '0951de4d', '2aebacc7ba7aa6666ddd8fd8bc690c556e8759ed5bf62e108b47d1eb9b01642a'),
+        (4, '3f2e0ec9', '3876642db6707495a17b142c1796ff9536ead995d6409c8277a42a9b762c3641'),
     ]
     replay_turns(phase, [
         dict(action=8, x=20-i, y=23-i, clock=290250 + 25*i, health=hp, mana=-4,
              rng=rng, map=digest, messages=[])
         for i, (hp, rng, digest) in enumerate(northwest, 1)
-    ])
+    ], scene_checks={290575: '22fe3bd96e40a7cc2e4b7de356a6f6efdb5b3ad9792ecb79e342b0ed1f5e1a47'})
 
 
 

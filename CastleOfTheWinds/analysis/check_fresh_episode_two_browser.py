@@ -1336,7 +1336,22 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     state = visible_state(browser)
                     assert (state['position'], state['clock'], state['health'], state['mana']) == (
                         'Column 12, row 15', 'Clock 290450', 'Health 4/10', 'Mana -4/5'), state
-                    print('PASS Firefox Level 23 east passage, restart and Phase Door escape')
+                    for action in [8]*5 + [1, 1, 7, 7] + [5]*6:
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Level 24 stairs')
+                    state = visible_state(browser)
+                    assert (state['position'], state['clock']) == ('Column 5, row 14', 'Clock 290850'), state
+                    # The published game samples the local clock when generating the landing.
+                    browser.click('css selector', '[data-action="10"]')
+                    wait_for(lambda: visible_state(browser)['level'] == 'Level 24' and
+                             browser.script("return !document.querySelector('#save-character').disabled"), 'Level 24 landing')
+                    state = visible_state(browser)
+                    assert (state['clock'], state['health'], state['mana']) == ('Clock 290875', 'Health 4/10', 'Mana -4/5'), state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('landing24-restart', state)
+                if isinstance(expected, tuple) and expected[0] == 'landing24-restart':
+                    assert visible_state(browser) == expected[1]
+                    print('PASS Firefox Level 23 east passage, Phase Door, Level 24 descent and restart')
                     return
                 if expected == 'rest23':
                     browser.click('css selector', '[data-action="80"]')
@@ -2549,7 +2564,8 @@ if __name__ == '__main__':
         road = run(package, output / 'restart', saved)
         if case == 'rest23':
             passage = run(package, output / 'escape', (source, 'east23'))
-            run(package, output / 'passage', passage)
+            landing = run(package, output / 'passage', passage)
+            run(package, output / 'landing24', landing)
         if case == 'wander16':
             escaped = run(package, output / "phase", (saved[0], "phase16"))
             run(package, output / "west", (escaped, "west16"))
