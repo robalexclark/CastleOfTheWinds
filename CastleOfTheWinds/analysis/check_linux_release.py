@@ -191,6 +191,14 @@ def check_market(browser, save, imported=False):
         click('#fast-map')
         assert browser.script("return document.querySelector('#scene').clientWidth===document.querySelector('#scene').width")
         assert browser.script("return document.querySelector('#clock').textContent") == clock
+        browser.script("document.querySelector('#scene').focus()")
+        for key, selector in [('i', '#free-hand li'), ('\ue004', '#bag li'),
+                              ('\ue004', '#equipment li:first-child'), ('j', '#equipment li:nth-child(2)'),
+                              ('k', '#equipment li:first-child'), ('\ue00c', '#scene')]:
+            browser.command('WebDriver:ElementSendKeys', {
+                'id': browser.element('css selector', ':focus'), 'text': key})
+            assert browser.script(f"return document.activeElement.matches('{selector}')"), selector
+        assert browser.script("return document.querySelector('#clock').textContent") == clock
         def view_position():
             return browser.script("return [document.querySelector('#viewport').scrollTop, document.querySelector('#position').textContent, document.querySelector('#clock').textContent]")
         top, position, tick = view_position()
@@ -262,7 +270,18 @@ def check_market(browser, save, imported=False):
         assert stock() == restored
 
         # Use only the original fresh inventory and proceeds in this branch.
-        click('#equipment .market-sell')
+        click('#inventory')
+        for key in ('\ue004', '\ue004'):
+            browser.command('WebDriver:ElementSendKeys', {
+                'id': browser.element('css selector', ':focus'), 'text': key})
+        for _ in range(browser.script("return document.querySelectorAll('#equipment li').length")):
+            if browser.script("return !!document.activeElement.querySelector('.market-sell')"):
+                break
+            browser.command('WebDriver:ElementSendKeys', {
+                'id': browser.element('css selector', ':focus'), 'text': 'j'})
+        for selector in ('#equipment li:focus', '#equipment .market-sell:focus'):
+            browser.command('WebDriver:ElementSendKeys', {
+                'id': browser.element('css selector', selector), 'text': '\ue007'})
         click('#purchase-confirmation [value=no]')
         assert stock() == restored
         click('#equipment .market-sell')

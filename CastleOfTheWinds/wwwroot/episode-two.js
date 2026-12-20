@@ -149,7 +149,7 @@ function showState(){
   price.textContent=item.price.toLocaleString();row.append(item.name+' ',price,buy);return row;
  }));
  canvas.style.cursor=state.targeting?'crosshair':'';
- canvas.setAttribute('aria-label',state.targeting?targetPrompt(state.targeting):'Episode II map. Arrow keys or keypad move, Shift with a direction runs, M toggles map overview, V scrolls the map, X inspects a tile, D disarms a trap, G gets items, F takes to free hand, S searches, less than climbs up and greater than climbs down.');
+ canvas.setAttribute('aria-label',state.targeting?targetPrompt(state.targeting):'Episode II map. Arrow keys or keypad move, Shift with a direction runs, M toggles map overview, V scrolls the map, I opens inventory, X inspects a tile, D disarms a trap, G gets items, F takes to free hand, S searches, less than climbs up and greater than climbs down.');
  cancelTargetButton.hidden=!state.targeting;
  targetTile=state.targeting?{x:state.x,y:state.y}:null;
  targetCursor.hidden=!targetTile;
@@ -209,7 +209,7 @@ function setBusy(value){
  importFile.disabled=value||choosingLevelUp;importButton.disabled=value||choosingLevelUp;loadFile.disabled=value||choosingLevelUp;loadButton.disabled=value||choosingLevelUp;
  saveButton.disabled=value||choosingLevelUp||!id||!!state?.story||!!state?.deathReason||!!state?.targeting;
  rename.disabled=saveButton.disabled;
- disarmButton.disabled=openDoor.disabled=closeDoor.disabled=lookButton.disabled=viewButton.disabled=mapButton.disabled=fastMap.disabled=saveButton.disabled;
+ disarmButton.disabled=openDoor.disabled=closeDoor.disabled=lookButton.disabled=inventoryButton.disabled=viewButton.disabled=mapButton.disabled=fastMap.disabled=saveButton.disabled;
  cancelTargetButton.disabled=value||choosingLevelUp||!state?.targeting;
  getItemsButton.disabled=value||choosingLevelUp||!id||!!state?.story||!!state?.deathReason||!!state?.targeting;
  takeFreeHandButton.disabled=value||choosingLevelUp||!id||!!state?.story||!!state?.deathReason||!!state?.targeting;
@@ -452,6 +452,39 @@ saveButton.addEventListener('click',saveCharacter);
 getItemsButton.addEventListener('click',getItems);
 takeFreeHandButton.addEventListener('click',takeToFreeHand);
 cancelTargetButton.addEventListener('click',()=>resolveTarget());
+const movementKeys={8:1,9:2,6:3,3:4,2:5,1:6,4:7,7:8,ArrowUp:1,PageUp:2,ArrowRight:3,PageDown:4,ArrowDown:5,End:6,ArrowLeft:7,Home:8,k:1,u:2,l:3,n:4,j:5,b:6,h:7,y:8};
+const inventoryButton=document.getElementById('inventory');
+const inventoryLists=['free-hand','bag','equipment','ground'].map(id=>document.getElementById(id));
+function focusItem(row){
+ row.tabIndex=-1;
+ row.focus();
+}
+inventoryButton.onclick=()=>focusItem(inventoryLists[0].firstElementChild);
+inventoryLists.forEach((list,index)=>list.addEventListener('keydown',event=>{
+ if(event.altKey||event.ctrlKey||event.metaKey||inventoryButton.disabled)return;
+ const row=event.target,key=event.key.toLowerCase();
+ if(key==='escape'||key==='i'){
+  if(row.tagName==='SELECT')return;
+  event.preventDefault();
+  canvas.focus();
+  return;
+ }
+ if(row.parentElement!==list)return;
+ const direction=movementKeys[event.key]||movementKeys[key];
+ if(key==='tab'){
+  const next=inventoryLists[index+(event.shiftKey?-1:1)];
+  if(!next)return;
+  event.preventDefault();
+  focusItem(next.firstElementChild);
+ }else if(direction){
+  event.preventDefault();
+  const next=[1,2,7,8].includes(direction)?row.previousElementSibling:row.nextElementSibling;
+  if(next)focusItem(next);
+ }else if(key==='enter'&&!event.shiftKey){
+  event.preventDefault();
+  if(!event.repeat)row.querySelector('button:enabled,select:enabled')?.focus();
+ }
+}));
 const viewButton=document.getElementById('view');
 const lookButton=document.getElementById('look'),site=document.getElementById('site');
 const disarmButton=document.getElementById('disarm'),openDoor=document.getElementById('open-door'),closeDoor=document.getElementById('close-door');
@@ -620,7 +653,12 @@ canvas.addEventListener('keydown',event=>{
   if(!event.repeat)(key==='g'?getItemsButton:takeFreeHandButton).click();
   return;
  }
- const actions={8:1,9:2,6:3,3:4,2:5,1:6,4:7,7:8,r:event.shiftKey?80:59,s:42,'<':9,'>':10,ArrowUp:1,PageUp:2,ArrowRight:3,PageDown:4,ArrowDown:5,End:6,ArrowLeft:7,Home:8,k:1,u:2,l:3,n:4,j:5,b:6,h:7,y:8};
+ if(key==='i'&&!siteCommand){
+  event.preventDefault();
+  if(!event.repeat)inventoryButton.click();
+  return;
+ }
+ const actions={...movementKeys,r:event.shiftKey?80:59,s:42,'<':9,'>':10};
  const action=actions[event.key]||actions[key];if(!action)return;event.preventDefault();
  if(siteCommand||state?.targeting){
   if(!busy&&action<=8){

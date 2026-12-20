@@ -4,6 +4,14 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II keyboard inventory
+
+Press I on the map to focus the free hand. Tab and Shift+Tab move between
+item lists. Movement keys select rows. Enter focuses the first available
+control, then Tab reaches other actions. I or Escape returns to the map
+from a row or button. This uses the existing actions. Arbitrary transfers
+and the original item property popup remain outstanding.
+
 ## Episode II dungeon view
 
 Press V or select View to scroll the dungeon with movement keys. V, Enter
