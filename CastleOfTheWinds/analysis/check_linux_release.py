@@ -473,6 +473,35 @@ def check_site_actions(browser, folder, base):
     original = api.request(base, route + '/save', binary_response=True)
     book = original.index(bytes.fromhex('0201100e000000005402110068100000120000000000'))
     assert book < int.from_bytes(original[12:14], 'little')
+    # Original Level 6 potion, plus a controlled Level 27 substitution for the book.
+    north = gzip.decompress((Path(__file__).parent / 'fixtures/shade-north6.sav.gz').read_bytes())
+    potion = bytes.fromhex('010a2003000000005402110064100000280010000000')
+    assert potion in north
+    deep = original[:book] + potion + original[book+len(potion):]
+    for data, tick, hp, attacks, rng, digest in [
+        (north, 3551, 'Health 6/11', 2, 'e3dd6081',
+         '915f3b7fc5a6c972f9654482a3043b316da73e39de412f70484cba5a38248279'),
+        (deep, 108783, 'Health 39/39', 0, '3dbe2f0e',
+         'b5b7658aaa23fd765525c81ce71487111effe54003d28c88fc24c0a9ea6bd889'),
+    ]:
+        path = folder / f'heal-{tick}.sav'
+        path.write_bytes(data)
+        load(path)
+        wait_for(lambda: at(tick - 100), 'Load healing potion')
+        browser.click('css selector', '#bag .use-item')
+        wait_for(lambda: at(tick), 'Drink healing potion')
+        assert browser.script("return document.querySelector('#health').textContent") == hp
+        assert browser.script("return document.querySelector('#message').textContent").splitlines() == [
+            'You feel healthier!', *(['The Goblin hits you!'] * attacks)]
+        previous = set(browser.directory.glob('*.sav'))
+        browser.click('css selector', '#save-character')
+        stream = browser.download(previous).read_bytes()
+        start = int.from_bytes(stream[12:14], 'little')
+        assert stream[start+60:start+64].hex() == rng
+        restored = api.request(base, '/api/2/games/load', stream, 'application/octet-stream')['state']
+        assert not restored['bag'] and restored['clock'] == tick
+        assert hashlib.sha256(base64.b64decode(restored['map'])).hexdigest() == digest
+
     for index, element in enumerate(('Fire', 'Cold', 'Lightning'), 18):
         copy = bytearray(original)
         copy[book+16] = index

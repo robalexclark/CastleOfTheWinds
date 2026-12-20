@@ -4754,13 +4754,13 @@ public static class EpisodeTwoItemUseSelfTest
         {
             RecoveredEpisodeTwoStartWorld altered = RestoreWorld(trace.GetProperty("before"));
             altered.Player.Data[0x4D5C] ^= 1;
-            if (spellLearningBookRecord)
+            if (spellLearningBookRecord || healingRecord)
             {
                 var shifted = new EpisodeTwoStartSession(image, altered, importedPartOne: false, showPartOneStory: false);
                 var read = shifted.Use(handle);
-                Require(read.State.Clock == result.State.Clock && read.State.Bag.All(item => item.Handle != handle) &&
+                Require(read.State.Health == result.State.Health && read.State.Clock == result.State.Clock && read.State.Bag.All(item => item.Handle != handle) &&
                         shifted.World.Player.Data.AsSpan(0x558, 480).SequenceEqual(expectedData.AsSpan(0x558, 480)),
-                    "C2 changing the hour prevented an otherwise valid spellbook read.");
+                    "C2 changing the hour prevented an otherwise valid consumable use.");
                 altered = RestoreWorld(trace.GetProperty("before"));
                 altered.Player.Data[0x4D5C] = 12;
             }

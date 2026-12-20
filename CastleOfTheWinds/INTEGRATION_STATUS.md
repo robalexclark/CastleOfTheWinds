@@ -4,6 +4,14 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II healing items
+
+Four healing potions and two healing scrolls use the dungeon scheduler
+on Levels 3–27. The managed item-use checks compare Levels 3–5 with
+CASTLE2 and vary the hour. Packaged Firefox checks the Level 6 potion
+followed by two Goblin hits and a controlled Level 27 book-to-potion
+substitution. Both compare messages, health, clock, RNG and reloaded map.
+
 ## Episode II dungeon spellbooks
 
 On Levels 3–27, standard books use the spell tier and the original
