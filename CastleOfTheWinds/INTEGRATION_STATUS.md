@@ -4,6 +4,28 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II fresh Level 3 trapdoors and Level 4 restart
+
+The Level 3 download at (22,4) below has no cached Level 2. West and
+northwest both trigger a fixed trapdoor. The port now stores Level 3
+separately and accepts the resulting cache chain only with a triggered
+trapdoor. Clearing the triggered bit in a disposable copy makes load
+fail with HTTP 400.
+
+At the fixed DOS clock, CASTLE2 and C# land at (49,7) at tick 2976.
+On the southwest step a Large Snake bites before the new day restores
+one HP. This leaves 9 HP at tick 3001. A south step leaves 6 HP after
+another bite and Viper poisoning. The replay checks both approaches,
+reloads the landing and compares the maps, messages, HP, mana and RNG.
+
+Packaged Firefox `--fresh-trap3` continued the previous browser download
+on a new build, went west and reopened Level 4 at (6,45) with 11 HP.
+CASTLE2 loaded that download at tick 2976. Save SHA-256
+`2f34cdc6c7c32555bbe940bea65914d9a8b37314b5c7531220d9908dad60570e`.
+The browser download is in `~/.local/state/cotw/room-I4N3rfVP/trap3-live/fall/`.
+A diagnostic northeast route reached (14,41) before a species 83 melee
+refusal. This is a cross-build checkpoint, outside release campaign proof.
+
 ## Episode II fresh Level 3 bat arrival
 
 The Firefox opening on 1f4876f6 stopped at (9,14) on Level 2, tick

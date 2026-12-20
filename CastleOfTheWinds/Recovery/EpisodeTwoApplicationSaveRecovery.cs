@@ -147,9 +147,21 @@ internal static class EpisodeTwoApplicationSaveRecovery
                 floor.Map[arch + 64 * 3 + 2] == index - 1 && floor.Objects.ContainsKey((byte)index) &&
                 floor.Objects.ContainsKey((byte)(index - 1));
         }
+        bool HasTriggeredTrapdoor(int level, byte kind)
+        {
+            byte[] source = level == activeLevel ? cache : savedLevelCaches[Word(data, 0x3d9c + level * 36)];
+            ushort handle = 1;
+            var floor = LevelStorage.Decode(source, _ => handle++, _ => { }, out int consumed);
+            return consumed == source.Length && Enumerable.Range(0, floor.Map.Length / 3).Any(i =>
+                (floor.Map[i * 3] == 0x22 || kind == 22 && floor.Map[i * 3] == 0x3d) &&
+                floor.Objects.TryGetValue(floor.Map[i * 3 + 2], out var trap) &&
+                trap.Length >= 5 && trap[4] == (kind | 0x80));
+        }
         bool ValidDeepCaches()
         {
-            int first = HasCache(4) ? 4 : HasCache(5) ? 5 : HasCache(7) ? 7 : HasCache(8) ? 8 : 12;
+            int first = HasCache(3) ? 3 : HasCache(4) ? 4 : HasCache(5) ? 5 : HasCache(7) ? 7 : HasCache(8) ? 8 : 12;
+            // A first visit can leave Level 3 cached without the fixed Level 2 archway.
+            if (first == 3 && !HasTriggeredTrapdoor(3, 22)) return false;
             int previous = first - 1;
             for (int level = first; level <= 27; level++)
             {
@@ -157,13 +169,8 @@ internal static class EpisodeTwoApplicationSaveRecovery
                 if (level > previous + 1)
                 {
                     // Only a triggered random trapdoor can skip one or two unvisited floors.
-                    if (previous < first || previous is >= 5 and < 12 || level > previous + 3) return false;
-                    byte[] source = previous == activeLevel ? cache : savedLevelCaches[Word(data, 0x3d9c + previous * 36)];
-                    ushort handle = 1;
-                    var floor = LevelStorage.Decode(source, _ => handle++, _ => { }, out int consumed);
-                    if (consumed != source.Length || !Enumerable.Range(0, floor.Map.Length / 3).Any(i =>
-                        floor.Map[i * 3] == 0x22 && floor.Objects.TryGetValue(floor.Map[i * 3 + 2], out var trap) &&
-                        trap.Length >= 5 && trap[4] == 0x8b)) return false;
+                    if (previous < first || previous == 3 || previous is >= 5 and < 12 || level > previous + 3) return false;
+                    if (!HasTriggeredTrapdoor(previous, 11)) return false;
                 }
                 previous = level;
             }
@@ -176,6 +183,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
                 3 or 4 when HasCache(2) => savedLevelCaches.Count is 1 or 2 &&
                     Enumerable.Range(2, savedLevelCaches.Count + 1).All(level => level == activeLevel || HasCache(level)) &&
                     HasReturnedArchway(),
+                >= 4 and <= 11 when HasCache(3) => ValidDeepCaches(),
                 >= 5 and <= 11 when HasCache(4) => ValidDeepCaches(),
                 >= 6 and <= 11 when HasCache(5) => ValidDeepCaches(),
                 >= 8 and <= 11 when HasCache(7) => ValidDeepCaches(),

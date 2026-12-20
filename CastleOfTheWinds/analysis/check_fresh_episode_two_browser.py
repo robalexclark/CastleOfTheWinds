@@ -429,12 +429,13 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     assert state['level'] == 'Level 2' and state['position'] == 'Column 12, row 24', state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), 'returned-arch'
-                if expected in ('fall-west', 'fall-northwest'):
-                    action = 7 if expected == 'fall-west' else 8
+                if expected in ('fall-west', 'fall-northwest', 'fresh-fall-west'):
+                    action = 8 if expected == 'fall-northwest' else 7
                     browser.click('css selector', f'[data-action="{action}"]')
                     wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Fall to Level 4')
                     state = visible_state(browser)
-                    assert state['level'] == 'Level 4' and state['clock'] == 'Clock 5651', state
+                    tick = 2976 if expected == 'fresh-fall-west' else 5651
+                    assert state['level'] == 'Level 4' and state['clock'] == f'Clock {tick}', state
                     assert 'You fall through a trap door!' in browser.script("return document.querySelector('#message').textContent")
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), ('fall-reload', state)
@@ -2991,6 +2992,12 @@ if __name__ == '__main__':
         digest = hashlib.sha256(saved[0].read_bytes()).hexdigest()
         assert json.loads(native) == {'nativeGold': 44, 'sha256': digest}
         print('PASS Episode II gold pickup, fresh-process reload and CASTLE2 purse', digest)
+        sys.exit(0)
+    if sys.argv[3:4] == ['--fresh-trap3']:
+        source = output / 'fresh3.sav'
+        source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-fresh-trap3.sav.gz').read_bytes()))
+        landing = run(package, output / 'fall', (source, 'fresh-fall-west'))
+        run(package, output / 'restart', landing)
         sys.exit(0)
     if sys.argv[3:4] == ['--returned-traps']:
         source = output / 'landing.sav'

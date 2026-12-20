@@ -3822,7 +3822,7 @@ public sealed class EpisodeTwoStartSession
                             "0e84e5b2646aefdd476b68129c1414fe82c16fbd01941d4a787709a1801d9eba" &&
                         HashWorldHeap(stagedWorld) ==
                             "e917639117889fd913740a9e0e21258cd5b2f9f3d8b3b9ff5c20eb540f742f69";
-                    fallingTrapdoor = originalRoute || data[0x4fce] == 0 && generatedFloorCaches.ContainsKey(Word(data, 0x3de4));
+                    fallingTrapdoor = originalRoute || data[0x4fce] == 0 && HasValidLevelTwoCache(data);
                 }
                 if (fallingTrapdoor) trapIndex = data[cell + 2];
                 if (!supportedSpikeTrap && !randomTrapdoor && !fallingTrapdoor)
@@ -3833,8 +3833,10 @@ public sealed class EpisodeTwoStartSession
         ushort effectTicks = 0;
         ushort movementElapsed = 0;
         ushort actionTime = 0;
+        // On Level 4 a bite at the day boundary lands before the player regenerates.
         bool advancePlayerExpiry = !randomTrapdoor && !fallingTrapdoor &&
-            (Word(data, 0x040E) != 0 || Word(data, 0x4DEC) != 0 || Word(data, 0x4F1E) != 0 &&
+            ((Word(data, 0x96) == 4 && data[0x4fce] == 0 && !supportedSpikeTrap) ||
+             Word(data, 0x040E) != 0 || Word(data, 0x4DEC) != 0 || Word(data, 0x4F1E) != 0 &&
              Word(data, 0x4F20) is 3 or (>= 35 and <= 39) or 62 or 93);
         var expiryDayList = advancePlayerExpiry ? DungeonDayHandler(data, items, expiryMessages) : null;
         bool deferCalendarUntilTrap = supportedSpikeTrap || fallingTrapdoor || advancePlayerExpiry;
@@ -4712,7 +4714,7 @@ public sealed class EpisodeTwoStartSession
         byte[] data = world.Player.Data;
         if (action == 9 && Word(data, 0x0096) == 3 && data[0x4fce] == 0 &&
             connection.DestinationLevel == 2 && connection.DestinationEntry == 2 &&
-            (Word(data, 0x3de4) == 0 || generatedFloorCaches.ContainsKey(Word(data, 0x3de4))))
+            HasValidLevelTwoCache(data))
             return MoveGeneratedDungeonFloorToLevel(CloneWorld(world), 2, connection.DestinationEntry,
                 null, [], actionAlreadyAdvanced: false, stairTransition: true);
         bool capturedLevelNineteenToTwenty = connection.DestinationLevel == 20 && Word(data, 0x0096) == 19 &&
@@ -5144,6 +5146,10 @@ public sealed class EpisodeTwoStartSession
         return (stagedWorld, null);
     }
 
+    // Fresh characters can leave the fixed Level 2 without creating a cache.
+    bool HasValidLevelTwoCache(byte[] data) =>
+        Word(data, 0x3de4) == 0 || generatedFloorCaches.ContainsKey(Word(data, 0x3de4));
+
     EpisodeTwoMoveResult MoveGeneratedDungeonFloorToLevel(RecoveredEpisodeTwoStartWorld stagedWorld,
         ushort destinationLevel, byte? destinationEntry, uint? generationSeed, string[] messages,
         bool actionAlreadyAdvanced, bool stairTransition = false, bool capturedSouthwestReturn = false,
@@ -5178,7 +5184,8 @@ public sealed class EpisodeTwoStartSession
              generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + (currentLevel + 1) * 36)) ||
              currentLevel is 5 or 11 or 12 or 27 && destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 ||
              (currentLevel is 5 or 7 or 8 or >= 12 and <= 26 ||
-              currentLevel == 4 && generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 5 * 36)) ||
+              currentLevel == 4 && (generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 3 * 36)) ||
+                                    generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 5 * 36))) ||
               currentLevel == 6 && (generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 4 * 36)) ||
                                     generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 5 * 36))) ||
               currentLevel is >= 9 and <= 11 && (generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 7 * 36)) ||
@@ -5186,7 +5193,7 @@ public sealed class EpisodeTwoStartSession
              currentLevel is >= 6 and <= 27 && destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 &&
              generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + destinationLevel * 36)));
         separateFloors |= !stairTransition && destinationEntry == 4 && currentLevel == 3 && destinationLevel == 4 &&
-            data[0x4fce] == 0 && generatedFloorCaches.ContainsKey(Word(data, 0x3de4));
+            data[0x4fce] == 0 && HasValidLevelTwoCache(data);
         separateFloors |= !stairTransition && destinationEntry is null && data[0x4fce] == 0 &&
             currentLevel is 4 or >= 12 and <= 26 && destinationLevel > currentLevel && destinationLevel <= 27 &&
             Word(data, 0x3d9c + destinationLevel * 36) == 0;

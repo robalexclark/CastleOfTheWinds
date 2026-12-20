@@ -2136,6 +2136,40 @@ def check_slow_resistance():
     replay_turns(stacked, turns[3:])
 
 
+def check_fresh_trap_three():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-fresh-trap3.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == 'cac36d81dbb766bbdbb1a7b2da2ac3a2a79333266ba259430b20d7e5af5a6f49'
+    # CASTLE2 4:04a4 from the Firefox opening. Both trapdoors lead to the same entry.
+    fall = dict(x=49, y=7, health=11, mana=5, clock=2976, messages=['You fall through a trap door!'],
+                rng='0ffda5ee', map='9481578ec8ba97d14e5acbd625267a5a9e1c616d0834dea9bfda1cdb6d92cd89')
+    for action in (7, 8):
+        landing = replay_turns(saved, [dict(fall, action=action)])
+        table = int.from_bytes(landing[28:32], 'little')
+        assert [i for i in range(28) if any(landing[table+4*i:table+4*i+4])] == [3, 4]
+        start, end = struct.unpack_from('<II', landing, table + 12)
+        record = bytes.fromhex('0000000096000000')
+        assert landing.count(record, start, end) == 1
+        invalid = bytearray(landing)
+        invalid[landing.index(record, start, end) + 4] = 22
+        process, base = start_server()
+        try:
+            try:
+                load_floor(base, invalid)
+            except RuntimeError as error:
+                assert 'HTTP 400' in str(error) and 'Unexpected inactive cache' in str(error)
+            else:
+                raise AssertionError('Accepted a first descent without a triggered trapdoor')
+        finally:
+            stop_server(process)
+        replay_turns(landing, [
+            dict(action=6, x=48, y=8, health=9, mana=5, clock=3001, messages=['The Large Snake bites you!'],
+                 rng='2dbe4f3b', map='0f0bdbc24a269db8dc101b3c80d693684bed5708bc44958092f5b1357f940dbc'),
+            dict(action=5, x=48, y=9, health=6, mana=5, clock=3026,
+                 messages=['The Large Snake bites you!', 'The Viper poisons you!'],
+                 rng='252cec52', map='cffe1e6dfabc216fb132dcd60b4ff1033022aef57cd94905c2e95ab2a6b90a89'),
+        ])
+
+
 def check_lit_three():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-lit3.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == '4a5b11a655d6bb9c9caa248741a5019a8709f25c4cca7f992f27d56f51c3c86d'
@@ -4344,6 +4378,7 @@ if __name__ == '__main__':
     check_wander_sixteen()
     check_bat_eight()
     check_slow_resistance()
+    check_fresh_trap_three()
     check_lit_three()
     check_render_five()
     check_book_six()
