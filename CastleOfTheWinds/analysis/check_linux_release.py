@@ -872,7 +872,7 @@ def check_level_thirteen_giant(base):
                 'd258c117c16de2f319e43bbf21318f9092d4eeb04cb5010cf5fd7a926830f177')
 
 
-def check_shade_route(base, branch, suffix=None):
+def check_shade_route(base, branch, suffix=None, *, dexterity=33):
     fixtures = Path(__file__).parent / 'fixtures'
     if branch.endswith('13'):
         landing, steps = 'landing13', (branch,)
@@ -908,7 +908,7 @@ def check_shade_route(base, branch, suffix=None):
             assert stream[start+60:start+64].hex() == turn['rng']
     restored = api.request(base, '/api/2/games/load', stream, 'application/octet-stream')['state']
     intelligence = 59 if branch == 'wraith11' else 60
-    assert base64.b64decode(restored['attributes']) == bytes([60, 60, 60, 50, 60, intelligence, 60, 33])
+    assert base64.b64decode(restored['attributes']) == bytes([60, 60, 60, 50, 60, intelligence, 60, dexterity])
     assert (restored['mana'], restored['health']) == (turn['mana'], turn['health'])
     assert restored['map'] == state['map'] and restored['clock'] == turn['clock']
 
@@ -1241,6 +1241,8 @@ def main(package):
                         melee = Path(__file__).parent / 'fixtures/shade-hill-melee13.json.gz'
                         for suffix in json.loads(gzip.decompress(melee.read_bytes())):
                             check_shade_route(base, 'giant13', suffix)
+                        wait_route = Path(__file__).parent / 'fixtures/shade-hill-wait13.json.gz'
+                        check_shade_route(base, 'giant13', json.loads(gzip.decompress(wait_route.read_bytes())), dexterity=38)
                         # CASTLE2 health rest and Search both interrupt before the same paralysis wait.
                         search = Path(__file__).parent / 'fixtures/shade-search13.json.gz'
                         last = json.loads(gzip.decompress(search.read_bytes()))[-1]

@@ -6413,6 +6413,7 @@ public sealed class EpisodeTwoStartSession
              !((Word(data, 0x96) == 14 || Word(data, 0x96) is 7 or 17 && data[0x4fce] == 0) && Word(actor, 10) is 14 or 0x10e && Word(actor, 24) == ushort.MaxValue &&
                (data[0x4fce] == 1 && actor[1] is 0 or 118 || data[0x4fce] == 0 && actor[1] == 0 && actor.Length == 38)) &&
              !(Word(data, 0x96) == 27 && data[0x4fce] <= 1 && actor[1] == 131 && ItemStore.Read32(actor, 14) < now) &&
+             !(Word(data, 0x96) == 13 && data[0x4fce] == 0 && actor[1] == 5 && Word(actor, 10) == 14 && Word(actor, 24) == ushort.MaxValue) &&
              !((Word(data, 0x96), data[0x4fce]) is (16 or 17 or 19 or >= 21 and <= 27, 0) or (25, 1) && actor[1] == 5 && ItemStore.Read32(actor, 14) < now) &&
              !((Word(data, 0x96) == 26 || ItemStore.Read32(actor, 14) < now) && SupportsAbyssFiend(data, actor)) &&
              !(Word(data, 0x96) == 24 && data[0x4fce] == 0 && actor[1] == 135 && ItemStore.Read32(actor, 14) < now) &&

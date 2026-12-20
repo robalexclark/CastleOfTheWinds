@@ -4,6 +4,15 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 13 waiting near the Hill Giant
+
+After the first 60 turns of `shade-giant13.json.gz`, the 21 actions in
+`shade-hill-wait13.json.gz` reproduce the original Search and movement
+sequence. CASTLE2 checks sight for an inactive species 5 creature at
+(49,4) and synchronizes its clock from 36076 to 36068. The next Search
+advances it to 36118. The release test checks the player state, messages,
+map and random stream through both turns and Dexterity 38 on reload.
+
 ## Episode II paralysis during melee
 
 On turn 77 of `shade-roll13.json.gz`, attacking south from (18,54)
