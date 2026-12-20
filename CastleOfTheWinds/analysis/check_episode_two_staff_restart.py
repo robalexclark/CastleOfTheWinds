@@ -1830,6 +1830,18 @@ def check_fourteen_descent(server, restart_server, thirteen, check):
     path, _ = load_floor(server, thirteen)
     for action in (8, 7, 10):
         landing = request(server, path + '/move', {'action': action})['state']
+    check(landing, (14, 19, 27, 19526, 2), 'ca46232bd5b35db5c365d82db498f276830bd8c13427e2c1e2ad8a57f74f61b1')
+    saved = request(server, path + '/save', binary_response=True)
+    offset = struct.unpack_from('<H', saved, 12)[0]
+    assert saved[offset + 60:offset + 64].hex() == '419b25c8'
+    again, restored = load_floor(restart_server, saved)
+    assert comparable_floor(landing) == comparable_floor(restored)
+    frame = request(server, path + '/scene')['operations']
+    assert frame and request(restart_server, again + '/scene')['operations'] == frame
+
+    # Retain the Creeper, glyph and cached return from the older generated layout.
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('staff-legacy14.sav.gz').read_bytes())
+    path, landing = load_floor(server, saved)
     check(landing, (14, 7, 23, 19526, 2), '75d15a9154ba93165c7b2bef51dc026881e295eaa118b93ad8757a29b877dda9')
     frame = request(server, path + '/scene')['operations']
     saved = request(server, path + '/save', binary_response=True)
