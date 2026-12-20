@@ -8505,6 +8505,14 @@ public sealed class EpisodeTwoStartSession
         ItemStore.Put(data, 0x4E02, HealingItemRules.Heal(item, health, maximumHealth));
     }
 
+    void ApplyPhaseDoor(RecoveredEpisodeTwoStartWorld stagedWorld)
+    {
+        byte[] data = stagedWorld.Player.Data;
+        uint random = ItemStore.Read32(data, 0x4FCA);
+        EpisodeTwoPhaseDoorRules.Apply(data, tileDefinitions, tileCategories, tileRevealMarkers, stagedWorld.MapObjects, ref random);
+        ItemStore.Put32(data, 0x4FCA, random);
+    }
+
     void RevealTraps(byte[] data)
     {
         uint random = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x4FCA));
@@ -8586,6 +8594,8 @@ public sealed class EpisodeTwoStartSession
             PlayerExpiryQueue.InsertEpisodeTwoLevitation(staged.Player.Data, items, duration);
             if (announce) messages.Add("You float into the air!");
         }
+        else if (EpisodeTwoItemUseRules.IsPhaseDoorScroll(items.Record(handle)))
+            ApplyPhaseDoor(staged);
         else if (EpisodeTwoItemUseRules.IsDistillationOfWater(items.Record(handle)))
             messages.Add(EpisodeTwoItemUseRules.NoEffectMessage);
         else if (CanReadDungeonBook(items.Record(handle)))
@@ -8752,6 +8762,7 @@ public sealed class EpisodeTwoStartSession
             }
             if (CanUseDetectionWand(source.Record(handle)) || CanUseSummonUndeadStaff(source.Record(handle)))
                 return UseChargedItem(handle, null);
+            bool phaseDoor = EpisodeTwoItemUseRules.IsPhaseDoorScroll(source.Record(handle));
             bool levitationPotion = EpisodeTwoItemUseRules.IsLevitationPotion(source.Record(handle));
             bool levitationScroll = EpisodeTwoItemUseRules.IsLevitationScroll(source.Record(handle));
             bool distillationOfWater = EpisodeTwoItemUseRules.IsDistillationOfWater(source.Record(handle));
@@ -8770,7 +8781,7 @@ public sealed class EpisodeTwoStartSession
             bool mapQuadrant = EpisodeTwoItemUseRules.IsMapQuadrantScroll(source.Record(handle));
             bool mapLevel = EpisodeTwoItemUseRules.IsMapLevelScroll(source.Record(handle));
             if (Word(world.Player.Data, 0x96) is >= 3 and <= 27 && world.Player.Data[0x4fce] == 0 &&
-                (levitationPotion || levitationScroll || distillationOfWater || type102Potion || trueSightPotion || invisibilityPotion ||
+                (phaseDoor || levitationPotion || levitationScroll || distillationOfWater || type102Potion || trueSightPotion || invisibilityPotion ||
                  resistancePotion || speedPotion || shieldScroll || detectMonsters || detectMonstersScroll || detectObjects || detectObjectsScroll || detectTrapsPotion || detectTrapsScroll ||
                  mapQuadrant || mapLevel || HealingItemRules.TryRead(source.Record(handle), out _, out _) ||
                  ManaRestorationItemRules.TryRead(source.Record(handle), out _, out _) ||
@@ -8781,7 +8792,6 @@ public sealed class EpisodeTwoStartSession
             if (CanReadCreateTraps(source.Record(handle)) || CanReadDungeonBook(source.Record(handle)))
                 return UseDungeonItem(bag, handle);
             bool spellLearningBook = EpisodeTwoItemUseRules.IsSpellLearningBook(source.Record(handle));
-            bool phaseDoor = EpisodeTwoItemUseRules.IsPhaseDoorScroll(source.Record(handle));
             bool teleportScroll = EpisodeTwoItemUseRules.IsTeleportScroll(source.Record(handle));
             int restoreAttribute = EpisodeTwoItemUseRules.TryReadRestoreAttributePotion(source.Record(handle), out int attribute) ? attribute : -1;
             bool restoreAttributePotion = restoreAttribute >= 0;
@@ -8832,11 +8842,7 @@ public sealed class EpisodeTwoStartSession
             }
 
             if (phaseDoor)
-            {
-                uint random = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x4FCA));
-                EpisodeTwoPhaseDoorRules.Apply(data, tileDefinitions, tileCategories, tileRevealMarkers, stagedWorld.MapObjects, ref random);
-                BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x4FCA), random);
-            }
+                ApplyPhaseDoor(stagedWorld);
             if (mapQuadrant || mapLevel)
                 MapMappingRules.RevealEpisodeTwo(data.AsSpan(0x0CF2, 0x3000), world.Width, world.Height,
                     new(data[0x4E23], data[0x4E22]), terrainDefinitions, mapLevel);
@@ -9668,11 +9674,7 @@ public sealed class EpisodeTwoStartSession
                 BinaryPrimitives.WriteInt16LittleEndian(data.AsSpan(0x4E02), unchecked((short)SpellCastingRules.HealWounds(
                     unchecked((ushort)SignedWord(data, 0x4E02)), unchecked((ushort)SignedWord(data, 0x4E04)), 100, 100)));
             else if (index == 4)
-            {
-                uint random = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x4FCA));
-                EpisodeTwoPhaseDoorRules.Apply(data, tileDefinitions, tileCategories, tileRevealMarkers, stagedWorld.MapObjects, ref random);
-                BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x4FCA), random);
-            }
+                ApplyPhaseDoor(stagedWorld);
             else if (index == 25)
             {
                 uint random = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x4FCA));

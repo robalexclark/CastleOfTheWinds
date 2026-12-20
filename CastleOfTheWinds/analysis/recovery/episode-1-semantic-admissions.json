@@ -362,7 +362,7 @@
     },
     {
       "path": "Game/EpisodeTwoPhaseDoorRules.cs",
-      "sha256": "1d79966632cc441f5ecd7465c95be6f67bc41c229713bad39a2726b5e76ec958",
+      "sha256": "aef15060b61056f40a782804aff15d47a0fb088f9fdcd973294487cf7dc6d315",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1404,7 +1404,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "11bf406cc73086e877babe75892cbb72cf40ce99c110e7dbbd339d31db382dfa",
+      "sha256": "4d9b63d520d9aa257240a3009598bcbac48e61697d32f89451b423633bcdf754",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

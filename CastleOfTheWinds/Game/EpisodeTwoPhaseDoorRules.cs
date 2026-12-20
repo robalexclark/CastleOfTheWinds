@@ -10,7 +10,7 @@ public static class EpisodeTwoPhaseDoorRules
     {
         if (data.Length != 65536 || tileDefinitions.Length < 256 || tileCategories.Length < 256 || tileRevealMarkers.Length < 256 ||
             mapObjects is null || (Word(data, 0x0096), Word(data, 0x0388), Word(data, 0x038A)) is not
-                ((2, 25, 25) or (>= 3 and <= 27, 64, 64)))
+                ((2, 25, 25) or (3, 48, 48) or (4, 56, 56) or (>= 5 and <= 27, 64, 64)))
             throw new NotSupportedException("C2 Phase Door requires a complete town or dungeon map."); // recovery-guard: e2-actor-scheduler
 
         int width = Word(data, 0x038A), height = Word(data, 0x0388);

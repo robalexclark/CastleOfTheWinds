@@ -519,6 +519,9 @@ def check_site_actions(browser, folder, base):
         *((element, item, 108783, 'Health 38/39', [f'You feel more resistant to {element}!'],
            '3dbe2f0e', 'b5b7658aaa23fd765525c81ce71487111effe54003d28c88fc24c0a9ea6bd889')
           for element, item in resistances.items()),
+        ('phase-door', bytes.fromhex('02065802000000005402110069100000040000000000'),
+         108783, 'Health 38/39', [], '3dbe2f0e',
+         'b5b7658aaa23fd765525c81ce71487111effe54003d28c88fc24c0a9ea6bd889'),
         ('water', bytes.fromhex('01000000000000005000100000000000000000000000'),
          108783, 'Health 38/39', ['Nothing happens...'], '3dbe2f0e',
          'b5b7658aaa23fd765525c81ce71487111effe54003d28c88fc24c0a9ea6bd889'),
@@ -600,6 +603,9 @@ def check_site_actions(browser, folder, base):
             if name in expected:
                 assert stream[start+410:start+420].hex() == expected[name]
         restored = api.request(base, '/api/2/games/load', stream, 'application/octet-stream')['state']
+        if name == 'phase-door':
+            assert (restored['x'], restored['y']) == (3, 32)
+            assert stream[180:184].hex() == '2003220c'
         assert not restored['bag'] and restored['clock'] == tick
         assert hashlib.sha256(base64.b64decode(restored['map'])).hexdigest() == digest
 

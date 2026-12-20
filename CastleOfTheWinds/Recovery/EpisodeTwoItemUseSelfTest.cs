@@ -4694,6 +4694,19 @@ public static class EpisodeTwoItemUseSelfTest
                 "C2 actorful item-use source no longer contains its captured scheduled actors.");
         }
         ushort handle = setup.GetProperty("itemHandle").GetUInt16();
+        if (actorfulItemUseFixture && itemKind == "map-quadrant")
+        {
+            var phase = RestoreWorld(trace.GetProperty("before"));
+            Convert.FromHexString("02065802000000005402110069100000040000000000")
+                .CopyTo(new ItemStore(phase, image).Record(handle), 0);
+            var relocation = new EpisodeTwoStartSession(image, phase, importedPartOne: false, showPartOneStory: false);
+            var origin = relocation.Snapshot();
+            var moved = relocation.Use(handle).State;
+            Require((moved.X, moved.Y) != (origin.X, origin.Y) && moved.X >= 0 && moved.X < phase.Width &&
+                    moved.Y >= 0 && moved.Y < phase.Height && moved.Clock == origin.Clock + 100 &&
+                    moved.Bag.All(item => item.Handle != handle),
+                $"C2 Phase Door failed to relocate and consume one scroll on level {level}.");
+        }
         var session = new EpisodeTwoStartSession(image, before, importedPartOne: false, showPartOneStory: false);
         Require(session.Snapshot().Bag.Any(item => item.Handle == handle && item.CanUse),
             "C2 generated-floor consumable is not exposed as usable.");

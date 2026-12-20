@@ -4,6 +4,13 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Phase Door scrolls
+
+Dungeon scrolls use the same relocation routine as the spell. Managed
+checks cover populated Levels 3–5 including the 48 and 56 tile maps. A
+controlled Level 27 Firefox case matches CASTLE2 relocation from (12, 34)
+to (3, 32), both saved positions, elapsed time, RNG and map after reload.
+
 ## Episode II Levitation and Distillation of Water
 
 Levels 3–27 use dungeon turns for Levitation potions and scrolls and
