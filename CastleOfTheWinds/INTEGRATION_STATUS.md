@@ -4,6 +4,15 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 13 Bear-Man
+
+Two paths from the Level 13 landing use Search at different points.
+The 49-turn `--bear13` replay ends in a Bear-Man counterattack at tick
+28387. In the 57-turn `--trail13` replay the pursuing Bear-Man retains
+column 18 after clearing its remembered row. Shade survives at (15,51)
+with 6 HP and 3 mana at tick 28645. The packaged HTTP suite compares
+both routes against CASTLE2 segment 4 offset 04a4.
+
 ## Episode II Level 13 Hill Giant melee
 
 The packaged HTTP suite replays the first 60 turns of `shade-giant13`

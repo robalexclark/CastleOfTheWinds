@@ -874,7 +874,7 @@ def check_level_thirteen_giant(base):
 
 def check_shade_route(base, branch, suffix=None):
     fixtures = Path(__file__).parent / 'fixtures'
-    if branch in ('giant13', 'glob13', 'dragon13', 'pursuit13', 'para13'):
+    if branch in ('giant13', 'glob13', 'dragon13', 'pursuit13', 'para13', 'bear13', 'trail13'):
         landing, steps = 'landing13', (branch,)
     elif branch == 'pass12':
         landing, steps = 'pass12', (branch,)
@@ -898,7 +898,7 @@ def check_shade_route(base, branch, suffix=None):
             assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == turn['map']
             if turn['health'] <= 0:
                 killer = {'giant13': 'a Hill Giant', 'glob13': 'a Gelatinous Glob',
-                          'para13': 'a Gelatinous Glob', 'dragon13': 'an Adult Green Dragon'}[branch]
+                          'para13': 'a Gelatinous Glob', 'dragon13': 'an Adult Green Dragon', 'bear13': 'a Bear-Man'}[branch]
                 assert state['deathReason'] == 'Killed by ' + killer
                 return
             stream = api.request(base, route + '/save', binary_response=True)
@@ -1239,7 +1239,7 @@ def main(package):
                         melee = Path(__file__).parent / 'fixtures/shade-hill-melee13.json.gz'
                         for suffix in json.loads(gzip.decompress(melee.read_bytes())):
                             check_shade_route(base, 'giant13', suffix)
-                        for branch in ('wraith11', 'pass11', 'pass12', 'giant13', 'glob13', 'dragon13', 'pursuit13', 'para13'):
+                        for branch in ('wraith11', 'pass11', 'pass12', 'giant13', 'glob13', 'dragon13', 'pursuit13', 'para13', 'bear13', 'trail13'):
                             check_shade_route(base, branch)
                         check_dungeon_resistances(base)
                     browser = Firefox(folder)

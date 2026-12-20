@@ -102,8 +102,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
 
     internal static bool SupportsFreshLevelNineteenMelee(ushort level, ReadOnlySpan<byte> actor) =>
         level == 19 &&
-        (actor.Length == 42 && actor[1] == 15 && actor[18] == 2 &&
-            actor[34..] is [4, 0x28, 0, 0x42, 4, 0, 0, 0x71] ||
+        (IsBearMan(actor) ||
          actor.Length == 38 && actor[18] == 1 && (actor[1] == 4 && actor[34..] is [4, 0, 0, 0x62] ||
             actor[1] == 0 && actor[34..] is [2, 0, 0, 0x61]) ||
          IsVeryOldRedDragon(actor) || IsCarrionCreeper(actor));
@@ -112,7 +111,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level == 18 && actor.Length == 42 && actor[18] == 2 &&
         (actor[1] == 132 && actor[34..] is [8, 0, 0, 0x81, 6, 0x3b, 0, 0x81] ||
          actor[1] == 23 && actor[34..] is [4, 0, 0, 0x81, 4, 0x3b, 0, 0x81] ||
-         actor[1] == 15 && actor[34..] is [4, 0x28, 0, 0x42, 4, 0, 0, 0x71]);
+         IsBearMan(actor));
 
     static bool IsWhiteWolf(ReadOnlySpan<byte> actor) =>
         actor.Length == 46 && actor[1] == 99 && actor[18] == 3 &&
@@ -140,7 +139,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
             actor.Length == 42 && actor[18] == 2 && actor[1] == 16 && actor[34..] is [4, 0, 0, 0x52, 4, 0, 0, 0x81]) ||
         level == 16 && IsTunnelWight(actor) ||
         level is 9 or 12 or 13 && IsWhiteWolf(actor) ||
-        level == 13 && IsHillGiant(actor) ||
+        level == 13 && (IsHillGiant(actor) || IsBearMan(actor)) ||
         level == 12 && (IsGiantRedAnt(actor) || IsHillGiant(actor) || IsYoungBlueDragon(actor)) ||
         level is 8 or 13 && actor.Length == 38 && actor[18] == 1 &&
             (actor[1] == 114 && actor[34..] is [6, 0, 0, 0x61] || level == 13 && actor[1] == 113 && actor[34..] is [6, 0, 0, 0x71]) ||
@@ -171,7 +170,10 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
             actor[34..] is [4, 0x28, 0, 0x52, 4, 0x38, 0, 0x61, 6, 0x2c, 0, 0x51, 14, 0x2a, 0, 0x51]);
 
     internal static bool SupportsImportedBearMan(byte[] data, ReadOnlySpan<byte> actor) =>
-        data[0x4fce] == 1 && ItemStore.Word(data, 0x96) == 15 && actor.Length == 42 &&
+        data[0x4fce] == 1 && ItemStore.Word(data, 0x96) == 15 && IsBearMan(actor);
+
+    static bool IsBearMan(ReadOnlySpan<byte> actor) =>
+        actor.Length == 42 &&
         actor[1] == 15 && actor[18] == 2 && actor[34..] is [4, 0x28, 0, 0x42, 4, 0, 0, 0x71];
 
     internal static bool SupportsImportedIronStatue(byte[] data, ReadOnlySpan<byte> actor) =>

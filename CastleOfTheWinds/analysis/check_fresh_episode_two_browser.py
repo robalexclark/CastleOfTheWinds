@@ -443,7 +443,7 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                 continuation = isinstance(expected, tuple) and expected[0] in ('retreat4', 'north4', 'dragon-search4', 'statue4', 'snakes4', 'wraith5', 'thief5')
                 traces = ('east-bat3', 'rat3', 'star4', 'blue5', 'helmet5', 'armed6', 'armed7', 'armed8',
                           'gas8', 'pass8', 'armed9', 'hob9', 'dust9', 'pass9', 'bypass9', 'escape10', 'pass10', 'pass11', 'pass12', 'north11', 'wraith11',
-                          'armed10', 'stair10', 'rest10', 'pursuit10', 'giant13', 'glob13', 'dragon13', 'pursuit13')
+                          'armed10', 'stair10', 'rest10', 'pursuit10', 'giant13', 'glob13', 'dragon13', 'pursuit13', 'bear13', 'trail13')
                 if continuation or expected in ('shadow4', 'shelter4') or expected in traces:
                     fixtures = Path(__file__).with_name('fixtures')
                     if continuation:
@@ -472,17 +472,17 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                         if turn['messages']:
                             lines = browser.script("return document.querySelector('#message').textContent").splitlines()
                             assert lines[:len(turn['messages'])] == turn['messages'], lines
-                    if expected in ('escape10', 'north11', 'wraith11', 'pursuit13'):
+                    if expected in ('escape10', 'north11', 'wraith11', 'pursuit13', 'trail13'):
                         if expected == 'wraith11':
                             assert state['mana'] == 'Mana 4/5', state
-                        level = {'escape10': 10, 'north11': 11, 'wraith11': 11, 'pursuit13': 13}[expected]
+                        level = {'escape10': 10, 'north11': 11, 'wraith11': 11, 'pursuit13': 13, 'trail13': 13}[expected]
                         assert state['level'] == f'Level {level}', state
                         assert state['progress'] == 'Character level 1 · 8 XP', state
                         browser.click('css selector', '#save-character')
                         return browser.download(set()), ('fall-reload', state)
-                    if expected in ('giant13', 'glob13', 'dragon13'):
+                    if expected in ('giant13', 'glob13', 'dragon13', 'bear13'):
                         killer = {'giant13': 'Hill Giant', 'glob13': 'Gelatinous Glob',
-                                  'dragon13': 'Adult Green Dragon'}[expected]
+                                  'dragon13': 'Adult Green Dragon', 'bear13': 'Bear-Man'}[expected]
                         assert killer in lines[-1], lines
                         print('PASS Firefox Level 13', killer, 'attack')
                         return
@@ -3137,11 +3137,11 @@ if __name__ == '__main__':
         assert json.loads(native) == {'nativeGold': 44, 'sha256': digest}
         print('PASS Episode II gold pickup, fresh-process reload and CASTLE2 purse', digest)
         sys.exit(0)
-    if sys.argv[3:4] in (['--giant13'], ['--glob13'], ['--dragon13'], ['--pursuit13']):
+    if sys.argv[3:4] in (['--giant13'], ['--glob13'], ['--dragon13'], ['--pursuit13'], ['--bear13'], ['--trail13']):
         source = output / 'landing.sav'
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-landing13.sav.gz').read_bytes()))
         saved = run(package, output / 'fight', (source, sys.argv[3][2:]))
-        if sys.argv[3] == '--pursuit13':
+        if sys.argv[3] in ('--pursuit13', '--trail13'):
             run(package, output / 'restart', saved)
         sys.exit(0)
     if sys.argv[3:4] in (['--north11'], ['--pass11']):
