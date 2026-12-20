@@ -7330,7 +7330,7 @@ public sealed class EpisodeTwoStartSession
               Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] is 0 or 44 or 76 or 110 or 119 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] is 21 or 36 or 109 or 112 or 120 && actor[24] == 0xff && actor[25] < 64 ||
               (Word(data, 0x96) == 20 && actor[1] is 37 or 51 or 82 || Word(data, 0x96) == 21 && actor[1] == 82) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
-              (Word(data, 0x96), actor[1]) is (5, 1) or (14, 0 or 66) or (13, 19 or 83 or 99) or (23, 3 or 111 or 119) or (21 or 24, 119) or (19, 15 or 119) or (17, 23 or 112 or 119) or (15, 3) or (9, 12) or (8, 129) or (7, 104) or (5, 8 or 10 or 73) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
+              (Word(data, 0x96), actor[1]) is (5, 1) or (14, 0 or 66) or (13, 19 or 83 or 99) or (23, 3 or 111 or 119) or (21 or 24, 119) or (19, 15 or 119) or (17, 23 or 112 or 119) or (16, 38) or (15, 3) or (9, 12) or (8, 129) or (7, 104) or (5, 8 or 10 or 73) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
               // The default pursuit step clears only the row on arrival. The next
               // turn may still hold the previous column, including after a reload.
               (Word(data, 0x96) is >= 6 and <= 10 && data[0x4fce] == 0 ||
@@ -7468,11 +7468,12 @@ public sealed class EpisodeTwoStartSession
              (data[0x4fce] == 1 && Word(data, 0x96) is 19 or 20 or 22 or 23 or 24 && actor[1] == 120) ||
              data[0x4fce] == 0 && (Word(data, 0x96) == 18 && actor[1] is 76 or 120 ||
                 Word(data, 0x96) is 19 or 20 or 23 or 24 or 26 && actor[1] == 76 ||
-                Word(data, 0x96) is >= 19 and <= 27 && actor[1] == 120 ||
+                Word(data, 0x96) is 16 or >= 19 and <= 27 && actor[1] == 120 ||
                 Word(data, 0x96) == 21 && actor[1] == 121));
         if (!allowCapturedSpecialDescriptor && Enumerable.Range(0, actor[18])
             .Any(index => (actor[36 + index * 4] & 1) != 0) && actor[1] != 120 && !unseenWander) return false;
         if (actor[1] == 120 && due < now && !seesPlayerAtHandlerEntry && !unseenWander &&
+            !(Word(data, 0x96) == 16 && data[0x4fce] == 0 && actor[24] < 64 && actor[25] < 64) &&
             !(Word(data, 0x96) == 23 && data[0x4fce] == 1 && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64) &&
             !(Word(data, 0x96) == 22 && data[0x4fce] is 0 or 1 && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64)) return false;
         // 1078:32db checks line of sight even beyond the wake range.
@@ -7771,7 +7772,7 @@ public sealed class EpisodeTwoStartSession
                     Word(data, 0x96) == 23 && data[0x4fce] == 1 && actor[1] == 57 ||
                     Word(data, 0x96) == 10 && data[0x4fce] == 0 && actor[1] == 48 ||
                     Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] == 44 ||
-                    (Word(data, 0x96), actor[1]) is (18 or 27, 39) or (21, 45) or (24 or 27, 46) or (27, 49 or 50 or 57) && data[0x4fce] == 0 ||
+                    (Word(data, 0x96), actor[1]) is (16, 38) or (18 or 27, 39) or (21, 45) or (24 or 27, 46) or (27, 49 or 50 or 57) && data[0x4fce] == 0 ||
                     Word(data, 0x96) == 26 && data[0x4fce] == 0 && actor[1] is 39 or 48 ||
                     Word(data, 0x96) == 22 && data[0x4fce] == 1 && actor[1] is 45 or 48 ||
                     Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] == 36 ||

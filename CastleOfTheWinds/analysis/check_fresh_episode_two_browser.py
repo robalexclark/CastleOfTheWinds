@@ -1069,6 +1069,33 @@ def run(package, folder, saved=None, *, returned_keep=False):
                     assert browser.script("return document.querySelector('#message').textContent") == 'You find a secret door!'
                     print('PASS Firefox Level 11 secret door search')
                     return
+                if expected == 'phase16':
+                    for x, y in ((33, 33), (38, 29), (33, 25), (36, 33)):
+                        browser.click('css selector', '[aria-label="Cast Phase Door"]')
+                        wait_for(lambda: visible_state(browser)['position'] == f'Column {x}, row {y}', 'Level 16 Phase Door')
+                    state = visible_state(browser)
+                    assert (state['health'], state['clock']) == ('Health 11/11', 'Clock 118200'), state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set())
+                if expected == 'wander16':
+                    for action in (3,) * 4 + (42,) * 3 + (5,) * 10 + (6,) * 3 + (7,) * 10:
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Level 16 corridor')
+                    state = visible_state(browser)
+                    assert (state['position'], state['clock']) == ('Column 41, row 27', 'Clock 118000'), state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('wander16-restart', state)
+                if isinstance(expected, tuple) and expected[0] == 'wander16-restart':
+                    assert visible_state(browser) == expected[1]
+                    for tick in (118025, 118050, 118075, 118125):
+                        browser.click('css selector', '[data-action="7"]')
+                        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}', 'Approach Ice Devil')
+                    message = browser.script("return document.querySelector('#message').textContent")
+                    assert message.splitlines() == [
+                        'You missed the Ice Devil!', 'The Ice Devil bites you!', 'The Ice Devil lashes you!',
+                        'The Ice Devil attacks you 2 times and claws you 1 time!', 'Killed by an Ice Devil'], message
+                    print('PASS Firefox Level 16 Ice Devil wandering, restart and combat')
+                    return
                 if expected == 'bear15':
                     for action in (8,) + (7,) * 4 + (8,) + (7,) * 14 + (6, 7, 1):
                         browser.click('css selector', f'[data-action="{action}"]')
@@ -2257,9 +2284,9 @@ if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir()
-    if sys.argv[3:4] in (['--bear15'], ['--cold14'], ['--thief13'], ['--rest11'], ['--slow11'], ['--slow9'], ['--book6'], ['--bat4'], ['--goblin5'], ['--thief6']):
+    if sys.argv[3:4] in (['--wander16'], ['--bear15'], ['--cold14'], ['--thief13'], ['--rest11'], ['--slow11'], ['--slow9'], ['--book6'], ['--bat4'], ['--goblin5'], ['--thief6']):
         case = sys.argv[3][2:]
-        fixture = {'bear15': 'shade-bear15', 'cold14': 'shade-cold14', 'thief13': 'shade-thief13', 'rest11': 'shade-rest11', 'slow11': 'shade-slow11', 'slow9': 'shade-slow9', 'book6': 'shade-book6', 'goblin5': 'shade-decorated5', 'thief6': 'shade-west6', 'bat4': 'bat4'}[case]
+        fixture = {'wander16': 'shade-wander16', 'bear15': 'shade-bear15', 'cold14': 'shade-cold14', 'thief13': 'shade-thief13', 'rest11': 'shade-rest11', 'slow11': 'shade-slow11', 'slow9': 'shade-slow9', 'book6': 'shade-book6', 'goblin5': 'shade-decorated5', 'thief6': 'shade-west6', 'bat4': 'bat4'}[case]
         source = output / 'landing.sav'
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'{fixture}.sav.gz').read_bytes()))
         if case == 'rest11':
@@ -2272,6 +2299,8 @@ if __name__ == '__main__':
             run(package, output / 'levitating', potion)
         saved = run(package, output / 'steps', (source, case))
         road = run(package, output / 'restart', saved)
+        if case == 'wander16':
+            run(package, output / 'phase', (saved[0], 'phase16'))
         if case == 'cold14':
             run(package, output / 'fifteenth', road)
         if case == 'slow9':

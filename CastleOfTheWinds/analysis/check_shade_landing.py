@@ -1363,6 +1363,40 @@ def check_bear_seven():
     replay_turns(saved, turns)
 
 
+def check_wander_sixteen():
+    saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-wander16.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == '849e81bc5623b4079702ca970e51ebc737c214e540e14354dfffa3f6b2914a48'
+    for x, tick, rng, digest, row, due in (
+        (51, 115525, 'a53f4496', '24872fa7158bd31e5da2b409d378d9031e64e9e2949b63b3587b1c6c14f983a6', 8, 115550),
+        (52, 115550, '2258870b', '9593bfef75f324e223428096c080ba4e2fd419d55b544d5db3e639f7a352ec02', 8, 115550),
+        (53, 115575, '419e732c', '0774bc50f17c4bf3049fb734884a393a027959b805ebdd3352e2628e489bae97', 9, 115600),
+    ):
+        saved = replay_turns(saved, [dict(action=3, x=x, y=14, clock=tick, health=9,
+                                          map=digest, rng=rng, messages=[])])
+        check_saved_actors(saved, {'actors': [(120, 17, row, 15, due)]})
+    process, base = start_server()
+    try:
+        game, _ = load_floor(base, saved)
+        for action in (3,) + (42,) * 3 + (5,) * 10 + (6,) * 3 + (7,) * 10:
+            request(base, game + '/scene')
+            request(base, game + '/move', {'action': action})
+        corridor = request(base, game + '/save', binary_response=True)
+    finally:
+        stop_server(process)
+    turns = []
+    for x, y, tick, rng, digest in (
+        (33, 33, 118050, 'a2699538', '048b8fab1f6d3cd8260611854cfe9e0839536a13894237f6348eefdf3aaf7401'),
+        (38, 29, 118100, '8ef0b2ca', '311d82e0f08c56dfc070952787e3082f3e939f42aa7091d83f7bd33044be8782'),
+        (33, 25, 118150, '3af4a5fe', '92c36d3695b5caf2d71a29729bb934a70bb83313b8915e151c50ca2a80fcf4a0'),
+        (36, 33, 118200, 'ef92baf6', 'b7b74e8cea50a5083f3e7f81d20ec7f8c0ac5e0c6cbbdbbcf7758fd30142234f'),
+    ):
+        turns.append(dict(spell=4, x=x, y=y, clock=tick, health=11, map=digest, rng=rng, messages=[]))
+    escaped = replay_turns(corridor, turns)
+    # CASTLE2 clears only the remembered row when the dragon reaches (33,25).
+    replay_turns(escaped, [dict(action=5, x=36, y=34, clock=118225, health=11, rng="ef92baf6", messages=[],
+                                map="bedd4e17654f68c6dcd61ef48d768546cd4c3d95ae12aff72b3825ad2743b0ae")])
+
+
 def check_bear_fifteen():
     saved = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-bear15.sav.gz').read_bytes())
     assert hashlib.sha256(saved).hexdigest() == '3ffba0e78e5d87ab8487de867e9e765f3e13f41fda1c92b01ef0ea7d5faab120'
@@ -3677,6 +3711,7 @@ if __name__ == '__main__':
     check_thief_thirteen()
     check_cold_fourteen()
     check_bear_fifteen()
+    check_wander_sixteen()
     check_bat_eight()
     check_slow_resistance()
     check_render_five()

@@ -4,6 +4,21 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 16 Ice Devil and dragon
+
+From the Firefox save at (50,14), `check_wander_sixteen` checks the
+Ice Devil's first three eastward player turns against CASTLE2 5:0000.
+The packaged Firefox `--wander16` check saves at (41,27) and reopens
+that corridor in separate processes. Four west commands reproduce the
+fatal Ice Devil encounter. Four Phase Door casts instead reach (36,33)
+with 11 HP at tick 118200. The fourth cast leaves dragon 38 pursuing
+the last visible position (33,25), where it clears its remembered row.
+
+Maps, clocks and RNG match CASTLE2 18:00e4 on all four casts and
+5:0000 on the south step after reload. Full actor parity remains open.
+Byte 11 bit 0 was set in managed saves for the Ice Devil after cast
+three and the dragon after cast four, clear in the native memory trace.
+
 ## Episode II Level 15 Cave Bear
 
 From the Firefox landing at (54,35), the Cave Bear at (48,50) stays
