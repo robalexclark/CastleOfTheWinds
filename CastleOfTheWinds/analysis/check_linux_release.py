@@ -847,7 +847,13 @@ def check_level_eleven_melee(base):
     # CASTLE2 04:04a4 from the landing, the dart trap and the north corridor.
     save = gzip.decompress((Path(__file__).parent / 'fixtures/shade-landing11.sav.gz').read_bytes())
     glob_hit = 'The Gelatinous Glob hits you!'
+    stair_attack = (['The Smirking Sneak Thief hits you!', 'You are interrupted!'],
+                    23426, 0, 'Smirking Sneak Thief', 'ee2926f99867165fdbb0bb4448ec0de08ab54d19689cdfb708a332e7acef7dee')
     for actions, messages, tick, health, killer, digest in [
+        ([42], *stair_attack),
+        ([59], *stair_attack),
+        ([5, 42], [glob_hit, 'You are interrupted!'],
+         23463, -2, 'Gelatinous Glob', '93878aa841bcaad1285ee66f2b67790f24fbf8706a029106e9e91f9aae6fb9c3'),
         ([9], ['The Smirking Sneak Thief flinches as you score a hit.', glob_hit],
          23451, -3, 'Gelatinous Glob', 'bd036e0ba6d036a86b0f8e6ddfcdcffb141fc47278fbddbb4d7cff94904c223f'),
         ([5, 5], ['You miss the Gelatinous Glob by a league!', 'The Gelatinous Glob paralyzes you!',
