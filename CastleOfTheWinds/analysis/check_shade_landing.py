@@ -1374,6 +1374,22 @@ def check_day_six():
     replay_turns(saved, turns, clock="2026-10-23T10:20:30+00:00")
 
 
+def check_armed_ten():
+    fixtures = Path(__file__).with_name("fixtures")
+    landing = gzip.decompress((fixtures / "shade-armed10.sav.gz").read_bytes())
+    turns = json.loads(gzip.decompress((fixtures / "shade-armed10.json.gz").read_bytes()))
+    assert len(turns) == 5 and (turns[-1]["clock"], turns[-1]["health"]) == (25174, -3)
+    stair = json.loads(gzip.decompress((fixtures / "shade-stair10.json.gz").read_bytes()))
+    assert len(stair) == 1 and stair[0]["action"] == 9
+    replay_turns(landing, stair, check_death_frame=True)
+    rest = json.loads(gzip.decompress((fixtures / "shade-rest10.json.gz").read_bytes()))
+    assert len(rest) == 1 and rest[0]["action"] == 42
+    replay_turns(landing, rest, check_death_frame=True)
+    # CASTLE2 1088:03e0 draws icon 8 at (42,49) and repaints the Dust Elemental.
+    replay_turns(landing, turns, check_death_frame=True, scene_checks={
+        25100: "b5a93d5caf18942ebbb149c1a8867bc2298a5afe61cdab03e8f1136ce39a02a7"})
+
+
 def check_armed_nine():
     fixtures = Path(__file__).with_name("fixtures")
     landing = gzip.decompress((fixtures / "shade-armed9.sav.gz").read_bytes())
@@ -4481,6 +4497,7 @@ if __name__ == '__main__':
     check_bear_seven()
     check_armed_eight()
     check_armed_nine()
+    check_armed_ten()
     check_slow_seven()
     check_slow_nine()
     check_slow_eleven()

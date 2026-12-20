@@ -434,7 +434,7 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                             'pass9': (10, 24989, 1)}
                 continuation = isinstance(expected, tuple) and expected[0] in ('retreat4', 'north4', 'dragon-search4', 'statue4', 'snakes4', 'wraith5', 'thief5')
                 traces = ('east-bat3', 'star4', 'blue5', 'helmet5', 'armed6', 'armed7', 'armed8',
-                          'gas8', 'pass8', 'armed9', 'dust9', 'pass9')
+                          'gas8', 'pass8', 'armed9', 'dust9', 'pass9', 'armed10', 'stair10', 'rest10')
                 if continuation or expected in ('shadow4', 'shelter4') or expected in traces:
                     fixtures = Path(__file__).with_name('fixtures')
                     if continuation:
@@ -461,6 +461,10 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                         if turn['messages']:
                             lines = browser.script("return document.querySelector('#message').textContent").splitlines()
                             assert lines[:len(turn['messages'])] == turn['messages'], lines
+                    if expected in ('armed10', 'stair10', 'rest10'):
+                        assert 'Dust Elemental' in lines[-1], lines
+                        print('PASS Firefox Level 10 Dust Elemental', expected)
+                        return
                     if expected in ('armed9', 'dust9'):
                         killer = 'Dust Elemental' if expected == 'dust9' else 'Young Adult Green Dragon'
                         assert killer in lines[-1], lines
@@ -3094,11 +3098,15 @@ if __name__ == '__main__':
         assert json.loads(native) == {'nativeGold': 44, 'sha256': digest}
         print('PASS Episode II gold pickup, fresh-process reload and CASTLE2 purse', digest)
         sys.exit(0)
-    if sys.argv[3:4] in (['--armed6'], ['--armed7'], ['--armed8'], ['--armed9']):
+    if sys.argv[3:4] in (['--armed6'], ['--armed7'], ['--armed8'], ['--armed9'], ['--armed10']):
         route = sys.argv[3][2:]
         source = output / 'landing.sav'
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{route}.sav.gz').read_bytes()))
         descended = run(package, output / 'stairs', (source, route))
+        if route == 'armed10':
+            run(package, output / 'climb', (source, 'stair10'))
+            run(package, output / 'search', (source, 'rest10'))
+            sys.exit(0)
         if route == 'armed8':
             slowed = run(package, output / 'gas', (source, 'gas8'))
             run(package, output / 'reload', slowed)

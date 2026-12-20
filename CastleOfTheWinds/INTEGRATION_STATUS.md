@@ -4,6 +4,22 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 10 arrival with a Dust Elemental
+
+The prepared Level 10 download below starts at (38,51) with the Dust
+Elemental on the same stair. Three northeast steps expose terrain 30
+at (42,49). At tick 25100 all 88 normalized scene operations match the
+CASTLE2 painter, including icon 8 on that tile. The fifth move ends
+in death at tick 25174.
+
+Trying to climb instead attacks the elemental. The player misses and
+the second counterattack kills at tick 25064. Searching on the landing
+also ends in death. The faster elemental completes both due attacks
+at tick 25039, leaving signed HP at -13 before the interruption.
+
+The native traces in `check_armed_ten` and the Linux Firefox check
+`--armed10` cover all three outcomes. None advances the campaign.
+
 ## Episode II Level 9 arrow trap and Dust Elemental
 
 The Level 9 landing from the armed route below retains the slowing
