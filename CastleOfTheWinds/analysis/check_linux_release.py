@@ -502,6 +502,32 @@ def check_site_actions(browser, folder, base):
         assert not restored['bag'] and restored['clock'] == tick
         assert hashlib.sha256(base64.b64decode(restored['map'])).hexdigest() == digest
 
+    # Controlled mana cases replayed through CASTLE2 1050:1538, including overdraw.
+    for record, before, after in [
+        ('010cd0070000000054021100721000001e000c000000', 5, 20),
+        ('0111b80b0000000054021100721000003c0019000000', 50, 50),
+        ('011c8813000000005402110072100000640028000000', -8, 50),
+    ]:
+        copy = bytearray(original)
+        copy[book:book+22] = bytes.fromhex(record)
+        copy[152:156] = before.to_bytes(2, 'little', signed=True) + (50).to_bytes(2, 'little')
+        path = folder / f'mana-{before}.sav'
+        path.write_bytes(copy)
+        load(path)
+        wait_for(lambda: at(108683), 'Load mana potion')
+        browser.click('css selector', '#bag .use-item')
+        wait_for(lambda: at(108783), 'Drink mana potion')
+        assert browser.script("return document.querySelector('#message').textContent") == 'You feel full of mystic power!'
+        assert browser.script("return document.querySelector('#mana').textContent") == f'Mana {after}/50'
+        previous = set(browser.directory.glob('*.sav'))
+        browser.click('css selector', '#save-character')
+        stream = browser.download(previous).read_bytes()
+        start = int.from_bytes(stream[12:14], 'little')
+        assert stream[start+60:start+64].hex() == '3dbe2f0e'
+        restored = api.request(base, '/api/2/games/load', stream, 'application/octet-stream')['state']
+        assert not restored['bag'] and restored['mana'] == after
+        assert hashlib.sha256(base64.b64decode(restored['map'])).hexdigest() == 'b5b7658aaa23fd765525c81ce71487111effe54003d28c88fc24c0a9ea6bd889'
+
     for index, element in enumerate(('Fire', 'Cold', 'Lightning'), 18):
         copy = bytearray(original)
         copy[book+16] = index

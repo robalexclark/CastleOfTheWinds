@@ -4,6 +4,14 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II mana potions
+
+All three strengths use the dungeon turn handler on Levels 3–27.
+The strongest potion clears overdraw and restores maximum mana.
+Controlled Level 27 copies check 5 to 20, 50 to 50 and −8 to 50
+against CASTLE2 with a maximum of 50. Firefox checks consumption,
+messages, time, map, RNG and the saved mana on reload.
+
 ## Episode II healing items
 
 Four healing potions and two healing scrolls use the dungeon scheduler

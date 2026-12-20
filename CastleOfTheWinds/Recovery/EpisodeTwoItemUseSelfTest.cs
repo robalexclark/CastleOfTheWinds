@@ -4754,7 +4754,7 @@ public static class EpisodeTwoItemUseSelfTest
         {
             RecoveredEpisodeTwoStartWorld altered = RestoreWorld(trace.GetProperty("before"));
             altered.Player.Data[0x4D5C] ^= 1;
-            if (spellLearningBookRecord || healingRecord)
+            if (spellLearningBookRecord || healingRecord || manaRecord)
             {
                 var shifted = new EpisodeTwoStartSession(image, altered, importedPartOne: false, showPartOneStory: false);
                 var read = shifted.Use(handle);
@@ -4797,7 +4797,7 @@ public static class EpisodeTwoItemUseSelfTest
         if (itemKind == "mana")
         {
             RecoveredEpisodeTwoStartWorld unsupportedMana = RestoreWorld(trace.GetProperty("before"));
-            unsupportedMana.Player.Data[0x4E06]++;
+            ItemStore.Put(unsupportedMana.Player.Data, 0x4E08, ushort.MaxValue);
             byte[] unchangedManaData = unsupportedMana.Player.Data.ToArray();
             var unsupportedManaItems = new ItemStore(unsupportedMana, image);
             Dictionary<ushort, byte[]> unchangedManaRecords = unsupportedManaItems.Records.ToDictionary(
@@ -4812,7 +4812,7 @@ public static class EpisodeTwoItemUseSelfTest
             Require(refused && unsupportedMana.Player.Data.AsSpan().SequenceEqual(unchangedManaData) &&
                     remainingManaRecords.Count == unchangedManaRecords.Count && unchangedManaRecords.All(pair =>
                         remainingManaRecords.TryGetValue(pair.Key, out byte[]? record) && record.AsSpan().SequenceEqual(pair.Value)),
-                "C2 generated-floor mana potion accepted an uncaptured mana state or changed state before refusing.");
+                "C2 generated-floor mana potion accepted negative maximum mana or changed state before refusing.");
         }
         if (resistanceRecord)
         {
