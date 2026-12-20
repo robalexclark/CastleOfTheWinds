@@ -7,7 +7,11 @@ public readonly record struct SceneDraw(byte Kind, ushort ResourceId, short X, s
 public sealed record SceneAsset(byte Kind, ushort ResourceId, int ResourceIndex);
 public sealed record SceneBrush(ushort Id, string? Color, ushort? BitmapResourceId);
 public sealed record RecoveredSceneGraphics(RecoveredOpeningScene Scene, IReadOnlyList<SceneDraw> Operations,
-    IReadOnlyList<SceneAsset> Assets, IReadOnlyList<SceneBrush> Brushes, IReadOnlyList<string> Limitations);
+    IReadOnlyList<SceneAsset> Assets, IReadOnlyList<SceneBrush> Brushes, IReadOnlyList<string> Limitations)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyDictionary<int, string>? MapSymbols { get; init; }
+}
 
 public static class SceneGraphicsRecovery
 {

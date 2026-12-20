@@ -167,7 +167,17 @@ def check_market(browser, save, imported=False):
                 v.scrollWidth===v.clientWidth && v.scrollHeight===v.clientHeight &&
                 c.clientHeight<c.height && Math.abs(c.clientWidth*c.height/c.width-c.clientHeight)<2;
         """)
+        def player_pixel():
+            return browser.script(r"""
+                const [x,y]=document.querySelector('#position').textContent.match(/\d+/g).map(Number);
+                return Array.from(document.querySelector('#scene').getContext('2d').getImageData(x*32,y*32,1,1).data);
+            """)
+        original_pixel = player_pixel()
+        click('#fast-map')
+        assert player_pixel() == [255, 223, 85, 255] and player_pixel() != original_pixel
         click('#map-mode')
+        assert player_pixel() == original_pixel
+        click('#fast-map')
         assert browser.script("return document.querySelector('#scene').clientWidth===document.querySelector('#scene').width")
         assert browser.script("return document.querySelector('#clock').textContent") == clock
         for key in 'gf':

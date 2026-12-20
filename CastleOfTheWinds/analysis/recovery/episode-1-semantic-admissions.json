@@ -1024,7 +1024,7 @@
     },
     {
       "path": "Recovery/EpisodeTwoSceneGraphicsRecovery.cs",
-      "sha256": "ee9a0cfb7c09375ac5fbc788172e7475e9477a33d74b413bed52e9dd0bfbc638",
+      "sha256": "5aac55c083c2959c3f3c0bfbcf88a5ff9fb07fec7dc348558c77920f706a0456",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1152,7 +1152,7 @@
     },
     {
       "path": "Recovery/SceneGraphicsRecovery.cs",
-      "sha256": "73d680f4128c14a23597e92a8bfd914652162f488312de6920a49aee57dde39e",
+      "sha256": "7766e6585e4a3c84be91aae63f7d407afa2ea81a81f4576db594c32e4381247b",
       "review": "reviewed",
       "notes": "Reads original terrain/graphics tables; tile-only building-anchor refusal is a presentation composition boundary, not a fixture lookup. Recovered terrain !, # and apostrophe use native branches and resource tables under the documented normal common-DC pen, without fixture or state admission."
     },
@@ -1873,13 +1873,13 @@
     },
     {
       "path": "wwwroot/episode-two.html",
-      "sha256": "ba768d2bce1d627883641aa230f39d2caf5b80adfbfb05508a204183872bb336",
+      "sha256": "f613a5707b2b6faade1f450c3cc73f6c763e2b3c1ed1f4057710217ba75308a4",
       "review": "excluded",
       "notes": "Reviewed fatal scalar attribute4..7 merchant owner transition; prepared original-command comparisons pass and operation guards remain. Reviewed fatal world32/world106 and timed32 phase2 transition integration; strict prepared native comparisons pass and existing guards remain. Episode II-only entry/caller path, outside Episode I semantic scope."
     },
     {
       "path": "wwwroot/episode-two.js",
-      "sha256": "c2c52884b2de5a844e65360c5bc947f687764348217bab3eaef6c4906a822b8c",
+      "sha256": "9e0f602b0cb796e51c5a22bd79d6c1b8f16c924a069dd3d3a4cff95bfc805019",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

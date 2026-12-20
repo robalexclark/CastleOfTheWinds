@@ -442,6 +442,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
         List<SceneDraw> draws = [];
         Dictionary<int, List<SceneDraw>> repaints = [];
         List<byte[]> seenActors = [];
+        Dictionary<int, string> symbols = [];
         // 1088:0756 coalesces plain terrain within one row. Decorated tiles get their own background.
         int width = level == 2 ? 64 : world.Width, height = level == 2 ? 40 : world.Height;
         for (short y = 0; y < height; y++)
@@ -546,7 +547,14 @@ public static class EpisodeTwoSceneGraphicsRecovery
             if (objectIcon != 0) draws.Add(new(2, objectIcon, left, top, 32, 32));
             int bitmapTable = level >= 3 && tile is >= 38 and <= 41 or 66 ? 0x51d : 0x4e0;
             if (bitmap != 0) draws.Add(new(3, resources[bitmapTable + bitmap], left, top, 32, 32));
-            if (overlays.TryGetValue(at, out var overlay)) draws.Add(overlay);
+            // Fast Map follows the same visibility and stacking order as the regular scene.
+            if (level >= 2 && tile is 18 or 19) symbols[at] = tile == 18 ? "↑" : "↓";
+            else if (objectIcon != 0 || symbol != 0 && symbol is not (33 or 35 or 37 or 39)) symbols[at] = "*";
+            if (overlays.TryGetValue(at, out var overlay))
+            {
+                draws.Add(overlay);
+                symbols[at] = overlay == visibleActor ? "☹" : "†";
+            }
             if (actors.TryGetValue(at, out var actor))
             {
                 draws.Add(actor);
@@ -585,11 +593,15 @@ public static class EpisodeTwoSceneGraphicsRecovery
                         AddSymbol(draws, resources, tiles[0xf7 + cells[cell].Terrain * 4], icon.X, icon.Y);
                     draws.Add(icon);
                 }
+                symbols[cell] = "☹";
                 seenActors.Add(actor);
             }
         }
         var used = draws.Where(draw => draw.Kind == 1).Select(draw => draw.ResourceId).ToHashSet();
-        return Package(image, world, cells, objects, draws, palette.Where(b => used.Contains(b.Id)).ToDictionary(b => b.Id), seenActors, level >= 3);
+        if ((world.Player.Data[0x4e20] & 1) == 0)
+            symbols[world.Player.Data[0x4e22] * world.Width + world.Player.Data[0x4e23]] = "@";
+        return Package(image, world, cells, objects, draws, palette.Where(b => used.Contains(b.Id)).ToDictionary(b => b.Id), seenActors, level >= 3)
+            with { MapSymbols = symbols };
     }
 
     static void AddSymbol(List<SceneDraw> draws, byte[] resources, byte symbol, short left, short top)

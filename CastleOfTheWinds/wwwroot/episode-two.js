@@ -47,16 +47,38 @@ async function renderScene(){
    else context.drawImage(image,draw.x,draw.y,draw.width,draw.height);
   }
  }
- canvas.width=layer.width;canvas.height=layer.height;const output=canvas.getContext('2d');
- if(!output)throw Error('Canvas rendering is unavailable.');output.imageSmoothingEnabled=false;output.drawImage(layer,0,0);
+ mapLayer=layer;
+ mapSymbols=graphics.mapSymbols;
+ canvas.width=layer.width;canvas.height=layer.height;
  viewport.hidden=false;
+ paintMap();
  centerMap();
+}
+
+let mapLayer,mapSymbols;
+const fastMap=document.getElementById('fast-map');
+fastMap.onchange=paintMap;
+function paintMap(){
+ if(!mapLayer)return;
+ const output=canvas.getContext('2d');
+ if(!output)throw Error('Canvas rendering is unavailable.');output.imageSmoothingEnabled=false;output.drawImage(mapLayer,0,0);
+ if(!fastMap.checked||!viewport.classList.contains('overview'))return;
+ output.font='bold 30px sans-serif';output.textAlign='center';output.textBaseline='middle';
+ const columns=canvas.width/32;
+ for(const [index,symbol] of Object.entries(mapSymbols||{})){
+  const x=index%columns*32,y=Math.floor(index/columns)*32;
+  output.fillStyle=symbol==='@'?'#ffdf55':'white';
+  output.fillRect(x,y,32,32);
+  output.fillStyle=symbol==='☹'?'#a00000':'#111';
+  output.fillText(symbol,x+16,y+17,32);
+ }
 }
 
 const mapButton=document.getElementById('map-mode');
 function setOverview(enabled){
  viewport.classList.toggle('overview',enabled);
  mapButton.setAttribute('aria-pressed',String(enabled));
+ paintMap();
  centerMap();
 }
 mapButton.onclick=()=>{
@@ -186,7 +208,7 @@ function setBusy(value){
  importFile.disabled=value||choosingLevelUp;importButton.disabled=value||choosingLevelUp;loadFile.disabled=value||choosingLevelUp;loadButton.disabled=value||choosingLevelUp;
  saveButton.disabled=value||choosingLevelUp||!id||!!state?.story||!!state?.deathReason||!!state?.targeting;
  rename.disabled=saveButton.disabled;
- mapButton.disabled=saveButton.disabled;
+ mapButton.disabled=fastMap.disabled=saveButton.disabled;
  cancelTargetButton.disabled=value||choosingLevelUp||!state?.targeting;
  getItemsButton.disabled=value||choosingLevelUp||!id||!!state?.story||!!state?.deathReason||!!state?.targeting;
  takeFreeHandButton.disabled=value||choosingLevelUp||!id||!!state?.story||!!state?.deathReason||!!state?.targeting;

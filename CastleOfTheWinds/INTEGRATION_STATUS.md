@@ -9,7 +9,13 @@ coverage; its counts are not a percentage completion estimate for the game.
 Press M with the map focused or choose Map overview to fit the rendered
 level in the viewport. This scales the existing scene without revealing
 hidden terrain or spending a turn. Targeting restores normal scale.
-The separate Fast Map option remains outstanding.
+Fast Map uses the same scene with daggers for items, frowning faces for
+monsters, arrows for stairs and asterisks for features. A highlighted @
+marks the player. The symbols follow the supplied Keyboard and Options
+help. This browser overlay still renders the regular scene underneath,
+so no speed improvement is claimed. Firefox verifies the player marker
+and restoration of the normal scene. A separate check on 224 published
+shade saves found no item or feature markers on unexplored tiles.
 
 The shared Description panel shows the current message and up to 29
 previous messages. Firefox checks the map dimensions, unchanged clock,
