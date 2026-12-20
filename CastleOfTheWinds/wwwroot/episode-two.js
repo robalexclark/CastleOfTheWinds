@@ -270,6 +270,7 @@ async function move(action){
  }
 }
 
+const messagesPanel=document.getElementById('messages'),messageHistory=document.getElementById('message-history');
 function finishTurn(){
  setBusy(false);
  if(state?.story)document.getElementById('continue-story').focus();
@@ -278,6 +279,14 @@ function finishTurn(){
   document.getElementById('new-character').focus();
  }
  else canvas.focus();
+ for(const line of message.textContent.split('\n')){
+  if(!line.trim())continue;
+  const entry=document.createElement('li');
+  entry.textContent=line;
+  messageHistory.prepend(entry);
+  if(messageHistory.childElementCount>30)messageHistory.lastElementChild.remove();
+ }
+ messagesPanel.hidden=!messageHistory.childElementCount;
 }
 
 async function getItems(){
@@ -314,7 +323,7 @@ async function tradeItem(item,action){
   const result=await request(`${api}/${id}/merchant/${action.toLowerCase()}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({handle:item.handle})});
   state=result.state;showState();message.textContent=result.messages.join('\n');
  }catch(error){message.textContent=error.message;}
- finally{setBusy(false);canvas.focus();}
+ finally{finishTurn();}
 }
 
 async function useItem(handle,targetHandle){
@@ -434,6 +443,7 @@ canvas.addEventListener('keydown',event=>{
 });
 document.getElementById('new-character').addEventListener('click',()=>{
  if(busy)return;sessionStorage.removeItem('castle-episode-two-session');id=null;state=null;game.hidden=true;form.hidden=false;fields[0].focus();
+ messageHistory.replaceChildren();messagesPanel.hidden=true;messagesPanel.open=false;
  message.textContent='Enter four attributes to begin a fresh Episode II session.';
 });
 

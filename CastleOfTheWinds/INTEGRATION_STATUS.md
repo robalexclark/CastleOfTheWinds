@@ -4,6 +4,13 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II recent messages
+
+The browser keeps the last 30 nonblank lines from completed turns, newest
+first. Recent messages is keyboard scrollable. Starting another character
+or reloading the page clears it. The Linux release check verifies merchant
+feedback, eviction after repeated rests and clearing on New Character.
+
 ## Episode II character details
 
 Rename updates the 80-byte name field at save offset 256 without advancing

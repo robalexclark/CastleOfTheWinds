@@ -150,9 +150,18 @@ def check_market(browser, save, imported=False):
         wait_for(lambda: ready() and browser.script("return document.querySelector('#message').textContent") ==
                  'You cannot afford that item.', 'Reject unaffordable purchase')
         assert stock() == original
+        click('#messages summary')
+        history = browser.script("return Array.from(document.querySelectorAll('#message-history li'), e=>e.textContent)")
+        assert history[0] == 'You cannot afford that item.' and history[-1] == 'Name updated.', history
+        click('#messages summary')
         previous = set(browser.directory.glob('*.sav'))
         click('#save-character')
         browser.download(previous).rename(save)
+        for _ in range(31):
+            click('[data-action="59"]')
+            wait_for(ready, 'Rest at full health')
+        assert browser.script("return document.querySelectorAll('#message-history li').length") == 30
+        assert not browser.script("return document.querySelector('#message-history').textContent.includes('Name updated.')")
     else:
         browser.command('WebDriver:ElementSendKeys', {
             'id': browser.element('css selector', '#load-save'), 'text': str(save)})
@@ -198,6 +207,7 @@ def check_market(browser, save, imported=False):
         data[bank:bank+4] = (500).to_bytes(4, 'little')
         funded.write_bytes(data)
         click('#new-character')
+        assert browser.script("return document.querySelector('#messages').hidden && !document.querySelector('#message-history').childElementCount")
         browser.command('WebDriver:ElementSendKeys', {
             'id': browser.element('css selector', '#load-save'), 'text': str(funded)})
         click('#load-character')

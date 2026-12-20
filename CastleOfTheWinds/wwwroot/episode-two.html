@@ -13,6 +13,7 @@
 #market h2{margin:0;font-size:18px}#market p{margin:6px 0}
 #market-stock{columns:21rem;margin:0;padding-left:20px}#market-stock li{display:flex;justify-content:space-between;gap:12px;break-inside:avoid;padding:3px 0;border-bottom:1px solid #bbb}#market-stock strong{margin-left:auto;font-variant-numeric:tabular-nums}
 #target-cursor{position:absolute;width:32px;height:32px;pointer-events:none;box-shadow:inset 0 0 0 2px #111,inset 0 0 0 5px #ffed43;overflow:hidden;text-indent:-9999px;white-space:nowrap}
+#message-history{max-height:12em;overflow:auto;background:white;color:black;padding-block:4px}
 #character-stats{background:#dedede;border:2px inset white;padding:8px 12px;max-width:100%;overflow:auto}
 #character-stats summary{cursor:pointer;font-weight:bold;color:navy}
 #character-stats th{text-align:left}#character-stats td{white-space:nowrap;text-align:right}
@@ -98,6 +99,8 @@
 <dialog id="purchase-confirmation" aria-labelledby="purchase-title" aria-describedby="purchase-text"><h2 id="purchase-title">Buy item</h2><p id="purchase-text"></p><form method="dialog"><button value="no">Cancel</button> <button value="yes">Buy</button></form></dialog>
 <dialog id="overdraw-confirmation" aria-labelledby="overdraw-title" aria-describedby="overdraw-text"><h2 id="overdraw-title">Cast Spell</h2><p id="overdraw-text">You don't have enough mana.  Casting this spell may damage your health. Continue?</p><form method="dialog"><button value="no">No</button> <button value="yes">Yes</button></form></dialog>
 <p id="message" role="status" aria-live="polite" tabindex="-1">Create a character to explore the recovered Episode II areas.</p>
+<details id="messages" hidden><summary>Recent messages</summary>
+<ol id="message-history" aria-label="Last 30 messages" tabindex="0"></ol></details>
 <p class="note">Episode II includes native-backed start maps, selected dungeon routes, creature encounters, item use and spell effects. A pending Scroll of Teleport target reveals its captured native map area; click a tile to complete it or cancel the target. Other unrecovered routes and effects remain guarded.</p>
 </main>
 </div>
