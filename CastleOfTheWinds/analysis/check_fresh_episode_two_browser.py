@@ -1464,6 +1464,19 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     assert visible_state(browser) == expected[1]
                     print('PASS Firefox Level 25 terrain 31 reload, Level 26 descent and restart')
                     return
+                if expected == 'import-stairs24':
+                    trace = Path(__file__).with_name('fixtures') / 'import24-stairs.json.gz'
+                    for turn in json.loads(gzip.decompress(trace.read_bytes())):
+                        browser.click('css selector', f'[data-action="{turn["action"]}"]')
+                        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {turn["clock"]}' and
+                                 browser.script("return !document.querySelector('#save-character').disabled"), f'Step {turn["clock"]}')
+                        state = visible_state(browser)
+                        assert state['health'] == f'Health {turn["health"]}/17', state
+                        if turn['action'] != 10:  # Live time selects the new Level 25 layout.
+                            assert state['position'] == f'Column {turn["x"]}, row {turn["y"]}', state
+                    assert state['level'] == 'Level 25'
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('diagnostic-restart', state)
                 if expected == 'import-gas24':
                     browser.click('css selector', '[data-action="1"]')
                     wait_for(lambda: browser.script("return document.activeElement.id === 'new-character'"), 'Ice Devil during sleep')
@@ -3088,6 +3101,12 @@ if __name__ == '__main__':
         case = 'rest20' if sys.argv[3] == '--prepared-rest20' else 'import-fall17'
         saved = run(package, output / case, (prepared, case))
         run(package, output / 'restart', saved)
+        sys.exit(0)
+    if sys.argv[3:4] == ['--prepared-import24']:
+        source = output / 'import24.sav'
+        source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('import24-fcbada29.sav.gz').read_bytes()))
+        landing = run(package, output / 'stairs24', (source, 'import-stairs24'))
+        run(package, output / 'restart25', landing)
         sys.exit(0)
     if sys.argv[3:4] == ["--prepared-import23"]:
         prepared = Path(sys.argv[4]).resolve(strict=True)

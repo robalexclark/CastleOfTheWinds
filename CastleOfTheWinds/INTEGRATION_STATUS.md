@@ -4,6 +4,24 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II prepared import from Level 24 to 25
+
+The Firefox Level 24 download in `import24-fcbada29.sav.gz` starts at
+9 HP. Four southeast steps, south, three southeast steps and south reach
+the stairs at (9,23) with 1 HP. The route exercises offscreen wandering,
+Ice Devil pursuit and rendering of doors and corridors.
+
+With the fixed DOS clock, CASTLE2 and C# reach (45,24) at tick 45575.
+`check_import_twenty_five` compares all ten turns and reopens the save.
+Three other clock samples check the map and saved random state when
+nearby creatures check sight or distant creatures synchronize their
+turns. Nine sampled descents completed through the public API.
+The packaged Firefox `--prepared-import24` run reopened Level 25.
+CASTLE2 loaded that download at (46,12) with 1 HP. Its SHA-256 was
+`8a5b8d38cd0342568b4ca336a18968c36f31b0633ad440eedeab5f133e4274fb`.
+The live clock can select other layouts. This checkpoint comes from
+a prepared legacy import and supplies no earned campaign evidence.
+
 ## Episode II Level 27 ranged attack and escape
 
 From the northern passage, one north step and Phase Door bypass
@@ -2456,7 +2474,7 @@ layouts. A single published-build campaign remains open.
 | Workstream | Verified | Remaining proof |
 | --- | --- | --- |
 | Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
-| Episode II import | Prepared import segments through Level 24 and restart | Continuous earned import and Level 24 onward |
+| Episode II import | Prepared import segments through Level 25 and restart | Continuous earned import and Level 25 onward |
 | Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 27 via the Level 22 scroll and Level 23 stairs, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Self-contained Linux x64 preview, both episodes in Firefox with searchable offline help | Complete campaign validation |

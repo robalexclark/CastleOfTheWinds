@@ -5572,6 +5572,12 @@ public sealed class EpisodeTwoStartSession
             else if (stairArrival && Word(data, 0x96) is 19 or 21 or 22 or 23 or 24 or 25 or 26 or 27 && data[0x4fce] == 0 && due > now &&
                      actor[1] is 22 or 23 && Word(actor, 10) == 15 && Word(actor, 24) == ushort.MaxValue)
                 continue;
+            else if (stairArrival && Word(data, 0x96) == 25 && data[0x4fce] == 1 && due >= now &&
+                     actor[1] is 0 or 5 or 118 or 121 && Word(actor, 10) is 14 or 15 && Word(actor, 24) == ushort.MaxValue)
+            {
+                CheckGeneratedActorSight(data, actor, now);
+                ItemStore.Put32(actor, 14, now);
+            }
             else if ((stairArrival || Word(data, 0x96) is 19 or 21 or 23 or 24 && actor[1] == 5) && (data[0x4fce] == 0 || data[0x4fce] == 1 && (Word(data, 0x96), actor[1]) is (26, 118) or (24, 121)) && due >= now &&
                      (Word(data, 0x96), actor[1]) is (9, 0 or 22) or (19 or 23 or 25, 0 or 5 or 22 or 23 or 118 or 121) or (20, 22 or 23 or 118) or (21, 5 or 22 or 118) or (22, 0 or 5 or 23 or 118 or 121) or (24, 5 or 22 or 23 or 118 or 121) or (26, 0 or 5 or 22 or 23 or 118) or (27, 5 or 22) &&
                      (Word(actor, 10) is 14 or 0x10e || actor[1] is 5 or 118 or 121 && Word(actor, 10) == 15) && Word(actor, 24) == ushort.MaxValue)
@@ -7341,7 +7347,7 @@ public sealed class EpisodeTwoStartSession
               Word(data, 0x96) == 4 && data[0x4fce] == 0 && actor[1] is 29 or 30 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 5 && data[0x4fce] == 0 && actor[1] is 2 or 19 or 29 or 96 && actor[24] == 0xff && actor[25] < 64 ||
               // Reaching a remembered target clears only its row. The old column remains valid.
-              data[0x4fce] == 1 && (Word(data, 0x96), actor[1]) is (13, 25 or 83) or (14, 127) or (17, 118) or (22, 4 or 45 or 48 or 112 or 120) or (23, 57 or 120) or (27, 22) && actor[24] == 0xff && actor[25] < 64 ||
+              data[0x4fce] == 1 && (Word(data, 0x96), actor[1]) is (13, 25 or 83) or (14, 127) or (17, 118) or (22, 4 or 45 or 48 or 112 or 120) or (23, 57 or 120) or (24, 120) or (27, 22) && actor[24] == 0xff && actor[25] < 64 ||
               data[0x4fce] == 1 && (Word(data, 0x96) == 7 || Word(data, 0x96) is 8 or 9 && actor[1] == 83 || Word(data, 0x96) == 10 && actor[1] is 96 or 100) && actor[24] == 0xff && actor[25] < Word(data, 0x0388) ||
               Word(data, 0x96) == 27 && data[0x4fce] == 0 && (actor[1] is 21 or 39 or 46 or 49 or 50 or 57 or 58 or 110 or 111 or 112 or 115 or 118 or 121 or 131 ||
                   EpisodeTwoGeneratedPlayerMeleeActions.SupportsMarbleStatue(27, actor)) && actor[24] == 0xff && actor[25] < 64 ||
@@ -7484,7 +7490,7 @@ public sealed class EpisodeTwoStartSession
             (handlerDistance < handlerRange || (data[handlerPlayerCell + 1] & 4) != 0);
         // Unseen actors without a remembered target only wander. No attack descriptor runs.
         bool unseenWander = !seesPlayerAtHandlerEntry && Word(actor, 24) == ushort.MaxValue &&
-            (data[0x4fce] == 1 && Word(data, 0x96) is 23 or 26 && actor[1] == 76 ||
+            (data[0x4fce] == 1 && Word(data, 0x96) is 23 or 24 or 26 && actor[1] == 76 ||
              (data[0x4fce] == 1 && Word(data, 0x96) is 19 or 20 or 22 or 23 or 24 && actor[1] == 120) ||
              data[0x4fce] == 0 && (Word(data, 0x96) == 18 && actor[1] is 76 or 120 ||
                 Word(data, 0x96) is 19 or 20 or 23 or 24 or 26 && actor[1] == 76 ||
@@ -7494,7 +7500,7 @@ public sealed class EpisodeTwoStartSession
             .Any(index => (actor[36 + index * 4] & 1) != 0) && actor[1] != 120 && !unseenWander) return false;
         if (actor[1] == 120 && due < now && !seesPlayerAtHandlerEntry && !unseenWander &&
             !(Word(data, 0x96) == 16 && data[0x4fce] == 0 && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64) &&
-            !(Word(data, 0x96) == 23 && data[0x4fce] == 1 && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64) &&
+            !(Word(data, 0x96) is 23 or 24 && data[0x4fce] == 1 && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64) &&
             !(Word(data, 0x96) == 22 && data[0x4fce] is 0 or 1 && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64)) return false;
         // 1078:32db checks line of sight even beyond the wake range.
         while (actor[1] == 131 && due < now && handlerLineOfSight && Word(data, 0x96) == 27)

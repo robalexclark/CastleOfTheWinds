@@ -1,4 +1,4 @@
-"""Prepared native page-15 import through the Shade to Levels 4 through 24 with restarts."""
+"""Prepared native page-15 import through the Shade to Level 24, plus a Firefox checkpoint to Level 25."""
 import base64
 import gzip
 import hashlib
@@ -1447,6 +1447,35 @@ def check_import_landing():
         400100: 'bab639e52562b672c9d1b0f5712198a70d037ff4c283eda3ffce9cf6ea64b657'})
 
 
+def check_import_twenty_five():
+    from check_shade_landing import replay_turns
+
+    fixtures = Path(__file__).with_name('fixtures')
+    saved = gzip.decompress((fixtures / 'import24-fcbada29.sav.gz').read_bytes())
+    assert hashlib.sha256(saved).hexdigest() == 'fcbada295d5a0771da1e80bb578be93b80d192ce4f40567691362742bef4faba'
+    # CASTLE2 4:04a4 from the published Firefox download with the fixed DOS clock.
+    turns = json.loads(gzip.decompress((fixtures / 'import24-stairs.json.gz').read_bytes()))
+    assert [t['action'] for t in turns] == [4, 4, 4, 4, 5, 4, 4, 4, 5, 10]
+    landing = replay_turns(saved, turns)
+    # Alternate CASTLE2 arrivals with species 0 and both Abyss Fiend flag states.
+    stairs = replay_turns(saved, turns[:-1])
+    for second, x, y, rng, digest in (
+        (2, 49, 1, '420cb472', '2a420c94026f75935d61d2941b478d97b5ebe6ea62db7bf98351c326dc030f3c'),
+        (4, 58, 31, 'c5f80bc6', 'd8cb21ebd672eca9b1f6e1840649617be987bb098075acb2d68b7c8821410019'),
+        (5, 26, 40, '6ec73ea9', '5213c29c2a964913611cbef494628a98a6caf31817f9100c6d754bdccaf27208'),
+    ):
+        replay_turns(stairs, [dict(turns[-1], x=x, y=y, rng=rng, map=digest)],
+                     clock=f'2026-12-20T12:39:{second:02d}+00:00')
+    process, base = start_server()
+    try:
+        restored = request(base, '/api/2/games/load', landing, 'application/octet-stream')
+        state = restored['state']
+        assert (state['level'], state['x'], state['y'], state['health']) == (25, 45, 24, 1)
+        assert_matches_native(base, '/api/2/games/' + restored['id'], state, turns[-1], 45575, 1)
+    finally:
+        stop_server(process)
+
+
 def check_import_bat():
     # Firefox's live Level 3 descent had an awake bat seven ticks short of its deadline.
     clock = '2026-12-20T11:02:37Z'
@@ -1527,6 +1556,7 @@ def check():
     check_town_mana()
     check_import_landing()
     check_import_bat()
+    check_import_twenty_five()
     imported = fixture('part-one-native-page15-import')
     shade = fixture('level-two-story-event')
     process, base = start_server()
