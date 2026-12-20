@@ -501,9 +501,24 @@ def check_site_actions(browser, folder, base):
         ('traps-scroll', bytes.fromhex('0209e803000000005402110069100000090000000000'),
          108783, 'Health 38/39', ['You sense traps'], '4b42433a',
          '7cab43fe58f78fb05318b47bc3c257db2cc4ca0a9a59929aa67721c6c92afb3b'),
+        ('monsters-potion', bytes.fromhex('0104e80300000000540232005d907800ffff000000005d100000010000000000'),
+         108783, 'Health 38/39', ['You sense monsters'], '3dbe2f0e',
+         'b5b7658aaa23fd765525c81ce71487111effe54003d28c88fc24c0a9ea6bd889'),
+        ('monsters-scroll', bytes.fromhex('0208e803000000005402110069100000080000000000'),
+         108783, 'Health 38/39', ['You sense monsters'], '3dbe2f0e',
+         'b5b7658aaa23fd765525c81ce71487111effe54003d28c88fc24c0a9ea6bd889'),
     ]:
         path = folder / f'{name}.sav'
-        path.write_bytes(north if record is None else original[:book] + record + original[book+22:])
+        data = bytearray(north if record is None else original[:book] + record + original[book+22:])
+        if record and len(record) != 22:
+            # The longer potion shifts both header offsets and the nested level cache table.
+            shift = len(record) - 22
+            table = int.from_bytes(original[28:32], "little") + shift
+            for offset in (*range(12, 36, 4), *range(table, table + 29 * 4, 4)):
+                value = int.from_bytes(data[offset:offset+4], "little")
+                if value:
+                    data[offset:offset+4] = (value + shift).to_bytes(4, "little")
+        path.write_bytes(data)
         load(path)
         wait_for(lambda: at(tick - 100), f'Load {name}')
         browser.click('css selector', '#bag .use-item')
@@ -515,6 +530,14 @@ def check_site_actions(browser, folder, base):
         stream = browser.download(previous).read_bytes()
         start = int.from_bytes(stream[12:14], 'little')
         assert stream[start+60:start+64].hex() == rng
+        if name.startswith('monsters-'):
+            # CASTLE2 appends effect 93 after 33 pending entries, using relative times.
+            old = int.from_bytes(original[12:14], 'little')
+            assert stream[378:380] == bytes.fromhex('0100')
+            assert stream[start+76:start+78] == bytes.fromhex('2200')
+            assert stream[start+80:start+410] == original[old+80:old+410]
+            delay = 18 if name == 'monsters-potion' else 3
+            assert stream[start+410:start+420] == bytes([delay]) + bytes.fromhex('005d00ffff00000000')
         restored = api.request(base, '/api/2/games/load', stream, 'application/octet-stream')['state']
         assert not restored['bag'] and restored['clock'] == tick
         assert hashlib.sha256(base64.b64decode(restored['map'])).hexdigest() == digest

@@ -4,6 +4,15 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II monster detection
+
+On Levels 3–27 the potion and scroll schedule 30 and 15 units of monster
+detection respectively. The potion works with its factory allocation and
+with the two-effect record restored by the inventory loader. Managed tests
+cover changed hours on populated Levels 3–5. Controlled Level 27 Firefox
+cases check the sense counter, all 33 prior entries, the new relative delay
+from CASTLE2, the message, health, clock, RNG and map after save and reload.
+
 ## Episode II object and trap detection
 
 Both potions and both scrolls use dungeon turns on Levels 3–27. Managed

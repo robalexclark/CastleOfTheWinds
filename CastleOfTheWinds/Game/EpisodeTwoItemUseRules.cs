@@ -89,7 +89,11 @@ public static class EpisodeTwoItemUseRules
     internal const string RuneOfReturnCastMessage = "You feel the air charge around you...";
     internal const string RuneOfReturnExpiredMessage = "You feel yourself yanked in a direction you didn't know existed!";
     internal const string RuneOfReturnHelmMessage = "The charge is absorbed by the helm!";
-    public static bool IsDetectMonstersPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(DetectMonstersPotion);
+    // InventoryStorage restores capacity to the two saved effects, dropping the spare slot.
+    public static bool IsDetectMonstersPotion(ReadOnlySpan<byte> item) =>
+        item.SequenceEqual(DetectMonstersPotion) ||
+        item.Length == 32 && item[10] == 0x22 && item[..10].SequenceEqual(DetectMonstersPotion.AsSpan(0, 10)) &&
+        item[11..].SequenceEqual(DetectMonstersPotion.AsSpan(11, 21));
     public static bool IsDetectMonstersScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(DetectMonstersScroll);
     public static bool IsDistillationOfWater(ReadOnlySpan<byte> item) => item.SequenceEqual(DistillationOfWater);
     public static bool IsDetectObjectsPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(DetectObjectsPotion);
@@ -415,9 +419,9 @@ public static class EpisodeTwoItemUseRules
         _ = ApplyLevitationEffect(data, null, unchecked((ushort)(playerLevel + 15)), false);
     }
 
-    internal static bool ApplyDetectMonstersSpell(byte[] data, ItemStore items, ushort playerLevel)
+    internal static bool ScheduleDetectMonsters(byte[] data, ItemStore items, ushort duration)
     {
-        PlayerExpiryQueue.InsertEpisodeTwoDetectMonsters(data, items, unchecked((ushort)(playerLevel + 15)));
+        PlayerExpiryQueue.InsertEpisodeTwoDetectMonsters(data, items, duration);
         bool first = BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x4A48)) == 0;
         BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x4A48), unchecked((ushort)(BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x4A48)) + 1)));
         return first;
