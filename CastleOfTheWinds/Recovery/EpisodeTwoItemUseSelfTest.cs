@@ -4754,7 +4754,7 @@ public static class EpisodeTwoItemUseSelfTest
         {
             RecoveredEpisodeTwoStartWorld altered = RestoreWorld(trace.GetProperty("before"));
             altered.Player.Data[0x4D5C] ^= 1;
-            if (spellLearningBookRecord || healingRecord || manaRecord || neutralizePoisonRecord)
+            if (spellLearningBookRecord || healingRecord || manaRecord || neutralizePoisonRecord || attributeChangeRecord || restoreAttributeRecord)
             {
                 var shifted = new EpisodeTwoStartSession(image, altered, importedPartOne: false, showPartOneStory: false);
                 var read = shifted.Use(handle);

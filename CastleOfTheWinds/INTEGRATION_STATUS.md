@@ -4,6 +4,14 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II attribute potions
+
+All twelve attribute potions now use dungeon turns on Levels 3–27.
+Restoration accepts the four-point loss caused by a loss potion and still
+rejects inconsistent effective attributes. Two controlled Level 27 Firefox
+cases check Strength changes from 60 to 56 and from 56 to 60 against
+CASTLE2 results, including save and reload. These use diagnostic saves.
+
 ## Episode II poison cures
 
 The Neutralize Poison potion and scroll use the dungeon scheduler on

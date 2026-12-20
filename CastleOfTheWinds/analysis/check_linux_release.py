@@ -526,6 +526,35 @@ def check_site_actions(browser, folder, base):
         assert not restored['bag'] and restored['health'] == 38
         assert hashlib.sha256(base64.b64decode(restored['map'])).hexdigest() == 'b5b7658aaa23fd765525c81ce71487111effe54003d28c88fc24c0a9ea6bd889'
 
+    # Replay both CASTLE2 branches from the same turn, carrying the loss into the cure.
+    attributes = original[128:148]
+    for record, message, strength, modifier in [
+        ('01220000000000005402110004100000fcff04000000', 'You feel weaker!', 56, 252),
+        ('0117a00f00000000540211006e100000010000000000', 'You feel stronger!', 60, 0),
+    ]:
+        copy = bytearray(original)
+        copy[128:148] = attributes
+        copy[book:book+22] = bytes.fromhex(record)
+        path = folder / f'strength-{strength}.sav'
+        path.write_bytes(copy)
+        load(path)
+        wait_for(lambda: at(108683), 'Load controlled Strength potion')
+        browser.click('css selector', '#bag .use-item')
+        wait_for(lambda: at(108783), 'Use Strength potion')
+        assert browser.script("return document.querySelector('#message').textContent") == message
+        previous = set(browser.directory.glob('*.sav'))
+        browser.click('css selector', '#save-character')
+        stream = browser.download(previous).read_bytes()
+        attributes = stream[128:148]
+        expected = bytearray(original[128:148])
+        expected[4], expected[8] = strength, modifier
+        assert attributes == expected
+        start = int.from_bytes(stream[12:14], 'little')
+        assert stream[start+60:start+64].hex() == '3dbe2f0e'
+        restored = api.request(base, '/api/2/games/load', stream, 'application/octet-stream')['state']
+        assert not restored['bag'] and base64.b64decode(restored['attributes']) == attributes[:8]
+        assert hashlib.sha256(base64.b64decode(restored['map'])).hexdigest() == 'b5b7658aaa23fd765525c81ce71487111effe54003d28c88fc24c0a9ea6bd889'
+
     # Controlled mana cases replayed through CASTLE2 1050:1538, including overdraw.
     for record, before, after in [
         ('010cd0070000000054021100721000001e000c000000', 5, 20),
