@@ -79,6 +79,13 @@ def check_market(browser, save, imported=False):
     def ready():
         return browser.script("return !document.querySelector('#save-character').disabled")
 
+    def check_attributes():
+        click('#character-stats summary')
+        assert browser.script("""return Array.from(document.querySelectorAll('#attribute-values tr'),
+            row=>[row.cells[0].textContent,...Array.from(row.querySelectorAll('meter'),m=>m.value)])""") == [
+            ['Strength', 60, 60], ['Intelligence', 60, 60], ['Constitution', 60, 60], ['Dexterity', 50, 50]]
+        click('#character-stats summary')
+
     def stock():
         return browser.script("""return [document.querySelector('#market-title').textContent,
             Array.from(document.querySelectorAll('#market-stock li'), e=>e.firstChild.textContent+e.querySelector('strong').textContent),
@@ -114,6 +121,7 @@ def check_market(browser, save, imported=False):
             browser.command('WebDriver:ElementSendKeys', {'id': field, 'text': str(value)})
         click('#begin')
         wait_for(ready, 'Market character creation')
+        check_attributes()
         for action in '3333311':
             click(f'[data-action="{action}"]')
             wait_for(ready, 'Walk to market')
@@ -138,6 +146,7 @@ def check_market(browser, save, imported=False):
             'id': browser.element('css selector', '#load-save'), 'text': str(save)})
         click('#load-character')
         wait_for(ready, 'Reload market')
+        check_attributes()
         restored = stock()
         click('[data-action="5"]')
         wait_for(ready, 'Leave market')

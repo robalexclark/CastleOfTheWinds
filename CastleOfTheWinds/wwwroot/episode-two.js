@@ -59,7 +59,24 @@ function targetPrompt(target){
  return name+' is ready. Click a tile or aim with the arrow keys and press Enter. Escape cancels.';
 }
 
+const attributeMeters=fields.map(field=>{
+ const row=document.getElementById('attribute-values').insertRow();
+ const name=document.createElement('th');
+ name.scope='row';name.textContent=field.parentElement.textContent.trim();row.append(name);
+ return ['Current','Base'].map(label=>{
+  const meter=document.createElement('meter');
+  meter.max=100;meter.setAttribute('aria-label',label+' '+name.textContent);
+  const value=document.createElement('span');
+  row.insertCell().append(meter,' ',value);
+  return number=>{meter.value=number;value.textContent=number;};
+ });
+});
+
 function showState(){
+ const attributes=atob(state.attributes);
+ attributeMeters.forEach(([current,base],i)=>{
+  current(attributes.charCodeAt(i+4));base(attributes.charCodeAt(i));
+ });
  document.getElementById('health').textContent=`Health ${state.health}/${state.maximumHealth}`;
  document.getElementById('mana').textContent=`Mana ${state.mana}/${state.maximumMana}`;
  document.getElementById('level').textContent=`Level ${state.level}`;
