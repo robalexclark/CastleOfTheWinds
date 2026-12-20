@@ -8349,7 +8349,7 @@ public sealed class EpisodeTwoStartSession
         bool advanced = false;
         void AdvanceActors()
         {
-            if (!RunGeneratedFloorActors(data, stagedWorld, items, ReadScheduledActors(data, items),
+            if (!RunGeneratedFloorActors(data, stagedWorld, items, Word(data, 0x4fd2) == 0 ? [] : ReadScheduledActors(data, items),
                 new(data[0x4e23], data[0x4e22]), messages, out _))
                 throw new NotSupportedException("C2 generated action reached an unsupported creature turn."); // recovery-guard: e2-actor-scheduler
             advanced = true;
@@ -8483,7 +8483,7 @@ public sealed class EpisodeTwoStartSession
     bool CanReadDungeonBook(ReadOnlySpan<byte> item)
     {
         byte[] data = world.Player.Data;
-        if (data[0x4fce] != 0 || Word(data, 0x96) is < 6 or > 27 || item.Length != 22) return false;
+        if (data[0x4fce] != 0 || Word(data, 0x96) is < 3 or > 27 || item.Length != 22) return false;
         int index = Word(item, 16);
         // CreateKindTwo prices books by spell tier and skips disabled spells.
         return index < 32 && data[0x55c + index * 12] != 0xfe &&
@@ -8777,13 +8777,6 @@ public sealed class EpisodeTwoStartSession
                     (3, "5d3210d1d4084c9250b1fadb6da77b855c98b1ceef57b507cf74d2b214238787", "26c63641a5336931cd30cd9d1a83193fa53baa072097b3dc06310b9a3e7972f2") or
                     (4, "21db963c7d7745d66550374dafbd63a1867497703744601096da6ceae7cd8349", "315b567c28969d10a2262b29e2d7d4c115496caa77a69c692e99d41e5b47c994") or
                     (5, "5188955c06fea2e35173c171fa251109acc2598cb27b9437f4f3b66d43ffecf1", "f5440b9135ea7f32526173d1de7d61284944280382c47a836c6cf115d2948ef6");
-            bool generatedFloorActorfulSpellBook = spellLearningBook && generatedFloorShape &&
-                (level, generatedFloorItemUseDataHash, generatedFloorItemUseHeapHash) is
-                    (3, "4b502e19ada7b07df4354daa2aa1c1826a9a1aaa9ffae02a39684e565955f1b7", "a5d184af4890ca0b94d6f39d70db2d153325dd4e9bf0bd4a976a696e012c1ea5") or
-                    (4, "a481036c41250fe40c9e546fe73228c20a6673e310c9a153b5417215534d2575", "7f99ee0b77ded43a49c816a698571ab0ee4173b24a4b4078474ffcda8c6f01f6") or
-                    (5, "a024e8cd0281e13a7921d6827536d63ea2938955869790106270d1438e307d08", "5fcec803a1fa1ef4d90e688fdc60c0e53bba49f5051807a506791c5ff70a250f");
-            bool generatedFloorSpellBook = spellLearningBook && generatedFloorShape &&
-                (generatedFloorEmptyActorList || generatedFloorActorfulSpellBook);
             bool generatedFloorActorfulAttributeChange = attributeChangePotion && generatedFloorShape &&
                 (level, generatedFloorItemUseDataHash, generatedFloorItemUseHeapHash) is
                     (3, "5d3210d1d4084c9250b1fadb6da77b855c98b1ceef57b507cf74d2b214238787", "5694da47ad750ab12453ca54f5bfed2ceae78fe222433f62cbfc575fc6e408ce") or
@@ -9137,7 +9130,7 @@ public sealed class EpisodeTwoStartSession
                 Word(world.Player.Data, 0x4E14) == 12 && Word(world.Player.Data, 0x4DEC) != 0 &&
                 world.Player.Data.AsSpan(0x4D5A, 5).SequenceEqual(new byte[] { 0, 3, 0, 2, 5 }) ||
                 generatedFloorActorfulShieldFourthRepeat || generatedFloorActorfulShieldFifthRepeat || generatedFloorActorfulShieldSixthRepeat;
-            if (!(level == 2 && world.Width == 25 && world.Height == 25 && !type102Potion && !trueSightPotion && !invisibilityPotion && !speedPotion && !resistancePotion || coldBallScroll || generatedTeleportTarget || generatedFloorWater || generatedFloorHealing || generatedFloorMana || generatedFloorPoison || generatedFloorAttributeChange || generatedFloorRestoreAttribute || generatedFloorMapScroll || generatedFloorSpellBook || generatedFloorObjectDetection || generatedFloorTrapDetection || generatedFloorMonsterDetection || generatedFloorLevitation || generatedFloorSpeed || generatedFloorResistance || generatedFloorResistanceStack || generatedFloorResistanceThirdStack || generatedFloorBlindness || generatedFloorBlindnessStack || generatedFloorTrueSight || generatedFloorInvisibility || generatedFloorTrueSightStack || generatedFloorInvisibilityStack || generatedFloorShield || generatedFloorShieldRepeat) ||
+            if (!(level == 2 && world.Width == 25 && world.Height == 25 && !type102Potion && !trueSightPotion && !invisibilityPotion && !speedPotion && !resistancePotion || coldBallScroll || generatedTeleportTarget || generatedFloorWater || generatedFloorHealing || generatedFloorMana || generatedFloorPoison || generatedFloorAttributeChange || generatedFloorRestoreAttribute || generatedFloorMapScroll || generatedFloorObjectDetection || generatedFloorTrapDetection || generatedFloorMonsterDetection || generatedFloorLevitation || generatedFloorSpeed || generatedFloorResistance || generatedFloorResistanceStack || generatedFloorResistanceThirdStack || generatedFloorBlindness || generatedFloorBlindnessStack || generatedFloorTrueSight || generatedFloorInvisibility || generatedFloorTrueSightStack || generatedFloorInvisibilityStack || generatedFloorShield || generatedFloorShieldRepeat) ||
                 !coldBallScroll && !freshHealingPotion && Word(source.Record(source.PlayerHandle), 0x3F) != bag || world.Player.Data[0x4FCE] != 0)
                 throw new NotSupportedException("C2 item use is recovered only for level two, captured generated-floor water/healing/mana/poison-cure/attribute-change/restore-attribute/spell-learning-book/map-scroll/object-detection/trap-detection/monster-detection/levitation/resistance/blindness/true-sight/invisibility cases on levels3-5, and captured Scroll of Teleport routes on levels3-5.");
 
@@ -9266,9 +9259,9 @@ public sealed class EpisodeTwoStartSession
             }
             else AdvanceCalendar(data, checked((ushort)(generatedFloorSpeed
                 ? ActionCostRules.ScaleRatio(100, Word(data, 0x4E1C), Word(data, 0x4E1A)) : 100)));
-            if (generatedFloorWater || generatedFloorHealing || generatedFloorMana || generatedFloorPoison || generatedFloorAttributeChange || generatedFloorRestoreAttribute || generatedFloorMapScroll || generatedFloorSpellBook || generatedFloorObjectDetection || generatedFloorTrapDetection || generatedFloorMonsterDetection || generatedFloorLevitation || generatedFloorSpeed || generatedFloorResistance || generatedFloorResistanceStack || generatedFloorResistanceThirdStack || generatedFloorBlindness || generatedFloorBlindnessStack || generatedFloorTrueSight || generatedFloorInvisibility || generatedFloorTrueSightStack || generatedFloorInvisibilityStack || generatedFloorShield || generatedFloorShieldRepeat)
+            if (generatedFloorWater || generatedFloorHealing || generatedFloorMana || generatedFloorPoison || generatedFloorAttributeChange || generatedFloorRestoreAttribute || generatedFloorMapScroll || generatedFloorObjectDetection || generatedFloorTrapDetection || generatedFloorMonsterDetection || generatedFloorLevitation || generatedFloorSpeed || generatedFloorResistance || generatedFloorResistanceStack || generatedFloorResistanceThirdStack || generatedFloorBlindness || generatedFloorBlindnessStack || generatedFloorTrueSight || generatedFloorInvisibility || generatedFloorTrueSightStack || generatedFloorInvisibilityStack || generatedFloorShield || generatedFloorShieldRepeat)
             {
-                bool actorfulItemUse = generatedFloorActorfulHealing || generatedFloorActorfulMana || generatedFloorActorfulPoison || generatedFloorActorfulAttributeChange || generatedFloorActorfulRestoreAttribute || generatedFloorActorfulMapQuadrant || generatedFloorActorfulMapLevel || generatedFloorActorfulSpellBook || generatedFloorActorfulShield || generatedFloorActorfulShieldRepeat || generatedFloorActorfulShieldThirdRepeat || generatedFloorActorfulShieldFourthRepeat || generatedFloorActorfulShieldFifthRepeat || generatedFloorActorfulShieldSixthRepeat || generatedFloorActorfulLevitation || generatedFloorActorfulLevitationRepeat || generatedFloorActorfulSpeed || generatedFloorActorfulSpeedStack || generatedFloorActorfulSpeedThirdStack || generatedFloorActorfulBlindness || generatedFloorActorfulBlindnessStack || generatedFloorActorfulTrueSight || generatedFloorActorfulTrueSightStack || generatedFloorActorfulInvisibility || generatedFloorActorfulInvisibilityStack || generatedFloorActorfulResistance || generatedFloorActorfulResistanceStack || generatedFloorActorfulMonsterDetection || generatedFloorActorfulMonsterScroll || generatedFloorActorfulObjectDetection || generatedFloorActorfulObjectScroll || generatedFloorActorfulTrapDetection || generatedFloorActorfulTrapScroll;
+                bool actorfulItemUse = generatedFloorActorfulHealing || generatedFloorActorfulMana || generatedFloorActorfulPoison || generatedFloorActorfulAttributeChange || generatedFloorActorfulRestoreAttribute || generatedFloorActorfulMapQuadrant || generatedFloorActorfulMapLevel || generatedFloorActorfulShield || generatedFloorActorfulShieldRepeat || generatedFloorActorfulShieldThirdRepeat || generatedFloorActorfulShieldFourthRepeat || generatedFloorActorfulShieldFifthRepeat || generatedFloorActorfulShieldSixthRepeat || generatedFloorActorfulLevitation || generatedFloorActorfulLevitationRepeat || generatedFloorActorfulSpeed || generatedFloorActorfulSpeedStack || generatedFloorActorfulSpeedThirdStack || generatedFloorActorfulBlindness || generatedFloorActorfulBlindnessStack || generatedFloorActorfulTrueSight || generatedFloorActorfulTrueSightStack || generatedFloorActorfulInvisibility || generatedFloorActorfulInvisibilityStack || generatedFloorActorfulResistance || generatedFloorActorfulResistanceStack || generatedFloorActorfulMonsterDetection || generatedFloorActorfulMonsterScroll || generatedFloorActorfulObjectDetection || generatedFloorActorfulObjectScroll || generatedFloorActorfulTrapDetection || generatedFloorActorfulTrapScroll;
                 byte[][] actors = actorfulItemUse ? ReadScheduledActors(data, items) : [];
                 if (!actorfulItemUse && Word(data, 0x4FD2) != 0 ||
                     !RunGeneratedFloorActors(data, stagedWorld, items, actors,

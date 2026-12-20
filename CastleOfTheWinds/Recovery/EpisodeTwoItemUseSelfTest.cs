@@ -4754,17 +4754,28 @@ public static class EpisodeTwoItemUseSelfTest
         {
             RecoveredEpisodeTwoStartWorld altered = RestoreWorld(trace.GetProperty("before"));
             altered.Player.Data[0x4D5C] ^= 1;
+            if (spellLearningBookRecord)
+            {
+                var shifted = new EpisodeTwoStartSession(image, altered, importedPartOne: false, showPartOneStory: false);
+                var read = shifted.Use(handle);
+                Require(read.State.Clock == result.State.Clock && read.State.Bag.All(item => item.Handle != handle) &&
+                        shifted.World.Player.Data.AsSpan(0x558, 480).SequenceEqual(expectedData.AsSpan(0x558, 480)),
+                    "C2 changing the hour prevented an otherwise valid spellbook read.");
+                altered = RestoreWorld(trace.GetProperty("before"));
+                altered.Player.Data[0x4D5C] = 12;
+            }
             byte[] unchangedData = altered.Player.Data.ToArray();
             Dictionary<ushort, byte[]> unchangedRecords = new ItemStore(altered, image).Records
                 .ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
             bool refused = false;
-            try { _ = new EpisodeTwoStartSession(image, altered, importedPartOne: false, showPartOneStory: false).Use(handle); }
+            var rejected = new EpisodeTwoStartSession(image, altered, importedPartOne: false, showPartOneStory: false);
+            try { _ = rejected.Use(handle); }
             catch (NotSupportedException) { refused = true; }
-            IReadOnlyDictionary<ushort, byte[]> recordsAfterRefusal = new ItemStore(altered, image).Records;
-            Require(refused && altered.Player.Data.AsSpan().SequenceEqual(unchangedData) &&
+            IReadOnlyDictionary<ushort, byte[]> recordsAfterRefusal = new ItemStore(rejected.World, image).Records;
+            Require(refused && rejected.World.Player.Data.AsSpan().SequenceEqual(unchangedData) &&
                     recordsAfterRefusal.Count == unchangedRecords.Count && unchangedRecords.All(pair =>
                         recordsAfterRefusal.TryGetValue(pair.Key, out byte[]? raw) && raw.AsSpan().SequenceEqual(pair.Value)),
-                "C2 actorful healing admission widened beyond its captured data/heap source or mutated before refusal.");
+                "C2 invalid generated-floor item use succeeded or mutated state before refusal.");
         }
         if (shieldScrollRecord)
         {

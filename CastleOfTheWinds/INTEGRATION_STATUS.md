@@ -6,11 +6,14 @@ coverage; its counts are not a percentage completion estimate for the game.
 
 ## Episode II dungeon spellbooks
 
-On Levels 6–27, standard books use the spell tier and the original
+On Levels 3–27, standard books use the spell tier and the original
 400 × tier² price rule. The packaged Firefox test reads the Level 27
 Fire book and controlled Cold and Lightning variants, checks the native
 reader clock, map and RNG, reloads each save and casts the learned spell.
 The two variants change only the book index and are diagnostic cases.
+On Levels 3–5, the native item-use regressions cover empty and populated
+floors. Changing the hour still permits reading. An invalid hour leaves
+the player and inventory unchanged.
 
 ## Episode II Cold and Lightning resistance
 
