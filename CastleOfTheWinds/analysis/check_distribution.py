@@ -105,7 +105,10 @@ with tempfile.TemporaryDirectory(prefix='cotw-distribution-') as temporary:
                 episode_two_id = json.loads(loaded)['id']
                 resumed = json.loads(loaded)['state']
                 for snapshot in (prior, resumed):
+                    # Native reload allocates new handles. Compare each description on its slot.
                     for item in snapshot['equipment']:
+                        if item['handle']:
+                            item['details'] = snapshot['itemDetails'].pop(str(item['handle']))
                         item['handle'] = bool(item['handle'])
                 for key in prior:
                     assert resumed[key] == prior[key], key
