@@ -2136,6 +2136,17 @@ def check_slow_resistance():
     replay_turns(stacked, turns[3:])
 
 
+def check_blue_five():
+    fixtures = Path(__file__).with_name("fixtures")
+    saved = gzip.decompress((fixtures / "shade-blue5.sav.gz").read_bytes())
+    turns = json.loads(gzip.decompress((fixtures / "shade-blue5.json.gz").read_bytes()))
+    assert len(turns) == 10 and (turns[-1]["clock"], turns[-1]["health"]) == (5151, -8)
+    helmet = json.loads(gzip.decompress((fixtures / "shade-helmet5.json.gz").read_bytes()))
+    assert len(helmet) == 8 and helmet[-1]["clock"] == 5076
+    replay_turns(saved, helmet)
+    replay_turns(saved, turns, check_death_frame=True)
+
+
 def check_trapdoor_four_melee():
     # A second Firefox landing has an unguarded route to a Morning Star.
     fixtures = Path(__file__).with_name('fixtures')
@@ -4438,6 +4449,7 @@ if __name__ == '__main__':
     check_slow_resistance()
     check_fresh_trap_three()
     check_trapdoor_four_melee()
+    check_blue_five()
     check_lit_three()
     check_render_five()
     check_book_six()
