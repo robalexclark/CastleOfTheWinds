@@ -843,6 +843,28 @@ def check_level_eleven_landing(base):
         assert restored['attributes'] == state['attributes'] and restored['map'] == state['map']
 
 
+def check_level_eleven_wraith(base):
+    fixtures = Path(__file__).parent / 'fixtures'
+    save = gzip.decompress((fixtures / 'shade-landing11.sav.gz').read_bytes())
+    game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
+    route = '/api/2/games/' + game['id']
+    for name in ('north11', 'wraith11'):
+        for turn in json.loads(gzip.decompress((fixtures / f'shade-{name}.json.gz').read_bytes())):
+            result = api.request(base, route + '/move', {'action': turn['action']})
+            if name == 'north11':
+                continue
+            state = result['state']
+            assert (result['message'] or '').splitlines() == turn['messages']
+            assert state['mana'] == turn['mana'] and state['clock'] == turn['clock']
+            assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == turn['map']
+            stream = api.request(base, route + '/save', binary_response=True)
+            start = int.from_bytes(stream[12:14], 'little')
+            assert stream[start+60:start+64].hex() == turn['rng']
+    restored = api.request(base, '/api/2/games/load', stream, 'application/octet-stream')['state']
+    assert base64.b64decode(restored['attributes']) == bytes([60, 60, 60, 50, 60, 59, 60, 33])
+    assert restored['mana'] == 4 and restored['health'] == 3
+
+
 def check_level_eleven_melee(base):
     # CASTLE2 04:04a4 from the landing, the dart trap and the north corridor.
     save = gzip.decompress((Path(__file__).parent / 'fixtures/shade-landing11.sav.gz').read_bytes())
@@ -1167,6 +1189,7 @@ def main(package):
                         check_level_ten_thief(base)
                         check_level_eleven_landing(base)
                         check_level_eleven_melee(base)
+                        check_level_eleven_wraith(base)
                         check_dungeon_resistances(base)
                     browser = Firefox(folder)
                     try:

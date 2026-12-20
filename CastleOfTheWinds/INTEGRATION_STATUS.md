@@ -4,6 +4,16 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 11 Pale Wraith
+
+The published Firefox `--north11` replay now continues from the corridor
+download for 20 steps through the door and into a Pale Wraith fight.
+The packaged HTTP test compares each step with CASTLE2 segment 4 offset
+04a4, including messages, map, clock, mana and saved random state.
+At tick 24710 the wraith has reduced current mana to 4 and effective
+Intelligence to 59. Reload preserves those effects and effective Dexterity
+33. Firefox reloads at (30,25) with 3 HP. This is a diagnostic branch.
+
 ## Episode II Level 11 melee and paralysis
 
 The packaged HTTP regression replays six CASTLE2 segment 4 offset 04a4

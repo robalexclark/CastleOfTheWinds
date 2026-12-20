@@ -126,7 +126,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level == 14 && actor.Length == 46 && actor[1] == 78 && actor[18] == 3 &&
             actor[34..] is [7, 0x12, 4, 0x31, 7, 0x12, 4, 1, 7, 0x12, 4, 0x21] ||
         level is 11 or 20 && IsGelatinousGlob(actor) ||
-        level == 22 && actor.Length == 42 && actor[1] == 80 && actor[18] == 2 &&
+        level is 11 or 22 && actor.Length == 42 && actor[1] == 80 && actor[18] == 2 &&
             actor[34..] is [5, 0x12, 4, 0x11, 3, 0x1c, 2, 0x41] ||
         level is 9 or 13 or 16 && IsEerieGhost(actor) ||
         level == 8 && IsGrayWolf(actor) ||
