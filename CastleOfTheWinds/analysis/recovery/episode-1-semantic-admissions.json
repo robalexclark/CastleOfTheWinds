@@ -1879,7 +1879,7 @@
     },
     {
       "path": "wwwroot/episode-two.js",
-      "sha256": "18d56fecdadf133128c6014250fea68b5615ac7564e2217d226d1009a674f5a4",
+      "sha256": "78d541d22f8e0977732dec5c451e84ea02617c08e4d65d2d03a36bf57693dd17",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

@@ -39,6 +39,21 @@ def check_target_routes(browser):
             assert path == f'{group}/{action}', (target, path)
 
 
+def map_pointer(browser, dx=0, dy=0, *, drag=False, double=False):
+    x,y = browser.script(r"""
+        const c=document.querySelector('#scene'), [x,y]=document.querySelector('#position').textContent.match(/\d+/g).map(Number);
+        document.querySelector('#viewport').scrollIntoView({block:'center'});
+        const b=c.getBoundingClientRect();
+        return [Math.round(b.left+(x+.5)*32),Math.round(b.top+(y+.5)*32)];
+    """)
+    def point(dx, dy):
+        return {'type':'pointerMove', 'x':x+dx*32, 'y':y+dy*32, 'duration':0}
+    down, up = ({'type':k, 'button':0} for k in ('pointerDown','pointerUp'))
+    actions = [point(0,0), down, point(dx,dy), up] if drag else [point(dx,dy)] + [down,up]*(2 if double else 1)
+    browser.command('WebDriver:PerformActions', {'actions':[{'type':'pointer','id':'mouse',
+        'parameters':{'pointerType':'mouse'},'actions':actions}]})
+
+
 def check(browser, base, path, north_after, attack):
     def read(selector):
         return browser.script(f'return document.querySelector("{selector}").textContent')
@@ -72,7 +87,9 @@ def check(browser, base, path, north_after, attack):
         click('#save-character')
         return browser.download(set())
     for action, level in [(9, 17), (10, 18), ('<', 17), ('>', 18)]:
-        if isinstance(action, int):
+        if isinstance(action, int) and attack:
+            map_pointer(browser, double=True)
+        elif isinstance(action, int):
             click(f'[data-action="{action}"]')
         else:
             key(action)
@@ -96,7 +113,10 @@ def check(browser, base, path, north_after, attack):
             click('[data-action="1"]')
             wait_for(lambda: ready() and read('#position') == 'Column 8, row 39', 'Leave stair')
         elif attack:
-            click('[data-action="5"]')
+            if turn == 1:
+                map_pointer(browser, 0, 3, drag=True)
+            else:
+                map_pointer(browser, 0, 1)
         else:
             key('s')
         wait_for(lambda: read("#health").startswith(f"Health {hp}/") and (ready() if hp > 0 else

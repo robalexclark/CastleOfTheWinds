@@ -9,7 +9,7 @@ from pathlib import Path
 
 import check_public_save_restart as api
 from check_browser_ending import Firefox, wait_for
-from check_episode_two_browser_controls import check as check_episode_two
+from check_episode_two_browser_controls import check as check_episode_two, map_pointer
 
 
 def check_windows(browser, episode):
@@ -207,7 +207,9 @@ def check_market(browser, save, imported=False):
             browser.command('WebDriver:ElementSendKeys', {'id': scene, 'text': key})
             wait_for(ready, 'Check empty floor')
             assert browser.script("return document.querySelector('#message').textContent") == 'Floor is Empty!'
-        for key in '6666688':
+        map_pointer(browser, 2, 0, drag=True)
+        wait_for(lambda: ready() and stock()[3] == 'Column 30, row 23', 'Drag player two squares east')
+        for key in '66688':
             browser.command('WebDriver:ElementSendKeys', {'id': scene, 'text': key})
             wait_for(ready, 'Walk to market with numeric keys')
         title, names, hidden, position, funds = stock()

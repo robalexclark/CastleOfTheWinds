@@ -4,6 +4,18 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II mouse movement
+
+Drag from the player and release on a destination to take direct steps.
+Movement stops on messages, damage, blocked or unexpected movement,
+a level change or new input. Click a visible adjacent monster to attack.
+Double-click the player on stairs to climb. The Linux package check
+drags east in town. The Firefox controls test climbs between levels 18
+and 17, interrupts a three-tile drag against the Ice Devil and attacks
+by click. CASTLE2 reloads the resulting 74,632-byte save. Continuous
+movement while holding the button and routing around obstacles are
+outside this direct-step implementation.
+
 ## Episode II trap disarming
 
 Press D, aim and press Enter or click the adjacent tile. Escape cancels.

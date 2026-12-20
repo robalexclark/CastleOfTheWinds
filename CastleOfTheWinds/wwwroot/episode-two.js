@@ -298,6 +298,7 @@ async function move(action){
   }
   showState();await renderScene();
   message.textContent=messages.join('\n')||' ';
+  return messages.length===0;
  }catch(error){
   if(resting)showState();
   message.textContent=error.message;
@@ -515,10 +516,55 @@ canvas.addEventListener('contextmenu',event=>{
  if(lookButton.disabled)return;
  event.preventDefault();inspectSite(tileAt(event),true);
 });
+function directionTo({x,y}){
+ return directions.findIndex(([dx,dy])=>dx===Math.sign(x-state.x)&&dy===Math.sign(y-state.y));
+}
+let drag=null;
+canvas.addEventListener('pointerdown',event=>{
+ if(event.button!==0||!event.isPrimary||lookButton.disabled||siteCommand)return;
+ const tile=tileAt(event);
+ if(directionTo(tile)!==0)return;
+ drag=event.pointerId;
+ canvas.setPointerCapture(drag);
+});
+canvas.addEventListener('lostpointercapture',()=>{drag=null;});
+canvas.addEventListener('pointerup',async event=>{
+ if(event.pointerId!==drag)return;
+ drag=null;
+ const tile=tileAt(event);
+ if(tile.x<0||tile.y<0||tile.x>=state.width||tile.y>=state.height)return;
+ const session=id,level=state.level;
+ let stopped=false;
+ const stop=()=>{stopped=true;};
+ document.addEventListener('keydown',stop,true);
+ document.addEventListener('pointerdown',stop,true);
+ try{
+  while(!stopped&&!lookButton.disabled&&session===id&&state.level===level){
+   const action=directionTo(tile);
+   if(!action)break;
+   const {x,y,health}=state;
+   const [dx,dy]=directions[action];
+   if(!await move(action)||state.health<health||state.x!==x+dx||state.y!==y+dy)break;
+  }
+ }finally{
+  document.removeEventListener('keydown',stop,true);
+  document.removeEventListener('pointerdown',stop,true);
+ }
+});
+canvas.addEventListener('dblclick',event=>{
+ if(lookButton.disabled||siteCommand||directionTo(tileAt(event))!==0)return;
+ const terrain=mapCells[state.y*state.width+state.x].terrain;
+ if(terrain===18||terrain===19)move(terrain===18?9:10);
+});
 canvas.addEventListener('click',event=>{
  const tile=tileAt(event);
  if(state?.targeting)resolveTarget(tile);
- else if(siteCommand||state&&Math.max(Math.abs(tile.x-state.x),Math.abs(tile.y-state.y))===1)useSite(tile);
+ else if(siteCommand)useSite(tile);
+ else if(!lookButton.disabled&&Math.max(Math.abs(tile.x-state.x),Math.abs(tile.y-state.y))===1){
+  const at=tile.y*state.width+tile.x;
+  if(mapSymbols?.[at]==='☹')move(directionTo(tile));
+  else if([16,17].includes(mapCells[at]?.terrain))useSite(tile);
+ }
 });
 buttons.forEach(button=>button.addEventListener('click',()=>move(Number(button.dataset.action))));
 document.getElementById('continue-story').addEventListener('click',advanceStory);
