@@ -4,6 +4,17 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Fresh Episode II spellbook route to Level 27
+
+Firefox `--passspell26` loads the Level 26 download, crosses the west
+door and spends 15 northeast/southwest pairs recovering while slowed.
+Two Phase Door casts land at (16,34) and (8,27). Three west and two
+northwest moves reach the stairs. The published game reopened
+`shade-learned27.sav.gz` at (12,58), tick 68671, with 6/18 HP, 1/9
+mana and 14 XP. The original CASTLE2 load routines under emulation
+read the same clock and position, with Surtur at (15,6). This is
+a fresh character landing only. The fight and ending remain open.
+
 ## Episode II spellbook route to Level 26
 
 An Ice Devil freezes Shade and a Dark Wraith drains mana. At tick
