@@ -4,6 +4,14 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Level 21 Necromancer melee
+
+From the Firefox arrival below, healing and approaching the western room
+reproduced 18 CASTLE2 map frames before C# rejected the attack. The existing
+Necromancer record check now accepts Level 21. The regression checks all 19
+frames, the miss and both Water Elemental hits at (16,15), tick 50604,
+−33 HP. This fatal branch leaves the arrival save available for route work.
+
 ## Equipped Level 21 arrival
 
 The western detour reaches the slowing gas at (20,34) after 74 commands.
