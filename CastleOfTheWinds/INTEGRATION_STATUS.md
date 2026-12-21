@@ -4,6 +4,21 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Young Red Dragon and Level 12
+
+From fresh-equipped10-west the south, southeast, south route used
+to refuse the final attack. CASTLE2 and Firefox now agree on the
+miss, lash and trample at tick 103493. Firefox showed the Young Red
+Dragon death text at -1 HP, disabled saving and left the input intact.
+Nine focused groups and both packaged Firefox stages passed.
+
+On the surviving route from the Level 11 download below, Firefox
+restarted at (21,25) on Level 12 with 13 HP, 3 mana and 40 XP.
+CASTLE2 with saved order and RNG reached the same map at tick
+104093, RNG 8a8836be, and loaded the download. Cross-build
+diagnostic SHA-256
+`44391d6972d351350fccd8cf1b7ec1bad514200896c67c3a89a3cb857c79f9ad`.
+
 ### Episode II Level 10 descent after Phase Door
 
 From the Level 8 download below Firefox reached Level 9 at (39,53)

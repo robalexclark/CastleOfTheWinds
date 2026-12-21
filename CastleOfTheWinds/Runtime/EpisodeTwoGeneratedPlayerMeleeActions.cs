@@ -216,6 +216,8 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
     internal static bool SupportsFreshLevelTenMelee(ushort level, ReadOnlySpan<byte> actor) =>
         level == 10 && (IsViper(actor) || IsTunnelWight(actor) || EpisodeTwoCreatureAttackActions.SupportsLevelSixTroll(actor) ||
         IsHillGiant(actor) ||
+        actor.Length == 50 && actor[1] == 35 && actor[18] == 4 &&
+            actor[34..] is [2, 0x28, 0, 0x42, 2, 0x38, 0, 0x81, 2, 0x2c, 0, 0xa1, 6, 0x2a, 0, 0x61] ||
         actor.Length == 38 && actor[18] == 1 &&
         (actor[1] == 0 && actor[34..] is [2, 0, 0, 0x61] ||
          actor[1] == 1 && actor[34..] is [2, 0, 0, 0x81] ||

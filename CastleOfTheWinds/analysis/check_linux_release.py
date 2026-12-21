@@ -1349,6 +1349,8 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("10-west", "545", (33, 4, 103493, -1), None,
+         "fa1708a241d31002d53d0f28112415cb5eab3a898bad0923dcd524dfd833af84"),
         ("10-west", "prprpx", (48, 7, 103668, 13), "0aa76807",
          "2c8e66e4ebe3d28e988d5a96bca7f7260c666b72a64bb99058db188b62faa3eb"),
         ("6-south", "rpp3367xh", (62, 45, 102493, 13), "ca74a5c5",
@@ -1539,6 +1541,8 @@ def check_equipped_routes(base):
         if random_state is None:
             assert state["health"] <= 0
             assert result["message"] == {
+                (33, 4): ("You miss the Young Red Dragon by a league!\n"
+                          "The Young Red Dragon lashes you!\nThe Young Red Dragon tramples you!"),
                 (60, 45): "You strike sparks from the Evil Warrior's armor.\nThe Evil Warrior hits you!",
                 (2, 40): "You feel more resistant to Acid!" + "\nThe Dust Elemental buffets you!" * 2,
                 (11, 6): "The Very Old Blue Dragon lashes you!\nThe Very Old Blue Dragon tramples you!",
