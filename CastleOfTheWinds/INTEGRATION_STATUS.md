@@ -4,6 +4,19 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Equipped Level 21 arrival
+
+The western detour reaches the slowing gas at (20,34) after 74 commands.
+The next 26 steps cross poison gas, a scything blade, a glyph and falling
+rocks. CASTLE2 matches the map trace and 37-tick steps through (40,12),
+both directly and after reloading at the slowing gas. The published Linux
+x64 Firefox package restarted on the stair and again on Level 21. CASTLE2
+loaded the Level 21 download at (21,8), tick 49787, 1 HP, 1 mana and RNG
+dcc46c92. The download SHA-256 is
+`c2b5a22876ffc3ac71e2efea1a8d3b2ac3de92277e997e7406295bfa2028286c`.
+The separate command-only descent generated a different landing. Continue
+the cross-build diagnostic from the Firefox download.
+
 ## Western Stone Giant pursuit
 
 The western Level 20 room now renders a Stone Giant on terrain 33 with

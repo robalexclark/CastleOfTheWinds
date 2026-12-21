@@ -1189,6 +1189,9 @@ def check_equipped_routes(base):
     north_route = "7" * 20 + "655555666556688" + "1" * 37
     southern_room = north_route[:45] + "5" * 12
     cases = [
+        ("20", "qq66677773333222q93345677111xqqqqqqq66677776666777777655" + "4" * 18,
+         (20, 34, 48788, 11), "d3d6134a",
+         "c84709fce3791fda076e49036ff95a23a0d4107b73e9be4b7e3f38fb62d664f9"),
         ("20", "qq66677773333222q933345567771111x666777766667777", (5, 13, 44101, -15), None,
          "74899bd1c0a914fe20bec9d8fe4577afcf99763256b974b53751a1b378c7c1a1"),
         ("20", "qq66677773333222q9x", (46, 53, 43401, 4), "44961b19",
@@ -1351,6 +1354,27 @@ def check_equipped_routes(base):
         saved = api.request(base, route + "/save", binary_response=True)
         start = int.from_bytes(saved[12:14], "little")
         assert saved[start+60:start+64].hex() == random_state
+        if name == "20" and expected[:2] == (20, 34):
+            assert found_door and result["message"] == "A cloud of gas surrounds you!\nYou feel slower"
+            restored = api.request(base, "/api/2/games/load", saved, "application/octet-stream")
+            for current in (route, "/api/2/games/" + restored["id"]):
+                trace = hashlib.sha256()
+                for turn, step in enumerate("44222222111111" + "2" * 12, 1):
+                    moved = api.request(base, current + "/move", {"action": int(step)})
+                    slowed = moved["state"]
+                    assert slowed["clock"] == 48788 + 37 * turn
+                    if turn == 8:
+                        assert moved["message"] == "A cloud of gas surrounds you!"
+                    if turn == 13:
+                        assert moved["message"] == "You are barely missed by a scything blade!"
+                    if turn == 21:
+                        assert moved["message"] == "You trigger a hidden glyph!" and slowed["health"] == 5
+                    if turn == 22:
+                        assert moved["message"] == "You are hit by falling rocks!"
+                    trace.update(hashlib.sha256(base64.b64decode(slowed["map"])).digest())
+                    api.request(base, current + "/scene")
+                assert (slowed["x"], slowed["y"], slowed["health"]) == (40, 12, 1)
+                assert trace.hexdigest() == "6494b9bdcdef7d91ee51a281a88b492003154e0bb5c8c26f3999139a72eefa1a"
         if name == "20" and actions.endswith("x"):
             assert state["level"] == 19 and result["message"] == "You missed the Stone Giant!"
             restored = api.request(base, "/api/2/games/load", saved, "application/octet-stream")

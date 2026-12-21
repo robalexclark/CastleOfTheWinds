@@ -104,8 +104,8 @@ internal static class EpisodeTwoDungeonTrapActions
             level == 18 && kind is 4 or 10 ||
             level == 25 && data[0x4fce] == 1 && kind == 4 ||
             level == 20 && kind is 4 or 6 ||
-            level == 20 && data[0x4fce] == 0 && kind == 16 ||
-            level == 20 && data[0x4fce] == 1 && kind == 14 ||
+            level == 20 && data[0x4fce] == 0 && kind is 5 or 7 or 10 or 13 or 16 ||
+            level == 20 && data[0x4fce] is 0 or 1 && kind == 14 ||
             level == 10 && data[0x4fce] == 0 && kind == 2 ||
             level == 8 && data[0x4fce] == 0 && kind is 2 or 14 ||
             level == 7 && data[0x4fce] == 0 && kind is 5 or 14 or 15 ||
@@ -157,7 +157,7 @@ internal static class EpisodeTwoDungeonTrapActions
             ((trap[4] & 0x7f) == 17 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is not (>= 3 and <= 5 or 8) &&
                 !((ItemStore.Word(data, 0x96), data[0x4fce]) is (22, 1) or (14 or 21 or 23, 0))) ||
             ((trap[4] & 0x7f) == 13 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is not (>= 3 and <= 5 or 13) &&
-                !(data[0x4fce] == 0 && ItemStore.Word(data, 0x96) is 19 or 21 or 22 or 23 or 27) &&
+                !(data[0x4fce] == 0 && ItemStore.Word(data, 0x96) is 19 or 20 or 21 or 22 or 23 or 27) &&
                 !(allowCapturedLevelSixPoisonGas && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) == 6)) ||
             !handles.TryGetValue(index, out ushort handle))
             throw new NotSupportedException("C2 generated-floor trap state changed before dispatch.");
@@ -427,7 +427,7 @@ internal static class EpisodeTwoDungeonTrapActions
             data[cell] = data[cell] switch { 0x22 => (byte)0x23, 0x3d => (byte)0x3e, _ => (byte)0xa2 };
             data[cell + 1] &= 0xfe;
             if (BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is 4 or 13 ||
-                ItemStore.Word(data, 0x96) is 7 or 19 or 27 && ItemStore.Word(trap, 2) == 0)
+                ItemStore.Word(data, 0x96) is 7 or 19 or 20 or 27 && ItemStore.Word(trap, 2) == 0)
             {
                 data[cell + 2] = 0;
                 removedMapObject = true;
@@ -451,7 +451,7 @@ internal static class EpisodeTwoDungeonTrapActions
             data[cell] = data[cell] == 0x22 ? (byte)0x25 : (byte)0x40;
             data[cell + 1] &= 0xfe;
             if ((kind == 21 && ItemStore.Word(data, 0x96) is 8 or 11 or 16 or 20 or 21 or 22 or 25 ||
-                 kind == 10 && ItemStore.Word(data, 0x96) is 6 or 23 or 26 or 27) &&
+                 kind == 10 && ItemStore.Word(data, 0x96) is 6 or 20 or 23 or 26 or 27) &&
                 ItemStore.Word(trap, 0) == 0 && ItemStore.Word(trap, 2) == 0)
             {
                 data[cell + 2] = 0;
