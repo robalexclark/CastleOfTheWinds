@@ -4,6 +4,21 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Equipped Level 13 to Level 15
+
+One east move and Descend led to (37,2) on Level 14 at tick 22651.
+Firefox restarted there. CASTLE2 loaded the download stored in
+`fresh-equipped14.sav.gz`. The first step consumes a mana glyph and
+leaves 1/5 mana. Search at (45,2) reveals a secret door. The scene at
+(29,5) exposes terrain 31 with flags 34. The Linux regression checks
+the two messages, every scene, all 64 maps and the final saved RNG.
+
+Packaged Firefox restarted at (1,6), tick 24851, then descended and
+restarted at (7,46) on Level 15, tick 24876, 11/11 HP, 1/5 mana and
+7 XP. CASTLE2 loaded both downloads with RNG 5592955a and 45038ccc.
+Level 15 SHA-256 `7bc5797696f01cc9e596714bb55314100b5c3bb3816a612bf7b2b52183e099ff`.
+This remains a cross-build diagnostic.
+
 ## Equipped Level 12 to Level 13
 
 The southeast step to (22,46) reveals the room in CASTLE2. Movement

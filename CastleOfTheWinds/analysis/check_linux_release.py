@@ -1200,6 +1200,8 @@ def check_equipped_routes(base):
          "ffee0a4728e7374d36d7965e9c8e1a9a08acdc060a6e9ffdc37b20ec9bf4232b"),
         ("12", "4655555555555555555543324443432233333321", (40, 45, 22576, 11), "54b42cce",
          "3322709bdc58e6a33411c0b9271910bc6a2676e4f2de2d0a3a4675b114103a39"),
+        ("14", "33333333q3346768777777777777677665555567777777777777777778888888", (1, 6, 24851, 11), "5592955a",
+         "a088a3b81186cb7978e0ffb658d54182c8178c871cfce7db4a3664294cad6c42"),
     ]
     for name, actions, expected, random_state, map_hash in cases:
         fixture = Path(__file__).with_name("fixtures") / f"fresh-equipped{name}.sav.gz"
@@ -1207,10 +1209,15 @@ def check_equipped_routes(base):
         game = api.request(base, "/api/2/games/load", save, "application/octet-stream")
         route = "/api/2/games/" + game["id"]
         maps = hashlib.sha256()
-        for action in actions:
+        for turn, action in enumerate(actions):
             result = (api.request(base, route + "/spells/cast", {"index": 0, "continueOverdraw": False}) if action == "h"
-                      else api.request(base, route + "/move", {"action": int(action)}))
+                      else api.request(base, route + "/move", {"action": 42 if action == "q" else int(action)}))
             state = result["state"]
+            if name == "14" and turn == 0:
+                assert state["mana"] == 1
+                assert result["message"] == "You trigger a hidden glyph!\nYou lose  Mana"
+            if action == "q":
+                assert result["message"] == "You find a secret door!"
             maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
             api.request(base, route + "/scene")
         if expected[:2] == (42, 20):
