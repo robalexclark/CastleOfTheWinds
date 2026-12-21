@@ -4,6 +4,14 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 14 day-boundary healing
+
+From the Firefox Level 14 save, north twice, northwest, north and five
+Search commands reproduce `shade-wolf14.json.gz`. At tick 41419 CASTLE2
+resolves two Wolf-Man hits before healing one HP, leaving Shade at 2 HP.
+The packaged regression checks the subsequent miss and death at tick
+41519 with -4 HP. The earlier C# order left 1 HP and ended at -5 HP.
+
 ## Episode II passage to Level 14
 
 Run `analysis/check_fresh_episode_two_browser.py PACKAGE OUTPUT --pass13`

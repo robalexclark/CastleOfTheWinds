@@ -874,7 +874,9 @@ def check_level_thirteen_giant(base):
 
 def check_shade_route(base, branch, suffix=None, *, dexterity=33):
     fixtures = Path(__file__).parent / 'fixtures'
-    if branch.endswith('13'):
+    if branch == 'wolf14':
+        landing, steps = 'landing14', (branch,)
+    elif branch.endswith('13'):
         landing, steps = 'landing13', (branch,)
     elif branch == 'pass12':
         landing, steps = 'pass12', (branch,)
@@ -897,7 +899,7 @@ def check_shade_route(base, branch, suffix=None, *, dexterity=33):
             assert all(state[key] == turn[key] for key in ('x', 'y', 'health', 'mana', 'clock')), turn
             assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == turn['map']
             if turn['health'] <= 0:
-                killer = {'giant13': 'a Hill Giant', 'glob13': 'a Gelatinous Glob',
+                killer = {'wolf14': 'a Wolf-Man', 'giant13': 'a Hill Giant', 'glob13': 'a Gelatinous Glob',
                           'para13': 'a Gelatinous Glob', 'search13': 'a Gelatinous Glob',
                           'roll13': 'a Gelatinous Glob',
                           'dragon13': 'an Adult Green Dragon', 'bear13': 'a Bear-Man'}[branch]
@@ -1250,7 +1252,7 @@ def main(package):
                         last = json.loads(gzip.decompress(search.read_bytes()))[-1]
                         check_shade_route(base, 'search13', [dict(last, action=59)])
                         for branch in ('wraith11', 'pass11', 'pass12', 'giant13', 'glob13', 'dragon13',
-                                       'pursuit13', 'para13', 'bear13', 'trail13', 'search13', 'roll13'):
+                                       'pursuit13', 'para13', 'bear13', 'trail13', 'search13', 'roll13', 'wolf14'):
                             check_shade_route(base, branch)
                         check_dungeon_resistances(base)
                     browser = Firefox(folder)
