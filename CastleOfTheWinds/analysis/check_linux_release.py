@@ -1272,6 +1272,10 @@ def check_equipped_routes(base):
          "e9d37a77b05e320a7b6bd9c5bee1817810def92cad9382fed2ff18fdf18851d3"),
         ("18", "9", (5, 59, 27051, -6), None,
          "05c03faaec44c9f42f502d7017675a766b43c53d526260fb3e5f4c0a6181e000"),
+        ("27", "11111111221q43333", (10, 27, 82393, -2), None,
+         "217addccc07ad993a342e2e6b9e199e9ad13c71b87d56886041e5dfd8f7e8440"),
+        ("27", "1115", (4, 35, 81443, 0), None,
+         "91da5650f75b32dcaa039b031f421595b9a9229abecdabb7752dc30249e6fa7d"),
         ("27", "999", (4, 37, 81493, -4), None,
          "157deb4ced2c94b0fb1fd051247e8e843213733d3c7bdbd734d85fae7a65ca06"),
         ("27", "5" * 7, (4, 44, 81543, 4), "5271e12f",
@@ -1353,7 +1357,7 @@ def check_equipped_routes(base):
                     assert result["message"] == "The Hill Giant throws a boulder at you and misses!"
                 if turn == 37:
                     assert result["message"] == "The Vampire touches you!" and state["maximumHealth"] == 6
-            if name == "27" and action == "5" and turn == 3:
+            if name == "27" and actions == "5" * 7 and turn == 3:
                 assert result["message"] == "You are hit by an arrow!"
             if name == "27" and actions == "99" and turn == 1:
                 assert state["maximumHealth"] == 1
@@ -1444,6 +1448,8 @@ def check_equipped_routes(base):
                 (46, 51): ("You missed the Vampire!\nThe Vampire touches you!\n"
                            "The Hill Giant throws a boulder at you and hits!"),
                 (53, 57): "You fell into a pool of water!",
+                (10, 27): "The Wizard evades your clumsy blow!" + "\nThe Wizard hits you!" * 2,
+                (4, 35): "You are sprayed with acid!",
                 (4, 37): "You missed the Vampire!\nThe Vampire touches you!",
                 (55, 51): "You missed the Abyss Fiend!" + "\nThe Abyss Fiend hits you!" * 2,
                 (45, 40): "You missed the Cave Bear!\nThe Cave Bear bites you!",

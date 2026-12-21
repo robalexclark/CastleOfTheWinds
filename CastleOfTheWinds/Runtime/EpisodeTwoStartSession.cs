@@ -5853,7 +5853,7 @@ public sealed class EpisodeTwoStartSession
                      (Word(data, 0x96), actor[1]) is (20, 121) or (22, 22 or 134) or (23, 5 or 121) or (24, 5 or 21 or 121 or 135) or (25, 0) or (26, 5) &&
                      Word(actor, 10) == 14 && Word(actor, 24) == ushort.MaxValue)
                 ItemStore.Put32(actor, 14, now);
-            else if (Word(data, 0x96) == 27 && data[0x4fce] <= 1 && actor[1] is 131 or 21 or 111 or 121 &&
+            else if (Word(data, 0x96) == 27 && (data[0x4fce] <= 1 || data[0x4fce] == 4 && actor[1] == 131) && actor[1] is 131 or 21 or 111 or 121 &&
                      ((actor[10] & 1) == 0 || actor[1] == 131 && due >= now && data[0x4fce] == 0))
                 ItemStore.Put32(actor, 14, now);
             else if (Word(data, 0x96) is 19 or >= 21 and <= 24 or 27 && data[0x4fce] == 0 && actor[1] == 0 && (actor[10] & 1) == 0)

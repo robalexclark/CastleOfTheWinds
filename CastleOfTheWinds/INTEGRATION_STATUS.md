@@ -4,6 +4,15 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Level 27 northern corridor
+
+Reversing after three north steps triggers the acid spray twice. CASTLE2
+advances inactive Surtur’s clock on the fatal step at tick 81443. On the
+longer path a search at (6,26) reveals the secret door. The Wizard at
+(11,27) evades the attack and hits twice, ending the 17-command trace
+at −2 HP, tick 82393. Both regressions check the original map frames
+and terminal messages from the same unchanged arrival save.
+
 ## Equipped Level 27 opening
 
 CASTLE2 places Surtur at (33,51) with 250 HP and a Vampire on the player’s
