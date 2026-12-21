@@ -4,6 +4,21 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Surtur spends his last two gates on Level 27
+
+Firefox `--escape627` starts from the northern checkpoint and checks both
+gate messages on consecutive eastward moves. A Spiked Devil leaves Shade
+at 10/39 HP. Two Phase Doors, four heals and five Resist Acid casts bring
+her to (18,14) with 39/39 HP, 25/25 mana and 654 XP at tick 140295.
+The test restarts the published app and compares the download byte for
+byte with `shade-escape627.sav.gz`. The uncompressed SHA-256 is
+`5a3f64bf1bd74eb1df9a51eb0836033c2a1a81de98bec8ca2f2368d404a47642`.
+
+CASTLE2 loaded both checkpoints. Surtur (actor 131) moved from (22,18)
+to (20,36) with 250 HP throughout both snapshots. His gate counter at
+actor offset 30 fell from 2 to 0. Shade's current attributes remain
+42/44/40/29. Surtur can still attack and the summoned enemies remain.
+
 ## Returning north on Level 27
 
 Firefox `--north627` loads the Barrow Wight save and casts Resist Acid
