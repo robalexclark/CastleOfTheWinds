@@ -4,6 +4,29 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Earned fresh Episode II ending in Firefox
+
+The published Linux x64 build passed `--helm-keep` in Firefox 162.
+It loaded the earned Level 2 download, visited the Jarl, restarted
+from the page 25 download and returned to the shade. CASTLE2 consumes
+the queued east step on leaving the keep. Restoring Level 2 resets
+actor deadlines before the entry turn. The White Wolf steps south
+once and Shade walks around it. The first visit advances the restored
+shade event without repeating page 3. The next visit shows page 26.
+
+The browser checked the throne and Helm text, closed the story, saved
+and reloaded in a fresh process. CASTLE2 loaded that download with
+pages 24–26 seen, Surtur defeated, one Helm, unchanged base attributes
+60/60/60/50, character level 7, 1253 XP, 32/44 HP and 29/29 mana.
+Position (3,5), tick 172120, RNG bytes `b2bbcc44` and the map match
+native movement from the Level 1 approach. The uncompressed
+`shade-ending726.sav.gz` is 140962 bytes with SHA-256
+`346f20918e15341f094eab42dbe30859f2acfd309708841b5f26c1c20e49b08a`.
+
+This completes the ending segment of the earned fresh campaign across
+successive published builds. A full replay on one release build and
+the earned Episode I import remain separate checks.
+
 ## Returning to the Jarl with the Helm
 
 Firefox `--helm-keep` on the self-contained Linux build starts with
@@ -21,7 +44,7 @@ one Helm, character level 7 and 1253 XP. The 141018 uncompressed bytes
 of `shade-keep625.sav.gz` have SHA-256
 `5ba22214e18d80333ed9047fc9bde4ecc05af9d0d544b84208d62bf6c46e55aa`.
 The Jarl directs Shade back to her grandfather on Level 2. This is
-still an intermediate save. The final visit and ending remain open.
+still an intermediate save. The final visit is recorded above.
 
 ## Returning with the Helm through Level 2
 
@@ -4195,7 +4218,7 @@ layouts. A single published-build campaign remains open.
 | --- | --- | --- |
 | Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
 | Episode II import | Prepared import segments through Level 27 and restart | Continuous earned import, boss fight and ending |
-| Episode II fresh | Fresh 60/60/60/50 Firefox restart on Level 27 via the Level 22 scroll and Level 23 stairs, separate controlled Helm return through page 26 | Unmodified fresh and earned-import Firefox campaigns |
+| Episode II fresh | Earned fresh 60/60/60/50 Firefox segments through page 26 and restart | Replay the complete chain on one release build |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
 | Delivery | Self-contained Linux x64 preview, both episodes in Firefox with searchable offline help | Complete campaign validation |
 

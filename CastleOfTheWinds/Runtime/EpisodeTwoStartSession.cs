@@ -1885,8 +1885,10 @@ public sealed class EpisodeTwoStartSession
                 return MoveReturnCorridor(action);
             if (currentLevel is >= 6 and <= 27 && data[0x4fce] == 0 && action is >= 1 and <= 8 or 42)
                 return MoveGeneratedDungeonFloor(action);
-            if (currentLevel == 3 && action is >= 1 and <= 8 && data[0x4fce] == 0 &&
-                generatedFloorCaches.ContainsKey(Word(data, 0x3de4)) && Word(data, 0x023a) == 5 && Word(data, 0x023c) == 0)
+            bool keepExit = currentLevel == 0 && data[0x4e4d] == 1 && data[0x4e23] == 27 && data[0x4e22] == 23 &&
+                Word(data, 0x023a) == 3 && generatedFloorCaches.ContainsKey(Word(data, 0x3dc0));
+            if ((keepExit || currentLevel == 3 && generatedFloorCaches.ContainsKey(Word(data, 0x3de4)) && Word(data, 0x023a) == 5) &&
+                action is >= 1 and <= 8 && data[0x4fce] == 0 && Word(data, 0x023c) == 0)
             {
                 // CASTLE2 consumes the pending keep exit even when the requested direction hits a wall.
                 var staged = CloneWorld(world) with { SavedLevelCaches = null };
@@ -1895,12 +1897,12 @@ public sealed class EpisodeTwoStartSession
                     readLocalClock: readLocalClock, startupTimeZone: startupTimeZone,
                     generatedFloorCaches: generatedFloorCaches, generatedFloorNextHandle: generatedFloorNextHandle);
                 turn.nextGeneratedCacheHandle = nextGeneratedCacheHandle;
-                var first = turn.MoveGeneratedDungeonFloor(action);
+                var first = keepExit ? turn.Move(action) : turn.MoveGeneratedDungeonFloor(action);
                 var result = first;
-                if (turn.World.Player.Data[0x4fce] == 0 && Word(turn.World.Player.Data, 0x96) is 3 or 4 &&
+                if (turn.World.Player.Data[0x4fce] == 0 && (keepExit || Word(turn.World.Player.Data, 0x96) is 3 or 4) &&
                     Word(turn.World.Player.Data, 0x023a) == 0 && turn.pendingLevelUpAttack == null && turn.storyPage == 0)
                 {
-                    var exit = turn.MoveGeneratedDungeonFloor(5);
+                    var exit = keepExit ? turn.Move(3) : turn.MoveGeneratedDungeonFloor(5);
                     result = exit with { Moved = first.Moved || exit.Moved,
                         Message = first.Message == null ? exit.Message : exit.Message == null ? first.Message : first.Message + "\n" + exit.Message };
                 }
@@ -3520,11 +3522,11 @@ public sealed class EpisodeTwoStartSession
         EpisodeTwoPhaseDoorRules.UpdateViewport(data, point.X, point.Y, staged.Width, staged.Height);
         world = exit ? EnterReturnArea(staged, 0, new(20, 0)) :
             leaveTown ? EnterReturnArea(staged, 1, new(51, 39)) :
-            dungeon ? EnterReturnArea(staged, 2, new(12, 24)) : staged;
+            dungeon ? EnterReturnArea(staged, 2, new(12, 24), elapsed) : staged;
         return new(true, ReadState(), messages.Length == 0 ? null : string.Join("\n", messages));
     }
 
-    RecoveredEpisodeTwoStartWorld EnterReturnArea(RecoveredEpisodeTwoStartWorld departing, ushort level, MapPosition arrival)
+    RecoveredEpisodeTwoStartWorld EnterReturnArea(RecoveredEpisodeTwoStartWorld departing, ushort level, MapPosition arrival, ushort travelTime = 0)
     {
         byte[] data = departing.Player.Data;
         int descriptor = 0x3d9c + level * 36;
@@ -3557,11 +3559,18 @@ public sealed class EpisodeTwoStartSession
         data[0x4e24] = data[0x4e22]; data[0x4e25] = data[0x4e23];
         data[0x4e22] = (byte)arrival.Y; data[0x4e23] = (byte)arrival.X;
         EpisodeTwoPhaseDoorRules.UpdateViewport(data, arrival.X, arrival.Y, area.Width, area.Height);
+        cleared = cleared with { Width = area.Width, Height = area.Height, Start = arrival };
+        if (level == 2 && handle != 0 && Word(data, 0x4fd2) != 0)
+        {
+            // Cached actors resume at departure time and act only for the entry step.
+            SynchronizeGeneratedFloorActorClocks(data, items, travelTime: travelTime);
+            RunGeneratedFloorActors(data, cleared, items, ReadScheduledActors(data, items), arrival, [], out _, stairArrival: true);
+        }
         generatedFloorCaches.Add(nextGeneratedCacheHandle, cache);
         if (handle != 0) generatedFloorCaches.Remove(handle);
         nextGeneratedCacheHandle += 2;
         generatedFloorNextHandle = items.NextHandle;
-        return cleared with { Width = area.Width, Height = area.Height, Start = arrival };
+        return cleared;
     }
 
     EpisodeTwoMoveResult MoveGeneratedDungeonFloor(ushort action, bool capturedLevelNineteenFirstMove = false,
@@ -7360,9 +7369,9 @@ public sealed class EpisodeTwoStartSession
             .SequenceEqual(new byte[] { 0x05, 0x12, 0x04, 0x31, 0x05, 0x12, 0x04, 0x01 }) &&
         MovementRules.GetDistance(new(actor[23], actor[22]), new(data[0x4e23], data[0x4e22])) > 1;
 
-    static void SynchronizeGeneratedFloorActorClocks(byte[] data, ItemStore items, ushort? follower = null)
+    static void SynchronizeGeneratedFloorActorClocks(byte[] data, ItemStore items, ushort? follower = null, ushort travelTime = 0)
     {
-        uint now = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x3d0a));
+        uint now = checked(ItemStore.Read32(data, 0x3d0a) - travelTime);
         foreach (byte[] actor in ReadScheduledActors(data, items))
         {
             // These followers keep the travel delay added by PlaceStairActor and remember the arrival square.
@@ -10373,6 +10382,8 @@ public sealed class EpisodeTwoStartSession
                 heapRecord[5] = nextEvent;
         }
         if (shadePage == 3) world.Player.Data[0x0cf2 + (14 * 64 + 9) * 3] = 0x13;
+        // A restored shade event can still point to the introduction after the player has seen it.
+        if (shadePage == 3 && world.Player.Data[0x4e37] != 0) return;
         world.Player.Data[0x4e34 + shadePage] = 1;
         storyPage = shadePage;
         storyText = shadeStoryText;

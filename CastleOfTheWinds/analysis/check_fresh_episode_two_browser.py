@@ -153,6 +153,7 @@ RANK_THREE_DESCENTS = {
 }
 
 
+RETURN_CORRIDOR = '533333355333333333333333355555555555555555333333355555535555535333333335555555'
 KEEP_APPROACH = '5555555555444443345555555'
 
 
@@ -248,9 +249,9 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     _, level, sequence, end_tick, health, mana = expected
                     tick = int(visible_state(browser)['clock'].split()[1])
                     for action in sequence:
-                        if action.isdigit() or action in 'nwldk':
+                        if action.isdigit() or action in 'nwldkef':
                             # Attacks take a full turn. The last westward hit earns level 7.
-                            direction = {'n': '1', 'w': '7', 'l': '7', 'd': '5', 'k': '7'}.get(action, action)
+                            direction = {'n': '1', 'w': '7', 'l': '7', 'd': '5', 'k': '7', 'e': '3', 'f': '7'}.get(action, action)
                             browser.click('css selector', f'[data-action="{direction}"]')
                             if action == 'l':
                                 wait_for(lambda: browser.script("return !!document.querySelector('.level-up-choice:enabled')"), 'Level 7')
@@ -260,7 +261,15 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                                 text = browser.script("return document.querySelector('#story-text').textContent")
                                 assert text.startswith('You return victoriously to town') and 'grandfather awaits' in text, text
                                 browser.click('css selector', '#continue-story')
-                            tick += 50 if action in 'nwld' else 25
+                            if action == 'f':
+                                wait_for(lambda: browser.script("return !document.querySelector('#story').hidden"), 'Shade page 26')
+                                text = browser.script("return document.querySelector('#story-text').textContent")
+                                assert 'Welcome, my champion!' in text and 'The Helm is thine to keep' in text, text
+                                assert 'motions for thee to take his place' in text, text
+                                (folder / 'page26.txt').write_text(text)
+                                browser.click('css selector', '#continue-story')
+                            # The keep adds a queued east step to the first move.
+                            tick += 50 if action in 'nwlde' else 25
                         else:
                             spell = {'p': 'Phase Door', 'r': 'Resist Acid', 'h': 'Heal Minor Wounds'}[action]
                             browser.click('css selector', f'[aria-label="Cast {spell}"]')
@@ -4165,14 +4174,19 @@ if __name__ == '__main__':
         fixtures = Path(__file__).with_name('fixtures')
         source = output / 'helm602.sav'
         source.write_bytes(gzip.decompress((fixtures / 'shade-helm602.sav.gz').read_bytes()))
+        back = ''.join(str((int(key) + 3) % 8 + 1) for key in reversed(RETURN_CORRIDOR + KEEP_APPROACH))
+        # Step around the wolf, visit the shade, then step away and return with the Helm.
+        ending = 'e7' + back + '111812' + '1' * 13 + '7' * 9 + '3f'
         for stage, level, sequence, tick, health in [
             ('corridor', 1, '533355d555555', 166120, 28),
-            ('town', 0, '533333355333333333333333355555555555555555333333355555535555535333333335555555', 168070, 32),
+            ('town', 0, RETURN_CORRIDOR, 168070, 32),
             ('keep', 0, KEEP_APPROACH + 'k', 168720, 33),
+            ('ending', 2, ending, 172120, 32),
         ]:
             saved = run(package, output / stage, (source, ('helm-ascent', level, sequence, tick, health, 29)))
             source = saved[0]
-            fixture = 'shade-keep625.sav.gz' if stage == 'keep' else f'shade-helm60{level}.sav.gz'
+            fixture = {'keep': 'shade-keep625.sav.gz', 'ending': 'shade-ending726.sav.gz'}.get(
+                stage, f'shade-helm60{level}.sav.gz')
             assert source.read_bytes() == gzip.decompress((fixtures / fixture).read_bytes())
             run(package, output / f'restart-{stage}', saved)
             print('PASS Firefox Helm', stage, hashlib.sha256(source.read_bytes()).hexdigest(), flush=True)

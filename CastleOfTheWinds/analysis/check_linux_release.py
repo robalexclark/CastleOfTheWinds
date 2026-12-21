@@ -1148,6 +1148,9 @@ def check_helm_pursuit(base):
         ('helm617', 'p2ppr69', 160445, (6, 15), 'c6da5f2e', '307399e655e910f82f744c6d6a254db8595dbba3e71b8594c8e187c6e1a25845'),
         ('helm615', 'ppp', 161245, (10, 3), '713fb569', '0ca4ef4266ac4c37cf802fe7f5b1e967ebc8a0f58c2b3c3341d5f9b8567f83e7'),
         ('helm605', 'pp', 164295, (33, 14), 'e3fd685f', '61808588dffbfea2c4b8361b93523971c167c0f1dca1c9118fd0a29dba5fefef'),
+        ('keep625', '3', 168770, (29, 23), '4f550171', 'eade287c552871154e83cec29fa02d9f6b01a552e92857b12a9fd739446b3d10'),
+        ('approach626', '1', 171370, (12, 24), '4f550171', '538ab8332bc1bae1cccf27e1f0f2889504eb282ad9a65d642ab8333b463d8acb'),
+        ('approach626', '1111812111111111111177777777737', 172120, (3, 5), 'b2bbcc44', '6f9fe04d245950f90bd18ff3ad099e83806010f119a7c7f58f2f5d87ff038f00'),
         ('helm600', '5555555555444443345555', 168620, (28, 20), '4f550171', 'eade287c552871154e83cec29fa02d9f6b01a552e92857b12a9fd739446b3d10'),
         ('helm601', '5555', 166220, (12, 4), '4f550171', 'a183673103b60f4cf60a14bb0396a7e1675980e9ce474b0efc6ddba3cfb7f5ec'),
         ('helm601', '5333333553333333333333333555555555555555553333333555555355555353333333355555', 168020, (51, 37), '4f550171', 'a183673103b60f4cf60a14bb0396a7e1675980e9ce474b0efc6ddba3cfb7f5ec'),
@@ -1169,7 +1172,13 @@ def check_helm_pursuit(base):
         for action in sequence:
             if action.isdigit():
                 state = api.request(base, route + '/move', {'action': int(action)})['state']
-                if fixture == 'helm602':
+                if fixture == 'approach626':
+                    if state['clock'] == 172120:
+                        assert state['story']['page'] == 26 and 'The Helm is thine to keep' in state['story']['text']
+                        api.request(base, route + '/story/advance', {})
+                    else:
+                        assert not state.get('story'), state.get('story')
+                if fixture in ('helm602', 'approach626'):
                     api.request(base, route + '/scene')
                 continue
             index = {'p': 4, 'r': 21, 'h': 0}[action]
