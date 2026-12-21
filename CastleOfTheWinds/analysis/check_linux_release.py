@@ -1218,6 +1218,8 @@ def check_equipped_routes(base):
          "c9d3d143c1cda3d07042af82aa4bbc247bee2741fbc4b1182d82562d006b1ce2"),
         ("16", "15151111877778787777777777778887", (37, 4, 27151, -1), None,
          "a160ee327dd18e24532df66e69a22cfbb65d5ec56673b917546d5424c56577e9"),
+        ("16-north", "118888188", (15, 27, 26726, 11), "58727966",
+         "20aada75bc8f785196b8664edc82821a48421483fd1b36875a6b9f0bef921c77"),
     ]
     for name, actions, expected, random_state, map_hash in cases:
         fixture = Path(__file__).with_name("fixtures") / f"fresh-equipped{name}.sav.gz"

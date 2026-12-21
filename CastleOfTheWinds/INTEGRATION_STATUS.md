@@ -4,6 +4,17 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Equipped northern Level 16 crossing
+
+The second north step from `fresh-equipped16-north.sav.gz` previously
+refused a Cave Bear turn at (21,51). All nine maps and random states
+to the stairs now match CASTLE2. Packaged Firefox restarted at (15,27),
+tick 26726, descended and restarted on Level 17 at (16,38), tick 26751,
+11/11 HP, 0/5 mana and 7 XP. CASTLE2 loaded both saves with RNG
+58727966 and 01956c9b. Level 17 SHA-256
+`7e5415b99307ca256a794a7657e2d4b9ba317a2cca39812c888d8dd7ada5fe9c`.
+This remains a cross-build diagnostic.
+
 ## Equipped northern Level 15 escape
 
 The Animated Iron Statue and Young Adult Green Dragon each have a fatal
