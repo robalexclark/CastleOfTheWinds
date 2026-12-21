@@ -4401,7 +4401,7 @@
       "\"a19de43ab0804a50958c17875512288a66529f1dfda782c62ee17a095476995c\" => \"5249ff4b92377bd3a4ef5c3fdfff431549ba577f15dd1e5faa5fe6ad411c1a21\",",
       "throw new NotSupportedException(\"C2 level-two generated descent is connected only for captured states with an exact native replay.\");",
       "else if (capturedAlternateSeedStairEntry)",
-      "if (capturedSouthwestReturn)",
+      "if (capturedSouthwestReturn || destinationLevel == 6 && worldClock > savedClock &&",
       "capturedReturnedLevelThreeDescent, reserveFollower: destinationLevel == 11 && stairActorHandle.HasValue && data[0x4fce] == 0,",
       "allowCapturedRandomMoves: destinationCacheHandle != 0,",
       "allowCapturedLevelFiveArrivalCaveBearClock: capturedLevelFourDownStair))",

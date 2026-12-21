@@ -5484,8 +5484,9 @@ public sealed class EpisodeTwoStartSession
                 int count = Word(items.Record(Word(data, 0x4fd2)), 0);
                 replenishmentAttempts = Math.Min(limit - count, (int)((worldClock - savedClock) / 18000));
             }
-            if (capturedSouthwestReturn)
-                AdvanceSouthwestCachedDayEvent(data, items, savedClock, worldClock);
+            if (capturedSouthwestReturn || destinationLevel == 6 && worldClock > savedClock &&
+                Word(data, 0x4ee6) != 0 && Word(data, 0x4ee8) == 0x90 && Word(data, 0x425a) == 0)
+                AdvanceSouthwestCachedDayEvent(stagedWorld, items, savedClock, worldClock);
             ItemStore.Put(data, destinationDescriptor, (ushort)0);
         }
         else if (freshAscent)
@@ -5598,19 +5599,48 @@ public sealed class EpisodeTwoStartSession
         return new(true, ReadState(), messages.Length == 0 ? null : string.Join("\n", messages));
     }
 
-    static void AdvanceSouthwestCachedDayEvent(byte[] data, ItemStore items, uint savedClock, uint worldClock)
+    static void AdvanceSouthwestCachedDayEvent(RecoveredEpisodeTwoStartWorld floor, ItemStore items, uint savedClock, uint worldClock)
     {
+        byte[] data = floor.Player.Data;
         uint elapsed = unchecked(worldClock - savedClock) / 600;
-        byte[][] actors = ReadScheduledActors(data, items);
-        if (elapsed != 5 || Word(data, 0x425a) != 0 || Word(data, 0x4ee6) != 1 ||
-            Word(data, 0x4ee8) != 0x90 || Word(data, 0x4eea) != 0 || Word(data, 0x4eec) != 0 ||
-            Word(data, 0x4eee) != 0 || !actors.Any(actor => actor[1] == 0x13) ||
-            !actors.Any(actor => actor[1] == 0x88))
+        ushort remaining = Word(data, 0x4ee6), stage = Word(data, 0x4eea);
+        if (Word(data, 0x425a) != 0 || remaining == 0 || Word(data, 0x4ee8) != 0x90 ||
+            stage > 6 || Word(data, 0x4eec) != 0 || Word(data, 0x4eee) != 0)
             throw new NotSupportedException("C2 southwest cached return reached an unrecovered native day-list state.");
 
-        // Native 1068:0332 advances the stage-zero 0x90 callback and leaves six days on stage one.
-        ItemStore.Put(data, 0x4ee6, 6);
-        ItemStore.Put(data, 0x4eea, 1);
+        // CASTLE2 segment 14, 25a9..28a9. Five ten-day intervals precede the pursuit.
+        byte[][] actors = ReadScheduledActors(data, items);
+        while (elapsed >= remaining)
+        {
+            elapsed -= remaining;
+            ItemStore.Put(data, 0x4ee6, 0);
+            byte[]? target = actors.FirstOrDefault(actor => actor[1] == 136);
+            if (target == null || !actors.Any(actor => actor[1] == 19)) return;
+            if (stage == 5)
+            {
+                foreach (byte[] actor in actors.Where(actor => actor[1] == 19))
+                {
+                    actor[24] = target[22];
+                    actor[25] = target[23];
+                    actor[10] |= 1;
+                }
+            }
+            if (stage == 6)
+            {
+                byte index = data[0xcf4 + (target[22] * 64 + target[23]) * 3];
+                ushort handle = Word(target, 28);
+                if (Word(floor.MapObjects[index], 0) != handle || Word(target, 8) != 0)
+                    throw new InvalidDataException("Unexpected cached Level 6 event target.");
+                ItemStore.Put(floor.MapObjects[index], 0, (ushort)0);
+                ItemStore.Put(items.Record(floor.ObjectHandles[index]), 0, (ushort)0);
+                RemoveScheduledActor(items, data, handle);
+                items.Free(handle);
+                return;
+            }
+            remaining = stage == 5 ? (ushort)1 : (ushort)10;
+            ItemStore.Put(data, 0x4eea, ++stage);
+        }
+        ItemStore.Put(data, 0x4ee6, (ushort)(remaining - elapsed));
     }
 
     internal bool RunGeneratedFloorActors(byte[] data, RecoveredEpisodeTwoStartWorld stagedWorld, ItemStore items,

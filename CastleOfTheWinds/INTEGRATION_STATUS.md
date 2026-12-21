@@ -4,6 +4,23 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II long return to Level 6
+
+The Level 7 download is fresh-equipped7-return (uncompressed SHA-256
+`eaa65a8681e0264d7486651b2ec7db00de43d491cdc42bf1ef02775ceab60806`).
+After 128 days away, C# restored the correct random state but left four
+creatures asleep. CASTLE2 segment 14 at 27be–27cf wakes species 19 and
+sets their target to species 136 at (46,32). The next event removes that
+target. The cache now advances this timer before scheduling the floor.
+
+The 14-action ascent and subsequent Manticore bite match CASTLE2 maps,
+health and final RNG. Firefox and CASTLE2 restored (31,30), tick 91468,
+13/13 HP, 0/7 mana, RNG 0533bd8a, and reproduced the bite after reload.
+Cross-build Level 6 download SHA-256
+`0ffcc989b2e79ef63cc2e08527e4a26a227e4ab79db9d3047054b1ededdcaf62`.
+Nine focused groups and Linux package validation passed. Intermediate
+timer stages and mixed event queues still need independent coverage.
+
 ### Episode II return from Level 13 to Level 7
 
 From the corrected Level 13 download, all 58 actions through Level 8
