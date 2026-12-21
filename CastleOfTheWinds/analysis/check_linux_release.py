@@ -995,6 +995,59 @@ def check_sleep_monster(base, route):
         assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == digest
 
 
+def check_cold_bolt_scroll(base):
+    # CASTLE2 10:1538 queues 150 ticks under slowing gas, 04:04a4 scales again.
+    save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-ridge27.sav.gz').read_bytes())
+    game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
+    route = '/api/2/games/' + game['id']
+    scroll, = api.request(base, route + '/items/get', {})['state']['bag']
+    assert scroll['canUse']
+    pending = api.request(base, route + '/items/use', {'handle': scroll['handle']})
+    assert pending['state']['targeting'] == 'cold-bolt' and not pending['state']['bag']
+    assert pending['messages'] == ['Command Pending: Magic Spell...']
+    result = api.request(base, route + '/spells/target', {'x': 20, 'y': 33})
+    assert result['messages'] == ['The Cold Bolt expodes in midair!']
+    stream = api.request(base, route + '/save', binary_response=True)
+    start = int.from_bytes(stream[12:14], 'little')
+    assert stream[start+60:start+64].hex() == '1dcfd2e4'
+    state = api.request(base, '/api/2/games/load', stream, 'application/octet-stream')['state']
+    assert not state['bag'] and (state['clock'], state['mana'], state['health']) == (76154, 0, 18)
+    assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == 'c7b3c4944fc90e0e93a7557f45d9e8d56020af9de8a80d5093bc3ecb0c572430'
+
+    # After the three disarms, slowing gas has expired and the same scroll takes 100 ticks.
+    trained = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-train27.sav.gz').read_bytes())
+    game = api.request(base, '/api/2/games/load', trained, 'application/octet-stream')
+    route = '/api/2/games/' + game['id']
+    scroll, = game['state']['bag']
+    assert game['state']['experience'] == 24 and scroll['canUse']
+    api.request(base, route + '/items/use', {'handle': scroll['handle']})
+    result = api.request(base, route + '/spells/target', {'x': 20, 'y': 28})
+    assert result['messages'] == ['The Cold Bolt expodes in midair!']
+    assert result['state']['clock'] == 86404 and not result['state']['bag']
+    assert hashlib.sha256(base64.b64decode(result['state']['map'])).hexdigest() == '546e7303be0f9de0e1728ee772f14ed28389fa58ccb74801f6f60528374a2a1c'
+    stream = api.request(base, route + '/save', binary_response=True)
+    start = int.from_bytes(stream[12:14], 'little')
+    assert stream[start+60:start+64].hex() == '5ff7b195'
+
+    # Carry the same pickup to Surtur without spending the scroll on the way.
+    game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
+    route = '/api/2/games/' + game['id']
+    scroll, = api.request(base, route + '/items/get', {})['state']['bag']
+    for action in [1] * 11 + [3, 7] * 17 + [3] * 4 + [1] * 4:
+        api.request(base, route + '/move', {'action': action})
+    api.request(base, route + '/spells/cast', {'index': 4, 'continueOverdraw': True})
+    for action in (1, 2):
+        api.request(base, route + '/move', {'action': action})
+    api.request(base, route + '/items/use', {'handle': scroll['handle']})
+    result = api.request(base, route + '/spells/target', {'x': 15, 'y': 6})
+    assert result['messages'] == ['The Cold Bolt hit Surtur!', 'Surtur resists the attack!',
+                                  'Surtur opens a gate!'] + ['Surtur hits you!'] * 5
+    state = result['state']
+    assert (state['clock'], state['mana'], state['health']) == (78264, -1, -61)
+    assert state['deathReason'] == 'Killed by The Demon Lord Surtur'
+    assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == 'edc25d6b5d2ddca3e29f02c74d5052e707eb1881ff03702c199822abb869aa32'
+
+
 def check_fireball_scroll(base, save, turns):
     # CASTLE2 10:1538 slot 15, then 04:04a4 on the dragon or a nearby tile.
     game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
@@ -1409,6 +1462,7 @@ def main(package):
                         check_shade_route(base, 'flight27', dexterity=38)
                         check_shade_route(base, 'ridge27', dexterity=43)
                         check_shade_route(base, 'statue27', dexterity=43)
+                        check_cold_bolt_scroll(base)
                         check_shade_route(base, 'lure20', dexterity=38)
                         check_shade_route(base, 'cross21', dexterity=38)
                         check_shade_route(base, 'loot21', dexterity=38)

@@ -37,6 +37,22 @@ each turn's messages, map, clock, health, mana, position and saved RNG.
 Firefox reopened at (20,25) with 16/18 HP and no mana. CASTLE2 loaded
 the download at tick 76336 with RNG bytes `8180f3cd`.
 
+## Fresh Episode II Cold Bolt scroll and disarms
+
+Firefox `--bolt27` takes the scroll at (20,36), aims three squares
+north and reopens with an empty bag and unchanged mana. CASTLE2
+10:1538 queues 150 ticks under slowing gas, then 04:04a4 scales
+the action again to 225. CASTLE2 reopened the download at tick
+76154 with RNG bytes `1dcfd2e4`.
+
+On a separate branch `--train27` keeps the scroll. Disarming the
+mana glyph, fire and acid traps raises XP from 14 to 24. Firefox
+reopens (20,31) at tick 86304 with 18/18 HP and 0/9 mana. Slowing
+gas has expired. The release test checks a 100-tick shot from this
+save against CASTLE2. Carrying the scroll straight to Surtur instead
+leads to a resisted bolt and five lethal retaliation hits at tick
+78264. These checks cover the Level 27 scroll, not every spell item.
+
 ## Fresh Episode II first Surtur encounter
 
 The direct approach ends in death to an Animated Marble Statue.

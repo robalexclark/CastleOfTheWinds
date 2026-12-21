@@ -8516,12 +8516,14 @@ public sealed class EpisodeTwoStartSession
         return new(ReadState(), messages.ToArray());
     }
 
-    ushort BallScrollSpell(ReadOnlySpan<byte> item)
+    ushort ProjectileScrollSpell(ReadOnlySpan<byte> item)
     {
         byte[] data = world.Player.Data;
-        if (data[0x4fce] != 0 || Word(data, 0x4e1a) != 100 || Word(data, 0x4e1c) != 100 ||
+        if (data[0x4fce] != 0 || Word(data, 0x4e1a) != 100 || Word(data, 0x4e1c) is not (100 or 150) ||
             item is not [2, var subtype, _, _, 0, 0, 0, 0, 0x54, 2, 17, 0, 0x69, 16, 0, 0, var spell, 0, 0, 0, 0, 0])
             return 0;
+        if (Word(data, 0x96) == 27 && subtype == 14 && spell == 7) return spell;
+        if (Word(data, 0x4e1c) != 100) return 0;
         return (Word(data, 0x96), subtype, spell) is (26, 21, 13) or (21, 36, 28) ? spell : (ushort)0;
     }
 
@@ -8902,14 +8904,14 @@ public sealed class EpisodeTwoStartSession
             bool restoreMana = ManaRestorationItemRules.TryRead(source.Record(handle), out _, out _);
             bool neutralizePoison = EpisodeTwoItemUseRules.IsNeutralizePoisonPotion(source.Record(handle)) ||
                 EpisodeTwoItemUseRules.IsNeutralizePoisonScroll(source.Record(handle));
-            ushort ballSpell = BallScrollSpell(source.Record(handle));
-            if (ballSpell == 0 && !EpisodeTwoItemUseRules.IsSupported(source.Record(handle)))
+            ushort projectileSpell = ProjectileScrollSpell(source.Record(handle));
+            if (projectileSpell == 0 && !EpisodeTwoItemUseRules.IsSupported(source.Record(handle)))
                 throw new NotSupportedException("C2 item use is not recovered for this item.");
             ushort level = Word(world.Player.Data, 0x0096);
             bool generatedTeleportTarget = teleportScroll && level is >= 3 and <= 27 &&
                 world.Width == Math.Min(64, 24 + level * 8) && world.Height == world.Width;
-            if (!(level == 2 && world.Width == 25 && world.Height == 25 && !type102Potion && !trueSightPotion && !invisibilityPotion && !speedPotion && !resistancePotion || ballSpell != 0 || generatedTeleportTarget) ||
-                ballSpell == 0 && !generatedTeleportTarget && Word(source.Record(source.PlayerHandle), 0x3F) != bag || world.Player.Data[0x4FCE] != 0)
+            if (!(level == 2 && world.Width == 25 && world.Height == 25 && !type102Potion && !trueSightPotion && !invisibilityPotion && !speedPotion && !resistancePotion || projectileSpell != 0 || generatedTeleportTarget) ||
+                projectileSpell == 0 && !generatedTeleportTarget && Word(source.Record(source.PlayerHandle), 0x3F) != bag || world.Player.Data[0x4FCE] != 0)
                 throw new NotSupportedException("C2 item use is recovered only for level two and supported dungeon scrolls.");
 
             RecoveredEpisodeTwoStartWorld stagedWorld = CloneWorld(world);
@@ -8917,12 +8919,12 @@ public sealed class EpisodeTwoStartSession
             byte[] data = stagedWorld.Player.Data;
             string[] restoreAttributeMessages = [];
             string[] attributeChangeMessages = [];
-            if (!generatedTeleportTarget && (Word(data, 0x4E1A) != 100 || Word(data, 0x4E1C) != 100 ||
+            if (!generatedTeleportTarget && (Word(data, 0x4E1A) != 100 || (projectileSpell != 7 && Word(data, 0x4E1C) != 100) ||
                 Word(data, 0x4DEC) != 0 || Word(data, 0x425A) != 0 || Word(data, 0x4EE6) != 0 ||
                 Word(data, 0x3D98 + 2 * 0x24) != 0))
                 throw new NotSupportedException("C2 potion-use time is not recovered with the current effects or level-spawn state.");
 
-            if (teleportScroll || ballSpell != 0)
+            if (teleportScroll || projectileSpell != 0)
             {
                 EpisodeTwoItemKnowledgeRules.Apply(2, data, items.Record(handle));
                 ushort load = Word(data, 0x4D18);
@@ -8930,9 +8932,9 @@ public sealed class EpisodeTwoStartSession
                 BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x4D18), load);
                 BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x0098), 6);
                 BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x0238), 0x29);
-                BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x023C), 100);
-                ItemStore.Put(data, 0x074E, ballSpell != 0 ? ballSpell : (ushort)6);
-                if (ballSpell != 0) pendingMagicArrowTarget = true;
+                BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x023C), projectileSpell == 7 ? Word(data, 0x4e1c) : 100u);
+                ItemStore.Put(data, 0x074E, projectileSpell != 0 ? projectileSpell : (ushort)6);
+                if (projectileSpell != 0) pendingMagicArrowTarget = true;
                 else
                 {
                     // Deep dungeon movement needs the active exploration mode. The pending flag locks input.
@@ -9197,7 +9199,8 @@ public sealed class EpisodeTwoStartSession
                 throw new ArgumentException("No Episode Two projectile spell target is pending.");
             if ((uint)x >= world.Width || (uint)y >= world.Height) throw new ArgumentOutOfRangeException(nameof(x));
             bool scroll = Word(current, 0x023C) == 100 && (Word(current, 0x96), spellIndex) is (26, 13) or (21, 28);
-            if (!scroll && Word(current, 0x023C) != 50) throw new NotSupportedException("Unsupported Episode II projectile turn cost."); // recovery-guard: e2-projectile-target
+            bool boltScroll = coldBolt && Word(current, 0x96) == 27 && Word(current, 0x023C) is 100 or 150;
+            if (!scroll && !boltScroll && Word(current, 0x023C) != 50) throw new NotSupportedException("Unsupported Episode II projectile turn cost."); // recovery-guard: e2-projectile-target
 
             RecoveredEpisodeTwoStartWorld stagedWorld = CloneWorld(world);
             byte[] data = stagedWorld.Player.Data;
@@ -9227,7 +9230,7 @@ public sealed class EpisodeTwoStartSession
             bool dungeonSleep = sleepMonster && SupportsDungeonSpellScheduling(data) && point != origin;
             if (sleepMonster && !dungeonSleep && (x != 1 || y != 13 || origin != new MapPosition(3, 14) || targetObject == 0 || map[targetCell] != 0x0a))
                 throw new NotSupportedException("C2 Sleep Monster target completion is recovered only for the captured level-two Huge Ogre.");
-            bool dungeonBolt = spellIndex is 3 or 7 or 16 && Word(data, 0x96) >= 3 && point != origin;
+            bool dungeonBolt = spellIndex is 3 or 7 or 16 && Word(data, 0x96) >= 3 && (point != origin || boltScroll);
             if (scroll || dungeonBolt || dungeonSleep)
             {
                 var inventory = new ItemStore(stagedWorld, image);
@@ -10091,7 +10094,7 @@ public sealed class EpisodeTwoStartSession
         {
             ushort[] equipmentSlots = EquipmentTargetSlots(snapshotItems, handle);
             return new ItemView(handle, ItemName(handle), 0, CanEquip: equipmentSlots.Length != 0,
-                CanUse: CanReadReturnRune(Record(handle)) || CanUseDetectionWand(Record(handle)) || CanUseIdentifyStaff(Record(handle)) || CanUseSummonUndeadStaff(Record(handle)) || BallScrollSpell(Record(handle)) != 0 || CanReadCreateTraps(Record(handle)) || CanReadDungeonBook(Record(handle)) || EpisodeTwoItemUseRules.IsSupported(Record(handle)), EquipmentSlots: equipmentSlots);
+                CanUse: CanReadReturnRune(Record(handle)) || CanUseDetectionWand(Record(handle)) || CanUseIdentifyStaff(Record(handle)) || CanUseSummonUndeadStaff(Record(handle)) || ProjectileScrollSpell(Record(handle)) != 0 || CanReadCreateTraps(Record(handle)) || CanReadDungeonBook(Record(handle)) || EpisodeTwoItemUseRules.IsSupported(Record(handle)), EquipmentSlots: equipmentSlots);
         }).ToArray();
         GearView[] equipment = GearSlots.Select(entry =>
         {

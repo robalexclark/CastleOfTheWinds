@@ -1919,6 +1919,36 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     assert visible_state(browser) == expected[1]
                     print('PASS Firefox Level 9 slowing gas, Level 10 descent and both restarts')
                     return
+                if expected == 'train27':
+                    browser.click('css selector', '#get-items')
+                    wait_for(lambda: browser.script("return !!document.querySelector('#bag .use-item:enabled')"), 'Keep Cold Bolt')
+                    for action in [42] + [53] * 7 + [1, 42, 53, 53] + [1] * 4 + [5, 1, 42, 53]:
+                        before = visible_state(browser)['clock']
+                        if action == 53:
+                            browser.click('css selector', '#disarm')
+                            keys('\ue007')
+                        else:
+                            browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: visible_state(browser)['clock'] != before and
+                                 browser.script("return !document.querySelector('#save-character').disabled"), f'Trap action {action} after {before}')
+                    state = visible_state(browser)
+                    assert state['progress'] == 'Character level 2 · 24 XP' and state['health'] == 'Health 18/18', state
+                    assert state['clock'] == 'Clock 86304' and state['position'] == 'Column 20, row 31', state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('fall-reload', state)
+                if expected == 'bolt27':
+                    browser.click('css selector', '#get-items')
+                    wait_for(lambda: browser.script("return !!document.querySelector('#bag .use-item:enabled')"), 'Take Cold Bolt')
+                    browser.click('css selector', '#bag .use-item')
+                    wait_for(lambda: browser.script("return !document.querySelector('#target-cursor').hidden"), 'Aim Cold Bolt')
+                    keys('kkk\ue007')
+                    wait_for(lambda: visible_state(browser)['clock'] == 'Clock 76154' and
+                             browser.script("return !document.querySelector('#save-character').disabled"), 'Fire Cold Bolt')
+                    assert browser.script("return document.querySelector('#message').textContent") == 'The Cold Bolt expodes in midair!'
+                    state = visible_state(browser)
+                    assert state['mana'] == 'Mana 0/9' and state['health'] == 'Health 18/18', state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('fall-reload', state)
                 if isinstance(expected, tuple) and expected[0] == 'surtur-reload':
                     assert visible_state(browser) == expected[1]
                     browser.click('css selector', '[data-action="1"]')
@@ -3348,7 +3378,7 @@ if __name__ == '__main__':
         arrival = run(package, output / 'return', charged)
         run(package, output / 'restart', arrival)
         sys.exit(0)
-    if sys.argv[3:4] in (['--pass10'], ['--pass12'], ['--pass13'], ['--pass14'], ['--pass15'], ['--pass16'], ['--pass17'], ['--pass18'], ['--pass19'], ['--carryspell19'], ['--evadeblue20'], ['--northspell22'], ['--trapspell23'], ['--trapspell24'], ['--eastspell25'], ['--disarm21'], ['--passspell21'], ['--passspell26'], ['--flight27'], ['--ridge27'], ['--firepath27'], ['--near27'], ['--engage27'], ['--pass20'], ['--bookpath19'], ['--lure20'], ['--cross21'], ['--loot21'], ['--fireball21']):
+    if sys.argv[3:4] in (['--pass10'], ['--pass12'], ['--pass13'], ['--pass14'], ['--pass15'], ['--pass16'], ['--pass17'], ['--pass18'], ['--pass19'], ['--carryspell19'], ['--evadeblue20'], ['--northspell22'], ['--trapspell23'], ['--trapspell24'], ['--eastspell25'], ['--disarm21'], ['--passspell21'], ['--passspell26'], ['--flight27'], ['--ridge27'], ['--firepath27'], ['--near27'], ['--bolt27'], ['--train27'], ['--engage27'], ['--pass20'], ['--bookpath19'], ['--lure20'], ['--cross21'], ['--loot21'], ['--fireball21']):
         route = sys.argv[3][2:]
         source = output / 'landing.sav'
         landing = 'landing' + route[-2:] if route not in ('pass10', 'pass12') else route
@@ -3358,7 +3388,7 @@ if __name__ == '__main__':
             landing = 'near27'
         if route == 'near27':
             landing = 'firepath27'
-        if route == 'firepath27':
+        if route in ('firepath27', 'bolt27', 'train27'):
             landing = 'ridge27'
         if route == 'passspell26':
             landing = 'learned26'
