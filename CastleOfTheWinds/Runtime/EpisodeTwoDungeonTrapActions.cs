@@ -110,7 +110,7 @@ internal static class EpisodeTwoDungeonTrapActions
             level == 7 && data[0x4fce] == 0 && kind is 5 or 14 or 15 ||
             level == 9 && data[0x4fce] == 0 && kind is 2 or 4 or 10 or 14 or 15 ||
             level == 23 && data[0x4fce] == 0 && kind is 6 or 10 or 13 or 14 or 17 or 18 ||
-            level == 19 && data[0x4fce] == 0 && kind is 2 or 8 or 13 or 15 or 16 ||
+            level == 19 && data[0x4fce] == 0 && kind is 2 or 5 or 8 or 13 or 15 or 16 ||
             level == 19 && data[0x4fce] is 0 or 1 && kind == 6 ||
             level == 17 && data[0x4fce] == 1 && kind is 10 or 18 ||
             (level, data[0x4fce]) is (17, 0) or (24 or 25, 1) && kind == 12 ||
@@ -426,7 +426,7 @@ internal static class EpisodeTwoDungeonTrapActions
             data[cell] = data[cell] switch { 0x22 => (byte)0x23, 0x3d => (byte)0x3e, _ => (byte)0xa2 };
             data[cell + 1] &= 0xfe;
             if (BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is 4 or 13 ||
-                ItemStore.Word(data, 0x96) is 7 or 27 && ItemStore.Word(trap, 2) == 0)
+                ItemStore.Word(data, 0x96) is 7 or 19 or 27 && ItemStore.Word(trap, 2) == 0)
             {
                 data[cell + 2] = 0;
                 removedMapObject = true;

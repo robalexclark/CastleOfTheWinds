@@ -1189,6 +1189,9 @@ def check_equipped_routes(base):
     north_route = "7" * 20 + "655555666556688" + "1" * 37
     southern_room = north_route[:45] + "5" * 12
     cases = [
+        ("19", southern_room + "33333337777777" + "1" * 11 + "5" * 11 + "33333333q",
+         (25, 58, 40726, 4), "8f3ef958",
+         "8f7b04103a9b84c5efc86c408a03fc8a84379987d08b0b98fb940a6ad007bbfa"),
         ("19", southern_room + "3333377777" + "1" * 15 + "5" * 15, (17, 57, 40051, -3), None,
          "f53501bc1e10a5ac28191a56de6d627bd70f266899566848905bd86a9204aa8a"),
         ("19", southern_room + "3" * 8 + "q", (25, 58, 39276, -8), None,
@@ -1296,7 +1299,7 @@ def check_equipped_routes(base):
                                          "The Abyss Wraith touches you!\nYou lose  Mana")
         if actions == "9":
             assert state["level"] == (17 if name == "18-north" else 18)
-        if "q" in actions and expected[:2] != (25, 58):
+        if "q" in actions and expected != (25, 58, 39276, -8):
             assert found_door
         if expected[:2] == (42, 20):
             assert result["message"] == "You are hit by an arrow!"
@@ -1337,6 +1340,18 @@ def check_equipped_routes(base):
         saved = api.request(base, route + "/save", binary_response=True)
         start = int.from_bytes(saved[12:14], "little")
         assert saved[start+60:start+64].hex() == random_state
+        if name == "19" and expected[:2] == (25, 58):
+            api.request(base, route + "/site?action=11&x=26&y=58", {})
+            trace = hashlib.sha256()
+            for step in "3333333332333333344":
+                result = api.request(base, route + "/move", {"action": int(step)})
+                state = result["state"]
+                if state["x"] == 33:
+                    assert result["message"] == "You are barely missed by falling rocks!"
+                trace.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
+                api.request(base, route + "/scene")
+            assert trace.hexdigest() == "a335bda1462acf3b3055088c6eed31be9c0ffdabc609118f127f1d87f5fa1e68"
+            assert (state["x"], state["y"], state["clock"], state["health"]) == (44, 59, 41251, 5)
         if expected[:2] == (25, 46):
             opened = api.request(base, route + "/site?action=11&x=24&y=46", {})["state"]
             assert hashlib.sha256(base64.b64decode(opened["map"])).hexdigest() == (

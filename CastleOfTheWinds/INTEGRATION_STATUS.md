@@ -4,6 +4,18 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Equipped Level 20 arrival
+
+Drawing the Hill Giant west allows the same character to search successfully
+at (25,58). CASTLE2 matches the approach and the 19 steps beyond the door.
+The falling rocks at (33,58) miss and leave cleared terrain without an empty
+trap object. Firefox on the Linux x64 package saved and restarted at (46,53),
+then descended and restarted again at (20,6). CASTLE2 loaded that Level 20
+download with 6 HP, 1 mana, tick 41526 and RNG ae96226c. Its SHA-256 is
+`23ae628c779ac209145103e290fadab64a9105b52a32667221b48089d0a6c6db`.
+This is the cross-build diagnostic. An earlier command-only descent generated
+a different landing, so use the Firefox download for subsequent comparisons.
+
 ## Level 19 Hill Giant
 
 The southern room previously allowed an uninterrupted door search because the
