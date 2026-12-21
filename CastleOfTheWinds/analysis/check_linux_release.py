@@ -1325,6 +1325,20 @@ def check_equipped_routes(base):
                                          "The Stone Giant throws a boulder at you and hits!")
             assert hashlib.sha256(base64.b64decode(final["map"])).hexdigest() == (
                 "0e1385952e8bcc8b677d1fdc0db2877201c46c675a31a23e5dbafe330a4adc62")
+            restored = api.request(base, "/api/2/games/load", saved, "application/octet-stream")
+            delayed = "/api/2/games/" + restored["id"]
+            api.request(base, delayed + "/move", {"action": 42})
+            api.request(base, delayed + "/site?action=11&x=24&y=46", {})
+            for clock, health, message, digest in (
+                (31401, 9, "The Bull-Man dodges your attack!\nThe Bull-Man hits you!",
+                 "a74a87e74c3e6239ec3c8da2b4deba07776eb3b933080f8cd5b151286f8fdbd3"),
+                (31451, -5, "You missed the Bull-Man!\nThe Bull-Man attacks you 2 times and hits you 2 times!",
+                 "e4e4bb48179a1d6ef1b188e4d3b516c9a19eefe3134578559ee345d82c389cb8"),
+            ):
+                attack = api.request(base, delayed + "/move", {"action": 7})
+                final = attack["state"]
+                assert (final["clock"], final["health"], attack["message"]) == (clock, health, message)
+                assert hashlib.sha256(base64.b64decode(final["map"])).hexdigest() == digest
         if actions == "9x9x":
             restored = api.request(base, "/api/2/games/load", saved, "application/octet-stream")
             for current in (route, "/api/2/games/" + restored["id"]):

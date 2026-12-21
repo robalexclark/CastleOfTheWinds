@@ -142,9 +142,9 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level is 6 or 8 or 9 or 13 && IsBrownBear(actor) ||
         level is 23 or 27 && IsVampire(actor) ||
         level is 21 or 27 && actor.Length == 38 && actor[18] == 1 && actor[1] == 112 && actor[34..] is [10, 0x40, 0, 0x61] ||
-        level == 21 && (actor.Length == 38 && actor[18] == 1 &&
+        level == 21 && actor.Length == 38 && actor[18] == 1 &&
             actor[1] == 126 && actor[34..] is [4, 0, 0, 0x71] ||
-            actor.Length == 42 && actor[18] == 2 && actor[1] == 16 && actor[34..] is [4, 0, 0, 0x52, 4, 0, 0, 0x81]) ||
+        level is 18 or 21 && actor.Length == 42 && actor[18] == 2 && actor[1] == 16 && actor[34..] is [4, 0, 0, 0x52, 4, 0, 0, 0x81] ||
         level == 16 && IsTunnelWight(actor) ||
         level is 9 or 12 or 13 or 15 or 25 && IsWhiteWolf(actor) ||
         level == 13 && (IsHillGiant(actor) || IsBearMan(actor)) ||

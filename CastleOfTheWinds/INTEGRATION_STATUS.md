@@ -12,6 +12,9 @@ branch finds the door at (24,46) in one search, matching CASTLE2 through tick
 after 50 ticks with a nearby creature. Opening the door brings a Stone Giant into the doorway. CASTLE2 loaded
 the resulting save and reproduced the dodge and fatal boulder hit at tick
 30801 (−10 HP). The regression checks both maps and the combat messages.
+After reload, searching once more before opening lets a Bull-Man reach the
+door instead. Both turns match CASTLE2 maps and messages, leaving 9 HP and
+then −5 HP at ticks 31401 and 31451.
 
 ## Level 18 southern passage
 
