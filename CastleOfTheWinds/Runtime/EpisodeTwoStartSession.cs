@@ -5874,7 +5874,8 @@ public sealed class EpisodeTwoStartSession
             {
                 actor[24] = data[0x4e22];
                 actor[25] = data[0x4e23];
-                EpisodeTwoCreatureAttackActions.Run(data, actor, image, messages, items);
+                do EpisodeTwoCreatureAttackActions.Run(data, actor, image, messages, items);
+                while (Word(data, 0x96) == 3 && data[0x4fce] == 0 && ItemStore.Read32(actor, 14) < now);
             }
             else if (IsCapturedSpecies65ClockOnlyTurn(data, actor, due, now))
                 BinaryPrimitives.WriteUInt32LittleEndian(actor.AsSpan(14), now);
@@ -8952,7 +8953,7 @@ public sealed class EpisodeTwoStartSession
             bool generatedTeleportTarget = teleportScroll && level is >= 3 and <= 27 &&
                 world.Width == Math.Min(64, 24 + level * 8) && world.Height == world.Width;
             if (!(level == 2 && world.Width == 25 && world.Height == 25 && !type102Potion && !trueSightPotion && !invisibilityPotion && !speedPotion && !resistancePotion || projectileSpell != 0 || generatedTeleportTarget) ||
-                projectileSpell == 0 && !generatedTeleportTarget && Word(source.Record(source.PlayerHandle), 0x3F) != bag || world.Player.Data[0x4FCE] != 0)
+                projectileSpell == 0 && !generatedTeleportTarget && !spellLearningBook && Word(source.Record(source.PlayerHandle), 0x3F) != bag || world.Player.Data[0x4FCE] != 0)
                 throw new NotSupportedException("C2 item use is recovered only for level two and supported dungeon scrolls.");
 
             RecoveredEpisodeTwoStartWorld stagedWorld = CloneWorld(world);
@@ -10129,7 +10130,7 @@ public sealed class EpisodeTwoStartSession
         {
             ushort[] equipmentSlots = EquipmentTargetSlots(snapshotItems, handle);
             return new ItemView(handle, ItemName(handle), 0, CanEquip: equipmentSlots.Length != 0,
-                CanUse: CanReadReturnRune(Record(handle)) || CanUseDetectionWand(Record(handle)) || CanUseIdentifyStaff(Record(handle)) || CanUseSummonUndeadStaff(Record(handle)) || ProjectileScrollSpell(Record(handle)) != 0 || CanReadCreateTraps(Record(handle)) || CanReadDungeonBook(Record(handle)) || EpisodeTwoItemUseRules.IsSupported(Record(handle)), EquipmentSlots: equipmentSlots);
+                CanUse: CanReadReturnRune(Record(handle)) || CanUseDetectionWand(Record(handle)) || CanUseIdentifyStaff(Record(handle)) || CanUseSummonUndeadStaff(Record(handle)) || ProjectileScrollSpell(Record(handle)) != 0 || CanReadCreateTraps(Record(handle)) || CanReadDungeonBook(Record(handle)) || (Word(data, 0x96) >= 2 || !EpisodeTwoItemUseRules.IsSpellLearningBook(Record(handle))) && EpisodeTwoItemUseRules.IsSupported(Record(handle)), EquipmentSlots: equipmentSlots);
         }).ToArray();
         GearView[] equipment = GearSlots.Select(entry =>
         {

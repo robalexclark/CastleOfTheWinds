@@ -4,6 +4,22 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Reading the purchased healing book
+
+The market sets the identification bit on the book. The item matcher now
+accepts that bit while retaining the tier, price and effect checks. The
+Level 2 Use command reads the selected bag book after reload. The Linux
+release check covers consumption, learning and persistence, plus the fatal
+alternative of reading after descending. CASTLE2 gives the adjacent Slime
+two attacks during the 100 ticks spent reading, leaving Éira at -4 HP.
+
+On the safe branch Firefox read Heal Minor Wounds at tick 11651, saved,
+restarted and descended. After the Slime hit, casting restored 6/11 HP
+to 11/11. Firefox restarted again at (11,5), tick 11726 with 4/5 mana.
+CASTLE2 loaded the download with RNG da6fd86f and map SHA-256
+`38083a49d64cf2c5aca1c5c1bbbd2486505908c4b03bcd95284ad5fed278f7c7`,
+matching the original read, descend and cast sequence.
+
 ## Fresh Level 3 market return
 
 Firefox on the Linux package climbed from the original Éira Level 3

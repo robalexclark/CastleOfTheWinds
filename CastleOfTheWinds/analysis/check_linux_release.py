@@ -1139,6 +1139,25 @@ def check_level27_unseen_door(base):
 
 def check_fresh_slime(base):
     market = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("fresh-market-return.sav.gz").read_bytes())
+    for descend in (False, True):
+        game = api.request(base, '/api/2/games/load', market, 'application/octet-stream')
+        route = '/api/2/games/' + game['id']
+        state = api.request(base, route + '/move', {'action': 10})['state'] if descend else game['state']
+        book = state['bag'][0]
+        assert book['canUse'] and book['name'] == 'Spell Book: Heal Minor Wounds'
+        result = api.request(base, route + '/items/use', {'handle': book['handle']})
+        state = result['state']
+        assert not state['bag'] and result['messages'][0] == 'You learn the spell of Heal Minor Wounds'
+        assert (state['clock'], state['health']) == ((11676, -4) if descend else (11651, 11))
+        if descend:
+            assert result['messages'][1:] == ['The Slime missed you!', 'The Slime hit you!', 'You are covered with acid!']
+            assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == (
+                'a80849d8aa71d108aff63621c9cb639cad192c563c0d5201949c8d0a29d3bc06')
+        else:
+            learned = api.request(base, route + '/save', binary_response=True)
+            restored = api.request(base, '/api/2/games/load', learned, 'application/octet-stream')['state']
+            assert not restored['bag'] and any(spell['index'] == 0 and spell['canCast'] for spell in restored['spells'])
+
     for action, level, tick in [(10, 3, 11576), (9, 2, 11601), (10, 3, 11626)]:
         game = api.request(base, "/api/2/games/load", market, "application/octet-stream")
         route = "/api/2/games/" + game["id"]

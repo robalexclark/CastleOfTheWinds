@@ -113,7 +113,8 @@ public static class EpisodeTwoItemUseRules
     public static bool IsSpellLearningBook(ReadOnlySpan<byte> item, int tier = 1) => tier is >= 1 and <= 5 &&
         item.Length == 22 && item[0] == 2 && item[1] == 1 &&
         BinaryPrimitives.ReadUInt32LittleEndian(item[2..]) == 400 * tier * tier &&
-        item[6..16].SequenceEqual(SpellLearningBook.AsSpan(6, 10)) && item[18..].SequenceEqual(SpellLearningBook.AsSpan(18)) &&
+        item[6..9].SequenceEqual(SpellLearningBook.AsSpan(6, 3)) && item[9] is 2 or 3 && // Market purchases set the identification bit.
+        item[10..16].SequenceEqual(SpellLearningBook.AsSpan(10, 6)) && item[18..].SequenceEqual(SpellLearningBook.AsSpan(18)) &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) < 32;
     public static bool IsLevitationPotion(ReadOnlySpan<byte> item) => MatchesTwoEffectItem(item, LevitationPotion);
     public static bool IsLevitationScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(LevitationScroll);
