@@ -4,6 +4,19 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 5 and Shield
+
+Published Firefox replay `--rank525` starts at `shade-fire425.sav.gz`.
+At (32,59) on Level 25, distant movement used to interrupt Search after
+50 ticks. CASTLE2 and the corrected port finish all 600 ticks at 121045
+with RNG bytes `b0dfc6f8` and identical map SHA-256
+`7da80ec161383120e1c022eecb3bef3589b073e7c1baa3ee7586c2728d2c7aba`.
+The fifth disarm attempt directly south earns four XP. Firefox learns
+Shield and verifies it after restart with 35/35 HP and 21/21 mana.
+CASTLE2 reads Level 5, 291 XP and tick 124045 from `shade-rank525.sav.gz`.
+Uncompressed SHA-256 is
+`54730c3a10707ecc425d6aafea26e9248cb9635a470a6020a03e5fc86f729679`.
+
 ## Episode II Fire Giant pursuit on Level 25
 
 At (43,58) the Fire Giant retains its target column after clearing its row.
