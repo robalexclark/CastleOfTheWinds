@@ -84,7 +84,8 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
 
     internal static bool SupportsFreshDeepDragon(ushort level, ReadOnlySpan<byte> actor) =>
         actor.Length == 50 && actor[18] == 4 && actor[20] == 2 &&
-        (level is 17 or 21 or 26 && IsVeryOldRedDragon(actor) ||
+        (level == 15 && IsYoungAdultGreenDragon(actor) ||
+         level is 17 or 21 or 26 && IsVeryOldRedDragon(actor) ||
          level == 20 && actor[1] == 42 && actor[34..] is [2, 0x28, 0, 0x42, 2, 0x38, 0, 0x81, 2, 0x2c, 0, 0xb1, 8, 0x2a, 0, 0x51] ||
          level == 19 && actor[1] == 40 && actor[34..] is [4, 0x28, 0, 0x82, 4, 0x38, 0, 0x81, 6, 0x2c, 0, 0x81, 16, 0x2a, 0, 0x61] ||
          level == 15 && actor[1] == 47 && actor[34..] is [2, 0x28, 0, 0x32, 2, 0x38, 0, 0x61, 2, 0x2c, 0, 0x81, 6, 0x2a, 0, 0x41] ||
@@ -133,6 +134,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level is 11 or 13 or 20 && IsGelatinousGlob(actor) ||
         level is 11 or 22 && actor.Length == 42 && actor[1] == 80 && actor[18] == 2 &&
             actor[34..] is [5, 0x12, 4, 0x11, 3, 0x1c, 2, 0x41] ||
+        level == 15 && IsAnimatedIronStatue(actor) ||
         level is 9 or 10 or 13 or 16 && IsEerieGhost(actor) ||
         level is 6 or 8 && IsGrayWolf(actor) ||
         level is 6 or 8 or 9 or 13 && IsBrownBear(actor) ||
@@ -181,7 +183,10 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor[1] == 15 && actor[18] == 2 && actor[34..] is [4, 0x28, 0, 0x42, 4, 0, 0, 0x71];
 
     internal static bool SupportsImportedIronStatue(byte[] data, ReadOnlySpan<byte> actor) =>
-        data[0x4fce] == 1 && ItemStore.Word(data, 0x96) == 14 && actor.Length == 38 &&
+        data[0x4fce] == 1 && ItemStore.Word(data, 0x96) == 14 && IsAnimatedIronStatue(actor);
+
+    static bool IsAnimatedIronStatue(ReadOnlySpan<byte> actor) =>
+        actor.Length == 38 &&
         actor[1] == 127 && actor[18] == 1 && actor[34..] is [4, 0, 0, 0x81];
 
     internal static bool SupportsImportedCreeper(byte[] data, ReadOnlySpan<byte> actor) =>

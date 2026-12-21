@@ -4,6 +4,20 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Equipped northern Level 15 escape
+
+The Animated Iron Statue and Young Adult Green Dragon each have a fatal
+branch in the Level 15 regression. Both creatures retain the column
+when they reach a remembered target and clear its row. Heal Minor Wounds
+at (38,30) lets Éira pass the dragon. All 61 maps and RNG states on
+that route matched CASTLE2. The Linux regression checks all three paths.
+
+Packaged Firefox restarted at (55,17), tick 26451, then descended and
+restarted on Level 16 at (21,36), tick 26476, 11/11 HP, 0/5 mana
+and 7 XP. CASTLE2 loaded both downloads with RNG 32f82736 and 89c6b928.
+Level 16 SHA-256 `d044bdc2a3870fc57cc6033cd5295b482847580312de099e4de2b0917f46344e`.
+This remains a cross-build diagnostic.
+
 ## Equipped Level 16 encounters
 
 From `fresh-equipped16.sav.gz`, the hidden glyph at (40,9) deals

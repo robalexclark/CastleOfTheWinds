@@ -1206,6 +1206,12 @@ def check_equipped_routes(base):
          "7f307527a7e8102e288f416a28a9a3ef1a1b57d8712e479e4590ec879feb54ed"),
         ("15", "11112333333324444qqq", (20, 44, 26851, 11), "4e27d094",
          "ec810efab9251e6573c772770c3bf89bf32f463ae47388d8ba60d35ac0671fc5"),
+        ("15", "11112333333324444q432222", (24, 43, 26126, -5), None,
+         "868c5a15588f6289bca7b40c104b8c06434cb5af6534b497e2e5d173a1f200e2"),
+        ("15", "11118113323333333333333333333322222223211232", (40, 27, 26026, -4), None,
+         "a5494d7cb4babfb434ce50cce1205bff2a0527d48742744d84d88f294be61ee7"),
+        ("15", "111181133233333333333333333333222222232h112322222333333223211", (55, 17, 26451, 11), "32f82736",
+         "aa96f3f92d851a04f79ba01223d519e37f8617f5a7eb4f6cdb7a69429cfa487e"),
         ("16", "1111877778787777777776677", (40, 9, 26976, 5), "27eaca99",
          "fb7e4c4a48e302052ad98469c387074d775f9b9be177bca7d78d2b7598856434"),
         ("16", "11118777787877777777788", (43, 6, 26951, 2), "3c7c885f",
@@ -1249,7 +1255,13 @@ def check_equipped_routes(base):
                                          "The Young Adult White Dragon tramples you!")
         if random_state is None:
             assert state["health"] < 0
-            assert result["message"] == "The Dust Elemental buffets you!"
+            assert result["message"] == {
+                (24, 43): "You hit the Animated Iron Statue!\nThe Animated Iron Statue hits you!",
+                (40, 27): ("You missed the Young Adult Green Dragon!\n"
+                           "The Young Adult Green Dragon lashes you!\n"
+                           "The Young Adult Green Dragon tramples you!"),
+                (37, 4): "The Dust Elemental buffets you!",
+            }[expected[:2]]
             continue
         saved = api.request(base, route + "/save", binary_response=True)
         start = int.from_bytes(saved[12:14], "little")
