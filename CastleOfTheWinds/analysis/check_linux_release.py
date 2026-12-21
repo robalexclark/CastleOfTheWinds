@@ -874,7 +874,7 @@ def check_level_thirteen_giant(base):
 
 def check_shade_route(base, branch, suffix=None, *, dexterity=33):
     fixtures = Path(__file__).parent / 'fixtures'
-    if branch.endswith(('13', '14', '15', '16', '17')):
+    if branch.endswith(('13', '14', '15', '16', '17', '18')):
         landing, steps = 'landing' + branch[-2:], (branch,)
     elif branch == 'pass12':
         landing, steps = 'pass12', (branch,)
@@ -897,7 +897,7 @@ def check_shade_route(base, branch, suffix=None, *, dexterity=33):
             assert all(state[key] == turn[key] for key in ('x', 'y', 'health', 'mana', 'clock')), turn
             assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == turn['map']
             if turn['health'] <= 0:
-                killer = {'spectre16': 'a Spectre', 'wolf15': 'a White Wolf', 'wolf14': 'a Wolf-Man', 'giant13': 'a Hill Giant', 'glob13': 'a Gelatinous Glob',
+                killer = {'glyph18': 'a glyph of warding', 'spectre16': 'a Spectre', 'wolf15': 'a White Wolf', 'wolf14': 'a Wolf-Man', 'giant13': 'a Hill Giant', 'glob13': 'a Gelatinous Glob',
                           'para13': 'a Gelatinous Glob', 'search13': 'a Gelatinous Glob',
                           'roll13': 'a Gelatinous Glob',
                           'dragon13': 'an Adult Green Dragon', 'bear13': 'a Bear-Man'}[branch]
@@ -1241,7 +1241,7 @@ def main(package):
                         melee = Path(__file__).parent / 'fixtures/shade-hill-melee13.json.gz'
                         for suffix in json.loads(gzip.decompress(melee.read_bytes())):
                             check_shade_route(base, 'giant13', suffix)
-                        for floor in range(13, 18):
+                        for floor in range(13, 19):
                             check_shade_route(base, f'pass{floor}', dexterity=38)
                         for route in ('wait', 'lure'):
                             trace = Path(__file__).parent / f'fixtures/shade-hill-{route}13.json.gz'
@@ -1251,7 +1251,7 @@ def main(package):
                         last = json.loads(gzip.decompress(search.read_bytes()))[-1]
                         check_shade_route(base, 'search13', [dict(last, action=59)])
                         for branch in ('wraith11', 'pass11', 'pass12', 'giant13', 'glob13', 'dragon13',
-                                       'pursuit13', 'para13', 'bear13', 'trail13', 'search13', 'roll13', 'wolf14', 'wolf15', 'spectre16'):
+                                       'pursuit13', 'para13', 'bear13', 'trail13', 'search13', 'roll13', 'wolf14', 'wolf15', 'spectre16', 'glyph18'):
                             check_shade_route(base, branch)
                         check_dungeon_resistances(base)
                     browser = Firefox(folder)

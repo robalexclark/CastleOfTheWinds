@@ -4,6 +4,16 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II glyph and passage to Level 19
+
+Nine southwest moves trigger the glyph at (24,18). CASTLE2 records
+-2 HP and synchronizes the first inactive actor at (36,8) to tick 49269.
+With seven Searches before the last move, Shade takes 5 damage instead.
+The HTTP traces cover both outcomes through death or the stairs at
+(15,30). Firefox `--pass18` played the surviving 38 actions, descended
+and reopened the download at (14,26) at tick 54069 with 7 HP, 4 mana
+and 8 XP. The checkpoint is `shade-landing19.sav.gz`.
+
 ## Episode II passage to Level 18
 
 The 16 actions in `shade-pass17.json.gz` reach the stairs at (31,19)
