@@ -1060,6 +1060,19 @@ def check_wight_pursuit(base):
     assert (state['clock'], state['experience'], state['health'], state['mana']) == (96679, 90, 12, 4)
 
 
+def check_level27_vampire_pursuit(base):
+    save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-vampire627.sav.gz').read_bytes())
+    game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
+    route = '/api/2/games/' + game['id']
+    # CASTLE2 moves the Vampire southeast from (23,19) after its target row clears.
+    state = api.request(base, route + '/spells/cast', {'index': 21, 'continueOverdraw': False})['state']
+    assert (state['x'], state['y'], state['clock']) == (24, 24, 140970)
+    assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == '486968cbc70fbe64b814e083d89b33eb3794d6c73b16550f42e4d3485b7877b5'
+    save = api.request(base, route + '/save', binary_response=True)
+    start = int.from_bytes(save[12:14], 'little')
+    assert save[start+60:start+64].hex() == '1d71b558'
+
+
 def check_level27_phase_pursuit(base):
     save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-blue527.sav.gz').read_bytes())
     game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
@@ -1800,6 +1813,7 @@ def main(package):
                         check_shade_route(base, 'pursuit26', dexterity=43)
                         check_shade_route(base, 'back25', dexterity=43)
                         check_cold_bolt_scroll(base)
+                        check_level27_vampire_pursuit(base)
                         check_level27_phase_pursuit(base)
                         check_level27_blue_dragon(base)
                         check_level27_slowing_glyph(base)

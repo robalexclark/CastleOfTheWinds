@@ -2006,18 +2006,18 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     assert (state['health'], state['mana']) == ('Health 35/35', 'Mana 21/21'), state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), ('rank525-reload', state)
-                if expected in ('wraith425', 'fire425', 'earth527', 'green527', 'blue527', 'rank627', 'north627', 'escape627'):
-                    tick = {'wraith425': 107466, 'fire425': 117595, 'earth527': 127470, 'green527': 131620, 'blue527': 135395, 'rank627': 136770, 'north627': 138020, 'escape627': 139420}[expected]
-                    def advance(action, learn=None):
+                if expected in ('wraith425', 'fire425', 'earth527', 'green527', 'blue527', 'rank627', 'north627', 'escape627', 'vampire627'):
+                    tick = {'wraith425': 107466, 'fire425': 117595, 'earth527': 127470, 'green527': 131620, 'blue527': 135395, 'rank627': 136770, 'north627': 138020, 'escape627': 139420, 'vampire627': 140295}[expected]
+                    def advance(action, learn=None, *, bolt=False):
                         nonlocal tick
                         if action.isdigit():
                             browser.click('css selector', f'[data-action="{action}"]')
                             tick += 37 if tick < 116420 else 25
                         else:
-                            spell = {'acid': 'Resist Acid', 'heal': 'Heal Minor Wounds', 'phase': 'Phase Door', 'shield': 'Shield'}.get(action, 'Magic Arrow')
+                            spell = 'Lightning Bolt' if bolt else {'acid': 'Resist Acid', 'heal': 'Heal Minor Wounds', 'phase': 'Phase Door', 'shield': 'Shield'}.get(action, 'Magic Arrow')
                             browser.click('css selector', f'[aria-label="Cast {spell}"]')
-                            if spell == 'Magic Arrow':
-                                wait_for(lambda: browser.script("return !document.querySelector('#target-cursor').hidden"), 'Aim Magic Arrow')
+                            if spell in ('Magic Arrow', 'Lightning Bolt'):
+                                wait_for(lambda: browser.script("return !document.querySelector('#target-cursor').hidden"), f'Aim {spell}')
                                 keys(action + '\ue007')
                                 if learn:
                                     wait_for(lambda: browser.script("return !!document.querySelector('.level-up-choice:enabled')"), 'Level 6')
@@ -2025,6 +2025,21 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                             tick += 50
                         wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}' and
                                  browser.script("return !document.querySelector('#save-character').disabled"), f'{expected} route {tick}')
+                    if expected == 'vampire627':
+                        for distance in (5, 4, 3, 2):
+                            advance('n' * distance, bolt=True)
+                        advance('8')
+                        for distance in (2, 1, 1):
+                            advance('n' * distance, bolt=True)
+                        advance('n')
+                        assert 'The Spiked Devil is dead!' in browser.script("return document.querySelector('#message').textContent")
+                        for action in ('phase', 'acid', 'heal', 'phase'):
+                            advance(action)
+                        state = visible_state(browser)
+                        assert state['progress'] == 'Character level 6 · 714 XP', state
+                        assert (state['health'], state['mana'], state['clock']) == ('Health 10/39', 'Mana 2/25', 'Clock 140920'), state
+                        browser.click('css selector', '#save-character')
+                        return browser.download(set()), ('vampire627-reload', state)
                     if expected == 'escape627':
                         for action in '4455' + '3' * 7:
                             advance(action)
@@ -2150,10 +2165,14 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     assert (state['health'], state['mana'], state['clock']) == ('Health 28/28', 'Mana 6/17', 'Clock 117595'), state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), ('wraith425-reload', state)
-                if isinstance(expected, tuple) and expected[0] in ('wraith425-reload', 'fire425-reload', 'rank525-reload', 'shield526-reload', 'cross527-reload', 'sleep526-reload', 'lure527-reload', 'gates527-reload', 'earth527-reload', 'gas527-reload', 'green527-reload', 'blue527-reload', 'rank627-reload', 'bolt627-reload', 'north627-reload', 'escape627-reload'):
+                if isinstance(expected, tuple) and expected[0] in ('wraith425-reload', 'fire425-reload', 'rank525-reload', 'shield526-reload', 'cross527-reload', 'sleep526-reload', 'lure527-reload', 'gates527-reload', 'earth527-reload', 'gas527-reload', 'green527-reload', 'blue527-reload', 'rank627-reload', 'bolt627-reload', 'north627-reload', 'escape627-reload', 'vampire627-reload'):
                     assert visible_state(browser) == expected[1]
-                    if expected[0] in ('rank525-reload', 'shield526-reload', 'cross527-reload', 'sleep526-reload', 'lure527-reload', 'gates527-reload', 'earth527-reload', 'gas527-reload', 'green527-reload', 'blue527-reload', 'rank627-reload', 'bolt627-reload', 'north627-reload', 'escape627-reload'):
+                    if expected[0] in ('rank525-reload', 'shield526-reload', 'cross527-reload', 'sleep526-reload', 'lure527-reload', 'gates527-reload', 'earth527-reload', 'gas527-reload', 'green527-reload', 'blue527-reload', 'rank627-reload', 'bolt627-reload', 'north627-reload', 'escape627-reload', 'vampire627-reload'):
                         assert browser.script("return !!document.querySelector('[aria-label=\"Cast Shield\"]')")
+                    if expected[0] == 'vampire627-reload':
+                        browser.click('css selector', '[aria-label="Cast Resist Acid"]')
+                        wait_for(lambda: visible_state(browser)['clock'] == 'Clock 140970', 'Vampire pursuit')
+                        assert visible_state(browser)['mana'] == 'Mana 4/25'
                     if expected[0] == 'rank627-reload':
                         assert 'Lightning Bolt (3 mana)' in expected[1]['spells']
                         for tick in range(137770, 138021, 50):
@@ -3935,12 +3954,14 @@ if __name__ == '__main__':
         arrival = run(package, output / 'return', charged)
         run(package, output / 'restart', arrival)
         sys.exit(0)
-    if sys.argv[3:4] in (['--pass10'], ['--pass12'], ['--pass13'], ['--pass14'], ['--pass15'], ['--pass16'], ['--pass17'], ['--pass18'], ['--pass19'], ['--carryspell19'], ['--evadeblue20'], ['--northspell22'], ['--trapspell23'], ['--trapspell24'], ['--eastspell25'], ['--disarm21'], ['--passspell21'], ['--passspell26'], ['--flight27'], ['--ridge27'], ['--firepath27'], ['--near27'], ['--bolt27'], ['--train27'], ['--westball27'], ['--upward27'], ['--pursuit26'], ['--back25'], ['--wolf25'], ['--earn25'], ['--wight25'], ['--rank425'], ['--ice425'], ['--spectre425'], ['--east425'], ['--giant425'], ['--wraith425'], ['--fire425'], ['--rank525'], ['--shield526'], ['--cross527'], ['--sleep526'], ['--lure527'], ['--gates527'], ['--earth527'], ['--gas527'], ['--green527'], ['--blue527'], ['--rank627'], ['--north627'], ['--escape627'], ['--engage27'], ['--pass20'], ['--bookpath19'], ['--lure20'], ['--cross21'], ['--loot21'], ['--fireball21']):
+    if sys.argv[3:4] in (['--pass10'], ['--pass12'], ['--pass13'], ['--pass14'], ['--pass15'], ['--pass16'], ['--pass17'], ['--pass18'], ['--pass19'], ['--carryspell19'], ['--evadeblue20'], ['--northspell22'], ['--trapspell23'], ['--trapspell24'], ['--eastspell25'], ['--disarm21'], ['--passspell21'], ['--passspell26'], ['--flight27'], ['--ridge27'], ['--firepath27'], ['--near27'], ['--bolt27'], ['--train27'], ['--westball27'], ['--upward27'], ['--pursuit26'], ['--back25'], ['--wolf25'], ['--earn25'], ['--wight25'], ['--rank425'], ['--ice425'], ['--spectre425'], ['--east425'], ['--giant425'], ['--wraith425'], ['--fire425'], ['--rank525'], ['--shield526'], ['--cross527'], ['--sleep526'], ['--lure527'], ['--gates527'], ['--earth527'], ['--gas527'], ['--green527'], ['--blue527'], ['--rank627'], ['--north627'], ['--escape627'], ['--vampire627'], ['--engage27'], ['--pass20'], ['--bookpath19'], ['--lure20'], ['--cross21'], ['--loot21'], ['--fireball21']):
         route = sys.argv[3][2:]
         source = output / 'landing.sav'
         landing = 'landing' + route[-2:] if route not in ('pass10', 'pass12') else route
         if route in ('carryspell19', 'evadeblue20', 'northspell22', 'trapspell23', 'trapspell24', 'eastspell25', 'disarm21', 'flight27', 'ridge27'):
             landing = 'learned' + route[-2:]
+        if route == 'vampire627':
+            landing = 'escape627'
         if route == 'escape627':
             landing = 'north627'
         if route == 'north627':
@@ -4000,8 +4021,8 @@ if __name__ == '__main__':
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{landing}.sav.gz').read_bytes()))
         descended = run(package, output / 'stairs', (source, route))
         followup = run(package, output / 'restart', descended)
-        if route == 'escape627':
-            fixture = Path(__file__).with_name('fixtures') / 'shade-escape627.sav.gz'
+        if route in ('escape627', 'vampire627'):
+            fixture = Path(__file__).with_name('fixtures') / f'shade-{route}.sav.gz'
             assert descended[0].read_bytes() == gzip.decompress(fixture.read_bytes())
         if route == 'rank627':
             run(package, output / 'bolt-restart', followup)

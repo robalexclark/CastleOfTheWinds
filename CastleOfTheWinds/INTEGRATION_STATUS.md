@@ -4,6 +4,22 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Vampire pursuit after the Spiked Devil on Level 27
+
+Published Firefox `--vampire627` takes Shade from 654 to 714 XP with
+seven Lightning Bolts and one Magic Arrow. Two Phase Doors with Resist
+Acid and Heal Minor Wounds between them leave her at (24,24), tick
+140920, with 10/39 HP and 2/25 mana. The download matches
+`shade-vampire627.sav.gz` byte for byte. Its uncompressed SHA-256 is
+`b3408515734f1822e799ed977a058331d6cf9d219edafe989418f863a43cb762`.
+
+After restart, casting Resist Acid previously returned HTTP 409. CASTLE2
+moves the Vampire from (23,19) to (24,20) with target bytes ff 17.
+Fresh Level 27 now accepts this cleared row for species 76. The release
+test compares the whole map and RNG with CASTLE2 at tick 140970.
+Firefox confirms the turn completes with 4 mana. This checkpoint is
+still dangerous with a second Spiked Devil approaching.
+
 ## Surtur spends his last two gates on Level 27
 
 Firefox `--escape627` starts from the northern checkpoint and checks both
