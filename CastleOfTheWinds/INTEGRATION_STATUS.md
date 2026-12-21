@@ -4,6 +4,21 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Equipped Level 11 to Level 12
+
+From `fresh-equipped11.sav.gz`, three northeast steps and Heal Minor
+Wounds let Éira escape the Adult Red Dragon. On turn eight the dragon
+pursues its last known target. A random move there previously changed
+the thief encounter and cost 311 copper. The 42 maps and random states
+now match CASTLE2. The Linux regression checks the maps, final RNG and
+unchanged balance of 3,568 copper.
+
+Packaged Firefox restarted at (49,48), tick 21526, then descended and
+restarted at (21,25), tick 21551, 10/11 HP, 2/5 mana and 7 XP.
+CASTLE2 loaded both saves with RNG 48e358cc and 9b442280. Level 12
+SHA-256 `fcf2cb1485532616c4030fad776f43fdcef69ed0b556cb070b2a4e308498ffb1`.
+This remains a cross-build diagnostic.
+
 ## Equipped Level 10 to Level 11
 
 From `fresh-equipped10.sav.gz`, attacking east lets the Eerie Ghost

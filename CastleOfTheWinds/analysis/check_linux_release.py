@@ -1196,6 +1196,8 @@ def check_equipped_routes(base):
          "b0befdf1a502d82241204a0ddb156eab45627e11a3c1bc5ec854d26d946aad6b"),
         ("10", "54445552333333343345555566666", (42, 20, 19201, 8), "6debea94",
          "5570c7144a3617e50af8f35f3b2de83fc6c0000d9f8669c4170f47c1e775574d"),
+        ("11", "222h22233443242223333333334433333333211211", (49, 48, 21526, 10), "48e358cc",
+         "ffee0a4728e7374d36d7965e9c8e1a9a08acdc060a6e9ffdc37b20ec9bf4232b"),
     ]
     for name, actions, expected, random_state, map_hash in cases:
         fixture = Path(__file__).with_name("fixtures") / f"fresh-equipped{name}.sav.gz"
@@ -1204,12 +1206,15 @@ def check_equipped_routes(base):
         route = "/api/2/games/" + game["id"]
         maps = hashlib.sha256()
         for action in actions:
-            result = api.request(base, route + "/move", {"action": int(action)})
+            result = (api.request(base, route + "/spells/cast", {"index": 0, "continueOverdraw": False}) if action == "h"
+                      else api.request(base, route + "/move", {"action": int(action)}))
             state = result["state"]
             maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
             api.request(base, route + "/scene")
         if expected[:2] == (42, 20):
             assert result["message"] == "You are hit by an arrow!"
+        if name == "11":
+            assert state["wallet"] == game["state"]["wallet"] == 3568
         assert maps.hexdigest() == map_hash
         assert (state["x"], state["y"], state["clock"], state["health"]) == expected
         saved = api.request(base, route + "/save", binary_response=True)
