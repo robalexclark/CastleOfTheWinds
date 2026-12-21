@@ -1481,6 +1481,17 @@ def check_equipped_routes(base):
             stream = api.request(base, route + "/save", binary_response=True)
             start = int.from_bytes(stream[12:14], "little")
             assert stream[start+60:start+64].hex() == "5589b762"
+            # CASTLE2 reveals terrain 42 on Level 25 after the second heal.
+            trace = hashlib.sha256()
+            for step in "322229hh":
+                result = (api.request(base, route + "/spells/cast", {"index": 0, "continueOverdraw": False})
+                          if step == "h" else api.request(base, route + "/move", {"action": int(step)}))
+                terrain = base64.b64decode(result["state"]["map"])
+                trace.update(hashlib.sha256(terrain).digest())
+                api.request(base, route + "/scene")
+            assert trace.hexdigest() == "d4a0cc21f453cd7d6969bcab280868c558088587265c574530a0710ec742f586"
+            cell = 3 * (42 * 64 + 51)
+            assert terrain[cell:cell+3] == bytes((42, 2, 0))
         if name == "20" and expected[:2] == (20, 34):
             assert found_door and result["message"] == "A cloud of gas surrounds you!\nYou feel slower"
             restored = api.request(base, "/api/2/games/load", saved, "application/octet-stream")

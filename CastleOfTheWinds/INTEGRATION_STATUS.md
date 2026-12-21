@@ -4,6 +4,20 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II ascent to Level 24
+
+At tick 83143 on Level 25, a second heal or a walk to the stairs failed
+scene composition. CASTLE2 revealed terrain 42 with flags 2 at (51,42).
+The existing renderer now accepts that combination on this fresh floor.
+The regression checks eight consecutive map hashes and scene requests.
+All nine focused groups and the Linux package checks passed.
+
+From the first heal, Firefox took the stairs to Level 24. A fresh process
+and CASTLE2 restored (29,29), 12/13 HP and 4/7 mana at tick 83168.
+CASTLE2 also matched its independent stair replay map and RNG 76a4ea63.
+Cross-build diagnostic download SHA-256
+`0c0b6fa4b744fc97728a29c8718bcf552b7f9eefd7fe7acef7b63b82c3e4eddb`.
+
 ### Episode II return from Level 27
 
 Two Phase Door casts landed at (8,42) and (4,37). Ascending then failed
