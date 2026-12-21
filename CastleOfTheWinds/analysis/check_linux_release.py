@@ -1184,20 +1184,31 @@ def check_equipped_traps_and_creeper(base):
                 "bd1fe0931d32cb23d72e35dbdf34088cbd01397c500d3b405006c5dc94db94db")
 
 
-def check_equipped_eight_north(base):
-    fixture = Path(__file__).with_name("fixtures") / "fresh-equipped8-north.sav.gz"
-    game = api.request(base, "/api/2/games/load", gzip.decompress(fixture.read_bytes()), "application/octet-stream")
-    route = "/api/2/games/" + game["id"]
-    maps = hashlib.sha256()
-    for action in "8888777777777777777777777777777777778686868888778888":
-        state = api.request(base, route + "/move", {"action": int(action)})["state"]
-        maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
-        api.request(base, route + "/scene")
-    assert maps.hexdigest() == "8c1ad7f19611ad3b410e8634693d700587aa8fde239709d98c2979034d56bee8"
-    assert (state["x"], state["y"], state["clock"], state["health"]) == (2, 40, 17101, 11)
-    saved = api.request(base, route + "/save", binary_response=True)
-    start = int.from_bytes(saved[12:14], "little")
-    assert saved[start+60:start+64].hex() == "06c2b14d"
+def check_equipped_stairs(base):
+    cases = [
+        ("8-north", "8888777777777777777777777777777777778686868888778888", (2, 40, 17101), "06c2b14d",
+         "8c1ad7f19611ad3b410e8634693d700587aa8fde239709d98c2979034d56bee8"),
+        ("8-north", "8888777777777777777777777777777777778888888111111111111111111111111111112", (12, 11, 17601), "c344844e",
+         "041f76d3564015d1085dd37540b1f737cf27738058d9749cd4f962c3677631f9"),
+        ("9-west", "46678777777777777777777777677788", (21, 45, 18426), "2465d5c4",
+         "2f093c6db720c1b96842f940391a92ff1d1a187a823263a8142b8e909b6d0181"),
+    ]
+    for name, actions, expected, random_state, map_hash in cases:
+        fixture = Path(__file__).with_name("fixtures") / f"fresh-equipped{name}.sav.gz"
+        save = gzip.decompress(fixture.read_bytes())
+        game = api.request(base, "/api/2/games/load", save, "application/octet-stream")
+        route = "/api/2/games/" + game["id"]
+        maps = hashlib.sha256()
+        for action in actions:
+            state = api.request(base, route + "/move", {"action": int(action)})["state"]
+            maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
+            api.request(base, route + "/scene")
+        assert maps.hexdigest() == map_hash
+        assert (state["x"], state["y"], state["clock"]) == expected
+        assert state["health"] == 11
+        saved = api.request(base, route + "/save", binary_response=True)
+        start = int.from_bytes(saved[12:14], "little")
+        assert saved[start+60:start+64].hex() == random_state
 
 
 def check_equipped_nine(base):
@@ -2371,7 +2382,7 @@ def main(package):
                         check_equipped_return(base)
                         check_equipped_six(base)
                         check_equipped_traps_and_creeper(base)
-                        check_equipped_eight_north(base)
+                        check_equipped_stairs(base)
                         check_equipped_nine(base)
                         check_fresh_slime(base)
                         check_fresh_north_road(base)

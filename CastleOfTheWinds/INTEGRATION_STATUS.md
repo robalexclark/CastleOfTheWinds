@@ -4,6 +4,20 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Equipped alternate Level 9 crossing to Level 10
+
+From the same Level 8 northern landing, 73 moves lead to (12,11)
+at tick 17601. Firefox descended to (51,44) on Level 9, then took
+32 moves to (21,45), tick 18426. The Linux regression checks each
+map against CASTLE2 and both saved RNG values c344844e and 2465d5c4.
+The Level 9 landing is stored as `fresh-equipped9-west.sav.gz`.
+
+Packaged Firefox restarted at all four stops including Level 10 at
+(32,2), tick 18451, 11/11 HP, 3/5 mana and 7 XP. CASTLE2 loaded
+all four downloads. Level 10 SHA-256
+`ac4d9df8a60f048c7d7c057ee516f8f4f0336ba9d226e7f0e70a4ec422ea7006`.
+This remains a cross-build diagnostic.
+
 ## Equipped Level 9 landing
 
 From `fresh-equipped9.sav.gz`, the package regression checks three
