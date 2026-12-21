@@ -4,6 +4,15 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Hill Giant pursuit on Level 13
+
+After turn 60 of `shade-giant13.json.gz`, `shade-hill-lure13.json.gz`
+records nine Searches, east, a northeast attack and 18 steps west.
+At tick 35919 CASTLE2 rolls for a boulder at 1078:12c2 before pursuit.
+At (41,7) the giant clears its remembered row and retains column 41.
+The packaged regression compares the 89 actions through (27,7) at
+tick 36294 with 5 HP, then reloads. Shade is still west of the giant.
+
 ## Episode II Hill Giant combat after reloading
 
 Run `analysis/check_fresh_episode_two_browser.py PACKAGE OUTPUT --hill-wait13`
