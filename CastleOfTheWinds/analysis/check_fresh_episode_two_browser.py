@@ -203,10 +203,24 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                 wait_for(lambda: browser.script("return !document.querySelector('#viewport').hidden"), 'Render saved floor')
                 message = browser.script("return document.querySelector('#message').textContent")
                 assert message == f'Loaded {path.name}.', message
-                if isinstance(expected, tuple) and expected[0] == 'diagnostic-restart':
+                if isinstance(expected, tuple) and expected[0] in ('diagnostic-restart', 'fresh-road5-restart'):
                     assert visible_state(browser) == expected[1]
-                    print('PASS Firefox diagnostic import restart', expected[1]['level'], expected[1]['clock'])
+                    print('PASS Firefox', expected[0], expected[1]['level'], expected[1]['clock'])
                     return
+                if expected == 'fresh-road5':
+                    for action, tick, message in [
+                        (5, 4101, ''), (5, 4126, ''), (5, 4151, ''),
+                        (42, 4201, 'You are interrupted!'), (42, 4251, 'You are interrupted!'),
+                        (1, 4301, 'The Goblin laughs fiendishly at your futile attack.\nThe Goblin hits you!'),
+                    ]:
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}' and
+                                 browser.script("return !document.querySelector('#save-character').disabled"), 'Goblin pursuit')
+                        state = opening_snapshot(browser)
+                        assert state['message'].strip() == message, state
+                    assert (state['position'], state['health']) == ('Column 16, row 48', 'Health 3/11'), state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('fresh-road5-restart', visible_state(browser))
                 if expected in ('fresh-north4', 'fresh-stairs4', 'fresh-road4'):
                     clock = 3151
                     messages = {8: 'The Giant Red Ant bites you!'}
@@ -4202,6 +4216,12 @@ if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir()
+    if sys.argv[3:4] == ['--fresh-road5']:
+        source = output / 'fresh-road5.sav'
+        source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('fresh-road5.sav.gz').read_bytes()))
+        saved = run(package, output / 'goblin', (source, 'fresh-road5'))
+        run(package, output / 'restart', saved)
+        sys.exit(0)
     if sys.argv[3:4] in (['--fresh-north4'], ['--fresh-stairs4']):
         source = output / 'fresh-north4.sav'
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('fresh-north4.sav.gz').read_bytes()))

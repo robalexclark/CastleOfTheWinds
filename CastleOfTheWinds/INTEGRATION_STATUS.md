@@ -4,6 +4,21 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Fresh Episode II Level 5 Goblin
+
+The Level 5 Firefox download is preserved in `analysis/fixtures/fresh-road5.sav.gz`.
+After three south moves and two interrupted searches, species 47 now pursues
+the remembered target at (24,29). Wandering to (24,27) consumed an extra
+random draw and left the player with 1 HP instead of 3 after attacking north.
+Turning north twice immediately after the three moves also reproduces the
+original Goblin miss at tick 4226 with 4 HP, previously refused with HTTP 409.
+
+The Linux package check covers both branches. Firefox `--fresh-road5`
+saved and reloaded the search branch. CASTLE2 independently loaded that
+download at (16,48), tick 4301, 3/11 HP, 5/5 mana, RNG a2eefe48.
+Save SHA-256 `02a55df6d0c3a08f686c9e0b94ac3f2718d53c74d04d64af7060f3f218f91214`.
+This continues the diagnostic across builds. Single-build campaign proof remains open.
+
 ## Level 5 after a Level 4 reload
 
 The earlier death remains recorded below. On a later Linux package

@@ -1193,6 +1193,28 @@ def check_fresh_north_road(base):
     assert saved[start+60:start+64].hex() == '6fd686e3'
 
 
+def check_fresh_road_goblin(base):
+    save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('fresh-road5.sav.gz').read_bytes())
+    # The off-screen pursuer must retain its target or the Goblin rolls diverge.
+    for approach, tick, hp, message, rng, digest in [
+        ([42, 42], 4301, 3, 'The Goblin laughs fiendishly at your futile attack.\nThe Goblin hits you!',
+         'a2eefe48', '3724e02396318c765ce1ac0adb27381268360884fb960694da18346d936a5b62'),
+        ([1], 4226, 4, 'You missed the Goblin!',
+         '688aedae', '9b18ae074cb9938d9ae90ace0dcbfc2d266914090b795f0176639ab757029e57'),
+    ]:
+        game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
+        route = '/api/2/games/' + game['id']
+        for action in [5, 5, 5, *approach, 1]:
+            result = api.request(base, route + '/move', {'action': action})
+            api.request(base, route + '/scene')
+        state = result['state']
+        assert (state['clock'], state['health'], result['message']) == (tick, hp, message), result['message']
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == digest
+        saved = api.request(base, route + '/save', binary_response=True)
+        start = int.from_bytes(saved[12:14], 'little')
+        assert saved[start+60:start+64].hex() == rng
+
+
 def check_helm_pursuit(base):
     # The old checkpoint isolates the Fire Elemental at (2,52). Replaying from
     # the stairs also exercises the dragon's earlier remembered-target turns.
@@ -2063,6 +2085,7 @@ def main(package):
                         check_level27_vampire_pursuit(base)
                         check_level27_unseen_door(base)
                         check_fresh_north_road(base)
+                        check_fresh_road_goblin(base)
                         check_helm_pursuit(base)
                         check_level27_fire_escape(base)
                         check_level27_phase_pursuit(base)
