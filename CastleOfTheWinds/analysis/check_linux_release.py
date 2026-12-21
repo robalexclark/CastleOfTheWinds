@@ -1204,6 +1204,26 @@ def check_helm_pursuit(base):
                                       'The Manticore attacks you 6 times and tailspikes hit you 5 times!'), hit['message']
             assert hashlib.sha256(base64.b64decode(end['map'])).hexdigest() == (
                 '9b5915f8133a2c88466f7701ceebeaab20e20890561f5a0ae85f6ef7d0a81f27')
+
+            # Replay the alternate Sleep branch from the same pre-attack save.
+            game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
+            route = '/api/2/games/' + game['id']
+            api.request(base, route + '/spells/cast', {'index': 23, 'continueOverdraw': False})
+            asleep = api.request(base, route + '/spells/target', {'x': 22, 'y': 4})
+            assert asleep['state']['health'] == 16
+            for tick, hp, message, digest in [
+                (164495, 11, 'You missed the Manticore!\nThe White Wolf bites you!',
+                 'd421ae1e6af149c430570be337588840eb1b0a52779408a49e80137d243e6d1a'),
+                (164545, 1, 'The Manticore evades your attack!\nThe White Wolf freezes you!',
+                 'cdaf63c41f7d8ec66186c46d7d90b31148662a822be14785ab2a9074fbc075ca'),
+                (164595, 0, 'You hit the Manticore!\nThe Manticore attacks you 6 times and tailspikes hit you 1 time!',
+                 '3cda488b7dbab51ee7c1edd51ed3ec20f6253bed2b037dea6515150b783a11a0'),
+            ]:
+                hit = api.request(base, route + '/move', {'action': 7})
+                end = hit['state']
+                assert (end['clock'], end['health'], hit['message']) == (tick, hp, message), hit['message']
+                assert hashlib.sha256(base64.b64decode(end['map'])).hexdigest() == digest
+            assert end['deathReason'] == 'Killed by a Manticore'
         if fixture == 'return603' and sequence == 'r11rrrpp':
             scene = api.request(base, route + '/scene')
             actor = [op for op in scene['operations'] if (op['x'], op['y']) == (12 * 32, 19 * 32)]

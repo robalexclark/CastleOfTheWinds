@@ -40,6 +40,10 @@ with flags 0x0187. CASTLE2 and Release agree on the pre-attack map
 and RNG. One more west attack hits, then five of six tailspikes hit
 and kill Shade at exactly zero HP, tick 164445. The regression checks
 the combat text, death reason and final map.
+Casting Sleep instead keeps the Manticore inactive on two failed attacks.
+CASTLE2 and Release agree on both White Wolf attacks, then the hit
+that wakes the Manticore and the fatal tailspike at tick 164595.
+The regression checks the message, HP, clock and map on each turn.
 The route to page 26 from this download remains open.
 
 ## Earned fresh Episode II ending in Firefox
