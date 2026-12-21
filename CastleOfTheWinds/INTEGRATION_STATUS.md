@@ -4,6 +4,26 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Earned Surtur defeat and Helm of Storms pickup
+
+Published Firefox `--helm627` starts with Shade's earned 48 HP Surtur
+checkpoint on Level 27. After repositioning and alternating Lightning
+Bolt and Magic Arrow, Surtur has 10 HP at (24,48). Shade has no mana.
+Confirming overdraw on the final Lightning Bolt opens story page 24
+at tick 154320. Shade survives and walks north onto the dropped Helm
+of Storms. Get Items transfers exactly one Helm to her bag.
+
+The route verifies the story, pickup, 1243 XP, 15/39 HP, −3/25 mana
+and tick 154345. Firefox saves and reloads in a fresh process. Repeated
+downloads match `shade-helm627.sav.gz` with uncompressed SHA-256
+`a69ae5cab3a7021bbd6acd8aec315667e5b91a920f2f5ebb17daed677c5481dc`.
+CASTLE2 reads defeat flag 1, no Surtur in the roster, one type 9/8
+Helm and base attributes 60/60/60/50. Overdraw reduced current
+Constitution from 40 to 30. Current attributes are 42/44/30/31.
+
+This is the fresh character's boss defeat. The return to the keep and
+ending remain open, as does the separate earned import campaign.
+
 ## Surtur at 48 HP and the unseen doorway on Level 27
 
 Published Firefox `--pursuit627` starts from the volley checkpoint.
