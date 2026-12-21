@@ -4,6 +4,12 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Level 20 eastern passage
+
+The Firefox landing fixture covers two secret doors and a lightning glyph at
+(34,11). CASTLE2 and the port match all 27 map snapshots, both hit messages,
+6 HP, tick 46851 and RNG 10b34180. This passage ends at (35,11).
+
 ## Equipped Level 20 arrival
 
 Drawing the Hill Giant west allows the same character to search successfully

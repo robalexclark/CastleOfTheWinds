@@ -1189,6 +1189,8 @@ def check_equipped_routes(base):
     north_route = "7" * 20 + "655555666556688" + "1" * 37
     southern_room = north_route[:45] + "5" * 12
     cases = [
+        ("20", "qqqqq33333355555qqq33333333", (34, 11, 46851, 6), "10b34180",
+         "eb13486578ea9cc493c7bf153457fe6f9e5acb59fbcb4f4d6d872a11032df0cc"),
         ("19", southern_room + "33333337777777" + "1" * 11 + "5" * 11 + "33333333q",
          (25, 58, 40726, 4), "8f3ef958",
          "8f7b04103a9b84c5efc86c408a03fc8a84379987d08b0b98fb940a6ad007bbfa"),
@@ -1291,6 +1293,8 @@ def check_equipped_routes(base):
                 found_door = True
             maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
             api.request(base, route + "/scene")
+        if name == "20":
+            assert result["message"] == "You trigger a hidden glyph!\nYou are hit by Lightning!"
         if name == "19" and expected[:2] == (21, 56):
             assert result["message"] == "The Spectre avoids your blow.\nThe Spectre missed you!"
         if name == "19" and expected[:2] == (24, 19):
