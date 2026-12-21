@@ -42,6 +42,11 @@ Level 21 scroll and leaves multiple simultaneous kills unsupported.
 
 ## Episode II Level 21 southern passage
 
+In `shade-cross21.json.gz`, Shade attacks north from (42,43) at tick
+59619. The Frost Giant dodges and hits Shade with an iceball. The
+97-turn CASTLE2 replay ends at tick 59669. The published Linux build
+reopened the `--cross21` Firefox download with 1/11 HP after restart.
+
 The 104 actions in `shade-ice21.json.gz` detour north to evade the
 Water Elemental. At tick 59269 the awake giant at (35,36) observes
 Shade between movement turns. CASTLE2 then moves it east to (36,36)

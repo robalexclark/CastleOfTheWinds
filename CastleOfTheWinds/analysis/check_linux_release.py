@@ -1324,6 +1324,7 @@ def main(package):
                                        'pursuit13', 'para13', 'bear13', 'trail13', 'search13', 'roll13', 'wolf14', 'wolf15', 'spectre16', 'glyph18', 'devil19', 'red19', 'red20', 'walk20', 'stone20', 'green21', 'water21', 'air21', 'ice21', 'gate21', 'frost21'):
                             check_shade_route(base, branch)
                         check_shade_route(base, 'lure20', dexterity=38)
+                        check_shade_route(base, 'cross21', dexterity=38)
                         check_shade_route(base, 'loot21', dexterity=38)
                         check_dungeon_resistances(base)
                     browser = Firefox(folder)
