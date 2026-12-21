@@ -150,7 +150,8 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level == 16 && IsTunnelWight(actor) ||
         level is 9 or 12 or 13 or 15 or 25 && IsWhiteWolf(actor) ||
         level == 13 && (IsHillGiant(actor) || IsBearMan(actor)) ||
-        level == 12 && (IsGiantRedAnt(actor) || IsHillGiant(actor) || IsYoungBlueDragon(actor)) ||
+        level is 3 or 12 && IsGiantRedAnt(actor) ||
+        level == 12 && (IsHillGiant(actor) || IsYoungBlueDragon(actor)) ||
         level is 8 or 13 && actor.Length == 38 && actor[18] == 1 &&
             (actor[1] == 114 && actor[34..] is [6, 0, 0, 0x61] || level == 13 && actor[1] == 113 && actor[34..] is [6, 0, 0, 0x71]) ||
         level is 12 or 23 or 27 && actor.Length == 38 && actor[1] == 0 && actor[18] == 1 && actor[34..] is [2, 0, 0, 0x61] ||

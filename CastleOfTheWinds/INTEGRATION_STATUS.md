@@ -4,6 +4,15 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 3 Giant Red Ant
+
+The rp1 branch from fresh-equipped3-return previously refused the melee
+command. The existing Giant Red Ant record check now covers this fresh
+Level 3 encounter. CASTLE2 and Firefox agree on the miss and bite (7 HP)
+and the longer rp1h11 branch (1 HP). CASTLE2 loaded both browser downloads
+with matching maps and RNG. The ant retained 15 HP after the miss and
+11 HP after the hit. Nine focused groups and Linux package validation passed.
+
 ### Episode II return to Level 2
 
 The fresh-equipped3-return fixture is the Level 3 download below.
@@ -13,7 +22,7 @@ creatures using the default handler. The scene renderer also accepts
 the observed occupied terrain combinations, including the hidden
 Carrion Creeper. Eight routes check native map traces and final RNG.
 Nine focused groups and Linux package validation passed. The separate
-rp1 melee branch still refuses species 104.
+rp1 melee branch is covered by the subsequent Giant Red Ant fix.
 
 Firefox restored both alternate Level 3 scenes and the 12-action ascent.
 The Level 2 download was byte-identical across the last rendering fix.

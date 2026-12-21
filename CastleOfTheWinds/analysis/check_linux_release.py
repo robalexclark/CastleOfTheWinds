@@ -1353,6 +1353,10 @@ def check_equipped_routes(base):
          "8bd34c59b56b93fddfdfcb68abfd985988d4420f354773f22dddbfc3fb0e49c3"),
         ("4-return", "ppp4445rrrrphrrrrppp9", (36, 26, 93518, 13), "8290f03a",
          "0b17eafe39b274f57654340d4b51ebe3f1c02e2ec5428fa73c26d63108247e18"),
+        ("3-return", "rp1h11", (36, 34, 93818, 1), "fbfa8cc2",
+         "782cf0db8587cc13795685405e2433bdaa35b008d287c230352ea658910d66d6"),
+        ("3-return", "rp1", (36, 34, 93668, 7), "753a3b8a",
+         "440dc8a69e13093fdec8f1e0d45e4580d8c381246d27eac7cb2859e4c4bd88e3"),
         ("3-return", "rrpr", (32, 17, 93718, 13), "86c19e40",
          "441b91217201a990db22febf2f3ca333adfbd63f80e45132f6a9eceb96db8606"),
         ("3-return", "rprph", (29, 42, 93768, 13), "9e60f4e2",
@@ -1474,6 +1478,12 @@ def check_equipped_routes(base):
         assert (state["x"], state["y"], state["clock"], state["health"]) == expected
         if expected[:2] in ((40, 9), (49, 42)):
             assert result["message"] == "You trigger a hidden glyph!"
+        if name == "3-return" and actions == "rp1h11":
+            assert result["message"] == ("You hit the Giant Red Ant!\n"
+                                         "The Wolf-Man attacks you 2 times and claws you 1 time!\n"
+                                         "The Giant Red Ant bites you!")
+        if name == "3-return" and actions == "rp1":
+            assert result["message"] == "You missed the Giant Red Ant!\nThe Giant Red Ant bites you!"
         if expected[:2] == (43, 6):
             assert result["message"] == ("You hit the Young Adult White Dragon!\n"
                                          "The Young Adult White Dragon lashes you!\n"
