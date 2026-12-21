@@ -4,6 +4,22 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II ascent through Level 22
+
+Firefox restarted on Levels 23 and 22. The latter download is the
+fresh-equipped22-return fixture (uncompressed SHA-256
+`46ab8e0ea9f0c336c8309bb5027efc25a5bdca8395fcabe7d47bc0be28a7c51f`).
+The fourth Phase Door in r7pppp returned HTTP 409 for species 75 at
+(35,46). CASTLE2 retained column 35 after clearing the remembered row
+and moved the creature to (36,47). The existing movement routine now
+handles that state on fresh Level 22. Both the six-step reproduction
+and twelve-step stair route match all native map frames and final RNG.
+
+Nine focused checks and Linux package validation passed. Firefox and
+CASTLE2 restored the Level 21 download at (28,23), tick 84443, 13/13 HP,
+4/7 mana, with native RNG a8f280e0. Cross-build diagnostic SHA-256
+`0f0752f7d71046d86a72146ff7a0023c753003c345e05b7721c9e8532b398eae`.
+
 ### Episode II ascent to Level 24
 
 At tick 83143 on Level 25, a second heal or a walk to the stairs failed

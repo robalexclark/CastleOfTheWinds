@@ -1314,6 +1314,10 @@ def check_equipped_routes(base):
          "81b24443295ce3cf37fce5695c055ab589c739d06c372b77f5cc7c7334952209"),
         ("22-west", "433332" + "3" * 18, (28, 22, 68668, -8), None,
          "2c5fa0dd06befcea38bed66254a975fe7dd91b6c3a992d10651f5cab40b0879d"),
+        ("22-return", "r7ppprprp7p9", (28, 23, 84443, 13), "a8f280e0",
+         "12fb51d3df89f165655e69f7177ec74abb12c530926ad5533ed6aae6d083fe0a"),
+        ("22-return", "r7pppp", (33, 27, 84193, 13), "0e2bc38d",
+         "a9ece874457a4f9116c1beac35aa799036c354d63983691874cd170c0324c74a"),
         ("22", "944" + "3" * 12 + "4333222626262x", (4, 22, 68068, 9), "beb7cd3f",
          "fc7fe7d6a6850741f94cdac2d27e18e0fb01fe4d5ebc4493047ec6a23c9d301f"),
         ("22", "3", (16, 7, 67393, -9), None,
@@ -1338,8 +1342,11 @@ def check_equipped_routes(base):
         maps = hashlib.sha256()
         found_door = False
         for turn, action in enumerate(actions):
-            result = (api.request(base, route + "/spells/cast", {"index": 0, "continueOverdraw": False}) if action == "h"
-                      else api.request(base, route + "/move", {"action": int({"q": 42, "x": 10}.get(action, action))}))
+            if action in "hrp":
+                spell = {"h": 0, "r": 21, "p": 4}[action]
+                result = api.request(base, route + "/spells/cast", {"index": spell, "continueOverdraw": False})
+            else:
+                result = api.request(base, route + "/move", {"action": int({"q": 42, "x": 10}.get(action, action))})
             state = result["state"]
             if expected[:2] == (25, 58) and turn == 63:
                 assert state["health"] == 2
