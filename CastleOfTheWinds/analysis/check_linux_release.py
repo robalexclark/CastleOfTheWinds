@@ -1314,6 +1314,17 @@ def check_equipped_routes(base):
         saved = api.request(base, route + "/save", binary_response=True)
         start = int.from_bytes(saved[12:14], "little")
         assert saved[start+60:start+64].hex() == random_state
+        if expected[:2] == (25, 46):
+            opened = api.request(base, route + "/site?action=11&x=24&y=46", {})["state"]
+            assert hashlib.sha256(base64.b64decode(opened["map"])).hexdigest() == (
+                "0d1423c6155fe5b4a8fe853bed809e062bd365c34447cc8288ebcdf9938378b4")
+            attack = api.request(base, route + "/move", {"action": 7})
+            final = attack["state"]
+            assert (final["x"], final["y"], final["clock"], final["health"]) == (25, 46, 30801, -10)
+            assert attack["message"] == ("The Stone Giant dodges your swing!\n"
+                                         "The Stone Giant throws a boulder at you and hits!")
+            assert hashlib.sha256(base64.b64decode(final["map"])).hexdigest() == (
+                "0e1385952e8bcc8b677d1fdc0db2877201c46c675a31a23e5dbafe330a4adc62")
         if actions == "9x9x":
             restored = api.request(base, "/api/2/games/load", saved, "application/octet-stream")
             for current in (route, "/api/2/games/" + restored["id"]):

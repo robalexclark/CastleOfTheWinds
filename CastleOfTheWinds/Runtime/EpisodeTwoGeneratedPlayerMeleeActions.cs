@@ -113,6 +113,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
     internal static bool SupportsFreshLevelEighteenMelee(ushort level, ReadOnlySpan<byte> actor) =>
         level == 18 && actor.Length == 42 && actor[18] == 2 &&
         (actor[1] == 132 && actor[34..] is [8, 0, 0, 0x81, 6, 0x3b, 0, 0x81] ||
+         actor[1] == 24 && actor[34..] is [6, 0, 0, 0x61, 6, 0x3b, 0, 0xa1] ||
          actor[1] == 23 && actor[34..] is [4, 0, 0, 0x81, 4, 0x3b, 0, 0x81] ||
          IsBearMan(actor));
 

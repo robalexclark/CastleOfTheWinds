@@ -9,7 +9,9 @@ coverage; its counts are not a percentage completion estimate for the game.
 Distant movement no longer interrupts a fresh Level 18 search. The western
 branch finds the door at (24,46) in one search, matching CASTLE2 through tick
 30701 and RNG 236bc899. Searching at the northern landing still interrupts
-after 50 ticks with a nearby creature. Opening the door exposes an occupied tile.
+after 50 ticks with a nearby creature. Opening the door brings a Stone Giant into the doorway. CASTLE2 loaded
+the resulting save and reproduced the dodge and fatal boulder hit at tick
+30801 (−10 HP). The regression checks both maps and the combat messages.
 
 ## Level 18 southern passage
 
