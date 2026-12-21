@@ -4,6 +4,28 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 4 pursuit after the second descent
+
+On Level 4 the default movement handler now accepts a cleared target row
+with an in-bounds remembered column, as on Level 3. Species 95 reached
+(44,47) after the third arrow. The Berserker reached (8,17) after the
+heal-first escape. Both previously stopped their next turn. The release
+check also exercises the fatal three-step east route, where terrain 66
+with flags 38 needs the same painter after death.
+
+CASTLE2 ignored the saved creature order on ordinary load. Restoring C2O1
+and C2R1 for the comparison matched all five arrow maps and RNG states.
+Firefox killed the Giant Trapdoor Spider and restarted with 30 XP and
+3 HP. Healing before Phase Door then casting Resist Acid matched the
+native map at tick 100518. Escaping first, casting Resist Acid, healing
+twice and taking the south stairs reached Level 5 at (59,17), tick
+100718, 13 HP, 2 mana and RNG 8dbdca42. CASTLE2 loaded that download.
+Nine focused groups and both packaged Firefox stages passed.
+Cross-build diagnostic download SHA-256 values follow.
+
+- Spider defeated `117201ef982ff4d54c7b9e17f64ff248ccc94bff7c5a44f5aac29106524b5218`
+- Level 5 `b1cfb10f6e48f2bb882049b95ad30b53d3be6391a94c467be8ca445682b24533`
+
 ### Episode II second descent from the keep
 
 The cached Level 3 spare map handle 615a referred to a live container

@@ -7603,7 +7603,6 @@ public sealed class EpisodeTwoStartSession
             !(allowCapturedSpecialDescriptor && Word(data, 0x0096) == 20 && actor[1] == 119 ||
               allowCapturedSpecies79MixedSentinel && Word(data, 0x0096) == 20 && actor[1] == 79 ||
               levelFiveGiantScorpionMixedSentinel ||
-              Word(data, 0x96) == 4 && data[0x4fce] == 0 && actor[1] is 3 or 14 or 29 or 30 or 35 or 83 or 115 or 129 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 5 && data[0x4fce] == 0 && actor[1] is 2 or 19 or 29 or 31 or 41 or 80 or 83 or 96 or 100 && actor[24] == 0xff && actor[25] < 64 ||
               // Reaching a remembered target clears only its row. The old column remains valid.
               data[0x4fce] == 1 && (Word(data, 0x96), actor[1]) is (13, 25 or 83) or (14, 127) or (17, 118) or (22, 4 or 45 or 48 or 112 or 120) or (23, 57 or 120) or (24, 120) or (27, 22) && actor[24] == 0xff && actor[25] < 64 ||
@@ -7624,7 +7623,7 @@ public sealed class EpisodeTwoStartSession
                Word(data, 0x96) == 10 && data[0x4fce] == 4 && actor[1] == 15) &&
                   (UsesRecoveredGeneratedActorHandler(actor) || Word(data, 0x96) == 10 && actor[1] == 0) &&
                   actor[24] == 0xff && actor[25] < Word(data, 0x0388) ||
-              Word(data, 0x96) == 3 && data[0x4fce] == 0 && UsesRecoveredGeneratedActorHandler(actor) &&
+              Word(data, 0x96) is 3 or 4 && data[0x4fce] == 0 && UsesRecoveredGeneratedActorHandler(actor) &&
                   actor[24] == 0xff && actor[25] < Word(data, 0x038a) ||
               Word(data, 0x96) is 11 or 12 or 16 or 18 or 20 or 21 && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < Word(data, 0x038a) ||
               Word(data, 0x96) is >= 8 and <= 11 && data[0x4fce] == 0 && actor[1] == 83 && actor[24] == 0xff && actor[25] < 64 ||

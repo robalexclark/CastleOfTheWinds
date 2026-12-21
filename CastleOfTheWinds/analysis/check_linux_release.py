@@ -1594,6 +1594,34 @@ def check_equipped_routes(base):
                 shot = api.request(base, route + "/spells/target", {"x": 12, "y": 6})
                 assert shot["messages"] == ["The Magic Arrow hit the Slime!", response]
             assert (shot["state"]["clock"], shot["state"]["mana"]) == (100068, 8)
+            walk([3, 10])
+            level_four = api.request(base, route + "/save", binary_response=True)
+            def reload_four():
+                game = api.request(base, "/api/2/games/load", level_four, "application/octet-stream")
+                return "/api/2/games/" + game["id"]
+
+            route = reload_four()
+            trace = hashlib.sha256()
+            for x, y in [(11, 16), (10, 17)] + [(9, 17)] * 3:
+                api.request(base, route + "/spells/cast", {"index": 3, "continueOverdraw": False})
+                shot = api.request(base, route + "/spells/target", {"x": x, "y": y})
+                trace.update(hashlib.sha256(base64.b64decode(shot["state"]["map"])).digest())
+                api.request(base, route + "/scene")
+            assert trace.hexdigest() == "8a46aeed218d15d1217fcc186961cae1885d26ed771f5abae8597b0b5f45de68"
+            assert shot["messages"][-1] == "The Giant Trapdoor Spider is dead!"
+            assert (shot["state"]["health"], shot["state"]["mana"]) == (3, 3)
+            assert shot["state"]["experience"] == 30
+            # Healing before Phase Door leaves the Berserker on the old player tile.
+            for index in (0, 4, 21):
+                cast = api.request(base, route + "/spells/cast", {"index": index, "continueOverdraw": False})
+            assert hashlib.sha256(base64.b64decode(cast["state"]["map"])).hexdigest() == (
+                "ee4b9bc22adddfa28f72eae89b37307b20cb0bdf4f7c688fb1925bea6abe9919")
+            route = reload_four()
+            dead = walk("333")
+            assert dead["health"] == -2
+            assert hashlib.sha256(base64.b64decode(dead["map"])).hexdigest() == (
+                "febeea470afb4db3f21c3f448eb5e78f8947fa7eaa0c556cb50a8f30592659bf")
+            api.request(base, route + "/scene")
         if name == "27" and expected[:2] == (4, 34):
             state = api.request(base, route + "/site?action=53&x=4&y=35", {})["state"]
             assert (state["characterLevel"], state["experience"], state["clock"]) == (2, 10, 82768)
