@@ -1349,6 +1349,10 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("12-west", "rpp3p3prp5rx", (36, 10, 104593, 5), "49bcbf1c",
+         "316027c8957ab9591cb76b65a7428c11d840e79fee949b2b7ff844e905c8a0d5"),
+        ("12-west", "rpp3p3prp5x", (36, 10, 104543, -2), None,
+         "9487ebb87364322009e3b137a1493c4e7055853b70bd8570497a5ec0bf1e6f34"),
         ("10-west", "545", (33, 4, 103493, -1), None,
          "fa1708a241d31002d53d0f28112415cb5eab3a898bad0923dcd524dfd833af84"),
         ("10-west", "prprpx", (48, 7, 103668, 13), "0aa76807",
@@ -1541,6 +1545,7 @@ def check_equipped_routes(base):
         if random_state is None:
             assert state["health"] <= 0
             assert result["message"] == {
+                (36, 10): "The Young Red Dragon lashes you!\nThe Young Red Dragon tramples you!",
                 (33, 4): ("You miss the Young Red Dragon by a league!\n"
                           "The Young Red Dragon lashes you!\nThe Young Red Dragon tramples you!"),
                 (60, 45): "You strike sparks from the Evil Warrior's armor.\nThe Evil Warrior hits you!",
