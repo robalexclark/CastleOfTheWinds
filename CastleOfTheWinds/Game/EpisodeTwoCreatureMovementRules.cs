@@ -91,7 +91,7 @@ public static class EpisodeTwoCreatureMovementRules
             return true;
         }
 
-        actor[26] = 0;
+        // The due turn clears the melee defence modifier when the giant acts.
         if (seesPlayer) { actor[24] = data[0x4e22]; actor[25] = data[0x4e23]; }
         uint now = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x3d0a));
         if (BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14)) < now) return false;

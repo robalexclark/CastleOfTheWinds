@@ -1189,6 +1189,8 @@ def check_equipped_routes(base):
     north_route = "7" * 20 + "655555666556688" + "1" * 37
     southern_room = north_route[:45] + "5" * 12
     cases = [
+        ("20", "qq66677773333222q9x", (46, 53, 43401, 4), "44961b19",
+         "95a0be69c9d38cc1eaeab64deedbb219fb734b8a6aaac9893197d054d44216dd"),
         ("20", "qqqqq33333355555qqq33333333", (34, 11, 46851, 6), "10b34180",
          "eb13486578ea9cc493c7bf153457fe6f9e5acb59fbcb4f4d6d872a11032df0cc"),
         ("19", southern_room + "33333337777777" + "1" * 11 + "5" * 11 + "33333333q",
@@ -1280,6 +1282,8 @@ def check_equipped_routes(base):
             if expected[:2] == (25, 58) and turn == 63:
                 assert state["health"] == 2
                 assert result["message"] == "The Hill Giant throws a boulder at you and hits!"
+            if name == "20" and actions.endswith("x") and turn == 8:
+                assert result["message"] == "The Stone Giant throws a boulder at you and hits!"
             if actions == "9x9x":
                 assert state["level"] == (17, 18, 17, 17)[turn]
                 if turn == 3:
@@ -1293,7 +1297,7 @@ def check_equipped_routes(base):
                 found_door = True
             maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
             api.request(base, route + "/scene")
-        if name == "20":
+        if name == "20" and expected[:2] == (34, 11):
             assert result["message"] == "You trigger a hidden glyph!\nYou are hit by Lightning!"
         if name == "19" and expected[:2] == (21, 56):
             assert result["message"] == "The Spectre avoids your blow.\nThe Spectre missed you!"
@@ -1303,7 +1307,7 @@ def check_equipped_routes(base):
                                          "The Abyss Wraith touches you!\nYou lose  Mana")
         if actions == "9":
             assert state["level"] == (17 if name == "18-north" else 18)
-        if "q" in actions and expected != (25, 58, 39276, -8):
+        if "q" in actions and expected != (25, 58, 39276, -8) and not actions.endswith("x"):
             assert found_door
         if expected[:2] == (42, 20):
             assert result["message"] == "You are hit by an arrow!"
@@ -1344,6 +1348,16 @@ def check_equipped_routes(base):
         saved = api.request(base, route + "/save", binary_response=True)
         start = int.from_bytes(saved[12:14], "little")
         assert saved[start+60:start+64].hex() == random_state
+        if name == "20" and actions.endswith("x"):
+            assert state["level"] == 19 and result["message"] == "You missed the Stone Giant!"
+            restored = api.request(base, "/api/2/games/load", saved, "application/octet-stream")
+            for current in (route, "/api/2/games/" + restored["id"]):
+                attack = api.request(base, current + "/move", {"action": 10})
+                final = attack["state"]
+                assert (final["level"], final["clock"], final["health"]) == (19, 43451, -3)
+                assert attack["message"] == "You hit the Stone Giant!\nThe Stone Giant hits you!"
+                assert hashlib.sha256(base64.b64decode(final["map"])).hexdigest() == (
+                    "14b9c59aeffabb6144c2def682a1345436d06e1008650a45567b3ac69fc99d45")
         if name == "19" and expected[:2] == (25, 58):
             api.request(base, route + "/site?action=11&x=26&y=58", {})
             trace = hashlib.sha256()

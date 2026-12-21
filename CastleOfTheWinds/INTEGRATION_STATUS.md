@@ -4,6 +4,15 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Western Stone Giant pursuit
+
+The western Level 20 room now renders a Stone Giant on terrain 33 with
+flags 46. The follower retains its travel delay and remembers the Level 19
+arrival square. Its defence modifier lasts until its next due turn. CASTLE2
+loaded the save after the first missed swing and matched uninterrupted play
+on the following exchange at tick 43451 (−3 HP). The regression checks the
+19-action map trace and the last hit both directly and after reload.
+
 ## Level 20 eastern passage
 
 The Firefox landing fixture covers two secret doors and a lightning glyph at
