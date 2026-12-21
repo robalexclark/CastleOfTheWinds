@@ -1349,6 +1349,10 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("27-shield", "3", (8, 1, 115469, -9), None,
+         "fe5167cd72f81d98c1120c582c02a309be2d205c9fb737972f3ebea9c6751483"),
+        ("27-shield", "p2p", (15, 14, 115544, 21), "dafbcd08",
+         "b7c0dd9927fbbff5032583c7714c37aedd8139383becdfd8e0125103c86a34ad"),
         ("26-escape", "ppp68tt", (52, 60, 113144, 13), "ce15db19",
          "8c07c8b4a708ebbd9aa45baca9519ccc83c294a7d817d9c61db144c28bb98a08"),
         ("26-escape", "rpp", (49, 55, 111894, 13), "bcd4fd0b",
@@ -1583,6 +1587,8 @@ def check_equipped_routes(base):
         if random_state is None:
             assert state["health"] <= 0
             assert result["message"] == {
+                (8, 1): ("You missed the Ice Devil!\nThe Ice Devil bites you!\nThe Ice Devil lashes you!\n"
+                         "The Ice Devil attacks you 2 times and claws you 2 times!"),
                 (33, 46): "The Water Elemental dodges your attack!\nThe Water Elemental buffets you!",
                 (45, 45): "You feel more resistant to Acid!\nThe Bull-Man hits you!",
                 (36, 10): "The Young Red Dragon lashes you!\nThe Young Red Dragon tramples you!",

@@ -514,7 +514,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool hornedDevil = SupportsReturningHornedDevil(data, actor);
         bool freshDeepTarget = data[0x4fce] == 0 && (magmaElemental || level == 11 && (IsHillGiant(actor) || IsGiantRedAnt(actor)) || SupportsFreshMidDungeonMelee(level, actor) ||
             level is 14 or 16 && IsCarrionCreeper(actor) ||
-            level is 16 or 21 or 22 or 23 or 25 or 26 && SupportsIceDevil(actor) ||
+            level is 16 or 21 or 22 or 23 or 25 or 26 or 27 && SupportsIceDevil(actor) ||
             levelTwentyStoneGiant && actor[1] is 24 or 79 ||
             SupportsFreshLevelEighteenMelee(level, actor) || SupportsFreshLevelNineteenMelee(level, actor) ||
             hornedDevil || SupportsNecromancer(level, actor) || SupportsFireElemental(level, actor) || SupportsFireGiant(level, actor) || SupportsSurtur(level, actor) || SupportsAbyssWraith(level, actor) || SupportsSpikedDevil(level, actor) || SupportsAbyssFiend(level, actor) || SupportsMarbleStatue(level, actor) || SupportsFreshDeepDragon(level, actor));
@@ -596,6 +596,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(freshDeepTarget && level == 12 && actor[1] == 41 && flags == 0x010e) &&
                 !(freshDeepTarget && level == 16 && actor[1] is 77 or 115 && flags == 0x010e) &&
                 !(freshDeepTarget && level == 25 && actor[1] == 37 && flags == 0x010e) &&
+                !(iceDevil && level == 27 && data[0x4fce] == 0 && flags == 0x010e) &&
                 !(freshDeepTarget && level == 27 && actor[1] == 112 && flags == 0x010e) &&
                 !(hornedDevil && level == 22 && data[0x4fce] == 0 && flags == 0x010e) &&
                 !(freshDeepTarget && level is 15 or 18 or 19 or 20 or 21 or 23 && flags == 0x010e) &&

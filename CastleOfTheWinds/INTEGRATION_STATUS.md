@@ -4,6 +4,10 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Shield and Ice Devil on Level 27
+
+After restarting, Firefox cast Shield and Phase Door, reopened with armor 28 and returned to Level 27. CASTLE2 showed Surtur back at 250 HP. From the stair at (8,1), attacking east previously returned HTTP 409. Firefox now matches the Ice Devil killing Éira at −9/21 HP. The alternate Phase Door route reopened at (15,14), tick 115544, 21 HP and 4 mana (SHA-256 `789984cf249834a6cd4e02f44c3a7dea591a7bbc17d43f99d114e93fc89ced5d`). Nine focused groups and both package stages passed. These are cross-build diagnostics.
+
 ### Episode II escape and earned Shield
 
 After escaping Surtur, Éira returned to Level 26. CASTLE2 showed the Level 27 Very Old White Dragon following the last known position, and a blocked Level 26 dragon clearing its target row. Four route regressions cover pursuit, retreat and two disarm attempts. Nine focused groups and both Firefox package stages passed.
