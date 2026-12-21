@@ -1272,6 +1272,12 @@ def check_equipped_routes(base):
          "e9d37a77b05e320a7b6bd9c5bee1817810def92cad9382fed2ff18fdf18851d3"),
         ("18", "9", (5, 59, 27051, -6), None,
          "05c03faaec44c9f42f502d7017675a766b43c53d526260fb3e5f4c0a6181e000"),
+        ("23", "4445555556665q77777776666", (43, 45, 72568, -4), None,
+         "ce9e2dfb661a268893945a03655849f39f0123d8f7853b783204bac15350e871"),
+        ("23", "4445555556665" + "q" * 7 + "7777777666667867766666766778766", (23, 54, 76668, 9), "cc7f1042",
+         "d0a7da9db9afdbb076ff1fd46ed6a0712bc92822e5bd5e9df3905269e6663358"),
+        ("23", "4445555556665q7777777", (47, 41, 72468, 9), "4fd575e1",
+         "94a3132cae57737144bd829983df029ad404e98ed232c4611cecf4df00e039a7"),
         ("22-west", "433332" + "37" * 6 + "3" * 18 + "4" + "5" * 17 + "433324" + "3" * 14 + "22qq33222",
          (56, 36, 71318, 9), "043481c5",
          "abf0b2fcf27c9ed345faaa2517559d0fe5e8af61175275d7375ff443b07bedd0"),
@@ -1376,6 +1382,7 @@ def check_equipped_routes(base):
                 (16, 7): ("The Horned Devil ignores your puny attack.\nThe Horned Devil bites you!\n"
                           "The Horned Devil lashes you!\n"
                           "The Horned Devil attacks you 2 times and claws you 1 time!"),
+                (43, 45): "The Fire Elemental burns you!",
                 (35, 41): "The Spectre hits you!",
                 (28, 22): "The Ancient Green Dragon lashes you!\nThe Ancient Green Dragon tramples you!",
                 (21, 11): "The Horned Devil burns you!",

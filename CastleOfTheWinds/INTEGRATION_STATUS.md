@@ -4,6 +4,19 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Equipped Level 24 arrival
+
+The Level 23 southern route crosses the room threshold at (47,41). The
+scene now renders revealed terrain 61 and the fatal Fire Elemental branch.
+With seven searches, species 39 follows its remembered target on turn 37
+and clears the row on arrival at (35,48). All 51 frames match CASTLE2
+through (23,54), tick 76668, RNG cc7f1042.
+
+Firefox restarted the published Linux x64 build on the stair and on Level
+24 at (45,30), tick 76693, 9 HP, 1 mana. CASTLE2 loaded both downloads.
+Continue the cross-build diagnostic from Level 24, RNG dc6f31aa, SHA-256
+`f53a581467c56af1c0493e52e9d98b2abf679ff19bc2c6af45b754f6328c1895`.
+
 ## Equipped Level 23 arrival
 
 Six east-west pairs on the western Level 22 route allow passage through
