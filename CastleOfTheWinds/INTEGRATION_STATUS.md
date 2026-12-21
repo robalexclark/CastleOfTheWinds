@@ -4,6 +4,12 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Adult Blue Dragon pursuit and melee
+
+On Level 27 the dragon wandered north after Magic Arrow instead of pursuing northeast. A southwest melee attack also returned HTTP 409. The two fixture checks cover pursuit and the missed blow at tick 118169 with 2/21 HP. Packaged Firefox reopened that branch at 76 XP.
+
+Starting from the Bronze Statue save, the first 40 action maps matched CASTLE2. Another Magic Arrow earned level 4 at 131 XP. After learning Cold Bolt, Firefox reopened at (39,11), tick 118219, 12/30 HP and 15/15 mana. CASTLE2 loaded the browser save with matching map and RNG. Save SHA-256 `d53bd1b01a462a5a90b330c50d1f30bfc435170897aa53669f1a2d3f99b3f359`. Nine focused groups and both Firefox package stages passed. This diagnostic spans builds.
+
 ### Episode II Abyss Fiend melee and lightning breath
 
 Two Level 27 actions previously returned HTTP 409. From the Bronze Statue save, CASTLE2 and packaged Firefox agree on a missed Abyss Fiend attack followed by a burn. Firefox reopened at (35,15), tick 116594, 10/21 HP, 76 XP. Save SHA-256 `24af8a01be35549ae78a4b7b90647fe0099c7331cd3a3a515f8bb942e92a5787`. On a separate branch the Adult Blue Dragon breathed lightning after Phase Door, dealing 21 damage and killing Éira at −10 HP. The regression checks the native map and message. Nine focused groups and both package stages passed. These are cross-build diagnostics.

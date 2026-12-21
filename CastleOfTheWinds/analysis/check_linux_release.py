@@ -1349,6 +1349,10 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("27-blue", "mrmm6", (39, 11, 118169, 2), "ee8e6488",
+         "0c2ebf40f1f8071aa0e1bc542f4a0ccd4886457180a8857801243b1d4a1239ee"),
+        ("27-blue", "m", (39, 11, 117969, 20), "5d0c8515",
+         "5dc92389e4ca9f19f783cdb41f04bbc22759b7a49da8be97c3ee8da8d8ee1b75"),
         ("27-lightning", "p", (34, 18, 117194, -10), None,
          "849d8e15395ec010460fe0a460773aa60d79e04d9056cf81c437a4da303ac019"),
         ("27-bronze", "r122", (35, 15, 116594, 10), "4f883bee",
@@ -1484,7 +1488,12 @@ def check_equipped_routes(base):
         maps = hashlib.sha256()
         found_door = False
         for turn, action in enumerate(actions):
-            if action == "t":
+            if action == "m" and name == "27-blue":
+                api.request(base, route + "/spells/cast", {"index": 3, "continueOverdraw": False})
+                x, y = {0: (34, 16), 2: (35, 15), 3: (36, 14)}[turn]
+                result = api.request(base, route + "/spells/target", {"x": x, "y": y})
+                assert result["messages"] == ["The Magic Arrow hit the Adult Blue Dragon!"]
+            elif action == "t":
                 result = api.request(base, route + "/site?action=53&x=51&y=59", {})
                 assert result["message"].endswith("You failed to disarm the trap." if turn == 5 else "You disarmed the trap.")
                 assert result["state"]["experience"] == (40 if turn == 5 else 44)
