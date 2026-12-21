@@ -4,6 +4,10 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 14 descent
+
+The Level 13 Slime hit Éira on the east step and she resisted the acid in CASTLE2. The managed route previously returned HTTP 409. Both map steps now match, and packaged Firefox saved and reopened Level 14 at (37,2), tick 104643, 5 HP and 4 mana. Save SHA-256 `7ffc539010e053abcf727348066943ce5b79a95425eeb8f9f0656f40ea3ddd3a`. Nine focused groups and package checks passed. This is diagnostic evidence only.
+
 ### Episode II Level 13 landing
 
 CASTLE2 and packaged Firefox both reproduced the Young Red Dragon attacking on the arrival stair. Éira died at −2 HP at tick 104543. An extra Resist Acid cast before descent changed the timing and she survived at 5 HP at tick 104593. The surviving save matched the API bytes (SHA-256 `84c2993243dc4082004b692aaea95e96bce3155e000d3dd59e45dc9a9bcd1d24`) and reopened in a fresh process. Nine focused groups and both package stages passed. This remains a cross-build diagnostic.
