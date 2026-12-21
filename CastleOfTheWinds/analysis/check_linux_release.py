@@ -1148,6 +1148,7 @@ def check_helm_pursuit(base):
         ('helm617', 'p2ppr69', 160445, (6, 15), 'c6da5f2e', '307399e655e910f82f744c6d6a254db8595dbba3e71b8594c8e187c6e1a25845'),
         ('helm615', 'ppp', 161245, (10, 3), '713fb569', '0ca4ef4266ac4c37cf802fe7f5b1e967ebc8a0f58c2b3c3341d5f9b8567f83e7'),
         ('helm605', 'pp', 164295, (33, 14), 'e3fd685f', '61808588dffbfea2c4b8361b93523971c167c0f1dca1c9118fd0a29dba5fefef'),
+        ('helm602', '5333555', 165970, (12, 18), '4f550171', '58ed9c60749d8be8a8b1e160b50e3d6680d2945f15d804b78a8ef5543219349f'),
         ('helm603', 'p', 164820, (21, 24), 'a2fd77ed', '472d7416375a172ca9e88bca3a4a4422b3936cb6a13c927ce6cbfdaad7b9044c'),
         ('helm603', 'r11rrrpp88', 165220, (23, 9), 'dd5bccc1', '221b9c7fa902b5343171ac1e2e7701af7798404e229dd6eddccd288753481b72'),
         ('helm603', 'r11rrrpp8prrrpp7', 165520, (27, 4), '34197e2d', 'ee23ce97d1660f6a6867a6cc79fa19cfa68a047c4d30457e52b3e8e8dd88fa39'),
@@ -1165,6 +1166,8 @@ def check_helm_pursuit(base):
         for action in sequence:
             if action.isdigit():
                 state = api.request(base, route + '/move', {'action': int(action)})['state']
+                if fixture == 'helm602':
+                    api.request(base, route + '/scene')
                 continue
             index = {'p': 4, 'r': 21, 'h': 0}[action]
             state = api.request(base, route + '/spells/cast', {'index': index, 'continueOverdraw': False})['state']
