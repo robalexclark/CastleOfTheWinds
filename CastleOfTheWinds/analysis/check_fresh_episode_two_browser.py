@@ -467,7 +467,7 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                 if fireball_scroll:
                     expected = 'loot21'
                 traces = ('east-bat3', 'rat3', 'star4', 'blue5', 'helmet5', 'armed6', 'armed7', 'armed8',
-                          'gas8', 'pass8', 'armed9', 'hob9', 'dust9', 'pass9', 'bypass9', 'escape10', 'pass10', 'pass11', 'pass12', 'pass13', 'pass14', 'pass15', 'pass16', 'pass17', 'pass18', 'pass19', 'pass20', 'carryspell19', 'evadeblue20', 'bookpath19', 'lure20', 'cross21', 'loot21', 'north11', 'wraith11',
+                          'gas8', 'pass8', 'armed9', 'hob9', 'dust9', 'pass9', 'bypass9', 'escape10', 'pass10', 'pass11', 'pass12', 'pass13', 'pass14', 'pass15', 'pass16', 'pass17', 'pass18', 'pass19', 'pass20', 'carryspell19', 'evadeblue20', 'disarm21', 'bookpath19', 'lure20', 'cross21', 'loot21', 'north11', 'wraith11',
                           'armed10', 'stair10', 'rest10', 'pursuit10', 'giant13', 'glob13', 'dragon13', 'pursuit13', 'bear13', 'trail13', 'hill-wait13')
                 if continuation or expected in ('shadow4', 'shelter4') or expected in traces:
                     fixtures = Path(__file__).with_name('fixtures')
@@ -480,6 +480,8 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                         if name == 'thief5':
                             approach = json.loads(gzip.decompress((fixtures / 'shade-wraith5.json.gz').read_bytes()))
                             turns = approach[:48] + turns
+                    elif expected == 'disarm21':
+                        turns = json.loads(gzip.decompress((fixtures / 'shade-diagtrap21.json.gz').read_bytes()))[:-1]
                     elif expected in traces:
                         turns = json.loads(gzip.decompress((fixtures / f'shade-{expected}.json.gz').read_bytes()))
                         if expected == 'hill-wait13':
@@ -502,11 +504,38 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                         if turn['messages']:
                             lines = browser.script("return document.querySelector('#message').textContent").splitlines()
                             assert lines[:len(turn['messages'])] == turn['messages'], lines
-                        elif expected in ('carryspell19', 'evadeblue20', 'bookpath19', 'lure20', 'cross21'):
+                        elif expected in ('carryspell19', 'evadeblue20', 'disarm21', 'bookpath19', 'lure20', 'cross21'):
                             assert not browser.script("return document.querySelector('#message').textContent.trim()"), state
                         if fireball_scroll and turn['clock'] == 58794:
                             browser.click('css selector', '#get-items')
                             wait_for(lambda: browser.script("return !!document.querySelector('#bag .use-item:enabled')"), 'Take Fireball')
+                    if expected == 'disarm21':
+                        def step(action):
+                            before = visible_state(browser)['clock']
+                            browser.click('css selector', f'[data-action="{action}"]')
+                            wait_for(lambda: visible_state(browser)['clock'] != before and
+                                     browser.script("return !document.querySelector('#save-character').disabled"), str(action))
+
+                        def disarm(tick):
+                            browser.click('css selector', '#disarm')
+                            keys('\ue007')
+                            wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}', 'Disarm trap')
+
+                        step(42)
+                        disarm(59269)
+                        wait_for(lambda: browser.script("return !!document.querySelector('.level-up-choice:enabled')"), 'Trap XP')
+                        browser.click('css selector', '[aria-label="Learn Phase Door"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Phase Door')
+                        for action in (4, 6, 6, 6, 6, 42):
+                            step(action)
+                        for tick in range(60594, 63595, 600):
+                            disarm(tick)
+                            wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Disarm turn')
+                        state = visible_state(browser)
+                        assert state['progress'] == 'Character level 2 · 14 XP' and state['health'] == 'Health 17/18', state
+                        assert 'Phase Door' in state['spells'] and 'Sleep Monster' in state['spells'], state
+                        browser.click('css selector', '#save-character')
+                        return browser.download(set()), ('fall-reload', state)
                     if fireball_scroll:
                         browser.click('css selector', '#bag .use-item')
                         wait_for(lambda: browser.script("return !document.querySelector('#target-cursor').hidden"), 'Aim Fireball')
@@ -1885,6 +1914,21 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     assert visible_state(browser) == expected[1]
                     print('PASS Firefox Level 9 slowing gas, Level 10 descent and both restarts')
                     return
+                if expected == 'passspell21':
+                    tick = 63594
+                    for action in [6, 2] * 9 + [None] * 5 + [3] * 6 + [10]:
+                        selector = '[aria-label="Cast Phase Door"]' if action is None else f'[data-action="{action}"]'
+                        browser.click('css selector', selector)
+                        tick += 50 if action is None else 25
+                        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}' and
+                                 browser.script("return !document.querySelector('#save-character').disabled"), selector)
+                        if tick == 64294:
+                            assert visible_state(browser)['position'] == 'Column 23, row 59'
+                    state = visible_state(browser)
+                    assert state['level'] == 'Level 22' and state['progress'] == 'Character level 2 · 14 XP', state
+                    assert state['health'] == 'Health 18/18' and state['mana'] == 'Mana 4/9', state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('fall-reload', state)
                 if expected in ('cast-sleep19', 'dragon-sleep19'):
                     dragon = expected == 'dragon-sleep19'
                     if dragon:
@@ -3247,12 +3291,14 @@ if __name__ == '__main__':
         arrival = run(package, output / 'return', charged)
         run(package, output / 'restart', arrival)
         sys.exit(0)
-    if sys.argv[3:4] in (['--pass10'], ['--pass12'], ['--pass13'], ['--pass14'], ['--pass15'], ['--pass16'], ['--pass17'], ['--pass18'], ['--pass19'], ['--carryspell19'], ['--evadeblue20'], ['--pass20'], ['--bookpath19'], ['--lure20'], ['--cross21'], ['--loot21'], ['--fireball21']):
+    if sys.argv[3:4] in (['--pass10'], ['--pass12'], ['--pass13'], ['--pass14'], ['--pass15'], ['--pass16'], ['--pass17'], ['--pass18'], ['--pass19'], ['--carryspell19'], ['--evadeblue20'], ['--disarm21'], ['--passspell21'], ['--pass20'], ['--bookpath19'], ['--lure20'], ['--cross21'], ['--loot21'], ['--fireball21']):
         route = sys.argv[3][2:]
         source = output / 'landing.sav'
         landing = 'landing' + route[-2:] if route not in ('pass10', 'pass12') else route
-        if route in ('carryspell19', 'evadeblue20'):
+        if route in ('carryspell19', 'evadeblue20', 'disarm21'):
             landing = 'learned' + route[-2:]
+        if route == 'passspell21':
+            landing = 'disarmed21'
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{landing}.sav.gz').read_bytes()))
         descended = run(package, output / 'stairs', (source, route))
         run(package, output / 'restart', descended)

@@ -4,6 +4,25 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II spellbook route to Level 22
+
+CASTLE2 sprays Shade with acid at (25,46) on turn 25 of
+`shade-diagtrap21.json.gz`. The HTTP replay checks the fatal -6 HP,
+the acid trap death reason and the final map at tick 58094.
+
+Firefox `--disarm21` follows the first 24 turns from `shade-learned21.sav.gz`,
+then searches and disarms the acid trap. The reward raises Shade to
+character level 2 with 11 XP. After choosing Phase Door, Shade finds
+the trap at (20,51) and disarms it on the sixth try. The downloaded
+`shade-disarmed21.sav.gz` reopens with 17/18 HP and 14 XP.
+
+Firefox `--passspell21` walks southwest and back nine times and casts
+Phase Door five times to reach (23,59). Six east moves lead to the
+stairs. The published game descended to Level 22 and reopened
+`shade-learned22.sav.gz` at (21,22), tick 64469, with 18/18 HP,
+4/9 mana and 14 XP. The disarms and descent are browser evidence.
+The native comparison covers the acid trap branch.
+
 ## Episode II Level 21 western supplies
 
 Run `check_fresh_episode_two_browser.py PACKAGE OUTPUT --loot21` from the
