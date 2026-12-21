@@ -1139,28 +1139,58 @@ def check_level27_unseen_door(base):
 
 def check_fresh_north_road(base):
     save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('fresh-north4.sav.gz').read_bytes())
-    game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
-    route = '/api/2/games/' + game['id']
     # CASTLE2 repaints visible creatures in roster order after drawing the terrain.
-    probes = {
+    def replay(actions, probes, digest):
+        game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
+        route = '/api/2/games/' + game['id']
+        maps = hashlib.sha256()
+        for turn, action in enumerate(actions, 1):
+            state = api.request(base, route + '/move', {'action': action})['state']
+            assert state['clock'] == 3151 + turn * 25
+            maps.update(hashlib.sha256(base64.b64decode(state['map'])).digest())
+            scene = api.request(base, route + '/scene')
+            if state['clock'] in probes:
+                x, y, expected = probes[state['clock']]
+                draws = [(op['resourceId'], op['mirrored']) for op in scene['operations']
+                         if (op['x'], op['y']) == (x * 32, y * 32)]
+                assert draws == expected * 2, draws
+        assert maps.hexdigest() == digest
+        return state
+
+    state = replay([8] * 15 + [7], {
         3251: (14, 33, [(0x9103, False), (334, True)]),
         3276: (15, 34, [(0x9103, False), (334, False)]),
         3501: (41, 28, [(0x9102, False), (31, False), (361, True)]),
         3551: (40, 29, [(0x9102, False), (361, True)]),
-    }
-    maps = hashlib.sha256()
-    for turn, action in enumerate([8] * 15 + [7], 1):
-        state = api.request(base, route + '/move', {'action': action})['state']
-        assert state['clock'] == 3151 + turn * 25
-        maps.update(hashlib.sha256(base64.b64decode(state['map'])).digest())
-        scene = api.request(base, route + '/scene')
-        if state['clock'] in probes:
-            x, y, expected = probes[state['clock']]
-            draws = [(op['resourceId'], op['mirrored']) for op in scene['operations']
-                     if (op['x'], op['y']) == (x * 32, y * 32)]
-            assert draws == expected * 2, draws
-    assert maps.hexdigest() == '0d694e2942d1b2fe2c93fa0a7a8be3fbc33dd02d32dad6fc463c63d3b7526029'
+    }, '0d694e2942d1b2fe2c93fa0a7a8be3fbc33dd02d32dad6fc463c63d3b7526029')
     assert (state['health'], state['deathReason']) == (-4, 'Killed by an Evil Warrior')
+
+    state = replay([8] * 9 + [2] + [1] * 12, {
+        3601: (39, 29, [(0x9102, False), (32, False), (361, True)]),
+    }, '430b70db4e7584e8ec6bbf398a47f3e6f8f833cad3f1ee65e8f496acf3299c34')
+    assert (state['x'], state['y'], state['health']) == (36, 26, 5)
+
+    # The retained stair at (36,26) has no connection. CASTLE2 reads level 56.
+    road = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('fresh-road4.sav.gz').read_bytes())
+    game = api.request(base, '/api/2/games/load', road, 'application/octet-stream')
+    route = '/api/2/games/' + game['id']
+    before = api.request(base, route + '/save', binary_response=True)
+    try:
+        api.request(base, route + '/move', {'action': 10})
+    except RuntimeError as error:
+        assert 'HTTP 409' in str(error) and 'matching recorded stair and connection' in str(error)
+    else:
+        raise AssertionError('Unconnected stair accepted')
+    assert api.request(base, route + '/save', binary_response=True) == before
+    for action in map(int, '1777777781221'):
+        state = api.request(base, route + '/move', {'action': action})['state']
+        api.request(base, route + '/scene')
+    assert (state['x'], state['y'], state['health'], state['clock']) == (30, 20, 3, 4051)
+    assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == (
+        '0e60898bfc1ced1d26c7659409b7e30a7b8a51d402ef296245c046b624798d2d')
+    saved = api.request(base, route + '/save', binary_response=True)
+    start = int.from_bytes(saved[12:14], 'little')
+    assert saved[start+60:start+64].hex() == '6fd686e3'
 
 
 def check_helm_pursuit(base):

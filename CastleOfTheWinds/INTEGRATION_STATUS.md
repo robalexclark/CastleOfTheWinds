@@ -4,6 +4,29 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Level 5 after a Level 4 reload
+
+The earlier death remains recorded below. On a later Linux package
+Firefox `--fresh-stairs4` reloads the Level 4 road checkpoint. It turns
+northeast, crosses the bridge and saves at (36,26) with 5 HP. The map
+and both actor paint passes now cover the mirrored creature on tile 99/6.
+
+**Intentional safety difference.** The down-stair symbol at (36,26)
+has no Level 4 connection. CASTLE2 entered invalid level 56 at (0,0).
+The C# regression requires HTTP 409 and byte-identical saves before and
+after the refusal. The recorded exits to Level 5 are (30,20) and (12,9).
+
+The second Firefox segment uses the first download, turns west and
+takes the passage to (30,20). Species 47 follows its remembered target
+instead of wandering at tick 4026. Species 3 retains its target column
+after clearing the row. The regression checks the CASTLE2 map and RNG
+at tick 4051. Both Firefox saves reloaded in fresh processes.
+
+A further browser descent reached Level 5 at (16,45), tick 4076, 3/11 HP,
+5/5 mana and zero XP. Firefox and CASTLE2 both loaded the download with
+SHA-256 `88b6b34dfd2c63b69fd2d1113cbde2c42d517029bd6d23e5a62eb61e0d66df3c`.
+This is a continuation across builds. Single-build campaign proof is open.
+
 ## Fresh Episode II Level 4 road
 
 Firefox 162 created Éira with 60/60/60/50 on the Linux x64 package.

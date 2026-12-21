@@ -7564,7 +7564,7 @@ public sealed class EpisodeTwoStartSession
             !(allowCapturedSpecialDescriptor && Word(data, 0x0096) == 20 && actor[1] == 119 ||
               allowCapturedSpecies79MixedSentinel && Word(data, 0x0096) == 20 && actor[1] == 79 ||
               levelFiveGiantScorpionMixedSentinel ||
-              Word(data, 0x96) == 4 && data[0x4fce] == 0 && actor[1] is 14 or 29 or 30 or 35 or 83 or 129 && actor[24] == 0xff && actor[25] < 64 ||
+              Word(data, 0x96) == 4 && data[0x4fce] == 0 && actor[1] is 3 or 14 or 29 or 30 or 35 or 83 or 129 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 5 && data[0x4fce] == 0 && actor[1] is 2 or 19 or 29 or 41 or 80 or 96 && actor[24] == 0xff && actor[25] < 64 ||
               // Reaching a remembered target clears only its row. The old column remains valid.
               data[0x4fce] == 1 && (Word(data, 0x96), actor[1]) is (13, 25 or 83) or (14, 127) or (17, 118) or (22, 4 or 45 or 48 or 112 or 120) or (23, 57 or 120) or (24, 120) or (27, 22) && actor[24] == 0xff && actor[25] < 64 ||
@@ -8020,7 +8020,7 @@ public sealed class EpisodeTwoStartSession
                     Word(data, 0x96) == 23 && data[0x4fce] == 1 && actor[1] == 57 ||
                     Word(data, 0x96) == 10 && data[0x4fce] == 0 && actor[1] == 48 ||
                     Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] is 39 or 44 ||
-                    (Word(data, 0x96), actor[1]) is (4, 35) or (5, 41) or (16, 38) or (18 or 27, 39) or (21, 45 or 58) or (24 or 27, 46) or (27, 45 or 49 or 50 or 57 or 58) && data[0x4fce] == 0 ||
+                    (Word(data, 0x96), actor[1]) is (4, 35 or 47) or (5, 41) or (16, 38) or (18 or 27, 39) or (21, 45 or 58) or (24 or 27, 46) or (27, 45 or 49 or 50 or 57 or 58) && data[0x4fce] == 0 ||
                     Word(data, 0x96) == 26 && data[0x4fce] == 0 && actor[1] is 39 or 40 or 48 or 57 ||
                     Word(data, 0x96) == 22 && data[0x4fce] == 1 && actor[1] is 45 or 48 ||
                     Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] == 36 ||

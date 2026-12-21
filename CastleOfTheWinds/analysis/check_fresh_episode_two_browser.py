@@ -207,16 +207,32 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     assert visible_state(browser) == expected[1]
                     print('PASS Firefox diagnostic import restart', expected[1]['level'], expected[1]['clock'])
                     return
-                if expected == 'fresh-north4':
-                    for turn, action in enumerate([8] * 15 + [7], 1):
+                if expected in ('fresh-north4', 'fresh-stairs4', 'fresh-road4'):
+                    clock = 3151
+                    messages = {8: 'The Giant Red Ant bites you!'}
+                    if expected == 'fresh-road4':
+                        clock = 3701
+                        actions = map(int, '1777777781221')
+                        messages = {11: 'The Giant Bat bites you!'}
+                    elif expected == 'fresh-stairs4':
+                        actions = [8] * 9 + [2] + [1] * 12
+                    else:
+                        actions = [8] * 15 + [7]
+                        messages[16] = 'The Evil Warrior hits you!\nKilled by an Evil Warrior'
+                    for turn, action in enumerate(actions, 1):
                         browser.click('css selector', f'[data-action="{action}"]')
                         wait_for(lambda: browser.script("return !document.querySelector('#new-character').disabled"),
                                  'Level 4 road')
                         state = opening_snapshot(browser)
-                        assert state['clock'] == f'Clock {3151 + 25 * turn}', state
-                        message = {8: 'The Giant Red Ant bites you!',
-                                   16: 'The Evil Warrior hits you!\nKilled by an Evil Warrior'}.get(turn, '')
-                        assert state['message'].strip() == message, state
+                        clock += 50 if expected == 'fresh-road4' and turn == 9 else 25
+                        assert state['clock'] == f'Clock {clock}', state
+                        assert state['message'].strip() == messages.get(turn, ''), state
+                    if expected != 'fresh-north4':
+                        landing = ('Column 36, row 26', 'Health 5/11') if expected == 'fresh-stairs4' else (
+                            'Column 30, row 20', 'Health 3/11')
+                        assert (state['position'], state['health']) == landing, state
+                        browser.click('css selector', '#save-character')
+                        return browser.download(set()), visible_state(browser)
                     assert state['health'] == 'Health -4/11', state
                     print('PASS Firefox Level 4 road and Evil Warrior death')
                     return
@@ -4186,10 +4202,16 @@ if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir()
-    if sys.argv[3:4] == ['--fresh-north4']:
+    if sys.argv[3:4] in (['--fresh-north4'], ['--fresh-stairs4']):
         source = output / 'fresh-north4.sav'
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('fresh-north4.sav.gz').read_bytes()))
-        run(package, output / 'road', (source, 'fresh-north4'))
+        saved = run(package, output / 'road', (source, sys.argv[3][2:]))
+        if sys.argv[3] == '--fresh-stairs4':
+            fixture = Path(__file__).with_name('fixtures') / 'fresh-road4.sav.gz'
+            assert saved[0].read_bytes() == gzip.decompress(fixture.read_bytes())
+            run(package, output / 'restart', saved)
+            stairs = run(package, output / 'stairs', (saved[0], 'fresh-road4'))
+            run(package, output / 'restart-stairs', stairs)
         sys.exit(0)
     if sys.argv[3:4] == ['--diagnostic-import']:
         source = output / 'ending.sav'
