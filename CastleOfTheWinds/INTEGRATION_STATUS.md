@@ -122,8 +122,15 @@ The 28 moves in `shade-bookpath19.json.gz` reach (28,14) with 8 HP.
 
 The published Firefox check `--bookpath19` takes the book and restarts,
 then retreats to (33,23) before reading it. A second restart at tick
-55219 restores Sleep Monster, an empty bag and 2/11 HP. This verifies
-learning the spell. Casting it on a dungeon creature remains unverified.
+55219 restores Sleep Monster, an empty bag and 2/11 HP. After confirming
+the overdraw and targeting (34,24), Firefox restores -2/5 mana at
+tick 55269. Cancelling after confirmation also spends the mana.
+
+CASTLE2 1090:2ffe tests bit 0x200 of the species traits before applying
+sleep. Two northwest moves from the learned save put a Horned Devil
+at (31,20). It is immune and burns Shade to -12 HP at tick 55319.
+The HTTP check compares both resulting maps and the surviving random
+state. Applying sleep to susceptible dungeon creatures remains open.
 
 ## Episode II Level 19 fire glyph and Spiked Devil
 

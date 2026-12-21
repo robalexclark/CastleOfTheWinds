@@ -9199,15 +9199,16 @@ public sealed class EpisodeTwoStartSession
                 throw new NotSupportedException("C2 Clone Monster target completion is recovered only for the captured level-two Huge Ogre.");
             if (transmogrifyMonster && (x != 1 || y != 13 || origin != new MapPosition(5, 13) || targetObject == 0 || map[targetCell] != 0x0a))
                 throw new NotSupportedException("C2 Transmogrify Monster target completion is recovered only for the captured level-two Huge Ogre.");
-            if (sleepMonster && (x != 1 || y != 13 || origin != new MapPosition(3, 14) || targetObject == 0 || map[targetCell] != 0x0a))
+            bool dungeonSleep = sleepMonster && SupportsDungeonSpellScheduling(data) && point != origin;
+            if (sleepMonster && !dungeonSleep && (x != 1 || y != 13 || origin != new MapPosition(3, 14) || targetObject == 0 || map[targetCell] != 0x0a))
                 throw new NotSupportedException("C2 Sleep Monster target completion is recovered only for the captured level-two Huge Ogre.");
             bool dungeonBolt = spellIndex is 3 or 7 or 16 && Word(data, 0x96) >= 3 && point != origin;
-            if (scroll || dungeonBolt)
+            if (scroll || dungeonBolt || dungeonSleep)
             {
                 var inventory = new ItemStore(stagedWorld, image);
                 if (generatedFloorNextHandle is ushort next) inventory.RestoreNextHandle(next);
                 string projectile = scroll ? areaSpellName : coldBolt ? "Cold Bolt" : lightningBolt ? "Lightning Bolt" : "Magic Arrow";
-                List<string> feedback = [map[targetCell] switch
+                List<string> feedback = dungeonSleep ? [] : [map[targetCell] switch
                 {
                     0 => $"The {projectile} hit the wall!",
                     16 => $"The {projectile} hits the door!",
@@ -9226,6 +9227,16 @@ public sealed class EpisodeTwoStartSession
                         ushort handle = Word(stagedWorld.MapObjects[index], 0);
                         if (handle == 0) continue;
                         byte[] victim = inventory.Record(handle);
+                        if (dungeonSleep)
+                        {
+                            // CASTLE2 1090:2ffe tests the species mask via 1078:50d6 before applying sleep.
+                            byte[] definitions = image.Data(image.Segments[15]);
+                            if ((Word(definitions, 0xc7 + victim[1] * 0x12) & 0x200) == 0)
+                                throw new NotSupportedException("Sleep effects on susceptible dungeon creatures are not recovered."); // recovery-guard: e2-projectile-target
+                            string species = OriginalTextRecovery.Read(image, (ushort)(Word(definitions, 0xc32 + victim[1] * 2) & 0x3fff));
+                            feedback.Add($"The {species} is immune to the attack!");
+                            continue;
+                        }
                         bool direct = col == point.X && row == point.Y;
                         ushort amount = direct ? (ushort)16 : (ushort)8;
                         bool resisted = false;
@@ -9694,8 +9705,8 @@ public sealed class EpisodeTwoStartSession
                 BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x0238), 0x29);
                 BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x023C), checked((uint)castingTime));
                 BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x074E), (ushort)index);
-                // Keep the dungeon scheduler mode while the player targets Magic Arrow or Cold Bolt.
-                if (index is not (3 or 7 or 16) || Word(data, 0x96) < 3) data[0x4FCE] = 1;
+                // Keep the dungeon scheduler mode while targeting a dungeon projectile.
+                if (index is not (3 or 7 or 16 or 23) || Word(data, 0x96) < 3) data[0x4FCE] = 1;
                 pendingLightTarget = index == 2;
                 pendingMagicArrowTarget = index is 3 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 31 or 33 or 34 or 35;
                 HashSet<ushort> pendingObjects = stagedWorld.ObjectHandles.Values.ToHashSet();

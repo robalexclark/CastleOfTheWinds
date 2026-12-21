@@ -913,6 +913,8 @@ def check_shade_route(base, branch, suffix=None, *, dexterity=33):
             stream = api.request(base, route + '/save', binary_response=True)
             start = int.from_bytes(stream[12:14], 'little')
             assert stream[start+60:start+64].hex() == turn['rng'], (turn['clock'], stream[start+60:start+64].hex(), turn['rng'])
+    if branch == 'bookpath19':
+        check_sleep_monster(base, route)
     if branch == 'loot21':
         check_return_rune(base, route)
     restored = api.request(base, '/api/2/games/load', stream, 'application/octet-stream')['state']
@@ -920,6 +922,45 @@ def check_shade_route(base, branch, suffix=None, *, dexterity=33):
     assert base64.b64decode(restored['attributes']) == bytes([60, 60, 60, 50, 60, intelligence, 60, dexterity])
     assert (restored['mana'], restored['health']) == (turn['mana'], turn['health'])
     assert restored['map'] == state['map'] and restored['clock'] == turn['clock']
+
+
+def check_sleep_monster(base, route):
+    book, = api.request(base, route + '/items/get', {})['state']['bag']
+    for action in (4, 3, 5, 5, 4, 1, 4, 7, 5, 5, 5, 4, 4):
+        api.request(base, route + '/move', {'action': action})
+    learned = api.request(base, route + '/items/use', {'handle': book['handle']})['state']
+    assert (learned['clock'], learned['health'], learned['mana']) == (55219, 2, 4)
+    stream = api.request(base, route + '/save', binary_response=True)
+    # CASTLE2 1090:00e4 followed by the target dispatcher, from the Firefox spellbook save.
+    for target in (None, (34, 24), (31, 20)):
+        game = api.request(base, '/api/2/games/load', stream, 'application/octet-stream')
+        path = '/api/2/games/' + game['id']
+        if target == (31, 20):
+            for _ in range(2):
+                api.request(base, path + '/move', {'action': 8})
+        declined = api.request(base, path + '/spells/cast', {'index': 23, 'continueOverdraw': False})['state']
+        assert declined['mana'] == 4 and not declined['targeting']
+        pending = api.request(base, path + '/spells/cast', {'index': 23, 'continueOverdraw': True})['state']
+        assert pending['mana'] == -2 and pending['targeting'] == 'sleep-monster'
+        if target is None:
+            result = api.request(base, path + '/spells/cancel', {})
+            assert result['messages'] == ['Command Aborted.']
+            assert result['state']['clock'] == 55219 and result['state']['mana'] == -2
+            continue
+        result = api.request(base, path + '/spells/target', dict(zip(('x', 'y'), target)))
+        state = result['state']
+        assert not state['targeting'] and state['mana'] == -2
+        if target == (31, 20):
+            assert result['messages'] == ['The Horned Devil is immune to the attack!', 'The Horned Devil burns you!']
+            assert (state['clock'], state['health']) == (55319, -12)
+            digest = '524bc5cfe18dee5c25b47fd82a46d82c532e0310bd1373db6370d508731887fa'
+        else:
+            assert result['messages'] == [] and (state['clock'], state['health']) == (55269, 2)
+            digest = '5fe7065a3776e73557a2fad26840d3c4dee54b66b71e13636e6ae4e07fc5af84'
+            saved = api.request(base, path + '/save', binary_response=True)
+            start = int.from_bytes(saved[12:14], 'little')
+            assert saved[start+60:start+64].hex() == '8dce7cf8'
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == digest
 
 
 def check_fireball_scroll(base, save, turns):

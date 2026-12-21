@@ -1883,6 +1883,17 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     assert visible_state(browser) == expected[1]
                     print('PASS Firefox Level 9 slowing gas, Level 10 descent and both restarts')
                     return
+                if expected == 'cast-sleep19':
+                    browser.click('css selector', '[aria-label="Cast Sleep Monster"]')
+                    browser.click('css selector', '#overdraw-confirmation button[value="yes"]')
+                    wait_for(lambda: browser.script("return !document.querySelector('#target-cursor').hidden"), 'Aim Sleep Monster')
+                    keys('n\ue007')
+                    wait_for(lambda: visible_state(browser)['clock'] == 'Clock 55269' and
+                             browser.script("return !document.querySelector('#save-character').disabled"), 'Resolve Sleep Monster')
+                    state = visible_state(browser)
+                    assert (state['mana'], state['health']) == ('Mana -2/5', 'Health 2/11'), state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('fall-reload', state)
                 if expected == 'learn19':
                     for action in (4, 3, 5, 5, 4, 1, 4, 7, 5, 5, 5, 4, 4):
                         browser.click('css selector', f'[data-action="{action}"]')
@@ -3235,6 +3246,8 @@ if __name__ == '__main__':
         if route == 'bookpath19':
             learned = run(package, output / 'read', (descended[0], 'learn19'))
             run(package, output / 'learned-restart', learned)
+            spent = run(package, output / 'cast', (learned[0], 'cast-sleep19'))
+            run(package, output / 'cast-restart', spent)
         sys.exit(0)
     if sys.argv[3:4] == ['--bypass9']:
         source = output / 'landing.sav'
