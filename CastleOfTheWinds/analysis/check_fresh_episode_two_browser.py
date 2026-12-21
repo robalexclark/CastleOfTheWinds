@@ -443,7 +443,7 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                             'pass13': (14, 40769, 11), 'pass14': (15, 45644, 11), 'pass15': (16, 46844, 9), 'pass16': (17, 48619, 11), 'pass17': (18, 49044, 11), 'pass18': (19, 54069, 7), 'pass19': (20, 55919, 10), 'pass20': (21, 57219, 11)}
                 continuation = isinstance(expected, tuple) and expected[0] in ('retreat4', 'north4', 'dragon-search4', 'statue4', 'snakes4', 'wraith5', 'thief5', 'hill-after13')
                 traces = ('east-bat3', 'rat3', 'star4', 'blue5', 'helmet5', 'armed6', 'armed7', 'armed8',
-                          'gas8', 'pass8', 'armed9', 'hob9', 'dust9', 'pass9', 'bypass9', 'escape10', 'pass10', 'pass11', 'pass12', 'pass13', 'pass14', 'pass15', 'pass16', 'pass17', 'pass18', 'pass19', 'pass20', 'north11', 'wraith11',
+                          'gas8', 'pass8', 'armed9', 'hob9', 'dust9', 'pass9', 'bypass9', 'escape10', 'pass10', 'pass11', 'pass12', 'pass13', 'pass14', 'pass15', 'pass16', 'pass17', 'pass18', 'pass19', 'pass20', 'loot21', 'north11', 'wraith11',
                           'armed10', 'stair10', 'rest10', 'pursuit10', 'giant13', 'glob13', 'dragon13', 'pursuit13', 'bear13', 'trail13', 'hill-wait13')
                 if continuation or expected in ('shadow4', 'shelter4') or expected in traces:
                     fixtures = Path(__file__).with_name('fixtures')
@@ -478,10 +478,10 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                         if turn['messages']:
                             lines = browser.script("return document.querySelector('#message').textContent").splitlines()
                             assert lines[:len(turn['messages'])] == turn['messages'], lines
-                    if expected in ('escape10', 'north11', 'wraith11', 'pursuit13', 'trail13', 'hill-wait13'):
+                    if expected in ('loot21', 'escape10', 'north11', 'wraith11', 'pursuit13', 'trail13', 'hill-wait13'):
                         if expected == 'wraith11':
                             assert state['mana'] == 'Mana 4/5', state
-                        level = {'escape10': 10, 'north11': 11, 'wraith11': 11, 'pursuit13': 13, 'trail13': 13, 'hill-wait13': 13}[expected]
+                        level = {'loot21': 21, 'escape10': 10, 'north11': 11, 'wraith11': 11, 'pursuit13': 13, 'trail13': 13, 'hill-wait13': 13}[expected]
                         assert state['level'] == f'Level {level}', state
                         assert state['progress'] == 'Character level 1 · 8 XP', state
                         browser.click('css selector', '#save-character')
@@ -582,7 +582,7 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     return browser.download(set()), ('fall-reload', state)
                 if isinstance(expected, tuple) and expected[0] == 'fall-reload':
                     assert visible_state(browser) == expected[1]
-                    print('PASS Firefox trapdoor restart', expected[1]['position'], expected[1]['health'])
+                    print('PASS Firefox save restart', expected[1]['position'], expected[1]['health'])
                     return
                 if isinstance(expected, tuple) and expected[0] == 'west-stair':
                     _, action, level, position, tick = expected
@@ -3159,10 +3159,10 @@ if __name__ == '__main__':
         result = run(package, output / branch, (saved[0], branch))
         run(package, output / (branch + '-restart'), result)
         sys.exit(0)
-    if sys.argv[3:4] in (['--pass10'], ['--pass12'], ['--pass13'], ['--pass14'], ['--pass15'], ['--pass16'], ['--pass17'], ['--pass18'], ['--pass19'], ['--pass20']):
+    if sys.argv[3:4] in (['--pass10'], ['--pass12'], ['--pass13'], ['--pass14'], ['--pass15'], ['--pass16'], ['--pass17'], ['--pass18'], ['--pass19'], ['--pass20'], ['--loot21']):
         route = sys.argv[3][2:]
         source = output / 'landing.sav'
-        landing = route.replace('pass', 'landing') if route not in ('pass10', 'pass12') else route
+        landing = 'landing' + route[-2:] if route not in ('pass10', 'pass12') else route
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{landing}.sav.gz').read_bytes()))
         descended = run(package, output / 'stairs', (source, route))
         run(package, output / 'restart', descended)

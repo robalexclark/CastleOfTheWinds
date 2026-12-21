@@ -4,6 +4,17 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 21 western supplies
+
+Run `check_fresh_episode_two_browser.py PACKAGE OUTPUT --loot21` from the
+Level 21 landing fixture. The 131 CASTLE2 actions in `shade-loot21.json.gz`
+reveal doors at (10,25) and (5,30). The HTTP replay checks the Large Bag,
+leather armor and two scrolls on the ground. Firefox on the Linux x64
+package at 928acbbf saved at (3,35), tick 62269, with 11 HP and 4 mana
+and restored the visible state in a fresh process. No items were taken
+on this branch. Both scrolls have type 2, subtype 10 and effect 0x107e.
+Using them remains unsupported. This detour does not reach Level 22.
+
 ## Episode II Level 21 southern passage
 
 The 104 actions in `shade-ice21.json.gz` detour north to evade the
