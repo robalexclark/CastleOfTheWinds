@@ -1919,22 +1919,39 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     assert visible_state(browser) == expected[1]
                     print('PASS Firefox Level 9 slowing gas, Level 10 descent and both restarts')
                     return
-                if expected == 'wraith425':
-                    tick = 107466
+                if expected in ('wraith425', 'fire425'):
+                    tick = 117595 if expected == 'fire425' else 107466
                     def advance(action):
                         nonlocal tick
                         if action.isdigit():
                             browser.click('css selector', f'[data-action="{action}"]')
                             tick += 37 if tick < 116420 else 25
                         else:
-                            spell = 'Resist Acid' if action == 'acid' else 'Magic Arrow'
+                            spell = {'acid': 'Resist Acid', 'heal': 'Heal Minor Wounds'}.get(action, 'Magic Arrow')
                             browser.click('css selector', f'[aria-label="Cast {spell}"]')
                             if spell == 'Magic Arrow':
-                                wait_for(lambda: browser.script("return !document.querySelector('#target-cursor').hidden"), 'Aim at wraith')
+                                wait_for(lambda: browser.script("return !document.querySelector('#target-cursor').hidden"), 'Aim Magic Arrow')
                                 keys(action + '\ue007')
                             tick += 50
                         wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}' and
-                                 browser.script("return !document.querySelector('#save-character').disabled"), f'Wraith route {tick}')
+                                 browser.script("return !document.querySelector('#save-character').disabled"), f'Level 25 route {tick}')
+                    if expected == 'fire425':
+                        for action in ['acid'] * 5 + ['yhh', 'yhh'] + list('3' * 10):
+                            advance(action)
+                        for distance in (7, 6, 5, 4, 4, 4):
+                            advance('h' * distance)
+                        for action in [*('2' + '3' * 9), 'heal', 'heal', 'acid', 'acid', '3', 'bhhhhhhh']:
+                            advance(action)
+                        for distance in (7, 6, 5, 4, 4, 4, 4):
+                            advance('h' * distance)
+                        assert 'The Fire Giant falls dead with a mighty crash!' in browser.script("return document.querySelector('#message').textContent")
+                        for action in ['acid'] * 2 + ['heal'] * 2 + ['acid'] * 6:
+                            advance(action)
+                        state = visible_state(browser)
+                        assert state['progress'] == 'Character level 4 · 287 XP', state
+                        assert (state['health'], state['mana'], state['clock']) == ('Health 28/28', 'Mana 16/17', 'Clock 119870'), state
+                        browser.click('css selector', '#save-character')
+                        return browser.download(set()), ('fire425-reload', state)
                     for action in '3' * 15 + '73' * 113 + '7':
                         advance(action)
                     assert 'You feel faster' in browser.script("return document.querySelector('#message').textContent")
@@ -1951,9 +1968,9 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     assert (state['health'], state['mana'], state['clock']) == ('Health 28/28', 'Mana 6/17', 'Clock 117595'), state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), ('wraith425-reload', state)
-                if isinstance(expected, tuple) and expected[0] == 'wraith425-reload':
+                if isinstance(expected, tuple) and expected[0] in ('wraith425-reload', 'fire425-reload'):
                     assert visible_state(browser) == expected[1]
-                    print('PASS Firefox slow expiry, Abyss Wraith kill and 212 XP restart')
+                    print('PASS Firefox', expected[0], expected[1]['progress'])
                     return
                 if expected == 'giant425':
                     tick = 99767
@@ -3721,12 +3738,14 @@ if __name__ == '__main__':
         arrival = run(package, output / 'return', charged)
         run(package, output / 'restart', arrival)
         sys.exit(0)
-    if sys.argv[3:4] in (['--pass10'], ['--pass12'], ['--pass13'], ['--pass14'], ['--pass15'], ['--pass16'], ['--pass17'], ['--pass18'], ['--pass19'], ['--carryspell19'], ['--evadeblue20'], ['--northspell22'], ['--trapspell23'], ['--trapspell24'], ['--eastspell25'], ['--disarm21'], ['--passspell21'], ['--passspell26'], ['--flight27'], ['--ridge27'], ['--firepath27'], ['--near27'], ['--bolt27'], ['--train27'], ['--westball27'], ['--upward27'], ['--pursuit26'], ['--back25'], ['--wolf25'], ['--earn25'], ['--wight25'], ['--rank425'], ['--ice425'], ['--spectre425'], ['--east425'], ['--giant425'], ['--wraith425'], ['--engage27'], ['--pass20'], ['--bookpath19'], ['--lure20'], ['--cross21'], ['--loot21'], ['--fireball21']):
+    if sys.argv[3:4] in (['--pass10'], ['--pass12'], ['--pass13'], ['--pass14'], ['--pass15'], ['--pass16'], ['--pass17'], ['--pass18'], ['--pass19'], ['--carryspell19'], ['--evadeblue20'], ['--northspell22'], ['--trapspell23'], ['--trapspell24'], ['--eastspell25'], ['--disarm21'], ['--passspell21'], ['--passspell26'], ['--flight27'], ['--ridge27'], ['--firepath27'], ['--near27'], ['--bolt27'], ['--train27'], ['--westball27'], ['--upward27'], ['--pursuit26'], ['--back25'], ['--wolf25'], ['--earn25'], ['--wight25'], ['--rank425'], ['--ice425'], ['--spectre425'], ['--east425'], ['--giant425'], ['--wraith425'], ['--fire425'], ['--engage27'], ['--pass20'], ['--bookpath19'], ['--lure20'], ['--cross21'], ['--loot21'], ['--fireball21']):
         route = sys.argv[3][2:]
         source = output / 'landing.sav'
         landing = 'landing' + route[-2:] if route not in ('pass10', 'pass12') else route
         if route in ('carryspell19', 'evadeblue20', 'northspell22', 'trapspell23', 'trapspell24', 'eastspell25', 'disarm21', 'flight27', 'ridge27'):
             landing = 'learned' + route[-2:]
+        if route == 'fire425':
+            landing = 'wraith425'
         if route == 'wraith425':
             landing = 'giant425'
         if route == 'giant425':

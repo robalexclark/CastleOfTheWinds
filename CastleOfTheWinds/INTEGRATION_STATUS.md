@@ -4,6 +4,16 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Fire Giant pursuit on Level 25
+
+At (43,58) the Fire Giant retains its target column after clearing its row.
+CASTLE2 moves it to (44,57) on the next east step. The port now accepts
+this record on Shade’s fresh route. Published Firefox replay `--fire425`
+starts from `shade-wraith425.sav.gz`, defeats the giant and reloads at
+28/28 HP and 16/17 mana. CASTLE2 also reads Level 4, 287 XP and tick
+119870 from `shade-fire425.sav.gz`. The uncompressed save SHA-256 is
+`4b7f0e417580cbab9a1707785566adc582ff5bbb06dc1e3c6ccda84d44cbed55`.
+
 ## Episode II scrolls after climbing upstairs
 
 Firefox `--wolf25` starts from Shade’s Level 25 return save, casts Sleep
