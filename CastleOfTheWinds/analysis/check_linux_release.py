@@ -1220,6 +1220,10 @@ def check_equipped_routes(base):
          "a160ee327dd18e24532df66e69a22cfbb65d5ec56673b917546d5424c56577e9"),
         ("16-north", "118888188", (15, 27, 26726, 11), "58727966",
          "20aada75bc8f785196b8664edc82821a48421483fd1b36875a6b9f0bef921c77"),
+        ("17", "543333322", (24, 38, 26976, 11), "129c7ced",
+         "34e37f56ed198278e0e8bc8da40359a8d45920827f09deaea1502bccd05f8f62"),
+        ("18", "222223343333333333333", (22, 55, 27551, -8), None,
+         "e43c2f4f06a9bcdb26f9da7229f5ffd35d677f9feb356428d7fb83c0066a1a64"),
     ]
     for name, actions, expected, random_state, map_hash in cases:
         fixture = Path(__file__).with_name("fixtures") / f"fresh-equipped{name}.sav.gz"
@@ -1232,6 +1236,8 @@ def check_equipped_routes(base):
             result = (api.request(base, route + "/spells/cast", {"index": 0, "continueOverdraw": False}) if action == "h"
                       else api.request(base, route + "/move", {"action": 42 if action == "q" else int(action)}))
             state = result["state"]
+            if name == "18" and turn >= 18:
+                assert state["health"] == (5, 1, -8)[turn - 18]
             if name == "14" and turn == 0:
                 assert state["mana"] == 1
                 assert result["message"] == "You trigger a hidden glyph!\nYou lose  Mana"
@@ -1263,6 +1269,7 @@ def check_equipped_routes(base):
                            "The Young Adult Green Dragon lashes you!\n"
                            "The Young Adult Green Dragon tramples you!"),
                 (37, 4): "The Dust Elemental buffets you!",
+                (22, 55): "You missed the Cave Bear!\nThe Cave Bear bites you!",
             }[expected[:2]]
             continue
         saved = api.request(base, route + "/save", binary_response=True)

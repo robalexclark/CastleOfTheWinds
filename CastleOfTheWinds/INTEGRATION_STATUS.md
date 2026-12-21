@@ -4,6 +4,22 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Equipped Level 17 crossing and Level 18 Cave Bear
+
+The nine moves from `fresh-equipped17.sav.gz` to (24,38) match CASTLE2.
+Packaged Firefox restarted at tick 26976, descended and restarted at
+(5,59), tick 27001 with 11/11 HP, 0/5 mana and 7 XP. CASTLE2 loaded
+both saves with RNG 129c7ced and fdabc217. Level 18 SHA-256
+`a91fc1f4c936abd79b6e599862a0bd791c6d793898b83fde6111e2072d9ab4e7`.
+
+On Level 18, the first turn previously refused distant creatures.
+Species 5 without a target synchronizes its next turn to the current
+clock when it is not due. Without that adjustment the ninth map
+diverged and the first Cave Bear bite killed Éira. The regression
+checks all 21 maps and the last three HP values of 5, 1 and -8.
+This branch ends at tick 27551 in both games. The browser campaign
+remains a cross-build diagnostic.
+
 ## Equipped northern Level 16 crossing
 
 The second north step from `fresh-equipped16-north.sav.gz` previously
