@@ -45,6 +45,15 @@ the download at (28,15). After restart two casts restored 28/28 HP with
 with uncompressed SHA-256
 `ef4201fc18db61a3a8ed4bf20551fdd02e55fa87b96c21d68b3daf059a77e6d0`.
 
+Firefox `--ice425` checks a fatal branch from the same Level 4 save.
+After two heals and Resist Acid, Shade moves seven squares south and
+restarts at (28,22). The next south command misses the Ice Devil. The
+Very Old Red Dragon and Ice Devil retaliate. CASTLE2 reproduced all six
+combat messages from the Firefox download and finished at tick 98554
+with −18 HP. The browser displays the Ice Devil death reason and renders
+the explored terrain after death. The campaign checkpoint remains at
+142 XP before entering the passage.
+
 ## Fresh Episode II spellbook route to Level 27
 
 Firefox `--passspell26` loads the Level 26 download, crosses the west
