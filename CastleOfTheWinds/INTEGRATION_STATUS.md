@@ -4,6 +4,23 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II ascent from Level 14
+
+Firefox restarted on Levels 17 through 14. The fresh-equipped14-return
+fixture is the Level 14 download (uncompressed SHA-256
+`45f68a499f325a9e62afa514b8c409e1479b50355c94064ae037ec437b0d2a6f`).
+On Level 13 the active species 5 at (44,40) lacked a target and C#
+refused its turn. Species 35 wandered instead of pursuing (37,10),
+consuming an extra random draw. This also affected the route that reached
+Level 9 before the fix. Exclude those earlier Level 13–9 downloads.
+
+Three replays match CASTLE2 across arrival and the subsequent move.
+Nine focused groups and Linux package validation passed. Firefox and
+CASTLE2 restored both corrected routes, including the poisoned turn at
+tick 88443. Continue the cross-build diagnostic on the unpoisoned branch
+at (33,26), tick 88393, 13/13 HP, 5/7 mana, RNG 6abfd69b, download SHA-256
+`87979632ac799d9e10fdfaab5bbf802356e57a00f725d7844a5fd4f2be38704e`.
+
 ### Episode II return to Level 18
 
 Firefox reached Level 19 via Level 20. The fresh-equipped19-return download
