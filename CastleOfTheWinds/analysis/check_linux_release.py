@@ -1272,6 +1272,14 @@ def check_equipped_routes(base):
          "e9d37a77b05e320a7b6bd9c5bee1817810def92cad9382fed2ff18fdf18851d3"),
         ("18", "9", (5, 59, 27051, -6), None,
          "05c03faaec44c9f42f502d7017675a766b43c53d526260fb3e5f4c0a6181e000"),
+        ("27", "999", (4, 37, 81493, -4), None,
+         "157deb4ced2c94b0fb1fd051247e8e843213733d3c7bdbd734d85fae7a65ca06"),
+        ("27", "5" * 7, (4, 44, 81543, 4), "5271e12f",
+         "791076ac2ebd895ffbc9ca3f1744b70d900f0f04001a85747ecdcd95324ed4b3"),
+        ("27", "99", (4, 37, 81443, 1), "a909bfc8",
+         "92e4e64a4453fa665d3ad89222a46e6a96564d1aac8a87297e7269bb80931b2e"),
+        ("27", "1" * 8, (4, 29, 81543, 4), "b97b17a8",
+         "98e399c1aa4116fd8b87894068fff0bcaf56b119d9f23ed709021313f873f2f2"),
         ("26", "9x" * 6 + "22233331111118888777766777", (45, 51, 81318, 6), "9526cf9b",
          "74501d3194ba3f1eed369cec00f21a51eb76331130709172c60b9ecb63de64e7"),
         ("26", "22233331111118888777766777", (46, 51, 81043, -3), None,
@@ -1345,6 +1353,13 @@ def check_equipped_routes(base):
                     assert result["message"] == "The Hill Giant throws a boulder at you and misses!"
                 if turn == 37:
                     assert result["message"] == "The Vampire touches you!" and state["maximumHealth"] == 6
+            if name == "27" and action == "5" and turn == 3:
+                assert result["message"] == "You are hit by an arrow!"
+            if name == "27" and actions == "99" and turn == 1:
+                assert state["maximumHealth"] == 1
+                assert result["message"] == "You missed the Vampire!\nThe Vampire touches you!"
+            if name == "27" and action == "1" and turn == 1:
+                assert result["message"] == "You are sprayed with acid!"
             if actions == "22232877" and turn == 6:
                 assert state["health"] == 3
                 assert result["message"] == "You trigger a hidden glyph!\nYou are hit by Lightning!"
@@ -1429,6 +1444,7 @@ def check_equipped_routes(base):
                 (46, 51): ("You missed the Vampire!\nThe Vampire touches you!\n"
                            "The Hill Giant throws a boulder at you and hits!"),
                 (53, 57): "You fell into a pool of water!",
+                (4, 37): "You missed the Vampire!\nThe Vampire touches you!",
                 (55, 51): "You missed the Abyss Fiend!" + "\nThe Abyss Fiend hits you!" * 2,
                 (45, 40): "You missed the Cave Bear!\nThe Cave Bear bites you!",
                 (22, 55): "You missed the Cave Bear!\nThe Cave Bear bites you!",

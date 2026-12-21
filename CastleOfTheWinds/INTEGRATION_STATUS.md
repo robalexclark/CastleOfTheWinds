@@ -4,6 +4,15 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Equipped Level 27 opening
+
+CASTLE2 places Surtur at (33,51) with 250 HP and a Vampire on the player’s
+arrival stair at (4,37). The inactive Frost Giant at (30,38) now advances
+its clock. The north and south traces match through the acid spray and
+arrow trap respectively. Trying to ascend twice provokes a Vampire touch
+that leaves 1/1 HP. The third attempt is fatal at tick 81493. The four
+regressions start from the same Level 27 Firefox save.
+
 ## Equipped Level 27 arrival
 
 Six round trips through Level 25 let the character reach the Level 26

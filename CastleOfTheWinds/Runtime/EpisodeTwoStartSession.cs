@@ -6500,7 +6500,7 @@ public sealed class EpisodeTwoStartSession
         if ((!UsesRecoveredGeneratedActorHandler(actor) && !IsImportedFrostGiant(data, actor) && actor[1] != 21 &&
              !(Word(data, 0x96) is 13 or 19 && data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.IsHillGiant(actor)) &&
              !(Word(data, 0x96) == 20 && data[0x4fce] <= 1 && actor[1] == 133 && actor.Length == 42 && ItemStore.Read32(actor, 14) < now) &&
-             !(Word(data, 0x96) is 9 or 10 or 11 or 12 or 14 or 19 or 20 or 21 or 22 or 23 or 25 or 26 && data[0x4fce] == 0 && actor[1] == 22 && actor.Length == 42 &&
+             !(Word(data, 0x96) is 9 or 10 or 11 or 12 or 14 or 19 or 20 or 21 or 22 or 23 or 25 or 26 or 27 && data[0x4fce] == 0 && actor[1] == 22 && actor.Length == 42 &&
                Word(actor, 10) == 14 && actor[18] == 2 && actor.AsSpan(34) is [8, 0, 0, 0x61, 4, 0x3d, 0, 0xa1]) &&
              !(Word(data, 0x96) == 22 && data[0x4fce] is 0 or 1 && actor[1] == 134 && actor.Length == 42) &&
              !(Word(data, 0x96) is 13 or >= 16 and <= 19 or >= 21 and <= 26 && data[0x4fce] == 0 && actor[1] == 118 && Word(actor, 10) == 14 &&
@@ -8073,6 +8073,9 @@ public sealed class EpisodeTwoStartSession
                 bool inMeleeRange = coldStartConnector && distance == 0 && actor[1] is 115 or 22 or 113 or 120 &&
                     data[playerCell] is 0x12 or 0x13;
                 if (wolfOnArrival && distance == 0 && data[playerCell] == 0x12) inMeleeRange = true;
+                bool stairVampire = distance == 0 && actor[1] == 76 && data[playerCell] == 0x12 &&
+                    Word(data, 0x96) == 27 && data[0x4fce] == 0;
+                if (stairVampire) inMeleeRange = true;
                 if (distance == 0 && (actor[1], data[playerCell]) is (120, 0x12) or (112, 0x13) &&
                     Word(data, 0x96) == 26 && data[0x4fce] == 0) inMeleeRange = true;
                 if (distance == 0 && actor[1] == 119 && data[playerCell] == 0x12 &&
