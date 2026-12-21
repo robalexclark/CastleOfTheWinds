@@ -1060,6 +1060,27 @@ def check_wight_pursuit(base):
     assert (state['clock'], state['experience'], state['health'], state['mana']) == (96679, 90, 12, 4)
 
 
+def check_surtur_whirlwind(base):
+    save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-cross527.sav.gz').read_bytes())
+    game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
+    route = '/api/2/games/' + game['id']
+    for _ in range(2):
+        api.request(base, route + '/spells/cast', {'index': 4, 'continueOverdraw': False})
+    for action in (8, 2):
+        turn = api.request(base, route + '/move', {'action': action})
+    assert turn['message'] == 'Surtur summons a whirlwind around you!'
+    # CASTLE2 moves species 119 from (25,6) to (24,7) after clearing only its target row.
+    api.request(base, route + '/spells/cast', {'index': 23, 'continueOverdraw': False})
+    result = api.request(base, route + '/spells/target', {'x': 15, 'y': 6})
+    assert result['messages'] == ['The Abyss Fiend is immune to the attack!']
+    state = result['state']
+    assert (state['clock'], state['health'], state['mana']) == (126245, 9, 8)
+    assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == 'ef39c1ea7b3927f9a6e112415ce09ee3b302b69ac10bf9f4aeb062ef5f737d21'
+    stream = api.request(base, route + '/save', binary_response=True)
+    start = int.from_bytes(stream[12:14], 'little')
+    assert stream[start+60:start+64].hex() == '9bf8507b'
+
+
 def check_five_mana_sleep(base):
     save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-shield526.sav.gz').read_bytes())
     game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
@@ -1674,6 +1695,7 @@ def main(package):
                         check_shade_route(base, 'pursuit26', dexterity=43)
                         check_shade_route(base, 'back25', dexterity=43)
                         check_cold_bolt_scroll(base)
+                        check_surtur_whirlwind(base)
                         check_five_mana_sleep(base)
                         check_white_wolf_scrolls(base)
                         check_wight_pursuit(base)

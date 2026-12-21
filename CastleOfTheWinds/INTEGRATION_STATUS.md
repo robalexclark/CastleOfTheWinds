@@ -4,6 +4,18 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Level 27 pursuit after Surtur’s whirlwind
+
+The release API regression `check_surtur_whirlwind` starts from the Firefox
+`shade-cross527.sav.gz` download. Two Phase Door casts and northwest then
+northeast steps put Shade at (15,9) with 9 HP. Sleep Monster aimed at
+(15,6) hits an immune Abyss Fiend. Species 119 has reached a previous
+target and cleared only its row. CASTLE2 moves it from (25,6) to (24,7)
+and the port now does the same. Both finish at tick 126245 with 8 mana,
+RNG bytes `9bf8507b` and identical map SHA-256. A follow-up Magic Arrow
+hits Surtur in the port, but an Abyss Fiend kills Shade that turn.
+The native comparison ends before the arrow.
+
 ## Five-mana Sleep Monster
 
 Shade’s Level 5 saves have a learned Sleep Monster cost of five. The
