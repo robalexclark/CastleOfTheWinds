@@ -1080,6 +1080,18 @@ def check_surtur_whirlwind(base):
     start = int.from_bytes(stream[12:14], 'little')
     assert stream[start+60:start+64].hex() == '9bf8507b'
 
+    api.request(base, route + '/spells/cast', {'index': 3, 'continueOverdraw': False})
+    result = api.request(base, route + '/spells/target', {'x': 15, 'y': 6})
+    assert result['messages'] == ['The Magic Arrow hit Surtur!', 'Surtur opens a gate!',
+                                  'The Fire Elemental burns you!'] + ['The Abyss Fiend hits you!'] * 2
+    state = result['state']
+    assert (state['clock'], state['health'], state['mana']) == (126295, -12, 7)
+    assert state['deathReason'] == 'Killed by an Abyss Fiend'
+    # With the direct approaches occupied, the first Fiend sidesteps to (17,8).
+    tiles = base64.b64decode(state['map'])
+    assert tiles[(8 * 64 + 17) * 3 + 2] == 57
+    assert hashlib.sha256(tiles).hexdigest() == 'f53fc27e7bb74056c3f23574030ce28b86bd57282a4be29258f0e7466b94b4b5'
+
 
 def check_five_mana_sleep(base):
     save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-shield526.sav.gz').read_bytes())

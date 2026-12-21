@@ -14,7 +14,20 @@ target and cleared only its row. CASTLE2 moves it from (25,6) to (24,7)
 and the port now does the same. Both finish at tick 126245 with 8 mana,
 RNG bytes `9bf8507b` and identical map SHA-256. A follow-up Magic Arrow
 hits Surtur in the port, but an Abyss Fiend kills Shade that turn.
-The native comparison ends before the arrow.
+With story page 23 loaded, CASTLE2 confirms the arrow, gate, burns and
+two Fiend hits. The first Fiend tries the other side of the row toward
+Shade before stepping back. It moves to (17,8) instead of (15,6).
+Both maps now hash to
+`f53fc27e7bb74056c3f23574030ce28b86bd57282a4be29258f0e7466b94b4b5`
+at tick 126295, with -12 HP and 7 mana.
+
+Firefox `--lure527` takes a different route after the whirlwind. Shade
+retreats, heals twice, casts Phase Door and heals twice more. The fresh
+process restores 35/35 HP, 8/21 mana and 291 XP. CASTLE2 reads the
+download at (21,17), tick 126495, with Surtur at (19,15) still at 250 HP
+and the nearest Abyss Fiend at (14,11). The uncompressed SHA-256 of
+`shade-lure527.sav.gz` is
+`ef606998714880bbd15a81b498c62be415d62781be7033ba00cf28a6d651af32`.
 
 ## Five-mana Sleep Monster
 

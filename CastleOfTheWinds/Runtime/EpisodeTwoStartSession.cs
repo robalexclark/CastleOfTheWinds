@@ -8119,6 +8119,7 @@ public sealed class EpisodeTwoStartSession
                         verticalFirst: Word(data, 0x96) == 4 && actor[1] == 29 ||
                             Word(data, 0x96) == 8 && actor[1] == 8 ||
                             Word(data, 0x96) == 18 && actor[1] is 23 or 132 ||
+                            Word(data, 0x96) == 27 && SupportsAbyssFiend(data, actor) ||
                             Word(data, 0x96) == 12 && actor[1] == 115);
                     if (destination is null && !preserveTargetOnNoStep) actor[24] = 0xff;
                 }
