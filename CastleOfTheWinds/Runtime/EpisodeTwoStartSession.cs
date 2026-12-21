@@ -5979,8 +5979,8 @@ public sealed class EpisodeTwoStartSession
             }
             else if (due >= now && (actor[1] == 23 || stairArrival && Word(data, 0x96) == 20 && data[0x4fce] == 1 && actor[1] == 22 && Word(actor, 10) == 15))
             {
-                // An awake giant observes the player even between movement turns.
-                if ((actor[10] & 1) != 0 && (actor[1] == 22 || Word(data, 0x96) is 10 or 12 or 17 or 26 && data[0x4fce] == 0))
+                // An awake creature observes the player even between movement turns.
+                if ((actor[10] & 1) != 0 && (actor[1] == 22 || Word(data, 0x96) is 6 or 10 or 12 or 17 or 26 && data[0x4fce] == 0))
                 {
                     var origin = new MapPosition(actor[23], actor[22]);
                     byte range = image.Data(image.Segments[15])[0xc1 + actor[1] * 0x12];
@@ -6546,6 +6546,8 @@ public sealed class EpisodeTwoStartSession
              !((Word(data, 0x96), data[0x4fce]) is (>= 16 and <= 19 or >= 21 and <= 27, 0) or (25, 1) && actor[1] == 5 && ItemStore.Read32(actor, 14) < now) &&
              !((Word(data, 0x96) == 26 || ItemStore.Read32(actor, 14) < now) && SupportsAbyssFiend(data, actor)) &&
              !(Word(data, 0x96) == 24 && data[0x4fce] == 0 && actor[1] == 135 && ItemStore.Read32(actor, 14) < now) &&
+             !(Word(data, 0x96) == 6 && data[0x4fce] == 0 && actor[1] == 23 && actor.Length == 42 &&
+               Word(actor, 10) == 14 && ItemStore.Read32(actor, 14) < now) &&
              !(Word(data, 0x96) == 9 && data[0x4fce] == 0 && actor[1] == 23 && ItemStore.Read32(actor, 14) >= now && Word(actor, 10) == 14) &&
              !(Word(data, 0x96) == 18 && data[0x4fce] == 0 && actor[1] is 23 or 132 && actor.Length == 42) &&
              !(allowCapturedLevelNineteenDownStairRoute && actor[1] == 119)) ||

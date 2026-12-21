@@ -4,6 +4,19 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II return from Level 6 to Level 5
+
+The fresh-equipped6-return fixture is the Level 6 download below. The
+sixth action landed at (12,48) near a sleeping Cave Bear. C# skipped its
+wake roll and subsequently missed a target update between movement turns.
+The six-action reproduction, twelve-action healing branch and thirteen-action
+ascent now match CASTLE2 map traces and final RNG. Nine focused groups and
+Linux package validation passed.
+
+Firefox and CASTLE2 restored Level 5 at (27,43), tick 91943, 11/13 HP,
+3/7 mana and RNG 2610e949. Cross-build download SHA-256
+`e01e48753d67e6285d96d64ef012070cd0718643e7d33194136adfee13a854e8`.
+
 ### Episode II long return to Level 6
 
 The Level 7 download is fresh-equipped7-return (uncompressed SHA-256
