@@ -4,6 +4,28 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Level 6 and Lightning Bolt on Level 27
+
+The release check casts Phase Door three times from the Blue Dragon
+save. CASTLE2 moves species 4 north from (29,50) with a cleared target
+row and retained column. The port now matches the map and RNG at tick
+136920 instead of refusing that turn.
+
+Firefox `--rank627` takes a different route from the same save. Shade
+defeats the Abyss Wraith and learns Lightning Bolt. After restarting at
+(18,52), six bolts kill the Barrow Wight. A second restart preserves the
+result. CASTLE2 reads both downloads with base attributes 60/60/60/50.
+The reduced current attributes reflect the undead attacks.
+
+| Save | Tick | XP | HP | Mana | Current attributes |
+| --- | --- | --- | --- | --- | --- |
+| `shade-rank627.sav.gz` | 137720 | 614 | 39/39 | 25/25 | 46/44/47/33 |
+| `shade-bolt627.sav.gz` | 138020 | 654 | 39/39 | 7/25 | 42/44/40/29 |
+
+The uncompressed SHA-256 values in order are
+`a9d157e8dd998c75bf1423617895662efdcd3421e98c47ef74909f7a39c8cfda`
+and `5bb7293b3e7e7024ba18495efbc1bda112f918d97d3f2e79e695db72c0dc6c86`.
+
 ## Very Old Blue Dragon in the Level 27 corridor
 
 From the Green Dragon download, eight east steps used to refuse melee

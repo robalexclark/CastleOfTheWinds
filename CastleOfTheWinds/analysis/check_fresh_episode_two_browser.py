@@ -2006,9 +2006,9 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     assert (state['health'], state['mana']) == ('Health 35/35', 'Mana 21/21'), state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), ('rank525-reload', state)
-                if expected in ('wraith425', 'fire425', 'earth527', 'green527', 'blue527'):
-                    tick = {'wraith425': 107466, 'fire425': 117595, 'earth527': 127470, 'green527': 131620, 'blue527': 135395}[expected]
-                    def advance(action):
+                if expected in ('wraith425', 'fire425', 'earth527', 'green527', 'blue527', 'rank627'):
+                    tick = {'wraith425': 107466, 'fire425': 117595, 'earth527': 127470, 'green527': 131620, 'blue527': 135395, 'rank627': 136770}[expected]
+                    def advance(action, learn=None):
                         nonlocal tick
                         if action.isdigit():
                             browser.click('css selector', f'[data-action="{action}"]')
@@ -2019,9 +2019,26 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                             if spell == 'Magic Arrow':
                                 wait_for(lambda: browser.script("return !document.querySelector('#target-cursor').hidden"), 'Aim Magic Arrow')
                                 keys(action + '\ue007')
+                                if learn:
+                                    wait_for(lambda: browser.script("return !!document.querySelector('.level-up-choice:enabled')"), 'Level 6')
+                                    browser.click('css selector', f'[aria-label="Learn {learn}"]')
                             tick += 50
                         wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}' and
                                  browser.script("return !document.querySelector('#save-character').disabled"), f'{expected} route {tick}')
+                    if expected == 'rank627':
+                        for action in ['acid'] * 3 + ['phase'] * 4:
+                            advance(action)
+                        advance('b' * 5 + 'jjj')
+                        for west in range(6, 0, -1):
+                            advance('b' * west + 'j')
+                        for _ in range(4):
+                            advance('b')
+                        advance('b', learn='Lightning Bolt')
+                        state = visible_state(browser)
+                        assert state['progress'] == 'Character level 6 · 614 XP', state
+                        assert (state['health'], state['mana'], state['clock']) == ('Health 39/39', 'Mana 25/25', 'Clock 137720'), state
+                        browser.click('css selector', '#save-character')
+                        return browser.download(set()), ('rank627-reload', state)
                     if expected == 'blue527':
                         advance('shield')
                         for action in '337':
@@ -2111,10 +2128,23 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     assert (state['health'], state['mana'], state['clock']) == ('Health 28/28', 'Mana 6/17', 'Clock 117595'), state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), ('wraith425-reload', state)
-                if isinstance(expected, tuple) and expected[0] in ('wraith425-reload', 'fire425-reload', 'rank525-reload', 'shield526-reload', 'cross527-reload', 'sleep526-reload', 'lure527-reload', 'gates527-reload', 'earth527-reload', 'gas527-reload', 'green527-reload', 'blue527-reload'):
+                if isinstance(expected, tuple) and expected[0] in ('wraith425-reload', 'fire425-reload', 'rank525-reload', 'shield526-reload', 'cross527-reload', 'sleep526-reload', 'lure527-reload', 'gates527-reload', 'earth527-reload', 'gas527-reload', 'green527-reload', 'blue527-reload', 'rank627-reload', 'bolt627-reload'):
                     assert visible_state(browser) == expected[1]
-                    if expected[0] in ('rank525-reload', 'shield526-reload', 'cross527-reload', 'sleep526-reload', 'lure527-reload', 'gates527-reload', 'earth527-reload', 'gas527-reload', 'green527-reload', 'blue527-reload'):
+                    if expected[0] in ('rank525-reload', 'shield526-reload', 'cross527-reload', 'sleep526-reload', 'lure527-reload', 'gates527-reload', 'earth527-reload', 'gas527-reload', 'green527-reload', 'blue527-reload', 'rank627-reload', 'bolt627-reload'):
                         assert browser.script("return !!document.querySelector('[aria-label=\"Cast Shield\"]')")
+                    if expected[0] == 'rank627-reload':
+                        assert 'Lightning Bolt (3 mana)' in expected[1]['spells']
+                        for tick in range(137770, 138021, 50):
+                            browser.click('css selector', '[aria-label="Cast Lightning Bolt"]')
+                            wait_for(lambda: browser.script("return !document.querySelector('#target-cursor').hidden"), 'Aim at Barrow Wight')
+                            keys('j\ue007')
+                            wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}', 'Lightning Bolt')
+                        assert 'The Barrow Wight is dead!' in browser.script("return document.querySelector('#message').textContent")
+                        state = visible_state(browser)
+                        assert state['progress'] == 'Character level 6 · 654 XP', state
+                        assert (state['health'], state['mana']) == ('Health 39/39', 'Mana 7/25'), state
+                        browser.click('css selector', '#save-character')
+                        return browser.download(set()), ('bolt627-reload', state)
                     print('PASS Firefox', expected[0], expected[1]['progress'])
                     return
                 if expected == 'giant425':
@@ -3883,12 +3913,14 @@ if __name__ == '__main__':
         arrival = run(package, output / 'return', charged)
         run(package, output / 'restart', arrival)
         sys.exit(0)
-    if sys.argv[3:4] in (['--pass10'], ['--pass12'], ['--pass13'], ['--pass14'], ['--pass15'], ['--pass16'], ['--pass17'], ['--pass18'], ['--pass19'], ['--carryspell19'], ['--evadeblue20'], ['--northspell22'], ['--trapspell23'], ['--trapspell24'], ['--eastspell25'], ['--disarm21'], ['--passspell21'], ['--passspell26'], ['--flight27'], ['--ridge27'], ['--firepath27'], ['--near27'], ['--bolt27'], ['--train27'], ['--westball27'], ['--upward27'], ['--pursuit26'], ['--back25'], ['--wolf25'], ['--earn25'], ['--wight25'], ['--rank425'], ['--ice425'], ['--spectre425'], ['--east425'], ['--giant425'], ['--wraith425'], ['--fire425'], ['--rank525'], ['--shield526'], ['--cross527'], ['--sleep526'], ['--lure527'], ['--gates527'], ['--earth527'], ['--gas527'], ['--green527'], ['--blue527'], ['--engage27'], ['--pass20'], ['--bookpath19'], ['--lure20'], ['--cross21'], ['--loot21'], ['--fireball21']):
+    if sys.argv[3:4] in (['--pass10'], ['--pass12'], ['--pass13'], ['--pass14'], ['--pass15'], ['--pass16'], ['--pass17'], ['--pass18'], ['--pass19'], ['--carryspell19'], ['--evadeblue20'], ['--northspell22'], ['--trapspell23'], ['--trapspell24'], ['--eastspell25'], ['--disarm21'], ['--passspell21'], ['--passspell26'], ['--flight27'], ['--ridge27'], ['--firepath27'], ['--near27'], ['--bolt27'], ['--train27'], ['--westball27'], ['--upward27'], ['--pursuit26'], ['--back25'], ['--wolf25'], ['--earn25'], ['--wight25'], ['--rank425'], ['--ice425'], ['--spectre425'], ['--east425'], ['--giant425'], ['--wraith425'], ['--fire425'], ['--rank525'], ['--shield526'], ['--cross527'], ['--sleep526'], ['--lure527'], ['--gates527'], ['--earth527'], ['--gas527'], ['--green527'], ['--blue527'], ['--rank627'], ['--engage27'], ['--pass20'], ['--bookpath19'], ['--lure20'], ['--cross21'], ['--loot21'], ['--fireball21']):
         route = sys.argv[3][2:]
         source = output / 'landing.sav'
         landing = 'landing' + route[-2:] if route not in ('pass10', 'pass12') else route
         if route in ('carryspell19', 'evadeblue20', 'northspell22', 'trapspell23', 'trapspell24', 'eastspell25', 'disarm21', 'flight27', 'ridge27'):
             landing = 'learned' + route[-2:]
+        if route == 'rank627':
+            landing = 'blue527'
         if route == 'blue527':
             landing = 'green527'
         if route == 'green527':
@@ -3941,7 +3973,9 @@ if __name__ == '__main__':
             landing = 'disarmed21'
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{landing}.sav.gz').read_bytes()))
         descended = run(package, output / 'stairs', (source, route))
-        run(package, output / 'restart', descended)
+        followup = run(package, output / 'restart', descended)
+        if route == 'rank627':
+            run(package, output / 'bolt-restart', followup)
         if route == 'bookpath19':
             learned = run(package, output / 'read', (descended[0], 'learn19'))
             run(package, output / 'learned-restart', learned)

@@ -1060,6 +1060,20 @@ def check_wight_pursuit(base):
     assert (state['clock'], state['experience'], state['health'], state['mana']) == (96679, 90, 12, 4)
 
 
+def check_level27_phase_pursuit(base):
+    save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-blue527.sav.gz').read_bytes())
+    game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
+    route = '/api/2/games/' + game['id']
+    # CASTLE2 moves species 4 north from (29,50) after its target row clears.
+    for _ in range(3):
+        state = api.request(base, route + '/spells/cast', {'index': 4, 'continueOverdraw': False})['state']
+    assert (state['x'], state['y'], state['clock']) == (32, 40, 136920)
+    assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == '1c6c8ea8dac7c8e4dde573177ed8e7e398039c4bf6b4f3959a190465dd6d0359'
+    save = api.request(base, route + '/save', binary_response=True)
+    start = int.from_bytes(save[12:14], 'little')
+    assert save[start+60:start+64].hex() == 'd02b275d'
+
+
 def check_level27_blue_dragon(base):
     save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-green527.sav.gz').read_bytes())
     game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
@@ -1786,6 +1800,7 @@ def main(package):
                         check_shade_route(base, 'pursuit26', dexterity=43)
                         check_shade_route(base, 'back25', dexterity=43)
                         check_cold_bolt_scroll(base)
+                        check_level27_phase_pursuit(base)
                         check_level27_blue_dragon(base)
                         check_level27_slowing_glyph(base)
                         check_level27_slowing_gas(base)
