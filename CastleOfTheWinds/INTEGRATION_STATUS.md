@@ -4,6 +4,14 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II spellbook route to Level 25
+
+The second southwest move from (14,17) triggers a dart at (12,19).
+Shade loses one HP and recovers it before reaching (7,31). All 14
+moves in `shade-trapspell24.json.gz` match CASTLE2 with slowing gas
+still active. Firefox `--trapspell24` descended and reopened
+`shade-learned25.sav.gz` at (22,28), tick 65560, with 18/18 HP and 14 XP.
+
 ## Episode II spellbook route to Level 24
 
 From `shade-learned23.sav.gz`, northwest triggers slowing gas at (21,20).
