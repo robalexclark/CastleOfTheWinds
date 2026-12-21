@@ -1919,6 +1919,60 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     assert visible_state(browser) == expected[1]
                     print('PASS Firefox Level 9 slowing gas, Level 10 descent and both restarts')
                     return
+                if expected == 'back25':
+                    browser.click('css selector', '[data-action="9"]')
+                    wait_for(lambda: visible_state(browser)['clock'] == 'Clock 94604' and
+                             browser.script("return !document.querySelector('#save-character').disabled"), 'Ascend to Level 25')
+                    assert 'You feel weaker!' in browser.script("return document.querySelector('#message').textContent")
+                    for tick in (94654, 94704):
+                        browser.click('css selector', '[aria-label="Cast Phase Door"]')
+                        if tick == 94704:
+                            browser.click('css selector', '#overdraw-confirmation button[value="yes"]')
+                        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}' and
+                                 browser.script("return !document.querySelector('#save-character').disabled"), 'Escape the Tunnel Wight')
+                    state = visible_state(browser)
+                    assert (state['level'], state['position'], state['health'], state['mana']) == (
+                        'Level 25', 'Column 6, row 4', 'Health 8/18', 'Mana -1/9'), state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('fall-reload', state)
+                if expected == 'pursuit26':
+                    for step in range(1, 7):
+                        browser.click('css selector', '[aria-label="Cast Phase Door"]')
+                        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {94229 + step * 50}' and
+                                 browser.script("return !document.querySelector('#save-character').disabled"), f'Phase Door {step}')
+                        if step == 2:
+                            assert browser.script("return document.querySelector('#message').textContent") == 'The Bear-Man hits you!'
+                    browser.click("css selector", "#get-items")
+                    wait_for(lambda: browser.script("return !!document.querySelector('#bag .equipment-action:enabled')"), "Take cloak")
+                    for tick in (94554, 94579):
+                        browser.click("css selector", '[data-action="6"]')
+                        wait_for(lambda: visible_state(browser)["clock"] == f"Clock {tick}" and
+                                 browser.script("return !document.querySelector('#save-character').disabled"), "Reach stairs")
+                    state = visible_state(browser)
+                    assert "A Cloak" in state["bag"], state
+                    assert (state['position'], state['health'], state['mana']) == ('Column 44, row 19', 'Health 8/18', 'Mana 1/9'), state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('fall-reload', state)
+                if expected == 'upward27':
+                    tick = 86754
+                    actions = list(map(int, '882333333333333333433')) + ['Resist Acid', 'Resist Fear'] * 2
+                    actions += [42] * 3 + [53] * 4 + [1, 5] * 49 + [1, 'Phase Door', 9]
+                    for action in actions:
+                        if action == 53:
+                            browser.click('css selector', '#disarm')
+                            keys('\ue007')
+                        elif isinstance(action, str):
+                            browser.click('css selector', f'[aria-label="Cast {action}"]')
+                        else:
+                            browser.click('css selector', f'[data-action="{action}"]')
+                        tick += 50 if isinstance(action, str) else 600 if action in (42, 53) else 25
+                        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}' and
+                                 browser.script("return !document.querySelector('#save-character').disabled"), f'{action} at {tick}')
+                    state = visible_state(browser)
+                    assert state['progress'] == 'Character level 2 · 27 XP' and state['mana'] == 'Mana 7/9', state
+                    assert (state['level'], state['position'], state['health']) == ('Level 26', 'Column 52, row 5', 'Health 18/18'), state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('fall-reload', state)
                 if expected == 'westball27':
                     for step, action in enumerate('111112332111188888', 1):
                         browser.click('css selector', f'[data-action="{action}"]')
@@ -3398,12 +3452,18 @@ if __name__ == '__main__':
         arrival = run(package, output / 'return', charged)
         run(package, output / 'restart', arrival)
         sys.exit(0)
-    if sys.argv[3:4] in (['--pass10'], ['--pass12'], ['--pass13'], ['--pass14'], ['--pass15'], ['--pass16'], ['--pass17'], ['--pass18'], ['--pass19'], ['--carryspell19'], ['--evadeblue20'], ['--northspell22'], ['--trapspell23'], ['--trapspell24'], ['--eastspell25'], ['--disarm21'], ['--passspell21'], ['--passspell26'], ['--flight27'], ['--ridge27'], ['--firepath27'], ['--near27'], ['--bolt27'], ['--train27'], ['--westball27'], ['--engage27'], ['--pass20'], ['--bookpath19'], ['--lure20'], ['--cross21'], ['--loot21'], ['--fireball21']):
+    if sys.argv[3:4] in (['--pass10'], ['--pass12'], ['--pass13'], ['--pass14'], ['--pass15'], ['--pass16'], ['--pass17'], ['--pass18'], ['--pass19'], ['--carryspell19'], ['--evadeblue20'], ['--northspell22'], ['--trapspell23'], ['--trapspell24'], ['--eastspell25'], ['--disarm21'], ['--passspell21'], ['--passspell26'], ['--flight27'], ['--ridge27'], ['--firepath27'], ['--near27'], ['--bolt27'], ['--train27'], ['--westball27'], ['--upward27'], ['--pursuit26'], ['--back25'], ['--engage27'], ['--pass20'], ['--bookpath19'], ['--lure20'], ['--cross21'], ['--loot21'], ['--fireball21']):
         route = sys.argv[3][2:]
         source = output / 'landing.sav'
         landing = 'landing' + route[-2:] if route not in ('pass10', 'pass12') else route
         if route in ('carryspell19', 'evadeblue20', 'northspell22', 'trapspell23', 'trapspell24', 'eastspell25', 'disarm21', 'flight27', 'ridge27'):
             landing = 'learned' + route[-2:]
+        if route == 'back25':
+            landing = 'cloak26'
+        if route == 'pursuit26':
+            landing = 'upward27'
+        if route == 'upward27':
+            landing = 'westball27'
         if route == 'westball27':
             landing = 'train27'
         if route == 'engage27':

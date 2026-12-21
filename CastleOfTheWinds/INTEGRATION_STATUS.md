@@ -53,6 +53,27 @@ save against CASTLE2. Carrying the scroll straight to Surtur instead
 leads to a resisted bolt and five lethal retaliation hits at tick
 78264. These checks cover the Level 27 scroll, not every spell item.
 
+## Fresh Episode II return from Level 27
+
+Firefox `--upward27` starts from the two-scroll pickup. Two alternating
+pairs of Resist Acid and Resist Fear restore eight mana, as in CASTLE2.
+Three searches and four disarm attempts clear the fire trap at (36,14)
+and raise XP to 27. After 49 north/south pairs, one north step and
+Phase Door, Shade climbs to Level 26 at (52,5) with 18 HP and 7 mana.
+
+`--pursuit26` casts Phase Door six times, collects a cloak and reaches
+the stairs at (44,19). The eight-turn native movement trace checks the
+Bear-Man and Abyss Wraith after they clear the remembered target row.
+The Firefox pickup branch saves at tick 94579 with 8 HP and 1 mana.
+
+`--back25` ascends into a Tunnel Wight and confirms Phase Door overdraw
+on the second cast. Both the wight and a distant Ice Devil can retain
+a target column without a row. CASTLE2 loads the Firefox download at
+(6,4), tick 94704, RNG bytes `013e2791`, with strength reduced to 59.
+All three Firefox downloads reopened in new processes. The intermediate
+Firefox saves reproduced byte for byte across package reruns. Scratch
+API runs with different reload points produced different save bytes.
+
 ## Fresh Episode II northwest passage
 
 Firefox `--westball27` leaves (20,31) with Cold Bolt, collects Cold

@@ -876,6 +876,10 @@ def check_shade_route(base, branch, suffix=None, *, dexterity=33):
     fixtures = Path(__file__).parent / 'fixtures'
     if branch in ('carryspell19', 'carryspell20', 'evadeblue20', 'diagtrap21', 'northspell22', 'trapspell23', 'trapspell24', 'eastspell25', 'eastspell27', 'flight27'):
         landing, steps = 'learned' + branch[-2:], (branch,)
+    elif branch == 'back25':
+        landing, steps = 'cloak26', (branch,)
+    elif branch == 'pursuit26':
+        landing, steps = 'upward27', (branch,)
     elif branch == 'westfog27':
         landing, steps = 'train27', (branch,)
     elif branch == 'statue27':
@@ -891,6 +895,10 @@ def check_shade_route(base, branch, suffix=None, *, dexterity=33):
     save = gzip.decompress((fixtures / f'shade-{landing}.sav.gz').read_bytes())
     game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
     route = '/api/2/games/' + game['id']
+    if branch == 'back25':
+        arrival = api.request(base, route + '/move', {'action': 9})
+        assert arrival['state']['level'] == 25 and arrival['state']['clock'] == 94604
+        assert arrival['message'].splitlines() == ['The Tunnel Wight touches you!', 'You feel weaker!', 'You resist the attack!']
     for name in steps:
         turns = json.loads(gzip.decompress((fixtures / f'shade-{name}.json.gz').read_bytes()))
         if suffix is not None:
@@ -898,7 +906,7 @@ def check_shade_route(base, branch, suffix=None, *, dexterity=33):
             turns = turns[:-1] + suffix
         for turn in turns:
             if turn['action'] is None:
-                result = api.request(base, route + '/spells/cast', {'index': 4, 'continueOverdraw': False})
+                result = api.request(base, route + '/spells/cast', {'index': 4, 'continueOverdraw': turn['mana'] < 0})
             else:
                 result = api.request(base, route + '/move', {'action': turn['action']})
             if name == 'north11':
@@ -932,7 +940,8 @@ def check_shade_route(base, branch, suffix=None, *, dexterity=33):
         check_return_rune(base, route)
     restored = api.request(base, '/api/2/games/load', stream, 'application/octet-stream')['state']
     intelligence = 59 if branch == 'wraith11' else 60
-    assert base64.b64decode(restored['attributes']) == bytes([60, 60, 60, 50, 60, intelligence, 60, dexterity])
+    strength = 59 if branch == 'back25' else 60
+    assert base64.b64decode(restored['attributes']) == bytes([60, 60, 60, 50, strength, intelligence, 60, dexterity])
     assert (restored['mana'], restored['health']) == (turn['mana'], turn['health'])
     assert restored['map'] == state['map'] and restored['clock'] == turn['clock']
 
@@ -1496,6 +1505,8 @@ def main(package):
                         check_shade_route(base, 'ridge27', dexterity=43)
                         check_shade_route(base, 'statue27', dexterity=43)
                         check_shade_route(base, 'westfog27', dexterity=43)
+                        check_shade_route(base, 'pursuit26', dexterity=43)
+                        check_shade_route(base, 'back25', dexterity=43)
                         check_cold_bolt_scroll(base)
                         check_shade_route(base, 'lure20', dexterity=38)
                         check_shade_route(base, 'cross21', dexterity=38)
