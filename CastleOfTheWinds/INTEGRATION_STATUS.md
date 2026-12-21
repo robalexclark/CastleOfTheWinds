@@ -4,6 +4,21 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Equipped alternate Level 18 landing
+
+From the same Level 17 save, the northern route reaches (38,17)
+at tick 27726. All 38 maps and RNG states match CASTLE2. Packaged
+Firefox restarted there and after descending to (37,22), tick 27751,
+11/11 HP, 0/5 mana, 7 XP. CASTLE2 loaded both saves with RNG b8aaf1c1
+and d488f183. Level 18 SHA-256
+`ea7d2cc2c950499631273d005717c9a82074f622cc278ab2fa6527140e00bb25`.
+
+The first movement checks an inactive creature at (4,14). Five north
+commands end at -6 HP against the Evil Warrior and Eerie Ghost.
+Five south commands leave 3 HP, strength 56 and dexterity 48.
+Both paths are checked against CASTLE2. Neither reaches Level 19.
+This remains a cross-build diagnostic.
+
 ## Equipped Level 17 crossing and Level 18 Cave Bear
 
 The nine moves from `fresh-equipped17.sav.gz` to (24,38) match CASTLE2.

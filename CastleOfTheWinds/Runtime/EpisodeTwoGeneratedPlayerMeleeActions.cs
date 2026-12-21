@@ -111,6 +111,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
          IsVeryOldRedDragon(actor) || IsCarrionCreeper(actor));
 
     internal static bool SupportsFreshLevelEighteenMelee(ushort level, ReadOnlySpan<byte> actor) =>
+        level == 18 && actor.Length == 38 && actor[1] == 3 && actor[18] == 1 && actor[34..] is [6, 0, 0, 0x61] ||
         level == 18 && actor.Length == 42 && actor[18] == 2 &&
         (actor[1] == 132 && actor[34..] is [8, 0, 0, 0x81, 6, 0x3b, 0, 0x81] ||
          actor[1] == 23 && actor[34..] is [4, 0, 0, 0x81, 4, 0x3b, 0, 0x81] ||
@@ -135,7 +136,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level is 11 or 22 && actor.Length == 42 && actor[1] == 80 && actor[18] == 2 &&
             actor[34..] is [5, 0x12, 4, 0x11, 3, 0x1c, 2, 0x41] ||
         level == 15 && IsAnimatedIronStatue(actor) ||
-        level is 9 or 10 or 13 or 16 && IsEerieGhost(actor) ||
+        level is 9 or 10 or 13 or 16 or 18 && IsEerieGhost(actor) ||
         level is 6 or 8 && IsGrayWolf(actor) ||
         level is 6 or 8 or 9 or 13 && IsBrownBear(actor) ||
         level is 23 or 27 && IsVampire(actor) ||

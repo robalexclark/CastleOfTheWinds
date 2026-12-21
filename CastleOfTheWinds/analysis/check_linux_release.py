@@ -1224,6 +1224,12 @@ def check_equipped_routes(base):
          "34e37f56ed198278e0e8bc8da40359a8d45920827f09deaea1502bccd05f8f62"),
         ("18", "222223343333333333333", (22, 55, 27551, -8), None,
          "e43c2f4f06a9bcdb26f9da7229f5ffd35d677f9feb356428d7fb83c0066a1a64"),
+        ("17", "11111111111111222222322234443333443211", (38, 17, 27726, 11), "b8aaf1c1",
+         "6eb8ed065f1acd03017d3badcfd7681f36e40906ff8d087623de5e8cbeb828ac"),
+        ("18-north", "55555", (37, 24, 27951, 3), "c928eb5f",
+         "e3114e9c5355c2a2677aaed59fc7774e941cff098eaabeaca95b750242434540"),
+        ("18-north", "11111", (37, 21, 27976, -6), None,
+         "2aed936745d4a909f064499905d557e8477b81038d20e31071819ede09cf5d5d"),
     ]
     for name, actions, expected, random_state, map_hash in cases:
         fixture = Path(__file__).with_name("fixtures") / f"fresh-equipped{name}.sav.gz"
@@ -1251,6 +1257,9 @@ def check_equipped_routes(base):
             assert result["message"] == "You are hit by an arrow!"
         if expected[:2] == (20, 44):
             assert result["message"] == "You see a door smashed open!\nYou are interrupted!"
+        if name == "18-north" and actions == "55555":
+            assert base64.b64decode(state["attributes"]) == bytes([60, 60, 60, 50, 56, 60, 60, 48])
+            assert result["message"].endswith("The Evil Warrior hits you!")
         if name == "11":
             assert state["wallet"] == game["state"]["wallet"] == 3568
         assert maps.hexdigest() == map_hash
@@ -1269,6 +1278,8 @@ def check_equipped_routes(base):
                            "The Young Adult Green Dragon lashes you!\n"
                            "The Young Adult Green Dragon tramples you!"),
                 (37, 4): "The Dust Elemental buffets you!",
+                (37, 21): ("You missed the Evil Warrior!\nThe Eerie Ghost missed you!\n"
+                           "The Evil Warrior hits you!"),
                 (22, 55): "You missed the Cave Bear!\nThe Cave Bear bites you!",
             }[expected[:2]]
             continue
