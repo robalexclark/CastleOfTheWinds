@@ -26,6 +26,20 @@ and arrival maps against CASTLE2. This covers the fresh dungeon route
 with no existing player timer. Overlapping timers, imported campaigns
 and expiry during other actions such as combat remain unverified.
 
+## Episode II Level 21 Fireball scroll
+
+At (23,23) the fresh character can take a Fireball scroll. CASTLE2
+segment 10 offset 0x1538 starts targeting without spending mana. The
+release checks compare the direct hit at (24,24) and the clipped shot
+toward (21,21) six steps later. The Very Old Blue Dragon takes 20 and
+10 damage respectively. Both branches end in death after retaliation.
+
+The `--fireball21` Firefox check carries the scroll west to (3,35),
+aims three tiles east and saves after the explosion. At tick 62369
+the downloaded save matches the native map and random state 512121f1.
+The restart restores 11 HP, 4 mana and an empty bag. This covers one
+Level 21 scroll and leaves multiple simultaneous kills unsupported.
+
 ## Episode II Level 21 southern passage
 
 The 104 actions in `shade-ice21.json.gz` detour north to evade the

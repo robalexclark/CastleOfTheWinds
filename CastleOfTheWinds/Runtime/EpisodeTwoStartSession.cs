@@ -1509,7 +1509,7 @@ public sealed class EpisodeTwoStartSession
     };
     sealed record PendingLevelUpAttack(EpisodeTwoExperienceProgress Progress,
         RecoveredEpisodeTwoStartWorld World, ItemStore Items, byte ObjectIndex, ushort ActorHandle,
-        string? DeathMessage, List<string> ProgressMessages, ushort BaseCost = 50, bool ColdBallSplash = false, bool DungeonProjectile = false);
+        string? DeathMessage, List<string> ProgressMessages, ushort BaseCost = 50, ushort SplashSpell = 0, bool DungeonProjectile = false);
 
     static readonly (ushort Slot, string Label)[] GearSlots =
     [
@@ -4274,7 +4274,7 @@ public sealed class EpisodeTwoStartSession
             allowCapturedLevelTwentySeventhFrontier, allowCapturedLevelTwentyTenthFrontier,
             allowCapturedLevelTwentyEleventhFrontier, allowCapturedLevelTwentyArrivalAction9,
             preserveLevelTwentyArrivalSpecies24Target, allowCapturedLevelFourteenFrontier,
-            baseCost: 50, coldBallSplash: false,
+            baseCost: 50, splashSpell: 0,
             allowCapturedLevelFiveArrivalCaveBearClock);
         ClearLevelSixFreshMovement();
         if (introduction != null && !(attack.Killed && introductionPage == 23))
@@ -4309,7 +4309,7 @@ public sealed class EpisodeTwoStartSession
             }
             EpisodeTwoMoveResult continued = FinishGeneratedFloorAttack(pending.World, pending.Items,
                 pending.ObjectIndex, pending.ActorHandle, true, pending.DeathMessage,
-                pending.ProgressMessages, resumeAfterChoice: true, baseCost: pending.BaseCost, coldBallSplash: pending.ColdBallSplash, dungeonProjectile: pending.DungeonProjectile);
+                pending.ProgressMessages, resumeAfterChoice: true, baseCost: pending.BaseCost, splashSpell: pending.SplashSpell, dungeonProjectile: pending.DungeonProjectile);
             pendingLevelUpAttack = null;
             return new(continued.State,
                 (continued.Message ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries));
@@ -4325,7 +4325,7 @@ public sealed class EpisodeTwoStartSession
         bool allowCapturedLevelTwentyTenthFrontier = false, bool allowCapturedLevelTwentyEleventhFrontier = false,
         bool allowCapturedLevelTwentyArrivalAction9 = false, bool preserveLevelTwentyArrivalSpecies24Target = false,
         bool allowCapturedLevelFourteenFrontier = false,
-        ushort baseCost = 50, bool coldBallSplash = false, bool dungeonProjectile = false,
+        ushort baseCost = 50, ushort splashSpell = 0, bool dungeonProjectile = false,
         bool allowCapturedLevelFiveArrivalCaveBearClock = false)
     {
         byte[] data = stagedWorld.Player.Data;
@@ -4370,11 +4370,11 @@ public sealed class EpisodeTwoStartSession
             }
         }
         // The spell choice and creature death precede player splash, even at lethal health.
-        if (coldBallSplash)
+        if (splashSpell != 0)
         {
             if (deathMessage != null) initialMessages.Add(deathMessage);
             deathMessage = null;
-            ApplyColdBallSplash(data, initialMessages);
+            ApplyScrollSplash(data, initialMessages, splashSpell);
             if (data[0x4fce] == 4)
             {
                 AdvanceCalendar(data, baseCost);
@@ -8488,12 +8488,13 @@ public sealed class EpisodeTwoStartSession
         return new(ReadState(), messages.ToArray());
     }
 
-    bool CanReadColdBall(ReadOnlySpan<byte> item)
+    ushort BallScrollSpell(ReadOnlySpan<byte> item)
     {
         byte[] data = world.Player.Data;
-        return Word(data, 0x96) == 26 && data[0x4fce] == 0 &&
-            Word(data, 0x4e1a) == 100 && Word(data, 0x4e1c) == 100 &&
-            item is [2, 21, _, _, 0, 0, 0, 0, 0x54, 2, 17, 0, 0x69, 16, 0, 0, 13, 0, 0, 0, 0, 0];
+        if (data[0x4fce] != 0 || Word(data, 0x4e1a) != 100 || Word(data, 0x4e1c) != 100 ||
+            item is not [2, var subtype, _, _, 0, 0, 0, 0, 0x54, 2, 17, 0, 0x69, 16, 0, 0, var spell, 0, 0, 0, 0, 0])
+            return 0;
+        return (Word(data, 0x96), subtype, spell) is (26, 21, 13) or (21, 36, 28) ? spell : (ushort)0;
     }
 
     bool CanReadCreateTraps(ReadOnlySpan<byte> item)
@@ -8873,14 +8874,14 @@ public sealed class EpisodeTwoStartSession
             bool restoreMana = ManaRestorationItemRules.TryRead(source.Record(handle), out _, out _);
             bool neutralizePoison = EpisodeTwoItemUseRules.IsNeutralizePoisonPotion(source.Record(handle)) ||
                 EpisodeTwoItemUseRules.IsNeutralizePoisonScroll(source.Record(handle));
-            bool coldBallScroll = CanReadColdBall(source.Record(handle));
-            if (!coldBallScroll && !EpisodeTwoItemUseRules.IsSupported(source.Record(handle)))
+            ushort ballSpell = BallScrollSpell(source.Record(handle));
+            if (ballSpell == 0 && !EpisodeTwoItemUseRules.IsSupported(source.Record(handle)))
                 throw new NotSupportedException("C2 item use is not recovered for this item.");
             ushort level = Word(world.Player.Data, 0x0096);
             bool generatedTeleportTarget = teleportScroll && level is >= 3 and <= 27 &&
                 world.Width == Math.Min(64, 24 + level * 8) && world.Height == world.Width;
-            if (!(level == 2 && world.Width == 25 && world.Height == 25 && !type102Potion && !trueSightPotion && !invisibilityPotion && !speedPotion && !resistancePotion || coldBallScroll || generatedTeleportTarget) ||
-                !coldBallScroll && !generatedTeleportTarget && Word(source.Record(source.PlayerHandle), 0x3F) != bag || world.Player.Data[0x4FCE] != 0)
+            if (!(level == 2 && world.Width == 25 && world.Height == 25 && !type102Potion && !trueSightPotion && !invisibilityPotion && !speedPotion && !resistancePotion || ballSpell != 0 || generatedTeleportTarget) ||
+                ballSpell == 0 && !generatedTeleportTarget && Word(source.Record(source.PlayerHandle), 0x3F) != bag || world.Player.Data[0x4FCE] != 0)
                 throw new NotSupportedException("C2 item use is recovered only for level two and supported dungeon scrolls.");
 
             RecoveredEpisodeTwoStartWorld stagedWorld = CloneWorld(world);
@@ -8893,7 +8894,7 @@ public sealed class EpisodeTwoStartSession
                 Word(data, 0x3D98 + 2 * 0x24) != 0))
                 throw new NotSupportedException("C2 potion-use time is not recovered with the current effects or level-spawn state.");
 
-            if (teleportScroll || coldBallScroll)
+            if (teleportScroll || ballSpell != 0)
             {
                 EpisodeTwoItemKnowledgeRules.Apply(2, data, items.Record(handle));
                 ushort load = Word(data, 0x4D18);
@@ -8902,8 +8903,8 @@ public sealed class EpisodeTwoStartSession
                 BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x0098), 6);
                 BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x0238), 0x29);
                 BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x023C), 100);
-                ItemStore.Put(data, 0x074E, coldBallScroll ? (ushort)13 : (ushort)6);
-                if (coldBallScroll) pendingMagicArrowTarget = true;
+                ItemStore.Put(data, 0x074E, ballSpell != 0 ? ballSpell : (ushort)6);
+                if (ballSpell != 0) pendingMagicArrowTarget = true;
                 else
                 {
                     // Deep dungeon movement needs the active exploration mode. The pending flag locks input.
@@ -9115,9 +9116,10 @@ public sealed class EpisodeTwoStartSession
         }
     }
 
-    void ApplyColdBallSplash(byte[] data, List<string> feedback)
+    void ApplyScrollSplash(byte[] data, List<string> feedback, ushort spell)
     {
-        ApplySpellSplash(data, feedback, "Cold Ball", 2, 8);
+        if (spell == 28) ApplySpellSplash(data, feedback, "Fireball", 1, 10);
+        else ApplySpellSplash(data, feedback, "Cold Ball", 2, 8);
         if (SignedWord(data, 0x4e02) <= 0)
         {
             data[0x4fce] = 4;
@@ -9166,7 +9168,7 @@ public sealed class EpisodeTwoStartSession
             if (!pendingMagicArrowTarget || Word(current, 0x0098) != 6 || Word(current, 0x0238) != 0x29 || spellIndex is not (3 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 31 or 33 or 34 or 35))
                 throw new ArgumentException("No Episode Two projectile spell target is pending.");
             if ((uint)x >= world.Width || (uint)y >= world.Height) throw new ArgumentOutOfRangeException(nameof(x));
-            bool scroll = coldBall && Word(current, 0x96) == 26 && Word(current, 0x023C) == 100;
+            bool scroll = Word(current, 0x023C) == 100 && (Word(current, 0x96), spellIndex) is (26, 13) or (21, 28);
             if (!scroll && Word(current, 0x023C) != 50) throw new NotSupportedException("Unsupported Episode II projectile turn cost."); // recovery-guard: e2-projectile-target
 
             RecoveredEpisodeTwoStartWorld stagedWorld = CloneWorld(world);
@@ -9201,7 +9203,7 @@ public sealed class EpisodeTwoStartSession
             {
                 var inventory = new ItemStore(stagedWorld, image);
                 if (generatedFloorNextHandle is ushort next) inventory.RestoreNextHandle(next);
-                string projectile = scroll ? "Cold Ball" : coldBolt ? "Cold Bolt" : lightningBolt ? "Lightning Bolt" : "Magic Arrow";
+                string projectile = scroll ? areaSpellName : coldBolt ? "Cold Bolt" : lightningBolt ? "Lightning Bolt" : "Magic Arrow";
                 List<string> feedback = [map[targetCell] switch
                 {
                     0 => $"The {projectile} hit the wall!",
@@ -9226,30 +9228,33 @@ public sealed class EpisodeTwoStartSession
                         bool resisted = false;
                         string name = "Gruesome Troll";
                         string targetName = "the Gruesome Troll";
-                        if (dungeonBolt)
+                        if (dungeonBolt || fireball)
                         {
                             byte[] code = image.Data(image.Segments[15]);
                             int offset = victim[1] * 0x12;
                             ushort traits = Word(code, 0xc7 + offset);
                             name = OriginalTextRecovery.Read(image, (ushort)(Word(code, 0xc32 + victim[1] * 2) & 0x3fff));
                             targetName = victim[1] == 131 ? name : $"the {name}";
-                            uint shotRandom = ItemStore.Read32(data, 0x4fca);
-                            bool hit = MagicArrowRules.Hits((ushort)MovementRules.GetDistance(origin, point),
-                                ref shotRandom, EpisodeTwoRandomRules.Next);
-                            ItemStore.Put32(data, 0x4fca, shotRandom);
-                            if (!hit)
+                            if (dungeonBolt)
                             {
-                                feedback[0] = $"The {projectile} misses {targetName}!";
-                                continue;
+                                uint shotRandom = ItemStore.Read32(data, 0x4fca);
+                                bool hit = MagicArrowRules.Hits((ushort)MovementRules.GetDistance(origin, point),
+                                    ref shotRandom, EpisodeTwoRandomRules.Next);
+                                ItemStore.Put32(data, 0x4fca, shotRandom);
+                                if (!hit)
+                                {
+                                    feedback[0] = $"The {projectile} misses {targetName}!";
+                                    continue;
+                                }
                             }
-                            byte attackType = coldBolt ? (byte)2 : lightningBolt ? (byte)4 : (byte)19;
-                            byte baseDamage = coldBolt ? (byte)8 : lightningBolt ? (byte)10 : (byte)6;
+                            byte attackType = fireball ? (byte)1 : coldBolt ? (byte)2 : lightningBolt ? (byte)4 : (byte)19;
+                            byte baseDamage = fireball ? (direct ? (byte)20 : (byte)10) : coldBolt ? (byte)8 : lightningBolt ? (byte)10 : (byte)6;
                             (amount, resisted) = CreatureDamageRules.IsImmune(attackType, traits, Word(code, 0xc9 + offset))
                                 ? default(CreatureDamage) : CreatureDamageRules.Modify(attackType, baseDamage, traits, Word(code, 0xcb + offset));
                         }
                         bool killed = SignedWord(victim, 2) <= amount;
-                        if (scroll && (victim[1] != 20 || killed && killedHandle != 0))
-                            throw new NotSupportedException("Cold Ball creature damage is not recovered on this floor."); // recovery-guard: e2-projectile-target
+                        if (scroll && (coldBall && victim[1] != 20 || killed && killedHandle != 0))
+                            throw new NotSupportedException("Area spell damage against this group is not recovered."); // recovery-guard: e2-projectile-target
                         if (direct) feedback.RemoveAt(0); // A direct hit replaces the terrain message.
                         if (!killed && victim[1] == 131 && data[0x4e4b] == 0)
                         {
@@ -9270,7 +9275,7 @@ public sealed class EpisodeTwoStartSession
                             killedHandle = handle;
                         }
                     }
-                bool splash = scroll && MovementRules.GetDistance(origin, point) < 2;
+                ushort splash = scroll && MovementRules.GetDistance(origin, point) < 2 ? spellIndex : (ushort)0;
                 ItemStore.Put(data, 0x0098, 0);
                 ItemStore.Put(data, 0x0238, 0);
                 ItemStore.Put(data, 0x074e, ushort.MaxValue);
@@ -9292,11 +9297,11 @@ public sealed class EpisodeTwoStartSession
                         return new(ReadState(), feedback.ToArray());
                     }
                     var finished = FinishGeneratedFloorAttack(stagedWorld, inventory, killedIndex, killedHandle,
-                        true, death, feedback, resumeAfterChoice: false, baseCost: cost, coldBallSplash: splash, dungeonProjectile: dungeonBolt);
+                        true, death, feedback, resumeAfterChoice: false, baseCost: cost, splashSpell: splash, dungeonProjectile: dungeonBolt);
                     pendingMagicArrowTarget = false;
                     return new(ReadState(), (finished.Message ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries));
                 }
-                if (splash) ApplyColdBallSplash(data, feedback);
+                if (splash != 0) ApplyScrollSplash(data, feedback, splash);
                 if (data[0x4fce] == 4) AdvanceCalendar(data, cost);
                 else AdvanceDungeonAction(stagedWorld, inventory,
                     ActionCostRules.ScaleRatio(cost, Word(data, 0x4e1c), Word(data, 0x4e1a)), feedback);
@@ -10036,7 +10041,7 @@ public sealed class EpisodeTwoStartSession
         {
             ushort[] equipmentSlots = EquipmentTargetSlots(snapshotItems, handle);
             return new ItemView(handle, ItemName(handle), 0, CanEquip: equipmentSlots.Length != 0,
-                CanUse: CanReadReturnRune(Record(handle)) || CanUseDetectionWand(Record(handle)) || CanUseIdentifyStaff(Record(handle)) || CanUseSummonUndeadStaff(Record(handle)) || CanReadColdBall(Record(handle)) || CanReadCreateTraps(Record(handle)) || CanReadDungeonBook(Record(handle)) || EpisodeTwoItemUseRules.IsSupported(Record(handle)), EquipmentSlots: equipmentSlots);
+                CanUse: CanReadReturnRune(Record(handle)) || CanUseDetectionWand(Record(handle)) || CanUseIdentifyStaff(Record(handle)) || CanUseSummonUndeadStaff(Record(handle)) || BallScrollSpell(Record(handle)) != 0 || CanReadCreateTraps(Record(handle)) || CanReadDungeonBook(Record(handle)) || EpisodeTwoItemUseRules.IsSupported(Record(handle)), EquipmentSlots: equipmentSlots);
         }).ToArray();
         GearView[] equipment = GearSlots.Select(entry =>
         {

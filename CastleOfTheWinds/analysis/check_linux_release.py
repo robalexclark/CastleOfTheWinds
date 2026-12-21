@@ -897,6 +897,8 @@ def check_shade_route(base, branch, suffix=None, *, dexterity=33):
             assert all(state[key] == turn[key] for key in ('x', 'y', 'health', 'mana', 'clock')), turn
             assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == turn['map'], (branch, turn["clock"])
             if branch == 'loot21':
+                if turn['clock'] == 58794:
+                    check_fireball_scroll(base, api.request(base, route + '/save', binary_response=True), turns[63:])
                 expected = {61369: 'Large Bag', 62169: 'Suit of Leather Armor', 62219: 'A Scroll', 62269: 'A Scroll'}
                 if turn['clock'] in expected:
                     assert [item['name'] for item in state['ground']] == [expected[turn['clock']]]
@@ -918,6 +920,38 @@ def check_shade_route(base, branch, suffix=None, *, dexterity=33):
     assert base64.b64decode(restored['attributes']) == bytes([60, 60, 60, 50, 60, intelligence, 60, dexterity])
     assert (restored['mana'], restored['health']) == (turn['mana'], turn['health'])
     assert restored['map'] == state['map'] and restored['clock'] == turn['clock']
+
+
+def check_fireball_scroll(base, save, turns):
+    # CASTLE2 10:1538 slot 15, then 04:04a4 on the dragon or a nearby tile.
+    game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
+    route = '/api/2/games/' + game['id']
+    scroll, = api.request(base, route + '/items/get', {})['state']['bag']
+    assert scroll['canUse']
+    armed = api.request(base, route + '/save', binary_response=True)
+    for distance, target, hp, digest in [
+        (0, 24, -40, '534eb413b3c110b320584c02b1c2a4bc6c3339c115e79c92c580f71b3a47cd94'),
+        (6, 21, -17, 'b6412887a79f12f13a26458212e7e168208cb51a4daa62280ecac0c16776b199'),
+    ]:
+        game = api.request(base, '/api/2/games/load', armed, 'application/octet-stream')
+        route = '/api/2/games/' + game['id']
+        for turn in turns[:distance]:
+            api.request(base, route + '/move', {'action': turn['action']})
+        pending = api.request(base, route + '/items/use', {'handle': game['state']['bag'][0]['handle']})
+        assert pending['state']['targeting'] == 'fireball' and not pending['state']['bag']
+        assert pending['messages'] == ['Command Pending: Magic Spell...']
+        result = api.request(base, route + '/spells/target', {'x': target, 'y': target})
+        state = result['state']
+        lines = ['The Fireball hit the Very Old Blue Dragon!', 'You were hit by a Fireball!',
+                 'The Very Old Blue Dragon lashes you!', 'The Very Old Blue Dragon tramples you!']
+        if distance:
+            lines.insert(0, 'The Fireball expodes in midair!')
+        else:
+            lines.extend(['The Very Old Blue Dragon bites you!',
+                          'The Very Old Blue Dragon attacks you 2 times and claws you 1 time!'])
+        assert result['messages'] == lines and state['deathReason'] == 'Killed by a Very Old Blue Dragon'
+        assert (state['health'], state['mana'], state['clock']) == (hp, 4, 58894 + distance * 25)
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == digest
 
 
 def check_return_rune(base, route):

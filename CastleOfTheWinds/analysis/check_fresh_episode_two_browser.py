@@ -463,6 +463,9 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                             'pass10': (11, 23376, 2), 'pass11': (12, 25599, 1), 'pass12': (13, 25673, 1),
                             'pass13': (14, 40769, 11), 'pass14': (15, 45644, 11), 'pass15': (16, 46844, 9), 'pass16': (17, 48619, 11), 'pass17': (18, 49044, 11), 'pass18': (19, 54069, 7), 'pass19': (20, 55919, 10), 'pass20': (21, 57219, 11)}
                 continuation = isinstance(expected, tuple) and expected[0] in ('retreat4', 'north4', 'dragon-search4', 'statue4', 'snakes4', 'wraith5', 'thief5', 'hill-after13')
+                fireball_scroll = expected == 'fireball21'
+                if fireball_scroll:
+                    expected = 'loot21'
                 traces = ('east-bat3', 'rat3', 'star4', 'blue5', 'helmet5', 'armed6', 'armed7', 'armed8',
                           'gas8', 'pass8', 'armed9', 'hob9', 'dust9', 'pass9', 'bypass9', 'escape10', 'pass10', 'pass11', 'pass12', 'pass13', 'pass14', 'pass15', 'pass16', 'pass17', 'pass18', 'pass19', 'pass20', 'loot21', 'north11', 'wraith11',
                           'armed10', 'stair10', 'rest10', 'pursuit10', 'giant13', 'glob13', 'dragon13', 'pursuit13', 'bear13', 'trail13', 'hill-wait13')
@@ -499,6 +502,18 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                         if turn['messages']:
                             lines = browser.script("return document.querySelector('#message').textContent").splitlines()
                             assert lines[:len(turn['messages'])] == turn['messages'], lines
+                        if fireball_scroll and turn['clock'] == 58794:
+                            browser.click('css selector', '#get-items')
+                            wait_for(lambda: browser.script("return !!document.querySelector('#bag .use-item:enabled')"), 'Take Fireball')
+                    if fireball_scroll:
+                        browser.click('css selector', '#bag .use-item')
+                        wait_for(lambda: browser.script("return !document.querySelector('#target-cursor').hidden"), 'Aim Fireball')
+                        keys('lll\ue007')
+                        wait_for(lambda: visible_state(browser)['clock'] == 'Clock 62369' and
+                                 browser.script("return !document.querySelector('#save-character').disabled"), 'Fireball')
+                        assert browser.script("return document.querySelector('#message').textContent") == 'The Fireball expodes in midair!'
+                        state = visible_state(browser)
+                        assert (state['health'], state['mana'], state['bag']) == ('Health 11/11', 'Mana 4/5', 'Empty'), state
                     if expected in ('loot21', 'escape10', 'north11', 'wraith11', 'pursuit13', 'trail13', 'hill-wait13'):
                         if expected == 'wraith11':
                             assert state['mana'] == 'Mana 4/5', state
@@ -1054,11 +1069,15 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                         assert browser.script("return document.querySelector('#target-cursor:not([hidden])').textContent") == 'Column 4, row 21'
                         # Start at (4,21), stop at the left edge, then move northeast and south.
                         keys('\ue012' * 5 + '\ue00e' + '\ue015' + '\ue014' * 4)
-                        assert browser.script("""
+                        marker, *bounds = browser.script("""
                             const marker=document.querySelector('#target-cursor'), tile=marker.getBoundingClientRect();
                             const map=document.querySelector('#scene').getBoundingClientRect();
                             return [marker.textContent, tile.left-map.left, tile.top-map.top, tile.width, tile.height];
-                        """) == ['Column 5, row 21', 160, 672, 32, 32]
+                        """)
+                        # Firefox can report a fractional pixel after subtracting viewport offsets.
+                        assert marker == 'Column 5, row 21' and all(
+                            abs(actual - expected_px) < 0.001
+                            for actual, expected_px in zip(bounds, (160, 672, 32, 32), strict=True)), (marker, bounds)
                         before = visible_state(browser)
                         assert (before['position'], before['clock']) == ('Column 4, row 21', 'Clock 29126')
                         keys('\ue007')
@@ -3188,7 +3207,7 @@ if __name__ == '__main__':
         arrival = run(package, output / 'return', charged)
         run(package, output / 'restart', arrival)
         sys.exit(0)
-    if sys.argv[3:4] in (['--pass10'], ['--pass12'], ['--pass13'], ['--pass14'], ['--pass15'], ['--pass16'], ['--pass17'], ['--pass18'], ['--pass19'], ['--pass20'], ['--loot21']):
+    if sys.argv[3:4] in (['--pass10'], ['--pass12'], ['--pass13'], ['--pass14'], ['--pass15'], ['--pass16'], ['--pass17'], ['--pass18'], ['--pass19'], ['--pass20'], ['--loot21'], ['--fireball21']):
         route = sys.argv[3][2:]
         source = output / 'landing.sav'
         landing = 'landing' + route[-2:] if route not in ('pass10', 'pass12') else route
