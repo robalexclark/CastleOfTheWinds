@@ -4,6 +4,18 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Returning with the Helm through Level 2
+
+The published Linux build with the Level 3 changes in `df868749`
+passed Firefox `--return-helm` from Level 26 through Level 2, including
+24 fresh-process reloads. The Goblin Fighter kill earned character
+level 7 and Shade learned Heal Medium Wounds. The Level 3 and 2
+downloads matched the committed fixtures byte for byte.
+CASTLE2 loaded Level 2 at (9,14), tick 165770, with 1253 XP,
+28/44 HP, 29/29 mana, one Helm and Surtur defeated.
+The 137882 uncompressed bytes of `shade-helm602.sav.gz` have SHA-256
+`89014d4f3a41a10f16d9e0622ca05e1244d3b145c79e12e265e0f35e3d1092a4`.
+
 ## Returning with the Helm through Level 5
 
 Firefox `--return-helm` on the Linux package from `516ff480` completed
@@ -16,8 +28,7 @@ The 135623 uncompressed bytes of `shade-helm605.sav.gz` have SHA-256
 
 Subsequent diagnostic play reached Level 3 via `4p88p6p5p6p9` and
 `6p119`. The Level 5 and 3 regressions exercise species 101, 96,
-99 and 95 after losing sight of Shade. The Level 3 fixture still
-needs verification through Firefox on a new package.
+99 and 95 after losing sight of Shade. Firefox subsequently verified the Level 3 fixture.
 
 ## Returning with the Helm through Level 15
 

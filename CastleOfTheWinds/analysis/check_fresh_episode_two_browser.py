@@ -248,13 +248,14 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     _, level, sequence, end_tick, health, mana = expected
                     tick = int(visible_state(browser)['clock'].split()[1])
                     for action in sequence:
-                        if action.isdigit() or action == 'w':
-                            # The westward attack on the Wild Dog takes a full turn.
-                            attack = action == 'w'
-                            if attack:
-                                action = '7'
-                            browser.click('css selector', f'[data-action="{action}"]')
-                            tick += 50 if attack else 25
+                        if action.isdigit() or action in 'nwl':
+                            # Attacks take a full turn. The last westward hit earns level 7.
+                            direction = {'n': '1', 'w': '7', 'l': '7'}.get(action, action)
+                            browser.click('css selector', f'[data-action="{direction}"]')
+                            if action == 'l':
+                                wait_for(lambda: browser.script("return !!document.querySelector('.level-up-choice:enabled')"), 'Level 7')
+                                browser.click('css selector', '[aria-label="Learn Heal Medium Wounds"]')
+                            tick += 25 if action.isdigit() else 50
                         else:
                             spell = {'p': 'Phase Door', 'r': 'Resist Acid', 'h': 'Heal Minor Wounds'}[action]
                             browser.click('css selector', f'[aria-label="Cast {spell}"]')
@@ -263,7 +264,11 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                                  browser.script("return !document.querySelector('#save-character').disabled"), f'Ascent {level} {tick}')
                     state = visible_state(browser)
                     assert state['level'].endswith(str(level)) and state['bag'].count('Helm of Storms') == 1, state
-                    assert (state['health'], state['mana'], tick) == (f'Health {health}/39', f'Mana {mana}/25', end_tick), state
+                    max_health, max_mana = (44, 29) if level <= 2 else (39, 25)
+                    assert (state['health'], state['mana'], tick) == (
+                        f'Health {health}/{max_health}', f'Mana {mana}/{max_mana}', end_tick), state
+                    if level == 2:
+                        assert state['progress'] == 'Character level 7 · 1253 XP' and 'Heal Medium Wounds' in state['spells'], state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), ('helm626-reload', state)
                 if isinstance(expected, tuple) and expected[0] == 'equip-mace3':
@@ -4177,10 +4182,13 @@ if __name__ == '__main__':
             (7, 'p77r7rw7779', 163695, 39, 5),
             (6, '55prrpp79', 164045, 39, 6),
             (5, 'rp79', 164195, 39, 7),
+            (4, '4p88p6p5p6p9', 164620, 39, 2),
+            (3, '6p119', 164770, 39, 1),
+            (2, 'rn1rrrpp8prrrppwwl777779', 165770, 28, 29),
         ]:
             saved = run(package, output / f'up{level}', (source, ('helm-ascent', level, sequence, tick, health, mana)))
             source = saved[0]
-            if level in (25, 20, 17, 15, 5):
+            if level in (25, 20, 17, 15, 5, 3, 2):
                 assert source.read_bytes() == gzip.decompress((fixtures / f'shade-helm6{level:02d}.sav.gz').read_bytes())
             run(package, output / f'restart{level}', saved)
             print('PASS Firefox Helm return', level, hashlib.sha256(source.read_bytes()).hexdigest(), flush=True)
