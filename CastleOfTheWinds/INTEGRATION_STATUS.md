@@ -4,6 +4,15 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II spellbook route to Level 23
+
+On the second north move from (21,22), the Cave Bear at (6,2)
+moves south at tick 64519. The 14 turns in `shade-northspell22.json.gz`
+match CASTLE2 through the stairs at (27,10), including both door costs,
+the map and the saved random state after each turn. Firefox
+`--northspell22` descended and reopened `shade-learned23.sav.gz`
+at (22,21), tick 64894, with 18/18 HP, 14 XP, Phase Door and Sleep Monster.
+
 ## Episode II spellbook route to Level 22
 
 CASTLE2 sprays Shade with acid at (25,46) on turn 25 of

@@ -461,13 +461,13 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                             'armed6': (7, 12326, 11), 'armed7': (8, 13351, 6), 'pass8': (9, 17023, 11),
                             'pass9': (10, 24989, 1), 'bypass9': (10, 23302, 2),
                             'pass10': (11, 23376, 2), 'pass11': (12, 25599, 1), 'pass12': (13, 25673, 1),
-                            'pass13': (14, 40769, 11), 'pass14': (15, 45644, 11), 'pass15': (16, 46844, 9), 'pass16': (17, 48619, 11), 'pass17': (18, 49044, 11), 'pass18': (19, 54069, 7), 'pass19': (20, 55919, 10), 'carryspell19': (20, 56569, 4), 'evadeblue20': (21, 57444, 5), 'pass20': (21, 57219, 11)}
+                            'pass13': (14, 40769, 11), 'pass14': (15, 45644, 11), 'pass15': (16, 46844, 9), 'pass16': (17, 48619, 11), 'pass17': (18, 49044, 11), 'pass18': (19, 54069, 7), 'pass19': (20, 55919, 10), 'carryspell19': (20, 56569, 4), 'evadeblue20': (21, 57444, 5), 'northspell22': (23, 64894, 18), 'pass20': (21, 57219, 11)}
                 continuation = isinstance(expected, tuple) and expected[0] in ('retreat4', 'north4', 'dragon-search4', 'statue4', 'snakes4', 'wraith5', 'thief5', 'hill-after13')
                 fireball_scroll = expected == 'fireball21'
                 if fireball_scroll:
                     expected = 'loot21'
                 traces = ('east-bat3', 'rat3', 'star4', 'blue5', 'helmet5', 'armed6', 'armed7', 'armed8',
-                          'gas8', 'pass8', 'armed9', 'hob9', 'dust9', 'pass9', 'bypass9', 'escape10', 'pass10', 'pass11', 'pass12', 'pass13', 'pass14', 'pass15', 'pass16', 'pass17', 'pass18', 'pass19', 'pass20', 'carryspell19', 'evadeblue20', 'disarm21', 'bookpath19', 'lure20', 'cross21', 'loot21', 'north11', 'wraith11',
+                          'gas8', 'pass8', 'armed9', 'hob9', 'dust9', 'pass9', 'bypass9', 'escape10', 'pass10', 'pass11', 'pass12', 'pass13', 'pass14', 'pass15', 'pass16', 'pass17', 'pass18', 'pass19', 'pass20', 'carryspell19', 'evadeblue20', 'northspell22', 'disarm21', 'bookpath19', 'lure20', 'cross21', 'loot21', 'north11', 'wraith11',
                           'armed10', 'stair10', 'rest10', 'pursuit10', 'giant13', 'glob13', 'dragon13', 'pursuit13', 'bear13', 'trail13', 'hill-wait13')
                 if continuation or expected in ('shadow4', 'shelter4') or expected in traces:
                     fixtures = Path(__file__).with_name('fixtures')
@@ -493,18 +493,19 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                         if expected == 'shelter4':
                             recovery = json.loads(gzip.decompress((fixtures / 'shade-wolf-recovery4.json.gz').read_bytes()))
                             turns = turns[:43] + recovery[:5]
+                    maximum_hp = 18 if expected == 'northspell22' else 11
                     for turn in turns:
                         browser.click('css selector', f'[data-action="{turn["action"]}"]')
                         # The clock updates before the scene and combat messages finish rendering.
                         wait_for(lambda: browser.script("return !document.querySelector('#new-character').disabled") and
                                  visible_state(browser)["clock"] == f'Clock {turn["clock"]}', f'Step {turn["clock"]}')
                         state = visible_state(browser)
-                        assert state['health'] == f'Health {turn["health"]}/11', state
+                        assert state['health'] == f'Health {turn["health"]}/{maximum_hp}', state
                         assert state['position'] == f'Column {turn["x"]}, row {turn["y"]}', state
                         if turn['messages']:
                             lines = browser.script("return document.querySelector('#message').textContent").splitlines()
                             assert lines[:len(turn['messages'])] == turn['messages'], lines
-                        elif expected in ('carryspell19', 'evadeblue20', 'disarm21', 'bookpath19', 'lure20', 'cross21'):
+                        elif expected in ('carryspell19', 'evadeblue20', 'northspell22', 'disarm21', 'bookpath19', 'lure20', 'cross21'):
                             assert not browser.script("return document.querySelector('#message').textContent.trim()"), state
                         if fireball_scroll and turn['clock'] == 58794:
                             browser.click('css selector', '#get-items')
@@ -609,12 +610,15 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     if route in descents:
                         level, tick, hp = descents[route]
                         xp = 8 if route == 'bypass9' or level >= 11 else 6
-                        assert state['progress'] == f'Character level 1 · {xp} XP', state
+                        progress = 'Character level 2 · 14 XP' if route == 'northspell22' else f'Character level 1 · {xp} XP'
+                        assert state['progress'] == progress, state
                         browser.click('css selector', '[data-action="10"]')
                         wait_for(lambda: visible_state(browser)['level'] == f'Level {level}', f'Descend to Level {level}')
                         state = visible_state(browser)
-                        assert (state['clock'], state['health']) == (f'Clock {tick}', f'Health {hp}/11'), state
-                        if route in ('carryspell19', 'evadeblue20'):
+                        assert (state['clock'], state['health']) == (f'Clock {tick}', f'Health {hp}/{maximum_hp}'), state
+                        if route == 'northspell22':
+                            assert state['progress'] == progress and 'Phase Door' in state['spells'], state
+                        if route in ('carryspell19', 'evadeblue20', 'northspell22'):
                             assert 'Sleep Monster' in state['spells'], state
                         if level >= 6:
                             assert 'Helmet: Enchanted Leather Helmet' in state['equipment'], state
@@ -3291,11 +3295,11 @@ if __name__ == '__main__':
         arrival = run(package, output / 'return', charged)
         run(package, output / 'restart', arrival)
         sys.exit(0)
-    if sys.argv[3:4] in (['--pass10'], ['--pass12'], ['--pass13'], ['--pass14'], ['--pass15'], ['--pass16'], ['--pass17'], ['--pass18'], ['--pass19'], ['--carryspell19'], ['--evadeblue20'], ['--disarm21'], ['--passspell21'], ['--pass20'], ['--bookpath19'], ['--lure20'], ['--cross21'], ['--loot21'], ['--fireball21']):
+    if sys.argv[3:4] in (['--pass10'], ['--pass12'], ['--pass13'], ['--pass14'], ['--pass15'], ['--pass16'], ['--pass17'], ['--pass18'], ['--pass19'], ['--carryspell19'], ['--evadeblue20'], ['--northspell22'], ['--disarm21'], ['--passspell21'], ['--pass20'], ['--bookpath19'], ['--lure20'], ['--cross21'], ['--loot21'], ['--fireball21']):
         route = sys.argv[3][2:]
         source = output / 'landing.sav'
         landing = 'landing' + route[-2:] if route not in ('pass10', 'pass12') else route
-        if route in ('carryspell19', 'evadeblue20', 'disarm21'):
+        if route in ('carryspell19', 'evadeblue20', 'northspell22', 'disarm21'):
             landing = 'learned' + route[-2:]
         if route == 'passspell21':
             landing = 'disarmed21'
