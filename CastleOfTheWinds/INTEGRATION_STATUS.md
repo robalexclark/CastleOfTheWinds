@@ -63,6 +63,15 @@ Phase Door, the Spectre retains column 44 with its target row cleared.
 CASTLE2 and the port both resolve the next southwest step at tick 100076
 with −3 HP after the Ice Devil attacks. This branch earns no additional XP.
 
+Firefox `--east425` takes the surviving branch. After the first Magic
+Arrow, Shade retreats two steps and casts Phase Door before crossing
+the gas trap again. The landing at (50,12) leads south to (50,30).
+Two runs produced identical downloads at tick 99767 with 28/28 HP,
+15/17 mana and 142 XP. Firefox and CASTLE2 both reopened the download
+and stepped southwest to (49,31) at tick 99804. The Spectre remains alive.
+The checkpoint is `analysis/fixtures/shade-east425.sav.gz` with uncompressed
+SHA-256 `54e5f38634222ed8f0b970f48a056fe209504b3c75254f205dc82a63c8a769f5`.
+
 ## Fresh Episode II spellbook route to Level 27
 
 Firefox `--passspell26` loads the Level 26 download, crosses the west

@@ -1919,11 +1919,11 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     assert visible_state(browser) == expected[1]
                     print('PASS Firefox Level 9 slowing gas, Level 10 descent and both restarts')
                     return
-                if expected in ('ice425', 'spectre425'):
+                if expected in ('ice425', 'spectre425', 'east425'):
                     for tick, spell in ((98229, 'Heal Minor Wounds'), (98279, 'Heal Minor Wounds'), (98329, 'Resist Acid')):
                         browser.click('css selector', f'[aria-label="Cast {spell}"]')
                         wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}', spell)
-                    if expected == 'spectre425':
+                    if expected in ('spectre425', 'east425'):
                         tick = 98329
                         for step, action in enumerate('3' * 8 + '2' * 12):
                             browser.click('css selector', f'[data-action="{action}"]')
@@ -1935,9 +1935,23 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                         wait_for(lambda: visible_state(browser)['clock'] == 'Clock 98952' and
                                  browser.script("return !document.querySelector('#save-character').disabled"), 'Spectre on diagonal wall')
                         assert browser.script("return document.querySelector('#message').textContent") == 'The Magic Arrow hit the Spectre!'
+                        if expected == 'east425':
+                            for tick in (98989, 99026):
+                                browser.click('css selector', '[data-action="6"]')
+                                wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}', 'Approach gas trap')
+                            browser.click('css selector', '[aria-label="Cast Phase Door"]')
+                            wait_for(lambda: visible_state(browser)['clock'] == 'Clock 99101', 'Escape Spectre')
+                            assert visible_state(browser)['position'] == 'Column 50, row 12'
+                            for step in range(1, 19):
+                                browser.click('css selector', '[data-action="5"]')
+                                wait_for(lambda: visible_state(browser)['clock'] == f'Clock {99101 + 37 * step}' and
+                                         browser.script("return !document.querySelector('#save-character').disabled"), 'Eastern corridor')
                         state = visible_state(browser)
+                        if expected == 'east425':
+                            assert (state['position'], state['health'], state['mana']) == (
+                                'Column 50, row 30', 'Health 28/28', 'Mana 15/17'), state
                         browser.click('css selector', '#save-character')
-                        return browser.download(set()), ('spectre425-reload', state)
+                        return browser.download(set()), (expected + '-reload', state)
                     for tick in range(98354, 98505, 25):
                         browser.click('css selector', '[data-action="5"]')
                         wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}' and
@@ -1946,6 +1960,13 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     assert state['health'] == 'Health 28/28' and state['mana'] == 'Mana 17/17', state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), ('ice425-reload', state)
+                if isinstance(expected, tuple) and expected[0] == 'east425-reload':
+                    assert visible_state(browser) == expected[1]
+                    browser.click('css selector', '[data-action="6"]')
+                    wait_for(lambda: visible_state(browser)['clock'] == 'Clock 99804', 'Turn west')
+                    assert visible_state(browser)['position'] == 'Column 49, row 31'
+                    print('PASS Firefox Spectre escape, eastern corridor and restart')
+                    return
                 if isinstance(expected, tuple) and expected[0] == 'spectre425-reload':
                     assert visible_state(browser) == expected[1]
                     for tick in (98989, 99026, *range(99076, 99527, 50)):
@@ -3632,13 +3653,13 @@ if __name__ == '__main__':
         arrival = run(package, output / 'return', charged)
         run(package, output / 'restart', arrival)
         sys.exit(0)
-    if sys.argv[3:4] in (['--pass10'], ['--pass12'], ['--pass13'], ['--pass14'], ['--pass15'], ['--pass16'], ['--pass17'], ['--pass18'], ['--pass19'], ['--carryspell19'], ['--evadeblue20'], ['--northspell22'], ['--trapspell23'], ['--trapspell24'], ['--eastspell25'], ['--disarm21'], ['--passspell21'], ['--passspell26'], ['--flight27'], ['--ridge27'], ['--firepath27'], ['--near27'], ['--bolt27'], ['--train27'], ['--westball27'], ['--upward27'], ['--pursuit26'], ['--back25'], ['--wolf25'], ['--earn25'], ['--wight25'], ['--rank425'], ['--ice425'], ['--spectre425'], ['--engage27'], ['--pass20'], ['--bookpath19'], ['--lure20'], ['--cross21'], ['--loot21'], ['--fireball21']):
+    if sys.argv[3:4] in (['--pass10'], ['--pass12'], ['--pass13'], ['--pass14'], ['--pass15'], ['--pass16'], ['--pass17'], ['--pass18'], ['--pass19'], ['--carryspell19'], ['--evadeblue20'], ['--northspell22'], ['--trapspell23'], ['--trapspell24'], ['--eastspell25'], ['--disarm21'], ['--passspell21'], ['--passspell26'], ['--flight27'], ['--ridge27'], ['--firepath27'], ['--near27'], ['--bolt27'], ['--train27'], ['--westball27'], ['--upward27'], ['--pursuit26'], ['--back25'], ['--wolf25'], ['--earn25'], ['--wight25'], ['--rank425'], ['--ice425'], ['--spectre425'], ['--east425'], ['--engage27'], ['--pass20'], ['--bookpath19'], ['--lure20'], ['--cross21'], ['--loot21'], ['--fireball21']):
         route = sys.argv[3][2:]
         source = output / 'landing.sav'
         landing = 'landing' + route[-2:] if route not in ('pass10', 'pass12') else route
         if route in ('carryspell19', 'evadeblue20', 'northspell22', 'trapspell23', 'trapspell24', 'eastspell25', 'disarm21', 'flight27', 'ridge27'):
             landing = 'learned' + route[-2:]
-        if route in ('ice425', 'spectre425'):
+        if route in ('ice425', 'spectre425', 'east425'):
             landing = 'rank425'
         if route == 'rank425':
             landing = 'wight25'
