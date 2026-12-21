@@ -107,6 +107,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level == 19 &&
         (IsBearMan(actor) ||
          actor.Length == 38 && actor[18] == 1 && (actor[1] == 4 && actor[34..] is [4, 0, 0, 0x62] ||
+            actor[1] == 75 && actor[34..] is [4, 0, 0, 0x81] ||
             actor[1] == 0 && actor[34..] is [2, 0, 0, 0x61]) ||
          IsVeryOldRedDragon(actor) || IsCarrionCreeper(actor));
 

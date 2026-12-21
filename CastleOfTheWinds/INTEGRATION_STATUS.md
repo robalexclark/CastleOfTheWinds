@@ -6,6 +6,10 @@ coverage; its counts are not a percentage completion estimate for the game.
 
 ## Level 19 northern corridor
 
+The southern Spectre encounter at (21,56) resolves both misses and preserves
+11 HP at tick 38426. The combat text uses the original creature name and
+message resources.
+
 Two pursuers retain a previous column after clearing their target row. The
 Firefox landing save now replays 72 steps to (17,19), then eight eastward
 commands through the Abyss Wraith attack. CASTLE2 matches every map snapshot
