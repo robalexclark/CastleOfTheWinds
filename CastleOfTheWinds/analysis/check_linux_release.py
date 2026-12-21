@@ -1171,6 +1171,18 @@ def check_equipped_traps_and_creeper(base):
             assert hashlib.sha256(base64.b64decode(state["map"])).hexdigest() == (
                 "e9f0b5c06f97161154b93e27ad8953dc8815daf56077fd33224ae84c72fd7d3f")
 
+            game = api.request(base, "/api/2/games/load", saved, "application/octet-stream")
+            route = "/api/2/games/" + game["id"]
+            api.request(base, route + "/spells/cast", {"index": 0, "continueOverdraw": False})
+            for action in "5555677777777777":
+                result = api.request(base, route + "/move", {"action": int(action)})
+            state = result["state"]
+            assert (state["x"], state["y"], state["clock"], state["health"]) == (43, 38, 16401, -1)
+            assert result["message"] == ("You slash at air as the Carrion Creeper dances back.\n"
+                                         "The Carrion Creeper attacks you 6 times and hits you 3 times!")
+            assert hashlib.sha256(base64.b64decode(state["map"])).hexdigest() == (
+                "bd1fe0931d32cb23d72e35dbdf34088cbd01397c500d3b405006c5dc94db94db")
+
 
 def check_equipped_six(base):
     save = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("fresh-equipped6.sav.gz").read_bytes())

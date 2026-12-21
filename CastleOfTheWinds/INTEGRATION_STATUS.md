@@ -14,6 +14,9 @@ six strikes hit and the character dies at (45,38), tick 16251. The
 regression compares both maps and combat messages with CASTLE2 and
 checks the random state saved after the arrow. Neither encounter
 should return HTTP 409. This branch ends before the Level 9 stairs.
+Reloading the post-arrow save and casting Heal Minor Wounds delays
+death until tick 16401. CASTLE2 and the managed regression agree on
+the second attack, final map and signed health of -1.
 
 ## Equipped Level 7 to Level 8
 
