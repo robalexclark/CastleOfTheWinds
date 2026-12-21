@@ -4,6 +4,16 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 21 western passage
+
+From the Level 21 Firefox landing, south then east attacks an Ancient
+Green Dragon. On the Water Elemental route the dragon instead follows
+its remembered target to (52,29) at tick 57394. Wandering here consumed
+an extra random draw. The HTTP tests compare both encounters and an
+84-action route through the western passage. Shade reaches (35,12) at
+full health before an Air Elemental interrupts Search and kills Shade
+at tick 59494. These three traces start from `shade-landing21.sav.gz`.
+
 ## Episode II passage to Level 21
 
 At tick 56019 in `shade-red20.json.gz`, species 41 moves to its last
