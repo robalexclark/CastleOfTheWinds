@@ -4,6 +4,18 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 27 trap reward
+
+The 35 movement requests from fresh-equipped27 match CASTLE2's per-step maps,
+final RNG and 5/6 health. Firefox stopped at a blocked move at (2,23).
+After reloading that download, the character returned to (4,34), disarmed
+the acid trap immediately south and learned Phase Door. A fresh process
+restored level 2, 10 XP, 13/13 health and 7/7 mana at clock 82768.
+CASTLE2 loaded the same download at that position, clock, health and mana
+(SHA-256 `35178cc62ac5d4f4fa7e5b4d1a1f146e2b13c1913bbec62bc5708524504fccd9`).
+This cross-build diagnostic passed nine focused release checks. The native
+movement comparison ends before disarming.
+
 ## Level 27 northern corridor
 
 Reversing after three north steps triggers the acid spray twice. CASTLE2

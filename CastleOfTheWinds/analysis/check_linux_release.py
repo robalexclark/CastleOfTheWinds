@@ -1272,6 +1272,8 @@ def check_equipped_routes(base):
          "e9d37a77b05e320a7b6bd9c5bee1817810def92cad9382fed2ff18fdf18851d3"),
         ("18", "9", (5, 59, 27051, -6), None,
          "05c03faaec44c9f42f502d7017675a766b43c53d526260fb3e5f4c0a6181e000"),
+        ("27", "11111111221188776655373737445555555", (4, 34, 82168, 5), "4fb727ca",
+         "1e2bf4115ad3bb9e47e1b35df58120931c1a6424c8a6c2c6af386fa22826421a"),
         ("27", "11111111221q43333", (10, 27, 82393, -2), None,
          "217addccc07ad993a342e2e6b9e199e9ad13c71b87d56886041e5dfd8f7e8440"),
         ("27", "1115", (4, 35, 81443, 0), None,
@@ -1459,6 +1461,15 @@ def check_equipped_routes(base):
         saved = api.request(base, route + "/save", binary_response=True)
         start = int.from_bytes(saved[12:14], "little")
         assert saved[start+60:start+64].hex() == random_state
+        if name == "27" and expected[:2] == (4, 34):
+            state = api.request(base, route + "/site?action=53&x=4&y=35", {})["state"]
+            assert (state["characterLevel"], state["experience"], state["clock"]) == (2, 10, 82768)
+            assert any(choice["index"] == 4 for choice in state["levelUpChoices"])
+            learned = api.request(base, route + "/spells/learn", {"index": 4})["state"]
+            assert not learned["levelUpChoices"]
+            stream = api.request(base, route + "/save", binary_response=True)
+            restored = api.request(base, "/api/2/games/load", stream, "application/octet-stream")["state"]
+            assert restored["experience"] == 10 and restored["spells"] == learned["spells"]
         if name == "20" and expected[:2] == (20, 34):
             assert found_door and result["message"] == "A cloud of gas surrounds you!\nYou feel slower"
             restored = api.request(base, "/api/2/games/load", saved, "application/octet-stream")
