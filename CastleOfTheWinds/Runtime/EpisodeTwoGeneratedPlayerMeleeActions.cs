@@ -555,6 +555,8 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(level == 4 && data[0x4fce] == 0 && IsAnimatedWoodenStatue(actor) && flags is 0x010f or 0x0187) &&
                 !(level == 4 && data[0x4fce] == 0 && actor[1] is 12 or 14 or 29 or 30 or 98 && flags == 0x0187) &&
                 !(levelSevenMelee && (flags == 0x010f || actor[1] is 13 or 129 && flags == 0x010e || actor[1] is 13 or 73 or 129 && flags == 0x0187)) &&
+                !(data[0x4fce] == 0 && levelThreeGoblinFighter && flags is 0x0087 or 0x0187) &&
+                !(data[0x4fce] == 0 && (levelThreeGoblinFighter || levelThreeManticore) && flags == 0x010f) &&
                 !(level == 3 && data[0x4fce] == 0 && levelThreeGiantBat && flags is 0x010f or 0x0187) &&
                 !(level == 3 && actor[1] is 2 or 29 or 74 or 93 or 99 && flags is 0x010e or 0x010f) &&
                 !(level == 3 && data[0x4fce] == 0 && (actor[1], flags) is (93, 0x0187) or (31, 0x010e)) &&

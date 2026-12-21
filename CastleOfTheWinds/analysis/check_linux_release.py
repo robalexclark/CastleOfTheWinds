@@ -1149,6 +1149,12 @@ def check_helm_pursuit(base):
         ('helm615', 'ppp', 161245, (10, 3), '713fb569', '0ca4ef4266ac4c37cf802fe7f5b1e967ebc8a0f58c2b3c3341d5f9b8567f83e7'),
         ('helm605', 'pp', 164295, (33, 14), 'e3fd685f', '61808588dffbfea2c4b8361b93523971c167c0f1dca1c9118fd0a29dba5fefef'),
         ('helm603', 'p', 164820, (21, 24), 'a2fd77ed', '472d7416375a172ca9e88bca3a4a4422b3936cb6a13c927ce6cbfdaad7b9044c'),
+        ('helm603', 'r11rrrpp88', 165220, (23, 9), 'dd5bccc1', '221b9c7fa902b5343171ac1e2e7701af7798404e229dd6eddccd288753481b72'),
+        ('helm603', 'r11rrrpp8prrrpp7', 165520, (27, 4), '34197e2d', 'ee23ce97d1660f6a6867a6cc79fa19cfa68a047c4d30457e52b3e8e8dd88fa39'),
+        ('helm603', 'r11rrrpp8prrrpp77', 165570, (27, 4), 'f37b86a4', 'c90eb44c51e23705c85f02876cc5ff1d04e2d48e7dfb1b550b836217239715c1'),
+        ('helm603', 'r11rrrpp8', 165170, (23, 9), '74de764f', 'de0185fdce7fc8f37b2e1e78dc02ce8a80840f11617e9a247177384024d8f311'),
+        ('helm603', 'r11rrrpprrrphrrprphpp', 165795, (31, 17), '56e7addc', 'c55f4bfc80c2e7ed98a8024b4f509340866ac0397efdb5466a4369a2fc6e7df4'),
+        ('helm603', '1rhpp', 164995, (10, 2), '328ac69d', '0dda49366aa498ef271f843c9ca98679486e8d04470094ba7e612ea6f03639c6'),
         ('helm603', 'r2rp', 164945, (22, 12), 'c8906784', 'da4ff475427dd262b41b391e54991e901e8d76d2c074d8b25e3e48365dfe3f5e'),
         ('helm603', 'r11rrrppp', 165195, (19, 13), 'dd5bccc1', '0621cbd7c28f64a64300afef2cd0ae05bbd7419db1b4ed633649054fc156b3bd'),
     ]
@@ -1168,6 +1174,11 @@ def check_helm_pursuit(base):
         save = api.request(base, route + '/save', binary_response=True)
         start = int.from_bytes(save[12:14], 'little')
         assert save[start+60:start+64].hex() == rng
+        if sequence in ('r11rrrpp8prrrpp7', 'r11rrrpp8prrrpp77'):
+            assert bytes.fromhex('010c03000a002832') in save  # 3 of 10 HP after the hit and subsequent miss
+        if sequence == 'r11rrrpp8':
+            # The bat at (21,4) keeps its target and deadline four ticks ahead.
+            assert bytes.fromhex('0a60050005004b3200000f01000036850200010001010415ff16') in save
 
 
 def check_level27_fire_escape(base):
