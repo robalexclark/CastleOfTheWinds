@@ -4,6 +4,17 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Fresh Episode II Level 5 western route
+
+From the Level 5 landing, eight west, ten north and seven east moves
+end in death at (14,35). CASTLE2 first diverged at tick 4601 when a
+Gray Wolf chose (21,35) instead of (19,37). Species 104 also tries
+the vertical alternative first at tick 4651. The Linux release check
+compares the map and RNG before combat and the map, messages, clock
+and HP after attacking the Young White Dragon, previously HTTP 409.
+Firefox confirmed the death at tick 4726 with -3/11 HP. This branch
+ends here and has no post-death save.
+
 ## Fresh Episode II Level 5 eastern route
 
 From the same Level 5 landing, ten east and four north moves reach a

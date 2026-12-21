@@ -1205,6 +1205,12 @@ def check_fresh_road_goblin(base):
          'You slash at air as the Gray Wolf dances back.\nThe Gray Wolf bites you!\n'
          'The Pale Wraith touches you!\nYou feel stupider!\nYou resist the attack!',
          '7091be58', '3ce53fe08c8d61d33b7507e9ad45266bd46e5a52ea70d70fb48163ba5bf89c17'),
+        ([7] * 8 + [1] * 10 + [3] * 6, 4676, 4, None,
+         'b1266d4f', '5d53bcfbdbaadb081964a2be9f82712e8fb89accc4bfac1c5f67069f3de081f3'),
+        ([7] * 8 + [1] * 10 + [3] * 7, 4726, -3,
+         'The Young White Dragon laughs fiendishly at your futile attack.\n'
+         'The Young White Dragon lashes you!\nThe Young White Dragon tramples you!',
+         None, 'b6a8b2f5725d6946aaaca1f9d1754863ed520e51ea7603c90ef4a49511dd8399'),
     ]:
         game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
         route = '/api/2/games/' + game['id']
@@ -1214,6 +1220,8 @@ def check_fresh_road_goblin(base):
         state = result['state']
         assert (state['clock'], state['health'], result['message']) == (tick, hp, message), result['message']
         assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == digest
+        if hp <= 0:  # CASTLE2 death ends the playable session.
+            continue
         saved = api.request(base, route + '/save', binary_response=True)
         start = int.from_bytes(saved[12:14], 'little')
         assert saved[start+60:start+64].hex() == rng

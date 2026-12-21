@@ -8139,6 +8139,7 @@ public sealed class EpisodeTwoStartSession
                         point => CanEnter(point, 0),
                         // CASTLE2 1078:38ad tries both sides of the row toward the player first.
                         verticalFirst: Word(data, 0x96) == 4 && actor[1] == 29 ||
+                            Word(data, 0x96) == 5 && actor[1] is 98 or 104 && data[0x4fce] == 0 ||
                             Word(data, 0x96) == 8 && actor[1] == 8 ||
                             Word(data, 0x96) == 18 && actor[1] is 23 or 132 ||
                             Word(data, 0x96) == 27 && SupportsAbyssFiend(data, actor) ||
