@@ -1232,6 +1232,9 @@ def check_equipped_routes(base):
          "2aed936745d4a909f064499905d557e8477b81038d20e31071819ede09cf5d5d"),
         ("18-north", "9", (38, 17, 27776, 11), "c5553175",
          "b20ab9e91c54d5db1d41b7454c37e4ca031440f656d291a95e959dc692f0c89f"),
+        ("18-north", "9x923344566778111x9345781x" + "5" * 15 + "3" * 17 + "5555577777",
+         (49, 42, 29501, 11), "a0c6ef7f",
+         "ebbbb6c26e56b5c56186b9b706d8410b736c0af1a88e4fdfcca5a1f453493063"),
         ("18-north", "9x923344566778111x111", (37, 19, 28301, 11), "511e0b97",
          "366c32a11bd4694a4eca440a0ee0a6a596b2118fb26a541b47b75fbb39a91932"),
         ("18-north", "9x93333333", (45, 17, 28001, 11), "5abe855e",
@@ -1280,7 +1283,7 @@ def check_equipped_routes(base):
             assert state["wallet"] == game["state"]["wallet"] == 3568
         assert maps.hexdigest() == map_hash
         assert (state["x"], state["y"], state["clock"], state["health"]) == expected
-        if expected[:2] == (40, 9):
+        if expected[:2] in ((40, 9), (49, 42)):
             assert result["message"] == "You trigger a hidden glyph!"
         if expected[:2] == (43, 6):
             assert result["message"] == ("You hit the Young Adult White Dragon!\n"

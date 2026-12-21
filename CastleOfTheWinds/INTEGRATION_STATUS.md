@@ -4,6 +4,14 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Level 18 southern passage
+
+The Eerie Ghost retains its travel delay both upstairs and downstairs. From
+the northern landing, the 68-action regression circles both followers and
+steps on the hidden mana glyph at (49,42). All map snapshots match CASTLE2.
+With zero mana it reports the glyph alone, retaining 11 HP at tick 29501
+with RNG a0c6ef7f. This checks the passage, not a Level 19 arrival.
+
 ## Level 18 occupied stairs and return to Level 17
 
 The equipped northern route now preserves the Evil Warrior's travel delay,
