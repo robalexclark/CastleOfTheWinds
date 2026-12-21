@@ -4,6 +4,18 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II passage to Level 16
+
+From the Level 15 landing CASTLE2 schedules the Hill Giant at (28,60)
+on the second southeast move. Species 14 and the White Wolf retain a
+target column after clearing its row. The packaged HTTP tests compare
+13 actions ending in a lethal freeze and 45 actions through the stairs
+at (20,18), including map, messages, clock, resources and saved RNG on
+surviving turns. Run `analysis/check_fresh_episode_two_browser.py PACKAGE
+OUTPUT --pass15` to replay the surviving branch. Firefox descended and
+reopened the download at (44,38) on Level 16 at tick 46844 with 9 HP,
+4 mana and 8 XP. `shade-landing16.sav.gz` preserves that generated floor.
+
 ## Episode II passage to Level 15
 
 Run `analysis/check_fresh_episode_two_browser.py PACKAGE OUTPUT --pass14`
