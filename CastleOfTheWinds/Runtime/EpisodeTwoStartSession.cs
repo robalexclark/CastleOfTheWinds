@@ -5759,8 +5759,8 @@ public sealed class EpisodeTwoStartSession
                 CheckGeneratedActorSight(data, actor, now);
                 if (actor[1] is not (22 or 23)) ItemStore.Put32(actor, 14, now);
             }
-            else if ((stairArrival || Word(data, 0x96) is 19 or 21 or 23 or 24 && actor[1] == 5) && (data[0x4fce] == 0 || data[0x4fce] == 1 && (Word(data, 0x96), actor[1]) is (26, 118) or (24, 121)) && due >= now &&
-                     (Word(data, 0x96), actor[1]) is (9, 0 or 22) or (19 or 23 or 25, 0 or 5 or 22 or 23 or 118 or 121) or (20, 22 or 23 or 118) or (21, 5 or 22 or 118) or (22, 0 or 5 or 23 or 118 or 121) or (24, 5 or 22 or 23 or 118 or 121) or (26, 0 or 5 or 22 or 23 or 118) or (27, 5 or 22) &&
+            else if ((stairArrival || Word(data, 0x96) is 19 or 20 or 21 or 23 or 24 && actor[1] == 5) && (data[0x4fce] == 0 || data[0x4fce] == 1 && (Word(data, 0x96), actor[1]) is (26, 118) or (24, 121)) && due >= now &&
+                     (Word(data, 0x96), actor[1]) is (9, 0 or 22) or (19 or 23 or 25, 0 or 5 or 22 or 23 or 118 or 121) or (20, 5 or 22 or 23 or 118) or (21, 5 or 22 or 118) or (22, 0 or 5 or 23 or 118 or 121) or (24, 5 or 22 or 23 or 118 or 121) or (26, 0 or 5 or 22 or 23 or 118) or (27, 5 or 22) &&
                      (Word(actor, 10) is 14 or 0x10e || actor[1] is 5 or 118 or 121 && Word(actor, 10) == 15) && Word(actor, 24) == ushort.MaxValue)
                 ItemStore.Put32(actor, 14, now);
             else if (due >= now && (levelTenArrival && actor[1] is 22 or 23 or 96 ||
@@ -5773,7 +5773,7 @@ public sealed class EpisodeTwoStartSession
                      Word(actor, 10) == 14 && Word(actor, 24) == ushort.MaxValue ||
                      Word(data, 0x96) is 19 or 22 && data[0x4fce] == 1 && actor[1] == 22 && (actor[10] & 1) != 0 ||
                      Word(data, 0x96) is 17 or 21 or 23 or 25 && data[0x4fce] == 0 && actor[1] == 5 && (actor[10] & 1) != 0 ||
-                     Word(data, 0x96) is 9 or 10 or 11 or 12 or 17 or 18 or 19 or 21 or 23 or 25 && data[0x4fce] == 0 && actor[1] == 22 && (actor[10] & 1) != 0))
+                     Word(data, 0x96) is 9 or 10 or 11 or 12 or 17 or 18 or 19 or 20 or 21 or 23 or 25 && data[0x4fce] == 0 && actor[1] == 22 && (actor[10] & 1) != 0))
             {
                 if (Word(data, 0x96) == 21 && data[0x4fce] == 0 && actor[1] == 22 && (actor[10] & 1) != 0)
                     CheckGeneratedActorSight(data, actor, now);
@@ -5936,7 +5936,7 @@ public sealed class EpisodeTwoStartSession
             else if (actor[1] == 23 && !allowCapturedLevelFiveArrivalCaveBearClock && (actor[10] & 1) == 0 && due < now)
             {
                 // After the wake check an inactive Cave Bear synchronizes without taking a turn.
-                bool freshLowerFloor = Word(data, 0x96) is 6 or 10 or 11 or 12 or 14 or 15 or 17 or 19 or 21 or 23 or 24 or 25 && data[0x4fce] == 0;
+                bool freshLowerFloor = Word(data, 0x96) is 6 or 10 or 11 or 12 or 14 or 15 or 17 or 19 or 20 or 21 or 23 or 24 or 25 && data[0x4fce] == 0;
                 if (!freshLowerFloor && (Word(data, 0x0096) != 5 || actor[22] != 8 || actor[23] != 48 ||
                     due != now - 0x25 && due != now - 0x4b))
                     throw new NotSupportedException("C2 inactive Cave Bear due clock sync is only recovered at its captured floor coordinate and clock offsets.");
@@ -5959,11 +5959,11 @@ public sealed class EpisodeTwoStartSession
                  Word(data, 0x96) == 27 && data[0x4fce] <= 1 && actor[1] is 21 or 131 ||
                  Word(data, 0x96) == 20 && data[0x4fce] == 1 && actor[1] == 23 && actor.Length == 42 && actor[18] == 2 ||
                  stairArrival && Word(data, 0x96) == 20 && data[0x4fce] == 1 && actor[1] == 5 && Word(actor, 24) == ushort.MaxValue ||
-                 Word(data, 0x96) is 17 or 19 or 21 or >= 23 and <= 27 && data[0x4fce] == 0 && actor[1] == 5 ||
+                 Word(data, 0x96) is 17 or 19 or 20 or 21 or >= 23 and <= 27 && data[0x4fce] == 0 && actor[1] == 5 ||
                  SupportsAbyssFiend(data, actor) ||
                  (Word(data, 0x96), data[0x4fce]) is (19 or 20 or 21 or 23 or 24 or 25, 0) or (25, 1) && actor[1] == 121 && actor.Length == 42 &&
                     (Word(actor, 24) == ushort.MaxValue || Word(data, 0x96) == 19 && actor[24] < 64 && actor[25] < 64) ||
-                 (Word(data, 0x96), data[0x4fce]) is (8 or 9 or 10 or 11 or 12 or 17 or 19 or 21 or 22 or 23 or 25, 0) or (19, 1) && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 ||
+                 (Word(data, 0x96), data[0x4fce]) is (8 or 9 or 10 or 11 or 12 or 17 or 19 or 20 or 21 or 22 or 23 or 25, 0) or (19, 1) && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 ||
                  Word(data, 0x96) is 7 or 13 or 15 or 17 or 19 or 21 or 23 or 25 or 26 && data[0x4fce] == 0 && actor[1] == 23 && actor.Length == 42 && actor[18] == 2 ||
                  Word(data, 0x96) == 18 && data[0x4fce] == 0 && actor[1] is 22 or 23 or 132 && actor.Length == 42 && actor[18] == 2 ||
                  actor[1] == 23 && (coldStartConnector && Word(data, 0x96) == 9 ||
@@ -6467,7 +6467,7 @@ public sealed class EpisodeTwoStartSession
         if ((!UsesRecoveredGeneratedActorHandler(actor) && !IsImportedFrostGiant(data, actor) && actor[1] != 21 &&
              !(Word(data, 0x96) == 13 && data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.IsHillGiant(actor)) &&
              !(Word(data, 0x96) == 20 && data[0x4fce] <= 1 && actor[1] == 133 && actor.Length == 42 && ItemStore.Read32(actor, 14) < now) &&
-             !(Word(data, 0x96) is 9 or 10 or 11 or 12 or 14 or 19 or 21 or 22 or 23 or 25 or 26 && data[0x4fce] == 0 && actor[1] == 22 && actor.Length == 42 &&
+             !(Word(data, 0x96) is 9 or 10 or 11 or 12 or 14 or 19 or 20 or 21 or 22 or 23 or 25 or 26 && data[0x4fce] == 0 && actor[1] == 22 && actor.Length == 42 &&
                Word(actor, 10) == 14 && actor[18] == 2 && actor.AsSpan(34) is [8, 0, 0, 0x61, 4, 0x3d, 0, 0xa1]) &&
              !(Word(data, 0x96) == 22 && data[0x4fce] is 0 or 1 && actor[1] == 134 && actor.Length == 42) &&
              !(Word(data, 0x96) is 13 or >= 16 and <= 19 or >= 21 and <= 25 && data[0x4fce] == 0 && actor[1] == 118 && Word(actor, 10) == 14 &&

@@ -88,6 +88,25 @@ secret door, descended and reopened the download at (53,26) at tick
 57219 with 11 HP, 4 mana and 8 XP. The generated floor is preserved
 in `shade-landing21.sav.gz`.
 
+## Episode II spellbook route through Level 20
+
+From the Firefox download after learning Sleep Monster, the 51 actions
+in `shade-carryspell19.json.gz` reach (25,48) at tick 56544. Firefox
+`--carryspell19` descended and reopened Level 20 at (34,46) with 4 HP.
+The downloads before and after descent are `shade-learned19.sav.gz`
+and `shade-learned20.sav.gz`. The original landings remain separate.
+
+On this floor a Frost Giant wanders while an inactive Cave Bear
+synchronizes its clock. The first map difference at tick 56794 came
+from species 5 retaining a future deadline instead of synchronizing
+to the clock at tick 56694. The direct attack in `shade-carryspell20.json.gz`
+ends at -7 HP against the Young Adult Blue Dragon. The 34 moves in
+`shade-evadeblue20.json.gz` draw it out of the corridor and reach
+(19,41) with 5 HP at tick 57419.
+Firefox `--evadeblue20` descended to Level 21 and reopened the download
+at (8,38), tick 57444, with 5 HP and Sleep Monster. This landing is
+`shade-learned21.sav.gz`.
+
 ## Episode II Level 20 Stone Giants
 
 Three CASTLE2 branches share the first 24 moves of the route to Level 21.
