@@ -1470,6 +1470,17 @@ def check_equipped_routes(base):
             stream = api.request(base, route + "/save", binary_response=True)
             restored = api.request(base, "/api/2/games/load", stream, "application/octet-stream")["state"]
             assert restored["experience"] == 10 and restored["spells"] == learned["spells"]
+            for position in ((8, 42), (4, 37)):
+                phase = api.request(base, route + "/spells/cast", {"index": 4, "continueOverdraw": False})["state"]
+                assert (phase["x"], phase["y"]) == position
+            # CASTLE2 resumes the Wizard with a cleared target row and remembered column.
+            upstairs = api.request(base, route + "/move", {"action": 9})["state"]
+            assert (upstairs["level"], upstairs["x"], upstairs["y"], upstairs["clock"]) == (26, 45, 51, 82893)
+            assert hashlib.sha256(base64.b64decode(upstairs["map"])).hexdigest() == (
+                "5290783dd421614f6cc506e9407f70807889ab3f91e67c5f2fceeafe3f16e90d")
+            stream = api.request(base, route + "/save", binary_response=True)
+            start = int.from_bytes(stream[12:14], "little")
+            assert stream[start+60:start+64].hex() == "5589b762"
         if name == "20" and expected[:2] == (20, 34):
             assert found_door and result["message"] == "A cloud of gas surrounds you!\nYou feel slower"
             restored = api.request(base, "/api/2/games/load", saved, "application/octet-stream")

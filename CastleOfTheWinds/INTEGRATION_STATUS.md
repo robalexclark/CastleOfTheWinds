@@ -4,6 +4,17 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II return from Level 27
+
+Two Phase Door casts landed at (8,42) and (4,37). Ascending then failed
+with HTTP 409 at the Level 26 Wizard (43,49). Allowing its cleared target
+row and retained column through the existing movement routine reproduced
+CASTLE2’s map and RNG 5589b762. Nine focused checks and Linux package
+validation passed. Firefox and CASTLE2 both restored (45,51) at clock
+82893 with 13/13 health and 5/7 mana from the Firefox download
+(SHA-256 `0cc568a2082b556204d5d71aec4689fee1c881a988fb7d8db9ebf23ba247ff81`).
+This continues the cross-build diagnostic.
+
 ### Episode II Level 27 trap reward
 
 The 35 movement requests from fresh-equipped27 match CASTLE2's per-step maps,
