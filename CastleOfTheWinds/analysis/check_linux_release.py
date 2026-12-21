@@ -874,7 +874,7 @@ def check_level_thirteen_giant(base):
 
 def check_shade_route(base, branch, suffix=None, *, dexterity=33):
     fixtures = Path(__file__).parent / 'fixtures'
-    if branch in ('carryspell19', 'carryspell20', 'evadeblue20', 'diagtrap21', 'northspell22', 'trapspell23', 'trapspell24', 'eastspell25', 'eastspell27'):
+    if branch in ('carryspell19', 'carryspell20', 'evadeblue20', 'diagtrap21', 'northspell22', 'trapspell23', 'trapspell24', 'eastspell25', 'eastspell27', 'flight27'):
         landing, steps = 'learned' + branch[-2:], (branch,)
     elif branch.endswith(('13', '14', '15', '16', '17', '18', '19', '20', '21')):
         landing, steps = 'landing' + branch[-2:], (branch,)
@@ -891,7 +891,10 @@ def check_shade_route(base, branch, suffix=None, *, dexterity=33):
             assert (name, turns[-2]['clock']) in (('giant13', 27969), ('search13', 27342))
             turns = turns[:-1] + suffix
         for turn in turns:
-            result = api.request(base, route + '/move', {'action': turn['action']})
+            if turn['action'] is None:
+                result = api.request(base, route + '/spells/cast', {'index': 4, 'continueOverdraw': False})
+            else:
+                result = api.request(base, route + '/move', {'action': turn['action']})
             if name == 'north11':
                 continue
             state = result['state']
@@ -1399,6 +1402,7 @@ def main(package):
                         check_shade_route(base, 'trapspell24', dexterity=38)
                         check_shade_route(base, 'eastspell25', dexterity=38)
                         check_shade_route(base, 'eastspell27', dexterity=38)
+                        check_shade_route(base, 'flight27', dexterity=38)
                         check_shade_route(base, 'lure20', dexterity=38)
                         check_shade_route(base, 'cross21', dexterity=38)
                         check_shade_route(base, 'loot21', dexterity=38)
