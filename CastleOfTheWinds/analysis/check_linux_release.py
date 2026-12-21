@@ -1272,6 +1272,10 @@ def check_equipped_routes(base):
          "e9d37a77b05e320a7b6bd9c5bee1817810def92cad9382fed2ff18fdf18851d3"),
         ("18", "9", (5, 59, 27051, -6), None,
          "05c03faaec44c9f42f502d7017675a766b43c53d526260fb3e5f4c0a6181e000"),
+        ("24", "11888233333332232111111112221877777778", (48, 7, 77643, 9), "eb76e6be",
+         "38248ddd64d62e9f083dc5413ae4d14904f584f4af97ebba6939efc3b0dc33f5"),
+        ("24", "5" * 11, (45, 40, 76993, 0), None,
+         "ef150b1bc90ee8653d10839bafe0ab1098d4c7294cf684ee2fac310b6e18842b"),
         ("23", "4445555556665q77777776666", (43, 45, 72568, -4), None,
          "ce9e2dfb661a268893945a03655849f39f0123d8f7853b783204bac15350e871"),
         ("23", "4445555556665" + "q" * 7 + "7777777666667867766666766778766", (23, 54, 76668, 9), "cc7f1042",
@@ -1401,6 +1405,7 @@ def check_equipped_routes(base):
                            "The Evil Warrior hits you!"),
                 (5, 59): ("You missed the Spiked Devil!\nThe Spiked Devil lashes you!\n"
                           "The Spiked Devil attacks you 2 times and claws you 1 time!"),
+                (45, 40): "You missed the Cave Bear!\nThe Cave Bear bites you!",
                 (22, 55): "You missed the Cave Bear!\nThe Cave Bear bites you!",
             }[expected[:2]]
             continue

@@ -4,6 +4,19 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Equipped Level 25 arrival
+
+The northern Level 24 route matches all 38 CASTLE2 frames through (48,7),
+tick 77643, RNG eb76e6be. The southern route now resolves the Cave Bear
+miss and fatal bite at (45,40), tick 76993, exactly 0 HP. Both cases use
+the same Firefox arrival.
+
+Before the southern combat fix, Firefox restarted the published Linux x64
+build on the northern stair and again at (5,59) on Level 25, tick 77668,
+9 HP, 1 mana. CASTLE2 loaded both downloads. Continue the cross-build
+diagnostic from Level 25, RNG 3cd7fabd, SHA-256
+`ef31c72a54ef80e26d8a83f5c70e5b234d16cd6f0db49e455df5f1cf5e4f2831`.
+
 ## Equipped Level 24 arrival
 
 The Level 23 southern route crosses the room threshold at (47,41). The
