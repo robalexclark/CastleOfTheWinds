@@ -1241,6 +1241,7 @@ def main(package):
                         melee = Path(__file__).parent / 'fixtures/shade-hill-melee13.json.gz'
                         for suffix in json.loads(gzip.decompress(melee.read_bytes())):
                             check_shade_route(base, 'giant13', suffix)
+                        check_shade_route(base, 'pass13', dexterity=38)
                         for route in ('wait', 'lure'):
                             trace = Path(__file__).parent / f'fixtures/shade-hill-{route}13.json.gz'
                             check_shade_route(base, 'giant13', json.loads(gzip.decompress(trace.read_bytes())), dexterity=38)

@@ -4,6 +4,17 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II passage to Level 14
+
+Run `analysis/check_fresh_episode_two_browser.py PACKAGE OUTPUT --pass13`
+from the Level 13 landing. Shade draws the Hill Giant into the western
+room, circles behind it and searches at (47,5) to reveal the secret door.
+The HTTP regression checks all 174 actions against CASTLE2 through the
+stairs at (50,14), tick 40744. Published Firefox then descended, saved
+and restarted at tick 40769 with 11 HP, 4 mana and 8 XP. The downloaded
+`shade-landing14.sav.gz` starts at (21,13). New floors vary between runs.
+This checkpoint replay does not establish a fresh campaign win.
+
 ## Episode II Hill Giant pursuit on Level 13
 
 After turn 60 of `shade-giant13.json.gz`, `shade-hill-lure13.json.gz`
