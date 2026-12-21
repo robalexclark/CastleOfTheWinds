@@ -8437,7 +8437,7 @@ public sealed class EpisodeTwoStartSession
     {
         byte[] data = stagedWorld.Player.Data;
         ushort ticks = EffectHours(data, elapsed);
-        bool advanced = false;
+        bool advanced = false, yearElapsed = false;
         void AdvanceActors()
         {
             if (!RunGeneratedFloorActors(data, stagedWorld, items, Word(data, 0x4fd2) == 0 ? [] : ReadScheduledActors(data, items),
@@ -8453,9 +8453,11 @@ public sealed class EpisodeTwoStartSession
                 AdvanceActors();
                 if (data[0x4fce] != 4)
                     messages.AddRange(PlayerExpiryQueue.AdvanceEpisodeTwo(data, items, days, Carries(items, 9, 8), returnToKeep));
-            }, advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items));
+            }, advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items),
+            advanceYear: data[0x4fce] == 0 ? () => yearElapsed = true : null);
         if (!advanced) AdvanceActors();
         AdvanceGeneratedCreatureEffects(data, items, ticks);
+        if (yearElapsed && data[0x4fce] != 4) AdvanceDungeonYear(stagedWorld, items, messages);
     }
 
     static void ChargeReturnRune(byte[] data, ItemStore items)

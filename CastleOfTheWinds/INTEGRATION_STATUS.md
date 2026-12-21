@@ -4,6 +4,27 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Level 27 Vampire melee and a spell across the year boundary
+
+Firefox `--archer627` branches from the 774 XP corridor save. Attacking
+northwest at (23,19) previously returned HTTP 409. The same Vampire
+record as on Level 23 now uses the existing melee handler. CASTLE2 and
+the release check agree on the miss, resisted touch, 37 HP, map and RNG
+at tick 143145. Ten Magic Arrows destroy the Vampire for 65 XP. Its
+touches reduce maximum HP to 16, so retain the 39 HP branch for Surtur.
+
+Two published Firefox downloads and a continuous API replay match
+`shade-archer627.sav.gz` at tick 143995. The uncompressed SHA-256 is
+`4e9375d582029667bbb36c1facc0926d6f6349cad480ebd99d5047ba4f539407`.
+An extra save/load before melee changes serialized handles, so the
+byte comparison uses the same uninterrupted sequence from the corridor.
+
+After restart, Resist Acid crosses tick 144000. Fresh dungeon actions
+now run the existing annual recovery after actor turns and expiry.
+The release test checks CASTLE2's messages, 13 mana, current Dexterity
+31, map and RNG at tick 144045. Firefox checks mana and the recovery
+message. Imported characters still use their existing calendar rules.
+
 ## Clearing the corridor to Surtur on Level 27
 
 Firefox `--devil627` escapes the Vampire, recovers to full health and
