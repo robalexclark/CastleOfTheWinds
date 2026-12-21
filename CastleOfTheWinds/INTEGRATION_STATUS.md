@@ -4,6 +4,20 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II return from Level 4 to Level 3
+
+The fresh-equipped4-return fixture is the Level 4 download below. The
+seven-action Phase Door branch exposed terrain 65 and 66 with flags 38.
+Scene composition returned HTTP 409 until both were accepted by the
+existing executable renderer. Firefox and CASTLE2 restored that branch
+at (46,53), tick 92918. The separate 21-action ascent matches all
+CASTLE2 map frames and random states. Nine focused groups and Linux
+package validation passed.
+
+Firefox and CASTLE2 restored Level 3 at (36,26), tick 93518, 13/13 HP,
+11/7 mana and RNG 8290f03a. Cross-build download SHA-256
+`53d941ac4f29bcf26751af769f323332b84aadaad52ab9b7cf38ebd59d72d209`.
+
 ### Episode II return from Level 5 to Level 4
 
 From the Level 5 download below, casting Phase Door twice failed when
