@@ -1147,6 +1147,7 @@ def check_helm_pursuit(base):
         ('return603', 'p', 164045, (16, 22), 'e06a5907', 'f72430870fde4ab326b4cb4a3eb195b20d2033073e955c322708913848fedd94'),
         ('return603', '2rrp', 164170, (17, 22), 'b9e93486', 'a3f36c2d85d64517fc1ecd851819af153717ef2d8a133e7bbd4017a6bbd55097'),
         ('return603', 'r11rrrpp', 164482, (12, 9), '87d3b956', 'dc56eb69225ff2be7bd03f190576eac83cd64620034777b458c7e43cf1569e20'),
+        ('return603', '2rp2hhp77', 164395, (23, 4), '72f4c86c', '220438b140b665c21f1decbb536371f9c9d00f7ef76d12005988ccc74dcad27e'),
         ('helm626', 'p' * 9, 156570, (10, 30), 'f201affd', '7e399a985f9d9ea7844c6b4dbd3b402b5c6f18e38d86bb0b2db8ccfaad92db02'),
         ('helm625', 'rpph76p', 157145, (21, 22), '42d3c593', 'e62d8b4cb8e051773ef57b10190a603b777eb1ca03f5971016049976d870eb84'),
         ('helm620', 'ppp445r333p4p9', 158945, (35, 2), '79129a06', '679b37a531756ffc816e10f9db047ba0d7471f80d75cbd433322e54fde7bd653'),
@@ -1194,6 +1195,15 @@ def check_helm_pursuit(base):
         save = api.request(base, route + '/save', binary_response=True)
         start = int.from_bytes(save[12:14], 'little')
         assert save[start+60:start+64].hex() == rng
+        if sequence == '2rp2hhp77':
+            assert state['health'] == 20 and bytes.fromhex('0a612a002a00323200008701000044820200') in save
+            hit = api.request(base, route + '/move', {'action': 7})
+            end = hit['state']
+            assert (end['clock'], end['health'], end['deathReason']) == (164445, 0, 'Killed by a Manticore')
+            assert hit['message'] == ('You hit the Manticore!\n'
+                                      'The Manticore attacks you 6 times and tailspikes hit you 5 times!'), hit['message']
+            assert hashlib.sha256(base64.b64decode(end['map'])).hexdigest() == (
+                '9b5915f8133a2c88466f7701ceebeaab20e20890561f5a0ae85f6ef7d0a81f27')
         if fixture == 'return603' and sequence == 'r11rrrpp':
             scene = api.request(base, route + '/scene')
             actor = [op for op in scene['operations'] if (op['x'], op['y']) == (12 * 32, 19 * 32)]

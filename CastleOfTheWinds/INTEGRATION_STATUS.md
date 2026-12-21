@@ -35,6 +35,11 @@ After `r11rrrpp` the native map and RNG match at tick 164482. A controlled
 CASTLE2 probe with terrain 8/6 and facing 4 shows two reversed bitmap
 draws. The scene regression checks both green fills and mirrored icons
 at (12,19).
+The stair approach `2rp2hhp77` leaves 20 HP opposite the Manticore
+with flags 0x0187. CASTLE2 and Release agree on the pre-attack map
+and RNG. One more west attack hits, then five of six tailspikes hit
+and kill Shade at exactly zero HP, tick 164445. The regression checks
+the combat text, death reason and final map.
 The route to page 26 from this download remains open.
 
 ## Earned fresh Episode II ending in Firefox
