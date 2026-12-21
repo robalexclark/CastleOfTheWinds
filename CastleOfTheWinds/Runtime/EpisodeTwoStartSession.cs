@@ -5932,7 +5932,7 @@ public sealed class EpisodeTwoStartSession
                     !thiefDefaultFallback && RunRecoveredC2ThiefSlowAction(data, items, actor, now, messages, ref thiefDefaultFallback) ||
                     !thiefDefaultFallback && RunRecoveredC2ThiefHealAction(data, actor, now, messages, ref thiefDefaultFallback) ||
                     !thiefDefaultFallback && RunRecoveredC2ThiefSummonAction(data, stagedWorld, items, actor, now, messages) ||
-                    !thiefDefaultFallback && RunRecoveredC2WizardSelectedSpell(data, actor, now, messages, out thiefDefaultFallback);
+                    !thiefDefaultFallback && RunRecoveredC2WizardSelectedSpell(data, stagedWorld, items, actor, now, messages, out thiefDefaultFallback);
                 if (!thiefAction && IsC2ThiefEmptySelectorCandidate(data, actor, due, now))
                 {
                     RandomStep selectorRoll = EpisodeTwoRandomRules.Next(ItemStore.Read32(data, 0x4fca), 4);
@@ -6959,7 +6959,15 @@ public sealed class EpisodeTwoStartSession
         if (roll.Value == 0) return false;
         RandomStep selected = EpisodeTwoRandomRules.Next(roll.State, 1);
         if (selected.Value != 0) throw new InvalidDataException("C2 Wizard summon one-bit selector returned a nonzero index.");
-        SummonNearPlayer(data, stagedWorld, items, now, action, selected.State);
+        return CastWizardSummon(data, stagedWorld, items, actor, now, messages, action, selected.State);
+    }
+
+    bool CastWizardSummon(byte[] data, RecoveredEpisodeTwoStartWorld stagedWorld, ItemStore items,
+        byte[] actor, uint now, List<string> messages, int action, uint random)
+    {
+        byte[] creatureCode = image.Data(image.Segments[15]);
+        ushort actionCounter = ItemStore.Word(actor, 32);
+        SummonNearPlayer(data, stagedWorld, items, now, action, random);
         actor[26] = 0;
         ItemStore.Put(actor, 32, (ushort)(actionCounter - 1));
         uint actorDelay = (uint)Math.Max(1, (actor[7] * 50 & 0xffff) / actor[6]);
@@ -7069,7 +7077,8 @@ public sealed class EpisodeTwoStartSession
         }
     }
 
-    bool RunRecoveredC2WizardSelectedSpell(byte[] data, byte[] actor, uint now, List<string> messages,
+    bool RunRecoveredC2WizardSelectedSpell(byte[] data, RecoveredEpisodeTwoStartWorld stagedWorld, ItemStore items,
+        byte[] actor, uint now, List<string> messages,
         out bool defaultFallback)
     {
         defaultFallback = false;
@@ -7104,6 +7113,8 @@ public sealed class EpisodeTwoStartSession
         RandomStep selector = EpisodeTwoRandomRules.Next(cast.State, (ushort)BitOperations.PopCount(spells));
         for (int i = 0; i < selector.Value; i++) spells &= spells - 1;
         int action = BitOperations.TrailingZeroCount(spells);
+        if (action == 10 && Word(data, 0x96) == 27 && data[0x4fce] == 0)
+            return CastWizardSummon(data, stagedWorld, items, actor, now, messages, action, selector.State);
         if (action is < 4 or > 7) return false;
         ItemStore.Put32(data, 0x4fca, selector.State);
 

@@ -4,6 +4,10 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Wizard summon and Animated Bronze Statue
+
+A Level 27 Wizard selecting Summon Monster from multiple spells previously returned HTTP 409. The shared summon routine now reproduces the native summon and subsequent Fire Bolt. Firefox confirmed death at −8/21 HP and tick 115831. On a separate branch, eight Magic Arrows defeated an Animated Bronze Statue. All 21 map steps and final RNG cbc8c492 matched CASTLE2. Firefox reopened with 76 XP, 21 HP and 1 mana at (34,17), tick 116444. The save matched the continuous API replay (SHA-256 `fee625e8597694382a969c4ba63dcad2dd2815a87e00281042876879b01d7553`). Nine focused groups and both package stages passed. These are cross-build diagnostics.
+
 ### Episode II Shield and Ice Devil on Level 27
 
 After restarting, Firefox cast Shield and Phase Door, reopened with armor 28 and returned to Level 27. CASTLE2 showed Surtur back at 250 HP. From the stair at (8,1), attacking east previously returned HTTP 409. Firefox now matches the Ice Devil killing Éira at −9/21 HP. The alternate Phase Door route reopened at (15,14), tick 115544, 21 HP and 4 mana (SHA-256 `789984cf249834a6cd4e02f44c3a7dea591a7bbc17d43f99d114e93fc89ced5d`). Nine focused groups and both package stages passed. These are cross-build diagnostics.
