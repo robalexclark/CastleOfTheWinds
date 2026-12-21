@@ -439,10 +439,11 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                 descents = {'snakes4': (5, 4876, 10), 'wraith5': (6, 8476, 5),
                             'armed6': (7, 12326, 11), 'armed7': (8, 13351, 6), 'pass8': (9, 17023, 11),
                             'pass9': (10, 24989, 1), 'bypass9': (10, 23302, 2),
-                            'pass10': (11, 23376, 2), 'pass11': (12, 25599, 1), 'pass12': (13, 25673, 1), 'pass13': (14, 40769, 11), 'pass14': (15, 45644, 11), 'pass15': (16, 46844, 9)}
+                            'pass10': (11, 23376, 2), 'pass11': (12, 25599, 1), 'pass12': (13, 25673, 1),
+                            'pass13': (14, 40769, 11), 'pass14': (15, 45644, 11), 'pass15': (16, 46844, 9), 'pass16': (17, 48619, 11)}
                 continuation = isinstance(expected, tuple) and expected[0] in ('retreat4', 'north4', 'dragon-search4', 'statue4', 'snakes4', 'wraith5', 'thief5', 'hill-after13')
                 traces = ('east-bat3', 'rat3', 'star4', 'blue5', 'helmet5', 'armed6', 'armed7', 'armed8',
-                          'gas8', 'pass8', 'armed9', 'hob9', 'dust9', 'pass9', 'bypass9', 'escape10', 'pass10', 'pass11', 'pass12', 'pass13', 'pass14', 'pass15', 'north11', 'wraith11',
+                          'gas8', 'pass8', 'armed9', 'hob9', 'dust9', 'pass9', 'bypass9', 'escape10', 'pass10', 'pass11', 'pass12', 'pass13', 'pass14', 'pass15', 'pass16', 'north11', 'wraith11',
                           'armed10', 'stair10', 'rest10', 'pursuit10', 'giant13', 'glob13', 'dragon13', 'pursuit13', 'bear13', 'trail13', 'hill-wait13')
                 if continuation or expected in ('shadow4', 'shelter4') or expected in traces:
                     fixtures = Path(__file__).with_name('fixtures')
@@ -535,7 +536,7 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                         return
                     if route in descents:
                         level, tick, hp = descents[route]
-                        xp = 8 if route in ('bypass9', 'pass10', 'pass11', 'pass12', 'pass13', 'pass14', 'pass15') else 6
+                        xp = 8 if route == 'bypass9' or level >= 11 else 6
                         assert state['progress'] == f'Character level 1 · {xp} XP', state
                         browser.click('css selector', '[data-action="10"]')
                         wait_for(lambda: visible_state(browser)['level'] == f'Level {level}', f'Descend to Level {level}')
@@ -3158,10 +3159,10 @@ if __name__ == '__main__':
         result = run(package, output / branch, (saved[0], branch))
         run(package, output / (branch + '-restart'), result)
         sys.exit(0)
-    if sys.argv[3:4] in (['--pass10'], ['--pass12'], ['--pass13'], ['--pass14'], ['--pass15']):
+    if sys.argv[3:4] in (['--pass10'], ['--pass12'], ['--pass13'], ['--pass14'], ['--pass15'], ['--pass16']):
         route = sys.argv[3][2:]
         source = output / 'landing.sav'
-        landing = route.replace('pass', 'landing') if route in ('pass13', 'pass14', 'pass15') else route
+        landing = route.replace('pass', 'landing') if route not in ('pass10', 'pass12') else route
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{landing}.sav.gz').read_bytes()))
         descended = run(package, output / 'stairs', (source, route))
         run(package, output / 'restart', descended)

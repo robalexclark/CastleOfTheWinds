@@ -4,6 +4,17 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II passage to Level 17
+
+From the Level 16 landing, CASTLE2 records a lethal Spectre hit at
+(40,50) on the southern route. The northern route instead takes 69
+actions to the stairs at (6,15), tick 48594. Both routes are compared
+in the HTTP suite. Run `analysis/check_fresh_episode_two_browser.py
+PACKAGE OUTPUT --pass16` to replay the northern branch in Firefox.
+The published build descended and reopened the download at (39,5) on
+Level 17 at tick 48619 with 11 HP, 4 mana and 8 XP. The fixture
+`shade-landing17.sav.gz` preserves that generated floor.
+
 ## Episode II passage to Level 16
 
 From the Level 15 landing CASTLE2 schedules the Hill Giant at (28,60)
