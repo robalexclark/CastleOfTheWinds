@@ -1883,15 +1883,24 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     assert visible_state(browser) == expected[1]
                     print('PASS Firefox Level 9 slowing gas, Level 10 descent and both restarts')
                     return
-                if expected == 'cast-sleep19':
+                if expected in ('cast-sleep19', 'dragon-sleep19'):
+                    dragon = expected == 'dragon-sleep19'
+                    if dragon:
+                        for action in [4] + [5] * 7:
+                            browser.click('css selector', f'[data-action="{action}"]')
+                            wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Approach dragon')
+                    clock = 'Clock 55469' if dragon else 'Clock 55269'
                     browser.click('css selector', '[aria-label="Cast Sleep Monster"]')
                     browser.click('css selector', '#overdraw-confirmation button[value="yes"]')
                     wait_for(lambda: browser.script("return !document.querySelector('#target-cursor').hidden"), 'Aim Sleep Monster')
-                    keys('n\ue007')
-                    wait_for(lambda: visible_state(browser)['clock'] == 'Clock 55269' and
+                    keys(('j' if dragon else 'n') + '\ue007')
+                    wait_for(lambda: visible_state(browser)['clock'] == clock and
                              browser.script("return !document.querySelector('#save-character').disabled"), 'Resolve Sleep Monster')
                     state = visible_state(browser)
                     assert (state['mana'], state['health']) == ('Mana -2/5', 'Health 2/11'), state
+                    if dragon:
+                        assert browser.script("return document.querySelector('#message').textContent") == (
+                            'You see the Ancient Red Dragon fall asleep!')
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), ('fall-reload', state)
                 if expected == 'learn19':
@@ -3248,6 +3257,8 @@ if __name__ == '__main__':
             run(package, output / 'learned-restart', learned)
             spent = run(package, output / 'cast', (learned[0], 'cast-sleep19'))
             run(package, output / 'cast-restart', spent)
+            asleep = run(package, output / 'dragon', (learned[0], 'dragon-sleep19'))
+            run(package, output / 'dragon-restart', asleep)
         sys.exit(0)
     if sys.argv[3:4] == ['--bypass9']:
         source = output / 'landing.sav'

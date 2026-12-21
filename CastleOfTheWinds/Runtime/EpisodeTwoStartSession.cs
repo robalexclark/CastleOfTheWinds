@@ -3847,7 +3847,8 @@ public sealed class EpisodeTwoStartSession
         // On Level 4 a bite at the day boundary lands before the player regenerates.
         bool advancePlayerExpiry = !randomTrapdoor && !fallingTrapdoor &&
             ((Word(data, 0x96) == 4 && data[0x4fce] == 0 && !supportedSpikeTrap) ||
-             Word(data, 0x040E) != 0 || Word(data, 0x4DEC) != 0 || Word(data, 0x4F1E) != 0);
+             Word(data, 0x040E) != 0 || Word(data, 0x4DEC) != 0 || Word(data, 0x4F1E) != 0 ||
+             Word(data, 0x4ee6) != 0 && Word(data, 0x4ee8) == 0x8c);
         var expiryDayList = advancePlayerExpiry ? DungeonDayHandler(data, items, expiryMessages) : null;
         bool deferCalendarUntilTrap = supportedSpikeTrap || fallingTrapdoor || advancePlayerExpiry;
         if (destination is { } effectDestination && !randomTrapdoor && !fallingTrapdoor)
@@ -4570,6 +4571,7 @@ public sealed class EpisodeTwoStartSession
         } : null;
 
     bool SupportsDungeonDay(byte[] data) =>
+        Word(data, 0x96) >= 3 && Word(data, 0x4ee8) == 0x8c && Word(data, 0x425a) == 0 ||
         (Word(data, 0x0096) is 6 or 7 or 8 || Word(data, 0x96) == 5 && data[0x4fce] == 0 &&
             generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 6 * 36))) && Word(data, 0x4ee8) == 0x90;
 
@@ -4580,6 +4582,23 @@ public sealed class EpisodeTwoStartSession
         {
             ushort remaining = Word(data, 0x4ee6), parameter = Word(data, 0x4eea);
             if (remaining == 0) return;
+            if (Word(data, 0x4ee8) == 0x8c)
+            {
+                ItemStore.Put(data, 0x4ee6, (ushort)Math.Max(0, remaining - days));
+                if (remaining > days) return;
+                byte[] actor = items.Record(parameter);
+                if (actor.Length < 38 || Word(actor, 28) != parameter || (actor[11] & 2) == 0)
+                    throw new InvalidDataException("Sleep expiry requires a sleeping creature on this floor.");
+                actor[11] &= 0xfd;
+                if (VisibilityRules.HasLineOfSight(new(actor[23], actor[22]), new(data[0x4e23], data[0x4e22]), point =>
+                    (terrainDefinitions[0xf6 + data[0x0cf2 + (point.Y * 64 + point.X) * 3] * 4] & 0x40) == 0))
+                {
+                    byte[] definitions = image.Data(image.Segments[15]);
+                    string species = OriginalTextRecovery.Read(image, (ushort)(Word(definitions, 0xc32 + actor[1] * 2) & 0x3fff));
+                    messages.Add($"You see the {species} {OriginalTextRecovery.Read(image, 0x387)}");
+                }
+                return;
+            }
             if (days != 1 || Word(data, 0x4ee8) != 0x90 || Word(data, 0x4eec) != 0 || Word(data, 0x4eee) != 0)
                 throw new NotSupportedException("C2 level-six Search reached an unrecovered day-list event.");
             if (parameter == 1 && remaining is >= 2 and <= 10)
@@ -5597,6 +5616,12 @@ public sealed class EpisodeTwoStartSession
                 }
             }
             uint due = BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14));
+            if ((actor[11] & 2) != 0 && Word(data, 0x4ee8) == 0x8c &&
+                Word(data, 0x4ee6) != 0 && Word(data, 0x4eea) == Word(actor, 28))
+            {
+                if (due < now) ItemStore.Put32(actor, 14, now);
+                continue;
+            }
             // CASTLE2 1078:19bb tests the bat before 1078:1142 can wake it.
             bool batWasAwake = actor[1] == 96 && (actor[10] & 1) != 0;
             bool frostGiantOrElemental = coldStartConnector && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFrostGiantOrMagmaElemental(Word(data, 0x0096), actor);
@@ -9231,10 +9256,21 @@ public sealed class EpisodeTwoStartSession
                         {
                             // CASTLE2 1090:2ffe tests the species mask via 1078:50d6 before applying sleep.
                             byte[] definitions = image.Data(image.Segments[15]);
-                            if ((Word(definitions, 0xc7 + victim[1] * 0x12) & 0x200) == 0)
-                                throw new NotSupportedException("Sleep effects on susceptible dungeon creatures are not recovered."); // recovery-guard: e2-projectile-target
                             string species = OriginalTextRecovery.Read(image, (ushort)(Word(definitions, 0xc32 + victim[1] * 2) & 0x3fff));
-                            feedback.Add($"The {species} is immune to the attack!");
+                            if ((Word(definitions, 0xc7 + victim[1] * 0x12) & 0x200) != 0)
+                                feedback.Add($"The {species} is immune to the attack!");
+                            else
+                            {
+                                if (Word(data, 0x425a) != 0 || Word(data, 0x4ee6) != 0)
+                                    throw new NotSupportedException("Overlapping dungeon sleep effects are not recovered."); // recovery-guard: e2-projectile-target
+                                victim[10] &= 0xfe;
+                                victim[11] |= 2;
+                                ItemStore.Put(data, 0x4ee6, 10);
+                                ItemStore.Put(data, 0x4ee8, 0x8c);
+                                ItemStore.Put(data, 0x4eea, handle);
+                                ItemStore.Put32(data, 0x4eec, 0);
+                                feedback.Add($"You see the {species} fall asleep!");
+                            }
                             continue;
                         }
                         bool direct = col == point.X && row == point.Y;

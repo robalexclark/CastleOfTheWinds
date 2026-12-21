@@ -932,12 +932,15 @@ def check_sleep_monster(base, route):
     assert (learned['clock'], learned['health'], learned['mana']) == (55219, 2, 4)
     stream = api.request(base, route + '/save', binary_response=True)
     # CASTLE2 1090:00e4 followed by the target dispatcher, from the Firefox spellbook save.
-    for target in (None, (34, 24), (31, 20)):
+    for target in (None, (34, 24), (31, 20), (34, 32)):
         game = api.request(base, '/api/2/games/load', stream, 'application/octet-stream')
         path = '/api/2/games/' + game['id']
         if target == (31, 20):
             for _ in range(2):
                 api.request(base, path + '/move', {'action': 8})
+        if target == (34, 32):
+            for action in [4] + [5] * 7:
+                api.request(base, path + '/move', {'action': action})
         declined = api.request(base, path + '/spells/cast', {'index': 23, 'continueOverdraw': False})['state']
         assert declined['mana'] == 4 and not declined['targeting']
         pending = api.request(base, path + '/spells/cast', {'index': 23, 'continueOverdraw': True})['state']
@@ -950,7 +953,27 @@ def check_sleep_monster(base, route):
         result = api.request(base, path + '/spells/target', dict(zip(('x', 'y'), target)))
         state = result['state']
         assert not state['targeting'] and state['mana'] == -2
-        if target == (31, 20):
+        if target == (34, 32):
+            assert result['messages'] == ['You see the Ancient Red Dragon fall asleep!']
+            assert (state['clock'], state['health']) == (55469, 2)
+            digest = '03ade9a9510a55a0bd26c7693bb495ad6462cd587243b08463294055fa75022c'
+            saved = api.request(base, path + '/save', binary_response=True)
+            start = int.from_bytes(saved[12:14], 'little')
+            assert saved[start+60:start+64].hex() == '7dd15374'
+            header = bytes.fromhex('add800000a008c00')
+            assert saved.count(header) == 1
+            # Separate CASTLE2 rollover probe with one day left and two ticks to midnight.
+            expiry = bytearray(saved)
+            expiry[saved.index(header)+4] = 1
+            expiry[start+8:start+11] = bytes([11, 4, 8])
+            for data, message in ((saved, None), (bytes(expiry), 'You see the Ancient Red Dragon wake up!')):
+                restored = api.request(base, '/api/2/games/load', data, 'application/octet-stream')
+                step = api.request(base, '/api/2/games/' + restored['id'] + '/move', {'action': 1})
+                assert step['message'] == message
+                assert step['state']['health'] == (3 if message else 2)
+                assert hashlib.sha256(base64.b64decode(step['state']['map'])).hexdigest() == (
+                    '614600df5f1b72670bd2e1f0166467382c92265b91dad809fe3d201b7836d056')
+        elif target == (31, 20):
             assert result['messages'] == ['The Horned Devil is immune to the attack!', 'The Horned Devil burns you!']
             assert (state['clock'], state['health']) == (55319, -12)
             digest = '524bc5cfe18dee5c25b47fd82a46d82c532e0310bd1373db6370d508731887fa'

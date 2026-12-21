@@ -130,7 +130,18 @@ CASTLE2 1090:2ffe tests bit 0x200 of the species traits before applying
 sleep. Two northwest moves from the learned save put a Horned Devil
 at (31,20). It is immune and burns Shade to -12 HP at tick 55319.
 The HTTP check compares both resulting maps and the surviving random
-state. Applying sleep to susceptible dungeon creatures remains open.
+state.
+
+From the same learned save, southeast then seven south moves put Shade
+beside the Ancient Red Dragon. Casting south at (34,32) sets the sleep
+flag and a ten-day local effect (0x8c). Firefox reopened the download
+at tick 55469 with 2 HP and -2 mana. The CASTLE2 loader under emulation
+also rebound the effect to the dragon. One north move produced the same
+map and random bytes 9969008e at tick 55494 in both engines.
+
+A separate diagnostic copy shortens the effect to one day and sets the
+clock two ticks before midnight. The dragon wakes after its scheduled
+turn and stays in place. Overlapping local effects remain unsupported.
 
 ## Episode II Level 19 fire glyph and Spiked Devil
 
