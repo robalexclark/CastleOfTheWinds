@@ -4,6 +4,23 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Equipped Level 10 to Level 11
+
+From `fresh-equipped10.sav.gz`, attacking east lets the Eerie Ghost
+reduce dexterity to 45 and strength to 56 before the Young Red Dragon
+kills the character. The regression checks current and base attributes.
+On the escape branches the dragon pursues the last seen position on
+turn five. A random step here made an arrow at (42,20) miss instead
+of dealing three damage. All 29 moves to the arrow and 74 moves to
+the southern stairs now match CASTLE2 maps and RNG at every turn.
+The Linux regression checks each map and both final RNG values.
+
+Packaged Firefox restarted at (44,44), tick 20376, descended and
+restarted on Level 11 at (12,59), tick 20401, 11/11 HP, 3/5 mana
+and 7 XP. CASTLE2 loaded both saves with RNG 15f625b8 and 9f65959b.
+Level 11 SHA-256 `925a5968b9b5de39342381810a2c6836cc74a5d5520767b04c9d689d9942f601`.
+This remains a cross-build diagnostic.
+
 ## Equipped alternate Level 9 crossing to Level 10
 
 From the same Level 8 northern landing, 73 moves lead to (12,11)

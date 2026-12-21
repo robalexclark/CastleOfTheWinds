@@ -1184,14 +1184,18 @@ def check_equipped_traps_and_creeper(base):
                 "bd1fe0931d32cb23d72e35dbdf34088cbd01397c500d3b405006c5dc94db94db")
 
 
-def check_equipped_stairs(base):
+def check_equipped_routes(base):
     cases = [
-        ("8-north", "8888777777777777777777777777777777778686868888778888", (2, 40, 17101), "06c2b14d",
+        ("8-north", "8888777777777777777777777777777777778686868888778888", (2, 40, 17101, 11), "06c2b14d",
          "8c1ad7f19611ad3b410e8634693d700587aa8fde239709d98c2979034d56bee8"),
-        ("8-north", "8888777777777777777777777777777777778888888111111111111111111111111111112", (12, 11, 17601), "c344844e",
+        ("8-north", "8888777777777777777777777777777777778888888111111111111111111111111111112", (12, 11, 17601, 11), "c344844e",
          "041f76d3564015d1085dd37540b1f737cf27738058d9749cd4f962c3677631f9"),
-        ("9-west", "46678777777777777777777777677788", (21, 45, 18426), "2465d5c4",
+        ("9-west", "46678777777777777777777777677788", (21, 45, 18426, 11), "2465d5c4",
          "2f093c6db720c1b96842f940391a92ff1d1a187a823263a8142b8e909b6d0181"),
+        ("10", "54445555556555556777777777777777777777644444444333333333334444444464444444", (44, 44, 20376, 11), "15f625b8",
+         "b0befdf1a502d82241204a0ddb156eab45627e11a3c1bc5ec854d26d946aad6b"),
+        ("10", "54445552333333343345555566666", (42, 20, 19201, 8), "6debea94",
+         "5570c7144a3617e50af8f35f3b2de83fc6c0000d9f8669c4170f47c1e775574d"),
     ]
     for name, actions, expected, random_state, map_hash in cases:
         fixture = Path(__file__).with_name("fixtures") / f"fresh-equipped{name}.sav.gz"
@@ -1200,15 +1204,32 @@ def check_equipped_stairs(base):
         route = "/api/2/games/" + game["id"]
         maps = hashlib.sha256()
         for action in actions:
-            state = api.request(base, route + "/move", {"action": int(action)})["state"]
+            result = api.request(base, route + "/move", {"action": int(action)})
+            state = result["state"]
             maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
             api.request(base, route + "/scene")
+        if expected[:2] == (42, 20):
+            assert result["message"] == "You are hit by an arrow!"
         assert maps.hexdigest() == map_hash
-        assert (state["x"], state["y"], state["clock"]) == expected
-        assert state["health"] == 11
+        assert (state["x"], state["y"], state["clock"], state["health"]) == expected
         saved = api.request(base, route + "/save", binary_response=True)
         start = int.from_bytes(saved[12:14], "little")
         assert saved[start+60:start+64].hex() == random_state
+
+
+def check_equipped_ghost(base):
+    fixture = Path(__file__).with_name("fixtures") / "fresh-equipped10.sav.gz"
+    save = gzip.decompress(fixture.read_bytes())
+    game = api.request(base, "/api/2/games/load", save, "application/octet-stream")
+    route = "/api/2/games/" + game["id"]
+    for health, strength, message in [(11, 60, "You feel clumsier!"), (10, 56, "You feel weaker!"),
+                                      (-1, 56, "The Young Red Dragon bites you!")]:
+        result = api.request(base, route + "/move", {"action": 3})
+        state = result["state"]
+        assert message in result["message"].splitlines()
+        assert state["health"] == health
+        assert base64.b64decode(state["attributes"]) == bytes([60, 60, 60, 50, strength, 60, 60, 45])
+        api.request(base, route + "/scene")
 
 
 def check_equipped_nine(base):
@@ -2382,8 +2403,9 @@ def main(package):
                         check_equipped_return(base)
                         check_equipped_six(base)
                         check_equipped_traps_and_creeper(base)
-                        check_equipped_stairs(base)
+                        check_equipped_routes(base)
                         check_equipped_nine(base)
+                        check_equipped_ghost(base)
                         check_fresh_slime(base)
                         check_fresh_north_road(base)
                         check_fresh_road_goblin(base)
