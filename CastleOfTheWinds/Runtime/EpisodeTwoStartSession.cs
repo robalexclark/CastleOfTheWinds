@@ -5656,10 +5656,18 @@ public sealed class EpisodeTwoStartSession
             }
             else if (actor[1] == 120)
             {
+                bool gateAvailable = Word(actor, 30) == 0;
                 if (!EpisodeTwoCreatureMovementRules.TryRunSpecies120NoDueTurn(data, actor,
                         image.Data(image.Segments[15]), terrainDefinitions, out actorActive, stairArrival) &&
                     !RunGeneratedDefaultActor(data, stagedWorld, items, actor, actorTarget, now, messages))
                     throw new NotSupportedException($"C2 species120 due turn is unrecovered at ({actor[23]},{actor[22]}), flags 0x{ItemStore.Word(actor, 10):x4}, due 0x{due:x8}, world 0x{now:x8}, RNG 0x{ItemStore.Read32(data, 0x4fca):x8}.");
+                // A gate restarts the roster before actors after the summoner take their first turn.
+                if (gateAvailable && Word(actor, 30) == 1 && Word(data, 0x96) == 21 && data[0x4fce] == 0 &&
+                    Word(items.Record(Word(data, 0x4fd2)), 0) > actors.Length)
+                {
+                    actors = ReadScheduledActors(data, items);
+                    actorIndex = -1;
+                }
             }
             else if (actor[1] == 24)
             {

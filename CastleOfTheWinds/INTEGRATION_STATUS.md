@@ -19,6 +19,13 @@ remembered position (30,46), clearing its target row on arrival. At
 tick 59994 the Frost Giant hits Shade at (39,45) with an iceball. The
 111-turn replay checks the final map, -3 HP and the recorded killer.
 
+The 124-action `shade-gate21.json.gz` replay follows a longer retreat.
+At tick 60294 an Ice Devil opens a gate. CASTLE2 restarts the roster
+immediately, before the remaining creatures take their turns. Finishing
+the first pass before restarting moves one creature early at tick 60319.
+The replay checks the map and saved random state on surviving turns,
+then the attack on the summoned Ice Devil and death at -18 HP at tick 60394.
+
 ## Episode II Level 21 western passage
 
 From the Level 21 Firefox landing, south then east attacks an Ancient
