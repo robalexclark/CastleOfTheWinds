@@ -2006,8 +2006,8 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     assert (state['health'], state['mana']) == ('Health 35/35', 'Mana 21/21'), state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), ('rank525-reload', state)
-                if expected in ('wraith425', 'fire425', 'earth527', 'green527', 'blue527', 'rank627', 'north627', 'escape627', 'vampire627', 'devil627', 'archer627', 'east627', 'safe627', 'fire627', 'phase627', 'volley627', 'pursuit627', 'wounded627', 'helm627'):
-                    tick = {'wraith425': 107466, 'fire425': 117595, 'earth527': 127470, 'green527': 131620, 'blue527': 135395, 'rank627': 136770, 'north627': 138020, 'escape627': 139420, 'vampire627': 140295, 'devil627': 140920, 'archer627': 142795, 'east627': 142795, 'safe627': 143545, 'fire627': 144645, 'phase627': 146170, 'volley627': 146970, 'pursuit627': 148170, 'wounded627': 152670, 'helm627': 153595}[expected]
+                if expected in ('wraith425', 'fire425', 'earth527', 'green527', 'blue527', 'rank627', 'north627', 'escape627', 'vampire627', 'devil627', 'archer627', 'east627', 'safe627', 'fire627', 'phase627', 'volley627', 'pursuit627', 'wounded627', 'helm627', 'helm626'):
+                    tick = {'wraith425': 107466, 'fire425': 117595, 'earth527': 127470, 'green527': 131620, 'blue527': 135395, 'rank627': 136770, 'north627': 138020, 'escape627': 139420, 'vampire627': 140295, 'devil627': 140920, 'archer627': 142795, 'east627': 142795, 'safe627': 143545, 'fire627': 144645, 'phase627': 146170, 'volley627': 146970, 'pursuit627': 148170, 'wounded627': 152670, 'helm627': 153595, 'helm626': 154345}[expected]
                     def advance(action, learn=None, *, bolt=False):
                         nonlocal tick
                         if action.isdigit():
@@ -2036,6 +2036,21 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                         assert (state['health'], state['mana'], state['clock']) == ('Health 39/39', 'Mana 25/25', 'Clock 143545'), state
                         browser.click('css selector', '#save-character')
                         return browser.download(set()), ('east627-reload', state)
+                    if expected == 'helm626':
+                        for action in '113':
+                            advance(action)
+                        for spell in ('Phase Door', 'Resist Acid'):
+                            browser.click('css selector', f'[aria-label="Cast {spell}"]')
+                            browser.click('css selector', '#overdraw-confirmation button[value="yes"]')
+                            tick += 50
+                            wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}', spell)
+                        for action in ['acid'] * 4 + ['heal'] * 3 + ['acid'] * 21 + ['phase'] * 3 + ['7', '9']:
+                            advance(action)
+                        state = visible_state(browser)
+                        assert state['level'].endswith('26') and state['bag'].count('Helm of Storms') == 1, state
+                        assert (state['health'], state['mana'], state['clock']) == ('Health 39/39', 'Mana 42/25', 'Clock 156120'), state
+                        browser.click('css selector', '#save-character')
+                        return browser.download(set()), ('helm626-reload', state)
                     if expected == 'helm627':
                         advance('1')
                         advance('phase')
@@ -2339,9 +2354,9 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     assert (state['health'], state['mana'], state['clock']) == ('Health 28/28', 'Mana 6/17', 'Clock 117595'), state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), ('wraith425-reload', state)
-                if isinstance(expected, tuple) and expected[0] in ('wraith425-reload', 'fire425-reload', 'rank525-reload', 'shield526-reload', 'cross527-reload', 'sleep526-reload', 'lure527-reload', 'gates527-reload', 'earth527-reload', 'gas527-reload', 'green527-reload', 'blue527-reload', 'rank627-reload', 'bolt627-reload', 'north627-reload', 'escape627-reload', 'vampire627-reload', 'devil627-reload', 'archer627-reload', 'east627-reload', 'safe627-reload', 'fire627-reload', 'phase627-reload', 'volley627-reload', 'pursuit627-reload', 'wounded627-reload', 'helm627-reload'):
+                if isinstance(expected, tuple) and expected[0] in ('wraith425-reload', 'fire425-reload', 'rank525-reload', 'shield526-reload', 'cross527-reload', 'sleep526-reload', 'lure527-reload', 'gates527-reload', 'earth527-reload', 'gas527-reload', 'green527-reload', 'blue527-reload', 'rank627-reload', 'bolt627-reload', 'north627-reload', 'escape627-reload', 'vampire627-reload', 'devil627-reload', 'archer627-reload', 'east627-reload', 'safe627-reload', 'fire627-reload', 'phase627-reload', 'volley627-reload', 'pursuit627-reload', 'wounded627-reload', 'helm627-reload', 'helm626-reload'):
                     assert visible_state(browser) == expected[1]
-                    if expected[0] in ('rank525-reload', 'shield526-reload', 'cross527-reload', 'sleep526-reload', 'lure527-reload', 'gates527-reload', 'earth527-reload', 'gas527-reload', 'green527-reload', 'blue527-reload', 'rank627-reload', 'bolt627-reload', 'north627-reload', 'escape627-reload', 'vampire627-reload', 'devil627-reload', 'archer627-reload', 'east627-reload', 'safe627-reload', 'fire627-reload', 'phase627-reload', 'volley627-reload', 'pursuit627-reload', 'wounded627-reload', 'helm627-reload'):
+                    if expected[0] in ('rank525-reload', 'shield526-reload', 'cross527-reload', 'sleep526-reload', 'lure527-reload', 'gates527-reload', 'earth527-reload', 'gas527-reload', 'green527-reload', 'blue527-reload', 'rank627-reload', 'bolt627-reload', 'north627-reload', 'escape627-reload', 'vampire627-reload', 'devil627-reload', 'archer627-reload', 'east627-reload', 'safe627-reload', 'fire627-reload', 'phase627-reload', 'volley627-reload', 'pursuit627-reload', 'wounded627-reload', 'helm627-reload', 'helm626-reload'):
                         assert browser.script("return !!document.querySelector('[aria-label=\"Cast Shield\"]')")
                     if expected[0] == 'east627-reload':
                         tick = 143545
@@ -4149,7 +4164,7 @@ if __name__ == '__main__':
         arrival = run(package, output / 'return', charged)
         run(package, output / 'restart', arrival)
         sys.exit(0)
-    if sys.argv[3:4] in (['--pass10'], ['--pass12'], ['--pass13'], ['--pass14'], ['--pass15'], ['--pass16'], ['--pass17'], ['--pass18'], ['--pass19'], ['--carryspell19'], ['--evadeblue20'], ['--northspell22'], ['--trapspell23'], ['--trapspell24'], ['--eastspell25'], ['--disarm21'], ['--passspell21'], ['--passspell26'], ['--flight27'], ['--ridge27'], ['--firepath27'], ['--near27'], ['--bolt27'], ['--train27'], ['--westball27'], ['--upward27'], ['--pursuit26'], ['--back25'], ['--wolf25'], ['--earn25'], ['--wight25'], ['--rank425'], ['--ice425'], ['--spectre425'], ['--east425'], ['--giant425'], ['--wraith425'], ['--fire425'], ['--rank525'], ['--shield526'], ['--cross527'], ['--sleep526'], ['--lure527'], ['--gates527'], ['--earth527'], ['--gas527'], ['--green527'], ['--blue527'], ['--rank627'], ['--north627'], ['--escape627'], ['--vampire627'], ['--devil627'], ['--archer627'], ['--east627'], ['--safe627'], ['--fire627'], ['--phase627'], ['--volley627'], ['--pursuit627'], ['--wounded627'], ['--helm627'], ['--engage27'], ['--pass20'], ['--bookpath19'], ['--lure20'], ['--cross21'], ['--loot21'], ['--fireball21']):
+    if sys.argv[3:4] in (['--pass10'], ['--pass12'], ['--pass13'], ['--pass14'], ['--pass15'], ['--pass16'], ['--pass17'], ['--pass18'], ['--pass19'], ['--carryspell19'], ['--evadeblue20'], ['--northspell22'], ['--trapspell23'], ['--trapspell24'], ['--eastspell25'], ['--disarm21'], ['--passspell21'], ['--passspell26'], ['--flight27'], ['--ridge27'], ['--firepath27'], ['--near27'], ['--bolt27'], ['--train27'], ['--westball27'], ['--upward27'], ['--pursuit26'], ['--back25'], ['--wolf25'], ['--earn25'], ['--wight25'], ['--rank425'], ['--ice425'], ['--spectre425'], ['--east425'], ['--giant425'], ['--wraith425'], ['--fire425'], ['--rank525'], ['--shield526'], ['--cross527'], ['--sleep526'], ['--lure527'], ['--gates527'], ['--earth527'], ['--gas527'], ['--green527'], ['--blue527'], ['--rank627'], ['--north627'], ['--escape627'], ['--vampire627'], ['--devil627'], ['--archer627'], ['--east627'], ['--safe627'], ['--fire627'], ['--phase627'], ['--volley627'], ['--pursuit627'], ['--wounded627'], ['--helm627'], ['--helm626'], ['--engage27'], ['--pass20'], ['--bookpath19'], ['--lure20'], ['--cross21'], ['--loot21'], ['--fireball21']):
         route = sys.argv[3][2:]
         source = output / 'landing.sav'
         landing = 'landing' + route[-2:] if route not in ('pass10', 'pass12') else route
@@ -4157,6 +4172,8 @@ if __name__ == '__main__':
             landing = 'learned' + route[-2:]
         if route == 'pursuit627':
             landing = 'volley627'
+        if route == 'helm626':
+            landing = 'helm627'
         if route == 'helm627':
             landing = 'wounded627'
         if route == 'wounded627':
@@ -4234,7 +4251,7 @@ if __name__ == '__main__':
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{landing}.sav.gz').read_bytes()))
         descended = run(package, output / 'stairs', (source, route))
         followup = run(package, output / 'restart', descended)
-        if route in ('escape627', 'vampire627', 'devil627', 'archer627', 'east627', 'safe627', 'fire627', 'phase627', 'volley627', 'pursuit627', 'wounded627', 'helm627'):
+        if route in ('escape627', 'vampire627', 'devil627', 'archer627', 'east627', 'safe627', 'fire627', 'phase627', 'volley627', 'pursuit627', 'wounded627', 'helm627', 'helm626'):
             fixture = Path(__file__).with_name('fixtures') / f'shade-{route}.sav.gz'
             assert descended[0].read_bytes() == gzip.decompress(fixture.read_bytes())
         if route == 'rank627':

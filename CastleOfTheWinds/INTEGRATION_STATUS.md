@@ -4,6 +4,19 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Bringing the earned Helm back to Level 26
+
+Firefox `--helm626` starts from the earned Helm pickup. Shade moves
+north twice and east once before confirming overdraw for Phase Door
+and Resist Acid. Three heals restore full health. After replenishing
+mana, three Phase Doors bring her next to the stairs at (12,58).
+The release reloads on Level 26 at (3,25), tick 156120, with 1243 XP,
+39/39 HP, 42/25 mana and exactly one Helm of Storms in the bag.
+CASTLE2 confirms the defeat flag, one Helm and unchanged current
+attributes 42/44/30/31. The uncompressed SHA-256 of
+`shade-helm626.sav.gz` is
+`ac93a54ab233e9e93d40f4dce02212ad98832f5d05631821e37551e2e9f10607`.
+
 ## Earned Surtur defeat and Helm of Storms pickup
 
 Published Firefox `--helm627` starts with Shade's earned 48 HP Surtur
