@@ -72,7 +72,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor[34..] is [6, 0, 0, 0xa1];
 
     internal static bool SupportsSpikedDevil(ushort level, ReadOnlySpan<byte> actor) =>
-        level is 19 or 25 or 26 or 27 && actor.Length == 42 && actor[1] == 118 && actor[18] == 2 && actor[20] == 2 &&
+        level is 18 or 19 or 25 or 26 or 27 && actor.Length == 42 && actor[1] == 118 && actor[18] == 2 && actor[20] == 2 &&
         actor[34..] is [4, 0x28, 0, 0x62, 6, 0x38, 0, 0xa1];
 
     internal static bool SupportsAbyssFiend(ushort level, ReadOnlySpan<byte> actor) =>
@@ -111,7 +111,6 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
          IsVeryOldRedDragon(actor) || IsCarrionCreeper(actor));
 
     internal static bool SupportsFreshLevelEighteenMelee(ushort level, ReadOnlySpan<byte> actor) =>
-        level == 18 && actor.Length == 38 && actor[1] == 3 && actor[18] == 1 && actor[34..] is [6, 0, 0, 0x61] ||
         level == 18 && actor.Length == 42 && actor[18] == 2 &&
         (actor[1] == 132 && actor[34..] is [8, 0, 0, 0x81, 6, 0x3b, 0, 0x81] ||
          actor[1] == 23 && actor[34..] is [4, 0, 0, 0x81, 4, 0x3b, 0, 0x81] ||
@@ -125,6 +124,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor.Length == 38 && actor[1] == 76 && actor[18] == 1 && actor[34..] is [5, 0x46, 5, 0x31];
 
     internal static bool SupportsFreshMidDungeonMelee(ushort level, ReadOnlySpan<byte> actor) =>
+        level is 17 or 18 && actor.Length == 38 && actor[1] == 3 && actor[18] == 1 && actor[34..] is [6, 0, 0, 0x61] ||
         level == 21 && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 &&
             actor[34..] is [8, 0, 0, 0x61, 4, 0x3d, 0, 0xa1] ||
         level == 13 && actor.Length == 50 && actor[1] == 55 && actor[18] == 4 &&

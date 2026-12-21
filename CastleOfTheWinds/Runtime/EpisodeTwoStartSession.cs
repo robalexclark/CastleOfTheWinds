@@ -5655,7 +5655,7 @@ public sealed class EpisodeTwoStartSession
             bool batWasAwake = actor[1] == 96 && (actor[10] & 1) != 0;
             bool frostGiantOrElemental = coldStartConnector && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFrostGiantOrMagmaElemental(Word(data, 0x0096), actor);
             bool defaultSpecies118 = actor[1] == 118 && (data[0x4fce] == 0 && Word(data, 0x96) is 14 or >= 17 and <= 19 or >= 21 and <= 26 && !stairArrival ||
-                stairArrival && data[0x4fce] == 0 && Word(data, 0x96) is 16 or 19 && due < now && Word(actor, 10) == 15 && Word(actor, 24) == ushort.MaxValue ||
+                stairArrival && data[0x4fce] == 0 && Word(data, 0x96) is 16 or 17 or 19 && due < now && Word(actor, 10) == 15 && Word(actor, 24) == ushort.MaxValue ||
                 coldStartConnector && Word(data, 0x96) == 15 ||
                 data[0x4fce] is 0 or 1 && Word(data, 0x96) is 11 or 13 || data[0x4fce] == 1 && Word(data, 0x96) is 17 or 21 or 23 ||
                 data[0x4fce] == 1 && Word(data, 0x96) == 26 && !stairArrival);
@@ -7379,7 +7379,7 @@ public sealed class EpisodeTwoStartSession
         foreach (byte[] actor in ReadScheduledActors(data, items))
         {
             // These followers keep the travel delay added by PlaceStairActor and remember the arrival square.
-            if ((Word(data, 0x96), actor[1]) is (17, 23) or (26, 112) or (27, 110) && Word(actor, 28) == follower)
+            if ((Word(data, 0x96), actor[1]) is (17, 3 or 23) or (26, 112) or (27, 110) && Word(actor, 28) == follower)
             {
                 actor[24] = actor[22];
                 actor[25] = actor[23];
@@ -7582,7 +7582,7 @@ public sealed class EpisodeTwoStartSession
                   EpisodeTwoGeneratedPlayerMeleeActions.SupportsMarbleStatue(25, actor)) && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] is 21 or 36 or 80 or 109 or 112 or 120 && actor[24] == 0xff && actor[25] < 64 ||
               (Word(data, 0x96) == 20 && actor[1] is 37 or 41 or 51 or 82 || Word(data, 0x96) is 19 or 21 && actor[1] == 82 || Word(data, 0x96) == 21 && actor[1] == 58) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
-              (Word(data, 0x96), actor[1]) is (2, 99) or (3, 30 or 93 or 95 or 96 or 99) or (5, 1) or (14, 0 or 66) or (13, 15 or 19 or 23 or 66 or 83 or 99 or 114) or (23, 3 or 4 or 5 or 111 or 119 or 121) or (21 or 24, 119) or (19, 15 or 115 or 119) or (17, 23 or 112 or 119) or (15, 3 or 14 or 54 or 99 or 109 or 127) or (9, 12) or (8, 129) or (7, 104) or (5, 8 or 10 or 73 or 101) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
+              (Word(data, 0x96), actor[1]) is (2, 99) or (3, 30 or 93 or 95 or 96 or 99) or (5, 1) or (14, 0 or 66) or (13, 15 or 19 or 23 or 66 or 83 or 99 or 114) or (23, 3 or 4 or 5 or 111 or 119 or 121) or (21 or 24, 119) or (19, 15 or 115 or 119) or (17, 3 or 23 or 112 or 119) or (15, 3 or 14 or 54 or 99 or 109 or 127) or (9, 12) or (8, 129) or (7, 104) or (5, 8 or 10 or 73 or 101) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
               // The default pursuit step clears only the row on arrival. The next
               // turn may still hold the previous column, including after a reload.
               (Word(data, 0x96) is >= 6 and <= 10 && data[0x4fce] == 0 ||
@@ -8082,7 +8082,9 @@ public sealed class EpisodeTwoStartSession
                     Word(data, 0x96) is 4 or 5 or 11 && data[0x4fce] == 0) inMeleeRange = true;
                 if (distance == 0 && actor[1] == 15 && data[playerCell] == 0x12 &&
                     Word(data, 0x96) == 19 && data[0x4fce] == 0) inMeleeRange = true;
-                if (distance == 0 && actor[1] == 23 && data[playerCell] == 0x12 &&
+                if (distance == 0 && actor[1] == 3 && data[playerCell] == 0x13 &&
+                    Word(data, 0x96) == 17 && data[0x4fce] == 0) inMeleeRange = true;
+                if (distance == 0 && actor[1] is 23 or 118 && data[playerCell] == 0x12 &&
                     Word(data, 0x96) == 18 && data[0x4fce] == 0) inMeleeRange = true;
                 if (distance == 0 && actor[1] == 114 && data[playerCell] == 0x12 &&
                     Word(data, 0x96) == 13 && data[0x4fce] == 0) inMeleeRange = true;

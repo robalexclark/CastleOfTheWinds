@@ -4,6 +4,19 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Level 18 occupied stairs and return to Level 17
+
+The equipped northern route now preserves the Evil Warrior's travel delay,
+arrival square and pursuit after clearing its target row. After up, down, up,
+seven steps east reach (45,17) at tick 28001 with 11 HP and RNG 5abe855e.
+The regression checks the CASTLE2 map trace as well as the final state.
+Attempting to descend instead attacks the Warrior on the stairs. The next
+attempt is fatal at −1 HP both directly and after reload. CASTLE2 reproduced
+that retaliation from the published Firefox download (SHA-256
+`53f1b1ebc6ace7f5aaee45a54dabe692b8e44a293d75525e62823e8237d16815`).
+The southern occupied stair also resolves the Spiked Devil's fatal retaliation.
+These are diagnostic branches of the same character.
+
 ## Equipped alternate Level 18 landing
 
 From the same Level 17 save, the northern route reaches (38,17)

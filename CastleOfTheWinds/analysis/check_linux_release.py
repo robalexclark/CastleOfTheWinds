@@ -1230,6 +1230,14 @@ def check_equipped_routes(base):
          "e3114e9c5355c2a2677aaed59fc7774e941cff098eaabeaca95b750242434540"),
         ("18-north", "11111", (37, 21, 27976, -6), None,
          "2aed936745d4a909f064499905d557e8477b81038d20e31071819ede09cf5d5d"),
+        ("18-north", "9", (38, 17, 27776, 11), "c5553175",
+         "b20ab9e91c54d5db1d41b7454c37e4ca031440f656d291a95e959dc692f0c89f"),
+        ("18-north", "9x93333333", (45, 17, 28001, 11), "5abe855e",
+         "cddebe416159fae8bb731144114cce624754c235027674267da66ef2a83c57fe"),
+        ("18-north", "9x9x", (38, 17, 27876, 11), "38061a10",
+         "e9d37a77b05e320a7b6bd9c5bee1817810def92cad9382fed2ff18fdf18851d3"),
+        ("18", "9", (5, 59, 27051, -6), None,
+         "05c03faaec44c9f42f502d7017675a766b43c53d526260fb3e5f4c0a6181e000"),
     ]
     for name, actions, expected, random_state, map_hash in cases:
         fixture = Path(__file__).with_name("fixtures") / f"fresh-equipped{name}.sav.gz"
@@ -1240,8 +1248,12 @@ def check_equipped_routes(base):
         found_door = False
         for turn, action in enumerate(actions):
             result = (api.request(base, route + "/spells/cast", {"index": 0, "continueOverdraw": False}) if action == "h"
-                      else api.request(base, route + "/move", {"action": 42 if action == "q" else int(action)}))
+                      else api.request(base, route + "/move", {"action": int({"q": 42, "x": 10}.get(action, action))}))
             state = result["state"]
+            if actions == "9x9x":
+                assert state["level"] == (17, 18, 17, 17)[turn]
+                if turn == 3:
+                    assert result["message"] == "You missed the Evil Warrior!"
             if name == "18" and turn >= 18:
                 assert state["health"] == (5, 1, -8)[turn - 18]
             if name == "14" and turn == 0:
@@ -1251,6 +1263,8 @@ def check_equipped_routes(base):
                 found_door = True
             maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
             api.request(base, route + "/scene")
+        if actions == "9":
+            assert state["level"] == (17 if name == "18-north" else 18)
         if "q" in actions:
             assert found_door
         if expected[:2] == (42, 20):
@@ -1280,12 +1294,24 @@ def check_equipped_routes(base):
                 (37, 4): "The Dust Elemental buffets you!",
                 (37, 21): ("You missed the Evil Warrior!\nThe Eerie Ghost missed you!\n"
                            "The Evil Warrior hits you!"),
+                (5, 59): ("You missed the Spiked Devil!\nThe Spiked Devil lashes you!\n"
+                          "The Spiked Devil attacks you 2 times and claws you 1 time!"),
                 (22, 55): "You missed the Cave Bear!\nThe Cave Bear bites you!",
             }[expected[:2]]
             continue
         saved = api.request(base, route + "/save", binary_response=True)
         start = int.from_bytes(saved[12:14], "little")
         assert saved[start+60:start+64].hex() == random_state
+        if actions == "9x9x":
+            restored = api.request(base, "/api/2/games/load", saved, "application/octet-stream")
+            for current in (route, "/api/2/games/" + restored["id"]):
+                attack = api.request(base, current + "/move", {"action": 10})
+                final = attack["state"]
+                assert (final["level"], final["clock"], final["health"]) == (17, 27926, -1)
+                assert attack["message"] == "You hit the Evil Warrior!\nThe Evil Warrior hits you!"
+                assert hashlib.sha256(base64.b64decode(final["map"])).hexdigest() == (
+                    "d0c41f2b2461b44c13d5c54feca5d8d3f11f8a904d344ec1bb3a5430f92d31a9")
+                api.request(base, current + "/scene")
 
 
 def check_equipped_ghost(base):
