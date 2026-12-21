@@ -911,11 +911,41 @@ def check_shade_route(base, branch, suffix=None, *, dexterity=33):
             stream = api.request(base, route + '/save', binary_response=True)
             start = int.from_bytes(stream[12:14], 'little')
             assert stream[start+60:start+64].hex() == turn['rng'], (turn['clock'], stream[start+60:start+64].hex(), turn['rng'])
+    if branch == 'loot21':
+        check_return_rune(base, route)
     restored = api.request(base, '/api/2/games/load', stream, 'application/octet-stream')['state']
     intelligence = 59 if branch == 'wraith11' else 60
     assert base64.b64decode(restored['attributes']) == bytes([60, 60, 60, 50, 60, intelligence, 60, dexterity])
     assert (restored['mana'], restored['health']) == (turn['mana'], turn['health'])
     assert restored['map'] == state['map'] and restored['clock'] == turn['clock']
+
+
+def check_return_rune(base, route):
+    # CASTLE2 10:1538 slot 15, then 04:04a4 Search or north and south.
+    scroll, = api.request(base, route + '/items/get', {})['state']['bag']
+    assert scroll['canUse']
+    use = api.request(base, route + '/items/use', {'handle': scroll['handle']})
+    assert use['messages'] == ['You feel the air charge around you...']
+    assert not use['state']['bag'] and use['state']['clock'] == 62369
+    assert hashlib.sha256(base64.b64decode(use['state']['map'])).hexdigest() == '3b17b1f060764c2b54739f29d338f5de71de709f2f0c98608b3dc2b6edb937d0'
+    charged = api.request(base, route + '/save', binary_response=True)
+    start = int.from_bytes(charged[12:14], 'little')
+    assert charged[start+60:start+64].hex() == 'deca89e7'
+    for actions, clock, rng in [([42], 62619, '568bc948'), ([1, 5], 62419, '0c26d9d2')]:
+        game = api.request(base, '/api/2/games/load', charged, 'application/octet-stream')
+        route = '/api/2/games/' + game['id']
+        for action in actions:
+            result = api.request(base, route + '/move', {'action': action})
+        lines = ["You feel yourself yanked in a direction you didn't know existed!"]
+        if action == 42:
+            lines.append('You are interrupted!')
+        assert result['message'].splitlines() == lines
+        saved = api.request(base, route + '/save', binary_response=True)
+        start = int.from_bytes(saved[12:14], 'little')
+        assert saved[start+60:start+64].hex() == rng
+        state = api.request(base, '/api/2/games/load', saved, 'application/octet-stream')['state']
+        assert (state['level'], state['x'], state['y'], state['clock'], state['health'], state['mana']) == (2, 12, 24, clock, 11, 4)
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == '0ebbf6b8fb0c0c389fcb5bd21b2b1c235e013c886f58fb340ac87eb34d90ef66'
 
 
 def check_level_eleven_melee(base):

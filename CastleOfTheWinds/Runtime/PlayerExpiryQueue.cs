@@ -428,14 +428,14 @@ internal static class PlayerExpiryQueue
         return (messages.ToArray(), suspended, remaining, resumeRequired);
     }
 
-    internal static string[] AdvanceEpisodeTwo(byte[] data, ItemStore items, ushort elapsed, bool runeBlockedByHelm = false)
+    internal static string[] AdvanceEpisodeTwo(byte[] data, ItemStore items, ushort elapsed, bool runeBlockedByHelm = false, Action? returnToKeep = null)
     {
         var (current, pending) = ReadEpisodeTwo(data, items);
         static bool Recovered(TimedEffect effect) => effect.Arg0 == 0 && effect.Arg1 == 0 &&
             (effect.Type == 3 && effect.Parameter == 0xfffa ||
              effect.Type is >= 35 and <= 45 && effect.Parameter is 0xffff or 0xfffe or 1 ||
              Levitation(effect, true) || Invisibility(effect, true) || TrueSight(effect, true) || DetectMonsters(effect, true) || Type102(effect) || Speed(effect, true) || Fastness(effect, true) || RuneOfReturn(effect, true));
-        if (ItemStore.Word(data, 0x0096) != 2 &&
+        if (returnToKeep is null && ItemStore.Word(data, 0x0096) != 2 &&
             (current.Remaining != 0 && RuneOfReturn(current, true) || pending.Any(effect => RuneOfReturn(effect, true))))
             throw new NotSupportedException("C2 queued Rune of Return expiry is recovered only on level two."); // recovery-guard: e2-player-expiry
         if (current.Remaining != 0 && !Recovered(current) || pending.Any(effect => !Recovered(effect)) ||
@@ -471,7 +471,11 @@ internal static class PlayerExpiryQueue
             if (RuneOfReturn(effect, true))
             {
                 ItemStore.Put(data, 0x0410, 0);
-                if (!runeBlockedByHelm) ItemStore.Put(data, 0x023E, 0);
+                if (!runeBlockedByHelm)
+                {
+                    ItemStore.Put(data, 0x023E, 0);
+                    if (ItemStore.Word(data, 0x0096) > 2) returnToKeep!();
+                }
                 messages.Add(runeBlockedByHelm ? EpisodeTwoItemUseRules.RuneOfReturnHelmMessage : EpisodeTwoItemUseRules.RuneOfReturnExpiredMessage);
                 return;
             }

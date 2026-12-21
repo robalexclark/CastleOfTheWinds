@@ -394,6 +394,27 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                         browser.click('css selector', '#save-character')
                         return browser.download(set()), ('ogre-reload', state, {'Cold Ball': 2, 'Fireball': 3, 'Ball Lightning': 4}[spell])
                     return
+                if expected in ('read-rune21', 'charged-rune21'):
+                    reading = expected == 'read-rune21'
+                    state = visible_state(browser)
+                    assert state['level'] == 'Level 21' and state['clock'] == ('Clock 62269' if reading else 'Clock 62369'), state
+                    if reading:
+                        browser.click('css selector', '#get-items')
+                        wait_for(lambda: browser.script("return !!document.querySelector('#bag .use-item:enabled')"), 'Take rune')
+                        browser.click('css selector', '#bag .use-item')
+                        tick, message = 62369, 'You feel the air charge around you...'
+                    else:
+                        browser.click('css selector', '[data-action="42"]')
+                        tick, message = 62619, "You feel yourself yanked in a direction you didn't know existed!\nYou are interrupted!"
+                    wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled") and
+                             visible_state(browser)['clock'] == f'Clock {tick}', 'Rune of Return')
+                    assert browser.script("return document.querySelector('#message').textContent") == message
+                    state = visible_state(browser)
+                    assert state['bag'] == 'Empty' and state['mana'] == 'Mana 4/5', state
+                    if not reading:
+                        assert (state['level'], state['position']) == ('Level 2', 'Column 12, row 24'), state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), 'charged-rune21' if reading else ('fall-reload', state)
                 if expected in ('gold26', 'gold26-reload'):
                     pickup = expected == 'gold26'
                     def assert_coins(amount, ground):
@@ -3158,6 +3179,14 @@ if __name__ == '__main__':
         branch = 'pass11' if sys.argv[3] == '--pass11' else 'wraith11'
         result = run(package, output / branch, (saved[0], branch))
         run(package, output / (branch + '-restart'), result)
+        sys.exit(0)
+    if sys.argv[3:4] == ['--rune21']:
+        source = output / 'landing.sav'
+        source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-landing21.sav.gz').read_bytes()))
+        supplies = run(package, output / 'supplies', (source, 'loot21'))
+        charged = run(package, output / 'read', (supplies[0], 'read-rune21'))
+        arrival = run(package, output / 'return', charged)
+        run(package, output / 'restart', arrival)
         sys.exit(0)
     if sys.argv[3:4] in (['--pass10'], ['--pass12'], ['--pass13'], ['--pass14'], ['--pass15'], ['--pass16'], ['--pass17'], ['--pass18'], ['--pass19'], ['--pass20'], ['--loot21']):
         route = sys.argv[3][2:]

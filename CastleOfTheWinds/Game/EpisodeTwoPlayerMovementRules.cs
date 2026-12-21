@@ -514,7 +514,7 @@ public static class EpisodeTwoPlayerMovementRules
             data.Slice(0x4EE6, 10).SequenceEqual(new byte[] { 1, 0, 0x90, 0, 0, 0, 0, 0, 0, 0 });
         bool runeCallback = effectType == 127 && Word(data, 0x4F22) == 0 &&
             Word(data, 0x4F24) == 0 && Word(data, 0x4F26) == 0;
-        if (runeCallback && remainingEffect != 0 && level > 2 && !runeBlockedByHelm)
+        if (runeCallback && remainingEffect != 0 && level > 2 && !runeBlockedByHelm && advancePlayerExpiry is null)
             throw new NotSupportedException("C2 Rune of Return expiry is recovered only on levels zero through two.");
         bool singleKnownDayEffect = advancePlayerExpiry is null && remainingEffect != 0 && Word(data, 0x4DEC) == 0 &&
             (fastnessCallback || allowKnownDayEffectTick &&

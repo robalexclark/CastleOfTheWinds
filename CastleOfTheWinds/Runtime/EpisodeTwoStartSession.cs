@@ -3865,6 +3865,7 @@ public sealed class EpisodeTwoStartSession
             !deferCalendarUntilTrap && !randomTrapdoor;
         var actorMessages = new List<string>();
         bool actorsAdvanced = false;
+        bool returning = false;
         bool actorRosterDispatched = false;
         bool queuedActionFromActorTurn = false;
         // Reinforcements retain their initial deadlines until the next action.
@@ -3998,7 +3999,7 @@ public sealed class EpisodeTwoStartSession
                 if (Word(data, 0x040C) != 0 && advanceTimedEffects is null ||
                     Word(data, 0x425A) != 0 || Word(data, 0x4EE6) != 0 && expiryDayList is null || Word(data, 0x023A) != 0 && !trapSleep && !queuedActionFromActorTurn)
                     throw new NotSupportedException("C2 movement expiry after a lethal actor turn or a new timed or queued action is not recovered.");
-                expiryMessages.AddRange(PlayerExpiryQueue.AdvanceEpisodeTwo(data, items, days, Carries(items, 9, 8)));
+                expiryMessages.AddRange(PlayerExpiryQueue.AdvanceEpisodeTwo(data, items, days, Carries(items, 9, 8), () => returning = true));
             }, advanceTimedEffects: advanceTimedEffects, advanceDayList: expiryDayList, advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items),
                 handlesHourlyEffects: true, allowQueuedSleepAction: trapSleep, advanceYear: data[0x4fce] == 0 ? () => yearElapsed = true : null);
         else if (supportedSpikeTrap)
@@ -4018,6 +4019,9 @@ public sealed class EpisodeTwoStartSession
         {
             Player = stagedWorld.Player with { Items = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value) }
         };
+        if (returning)
+            return MoveGeneratedDungeonFloorToLevel(stagedWorld, 2, 0, null,
+                [.. trapMessages, .. actorMessages, .. expiryMessages], actionAlreadyAdvanced: true);
         if (returnArch && data[0x4fce] == 0 && data[0x4e22] == 24)
             stagedWorld = EnterReturnArea(stagedWorld, 1, new(12, 0));
         else
@@ -4710,6 +4714,8 @@ public sealed class EpisodeTwoStartSession
         bool interrupted = false;
         var advanceDayList = DungeonDayHandler(data, items, messages);
         var advanceTimedEffects = PoisonDayHandler(data, items);
+        // CASTLE2 accumulates Search time until interruption before expiring the rune.
+        bool runeSearch = Word(data, 0x96) > 2 && Word(data, 0x4f20) == 127 && Word(data, 0x4f1e) != 0;
         for (int advanced = 0; advanced < elapsed; advanced += 50)
         {
             ushort step = (ushort)Math.Min(50, elapsed - advanced);
@@ -4731,20 +4737,39 @@ public sealed class EpisodeTwoStartSession
                 actorsAdvanced = true;
             }
             // Resolve attacks before day-boundary healing and spell expiry.
+            bool returning = false;
             bool timedSpell = Word(data, 0x4f1e) != 0 && (Word(data, 0x96) >= 3 || Word(data, 0x4f20) is 3 or (>= 35 and <= 39) or 64);
             bool untimedDungeonTurn = Word(data, 0x96) is 6 or 14 && data[0x4fce] == 0 &&
                 Word(data, 0x4dec) == 0 && Word(data, 0x4f1e) == 0;
+            if (runeSearch)
+            {
+                ItemStore.Put32(data, 0x3d0a, checked(ItemStore.Read32(data, 0x3d0a) + step));
+                AdvanceActors();
+                if (data[0x4fce] == 4) { interrupted = true; break; }
+                interrupted = actorHit || HasNearbyScheduledCreature(data, stagedWorld);
+                if (!interrupted && advanced + step < elapsed) continue;
+                step = checked((ushort)(advanced + step));
+                ItemStore.Put32(data, 0x3d0a, ItemStore.Read32(data, 0x3d0a) - step);
+                effectTicks = EffectHours(data, step);
+            }
             AdvanceCalendar(data, step, messages.Add, handlesHourlyEffects: true, advanceDayList: advanceDayList,
                 advancePlayerExpiry: timedSpell || untimedDungeonTurn ? days =>
                 {
-                    AdvanceActors();
+                    if (!actorsAdvanced) AdvanceActors();
                     if (timedSpell && data[0x4fce] != 4)
-                        messages.AddRange(PlayerExpiryQueue.AdvanceEpisodeTwo(data, items, days, Carries(items, 9, 8)));
+                        messages.AddRange(PlayerExpiryQueue.AdvanceEpisodeTwo(data, items, days, Carries(items, 9, 8), () => returning = true));
                 } : null,
                 advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items), advanceTimedEffects: advanceTimedEffects,
                 advanceYear: data[0x4fce] == 0 || data[0x4fce] == 1 && (emptyFixedArea || Word(data, 0x96) is 20 or 22 or 23 or 25 or 27) ? () => yearElapsed = true : null);
             if (!actorsAdvanced) AdvanceActors();
             AdvanceGeneratedCreatureEffects(data, items, effectTicks);
+            if (returning)
+            {
+                if (mana) data[0x4fcf] &= 0xbf;
+                if (interrupted) messages.Add(OriginalTextRecovery.Read(image, 0x27f));
+                return MoveGeneratedDungeonFloorToLevel(stagedWorld with { Player = stagedWorld.Player with { Items = items.Records } }, 2, 0, null,
+                    messages.ToArray(), actionAlreadyAdvanced: true);
+            }
             if (data[0x4fce] == 4)
             {
                 calendar.CopyTo(data.AsSpan(0x4d58));
@@ -5294,7 +5319,8 @@ public sealed class EpisodeTwoStartSession
             destinationLevel == 4 && generatedFloorNextHandle == 0x610e && completeObjectTable &&
             Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) == "1d714155a3716d7225b97b418a535b743579e2a1cede5df8eb6bb50af423d55b" &&
             HashWorldHeap(stagedWorld) == "763ac8b2aecbf93325d9f508dd2075354e118490602a6cf10a65fe21e5c1db92";
-        bool freshAscent = stairTransition && data[0x4fce] == 0 && Word(data, 0x0096) == 3 && destinationLevel == 2;
+        bool freshAscent = data[0x4fce] == 0 && destinationLevel == 2 &&
+            (stairTransition && Word(data, 0x0096) == 3 || !stairTransition && actionAlreadyAdvanced && destinationEntry == 0);
         ushort currentLevel = Word(data, 0x0096);
         bool freshDescent = stairTransition && data[0x4fce] == 0 && currentLevel is >= 3 and <= 26 &&
             destinationLevel == currentLevel + 1 && destinationEntry is 0 or 1 && Word(data, 0x3d9c + destinationLevel * 36) == 0;
@@ -8362,7 +8388,7 @@ public sealed class EpisodeTwoStartSession
         BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x4FCA), plan.Random);
     }
 
-    void AdvanceDungeonAction(RecoveredEpisodeTwoStartWorld stagedWorld, ItemStore items, ushort elapsed, List<string> messages)
+    void AdvanceDungeonAction(RecoveredEpisodeTwoStartWorld stagedWorld, ItemStore items, ushort elapsed, List<string> messages, Action? returnToKeep = null)
     {
         byte[] data = stagedWorld.Player.Data;
         ushort ticks = EffectHours(data, elapsed);
@@ -8381,11 +8407,25 @@ public sealed class EpisodeTwoStartSession
             {
                 AdvanceActors();
                 if (data[0x4fce] != 4)
-                    messages.AddRange(PlayerExpiryQueue.AdvanceEpisodeTwo(data, items, days, Carries(items, 9, 8)));
+                    messages.AddRange(PlayerExpiryQueue.AdvanceEpisodeTwo(data, items, days, Carries(items, 9, 8), returnToKeep));
             }, advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items));
         if (!advanced) AdvanceActors();
         AdvanceGeneratedCreatureEffects(data, items, ticks);
     }
+
+    static void ChargeReturnRune(byte[] data, ItemStore items)
+    {
+        RandomStep roll = EpisodeTwoRandomRules.Next(ItemStore.Read32(data, 0x4fca), 2);
+        PlayerExpiryQueue.InsertEpisodeTwoRuneOfReturn(data, items, (ushort)(roll.Value + 1));
+        ItemStore.Put32(data, 0x4fca, roll.State);
+        ItemStore.Put(data, 0x0410, 1);
+    }
+
+    bool CanReadReturnRune(ReadOnlySpan<byte> item) =>
+        world.Player.Data[0x4fce] == 0 && Word(world.Player.Data, 0x96) is >= 3 and <= 27 &&
+        Word(world.Player.Data, 0x4f1e) == 0 && Word(world.Player.Data, 0x4dec) == 0 &&
+        item.Length == 22 && item[0] == 2 && item[1] == 10 && item[12] == 126 && item[13] == 0x10 &&
+        !item[14..].ContainsAnyExcept((byte)0);
 
     bool CanUseDetectionWand(ReadOnlySpan<byte> item) =>
         Word(world.Player.Data, 0x96) is 5 or 6 && world.Player.Data[0x4fce] == 0 &&
@@ -8549,7 +8589,13 @@ public sealed class EpisodeTwoStartSession
         bool monsterPotion = EpisodeTwoItemUseRules.IsDetectMonstersPotion(items.Record(handle));
         bool monsterDetection = monsterPotion || EpisodeTwoItemUseRules.IsDetectMonstersScroll(items.Record(handle));
         bool mapLevel = EpisodeTwoItemUseRules.IsMapLevelScroll(items.Record(handle));
-        if (mapLevel || EpisodeTwoItemUseRules.IsMapQuadrantScroll(items.Record(handle)))
+        if (CanReadReturnRune(items.Record(handle)))
+        {
+            bool blocked = Carries(items, 9, 8);
+            if (!blocked) ChargeReturnRune(staged.Player.Data, items);
+            messages.Add(blocked ? EpisodeTwoItemUseRules.RuneOfReturnHelmMessage : EpisodeTwoItemUseRules.RuneOfReturnCastMessage);
+        }
+        else if (mapLevel || EpisodeTwoItemUseRules.IsMapQuadrantScroll(items.Record(handle)))
         {
             byte[] data = staged.Player.Data;
             MapMappingRules.RevealEpisodeTwo(data.AsSpan(0x0CF2, 0x3000), staged.Width, staged.Height,
@@ -8632,7 +8678,14 @@ public sealed class EpisodeTwoStartSession
                 monsterPotion ? (ushort)30 : (ushort)15))
             messages.Add("You sense monsters");
         ushort elapsed = ActionCostRules.ScaleRatio(100, Word(staged.Player.Data, 0x4E1C), Word(staged.Player.Data, 0x4E1A));
-        AdvanceDungeonAction(staged, items, elapsed, messages);
+        bool returning = false;
+        AdvanceDungeonAction(staged, items, elapsed, messages, () => returning = true);
+        if (returning)
+        {
+            var arrival = MoveGeneratedDungeonFloorToLevel(staged with { Player = staged.Player with { Items = items.Records } },
+                2, 0, null, messages.ToArray(), actionAlreadyAdvanced: true);
+            return new(arrival.State, arrival.Message?.Split('\n') ?? []);
+        }
         world = staged with { Player = staged.Player with { Items = items.Records.ToDictionary() } };
         if (generatedFloorNextHandle is not null) generatedFloorNextHandle = items.NextHandle;
         return new(ReadState(), messages.ToArray());
@@ -8809,7 +8862,7 @@ public sealed class EpisodeTwoStartSession
                  EpisodeTwoItemUseRules.TryReadRestoreAttributePotion(source.Record(handle), out _) ||
                  EpisodeTwoItemUseRules.TryReadAttributeChangePotion(source.Record(handle), out _, out _)))
                 return UseDungeonItem(bag, handle);
-            if (CanReadCreateTraps(source.Record(handle)) || CanReadDungeonBook(source.Record(handle)))
+            if (CanReadReturnRune(source.Record(handle)) || CanReadCreateTraps(source.Record(handle)) || CanReadDungeonBook(source.Record(handle)))
                 return UseDungeonItem(bag, handle);
             bool spellLearningBook = EpisodeTwoItemUseRules.IsSpellLearningBook(source.Record(handle));
             bool teleportScroll = EpisodeTwoItemUseRules.IsTeleportScroll(source.Record(handle));
@@ -9703,15 +9756,7 @@ public sealed class EpisodeTwoStartSession
             }
             else if (index == 26)
             {
-                if (!runeBlockedByHelm)
-                {
-                    uint random = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x4FCA));
-                    RandomStep roll = EpisodeTwoRandomRules.Next(random, 2);
-                    random = roll.State;
-                    PlayerExpiryQueue.InsertEpisodeTwoRuneOfReturn(data, items, (ushort)(roll.Value + 1));
-                    BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x4FCA), random);
-                    BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x0410), 1);
-                }
+                if (!runeBlockedByHelm) ChargeReturnRune(data, items);
             }
             else if (index == 9)
             {
@@ -9991,7 +10036,7 @@ public sealed class EpisodeTwoStartSession
         {
             ushort[] equipmentSlots = EquipmentTargetSlots(snapshotItems, handle);
             return new ItemView(handle, ItemName(handle), 0, CanEquip: equipmentSlots.Length != 0,
-                CanUse: CanUseDetectionWand(Record(handle)) || CanUseIdentifyStaff(Record(handle)) || CanUseSummonUndeadStaff(Record(handle)) || CanReadColdBall(Record(handle)) || CanReadCreateTraps(Record(handle)) || CanReadDungeonBook(Record(handle)) || EpisodeTwoItemUseRules.IsSupported(Record(handle)), EquipmentSlots: equipmentSlots);
+                CanUse: CanReadReturnRune(Record(handle)) || CanUseDetectionWand(Record(handle)) || CanUseIdentifyStaff(Record(handle)) || CanUseSummonUndeadStaff(Record(handle)) || CanReadColdBall(Record(handle)) || CanReadCreateTraps(Record(handle)) || CanReadDungeonBook(Record(handle)) || EpisodeTwoItemUseRules.IsSupported(Record(handle)), EquipmentSlots: equipmentSlots);
         }).ToArray();
         GearView[] equipment = GearSlots.Select(entry =>
         {

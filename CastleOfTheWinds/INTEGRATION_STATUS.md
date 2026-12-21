@@ -13,7 +13,18 @@ leather armor and two scrolls on the ground. Firefox on the Linux x64
 package at 928acbbf saved at (3,35), tick 62269, with 11 HP and 4 mana
 and restored the visible state in a fresh process. No items were taken
 on this branch. Both scrolls have type 2, subtype 10 and effect 0x107e.
-Using them remains unsupported. This detour does not reach Level 22.
+These are Runes of Return. This detour does not reach Level 22.
+
+The `--rune21` browser check continues from that route. Firefox picks up
+and reads the second scroll, saves the active rune at tick 62369, restarts,
+searches and returns to Level 2 at (12,24). A second restart restores
+11 HP and 4 mana. CASTLE2 segment 10 offset 1538 slot 15 followed by Search
+advances the creatures until interruption at tick 62619, then applies
+the elapsed time to the rune. Walking north then south instead returns
+at tick 62419. The release HTTP checks compare both saved random states
+and arrival maps against CASTLE2. This covers the fresh dungeon route
+with no existing player timer. Overlapping timers, imported campaigns
+and expiry during other actions such as combat remain unverified.
 
 ## Episode II Level 21 southern passage
 
