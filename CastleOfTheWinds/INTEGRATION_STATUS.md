@@ -4,6 +4,17 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Fresh Episode II Level 5 Giant Bat
+
+From the landing, 19 east moves reach (35,45). A further east input is
+blocked without advancing time. Seven north inputs finish at (35,40).
+The second attack on the Giant Bat previously returned HTTP 409 for
+flags 0x0187. CASTLE2 records the wounded bat at 3/5 HP with byte 26
+set to 0xf6 before the Wolf-Man ends the run. The package regression
+checks both combat messages and maps, plus the pre-death save RNG.
+Firefox confirmed 2/11 HP at tick 4726 and death at -3/11 HP at tick
+4776 after omitting the blocked input. This diagnostic ends in death.
+
 ## Fresh Episode II Level 5 western route
 
 From the Level 5 landing, eight west, ten north and seven east moves

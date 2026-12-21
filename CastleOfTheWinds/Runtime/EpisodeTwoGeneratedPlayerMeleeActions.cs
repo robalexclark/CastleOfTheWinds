@@ -558,7 +558,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(levelSevenMelee && (flags == 0x010f || actor[1] is 13 or 129 && flags == 0x010e || actor[1] is 13 or 73 or 129 && flags == 0x0187)) &&
                 !(data[0x4fce] == 0 && levelThreeGoblinFighter && flags == 0x0087) &&
                 !(data[0x4fce] == 0 && (levelThreeGoblinFighter || levelThreeManticore) && flags is 0x010f or 0x0187) &&
-                !(level == 3 && data[0x4fce] == 0 && levelThreeGiantBat && flags is 0x010f or 0x0187) &&
+                !(level is 3 or 5 && data[0x4fce] == 0 && levelThreeGiantBat && flags is 0x010f or 0x0187) &&
                 !(level == 3 && actor[1] is 2 or 29 or 74 or 93 or 99 && flags is 0x010e or 0x010f) &&
                 !(level == 3 && data[0x4fce] == 0 && (actor[1], flags) is (93, 0x0187) or (31, 0x010e)) &&
                 !(importedGoblin && (flags & ~0x100) is 0x040f or 0x0487 or 0x0087) &&
@@ -593,7 +593,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(level == 5 && actor[1] == 94 && flags is 0x010f or 0x87 or 0x187) &&
                 !(level == 5 && actor[1] == 8 && (flags == 0x87 || data[0x4fce] == 0 && flags == 0x050f)) &&
                 !(level == 5 && data[0x4fce] == 0 && IsCarrionCreeper(actor) && flags == 0x010f) &&
-                !(level == 5 && data[0x4fce] == 0 && (levelThreeGiantBat || IsYoungBlueDragon(actor) || IsGrayWolf(actor) || actor[1] is 19 or 47) && flags == 0x010f) &&
+                !(level == 5 && data[0x4fce] == 0 && (IsYoungBlueDragon(actor) || IsGrayWolf(actor) || actor[1] is 19 or 47) && flags == 0x010f) &&
                 !(level == 5 && data[0x4fce] == 0 && actor[1] is 4 or 8 or 29 or 31 && flags is 0x010f or 0x0187) &&
                 !(level == 5 && data[0x4fce] == 0 && actor[1] == 31 && flags == 0x87) &&
                 !(level == 5 && IsGiantRedAnt(actor) && flags is 0x010f or 0x0187) &&
@@ -691,7 +691,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         if (!sleepingTarget || damage != 0)
             actor[10] = (byte)((actor[10] & 0xF7) | 0x85);
         if (sleepingTarget && damage != 0) actor[11] &= 0xfd;
-        if (!(levelThreeGiantBat || levelFourGiantBat) || actor[26] != 0)
+        if (level == 5 && damage != 0 || !(levelThreeGiantBat || levelFourGiantBat) || actor[26] != 0)
             actor[26] = unchecked((byte)(actor[26] - 10));
         actor[24] = data[0x4E22];
         actor[25] = data[0x4E23];

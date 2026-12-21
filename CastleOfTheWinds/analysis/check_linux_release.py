@@ -1211,6 +1211,12 @@ def check_fresh_road_goblin(base):
          'The Young White Dragon laughs fiendishly at your futile attack.\n'
          'The Young White Dragon lashes you!\nThe Young White Dragon tramples you!',
          None, 'b6a8b2f5725d6946aaaca1f9d1754863ed520e51ea7603c90ef4a49511dd8399'),
+        ([3] * 20 + [1] * 6, 4726, 2,
+         'You missed the Giant Bat!\nThe Giant Bat bites you!\nThe Giant Bat missed you!',
+         '201d86c5', 'd3809da5864c4cd41dc7c09f189d71adf7bbd0955393dc8ce4867e046525126d'),
+        ([3] * 20 + [1] * 7, 4776, -3,
+         'You merely bruise the Giant Bat as it dodges to one side.\nThe Wolf-Man hits you!',
+         None, 'c7b11f83e1ef9419899a6480c0a3dfdc9f83dcac335bdd4464475d17be5f2bbe'),
     ]:
         game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
         route = '/api/2/games/' + game['id']
