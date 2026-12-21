@@ -1137,6 +1137,29 @@ def check_level27_unseen_door(base):
     assert draws[-1]["mirrored"]
 
 
+def check_equipped_six(base):
+    save = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("fresh-equipped6.sav.gz").read_bytes())
+    for escape in (False, True):
+        game = api.request(base, "/api/2/games/load", save, "application/octet-stream")
+        route = "/api/2/games/" + game["id"]
+        actions = [2] * 3 + [1] * 11 + [2] * 2 if escape else [1, 1]
+        maps = hashlib.sha256()
+        for action in actions:
+            result = api.request(base, route + "/move", {"action": action})
+            state = result["state"]
+            maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
+            api.request(base, route + "/scene")
+        if escape:
+            assert maps.hexdigest() == "1351a7bcebc92a0fa7055aad7e06523a1138f0a2df0778667c6bb439321bff59"
+            assert (state["x"], state["y"], state["clock"], state["health"]) == (11, 33, 14226, 6)
+            stairs = api.request(base, route + "/save", binary_response=True)
+            start = int.from_bytes(stairs[12:14], "little")
+            assert stairs[start+60:start+64].hex() == "595319b7"
+        else:
+            assert (state["clock"], state["health"]) == (13901, 0)
+            assert result["message"] == "The Gray Wolf evades your attack!\nThe Gray Wolf bites you!"
+
+
 def check_equipped_return(base):
     landing = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("fresh-equipped5.sav.gz").read_bytes())
     for actions in ("6666688", "77777667777777777777h7777777555555555555666666666555"):
@@ -2253,6 +2276,7 @@ def main(package):
                         check_level27_vampire_pursuit(base)
                         check_level27_unseen_door(base)
                         check_equipped_return(base)
+                        check_equipped_six(base)
                         check_fresh_slime(base)
                         check_fresh_north_road(base)
                         check_fresh_road_goblin(base)

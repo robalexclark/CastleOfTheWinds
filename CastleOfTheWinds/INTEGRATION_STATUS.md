@@ -4,6 +4,20 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Equipped Level 6 to Level 7
+
+From `fresh-equipped6.sav.gz`, two north inputs end in a fatal Gray
+Wolf bite at tick 13901. The other branch uses three northeast steps,
+eleven north and two northeast. The Linux package regression covers the
+bite and checks all 16 escape maps against CASTLE2, including the distant
+Hill Giant turns previously refused by the scheduler.
+
+Firefox restarted at (11,33), tick 14226, then descended and restarted
+on Level 7 at (62,45), tick 14251 with 7 XP, 6/11 HP and 3/5 mana.
+CASTLE2 loaded both downloads with RNG 595319b7 and 533a4c7a respectively.
+Level 7 save SHA-256 `4c3ccdb51042af439cf90f2fb9e5d7a6673679989fe86ba68c87cdf71f0f970e`.
+This continues the equipped diagnostic across builds.
+
 ## Equipped Level 5 to Level 6
 
 From `fresh-equipped5.sav.gz` the southwest branch ends in two Shadow
