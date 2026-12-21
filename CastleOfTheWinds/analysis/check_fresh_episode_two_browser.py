@@ -207,6 +207,19 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     assert visible_state(browser) == expected[1]
                     print('PASS Firefox diagnostic import restart', expected[1]['level'], expected[1]['clock'])
                     return
+                if expected == 'fresh-north4':
+                    for turn, action in enumerate([8] * 15 + [7], 1):
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#new-character').disabled"),
+                                 'Level 4 road')
+                        state = opening_snapshot(browser)
+                        assert state['clock'] == f'Clock {3151 + 25 * turn}', state
+                        message = {8: 'The Giant Red Ant bites you!',
+                                   16: 'The Evil Warrior hits you!\nKilled by an Evil Warrior'}.get(turn, '')
+                        assert state['message'].strip() == message, state
+                    assert state['health'] == 'Health -4/11', state
+                    print('PASS Firefox Level 4 road and Evil Warrior death')
+                    return
                 if expected == 'lit3':
                     state = visible_state(browser)
                     assert (state['level'], state['position'], state['clock']) == (
@@ -4173,6 +4186,11 @@ if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir()
+    if sys.argv[3:4] == ['--fresh-north4']:
+        source = output / 'fresh-north4.sav'
+        source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('fresh-north4.sav.gz').read_bytes()))
+        run(package, output / 'road', (source, 'fresh-north4'))
+        sys.exit(0)
     if sys.argv[3:4] == ['--diagnostic-import']:
         source = output / 'ending.sav'
         source.write_bytes(gzip.decompress(Path(__file__).with_name('fixtures').joinpath('diagnostic-ending-61ff2e9e.sav.gz').read_bytes()))

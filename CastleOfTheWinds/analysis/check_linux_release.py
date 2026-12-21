@@ -1137,6 +1137,32 @@ def check_level27_unseen_door(base):
     assert draws[-1]["mirrored"]
 
 
+def check_fresh_north_road(base):
+    save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('fresh-north4.sav.gz').read_bytes())
+    game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
+    route = '/api/2/games/' + game['id']
+    # CASTLE2 repaints visible creatures in roster order after drawing the terrain.
+    probes = {
+        3251: (14, 33, [(0x9103, False), (334, True)]),
+        3276: (15, 34, [(0x9103, False), (334, False)]),
+        3501: (41, 28, [(0x9102, False), (31, False), (361, True)]),
+        3551: (40, 29, [(0x9102, False), (361, True)]),
+    }
+    maps = hashlib.sha256()
+    for turn, action in enumerate([8] * 15 + [7], 1):
+        state = api.request(base, route + '/move', {'action': action})['state']
+        assert state['clock'] == 3151 + turn * 25
+        maps.update(hashlib.sha256(base64.b64decode(state['map'])).digest())
+        scene = api.request(base, route + '/scene')
+        if state['clock'] in probes:
+            x, y, expected = probes[state['clock']]
+            draws = [(op['resourceId'], op['mirrored']) for op in scene['operations']
+                     if (op['x'], op['y']) == (x * 32, y * 32)]
+            assert draws == expected * 2, draws
+    assert maps.hexdigest() == '0d694e2942d1b2fe2c93fa0a7a8be3fbc33dd02d32dad6fc463c63d3b7526029'
+    assert (state['health'], state['deathReason']) == (-4, 'Killed by an Evil Warrior')
+
+
 def check_helm_pursuit(base):
     # The old checkpoint isolates the Fire Elemental at (2,52). Replaying from
     # the stairs also exercises the dragon's earlier remembered-target turns.
@@ -2006,6 +2032,7 @@ def main(package):
                         check_level27_spell_year(base)
                         check_level27_vampire_pursuit(base)
                         check_level27_unseen_door(base)
+                        check_fresh_north_road(base)
                         check_helm_pursuit(base)
                         check_level27_fire_escape(base)
                         check_level27_phase_pursuit(base)

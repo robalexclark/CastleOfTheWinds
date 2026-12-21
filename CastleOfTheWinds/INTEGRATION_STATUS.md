@@ -4,6 +4,23 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Fresh Episode II Level 4 road
+
+Firefox 162 created Éira with 60/60/60/50 on the Linux x64 package.
+She descended to Level 3 at (11,5), took the east stairs to Level 4 at
+(39,52) and saved at (44,48), tick 3151. The uncompressed
+`fresh-north4.sav.gz` has SHA-256
+`3f57f4b155b23cf1b4c971ba49759d94740085c8fd74c337815ba092886e297e`.
+
+The first run lost scene updates on the northwest road. The Giant Red
+Ant reduced HP from 11 to 4 at tick 3351. The Evil Warrior killed Éira
+at tick 3551 with -4 HP. CASTLE2 reproduced both attacks and all 16 maps.
+The renderer now accepts actor draws on terrain 4/6 and the mirrored
+species 98 draws on 98/6 and 3/6. The package check compares both paint
+passes and the sequence of map hashes. Firefox `--fresh-north4` replayed
+the download through death without a scene error. This campaign ended
+in a loss. The Episode I protocol remains frozen at `5cbe4a08`.
+
 ## Episode II replay from Level 27 to Level 3
 
 `--landing27-to-3` chains Firefox downloads on the published Linux build.
