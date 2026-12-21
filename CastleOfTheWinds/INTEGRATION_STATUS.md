@@ -4,6 +4,18 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Surtur’s first three gates on the Level 5 route
+
+Firefox `--gates527` loads `shade-lure527.sav.gz` and aims Magic Arrow
+at (19,15). CASTLE2 and the release API both report a hit and two gates,
+with identical maps and RNG bytes `2120a6b3` at tick 126545. Surtur
+regenerates to 250 HP. Firefox closes page 23, draws a third gate while
+moving southeast, then escapes west and casts Phase Door. The restart
+at (20,34) retains 35/35 HP, 20/21 mana and 291 XP. CASTLE2 reads the
+download at tick 127470 with Surtur at (31,12) and two gates remaining.
+The uncompressed SHA-256 of `shade-gates527.sav.gz` is
+`d187ea0fb6463bde76956d78b70ec8a959db1579a865bbf6c4363665b0980ab1`.
+
 ## Level 27 pursuit after Surtur’s whirlwind
 
 The release API regression `check_surtur_whirlwind` starts from the Firefox

@@ -1060,6 +1060,21 @@ def check_wight_pursuit(base):
     assert (state['clock'], state['experience'], state['health'], state['mana']) == (96679, 90, 12, 4)
 
 
+def check_surtur_double_gate(base):
+    save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-lure527.sav.gz').read_bytes())
+    game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
+    route = '/api/2/games/' + game['id']
+    api.request(base, route + '/spells/cast', {'index': 3, 'continueOverdraw': False})
+    result = api.request(base, route + '/spells/target', {'x': 19, 'y': 15})
+    assert result['messages'] == ['The Magic Arrow hit Surtur!'] + ['Surtur opens a gate!'] * 2
+    state = api.request(base, route + '/story/advance', {})
+    assert (state['clock'], state['health'], state['mana']) == (126545, 35, 7)
+    assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == '2408f6f1d3d332b3fd89e3088f775c34ef7714b6d30a8e72e34142452c82cde4'
+    stream = api.request(base, route + '/save', binary_response=True)
+    start = int.from_bytes(stream[12:14], 'little')
+    assert stream[start+60:start+64].hex() == '2120a6b3'
+
+
 def check_surtur_whirlwind(base):
     save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-cross527.sav.gz').read_bytes())
     game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
@@ -1707,6 +1722,7 @@ def main(package):
                         check_shade_route(base, 'pursuit26', dexterity=43)
                         check_shade_route(base, 'back25', dexterity=43)
                         check_cold_bolt_scroll(base)
+                        check_surtur_double_gate(base)
                         check_surtur_whirlwind(base)
                         check_five_mana_sleep(base)
                         check_white_wolf_scrolls(base)
