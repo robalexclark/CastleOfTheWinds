@@ -4,6 +4,19 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Returning north on Level 27
+
+Firefox `--north627` loads the Barrow Wight save and casts Resist Acid
+14 times followed by 14 Phase Doors. Shade reaches (9,21) at tick 139420
+with 654 XP, 39/39 HP and 21/25 mana. Two published runs produced identical
+downloads and preserved the visible state across fresh processes. The API
+replay matches byte for byte when it requests the scene after each cast.
+CASTLE2 loads the save with base attributes 60/60/60/50 and current
+attributes 42/44/40/29. Surtur remains alive with 250 HP.
+
+The uncompressed SHA-256 of `shade-north627.sav.gz` is
+`6b34117bdb261e84445467201a0e14eb7e5e2ee3373c4bfff37009287211fa48`.
+
 ## Level 6 and Lightning Bolt on Level 27
 
 The release check casts Phase Door three times from the Blue Dragon
