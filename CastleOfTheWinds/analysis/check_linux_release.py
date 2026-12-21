@@ -1147,6 +1147,10 @@ def check_helm_pursuit(base):
         ('helm620', 'ppp445r333p4p9', 158945, (35, 2), '79129a06', '679b37a531756ffc816e10f9db047ba0d7471f80d75cbd433322e54fde7bd653'),
         ('helm617', 'p2ppr69', 160445, (6, 15), 'c6da5f2e', '307399e655e910f82f744c6d6a254db8595dbba3e71b8594c8e187c6e1a25845'),
         ('helm615', 'ppp', 161245, (10, 3), '713fb569', '0ca4ef4266ac4c37cf802fe7f5b1e967ebc8a0f58c2b3c3341d5f9b8567f83e7'),
+        ('helm605', 'pp', 164295, (33, 14), 'e3fd685f', '61808588dffbfea2c4b8361b93523971c167c0f1dca1c9118fd0a29dba5fefef'),
+        ('helm603', 'p', 164820, (21, 24), 'a2fd77ed', '472d7416375a172ca9e88bca3a4a4422b3936cb6a13c927ce6cbfdaad7b9044c'),
+        ('helm603', 'r2rp', 164945, (22, 12), 'c8906784', 'da4ff475427dd262b41b391e54991e901e8d76d2c074d8b25e3e48365dfe3f5e'),
+        ('helm603', 'r11rrrppp', 165195, (19, 13), 'dd5bccc1', '0621cbd7c28f64a64300afef2cd0ae05bbd7419db1b4ed633649054fc156b3bd'),
     ]
     for fixture, sequence, clock, position, rng, digest in cases:
         save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{fixture}.sav.gz').read_bytes())

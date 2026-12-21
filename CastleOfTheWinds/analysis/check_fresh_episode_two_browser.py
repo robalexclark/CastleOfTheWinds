@@ -248,9 +248,13 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     _, level, sequence, end_tick, health, mana = expected
                     tick = int(visible_state(browser)['clock'].split()[1])
                     for action in sequence:
-                        if action.isdigit():
+                        if action.isdigit() or action == 'w':
+                            # The westward attack on the Wild Dog takes a full turn.
+                            attack = action == 'w'
+                            if attack:
+                                action = '7'
                             browser.click('css selector', f'[data-action="{action}"]')
-                            tick += 25
+                            tick += 50 if attack else 25
                         else:
                             spell = {'p': 'Phase Door', 'r': 'Resist Acid', 'h': 'Heal Minor Wounds'}[action]
                             browser.click('css selector', f'[aria-label="Cast {spell}"]')
@@ -4163,11 +4167,21 @@ if __name__ == '__main__':
             (17, '11rrr1pp2229', 160170, 39, 16),
             (16, 'p2pp579', 160420, 39, 13),
             (15, 'ppp34p3p3pp4rp5669', 161095, 39, 7),
+            (14, 'pphh88889', 161420, 38, 3),
+            (13, 'rpphpprrrrp1119', 162070, 39, 7),
+            (12, 'p6hp7p6688769', 162495, 39, 2),
+            (11, '19', 162545, 39, 2),
+            (10, '119', 162620, 39, 2),
+            (9, 'p5p6rpp9', 162945, 39, 0),
+            (8, '8rrpp887779', 163320, 39, 2),
+            (7, 'p77r7rw7779', 163695, 39, 5),
+            (6, '55prrpp79', 164045, 39, 6),
+            (5, 'rp79', 164195, 39, 7),
         ]:
             saved = run(package, output / f'up{level}', (source, ('helm-ascent', level, sequence, tick, health, mana)))
             source = saved[0]
-            if level in (25, 20, 17, 15):
-                assert source.read_bytes() == gzip.decompress((fixtures / f'shade-helm6{level}.sav.gz').read_bytes())
+            if level in (25, 20, 17, 15, 5):
+                assert source.read_bytes() == gzip.decompress((fixtures / f'shade-helm6{level:02d}.sav.gz').read_bytes())
             run(package, output / f'restart{level}', saved)
             print('PASS Firefox Helm return', level, hashlib.sha256(source.read_bytes()).hexdigest(), flush=True)
         sys.exit(0)

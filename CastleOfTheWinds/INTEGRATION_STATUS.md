@@ -4,6 +4,21 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Returning with the Helm through Level 5
+
+Firefox `--return-helm` on the Linux package from `516ff480` completed
+21 ascents from Level 26. Each download reloaded in a fresh process.
+A westward attack on Level 8 killed a Wild Dog and raised XP to 1246.
+CASTLE2 loaded the Level 5 download at (39,5), tick 164195, with
+39/39 HP, 7/25 mana, the defeat flag and one Helm of Storms.
+The 135623 uncompressed bytes of `shade-helm605.sav.gz` have SHA-256
+`4d51d595ca47069491523cdea95a7ea4f0f454f690f1fd515fff97a550cd7198`.
+
+Subsequent diagnostic play reached Level 3 via `4p88p6p5p6p9` and
+`6p119`. The Level 5 and 3 regressions exercise species 101, 96,
+99 and 95 after losing sight of Shade. The Level 3 fixture still
+needs verification through Firefox on a new package.
+
 ## Returning with the Helm through Level 15
 
 The Level 20 route reached the western stairs. The failure occurred
