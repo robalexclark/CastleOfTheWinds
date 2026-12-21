@@ -4,6 +4,15 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Equipped Level 26 arrival
+
+The second search at (33,53) reveals the Level 25 door. All 59 frames
+match CASTLE2 through (50,43), tick 80318, RNG 0f33f37c. The same published
+Firefox package restarted there and on Level 26 at (51,62), tick 80343,
+11 HP, 1 mana. CASTLE2 loaded both downloads. Continue the cross-build
+diagnostic from Level 26, RNG 45e82657, SHA-256
+`3069925e552af981ebaf2367b56e777d7ff546be279c41f5acb133167cedd85c`.
+
 ## Equipped Level 25 arrival
 
 The northern Level 24 route matches all 38 CASTLE2 frames through (48,7),
