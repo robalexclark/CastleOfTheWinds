@@ -12,7 +12,16 @@ carried from Level 27. CASTLE2 and the published build both leave the White
 Wolf at 16/32 HP. It bites immediately, leaving Shade at 3/18 HP at tick
 95154. The sleep timer is still queued. The release API check also tries
 Cold Bolt from the same sleeping encounter, leaving the wolf at 24/32 HP.
-This checks one exchange. Shade has yet to win the encounter.
+Firefox `--earn25` takes a different approach from the same save. Shade
+uses Cold Ball and Cold Bolt, casts Sleep Monster, then steps north and
+back three times. The first swing misses and the second kills the wolf.
+Choosing Magic Arrow completes the turn at tick 95779 with 55 XP, level 3,
+10/24 HP and 13/13 mana. The packaged build reopened the download in a
+fresh Firefox session. CASTLE2 also loaded it with the same map, HP, mana,
+clock and random state. The original kill trace used a scripted spell choice.
+The browser download is preserved in `analysis/fixtures/shade-earned25.sav.gz`
+with uncompressed SHA-256
+`c3355ea52e27267b7ec24038db52181ee435b0a503fce6d6a9629c649756f95b`.
 
 ## Fresh Episode II spellbook route to Level 27
 

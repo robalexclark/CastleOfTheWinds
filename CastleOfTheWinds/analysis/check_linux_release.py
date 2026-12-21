@@ -1035,6 +1035,7 @@ def check_white_wolf_scrolls(base):
     route = '/api/2/games/' + game['id']
     api.request(base, route + '/spells/cast', {'index': 23, 'continueOverdraw': False})
     api.request(base, route + '/spells/target', {'x': 12, 'y': 11})
+    sleeping = api.request(base, route + '/save', binary_response=True)
     for step, message in enumerate((
         'Your swing goes wide!',
         'The White Wolf evades your clumsy blow!',
@@ -1054,6 +1055,26 @@ def check_white_wolf_scrolls(base):
             route = '/api/2/games/' + game['id']
     assert state['deathReason'] == 'Killed by a White Wolf'
     assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == '6cd8e16444b39112d6541d92103a7718f2ad0cc32e4b447ce4ef780551c2ef2b'
+
+    game = api.request(base, '/api/2/games/load', sleeping, 'application/octet-stream')
+    route = '/api/2/games/' + game['id']
+    for action in (1, 5) * 3 + (5, 5):
+        result = api.request(base, route + '/move', {'action': action})
+    assert result['message'].splitlines() == ["You crush the White Wolf's spine into useless pulp.", 'Welcome to Level 3']
+    assert result['state']['levelUpChoices']
+    learned = api.request(base, route + '/spells/learn', {'index': 3})
+    assert learned['messages'] == ['You learn the spell of Magic Arrow', 'The White Wolf is dead!']
+    state = learned['state']
+    assert (state['clock'], state['health'], state['mana'], state['experience']) == (95779, 10, 13, 55)
+    assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == '0d7ac91d45ba12eff3f13faf58be0d6f57b7393cbcfdd0d8416118c76dfdb998'
+    stream = api.request(base, route + '/save', binary_response=True)
+    start = int.from_bytes(stream[12:14], 'little')
+    assert stream[start+60:start+64].hex() == 'de6a8e8b'
+    restored = api.request(base, '/api/2/games/load', stream, 'application/octet-stream')
+    assert restored['state']['experience'] == 55 and restored['state']['spells'] == state['spells']
+    scene = api.request(base, '/api/2/games/' + restored['id'] + '/scene')
+    assert scene['scene']['cells'][8 * 64 + 12]['terrain'] == 33
+    assert [op['resourceId'] for op in scene['operations'] if (op['x'], op['y']) == (384, 256)] == [37376, 11]
 
     route, _ = approach(2)
     api.request(base, route + '/spells/cast', {'index': 23, 'continueOverdraw': False})

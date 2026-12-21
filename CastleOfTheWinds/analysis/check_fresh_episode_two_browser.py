@@ -1919,13 +1919,39 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     assert visible_state(browser) == expected[1]
                     print('PASS Firefox Level 9 slowing gas, Level 10 descent and both restarts')
                     return
-                if expected == 'wolf25':
-                    for step, action in enumerate('51', 1):
+                if expected in ('wolf25', 'earn25'):
+                    earn = expected == 'earn25'
+                    approach = '51' * 6 + '5' if earn else '51'
+                    for step, action in enumerate(approach, 1):
                         browser.click('css selector', f'[data-action="{action}"]')
                         wait_for(lambda: visible_state(browser)['clock'] == f'Clock {94704 + 25 * step}', 'Approach wolf')
                     for step, spell in enumerate(['Resist Acid'] * 4 + ['Phase Door'], 1):
                         browser.click('css selector', f'[aria-label="Cast {spell}"]')
-                        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {94754 + 50 * step}', spell)
+                        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {94704 + 25 * len(approach) + 50 * step}', spell)
+                    if earn:
+                        for selector, aim, tick in (
+                            ('#bag li:nth-child(2) .use-item', 'njjj', 95379),
+                            ('#bag li:first-child .use-item', 'jj', 95479),
+                            ('[aria-label="Cast Sleep Monster"]', 'j', 95529),
+                        ):
+                            browser.click('css selector', selector)
+                            wait_for(lambda: browser.script("return !document.querySelector('#target-cursor').hidden"), 'Aim at wolf')
+                            keys(aim + '\ue007')
+                            wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}', selector)
+                        for step, action in enumerate('1515155', 1):
+                            browser.click('css selector', f'[data-action="{action}"]')
+                            tick = 95529 + 25 * step + (25 if step == 7 else 0)
+                            wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}', 'Return to wolf')
+                        browser.click('css selector', '[data-action="5"]')
+                        wait_for(lambda: browser.script("return !!document.querySelector('.level-up-choice:enabled')"), 'Wolf XP')
+                        assert browser.script("return document.querySelector('#save-character').disabled")
+                        browser.click('css selector', '[aria-label="Learn Magic Arrow"]')
+                        wait_for(lambda: browser.script("return !document.querySelector('#save-character').disabled"), 'Learn Magic Arrow')
+                        state = visible_state(browser)
+                        assert state['progress'] == 'Character level 3 · 55 XP' and 'Magic Arrow' in state['spells'], state
+                        assert (state['health'], state['mana'], state['clock']) == ('Health 10/24', 'Mana 13/13', 'Clock 95779'), state
+                        browser.click('css selector', '#save-character')
+                        return browser.download(set()), ('earned-wolf', state)
                     browser.click('css selector', '[aria-label="Cast Sleep Monster"]')
                     wait_for(lambda: browser.script("return !document.querySelector('#target-cursor').hidden"), 'Aim Sleep Monster')
                     keys('hh\ue007')
@@ -1934,6 +1960,10 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     state = visible_state(browser)
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), ('wolf-reload', state)
+                if isinstance(expected, tuple) and expected[0] == 'earned-wolf':
+                    assert visible_state(browser) == expected[1]
+                    print('PASS Firefox White Wolf kill, Level 3 Magic Arrow and restart')
+                    return
                 if isinstance(expected, tuple) and expected[0] == 'wolf-reload':
                     assert visible_state(browser) == expected[1]
                     browser.click('css selector', '#bag li:nth-child(2) .use-item')
@@ -3478,13 +3508,13 @@ if __name__ == '__main__':
         arrival = run(package, output / 'return', charged)
         run(package, output / 'restart', arrival)
         sys.exit(0)
-    if sys.argv[3:4] in (['--pass10'], ['--pass12'], ['--pass13'], ['--pass14'], ['--pass15'], ['--pass16'], ['--pass17'], ['--pass18'], ['--pass19'], ['--carryspell19'], ['--evadeblue20'], ['--northspell22'], ['--trapspell23'], ['--trapspell24'], ['--eastspell25'], ['--disarm21'], ['--passspell21'], ['--passspell26'], ['--flight27'], ['--ridge27'], ['--firepath27'], ['--near27'], ['--bolt27'], ['--train27'], ['--westball27'], ['--upward27'], ['--pursuit26'], ['--back25'], ['--wolf25'], ['--engage27'], ['--pass20'], ['--bookpath19'], ['--lure20'], ['--cross21'], ['--loot21'], ['--fireball21']):
+    if sys.argv[3:4] in (['--pass10'], ['--pass12'], ['--pass13'], ['--pass14'], ['--pass15'], ['--pass16'], ['--pass17'], ['--pass18'], ['--pass19'], ['--carryspell19'], ['--evadeblue20'], ['--northspell22'], ['--trapspell23'], ['--trapspell24'], ['--eastspell25'], ['--disarm21'], ['--passspell21'], ['--passspell26'], ['--flight27'], ['--ridge27'], ['--firepath27'], ['--near27'], ['--bolt27'], ['--train27'], ['--westball27'], ['--upward27'], ['--pursuit26'], ['--back25'], ['--wolf25'], ['--earn25'], ['--engage27'], ['--pass20'], ['--bookpath19'], ['--lure20'], ['--cross21'], ['--loot21'], ['--fireball21']):
         route = sys.argv[3][2:]
         source = output / 'landing.sav'
         landing = 'landing' + route[-2:] if route not in ('pass10', 'pass12') else route
         if route in ('carryspell19', 'evadeblue20', 'northspell22', 'trapspell23', 'trapspell24', 'eastspell25', 'disarm21', 'flight27', 'ridge27'):
             landing = 'learned' + route[-2:]
-        if route == 'wolf25':
+        if route in ('wolf25', 'earn25'):
             landing = 'back25'
         if route == 'back25':
             landing = 'cloak26'

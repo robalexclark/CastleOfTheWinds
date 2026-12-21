@@ -4356,6 +4356,9 @@ public sealed class EpisodeTwoStartSession
                 else _ = items.MergeOrdinaryInventories(floorList, loot);
                 ItemStore.Put(actor, 8, (ushort)0);
             }
+            // CASTLE2 cancels the dead target’s sleep timer after spell selection.
+            if (Word(data, 0x4ee8) == 0x8c && Word(data, 0x4eea) == actorHandle)
+                ItemStore.Put(data, 0x4ee6, 0);
             RemoveScheduledActor(items, data, actorHandle);
             items.Free(actorHandle);
             var mapObjects = stagedWorld.MapObjects.ToDictionary();

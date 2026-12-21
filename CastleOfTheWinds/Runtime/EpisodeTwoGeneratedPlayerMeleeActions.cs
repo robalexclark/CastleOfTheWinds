@@ -659,7 +659,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
             killed = !immune && health <= damage;
             if (killed)
             {
-                if (Word(data, 0x425A) != 0 || Word(data, 0x4EE6) != 0 && Word(data, 0x4EEA) == Word(actor, 28))
+                if (Word(data, 0x425A) != 0 || !timedWolf && Word(data, 0x4EE6) != 0 && Word(data, 0x4EEA) == Word(actor, 28))
                     throw new NotSupportedException("C2 generated-floor lethal melee with native temporary actor-list state is not recovered.");
                 experienceAward = KillAward(code, data, speciesOffset);
                 uint total = unchecked(ItemStore.Read32(data, 0x4E0C) + experienceAward);
