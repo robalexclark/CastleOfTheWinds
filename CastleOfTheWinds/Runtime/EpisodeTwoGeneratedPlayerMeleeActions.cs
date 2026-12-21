@@ -80,7 +80,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor[34..] is [4, 0, 4, 0x41, 4, 0, 6, 0x61];
 
     internal static bool SupportsMarbleStatue(ushort level, ReadOnlySpan<byte> actor) =>
-        level is 26 or 27 && actor.Length == 38 && actor[1] == 128 && actor[18] == 1 && actor[34..] is [4, 0, 0, 0x91];
+        level is 25 or 26 or 27 && actor.Length == 38 && actor[1] == 128 && actor[18] == 1 && actor[34..] is [4, 0, 0, 0x91];
 
     internal static bool SupportsFreshDeepDragon(ushort level, ReadOnlySpan<byte> actor) =>
         actor.Length == 50 && actor[18] == 4 && actor[20] == 2 &&

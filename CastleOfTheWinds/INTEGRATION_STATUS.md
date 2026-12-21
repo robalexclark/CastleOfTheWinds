@@ -33,6 +33,18 @@ fresh process. CASTLE2 loaded the same save at (18,8), tick 96679, with
 `analysis/fixtures/shade-wight25.sav.gz` with uncompressed SHA-256
 `32fb91e30fdca8b00c2d6612a53bf0b13975bc66673e3fc89d8812f845322b31`.
 
+Firefox `--rank425` continues from 90 XP. The arrow trap at (24,9)
+takes 4 HP. Phase Door reaches (31,15). Shade fires twelve Magic Arrows
+while retreating from the Animated Marble Statue. CASTLE2 clears the
+statue's remembered row at (36,15) while retaining column 36. The port
+now accepts that pursuit on Level 25. The kill awards 52 XP and Shade
+learns Heal Minor Wounds. Two Firefox runs produced identical downloads
+at tick 98179, level 4, 142 XP, 14/28 HP and 17/17 mana. CASTLE2 loaded
+the download at (28,15). After restart two casts restored 28/28 HP with
+15/17 mana. The pre-healing save is `analysis/fixtures/shade-rank425.sav.gz`
+with uncompressed SHA-256
+`ef4201fc18db61a3a8ed4bf20551fdd02e55fa87b96c21d68b3daf059a77e6d0`.
+
 ## Fresh Episode II spellbook route to Level 27
 
 Firefox `--passspell26` loads the Level 26 download, crosses the west
