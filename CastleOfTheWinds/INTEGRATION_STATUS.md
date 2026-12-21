@@ -4,6 +4,26 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Fresh Level 3 market return
+
+Firefox on the Linux package climbed from the original Éira Level 3
+download, returned to town and sold the equipped amulet for 12,000 copper.
+Buying Heal Minor Wounds, leather armor, an iron helmet, a long sword and
+a medium iron shield left 3,568 copper. All four equipment pieces were
+equipped normally. The healing book stayed in the bag with no Use button.
+
+At tick 11551 the browser download matched the public command replay
+byte for byte (`fresh-market-return.sav.gz`, uncompressed SHA-256
+`2e2d531832ea831d2ba178828491a577421e33cb9ad29ae29b7c288d9491dad9`).
+The loader now accepts the complete four-floor return. The descent saves
+and clears Level 2 before restoring Level 3 even with archway slots 1 and 2.
+The package check reloads between descent, ascent and another descent.
+
+Firefox restarted on both sides of the stairs. CASTLE2 loaded the second
+download at (11,5), 6/11 HP, tick 11576, RNG d7544954 with the same map
+as descending in CASTLE2 from the first download. This diagnostic starts
+from an earlier build and does not prove a single-build campaign.
+
 ## Fresh Level 3 Slime and Resist Acid
 
 The initial Level 3 Firefox download is preserved as `fresh-road3.sav.gz`.

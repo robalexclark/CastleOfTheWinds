@@ -1138,6 +1138,21 @@ def check_level27_unseen_door(base):
 
 
 def check_fresh_slime(base):
+    market = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("fresh-market-return.sav.gz").read_bytes())
+    for action, level, tick in [(10, 3, 11576), (9, 2, 11601), (10, 3, 11626)]:
+        game = api.request(base, "/api/2/games/load", market, "application/octet-stream")
+        route = "/api/2/games/" + game["id"]
+        state = api.request(base, route + "/move", {"action": action})["state"]
+        api.request(base, route + "/scene")
+        assert (state["level"], state["clock"], state["health"], state["stats"]["armor"]) == (level, tick, 6, 22)
+        assert state["bag"][0]["name"] == "Spell Book: Heal Minor Wounds"
+        market = api.request(base, route + "/save", binary_response=True)
+        if tick == 11576:
+            assert hashlib.sha256(base64.b64decode(state["map"])).hexdigest() == (
+                "a0339202b260e74282c922b3cab688905244669ce0817e38fc0016dd3b0f1e75")
+            start = int.from_bytes(market[12:14], "little")
+            assert market[start+60:start+64].hex() == "d7544954"
+
     save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('fresh-road3.sav.gz').read_bytes())
     for protected in (False, True):
         game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')

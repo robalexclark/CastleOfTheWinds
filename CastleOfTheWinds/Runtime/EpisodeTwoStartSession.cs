@@ -5427,9 +5427,10 @@ public sealed class EpisodeTwoStartSession
             stair.DestinationEntry == destinationEntry;
         bool importedSource = levelTwoLink && data[0x4fce] == 1 &&
             Word(data, 0x3d9c) != 0 && Word(data, 0x3dc0) != 0 && Word(data, 0x3d9c) != Word(data, 0x3dc0);
-        // A repeated town trip leaves 35 extra objects. Cache Level 2 before building Level 3.
-        bool repeatedTown = levelTwoLink && data[0x4fce] == 0 && EpisodeTwoPlayerMovementRules.HasFreshArchway(data) &&
-            data[0xcf2 + (23 * 64 + 12) * 3 + 2] > 37;
+        // A return from town can restore the original archway with Level 3 still cached.
+        bool repeatedTown = levelTwoLink && data[0x4fce] == 0 &&
+            (generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 3 * 36)) ||
+             EpisodeTwoPlayerMovementRules.HasFreshArchway(data) && data[0xcf2 + (23 * 64 + 12) * 3 + 2] > 37);
         bool freshStorySource = sourceLevel == 2 && stairTransition && data[0x4fce] == 0 &&
             (MatchesFreshShadeDescent(stagedWorld, items) ||
              (hasStock || repeatedTown) && levelTwoLink && data[0x4e37] == 1 && data[0x4e23] == 9 && data[0x4e22] == 14 &&
