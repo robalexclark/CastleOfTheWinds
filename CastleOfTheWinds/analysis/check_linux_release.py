@@ -876,6 +876,8 @@ def check_shade_route(base, branch, suffix=None, *, dexterity=33):
     fixtures = Path(__file__).parent / 'fixtures'
     if branch in ('carryspell19', 'carryspell20', 'evadeblue20', 'diagtrap21', 'northspell22', 'trapspell23', 'trapspell24', 'eastspell25', 'eastspell27', 'flight27'):
         landing, steps = 'learned' + branch[-2:], (branch,)
+    elif branch == 'ridge27':
+        landing, steps = branch, (branch,)
     elif branch.endswith(('13', '14', '15', '16', '17', '18', '19', '20', '21')):
         landing, steps = 'landing' + branch[-2:], (branch,)
     elif branch == 'pass12':
@@ -1403,6 +1405,7 @@ def main(package):
                         check_shade_route(base, 'eastspell25', dexterity=38)
                         check_shade_route(base, 'eastspell27', dexterity=38)
                         check_shade_route(base, 'flight27', dexterity=38)
+                        check_shade_route(base, 'ridge27', dexterity=43)
                         check_shade_route(base, 'lure20', dexterity=38)
                         check_shade_route(base, 'cross21', dexterity=38)
                         check_shade_route(base, 'loot21', dexterity=38)

@@ -1919,11 +1919,18 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     assert visible_state(browser) == expected[1]
                     print('PASS Firefox Level 9 slowing gas, Level 10 descent and both restarts')
                     return
-                if expected in ('passspell21', 'passspell26', 'flight27'):
-                    if expected == 'flight27':
+                if expected in ('passspell21', 'passspell26', 'flight27', 'ridge27', 'firepath27'):
+                    if expected in ('flight27', 'ridge27'):
                         actions = [2, None, 1, 1, 1]
                         tick, move_cost, cast_cost = 68671, 37, 75
                         landing, destination = (68932, 'Column 13, row 44'), ('Level 27', 'Health 6/18', 'Mana 0/9')
+                        if expected == 'ridge27':
+                            actions += [59] + [5, 1] * 3 + [None]
+                            landing, destination = (75929, 'Column 20, row 36'), ('Level 27', 'Health 18/18', 'Mana 0/9')
+                    elif expected == 'firepath27':
+                        actions = [1] * 11
+                        tick, move_cost, cast_cost = 75929, 37, 75
+                        landing, destination = (76336, 'Column 20, row 25'), ('Level 27', 'Health 16/18', 'Mana 0/9')
                     elif expected == 'passspell26':
                         # The open-door step and Phase Door cost 75 ticks under slowing gas.
                         actions = [4, 6] + [7] * 10 + [6] * 4 + [7] * 5 + [6] + [2, 6] * 15 + [None] * 2 + [7] * 3 + [8, 8, 10]
@@ -1936,8 +1943,11 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     for step, action in enumerate(actions):
                         selector = '[aria-label="Cast Phase Door"]' if action is None else f'[data-action="{action}"]'
                         browser.click('css selector', selector)
-                        door = (expected, step) in (('passspell26', 11), ('flight27', 4))
-                        tick += cast_cost if action is None or door else move_cost
+                        door = (expected, step) in (('passspell26', 11), ('flight27', 4), ('ridge27', 4))
+                        if action == 59:
+                            tick = 75632
+                        else:
+                            tick += cast_cost if action is None or door else move_cost
                         wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}' and
                                  browser.script("return !document.querySelector('#save-character').disabled"), f'{selector} at {tick}')
                         if tick == landing[0]:
@@ -3309,12 +3319,14 @@ if __name__ == '__main__':
         arrival = run(package, output / 'return', charged)
         run(package, output / 'restart', arrival)
         sys.exit(0)
-    if sys.argv[3:4] in (['--pass10'], ['--pass12'], ['--pass13'], ['--pass14'], ['--pass15'], ['--pass16'], ['--pass17'], ['--pass18'], ['--pass19'], ['--carryspell19'], ['--evadeblue20'], ['--northspell22'], ['--trapspell23'], ['--trapspell24'], ['--eastspell25'], ['--disarm21'], ['--passspell21'], ['--passspell26'], ['--flight27'], ['--pass20'], ['--bookpath19'], ['--lure20'], ['--cross21'], ['--loot21'], ['--fireball21']):
+    if sys.argv[3:4] in (['--pass10'], ['--pass12'], ['--pass13'], ['--pass14'], ['--pass15'], ['--pass16'], ['--pass17'], ['--pass18'], ['--pass19'], ['--carryspell19'], ['--evadeblue20'], ['--northspell22'], ['--trapspell23'], ['--trapspell24'], ['--eastspell25'], ['--disarm21'], ['--passspell21'], ['--passspell26'], ['--flight27'], ['--ridge27'], ['--firepath27'], ['--pass20'], ['--bookpath19'], ['--lure20'], ['--cross21'], ['--loot21'], ['--fireball21']):
         route = sys.argv[3][2:]
         source = output / 'landing.sav'
         landing = 'landing' + route[-2:] if route not in ('pass10', 'pass12') else route
-        if route in ('carryspell19', 'evadeblue20', 'northspell22', 'trapspell23', 'trapspell24', 'eastspell25', 'disarm21', 'flight27'):
+        if route in ('carryspell19', 'evadeblue20', 'northspell22', 'trapspell23', 'trapspell24', 'eastspell25', 'disarm21', 'flight27', 'ridge27'):
             landing = 'learned' + route[-2:]
+        if route == 'firepath27':
+            landing = 'ridge27'
         if route == 'passspell26':
             landing = 'learned26'
         if route == 'passspell21':

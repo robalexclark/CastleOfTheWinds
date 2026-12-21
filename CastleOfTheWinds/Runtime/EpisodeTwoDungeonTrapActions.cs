@@ -7,7 +7,7 @@ namespace CastleOfTheWinds.Runtime;
 internal static class EpisodeTwoDungeonTrapActions
 {
     static bool SupportsManaGlyph(ushort level, byte mode) =>
-        (level, mode) is (11, 1) or (12, 0) or (13, 0 or 1) or (20, 0) or (25, 0 or 1);
+        (level, mode) is (11, 1) or (12, 0) or (13, 0 or 1) or (20, 0) or (25, 0 or 1) or (27, 0);
 
     internal static bool IsRandomTrapdoor(ReadOnlySpan<byte> data, ReadOnlySpan<byte> categories,
         IReadOnlyDictionary<byte, byte[]> objects, MapPosition target)
@@ -128,7 +128,7 @@ internal static class EpisodeTwoDungeonTrapActions
             level == 13 && kind is 5 or 13 ||
             level == 13 && data[0x4fce] == 0 && kind == 8 ||
             level == 25 && data[0x4fce] == 0 && kind is 4 or 7 or 12 or 14 or 18 or 19 ||
-            level == 27 && data[0x4fce] == 0 && kind is 3 or 5 or 7 or 9 or 10 or 13 or 15 or 16 or 19 ||
+            level == 27 && data[0x4fce] == 0 && kind is 3 or 5 or 7 or 8 or 9 or 10 or 13 or 15 or 16 or 19 ||
             level == 27 && data[0x4fce] == 1 && kind is 3 or 7 or 10 ||
             level is 16 or 27 && data[0x4fce] == 0 && kind == 6 ||
             level == 23 && data[0x4fce] == 0 && kind == 2 ||
@@ -436,7 +436,8 @@ internal static class EpisodeTwoDungeonTrapActions
             trap[4] = 0x80;
             data[cell] = data[cell] == 0x22 ? (byte)0x24 : (byte)0x3f;
             data[cell + 1] &= 0xfe;
-            if (BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is 12 or 13)
+            if (BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is 12 or 13 ||
+                ItemStore.Word(data, 0x96) == 27 && ItemStore.Word(trap, 2) == 0)
             {
                 data[cell + 2] = 0;
                 removedMapObject = true;

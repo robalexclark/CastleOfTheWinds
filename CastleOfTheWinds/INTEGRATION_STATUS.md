@@ -17,6 +17,7 @@ a fresh character landing only. The fight and ending remain open.
 The HTTP regression `eastspell27` matches the first CASTLE2 step east
 to (13,58) at tick 68708, including the map and saved RNG. A vampire
 at (36,10) previously blocked the turn when its action came due.
+
 Firefox `--flight27` steps northeast, casts Phase Door to (13,47) and
 moves north three times. Species 78 and 82 retain a target column
 after clearing the row. CASTLE2 traces from the post-cast save cover
@@ -24,7 +25,17 @@ the pursuit. Firefox reopened the published download at (13,44)
 with 6/18 HP and 0/9 mana. CASTLE2 loaded it at tick 68932 with
 the same RNG bytes `f9f77d42`.
 
+Firefox `--ridge27` continues with health rest. CASTLE2 also ends
+rest at tick 75632 with 18/18 HP, 1/9 mana and dexterity 43. Three
+south/north pairs and Phase Door reach (20,36). The published build
+reproduced the saved checkpoint byte for byte.
 
+From this download `--firepath27` walks eleven steps north through
+a mana glyph, flames and acid. CASTLE2 clears the spent fire trap's
+object index when no item remains. The release regression compares
+each turn's messages, map, clock, health, mana, position and saved RNG.
+Firefox reopened at (20,25) with 16/18 HP and no mana. CASTLE2 loaded
+the download at tick 76336 with RNG bytes `8180f3cd`.
 
 ## Episode II spellbook route to Level 26
 
