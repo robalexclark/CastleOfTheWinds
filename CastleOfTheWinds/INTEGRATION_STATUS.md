@@ -4,6 +4,10 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II first Surtur hit and Water Elemental counterattack
+
+From the second Level 27 landing, Éira reached (33,46) and fired Magic Arrow five tiles south. CASTLE2 and Firefox showed page 23 and two gate summons. The browser save after closing the story matched an uninterrupted API replay (SHA-256 `5907991b5f1cb8b5fc97b78d370f14d894254e169ae15d6a38e904a7fb08329d`). Surtur had 247 HP after reload. From that save a northwest melee attempt previously returned HTTP 409. Firefox now matches the native Water Elemental dodge and lethal counterattack at −4 HP. Phase Door instead reopened at (25,44), tick 111119, 13 HP and 4 mana. Nine focused groups and both package stages passed. No victory is claimed.
+
 ### Episode II second descent to Level 27
 
 On Level 24, species 20 retained column 25 after clearing its target row. Healing and Phase Door previously stopped with HTTP 409. Both native regression routes now pass, along with nine focused groups and both package stages. Firefox reopened the healed branch at 13 HP and separately descended through Levels 25–27. Every descent matched the native map steps and final RNG, and each Firefox save matched its continuous API replay. Level 27 reopened at (4,37), tick 110294, 12 HP, 6 mana and 40 XP. Save SHA-256 `d9d19a5d9f67170a736acabe88d94315cf2537ef9158eedf57a014d7897f8da6`. Surtur still has 250 HP. This cross-build diagnostic does not establish a campaign victory.

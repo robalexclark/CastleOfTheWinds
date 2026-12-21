@@ -1349,6 +1349,8 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("27-gates", "8", (33, 46, 111119, -4), None,
+         "55579774258687e6d72c956e0a578511b7d29807094a1079dc3116743249aad6"),
         ("24-second", "prpp8x", (26, 1, 109894, 12), "fac5bcb8",
          "21b6ad12f108a67519b78440148974ecb02d567cff97a8bf0b9634df05823203"),
         ("24-second", "h", (45, 30, 109694, 13), "ec0218bf",
@@ -1569,6 +1571,7 @@ def check_equipped_routes(base):
         if random_state is None:
             assert state["health"] <= 0
             assert result["message"] == {
+                (33, 46): "The Water Elemental dodges your attack!\nThe Water Elemental buffets you!",
                 (45, 45): "You feel more resistant to Acid!\nThe Bull-Man hits you!",
                 (36, 10): "The Young Red Dragon lashes you!\nThe Young Red Dragon tramples you!",
                 (33, 4): ("You miss the Young Red Dragon by a league!\n"
