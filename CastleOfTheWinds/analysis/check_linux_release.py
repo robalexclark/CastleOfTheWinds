@@ -1124,6 +1124,19 @@ def check_level27_vampire_pursuit(base):
     assert save[start+60:start+64].hex() == '1d71b558'
 
 
+def check_level27_unseen_door(base):
+    save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-pursuit627.sav.gz').read_bytes())
+    game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
+    route = '/api/2/games/' + game['id']
+    api.request(base, route + '/spells/cast', {'index': 16, 'continueOverdraw': False})
+    turn = api.request(base, route + '/spells/target', {'x': 33, 'y': 44})
+    assert turn['state']['clock'] == 152720
+    scene = api.request(base, route + '/scene')
+    draws = [op for op in scene['operations'] if (op['x'], op['y']) == (29 * 32, 38 * 32)]
+    assert [op['resourceId'] for op in draws] == [36864, 348], draws
+    assert draws[-1]["mirrored"]
+
+
 def check_level27_fire_escape(base):
     save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-fire627.sav.gz').read_bytes())
     game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
@@ -1882,6 +1895,7 @@ def main(package):
                         check_level27_melee_year(base)
                         check_level27_spell_year(base)
                         check_level27_vampire_pursuit(base)
+                        check_level27_unseen_door(base)
                         check_level27_fire_escape(base)
                         check_level27_phase_pursuit(base)
                         check_level27_blue_dragon(base)

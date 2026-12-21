@@ -4,6 +4,27 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Surtur at 48 HP and the unseen doorway on Level 27
+
+Published Firefox `--pursuit627` starts from the volley checkpoint.
+The route uses Resist Acid 58 times. Its signed mana cost raises Shade
+from 7 to 123 mana despite the displayed maximum of 25. Surtur returns
+to 250 HP during preparation. The next two Firefox routes land 30
+Lightning Bolts in total, using Phase Door and movement to stay alive.
+
+The first shot in `--wounded627` previously stopped scene rendering at
+tick 152720. A Spiked Devil occupies (29,38) on unseen terrain 17.
+CASTLE2 paints a white background and a mirrored actor without the door
+symbol. The release regression checks the background and species icon
+348 at that tile. The two Firefox downloads match the fixtures and
+reload in fresh processes. CASTLE2 loads the second with Surtur at
+(32,41), 48 HP and zero gates. Shade is still level 6 with 899 XP.
+
+| Save | Tick | HP | Mana | Surtur HP | SHA-256 before compression |
+| --- | --- | --- | --- | --- | --- |
+| `shade-pursuit627.sav.gz` | 152670 | 13/39 | 66/25 | 140 | `3b8e8f58451de4fdd172667d0c05e3ac4f53c4e8d2778340734c2ffa58f2e3c1` |
+| `shade-wounded627.sav.gz` | 153595 | 22/39 | 22/25 | 48 | `5f48b64a56ec126c91dc0b528b62445e1267ac7aca7cca8c75d31d8c2aeda085` |
+
 ## Pursuit and Surtur in the east corridor on Level 27
 
 Published Firefox `--fire627` defeats the Fire Elemental for 60 XP.
