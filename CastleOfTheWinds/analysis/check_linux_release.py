@@ -1060,6 +1060,26 @@ def check_wight_pursuit(base):
     assert (state['clock'], state['experience'], state['health'], state['mana']) == (96679, 90, 12, 4)
 
 
+def check_five_mana_sleep(base):
+    save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-shield526.sav.gz').read_bytes())
+    game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
+    route = '/api/2/games/' + game['id']
+    for index in [21] * 9 + [4] * 5:
+        state = api.request(base, route + '/spells/cast', {'index': index, 'continueOverdraw': False})['state']
+    sleep = next(spell for spell in state['spells'] if spell['index'] == 23)
+    assert sleep['manaCost'] == 5 and sleep['canCast'], sleep
+    assert (state['x'], state['y'], state['mana']) == (52, 9, 24)
+    api.request(base, route + '/spells/cast', {'index': 23, 'continueOverdraw': False})
+    result = api.request(base, route + '/spells/target', {'x': 52, 'y': 8})
+    state = result['state']
+    assert 'You see the Bear-Man fall asleep!' in result['messages'], result['messages']
+    assert (state['clock'], state['mana'], state['health']) == (125720, 19, 35)
+    assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == '63371a0f8eb6a9a503a4ad130645bf93e7ffd148c20a57a7cf70228035c58df2'
+    stream = api.request(base, route + '/save', binary_response=True)
+    start = int.from_bytes(stream[12:14], 'little')
+    assert stream[start+60:start+64].hex() == 'ae5f4ca4'
+
+
 def check_white_wolf_scrolls(base):
     save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-back25.sav.gz').read_bytes())
     def approach(steps):
@@ -1654,6 +1674,7 @@ def main(package):
                         check_shade_route(base, 'pursuit26', dexterity=43)
                         check_shade_route(base, 'back25', dexterity=43)
                         check_cold_bolt_scroll(base)
+                        check_five_mana_sleep(base)
                         check_white_wolf_scrolls(base)
                         check_wight_pursuit(base)
                         check_level25_arrow_trap(base)

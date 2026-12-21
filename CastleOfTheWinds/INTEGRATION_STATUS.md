@@ -4,6 +4,17 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Five-mana Sleep Monster
+
+Shade’s Level 5 saves have a learned Sleep Monster cost of five. The
+spell list and cast handler previously required six. The release API
+check and Firefox `--sleep526` start from `shade-shield526.sav.gz` and
+target the Bear-Man at (52,8). CASTLE2 and the port both put it to sleep
+at tick 125720 with 19 mana remaining from 24, RNG bytes `ae5f4ca4` and
+map SHA-256 `63371a0f8eb6a9a503a4ad130645bf93e7ffd148c20a57a7cf70228035c58df2`.
+Firefox restores the saved state in a fresh process. This is a separate
+spell check from the Level 27 crossing.
+
 ## Episode II return to Level 27 at character level 5
 
 On the published Linux build of 3a463bb6, Firefox `--shield526` starts

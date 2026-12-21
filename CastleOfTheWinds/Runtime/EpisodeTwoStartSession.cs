@@ -9663,7 +9663,7 @@ public sealed class EpisodeTwoStartSession
                 throw new NotSupportedException("This C2 Cold Bolt mana cost is not recovered.");
             if (index == 13 && manaCost != 6)
                 throw new NotSupportedException("This C2 Cold Ball mana cost is not recovered.");
-            if (index == 23 && manaCost != 6)
+            if (index == 23 && manaCost is not (5 or 6))
                 throw new NotSupportedException("This C2 Sleep Monster mana cost is not recovered.");
             if (index == 24 && manaCost != 6)
                 throw new NotSupportedException("This C2 Slow Monster mana cost is not recovered.");
@@ -10139,7 +10139,8 @@ public sealed class EpisodeTwoStartSession
                     index == 28 && data[0x55C + index * 12] == 7 && Word(data, 0x55E + index * 12) == 50 ||
                     index == 29 && data[0x55C + index * 12] == 6 && Word(data, 0x55E + index * 12) == 50 ||
                     (index is 31 or 33 or 34 or 35) && data[0x55C + index * 12] == 9 && Word(data, 0x55E + index * 12) == 50 ||
-                    index is 23 or 24 && data[0x55C + index * 12] == 6 && Word(data, 0x55E + index * 12) == 50 ||
+                    index == 23 && data[0x55C + index * 12] is 5 or 6 && Word(data, 0x55E + index * 12) == 50 ||
+                    index == 24 && data[0x55C + index * 12] == 6 && Word(data, 0x55E + index * 12) == 50 ||
                     index == 8 && data[0x55C + index * 12] == 3 && Word(data, 0x55E + index * 12) == 300 ||
                     index is >= 18 and <= 22 && unchecked((sbyte)data[0x55C + index * 12]) == (index >= 21 ? -2 : ThreeManaResistance(data, index) ? 3 : 4) && Word(data, 0x55E + index * 12) == 50 &&
                     ResistanceSpellStateSupported(data, index, snapshotItems) ||
