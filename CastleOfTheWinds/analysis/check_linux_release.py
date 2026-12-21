@@ -1195,6 +1195,22 @@ def check_fresh_north_road(base):
 
 def check_fresh_road_goblin(base):
     save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('fresh-road5.sav.gz').read_bytes())
+    game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
+    route = '/api/2/games/' + game['id']
+    # Species 54 crosses terrain 97 and changes facing between the two rows.
+    for action in [7] * 8 + [1] * 14 + [3, 3, 4, 3, 3, 4]:
+        state = api.request(base, route + '/move', {'action': action})['state']
+        scene = api.request(base, route + '/scene')
+        if state['clock'] in (4701, 4751, 4801):
+            mirrored = state['clock'] != 4701
+            row = 24 if mirrored else 23
+            draws = [(op['resourceId'], op['mirrored']) for op in scene['operations']
+                     if (op['x'], op['y']) == (12 * 32, row * 32)]
+            assert draws == [(0x9102, False), (29, False), (335, mirrored)] * 2, draws
+    assert (state['clock'], state['health']) == (4801, -3)
+    assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == (
+        '0383fc8ea48763ce11c16a1fafd1ae21c3b3fc92a0ceda8c0ba4e5115e500e0f')
+
     # The off-screen pursuer must retain its target or the Goblin rolls diverge.
     for actions, tick, hp, message, rng, digest in [
         ([5, 5, 5, 42, 42, 1], 4301, 3, 'The Goblin laughs fiendishly at your futile attack.\nThe Goblin hits you!',

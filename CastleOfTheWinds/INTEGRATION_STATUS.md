@@ -4,6 +4,18 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Fresh Episode II Level 5 northwest scene
+
+From the landing, eight west, fourteen north, two east and one southeast
+move expose species 54 at (12,23) on terrain 97, flags 7. The executable
+renderer rejected this overlay at tick 4701. The fallback then reported
+unrelated terrain 60. The package regression checks icon 335 over bitmap
+29 on both passes, including the mirrored move to (12,24) and death.
+After two more east moves Firefox saved and restarted at (13,32).
+CASTLE2 loaded that download with 4/11 HP, tick 4751, RNG e381e655 and
+the same map digest as the native route. Southeast then ended this
+diagnostic in a Young White Dragon death at tick 4801.
+
 ## Fresh Episode II Level 5 Giant Bat
 
 From the landing, 19 east moves reach (35,45). A further east input is
