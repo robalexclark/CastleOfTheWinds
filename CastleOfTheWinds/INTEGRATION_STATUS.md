@@ -4,6 +4,27 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Pursuit and Surtur in the east corridor on Level 27
+
+Published Firefox `--fire627` defeats the Fire Elemental for 60 XP.
+From that save, `--phase627` restores mana and casts Phase Door four
+times. The fourth cast previously failed with HTTP 409. CASTLE2 moves
+species 16 from (50,25) to (49,24) with target bytes ff 32. Fresh
+Level 27 accepts this cleared target row and the release test compares
+the full map and RNG at tick 146970.
+
+Firefox `--volley627` checks five Lightning Bolt hits on Surtur and
+escapes with Phase Door. CASTLE2 reads Surtur at (51,47) with 224 HP
+and zero gates from both the download and a fresh C# process's resave.
+All three routes compare download bytes and visible state after restart.
+Shade has 899 XP and 39/39 HP in all three. Surtur can regenerate.
+
+| Save | Tick | Mana | SHA-256 before compression |
+| --- | --- | --- | --- |
+| `shade-fire627.sav.gz` | 146170 | 1/25 | `20f92c0df766c3d48fd1d02cd074eae2b149d838d8340b628d443df59f0335d3` |
+| `shade-phase627.sav.gz` | 146970 | 21/25 | `782191a7c274d519cdca3d18d1e3ef7904c2610e281296f5b30890a75dca2514` |
+| `shade-volley627.sav.gz` | 148170 | 7/25 | `f4b8600b0d5e1cd7afcae6093e684840f2353642a35968c3212de8b9ef67becc` |
+
 ## Keeping maximum HP through the Level 27 Vampire fight
 
 Published Firefox `--east627` starts from the 774 XP corridor checkpoint.

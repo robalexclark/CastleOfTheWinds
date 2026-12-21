@@ -1124,6 +1124,20 @@ def check_level27_vampire_pursuit(base):
     assert save[start+60:start+64].hex() == '1d71b558'
 
 
+def check_level27_fire_escape(base):
+    save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-fire627.sav.gz').read_bytes())
+    game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
+    route = '/api/2/games/' + game['id']
+    # CASTLE2 moves species 16 from (50,25) to (49,24) after the fourth Phase Door.
+    for index in [21] * 12 + [4] * 4:
+        state = api.request(base, route + '/spells/cast', {'index': index, 'continueOverdraw': False})['state']
+    assert (state['x'], state['y'], state['clock']) == (56, 43, 146970)
+    assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == '205e8f745ecd1f4978dd4da94a1b72ece2e1da87e9c458fa2a10b010d9cbf395'
+    save = api.request(base, route + '/save', binary_response=True)
+    start = int.from_bytes(save[12:14], 'little')
+    assert save[start+60:start+64].hex() == 'f1e7172d'
+
+
 def check_level27_phase_pursuit(base):
     save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-blue527.sav.gz').read_bytes())
     game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
@@ -1868,6 +1882,7 @@ def main(package):
                         check_level27_melee_year(base)
                         check_level27_spell_year(base)
                         check_level27_vampire_pursuit(base)
+                        check_level27_fire_escape(base)
                         check_level27_phase_pursuit(base)
                         check_level27_blue_dragon(base)
                         check_level27_slowing_glyph(base)
