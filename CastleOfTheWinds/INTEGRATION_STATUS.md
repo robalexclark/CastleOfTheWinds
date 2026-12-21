@@ -4,6 +4,18 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Fresh Level 3 Slime and Resist Acid
+
+The initial Level 3 Firefox download is preserved as `fresh-road3.sav.gz`.
+East and two unarmed attacks south end in death at tick 3076. Casting
+Resist Acid after the east step instead leaves Éira at 9 HP. Three south
+attacks leave 6, 6 and 4 HP. The last hit reports Slime immunity.
+The Linux release check covers both routes and the protected save RNG.
+Firefox restarted the protected save at (12,5), tick 3176. CASTLE2 loaded
+the same download with the native map digest and RNG 9cadd27d. Both show
+7/5 mana after casting, as observed in the original. This is a diagnostic
+from the same character before the Level 4 descent.
+
 ## Fresh Episode II occupied Level 5 landing
 
 A Goblin shares the up stair at (16,45). CASTLE2 attacks it on Climb Up.

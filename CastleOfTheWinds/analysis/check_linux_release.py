@@ -1137,6 +1137,32 @@ def check_level27_unseen_door(base):
     assert draws[-1]["mirrored"]
 
 
+def check_fresh_slime(base):
+    save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('fresh-road3.sav.gz').read_bytes())
+    for protected in (False, True):
+        game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
+        route = '/api/2/games/' + game['id']
+        api.request(base, route + '/move', {'action': 3})
+        if protected:
+            cast = api.request(base, route + '/spells/cast', {'index': 21, 'continueOverdraw': False})
+            assert (cast['state']['health'], cast['state']['mana']) == (9, 7)
+            assert cast['message'].endswith('You resist the attack!')
+        for hp in ([6, 6, 4] if protected else [5, -1]):
+            result = api.request(base, route + '/move', {'action': 5})
+            assert result['state']['health'] == hp
+            api.request(base, route + '/scene')
+        state = result['state']
+        assert state['clock'] == (3176 if protected else 3076)
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == (
+            'd9cb4c7ea16b7d1b4368a4a84344c28973b7312bfadd55069be437e0b12ca567' if protected else
+            '8b9cd65228aed21fd6943bbce9372facdef66a71bc28372537188656d73e891a')
+        if protected:
+            assert 'The Slime is immune to the attack!' in result['message']
+            saved = api.request(base, route + '/save', binary_response=True)
+            start = int.from_bytes(saved[12:14], 'little')
+            assert saved[start+60:start+64].hex() == '9cadd27d'
+
+
 def check_fresh_north_road(base):
     save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('fresh-north4.sav.gz').read_bytes())
     # CASTLE2 repaints visible creatures in roster order after drawing the terrain.
@@ -2129,6 +2155,7 @@ def main(package):
                         check_level27_spell_year(base)
                         check_level27_vampire_pursuit(base)
                         check_level27_unseen_door(base)
+                        check_fresh_slime(base)
                         check_fresh_north_road(base)
                         check_fresh_road_goblin(base)
                         check_helm_pursuit(base)

@@ -1368,7 +1368,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoGeneratedPlayerMeleeActions.cs",
-      "sha256": "cd67a97a5b6fbd23bf60f2de742140a8a74f23b2e166555ddaa9361fe9661e55",
+      "sha256": "4a4463307bf88739b7da52be53357d2bcc6806d5a07dcbd88a302f47a63b1ec0",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1404,7 +1404,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "dc85b684b7828038537fa710370bb1b297f4dac43b793b2c50b49ad3baa00998",
+      "sha256": "cc9e7b6f3cad9eb629a47b696051ac533937178884472181f05155821e4fa7b8",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

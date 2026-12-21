@@ -546,6 +546,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(SupportsImportedIronStatue(data, actor) && flags == 0x10e) &&
                 !(importedCreeperOrStatue && flags is 0x10f or 0x87 or 0x187) &&
                 !(levelNineCreature && actor[1] == 54 && flags == 0x87) &&
+                !(level == 3 && data[0x4fce] == 0 && actor[1] == 65 && flags is 0x0105 or 0x0185) &&
                 !(levelNineCreature && actor[1] == 65 && flags == 0x85) &&
                 !(SupportsLevelTenBullMan(level, actor) && flags is 0x87 or 0x187 or 0x10f) &&
                 !((levelNineCreature || freshTenTarget || level == 4 && data[0x4fce] == 0) && actor[1] == 83 && flags is 0x87 or 0x0187) &&
