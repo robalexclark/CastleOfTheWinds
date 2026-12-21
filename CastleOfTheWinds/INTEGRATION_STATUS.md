@@ -4,6 +4,21 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II return to Level 27 at character level 5
+
+On the published Linux build of 3a463bb6, Firefox `--shield526` starts
+from `shade-rank525.sav.gz`, casts Shield and reaches Level 26 at tick
+124970 with 35 HP and 11 mana. Firefox `--cross527` resumes from that
+download, passes the Very Old Red Dragon, descends and casts Heal Minor
+Wounds five times. Both restarts retain Shield and 291 XP. CASTLE2 reads
+both downloads at the expected clocks and XP. The second checkpoint is
+at (35,5), tick 126045, 35/35 HP and 15/21 mana. Surtur remains undefeated.
+
+| Firefox download | Uncompressed SHA-256 |
+| --- | --- |
+| `shade-shield526.sav.gz` | `624a03c2c630fc05e2c2602824562afff97541d9778f981739803643639d91fa` |
+| `shade-cross527.sav.gz` | `c9a8a2db68aa604a4dfd6714131424a0de76d7ec8230a12a0abfc375b3415801` |
+
 ## Episode II Level 5 and Shield
 
 Published Firefox replay `--rank525` starts at `shade-fire425.sav.gz`.
