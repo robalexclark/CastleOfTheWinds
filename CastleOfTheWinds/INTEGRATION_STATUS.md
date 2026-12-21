@@ -4,6 +4,10 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 22 pursuit and Level 23 descent
+
+Packaged Firefox reopened Levels 21 and 22. After two Phase Door casts on Level 22, species 45 pursued the last known position in CASTLE2. C# now follows that target and accepts the remaining column after the target row clears. Three regression routes cover pursuit, arrival and the Level 23 descent. The browser reopened at (3,49), tick 109219, 13 HP and 3 mana. The save matched the uninterrupted API replay (SHA-256 `3e4b6cc3e9c7da18b63826e408e464d9c0d749010b85877af3f04c6041f8f882`). Nine focused groups and both package stages passed. These are cross-build diagnostics.
+
 ### Episode II Level 20 pursuit
 
 The 19-west descent below now matches CASTLE2. Species 52 moved east toward its remembered target instead of consuming a random direction. All nine map snapshots and the final RNG 9984dc03 match. Packaged Firefox reopened at (20,6), tick 107993, 13 HP and 4 mana. The save matched the uninterrupted API replay (SHA-256 `e5da9f6a58ec963afcc0f9931754c80bb9e01dd1d1bdcd2f53f750c3194786e4`). Nine focused groups and both package stages passed. This is a cross-build diagnostic.
