@@ -1184,6 +1184,22 @@ def check_equipped_traps_and_creeper(base):
                 "bd1fe0931d32cb23d72e35dbdf34088cbd01397c500d3b405006c5dc94db94db")
 
 
+def check_equipped_eight_north(base):
+    fixture = Path(__file__).with_name("fixtures") / "fresh-equipped8-north.sav.gz"
+    game = api.request(base, "/api/2/games/load", gzip.decompress(fixture.read_bytes()), "application/octet-stream")
+    route = "/api/2/games/" + game["id"]
+    maps = hashlib.sha256()
+    for action in "8888777777777777777777777777777777778686868888778888":
+        state = api.request(base, route + "/move", {"action": int(action)})["state"]
+        maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
+        api.request(base, route + "/scene")
+    assert maps.hexdigest() == "8c1ad7f19611ad3b410e8634693d700587aa8fde239709d98c2979034d56bee8"
+    assert (state["x"], state["y"], state["clock"], state["health"]) == (2, 40, 17101, 11)
+    saved = api.request(base, route + "/save", binary_response=True)
+    start = int.from_bytes(saved[12:14], "little")
+    assert saved[start+60:start+64].hex() == "06c2b14d"
+
+
 def check_equipped_six(base):
     save = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("fresh-equipped6.sav.gz").read_bytes())
     for escape in (False, True):
@@ -2325,6 +2341,7 @@ def main(package):
                         check_equipped_return(base)
                         check_equipped_six(base)
                         check_equipped_traps_and_creeper(base)
+                        check_equipped_eight_north(base)
                         check_fresh_slime(base)
                         check_fresh_north_road(base)
                         check_fresh_road_goblin(base)

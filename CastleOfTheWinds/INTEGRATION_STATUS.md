@@ -4,6 +4,22 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Equipped northern Level 8 route to Level 9
+
+Firefox took the northern Level 7 route from the same landing, passed
+the falling rocks and restarted on the stairs at (13,14), tick 15751.
+CASTLE2 replayed those moves with the same map and RNG 78eb5308.
+The descent produced `fresh-equipped8-north.sav.gz` at (54,52).
+
+Turn two previously refused a Cave Bear at (26,35). Turn 35 exposed
+terrain 31 with flags 34 and blocked scene rendering. The Linux regression
+checks all 52 western route maps against CASTLE2, requests every scene
+and checks the final saved RNG 06c2b14d. Packaged Firefox restarted at
+(2,40), tick 17101, descended and restarted at (52,1) on Level 9,
+tick 17126, 11/11 HP, 3/5 mana and 7 XP. CASTLE2 loaded both downloads.
+Level 9 SHA-256 `3bd98a4c5c4e1998c4cfef1aa3fe68df6a0cb39bcf88b165455143fc189d2613`.
+This is a cross-build diagnostic.
+
 ## Equipped Level 8 arrow trap and Carrion Creeper
 
 The Level 8 download below is the uncompressed content of
