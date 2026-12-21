@@ -11,7 +11,12 @@ Devil. CASTLE2 and the port match all 29 map frames through (4,22), tick
 68068, 9 HP, RNG beb7cd3f. Firefox restarted the published build there and
 CASTLE2 loaded the download with the same map and RNG. Continue from SHA-256
 `d888aeabe72652b20473f09da259729ab89744dab0a4e72bd87dadcf88974b94`.
-The fourth move southeast then east (4333) stops on a species 74 turn.
+After 4333, species 74 has reached its remembered target and cleared only
+the row. The Old White Dragon still has both coordinates and pursues that
+target on turn five. The 24-command eastern corridor regression matches
+every CASTLE2 map frame through the Ancient Green Dragon attack at (28,22),
+tick 68668, −8 HP. A longer detour with five east-west pairs still diverges
+on turn 36. CASTLE2 ends that detour at (35,41) with a Spectre hit.
 
 ## Equipped Level 22 opening
 

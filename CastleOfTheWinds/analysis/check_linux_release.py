@@ -1272,6 +1272,8 @@ def check_equipped_routes(base):
          "e9d37a77b05e320a7b6bd9c5bee1817810def92cad9382fed2ff18fdf18851d3"),
         ("18", "9", (5, 59, 27051, -6), None,
          "05c03faaec44c9f42f502d7017675a766b43c53d526260fb3e5f4c0a6181e000"),
+        ("22-west", "433332" + "3" * 18, (28, 22, 68668, -8), None,
+         "2c5fa0dd06befcea38bed66254a975fe7dd91b6c3a992d10651f5cab40b0879d"),
         ("22", "944" + "3" * 12 + "4333222626262x", (4, 22, 68068, 9), "beb7cd3f",
          "fc7fe7d6a6850741f94cdac2d27e18e0fb01fe4d5ebc4493047ec6a23c9d301f"),
         ("22", "3", (16, 7, 67393, -9), None,
@@ -1368,6 +1370,7 @@ def check_equipped_routes(base):
                 (16, 7): ("The Horned Devil ignores your puny attack.\nThe Horned Devil bites you!\n"
                           "The Horned Devil lashes you!\n"
                           "The Horned Devil attacks you 2 times and claws you 1 time!"),
+                (28, 22): "The Ancient Green Dragon lashes you!\nThe Ancient Green Dragon tramples you!",
                 (21, 11): "The Horned Devil burns you!",
                 (16, 15): "You missed the Necromancer!" + "\nThe Water Elemental buffets you!" * 2,
                 (17, 57): "You missed the Hill Giant!\nThe Hill Giant throws a boulder at you and hits!",
