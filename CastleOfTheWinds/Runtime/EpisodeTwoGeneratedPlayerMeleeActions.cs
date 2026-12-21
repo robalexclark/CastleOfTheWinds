@@ -153,7 +153,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level is 12 or 23 && actor.Length == 38 && actor[1] == 0 && actor[18] == 1 && actor[34..] is [2, 0, 0, 0x61] ||
         level == 12 && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 && actor[34..] is [8, 0, 0, 0x61, 4, 0x3d, 0, 0xa1] ||
         actor.Length >= 38 && actor.Length == 34 + actor[18] * 4 &&
-        (level == 12 || level is 10 or 13 or 16 or 23 or 27 && actor[1] == 115 || level is 18 or 23 && actor[1] == 101 ||
+        (level == 12 || level is 10 or 13 or 16 or 18 or 23 or 27 && actor[1] == 115 || level is 18 or 23 && actor[1] == 101 ||
          level is 9 or 21 && actor[1] == 109) &&
         (IsViper(actor) || IsGrayWolf(actor) || IsWildDog(actor) ||
          actor[1] == 101 && actor[34..] is [4, 0x28, 0, 0x42, 4, 0x2a, 0, 0x71] ||

@@ -11,6 +11,9 @@ the northern landing, the 68-action regression circles both followers and
 steps on the hidden mana glyph at (49,42). All map snapshots match CASTLE2.
 With zero mana it reports the glyph alone, retaining 11 HP at tick 29501
 with RNG a0c6ef7f. This checks the passage, not a Level 19 arrival.
+The southern branch encounters a Dust Elemental at (31,49). CASTLE2 and the
+port agree on the missed swing and two fatal hits at tick 30151 (−1 HP).
+The regression compares every map snapshot through the lethal turn.
 
 ## Level 18 occupied stairs and return to Level 17
 

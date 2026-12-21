@@ -1185,6 +1185,7 @@ def check_equipped_traps_and_creeper(base):
 
 
 def check_equipped_routes(base):
+    glyph_route = "9x923344566778111x9345781x" + "5" * 15 + "3" * 17 + "5555577777"
     cases = [
         ("8-north", "8888777777777777777777777777777777778686868888778888", (2, 40, 17101, 11), "06c2b14d",
          "8c1ad7f19611ad3b410e8634693d700587aa8fde239709d98c2979034d56bee8"),
@@ -1232,9 +1233,11 @@ def check_equipped_routes(base):
          "2aed936745d4a909f064499905d557e8477b81038d20e31071819ede09cf5d5d"),
         ("18-north", "9", (38, 17, 27776, 11), "c5553175",
          "b20ab9e91c54d5db1d41b7454c37e4ca031440f656d291a95e959dc692f0c89f"),
-        ("18-north", "9x923344566778111x9345781x" + "5" * 15 + "3" * 17 + "5555577777",
+        ("18-north", glyph_route,
          (49, 42, 29501, 11), "a0c6ef7f",
          "ebbbb6c26e56b5c56186b9b706d8410b736c0af1a88e4fdfcca5a1f453493063"),
+        ("18-north", glyph_route + "7" * 18 + "5" * 7, (31, 48, 30151, -1), None,
+         "32c7bf2709a7391d0c9a47c3e85d7e76f5abacf5eff2f350fef0f87acf32cba2"),
         ("18-north", "9x923344566778111x111", (37, 19, 28301, 11), "511e0b97",
          "366c32a11bd4694a4eca440a0ee0a6a596b2118fb26a541b47b75fbb39a91932"),
         ("18-north", "9x93333333", (45, 17, 28001, 11), "5abe855e",
@@ -1296,6 +1299,8 @@ def check_equipped_routes(base):
                 (40, 27): ("You missed the Young Adult Green Dragon!\n"
                            "The Young Adult Green Dragon lashes you!\n"
                            "The Young Adult Green Dragon tramples you!"),
+                (31, 48): ("You missed the Dust Elemental!\nThe Dust Elemental buffets you!\n"
+                           "The Dust Elemental buffets you!"),
                 (37, 4): "The Dust Elemental buffets you!",
                 (37, 21): ("You missed the Evil Warrior!\nThe Eerie Ghost missed you!\n"
                            "The Evil Warrior hits you!"),
