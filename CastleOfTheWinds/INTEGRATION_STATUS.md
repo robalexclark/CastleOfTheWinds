@@ -15,6 +15,11 @@ attempt is fatal at −1 HP both directly and after reload. CASTLE2 reproduced
 that retaliation from the published Firefox download (SHA-256
 `53f1b1ebc6ace7f5aaee45a54dabe692b8e44a293d75525e62823e8237d16815`).
 The southern occupied stair also resolves the Spiked Devil's fatal retaliation.
+Circling the Warrior upstairs and returning through the northern stair reaches
+(37,19) with 11 HP at tick 28301. The 21 actions match the CASTLE2 map trace
+and final RNG 511e0b97. Firefox reproduced the route on the Linux x64 package
+and reloaded the download in a fresh process (SHA-256
+`66d1c54a0ca47ddc9736c5fc7a61330cc4ff59ada2782fd0360e65b4417d4962`).
 These are diagnostic branches of the same character.
 
 ## Equipped alternate Level 18 landing
