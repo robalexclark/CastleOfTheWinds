@@ -553,6 +553,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 // Rendering the landing marks visible opponents as seen before the next attack.
                 !(freshDeepTarget && level == 13 && IsHillGiant(actor) && flags == 0x010e) &&
                 !(freshDeepTarget && level is 13 or 24 && actor[1] == 113 && flags == 0x010e) &&
+                !(level == 4 && data[0x4fce] == 0 && actor[1] == 115 && flags == 0x010f) &&
                 !(level == 4 && data[0x4fce] == 0 && actor[1] is 12 or 14 or 29 or 30 or 73 or 83 or 98 or 106 && flags is 0x010e or 0x010f) &&
                 !(level == 4 && data[0x4fce] == 0 && IsAnimatedWoodenStatue(actor) && flags is 0x010f or 0x0187) &&
                 !(level == 4 && data[0x4fce] == 0 && actor[1] is 12 or 14 or 29 or 30 or 98 && flags == 0x0187) &&

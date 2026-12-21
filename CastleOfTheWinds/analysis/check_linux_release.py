@@ -1137,6 +1137,46 @@ def check_level27_unseen_door(base):
     assert draws[-1]["mirrored"]
 
 
+def check_equipped_return(base):
+    save = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("fresh-equipped4.sav.gz").read_bytes())
+    game = api.request(base, "/api/2/games/load", save, "application/octet-stream")
+    state = game["state"]
+    assert (state["level"], state["x"], state["y"], state["clock"]) == (4, 8, 17, 11776)
+    assert (state["health"], state["mana"], state["stats"]["armor"]) == (11, 4, 22)
+    assert any(spell["index"] == 0 and spell["canCast"] for spell in state["spells"])
+    assert hashlib.sha256(base64.b64decode(state["map"])).hexdigest() == (
+        "86c53067417a2b9eba4826cfce5d286cf5700312f55c26d948d4fc8a47661683")
+    route = "/api/2/games/" + game["id"]
+    api.request(base, route + "/scene")
+    attack = api.request(base, route + "/move", {"action": 3})
+    assert (attack["state"]["health"], attack["state"]["clock"]) == (-10, 11826)
+    assert attack["message"] == "You missed the Dust Elemental!" + "\nThe Dust Elemental buffets you!" * 2
+
+    game = api.request(base, "/api/2/games/load", save, "application/octet-stream")
+    route = "/api/2/games/" + game["id"]
+    for action in [1] * 3 + [3] * 4 + [5] * 4 + [6] + [5] * 11:
+        state = api.request(base, route + "/move", {"action": action})["state"]
+        api.request(base, route + "/scene")
+    assert (state["x"], state["y"], state["health"], state["clock"]) == (11, 30, 9, 12351)
+    assert hashlib.sha256(base64.b64decode(state["map"])).hexdigest() == (
+        "afe14b50535678df307bc5da9c2fd514cad2619a1819b46852279090a7cdadee")
+    stairs = api.request(base, route + "/save", binary_response=True)
+    start = int.from_bytes(stairs[12:14], "little")
+    assert stairs[start+60:start+64].hex() == "331da3a5"
+
+    # Drop the corridor handle and offset while retaining the later floors.
+    broken = bytearray(save)
+    table = int.from_bytes(save[28:32], "little")
+    broken[table+4:table+8] = bytes(4)
+    broken[table+116+36+6:table+116+36+8] = bytes(2)
+    try:
+        api.request(base, "/api/2/games/load", broken, "application/octet-stream")
+    except RuntimeError as error:
+        assert "HTTP 400" in str(error) and "Unexpected inactive cache" in str(error)
+    else:
+        raise AssertionError("Accepted a town return without the Level 1 corridor")
+
+
 def check_fresh_slime(base):
     market = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("fresh-market-return.sav.gz").read_bytes())
     for descend in (False, True):
@@ -2189,6 +2229,7 @@ def main(package):
                         check_level27_spell_year(base)
                         check_level27_vampire_pursuit(base)
                         check_level27_unseen_door(base)
+                        check_equipped_return(base)
                         check_fresh_slime(base)
                         check_fresh_north_road(base)
                         check_fresh_road_goblin(base)

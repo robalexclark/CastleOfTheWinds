@@ -4,6 +4,24 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Equipped Level 4 and Level 5 after the town trip
+
+Firefox moved east from the healed save and descended to (8,17) on
+Level 4 at tick 11776. CASTLE2 loaded the download, but C# rejected
+the fifth floor in the cache table. The loader now accepts a contiguous
+town return through the highest visited floor. The Linux package check
+uses `fresh-equipped4.sav.gz` and rejects a missing Level 1 corridor.
+
+Attacking east ended in two Dust Elemental hits and -10 HP in CASTLE2.
+Taking three north, four east, four south, one southwest and eleven south
+instead reached (11,30) at tick 12351. The elemental kept its previous
+target column after clearing its row. The package check compares both
+branches and the stair map and RNG. Firefox saved and restarted there,
+descended and restarted again at (59,17) on Level 5. CASTLE2 loaded
+that download at tick 12376 with 9/11 HP, 4/5 mana and RNG e41380a5.
+Save SHA-256 `04ea9b589f08e43601e3c32a21c4714140b68e331864cd2fc55a9812846323fd`.
+This remains a diagnostic across builds.
+
 ## Reading the purchased healing book
 
 The market sets the identification bit on the book. The item matcher now

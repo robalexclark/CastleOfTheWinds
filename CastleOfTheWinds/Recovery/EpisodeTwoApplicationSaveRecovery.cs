@@ -178,10 +178,9 @@ internal static class EpisodeTwoApplicationSaveRecovery
         }
         if (fresh && (savedLevelCaches.Count != 0 || activeLevel >= 14) && !(activeLevel switch
             {
-                >= 1 and <= 3 when HasCache(0) && savedLevelCaches.Count == 3 =>
-                    Enumerable.Range(0, 4).All(level => level == activeLevel || HasCache(level)),
-                1 or 2 when HasCache(0) => savedLevelCaches.Count == 27 &&
-                    Enumerable.Range(0, 28).All(level => level == activeLevel || HasCache(level)),
+                // A town round trip preserves the corridor and each visited dungeon floor.
+                >= 1 when HasCache(0) => savedLevelCaches.Count >= Math.Max(3, (int)activeLevel) &&
+                    Enumerable.Range(0, savedLevelCaches.Count + 1).All(level => level == activeLevel || HasCache(level)),
                 3 or 4 when HasCache(2) => savedLevelCaches.Count is 1 or 2 &&
                     Enumerable.Range(2, savedLevelCaches.Count + 1).All(level => level == activeLevel || HasCache(level)) &&
                     HasReturnedArchway(),
