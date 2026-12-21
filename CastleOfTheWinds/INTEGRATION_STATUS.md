@@ -4,6 +4,16 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Equipped Level 9 landing
+
+From `fresh-equipped9.sav.gz`, the package regression checks three
+fatal branches against CASTLE2. Two east commands end at -1 HP after
+the Gruesome Troll's second hit. Southeast then east ends at -6 HP
+after the Slime's acid attack. South, southeast and east misses the
+Air Elemental before two Troll hits end the fight at -1 HP. All three
+paths previously stopped with HTTP 409. The checks cover scene requests,
+messages, coordinates, clock, signed health and final map.
+
 ## Equipped northern Level 8 route to Level 9
 
 Firefox took the northern Level 7 route from the same landing, passed

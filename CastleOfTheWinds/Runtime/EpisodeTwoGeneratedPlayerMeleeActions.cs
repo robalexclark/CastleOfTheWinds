@@ -151,7 +151,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level == 12 && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 && actor[34..] is [8, 0, 0, 0x61, 4, 0x3d, 0, 0xa1] ||
         actor.Length >= 38 && actor.Length == 34 + actor[18] * 4 &&
         (level == 12 || level is 10 or 13 or 16 or 23 or 27 && actor[1] == 115 || level == 23 && actor[1] == 101 ||
-         level == 21 && actor[1] == 109) &&
+         level is 9 or 21 && actor[1] == 109) &&
         (IsViper(actor) || IsGrayWolf(actor) || IsWildDog(actor) ||
          actor[1] == 101 && actor[34..] is [4, 0x28, 0, 0x42, 4, 0x2a, 0, 0x71] ||
          actor[1] == 105 && actor[34..] is [2, 0x2a, 0, 0x81] ||
@@ -531,7 +531,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
             levelThreeManticore && data[0x4fce] == 0 && flags == 0x386) &&
             (flags & ~0x100) is 0x286 or 0x287 && EpisodeTwoStartSession.HasSleepTimer(data, actor);
         bool levelSixTroll = SupportsLevelSixTroll(level, actor) ||
-            level is 7 or 8 or 11 && data[0x4fce] == 0 && EpisodeTwoCreatureAttackActions.SupportsLevelSixTroll(actor);
+            level is 7 or 8 or 9 or 11 && data[0x4fce] == 0 && EpisodeTwoCreatureAttackActions.SupportsLevelSixTroll(actor);
         bool frostGiantOrElemental = SupportsFrostGiantOrMagmaElemental(level, actor);
         bool iceDevil = SupportsIceDevil(actor);
         supportedSpecies |= importedGoblin || stairOpponent || frostGiantOrElemental || iceDevil;
@@ -588,7 +588,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(freshDeepTarget && level == 27 && flags == 0x106 && (SupportsSurtur(level, actor) || SupportsAbyssFiend(level, actor))) &&
                 !(level == 27 && (SupportsFireElemental(level, actor) || SupportsFireGiant(level, actor) || SupportsAbyssFiend(level, actor) || SupportsSurtur(level, actor) || SupportsSpikedDevil(level, actor)) && flags is 7 or 0x107) &&
                 !(freshDeepTarget && flags is 0x010f or 0x040f or 0x050f or 0x87 or 0x187 or 0x487 or 0x587) &&
-                !(level == 11 && levelSixTroll && flags is 0x87 or 0x187 or 0x010f) &&
+                !(level is 9 or 11 && levelSixTroll && flags is 0x87 or 0x187 or 0x010f) &&
                 !(freshSixOpponent && level == 8 && flags is 0x0087 or 0x0187) &&
                 !(freshSixOpponent && flags is 0x010f or 0x050f) &&
                 !(level == 6 && data[0x4fce] == 0 && actor[1] is 1 or 31 or 80 && flags is 0x010e or 0x0187) &&

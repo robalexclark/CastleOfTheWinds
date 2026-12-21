@@ -1200,6 +1200,36 @@ def check_equipped_eight_north(base):
     assert saved[start+60:start+64].hex() == "06c2b14d"
 
 
+def check_equipped_nine(base):
+    fixture = Path(__file__).with_name("fixtures") / "fresh-equipped9.sav.gz"
+    save = gzip.decompress(fixture.read_bytes())
+    cases = [
+        ("33", (52, 1, 17226, -1),
+         "You missed the Gruesome Troll!\nThe Gruesome Troll hits you!",
+         "fe568aface377857a981e3af73b73b2839b431d69bbc24fc6915f6ded21189a5"),
+        ("43", (54, 2, 17176, -6),
+         "The Gruesome Troll hits you!\nThe Slime hit you!\nYou are covered with acid!",
+         "cd942441ca9b54d8ceeb798a067897ca21ad26bc817e37835f6d2bcb48154ac9"),
+        ("543", (53, 3, 17226, -1),
+         "You missed the Air Elemental!\nThe Gruesome Troll attacks you 2 times and hits you 2 times!",
+         "d26787ec5596364aa14dbe4f034f281a3ed5af052119263327b0c63e02b9875d"),
+    ]
+    for actions, expected, message, digest in cases:
+        game = api.request(base, "/api/2/games/load", save, "application/octet-stream")
+        route = "/api/2/games/" + game["id"]
+        for turn, action in enumerate(actions):
+            result = api.request(base, route + "/move", {"action": int(action)})
+            state = result["state"]
+            api.request(base, route + "/scene")
+            if actions == "33" and turn == 0:
+                assert state["health"] == 4
+                assert result["message"] == ("The Gruesome Troll narrowly escapes your slashing attack.\n"
+                                             "The Gruesome Troll hits you!")
+        assert (state["x"], state["y"], state["clock"], state["health"]) == expected
+        assert result["message"] == message
+        assert hashlib.sha256(base64.b64decode(state["map"])).hexdigest() == digest
+
+
 def check_equipped_six(base):
     save = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("fresh-equipped6.sav.gz").read_bytes())
     for escape in (False, True):
@@ -2342,6 +2372,7 @@ def main(package):
                         check_equipped_six(base)
                         check_equipped_traps_and_creeper(base)
                         check_equipped_eight_north(base)
+                        check_equipped_nine(base)
                         check_fresh_slime(base)
                         check_fresh_north_road(base)
                         check_fresh_road_goblin(base)

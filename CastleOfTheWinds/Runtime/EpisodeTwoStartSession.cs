@@ -3782,7 +3782,7 @@ public sealed class EpisodeTwoStartSession
                         Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelNineCreature(
                         Word(data, 0x0096), targetRecord) ||
-                    Word(data, 0x96) is 8 or 11 && data[0x4fce] == 0 && EpisodeTwoCreatureAttackActions.SupportsLevelSixTroll(targetRecord) ||
+                    Word(data, 0x96) is 8 or 9 or 11 && data[0x4fce] == 0 && EpisodeTwoCreatureAttackActions.SupportsLevelSixTroll(targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelSixTroll(
                         Word(data, 0x0096), targetRecord) ||
                     data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsSurtur(Word(data, 0x96), targetRecord) ||
@@ -5866,7 +5866,7 @@ public sealed class EpisodeTwoStartSession
             }
             else if (actor[1] == 65 && (Word(actor, 10) == 5 ||
                      Word(data, 0x96) == 3 && data[0x4fce] == 0 && Word(actor, 10) is 0x0105 or 0x0185 ||
-                     Word(data, 0x96) == 9 && data[0x4fce] == 0 && Word(actor, 10) == 0x85 || (Word(data, 0x96) == 12 || Word(data, 0x96) is 8 or 10 or 11 && data[0x4fce] == 0) && Word(actor, 10) == 0x0105) && due < now &&
+                     Word(data, 0x96) == 9 && data[0x4fce] == 0 && Word(actor, 10) == 0x85 || (Word(data, 0x96) == 12 || Word(data, 0x96) is 8 or 9 or 10 or 11 && data[0x4fce] == 0) && Word(actor, 10) == 0x0105) && due < now &&
                      actor.Length == 38 && actor[18] == 1 && actor[20] == 1 &&
                      actor.AsSpan(34) is [2, 6, 0, 0xa1] &&
                      (MovementRules.GetDistance(new(actor[23], actor[22]), actorTarget) == 1 ||
