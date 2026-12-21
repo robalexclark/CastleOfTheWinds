@@ -4,6 +4,10 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Abyss Fiend melee and lightning breath
+
+Two Level 27 actions previously returned HTTP 409. From the Bronze Statue save, CASTLE2 and packaged Firefox agree on a missed Abyss Fiend attack followed by a burn. Firefox reopened at (35,15), tick 116594, 10/21 HP, 76 XP. Save SHA-256 `24af8a01be35549ae78a4b7b90647fe0099c7331cd3a3a515f8bb942e92a5787`. On a separate branch the Adult Blue Dragon breathed lightning after Phase Door, dealing 21 damage and killing Éira at −10 HP. The regression checks the native map and message. Nine focused groups and both package stages passed. These are cross-build diagnostics.
+
 ### Episode II Wizard summon and Animated Bronze Statue
 
 A Level 27 Wizard selecting Summon Monster from multiple spells previously returned HTTP 409. The shared summon routine now reproduces the native summon and subsequent Fire Bolt. Firefox confirmed death at −8/21 HP and tick 115831. On a separate branch, eight Magic Arrows defeated an Animated Bronze Statue. All 21 map steps and final RNG cbc8c492 matched CASTLE2. Firefox reopened with 76 XP, 21 HP and 1 mana at (34,17), tick 116444. The save matched the continuous API replay (SHA-256 `fee625e8597694382a969c4ba63dcad2dd2815a87e00281042876879b01d7553`). Nine focused groups and both package stages passed. These are cross-build diagnostics.

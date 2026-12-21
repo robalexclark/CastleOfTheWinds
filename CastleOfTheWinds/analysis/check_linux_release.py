@@ -1349,6 +1349,10 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("27-lightning", "p", (34, 18, 117194, -10), None,
+         "849d8e15395ec010460fe0a460773aa60d79e04d9056cf81c437a4da303ac019"),
+        ("27-bronze", "r122", (35, 15, 116594, 10), "4f883bee",
+         "fa056f0a9f801813aa0edf487b4c3d40348966de1cab245cff469cc5b069bd92"),
         ("27-wizard", "7", (25, 27, 115831, -8), None,
          "3a0275118a86300a464d5b06e206322d1645986bd0163e71af14524adcad580b"),
         ("27-shield", "3", (8, 1, 115469, -9), None,
@@ -1565,6 +1569,8 @@ def check_equipped_routes(base):
         if name == "7-wolf" and actions.endswith("4p8"):
             assert result["message"] == "You missed the Eerie Ghost!\nThe Eerie Ghost touches you!\nYou feel weaker!"
             assert base64.b64decode(state["attributes"]) == bytes([60, 60, 60, 50, 49, 60, 60, 43])
+        if name == "27-bronze" and actions == "r122":
+            assert result["message"] == "You missed the Abyss Fiend!\nThe Abyss Fiend burns you!"
         if name == "7-wolf" and actions == "h":
             assert result["messages"] == ["You feel healthier!", "The Gray Wolf attacks you 2 times and claws you 2 times!"]
         if name == "7-wolf" and actions == "hphp67r":
@@ -1592,6 +1598,7 @@ def check_equipped_routes(base):
                 (8, 1): ("You missed the Ice Devil!\nThe Ice Devil bites you!\nThe Ice Devil lashes you!\n"
                          "The Ice Devil attacks you 2 times and claws you 2 times!"),
                 (25, 27): "The Wizard casts Summon Monster!\nThe Wizard casts Fire Bolt!",
+                (34, 18): "The Adult Blue Dragon breathes Lightning!",
                 (33, 46): "The Water Elemental dodges your attack!\nThe Water Elemental buffets you!",
                 (45, 45): "You feel more resistant to Acid!\nThe Bull-Man hits you!",
                 (36, 10): "The Young Red Dragon lashes you!\nThe Young Red Dragon tramples you!",
