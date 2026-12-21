@@ -1065,8 +1065,13 @@ def check_level27_slowing_glyph(base):
     game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
     route = '/api/2/games/' + game['id']
     # CASTLE2 pursues the remembered column after the secret door breaks.
-    for action in [42] * 3 + [7] * 11 + [8] + [7] * 6:
+    for step, action in enumerate([42] * 3 + [7] * 11 + [8] + [7] * 6, 1):
         turn = api.request(base, route + '/move', {'action': action})
+        if step in (3, 6):
+            scene = api.request(base, route + '/scene')
+            draws = [op['resourceId'] for op in scene['operations'] if (op['x'], op['y']) == (49 * 32, 57 * 32)]
+            dragon = 335 if step == 3 else 322
+            assert draws == [37376, 28, dragon] * 2, draws
     assert turn['message'].splitlines() == ['You trigger a hidden glyph!', 'You feel slower']
     state = turn['state']
     assert (state['x'], state['y'], state['clock']) == (30, 56, 133632)

@@ -4,6 +4,20 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Very Old Green Dragon in the Level 27 corridor
+
+Firefox `--green527` starts from `shade-gas527.sav.gz`. The renderer
+previously refused the broken door at (49,57) when a dragon occupied it.
+The release check verifies the door and both successive dragon icons.
+Shade retreats west, casts Shield twice and fires 15 Magic Arrows.
+CASTLE2 and the port both award 90 XP for the last shot at (32,56),
+leaving 7 HP and 3 mana at tick 134445 with RNG bytes `fe569c17` and
+map SHA-256 `dcc79a724d11a1d43f0c3bc85d38ef6611ac3dffb816f09458d778f4fce99f30`.
+After healing, Firefox restarts at (31,56) with 449 XP, 35/35 HP and
+20/21 mana. CASTLE2 reads the same values at tick 135395. Uncompressed
+SHA-256 for `shade-green527.sav.gz` is
+`a0a2531921912344b90f33afada15a2ade5a91d18b9640675fba90b4d25f40c1`.
+
 ## Level 27 secret door and slowing glyph
 
 From the Firefox gas disarm save, three searches reveal a secret door
