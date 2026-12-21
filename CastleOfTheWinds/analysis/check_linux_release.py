@@ -1339,6 +1339,18 @@ def check_equipped_routes(base):
                 final = attack["state"]
                 assert (final["clock"], final["health"], attack["message"]) == (clock, health, message)
                 assert hashlib.sha256(base64.b64decode(final["map"])).hexdigest() == digest
+            restored = api.request(base, "/api/2/games/load", saved, "application/octet-stream")
+            passage = "/api/2/games/" + restored["id"]
+            for _ in range(11):
+                api.request(base, passage + "/move", {"action": 42})
+            api.request(base, passage + "/site?action=11&x=24&y=46", {})
+            trace = hashlib.sha256()
+            for step in "766655777":
+                state = api.request(base, passage + "/move", {"action": int(step)})["state"]
+                api.request(base, passage + "/scene")
+                trace.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
+            assert trace.hexdigest() == "d9b5ee508a29599de41b28123c6a0e23fb9dc68fbace860337d6f8155552ac70"
+            assert (state["x"], state["y"], state["clock"], state["health"]) == (18, 51, 37576, 11)
         if actions == "9x9x":
             restored = api.request(base, "/api/2/games/load", saved, "application/octet-stream")
             for current in (route, "/api/2/games/" + restored["id"]):

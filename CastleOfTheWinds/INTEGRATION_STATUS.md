@@ -4,6 +4,17 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Equipped Level 19 arrival
+
+After twelve searches and opening the western door, terrain 42 at (23,45)
+becomes visible. All nine steps through the room to (18,51) now render and
+match the CASTLE2 map trace. Published Linux x64 Firefox saved and restarted
+on the stair, descended, then saved and restarted again on Level 19 at
+(45,45), tick 37601, with 11 HP, 1 mana and 7 XP. CASTLE2 loaded that
+download at the same position and tick (RNG 9b151a4e). Its SHA-256 is
+`887adb160e89f505c3d7856b614f255f8f6e1cd867b25b5243e742959a327e24`.
+This continues the cross-build diagnostic character.
+
 ## Level 18 secret door
 
 Distant movement no longer interrupts a fresh Level 18 search. The western
