@@ -53,6 +53,20 @@ save against CASTLE2. Carrying the scroll straight to Surtur instead
 leads to a resisted bolt and five lethal retaliation hits at tick
 78264. These checks cover the Level 27 scroll, not every spell item.
 
+## Fresh Episode II northwest passage
+
+Firefox `--westball27` leaves (20,31) with Cold Bolt, collects Cold
+Ball at (19,15) and restarts at tick 86754 with both scrolls. A shot
+northwest consumes Cold Ball. The release check also carries both
+scrolls to (6,13) and targets the Abyss Fiend at (7,11). CASTLE2
+halves the cold damage. Two retaliation hits leave Shade with 6 HP
+at tick 87179. The published Level 26 Cold Ball regression still
+passes, including splash damage and level-up choices.
+
+The separate `westfog27` trace walks past the scroll. Stepping south
+onto sleeping gas queues 600 ticks after the 25-tick move. The Abyss
+Fiend kills Shade during that wait. All 32 turns match CASTLE2.
+
 ## Fresh Episode II first Surtur encounter
 
 The direct approach ends in death to an Animated Marble Statue.

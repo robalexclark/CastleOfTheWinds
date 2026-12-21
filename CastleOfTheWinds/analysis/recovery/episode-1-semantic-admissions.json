@@ -1344,7 +1344,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoDungeonTrapActions.cs",
-      "sha256": "a8ce9888bb7d82647dfacdb09f6985f6f890159b0604ac9522d1104f9e65d80c",
+      "sha256": "48e42e08356d7c948d33eca7c91be921d03c429c1aef14a186a040253451354c",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1404,7 +1404,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "22c78c9ae5e3ef170a9e673cb641de45792b909f4398780ae5d5f834438c5b32",
+      "sha256": "4d3d88b994972fe3f43315466e9f4fc6c3f65af2824fe64b49d926599370d693",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

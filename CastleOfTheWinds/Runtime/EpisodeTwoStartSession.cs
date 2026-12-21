@@ -8524,7 +8524,7 @@ public sealed class EpisodeTwoStartSession
             return 0;
         if (Word(data, 0x96) == 27 && subtype == 14 && spell == 7) return spell;
         if (Word(data, 0x4e1c) != 100) return 0;
-        return (Word(data, 0x96), subtype, spell) is (26, 21, 13) or (21, 36, 28) ? spell : (ushort)0;
+        return (Word(data, 0x96), subtype, spell) is (26 or 27, 21, 13) or (21, 36, 28) ? spell : (ushort)0;
     }
 
     bool CanReadCreateTraps(ReadOnlySpan<byte> item)
@@ -9198,7 +9198,7 @@ public sealed class EpisodeTwoStartSession
             if (!pendingMagicArrowTarget || Word(current, 0x0098) != 6 || Word(current, 0x0238) != 0x29 || spellIndex is not (3 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 31 or 33 or 34 or 35))
                 throw new ArgumentException("No Episode Two projectile spell target is pending.");
             if ((uint)x >= world.Width || (uint)y >= world.Height) throw new ArgumentOutOfRangeException(nameof(x));
-            bool scroll = Word(current, 0x023C) == 100 && (Word(current, 0x96), spellIndex) is (26, 13) or (21, 28);
+            bool scroll = Word(current, 0x023C) == 100 && (Word(current, 0x96), spellIndex) is (26 or 27, 13) or (21, 28);
             bool boltScroll = coldBolt && Word(current, 0x96) == 27 && Word(current, 0x023C) is 100 or 150;
             if (!scroll && !boltScroll && Word(current, 0x023C) != 50) throw new NotSupportedException("Unsupported Episode II projectile turn cost."); // recovery-guard: e2-projectile-target
 
@@ -9277,36 +9277,29 @@ public sealed class EpisodeTwoStartSession
                             continue;
                         }
                         bool direct = col == point.X && row == point.Y;
-                        ushort amount = direct ? (ushort)16 : (ushort)8;
-                        bool resisted = false;
-                        string name = "Gruesome Troll";
-                        string targetName = "the Gruesome Troll";
-                        if (dungeonBolt || fireball)
+                        byte[] code = image.Data(image.Segments[15]);
+                        int offset = victim[1] * 0x12;
+                        ushort traits = Word(code, 0xc7 + offset);
+                        string name = OriginalTextRecovery.Read(image, (ushort)(Word(code, 0xc32 + victim[1] * 2) & 0x3fff));
+                        string targetName = victim[1] == 131 ? name : $"the {name}";
+                        if (dungeonBolt)
                         {
-                            byte[] code = image.Data(image.Segments[15]);
-                            int offset = victim[1] * 0x12;
-                            ushort traits = Word(code, 0xc7 + offset);
-                            name = OriginalTextRecovery.Read(image, (ushort)(Word(code, 0xc32 + victim[1] * 2) & 0x3fff));
-                            targetName = victim[1] == 131 ? name : $"the {name}";
-                            if (dungeonBolt)
+                            uint shotRandom = ItemStore.Read32(data, 0x4fca);
+                            bool hit = MagicArrowRules.Hits((ushort)MovementRules.GetDistance(origin, point),
+                                ref shotRandom, EpisodeTwoRandomRules.Next);
+                            ItemStore.Put32(data, 0x4fca, shotRandom);
+                            if (!hit)
                             {
-                                uint shotRandom = ItemStore.Read32(data, 0x4fca);
-                                bool hit = MagicArrowRules.Hits((ushort)MovementRules.GetDistance(origin, point),
-                                    ref shotRandom, EpisodeTwoRandomRules.Next);
-                                ItemStore.Put32(data, 0x4fca, shotRandom);
-                                if (!hit)
-                                {
-                                    feedback[0] = $"The {projectile} misses {targetName}!";
-                                    continue;
-                                }
+                                feedback[0] = $"The {projectile} misses {targetName}!";
+                                continue;
                             }
-                            byte attackType = fireball ? (byte)1 : coldBolt ? (byte)2 : lightningBolt ? (byte)4 : (byte)19;
-                            byte baseDamage = fireball ? (direct ? (byte)20 : (byte)10) : coldBolt ? (byte)8 : lightningBolt ? (byte)10 : (byte)6;
-                            (amount, resisted) = CreatureDamageRules.IsImmune(attackType, traits, Word(code, 0xc9 + offset))
-                                ? default(CreatureDamage) : CreatureDamageRules.Modify(attackType, baseDamage, traits, Word(code, 0xcb + offset));
                         }
+                        byte attackType = fireball ? (byte)1 : coldBolt || coldBall ? (byte)2 : lightningBolt ? (byte)4 : (byte)19;
+                        byte baseDamage = fireball ? (direct ? (byte)20 : (byte)10) : coldBall ? (direct ? (byte)16 : (byte)8) : coldBolt ? (byte)8 : lightningBolt ? (byte)10 : (byte)6;
+                        var (amount, resisted) = CreatureDamageRules.IsImmune(attackType, traits, Word(code, 0xc9 + offset))
+                            ? default(CreatureDamage) : CreatureDamageRules.Modify(attackType, baseDamage, traits, Word(code, 0xcb + offset));
                         bool killed = SignedWord(victim, 2) <= amount;
-                        if (scroll && (coldBall && victim[1] != 20 || killed && killedHandle != 0))
+                        if (scroll && killed && killedHandle != 0)
                             throw new NotSupportedException("Area spell damage against this group is not recovered."); // recovery-guard: e2-projectile-target
                         if (direct) feedback.RemoveAt(0); // A direct hit replaces the terrain message.
                         if (!killed && victim[1] == 131 && data[0x4e4b] == 0)

@@ -1919,6 +1919,26 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     assert visible_state(browser) == expected[1]
                     print('PASS Firefox Level 9 slowing gas, Level 10 descent and both restarts')
                     return
+                if expected == 'westball27':
+                    for step, action in enumerate('111112332111188888', 1):
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {86304 + 25 * step}' and
+                                 browser.script("return !document.querySelector('#save-character').disabled"), 'Northwest passage')
+                    browser.click('css selector', '#get-items')
+                    wait_for(lambda: browser.script("return document.querySelectorAll('#bag .use-item:enabled').length === 2"), 'Take Cold Ball')
+                    state = visible_state(browser)
+                    assert state['position'] == 'Column 19, row 15' and state['health'] == 'Health 18/18', state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('westball-reload', state)
+                if isinstance(expected, tuple) and expected[0] == 'westball-reload':
+                    assert visible_state(browser) == expected[1]
+                    browser.click('css selector', '#bag li:nth-child(2) .use-item')
+                    wait_for(lambda: browser.script("return !document.querySelector('#target-cursor').hidden"), 'Aim Cold Ball')
+                    keys('yyy\ue007')
+                    wait_for(lambda: visible_state(browser)['clock'] == 'Clock 86854', 'Cast Cold Ball')
+                    assert browser.script("return document.querySelector('#message').textContent") == 'The Cold Ball expodes in midair!'
+                    print('PASS Firefox Level 27 Cold Ball pickup, restart and cast')
+                    return
                 if expected == 'train27':
                     browser.click('css selector', '#get-items')
                     wait_for(lambda: browser.script("return !!document.querySelector('#bag .use-item:enabled')"), 'Keep Cold Bolt')
@@ -3378,12 +3398,14 @@ if __name__ == '__main__':
         arrival = run(package, output / 'return', charged)
         run(package, output / 'restart', arrival)
         sys.exit(0)
-    if sys.argv[3:4] in (['--pass10'], ['--pass12'], ['--pass13'], ['--pass14'], ['--pass15'], ['--pass16'], ['--pass17'], ['--pass18'], ['--pass19'], ['--carryspell19'], ['--evadeblue20'], ['--northspell22'], ['--trapspell23'], ['--trapspell24'], ['--eastspell25'], ['--disarm21'], ['--passspell21'], ['--passspell26'], ['--flight27'], ['--ridge27'], ['--firepath27'], ['--near27'], ['--bolt27'], ['--train27'], ['--engage27'], ['--pass20'], ['--bookpath19'], ['--lure20'], ['--cross21'], ['--loot21'], ['--fireball21']):
+    if sys.argv[3:4] in (['--pass10'], ['--pass12'], ['--pass13'], ['--pass14'], ['--pass15'], ['--pass16'], ['--pass17'], ['--pass18'], ['--pass19'], ['--carryspell19'], ['--evadeblue20'], ['--northspell22'], ['--trapspell23'], ['--trapspell24'], ['--eastspell25'], ['--disarm21'], ['--passspell21'], ['--passspell26'], ['--flight27'], ['--ridge27'], ['--firepath27'], ['--near27'], ['--bolt27'], ['--train27'], ['--westball27'], ['--engage27'], ['--pass20'], ['--bookpath19'], ['--lure20'], ['--cross21'], ['--loot21'], ['--fireball21']):
         route = sys.argv[3][2:]
         source = output / 'landing.sav'
         landing = 'landing' + route[-2:] if route not in ('pass10', 'pass12') else route
         if route in ('carryspell19', 'evadeblue20', 'northspell22', 'trapspell23', 'trapspell24', 'eastspell25', 'disarm21', 'flight27', 'ridge27'):
             landing = 'learned' + route[-2:]
+        if route == 'westball27':
+            landing = 'train27'
         if route == 'engage27':
             landing = 'near27'
         if route == 'near27':

@@ -876,6 +876,8 @@ def check_shade_route(base, branch, suffix=None, *, dexterity=33):
     fixtures = Path(__file__).parent / 'fixtures'
     if branch in ('carryspell19', 'carryspell20', 'evadeblue20', 'diagtrap21', 'northspell22', 'trapspell23', 'trapspell24', 'eastspell25', 'eastspell27', 'flight27'):
         landing, steps = 'learned' + branch[-2:], (branch,)
+    elif branch == 'westfog27':
+        landing, steps = 'train27', (branch,)
     elif branch == 'statue27':
         landing, steps = 'firepath27', (branch,)
     elif branch == 'ridge27':
@@ -905,6 +907,8 @@ def check_shade_route(base, branch, suffix=None, *, dexterity=33):
             assert (result['message'] or '').splitlines() == turn['messages']
             assert all(state[key] == turn[key] for key in ('x', 'y', 'health', 'mana', 'clock')), turn
             assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == turn['map'], (branch, turn["clock"])
+            if branch == 'westfog27' and turn['clock'] == 86754:
+                check_cold_ball_passage(base, api.request(base, route + '/save', binary_response=True), turns[18:-1])
             if branch == 'loot21':
                 if turn['clock'] == 58794:
                     check_fireball_scroll(base, api.request(base, route + '/save', binary_response=True), turns[63:])
@@ -912,7 +916,7 @@ def check_shade_route(base, branch, suffix=None, *, dexterity=33):
                 if turn['clock'] in expected:
                     assert [item['name'] for item in state['ground']] == [expected[turn['clock']]]
             if turn['health'] <= 0:
-                killer = {'statue27': 'an Animated Marble Statue', 'diagtrap21': 'an acid trap', 'frost21': 'a Frost Giant', 'ice21': 'an Ice Devil', 'gate21': 'an Ice Devil', 'air21': 'an Air Elemental', 'green21': 'an Ancient Green Dragon', 'water21': 'a Water Elemental',
+                killer = {'westfog27': 'an Abyss Fiend', 'statue27': 'an Animated Marble Statue', 'diagtrap21': 'an acid trap', 'frost21': 'a Frost Giant', 'ice21': 'an Ice Devil', 'gate21': 'an Ice Devil', 'air21': 'an Air Elemental', 'green21': 'an Ancient Green Dragon', 'water21': 'a Water Elemental',
                           'carryspell20': 'a Young Adult Blue Dragon', 'walk20': 'Rungnir, The Stone Giant King', 'stone20': 'Rungnir, The Stone Giant King', 'red20': 'a Very Old Red Dragon', 'sleep19': 'a Horned Devil', 'red19': 'an Ancient Red Dragon', 'devil19': 'a Spiked Devil', 'glyph18': 'a glyph of warding', 'spectre16': 'a Spectre', 'wolf15': 'a White Wolf', 'wolf14': 'a Wolf-Man', 'giant13': 'a Hill Giant', 'glob13': 'a Gelatinous Glob',
                           'para13': 'a Gelatinous Glob', 'search13': 'a Gelatinous Glob',
                           'roll13': 'a Gelatinous Glob',
@@ -993,6 +997,35 @@ def check_sleep_monster(base, route):
             start = int.from_bytes(saved[12:14], 'little')
             assert saved[start+60:start+64].hex() == '8dce7cf8'
         assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == digest
+
+
+def check_cold_ball_passage(base, save, turns):
+    # CASTLE2 10:1538 slot 16. The first scroll is Cold Bolt and remains in the bag.
+    for direct in (False, True):
+        game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
+        route = '/api/2/games/' + game['id']
+        bolt, ball = api.request(base, route + '/items/get', {})['state']['bag']
+        assert ball['canUse']
+        if direct:
+            for turn in turns:
+                api.request(base, route + '/move', {'action': turn['action']})
+        pending = api.request(base, route + '/items/use', {'handle': ball['handle']})
+        assert pending['state']['targeting'] == 'cold-ball'
+        x, y = (7, 11) if direct else (16, 12)
+        result = api.request(base, route + '/spells/target', {'x': x, 'y': y})
+        state = result['state']
+        if direct:
+            assert result['messages'] == ['The Cold Ball hit the Abyss Fiend!', 'The Abyss Fiend resists the attack!',
+                                          'The Abyss Fiend hits you!', 'The Abyss Fiend hits you!'], result['messages']
+            expected = (87179, 6, '6a926fa8', '715be6511e045cd3886fdb9005d1fb0743c04784d0f4a7d9c58ffe3367229adb')
+        else:
+            assert result['messages'] == ['The Cold Ball expodes in midair!']
+            expected = (86854, 18, '1abb8170', '71fcf743ec516540e3e507d73196b1bb9d191d411814c631b978dd2d3c256aa8')
+        stream = api.request(base, route + '/save', binary_response=True)
+        start = int.from_bytes(stream[12:14], 'little')
+        assert (state['clock'], state['health'], stream[start+60:start+64].hex(),
+                hashlib.sha256(base64.b64decode(state['map'])).hexdigest()) == expected
+        assert state['mana'] == 0 and [item['handle'] for item in state['bag']] == [bolt['handle']]
 
 
 def check_cold_bolt_scroll(base):
@@ -1462,6 +1495,7 @@ def main(package):
                         check_shade_route(base, 'flight27', dexterity=38)
                         check_shade_route(base, 'ridge27', dexterity=43)
                         check_shade_route(base, 'statue27', dexterity=43)
+                        check_shade_route(base, 'westfog27', dexterity=43)
                         check_cold_bolt_scroll(base)
                         check_shade_route(base, 'lure20', dexterity=38)
                         check_shade_route(base, 'cross21', dexterity=38)
