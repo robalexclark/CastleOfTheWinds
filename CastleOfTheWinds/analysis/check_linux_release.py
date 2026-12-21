@@ -1138,6 +1138,29 @@ def check_level27_unseen_door(base):
 
 
 def check_equipped_return(base):
+    landing = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("fresh-equipped5.sav.gz").read_bytes())
+    for actions in ("6666688", "77777667777777777777h7777777555555555555666666666555"):
+        game = api.request(base, "/api/2/games/load", landing, "application/octet-stream")
+        route = "/api/2/games/" + game["id"]
+        for key in actions:
+            result = (api.request(base, route + "/spells/cast", {"index": 0, "continueOverdraw": False}) if key == "h"
+                      else api.request(base, route + "/move", {"action": int(key)}))
+            state = result["state"]
+            api.request(base, route + "/scene")
+            if state["clock"] == 13076:
+                assert result["message"].endswith("The Walking Corpse is destroyed!"), result["message"]
+                assert state["experience"] == 7
+        if actions.startswith("6"):
+            assert (state["clock"], state["health"]) == (12601, 0)
+            assert result["message"] == "You scratch the Shadow\nThe Shadow hits you!"
+        else:
+            assert (state["x"], state["y"], state["clock"], state["health"], state["mana"]) == (27, 43, 13801, 6, 3)
+            digest = hashlib.sha256(base64.b64decode(state["map"])).hexdigest()
+            assert digest == "5702e64dc3e233b53487f461ce994bd8ceeecb35128ce4bd26377a99b3fac479", digest
+            stairs = api.request(base, route + "/save", binary_response=True)
+            start = int.from_bytes(stairs[12:14], "little")
+            assert stairs[start+60:start+64].hex() == "16520e1d"
+
     save = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("fresh-equipped4.sav.gz").read_bytes())
     game = api.request(base, "/api/2/games/load", save, "application/octet-stream")
     state = game["state"]

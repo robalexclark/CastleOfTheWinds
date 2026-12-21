@@ -21,7 +21,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
 
     internal static string DeathMessage(NeImage image, ReadOnlySpan<byte> actor) =>
         EpisodeTwoPlayerAttackTextRecovery.ReadGeneratedMelee(image, actor[1], actor,
-            actor[1] is 74 or 76 or 77 or 81 or 83 ? (ushort)0x72 : actor[1] == 21 ? (ushort)0x73 : (ushort)0x1d);
+            actor[1] is 73 or 74 or 76 or 77 or 81 or 83 ? (ushort)0x72 : actor[1] == 21 ? (ushort)0x73 : (ushort)0x1d);
 
     internal static bool IsBrownBear(ReadOnlySpan<byte> actor) =>
         actor.Length == 42 && actor[1] == 100 && actor[18] == 2 &&
@@ -446,6 +446,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
              actor[1] == 29 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("022a0051")) ||
              actor[1] == 93 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("022a0021")) ||
              actor[1] == 106 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("020a0081")) ||
+             actor[1] == 73 && actor[34..] is [2, 0, 0, 0x81] ||
              actor[1] == 83 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04000041")) ||
              actor[1] == 105 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("022a0081")) ||
              actor[1] == 115 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04400081")) ||
@@ -596,8 +597,8 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(level == 5 && actor[1] == 8 && (flags == 0x87 || data[0x4fce] == 0 && flags is 0x050f or 0x0587)) &&
                 !(level == 5 && data[0x4fce] == 0 && IsCarrionCreeper(actor) && flags == 0x010f) &&
                 !(level == 5 && data[0x4fce] == 0 && (IsYoungBlueDragon(actor) || IsGrayWolf(actor) || actor[1] is 19 or 47) && flags == 0x010f) &&
-                !(level == 5 && data[0x4fce] == 0 && actor[1] is 4 or 8 or 12 or 29 or 31 && flags is 0x010f or 0x0187) &&
-                !(level == 5 && data[0x4fce] == 0 && actor[1] == 31 && flags == 0x87) &&
+                !(level == 5 && data[0x4fce] == 0 && actor[1] is 4 or 8 or 12 or 29 or 31 or 73 or 83 && flags is 0x010f or 0x0187) &&
+                !(level == 5 && data[0x4fce] == 0 && actor[1] is 31 or 73 && flags == 0x87) &&
                 !(level == 5 && IsGiantRedAnt(actor) && flags is 0x010f or 0x0187) &&
                 !(levelFiveCapturedMeleeRecord && actor[1] == 93 && flags == 0x87) &&
                 !(levelNineCreature && flags is 0x010f or 0x040f or 0x050f) &&

@@ -4,6 +4,21 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Equipped Level 5 to Level 6
+
+From `fresh-equipped5.sav.gz` the southwest branch ends in two Shadow
+hits. On the western route the Shadow and species 31 retain the target
+column after clearing its row. Heal Minor Wounds between attacks let
+Éira destroy the Walking Corpse and earn 7 XP. CASTLE2 uses the undead
+destruction message for this opponent. The Linux regression checks
+both branches and compares the stair map and RNG with native play.
+
+Firefox restarted at (27,43), tick 13801, then descended and restarted
+on Level 6 at (6,49), tick 13826, 6/11 HP and 3/5 mana. CASTLE2 loaded
+both downloads with RNG 16520e1d and f44dbbd4 respectively. Level 6
+save SHA-256 `f23897c73eb5ee355af63fe9ec2d1638666e5fae01fdf41c8a194f31871e41f8`.
+This continues the equipped diagnostic across builds.
+
 ## Equipped Level 4 and Level 5 after the town trip
 
 Firefox moved east from the healed save and descended to (8,17) on
