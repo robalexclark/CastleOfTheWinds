@@ -4,6 +4,10 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 20 pursuit
+
+The 19-west descent below now matches CASTLE2. Species 52 moved east toward its remembered target instead of consuming a random direction. All nine map snapshots and the final RNG 9984dc03 match. Packaged Firefox reopened at (20,6), tick 107993, 13 HP and 4 mana. The save matched the uninterrupted API replay (SHA-256 `e5da9f6a58ec963afcc0f9931754c80bb9e01dd1d1bdcd2f53f750c3194786e4`). Nine focused groups and both package stages passed. This is a cross-build diagnostic.
+
 ### Episode II Level 19 landing
 
 CASTLE2 moved species 118 toward its remembered target during descent. The Bull-Man shared the stair without attacking until the following turn. Packaged Firefox reproduced the lethal Resist Acid branch (−1 HP, saving disabled) and four Phase Door casts to (47,29), tick 107918, 13 HP and 2 mana. The latter reopened after restart and matched the continuous API save (SHA-256 `78c28065479ce6641ffec100de461f0301de8d6241923b4406d552be50b00319`). Nine focused groups and both package stages passed. This is cross-build diagnostic evidence. From 19-west, 77pp7668x matches through eight steps but the Level 20 arrival map and RNG diverge at tick 107993 (native 9984dc03, managed 4fd00894).

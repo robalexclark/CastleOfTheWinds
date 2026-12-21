@@ -8070,7 +8070,7 @@ public sealed class EpisodeTwoStartSession
                     Word(data, 0x96) == 26 && data[0x4fce] == 0 && actor[1] is 38 or 39 or 40 or 48 or 57 ||
                     Word(data, 0x96) == 22 && data[0x4fce] == 1 && actor[1] is 45 or 48 ||
                     Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] is 36 or 50 or 58 ||
-                    Word(data, 0x96) == 20 && data[0x4fce] == 0 && actor[1] is 37 or 41 or 51))
+                    Word(data, 0x96) == 20 && data[0x4fce] == 0 && actor[1] is 37 or 41 or 51 or 52))
                 {
                     storedTarget = new MapPosition(actor[25], actor[24]);
                     destination = EpisodeTwoCreatureMovementRules.ChoosePursuitStep(origin, storedTarget.Value,
