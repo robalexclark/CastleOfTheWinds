@@ -4,6 +4,19 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Earth Elemental on the Level 27 southern corridor
+
+Firefox `--earth527` starts from `shade-gates527.sav.gz`. Shade retreats
+east between volleys of Magic Arrow. The final shot at (43,57) previously
+failed when the port tried to read the Earth Elemental’s death text.
+CASTLE2 and the port now report “The Earth Elemental is dead!” and award
+65 XP. At tick 129070 both have 5 HP, 6 mana, RNG bytes `7550f695` and
+map SHA-256 `3f345a212b0801b015aa83e21d9388e2dc06142b430280999e34b91f8eddef12`.
+After healing, Firefox restarts at 35/35 HP and 20/21 mana. CASTLE2 reads
+the download at (44,57), tick 129720, with 356 XP. Uncompressed SHA-256
+for `shade-earth527.sav.gz` is
+`f22a7ac9a6d65c653811e87fc6d60c69f5521fb57ed98aaec7ba9e5adb08d4dc`.
+
 ## Surtur’s first three gates on the Level 5 route
 
 Firefox `--gates527` loads `shade-lure527.sav.gz` and aims Magic Arrow
