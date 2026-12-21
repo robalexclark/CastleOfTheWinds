@@ -1272,6 +1272,8 @@ def check_equipped_routes(base):
          "e9d37a77b05e320a7b6bd9c5bee1817810def92cad9382fed2ff18fdf18851d3"),
         ("18", "9", (5, 59, 27051, -6), None,
          "05c03faaec44c9f42f502d7017675a766b43c53d526260fb3e5f4c0a6181e000"),
+        ("22", "944" + "3" * 12 + "4333222626262x", (4, 22, 68068, 9), "beb7cd3f",
+         "fc7fe7d6a6850741f94cdac2d27e18e0fb01fe4d5ebc4493047ec6a23c9d301f"),
         ("22", "3", (16, 7, 67393, -9), None,
          "f03292df13a5909030d9d70c9d165318b48637b585284c59565d86bd7ca32f6b"),
         ("22", "44443", (21, 11, 67468, -15), None,
@@ -1307,6 +1309,8 @@ def check_equipped_routes(base):
                     assert result["message"] == "You feel faster"
                 if turn == 57:
                     assert result["message"] == "You see a door smashed open!"
+            if name == "22" and actions.endswith("x"):
+                assert state["level"] == (22 if action == "x" else 21)
             if name == "22" and actions == "44443" and turn == 0:
                 assert state["health"] == 3 and result["message"] == "The Horned Devil burns you!"
             if actions == "h9x":

@@ -4,6 +4,15 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Alternate Level 22 landing
+
+Returning upstairs and crossing to the eastern stair bypasses the Horned
+Devil. CASTLE2 and the port match all 29 map frames through (4,22), tick
+68068, 9 HP, RNG beb7cd3f. Firefox restarted the published build there and
+CASTLE2 loaded the download with the same map and RNG. Continue from SHA-256
+`d888aeabe72652b20473f09da259729ab89744dab0a4e72bd87dadcf88974b94`.
+The fourth move southeast then east (4333) stops on a species 74 turn.
+
 ## Equipped Level 22 opening
 
 The Firefox arrival below has a Horned Devil immediately east and an active
