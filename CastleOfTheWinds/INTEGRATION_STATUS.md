@@ -4,6 +4,19 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Equipped Level 7 to Level 8
+
+From `fresh-equipped7.sav.gz`, the northern route reached a falling-rock
+trap at (27,32) and returned HTTP 409. CASTLE2 clears the spent object
+from the tile even on a miss. The Linux regression checks the message,
+8 HP, tick 15301, full map and saved random state against that trace.
+
+On the southern route Firefox used Heal Minor Wounds and reached the
+stairs at (14,53). The Level 8 download restarted at (48,19), tick 15526,
+with 11/11 HP, 2/5 mana and 7 XP. Its SHA-256 is
+`102c38d2ce2b08e5e9c87d5a14f3eaef75805d287e91dabe6537c9a22b7c8c61`.
+This remains a cross-build diagnostic.
+
 ## Equipped Level 6 to Level 7
 
 From `fresh-equipped6.sav.gz`, two north inputs end in a fatal Gray
