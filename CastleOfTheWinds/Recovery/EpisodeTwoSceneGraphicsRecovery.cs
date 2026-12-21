@@ -1032,10 +1032,11 @@ public static class EpisodeTwoSceneGraphicsRecovery
             if (mirrored)
             {
                 SceneDraw[] draws = recipe.GetProperty("operations").EnumerateArray().Select(ReadOperation).ToArray();
-                // CASTLE2 composites the reversed actor over bitmap 2 on both paint passes.
-                bool corridor = recipe.GetProperty("terrain").GetByte() == 10 && recipe.GetProperty("flags").GetByte() == 34;
-                if (draws.Length == 1 && draws[0].ResourceId == 0x9200 && tileIcon is null &&
-                    (floorIcon != 0 || level == 3 && (data[0x4fce] == 1 || corridor)))
+                // CASTLE2 composites the reversed actor over the tile fill on both paint passes.
+                var tile = (recipe.GetProperty("terrain").GetByte(), recipe.GetProperty("flags").GetByte());
+                if (draws.Length == 1 && tileIcon is null &&
+                    (draws[0].ResourceId == 0x9200 && (floorIcon != 0 || level == 3 && (data[0x4fce] == 1 || tile == (10, 34))) ||
+                     level == 3 && tile == (8, 6) && floorIcon == 0 && draws[0].ResourceId == 0x9103))
                 {
                     AddRecipe(recipe, x, y);
                     AddActorIcon(floorIcon, x, y, false);

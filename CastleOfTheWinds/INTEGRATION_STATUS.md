@@ -31,6 +31,10 @@ The alternate path `2rrp` reaches (17,22) at tick 164170. CASTLE2
 paints terrain 19/46 with white and icon 5. The regression checks
 that pair on the down stairs at (31,19) with object index 68 and
 compares the map and random state after the cast.
+After `r11rrrpp` the native map and RNG match at tick 164482. A controlled
+CASTLE2 probe with terrain 8/6 and facing 4 shows two reversed bitmap
+draws. The scene regression checks both green fills and mirrored icons
+at (12,19).
 The route to page 26 from this download remains open.
 
 ## Earned fresh Episode II ending in Firefox
