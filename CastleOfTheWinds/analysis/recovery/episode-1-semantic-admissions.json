@@ -1024,7 +1024,7 @@
     },
     {
       "path": "Recovery/EpisodeTwoSceneGraphicsRecovery.cs",
-      "sha256": "72728384a46a4fef58c21e8e6704ce73199f3a51fd0b4d2ef9cb24bc53ea7017",
+      "sha256": "a52c606ead4f9a4e2a2bc61fb4687e55e50f3484d877a4d7373e0741542f19b7",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1368,7 +1368,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoGeneratedPlayerMeleeActions.cs",
-      "sha256": "6c7a45ddd6bd46963609f68fc13e7fcf71774b4c6497a55812fcbd2b58527bb1",
+      "sha256": "d33499e86761e8f3c0946d489c59e5f519af3a0a72a0560cb84469aadb81f7ce",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

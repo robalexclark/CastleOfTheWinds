@@ -4,6 +4,26 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 5 after learning Magic Arrow
+
+From the Level 5 download below, Firefox cast Resist Acid twice and
+killed the Huge Lizard with four arrows, reaching 40 XP. The resulting
+fresh-equipped5-lizard fixture has uncompressed SHA-256
+`f6897fd1b276ca47def26777c61597f8d0d2a8fad9952472b8502516f2c93c0b`.
+
+Two release regressions reproduce the former HTTP 409 responses. The
+ten-action route reveals terrain 61 with flags 55 at (31,8). The
+28-action route uses the Brown Bear's existing attack descriptor on
+Level 5. Éira misses and the bite leaves 7 HP. Both map sequences
+and final RNG match CASTLE2 with saved C2O1 order and C2R1 restored.
+Nine focused groups and both packaged Firefox stages passed.
+
+A separate route around the bear reached Level 6 (6,49), tick 102168,
+13 HP and 14 mana. Firefox restarted and CASTLE2 loaded all three
+downloads with matching terminal maps. The Level 6 cross-build
+diagnostic download has SHA-256
+`12c3cd8112d85895a2d8df12f649d7764316843c34e29acf41efc2ad6cba8b8a`.
+
 ### Episode II Level 4 pursuit after the second descent
 
 On Level 4 the default movement handler now accepts a cleared target row

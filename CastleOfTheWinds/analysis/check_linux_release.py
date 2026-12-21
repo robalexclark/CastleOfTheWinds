@@ -1349,6 +1349,10 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("5-lizard", "rrprrrp77p", (32, 5, 101468, 13), "161f1eba",
+         "30835cbb67360d97216134de8d14c96ce28b876fc63f7377a570e16eb0ce3976"),
+        ("5-lizard", "rrprrrp777777rrrppprp6666671", (30, 44, 102118, 7), "a6c2cdb3",
+         "0252f0cb786a23d2a2896173c39a6feb94f499588b194eac3e5c0729c7566397"),
         ("5-return", "p23p33333rrpphrp9", (49, 28, 92593, 13), "bb95a176",
          "8bd34c59b56b93fddfdfcb68abfd985988d4420f354773f22dddbfc3fb0e49c3"),
         ("4-return", "ppp4445rrrrphrrrrppp9", (36, 26, 93518, 13), "8290f03a",
@@ -1478,6 +1482,8 @@ def check_equipped_routes(base):
         assert (state["x"], state["y"], state["clock"], state["health"]) == expected
         if expected[:2] in ((40, 9), (49, 42)):
             assert result["message"] == "You trigger a hidden glyph!"
+        if name == "5-lizard" and actions.endswith("1"):
+            assert result["message"] == "You missed the Brown Bear!\nThe Brown Bear bites you!"
         if name == "3-return" and actions == "rp1h11":
             assert result["message"] == ("You hit the Giant Red Ant!\n"
                                          "The Wolf-Man attacks you 2 times and claws you 1 time!\n"
