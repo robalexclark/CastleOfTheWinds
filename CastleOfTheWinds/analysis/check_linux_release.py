@@ -1024,11 +1024,36 @@ def check_white_wolf_scrolls(base):
         api.request(base, route + '/items/use', {'handle': state['bag'][slot]['handle']})
         state = api.request(base, route + '/spells/target', {'x': x, 'y': y})['state']
     assert state['health'] == 2
+    adjacent = api.request(base, route + '/save', binary_response=True)
     result = api.request(base, route + '/move', {'action': 5})
     assert result['message'].splitlines() == ['You missed the White Wolf!', 'The White Wolf freezes you!']
     state = result['state']
     assert (state['clock'], state['health'], state['deathReason']) == (95529, -5, 'Killed by a White Wolf')
     assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == '8a79e418786562daec05bc4d6368b6713f84b3141186e6fcdc48e437cf190a09'
+
+    game = api.request(base, '/api/2/games/load', adjacent, 'application/octet-stream')
+    route = '/api/2/games/' + game['id']
+    api.request(base, route + '/spells/cast', {'index': 23, 'continueOverdraw': False})
+    api.request(base, route + '/spells/target', {'x': 12, 'y': 11})
+    for step, message in enumerate((
+        'Your swing goes wide!',
+        'The White Wolf evades your clumsy blow!',
+        'You missed the White Wolf!',
+        'You slash at air as the White Wolf dances back.',
+        'You hit the White Wolf on the flank!\nThe White Wolf freezes you!',
+    ), 1):
+        result = api.request(base, route + '/move', {'action': 5})
+        assert result['message'] == message, result['message']
+        state = result['state']
+        assert (state['clock'], state['health']) == (95529 + 50 * step, 2 if step < 5 else -1)
+        if step == 4:
+            pending = api.request(base, route + '/save', binary_response=True)
+            wolf = pending.rindex(bytes.fromhex('0a63080020003232000086'))
+            assert pending[wolf + 11] in (2, 3) and pending[wolf + 26] == 0xd8
+            game = api.request(base, '/api/2/games/load', pending, 'application/octet-stream')
+            route = '/api/2/games/' + game['id']
+    assert state['deathReason'] == 'Killed by a White Wolf'
+    assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == '6cd8e16444b39112d6541d92103a7718f2ad0cc32e4b447ce4ef780551c2ef2b'
 
     route, _ = approach(2)
     api.request(base, route + '/spells/cast', {'index': 23, 'continueOverdraw': False})

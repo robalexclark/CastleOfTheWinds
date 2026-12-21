@@ -4587,7 +4587,11 @@ public sealed class EpisodeTwoStartSession
                 ItemStore.Put(data, 0x4ee6, (ushort)Math.Max(0, remaining - days));
                 if (remaining > days) return;
                 byte[] actor = items.Record(parameter);
-                if (actor.Length < 38 || Word(actor, 28) != parameter || (actor[11] & 2) == 0)
+                if (actor.Length < 38 || Word(actor, 28) != parameter)
+                    throw new InvalidDataException("Sleep expiry requires a creature on this floor.");
+                // A melee hit can clear sleep before the queued timer expires.
+                if ((Word(actor, 10) & 0x201) == 1) return;
+                if ((actor[11] & 2) == 0)
                     throw new InvalidDataException("Sleep expiry requires a sleeping creature on this floor.");
                 actor[11] &= 0xfd;
                 if (VisibilityRules.HasLineOfSight(new(actor[23], actor[22]), new(data[0x4e23], data[0x4e22]), point =>
@@ -7516,7 +7520,7 @@ public sealed class EpisodeTwoStartSession
         return true;
     }
 
-    static bool HasSleepTimer(byte[] data, byte[] actor) =>
+    internal static bool HasSleepTimer(byte[] data, byte[] actor) =>
         (actor[11] & 2) != 0 && Word(data, 0x4ee8) == 0x8c &&
         Word(data, 0x4ee6) != 0 && Word(data, 0x4eea) == Word(actor, 28);
 

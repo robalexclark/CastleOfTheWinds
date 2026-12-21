@@ -525,6 +525,8 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool levelUpPending = false;
         ushort experienceAward = 0;
         bool levelEightCreature = SupportsLevelEightCreature(level, actor);
+        bool timedWolf = freshDeepTarget && level == 25 && IsWhiteWolf(actor) &&
+            (flags & ~0x100) is 0x286 or 0x287 && EpisodeTwoStartSession.HasSleepTimer(data, actor);
         bool levelSixTroll = SupportsLevelSixTroll(level, actor) ||
             level is 7 or 8 or 11 && data[0x4fce] == 0 && EpisodeTwoCreatureAttackActions.SupportsLevelSixTroll(actor);
         bool frostGiantOrElemental = SupportsFrostGiantOrMagmaElemental(level, actor);
@@ -535,7 +537,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
             !(levelNineCreature && actor[1] is 10 or 41 or 54 or 65 or 83 or 97 or 115 && data[0x4fce] == 0) && !freshDeepTarget && !freshTenTarget && !(levelSixTroll && data[0x4FCE] == 0) &&
             data[0x4FCE] != 1 && !levelSevenMelee && !freshSixOpponent && !newPlayerLevelThreeDragon && !levelFiveYoungAdultGreenDragon && !levelFiveGiantScorpion && !levelThreeSneakThief && !levelThreeCarrionCreeper && !levelThreeManticore && !levelThreeViper && !levelThreeGlob && !levelThreeGoblinFighter && !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider && !levelThreeAnimatedWoodenStatue && !levelThreeGiantBat && !levelFourGiantBat && !levelThreeCapturedMeleeRecord && !levelFourCapturedMeleeRecord && !levelFiveCapturedMeleeRecord ||
             !supportedSpecies && !levelFourteenThief && !levelEightCreature && !levelSixTroll && !levelSevenMelee && !levelSixPlayerMelee && !levelNineCreature && !levelElevenBullMan && !levelTwentyHornedDevil && !levelTwentyStoneGiant && !levelThreeSneakThief && !levelFourSneakThief && !levelThreeManticore && !levelThreeViper && !levelThreeGlob && !levelThreeGoblinFighter && !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider && !levelThreeAnimatedWoodenStatue && !levelThreeGiantBat && !levelFourGiantBat && !levelThreeCapturedMeleeRecord && !levelFourCapturedMeleeRecord && !levelFiveCapturedMeleeRecord ||
-            !newPlayerLevelThreeDragon && flags is not (0x0e or 0x0f) && !(actor[1] == 65 && flags == 0x05) &&
+            !newPlayerLevelThreeDragon && !timedWolf && flags is not (0x0e or 0x0f) && !(actor[1] == 65 && flags == 0x05) &&
                 !(importedBerserker && flags is 0x10f or 0x87 or 0x187) &&
                 !(level == 26 && data[0x4fce] == 1 && flags == 0x10f && SupportsAbyssFiend(level, actor)) &&
                 !((importedBearOrDragon || hornedDevil) && flags == 0x10f) &&
@@ -683,7 +685,9 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         }
 
         BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x4FCA), random);
-        actor[10] = (byte)((actor[10] & 0xF7) | 0x85);
+        if (!timedWolf || damage != 0)
+            actor[10] = (byte)((actor[10] & 0xF7) | 0x85);
+        if (timedWolf && damage != 0) actor[11] &= 0xfd;
         if (!(levelThreeGiantBat || levelFourGiantBat) || actor[26] != 0)
             actor[26] = unchecked((byte)(actor[26] - 10));
         actor[24] = data[0x4E22];
