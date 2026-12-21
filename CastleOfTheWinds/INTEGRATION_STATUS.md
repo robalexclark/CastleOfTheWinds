@@ -4,6 +4,21 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Clearing the corridor to Surtur on Level 27
+
+Firefox `--devil627` escapes the Vampire, recovers to full health and
+kills a second Spiked Devil with seven Lightning Bolts while retreating
+north. Two published runs reproduce `shade-devil627.sav.gz` byte for byte.
+Its uncompressed SHA-256 is
+`79c29de41f550ff230b7a18a66a35d492fd660a7e2d472cf5ca7e7dc9f0317e1`.
+CASTLE2 loads Shade at (20,27), tick 142795, with 774 XP, 39/39 HP,
+6/25 mana and unchanged current attributes 42/44/40/29.
+
+After restarting, Firefox confirms both remaining bolts hit Surtur
+without costing Shade health. CASTLE2 reads the corresponding API
+replay at tick 142895 with Surtur at (20,29), 234 HP and no gates.
+The saved checkpoint precedes the volley because it spends all mana.
+
 ## Vampire pursuit after the Spiked Devil on Level 27
 
 Published Firefox `--vampire627` takes Shade from 654 to 714 XP with
