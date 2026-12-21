@@ -4,6 +4,16 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Equipped Level 16 encounters
+
+From `fresh-equipped16.sav.gz`, the hidden glyph at (40,9) deals
+six damage. Attacking the Young Adult White Dragon instead leaves
+2 HP at (43,6). A third route previously survived a fatal Dust
+Elemental hit because the dragon moved randomly on turn 31 instead
+of pursuing its last known target. The regression compares all three
+map sequences with CASTLE2, checks both surviving saves and requires
+the fatal branch to end at -1 HP at tick 27151.
+
 ## Equipped Level 15 to Level 16
 
 A northern search at (20,44) is interrupted when a door is smashed

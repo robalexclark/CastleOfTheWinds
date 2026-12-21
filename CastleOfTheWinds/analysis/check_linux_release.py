@@ -1206,6 +1206,12 @@ def check_equipped_routes(base):
          "7f307527a7e8102e288f416a28a9a3ef1a1b57d8712e479e4590ec879feb54ed"),
         ("15", "11112333333324444qqq", (20, 44, 26851, 11), "4e27d094",
          "ec810efab9251e6573c772770c3bf89bf32f463ae47388d8ba60d35ac0671fc5"),
+        ("16", "1111877778787777777776677", (40, 9, 26976, 5), "27eaca99",
+         "fb7e4c4a48e302052ad98469c387074d775f9b9be177bca7d78d2b7598856434"),
+        ("16", "11118777787877777777788", (43, 6, 26951, 2), "3c7c885f",
+         "c9d3d143c1cda3d07042af82aa4bbc247bee2741fbc4b1182d82562d006b1ce2"),
+        ("16", "15151111877778787777777777778887", (37, 4, 27151, -1), None,
+         "a160ee327dd18e24532df66e69a22cfbb65d5ec56673b917546d5424c56577e9"),
     ]
     for name, actions, expected, random_state, map_hash in cases:
         fixture = Path(__file__).with_name("fixtures") / f"fresh-equipped{name}.sav.gz"
@@ -1235,6 +1241,16 @@ def check_equipped_routes(base):
             assert state["wallet"] == game["state"]["wallet"] == 3568
         assert maps.hexdigest() == map_hash
         assert (state["x"], state["y"], state["clock"], state["health"]) == expected
+        if expected[:2] == (40, 9):
+            assert result["message"] == "You trigger a hidden glyph!"
+        if expected[:2] == (43, 6):
+            assert result["message"] == ("You hit the Young Adult White Dragon!\n"
+                                         "The Young Adult White Dragon lashes you!\n"
+                                         "The Young Adult White Dragon tramples you!")
+        if random_state is None:
+            assert state["health"] < 0
+            assert result["message"] == "The Dust Elemental buffets you!"
+            continue
         saved = api.request(base, route + "/save", binary_response=True)
         start = int.from_bytes(saved[12:14], "little")
         assert saved[start+60:start+64].hex() == random_state
