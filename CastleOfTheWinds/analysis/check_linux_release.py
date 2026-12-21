@@ -1272,6 +1272,8 @@ def check_equipped_routes(base):
          "e9d37a77b05e320a7b6bd9c5bee1817810def92cad9382fed2ff18fdf18851d3"),
         ("18", "9", (5, 59, 27051, -6), None,
          "05c03faaec44c9f42f502d7017675a766b43c53d526260fb3e5f4c0a6181e000"),
+        ("21", "h922q33111111", (44, 5, 51245, -45), None,
+         "e21d4306de02cfcb9a14d976c6218f891177734a91f8827af87729469ca3479d"),
         ("21", "h333554557776677777", (16, 15, 50604, -33), None,
          "f7fcfde0ca4cfc325ffa80b97733217dc3441b76b1dc53f35292f846c6437157"),
     ]
@@ -1336,6 +1338,9 @@ def check_equipped_routes(base):
         if random_state is None:
             assert state["health"] < 0
             assert result["message"] == {
+                (44, 5): ("You missed the Ancient White Dragon!\nThe Ancient White Dragon lashes you!\n"
+                          "The Ancient White Dragon tramples you!\nThe Ancient White Dragon bites you!\n"
+                          "The Ancient White Dragon attacks you 2 times and claws you 1 time!"),
                 (16, 15): "You missed the Necromancer!" + "\nThe Water Elemental buffets you!" * 2,
                 (17, 57): "You missed the Hill Giant!\nThe Hill Giant throws a boulder at you and hits!",
                 (5, 13): "The Stone Giant throws a boulder at you and hits!",

@@ -4,6 +4,14 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Level 20 return through the secret door
+
+Healing on Level 21 and returning upstairs exposes an Ancient White Dragon
+at (44,4). Its species 52 attack record matches the Level 21 and 27 form.
+The 13-command CASTLE2 replay now resolves the miss, lash, trample, bite
+and claw sequence at (44,5) with −45 HP at tick 51245. The regression
+checks every map frame from the Level 21 Firefox download.
+
 ## Level 21 Necromancer melee
 
 From the Firefox arrival below, healing and approaching the western room
