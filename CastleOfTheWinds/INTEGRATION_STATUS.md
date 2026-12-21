@@ -4,6 +4,24 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II second descent from the keep
+
+The cached Level 3 spare map handle 615a referred to a live container
+after reload. Discarding the serialized pointer on descent from Level 2
+lets species 98 move from (42,25) to (43,25) without reusing the container.
+The release regression checks CASTLE2's arrival map and RNG at tick 99918
+and three Magic Arrow hits against the Slime. Nine focused groups and
+both packaged Firefox stages passed.
+
+Firefox restarted after the kill at 20 XP, 13/13 HP and 8/7 mana.
+CASTLE2 loaded that download at tick 100068. Moving east and descending
+in both games gave the same Level 4 map, position (8,17), tick 100118
+and RNG e7152001. The three shots were played in Firefox only.
+Cross-build diagnostic download SHA-256 values follow.
+
+- Level 3 after combat `c0f30e8ebd63df785f944a499ef30b50f97e7e0a803747101f9c1a3518530c6c`
+- Level 4 after restart `7f2562f9b42d1a96e50c6bc4950c11a2d331d22b6057efc57ac30afd01659e38`
+
 ### Episode II Magic Arrow with queued effects
 
 Firefox visited the town shops in order, paid 416 copper for Magic Arrow

@@ -1572,9 +1572,28 @@ def check_equipped_routes(base):
             assert result["messages"][0] == "You learn the spell of Magic Arrow"
             assert result["messages"][1:] == ["You feel less resistant to Acid!"] * 5
             saved = api.request(base, route + "/save", binary_response=True)
-            learned = api.request(base, "/api/2/games/load", saved, "application/octet-stream")["state"]
+            restored = api.request(base, "/api/2/games/load", saved, "application/octet-stream")
+            learned = restored["state"]
             assert not learned["bag"] and learned["clock"] == 99618
             assert any(spell["name"] == "Magic Arrow" and spell["canCast"] for spell in learned["spells"])
+            route = "/api/2/games/" + restored["id"]
+            walk("11111111778")
+            stairs = api.request(base, route + "/save", binary_response=True)
+            restored = api.request(base, "/api/2/games/load", stairs, "application/octet-stream")
+            route = "/api/2/games/" + restored["id"]
+            arrival = api.request(base, route + "/move", {"action": 10})["state"]
+            assert (arrival["level"], arrival["x"], arrival["y"], arrival["clock"]) == (3, 11, 5, 99918)
+            assert hashlib.sha256(base64.b64decode(arrival["map"])).hexdigest() == (
+                "fbde3ae038d938f6c2fc9837b878999896a3ed26e76fa2f4392b6dd490cfabdb")
+            api.request(base, route + "/scene")
+            floor = api.request(base, route + "/save", binary_response=True)
+            start = int.from_bytes(floor[12:14], "little")
+            assert floor[start+60:start+64].hex() == "e5bd9c30"
+            for response in ["The Slime missed you!"] * 2 + ["The Slime is dead!"]:
+                api.request(base, route + "/spells/cast", {"index": 3, "continueOverdraw": False})
+                shot = api.request(base, route + "/spells/target", {"x": 12, "y": 6})
+                assert shot["messages"] == ["The Magic Arrow hit the Slime!", response]
+            assert (shot["state"]["clock"], shot["state"]["mana"]) == (100068, 8)
         if name == "27" and expected[:2] == (4, 34):
             state = api.request(base, route + "/site?action=53&x=4&y=35", {})["state"]
             assert (state["characterLevel"], state["experience"], state["clock"]) == (2, 10, 82768)

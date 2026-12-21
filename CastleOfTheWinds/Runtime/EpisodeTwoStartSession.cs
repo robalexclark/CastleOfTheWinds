@@ -5475,7 +5475,7 @@ public sealed class EpisodeTwoStartSession
             stagedWorld = stagedWorld with { Width = data[levelDescriptor + 1], Height = data[levelDescriptor] };
             stagedWorld = EpisodeTwoLevelCacheRecovery.Decode(cache, stagedWorld, items, out int consumed);
             // A serialized spare handle has no corresponding allocation in the restored heap.
-            if (coldStartConnector || separateFloors) ItemStore.Put(data, 0x4a66, (ushort)0);
+            if (sourceLevel == 2 || coldStartConnector || separateFloors) ItemStore.Put(data, 0x4a66, (ushort)0);
             if (consumed != cache.Length) throw new InvalidDataException("C2 generated-level cache restore left unread bytes.");
             ItemStore.Put32(data, 0x3d0a, worldClock);
             if (Word(data, destinationDescriptor - 6) == 2 && worldClock > savedClock && Word(data, 0x4fd2) != 0)
