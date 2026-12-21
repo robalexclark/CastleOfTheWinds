@@ -1327,6 +1327,16 @@ def check_equipped_routes(base):
         ("21", "h33355455333" + "q" * 18 + "7777777665555665555" + "3" * 10 + "21",
          (28, 23, 67318, 9), "c5911786",
          "f6631ca3f26494b31ac3d3a7ca6614bc06353b8bb90e4ec32fed5cf49dcd61ed"),
+        ("19-return", "p45pp", (13, 4, 85193, 5), "d4f35332",
+         "8bf126c750531c7a27ffddfd40165cfc5fce6c868ccc3fd0271fa32cefc9e5e8"),
+        ("19-return", "p546h66663r4pp", (15, 12, 85493, 6), "ffd26353",
+         "41ef0744c8748a152143b29dd2c954b9241ab0c02c722f28182c1bdb802da7f6"),
+        ("19-return", "p5ph5rrrprr3prpp7p3r534ph455h5hphrprrrhhphp9", (11, 6, 86896, -8), None,
+         "5bc40f545f67cd5fc9b77897f1743fca671d40b7148b1e7a88c19efd3642c562"),
+        ("19-return", "p5ph5rrrprr3prpp7p3r534ph455h5hp7rr73rp9", (11, 6, 86618, 13), "fa9ba59f",
+         "f66e383e28dd90201d59d9b08a4b6458475197bbd64a1082798c2bed6089d563"),
+        ("19-return", "p", (15, 5, 85043, 5), "62766440",
+         "2f6e019248c68a50ae025d88d24b03f9c904764dc13536651b7cbd9723b86993"),
         ("21", "h9x", (21, 8, 49936, 9), "73e3031f",
          "0352a62f9779aed8fe43b95b25681c4d8470f6dbf9e6bfdd6e65a69f875b5d3e"),
         ("21", "h922q33111111", (44, 5, 51245, -45), None,
@@ -1429,6 +1439,7 @@ def check_equipped_routes(base):
         if random_state is None:
             assert state["health"] <= 0
             assert result["message"] == {
+                (11, 6): "The Very Old Blue Dragon lashes you!\nThe Very Old Blue Dragon tramples you!",
                 (44, 5): ("You missed the Ancient White Dragon!\nThe Ancient White Dragon lashes you!\n"
                           "The Ancient White Dragon tramples you!\nThe Ancient White Dragon bites you!\n"
                           "The Ancient White Dragon attacks you 2 times and claws you 1 time!"),

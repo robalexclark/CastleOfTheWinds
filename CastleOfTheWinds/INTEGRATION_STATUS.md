@@ -4,6 +4,26 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II return to Level 18
+
+Firefox reached Level 19 via Level 20. The fresh-equipped19-return download
+has uncompressed SHA-256
+`4ffa7df2d1a5685649cccc636672557132b0c1261653bf40f0af33304878fc73`.
+Three native replays showed species 77, 101 and 0 moving with a cleared
+target row and retained column where C# refused their turns.
+
+At tick 86896 the first 43 actions matched, but C# skipped the Level 18
+species 132 wake roll on stair arrival. This left the adjacent Very Old
+Blue Dragon asleep. Discard the pre-fix survival at that tick. Firefox now
+shows both native attacks, death at -8 HP and the rendered floor with
+terrain 42 (flags 2) at (23,45). The separate 40-action route from the same
+Level 19 download matches all CASTLE2 map frames and final RNG fa9ba59f.
+Firefox restarted at (11,6), tick 86618, 13/13 HP and 15/7 mana. CASTLE2
+loaded the same download with matching map, clock, resources and RNG.
+Cross-build diagnostic SHA-256
+`7becbfc6c0790925f52379c1ba4ead528e537cd7380197019c5081657247e505`.
+Nine focused groups and Linux package validation passed.
+
 ### Episode II ascent through Level 22
 
 Firefox restarted on Levels 23 and 22. The latter download is the
