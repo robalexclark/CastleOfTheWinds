@@ -4,6 +4,18 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II return to town
+
+Starting from the Level 2 download below, Firefox crossed the keep
+in 12 moves, restarted on Level 1 at (12,0), then took 39 southeast
+steps to town. CASTLE2 matched all 51 maps and random states. Firefox
+and CASTLE2 restored Level 0 at (20,0), tick 95318, 13/13 HP, 11/7 mana,
+RNG 12456d98. The release check replays both legs from fresh-equipped3-return
+and verifies the town reload including 3568 copper. Nine focused groups passed.
+Cross-build diagnostic download SHA-256
+`5168218229ce9bee92a4c32503d865bb3e0d58e7a7359d76cbfd53e353316eea`.
+This return predates Surtur's defeat and earns no ending credit.
+
 ### Episode II Level 3 Giant Red Ant
 
 The rp1 branch from fresh-equipped3-return previously refused the melee

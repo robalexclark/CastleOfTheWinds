@@ -1534,6 +1534,26 @@ def check_equipped_routes(base):
         saved = api.request(base, route + "/save", binary_response=True)
         start = int.from_bytes(saved[12:14], "little")
         assert saved[start+60:start+64].hex() == random_state
+        if name == "3-return" and state["level"] == 2:
+            for steps, arrival, digest in (
+                ("433555555555", (1, 12, 0, 94343), "2b6c65d7ce7ad16bbab8ab4aed14263d2020b124a7bf1dc80d896e242b6faec4"),
+                ("4" * 39, (0, 20, 0, 95318), "97837bd9cddaeb37cd538399fe0530e0266ceec9cf8d6002d8b05b3b8b0fb4e2"),
+            ):
+                restored = api.request(base, "/api/2/games/load", saved, "application/octet-stream")
+                route = "/api/2/games/" + restored["id"]
+                trace = hashlib.sha256()
+                for step in steps:
+                    state = api.request(base, route + "/move", {"action": int(step)})["state"]
+                    trace.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
+                    api.request(base, route + "/scene")
+                assert trace.hexdigest() == digest
+                assert (state["level"], state["x"], state["y"], state["clock"]) == arrival
+                saved = api.request(base, route + "/save", binary_response=True)
+                start = int.from_bytes(saved[12:14], "little")
+                assert saved[start+60:start+64].hex() == random_state
+            town = api.request(base, "/api/2/games/load", saved, "application/octet-stream")["state"]
+            assert (town["level"], town["health"], town["mana"], town["wallet"]) == (0, 13, 11, 3568)
+            assert town["map"] == state["map"]
         if name == "27" and expected[:2] == (4, 34):
             state = api.request(base, route + "/site?action=53&x=4&y=35", {})["state"]
             assert (state["characterLevel"], state["experience"], state["clock"]) == (2, 10, 82768)
