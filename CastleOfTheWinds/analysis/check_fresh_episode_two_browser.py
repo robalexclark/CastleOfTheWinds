@@ -246,7 +246,7 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     browser.command('WebDriver:PerformActions', {'actions': [{'type': 'key', 'id': 'keyboard',
                         'actions': [{'type': event, 'value': key} for key in sequence for event in ('keyDown', 'keyUp')]}]})
                 if isinstance(expected, tuple) and expected[0] == 'helm-ascent':
-                    _, level, sequence, end_tick, health, mana = expected
+                    _, level, sequence, end_tick, health, mana, max_health = expected
                     tick = int(visible_state(browser)['clock'].split()[1])
                     for action in sequence:
                         if action.isdigit() or action in 'nwldkef':
@@ -278,7 +278,7 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                                  browser.script("return !document.querySelector('#save-character').disabled"), f'Ascent {level} {tick}')
                     state = visible_state(browser)
                     assert state['level'].endswith(str(level)) and state['bag'].count('Helm of Storms') == 1, state
-                    max_health, max_mana = (44, 29) if level <= 2 else (39, 25)
+                    max_mana = 29 if level <= 2 else 25
                     assert (state['health'], state['mana'], tick) == (
                         f'Health {health}/{max_health}', f'Mana {mana}/{max_mana}', end_tick), state
                     if level == 2:
@@ -2325,7 +2325,7 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     if expected == 'green527':
                         for tick in (132220, 132820, 133170):
                             browser.click('css selector', '[data-action="42"]')
-                            wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}', 'Search near secret door')
+                            wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}' and browser.script("return !document.querySelector('#save-character').disabled"), 'Search near secret door')
                         assert 'You see a door smashed open!' in browser.script("return document.querySelector('#message').textContent")
                         for action in '7' * 11 + '8' + '7' * 5:
                             advance(action)
@@ -4046,6 +4046,113 @@ def walk_to_shade(browser):
     return path, visible_state(browser)
 
 
+
+def return_helm(package, output, source, fixtures, *, current=False):
+    steps = [
+        (25, 'rprprp24p44449', 156645, 36, 44),
+        (24, 'ppp6666669', 156970, 36, 41),
+        (23, 'p5p9', 157120, 36, 39),
+        (22, '224pp9', 157320, 36, 37),
+        (21, '44p5559', 157520, 36, 36),
+        (20, 'p2p2p11p9', 157845, 36, 32),
+        (19, 'rp4rr3p6668869', 158320, 32, 36),
+        (18, 'h4566pp76673769', 158770, 36, 33),
+        (17, '11pp29', 158970, 36, 31),
+        (16, 'pp69', 159120, 36, 29),
+        (15, 'rp32rp333p9', 159520, 36, 30),
+        (14, 'pprppp8ppp67848589', 160195, 36, 24),
+        (13, 'rrhpp7php11p1119', 160820, 36, 21),
+        (12, 'pprp67p69', 161170, 36, 16),
+        (11, '19', 161220, 36, 16),
+        (10, '119', 161295, 36, 16),
+        (9, '2pp6pp559', 161620, 36, 12),
+        (8, '8877rpp79', 161920, 36, 12),
+        (7, 'pprp6r84848484p49', 162495, 36, 12),
+        (6, '55pppppr79', 162895, 36, 9),
+        (5, 'rp679', 163070, 36, 10),
+        (4, 'rpp6hp6rprp88679', 163695, 35, 10),
+        (3, '4pp7rp69', 163995, 36, 9),
+    ] if current else [
+        (25, '2pp43ppp3334443pppp9', 156845, 39, 33),
+        (24, 'rpph7688679', 157220, 39, 30),
+        (23, '11118122222pp6p9', 157695, 39, 27),
+        (22, 'p1pp9', 157895, 39, 19),
+        (21, '44p555639', 158145, 39, 18),
+        (20, 'rp2pp119', 158445, 39, 17),
+        (19, 'ppp445r333p4p9', 158945, 24, 14),
+        (18, 'hpph67rprpp777777rp39', 159745, 39, 12),
+        (17, '11rrr1pp2229', 160170, 39, 16),
+        (16, 'p2pp579', 160420, 39, 13),
+        (15, 'ppp34p3p3pp4rp5669', 161095, 39, 7),
+        (14, 'pphh88889', 161420, 38, 3),
+        (13, 'rpphpprrrrp1119', 162070, 39, 7),
+        (12, 'p6hp7p6688769', 162495, 39, 2),
+        (11, '19', 162545, 39, 2),
+        (10, '119', 162620, 39, 2),
+        (9, 'p5p6rpp9', 162945, 39, 0),
+        (8, '8rrpp887779', 163320, 39, 2),
+        (7, 'p77r7rw7779', 163695, 39, 5),
+        (6, '55prrpp79', 164045, 39, 6),
+        (5, 'rp79', 164195, 39, 7),
+        (4, '4p88p6p5p6p9', 164620, 39, 2),
+        (3, '6p119', 164770, 39, 1),
+        (2, 'rn1rrrpp8prrrppwwl777779', 165770, 28, 29),
+    ]
+    for level, sequence, tick, health, mana in steps:
+        max_health = 44 if level <= 2 else 36 if current else 39
+        saved = run(package, output / f'up{level}', (source, ('helm-ascent', level, sequence, tick, health, mana, max_health)))
+        source = saved[0]
+        if current and level in (19, 14, 3):
+            assert source.read_bytes() == gzip.decompress((fixtures / f'shade-return6{level:02d}.sav.gz').read_bytes())
+        if not current and level in (25, 20, 17, 15, 5, 3, 2):
+            assert source.read_bytes() == gzip.decompress((fixtures / f'shade-helm6{level:02d}.sav.gz').read_bytes())
+        run(package, output / f'restart{level}', saved)
+        print('PASS Firefox Helm return', level, hashlib.sha256(source.read_bytes()).hexdigest(), flush=True)
+    return source
+
+
+def visit_keep(package, output, source, fixtures):
+    back = ''.join(str((int(key) + 3) % 8 + 1) for key in reversed(RETURN_CORRIDOR + KEEP_APPROACH))
+    # Step around the wolf, visit the shade, then step away and return with the Helm.
+    ending = 'e7' + back + '111812' + '1' * 13 + '7' * 9 + '3f'
+    for stage, level, sequence, tick, health in [
+        ('corridor', 1, '533355d555555', 166120, 28),
+        ('town', 0, RETURN_CORRIDOR, 168070, 32),
+        ('keep', 0, KEEP_APPROACH + 'k', 168720, 33),
+        ('ending', 2, ending, 172120, 32),
+    ]:
+        saved = run(package, output / stage, (source, ('helm-ascent', level, sequence, tick, health, 29, 44)))
+        source = saved[0]
+        fixture = {'keep': 'shade-keep625.sav.gz', 'ending': 'shade-ending726.sav.gz'}.get(
+            stage, f'shade-helm60{level}.sav.gz')
+        assert source.read_bytes() == gzip.decompress((fixtures / fixture).read_bytes())
+        run(package, output / f'restart-{stage}', saved)
+        print('PASS Firefox Helm', stage, hashlib.sha256(source.read_bytes()).hexdigest(), flush=True)
+    return source
+
+
+def landing_to_helm(package, output, source, fixtures):
+    # Only the first input comes from disk fixtures. Every subsequent input is a Firefox download.
+    stages = (
+        'ridge27 train27 westball27 upward27 pursuit26 back25 earn25 wight25 rank425 east425 giant425 '
+        'wraith425 fire425 rank525 shield526 cross527 lure527 gates527 earth527 gas527 green527 '
+        'blue527 rank627 bolt627 north627 escape627 vampire627 devil627 east627 safe627 fire627 '
+        'phase627 volley627 pursuit627 wounded627 helm627 helm626'
+    )
+    saved = None
+    for route in stages.split():
+        # The level-up restart also casts Lightning Bolt and downloads the next save.
+        request = saved if route == 'bolt627' else (source, route)
+        saved = run(package, output / route, request)
+        source = saved[0]
+        name = {'pursuit26': 'cloak26', 'earn25': 'earned25', 'helm626': 'return626'}.get(route, route)
+        expected = gzip.decompress((fixtures / f'shade-{name}.sav.gz').read_bytes())
+        data = source.read_bytes()
+        assert data == expected, (route, hashlib.sha256(data).hexdigest(), hashlib.sha256(expected).hexdigest())
+        print('PASS Firefox', route, hashlib.sha256(data).hexdigest(), flush=True)
+    return source
+
+
 if __name__ == '__main__':
     package = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
@@ -4170,63 +4277,17 @@ if __name__ == '__main__':
                                         '--check-ogre-pile', pile[0]], check=True)
                 print('PASS Firefox Ogre', name, flush=True)
         sys.exit(0)
-    if sys.argv[3:4] == ['--helm-keep']:
+    if sys.argv[3:4] in (['--helm-keep'], ['--return-helm'], ['--landing27-to-3']):
         fixtures = Path(__file__).with_name('fixtures')
-        source = output / 'helm602.sav'
-        source.write_bytes(gzip.decompress((fixtures / 'shade-helm602.sav.gz').read_bytes()))
-        back = ''.join(str((int(key) + 3) % 8 + 1) for key in reversed(RETURN_CORRIDOR + KEEP_APPROACH))
-        # Step around the wolf, visit the shade, then step away and return with the Helm.
-        ending = 'e7' + back + '111812' + '1' * 13 + '7' * 9 + '3f'
-        for stage, level, sequence, tick, health in [
-            ('corridor', 1, '533355d555555', 166120, 28),
-            ('town', 0, RETURN_CORRIDOR, 168070, 32),
-            ('keep', 0, KEEP_APPROACH + 'k', 168720, 33),
-            ('ending', 2, ending, 172120, 32),
-        ]:
-            saved = run(package, output / stage, (source, ('helm-ascent', level, sequence, tick, health, 29)))
-            source = saved[0]
-            fixture = {'keep': 'shade-keep625.sav.gz', 'ending': 'shade-ending726.sav.gz'}.get(
-                stage, f'shade-helm60{level}.sav.gz')
-            assert source.read_bytes() == gzip.decompress((fixtures / fixture).read_bytes())
-            run(package, output / f'restart-{stage}', saved)
-            print('PASS Firefox Helm', stage, hashlib.sha256(source.read_bytes()).hexdigest(), flush=True)
-        sys.exit(0)
-    if sys.argv[3:4] == ['--return-helm']:
-        fixtures = Path(__file__).with_name('fixtures')
-        source = output / 'helm626.sav'
-        source.write_bytes(gzip.decompress((fixtures / 'shade-helm626.sav.gz').read_bytes()))
-        for level, sequence, tick, health, mana in [
-            (25, '2pp43ppp3334443pppp9', 156845, 39, 33),
-            (24, 'rpph7688679', 157220, 39, 30),
-            (23, '11118122222pp6p9', 157695, 39, 27),
-            (22, 'p1pp9', 157895, 39, 19),
-            (21, '44p555639', 158145, 39, 18),
-            (20, 'rp2pp119', 158445, 39, 17),
-            (19, 'ppp445r333p4p9', 158945, 24, 14),
-            (18, 'hpph67rprpp777777rp39', 159745, 39, 12),
-            (17, '11rrr1pp2229', 160170, 39, 16),
-            (16, 'p2pp579', 160420, 39, 13),
-            (15, 'ppp34p3p3pp4rp5669', 161095, 39, 7),
-            (14, 'pphh88889', 161420, 38, 3),
-            (13, 'rpphpprrrrp1119', 162070, 39, 7),
-            (12, 'p6hp7p6688769', 162495, 39, 2),
-            (11, '19', 162545, 39, 2),
-            (10, '119', 162620, 39, 2),
-            (9, 'p5p6rpp9', 162945, 39, 0),
-            (8, '8rrpp887779', 163320, 39, 2),
-            (7, 'p77r7rw7779', 163695, 39, 5),
-            (6, '55prrpp79', 164045, 39, 6),
-            (5, 'rp79', 164195, 39, 7),
-            (4, '4p88p6p5p6p9', 164620, 39, 2),
-            (3, '6p119', 164770, 39, 1),
-            (2, 'rn1rrrpp8prrrppwwl777779', 165770, 28, 29),
-        ]:
-            saved = run(package, output / f'up{level}', (source, ('helm-ascent', level, sequence, tick, health, mana)))
-            source = saved[0]
-            if level in (25, 20, 17, 15, 5, 3, 2):
-                assert source.read_bytes() == gzip.decompress((fixtures / f'shade-helm6{level:02d}.sav.gz').read_bytes())
-            run(package, output / f'restart{level}', saved)
-            print('PASS Firefox Helm return', level, hashlib.sha256(source.read_bytes()).hexdigest(), flush=True)
+        start = {'--helm-keep': 'helm602', '--return-helm': 'helm626', '--landing27-to-3': 'learned27'}[sys.argv[3]]
+        source = output / f'{start}.sav'
+        source.write_bytes(gzip.decompress((fixtures / f'shade-{start}.sav.gz').read_bytes()))
+        if start == 'learned27':
+            source = landing_to_helm(package, output, source, fixtures)
+        if start != 'helm602':
+            return_helm(package, output, source, fixtures, current=start == 'learned27')
+        else:
+            visit_keep(package, output, source, fixtures)
         sys.exit(0)
     if sys.argv[3:4] == ['--gold26']:
         source = output / 'gold.sav'
@@ -4351,7 +4412,8 @@ if __name__ == '__main__':
         descended = run(package, output / 'stairs', (source, route))
         followup = run(package, output / 'restart', descended)
         if route in ('escape627', 'vampire627', 'devil627', 'archer627', 'east627', 'safe627', 'fire627', 'phase627', 'volley627', 'pursuit627', 'wounded627', 'helm627', 'helm626'):
-            fixture = Path(__file__).with_name('fixtures') / f'shade-{route}.sav.gz'
+            name = 'return626' if route == 'helm626' else route
+            fixture = Path(__file__).with_name('fixtures') / f'shade-{name}.sav.gz'
             assert descended[0].read_bytes() == gzip.decompress(fixture.read_bytes())
         if route == 'rank627':
             run(package, output / 'bolt-restart', followup)

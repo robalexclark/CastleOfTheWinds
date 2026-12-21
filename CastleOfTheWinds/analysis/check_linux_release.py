@@ -1142,6 +1142,8 @@ def check_helm_pursuit(base):
     # the stairs also exercises the dragon's earlier remembered-target turns.
     cases = [
         ('elemental626', 'p', 156570, (12, 47), '136ac3dd', 'e1a8ea33d07c9688b67f6e221b1603e1427d8b75e1e237a47d38039272d07c64'),
+        ('stairs627', '9', 156120, (3, 25), '25761491', 'b7ec082dce06488e9a918d01cc098b5e1b4b14e551ef3e415e9e1e71b8188fe0'),
+        ('return619', 'p', 158370, (42, 5), 'bd3edc53', '0092051aeb8d7bcc08538f1e8191756d779d5c719fc9af9e7f1efb06b7953001'),
         ('helm626', 'p' * 9, 156570, (10, 30), 'f201affd', '7e399a985f9d9ea7844c6b4dbd3b402b5c6f18e38d86bb0b2db8ccfaad92db02'),
         ('helm625', 'rpph76p', 157145, (21, 22), '42d3c593', 'e62d8b4cb8e051773ef57b10190a603b777eb1ca03f5971016049976d870eb84'),
         ('helm620', 'ppp445r333p4p9', 158945, (35, 2), '79129a06', '679b37a531756ffc816e10f9db047ba0d7471f80d75cbd433322e54fde7bd653'),

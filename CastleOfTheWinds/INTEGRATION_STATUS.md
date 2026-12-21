@@ -4,6 +4,27 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II replay from Level 27 to Level 3
+
+`--landing27-to-3` chains Firefox downloads on the published Linux build.
+The run resumed from the gas527 download after a message timing assertion.
+The secret door check now waits for the action to finish. The corrected
+dragon pursuit changes the return map and random state on Level 26.
+CASTLE2 confirmed both from the pre-stair save. The older `--return-helm`
+and `--helm-keep` checkpoints remain separate historical regressions.
+
+On Level 19 the Eerie Ghost retains its target column after clearing
+the row. The Phase Door regression checks the resulting native map,
+clock, position and random state. All 23 ascents from Level 26 to Level 3
+passed fresh-process reloads. CASTLE2 loaded the 137294-byte Level 3
+download with Surtur defeated, one Helm, 60/60/60/50, 1243 XP, 36/36 HP,
+9/25 mana and tick 163995. Its SHA-256 is
+`044412576986b2ec32cf593f12c15668e865c974d422159af7d443c734271387`.
+
+Continue from `shade-return603.sav.gz`. Phase Door immediately exposes
+terrain 61 with flags 39, which lacks a verified painter recipe.
+The route to page 26 from this download remains open.
+
 ## Earned fresh Episode II ending in Firefox
 
 The published Linux x64 build passed `--helm-keep` in Firefox 162.
