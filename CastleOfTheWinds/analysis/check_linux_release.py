@@ -1010,12 +1010,28 @@ def check_sleep_monster(base, route):
 
 def check_white_wolf_scrolls(base):
     save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-back25.sav.gz').read_bytes())
-    game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
-    route = '/api/2/games/' + game['id']
-    for action in (5, 1):
-        api.request(base, route + '/move', {'action': action})
-    for spell in (21, 21, 21, 21, 4, 23):
-        api.request(base, route + '/spells/cast', {'index': spell, 'continueOverdraw': False})
+    def approach(steps):
+        game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
+        route = '/api/2/games/' + game['id']
+        for action in ([5, 1] * 7)[:steps]:
+            api.request(base, route + '/move', {'action': action})
+        for spell in (21, 21, 21, 21, 4):
+            turn = api.request(base, route + '/spells/cast', {'index': spell, 'continueOverdraw': False})
+        return route, turn['state']
+
+    route, state = approach(13)
+    for slot, x, y in ((1, 13, 14), (0, 12, 12)):
+        api.request(base, route + '/items/use', {'handle': state['bag'][slot]['handle']})
+        state = api.request(base, route + '/spells/target', {'x': x, 'y': y})['state']
+    assert state['health'] == 2
+    result = api.request(base, route + '/move', {'action': 5})
+    assert result['message'].splitlines() == ['You missed the White Wolf!', 'The White Wolf freezes you!']
+    state = result['state']
+    assert (state['clock'], state['health'], state['deathReason']) == (95529, -5, 'Killed by a White Wolf')
+    assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == '8a79e418786562daec05bc4d6368b6713f84b3141186e6fcdc48e437cf190a09'
+
+    route, _ = approach(2)
+    api.request(base, route + '/spells/cast', {'index': 23, 'continueOverdraw': False})
     target = {'x': 12, 'y': 13}
     sleep = api.request(base, route + '/spells/target', target)
     assert sleep['messages'] == ['You see the White Wolf fall asleep!']
