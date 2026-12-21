@@ -4,6 +4,15 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II spellbook route to Level 24
+
+From `shade-learned23.sav.gz`, northwest triggers slowing gas at (21,20).
+CASTLE2 charges 37 ticks immediately, then another 37 for the next
+northwest step. The two maps, messages and random states match
+`shade-trapspell23.json.gz`. Firefox `--trapspell23` descended from
+(20,19) and reopened `shade-learned24.sav.gz` on Level 24 at (14,17),
+tick 65005, with 18/18 HP, 14 XP, Phase Door and Sleep Monster.
+
 ## Episode II spellbook route to Level 23
 
 On the second north move from (21,22), the Cave Bear at (6,2)

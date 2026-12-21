@@ -874,7 +874,7 @@ def check_level_thirteen_giant(base):
 
 def check_shade_route(base, branch, suffix=None, *, dexterity=33):
     fixtures = Path(__file__).parent / 'fixtures'
-    if branch in ('carryspell19', 'carryspell20', 'evadeblue20', 'diagtrap21', 'northspell22'):
+    if branch in ('carryspell19', 'carryspell20', 'evadeblue20', 'diagtrap21', 'northspell22', 'trapspell23'):
         landing, steps = 'learned' + branch[-2:], (branch,)
     elif branch.endswith(('13', '14', '15', '16', '17', '18', '19', '20', '21')):
         landing, steps = 'landing' + branch[-2:], (branch,)
@@ -1395,6 +1395,7 @@ def main(package):
                         check_shade_route(base, 'evadeblue20', dexterity=38)
                         check_shade_route(base, 'diagtrap21', dexterity=38)
                         check_shade_route(base, 'northspell22', dexterity=38)
+                        check_shade_route(base, 'trapspell23', dexterity=38)
                         check_shade_route(base, 'lure20', dexterity=38)
                         check_shade_route(base, 'cross21', dexterity=38)
                         check_shade_route(base, 'loot21', dexterity=38)
