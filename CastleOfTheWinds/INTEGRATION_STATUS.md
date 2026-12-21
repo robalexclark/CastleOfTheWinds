@@ -4,6 +4,17 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Equipped Level 8 arrow trap and Carrion Creeper
+
+The Level 8 download below is the uncompressed content of
+`fresh-equipped8.sav.gz`. The arrow trap at (53,33) deals five damage
+at tick 15901. The trap stays on the map. West of the trap, the player
+recovers one HP before hitting a Carrion Creeper at (44,38). Four of its
+six strikes hit and the character dies at (45,38), tick 16251. The
+regression compares both maps and combat messages with CASTLE2 and
+checks the random state saved after the arrow. Neither encounter
+should return HTTP 409. This branch ends before the Level 9 stairs.
+
 ## Equipped Level 7 to Level 8
 
 From `fresh-equipped7.sav.gz`, the northern route reached a falling-rock

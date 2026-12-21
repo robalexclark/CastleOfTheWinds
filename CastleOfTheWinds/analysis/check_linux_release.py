@@ -1137,19 +1137,39 @@ def check_level27_unseen_door(base):
     assert draws[-1]["mirrored"]
 
 
-def check_equipped_seven(base):
-    save = gzip.decompress(Path(__file__).with_name("fixtures").joinpath("fresh-equipped7.sav.gz").read_bytes())
-    game = api.request(base, "/api/2/games/load", save, "application/octet-stream")
-    route = "/api/2/games/" + game["id"]
-    for action in "666667878887777777777777777781111188888811":
-        result = api.request(base, route + "/move", {"action": int(action)})
-    state = result["state"]
-    assert (state["x"], state["y"], state["clock"], state["health"]) == (27, 32, 15301, 8)
-    assert result["message"] == "You are barely missed by falling rocks!"
-    assert hashlib.sha256(base64.b64decode(state["map"])).hexdigest() == "ef529c09bb3d197bfd2af6716658039917eb3529e466af431612e4ee0d1e7b3d"
-    saved = api.request(base, route + "/save", binary_response=True)
-    start = int.from_bytes(saved[12:14], "little")
-    assert saved[start+60:start+64].hex() == "78eb5308"
+def check_equipped_traps_and_creeper(base):
+    cases = [
+        (7, "666667878887777777777777777781111188888811", (27, 32, 15301, 8),
+         "You are barely missed by falling rocks!", "78eb5308",
+         "ef529c09bb3d197bfd2af6716658039917eb3529e466af431612e4ee0d1e7b3d"),
+        (8, "55555555544444", (53, 33, 15901, 6),
+         "You are hit by an arrow!", "9e35ccba",
+         "ce1b660bddb164ed7f268991624098cbb7e7809f7e4022a93353df948829d273"),
+    ]
+    for level, actions, expected, message, random_state, map_hash in cases:
+        fixture = Path(__file__).with_name("fixtures") / f"fresh-equipped{level}.sav.gz"
+        save = gzip.decompress(fixture.read_bytes())
+        game = api.request(base, "/api/2/games/load", save, "application/octet-stream")
+        route = "/api/2/games/" + game["id"]
+        for action in actions:
+            result = api.request(base, route + "/move", {"action": int(action)})
+        state = result["state"]
+        assert (state["x"], state["y"], state["clock"], state["health"]) == expected
+        assert result["message"] == message
+        assert hashlib.sha256(base64.b64decode(state["map"])).hexdigest() == map_hash
+        saved = api.request(base, route + "/save", binary_response=True)
+        start = int.from_bytes(saved[12:14], "little")
+        assert saved[start+60:start+64].hex() == random_state
+
+        if level == 8:
+            for action in "5555677777777":
+                result = api.request(base, route + "/move", {"action": int(action)})
+            state = result["state"]
+            assert (state["x"], state["y"], state["clock"], state["health"]) == (45, 38, 16251, 0)
+            assert result["message"] == ("You deal the Carrion Creeper a solid blow!\n"
+                                         "The Carrion Creeper attacks you 6 times and hits you 4 times!")
+            assert hashlib.sha256(base64.b64decode(state["map"])).hexdigest() == (
+                "e9f0b5c06f97161154b93e27ad8953dc8815daf56077fd33224ae84c72fd7d3f")
 
 
 def check_equipped_six(base):
@@ -2292,7 +2312,7 @@ def main(package):
                         check_level27_unseen_door(base)
                         check_equipped_return(base)
                         check_equipped_six(base)
-                        check_equipped_seven(base)
+                        check_equipped_traps_and_creeper(base)
                         check_fresh_slime(base)
                         check_fresh_north_road(base)
                         check_fresh_road_goblin(base)
