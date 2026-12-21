@@ -12,6 +12,8 @@ arrival square. Its defence modifier lasts until its next due turn. CASTLE2
 loaded the save after the first missed swing and matched uninterrupted play
 on the following exchange at tick 43451 (−3 HP). The regression checks the
 19-action map trace and the last hit both directly and after reload.
+Returning downstairs also retains the travel delay. All 48 maps match
+CASTLE2 through the fatal boulder at (5,13), tick 44101.
 
 ## Level 20 eastern passage
 

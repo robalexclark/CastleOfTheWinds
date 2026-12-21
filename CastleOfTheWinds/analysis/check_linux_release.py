@@ -1189,6 +1189,8 @@ def check_equipped_routes(base):
     north_route = "7" * 20 + "655555666556688" + "1" * 37
     southern_room = north_route[:45] + "5" * 12
     cases = [
+        ("20", "qq66677773333222q933345567771111x666777766667777", (5, 13, 44101, -15), None,
+         "74899bd1c0a914fe20bec9d8fe4577afcf99763256b974b53751a1b378c7c1a1"),
         ("20", "qq66677773333222q9x", (46, 53, 43401, 4), "44961b19",
          "95a0be69c9d38cc1eaeab64deedbb219fb734b8a6aaac9893197d054d44216dd"),
         ("20", "qqqqq33333355555qqq33333333", (34, 11, 46851, 6), "10b34180",
@@ -1307,7 +1309,7 @@ def check_equipped_routes(base):
                                          "The Abyss Wraith touches you!\nYou lose  Mana")
         if actions == "9":
             assert state["level"] == (17 if name == "18-north" else 18)
-        if "q" in actions and expected != (25, 58, 39276, -8) and not actions.endswith("x"):
+        if "q" in actions and expected != (25, 58, 39276, -8) and not actions.startswith("qq666"):
             assert found_door
         if expected[:2] == (42, 20):
             assert result["message"] == "You are hit by an arrow!"
@@ -1330,6 +1332,7 @@ def check_equipped_routes(base):
             assert state["health"] < 0
             assert result["message"] == {
                 (17, 57): "You missed the Hill Giant!\nThe Hill Giant throws a boulder at you and hits!",
+                (5, 13): "The Stone Giant throws a boulder at you and hits!",
                 (25, 58): "The Hill Giant hits you!\nYou are interrupted!",
                 (24, 43): "You hit the Animated Iron Statue!\nThe Animated Iron Statue hits you!",
                 (40, 27): ("You missed the Young Adult Green Dragon!\n"
