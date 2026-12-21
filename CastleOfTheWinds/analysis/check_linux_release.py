@@ -1144,6 +1144,8 @@ def check_helm_pursuit(base):
         ('elemental626', 'p', 156570, (12, 47), '136ac3dd', 'e1a8ea33d07c9688b67f6e221b1603e1427d8b75e1e237a47d38039272d07c64'),
         ('helm626', 'p' * 9, 156570, (10, 30), 'f201affd', '7e399a985f9d9ea7844c6b4dbd3b402b5c6f18e38d86bb0b2db8ccfaad92db02'),
         ('helm625', 'rpph76p', 157145, (21, 22), '42d3c593', 'e62d8b4cb8e051773ef57b10190a603b777eb1ca03f5971016049976d870eb84'),
+        ('helm620', 'ppp445r333p4p9', 158945, (35, 2), '79129a06', '679b37a531756ffc816e10f9db047ba0d7471f80d75cbd433322e54fde7bd653'),
+        ('helm617', 'p2ppr69', 160445, (6, 15), 'c6da5f2e', '307399e655e910f82f744c6d6a254db8595dbba3e71b8594c8e187c6e1a25845'),
     ]
     for fixture, sequence, clock, position, rng, digest in cases:
         save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{fixture}.sav.gz').read_bytes())

@@ -245,7 +245,7 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     browser.command('WebDriver:PerformActions', {'actions': [{'type': 'key', 'id': 'keyboard',
                         'actions': [{'type': event, 'value': key} for key in sequence for event in ('keyDown', 'keyUp')]}]})
                 if isinstance(expected, tuple) and expected[0] == 'helm-ascent':
-                    _, level, sequence, end_tick, mana = expected
+                    _, level, sequence, end_tick, health, mana = expected
                     tick = int(visible_state(browser)['clock'].split()[1])
                     for action in sequence:
                         if action.isdigit():
@@ -259,7 +259,7 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                                  browser.script("return !document.querySelector('#save-character').disabled"), f'Ascent {level} {tick}')
                     state = visible_state(browser)
                     assert state['level'].endswith(str(level)) and state['bag'].count('Helm of Storms') == 1, state
-                    assert (state['health'], state['mana'], tick) == ('Health 39/39', f'Mana {mana}/25', end_tick), state
+                    assert (state['health'], state['mana'], tick) == (f'Health {health}/39', f'Mana {mana}/25', end_tick), state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), ('helm626-reload', state)
                 if isinstance(expected, tuple) and expected[0] == 'equip-mace3':
@@ -4151,17 +4151,22 @@ if __name__ == '__main__':
         fixtures = Path(__file__).with_name('fixtures')
         source = output / 'helm626.sav'
         source.write_bytes(gzip.decompress((fixtures / 'shade-helm626.sav.gz').read_bytes()))
-        for level, sequence, tick, mana in [
-            (25, '2pp43ppp3334443pppp9', 156845, 33),
-            (24, 'rpph7688679', 157220, 30),
-            (23, '11118122222pp6p9', 157695, 27),
-            (22, 'p1pp9', 157895, 19),
-            (21, '44p555639', 158145, 18),
-            (20, 'rp2pp119', 158445, 17),
+        for level, sequence, tick, health, mana in [
+            (25, '2pp43ppp3334443pppp9', 156845, 39, 33),
+            (24, 'rpph7688679', 157220, 39, 30),
+            (23, '11118122222pp6p9', 157695, 39, 27),
+            (22, 'p1pp9', 157895, 39, 19),
+            (21, '44p555639', 158145, 39, 18),
+            (20, 'rp2pp119', 158445, 39, 17),
+            (19, 'ppp445r333p4p9', 158945, 24, 14),
+            (18, 'hpph67rprpp777777rp39', 159745, 39, 12),
+            (17, '11rrr1pp2229', 160170, 39, 16),
+            (16, 'p2pp579', 160420, 39, 13),
+            (15, 'ppp34p3p3pp4rp5669', 161095, 39, 7),
         ]:
-            saved = run(package, output / f'up{level}', (source, ('helm-ascent', level, sequence, tick, mana)))
+            saved = run(package, output / f'up{level}', (source, ('helm-ascent', level, sequence, tick, health, mana)))
             source = saved[0]
-            if level in (25, 20):
+            if level in (25, 20, 17, 15):
                 assert source.read_bytes() == gzip.decompress((fixtures / f'shade-helm6{level}.sav.gz').read_bytes())
             run(package, output / f'restart{level}', saved)
             print('PASS Firefox Helm return', level, hashlib.sha256(source.read_bytes()).hexdigest(), flush=True)

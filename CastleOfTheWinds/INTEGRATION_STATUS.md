@@ -4,6 +4,21 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Returning with the Helm through Level 15
+
+The Level 20 route reached the western stairs. The failure occurred
+on entry to Level 19 when an overdue species 118 turn was rejected.
+The same condition occurs on one Level 16 arrival. The release checks
+compare both ascents with CASTLE2 for position, clock, RNG and map.
+
+Firefox `--return-helm` continues from Level 20 through five more
+ascents with a save and fresh-process reload on each floor. Shade
+arrives on Level 19 with 24 HP and heals on the way to Level 18.
+CASTLE2 loads the Level 15 checkpoint at (20,18), tick 161095, with
+39/39 HP, 7/25 mana, 1243 XP, Surtur defeated and one Helm of Storms.
+The 130809 uncompressed bytes of `shade-helm615.sav.gz` have SHA-256
+`7d324361193fb106e0f17d1ee49a1c34ef84723633d51ea5fa48d80657ad4e57`.
+
 ## Returning with the Helm through Level 20
 
 Firefox `--return-helm` chains the Level 26 download through six ascents
@@ -16,9 +31,8 @@ The uncompressed `shade-helm620.sav.gz` is 128541 bytes with SHA-256
 
 The Level 26 and 25 pursuit checks compare Phase Door destinations,
 clock, map and RNG against CASTLE2. Fire Elementals could reject the
-turn and dragons could wander after losing sight of Shade. The next
+turn and dragons could wander after losing sight of Shade. The first
 route search exhausted 49 steps on Level 20 without reaching Level 19.
-The return to the keep remains open.
 
 ## Bringing the earned Helm back to Level 26
 
