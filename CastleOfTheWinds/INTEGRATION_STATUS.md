@@ -4,6 +4,21 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Equipped Level 27 arrival
+
+Six round trips through Level 25 let the character reach the Level 26
+stair at (45,51), tick 81318, RNG 9526cf9b. The Hill Giant misses with a
+boulder. Species 38 pursues its remembered target and the Vampire drains
+maximum health to 6. The native harness stopped on the sixth stair command,
+so the comparison used three four-command CASTLE2 segments and a final
+26-command segment loaded from intermediate C# saves. The uninterrupted
+C# route matches all 38 map frames and the final health and RNG.
+
+Firefox restarted the published Linux x64 build on the stair and again
+on Level 27 at (4,37), tick 81343, 6/6 HP, 1/5 mana. CASTLE2 loaded both
+downloads. Continue the cross-build diagnostic from Level 27, RNG c9693593,
+SHA-256 `c28eda14c62194a3c12cb9a73d9cc50bd5c8dd6b908ca6936fd519611f2e8bf8`.
+
 ## Equipped Level 26 opening
 
 The Level 26 arrival below now advances distant inactive actors and

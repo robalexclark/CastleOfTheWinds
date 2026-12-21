@@ -1272,6 +1272,8 @@ def check_equipped_routes(base):
          "e9d37a77b05e320a7b6bd9c5bee1817810def92cad9382fed2ff18fdf18851d3"),
         ("18", "9", (5, 59, 27051, -6), None,
          "05c03faaec44c9f42f502d7017675a766b43c53d526260fb3e5f4c0a6181e000"),
+        ("26", "9x" * 6 + "22233331111118888777766777", (45, 51, 81318, 6), "9526cf9b",
+         "74501d3194ba3f1eed369cec00f21a51eb76331130709172c60b9ecb63de64e7"),
         ("26", "22233331111118888777766777", (46, 51, 81043, -3), None,
          "481b3ead024a7b430668179e449093d395f2fa0d726e23e299bf666621edae51"),
         ("26", "22232877", (53, 57, 80543, 0), None,
@@ -1337,6 +1339,12 @@ def check_equipped_routes(base):
                     assert result["message"] == "You see a door smashed open!"
             if name == "22" and actions.endswith("x"):
                 assert state["level"] == (22 if action == "x" else 21)
+            if name == "26" and actions.startswith("9x"):
+                assert state["level"] == (25 if action == "9" else 26)
+                if turn == 29:
+                    assert result["message"] == "The Hill Giant throws a boulder at you and misses!"
+                if turn == 37:
+                    assert result["message"] == "The Vampire touches you!" and state["maximumHealth"] == 6
             if actions == "22232877" and turn == 6:
                 assert state["health"] == 3
                 assert result["message"] == "You trigger a hidden glyph!\nYou are hit by Lightning!"

@@ -248,7 +248,7 @@ internal static class EpisodeTwoCreatureAttackActions
         }
         else if (!perRound && repeats == 1)
         {
-            messages.Add(banditArrow
+            messages.Add(banditArrow || giantBoulder
                 ? EpisodeTwoCreatureAttackTextRecovery.Read(image, actor[1], kind, 0, repeats)
                 : EpisodeTwoCreatureAttackTextRecovery.ReadMiss(image, actor[1]));
         }
