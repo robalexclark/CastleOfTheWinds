@@ -113,6 +113,18 @@ random state on surviving turns. Firefox `--pass19` descended and reloaded
 at (13,17) at tick 55919 with 10 HP, 4 mana and 8 XP. The downloaded
 checkpoint is `shade-landing20.sav.gz`.
 
+## Episode II Level 19 spellbook
+
+Two CASTLE2 traces cross the open doorway at (31,20). A Horned Devil
+wakes on the book square and moves during the same turn. The direct
+approach in `shade-sleep19.json.gz` ends at -15 HP on turn 24.
+The 28 moves in `shade-bookpath19.json.gz` reach (28,14) with 8 HP.
+
+The published Firefox check `--bookpath19` takes the book and restarts,
+then retreats to (33,23) before reading it. A second restart at tick
+55219 restores Sleep Monster, an empty bag and 2/11 HP. This verifies
+learning the spell. Casting it on a dungeon creature remains unverified.
+
 ## Episode II Level 19 fire glyph and Spiked Devil
 
 The 13-turn `shade-fire19.json.gz` trace crosses the fire glyph at
