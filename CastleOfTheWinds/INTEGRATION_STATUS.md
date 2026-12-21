@@ -4,6 +4,16 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II spellbook route to Level 26
+
+An Ice Devil freezes Shade and a Dark Wraith drains mana. At tick
+66004 the wraith reaches its remembered target (29,23), clears the
+row and retains the column. The Ice Devil later pursues its remembered
+target after losing sight of Shade. The 20 actions in
+`shade-eastspell25.json.gz` match CASTLE2 to the stairs at (42,26).
+Firefox `--eastspell25` descended and reopened `shade-learned26.sav.gz`
+at (34,37), tick 66337, with 2/18 HP and 14 XP.
+
 ## Episode II spellbook route to Level 25
 
 The second southwest move from (14,17) triggers a dart at (12,19).
