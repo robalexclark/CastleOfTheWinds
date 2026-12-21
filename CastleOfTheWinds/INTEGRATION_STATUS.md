@@ -4,6 +4,10 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Levels 15–18
+
+Published Firefox resumed Éira through Levels 15–18 across builds. On Level 17, species 83 cleared its target row but retained column 24 in CASTLE2. Two Phase Door casts previously returned HTTP 409. The regression now matches both native maps and RNG, and Firefox reopened at (12,46), tick 107143. The stair route reopened at (54,35), tick 107293. Requesting the scene each step reproduced the Firefox save byte for byte. Omitting scene requests changed one byte. Nine focused groups and both package stages passed. These runs remain diagnostic.
+
 ### Episode II Level 14 descent
 
 The Level 13 Slime hit Éira on the east step and she resisted the acid in CASTLE2. The managed route previously returned HTTP 409. Both map steps now match, and packaged Firefox saved and reopened Level 14 at (37,2), tick 104643, 5 HP and 4 mana. Save SHA-256 `7ffc539010e053abcf727348066943ce5b79a95425eeb8f9f0656f40ea3ddd3a`. Nine focused groups and package checks passed. This is diagnostic evidence only.
