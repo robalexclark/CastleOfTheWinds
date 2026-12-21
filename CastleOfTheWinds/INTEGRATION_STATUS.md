@@ -4,6 +4,16 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Fresh Episode II Level 5 eastern route
+
+From the same Level 5 landing, ten east and four north moves reach a
+Gray Wolf at (26,41). The last move previously returned HTTP 409.
+The Linux release regression compares the attack and Pale Wraith response
+with CASTLE2, including all five messages, map digest and random state.
+Firefox reloaded its download at (26,42), tick 4451, 1/11 HP and 3/5 mana.
+CASTLE2 loaded that save with the same map and RNG `7091be58`.
+This diagnostic does not establish survival to Level 6.
+
 ## Fresh Episode II Level 5 Goblin
 
 The Level 5 Firefox download is preserved in `analysis/fixtures/fresh-road5.sav.gz`.

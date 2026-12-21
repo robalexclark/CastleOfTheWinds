@@ -1196,15 +1196,19 @@ def check_fresh_north_road(base):
 def check_fresh_road_goblin(base):
     save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('fresh-road5.sav.gz').read_bytes())
     # The off-screen pursuer must retain its target or the Goblin rolls diverge.
-    for approach, tick, hp, message, rng, digest in [
-        ([42, 42], 4301, 3, 'The Goblin laughs fiendishly at your futile attack.\nThe Goblin hits you!',
+    for actions, tick, hp, message, rng, digest in [
+        ([5, 5, 5, 42, 42, 1], 4301, 3, 'The Goblin laughs fiendishly at your futile attack.\nThe Goblin hits you!',
          'a2eefe48', '3724e02396318c765ce1ac0adb27381268360884fb960694da18346d936a5b62'),
-        ([1], 4226, 4, 'You missed the Goblin!',
+        ([5, 5, 5, 1, 1], 4226, 4, 'You missed the Goblin!',
          '688aedae', '9b18ae074cb9938d9ae90ace0dcbfc2d266914090b795f0176639ab757029e57'),
+        ([3] * 10 + [1] * 4, 4451, 1,
+         'You slash at air as the Gray Wolf dances back.\nThe Gray Wolf bites you!\n'
+         'The Pale Wraith touches you!\nYou feel stupider!\nYou resist the attack!',
+         '7091be58', '3ce53fe08c8d61d33b7507e9ad45266bd46e5a52ea70d70fb48163ba5bf89c17'),
     ]:
         game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
         route = '/api/2/games/' + game['id']
-        for action in [5, 5, 5, *approach, 1]:
+        for action in actions:
             result = api.request(base, route + '/move', {'action': action})
             api.request(base, route + '/scene')
         state = result['state']
