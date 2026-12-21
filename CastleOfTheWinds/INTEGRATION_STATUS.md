@@ -4,6 +4,16 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Equipped Level 23 arrival
+
+Six east-west pairs on the western Level 22 route allow passage through
+the southern corridor. The second search reveals a door at (52,39).
+All 83 map frames match CASTLE2 through (56,36), tick 71318, RNG 043481c5.
+Firefox restarted the published Linux x64 build there and again on Level 23
+at (54,28), tick 71343, 9 HP, 0 mana. CASTLE2 loaded both downloads.
+Continue the cross-build diagnostic from Level 23, RNG dddba44c, SHA-256
+`5bcea507814fa0e3bf7a8a0b6d3a9b79ba232fff9ceb3990f91e598242142832`.
+
 ## Alternate Level 22 landing
 
 Returning upstairs and crossing to the eastern stair bypasses the Horned
@@ -15,8 +25,9 @@ After 4333, species 74 has reached its remembered target and cleared only
 the row. The Old White Dragon still has both coordinates and pursues that
 target on turn five. The 24-command eastern corridor regression matches
 every CASTLE2 map frame through the Ancient Green Dragon attack at (28,22),
-tick 68668, −8 HP. A longer detour with five east-west pairs still diverges
-on turn 36. CASTLE2 ends that detour at (35,41) with a Spectre hit.
+tick 68668, −8 HP. The Ancient Green Dragon now follows its remembered target on turn 36
+of the five-pair east-west detour. All 58 frames match through the Spectre
+hit at (35,41), exactly 0 HP at tick 69518.
 
 ## Equipped Level 22 opening
 

@@ -1272,6 +1272,12 @@ def check_equipped_routes(base):
          "e9d37a77b05e320a7b6bd9c5bee1817810def92cad9382fed2ff18fdf18851d3"),
         ("18", "9", (5, 59, 27051, -6), None,
          "05c03faaec44c9f42f502d7017675a766b43c53d526260fb3e5f4c0a6181e000"),
+        ("22-west", "433332" + "37" * 6 + "3" * 18 + "4" + "5" * 17 + "433324" + "3" * 14 + "22qq33222",
+         (56, 36, 71318, 9), "043481c5",
+         "abf0b2fcf27c9ed345faaa2517559d0fe5e8af61175275d7375ff443b07bedd0"),
+        ("22-west", "433332" + "37" * 5 + "3" * 18 + "4" + "5" * 17 + "433324",
+         (35, 41, 69518, 0), None,
+         "81b24443295ce3cf37fce5695c055ab589c739d06c372b77f5cc7c7334952209"),
         ("22-west", "433332" + "3" * 18, (28, 22, 68668, -8), None,
          "2c5fa0dd06befcea38bed66254a975fe7dd91b6c3a992d10651f5cab40b0879d"),
         ("22", "944" + "3" * 12 + "4333222626262x", (4, 22, 68068, 9), "beb7cd3f",
@@ -1362,7 +1368,7 @@ def check_equipped_routes(base):
                                          "The Young Adult White Dragon lashes you!\n"
                                          "The Young Adult White Dragon tramples you!")
         if random_state is None:
-            assert state["health"] < 0
+            assert state["health"] <= 0
             assert result["message"] == {
                 (44, 5): ("You missed the Ancient White Dragon!\nThe Ancient White Dragon lashes you!\n"
                           "The Ancient White Dragon tramples you!\nThe Ancient White Dragon bites you!\n"
@@ -1370,6 +1376,7 @@ def check_equipped_routes(base):
                 (16, 7): ("The Horned Devil ignores your puny attack.\nThe Horned Devil bites you!\n"
                           "The Horned Devil lashes you!\n"
                           "The Horned Devil attacks you 2 times and claws you 1 time!"),
+                (35, 41): "The Spectre hits you!",
                 (28, 22): "The Ancient Green Dragon lashes you!\nThe Ancient Green Dragon tramples you!",
                 (21, 11): "The Horned Devil burns you!",
                 (16, 15): "You missed the Necromancer!" + "\nThe Water Elemental buffets you!" * 2,
