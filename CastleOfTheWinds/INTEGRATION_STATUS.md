@@ -4,6 +4,16 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II passage to Level 20
+
+In `shade-red19.json.gz`, the Ancient Red Dragon at (34,32) avoids the
+attack and kills Shade at tick 54819. The 71 actions in `shade-pass19.json.gz`
+instead travel east through (40,26), then south and west to (25,48).
+Both traces use CASTLE2 messages, resources, clock and map, plus saved
+random state on surviving turns. Firefox `--pass19` descended and reloaded
+at (13,17) at tick 55919 with 10 HP, 4 mana and 8 XP. The downloaded
+checkpoint is `shade-landing20.sav.gz`.
+
 ## Episode II Level 19 fire glyph and Spiked Devil
 
 The 13-turn `shade-fire19.json.gz` trace crosses the fire glyph at
