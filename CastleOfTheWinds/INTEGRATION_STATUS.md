@@ -72,6 +72,16 @@ and stepped southwest to (49,31) at tick 99804. The Spectre remains alive.
 The checkpoint is `analysis/fixtures/shade-east425.sav.gz` with uncompressed
 SHA-256 `54e5f38634222ed8f0b970f48a056fe209504b3c75254f205dc82a63c8a769f5`.
 
+Firefox `--giant425` takes three Phase Doors from the eastern corridor
+and reaches the southern room. The download at (28,58), tick 107466,
+has 28/28 HP, 12/17 mana and 142 XP. On restart, four east/west pairs
+bring the Fire Giant into melee range. A boulder hits for 8 HP. The
+last west step attacks the giant occupying (28,58). Shade misses and
+takes 15 damage. CASTLE2 replayed the download to tick 107800 at
+(29,58) with 5 HP. The pre-combat download is preserved in
+`analysis/fixtures/shade-giant425.sav.gz` with uncompressed SHA-256
+`5c4321b8b69d20140bd3957c8ddebc65130b05b1840a0b088201bc6a7be225c6`.
+
 ## Fresh Episode II spellbook route to Level 27
 
 Firefox `--passspell26` loads the Level 26 download, crosses the west

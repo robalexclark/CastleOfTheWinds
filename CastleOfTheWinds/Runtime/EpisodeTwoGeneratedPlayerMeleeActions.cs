@@ -64,7 +64,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor[34..] is [6, 2, 0, 0x81];
 
     internal static bool SupportsFireGiant(ushort level, ReadOnlySpan<byte> actor) =>
-        level == 27 && actor.Length == 42 && actor[1] == 21 && actor[18] == 2 && actor[20] == 1 &&
+        level is 25 or 27 && actor.Length == 42 && actor[1] == 21 && actor[18] == 2 && actor[20] == 1 &&
         actor[34..] is [10, 0, 0, 0x61, 4, 0x3b, 0, 0xa1];
 
     internal static bool SupportsSurtur(ushort level, ReadOnlySpan<byte> actor) =>

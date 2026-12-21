@@ -1919,6 +1919,38 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     assert visible_state(browser) == expected[1]
                     print('PASS Firefox Level 9 slowing gas, Level 10 descent and both restarts')
                     return
+                if expected == 'giant425':
+                    tick = 99767
+                    for action in '6777ppp6666' + '37' * 97:
+                        if action == 'p':
+                            browser.click('css selector', '[aria-label="Cast Phase Door"]')
+                            tick += 75
+                        else:
+                            browser.click('css selector', f'[data-action="{action}"]')
+                            tick += 37
+                        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}' and
+                                 browser.script("return !document.querySelector('#save-character').disabled"), 'Southern room')
+                    state = visible_state(browser)
+                    assert (state['clock'], state['health'], state['mana']) == ('Clock 107466', 'Health 28/28', 'Mana 12/17'), state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('giant425-reload', state)
+                if isinstance(expected, tuple) and expected[0] == 'giant425-reload':
+                    assert visible_state(browser) == expected[1]
+                    for step, action in enumerate('37373737', 1):
+                        browser.click('css selector', f'[data-action="{action}"]')
+                        tick = 107466 + 37 * step if step < 8 else 107800
+                        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}' and
+                                 browser.script("return !document.querySelector('#save-character').disabled"), 'Fire Giant approach')
+                        if step == 6:
+                            assert browser.script("return document.querySelector('#message').textContent") == (
+                                'The Fire Giant throws a boulder at you and hits!')
+                            assert visible_state(browser)['health'] == 'Health 20/28'
+                    assert browser.script("return document.querySelector('#message').textContent").splitlines() == [
+                        'You missed the Fire Giant!', 'The Fire Giant hits you!']
+                    state = visible_state(browser)
+                    assert (state['health'], state['position']) == ('Health 5/28', 'Column 29, row 58'), state
+                    print('PASS Firefox Level 25 southern room, restart, boulder and Fire Giant melee')
+                    return
                 if expected in ('ice425', 'spectre425', 'east425'):
                     for tick, spell in ((98229, 'Heal Minor Wounds'), (98279, 'Heal Minor Wounds'), (98329, 'Resist Acid')):
                         browser.click('css selector', f'[aria-label="Cast {spell}"]')
@@ -3653,12 +3685,14 @@ if __name__ == '__main__':
         arrival = run(package, output / 'return', charged)
         run(package, output / 'restart', arrival)
         sys.exit(0)
-    if sys.argv[3:4] in (['--pass10'], ['--pass12'], ['--pass13'], ['--pass14'], ['--pass15'], ['--pass16'], ['--pass17'], ['--pass18'], ['--pass19'], ['--carryspell19'], ['--evadeblue20'], ['--northspell22'], ['--trapspell23'], ['--trapspell24'], ['--eastspell25'], ['--disarm21'], ['--passspell21'], ['--passspell26'], ['--flight27'], ['--ridge27'], ['--firepath27'], ['--near27'], ['--bolt27'], ['--train27'], ['--westball27'], ['--upward27'], ['--pursuit26'], ['--back25'], ['--wolf25'], ['--earn25'], ['--wight25'], ['--rank425'], ['--ice425'], ['--spectre425'], ['--east425'], ['--engage27'], ['--pass20'], ['--bookpath19'], ['--lure20'], ['--cross21'], ['--loot21'], ['--fireball21']):
+    if sys.argv[3:4] in (['--pass10'], ['--pass12'], ['--pass13'], ['--pass14'], ['--pass15'], ['--pass16'], ['--pass17'], ['--pass18'], ['--pass19'], ['--carryspell19'], ['--evadeblue20'], ['--northspell22'], ['--trapspell23'], ['--trapspell24'], ['--eastspell25'], ['--disarm21'], ['--passspell21'], ['--passspell26'], ['--flight27'], ['--ridge27'], ['--firepath27'], ['--near27'], ['--bolt27'], ['--train27'], ['--westball27'], ['--upward27'], ['--pursuit26'], ['--back25'], ['--wolf25'], ['--earn25'], ['--wight25'], ['--rank425'], ['--ice425'], ['--spectre425'], ['--east425'], ['--giant425'], ['--engage27'], ['--pass20'], ['--bookpath19'], ['--lure20'], ['--cross21'], ['--loot21'], ['--fireball21']):
         route = sys.argv[3][2:]
         source = output / 'landing.sav'
         landing = 'landing' + route[-2:] if route not in ('pass10', 'pass12') else route
         if route in ('carryspell19', 'evadeblue20', 'northspell22', 'trapspell23', 'trapspell24', 'eastspell25', 'disarm21', 'flight27', 'ridge27'):
             landing = 'learned' + route[-2:]
+        if route == 'giant425':
+            landing = 'east425'
         if route in ('ice425', 'spectre425', 'east425'):
             landing = 'rank425'
         if route == 'rank425':
