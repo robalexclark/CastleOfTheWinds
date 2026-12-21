@@ -591,10 +591,10 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(level == 6 && (levelThreeWildDog || levelThreeTrapdoorSpider) && flags == 0x010f) &&
                 !(level == 6 && data[0x4fce] == 0 && levelThreeTrapdoorSpider && flags == 0x0187) &&
                 !(level == 5 && actor[1] == 94 && flags is 0x010f or 0x87 or 0x187) &&
-                !(level == 5 && actor[1] == 8 && (flags == 0x87 || data[0x4fce] == 0 && flags == 0x050f)) &&
+                !(level == 5 && actor[1] == 8 && (flags == 0x87 || data[0x4fce] == 0 && flags is 0x050f or 0x0587)) &&
                 !(level == 5 && data[0x4fce] == 0 && IsCarrionCreeper(actor) && flags == 0x010f) &&
                 !(level == 5 && data[0x4fce] == 0 && (IsYoungBlueDragon(actor) || IsGrayWolf(actor) || actor[1] is 19 or 47) && flags == 0x010f) &&
-                !(level == 5 && data[0x4fce] == 0 && actor[1] is 4 or 8 or 29 or 31 && flags is 0x010f or 0x0187) &&
+                !(level == 5 && data[0x4fce] == 0 && actor[1] is 4 or 8 or 12 or 29 or 31 && flags is 0x010f or 0x0187) &&
                 !(level == 5 && data[0x4fce] == 0 && actor[1] == 31 && flags == 0x87) &&
                 !(level == 5 && IsGiantRedAnt(actor) && flags is 0x010f or 0x0187) &&
                 !(levelFiveCapturedMeleeRecord && actor[1] == 93 && flags == 0x87) &&

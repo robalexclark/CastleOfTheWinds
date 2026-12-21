@@ -1213,6 +1213,17 @@ def check_fresh_road_goblin(base):
 
     # The off-screen pursuer must retain its target or the Goblin rolls diverge.
     for actions, tick, hp, message, rng, digest in [
+        ([9], 4126, 3, 'You hit the Goblin in the head!',
+         '103e1b05', '9fe76b6d64bcfbb61ce675861f0158c9c6cc29088e4faf7850bb2478d19264d2'),
+        ([9, 9], 4176, 0, 'You missed the Goblin!\nThe Goblin hits you!',
+         None, '8a2448b930bb953f72e1cc0271a40ad4477d7e1fe692de1fcb5bfa687fe847ac'),
+        ([9, 5, 5, 5, 1, 1, 1], 4326, 3,
+         'You crush the Goblin, splintering bone and spraying gore.\nThe Goblin is dead!',
+         '1452d691', '665b7119648f88b4e2d6cfb981662f4863a0f7896429f9d83980c1d9b9a8f980'),
+        ([9, 5, 5, 5] + [1] * 4, 4376, 1, 'Your swing goes wide!\nThe Goblin Fighter hits you!',
+         '06d48e86', 'eaf441e66c3d98f34f5d4096b263a3258875b16d419112d377bc97c8f2827b8a'),
+        ([9, 5, 5, 5] + [1] * 5, 4426, -6, 'Your swing goes wide!\nThe Goblin Fighter hits you!',
+         None, 'b303664e76ea832d467f867f44d6c41bbc35e48ff75f7767ed6b14dd1ffc8f2d'),
         ([5, 5, 5, 42, 42, 1], 4301, 3, 'The Goblin laughs fiendishly at your futile attack.\nThe Goblin hits you!',
          'a2eefe48', '3724e02396318c765ce1ac0adb27381268360884fb960694da18346d936a5b62'),
         ([5, 5, 5, 1, 1], 4226, 4, 'You missed the Goblin!',

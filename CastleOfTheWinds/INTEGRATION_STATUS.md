@@ -4,6 +4,20 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Fresh Episode II occupied Level 5 landing
+
+A Goblin shares the up stair at (16,45). CASTLE2 attacks it on Climb Up.
+Firefox saved after that hit at tick 4126. A second climb after restart
+ended in death at 0 HP, tick 4176. The stair connection remains untested
+while occupied. Unconnected stairs still fail without changing the save.
+
+On a separate replay, Climb Up, three south and three north moves killed
+the Goblin. Firefox saved and restarted with 1 XP and 3/11 HP at (16,47).
+CASTLE2 loaded both downloads with the native route maps and random
+states (103e1b05 at tick 4126 and 1452d691 at tick 4326). Two more
+north attacks reproduced the Goblin Fighter hits at ticks 4376 and
+4426, ending in death. These are diagnostic branches from the same save.
+
 ## Fresh Episode II Level 5 northwest scene
 
 From the landing, eight west, fourteen north, two east and one southeast
