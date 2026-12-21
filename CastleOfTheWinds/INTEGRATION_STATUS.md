@@ -13,6 +13,12 @@ at tick 59294. The HTTP replay compares each map and surviving random
 state through the southwest attack at (29,47). The Ice Devil freezes
 Shade at tick 59844, ending the route at -3 HP.
 
+The first 102 turns also lead to the retreat in `shade-frost21.json.gz`.
+After Shade turns northeast and then east, the Ice Devil follows the
+remembered position (30,46), clearing its target row on arrival. At
+tick 59994 the Frost Giant hits Shade at (39,45) with an iceball. The
+111-turn replay checks the final map, -3 HP and the recorded killer.
+
 ## Episode II Level 21 western passage
 
 From the Level 21 Firefox landing, south then east attacks an Ancient
