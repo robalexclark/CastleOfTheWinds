@@ -4,6 +4,13 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II passage to Level 18
+
+The 16 actions in `shade-pass17.json.gz` reach the stairs at (31,19)
+at tick 49019. The HTTP test checks each turn against CASTLE2. Firefox
+`--pass17` descended and reloaded at (33,9) on Level 18 at tick 49044
+with 11 HP, 4 mana and 8 XP. The download is `shade-landing18.sav.gz`.
+
 ## Episode II passage to Level 17
 
 From the Level 16 landing, CASTLE2 records a lethal Spectre hit at
