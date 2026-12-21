@@ -1186,7 +1186,12 @@ def check_equipped_traps_and_creeper(base):
 
 def check_equipped_routes(base):
     glyph_route = "9x923344566778111x9345781x" + "5" * 15 + "3" * 17 + "5555577777"
+    north_route = "7" * 20 + "655555666556688" + "1" * 37
     cases = [
+        ("19", north_route, (17, 19, 39401, 11), "690f3612",
+         "5532eea5596d93b7a9efa300542674b0efbf5bff46f41c6e49e3f347bafa5f00"),
+        ("19", north_route + "33333333", (24, 19, 39626, 11), "4b516a70",
+         "d4aee45fa834ca099bf7fb1439fd67cf1c3a085d330eed96ff1d81b091de2d3d"),
         ("8-north", "8888777777777777777777777777777777778686868888778888", (2, 40, 17101, 11), "06c2b14d",
          "8c1ad7f19611ad3b410e8634693d700587aa8fde239709d98c2979034d56bee8"),
         ("8-north", "8888777777777777777777777777777777778888888111111111111111111111111111112", (12, 11, 17601, 11), "c344844e",
@@ -1273,6 +1278,10 @@ def check_equipped_routes(base):
                 found_door = True
             maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
             api.request(base, route + "/scene")
+        if name == "19" and expected[:2] == (24, 19):
+            assert state["mana"] == -6
+            assert result["message"] == ("You stumble and miss the Abyss Wraith, cleaving the air.\n"
+                                         "The Abyss Wraith touches you!\nYou lose  Mana")
         if actions == "9":
             assert state["level"] == (17 if name == "18-north" else 18)
         if "q" in actions:

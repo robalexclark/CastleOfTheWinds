@@ -100,7 +100,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
          (level, actor[1]) is (15, 50) or (24 or 25, 44) && actor[34..] is [4, 0x28, 0, 0x32, 2, 0x38, 0, 0xb1, 4, 0x2c, 0, 0x71, 12, 0x2a, 0, 0x51]);
 
     internal static bool SupportsAbyssWraith(ushort level, ReadOnlySpan<byte> actor) =>
-        level is 20 or 25 && actor.Length == 42 && actor[1] == 82 && actor[18] == 2 &&
+        level is 19 or 20 or 25 && actor.Length == 42 && actor[1] == 82 && actor[18] == 2 &&
         actor[34..] is [9, 0x12, 4, 0x11, 7, 0x1c, 0, 0x41];
 
     internal static bool SupportsFreshLevelNineteenMelee(ushort level, ReadOnlySpan<byte> actor) =>

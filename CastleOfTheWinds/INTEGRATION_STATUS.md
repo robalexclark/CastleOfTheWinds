@@ -4,6 +4,14 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Level 19 northern corridor
+
+Two pursuers retain a previous column after clearing their target row. The
+Firefox landing save now replays 72 steps to (17,19), then eight eastward
+commands through the Abyss Wraith attack. CASTLE2 matches every map snapshot
+and loaded the resulting save with 11 HP, −6 mana, tick 39626 and RNG
+4b516a70. The negative mana is the original outcome of the drain.
+
 ## Equipped Level 19 arrival
 
 After twelve searches and opening the western door, terrain 42 at (23,45)
