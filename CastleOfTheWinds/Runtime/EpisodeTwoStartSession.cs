@@ -6498,7 +6498,7 @@ public sealed class EpisodeTwoStartSession
         if ((Word(data, 0x96), actor[1]) is (26 or 27, 121) or (27, 131) && Word(actor, 2) < Word(actor, 4))
             RegenerateDemon(actor);
         if ((!UsesRecoveredGeneratedActorHandler(actor) && !IsImportedFrostGiant(data, actor) && actor[1] != 21 &&
-             !(Word(data, 0x96) == 13 && data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.IsHillGiant(actor)) &&
+             !(Word(data, 0x96) is 13 or 19 && data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.IsHillGiant(actor)) &&
              !(Word(data, 0x96) == 20 && data[0x4fce] <= 1 && actor[1] == 133 && actor.Length == 42 && ItemStore.Read32(actor, 14) < now) &&
              !(Word(data, 0x96) is 9 or 10 or 11 or 12 or 14 or 19 or 20 or 21 or 22 or 23 or 25 or 26 && data[0x4fce] == 0 && actor[1] == 22 && actor.Length == 42 &&
                Word(actor, 10) == 14 && actor[18] == 2 && actor.AsSpan(34) is [8, 0, 0, 0x61, 4, 0x3d, 0, 0xa1]) &&
@@ -7582,7 +7582,7 @@ public sealed class EpisodeTwoStartSession
                   EpisodeTwoGeneratedPlayerMeleeActions.SupportsMarbleStatue(25, actor)) && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] is 21 or 36 or 80 or 109 or 112 or 120 && actor[24] == 0xff && actor[25] < 64 ||
               (Word(data, 0x96) == 20 && actor[1] is 37 or 41 or 51 or 82 || Word(data, 0x96) is 19 or 21 && actor[1] == 82 || Word(data, 0x96) == 21 && actor[1] == 58) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
-              (Word(data, 0x96), actor[1]) is (2, 99) or (3, 30 or 93 or 95 or 96 or 99) or (5, 1) or (14, 0 or 66) or (13, 15 or 19 or 23 or 66 or 83 or 99 or 114) or (23, 3 or 4 or 5 or 111 or 119 or 121) or (21 or 24, 119) or (19, 15 or 75 or 109 or 115 or 119) or (17, 3 or 23 or 112 or 119) or (15, 3 or 14 or 54 or 99 or 109 or 127) or (9, 12) or (8, 129) or (7, 104) or (5, 8 or 10 or 73 or 101) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
+              (Word(data, 0x96), actor[1]) is (2, 99) or (3, 30 or 93 or 95 or 96 or 99) or (5, 1) or (14, 0 or 66) or (13, 15 or 19 or 23 or 66 or 83 or 99 or 114) or (23, 3 or 4 or 5 or 111 or 119 or 121) or (21 or 24, 119) or (19, 15 or 23 or 75 or 109 or 115 or 119) or (17, 3 or 23 or 112 or 119) or (15, 3 or 14 or 54 or 99 or 109 or 127) or (9, 12) or (8, 129) or (7, 104) or (5, 8 or 10 or 73 or 101) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
               // The default pursuit step clears only the row on arrival. The next
               // turn may still hold the previous column, including after a reload.
               (Word(data, 0x96) is >= 6 and <= 10 && data[0x4fce] == 0 ||
@@ -8132,7 +8132,7 @@ public sealed class EpisodeTwoStartSession
                     actor[25] = data[0x4e23];
                     // CASTLE2 1078:12a8 rolls for a boulder before pursuing a visible target.
                     if (data[0x4fce] == 0 && distance >= 2 && (actor[10] & 0x36) == 6 &&
-                        (Word(data, 0x96) is 12 or 13 && EpisodeTwoGeneratedPlayerMeleeActions.IsHillGiant(actor) ||
+                        (Word(data, 0x96) is 12 or 13 or 19 && EpisodeTwoGeneratedPlayerMeleeActions.IsHillGiant(actor) ||
                          Word(data, 0x96) == 20 && actor[1] == 24 && actor.AsSpan(38) is [6, 0x3b, 0, 0xa1] ||
                          EpisodeTwoGeneratedPlayerMeleeActions.SupportsFireGiant(Word(data, 0x96), actor)) &&
                         ((actor[10] & 0x80) != 0 || origin.X >= Word(data, 0x3d84) && origin.X <= Word(data, 0x4dde) &&

@@ -1187,7 +1187,12 @@ def check_equipped_traps_and_creeper(base):
 def check_equipped_routes(base):
     glyph_route = "9x923344566778111x9345781x" + "5" * 15 + "3" * 17 + "5555577777"
     north_route = "7" * 20 + "655555666556688" + "1" * 37
+    southern_room = north_route[:45] + "5" * 12
     cases = [
+        ("19", southern_room + "3333377777" + "1" * 15 + "5" * 15, (17, 57, 40051, -3), None,
+         "f53501bc1e10a5ac28191a56de6d627bd70f266899566848905bd86a9204aa8a"),
+        ("19", southern_room + "3" * 8 + "q", (25, 58, 39276, -8), None,
+         "25255801d73e6a8a9f9312d766f13b8eb5e9d72c68f31d0aa5dd4c9fbc76a7cf"),
         ("19", "7" * 20 + "655555666554", (21, 56, 38426, 11), "95e385fb",
          "6a5aba19266d1aabe9cb8ab1d8b8be685c4541155b3397334300caf08765bf3b"),
         ("19", north_route, (17, 19, 39401, 11), "690f3612",
@@ -1267,6 +1272,9 @@ def check_equipped_routes(base):
             result = (api.request(base, route + "/spells/cast", {"index": 0, "continueOverdraw": False}) if action == "h"
                       else api.request(base, route + "/move", {"action": int({"q": 42, "x": 10}.get(action, action))}))
             state = result["state"]
+            if expected[:2] == (25, 58) and turn == 63:
+                assert state["health"] == 2
+                assert result["message"] == "The Hill Giant throws a boulder at you and hits!"
             if actions == "9x9x":
                 assert state["level"] == (17, 18, 17, 17)[turn]
                 if turn == 3:
@@ -1288,7 +1296,7 @@ def check_equipped_routes(base):
                                          "The Abyss Wraith touches you!\nYou lose  Mana")
         if actions == "9":
             assert state["level"] == (17 if name == "18-north" else 18)
-        if "q" in actions:
+        if "q" in actions and expected[:2] != (25, 58):
             assert found_door
         if expected[:2] == (42, 20):
             assert result["message"] == "You are hit by an arrow!"
@@ -1310,6 +1318,8 @@ def check_equipped_routes(base):
         if random_state is None:
             assert state["health"] < 0
             assert result["message"] == {
+                (17, 57): "You missed the Hill Giant!\nThe Hill Giant throws a boulder at you and hits!",
+                (25, 58): "The Hill Giant hits you!\nYou are interrupted!",
                 (24, 43): "You hit the Animated Iron Statue!\nThe Animated Iron Statue hits you!",
                 (40, 27): ("You missed the Young Adult Green Dragon!\n"
                            "The Young Adult Green Dragon lashes you!\n"

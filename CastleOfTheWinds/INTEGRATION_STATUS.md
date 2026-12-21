@@ -4,6 +4,14 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Level 19 Hill Giant
+
+The southern room previously allowed an uninterrupted door search because the
+Hill Giant never woke. The direct approach now matches CASTLE2 across 66
+actions. A boulder leaves 2 HP and the next attack interrupts Search at −8 HP.
+The retreat and return trace also matches through the fatal counterattack at
+tick 40051. Neither route establishes a safe passage to the stairs.
+
 ## Level 19 northern corridor
 
 The southern Spectre encounter at (21,56) resolves both misses and preserves
