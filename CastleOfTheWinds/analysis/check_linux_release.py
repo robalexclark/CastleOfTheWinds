@@ -1349,6 +1349,14 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("26-escape", "ppp68tt", (52, 60, 113144, 13), "ce15db19",
+         "8c07c8b4a708ebbd9aa45baca9519ccc83c294a7d817d9c61db144c28bb98a08"),
+        ("26-escape", "rpp", (49, 55, 111894, 13), "bcd4fd0b",
+         "52698071337483264177a0a3059fcfbeacf81d1f511ebb0dafedd5f2f48ecfc1"),
+        ("27-escape", "p22phh7777rrrrp9", (45, 51, 111744, 13), "8a57460e",
+         "5a7dc47a3b89a46683bb953693ddb5fd79e79f0de74d6dda43299e9733fb8f40"),
+        ("27-escape", "rpp", (22, 44, 111269, 13), "c0d84757",
+         "f73cbfe4719699c25f03e0b0cb2ae6f047622c0767fca1070d29d5744083c7ec"),
         ("27-gates", "8", (33, 46, 111119, -4), None,
          "55579774258687e6d72c956e0a578511b7d29807094a1079dc3116743249aad6"),
         ("24-second", "prpp8x", (26, 1, 109894, 12), "fac5bcb8",
@@ -1466,7 +1474,11 @@ def check_equipped_routes(base):
         maps = hashlib.sha256()
         found_door = False
         for turn, action in enumerate(actions):
-            if action in "hrp":
+            if action == "t":
+                result = api.request(base, route + "/site?action=53&x=51&y=59", {})
+                assert result["message"].endswith("You failed to disarm the trap." if turn == 5 else "You disarmed the trap.")
+                assert result["state"]["experience"] == (40 if turn == 5 else 44)
+            elif action in "hrp":
                 spell = {"h": 0, "r": 21, "p": 4}[action]
                 result = api.request(base, route + "/spells/cast", {"index": spell, "continueOverdraw": False})
             else:

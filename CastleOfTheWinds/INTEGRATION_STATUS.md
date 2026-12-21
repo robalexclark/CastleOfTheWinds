@@ -4,6 +4,12 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II escape and earned Shield
+
+After escaping Surtur, Éira returned to Level 26. CASTLE2 showed the Level 27 Very Old White Dragon following the last known position, and a blocked Level 26 dragon clearing its target row. Four route regressions cover pursuit, retreat and two disarm attempts. Nine focused groups and both Firefox package stages passed.
+
+Firefox disarms at (51,59), (43,29) and (41,32) raised XP from 40 to 44, 48 and 51. CASTLE2 reached its spell-choice dialog with character level 3, 21/21 HP, 12/12 mana, 51 XP and RNG 9b62dcea. Native tracing stopped at the dialog. Firefox selected Shield and reopened at (42,31), tick 114969. Save SHA-256 `7ba39d8edd9acd81522c745c7de75ee20501c30824279bcc73d82032b5f4f8c8`. The API save matched byte for byte. This remains a cross-build diagnostic.
+
 ### Episode II first Surtur hit and Water Elemental counterattack
 
 From the second Level 27 landing, Éira reached (33,46) and fired Magic Arrow five tiles south. CASTLE2 and Firefox showed page 23 and two gate summons. The browser save after closing the story matched an uninterrupted API replay (SHA-256 `5907991b5f1cb8b5fc97b78d370f14d894254e169ae15d6a38e904a7fb08329d`). Surtur had 247 HP after reload. From that save a northwest melee attempt previously returned HTTP 409. Firefox now matches the native Water Elemental dodge and lethal counterattack at −4 HP. Phase Door instead reopened at (25,44), tick 111119, 13 HP and 4 mana. Nine focused groups and both package stages passed. No victory is claimed.
