@@ -1554,6 +1554,27 @@ def check_equipped_routes(base):
             town = api.request(base, "/api/2/games/load", saved, "application/octet-stream")["state"]
             assert (town["level"], town["health"], town["mana"], town["wallet"]) == (0, 13, 11, 3568)
             assert town["map"] == state["map"]
+            # Visiting the other merchants first determines the last shop's stock.
+            from check_fresh_episode_two_browser import KEEP_APPROACH
+            def walk(steps):
+                for step in steps:
+                    result = api.request(base, route + "/move", {"action": int(step)})
+                return result["state"]
+
+            shop = walk(KEEP_APPROACH + "3333311" + "555511" + "33311555511" * 3 + "333115555")
+            book = next(item for item in shop["merchant"]["stock"] if item["name"] == "Spell Book: Magic Arrow")
+            bought = api.request(base, route + "/merchant/buy", {"handle": book["handle"]})["state"]
+            assert bought["wallet"] == 3152
+            back = "".join(str((int(key) + 3) % 8 + 1) for key in reversed(KEEP_APPROACH))
+            keep = walk("11" + "7" * 17 + back + "8" * 39 + "1")
+            assert (keep["level"], keep["clock"]) == (2, 99518)
+            result = api.request(base, route + "/items/use", {"handle": keep["bag"][0]["handle"]})
+            assert result["messages"][0] == "You learn the spell of Magic Arrow"
+            assert result["messages"][1:] == ["You feel less resistant to Acid!"] * 5
+            saved = api.request(base, route + "/save", binary_response=True)
+            learned = api.request(base, "/api/2/games/load", saved, "application/octet-stream")["state"]
+            assert not learned["bag"] and learned["clock"] == 99618
+            assert any(spell["name"] == "Magic Arrow" and spell["canCast"] for spell in learned["spells"])
         if name == "27" and expected[:2] == (4, 34):
             state = api.request(base, route + "/site?action=53&x=4&y=35", {})["state"]
             assert (state["characterLevel"], state["experience"], state["clock"]) == (2, 10, 82768)

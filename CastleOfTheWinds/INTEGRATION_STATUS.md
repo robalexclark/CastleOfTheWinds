@@ -4,6 +4,19 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Magic Arrow with queued effects
+
+Firefox visited the town shops in order, paid 416 copper for Magic Arrow
+(3152 left), restarted and returned to the keep at (12,23). Reading the book
+at tick 99518 previously returned HTTP 409. The Level 2 book now uses the
+same action clock as equipment. Five Acid Resistance effects expired and
+Firefox restored the empty bag and castable spell after restart. CASTLE2
+loaded the resulting download at tick 99618 with RNG c3a03e83 and spell
+slots 0, 4, 3 (previously 0, 4). This checks loading, not native execution
+of the purchase or reading action. Both packaged Firefox stages and nine
+focused groups passed. Cross-build diagnostic download SHA-256
+`e491b7c95ed98e191c112d1c8a057c50bdd4ac2aaf2bca9d75d6087126507388`.
+
 ### Episode II return to town
 
 Starting from the Level 2 download below, Firefox crossed the keep

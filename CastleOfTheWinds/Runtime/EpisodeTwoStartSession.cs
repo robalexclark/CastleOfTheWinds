@@ -9002,6 +9002,17 @@ public sealed class EpisodeTwoStartSession
             RecoveredEpisodeTwoStartWorld stagedWorld = CloneWorld(world);
             var items = new ItemStore(stagedWorld, image);
             byte[] data = stagedWorld.Player.Data;
+            if (spellLearningBook)
+            {
+                RequireEquipmentAction(data, items);
+                string learned = LearnFromBook(data, Word(items.Record(handle), 16));
+                EpisodeTwoItemKnowledgeRules.Apply(2, data, items.Record(handle));
+                items.Remove(bag, handle);
+                items.FreeInventory(handle);
+                string[] elapsedMessages = AdvanceEquipmentTime(data, stagedWorld, items, 100);
+                world = CommitItemStore(stagedWorld, items);
+                return new(ReadState(), [learned, .. elapsedMessages]);
+            }
             string[] restoreAttributeMessages = [];
             string[] attributeChangeMessages = [];
             if (!generatedTeleportTarget && (Word(data, 0x4E1A) != 100 || (projectileSpell != 7 && Word(data, 0x4E1C) != 100) ||
@@ -9063,8 +9074,6 @@ public sealed class EpisodeTwoStartSession
             if (attributeChangePotion)
                 attributeChangeMessages = EpisodeTwoItemUseRules.ApplyAttributeChangePotion(data, changedAttribute, increaseAttribute, items);
             if (neutralizePoison) EpisodeTwoItemUseRules.ApplyNeutralizePoison(data, items);
-            string spellMessage = "";
-            if (spellLearningBook) spellMessage = LearnFromBook(data, Word(items.Record(handle), 16));
             bool consumedDetectPotionForQueue = false;
             if (addDetectMonstersExpiry)
             {
@@ -9091,9 +9100,9 @@ public sealed class EpisodeTwoStartSession
             if (!EpisodeTwoLevelTwoRecovery.TryRunClockOnlyDefaultActors(image, data, actors))
                 throw new NotSupportedException("C2 potion-use time requires inactive, non-waking default-dispatch creatures.");
 
-            if (detectMonsters || detectMonstersScroll || detectObjects || detectObjectsScroll || detectTrapsScroll || detectTrapsPotion || mapQuadrant || mapLevel || spellLearningBook || levitationPotion || levitationScroll || shieldScroll || phaseDoor || distillationOfWater || healingItem || restoreMana || neutralizePoison || restoreAttributePotion || attributeChangePotion)
+            if (detectMonsters || detectMonstersScroll || detectObjects || detectObjectsScroll || detectTrapsScroll || detectTrapsPotion || mapQuadrant || mapLevel || levitationPotion || levitationScroll || shieldScroll || phaseDoor || distillationOfWater || healingItem || restoreMana || neutralizePoison || restoreAttributePotion || attributeChangePotion)
             {
-                if (detectMonstersScroll || detectObjects || detectObjectsScroll || detectTrapsScroll || detectTrapsPotion || mapQuadrant || mapLevel || spellLearningBook || levitationPotion || levitationScroll || shieldScroll || phaseDoor || distillationOfWater || healingItem || restoreMana || neutralizePoison || restoreAttributePotion || attributeChangePotion)
+                if (detectMonstersScroll || detectObjects || detectObjectsScroll || detectTrapsScroll || detectTrapsPotion || mapQuadrant || mapLevel || levitationPotion || levitationScroll || shieldScroll || phaseDoor || distillationOfWater || healingItem || restoreMana || neutralizePoison || restoreAttributePotion || attributeChangePotion)
                     EpisodeTwoItemKnowledgeRules.Apply(2, data, items.Record(handle));
                 if (!consumedDetectPotionForQueue)
                 {
@@ -9110,7 +9119,7 @@ public sealed class EpisodeTwoStartSession
                         .ToDictionary(pair => pair.Key, pair => pair.Value)
                 }
             };
-            string message = phaseDoor ? "" : shieldScroll ? shieldApplied ? "You feel protected!" : EpisodeTwoItemUseRules.NoEffectMessage : spellLearningBook ? spellMessage : levitationPotion || levitationScroll ? announceLevitation ? "You float into the air!" : "" : detectMonsters || detectMonstersScroll ? announceDetectMonsters ? "You sense monsters" : "" : detectObjects || detectObjectsScroll ? "You sense objects" : detectTrapsScroll || detectTrapsPotion ? "You sense traps" : mapQuadrant || mapLevel ? "You feel knowledgable!" :
+            string message = phaseDoor ? "" : shieldScroll ? shieldApplied ? "You feel protected!" : EpisodeTwoItemUseRules.NoEffectMessage : levitationPotion || levitationScroll ? announceLevitation ? "You float into the air!" : "" : detectMonsters || detectMonstersScroll ? announceDetectMonsters ? "You sense monsters" : "" : detectObjects || detectObjectsScroll ? "You sense objects" : detectTrapsScroll || detectTrapsPotion ? "You sense traps" : mapQuadrant || mapLevel ? "You feel knowledgable!" :
                 healingItem ? "You feel healthier!" : restoreMana ? "You feel full of mystic power!" : restoreAttributePotion || attributeChangePotion ? "" : neutralizePoison ? EpisodeTwoItemUseRules.NeutralizePoisonMessage :
                 EpisodeTwoItemUseRules.NoEffectMessage;
             string[] messages = restoreAttributePotion ? restoreAttributeMessages : attributeChangePotion ? attributeChangeMessages : message.Length == 0 ? [] : [message];
