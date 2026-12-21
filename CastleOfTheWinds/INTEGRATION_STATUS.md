@@ -4,6 +4,15 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 19 fire glyph and Spiked Devil
+
+The 13-turn `shade-fire19.json.gz` trace crosses the fire glyph at
+(8,32), loses 2 HP and reloads beyond it. In `shade-devil19.json.gz`
+the Abyss Wraith retains its target column after reaching (11,39).
+CASTLE2 rolls for an adjacent Spiked Devil burn before ordinary melee.
+Two burns interrupt Search at (12,45), leaving 2 HP at tick 54869
+and killing Shade at tick 54919. The HTTP suite compares both traces.
+
 ## Episode II glyph and passage to Level 19
 
 Nine southwest moves trigger the glyph at (24,18). CASTLE2 records

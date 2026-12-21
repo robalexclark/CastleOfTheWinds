@@ -7479,7 +7479,7 @@ public sealed class EpisodeTwoStartSession
                   EpisodeTwoGeneratedPlayerMeleeActions.SupportsMarbleStatue(26, actor)) && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] is 0 or 44 or 76 or 110 or 119 && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] is 21 or 36 or 80 or 109 or 112 or 120 && actor[24] == 0xff && actor[25] < 64 ||
-              (Word(data, 0x96) == 20 && actor[1] is 37 or 51 or 82 || Word(data, 0x96) == 21 && actor[1] == 82) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
+              (Word(data, 0x96) == 20 && actor[1] is 37 or 51 or 82 || Word(data, 0x96) is 19 or 21 && actor[1] == 82) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
               (Word(data, 0x96), actor[1]) is (5, 1) or (14, 0 or 66) or (13, 15 or 19 or 23 or 66 or 83 or 99 or 114) or (23, 3 or 4 or 5 or 111 or 119 or 121) or (21 or 24, 119) or (19, 15 or 119) or (17, 23 or 112 or 119) or (15, 3 or 14 or 99) or (9, 12) or (8, 129) or (7, 104) or (5, 8 or 10 or 73) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
               // The default pursuit step clears only the row on arrival. The next
               // turn may still hold the previous column, including after a reload.
