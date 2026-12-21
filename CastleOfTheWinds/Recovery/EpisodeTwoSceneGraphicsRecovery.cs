@@ -970,6 +970,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
             .ToDictionary(tile => (tile.GetProperty("terrain").GetByte(), tile.GetProperty("flags").GetByte()));
         // CASTLE2 1088:089e paints the lit down stair with the same white fill and icon 5.
         if (level == 3) recipes.TryAdd((19, 38), recipes[(19, 34)]);
+        if (level == 3) recipes.TryAdd((19, 46), recipes[(19, 34)]);
         // The lit room floor beneath the pile uses the same pattern brush (0x9201).
         if (level == 3) recipes.TryAdd((2, 38), recipes[(2, 2)]);
         // Both glyph states use the room floor. The object selector below adds the exposed icon.
@@ -1106,7 +1107,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                     x++;
                     continue;
                 }
-                if (level == 3 && (terrain, flags) is (18, 6) or (19, 46) && data[offset + 2] == 0)
+                if (level == 3 && (terrain, flags) == (18, 6) && data[offset + 2] == 0)
                 {
                     short left = (short)(x * 32), top = (short)(y * 32);
                     brushes[0x9000] = new(0x9000, "#ffffff", null);

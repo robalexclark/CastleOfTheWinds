@@ -27,6 +27,10 @@ object selector 22 and 25/6 the grey fill. A controlled 1088:03e0
 probe on 10/34 with facing 6 shows two mirrored bitmap draws.
 The regression checks both C# composites, the glyph and fill, plus
 the native map and random state. Pixel equality remains unverified.
+The alternate path `2rrp` reaches (17,22) at tick 164170. CASTLE2
+paints terrain 19/46 with white and icon 5. The regression checks
+that pair on the down stairs at (31,19) with object index 68 and
+compares the map and random state after the cast.
 The route to page 26 from this download remains open.
 
 ## Earned fresh Episode II ending in Firefox
