@@ -4,6 +4,26 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Keeping maximum HP through the Level 27 Vampire fight
+
+Published Firefox `--east627` starts from the 774 XP corridor checkpoint.
+After restart the westward melee previously stopped at tick 143995.
+Fresh dungeon melee now processes annual recovery after actor turns.
+The release regression checks CASTLE2's message order, 32/32 HP,
+Dexterity 31, map and RNG at tick 144045. Firefox confirms the rollover.
+
+From the same eastern save, `--safe627` instead fires ten Magic Arrows
+in three volleys while moving east between them. Shade defeats the
+Vampire without losing maximum HP. CASTLE2 reads the resulting save at
+(31,12) with current attributes 42/44/40/31 and Surtur at (32,31)
+with 250 HP and no gates. Both Firefox routes check the download bytes
+and visible state across fresh processes.
+
+| Save | Tick | XP | HP | Mana | SHA-256 before compression |
+| --- | --- | --- | --- | --- | --- |
+| `shade-east627.sav.gz` | 143545 | 774 | 39/39 | 25/25 | `dba792264804627de0bbcbd9af47a8c9bfc9d674cdbb65a6462ff555bda6dfb7` |
+| `shade-safe627.sav.gz` | 144645 | 839 | 39/39 | 18/25 | `5c039169827225fc6e62757f811eff8ca41220bee8c4222d184238038b7ec37a` |
+
 ## Level 27 Vampire melee and a spell across the year boundary
 
 Firefox `--archer627` branches from the 774 XP corridor save. Attacking

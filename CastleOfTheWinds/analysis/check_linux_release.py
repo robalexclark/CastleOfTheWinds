@@ -1076,6 +1076,25 @@ def check_level27_vampire_melee(base):
     assert save[start+60:start+64].hex() == 'f4313279'
 
 
+def check_level27_melee_year(base):
+    save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-east627.sav.gz').read_bytes())
+    game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
+    route = '/api/2/games/' + game['id']
+    api.request(base, route + '/move', {'action': 8})
+    for _ in range(17):
+        turn = api.request(base, route + '/move', {'action': 7})
+    state = turn['state']
+    assert turn['message'].splitlines() == [
+        'The Vampire dodges your clumsy blow!', 'The Vampire touches you!', 'You resist the attack!',
+        'You feel less protected!'] + ['You feel less resistant to Acid!'] * 3 + ['You feel nimbler!']
+    assert (state['health'], state['maximumHealth'], state['mana'], state['clock']) == (32, 32, 25, 144045)
+    assert base64.b64decode(state['attributes']) == bytes([60, 60, 60, 50, 42, 44, 40, 31])
+    assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == 'd3785ba2cb0c17ed657bd58c2633df5d6e3b0ce8e2e167cb1b845d4967c1a7c1'
+    save = api.request(base, route + '/save', binary_response=True)
+    start = int.from_bytes(save[12:14], 'little')
+    assert save[start+60:start+64].hex() == '135b28d9'
+
+
 def check_level27_spell_year(base):
     save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-archer627.sav.gz').read_bytes())
     game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
@@ -1846,6 +1865,7 @@ def main(package):
                         check_shade_route(base, 'back25', dexterity=43)
                         check_cold_bolt_scroll(base)
                         check_level27_vampire_melee(base)
+                        check_level27_melee_year(base)
                         check_level27_spell_year(base)
                         check_level27_vampire_pursuit(base)
                         check_level27_phase_pursuit(base)

@@ -4443,6 +4443,7 @@ public sealed class EpisodeTwoStartSession
             TimedDamageQueue.Advance(data, items, 0x040c, days,
                 effect => EpisodeTwoCreatureAttackActions.ApplyTimedPoisonGas(data, image, effect));
         } : null;
+        bool yearElapsed = false;
         var meleeDayList = freshDeepMelee ? DungeonDayHandler(data, items, expiryMessages) : null;
         if (meleeDayList is not null || importedMelee || deferCalendarForPoisonActors || freshDeepMelee && Word(data, 0x96) is 3 or 4 or 5 or 8 or 9 or 10 or 11 or 12 or 13 or 16 or 18 or 19 or 21 or >= 23 and <= 27)
         {
@@ -4458,7 +4459,8 @@ public sealed class EpisodeTwoStartSession
                         throw new NotSupportedException("C2 melee poison day rollover after a lethal actor turn or a new queued action is not recovered.");
                     expiryMessages.AddRange(PlayerExpiryQueue.AdvanceEpisodeTwo(data, items, days, Carries(items, 9, 8)));
                 }, advanceTimedEffects: advanceTimedEffects, advanceDayList: meleeDayList, handlesHourlyEffects: true,
-                advanceMonth: freshDeepMelee || importedMelee ? () => AdvanceMonthlyCreatureHealth(data, items) : null);
+                advanceMonth: freshDeepMelee || importedMelee ? () => AdvanceMonthlyCreatureHealth(data, items) : null,
+                advanceYear: freshDeepMelee ? () => yearElapsed = true : null);
         }
         else
         {
@@ -4466,6 +4468,7 @@ public sealed class EpisodeTwoStartSession
             if (elapsed != 0) data[0x4e2e] = 0;
         }
         if (!actorsAdvanced) AdvanceActors();
+        if (yearElapsed && data[0x4fce] != 4) AdvanceDungeonYear(stagedWorld, items, expiryMessages);
         // Native gate summons add actors before the scheduler's second roster scan.
         if (Word(data, 0x0096) == 20 &&
              actorMessages.Any(message => message.EndsWith("opens a gate!", StringComparison.Ordinal)) &&
