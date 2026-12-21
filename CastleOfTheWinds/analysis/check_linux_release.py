@@ -874,7 +874,7 @@ def check_level_thirteen_giant(base):
 
 def check_shade_route(base, branch, suffix=None, *, dexterity=33):
     fixtures = Path(__file__).parent / 'fixtures'
-    if branch == 'wolf14':
+    if branch.endswith('14'):
         landing, steps = 'landing14', (branch,)
     elif branch.endswith('13'):
         landing, steps = 'landing13', (branch,)
@@ -1244,6 +1244,7 @@ def main(package):
                         for suffix in json.loads(gzip.decompress(melee.read_bytes())):
                             check_shade_route(base, 'giant13', suffix)
                         check_shade_route(base, 'pass13', dexterity=38)
+                        check_shade_route(base, 'pass14', dexterity=38)
                         for route in ('wait', 'lure'):
                             trace = Path(__file__).parent / f'fixtures/shade-hill-{route}13.json.gz'
                             check_shade_route(base, 'giant13', json.loads(gzip.decompress(trace.read_bytes())), dexterity=38)

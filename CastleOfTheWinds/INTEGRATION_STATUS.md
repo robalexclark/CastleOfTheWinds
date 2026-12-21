@@ -4,6 +4,16 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II passage to Level 15
+
+Run `analysis/check_fresh_episode_two_browser.py PACKAGE OUTPUT --pass14`
+from the Firefox Level 14 landing. Searching from (20,10) avoids the
+Wolf-Man and opens a route through three secret doors. All 76 actions
+through (52,40) at tick 45619 are checked against CASTLE2. Firefox
+descended and reopened the download at (1,1) on Level 15 at tick 45644
+with 11 HP, 4 mana and 8 XP. The checkpoint `shade-landing15.sav.gz`
+preserves this generated floor. Other runs can produce different floors.
+
 ## Episode II Level 14 day-boundary healing
 
 From the Firefox Level 14 save, north twice, northwest, north and five
