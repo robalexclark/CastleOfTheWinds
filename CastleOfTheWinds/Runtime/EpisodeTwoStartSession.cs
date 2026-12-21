@@ -5616,8 +5616,8 @@ public sealed class EpisodeTwoStartSession
                 }
             }
             uint due = BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14));
-            if ((actor[11] & 2) != 0 && Word(data, 0x4ee8) == 0x8c &&
-                Word(data, 0x4ee6) != 0 && Word(data, 0x4eea) == Word(actor, 28))
+            // A hit wakes a creature immediately, even while its sleep timer is still queued.
+            if ((actor[10] & 1) == 0 && HasSleepTimer(data, actor))
             {
                 if (due < now) ItemStore.Put32(actor, 14, now);
                 continue;
@@ -7516,6 +7516,10 @@ public sealed class EpisodeTwoStartSession
         return true;
     }
 
+    static bool HasSleepTimer(byte[] data, byte[] actor) =>
+        (actor[11] & 2) != 0 && Word(data, 0x4ee8) == 0x8c &&
+        Word(data, 0x4ee6) != 0 && Word(data, 0x4eea) == Word(actor, 28);
+
     internal bool RunGeneratedDefaultActor(byte[] data, RecoveredEpisodeTwoStartWorld stagedWorld, ItemStore items,
         byte[] actor, MapPosition actorTarget, uint now, List<string> messages,
         bool allowCapturedSpecialDescriptor = false, bool allowCapturedSpecies79MixedSentinel = false,
@@ -7526,7 +7530,7 @@ public sealed class EpisodeTwoStartSession
         // captured actor turn; admit only that exact species/level shape.
         bool levelFiveGiantScorpionMixedSentinel = Word(data, 0x0096) == 5 && actor[1] == 106 &&
             Word(actor, 10) == 0x87 && actor[24] == 0xff && actor[25] < 64;
-        if ((ItemStore.Word(actor, 10) & 0x202) != 2 || actor[6] == 0 || actor[21] is > 7 and not 0xff ||
+        if ((ItemStore.Word(actor, 10) & 0x202) != (HasSleepTimer(data, actor) ? 0x202 : 2) || actor[6] == 0 || actor[21] is > 7 and not 0xff ||
             actor[24] == 0xff != (actor[25] == 0xff) && actor[1] is not (24 or 97) && !allowCapturedMixedTargetSentinel &&
             !(allowCapturedSpecialDescriptor && Word(data, 0x0096) == 20 && actor[1] == 119 ||
               allowCapturedSpecies79MixedSentinel && Word(data, 0x0096) == 20 && actor[1] == 79 ||
@@ -8522,9 +8526,9 @@ public sealed class EpisodeTwoStartSession
         if (data[0x4fce] != 0 || Word(data, 0x4e1a) != 100 || Word(data, 0x4e1c) is not (100 or 150) ||
             item is not [2, var subtype, _, _, 0, 0, 0, 0, 0x54, 2, 17, 0, 0x69, 16, 0, 0, var spell, 0, 0, 0, 0, 0])
             return 0;
-        if (Word(data, 0x96) == 27 && subtype == 14 && spell == 7) return spell;
+        if (Word(data, 0x96) is >= 3 and <= 27 && subtype == 14 && spell == 7) return spell;
         if (Word(data, 0x4e1c) != 100) return 0;
-        return (Word(data, 0x96), subtype, spell) is (26 or 27, 21, 13) or (21, 36, 28) ? spell : (ushort)0;
+        return (Word(data, 0x96), subtype, spell) is (>= 3 and <= 27, 21, 13) or (21, 36, 28) ? spell : (ushort)0;
     }
 
     bool CanReadCreateTraps(ReadOnlySpan<byte> item)
@@ -8920,7 +8924,8 @@ public sealed class EpisodeTwoStartSession
             string[] restoreAttributeMessages = [];
             string[] attributeChangeMessages = [];
             if (!generatedTeleportTarget && (Word(data, 0x4E1A) != 100 || (projectileSpell != 7 && Word(data, 0x4E1C) != 100) ||
-                Word(data, 0x4DEC) != 0 || Word(data, 0x425A) != 0 || Word(data, 0x4EE6) != 0 ||
+                Word(data, 0x425A) != 0 ||
+                (projectileSpell is not (7 or 13) && (Word(data, 0x4DEC) != 0 || Word(data, 0x4EE6) != 0)) ||
                 Word(data, 0x3D98 + 2 * 0x24) != 0))
                 throw new NotSupportedException("C2 potion-use time is not recovered with the current effects or level-spawn state.");
 
@@ -9198,8 +9203,8 @@ public sealed class EpisodeTwoStartSession
             if (!pendingMagicArrowTarget || Word(current, 0x0098) != 6 || Word(current, 0x0238) != 0x29 || spellIndex is not (3 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 31 or 33 or 34 or 35))
                 throw new ArgumentException("No Episode Two projectile spell target is pending.");
             if ((uint)x >= world.Width || (uint)y >= world.Height) throw new ArgumentOutOfRangeException(nameof(x));
-            bool scroll = Word(current, 0x023C) == 100 && (Word(current, 0x96), spellIndex) is (26 or 27, 13) or (21, 28);
-            bool boltScroll = coldBolt && Word(current, 0x96) == 27 && Word(current, 0x023C) is 100 or 150;
+            bool scroll = Word(current, 0x023C) == 100 && (Word(current, 0x96), spellIndex) is (>= 3 and <= 27, 13) or (21, 28);
+            bool boltScroll = coldBolt && Word(current, 0x96) is >= 3 and <= 27 && Word(current, 0x023C) is 100 or 150;
             if (!scroll && !boltScroll && Word(current, 0x023C) != 50) throw new NotSupportedException("Unsupported Episode II projectile turn cost."); // recovery-guard: e2-projectile-target
 
             RecoveredEpisodeTwoStartWorld stagedWorld = CloneWorld(world);

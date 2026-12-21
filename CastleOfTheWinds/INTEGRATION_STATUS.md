@@ -4,6 +4,16 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II scrolls after climbing upstairs
+
+Firefox `--wolf25` starts from Shade’s Level 25 return save, casts Sleep
+Monster, downloads the save and restarts before using the Cold Ball scroll
+carried from Level 27. CASTLE2 and the published build both leave the White
+Wolf at 16/32 HP. It bites immediately, leaving Shade at 3/18 HP at tick
+95154. The sleep timer is still queued. The release API check also tries
+Cold Bolt from the same sleeping encounter, leaving the wolf at 24/32 HP.
+This checks one exchange. Shade has yet to win the encounter.
+
 ## Fresh Episode II spellbook route to Level 27
 
 Firefox `--passspell26` loads the Level 26 download, crosses the west

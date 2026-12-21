@@ -1008,6 +1008,38 @@ def check_sleep_monster(base, route):
         assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == digest
 
 
+def check_white_wolf_scrolls(base):
+    save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-back25.sav.gz').read_bytes())
+    game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
+    route = '/api/2/games/' + game['id']
+    for action in (5, 1):
+        api.request(base, route + '/move', {'action': action})
+    for spell in (21, 21, 21, 21, 4, 23):
+        api.request(base, route + '/spells/cast', {'index': spell, 'continueOverdraw': False})
+    target = {'x': 12, 'y': 13}
+    sleep = api.request(base, route + '/spells/target', target)
+    assert sleep['messages'] == ['You see the White Wolf fall asleep!']
+    asleep = api.request(base, route + '/save', binary_response=True)
+    wolf = asleep.rindex(bytes.fromhex('0a6320002000323200000e'))
+    flags = asleep[wolf + 11]
+    assert flags in (2, 3)
+    for slot, spell, hp in ((0, 'Cold Bolt', 24), (1, 'Cold Ball', 16)):
+        game = api.request(base, '/api/2/games/load', asleep, 'application/octet-stream')
+        route = '/api/2/games/' + game['id']
+        scroll = game['state']['bag'][slot]
+        assert scroll['canUse'], spell
+        api.request(base, route + '/items/use', {'handle': scroll['handle']})
+        result = api.request(base, route + '/spells/target', target)
+        assert result['messages'] == [f'The {spell} hit the White Wolf!', 'The White Wolf bites you!']
+        state = result['state']
+        assert (state['clock'], state['health'], state['mana'], len(state['bag'])) == (95154, 3, 0, 2)
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == '514e6c3be63fba462899f9c60c48aa8168b693c03af01822646efd6635449360'
+        stream = api.request(base, route + '/save', binary_response=True)
+        start = int.from_bytes(stream[12:14], 'little')
+        assert stream[start+60:start+64].hex() == '393e6a54'
+        assert bytes([10, 99, hp, 0, 32, 0, 50, 50, 0, 0, 0x87, flags]) in stream
+
+
 def check_cold_ball_passage(base, save, turns):
     # CASTLE2 10:1538 slot 16. The first scroll is Cold Bolt and remains in the bag.
     for direct in (False, True):
@@ -1508,6 +1540,7 @@ def main(package):
                         check_shade_route(base, 'pursuit26', dexterity=43)
                         check_shade_route(base, 'back25', dexterity=43)
                         check_cold_bolt_scroll(base)
+                        check_white_wolf_scrolls(base)
                         check_shade_route(base, 'lure20', dexterity=38)
                         check_shade_route(base, 'cross21', dexterity=38)
                         check_shade_route(base, 'loot21', dexterity=38)
