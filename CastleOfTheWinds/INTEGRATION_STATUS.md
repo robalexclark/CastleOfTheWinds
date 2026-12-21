@@ -4,6 +4,19 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II return from Level 5 to Level 4
+
+From the Level 5 download below, casting Phase Door twice failed when
+species 100 reached the old player position (27,43). CASTLE2 cleared
+the target row and retained column 27. The existing movement routine now
+handles that state. The two-cast reproduction and all 17 actions through
+the stairs match native map traces and final random states. Nine focused
+groups and the Linux package passed.
+
+Firefox and CASTLE2 restored Level 4 at (49,28), tick 92593, 13/13 HP,
+3/7 mana and RNG bb95a176. Cross-build download SHA-256
+`72b14c7cbfce82b8cf4eb894387d0258d9871cc3fac40ead6fc02ddb043b68fe`.
+
 ### Episode II return from Level 6 to Level 5
 
 The fresh-equipped6-return fixture is the Level 6 download below. The
