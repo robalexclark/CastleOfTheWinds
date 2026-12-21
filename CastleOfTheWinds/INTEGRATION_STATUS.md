@@ -4,6 +4,13 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Level 18 secret door
+
+Distant movement no longer interrupts a fresh Level 18 search. The western
+branch finds the door at (24,46) in one search, matching CASTLE2 through tick
+30701 and RNG 236bc899. Searching at the northern landing still interrupts
+after 50 ticks with a nearby creature. Opening the door exposes an occupied tile.
+
 ## Level 18 southern passage
 
 The Eerie Ghost retains its travel delay both upstairs and downstairs. From

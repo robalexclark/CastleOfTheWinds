@@ -1236,6 +1236,8 @@ def check_equipped_routes(base):
         ("18-north", glyph_route,
          (49, 42, 29501, 11), "a0c6ef7f",
          "ebbbb6c26e56b5c56186b9b706d8410b736c0af1a88e4fdfcca5a1f453493063"),
+        ("18-north", glyph_route + "7" * 20 + "6666q", (25, 46, 30701, 11), "236bc899",
+         "4e8b56e83b5e798e6ac6d0d42fb558c8ff131aa2e2f604b1a358de8473b65a68"),
         ("18-north", glyph_route + "7" * 18 + "5" * 7, (31, 48, 30151, -1), None,
          "32c7bf2709a7391d0c9a47c3e85d7e76f5abacf5eff2f350fef0f87acf32cba2"),
         ("18-north", "9x923344566778111x111", (37, 19, 28301, 11), "511e0b97",
