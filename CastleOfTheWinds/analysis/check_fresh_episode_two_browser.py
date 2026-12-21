@@ -2015,17 +2015,21 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), (expected + '-reload', state)
                 if expected == 'gas527':
+                    def trap_action_complete(tick):
+                        return (visible_state(browser)['clock'] == f'Clock {tick}' and
+                                browser.script("return !document.querySelector('#save-character').disabled"))
+
                     browser.click('css selector', '[data-action="42"]')
-                    wait_for(lambda: visible_state(browser)['clock'] == 'Clock 130320', 'Search east')
+                    wait_for(lambda: trap_action_complete(130320), 'Search east')
                     assert 'You find a trap!' in browser.script("return document.querySelector('#message').textContent")
                     for tick in (130920, 131520):
                         browser.click('css selector', '#disarm')
                         keys('\ue007')
-                        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}', 'Disarm slowing gas')
+                        wait_for(lambda: trap_action_complete(tick), 'Disarm slowing gas')
                     assert 'You disarmed the trap.' in browser.script("return document.querySelector('#message').textContent")
                     for tick in range(131545, 131621, 25):
                         browser.click('css selector', '[data-action="3"]')
-                        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}', 'Cross cleared corridor')
+                        wait_for(lambda: trap_action_complete(tick), 'Cross cleared corridor')
                     state = visible_state(browser)
                     assert state['progress'] == 'Character level 5 · 359 XP', state
                     assert state['position'] == 'Column 48, row 57', state
