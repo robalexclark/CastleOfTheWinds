@@ -1349,6 +1349,8 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("10-west", "prprpx", (48, 7, 103668, 13), "0aa76807",
+         "2c8e66e4ebe3d28e988d5a96bca7f7260c666b72a64bb99058db188b62faa3eb"),
         ("6-south", "rpp3367xh", (62, 45, 102493, 13), "ca74a5c5",
          "eea76ef446e7694e28b25d70187d4fdfe84025af57a0610f176e9023a954d16e"),
         ("7-wolf", "66ph6p7pppp4p8", (9, 21, 103018, 13), "82796677",

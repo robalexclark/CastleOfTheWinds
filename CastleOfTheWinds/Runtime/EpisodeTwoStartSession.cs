@@ -8256,11 +8256,11 @@ public sealed class EpisodeTwoStartSession
     static RecoveredEpisodeTwoStartWorld WithRetainedMapRecords(RecoveredEpisodeTwoStartWorld floor, ItemStore items)
     {
         // Generated floors keep the map records in the heap for stair and cache validation.
-        // Preserve the incoming representation and copy any changed pile links.
+        // Include records allocated during the turn, even when the previous heap lacked their handles.
         var records = items.Records.ToDictionary();
         foreach (var (index, handle) in floor.ObjectHandles)
         {
-            if (floor.Player.Items.ContainsKey(handle)) records[handle] = floor.MapObjects[index].ToArray();
+            if (Word(floor.Player.Data, 0x96) >= 3 || floor.Player.Items.ContainsKey(handle)) records[handle] = floor.MapObjects[index].ToArray();
             else records.Remove(handle);
         }
         return floor with { Player = floor.Player with { Items = records } };

@@ -4,6 +4,23 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 10 descent after Phase Door
+
+From the Level 8 download below Firefox reached Level 9 at (39,53)
+and Level 10 at (32,2). The latter is fresh-equipped10-west, SHA-256
+`807d38bdc9145416c5f075df233ff2989193087253d9bc41f788f293f25587da`
+before compression. A spell turn allocated map record 25 (handle
+621a). Checking only the incoming heap dropped the new record, so
+the stair check rejected the floor until a reload. Generated floors
+now retain the new records too. The regression checks all six maps
+and final RNG against CASTLE2 with the saved roster and RNG restored.
+
+Firefox descended without an intervening save and restarted on Level 11
+at (48,7), tick 103668, 13 HP and 6 mana. CASTLE2 loaded the same map.
+Nine focused groups and both packaged Firefox stages passed.
+Cross-build diagnostic Level 11 download SHA-256
+`9a163a50e4d2ebe545df22cd8c70d9b53e3c612698ba54c71e7141a3daa8990f`.
+
 ### Episode II Level 7 stair timing and thief escape
 
 The earlier Level 7 download below (fresh-equipped7-wolf) has a Gray
