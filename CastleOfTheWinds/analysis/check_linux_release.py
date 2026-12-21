@@ -904,7 +904,7 @@ def check_shade_route(base, branch, suffix=None, *, dexterity=33):
                     assert [item['name'] for item in state['ground']] == [expected[turn['clock']]]
             if turn['health'] <= 0:
                 killer = {'frost21': 'a Frost Giant', 'ice21': 'an Ice Devil', 'gate21': 'an Ice Devil', 'air21': 'an Air Elemental', 'green21': 'an Ancient Green Dragon', 'water21': 'a Water Elemental',
-                          'red20': 'a Very Old Red Dragon', 'red19': 'an Ancient Red Dragon', 'devil19': 'a Spiked Devil', 'glyph18': 'a glyph of warding', 'spectre16': 'a Spectre', 'wolf15': 'a White Wolf', 'wolf14': 'a Wolf-Man', 'giant13': 'a Hill Giant', 'glob13': 'a Gelatinous Glob',
+                          'walk20': 'Rungnir, The Stone Giant King', 'stone20': 'Rungnir, The Stone Giant King', 'red20': 'a Very Old Red Dragon', 'red19': 'an Ancient Red Dragon', 'devil19': 'a Spiked Devil', 'glyph18': 'a glyph of warding', 'spectre16': 'a Spectre', 'wolf15': 'a White Wolf', 'wolf14': 'a Wolf-Man', 'giant13': 'a Hill Giant', 'glob13': 'a Gelatinous Glob',
                           'para13': 'a Gelatinous Glob', 'search13': 'a Gelatinous Glob',
                           'roll13': 'a Gelatinous Glob',
                           'dragon13': 'an Adult Green Dragon', 'bear13': 'a Bear-Man'}[branch]
@@ -1321,8 +1321,9 @@ def main(package):
                         last = json.loads(gzip.decompress(search.read_bytes()))[-1]
                         check_shade_route(base, 'search13', [dict(last, action=59)])
                         for branch in ('wraith11', 'pass11', 'pass12', 'giant13', 'glob13', 'dragon13',
-                                       'pursuit13', 'para13', 'bear13', 'trail13', 'search13', 'roll13', 'wolf14', 'wolf15', 'spectre16', 'glyph18', 'devil19', 'red19', 'red20', 'green21', 'water21', 'air21', 'ice21', 'gate21', 'frost21'):
+                                       'pursuit13', 'para13', 'bear13', 'trail13', 'search13', 'roll13', 'wolf14', 'wolf15', 'spectre16', 'glyph18', 'devil19', 'red19', 'red20', 'walk20', 'stone20', 'green21', 'water21', 'air21', 'ice21', 'gate21', 'frost21'):
                             check_shade_route(base, branch)
+                        check_shade_route(base, 'lure20', dexterity=38)
                         check_shade_route(base, 'loot21', dexterity=38)
                         check_dungeon_resistances(base)
                     browser = Firefox(folder)

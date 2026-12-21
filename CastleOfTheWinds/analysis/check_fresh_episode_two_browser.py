@@ -467,7 +467,7 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                 if fireball_scroll:
                     expected = 'loot21'
                 traces = ('east-bat3', 'rat3', 'star4', 'blue5', 'helmet5', 'armed6', 'armed7', 'armed8',
-                          'gas8', 'pass8', 'armed9', 'hob9', 'dust9', 'pass9', 'bypass9', 'escape10', 'pass10', 'pass11', 'pass12', 'pass13', 'pass14', 'pass15', 'pass16', 'pass17', 'pass18', 'pass19', 'pass20', 'loot21', 'north11', 'wraith11',
+                          'gas8', 'pass8', 'armed9', 'hob9', 'dust9', 'pass9', 'bypass9', 'escape10', 'pass10', 'pass11', 'pass12', 'pass13', 'pass14', 'pass15', 'pass16', 'pass17', 'pass18', 'pass19', 'pass20', 'lure20', 'loot21', 'north11', 'wraith11',
                           'armed10', 'stair10', 'rest10', 'pursuit10', 'giant13', 'glob13', 'dragon13', 'pursuit13', 'bear13', 'trail13', 'hill-wait13')
                 if continuation or expected in ('shadow4', 'shelter4') or expected in traces:
                     fixtures = Path(__file__).with_name('fixtures')
@@ -502,6 +502,8 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                         if turn['messages']:
                             lines = browser.script("return document.querySelector('#message').textContent").splitlines()
                             assert lines[:len(turn['messages'])] == turn['messages'], lines
+                        elif expected == "lure20":
+                            assert not browser.script("return document.querySelector('#message').textContent.trim()"), state
                         if fireball_scroll and turn['clock'] == 58794:
                             browser.click('css selector', '#get-items')
                             wait_for(lambda: browser.script("return !!document.querySelector('#bag .use-item:enabled')"), 'Take Fireball')
@@ -514,10 +516,10 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                         assert browser.script("return document.querySelector('#message').textContent") == 'The Fireball expodes in midair!'
                         state = visible_state(browser)
                         assert (state['health'], state['mana'], state['bag']) == ('Health 11/11', 'Mana 4/5', 'Empty'), state
-                    if expected in ('loot21', 'escape10', 'north11', 'wraith11', 'pursuit13', 'trail13', 'hill-wait13'):
+                    if expected in ('lure20', 'loot21', 'escape10', 'north11', 'wraith11', 'pursuit13', 'trail13', 'hill-wait13'):
                         if expected == 'wraith11':
                             assert state['mana'] == 'Mana 4/5', state
-                        level = {'loot21': 21, 'escape10': 10, 'north11': 11, 'wraith11': 11, 'pursuit13': 13, 'trail13': 13, 'hill-wait13': 13}[expected]
+                        level = {'lure20': 20, 'loot21': 21, 'escape10': 10, 'north11': 11, 'wraith11': 11, 'pursuit13': 13, 'trail13': 13, 'hill-wait13': 13}[expected]
                         assert state['level'] == f'Level {level}', state
                         assert state['progress'] == 'Character level 1 · 8 XP', state
                         browser.click('css selector', '#save-character')
@@ -3207,7 +3209,7 @@ if __name__ == '__main__':
         arrival = run(package, output / 'return', charged)
         run(package, output / 'restart', arrival)
         sys.exit(0)
-    if sys.argv[3:4] in (['--pass10'], ['--pass12'], ['--pass13'], ['--pass14'], ['--pass15'], ['--pass16'], ['--pass17'], ['--pass18'], ['--pass19'], ['--pass20'], ['--loot21'], ['--fireball21']):
+    if sys.argv[3:4] in (['--pass10'], ['--pass12'], ['--pass13'], ['--pass14'], ['--pass15'], ['--pass16'], ['--pass17'], ['--pass18'], ['--pass19'], ['--pass20'], ['--lure20'], ['--loot21'], ['--fireball21']):
         route = sys.argv[3][2:]
         source = output / 'landing.sav'
         landing = 'landing' + route[-2:] if route not in ('pass10', 'pass12') else route

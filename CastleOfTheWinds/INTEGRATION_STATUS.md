@@ -83,6 +83,21 @@ secret door, descended and reopened the download at (53,26) at tick
 57219 with 11 HP, 4 mana and 8 XP. The generated floor is preserved
 in `shade-landing21.sav.gz`.
 
+## Episode II Level 20 Stone Giants
+
+Three CASTLE2 branches share the first 24 moves of the route to Level 21.
+In `shade-stone20.json.gz` Rungnir's wake check precedes the other giants.
+A Stone Giant blocks Shade's attack and Rungnir's boulder leaves Shade
+at -20 HP. Walking east into the room instead ends at -11 HP in
+`shade-walk20.json.gz`. Both death records name Rungnir, The Stone Giant King.
+
+The 36 actions in `shade-lure20.json.gz` include a retreat. The pursuing
+Stone Giant rolls for a ranged attack at ticks 57369 and 57419. The
+`--lure20` Firefox check crosses the staircase and saves on Level 20 at
+(34,13), tick 57444. Firefox reopened that save with 11/11 HP after a
+process restart. This branch leaves the existing Level 21 landing
+and campaign evidence unchanged.
+
 ## Episode II passage to Level 20
 
 In `shade-red19.json.gz`, the Ancient Red Dragon at (34,32) avoids the
