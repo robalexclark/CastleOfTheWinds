@@ -54,6 +54,15 @@ with −18 HP. The browser displays the Ice Devil death reason and renders
 the explored terrain after death. The campaign checkpoint remains at
 142 XP before entering the passage.
 
+Firefox `--spectre425` checks the northeast route from the Level 4 save.
+After slowing gas and a Magic Arrow, the Spectre occupies terrain 41 at
+(49,3). CASTLE2 loaded the Firefox download at tick 98952 and moved the
+Spectre to (48,4) on the next southwest step. Firefox reopened the scene
+and continued the pursuit across the diagonal walls. After the second
+Phase Door, the Spectre retains column 44 with its target row cleared.
+CASTLE2 and the port both resolve the next southwest step at tick 100076
+with −3 HP after the Ice Devil attacks. This branch earns no additional XP.
+
 ## Fresh Episode II spellbook route to Level 27
 
 Firefox `--passspell26` loads the Level 26 download, crosses the west
