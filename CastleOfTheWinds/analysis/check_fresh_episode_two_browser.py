@@ -248,14 +248,19 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     _, level, sequence, end_tick, health, mana = expected
                     tick = int(visible_state(browser)['clock'].split()[1])
                     for action in sequence:
-                        if action.isdigit() or action in 'nwl':
+                        if action.isdigit() or action in 'nwldk':
                             # Attacks take a full turn. The last westward hit earns level 7.
-                            direction = {'n': '1', 'w': '7', 'l': '7'}.get(action, action)
+                            direction = {'n': '1', 'w': '7', 'l': '7', 'd': '5', 'k': '7'}.get(action, action)
                             browser.click('css selector', f'[data-action="{direction}"]')
                             if action == 'l':
                                 wait_for(lambda: browser.script("return !!document.querySelector('.level-up-choice:enabled')"), 'Level 7')
                                 browser.click('css selector', '[aria-label="Learn Heal Medium Wounds"]')
-                            tick += 25 if action.isdigit() else 50
+                            if action == 'k':
+                                wait_for(lambda: browser.script("return !document.querySelector('#story').hidden"), 'Keep page 25')
+                                text = browser.script("return document.querySelector('#story-text').textContent")
+                                assert text.startswith('You return victoriously to town') and 'grandfather awaits' in text, text
+                                browser.click('css selector', '#continue-story')
+                            tick += 50 if action in 'nwld' else 25
                         else:
                             spell = {'p': 'Phase Door', 'r': 'Resist Acid', 'h': 'Heal Minor Wounds'}[action]
                             browser.click('css selector', f'[aria-label="Cast {spell}"]')
@@ -4155,6 +4160,22 @@ if __name__ == '__main__':
                         subprocess.run([sys.executable, Path(__file__).with_name('check_episode_two_application_save.py'),
                                         '--check-ogre-pile', pile[0]], check=True)
                 print('PASS Firefox Ogre', name, flush=True)
+        sys.exit(0)
+    if sys.argv[3:4] == ['--helm-keep']:
+        fixtures = Path(__file__).with_name('fixtures')
+        source = output / 'helm602.sav'
+        source.write_bytes(gzip.decompress((fixtures / 'shade-helm602.sav.gz').read_bytes()))
+        for stage, level, sequence, tick, health in [
+            ('corridor', 1, '533355d555555', 166120, 28),
+            ('town', 0, '533333355333333333333333355555555555555555333333355555535555535333333335555555', 168070, 32),
+            ('keep', 0, KEEP_APPROACH + 'k', 168720, 33),
+        ]:
+            saved = run(package, output / stage, (source, ('helm-ascent', level, sequence, tick, health, 29)))
+            source = saved[0]
+            fixture = 'shade-keep625.sav.gz' if stage == 'keep' else f'shade-helm60{level}.sav.gz'
+            assert source.read_bytes() == gzip.decompress((fixtures / fixture).read_bytes())
+            run(package, output / f'restart-{stage}', saved)
+            print('PASS Firefox Helm', stage, hashlib.sha256(source.read_bytes()).hexdigest(), flush=True)
         sys.exit(0)
     if sys.argv[3:4] == ['--return-helm']:
         fixtures = Path(__file__).with_name('fixtures')

@@ -3282,7 +3282,7 @@ public sealed class EpisodeTwoStartSession
             string? actorMessage = null;
             ushort? queuedExpiryDays = null;
             bool actorsAdvanced = false;
-            Action<ushort>? deferQueuedExpiry = levelTwo && Word(movementData, 0x4DEC) != 0
+            Action<ushort>? deferQueuedExpiry = (levelTwo || startLevelEffect) && Word(movementData, 0x4DEC) != 0
                 ? days => queuedExpiryDays = days : null;
             bool queuedExpiryDeferred = deferQueuedExpiry is not null;
             void AdvanceLevelTwoActors()
@@ -3507,7 +3507,13 @@ public sealed class EpisodeTwoStartSession
             return new(false, ReadState(), null);
         ushort elapsed = ActionCostRules.ScaleRatio(ActionCostRules.ScalePercent(50, Word(data, 0x4e1e)),
             Word(data, 0x4e1c), Word(data, 0x4e1a));
-        AdvanceCalendar(data, elapsed);
+        string[] messages = [];
+        AdvanceCalendar(data, elapsed, advancePlayerExpiry: days =>
+        {
+            var items = new ItemStore(staged, image);
+            messages = PlayerExpiryQueue.AdvanceEpisodeTwo(data, items, days, Carries(items, 9, 8));
+            staged = CommitItemStore(staged, items);
+        }, advanceMonth: () => AdvanceMonthlyCreatureHealth(data, new ItemStore(staged, image)));
         data[0x4e24] = data[0x4e22]; data[0x4e25] = data[0x4e23];
         data[0x4e22] = (byte)point.Y; data[0x4e23] = (byte)point.X;
         data[0x4e2e] = 0;
@@ -3515,7 +3521,7 @@ public sealed class EpisodeTwoStartSession
         world = exit ? EnterReturnArea(staged, 0, new(20, 0)) :
             leaveTown ? EnterReturnArea(staged, 1, new(51, 39)) :
             dungeon ? EnterReturnArea(staged, 2, new(12, 24)) : staged;
-        return new(true, ReadState(), null);
+        return new(true, ReadState(), messages.Length == 0 ? null : string.Join("\n", messages));
     }
 
     RecoveredEpisodeTwoStartWorld EnterReturnArea(RecoveredEpisodeTwoStartWorld departing, ushort level, MapPosition arrival)

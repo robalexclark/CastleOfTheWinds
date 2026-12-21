@@ -4,6 +4,25 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Returning to the Jarl with the Helm
+
+Firefox `--helm-keep` on the self-contained Linux build starts with
+the verified Level 2 download. The Huge Ogre follows Shade through
+the corridor. Queued Resist Acid effects expire during the walk through
+Level 1 and town. The Level 1, town and keep downloads each reloaded in
+a fresh process. The town fixture records continuous travel across the
+month boundary. An extra save and reload just before that boundary
+changed byte 1577 from 29 to 27, consistent with a shorter allocated
+effect queue. CASTLE2 and C# agree on the active count after expiry.
+
+The keep showed page 25. CASTLE2 loaded the resulting save at (27,23),
+tick 168720, with pages 24 and 25 seen, page 26 unseen, Surtur defeated,
+one Helm, character level 7 and 1253 XP. The 141018 uncompressed bytes
+of `shade-keep625.sav.gz` have SHA-256
+`5ba22214e18d80333ed9047fc9bde4ecc05af9d0d544b84208d62bf6c46e55aa`.
+The Jarl directs Shade back to her grandfather on Level 2. This is
+still an intermediate save. The final visit and ending remain open.
+
 ## Returning with the Helm through Level 2
 
 The published Linux build with the Level 3 changes in `df868749`
