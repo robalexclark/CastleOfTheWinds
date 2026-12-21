@@ -5689,6 +5689,7 @@ public sealed class EpisodeTwoStartSession
             bool frostGiantOrElemental = coldStartConnector && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFrostGiantOrMagmaElemental(Word(data, 0x0096), actor);
             bool defaultSpecies118 = actor[1] == 118 && (data[0x4fce] == 0 && Word(data, 0x96) is 14 or >= 17 and <= 19 or >= 21 and <= 26 && !stairArrival ||
                 stairArrival && data[0x4fce] == 0 && Word(data, 0x96) is 16 or 17 or 19 or 21 && due < now && Word(actor, 10) == 15 && Word(actor, 24) == ushort.MaxValue ||
+                stairArrival && data[0x4fce] == 0 && Word(data, 0x96) == 19 && due < now && Word(actor, 10) == 0x010f && actor[24] < 64 && actor[25] < 64 ||
                 coldStartConnector && Word(data, 0x96) == 15 ||
                 data[0x4fce] is 0 or 1 && Word(data, 0x96) is 11 or 13 || data[0x4fce] == 1 && Word(data, 0x96) is 17 or 21 or 23 ||
                 data[0x4fce] == 1 && Word(data, 0x96) == 26 && !stairArrival);
@@ -6058,7 +6059,7 @@ public sealed class EpisodeTwoStartSession
                         allowCapturedLevelNineteenDownStairRoute && actor[1] == 119 ||
                         allowCapturedSpecies77 && IsCapturedLevelTenSpecies77(data, actor),
                     allowCapturedMixedTargetSentinel: allowCapturedLevelThirteenMixedTargetSentinel && actor[1] == 83,
-                    batWasAwake: batWasAwake);
+                    batWasAwake: batWasAwake, stairArrival: stairArrival);
                 if (handled && allowCapturedLevelNineteenDownStairRoute && actor[1] == 119)
                 {
                     RandomStep step = EpisodeTwoRandomRules.Next(ItemStore.Read32(data, 0x4fca), 100);
@@ -7590,6 +7591,7 @@ public sealed class EpisodeTwoStartSession
 
     internal bool RunGeneratedDefaultActor(byte[] data, RecoveredEpisodeTwoStartWorld stagedWorld, ItemStore items,
         byte[] actor, MapPosition actorTarget, uint now, List<string> messages,
+        bool stairArrival = false,
         bool allowCapturedSpecialDescriptor = false, bool allowCapturedSpecies79MixedSentinel = false,
         bool preserveTargetOnNoStep = false, bool allowCapturedMixedTargetSentinel = false, bool batWasAwake = true)
     {
@@ -7616,7 +7618,7 @@ public sealed class EpisodeTwoStartSession
                   EpisodeTwoGeneratedPlayerMeleeActions.SupportsMarbleStatue(25, actor)) && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] is 21 or 36 or 50 or 58 or 74 or 75 or 80 or 109 or 112 or 120 && actor[24] == 0xff && actor[25] < 64 ||
               (Word(data, 0x96) == 20 && actor[1] is 37 or 41 or 51 or 82 || Word(data, 0x96) is 19 or 21 && actor[1] == 82 || Word(data, 0x96) == 21 && actor[1] == 58) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
-              (Word(data, 0x96), actor[1]) is (2, 99) or (5, 1) or (14, 0 or 66) or (13, 15 or 19 or 23 or 30 or 35 or 66 or 83 or 99 or 114) or (23, 3 or 4 or 5 or 39 or 111 or 119 or 121) or (21 or 24, 119) or (19, 0 or 15 or 23 or 75 or 77 or 101 or 109 or 115 or 119) or (17, 3 or 23 or 83 or 112 or 119) or (15, 3 or 14 or 54 or 99 or 109 or 127) or (9, 12) or (8, 129) or (7, 104) or (5, 8 or 10 or 73 or 101) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
+              (Word(data, 0x96), actor[1]) is (2, 99) or (5, 1) or (14, 0 or 66) or (13, 15 or 19 or 23 or 30 or 35 or 66 or 83 or 99 or 114) or (23, 3 or 4 or 5 or 39 or 111 or 119 or 121) or (21 or 24, 119) or (19, 0 or 15 or 16 or 23 or 75 or 77 or 101 or 109 or 115 or 118 or 119) or (17, 3 or 23 or 83 or 112 or 119) or (15, 3 or 14 or 54 or 99 or 109 or 127) or (9, 12) or (8, 129) or (7, 104) or (5, 8 or 10 or 73 or 101) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
               // The default pursuit step clears only the row on arrival. The next
               // turn may still hold the previous column, including after a reload.
               (Word(data, 0x96) is >= 6 and <= 10 && data[0x4fce] == 0 ||
@@ -7905,6 +7907,7 @@ public sealed class EpisodeTwoStartSession
             ItemStore.Put32(data, 0x4fca, attackGate.State);
         }
         // A fatal first hit changes the player mode before the remaining due attacks.
+        bool bullManOnStair = actor[1] == 16 && !stairArrival;
         bool wolfOnArrival = (Word(data, 0x96), actor[1]) is (7, 98) or (13, 99) && data[0x4fce] == 0;
         while (due < now)
         {
@@ -8122,7 +8125,7 @@ public sealed class EpisodeTwoStartSession
                 // A pursuing thief can arrive on the same stair as the fresh player.
                 if (distance == 0 && actor[1] == 1 && data[playerCell] == 0x12 &&
                     Word(data, 0x96) is 4 or 5 or 11 && data[0x4fce] == 0) inMeleeRange = true;
-                if (distance == 0 && actor[1] == 15 && data[playerCell] == 0x12 &&
+                if (distance == 0 && (actor[1] == 15 || bullManOnStair) && data[playerCell] == 0x12 &&
                     Word(data, 0x96) == 19 && data[0x4fce] == 0) inMeleeRange = true;
                 if (distance == 0 && data[playerCell] == 0x13 && data[0x4fce] == 0 &&
                     (Word(data, 0x96), actor[1]) is (8, 115) or (17, 3) or (19, 24)) inMeleeRange = true;

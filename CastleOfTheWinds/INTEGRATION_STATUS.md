@@ -4,6 +4,10 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 19 landing
+
+CASTLE2 moved species 118 toward its remembered target during descent. The Bull-Man shared the stair without attacking until the following turn. Packaged Firefox reproduced the lethal Resist Acid branch (−1 HP, saving disabled) and four Phase Door casts to (47,29), tick 107918, 13 HP and 2 mana. The latter reopened after restart and matched the continuous API save (SHA-256 `78c28065479ce6641ffec100de461f0301de8d6241923b4406d552be50b00319`). Nine focused groups and both package stages passed. This is cross-build diagnostic evidence. From 19-west, 77pp7668x matches through eight steps but the Level 20 arrival map and RNG diverge at tick 107993 (native 9984dc03, managed 4fd00894).
+
 ### Episode II Levels 15–18
 
 Published Firefox resumed Éira through Levels 15–18 across builds. On Level 17, species 83 cleared its target row but retained column 24 in CASTLE2. Two Phase Door casts previously returned HTTP 409. The regression now matches both native maps and RNG, and Firefox reopened at (12,46), tick 107143. The stair route reopened at (54,35), tick 107293. Requesting the scene each step reproduced the Firefox save byte for byte. Omitting scene requests changed one byte. Nine focused groups and both package stages passed. These runs remain diagnostic.

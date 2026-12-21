@@ -1349,6 +1349,14 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("19-west", "r", (45, 45, 107768, -1), None,
+         "832f31746c3bde688ceece7873ed4956d21fa730d877710403ce869f873f71ef"),
+        ("19-west", "pppp", (47, 29, 107918, 13), "958e3778",
+         "7332be2ffd0701553fcefe9965e734ad98343a8c57579db717da8e88c766e432"),
+        ("19-west", "p", (50, 37, 107768, 13), "f29964cc",
+         "854f3c6e55cd8dd88b138e9905187c6d7fe70018e4c5ee08876f0d6d2f8d579c"),
+        ("18-west", "pp78ppp4p4x", (45, 45, 107718, 13), "aef2267d",
+         "28d4e3a754dff11f9e13850ac357bd937631b6c5bdf16579c0109ff147af4ad7"),
         ("17-west", "pp", (12, 46, 107143, 13), "b144aa3f",
          "c54c70c3676a0681606770f6aedf8f3a0ef3c302d1bcd1b7804c3eee6826d57f"),
         ("13-west", "3x", (37, 2, 104643, 5), "a2f1ad36",
@@ -1519,7 +1527,7 @@ def check_equipped_routes(base):
         if name == "11":
             assert state["wallet"] == game["state"]["wallet"] == 3568
         assert maps.hexdigest() == map_hash
-        assert (state["x"], state["y"], state["clock"], state["health"]) == expected
+        assert (state["x"], state["y"], state["clock"], state["health"]) == expected, (name, actions, expected, state["health"], result["message"])
         if expected[:2] in ((40, 9), (49, 42)):
             assert result["message"] == "You trigger a hidden glyph!"
         if name == "7-wolf" and actions.endswith("4p8"):
@@ -1549,6 +1557,7 @@ def check_equipped_routes(base):
         if random_state is None:
             assert state["health"] <= 0
             assert result["message"] == {
+                (45, 45): "You feel more resistant to Acid!\nThe Bull-Man hits you!",
                 (36, 10): "The Young Red Dragon lashes you!\nThe Young Red Dragon tramples you!",
                 (33, 4): ("You miss the Young Red Dragon by a league!\n"
                           "The Young Red Dragon lashes you!\nThe Young Red Dragon tramples you!"),
