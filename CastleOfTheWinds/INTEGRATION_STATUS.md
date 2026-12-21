@@ -4,6 +4,17 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II passage to Level 21
+
+At tick 56019 in `shade-red20.json.gz`, species 41 moves to its last
+known target (15,15) and clears only the target row. Wandering instead
+changed the later Very Old Red Dragon attack from -7 to -9 final HP.
+The HTTP suite checks this nine-turn branch and the surviving 27 turns
+through (35,14). Firefox `--pass20` searched from (20,15), opened the
+secret door, descended and reopened the download at (53,26) at tick
+57219 with 11 HP, 4 mana and 8 XP. The generated floor is preserved
+in `shade-landing21.sav.gz`.
+
 ## Episode II passage to Level 20
 
 In `shade-red19.json.gz`, the Ancient Red Dragon at (34,32) avoids the
