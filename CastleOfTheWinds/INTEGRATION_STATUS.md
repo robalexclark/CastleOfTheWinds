@@ -4,6 +4,23 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 6 Hill Giant and descent to Level 7
+
+The Level 6 download below is the fresh-equipped6-south fixture.
+The Hill Giant at (10,50) retains column 10 after clearing its target
+row. Accepting this state resolves the Phase Door refusal. Walking
+northeast, east and southeast now attacks the adjacent Hill Giant.
+The miss and retaliatory boulder leave 9 HP. Five release routes
+check maps and RNG against CASTLE2 with C2O1 and C2R1 restored.
+
+Firefox restarted after a second swing at (8,48), tick 102318.
+On the separate west stair route a Gray Wolf bite left 10 HP. Firefox
+restarted on Level 7 at (62,45), tick 102443, 40 XP and 14 mana.
+CASTLE2 loaded both downloads with matching maps. Nine focused groups
+and both packaged Firefox stages passed. The Level 7 cross-build
+diagnostic download has SHA-256
+`df3251819f79593b4d8b909682bd62976e3e63388c7f20c027ac1307d54fd12d`.
+
 ### Episode II Level 5 after learning Magic Arrow
 
 From the Level 5 download below, Firefox cast Resist Acid twice and

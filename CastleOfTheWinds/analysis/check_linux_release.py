@@ -1349,6 +1349,16 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("6-south", "234", (8, 48, 102268, 9), "d63b0a46",
+         "ced38bf719041777f9f993c7ad88d5bcadabe1675d32cebe61aecf615f516221"),
+        ("6-south", "rpp3367x", (62, 45, 102443, 10), "1e90d4fa",
+         "53c9b65e9c34c54a85a6f03f677e5416322972970a479e5a888f00894f282306"),
+        ("6-south", "p", (10, 54, 102218, 13), "c8ae553d",
+         "b873cd3893f6f10daa76f390f3a3628c759d32b2854a0edefcd95f47efc2251a"),
+        ("6-south", "21111p1112", (9, 36, 102468, 6), "d0994d7a",
+         "53e6bf0e0655a52a8e6cc6526f81d56a2538bd6264c709bc680e1832a263c3dc"),
+        ("6-south", "21113p1112r", (10, 36, 102493, 9), "c4fb0b13",
+         "03554046d5e44e238387ba85fedc541ce1ed0079808796254b14ffa1eaa8ad1e"),
         ("5-lizard", "rrprrrp77p", (32, 5, 101468, 13), "161f1eba",
          "30835cbb67360d97216134de8d14c96ce28b876fc63f7377a570e16eb0ce3976"),
         ("5-lizard", "rrprrrp777777rrrppprp6666671", (30, 44, 102118, 7), "a6c2cdb3",
@@ -1482,6 +1492,8 @@ def check_equipped_routes(base):
         assert (state["x"], state["y"], state["clock"], state["health"]) == expected
         if expected[:2] in ((40, 9), (49, 42)):
             assert result["message"] == "You trigger a hidden glyph!"
+        if name == "6-south" and actions == "234":
+            assert result["message"] == "You missed the Hill Giant!\nThe Hill Giant throws a boulder at you and hits!"
         if name == "5-lizard" and actions.endswith("1"):
             assert result["message"] == "You missed the Brown Bear!\nThe Brown Bear bites you!"
         if name == "3-return" and actions == "rp1h11":

@@ -7623,7 +7623,8 @@ public sealed class EpisodeTwoStartSession
                Word(data, 0x96) == 10 && data[0x4fce] == 4 && actor[1] == 15) &&
                   (UsesRecoveredGeneratedActorHandler(actor) || Word(data, 0x96) == 10 && actor[1] == 0) &&
                   actor[24] == 0xff && actor[25] < Word(data, 0x0388) ||
-              Word(data, 0x96) is 3 or 4 && data[0x4fce] == 0 && UsesRecoveredGeneratedActorHandler(actor) &&
+              data[0x4fce] == 0 && (Word(data, 0x96) is 3 or 4 && UsesRecoveredGeneratedActorHandler(actor) ||
+                  Word(data, 0x96) == 6 && EpisodeTwoGeneratedPlayerMeleeActions.IsHillGiant(actor)) &&
                   actor[24] == 0xff && actor[25] < Word(data, 0x038a) ||
               Word(data, 0x96) is 11 or 12 or 16 or 18 or 20 or 21 && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < Word(data, 0x038a) ||
               Word(data, 0x96) is >= 8 and <= 11 && data[0x4fce] == 0 && actor[1] == 83 && actor[24] == 0xff && actor[25] < 64 ||
