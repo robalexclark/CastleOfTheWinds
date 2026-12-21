@@ -4,6 +4,21 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Very Old Blue Dragon in the Level 27 corridor
+
+From the Green Dragon download, eight east steps used to refuse melee
+with the Very Old Blue Dragon. The release regression checks CASTLE2’s
+miss, lash, trample and two acid resistance expirations in that order.
+Shade has 17 HP at tick 135620, RNG bytes `03ea8ab1`.
+
+Firefox `--blue527` instead casts Shield, steps east twice, retreats
+one tile and fires Magic Arrow from (32,56). CASTLE2 and the port award
+95 XP for the killing shot at tick 136320 with identical maps and RNG
+bytes `ca3353e2`. After restoring mana, Firefox and CASTLE2 both load
+544 XP, 35/35 HP and 21/21 mana at tick 136770. The uncompressed SHA-256
+of `shade-blue527.sav.gz` is
+`89390219e68d05f631c1b6c4ddc923a6d6b2c73534e7c81b603da0b26a6f3fad`.
+
 ## Very Old Green Dragon in the Level 27 corridor
 
 Firefox `--green527` starts from `shade-gas527.sav.gz`. The renderer

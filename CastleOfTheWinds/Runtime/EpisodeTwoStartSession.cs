@@ -4497,9 +4497,12 @@ public sealed class EpisodeTwoStartSession
             storyText = ReadStoryPage(image, storyPage);
             storyTitle = null;
         }
-        IEnumerable<string> messages = resumeAfterChoice
-            ? initialMessages.Concat(deathMessage is null ? [] : [deathMessage]).Concat(expiryMessages).Concat(actorMessages)
-            : expiryMessages.Concat(initialMessages).Concat(deathMessage is null ? [] : [deathMessage]).Concat(actorMessages);
+        var combat = initialMessages.Concat(deathMessage is null ? [] : [deathMessage]);
+        // Fresh dungeon turns advance actors before expiring player resistances.
+        IEnumerable<string> messages = freshDeepMelee && Word(data, 0x96) == 27
+            ? combat.Concat(actorMessages).Concat(expiryMessages)
+            : resumeAfterChoice ? combat.Concat(expiryMessages).Concat(actorMessages)
+            : expiryMessages.Concat(combat).Concat(actorMessages);
         string message = string.Join("\n", messages);
         return new(false, ReadState(), message.Length == 0 ? null : message);
     }

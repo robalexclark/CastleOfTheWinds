@@ -1060,6 +1060,25 @@ def check_wight_pursuit(base):
     assert (state['clock'], state['experience'], state['health'], state['mana']) == (96679, 90, 12, 4)
 
 
+def check_level27_blue_dragon(base):
+    save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-green527.sav.gz').read_bytes())
+    game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
+    route = '/api/2/games/' + game['id']
+    for _ in range(8):
+        turn = api.request(base, route + '/move', {'action': 3})
+    state = turn['state']
+    assert turn['message'].splitlines() == [
+        'You missed the Very Old Blue Dragon!',
+        'The Very Old Blue Dragon lashes you!',
+        'The Very Old Blue Dragon tramples you!',
+    ] + ['You feel less resistant to Acid!'] * 2, turn['message']
+    assert (state['health'], state['mana'], state['clock']) == (17, 20, 135620)
+    assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == 'a0a994522155703c9073c9d08e704b65fafc6d65c64e695f9ebf6ac1f5d56037'
+    save = api.request(base, route + '/save', binary_response=True)
+    start = int.from_bytes(save[12:14], 'little')
+    assert save[start+60:start+64].hex() == '03ea8ab1'
+
+
 def check_level27_slowing_glyph(base):
     save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-gas527.sav.gz').read_bytes())
     game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
@@ -1767,6 +1786,7 @@ def main(package):
                         check_shade_route(base, 'pursuit26', dexterity=43)
                         check_shade_route(base, 'back25', dexterity=43)
                         check_cold_bolt_scroll(base)
+                        check_level27_blue_dragon(base)
                         check_level27_slowing_glyph(base)
                         check_level27_slowing_gas(base)
                         check_surtur_double_gate(base)
