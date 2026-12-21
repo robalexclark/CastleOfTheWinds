@@ -1202,6 +1202,10 @@ def check_equipped_routes(base):
          "3322709bdc58e6a33411c0b9271910bc6a2676e4f2de2d0a3a4675b114103a39"),
         ("14", "33333333q3346768777777777777677665555567777777777777777778888888", (1, 6, 24851, 11), "5592955a",
          "a088a3b81186cb7978e0ffb658d54182c8178c871cfce7db4a3664294cad6c42"),
+        ("15", "55qq5455555", (8, 55, 26326, 11), "c43bc9b1",
+         "7f307527a7e8102e288f416a28a9a3ef1a1b57d8712e479e4590ec879feb54ed"),
+        ("15", "11112333333324444qqq", (20, 44, 26851, 11), "4e27d094",
+         "ec810efab9251e6573c772770c3bf89bf32f463ae47388d8ba60d35ac0671fc5"),
     ]
     for name, actions, expected, random_state, map_hash in cases:
         fixture = Path(__file__).with_name("fixtures") / f"fresh-equipped{name}.sav.gz"
@@ -1209,6 +1213,7 @@ def check_equipped_routes(base):
         game = api.request(base, "/api/2/games/load", save, "application/octet-stream")
         route = "/api/2/games/" + game["id"]
         maps = hashlib.sha256()
+        found_door = False
         for turn, action in enumerate(actions):
             result = (api.request(base, route + "/spells/cast", {"index": 0, "continueOverdraw": False}) if action == "h"
                       else api.request(base, route + "/move", {"action": 42 if action == "q" else int(action)}))
@@ -1216,12 +1221,16 @@ def check_equipped_routes(base):
             if name == "14" and turn == 0:
                 assert state["mana"] == 1
                 assert result["message"] == "You trigger a hidden glyph!\nYou lose  Mana"
-            if action == "q":
-                assert result["message"] == "You find a secret door!"
+            if action == "q" and result["message"] == "You find a secret door!":
+                found_door = True
             maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
             api.request(base, route + "/scene")
+        if "q" in actions:
+            assert found_door
         if expected[:2] == (42, 20):
             assert result["message"] == "You are hit by an arrow!"
+        if expected[:2] == (20, 44):
+            assert result["message"] == "You see a door smashed open!\nYou are interrupted!"
         if name == "11":
             assert state["wallet"] == game["state"]["wallet"] == 3568
         assert maps.hexdigest() == map_hash

@@ -4,6 +4,18 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Equipped Level 15 to Level 16
+
+A northern search at (20,44) is interrupted when a door is smashed
+open. The scene previously refused the revealed broken door at (21,45).
+On the southern route the second search finds the secret door. Both
+branches match CASTLE2 maps and saved RNG. Packaged Firefox restarted
+at (8,55), tick 26326, descended and restarted at (61,14), tick 26351,
+11/11 HP, 1/5 mana and 7 XP. CASTLE2 loaded both saves with RNG
+c43bc9b1 and a212fb40. Level 16 SHA-256
+`451b602eb704ef4f9f16c7ef241f8d4a1de9ebb4b6ad5d0be948b5f908965917`.
+This remains a cross-build diagnostic.
+
 ## Equipped Level 13 to Level 15
 
 One east move and Descend led to (37,2) on Level 14 at tick 22651.
