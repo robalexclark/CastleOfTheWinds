@@ -14,6 +14,10 @@ northwest moves reach the stairs. The published game reopened
 mana and 14 XP. The original CASTLE2 load routines under emulation
 read the same clock and position, with Surtur at (15,6). This is
 a fresh character landing only. The fight and ending remain open.
+The HTTP regression `eastspell27` matches the first CASTLE2 step east
+to (13,58) at tick 68708, including the map and saved RNG. A vampire
+at (36,10) previously blocked the turn when its action came due.
+
 
 ## Episode II spellbook route to Level 26
 
