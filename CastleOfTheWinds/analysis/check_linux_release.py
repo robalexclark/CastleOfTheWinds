@@ -1272,6 +1272,8 @@ def check_equipped_routes(base):
          "e9d37a77b05e320a7b6bd9c5bee1817810def92cad9382fed2ff18fdf18851d3"),
         ("18", "9", (5, 59, 27051, -6), None,
          "05c03faaec44c9f42f502d7017675a766b43c53d526260fb3e5f4c0a6181e000"),
+        ("21", "h9x", (21, 8, 49936, 9), "73e3031f",
+         "0352a62f9779aed8fe43b95b25681c4d8470f6dbf9e6bfdd6e65a69f875b5d3e"),
         ("21", "h922q33111111", (44, 5, 51245, -45), None,
          "e21d4306de02cfcb9a14d976c6218f891177734a91f8827af87729469ca3479d"),
         ("21", "h333554557776677777", (16, 15, 50604, -33), None,
@@ -1293,6 +1295,8 @@ def check_equipped_routes(base):
                 assert result["message"] == "The Hill Giant throws a boulder at you and hits!"
             if name == "20" and actions.endswith("x") and turn == 8:
                 assert result["message"] == "The Stone Giant throws a boulder at you and hits!"
+            if actions == "h9x":
+                assert state["level"] == (21, 20, 21)[turn]
             if actions == "9x9x":
                 assert state["level"] == (17, 18, 17, 17)[turn]
                 if turn == 3:

@@ -4,6 +4,16 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Returning to cached Level 21
+
+After healing, ascending and immediately descending, CASTLE2 advances an
+overdue species 118 actor from (6,43) to (7,44). The stair handler now runs
+the existing turn for that active, untargeted record on Level 21. The three
+map frames match CASTLE2. Firefox on the published Linux x64 build restarted
+from the download at (21,8), 9 HP, 0 mana, tick 49936. CASTLE2 loaded the
+same map and RNG 73e3031f. The download SHA-256 is
+`74227725462f6840edf898457f36986979908c4d571ccd0dd162d632804b2d75`.
+
 ## Level 20 return through the secret door
 
 Healing on Level 21 and returning upstairs exposes an Ancient White Dragon
