@@ -21,8 +21,12 @@ download with Surtur defeated, one Helm, 60/60/60/50, 1243 XP, 36/36 HP,
 9/25 mana and tick 163995. Its SHA-256 is
 `044412576986b2ec32cf593f12c15668e865c974d422159af7d443c734271387`.
 
-Continue from `shade-return603.sav.gz`. Phase Door immediately exposes
-terrain 61 with flags 39, which lacks a verified painter recipe.
+Phase Door from `shade-return603.sav.gz` now renders at (16,22), tick
+164045. CASTLE2 1088:089e gives 61/39 the exposed glyph recipe with
+object selector 22 and 25/6 the grey fill. A controlled 1088:03e0
+probe on 10/34 with facing 6 shows two mirrored bitmap draws.
+The regression checks both C# composites, the glyph and fill, plus
+the native map and random state. Pixel equality remains unverified.
 The route to page 26 from this download remains open.
 
 ## Earned fresh Episode II ending in Firefox

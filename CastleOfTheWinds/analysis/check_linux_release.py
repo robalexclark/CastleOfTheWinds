@@ -1144,6 +1144,7 @@ def check_helm_pursuit(base):
         ('elemental626', 'p', 156570, (12, 47), '136ac3dd', 'e1a8ea33d07c9688b67f6e221b1603e1427d8b75e1e237a47d38039272d07c64'),
         ('stairs627', '9', 156120, (3, 25), '25761491', 'b7ec082dce06488e9a918d01cc098b5e1b4b14e551ef3e415e9e1e71b8188fe0'),
         ('return619', 'p', 158370, (42, 5), 'bd3edc53', '0092051aeb8d7bcc08538f1e8191756d779d5c719fc9af9e7f1efb06b7953001'),
+        ('return603', 'p', 164045, (16, 22), 'e06a5907', 'f72430870fde4ab326b4cb4a3eb195b20d2033073e955c322708913848fedd94'),
         ('helm626', 'p' * 9, 156570, (10, 30), 'f201affd', '7e399a985f9d9ea7844c6b4dbd3b402b5c6f18e38d86bb0b2db8ccfaad92db02'),
         ('helm625', 'rpph76p', 157145, (21, 22), '42d3c593', 'e62d8b4cb8e051773ef57b10190a603b777eb1ca03f5971016049976d870eb84'),
         ('helm620', 'ppp445r333p4p9', 158945, (35, 2), '79129a06', '679b37a531756ffc816e10f9db047ba0d7471f80d75cbd433322e54fde7bd653'),
@@ -1191,6 +1192,14 @@ def check_helm_pursuit(base):
         save = api.request(base, route + '/save', binary_response=True)
         start = int.from_bytes(save[12:14], 'little')
         assert save[start+60:start+64].hex() == rng
+        if fixture == 'return603':
+            scene = api.request(base, route + '/scene')
+            draws = [op['resourceId'] for op in scene['operations'] if (op['x'], op['y']) == (21 * 32, 4 * 32)]
+            assert draws == [0x9201, 22], draws
+            actor = [op for op in scene["operations"] if (op["x"], op["y"]) == (17 * 32, 22 * 32)]
+            assert [(op["resourceId"], op["mirrored"]) for op in actor] == [(0x9200, False), (380, True)] * 2
+            assert any((op["x"], op["y"], op["resourceId"]) == (35 * 32, 18 * 32, 0x9001)
+                       for op in scene["operations"])
         if sequence in ('r11rrrpp8prrrpp7', 'r11rrrpp8prrrpp77'):
             assert bytes.fromhex('010c03000a002832') in save  # 3 of 10 HP after the hit and subsequent miss
         if sequence == 'r11rrrpp8':
