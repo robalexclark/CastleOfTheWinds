@@ -1272,6 +1272,10 @@ def check_equipped_routes(base):
          "e9d37a77b05e320a7b6bd9c5bee1817810def92cad9382fed2ff18fdf18851d3"),
         ("18", "9", (5, 59, 27051, -6), None,
          "05c03faaec44c9f42f502d7017675a766b43c53d526260fb3e5f4c0a6181e000"),
+        ("22", "3", (16, 7, 67393, -9), None,
+         "f03292df13a5909030d9d70c9d165318b48637b585284c59565d86bd7ca32f6b"),
+        ("22", "44443", (21, 11, 67468, -15), None,
+         "448014b59ac849b91b2a044c3c17d5e35edaabb21b593cf77256990bfc176c3b"),
         ("21", "h33355455333" + "q" * 18 + "7777777665555665555" + "3" * 10 + "21",
          (28, 23, 67318, 9), "c5911786",
          "f6631ca3f26494b31ac3d3a7ca6614bc06353b8bb90e4ec32fed5cf49dcd61ed"),
@@ -1303,6 +1307,8 @@ def check_equipped_routes(base):
                     assert result["message"] == "You feel faster"
                 if turn == 57:
                     assert result["message"] == "You see a door smashed open!"
+            if name == "22" and actions == "44443" and turn == 0:
+                assert state["health"] == 3 and result["message"] == "The Horned Devil burns you!"
             if actions == "h9x":
                 assert state["level"] == (21, 20, 21)[turn]
             if actions == "9x9x":
@@ -1355,6 +1361,10 @@ def check_equipped_routes(base):
                 (44, 5): ("You missed the Ancient White Dragon!\nThe Ancient White Dragon lashes you!\n"
                           "The Ancient White Dragon tramples you!\nThe Ancient White Dragon bites you!\n"
                           "The Ancient White Dragon attacks you 2 times and claws you 1 time!"),
+                (16, 7): ("The Horned Devil ignores your puny attack.\nThe Horned Devil bites you!\n"
+                          "The Horned Devil lashes you!\n"
+                          "The Horned Devil attacks you 2 times and claws you 1 time!"),
+                (21, 11): "The Horned Devil burns you!",
                 (16, 15): "You missed the Necromancer!" + "\nThe Water Elemental buffets you!" * 2,
                 (17, 57): "You missed the Hill Giant!\nThe Hill Giant throws a boulder at you and hits!",
                 (5, 13): "The Stone Giant throws a boulder at you and hits!",

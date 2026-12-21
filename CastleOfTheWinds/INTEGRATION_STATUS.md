@@ -4,6 +4,15 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Equipped Level 22 opening
+
+The Firefox arrival below has a Horned Devil immediately east and an active
+Necromancer at (48,61). The latter now takes its overdue turn and synchronizes
+when its next turn is still pending. On the southeast route CASTLE2 burns
+the player down to 3 HP on step one and −15 on step five. Attacking east
+from the stair instead provokes a fatal bite, lash and claw sequence at tick
+67393. Both regressions check the map trace and combat text.
+
 ## Equipped Level 22 arrival
 
 After healing and searching 18 times at (28,13), Slow expires on the way

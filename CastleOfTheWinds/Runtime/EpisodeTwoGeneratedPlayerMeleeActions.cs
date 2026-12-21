@@ -257,7 +257,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor[34..] is [2, 0x28, 0, 0xa2, 4, 0x2a, 1, 0x41, 6, 0x38, 0, 0x51];
 
     internal static bool SupportsReturningHornedDevil(byte[] data, ReadOnlySpan<byte> actor) =>
-        (data[0x4fce], ItemStore.Word(data, 0x96)) is (0, 17 or 19 or 21 or 23 or 24 or 25) or (1, 22) &&
+        (data[0x4fce], ItemStore.Word(data, 0x96)) is (0, 17 or 19 or 21 or 22 or 23 or 24 or 25) or (1, 22) &&
         actor.Length == 46 && actor[1] == 119 && actor[18] == 3 && actor[20] == 3 &&
         actor[34..] is [4, 0x28, 0, 0x62, 2, 0x2a, 1, 0x81, 2, 0x38, 0, 0xa1];
 
@@ -592,6 +592,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(freshDeepTarget && level == 12 && actor[1] == 41 && flags == 0x010e) &&
                 !(freshDeepTarget && level == 16 && actor[1] is 77 or 115 && flags == 0x010e) &&
                 !(freshDeepTarget && level == 25 && actor[1] == 37 && flags == 0x010e) &&
+                !(hornedDevil && level == 22 && data[0x4fce] == 0 && flags == 0x010e) &&
                 !(freshDeepTarget && level is 15 or 18 or 19 or 20 or 21 or 23 && flags == 0x010e) &&
                 !(level == 27 && data[0x4fce] == 1 && flags is 6 or 0x106 && SupportsAbyssFiend(level, actor)) &&
                 !(freshDeepTarget && level == 27 && flags == 0x106 && (SupportsSurtur(level, actor) || SupportsAbyssFiend(level, actor))) &&

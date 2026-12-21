@@ -5789,7 +5789,7 @@ public sealed class EpisodeTwoStartSession
                 CheckGeneratedActorSight(data, actor, now);
                 if (actor[1] is not (22 or 23)) ItemStore.Put32(actor, 14, now);
             }
-            else if ((stairArrival || Word(data, 0x96) is 19 or 20 or 21 or 23 or 24 && actor[1] == 5) && (data[0x4fce] == 0 || data[0x4fce] == 1 && (Word(data, 0x96), actor[1]) is (26, 118) or (24, 121)) && due >= now &&
+            else if ((stairArrival || Word(data, 0x96) is >= 19 and <= 24 && actor[1] == 5) && (data[0x4fce] == 0 || data[0x4fce] == 1 && (Word(data, 0x96), actor[1]) is (26, 118) or (24, 121)) && due >= now &&
                      (Word(data, 0x96), actor[1]) is (9, 0 or 22) or (19 or 23 or 25, 0 or 5 or 22 or 23 or 118 or 121) or (20, 5 or 22 or 23 or 118) or (21, 5 or 22 or 118) or (22, 0 or 5 or 23 or 118 or 121) or (24, 5 or 22 or 23 or 118 or 121) or (26, 0 or 5 or 22 or 23 or 118) or (27, 5 or 22) &&
                      (Word(actor, 10) is 14 or 0x10e || actor[1] is 5 or 118 or 121 && Word(actor, 10) == 15) && Word(actor, 24) == ushort.MaxValue)
                 ItemStore.Put32(actor, 14, now);
@@ -5992,7 +5992,7 @@ public sealed class EpisodeTwoStartSession
                  Word(data, 0x96) == 27 && data[0x4fce] <= 1 && actor[1] is 21 or 131 ||
                  Word(data, 0x96) == 20 && data[0x4fce] == 1 && actor[1] == 23 && actor.Length == 42 && actor[18] == 2 ||
                  stairArrival && Word(data, 0x96) == 20 && data[0x4fce] == 1 && actor[1] == 5 && Word(actor, 24) == ushort.MaxValue ||
-                 Word(data, 0x96) is 17 or 18 or 19 or 20 or 21 or >= 23 and <= 27 && data[0x4fce] == 0 && actor[1] == 5 ||
+                 Word(data, 0x96) is >= 17 and <= 27 && data[0x4fce] == 0 && actor[1] == 5 ||
                  SupportsAbyssFiend(data, actor) ||
                  (Word(data, 0x96), data[0x4fce]) is (19 or 20 or 21 or 23 or 24 or 25, 0) or (25, 1) && actor[1] == 121 && actor.Length == 42 &&
                     (Word(actor, 24) == ushort.MaxValue || Word(data, 0x96) == 19 && actor[24] < 64 && actor[25] < 64) ||
