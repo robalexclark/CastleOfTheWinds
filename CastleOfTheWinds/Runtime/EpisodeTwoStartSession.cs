@@ -5716,6 +5716,8 @@ public sealed class EpisodeTwoStartSession
                      Word(data, 0x96) is 17 or 21 or 23 or 25 && data[0x4fce] == 0 && actor[1] == 5 && (actor[10] & 1) != 0 ||
                      Word(data, 0x96) is 9 or 10 or 11 or 12 or 17 or 18 or 19 or 21 or 23 or 25 && data[0x4fce] == 0 && actor[1] == 22 && (actor[10] & 1) != 0))
             {
+                if (Word(data, 0x96) == 21 && data[0x4fce] == 0 && actor[1] == 22 && (actor[10] & 1) != 0)
+                    CheckGeneratedActorSight(data, actor, now);
                 // Inactive arrivals and the Abyss Fiend synchronize to the floor clock.
                 if ((actor[10] & 1) == 0 || !stairArrival && actor[1] == 121 ||
                     Word(data, 0x96) == 23 && data[0x4fce] == 0 && actor[1] == 5 && actor[24] == 0xff && actor[25] < 64 ||

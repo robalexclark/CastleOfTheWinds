@@ -4,6 +4,15 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Episode II Level 21 southern passage
+
+The 104 actions in `shade-ice21.json.gz` detour north to evade the
+Water Elemental. At tick 59269 the awake giant at (35,36) observes
+Shade between movement turns. CASTLE2 then moves it east to (36,36)
+at tick 59294. The HTTP replay compares each map and surviving random
+state through the southwest attack at (29,47). The Ice Devil freezes
+Shade at tick 59844, ending the route at -3 HP.
+
 ## Episode II Level 21 western passage
 
 From the Level 21 Firefox landing, south then east attacks an Ancient
