@@ -876,6 +876,8 @@ def check_shade_route(base, branch, suffix=None, *, dexterity=33):
     fixtures = Path(__file__).parent / 'fixtures'
     if branch in ('carryspell19', 'carryspell20', 'evadeblue20', 'diagtrap21', 'northspell22', 'trapspell23', 'trapspell24', 'eastspell25', 'eastspell27', 'flight27'):
         landing, steps = 'learned' + branch[-2:], (branch,)
+    elif branch == 'statue27':
+        landing, steps = 'firepath27', (branch,)
     elif branch == 'ridge27':
         landing, steps = branch, (branch,)
     elif branch.endswith(('13', '14', '15', '16', '17', '18', '19', '20', '21')):
@@ -910,7 +912,7 @@ def check_shade_route(base, branch, suffix=None, *, dexterity=33):
                 if turn['clock'] in expected:
                     assert [item['name'] for item in state['ground']] == [expected[turn['clock']]]
             if turn['health'] <= 0:
-                killer = {'diagtrap21': 'an acid trap', 'frost21': 'a Frost Giant', 'ice21': 'an Ice Devil', 'gate21': 'an Ice Devil', 'air21': 'an Air Elemental', 'green21': 'an Ancient Green Dragon', 'water21': 'a Water Elemental',
+                killer = {'statue27': 'an Animated Marble Statue', 'diagtrap21': 'an acid trap', 'frost21': 'a Frost Giant', 'ice21': 'an Ice Devil', 'gate21': 'an Ice Devil', 'air21': 'an Air Elemental', 'green21': 'an Ancient Green Dragon', 'water21': 'a Water Elemental',
                           'carryspell20': 'a Young Adult Blue Dragon', 'walk20': 'Rungnir, The Stone Giant King', 'stone20': 'Rungnir, The Stone Giant King', 'red20': 'a Very Old Red Dragon', 'sleep19': 'a Horned Devil', 'red19': 'an Ancient Red Dragon', 'devil19': 'a Spiked Devil', 'glyph18': 'a glyph of warding', 'spectre16': 'a Spectre', 'wolf15': 'a White Wolf', 'wolf14': 'a Wolf-Man', 'giant13': 'a Hill Giant', 'glob13': 'a Gelatinous Glob',
                           'para13': 'a Gelatinous Glob', 'search13': 'a Gelatinous Glob',
                           'roll13': 'a Gelatinous Glob',
@@ -1406,6 +1408,7 @@ def main(package):
                         check_shade_route(base, 'eastspell27', dexterity=38)
                         check_shade_route(base, 'flight27', dexterity=38)
                         check_shade_route(base, 'ridge27', dexterity=43)
+                        check_shade_route(base, 'statue27', dexterity=43)
                         check_shade_route(base, 'lure20', dexterity=38)
                         check_shade_route(base, 'cross21', dexterity=38)
                         check_shade_route(base, 'loot21', dexterity=38)

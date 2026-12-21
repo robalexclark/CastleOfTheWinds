@@ -254,7 +254,7 @@
     },
     {
       "path": "Game/EpisodeTwoCreatureMovementRules.cs",
-      "sha256": "76411570481ed6e0cbc7ec70fd3a959edf69ddc2eb942259869ce6140b584a52",
+      "sha256": "3033c8bb056f86ec965d4e3b6267ff55c8f2e426a2653c83fa22b599ad26e7f6",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1024,7 +1024,7 @@
     },
     {
       "path": "Recovery/EpisodeTwoSceneGraphicsRecovery.cs",
-      "sha256": "2b47585e3ef05d7a1853cdbbf95b2b9396026aec8d49354e1a36815b791d8e75",
+      "sha256": "c272b59a55955e8d49c65513b7cacb5564c50196a9c65c156b57d3252abf48cf",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

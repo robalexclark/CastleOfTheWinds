@@ -37,6 +37,24 @@ each turn's messages, map, clock, health, mana, position and saved RNG.
 Firefox reopened at (20,25) with 16/18 HP and no mana. CASTLE2 loaded
 the download at tick 76336 with RNG bytes `8180f3cd`.
 
+## Fresh Episode II first Surtur encounter
+
+The direct approach ends in death to an Animated Marble Statue.
+The 13-turn CASTLE2 trace in `shade-statue27.json.gz` exposed a
+distant Ice Devil retaining a future deadline when CASTLE2 synchronized
+it to the current tick. The refreshed ridge and firepath downloads each
+changed one deadline byte. The published Firefox build reproduced both.
+
+From firepath, `--near27` walks 17 east/west pairs, four east and four
+north, then confirms Phase Door overdraw. Firefox reopened at (14,11)
+with 18/18 HP and -1/9 mana. `--engage27` walks north and northeast,
+attacks north and closes Surtur's introduction. The downloaded save
+opens in CASTLE2 at (15,9), tick 78114, RNG bytes `74a7ff39`.
+Surtur still has 250 HP. The next north attack misses and lightning
+kills Shade at tick 78189 with -6 HP. Firefox now renders the spent
+fire trap on the death screen and retains the combat messages. This
+is a lethal branch from a fresh campaign checkpoint, not a victory.
+
 ## Episode II spellbook route to Level 26
 
 An Ice Devil freezes Shade and a Dark Wraith drains mana. At tick
