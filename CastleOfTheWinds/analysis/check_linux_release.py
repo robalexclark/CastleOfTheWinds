@@ -1008,6 +1008,33 @@ def check_sleep_monster(base, route):
         assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == digest
 
 
+def check_level25_arrow_trap(base):
+    save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-wight25.sav.gz').read_bytes())
+    game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
+    route = '/api/2/games/' + game['id']
+    for action in (5, 3, 3, 3, 3, 3):
+        api.request(base, route + '/move', {'action': action})
+    # CASTLE2 04:04a4, hidden arrow trap at (24,9) and two revealed crossings.
+    for tick, hp, rng, digest in (
+        (96854, 8, '3c7e517e', '86e7fea5fc7ce50cb67cd4c76d9e3463db880909323f1ef11ad8acece2d704e0'),
+        (96904, 3, '054c013a', '9ac4b3a802f033e8ba36e400c616c65e6bad7b64d4c15a707f2ea26050f4b1fe'),
+        (96954, -1, None, '9ac4b3a802f033e8ba36e400c616c65e6bad7b64d4c15a707f2ea26050f4b1fe'),
+    ):
+        result = api.request(base, route + '/move', {'action': 3})
+        state = result['state']
+        assert result['message'] == 'You are hit by an arrow!'
+        assert (state['clock'], state['health'], state['mana']) == (tick, hp, 4)
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == digest
+        if hp > 0:
+            stream = api.request(base, route + '/save', binary_response=True)
+            start = int.from_bytes(stream[12:14], 'little')
+            assert stream[start+60:start+64].hex() == rng
+            game = api.request(base, '/api/2/games/load', stream, 'application/octet-stream')
+            route = '/api/2/games/' + game['id']
+            api.request(base, route + '/move', {'action': 7})
+    assert state['deathReason'] == 'Killed by An arrow trap'
+
+
 def check_wight_pursuit(base):
     save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-earned25.sav.gz').read_bytes())
     game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
@@ -1629,6 +1656,7 @@ def main(package):
                         check_cold_bolt_scroll(base)
                         check_white_wolf_scrolls(base)
                         check_wight_pursuit(base)
+                        check_level25_arrow_trap(base)
                         check_shade_route(base, 'lure20', dexterity=38)
                         check_shade_route(base, 'cross21', dexterity=38)
                         check_shade_route(base, 'loot21', dexterity=38)
