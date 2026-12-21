@@ -244,6 +244,24 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                 def keys(sequence):
                     browser.command('WebDriver:PerformActions', {'actions': [{'type': 'key', 'id': 'keyboard',
                         'actions': [{'type': event, 'value': key} for key in sequence for event in ('keyDown', 'keyUp')]}]})
+                if isinstance(expected, tuple) and expected[0] == 'helm-ascent':
+                    _, level, sequence, end_tick, mana = expected
+                    tick = int(visible_state(browser)['clock'].split()[1])
+                    for action in sequence:
+                        if action.isdigit():
+                            browser.click('css selector', f'[data-action="{action}"]')
+                            tick += 25
+                        else:
+                            spell = {'p': 'Phase Door', 'r': 'Resist Acid', 'h': 'Heal Minor Wounds'}[action]
+                            browser.click('css selector', f'[aria-label="Cast {spell}"]')
+                            tick += 50
+                        wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}' and
+                                 browser.script("return !document.querySelector('#save-character').disabled"), f'Ascent {level} {tick}')
+                    state = visible_state(browser)
+                    assert state['level'].endswith(str(level)) and state['bag'].count('Helm of Storms') == 1, state
+                    assert (state['health'], state['mana'], tick) == ('Health 39/39', f'Mana {mana}/25', end_tick), state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('helm626-reload', state)
                 if isinstance(expected, tuple) and expected[0] == 'equip-mace3':
                     assert visible_state(browser) == expected[1]
                     browser.click('css selector', '[aria-label="Equip Mace"]')
@@ -4128,6 +4146,25 @@ if __name__ == '__main__':
                         subprocess.run([sys.executable, Path(__file__).with_name('check_episode_two_application_save.py'),
                                         '--check-ogre-pile', pile[0]], check=True)
                 print('PASS Firefox Ogre', name, flush=True)
+        sys.exit(0)
+    if sys.argv[3:4] == ['--return-helm']:
+        fixtures = Path(__file__).with_name('fixtures')
+        source = output / 'helm626.sav'
+        source.write_bytes(gzip.decompress((fixtures / 'shade-helm626.sav.gz').read_bytes()))
+        for level, sequence, tick, mana in [
+            (25, '2pp43ppp3334443pppp9', 156845, 33),
+            (24, 'rpph7688679', 157220, 30),
+            (23, '11118122222pp6p9', 157695, 27),
+            (22, 'p1pp9', 157895, 19),
+            (21, '44p555639', 158145, 18),
+            (20, 'rp2pp119', 158445, 17),
+        ]:
+            saved = run(package, output / f'up{level}', (source, ('helm-ascent', level, sequence, tick, mana)))
+            source = saved[0]
+            if level in (25, 20):
+                assert source.read_bytes() == gzip.decompress((fixtures / f'shade-helm6{level}.sav.gz').read_bytes())
+            run(package, output / f'restart{level}', saved)
+            print('PASS Firefox Helm return', level, hashlib.sha256(source.read_bytes()).hexdigest(), flush=True)
         sys.exit(0)
     if sys.argv[3:4] == ['--gold26']:
         source = output / 'gold.sav'

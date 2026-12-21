@@ -1137,6 +1137,32 @@ def check_level27_unseen_door(base):
     assert draws[-1]["mirrored"]
 
 
+def check_helm_pursuit(base):
+    # The old checkpoint isolates the Fire Elemental at (2,52). Replaying from
+    # the stairs also exercises the dragon's earlier remembered-target turns.
+    cases = [
+        ('elemental626', 'p', 156570, (12, 47), '136ac3dd', 'e1a8ea33d07c9688b67f6e221b1603e1427d8b75e1e237a47d38039272d07c64'),
+        ('helm626', 'p' * 9, 156570, (10, 30), 'f201affd', '7e399a985f9d9ea7844c6b4dbd3b402b5c6f18e38d86bb0b2db8ccfaad92db02'),
+        ('helm625', 'rpph76p', 157145, (21, 22), '42d3c593', 'e62d8b4cb8e051773ef57b10190a603b777eb1ca03f5971016049976d870eb84'),
+    ]
+    for fixture, sequence, clock, position, rng, digest in cases:
+        save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath(f'shade-{fixture}.sav.gz').read_bytes())
+        game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
+        route = '/api/2/games/' + game['id']
+        for action in sequence:
+            if action.isdigit():
+                state = api.request(base, route + '/move', {'action': int(action)})['state']
+                continue
+            index = {'p': 4, 'r': 21, 'h': 0}[action]
+            state = api.request(base, route + '/spells/cast', {'index': index, 'continueOverdraw': False})['state']
+        assert (state['x'], state['y']) == position and state['clock'] == clock
+        assert [item['name'] for item in state['bag']].count('Helm of Storms') == 1
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == digest
+        save = api.request(base, route + '/save', binary_response=True)
+        start = int.from_bytes(save[12:14], 'little')
+        assert save[start+60:start+64].hex() == rng
+
+
 def check_level27_fire_escape(base):
     save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-fire627.sav.gz').read_bytes())
     game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
@@ -1896,6 +1922,7 @@ def main(package):
                         check_level27_spell_year(base)
                         check_level27_vampire_pursuit(base)
                         check_level27_unseen_door(base)
+                        check_helm_pursuit(base)
                         check_level27_fire_escape(base)
                         check_level27_phase_pursuit(base)
                         check_level27_blue_dragon(base)

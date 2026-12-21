@@ -4,6 +4,22 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Returning with the Helm through Level 20
+
+Firefox `--return-helm` chains the Level 26 download through six ascents
+on the published Linux build. Each save reloads in a fresh process.
+CASTLE2 loads the Level 20 save at (19,41), tick 158445, with 1243 XP,
+39/39 HP, 17/25 mana, Surtur defeated and one Helm. Base attributes
+remain 60/60/60/50 and current attributes are 42/41/30/31.
+The uncompressed `shade-helm620.sav.gz` is 128541 bytes with SHA-256
+`31f3a4066911820390de93d329bf4abd2b27c59329b1f64599fc8d02acfd6c0f`.
+
+The Level 26 and 25 pursuit checks compare Phase Door destinations,
+clock, map and RNG against CASTLE2. Fire Elementals could reject the
+turn and dragons could wander after losing sight of Shade. The next
+route search exhausted 49 steps on Level 20 without reaching Level 19.
+The return to the keep remains open.
+
 ## Bringing the earned Helm back to Level 26
 
 Firefox `--helm626` starts from the earned Helm pickup. Shade moves
