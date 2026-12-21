@@ -4,6 +4,17 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Level 27 secret door and slowing glyph
+
+From the Firefox gas disarm save, three searches reveal a secret door
+and end when a dragon breaks through. The release regression retreats
+west to (30,56). CASTLE2 shows species 45 pursuing the remembered
+(47,57) tile, then clearing its target row while retaining column 47.
+Random wandering in its place changed subsequent creature turns.
+After the one-use glyph slows Shade, both runs end at tick 133632 with
+RNG bytes `5163cd08` and map SHA-256
+`e44b996a139d368f9fd2514c219b2a591b5394e22370a879fdd5a35c14396c26`.
+
 ## Level 27 slowing gas
 
 At (45,57) the fresh campaign previously refused the hidden gas trap.

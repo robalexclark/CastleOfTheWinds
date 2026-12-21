@@ -1060,6 +1060,22 @@ def check_wight_pursuit(base):
     assert (state['clock'], state['experience'], state['health'], state['mana']) == (96679, 90, 12, 4)
 
 
+def check_level27_slowing_glyph(base):
+    save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-gas527.sav.gz').read_bytes())
+    game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
+    route = '/api/2/games/' + game['id']
+    # CASTLE2 pursues the remembered column after the secret door breaks.
+    for action in [42] * 3 + [7] * 11 + [8] + [7] * 6:
+        turn = api.request(base, route + '/move', {'action': action})
+    assert turn['message'].splitlines() == ['You trigger a hidden glyph!', 'You feel slower']
+    state = turn['state']
+    assert (state['x'], state['y'], state['clock']) == (30, 56, 133632)
+    assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == 'e44b996a139d368f9fd2514c219b2a591b5394e22370a879fdd5a35c14396c26'
+    save = api.request(base, route + '/save', binary_response=True)
+    start = int.from_bytes(save[12:14], 'little')
+    assert save[start+60:start+64].hex() == '5163cd08'
+
+
 def check_level27_slowing_gas(base):
     save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-earth527.sav.gz').read_bytes())
     # CASTLE2 04:04a4. Re-entering the revealed trap stacks the movement penalty.
@@ -1746,6 +1762,7 @@ def main(package):
                         check_shade_route(base, 'pursuit26', dexterity=43)
                         check_shade_route(base, 'back25', dexterity=43)
                         check_cold_bolt_scroll(base)
+                        check_level27_slowing_glyph(base)
                         check_level27_slowing_gas(base)
                         check_surtur_double_gate(base)
                         check_surtur_whirlwind(base)
