@@ -4,6 +4,10 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II second descent to Level 27
+
+On Level 24, species 20 retained column 25 after clearing its target row. Healing and Phase Door previously stopped with HTTP 409. Both native regression routes now pass, along with nine focused groups and both package stages. Firefox reopened the healed branch at 13 HP and separately descended through Levels 25–27. Every descent matched the native map steps and final RNG, and each Firefox save matched its continuous API replay. Level 27 reopened at (4,37), tick 110294, 12 HP, 6 mana and 40 XP. Save SHA-256 `d9d19a5d9f67170a736acabe88d94315cf2537ef9158eedf57a014d7897f8da6`. Surtur still has 250 HP. This cross-build diagnostic does not establish a campaign victory.
+
 ### Episode II Level 22 pursuit and Level 23 descent
 
 Packaged Firefox reopened Levels 21 and 22. After two Phase Door casts on Level 22, species 45 pursued the last known position in CASTLE2. C# now follows that target and accepts the remaining column after the target row clears. Three regression routes cover pursuit, arrival and the Level 23 descent. The browser reopened at (3,49), tick 109219, 13 HP and 3 mana. The save matched the uninterrupted API replay (SHA-256 `3e4b6cc3e9c7da18b63826e408e464d9c0d749010b85877af3f04c6041f8f882`). Nine focused groups and both package stages passed. These are cross-build diagnostics.
