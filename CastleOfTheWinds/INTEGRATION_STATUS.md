@@ -4,6 +4,19 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Equipped Level 12 to Level 13
+
+The southeast step to (22,46) reveals the room in CASTLE2. Movement
+previously rejected the empty threshold, then the scene refused four
+tiles of terrain 72 with flags 38. The Linux regression checks every
+scene request and compares all 40 maps with the original game.
+
+Packaged Firefox restarted at (40,45), tick 22576, and descended to
+(36,10) on Level 13, tick 22601, 11/11 HP, 2/5 mana and 7 XP.
+CASTLE2 loaded both saves with RNG 54b42cce and 3ede9d4c. Level 13
+SHA-256 `2898025e0fe06cdab69b869af160b552c7d287026b80bab040caca88c199d202`.
+This remains a cross-build diagnostic.
+
 ## Equipped Level 11 to Level 12
 
 From `fresh-equipped11.sav.gz`, three northeast steps and Heal Minor
