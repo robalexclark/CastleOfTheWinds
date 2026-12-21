@@ -127,19 +127,19 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
     internal static bool SupportsFreshMidDungeonMelee(ushort level, ReadOnlySpan<byte> actor) =>
         level is 18 or 19 && actor.Length == 42 && actor[1] == 24 && actor[18] == 2 &&
             actor[34..] is [6, 0, 0, 0x61, 6, 0x3b, 0, 0xa1] ||
-        level is 17 or 18 && actor.Length == 38 && actor[1] == 3 && actor[18] == 1 && actor[34..] is [6, 0, 0, 0x61] ||
+        level is 7 or 17 or 18 && actor.Length == 38 && actor[1] == 3 && actor[18] == 1 && actor[34..] is [6, 0, 0, 0x61] ||
         level == 21 && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 &&
             actor[34..] is [8, 0, 0, 0x61, 4, 0x3d, 0, 0xa1] ||
         level == 13 && actor.Length == 50 && actor[1] == 55 && actor[18] == 4 &&
             actor[34..] is [2, 0x28, 0, 0x52, 2, 0x38, 0, 0x91, 4, 0x2c, 0, 0x51, 10, 0x2a, 0, 0x41] ||
-        level == 11 && actor.Length == 38 && actor[1] == 1 && actor[18] == 1 && actor[34..] is [2, 0, 0, 0x81] ||
+        level is 7 or 11 && actor.Length == 38 && actor[1] == 1 && actor[18] == 1 && actor[34..] is [2, 0, 0, 0x81] ||
         level == 14 && actor.Length == 46 && actor[1] == 78 && actor[18] == 3 &&
             actor[34..] is [7, 0x12, 4, 0x31, 7, 0x12, 4, 1, 7, 0x12, 4, 0x21] ||
         level is 11 or 13 or 20 && IsGelatinousGlob(actor) ||
         level is 11 or 22 && actor.Length == 42 && actor[1] == 80 && actor[18] == 2 &&
             actor[34..] is [5, 0x12, 4, 0x11, 3, 0x1c, 2, 0x41] ||
         level == 15 && IsAnimatedIronStatue(actor) ||
-        level is 9 or 10 or 13 or 16 or 18 && IsEerieGhost(actor) ||
+        level is 7 or 9 or 10 or 13 or 16 or 18 && IsEerieGhost(actor) ||
         level == 6 && IsHillGiant(actor) ||
         level is 6 or 8 && IsGrayWolf(actor) ||
         level is 5 or 6 or 8 or 9 or 13 && IsBrownBear(actor) ||

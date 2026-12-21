@@ -28,11 +28,12 @@ public static class EpisodeTwoTeleportRules
 
     internal static (int X, int Y) FindDestination(byte[] data, byte[] tileDefinitions, IReadOnlyList<byte> tileCategories,
         IReadOnlyDictionary<byte, byte[]> mapObjects, int originX, int originY, ref uint random,
-        bool generatedDungeon = false, bool allowLevelFourteenThiefEscape = false)
+        bool generatedDungeon = false, bool allowThiefEscape = false)
     {
         ushort level = Word(data, 0x0096);
-        bool supportedDungeon = level is >= 3 and <= 5 or 27 || level == 13 && data[0x4fce] == 0 || level == 14 &&
-            allowLevelFourteenThiefEscape;
+        bool supportedDungeon = level is >= 3 and <= 5 or 27 || level == 13 && data[0x4fce] == 0 ||
+            (level == 14 || level == 7 && data[0x4fce] == 0) &&
+            allowThiefEscape;
         int width = Word(data, 0x038A), height = Word(data, 0x0388);
         if (data.Length != 65536 || tileDefinitions.Length < 256 || tileCategories.Count < 256 || mapObjects is null ||
             (generatedDungeon ? !supportedDungeon || width is < 1 or > 64 || height is < 1 or > 64 :

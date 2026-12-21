@@ -1349,6 +1349,24 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("6-south", "rpp3367xh", (62, 45, 102493, 13), "ca74a5c5",
+         "eea76ef446e7694e28b25d70187d4fdfe84025af57a0610f176e9023a954d16e"),
+        ("7-wolf", "66ph6p7pppp4p8", (9, 21, 103018, 13), "82796677",
+         "2b924be10f633dd5f51951f32433d66998bea83faa63e8481ef3b7e275cf2f1a"),
+        ("7-wolf", "hphp67r", (48, 39, 102768, 13), "b56bd637",
+         "cdb365c6dead2ca762548d4c25572260db0761ce3bc821602d6a83e70460a109"),
+        ("7-wolf", "66ph6p7pppp88888x", (54, 52, 103043, 13), "630e734e",
+         "318b48fd6ae280b91bb7cde8818bf678cfc27eb67cb5d499167879d162abc8cc"),
+        ("7-wolf", "66ph6p7pppppp56x", (54, 52, 103068, 13), "d3a6d820",
+         "b0aa2b9f163c2a1cff3ac2c160e8d0bc97ab96a3e3731bad038c3976a0616242"),
+        ("7-wolf", "h", (62, 45, 102493, 9), "3612d879",
+         "92944ccb865c9f52eabb8b9c59a4efa75ddda9881643845344b3024117fc46f3"),
+        ("7-wolf", "h688", (60, 45, 102593, -4), None,
+         "a41a19e187380fc558204f7405eddb05e63639e555ed2866f0f3b5c04d109af7"),
+        ("7-wolf", "php6p", (49, 41, 102668, 13), "cd5842cc",
+         "60414f6aeaf9c5d92dd17196ce20b3df266688025ceeac60d8577ae254395b27"),
+        ("7-wolf", "php6p7", (49, 41, 102718, 13), "e048fd41",
+         "1a05007aff621c6e5362337ff165c51a1375484be67902d2eee7eff5347f4fee"),
         ("6-south", "234", (8, 48, 102268, 9), "d63b0a46",
          "ced38bf719041777f9f993c7ad88d5bcadabe1675d32cebe61aecf615f516221"),
         ("6-south", "rpp3367x", (62, 45, 102443, 10), "1e90d4fa",
@@ -1492,6 +1510,14 @@ def check_equipped_routes(base):
         assert (state["x"], state["y"], state["clock"], state["health"]) == expected
         if expected[:2] in ((40, 9), (49, 42)):
             assert result["message"] == "You trigger a hidden glyph!"
+        if name == "7-wolf" and actions.endswith("4p8"):
+            assert result["message"] == "You missed the Eerie Ghost!\nThe Eerie Ghost touches you!\nYou feel weaker!"
+            assert base64.b64decode(state["attributes"]) == bytes([60, 60, 60, 50, 49, 60, 60, 43])
+        if name == "7-wolf" and actions == "h":
+            assert result["messages"] == ["You feel healthier!", "The Gray Wolf attacks you 2 times and claws you 2 times!"]
+        if name == "7-wolf" and actions == "hphp67r":
+            assert result["messages"][-1] == "The Thief vanishes!"
+            assert state["wallet"] == 2841
         if name == "6-south" and actions == "234":
             assert result["message"] == "You missed the Hill Giant!\nThe Hill Giant throws a boulder at you and hits!"
         if name == "5-lizard" and actions.endswith("1"):
@@ -1511,6 +1537,7 @@ def check_equipped_routes(base):
         if random_state is None:
             assert state["health"] <= 0
             assert result["message"] == {
+                (60, 45): "You strike sparks from the Evil Warrior's armor.\nThe Evil Warrior hits you!",
                 (2, 40): "You feel more resistant to Acid!" + "\nThe Dust Elemental buffets you!" * 2,
                 (11, 6): "The Very Old Blue Dragon lashes you!\nThe Very Old Blue Dragon tramples you!",
                 (44, 5): ("You missed the Ancient White Dragon!\nThe Ancient White Dragon lashes you!\n"
@@ -1552,6 +1579,9 @@ def check_equipped_routes(base):
         saved = api.request(base, route + "/save", binary_response=True)
         start = int.from_bytes(saved[12:14], "little")
         assert saved[start+60:start+64].hex() == random_state
+        if name == "7-wolf" and actions == "hphp67r":
+            restored = api.request(base, "/api/2/games/load", saved, "application/octet-stream")["state"]
+            assert restored["wallet"] == 2841 and restored["map"] == state["map"]
         if name == "3-return" and state["level"] == 2:
             for steps, arrival, digest in (
                 ("433555555555", (1, 12, 0, 94343), "2b6c65d7ce7ad16bbab8ab4aed14263d2020b124a7bf1dc80d896e242b6faec4"),

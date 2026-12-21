@@ -398,7 +398,7 @@
     },
     {
       "path": "Game/EpisodeTwoTeleportRules.cs",
-      "sha256": "819f981dd52285e54db27239d4e8d11a21c61a861623bc1d37602ae72d1eb718",
+      "sha256": "1abc3b4915e9932a67a3f65b024656fe2f69e81e56abf96d5ba7bb79dfc8902a",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1368,7 +1368,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoGeneratedPlayerMeleeActions.cs",
-      "sha256": "a65cd9100cadd4d5dcda4e6df779b072401a91dc3853a63fd081b4997066cf3a",
+      "sha256": "7232b26b960b6ced48142fc4f2ecd1dd10dc603123b02ee04272c2c09846b121",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1404,7 +1404,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "fa82c9f09feadc2d0c79b5315d8db552779dca44149417a1960e1242225b1354",
+      "sha256": "69d6730dd6ec504b579f5a719022e8006ee8cf0f2c16ad6a3ba3e7bde870a2ac",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

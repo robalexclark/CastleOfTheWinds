@@ -4,6 +4,27 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 7 stair timing and thief escape
+
+The earlier Level 7 download below (fresh-equipped7-wolf) has a Gray
+Wolf due on the player's stair. Healing there leaves 9 HP after two
+claws. Repeating the descent from fresh-equipped6-south now preserves
+the follower's travel delay and remembered position. In that case
+healing immediately leaves 13 HP. CASTLE2 confirms both timelines.
+Nine added routes also cover lethal Evil Warrior melee, the Eerie
+Ghost's attribute loss, Sneak Thief pursuit and escape, and both
+approaches to the northern descent. Comparisons restore C2O1 and C2R1.
+
+Firefox restarted on the corrected landing and took the southern stairs
+to Level 8 at (11,37), tick 102943, 11 HP, 9 mana and 40 XP. CASTLE2
+loaded the Level 8 and separate thief-escape downloads with matching
+maps. C# restored 2841 copper in both after the loss of 311 copper.
+Nine focused groups and both packaged Firefox stages passed.
+Cross-build diagnostic download SHA-256 values follow.
+
+- Corrected Level 7 arrival `fbbe5ea43d78bb044f1b3e9559f62e3d9880856413e49f5ccb3490954f92a575`
+- Level 8 `28861b6430ce54fd7c8dc8bf6f51fc74f23b5813dd8b2b35de0b859d0711740b`
+
 ### Episode II Level 6 Hill Giant and descent to Level 7
 
 The Level 6 download below is the fresh-equipped6-south fixture.
