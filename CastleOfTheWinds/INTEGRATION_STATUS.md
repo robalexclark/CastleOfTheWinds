@@ -4,6 +4,21 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Equipped Level 22 arrival
+
+After healing and searching 18 times at (28,13), Slow expires on the way
+west. At tick 66768 CASTLE2 synchronizes the pursuing Necromancer to the
+world clock. Keeping its later deadline displaced it on command 43 and
+changed which creature reached the door. The corrected run matches all 61
+map frames, including the smashed door and species 112 crossing it.
+
+The published Linux x64 Firefox build restarted at (28,23), tick 67318,
+RNG c5911786, then again on Level 22 at (16,7), tick 67343, 9 HP, 0 mana.
+CASTLE2 loaded both downloads. Continue this cross-build diagnostic from
+the corrected Level 22 download, RNG f428e353, SHA-256
+`da7e3bc148c8f1715ec86d3d7fee01b35d42eb2e4fb29caaf1e73d84dc8a3824`.
+The earlier build landed at (9,52) and had a divergent Level 21 map.
+
 ## Returning to cached Level 21
 
 After healing, ascending and immediately descending, CASTLE2 advances an

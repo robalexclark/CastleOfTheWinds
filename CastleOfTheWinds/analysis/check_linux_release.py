@@ -1272,6 +1272,9 @@ def check_equipped_routes(base):
          "e9d37a77b05e320a7b6bd9c5bee1817810def92cad9382fed2ff18fdf18851d3"),
         ("18", "9", (5, 59, 27051, -6), None,
          "05c03faaec44c9f42f502d7017675a766b43c53d526260fb3e5f4c0a6181e000"),
+        ("21", "h33355455333" + "q" * 18 + "7777777665555665555" + "3" * 10 + "21",
+         (28, 23, 67318, 9), "c5911786",
+         "f6631ca3f26494b31ac3d3a7ca6614bc06353b8bb90e4ec32fed5cf49dcd61ed"),
         ("21", "h9x", (21, 8, 49936, 9), "73e3031f",
          "0352a62f9779aed8fe43b95b25681c4d8470f6dbf9e6bfdd6e65a69f875b5d3e"),
         ("21", "h922q33111111", (44, 5, 51245, -45), None,
@@ -1295,6 +1298,11 @@ def check_equipped_routes(base):
                 assert result["message"] == "The Hill Giant throws a boulder at you and hits!"
             if name == "20" and actions.endswith("x") and turn == 8:
                 assert result["message"] == "The Stone Giant throws a boulder at you and hits!"
+            if name == "21" and expected[:2] == (28, 23):
+                if turn == 32:
+                    assert result["message"] == "You feel faster"
+                if turn == 57:
+                    assert result["message"] == "You see a door smashed open!"
             if actions == "h9x":
                 assert state["level"] == (21, 20, 21)[turn]
             if actions == "9x9x":
@@ -1320,7 +1328,9 @@ def check_equipped_routes(base):
                                          "The Abyss Wraith touches you!\nYou lose  Mana")
         if actions == "9":
             assert state["level"] == (17 if name == "18-north" else 18)
-        if "q" in actions and expected != (25, 58, 39276, -8) and not actions.startswith("qq666"):
+        if name == "21" and expected[:2] == (28, 23):
+            assert not found_door
+        elif "q" in actions and expected != (25, 58, 39276, -8) and not actions.startswith("qq666"):
             assert found_door
         if expected[:2] == (42, 20):
             assert result["message"] == "You are hit by an arrow!"

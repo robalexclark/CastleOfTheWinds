@@ -414,6 +414,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                                 !(level is 17 or 22 or 25 && world.Player.Data[0x4fce] == 1 && cells[i].Terrain == 37) &&
                                 !(level == 6 && world.Player.Data[0x4fce] is 0 or 1 && cells[i].Terrain == 57) &&
                                 !(level == 27 && world.Player.Data[0x4fce] is 0 or 4 && cells[i].Terrain is 32 or 64) &&
+                                !(level == 21 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 42 && cells[i].Flags == 2 && actor[1] == 112) &&
                                 !(level == 27 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 42 && actor[1] is 45 or 57 or 111 or 121) &&
                                 !(level == 3 && world.Player.Data[0x4fce] == 0 && (cells[i].Terrain, cells[i].Flags) is (46, 34) or (10, 34) or (8, 6)) &&
                                 !(level == 4 && world.Player.Data[0x4fce] is 0 or 4 && cells[i].Flags == 6 &&
@@ -509,7 +510,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                       level == 22 && world.Player.Data[0x4fce] == 0 && tile is 33 or 59 ||
                       level == 25 && world.Player.Data[0x4fce] is 0 or 4 && tile is 31 or 33 ||
                       level == 15 && tile is 30 or 31 ||
-                      (level, world.Player.Data[0x4fce]) is (9, 0 or 4) or (15 or 18, 0) && tile == 42 && cells[at].Flags == 2 ||
+                      (level, world.Player.Data[0x4fce]) is (9, 0 or 4) or (15 or 18 or 21, 0) && tile == 42 && cells[at].Flags == 2 ||
                       level == 10 && world.Player.Data[0x4fce] is 0 or 4 && tile == 30 && cells[at].Flags == 34 ||
                       level == 10 && world.Player.Data[0x4fce] == 0 && tile == 29 ||
                       level is 24 or 27 && tile == 42 ||
