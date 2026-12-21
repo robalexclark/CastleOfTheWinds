@@ -395,6 +395,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                                     level is 8 or 23 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 19 && cells[i].Flags == 0 ||
                                     level is 6 or 7 && world.Player.Data[0x4fce] == 0 && mirrored && cells[i].Terrain == 46 && cells[i].Flags == 32 ||
                                     !mirrored && (level is 6 or 7 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 10 ||
+                                                  level == 3 && world.Player.Data[0x4fce] == 0 && actor[1] == 95 && cells[i].Terrain == 10 && cells[i].Flags == 32 ||
                                                   level == 6 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 30 && cells[i].Flags == 44 ||
                                                   level == 14 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 44 && cells[i].Flags == 44 ||
                                                   level == 10 && cells[i].Terrain == 18 && cells[i].Flags == 44 ||
@@ -416,7 +417,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                                 !(level == 27 && world.Player.Data[0x4fce] is 0 or 4 && cells[i].Terrain is 32 or 64) &&
                                 !(level == 21 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 42 && cells[i].Flags == 2 && actor[1] == 112) &&
                                 !(level == 27 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 42 && actor[1] is 45 or 57 or 111 or 121) &&
-                                !(level == 3 && world.Player.Data[0x4fce] == 0 && (cells[i].Terrain, cells[i].Flags) is (46, 34) or (10, 34) or (8, 6)) &&
+                                !(level == 3 && world.Player.Data[0x4fce] == 0 && (cells[i].Terrain, cells[i].Flags) is (46, 34) or (10, 34) or (8, 6) or (4, 6) or (3, 6) or (98, 6) or (99, 6)) &&
                                 !(level == 4 && world.Player.Data[0x4fce] is 0 or 4 && cells[i].Flags == 6 &&
                                   (cells[i].Terrain == 4 || mirrored && actor[1] == 98 && cells[i].Terrain is 3 or 98 or 99)) &&
                                 !(level == 26 && cells[i].Terrain is 37 or 43 or 70) &&

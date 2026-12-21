@@ -4,6 +4,23 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II return to Level 2
+
+The fresh-equipped3-return fixture is the Level 3 download below.
+CASTLE2 retained a valid target column after clearing the row for
+species 14, 98, 104 and 106. Fresh Level 3 now accepts that state for
+creatures using the default handler. The scene renderer also accepts
+the observed occupied terrain combinations, including the hidden
+Carrion Creeper. Eight routes check native map traces and final RNG.
+Nine focused groups and Linux package validation passed. The separate
+rp1 melee branch still refuses species 104.
+
+Firefox restored both alternate Level 3 scenes and the 12-action ascent.
+The Level 2 download was byte-identical across the last rendering fix.
+CASTLE2 restored (9,14), tick 94043, 13/13 HP, 11/7 mana, RNG 12456d98.
+Cross-build diagnostic download SHA-256
+`329e63542fda3b85bbc549c497cbea7cb4284330d087279e3cd601116b8562be`.
+
 ### Episode II return from Level 4 to Level 3
 
 The fresh-equipped4-return fixture is the Level 4 download below. The
