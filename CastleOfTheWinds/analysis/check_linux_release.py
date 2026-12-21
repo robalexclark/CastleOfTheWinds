@@ -1060,6 +1060,30 @@ def check_wight_pursuit(base):
     assert (state['clock'], state['experience'], state['health'], state['mana']) == (96679, 90, 12, 4)
 
 
+def check_level27_slowing_gas(base):
+    save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-earth527.sav.gz').read_bytes())
+    # CASTLE2 04:04a4. Re-entering the revealed trap stacks the movement penalty.
+    for action, tick, rng, digest in (
+        (3, 129757, 'dba0dba5', '5f0944c25b5a28fd9a393589f89ea6a696c3a272382632836104545b40ce9efc'),
+        (7, 129794, '5e96e606', '33c9bdeeca64f2add6bd6e8377921744f016d6b708505a34de0e6dfc54745718'),
+        (3, 129844, 'ef9b5cae', 'cdaa4cbbbbef72f77d44467112f1599181daa1f9f69bff3fe842af53a5cdfa62'),
+        (3, 129894, 'cfee6405', 'd117e7f5b2fe9f20ba662960da58ca6544fee864164f3b2259aa2f948a2200ba'),
+    ):
+        game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
+        route = '/api/2/games/' + game['id']
+        turn = api.request(base, route + '/move', {'action': action})
+        state = turn['state']
+        assert state['clock'] == tick
+        if state['x'] == 45:
+            assert turn['message'].splitlines() == ['A cloud of gas surrounds you!', 'You feel slower']
+        else:
+            assert not turn['message']
+        assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == digest
+        save = api.request(base, route + '/save', binary_response=True)
+        start = int.from_bytes(save[12:14], 'little')
+        assert save[start+60:start+64].hex() == rng
+
+
 def check_surtur_double_gate(base):
     save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-lure527.sav.gz').read_bytes())
     game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
@@ -1722,6 +1746,7 @@ def main(package):
                         check_shade_route(base, 'pursuit26', dexterity=43)
                         check_shade_route(base, 'back25', dexterity=43)
                         check_cold_bolt_scroll(base)
+                        check_level27_slowing_gas(base)
                         check_surtur_double_gate(base)
                         check_surtur_whirlwind(base)
                         check_five_mana_sleep(base)

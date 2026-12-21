@@ -4,6 +4,20 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Level 27 slowing gas
+
+At (45,57) the fresh campaign previously refused the hidden gas trap.
+The release regression loads `shade-earth527.sav.gz` and walks east,
+west, east, east, saving and reloading between steps. CASTLE2 and the
+port match all four clocks, maps, messages and RNG states. The first
+crossing costs 37 ticks and the second raises the cost to 50.
+
+Firefox `--gas527` instead searches, disarms on the second attempt and
+crosses the cleared corridor in four 25-tick steps. Firefox restarts
+with 359 XP. CASTLE2 reads (48,57) at tick 131620 with the same XP.
+The uncompressed SHA-256 of `shade-gas527.sav.gz` is
+`de0728ab080718aedf360d3a8b367100e465f56aeaa66d456e648282130baf3d`.
+
 ## Earth Elemental on the Level 27 southern corridor
 
 Firefox `--earth527` starts from `shade-gates527.sav.gz`. Shade retreats
