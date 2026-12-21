@@ -82,6 +82,17 @@ takes 15 damage. CASTLE2 replayed the download to tick 107800 at
 `analysis/fixtures/shade-giant425.sav.gz` with uncompressed SHA-256
 `5c4321b8b69d20140bd3957c8ddebc65130b05b1840a0b088201bc6a7be225c6`.
 
+Firefox `--wraith425` heads east before the giant throws. The slowing
+effect expires at tick 116420. Shade shoots the Abyss Wraith three times
+and retreats west. At (42,58) the wraith clears its target row but keeps
+column 42. CASTLE2 advances it west to (41,58) on the next step.
+Nine more Magic Arrows earn 70 XP. The wraith drains mana and reduces
+intelligence to 56. Three Resist Acid casts restore 6 mana. Firefox and
+CASTLE2 reopened the download at (33,58), tick 117595, with 212 XP,
+28/28 HP and 6/17 mana. The checkpoint is
+`analysis/fixtures/shade-wraith425.sav.gz` with uncompressed SHA-256
+`d9252c785f491ae2571be1f04cd149de6050facef481c9491eadb0ac83a32667`.
+
 ## Fresh Episode II spellbook route to Level 27
 
 Firefox `--passspell26` loads the Level 26 download, crosses the west
