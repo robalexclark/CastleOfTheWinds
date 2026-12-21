@@ -44,7 +44,20 @@ Casting Sleep instead keeps the Manticore inactive on two failed attacks.
 CASTLE2 and Release agree on both White Wolf attacks, then the hit
 that wakes the Manticore and the fatal tailspike at tick 164595.
 The regression checks the message, HP, clock and map on each turn.
-The route to page 26 from this download remains open.
+The surviving route uses `2rp8rhp9`. Phase Door lands on the stairs,
+avoiding the Manticore. The published renderer now accepts the same
+Level 3 actor tiles 10/34 and 8/6 that the development renderer checks.
+Firefox 162 passed `--return3-to-ending` on the self-contained Linux
+package. It downloaded and reloaded Level 2, Level 1, town, the keep
+and the page 26 ending in fresh processes. The Jarl and shade text
+checks passed. CASTLE2 loaded the final Firefox download at (3,5),
+tick 170670, with story flags 24–26 set, one Helm, Surtur defeated,
+60/60/60/50, character level 6, 1243 XP, 36/36 HP and 10/25 mana.
+
+The uncompressed `shade-ending603.sav.gz` is 141844 bytes with SHA-256
+`3d88318e4751ff34dd0043868b7825d4299b70aa4f146ef7b3da24965fcb599c`.
+The longer `--landing27-to-ending` starts from the earned Level 27
+landing. A single-build replay from character creation remains separate.
 
 ## Earned fresh Episode II ending in Firefox
 

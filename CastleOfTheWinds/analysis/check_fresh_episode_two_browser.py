@@ -278,10 +278,12 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                                  browser.script("return !document.querySelector('#save-character').disabled"), f'Ascent {level} {tick}')
                     state = visible_state(browser)
                     assert state['level'].endswith(str(level)) and state['bag'].count('Helm of Storms') == 1, state
-                    max_mana = 29 if level <= 2 else 25
+                    max_mana = 29 if max_health == 44 else 25
                     assert (state['health'], state['mana'], tick) == (
                         f'Health {health}/{max_health}', f'Mana {mana}/{max_mana}', end_tick), state
-                    if level == 2:
+                    if level == 2 and max_health == 36:
+                        assert state['progress'] == 'Character level 6 · 1243 XP', state
+                    elif level == 2:
                         assert state['progress'] == 'Character level 7 · 1253 XP' and 'Heal Medium Wounds' in state['spells'], state
                     browser.click('css selector', '#save-character')
                     return browser.download(set()), ('helm626-reload', state)
@@ -4111,21 +4113,31 @@ def return_helm(package, output, source, fixtures, *, current=False):
     return source
 
 
-def visit_keep(package, output, source, fixtures):
+def visit_keep(package, output, source, fixtures, *, current=False):
     back = ''.join(str((int(key) + 3) % 8 + 1) for key in reversed(RETURN_CORRIDOR + KEEP_APPROACH))
     # Step around the wolf, visit the shade, then step away and return with the Helm.
     ending = 'e7' + back + '111812' + '1' * 13 + '7' * 9 + '3f'
-    for stage, level, sequence, tick, health in [
+    stages = [
+        ('stairs', 2, '2rp8rhp9', 164320, 25),
+        ('corridor', 1, '533355d555555', 164670, 26),
+        ('town', 0, RETURN_CORRIDOR, 166620, 29),
+        ('keep', 0, KEEP_APPROACH + 'k', 167270, 30),
+        ('ending', 2, ending, 170670, 36),
+    ] if current else [
         ('corridor', 1, '533355d555555', 166120, 28),
         ('town', 0, RETURN_CORRIDOR, 168070, 32),
         ('keep', 0, KEEP_APPROACH + 'k', 168720, 33),
         ('ending', 2, ending, 172120, 32),
-    ]:
-        saved = run(package, output / stage, (source, ('helm-ascent', level, sequence, tick, health, 29, 44)))
+    ]
+    mana, max_health = (10, 36) if current else (29, 44)
+    for stage, level, sequence, tick, health in stages:
+        saved = run(package, output / stage, (source, ('helm-ascent', level, sequence, tick, health, mana, max_health)))
         source = saved[0]
-        fixture = {'keep': 'shade-keep625.sav.gz', 'ending': 'shade-ending726.sav.gz'}.get(
-            stage, f'shade-helm60{level}.sav.gz')
-        assert source.read_bytes() == gzip.decompress((fixtures / fixture).read_bytes())
+        if not current or stage == 'ending':
+            fixture = 'shade-ending603.sav.gz' if current else {
+                'keep': 'shade-keep625.sav.gz', 'ending': 'shade-ending726.sav.gz'
+            }.get(stage, f'shade-helm60{level}.sav.gz')
+            assert source.read_bytes() == gzip.decompress((fixtures / fixture).read_bytes())
         run(package, output / f'restart-{stage}', saved)
         print('PASS Firefox Helm', stage, hashlib.sha256(source.read_bytes()).hexdigest(), flush=True)
     return source
@@ -4277,17 +4289,18 @@ if __name__ == '__main__':
                                         '--check-ogre-pile', pile[0]], check=True)
                 print('PASS Firefox Ogre', name, flush=True)
         sys.exit(0)
-    if sys.argv[3:4] in (['--helm-keep'], ['--return-helm'], ['--landing27-to-3']):
+    if sys.argv[3:4] in (['--helm-keep'], ['--return-helm'], ['--landing27-to-3'], ['--return3-to-ending'], ['--landing27-to-ending']):
         fixtures = Path(__file__).with_name('fixtures')
-        start = {'--helm-keep': 'helm602', '--return-helm': 'helm626', '--landing27-to-3': 'learned27'}[sys.argv[3]]
+        start = {'--helm-keep': 'helm602', '--return-helm': 'helm626', '--landing27-to-3': 'learned27',
+                 '--return3-to-ending': 'return603', '--landing27-to-ending': 'learned27'}[sys.argv[3]]
         source = output / f'{start}.sav'
         source.write_bytes(gzip.decompress((fixtures / f'shade-{start}.sav.gz').read_bytes()))
         if start == 'learned27':
             source = landing_to_helm(package, output, source, fixtures)
-        if start != 'helm602':
-            return_helm(package, output, source, fixtures, current=start == 'learned27')
-        else:
-            visit_keep(package, output, source, fixtures)
+        if start in ('helm626', 'learned27'):
+            source = return_helm(package, output, source, fixtures, current=start == 'learned27')
+        if sys.argv[3] not in ('--return-helm', '--landing27-to-3'):
+            visit_keep(package, output, source, fixtures, current=start != 'helm602')
         sys.exit(0)
     if sys.argv[3:4] == ['--gold26']:
         source = output / 'gold.sav'
