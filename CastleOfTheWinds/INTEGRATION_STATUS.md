@@ -4,6 +4,23 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II return from Level 13 to Level 7
+
+From the corrected Level 13 download, all 58 actions through Level 8
+matched CASTLE2 maps and random states. Firefox restarted on each floor
+and CASTLE2 loaded each download with matching map, position, resources,
+clock and RNG. The fresh-equipped8-return fixture has uncompressed SHA-256
+`61d013464d2340911a53d14b6c3ab573820ebb670305d924decbdb5e26cb4a79`.
+
+At (2,40) the Dust Elemental shares the stair. Casting Resist Acid left
+9 HP in C# while CASTLE2 applied two attacks for -6 HP. Firefox now
+shows the two hits and death, including terrain 31 with flags 34.
+Walking east first instead reached Level 7 in seven actions matching
+the native maps and final RNG 01b46000. Firefox and CASTLE2 restored
+(14,53), tick 90868, 2/13 HP and 1/7 mana. Cross-build download SHA-256
+`eaa65a8681e0264d7486651b2ec7db00de43d491cdc42bf1ef02775ceab60806`.
+Nine focused groups and Linux package validation passed.
+
 ### Episode II ascent from Level 14
 
 Firefox restarted on Levels 17 through 14. The fresh-equipped14-return

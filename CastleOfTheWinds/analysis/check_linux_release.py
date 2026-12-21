@@ -1341,6 +1341,10 @@ def check_equipped_routes(base):
          "e7864f98849aaf186e33d99040480c4f81897c27db1cdbab43a800bcc4121ba6"),
         ("14-return", "rpp4rpprp59", (33, 26, 88418, 13), "29e57354",
          "9a590ba35c094dc88b3f61e29a914ce78f35ca11fe682d1180e1bb8c8af0e6b9"),
+        ("8-return", "333rp19", (14, 53, 90868, 2), "01b46000",
+         "ee34c95c8d345ba232dae22bd0e9155e73c2b923d6e56fdf40aec968b586e71b"),
+        ("8-return", "r", (2, 40, 90693, -6), None,
+         "38833bbb2992e499cec6257065011abbcbfa87c87285c207fe02783c7a9d6378"),
         ("19-return", "p", (15, 5, 85043, 5), "62766440",
          "2f6e019248c68a50ae025d88d24b03f9c904764dc13536651b7cbd9723b86993"),
         ("21", "h9x", (21, 8, 49936, 9), "73e3031f",
@@ -1445,6 +1449,7 @@ def check_equipped_routes(base):
         if random_state is None:
             assert state["health"] <= 0
             assert result["message"] == {
+                (2, 40): "You feel more resistant to Acid!" + "\nThe Dust Elemental buffets you!" * 2,
                 (11, 6): "The Very Old Blue Dragon lashes you!\nThe Very Old Blue Dragon tramples you!",
                 (44, 5): ("You missed the Ancient White Dragon!\nThe Ancient White Dragon lashes you!\n"
                           "The Ancient White Dragon tramples you!\nThe Ancient White Dragon bites you!\n"

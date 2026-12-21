@@ -8089,7 +8089,7 @@ public sealed class EpisodeTwoStartSession
                 if (distance == 0 && actor[1] == 15 && data[playerCell] == 0x12 &&
                     Word(data, 0x96) == 19 && data[0x4fce] == 0) inMeleeRange = true;
                 if (distance == 0 && data[playerCell] == 0x13 && data[0x4fce] == 0 &&
-                    (Word(data, 0x96), actor[1]) is (17, 3) or (19, 24)) inMeleeRange = true;
+                    (Word(data, 0x96), actor[1]) is (8, 115) or (17, 3) or (19, 24)) inMeleeRange = true;
                 if (distance == 0 && actor[1] is 23 or 118 && data[playerCell] == 0x12 &&
                     Word(data, 0x96) == 18 && data[0x4fce] == 0) inMeleeRange = true;
                 if (distance == 0 && actor[1] == 114 && data[playerCell] == 0x12 &&
