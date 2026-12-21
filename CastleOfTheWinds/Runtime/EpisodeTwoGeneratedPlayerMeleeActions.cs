@@ -142,7 +142,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level is 9 or 10 or 13 or 16 or 18 && IsEerieGhost(actor) ||
         level is 6 or 8 && IsGrayWolf(actor) ||
         level is 6 or 8 or 9 or 13 && IsBrownBear(actor) ||
-        level is 23 or 27 && IsVampire(actor) ||
+        level is 23 or 26 or 27 && IsVampire(actor) ||
         level is 21 or 27 && actor.Length == 38 && actor[18] == 1 && actor[1] == 112 && actor[34..] is [10, 0x40, 0, 0x61] ||
         level == 21 && actor.Length == 38 && actor[18] == 1 &&
             actor[1] == 126 && actor[34..] is [4, 0, 0, 0x71] ||

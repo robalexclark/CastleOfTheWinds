@@ -4,6 +4,15 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+## Equipped Level 26 opening
+
+The Level 26 arrival below now advances distant inactive actors and
+synchronizes the Necromancers on turn five. CASTLE2 traces cover the
+lightning glyph and fatal pool (8 commands), the Abyss Fiend (18), and
+the Vampire guarding the stair (26). Its touch reduces maximum health
+from 11 to 8 before the Hill Giant lands the fatal boulder. All three
+regressions compare every map frame and the terminal combat or trap text.
+
 ## Equipped Level 26 arrival
 
 The second search at (33,53) reveals the Level 25 door. All 59 frames

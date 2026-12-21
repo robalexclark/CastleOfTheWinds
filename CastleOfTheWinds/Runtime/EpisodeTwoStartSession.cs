@@ -5789,7 +5789,7 @@ public sealed class EpisodeTwoStartSession
                 CheckGeneratedActorSight(data, actor, now);
                 if (actor[1] is not (22 or 23)) ItemStore.Put32(actor, 14, now);
             }
-            else if ((stairArrival || Word(data, 0x96) is >= 19 and <= 24 && actor[1] == 5) && (data[0x4fce] == 0 || data[0x4fce] == 1 && (Word(data, 0x96), actor[1]) is (26, 118) or (24, 121)) && due >= now &&
+            else if ((stairArrival || Word(data, 0x96) is >= 19 and <= 24 or 26 && actor[1] == 5) && (data[0x4fce] == 0 || data[0x4fce] == 1 && (Word(data, 0x96), actor[1]) is (26, 118) or (24, 121)) && due >= now &&
                      (Word(data, 0x96), actor[1]) is (9, 0 or 22) or (19 or 23 or 25, 0 or 5 or 22 or 23 or 118 or 121) or (20, 5 or 22 or 23 or 118) or (21, 5 or 22 or 118) or (22, 0 or 5 or 23 or 118 or 121) or (24, 5 or 22 or 23 or 118 or 121) or (26, 0 or 5 or 22 or 23 or 118) or (27, 5 or 22) &&
                      (Word(actor, 10) is 14 or 0x10e || actor[1] is 5 or 118 or 121 && Word(actor, 10) == 15) && Word(actor, 24) == ushort.MaxValue)
                 ItemStore.Put32(actor, 14, now);
@@ -6503,10 +6503,10 @@ public sealed class EpisodeTwoStartSession
              !(Word(data, 0x96) is 9 or 10 or 11 or 12 or 14 or 19 or 20 or 21 or 22 or 23 or 25 or 26 && data[0x4fce] == 0 && actor[1] == 22 && actor.Length == 42 &&
                Word(actor, 10) == 14 && actor[18] == 2 && actor.AsSpan(34) is [8, 0, 0, 0x61, 4, 0x3d, 0, 0xa1]) &&
              !(Word(data, 0x96) == 22 && data[0x4fce] is 0 or 1 && actor[1] == 134 && actor.Length == 42) &&
-             !(Word(data, 0x96) is 13 or >= 16 and <= 19 or >= 21 and <= 25 && data[0x4fce] == 0 && actor[1] == 118 && Word(actor, 10) == 14 &&
+             !(Word(data, 0x96) is 13 or >= 16 and <= 19 or >= 21 and <= 26 && data[0x4fce] == 0 && actor[1] == 118 && Word(actor, 10) == 14 &&
                Word(actor, 24) == ushort.MaxValue && actor.AsSpan(34) is [4, 0x28, 0, 0x62, 6, 0x38, 0, 0xa1]) &&
              !(Word(data, 0x96) is 13 or 17 or 21 or 26 && data[0x4fce] == 1 && actor[1] == 118 && ItemStore.Read32(actor, 14) < now) &&
-             !((Word(data, 0x96) == 14 || Word(data, 0x96) is 7 or 17 && data[0x4fce] == 0) && Word(actor, 10) is 14 or 0x10e && Word(actor, 24) == ushort.MaxValue &&
+             !((Word(data, 0x96) == 14 || Word(data, 0x96) is 7 or 17 or 26 && data[0x4fce] == 0) && Word(actor, 10) is 14 or 0x10e && Word(actor, 24) == ushort.MaxValue &&
                (data[0x4fce] == 1 && actor[1] is 0 or 118 || data[0x4fce] == 0 && actor[1] == 0 && actor.Length == 38)) &&
              !(Word(data, 0x96) == 27 && data[0x4fce] <= 1 && actor[1] == 131 && ItemStore.Read32(actor, 14) < now) &&
              !(Word(data, 0x96) == 13 && data[0x4fce] == 0 && actor[1] == 5 && Word(actor, 10) == 14 && Word(actor, 24) == ushort.MaxValue) &&

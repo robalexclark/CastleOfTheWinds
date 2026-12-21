@@ -1272,6 +1272,12 @@ def check_equipped_routes(base):
          "e9d37a77b05e320a7b6bd9c5bee1817810def92cad9382fed2ff18fdf18851d3"),
         ("18", "9", (5, 59, 27051, -6), None,
          "05c03faaec44c9f42f502d7017675a766b43c53d526260fb3e5f4c0a6181e000"),
+        ("26", "22233331111118888777766777", (46, 51, 81043, -3), None,
+         "481b3ead024a7b430668179e449093d395f2fa0d726e23e299bf666621edae51"),
+        ("26", "22232877", (53, 57, 80543, 0), None,
+         "8f17939c7a18679ed356e467d82655ee5b0e2d126fd3a77e5cf3fef92215c6e7"),
+        ("26", "222333311111188777", (55, 51, 80868, -4), None,
+         "aeb33601caf48f62b1ca734e0f1134d7688e9f4baecb76c3057d2e54d42248f7"),
         ("25", "222223344433323444432111112333333qq332222111111133333333334", (50, 43, 80318, 11), "0f33f37c",
          "c67ca6f16fff949310599a7ec4b43f405d39a1a6a55582475f24f7117cc58fec"),
         ("24", "11888233333332232111111112221877777778", (48, 7, 77643, 9), "eb76e6be",
@@ -1331,6 +1337,9 @@ def check_equipped_routes(base):
                     assert result["message"] == "You see a door smashed open!"
             if name == "22" and actions.endswith("x"):
                 assert state["level"] == (22 if action == "x" else 21)
+            if actions == "22232877" and turn == 6:
+                assert state["health"] == 3
+                assert result["message"] == "You trigger a hidden glyph!\nYou are hit by Lightning!"
             if name == "22" and actions == "44443" and turn == 0:
                 assert state["health"] == 3 and result["message"] == "The Horned Devil burns you!"
             if actions == "h9x":
@@ -1379,6 +1388,8 @@ def check_equipped_routes(base):
             assert result["message"] == ("You hit the Young Adult White Dragon!\n"
                                          "The Young Adult White Dragon lashes you!\n"
                                          "The Young Adult White Dragon tramples you!")
+        if expected[:2] == (46, 51):
+            assert state["maximumHealth"] == 8
         if random_state is None:
             assert state["health"] <= 0
             assert result["message"] == {
@@ -1407,6 +1418,10 @@ def check_equipped_routes(base):
                            "The Evil Warrior hits you!"),
                 (5, 59): ("You missed the Spiked Devil!\nThe Spiked Devil lashes you!\n"
                           "The Spiked Devil attacks you 2 times and claws you 1 time!"),
+                (46, 51): ("You missed the Vampire!\nThe Vampire touches you!\n"
+                           "The Hill Giant throws a boulder at you and hits!"),
+                (53, 57): "You fell into a pool of water!",
+                (55, 51): "You missed the Abyss Fiend!" + "\nThe Abyss Fiend hits you!" * 2,
                 (45, 40): "You missed the Cave Bear!\nThe Cave Bear bites you!",
                 (22, 55): "You missed the Cave Bear!\nThe Cave Bear bites you!",
             }[expected[:2]]
