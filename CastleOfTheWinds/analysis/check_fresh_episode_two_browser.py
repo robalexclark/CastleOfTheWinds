@@ -1919,6 +1919,35 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                     assert visible_state(browser) == expected[1]
                     print('PASS Firefox Level 9 slowing gas, Level 10 descent and both restarts')
                     return
+                if expected == 'wight25':
+                    tick = 95779
+                    for steps, volley in (('1177777', ('yyh', 'yh')), ('33333', ('hhhh', 'hhh', 'hh')),
+                                          ('333333', ('hhhh', 'hhh', 'hh', 'h'))):
+                        for action in steps:
+                            browser.click('css selector', f'[data-action="{action}"]')
+                            tick += 25
+                            wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}', 'Keep distance from wight')
+                        for aim in volley:
+                            browser.click('css selector', '[aria-label="Cast Magic Arrow"]')
+                            wait_for(lambda: browser.script("return !document.querySelector('#target-cursor').hidden"), 'Aim Magic Arrow')
+                            keys(aim + '\ue007')
+                            tick += 50
+                            wait_for(lambda: visible_state(browser)['clock'] == f'Clock {tick}' and
+                                     browser.script("return !document.querySelector('#save-character').disabled"), 'Shoot wight')
+                            message = 'The Magic Arrow hit the Tunnel Wight!'
+                            if tick == 96679:
+                                message += '\nThe Tunnel Wight is destroyed!'
+                            actual = browser.script("return document.querySelector('#message').textContent")
+                            assert actual == message, (tick, actual)
+                    state = visible_state(browser)
+                    assert state['progress'] == 'Character level 3 · 90 XP', state
+                    assert (state['health'], state['mana']) == ('Health 12/24', 'Mana 4/13'), state
+                    browser.click('css selector', '#save-character')
+                    return browser.download(set()), ('wight-reload', state)
+                if isinstance(expected, tuple) and expected[0] == 'wight-reload':
+                    assert visible_state(browser) == expected[1]
+                    print('PASS Firefox Level 25 Magic Arrow pursuit, Tunnel Wight kill and restart')
+                    return
                 if expected in ('wolf25', 'earn25'):
                     earn = expected == 'earn25'
                     approach = '51' * 6 + '5' if earn else '51'
@@ -3508,12 +3537,14 @@ if __name__ == '__main__':
         arrival = run(package, output / 'return', charged)
         run(package, output / 'restart', arrival)
         sys.exit(0)
-    if sys.argv[3:4] in (['--pass10'], ['--pass12'], ['--pass13'], ['--pass14'], ['--pass15'], ['--pass16'], ['--pass17'], ['--pass18'], ['--pass19'], ['--carryspell19'], ['--evadeblue20'], ['--northspell22'], ['--trapspell23'], ['--trapspell24'], ['--eastspell25'], ['--disarm21'], ['--passspell21'], ['--passspell26'], ['--flight27'], ['--ridge27'], ['--firepath27'], ['--near27'], ['--bolt27'], ['--train27'], ['--westball27'], ['--upward27'], ['--pursuit26'], ['--back25'], ['--wolf25'], ['--earn25'], ['--engage27'], ['--pass20'], ['--bookpath19'], ['--lure20'], ['--cross21'], ['--loot21'], ['--fireball21']):
+    if sys.argv[3:4] in (['--pass10'], ['--pass12'], ['--pass13'], ['--pass14'], ['--pass15'], ['--pass16'], ['--pass17'], ['--pass18'], ['--pass19'], ['--carryspell19'], ['--evadeblue20'], ['--northspell22'], ['--trapspell23'], ['--trapspell24'], ['--eastspell25'], ['--disarm21'], ['--passspell21'], ['--passspell26'], ['--flight27'], ['--ridge27'], ['--firepath27'], ['--near27'], ['--bolt27'], ['--train27'], ['--westball27'], ['--upward27'], ['--pursuit26'], ['--back25'], ['--wolf25'], ['--earn25'], ['--wight25'], ['--engage27'], ['--pass20'], ['--bookpath19'], ['--lure20'], ['--cross21'], ['--loot21'], ['--fireball21']):
         route = sys.argv[3][2:]
         source = output / 'landing.sav'
         landing = 'landing' + route[-2:] if route not in ('pass10', 'pass12') else route
         if route in ('carryspell19', 'evadeblue20', 'northspell22', 'trapspell23', 'trapspell24', 'eastspell25', 'disarm21', 'flight27', 'ridge27'):
             landing = 'learned' + route[-2:]
+        if route == 'wight25':
+            landing = 'earned25'
         if route in ('wolf25', 'earn25'):
             landing = 'back25'
         if route == 'back25':

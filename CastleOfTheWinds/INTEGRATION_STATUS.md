@@ -23,6 +23,16 @@ The browser download is preserved in `analysis/fixtures/shade-earned25.sav.gz`
 with uncompressed SHA-256
 `c3355ea52e27267b7ec24038db52181ee435b0a503fce6d6a9629c649756f95b`.
 
+Firefox `--wight25` continues from the Level 3 download. Shade fires nine
+Magic Arrows in three volleys, moving east between volleys to avoid the
+Tunnel Wight's attribute drain. The wight crosses terrain 33 at (12,8)
+and (16,8). The first published run failed to draw those crossings.
+The corrected build finished the fight and reopened the download in a
+fresh process. CASTLE2 loaded the same save at (18,8), tick 96679, with
+90 XP, 12/24 HP and 4/13 mana. The download is preserved in
+`analysis/fixtures/shade-wight25.sav.gz` with uncompressed SHA-256
+`32fb91e30fdca8b00c2d6612a53bf0b13975bc66673e3fc89d8812f845322b31`.
+
 ## Fresh Episode II spellbook route to Level 27
 
 Firefox `--passspell26` loads the Level 26 download, crosses the west

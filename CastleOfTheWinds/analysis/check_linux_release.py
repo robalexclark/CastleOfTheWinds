@@ -1008,6 +1008,31 @@ def check_sleep_monster(base, route):
         assert hashlib.sha256(base64.b64decode(state['map'])).hexdigest() == digest
 
 
+def check_wight_pursuit(base):
+    save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-earned25.sav.gz').read_bytes())
+    game = api.request(base, '/api/2/games/load', save, 'application/octet-stream')
+    route = '/api/2/games/' + game['id']
+    for steps, targets in (
+        ('1177777', [(4, 6), (5, 7)]),
+        ('33333', [(8, 8), (9, 8), (10, 8)]),
+        ('333333', [(14, 8), (15, 8), (16, 8), (17, 8)]),
+    ):
+        for step, action in enumerate(steps):
+            turn = api.request(base, route + '/move', {'action': int(action)})
+            if steps == '333333' and step == 0:
+                assert turn['state']['clock'] == 96354
+                scene = api.request(base, route + '/scene')
+                draws = [op['resourceId'] for op in scene['operations'] if (op['x'], op['y']) == (384, 256)]
+                assert draws == [37376, 11, 371] * 2, draws
+        for x, y in targets:
+            api.request(base, route + '/spells/cast', {'index': 3, 'continueOverdraw': False})
+            result = api.request(base, route + '/spells/target', {'x': x, 'y': y})
+            assert result['messages'][0] == 'The Magic Arrow hit the Tunnel Wight!'
+    assert result['messages'][-1] == 'The Tunnel Wight is destroyed!'
+    state = result['state']
+    assert (state['clock'], state['experience'], state['health'], state['mana']) == (96679, 90, 12, 4)
+
+
 def check_white_wolf_scrolls(base):
     save = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('shade-back25.sav.gz').read_bytes())
     def approach(steps):
@@ -1603,6 +1628,7 @@ def main(package):
                         check_shade_route(base, 'back25', dexterity=43)
                         check_cold_bolt_scroll(base)
                         check_white_wolf_scrolls(base)
+                        check_wight_pursuit(base)
                         check_shade_route(base, 'lure20', dexterity=38)
                         check_shade_route(base, 'cross21', dexterity=38)
                         check_shade_route(base, 'loot21', dexterity=38)
