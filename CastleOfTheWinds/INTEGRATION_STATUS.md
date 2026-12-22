@@ -4,6 +4,10 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 11 Rat-Man melee
+
+After the Level 13 Viper, Éira climbed via `111111119` and `7pp687rp6pp1rp5559`. From that Level 11 save, `55p18` returned HTTP 409 on the first Rat-Man attack. The fresh campaign now accepts the same attack descriptor used on Level 7. The regression follows `55p18888888` through seven exchanges, including both shield messages and three damage. Packaged Firefox reopened at (42,39), tick 129024, 23/26 HP, 6/15 mana and 136 XP. CASTLE2 reopened the save with matching map and RNG ccfa0fa4. Save SHA-256 `d42ab224f341017464ea84e2ef20d87e2fdff77cae3be25e6f0f6696af819b1a`. The managed melee group and nine focused groups passed. This diagnostic spans builds.
+
 ### Episode II Level 13 Viper melee
 
 From the Level 13 arrival save, moving south into a Viper returned HTTP 409. The fresh campaign now accepts the existing Viper descriptor on Level 13. The managed check rejects an altered descriptor. The route regression checks both native maps, the missed first exchange, the lethal second swing and the increase from 131 to 136 XP. Packaged Firefox reopened at (33,26), tick 127598, 26/26 HP and 9/15 mana. CASTLE2 loaded the save with matching map and RNG e9d66c18. Save SHA-256 `7eb59ff5d7cf2e45cd817eb7f4485c9df3575de7f96f3420b8bf7eb194e044dd`. A separate two-Cold-Bolt branch earned the same XP at 22 HP and 5 mana. The managed melee group, nine focused groups and both Firefox package stages passed. This diagnostic spans builds.

@@ -1349,6 +1349,8 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("11-rat", "55p18888888", (42, 39, 129024, 23), "ccfa0fa4",
+         "906a0b46c124ee059e96fb6a3d294b1910ed51a806d63d16cf220ad8c88be97e"),
         ("13-viper", "55", (33, 26, 127598, 26), "e9d66c18",
          "367aded97fbe1a0b281a4b5d1a7ecb7202cc14afca757c2eb85964797ca694ac"),
         ("14-ascent", "rpppp", (15, 33, 126906, 26), "9a831085",
@@ -1596,6 +1598,12 @@ def check_equipped_routes(base):
                 found_door = True
             maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
             scene = api.request(base, route + "/scene")
+            if name == "11-rat" and turn >= 4:
+                strike = {7: "The Rat-Man catches your blow on its shield.",
+                          10: "The Rat-Man cringes from your strike behind its shield."}
+                reply = "The Rat-Man hits you!" if turn == 10 else "The Rat-Man missed you!"
+                assert result["message"] == strike.get(turn, "You missed the Rat-Man!") + "\n" + reply
+                assert state["health"] == (23 if turn == 10 else 26)
             if name == "13-viper":
                 assert result["message"] == ("Your swing goes wide!\nThe Viper missed you!",
                                              "You deal the Viper a solid blow!\nThe Viper is dead!")[turn]

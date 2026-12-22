@@ -343,6 +343,13 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                 viperMelee.SelectMany(trace => trace.GetProperty("output").GetProperty("statusCalls").EnumerateArray())
                     .Select(call => call[1].GetString()).SequenceEqual(new[] { "You hit the Viper!", "The Viper avoids your blow." }),
             "C2 native level-three Viper melee hit/miss captures changed.");
+        byte[] ratMan = Convert.FromHexString("010d19001900323200000f010000c4f60100010001032629272a00007a620000000004000051");
+        Require(EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshMidDungeonMelee(11, ratMan),
+            "C2 Level 11 Rat-Man melee record rejected.");
+        ratMan[37] ^= 1;
+        Require(!EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshMidDungeonMelee(11, ratMan),
+            "C2 Level 11 Rat-Man accepted a changed attack descriptor.");
+
         JsonElement viperInput = viperMelee[0].GetProperty("input");
         ushort viperHandle = viperMelee[0].GetProperty("output").GetProperty("target").GetProperty("actorHandle").GetUInt16();
         byte[] viperRecord = ReadAllocations(viperInput.GetProperty("allocations"))[viperHandle];
