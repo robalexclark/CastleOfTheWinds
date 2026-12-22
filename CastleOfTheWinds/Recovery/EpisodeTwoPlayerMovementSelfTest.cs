@@ -1502,6 +1502,16 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "f11068158bc9f8a155ff03acd3d913c872c1f341eaa106b2d8f1f15efa38ecf3",
             "Level 13 species 74 or 77 failed to move east after reaching its target.");
 
+        var ascent11 = Load("fresh-ascent11.sav.gz");
+        var arrival11 = ascent11.Move(9).State;
+        byte[] ascentData11 = ascent11.World.Player.Data;
+        Require(arrival11 is { Level: 11, X: 57, Y: 20, Health: 4, Clock: 377176 } &&
+            ItemStore.Read32(ascentData11, 0x4fca) == 0xa9e52bde &&
+            Convert.ToHexStringLower(SHA256.HashData(ascentData11.AsSpan(0xcf2, 0x3000))) ==
+                "4be6e1e93f0bd0fc64198d3852548904e8a944011e09076c990e4c0db744a014",
+            "Level 11 pursuit and subsequent wandering diverged on stair arrival.");
+        _ = ascent11.Scene();
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
