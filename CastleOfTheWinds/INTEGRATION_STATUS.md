@@ -4,6 +4,12 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 16 Huge Lizard and Level 17 descent
+
+From the Level 16 stair, three west commands returned HTTP 409 on the first melee attempt. The regression checks the Huge Lizard bite, miss, slash and retaliation. Firefox restarted at (29,29) with 18 HP and CASTLE2 matched the map and RNG `3ae25256`. Nine focused groups and both Firefox package stages passed.
+
+On a separate branch, `mrrmm3rpph6rrr6x` aimed each Cold Bolt at (28,29) and earned 10 XP. All 16 maps and random states matched CASTLE2. Firefox restarted on Level 17 at (16,38), tick 148057, 434 XP, 34/34 HP and 6/19 mana. CASTLE2 reopened the download with matching map and RNG `8f51a200`. Save SHA-256 `1a08257364271947e8126e8816dd21e1c013f60541bb92b7288a7f0d7476fe6c`. This diagnostic spans builds.
+
 ### Episode II Level 15 Cave Bear and Level 16 descent
 
 From the 413 XP save, `668p77777p6pr6x` reached Level 15. Two Phase Doors and an east attack returned HTTP 409. The fresh Level 15 handler now accepts the Cave Bear record. The regression checks the dodge, bite and 10 HP loss. Firefox restarted at (2,35) with 24 HP and CASTLE2 matched the map and RNG `65b156ca`. Nine focused groups and both Firefox package stages passed.

@@ -1349,6 +1349,8 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("16-lizard", "777", (29, 29, 147470, 18), "3ae25256",
+         "7fae43b253973d78dd584c46ac13bcecf56de28679f016b17a3fa199c779174b"),
         ("15-bear", "pp3", (2, 35, 147083, 24), "65b156ca",
          "405531ece164c2ae943ede5145a7c2e7e736395b07cf4a9f1fe7e72dce9dedb6"),
         ("14-magma", "p55rp77", (27, 18, 145363, 17), "c6863791",
@@ -1663,6 +1665,12 @@ def check_equipped_routes(base):
                 found_door = True
             maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
             scene = api.request(base, route + "/scene")
+            if name == "16-lizard":
+                assert result["message"] == (
+                    "The Huge Lizard bites you!",
+                    "You missed the Huge Lizard!",
+                    "You slash the Huge Lizard, opening a bloodless cut.\nThe Huge Lizard bites you!",
+                )[turn]
             if name == "15-bear" and turn == 2:
                 assert result["message"] == "The Cave Bear avoids your blow.\nThe Cave Bear bites you!"
             if name == "14-magma" and turn == 6:
