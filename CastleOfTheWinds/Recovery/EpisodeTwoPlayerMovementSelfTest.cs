@@ -753,6 +753,24 @@ public static class EpisodeTwoPlayerMovementSelfTest
             return new EpisodeTwoStartSession(image, EpisodeTwoApplicationSaveRecovery.CreateCold(image, save.ToArray()),
                 false, false, movementAllowed: true, readLocalClock: () => generation ?? clock, startupTimeZone: StartupClockRules.CompiledDefault);
         }
+        // CASTLE2 clears the remembered row while retaining the column for species 13 and 77.
+        var pursuit = Load("fresh-rat-man5.sav.gz");
+        foreach (var (y, tick, random, map) in new (int, uint, uint, string)[]
+        {
+            (46, 3176, 0x33de9b0d, "f51471fa47c906f6905007a514fd4edf69091fee031ce02c72b07d061c1c460b"),
+            (47, 3201, 0x11e3099b, "b33ccc38517f8e8d7871b52ff0423b57e9de72179deef54a463ef9e503132e8a"),
+            (48, 3226, 0xc51309a1, "e0dd55ab4c7041c1dd196b3bd01953b5c4e4f2018eea16ba79f57f613b94280c"),
+            (49, 3276, 0x7eb27e78, "6822b1fae77a6c70c1341fb5c751894eb165cc67408c45c1e82432c6724b78e7"),
+        })
+        {
+            var step = pursuit.Move(5);
+            byte[] pursuitData = pursuit.World.Player.Data;
+            Require(step.Moved && step.State is { Level: 5, X: 49, Health: 8 } && step.State.Y == y &&
+                step.State.Clock == tick && ItemStore.Read32(pursuitData, 0x4fca) == random &&
+                Convert.ToHexStringLower(SHA256.HashData(pursuitData.AsSpan(0xcf2, 0x3000))) == map,
+                $"Level 5 pursuit diverged at tick {tick}.");
+        }
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
