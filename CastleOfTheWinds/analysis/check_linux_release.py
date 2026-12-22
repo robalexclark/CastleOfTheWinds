@@ -1349,6 +1349,10 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("14-ascent", "rpppp", (15, 33, 126906, 26), "9a831085",
+         "f1a296fe57adfd3418c9709fc1094aa12fbcf3fd8f4f6d3f24957581e7edd5fa"),
+        ("14-ascent", "rrp4p23r", (10, 18, 126990, 26), "a1fcc0ff",
+         "e20536460e656fca38c4e0533b5869c0c14189e1d84921aa15d989a514f75732"),
         ("16-pursuit", "pp67prp", (38, 27, 126226, 26), "43b5b014",
          "0a145b56ac46f0e7f75820376d79c44a7feb4680bc81b2257cbf95c810c56f06"),
         ("17-clock", "hrphr678r689p", (52, 8, 125970, 26), "c9c75fa8",
@@ -1590,6 +1594,9 @@ def check_equipped_routes(base):
                 found_door = True
             maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
             scene = api.request(base, route + "/scene")
+            if name == "14-ascent" and actions == "rpppp" and turn == 4:
+                assert any((op["x"], op["y"], op["resourceId"]) == (15 * 32, 34 * 32, 11)
+                           for op in scene["operations"])
             if name == "19-wall" and actions == "prh66" and turn == 4:
                 assert any((op["x"], op["y"], op["resourceId"]) == (14 * 32, 13 * 32, 344)
                            for op in scene["operations"])
