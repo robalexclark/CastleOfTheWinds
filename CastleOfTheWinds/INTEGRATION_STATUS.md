@@ -4,6 +4,10 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 27 Wizard after Phase Door
+
+After three Phase Doors the Wizard reached (34,19). CASTLE2 cleared its target row but kept column 34. The next player action, Cold Bolt against a Very Old Green Dragon, previously failed with HTTP 409. The regression checks all seven maps, attack messages and final RNG. Firefox reopened at 10/30 HP. Phase Door and two heals then reached (28,27), tick 118719, 26/30 HP and 7/15 mana. CASTLE2 loaded the Firefox save with the same map and RNG as the uninterrupted native trace. Save SHA-256 `db25a6d84598dbf31057364414c90b1819c418d7c57d96051f255029a5ecee08`. Nine focused groups and both Firefox package stages passed. This is a cross-build diagnostic.
+
 ### Episode II Adult Blue Dragon pursuit and melee
 
 On Level 27 the dragon wandered north after Magic Arrow instead of pursuing northeast. A southwest melee attack also returned HTTP 409. The two fixture checks cover pursuit and the missed blow at tick 118169 with 2/21 HP. Packaged Firefox reopened that branch at 76 XP.

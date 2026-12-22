@@ -1349,6 +1349,8 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("27-green", "hhrpppc", (23, 23, 118569, 10), "7caf00d8",
+         "034ee52e476a70b192a6671e1ded1c7ce125da8b4b6cd5afcd7a5451e02cb7bb"),
         ("27-blue", "mrmm6", (39, 11, 118169, 2), "ee8e6488",
          "0c2ebf40f1f8071aa0e1bc542f4a0ccd4886457180a8857801243b1d4a1239ee"),
         ("27-blue", "m", (39, 11, 117969, 20), "5d0c8515",
@@ -1488,7 +1490,13 @@ def check_equipped_routes(base):
         maps = hashlib.sha256()
         found_door = False
         for turn, action in enumerate(actions):
-            if action == "m" and name == "27-blue":
+            if action == "c" and name == "27-green":
+                api.request(base, route + "/spells/cast", {"index": 7, "continueOverdraw": False})
+                result = api.request(base, route + "/spells/target", {"x": 23, "y": 24})
+                assert result["messages"] == ["The Cold Bolt hit the Very Old Green Dragon!",
+                                              "The Very Old Green Dragon lashes you!",
+                                              "The Very Old Green Dragon tramples you!"]
+            elif action == "m" and name == "27-blue":
                 api.request(base, route + "/spells/cast", {"index": 3, "continueOverdraw": False})
                 x, y = {0: (34, 16), 2: (35, 15), 3: (36, 14)}[turn]
                 result = api.request(base, route + "/spells/target", {"x": x, "y": y})
