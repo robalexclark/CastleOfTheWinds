@@ -940,6 +940,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "9688b3e80350e5efc522b6a04b4b4a7789f5585faa34c27c423c6155a7d6e94b",
             "Level 15 mana glyph differs from CASTLE2.");
 
+        var coldGlyph = Load("fresh-cold17.sav.gz");
+        Require(coldGlyph.Move(7).State is { X: 41, Y: 45, Health: 10, Mana: 5, Clock: 34026 } &&
+            ItemStore.Read32(coldGlyph.World.Player.Data, 0x4fca) == 0x69b7ec29 &&
+            Convert.ToHexStringLower(SHA256.HashData(coldGlyph.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "045e31a2e7d943e3f124511d4aa117774b356656909d553fce4d147113ba8a6e",
+            "Level 17 cold glyph differs from CASTLE2.");
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
