@@ -4,6 +4,10 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Surtur gate restart
+
+From the 50-mana checkpoint, 50 more Resist Acid casts reached 150 mana in CASTLE2 and Firefox, SHA-256 `55e23f62c7c2720cb9727ae4832a8476c7382542c441543cf050e1fad22147c7`. The gate restart regression checks 35 turns including a save and reload after nine Lightning Bolts. Previously five demons retained a 21-tick offset. The first west step then diverged. The corrected Firefox save matches all 30 original actor deadlines and positions. Nine focused groups and both package stages passed. At (26,36), tick 162331, the character has 37 HP and 142 mana. Surtur has 203 HP and no gates. Save SHA-256 `fd3021ca06d482759bdafd1509e365de826d34d81d392e91809e4a07339ca5cc`. This diagnostic spans builds.
+
 ### Episode II character level 6 and Surtur gates
 
 After `hhhhhhrrr` from the Wizard Teleport save, Firefox resumed at tick 156249, 30 HP and 18 mana. From this save `2rp2mmmmmm3m2466pmmrmrm` defeated the Ancient Blue Dragon. Here m is Cold Bolt. The targets were (15 through 20,15), (20,15), (22,17), (21,16), (19,14) and (18,13). CASTLE2 matched all 22 preceding maps and RNG states, then reached the spell choice at 674 XP, 18/40 HP and 21/21 mana. Firefox learned Lightning Bolt and restarted. CASTLE2 loaded the download, SHA-256 `0f2823cbd81c96f3ccf755cb296d0124e91af9153140ab90190880a06b8d5afe`. The native trace stopped at the choice.

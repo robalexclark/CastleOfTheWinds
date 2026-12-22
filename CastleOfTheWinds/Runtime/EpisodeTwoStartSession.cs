@@ -6071,11 +6071,11 @@ public sealed class EpisodeTwoStartSession
                         allowCapturedSpecies77 && IsCapturedLevelTenSpecies77(data, actor),
                     allowCapturedMixedTargetSentinel: allowCapturedLevelThirteenMixedTargetSentinel && actor[1] == 83,
                     batWasAwake: batWasAwake, stairArrival: stairArrival);
-                // A gate revisits earlier Wizards before later creatures take their turns.
+                // A gate revisits earlier casters and demons before later creatures take their turns.
                 if (actor[1] == 131 && data[0x4fce] == 0 && Word(items.Record(Word(data, 0x4fd2)), 0) > actors.Length)
                 {
                     for (int i = 0; i < actorIndex; i++)
-                        if (actors[i][1] == 0 && ItemStore.Read32(actors[i], 14) > now)
+                        if (actors[i][1] is 0 or 120 or 121 && ItemStore.Read32(actors[i], 14) > now)
                             ItemStore.Put32(actors[i], 14, now);
                 }
                 if (handled && allowCapturedLevelNineteenDownStairRoute && actor[1] == 119)

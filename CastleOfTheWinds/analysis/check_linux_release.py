@@ -1497,6 +1497,8 @@ def check_equipped_routes(base):
          "849d8e15395ec010460fe0a460773aa60d79e04d9056cf81c437a4da303ac019"),
         ("27-bronze", "r122", (35, 15, 116594, 10), "4f883bee",
          "fa056f0a9f801813aa0edf487b4c3d40348966de1cab245cff469cc5b069bd92"),
+        ("27-gate-restart", "rrrprprprrrrrrrmrrmhppm2mphhmmmmm77", (24, 36, 162389, 37), "f02bcca4",
+         "762265be333dd0931c513d547babfa62d5221b4a08f9d7e7594848404a1bd7d6"),
         ("27-lightning-gates", "pprrrpmmhmhm", (31, 32, 158802, 9), "ee3a182e",
          "9dd4c7166e13be728ea8de8d58608172081d1aff5b902b2c141ca6457819a358"),
         ("27-wizard", "7", (25, 27, 115831, -8), None,
@@ -1639,6 +1641,16 @@ def check_equipped_routes(base):
                     assert result["messages"] == ["The Cold Bolt hit the Very Old Green Dragon!",
                                                   "The Very Old Green Dragon lashes you!",
                                                   "The Very Old Green Dragon tramples you!"]
+            elif action == "m" and name == "27-gate-restart":
+                api.request(base, route + "/spells/cast", {"index": 16, "continueOverdraw": False})
+                x, y = [(31, 42), (31, 38), (32, 34), (34, 34), (34, 35), (33, 36),
+                        (31, 36), (30, 36), (28, 36)][actions[:turn].count("m")]
+                result = api.request(base, route + "/spells/target", {"x": x, "y": y})
+                assert result["messages"][0] == "The Lightning Bolt hit Surtur!"
+                if turn == 32:
+                    saved = api.request(base, route + "/save", binary_response=True)
+                    resumed = api.request(base, "/api/2/games/load", saved, "application/octet-stream")
+                    route = "/api/2/games/" + resumed["id"]
             elif action == "m" and name == "27-lightning-gates":
                 api.request(base, route + "/spells/cast", {"index": 16, "continueOverdraw": False})
                 y = {6: 39, 7: 37, 9: 35, 11: 33}[turn]
