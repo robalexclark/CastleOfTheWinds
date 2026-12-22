@@ -911,6 +911,22 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 $"Level 14 Fire Giant stair encounter differs from CASTLE2 on {route}.");
         }
 
+        var stairBear = Load("fresh-giant14.sav.gz");
+        foreach (char direction in "876677777787777655543333333333333333333344444") stairBear.Move((ushort)(direction - '0'));
+        foreach (var (hp, tick, random, map) in new (int, uint, uint, string)[]
+        {
+            (2, 21751, 0xdde790bd, "1d5079dc1453b10969a847c7ab348045f363df7e803aedb0280c1ccc3c65cee1"),
+            (-1, 21801, 0x07f8df84, "94cf6b876ef62a3853b0350e38e91765cca5f5dd1ac06b76493bc005c2711d91"),
+        })
+        {
+            var state = stairBear.Move(4).State;
+            byte[] combat = stairBear.World.Player.Data;
+            Require(state is { X: 57, Y: 42 } && state.Health == hp && state.Clock == tick &&
+                ItemStore.Read32(combat, 0x4fca) == random &&
+                Convert.ToHexStringLower(SHA256.HashData(combat.AsSpan(0xcf2, 0x3000))) == map,
+                $"Level 14 Cave Bear combat diverged at tick {tick}.");
+        }
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
