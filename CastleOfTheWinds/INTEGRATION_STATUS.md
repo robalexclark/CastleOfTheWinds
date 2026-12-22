@@ -4,6 +4,10 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 3 stair rendering
+
+CASTLE2 draws the empty down stair with flags 6 using a white background and symbol 5. The published scene also needed the actor overlay on terrain 60 with flags 38. The regression verifies both the route and exact stair draws. Both package stages passed. The cross-build Firefox restart on Level 2 retained the Helm, 40 HP and 10 mana at (9,14), tick 180926. Save SHA-256 `5e6a7d0484d6200629c51101aad28f464ff99d32a3717833ec53d1429ec05144`.
+
 ### Episode II Helm return to Level 9
 
 Follower 101 retains its travel delay and remembers the arrival stair at (21,45). The new save regression caught a deadline 33 ticks early despite matching maps and RNG. Packaged Firefox restarted at tick 177319 with the Helm, 35 HP, 4 mana and 1018 XP. Save SHA-256 `fb4e64a79b10a8a294afa9b30bbe085a4e2ba29752cb6973230f805833090828`. Equipped routes and both packaging stages passed. This cross-build diagnostic continues toward the Jarl.

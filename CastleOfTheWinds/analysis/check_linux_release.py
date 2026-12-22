@@ -1499,6 +1499,8 @@ def check_equipped_routes(base):
          "fa056f0a9f801813aa0edf487b4c3d40348966de1cab245cff469cc5b069bd92"),
         ("26-helm-pursuit", "hrpphp5454hpprh443hrrp7", (50, 47, 168554, 40), "ac2a7b1e",
          "552ef6049f0b1495a56a17b9dac444a1bed086fc3948fa4779cbe45b5a5f0715"),
+        ("3-helm", "rrrrp6rprpp43hp89", (9, 14, 180926, 40), "8f40316b",
+         "b5fa47d8dd955a57419bebea838955cceff4d57fa7ca8d97d4920436eaf835fb"),
         ("10-helm", "2p11p11r19", (21, 45, 177319, 35), "038ba4db",
          "53e8f208aeb03e00f623a9539cb176d418d1642d08c5703b70be7093344cc8e6"),
         ("12-helm", "7pprrppp", (23, 47, 175994, 40), "b30aedf0",
@@ -1745,6 +1747,9 @@ def check_equipped_routes(base):
                 found_door = True
             maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
             scene = api.request(base, route + "/scene")
+            if name == "3-helm" and turn == 15:
+                assert [(op["kind"], op["resourceId"]) for op in scene["operations"]
+                        if (op["x"], op["y"]) == (36 * 32, 26 * 32)] == [(1, 0x9000), (2, 5)]
             if name == "21-wolf" and actions == "rph45p3p8rp7" and turn == 11:
                 assert base64.b64decode(state["attributes"]) == bytes.fromhex("3c3c3c322e3c3a26")
                 assert result["message"].splitlines() == [
