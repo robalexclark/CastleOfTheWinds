@@ -1186,6 +1186,24 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "a9c907521afd8a348bb6b782a1a079608c41d74f614ed5c2535e11695b1d67d4",
             "Level 27 Hill Giant pursuit diverged at the blocked doorway.");
 
+        foreach (var (tick, hp, random, map) in new (uint, int, uint, string)[]
+        {
+            (55126, 11, 0x3b316c7f, "6cbc0b458ed20c94e2d99d751ca95ca77478ee6c5f362229a21d3ca71f9845c2"),
+            (55751, 9, 0xe96094d4, "2303431bda0fc5d3647c3236e9789120d9db12d5cc73db61f5e4599c3b4d39ff"),
+        })
+        {
+            var turn = west27.Move(7).State;
+            byte[] gasData = west27.World.Player.Data;
+            Require(turn.Clock == tick && turn.Health == hp && ItemStore.Word(gasData, 0x40c) != 0 &&
+                ItemStore.Read32(gasData, 0x4fca) == random &&
+                Convert.ToHexStringLower(SHA256.HashData(gasData.AsSpan(0xcf2, 0x3000))) == map,
+                $"Level 27 poison and sleep traps diverged at tick {tick}.");
+        }
+
+        Require(Convert.ToHexStringLower(west27.World.Player.Data.AsSpan(0x4dee, 20)) ==
+            "3c3c3c32343c362ff800fafd0000000000000000",
+            "Level 27 Barrow Wight attribute drain during sleep diverged.");
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
