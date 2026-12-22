@@ -1349,6 +1349,8 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("6-corpse", "pp444", (25, 37, 137687, 18), "62eeb965",
+         "ac495882a8703a4719978cefac07c4e92597b67d00beb3fd491f8acdf7e2f092"),
         ("7-gray", "5p34ccc", (59, 44, 135771, 17), "288d7a6c",
          "3d57859efc10ec2d660c0889460b188de693d92dcbd98f6fd83e8c606dcad944"),
         ("7-blue", "43333pp4prprprprrrrrr111ccc", (57, 35, 135113, 6), "3587cd60",
@@ -1623,6 +1625,11 @@ def check_equipped_routes(base):
                 found_door = True
             maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
             scene = api.request(base, route + "/scene")
+            if name == "6-corpse" and turn >= 2:
+                reply = "The Walking Corpse is destroyed!" if turn == 4 else "The Walking Corpse hits you!"
+                assert result["message"] == "You hit the Walking Corpse!\n" + reply
+                assert state["health"] == (25, 18, 18)[turn - 2]
+                assert state["experience"] == (240 if turn == 4 else 233)
             if name == "7-gray" and turn == 3:
                 assert result["message"].splitlines() == ["You hit the Gray Wolf in the leg!"] + [
                     "You feel less resistant to Acid!"] * 2

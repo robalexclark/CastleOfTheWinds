@@ -4,6 +4,10 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 6 Walking Corpse melee
+
+From the Level 6 arrival save, `pp444` rejected the displayed Walking Corpse on the first strike and the wounded creature on the next strike without scene rendering. The fresh Level 6 rule now recognizes those flags on the existing attack record. Three hits earned 7 XP. Firefox reopened at (25,37), tick 137687, 18/26 HP, 12/15 mana and 240 XP. CASTLE2 loaded the browser save with matching map and RNG 62eeb965. Save SHA-256 `b7c4fb459a5f8796e1ad0b621ed07a215c5c707a5095be446b5210207e7bfd36`. Both Firefox package stages, nine focused groups and the managed melee group passed. This diagnostic spans builds.
+
 ### Episode II Level 7 Gray Wolf, Evil Warrior and Level 6 return
 
 From the recovered dragon save, `5p34` returned HTTP 409 on Gray Wolf melee. The existing wolf record is now accepted on fresh Level 7. The regression checks the leg hit before two resistance expirations and the kill after three Cold Bolts southeast. Packaged Firefox reopened at 208 XP, 17/26 HP and 8/15 mana. Both Firefox package stages, nine focused groups and the managed melee group passed.
