@@ -4,11 +4,17 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 8 Hill Giant and Level 10 descent
+
+The Level 8 branch `88887prrp7pp6pp` diverged on move 14 and returned HTTP 409 on move 15. CASTLE2 updated the awake Hill Giant’s target between turns, pursued (13,45) after Phase Door and cleared only the remembered row. The regression checks all 15 maps and the final saved RNG. Firefox restarted at (11,32) with 34 HP and 9 mana. CASTLE2 reopened the download with matching map and RNG `02ab03d5`. Nine focused groups and both Firefox package stages passed.
+
+From the separate Level 9 save, `ppp7x` matched all five native maps and random states. Firefox restarted on Level 10 at (32,2), tick 142412, 307 XP, 34/34 HP and 7/19 mana. CASTLE2 reopened the download with matching map and RNG `e5fb61df`. Save SHA-256 `cd460e299361ab380b628a5c31698d047634b40e75cb11050aa320aac8401383`. This diagnostic spans builds.
+
 ### Episode II Level 8 eastern encounters and Level 9 descent
 
 Two branches from (54,52) returned HTTP 409. On `pp7` the Huge Ogre was treated as an obstacle. CASTLE2 recorded a miss and a counterattack leaving 26 HP. On `rp8` the Pale Wraith moved into wall terrain at (59,53) after draining mana. The regression checks icon 372 there. Both saves reopened in Firefox and CASTLE2 with matching maps and random states. Nine focused groups and both Linux Firefox package stages passed.
 
-From the same start, all 19 maps and random states on `88887prrp77p7pp688x` matched CASTLE2. Firefox restarted on Level 9 at (39,53), tick 142204, 307 XP, 34/34 HP and 10/19 mana. CASTLE2 loaded the download with matching map and RNG `fdf63d12`. Save SHA-256 `b442c024574a50423315d993787e42824b36b5605e06432f724cd6834bb23bcd`. This cross-build diagnostic leaves a separate Level 8 Hill Giant turn near (14,44) unresolved.
+From the same start, all 19 maps and random states on `88887prrp77p7pp688x` matched CASTLE2. Firefox restarted on Level 9 at (39,53), tick 142204, 307 XP, 34/34 HP and 10/19 mana. CASTLE2 loaded the download with matching map and RNG `fdf63d12`. Save SHA-256 `b442c024574a50423315d993787e42824b36b5605e06432f724cd6834bb23bcd`. The separate Hill Giant branch is covered above.
 
 ### Episode II Level 7 stair departure
 

@@ -1349,6 +1349,8 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("8-east", "88887prrp7pp6pp", (11, 32, 142109, 34), "02ab03d5",
+         "8ed4de09f8a953ee4db1c6c6fbbc46e132d6ecfe4c79ea475fe3f6c43522d9de"),
         ("8-east", "pp7", (58, 47, 141656, 26), "a22ed948",
          "a799d34501cd8ac272b72afe8b0563c44d79909117c29d36e20b9f84badac3f2"),
         ("8-east", "rp8", (59, 52, 141635, 34), "2d020e47",
@@ -1643,11 +1645,11 @@ def check_equipped_routes(base):
                 found_door = True
             maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
             scene = api.request(base, route + "/scene")
-            if name == "8-east" and turn == 2:
+            if name == "8-east" and turn == len(actions) - 1:
                 assert state["mana"] == 9
-                if action == "7":
+                if actions == "pp7":
                     assert result["message"] == "You missed the Huge Ogre!\nThe Huge Ogre hits you!"
-                else:
+                elif actions == "rp8":
                     assert any(op.get("x") == 59 * 32 and op.get("y") == 53 * 32 and
                                op.get("resourceId") == 372 for op in scene["operations"])
             if name == "6-detect":
