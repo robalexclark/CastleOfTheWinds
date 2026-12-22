@@ -4,6 +4,10 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Frost Giant retaliation
+
+On Level 27 the second Lightning Bolt struck a Frost Giant blocking the shot at Surtur. The giant now returns an iceball as in CASTLE2. The six-action regression and packaged Firefox restart reached (35,41) at tick 162589 with 4 HP, 134 mana and RNG `4945e403`. Save SHA-256 `308bd9032afb38f7f8a0653de35b852feec9a6333e1824c855bddb0a972fc2d3`. Both package stages and nine focused groups passed. This cross-build diagnostic leaves the campaign open.
+
 ### Episode II Surtur gate restart
 
 From the 50-mana checkpoint, 50 more Resist Acid casts reached 150 mana in CASTLE2 and Firefox, SHA-256 `55e23f62c7c2720cb9727ae4832a8476c7382542c441543cf050e1fad22147c7`. The gate restart regression checks 35 turns including a save and reload after nine Lightning Bolts. Previously five demons retained a 21-tick offset. The first west step then diverged. The corrected Firefox save matches all 30 original actor deadlines and positions. Nine focused groups and both package stages passed. At (26,36), tick 162331, the character has 37 HP and 142 mana. Surtur has 203 HP and no gates. Save SHA-256 `fd3021ca06d482759bdafd1509e365de826d34d81d392e91809e4a07339ca5cc`. This diagnostic spans builds.

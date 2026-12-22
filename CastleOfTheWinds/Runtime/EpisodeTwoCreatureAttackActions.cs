@@ -67,6 +67,7 @@ internal static class EpisodeTwoCreatureAttackActions
         bool supportedActor = actor.Length == 38 && actor[1] == 131 &&
             descriptor is [16, 2, 0x10, 0x61] or [14, 8, 0x10, 0x61] or [16, 0x48, 0x10, 0x71] ||
             (EpisodeTwoGeneratedPlayerMeleeActions.IsHillGiant(actor) ||
+             actor.Length == 42 && actor[1] == 22 && actor[18] == 2 && descriptor is [4, 0x3d, 0, 0xa1] ||
              data.Length == 0x10000 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFireGiant(Word(data, 0x96), actor)) &&
             descriptor.SequenceEqual(actor.AsSpan(38)) ||
             actor.Length == 42 && actor[1] == 118 && descriptor is [4, 2, 0, 0x61] ||
