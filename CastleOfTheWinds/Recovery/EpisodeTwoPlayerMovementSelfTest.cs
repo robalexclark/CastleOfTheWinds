@@ -1370,6 +1370,20 @@ public static class EpisodeTwoPlayerMovementSelfTest
         VerifyLevel22Turn("5p4r6664", 371951, 10, 0xbdcc77c7,
             "ddf0f001231cd15d1abbf1acaf5d1ce4cef341dde3fcb4e21724a41e37d92053");
 
+        var ascent19 = Load("fresh-return20.sav.gz");
+        foreach (char command in "rrp679")
+        {
+            if (command is 'p' or 'r') ascent19.CastSpell(command == 'p' ? 4 : 21);
+            else ascent19.Move((ushort)(command - '0'));
+        }
+        byte[] ascentData19 = ascent19.World.Player.Data;
+        Require(ascent19.Snapshot() is { Level: 19, X: 7, Y: 29, Health: 4, Clock: 372951 } &&
+            ItemStore.Read32(ascentData19, 0x4fca) == 0x58556b24 &&
+            Convert.ToHexStringLower(SHA256.HashData(ascentData19.AsSpan(0xcf2, 0x3000))) ==
+                "0dac7f6e178958c5ac4639ac2025b31bd072dde7ef9baa9b2eb3dd7f6bff0329",
+            "Level 19 species 118 failed to resume movement with its remembered column on stair arrival.");
+        _ = ascent19.Scene();
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
