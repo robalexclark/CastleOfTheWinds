@@ -252,13 +252,17 @@ public static class EpisodeTwoPlayerMovementSelfTest
         foreach (ushort page in new ushort[] { 25, 22, 7 })
         {
             var visit = rewards.Move(7);
+            history = rewards.World.Player.Data;
             Require(visit.State.Story?.Page == page && history[0x4e34 + page] == 1 &&
                     ItemStore.Read32(history, 0x4d68) == (page == 7 ? 70000u : 60000u),
                 $"C2 keep page {page} priority or reward changed.");
-            Require(rewards.AdvanceStory().Story is null && rewards.Move(3).Moved,
+            var closedPage = rewards.AdvanceStory();
+            Require(closedPage.Story is null && (page == 25
+                    ? closedPage is { X: 28, Y: 23, Clock: 51 }
+                    : rewards.Move(3).Moved),
                 $"Could not leave the keep after page {page}.");
         }
-        Require(rewards.Move(7).Message == "The gate is closed" && ItemStore.Read32(history, 0x4d68) == 70000,
+        Require(rewards.Move(7).Message == "The gate is closed" && ItemStore.Read32(rewards.World.Player.Data, 0x4d68) == 70000,
             "C2 keep replayed the rescue reward or opened the introduction after rescue.");
 
         var gateGift = new EpisodeTwoStartSession(image, [45, 45, 45, 45]);
