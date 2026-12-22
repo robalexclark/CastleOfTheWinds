@@ -5699,7 +5699,7 @@ public sealed class EpisodeTwoStartSession
             if (frostGiantOrElemental && due >= now) continue;
             if (actor[1] == 1 && (allowCapturedLevelFourteenFrontier ||
                     Word(data, 0x96) is 9 or 10 && data[0x4fce] is 0 or 1 && IsGeneratedSneakThief(actor) ||
-                    data[0x4fce] == 0 && (Word(data, 0x96) is 6 or 7 || !stairArrival && Word(data, 0x96) == 11 ||
+                    data[0x4fce] == 0 && (Word(data, 0x96) is 6 or 7 or 8 || !stairArrival && Word(data, 0x96) == 11 ||
                         Word(data, 0x96) == 5 && (Word(actor, 10) is 0x000f or 0x010f || (actor[11] & 4) != 0 &&
                         data[0xcf2 + (actor[22] * 64 + actor[23]) * 3] == 0x12)) ||
                     stairArrival && Word(data, 0x96) is 11 or 12 && data[0x4fce] == 0 && (actor[10] & 1) == 0 ||
@@ -6115,7 +6115,7 @@ public sealed class EpisodeTwoStartSession
         ItemStore items, byte[] actor, MapPosition actorTarget, uint now, List<string> messages, out bool active)
     {
         active = false;
-        if (Word(data, 0x0096) is not (3 or 4 or 5 or 6 or 7 or 9 or 10 or 11 or 12 or 14) || !IsGeneratedSneakThief(actor)) return false;
+        if (Word(data, 0x0096) is not (3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 14) || !IsGeneratedSneakThief(actor)) return false;
 
         RandomStep Next(ushort bound)
         {

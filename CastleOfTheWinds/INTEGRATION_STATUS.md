@@ -4,6 +4,12 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 8 thief and ascent to Level 7
+
+From the Level 8 arrival below, `php2r` exposed terrain 29 at (24,6). C# rejected the scene and processed an ordinary hit where CASTLE2 stole coins. The fresh Level 8 thief now uses the theft and escape handler. A second branch, `pph11`, exposed rejected melee against the same thief. Both five-turn regressions match native maps and RNG. Both browser saves reopened in CASTLE2 with denomination counts (0,2,24,0), down from (0,3,26,0). Both Firefox package stages, nine focused groups and the managed melee and Level 14 movement groups passed.
+
+Firefox continued from the first branch via `6p76rprp5p9` and reopened on Level 7 at (14,53), tick 133952, 26/26 HP, 4/15 mana and 177 XP. CASTLE2 loaded the save with matching map and RNG 0513c364. Save SHA-256 `3712dca55783a0099d0130af21f6f5ef03c8b33dbf70ab2fdfd3ba7c47c7c0cd`. This diagnostic spans builds.
+
 ### Episode II Level 9 Gray Wolf melee and ascent to Level 8
 
 After the Walking Corpse, `p778h8` returned HTTP 409 on Gray Wolf melee. Fresh Level 9 now accepts the same wolf descriptor as Levels 6 and 8. The regression checks the attack, bite and Tunnel Wight drain. Firefox reopened at 21/26 HP and CASTLE2 confirmed current attributes 37/60/54/38, map and RNG 7bc9b76d. The managed melee group, nine focused groups and both Firefox package stages passed.

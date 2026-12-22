@@ -1349,6 +1349,10 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("8-thief", "pph11", (24, 11, 133528, 26), "602f1aa5",
+         "bc1aa98329bac4e86d5c00653bf2edd746cec280864ffb70e3a19e29617576ed"),
+        ("8-thief", "php2r", (23, 6, 133507, 26), "e1cfbfb9",
+         "e1e7fbe29dadf4f99d395c0b851d30562e69157f63ad17a5a1fc44c54361421f"),
         ("9-corpse", "55555p778h8", (16, 8, 132499, 21), "7bc9b76d",
          "a0da683d22fc08081604ae1171d3dac3f5b367e640983f60a699ed06f1d51957"),
         ("9-corpse", "55555", (29, 6, 132262, 23), "eec518a3",
@@ -1613,6 +1617,21 @@ def check_equipped_routes(base):
                 found_door = True
             maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
             scene = api.request(base, route + "/scene")
+            if name == "8-thief":
+                assert state["wallet"] == (2630 if turn < 3 else 2420)
+                if turn == 3:
+                    assert result["message"].endswith("Your purse feels lighter...") and state["health"] == 26
+                    if actions == "php2r":
+                        assert any((op["x"], op["y"], op["resourceId"]) == (24 * 32, 6 * 32, 6)
+                                   for op in scene["operations"])
+                    else:
+                        assert result["message"].startswith("You missed the Smirking Sneak Thief!")
+                if turn == 4:
+                    if action == "r":
+                        assert result["messages"][-1] == "The Thief vanishes!"
+                    else:
+                        assert result["message"] == ("You stumble and miss the Smirking Sneak Thief, cleaving the air.\n"
+                                                     "The Thief vanishes!")
             if name == "9-corpse" and turn == 10:
                 assert result["message"] == ("You strike a ringing blow against the Gray Wolf, which stumbles under your assault.\n"
                                              "The Gray Wolf bites you!\nThe Tunnel Wight touches you!\nYou feel frailer!")
