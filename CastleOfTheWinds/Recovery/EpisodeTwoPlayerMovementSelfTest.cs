@@ -1247,6 +1247,20 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "88278dd617419ac142c9de8df7a1244949d13e26b1e977df1e83605c92ea2f62",
             "Level 24 species 51 failed to resume movement after reaching its remembered target.");
 
+        _ = ascent24.Scene();
+        var resumed24 = new EpisodeTwoStartSession(image,
+            EpisodeTwoApplicationSaveRecovery.CreateCold(image, ascent24.EncodeApplicationSave()), false, false);
+        foreach (var session24 in new[] { ascent24, resumed24 })
+        {
+            session24.CastSpell(4);
+            byte[] data24 = session24.World.Player.Data;
+            Require(session24.Snapshot() is { X: 11, Y: 25, Health: 10, Clock: 370651 } &&
+                ItemStore.Read32(data24, 0x4fca) == 0xbfdb2b09 &&
+                Convert.ToHexStringLower(SHA256.HashData(data24.AsSpan(0xcf2, 0x3000))) ==
+                    "7ac45739e84c22c40af7f6828ce54aa5193cacd8da5d014d3e043544486a1556",
+                "Level 24 Animated Wooden Statue diverged after Phase Door.");
+        }
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
