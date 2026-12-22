@@ -4,6 +4,12 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 6 Young Adult White Dragon and Carrion Creeper
+
+From the recovered Ogre save, `p77r77` returned HTTP 409 on the first strike. Fresh Level 6 now admits the existing Young Adult White Dragon attack record. Firefox and CASTLE2 reopened after the two exchanges at 5 HP with matching map and RNG 5134bef7. The managed melee group, nine focused groups and both Firefox package stages passed.
+
+A separate branch `p7p2mmmrhrhrhrrrr` with Cold Bolts northeast destroyed the Carrion Creeper for 16 XP. All 17 maps and RNG states matched CASTLE2. Firefox reopened at (37,21), tick 140074, 26/26 HP, 11/15 mana and 277 XP. CASTLE2 loaded the browser save with matching map and RNG aac3c969. Save SHA-256 `15b7fe09cfa752a6dd11af8d5b65643903df0ef929f379abaece045b50e68998`. This diagnostic spans builds.
+
 ### Episode II Level 6 Huge Ogres
 
 After the second Walking Corpse, `555` returned HTTP 409 on the first strike. Fresh Level 6 now accepts the observed Huge Ogre attack record and wounded flags. With m denoting Cold Bolt south, `hhhm5hmhhhm5` killed one Ogre and exposed a second HTTP 409 when another Ogre entered terrain 42 at (40,32). The regression checks the kill, XP and Ogre icon there. Both Firefox package stages, nine focused groups and three managed groups passed.
