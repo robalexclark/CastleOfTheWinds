@@ -892,6 +892,25 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "ef70fdae8414dadf989e92c99e4bfba3927aa762ff342134401ff57e97397632",
             "Level 13 Evil Warrior failed to acquire the sleeping player during the gas delay.");
 
+        foreach (var (route, hp, tick, random, map) in new (string, int, uint, uint, string)[]
+        {
+            ("rest", -15, 20626, 0xd1f00336, "efa2a0136a3a9165ed28e9a7bd44efccafcd1f2b34d36ab43790be2d4f0af73c"),
+            ("phase", 5, 20626, 0x81606f9c, "0fbb875242c201a875ce0da36bb0234504e0176837b3cc72379a8545e763353b"),
+            ("87", 5, 20626, 0x81606f9c, "512b48f370802421a905295d41784ca3f6fabd6750a0c1ec6528fbd60accb20c"),
+            ("876677", 5, 20726, 0x9984d5ca, "a9a47a3ff993a5f8a2431ea5da2693abaeb203fe3ebb7a1f24d402de79053eeb"),
+        })
+        {
+            var giant = Load("fresh-giant14.sav.gz");
+            if (route == "rest") giant.Move(80);
+            else if (route == "phase") giant.CastSpell(4);
+            else foreach (char direction in route) giant.Move((ushort)(direction - '0'));
+            byte[] floor = giant.World.Player.Data;
+            var state = giant.Snapshot();
+            Require(state.Clock == tick && state.Health == hp && ItemStore.Read32(floor, 0x4fca) == random &&
+                Convert.ToHexStringLower(SHA256.HashData(floor.AsSpan(0xcf2, 0x3000))) == map,
+                $"Level 14 Fire Giant stair encounter differs from CASTLE2 on {route}.");
+        }
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {

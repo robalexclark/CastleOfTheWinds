@@ -6058,7 +6058,7 @@ public sealed class EpisodeTwoStartSession
                  coldStartConnector && Word(data, 0x0096) == 17 && actor[1] == 5 && Word(actor, 24) == ushort.MaxValue ||
                  capturedLevelNineMovementInProgress && Word(data, 0x0096) == 9 && actor[1] == 23 ||
                  allowCapturedLevelNineteenDownStairRoute && actor[1] == 119 ||
-                 Word(data, 0x96) is 13 or 16 or 19 or 21 or 22 or 23 or 25 or 26 && data[0x4fce] == 0 && actor[1] == 21 ||
+                 Word(data, 0x96) is 13 or 14 or 16 or 19 or 21 or 22 or 23 or 25 or 26 && data[0x4fce] == 0 && actor[1] == 21 ||
                  Word(data, 0x96) == 24 && data[0x4fce] == 0 && actor[1] is 21 or 135 ||
                  coldStartConnector && Word(data, 0x0096) is 11 or 17 && actor[1] == 21 ||
                  species118Turn ||
@@ -7699,7 +7699,7 @@ public sealed class EpisodeTwoStartSession
                   EpisodeTwoGeneratedPlayerMeleeActions.SupportsMarbleStatue(25, actor)) && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] is 21 or 36 or 45 or 50 or 58 or 74 or 75 or 80 or 109 or 112 or 120 && actor[24] == 0xff && actor[25] < 64 ||
               (Word(data, 0x96) == 20 && actor[1] is 37 or 41 or 51 or 82 || Word(data, 0x96) is 19 or 21 && actor[1] == 82 || Word(data, 0x96) == 21 && actor[1] == 58) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
-              (Word(data, 0x96), actor[1]) is (2, 99) or (5, 1) or (14, 0 or 66 or 112) or (13, 15 or 19 or 23 or 30 or 35 or 66 or 83 or 99 or 114) or (23, 3 or 4 or 5 or 39 or 111 or 119 or 121) or (21 or 24, 119) or (24, 3 or 20) or (19, 0 or 15 or 16 or 23 or 42 or 51 or 75 or 77 or 101 or 109 or 115 or 118 or 119) or (17, 3 or 23 or 83 or 112 or 118 or 119) or (15, 3 or 14 or 54 or 99 or 109 or 127) or (9, 12) or (8, 23 or 129) or (7, 23 or 104) or (5, 8 or 10 or 73 or 101) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
+              (Word(data, 0x96), actor[1]) is (2, 99) or (5, 1) or (14, 0 or 21 or 66 or 112) or (13, 15 or 19 or 23 or 30 or 35 or 66 or 83 or 99 or 114) or (23, 3 or 4 or 5 or 39 or 111 or 119 or 121) or (21 or 24, 119) or (24, 3 or 20) or (19, 0 or 15 or 16 or 23 or 42 or 51 or 75 or 77 or 101 or 109 or 115 or 118 or 119) or (17, 3 or 23 or 83 or 112 or 118 or 119) or (15, 3 or 14 or 54 or 99 or 109 or 127) or (9, 12) or (8, 23 or 129) or (7, 23 or 104) or (5, 8 or 10 or 73 or 101) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
               // The default pursuit step clears only the row on arrival. The next
               // turn may still hold the previous column, including after a reload.
               (Word(data, 0x96) is >= 6 and <= 10 && data[0x4fce] == 0 ||
@@ -8214,8 +8214,8 @@ public sealed class EpisodeTwoStartSession
                     (Word(data, 0x96), actor[1]) is (8, 115) or (17, 3) or (19, 24)) inMeleeRange = true;
                 if (distance == 0 && actor[1] is 23 or 118 && data[playerCell] == 0x12 &&
                     Word(data, 0x96) == 18 && data[0x4fce] == 0) inMeleeRange = true;
-                if (distance == 0 && actor[1] == 114 && data[playerCell] == 0x12 &&
-                    Word(data, 0x96) == 13 && data[0x4fce] == 0) inMeleeRange = true;
+                if (distance == 0 && data[playerCell] == 0x12 && data[0x4fce] == 0 &&
+                    (Word(data, 0x96), actor[1]) is (13, 114) or (14, 21)) inMeleeRange = true;
                 // A faster Elemental finishes its due stair attacks even after the first lethal hit.
                 if (distance == 0 && actor[1] == 115 && data[playerCell] == 0x12 &&
                     (Word(data, 0x96), data[0x4fce]) is (10, 0 or 4) or (12, 0)) inMeleeRange = true;
