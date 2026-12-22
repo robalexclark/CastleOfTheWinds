@@ -4,6 +4,12 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 15 Cave Bear and Level 16 descent
+
+From the 413 XP save, `668p77777p6pr6x` reached Level 15. Two Phase Doors and an east attack returned HTTP 409. The fresh Level 15 handler now accepts the Cave Bear record. The regression checks the dodge, bite and 10 HP loss. Firefox restarted at (2,35) with 24 HP and CASTLE2 matched the map and RNG `65b156ca`. Nine focused groups and both Firefox package stages passed.
+
+From the same Level 15 stair, `rprrmmm3x` aimed Cold Bolt at (6,52), (7,53) and (7,54). The Giant Scorpion died for 11 XP. All nine maps and random states matched CASTLE2. Firefox restarted on Level 16 at (30,29), tick 147341, 424 XP, 34/34 HP and 3/19 mana. CASTLE2 reopened the download with matching map and RNG `db1d9ca9`. Save SHA-256 `1b0c81c74513a6874b58e89513e00b71c9011f38f99211865d94d6d130ed3d81`. This diagnostic spans builds.
+
 ### Episode II Level 14 Magma Elemental
 
 From the Level 14 stair, `p55rp77` failed with HTTP 409 on melee. The fresh Level 14 handler now admits the same Magma Elemental record as Level 13. The regression checks the dodge and counterattack leaving 17 HP. Firefox restarted at (27,18) and CASTLE2 matched the map and RNG `c6863791`. Both Firefox package stages and nine focused groups passed.
