@@ -1102,6 +1102,15 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 $"Level 26 Search interruption diverged at tick {tick}.");
         }
 
+        var return25 = Load("fresh-pursuit26.sav.gz");
+        var ascent = return25.Move(9).State;
+        byte[] ascentData = return25.World.Player.Data;
+        Require(ascent is { Level: 25, X: 56, Y: 6, Health: 19, Clock: 53401 } &&
+            ItemStore.Read32(ascentData, 0x4fca) == 0x673eaacc &&
+            Convert.ToHexStringLower(SHA256.HashData(ascentData.AsSpan(0xcf2, 0x3000))) ==
+                "185cfd0705e1281900319aff33c472b98ef6def5cacdba7cf8439b2a82c017c6",
+            "Level 25 stair return diverged with a pursuing Spiked Devil.");
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {

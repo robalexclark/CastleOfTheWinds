@@ -5697,7 +5697,7 @@ public sealed class EpisodeTwoStartSession
             bool frostGiantOrElemental = coldStartConnector && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFrostGiantOrMagmaElemental(Word(data, 0x0096), actor);
             bool defaultSpecies118 = actor[1] == 118 && (data[0x4fce] == 0 && Word(data, 0x96) is 14 or >= 17 and <= 19 or >= 21 and <= 26 && !stairArrival ||
                 stairArrival && data[0x4fce] == 0 && Word(data, 0x96) is 16 or 17 or 19 or 21 && due < now && Word(actor, 10) == 15 && Word(actor, 24) == ushort.MaxValue ||
-                stairArrival && data[0x4fce] == 0 && Word(data, 0x96) is 17 or 19 && due < now && Word(actor, 10) == 0x010f && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64 ||
+                stairArrival && data[0x4fce] == 0 && Word(data, 0x96) is 17 or 19 or 25 && due < now && Word(actor, 10) == 0x010f && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64 ||
                 coldStartConnector && Word(data, 0x96) == 15 ||
                 data[0x4fce] is 0 or 1 && Word(data, 0x96) is 11 or 13 || data[0x4fce] == 1 && Word(data, 0x96) is 17 or 21 or 23 ||
                 data[0x4fce] == 1 && Word(data, 0x96) == 26 && !stairArrival);
@@ -8148,7 +8148,7 @@ public sealed class EpisodeTwoStartSession
                 else if (actor[24] != 0xff && actor[25] < 64 && (actor[1] == 54 ||
                     Word(data, 0x96) == 23 && data[0x4fce] == 1 && actor[1] == 57 ||
                     Word(data, 0x96) == 10 && data[0x4fce] == 0 && actor[1] is 35 or 48 ||
-                    Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] is 39 or 44 ||
+                    Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] is 39 or 44 or 52 ||
                     (Word(data, 0x96), actor[1]) is (4 or 13, 35) or (4 or 5, 47) or (5, 41) or (11, 37) or (12, 53) or (16, 38 or 48 or 57) or (18 or 27, 39) or (19, 42 or 51) or (21, 45 or 58) or (23, 39) or (24 or 27, 46) or (27, 43 or 45 or 49 or 50 or 51 or 57 or 58) && data[0x4fce] == 0 ||
                     Word(data, 0x96) == 26 && data[0x4fce] == 0 && actor[1] is 38 or 39 or 40 or 48 or 57 ||
                     Word(data, 0x96) == 22 && data[0x4fce] == 1 && actor[1] is 45 or 48 ||
