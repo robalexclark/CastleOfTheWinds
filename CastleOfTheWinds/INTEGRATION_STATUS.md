@@ -4,11 +4,17 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 12 encounters and Level 13 descent
+
+From the Level 12 save below, `php3` now resolves Goblin Fighter melee (26 HP). On `rrrrp3p5ppp` the Sneak Thief tries the purse instead of hitting twice. The balance stays at 2420 and the scene draws icon 335 on terrain 72 at (26,47). On `rrpp5p5ppr5p` both Two Headed Giant attacks hit (16 HP). Each route reproduced HTTP 409 before the fixes. Nine focused groups and both Firefox package stages passed.
+
+The separate descent `rrpp5prpprpp3rpx` matched all native maps and random states. Firefox restarted on Level 13 at (36,10), tick 144668, 328 XP, 34/34 HP and 7/19 mana. All four Firefox downloads reopened in CASTLE2 with matching map, clock, position and RNG. Level 13 save SHA-256 `3dde4a32e326f9c8695993e25559acbffb43e67708bcf813fcc3f0c71465da51`. This diagnostic spans builds.
+
 ### Episode II Level 11 Huge Ogre and White Wolf
 
 The fresh Level 11 melee handler rejected both targets with HTTP 409. From the stair, `4r555` now matches the Huge Ogre hit, deflection and missed counterattack. From the later 328 XP save, `prrp6` matches the White Wolf miss and two points of bite damage. Firefox reopened both branches and CASTLE2 matched their maps and random states (`7d7e0b5c` and `915988b3`). Nine focused groups and both Firefox package stages passed.
 
-Separately, `mmrrmmrrrhh` with Cold Bolt aimed at (48,10) killed the Ogre for 14 XP. From that save, `prp2p777rp7px` reached Level 12. Both traces matched CASTLE2 on every map and random state. Firefox restarted at (9,15), tick 143931, 328 XP, 34/34 HP and 4/19 mana. CASTLE2 loaded the download with matching map and RNG `a5760dbd`. Save SHA-256 `6b426b6a03ca276e5b5b1bed0fce6e50e05c6b766186129222475cb37d8a5fb3`. This diagnostic spans builds. From this save, investigate Goblin Fighter melee (`php3`), rendering after theft (`rrrrp3p5ppp`) and the Two Headed Giant attack (`rrpp5p5ppr5p`).
+Separately, `mmrrmmrrrhh` with Cold Bolt aimed at (48,10) killed the Ogre for 14 XP. From that save, `prp2p777rp7px` reached Level 12. Both traces matched CASTLE2 on every map and random state. Firefox restarted at (9,15), tick 143931, 328 XP, 34/34 HP and 4/19 mana. CASTLE2 loaded the download with matching map and RNG `a5760dbd`. Save SHA-256 `6b426b6a03ca276e5b5b1bed0fce6e50e05c6b766186129222475cb37d8a5fb3`. This diagnostic spans builds.
 
 ### Episode II Level 10 Animated Bronze Statue and Level 11 descent
 

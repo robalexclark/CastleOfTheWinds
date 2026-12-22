@@ -1349,6 +1349,12 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("12-north", "php3", (3, 33, 144131, 26), "08f1b661",
+         "8349b6db1fc34e884303e830369748b007c21c4b54788139b8b818c078e43cee"),
+        ("12-north", "rrrrp3p5ppp", (26, 49, 144439, 34), "394ddb1b",
+         "d4906fe97b1de4e9f34ccfcbce5f8da68ed6c525b163d6f105da781e0abfc410"),
+        ("12-north", "rrpp5p5ppr5p", (11, 54, 144468, 16), "d2acf811",
+         "aca1677c029d5e369ddc2134d01c8d1eaf37a30f171ac095b971c446ca68ca28"),
         ("11-white", "prrp6", (34, 2, 143657, 32), "915988b3",
          "04422ede14d674d92a83c0a8c322940c243fd6570b0846b01f581920c3e4197f"),
         ("11-ogre", "4r555", (49, 8, 143086, 29), "7d7e0b5c",
@@ -1651,6 +1657,16 @@ def check_equipped_routes(base):
                 found_door = True
             maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
             scene = api.request(base, route + "/scene")
+            if name == "12-north" and turn == len(actions) - 1:
+                if actions == "php3":
+                    assert result["message"] == "You missed the Goblin Fighter!\nThe Goblin Fighter hits you!"
+                elif actions == "rrrrp3p5ppp":
+                    assert result["messages"] == ["You feel a tug on your purse"]
+                    assert state["wallet"] == game["state"]["wallet"] == 2420
+                    assert any(op.get("x") == 26 * 32 and op.get("y") == 47 * 32 and
+                               op.get("resourceId") == 335 for op in scene["operations"])
+                else:
+                    assert result["messages"] == ["The Two Headed Giant attacks you 2 times and hits you 2 times!"]
             if name == "11-white" and turn == 4:
                 assert result["message"] == "You missed the White Wolf!\nThe White Wolf bites you!"
             if name == "11-ogre" and turn >= 2:
