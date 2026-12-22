@@ -1497,6 +1497,12 @@ def check_equipped_routes(base):
          "849d8e15395ec010460fe0a460773aa60d79e04d9056cf81c437a4da303ac019"),
         ("27-bronze", "r122", (35, 15, 116594, 10), "4f883bee",
          "fa056f0a9f801813aa0edf487b4c3d40348966de1cab245cff469cc5b069bd92"),
+        ("26-helm-return", "h", (6, 23, 167256, -1), None,
+         "157ff5563f5a614b3c3f33ab1e1ccff3007f1a6da8f3a1e4a358a055a1f8031e"),
+        ("26-helm-return", "phrhrhr", (7, 29, 167556, 37), "74dd7f67",
+         "02d2ad4194e53285c1204a50997a006149817bab32f465018499b5c77b3b215b"),
+        ("26-helm-return", "p", (7, 29, 167256, 23), "16b885e1",
+         "d2d316916ab5c2c88ca8c620c7c7a14b2a66701cd5b889e6a54609f13104fcfe"),
         ("27-ice-return", "77pmpm", (35, 41, 162589, 4), "4945e403",
          "1603444c5b013933243de53262ba910a56cfd2a81b0224c330d60df6fbaae0bd"),
         ("27-gate-restart", "rrrprprprrrrrrrmrrmhppm2mphhmmmmm77", (24, 36, 162389, 37), "f02bcca4",
@@ -1992,6 +1998,8 @@ def check_equipped_routes(base):
         if random_state is None:
             assert state["health"] <= 0
             assert result["message"] == {
+                (6, 23): ("You feel healthier!\nThe Ice Devil bites you!\nThe Ice Devil lashes you!\n"
+                          "The Ice Devil attacks you 2 times and claws you 2 times!"),
                 (10, 4): "The Very Old White Dragon lashes you!\nThe Very Old White Dragon tramples you!",
                 (31, 54): "The Water Elemental buffets you!\nThe Water Elemental buffets you!",
                 (14, 15): ("The Cold Bolt hit the Ancient Blue Dragon!\nThe Ancient Blue Dragon bites you!\n"

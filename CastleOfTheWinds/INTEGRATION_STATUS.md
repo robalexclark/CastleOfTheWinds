@@ -4,6 +4,12 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Helm return to Level 26
+
+Éira defeated Surtur after 83 actions from the gate restart. CASTLE2 and packaged Firefox agreed at page 24, tick 166250, 1018 XP. Two steps west and pickup yielded one Helm of Storms after restart (save SHA-256 `04104ce7849ac63b66ff111ac2d4188df049be8355b94d412255d79f8ebd525f`). The route and hashes are in `fresh-c05590ce/single605/surtur-helm1084.json` under the local state directory.
+
+After 21 more actions, an Ice Devil shared the Level 26 stair at (6,23). Healing there now ends at -1 HP as in CASTLE2. Phase Door lets the devil pursue its remembered target. After `phrhrhr` the Firefox restart matched the native map, RNG and all 23 actor positions and deadlines at tick 167556. Éira retained the Helm at (7,29), 37 HP and 6 mana. Save SHA-256 `dc507085f4bc757f238a30357c2a3ae0495e6963238219f84d9608cc3fba29ce`. Equipped routes and both packaging stages passed. This cross-build diagnostic still needs the journey to the Jarl.
+
 ### Episode II Frost Giant retaliation
 
 On Level 27 the second Lightning Bolt struck a Frost Giant blocking the shot at Surtur. The giant now returns an iceball as in CASTLE2. The six-action regression and packaged Firefox restart reached (35,41) at tick 162589 with 4 HP, 134 mana and RNG `4945e403`. Save SHA-256 `308bd9032afb38f7f8a0653de35b852feec9a6333e1824c855bddb0a972fc2d3`. Both package stages and nine focused groups passed. This cross-build diagnostic leaves the campaign open.

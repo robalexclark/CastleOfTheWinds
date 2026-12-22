@@ -7832,7 +7832,7 @@ public sealed class EpisodeTwoStartSession
         if (!allowCapturedSpecialDescriptor && Enumerable.Range(0, actor[18])
             .Any(index => (actor[36 + index * 4] & 1) != 0) && actor[1] != 120 && !unseenWander) return false;
         if (actor[1] == 120 && due < now && !seesPlayerAtHandlerEntry && !unseenWander &&
-            !(Word(data, 0x96) is 16 or 21 or 25 or 27 && data[0x4fce] == 0 && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64) &&
+            !(Word(data, 0x96) is 16 or 21 or 25 or 26 or 27 && data[0x4fce] == 0 && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64) &&
             !(Word(data, 0x96) is 23 or 24 && data[0x4fce] == 1 && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64) &&
             !(Word(data, 0x96) == 22 && data[0x4fce] is 0 or 1 && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64)) return false;
         // 1078:32db checks line of sight even beyond the wake range.
@@ -8192,7 +8192,7 @@ public sealed class EpisodeTwoStartSession
                 bool stairVampire = distance == 0 && actor[1] == 76 && data[playerCell] == 0x12 &&
                     Word(data, 0x96) == 27 && data[0x4fce] == 0;
                 if (stairVampire) inMeleeRange = true;
-                if (distance == 0 && (actor[1], data[playerCell]) is (120, 0x12) or (112, 0x13) &&
+                if (distance == 0 && (actor[1], data[playerCell]) is (120, 0x12 or 0x13) or (112, 0x13) &&
                     Word(data, 0x96) == 26 && data[0x4fce] == 0) inMeleeRange = true;
                 if (distance == 0 && actor[1] == 119 && data[playerCell] == 0x12 &&
                     Word(data, 0x96) == 24 && data[0x4fce] == 0) inMeleeRange = true;
