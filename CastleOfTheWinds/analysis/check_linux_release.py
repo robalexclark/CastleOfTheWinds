@@ -1349,6 +1349,8 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("27-frost", "456rppp666pp", (31, 54, 120716, -11), None,
+         "b03df5190f3c079a296c0a2d540e104ac692e5ed49975a0b76ea06d88a0c1483"),
         ("27-frost", "456rpp4pp", (31, 33, 120567, 30), "0df3aec6",
          "f196007a50a500701ec052fe6cf0bdab502ed1d8a654b9bcca9ae1bb9d4b518b"),
         ("27-frost", "4rpprp44p6", (30, 42, 120642, 30), "280472e5",
@@ -1628,6 +1630,7 @@ def check_equipped_routes(base):
         if random_state is None:
             assert state["health"] <= 0
             assert result["message"] == {
+                (31, 54): "The Water Elemental buffets you!\nThe Water Elemental buffets you!",
                 (14, 15): ("The Cold Bolt hit the Ancient Blue Dragon!\nThe Ancient Blue Dragon bites you!\n"
                            "The Ancient Blue Dragon attacks you 2 times and claws you 1 time!\n"
                            "The Ancient Blue Dragon lashes you!\nThe Ancient Blue Dragon tramples you!"),

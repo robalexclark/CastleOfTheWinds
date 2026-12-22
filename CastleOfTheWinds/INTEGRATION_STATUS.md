@@ -4,9 +4,13 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II return to Level 25
+
+From the Level 26 save below, `22222p4pppp55pp555pp39` reached (24,2) on Level 25 at tick 121612. All 22 action maps matched CASTLE2. Firefox reopened at 30/30 HP, 7/15 mana and 131 XP. CASTLE2 loaded the save with matching map and RNG 810c3612. Save SHA-256 `6f0b5077b51b13144fd1c96709f7006ea74e3240af4feac2e0fc235b11b4ce34`. Nine focused groups and both Firefox package stages passed. This diagnostic spans builds. A separate Level 26 branch `2pp` still returns HTTP 409 for species 118 at (14,28).
+
 ### Episode II fresh Level 27 Frost Giant turns and return upstairs
 
-The fresh campaign now uses the same Frost Giant descriptor as the imported Level 27 handler. Three regressions cover waking and throwing an iceball, remaining asleep and waiting for a future turn. Firefox reopened after the iceball at (31,40), tick 120530, 18/30 HP. The longer sequence `456rppp666pp` from the same fixture still returns HTTP 409 at (33,40).
+The fresh campaign now uses the same Frost Giant descriptor as the imported Level 27 handler. Three regressions cover waking and throwing an iceball, remaining asleep and waiting for a future turn. Firefox reopened after the iceball at (31,40), tick 120530, 18/30 HP. The longer sequence `456rppp666pp` previously returned HTTP 409 at (33,40). CASTLE2 cleared the Frost Giant’s remembered row while retaining column 33. The fourth regression checks all twelve maps. Packaged Firefox reproduced the two Water Elemental hits at tick 120716, ending at −11 HP.
 
 On another branch two Resist Acid spells, three Phase Doors and the stairs at (8,1) returned Éira to Level 26. All six maps matched CASTLE2. Firefox reopened at (6,23), tick 120456, 131 XP, 30/30 HP and 16/15 mana. Native play also gave 16/15 mana. CASTLE2 loaded the Firefox save with matching map and RNG. Save SHA-256 `b46bce03674a165664221d70f28a0743016dfeb38b0e4d158e77ddf651ce3982`. Nine focused groups and both Firefox package stages passed. This diagnostic spans builds.
 
