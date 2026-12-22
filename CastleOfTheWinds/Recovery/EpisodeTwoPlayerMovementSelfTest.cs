@@ -1302,6 +1302,17 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "dab9f70848b8620e4f98b6c835845b7deec11fa4663cf5ac5bd5f13f3e45acdf",
             "Level 23 species 110 failed to move south after reaching its remembered target.");
 
+        resumed23.CastSpell(4);
+        resumed23.CastSpell(4);
+        resumed23.Move(1);
+        resumed23.Move(9);
+        byte[] ascentData22 = resumed23.World.Player.Data;
+        Require(resumed23.Snapshot() is { Level: 22, X: 15, Y: 17, Health: 12, Clock: 371701 } &&
+            ItemStore.Read32(ascentData22, 0x4fca) == 0x8f31bb66 &&
+            Convert.ToHexStringLower(SHA256.HashData(ascentData22.AsSpan(0xcf2, 0x3000))) ==
+                "1004d5ad8d9e00eae7871666613f6d5f76cc83de4f67726788d7b5313d9915c4",
+            "Level 22 stair arrival diverged during species 118 movement and species 57 and 134 pursuit.");
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {

@@ -5698,7 +5698,7 @@ public sealed class EpisodeTwoStartSession
             bool frostGiantOrElemental = coldStartConnector && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFrostGiantOrMagmaElemental(Word(data, 0x0096), actor);
             bool defaultSpecies118 = actor[1] == 118 && (data[0x4fce] == 0 && Word(data, 0x96) is 14 or >= 17 and <= 19 or >= 21 and <= 26 && !stairArrival ||
                 stairArrival && data[0x4fce] == 0 && Word(data, 0x96) is 16 or 17 or 19 or 21 or 23 or 24 && due < now && Word(actor, 10) == 15 && Word(actor, 24) == ushort.MaxValue ||
-                stairArrival && data[0x4fce] == 0 && Word(data, 0x96) is 17 or 19 or 25 && due < now && Word(actor, 10) == 0x010f && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64 ||
+                stairArrival && data[0x4fce] == 0 && Word(data, 0x96) is 17 or 19 or 22 or 25 && due < now && Word(actor, 10) == 0x010f && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64 ||
                 coldStartConnector && Word(data, 0x96) == 15 ||
                 data[0x4fce] is 0 or 1 && Word(data, 0x96) is 11 or 13 || data[0x4fce] == 1 && Word(data, 0x96) is 17 or 21 or 23 ||
                 data[0x4fce] == 1 && Word(data, 0x96) == 26 && !stairArrival);
@@ -6041,7 +6041,8 @@ public sealed class EpisodeTwoStartSession
                 (UsesRecoveredGeneratedActorHandler(actor) || frostGiantOrElemental ||
                  IsRecoveredFrostGiant(data, actor) ||
                  Word(data, 0x96) == 22 && data[0x4fce] is 0 or 1 && actor.Length == 42 && actor[18] == 2 &&
-                    actor[24] == data[0x4e22] && actor[25] == data[0x4e23] &&
+                    (actor[24] == data[0x4e22] && actor[25] == data[0x4e23] ||
+                     stairArrival && data[0x4fce] == 0 && Word(actor, 10) == 0x010f && actor[24] < 64 && actor[25] < 64) &&
                     actor[1] == 134 && actor.AsSpan(34) is [12, 0, 0, 0x61, 6, 0x3d, 0, 0xa1] ||
                  Word(data, 0x96) == 27 && data[0x4fce] <= 1 && actor[1] is 21 or 131 ||
                  Word(data, 0x96) == 20 && data[0x4fce] == 1 && actor[1] == 23 && actor.Length == 42 && actor[18] == 2 ||
@@ -8153,7 +8154,7 @@ public sealed class EpisodeTwoStartSession
                     (Word(data, 0x96), actor[1]) is (4 or 13, 35) or (4 or 5, 47) or (5, 41) or (11, 37) or (12, 53) or (16, 38 or 48 or 57) or (18 or 27, 39) or (19, 42 or 51) or (21, 45 or 58) or (23, 39) or (24, 51) or (24 or 27, 46) or (27, 43 or 45 or 49 or 50 or 51 or 57 or 58) && data[0x4fce] == 0 ||
                     Word(data, 0x96) == 26 && data[0x4fce] == 0 && actor[1] is 38 or 39 or 40 or 48 or 51 or 57 ||
                     Word(data, 0x96) == 22 && data[0x4fce] == 1 && actor[1] is 45 or 48 ||
-                    Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] is 36 or 45 or 50 or 58 ||
+                    Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] is 36 or 45 or 50 or 57 or 58 ||
                     Word(data, 0x96) == 20 && data[0x4fce] == 0 && actor[1] is 37 or 41 or 51 or 52))
                 {
                     storedTarget = new MapPosition(actor[25], actor[24]);
@@ -8295,7 +8296,7 @@ public sealed class EpisodeTwoStartSession
                     destination = EpisodeTwoCreatureMovementRules.ChoosePursuitStep(origin, remembered,
                         point => CanEnter(point, 1),
                         // 1078:3893 tries vertical alternatives first on these remembered-target routes.
-                        verticalFirst: (Word(data, 0x96), actor[1]) is (4, 29 or 30) or (16, 112) or (27, 21 or 23 or 111 or 118 or 121 or 131) or (9 or 10, 77) or (10, 1 or 105 or 129));
+                        verticalFirst: (Word(data, 0x96), actor[1]) is (4, 29 or 30) or (16, 112) or (22, 134) or (27, 21 or 23 or 111 or 118 or 121 or 131) or (9 or 10, 77) or (10, 1 or 105 or 129));
                     if (destination is null) actor[24] = 0xff;
                 }
                 else if (actor[21] == 0xff || handlerOriginRequestsRandomMove)
