@@ -4,6 +4,18 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 24 pursuit and return to Level 27
+
+From Level 23, `ppppp46x` led to the Horned Devil attack at (18,38). Level 24 fixture SHA-256 `c4667b22284b36f41239e34b18ab31e88ac2ad9518a7f72ec43e59cf4d30d516` before compression. After Phase Door, species 3 cleared its remembered row but retained column 18. The next heal returned HTTP 409 until the scheduler accepted this original target state. The recovery and descent regressions check the cumulative maps and final RNG. Nine focused groups and both packaged Firefox checks passed.
+
+The following legs matched CASTLE2 maps and RNG at each command. Firefox restarted each download and CASTLE2 loaded it with the same map and RNG. This cross-build diagnostic still has 474 XP.
+
+| Commands | Level | HP | Mana | Tick | Save SHA-256 |
+| --- | --- | --- | --- | --- | --- |
+| `ph4prp122r2x` | 25 | 27 | 3 | 152751 | `fb52980c81566baf4fc3f20957f116f753a27e59cbf235df3069c2533c9c561e` |
+| `hrrrr67x` | 26 | 30 | 10 | 153088 | `6d48141f109fde8b84caf90c4e037f817df31c0351fcc0ac6274aca8fb891ded` |
+| `ph444x` | 27 | 34 | 8 | 153304 | `ac3f1f9dd714546f86d7eab37a9972441d2680ec37219267682a297b3e2ee9c9` |
+
 ### Episode II melee feedback and Level 23 arrival
 
 The Level 18 and 21 melee regressions failed when resistance expiry appeared before combat. Both now check the full CASTLE2 sequence, also reproduced in packaged Firefox. Nine focused groups and both Firefox package stages passed.
