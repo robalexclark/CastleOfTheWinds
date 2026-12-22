@@ -832,6 +832,15 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "8696be9ea1a678c42aaa175596cd7a6350567e625270e0bf811d814d23b2a698",
             "Level 9 Wolf-Man counterattack differs from CASTLE2.");
 
+        var glyph = Load("fresh-wolf-man9.sav.gz");
+        foreach (char direction in "333332111122218887777777777777781111111888111111111111")
+            glyph.Move((ushort)(direction - '0'));
+        Require(glyph.Snapshot() is { X: 33, Y: 21, Health: 11, Mana: 3, Clock: 13151 } &&
+            ItemStore.Read32(glyph.World.Player.Data, 0x4fca) == 0x792ce3ec &&
+            Convert.ToHexStringLower(SHA256.HashData(glyph.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "9db3a833e1ca7d5263f3fb2fc5f0dbecdbd5c79a08d0df59979721462fd86194",
+            "Level 9 mana glyph differs from CASTLE2.");
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
