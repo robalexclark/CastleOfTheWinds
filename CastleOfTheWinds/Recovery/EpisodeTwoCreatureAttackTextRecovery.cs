@@ -79,7 +79,7 @@ internal static class EpisodeTwoCreatureAttackTextRecovery
             return $"{dragonDeterminer}{dragonName} {OriginalTextRecovery.Read(image, 0x266)} you!";
         }
         bool giantBoulder = species is 21 or 23 or 24 or 132 or 133 or 135 && type == 29 && hits is 0 or 1 && repeats == 1;
-        bool iceball = species == 22 && type == 30 && repeats == 1;
+        bool iceball = species is 22 or 134 && type == 30 && repeats == 1;
         bool arrow = type == 34;
         if (arrow && (species != 2 || kind != 0x45 || hits is < 0 or > 1 || repeats != 1))
             throw new NotSupportedException("C2 Bandit arrow text is recovered only for its captured single-attack outcomes.");

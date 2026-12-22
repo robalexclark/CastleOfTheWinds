@@ -1015,6 +1015,14 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 $"Level 22 pursuit diverged at tick {tick}.");
         }
 
+        var iceballTurn = devilPursuit.Move(3).State;
+        byte[] iceballData = devilPursuit.World.Player.Data;
+        Require(iceballTurn is { X: 41, Y: 19, Health: -4, Clock: 43251 } &&
+            ItemStore.Read32(iceballData, 0x4fca) == 0xb3bc0379 &&
+            Convert.ToHexStringLower(SHA256.HashData(iceballData.AsSpan(0xcf2, 0x3000))) ==
+                "6b6425eac72daa3cf489e0f65c0a7519236040281367d6ac080f6f74e471510c",
+            "Level 22 lethal iceball diverged.");
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
