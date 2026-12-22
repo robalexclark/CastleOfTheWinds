@@ -508,7 +508,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                 if (!(level == 5 && tile == 10 && cells[at].Flags == 34 && overlays.ContainsKey(at) || level == 4 && tile == 58 || level == 5 && tile == 58 && cells[at].Flags == 38 || level == 25 && tile == 43 || level == 19 && tile is 31 or 43 or 58 or 61 || level == 27 && tile == 32 || level == 20 && tile is 29 or 31 or 32 or 33 or 61 ||
                       level == 5 && tile == 61 && cells[at].Flags == 55 ||
                       level == 4 && world.Player.Data[0x4fce] is 0 or 4 && tile is 65 or 66 && cells[at].Flags == 38 ||
-                      level == 18 && world.Player.Data[0x4fce] == 0 && tile == 33 && cells[at].Flags == 34 ||
+                      level is 7 or 18 && world.Player.Data[0x4fce] == 0 && tile == 33 && cells[at].Flags == 34 ||
                       level == 12 && world.Player.Data[0x4fce] == 0 && tile == 72 && cells[at].Flags == 38 ||
                       (level, world.Player.Data[0x4fce]) is (8, 0 or 4) or (14, 0) && tile == 31 && cells[at].Flags == 34 ||
                       level == 3 && world.Player.Data[0x4fce] == 0 && tile is 10 or 46 && cells[at].Flags == 34 ||

@@ -807,6 +807,21 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 $"Level 6 Goblin Fighter combat diverged at tick {tick}.");
         }
 
+        var west = Load("fresh-west7.sav.gz");
+        foreach (char direction in "4446666777777777777777777777777777777766868686866")
+        {
+            var step = west.Move((ushort)(direction - '0'));
+            Require(step.Moved, "Level 7 west stair approach blocked.");
+            var scene = west.Scene();
+            if (step.State.Clock == 6826)
+            {
+                var tile = scene.Operations.Where(draw => draw.X == 15 * 32 && draw.Y == 58 * 32);
+                Require(tile.Select(draw => (draw.Kind, draw.ResourceId)).SequenceEqual<(byte, ushort)>([(1, 0x9200), (2, 11)]),
+                    "Level 7 tile 33 differs from CASTLE2 1088:089e.");
+            }
+        }
+        Require(west.Snapshot() is { X: 5, Y: 59, Clock: 7076 }, "Level 7 west stair changed.");
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
