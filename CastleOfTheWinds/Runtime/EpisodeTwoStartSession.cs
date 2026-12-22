@@ -6568,6 +6568,7 @@ public sealed class EpisodeTwoStartSession
              !(Word(data, 0x96) == 6 && data[0x4fce] == 0 && actor[1] == 23 && actor.Length == 42 &&
                Word(actor, 10) == 14 && ItemStore.Read32(actor, 14) < now) &&
              !(Word(data, 0x96) == 9 && data[0x4fce] == 0 && actor[1] == 23 && ItemStore.Read32(actor, 14) >= now && Word(actor, 10) == 14) &&
+             !(Word(data, 0x96) == 12 && data[0x4fce] == 0 && actor[1] == 23 && actor.Length == 42 && Word(actor, 10) == 0x10e && ItemStore.Read32(actor, 14) < now) &&
              !(Word(data, 0x96) == 18 && data[0x4fce] == 0 && actor[1] is 23 or 132 && actor.Length == 42) &&
              !(allowCapturedLevelNineteenDownStairRoute && actor[1] == 119)) ||
             actor[1] is 1 or 97 || actor[1] is >= 35 and <= 58) return false;
@@ -8140,7 +8141,7 @@ public sealed class EpisodeTwoStartSession
                     Word(data, 0x96) == 23 && data[0x4fce] == 1 && actor[1] == 57 ||
                     Word(data, 0x96) == 10 && data[0x4fce] == 0 && actor[1] is 35 or 48 ||
                     Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] is 39 or 44 ||
-                    (Word(data, 0x96), actor[1]) is (4 or 13, 35) or (4 or 5, 47) or (5, 41) or (11, 37) or (16, 38 or 48 or 57) or (18 or 27, 39) or (19, 42 or 51) or (21, 45 or 58) or (23, 39) or (24 or 27, 46) or (27, 43 or 45 or 49 or 50 or 51 or 57 or 58) && data[0x4fce] == 0 ||
+                    (Word(data, 0x96), actor[1]) is (4 or 13, 35) or (4 or 5, 47) or (5, 41) or (11, 37) or (12, 53) or (16, 38 or 48 or 57) or (18 or 27, 39) or (19, 42 or 51) or (21, 45 or 58) or (23, 39) or (24 or 27, 46) or (27, 43 or 45 or 49 or 50 or 51 or 57 or 58) && data[0x4fce] == 0 ||
                     Word(data, 0x96) == 26 && data[0x4fce] == 0 && actor[1] is 38 or 39 or 40 or 48 or 57 ||
                     Word(data, 0x96) == 22 && data[0x4fce] == 1 && actor[1] is 45 or 48 ||
                     Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] is 36 or 45 or 50 or 58 ||

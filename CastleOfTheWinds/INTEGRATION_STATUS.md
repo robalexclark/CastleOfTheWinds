@@ -4,6 +4,10 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Helm return through Level 12
+
+Entering Level 12, dragon 53 now pursues its remembered target. Later, the overdue Cave Bear with flags 0x010e checks sight before moving. Both saved-route regressions failed before the fixes. The 18-action route `7pprrp6prpp5667789` matched CASTLE2 into Level 11. Packaged Firefox restarted at (49,48), tick 176342 with the Helm, 40 HP, 7 mana and 1018 XP. Save SHA-256 `5273f2068ee06950da2a59967657f495677d22308323201e0693c54e8368c52c`. Equipped routes and both package stages passed. This remains a cross-build diagnostic.
+
 ### Episode II Helm return through Level 16
 
 On Level 16 dragon 57 now clears the remembered row when blocked and pursues its last visible target after Phase Door. The twelve-action regression first diverged on action eleven. The corrected route `phhrp667rrp67pr79` matched CASTLE2 through Level 15. Packaged Firefox restarted at (8,55), tick 174252 with the Helm, 40 HP, 6 mana and 1018 XP. Save SHA-256 `707ac1b0f5eec7a2a98826d1bae2fd26184e8561ecf03fd75b5cf90ba447ba5b`. Equipped routes and both packaging stages passed. This cross-build diagnostic continues toward the Jarl.
