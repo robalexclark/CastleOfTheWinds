@@ -7942,6 +7942,8 @@ public sealed class EpisodeTwoStartSession
         // A fatal first hit changes the player mode before the remaining due attacks.
         bool bullManOnStair = actor[1] == 16 && !stairArrival;
         bool wolfOnArrival = (Word(data, 0x96), actor[1]) is (7, 98) or (13, 99) && data[0x4fce] == 0;
+        // A dragon checks breath once per scheduled turn, even when several attacks are due.
+        bool checkedBreath = false;
         while (due < now)
         {
             actor[26] = 0;
@@ -8045,8 +8047,9 @@ public sealed class EpisodeTwoStartSession
                     origin.Y >= BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x4be8)) &&
                     origin.Y <= BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x3cf6));
                 ushort counter = BinaryPrimitives.ReadUInt16LittleEndian(actor.AsSpan(32));
-                if (visible && (viewport || (actor[10] & 0x80) != 0))
+                if (!checkedBreath && visible && (viewport || (actor[10] & 0x80) != 0))
                 {
+                    checkedBreath = true;
                     if (counter >= 4) BinaryPrimitives.WriteUInt16LittleEndian(actor.AsSpan(32), (ushort)(counter - 1));
                     else if (counter != 0 && Next(4) == 0)
                     {

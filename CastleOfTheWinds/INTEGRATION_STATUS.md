@@ -4,6 +4,12 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Ancient Blue Dragon breath timing
+
+At tick 119894 two attacks were due in one scheduled turn. CASTLE2 reduced the breath counter from four to three and made no breath roll. C# rolled again after the first attack, replacing lash and trample with lightning and ending at −75 HP. The regression and packaged Firefox now match the original messages and −34 HP.
+
+On a separate branch Éira used Phase Door after the first Cold Bolt. All eight action maps matched CASTLE2. Firefox and CASTLE2 reopened the save at (22,14), tick 120044, 30/30 HP, 15/15 mana and 131 XP. Save SHA-256 `121d96036d9b5c58d6626f120cbe169f5df79df91fe3063de5379b0fef9cf6d7`. Nine focused groups and both Firefox package stages passed. This diagnostic spans builds.
+
 ### Episode II Wizard choosing Phase Door in melee
 
 A healthy Level 27 Wizard selected Phase Door after blocking a swing. The selector previously returned HTTP 409. Landing on an existing map record at (23,23) also left a stale handle for the discarded origin. Relocation now releases it through the same path as ordinary movement. The regression checks eight action maps, messages, clock, HP and RNG.

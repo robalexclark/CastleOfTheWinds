@@ -1349,6 +1349,8 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("27-ancient", "pppccc", (14, 15, 119894, -34), None,
+         "5c4d022d3096a9e81c119d7f1bdd48319a6841b7db26546853363806486e2556"),
         ("27-wizard-phase", "rrr33333", (29, 27, 119144, 12), "60eb4ce7",
          "27fcef8bd65a67c77bab80924a1a5d37c560c4958b2da0b4793a3fe764a6fdc5"),
         ("27-green", "hhrpppc", (23, 23, 118569, 10), "7caf00d8",
@@ -1492,12 +1494,14 @@ def check_equipped_routes(base):
         maps = hashlib.sha256()
         found_door = False
         for turn, action in enumerate(actions):
-            if action == "c" and name == "27-green":
+            if action == "c":
                 api.request(base, route + "/spells/cast", {"index": 7, "continueOverdraw": False})
-                result = api.request(base, route + "/spells/target", {"x": 23, "y": 24})
-                assert result["messages"] == ["The Cold Bolt hit the Very Old Green Dragon!",
-                                              "The Very Old Green Dragon lashes you!",
-                                              "The Very Old Green Dragon tramples you!"]
+                x, y = (23, 24) if name == "27-green" else (17, 14) if turn == 3 else (15, 15)
+                result = api.request(base, route + "/spells/target", {"x": x, "y": y})
+                if name == "27-green":
+                    assert result["messages"] == ["The Cold Bolt hit the Very Old Green Dragon!",
+                                                  "The Very Old Green Dragon lashes you!",
+                                                  "The Very Old Green Dragon tramples you!"]
             elif action == "m" and name == "27-blue":
                 api.request(base, route + "/spells/cast", {"index": 3, "continueOverdraw": False})
                 x, y = {0: (34, 16), 2: (35, 15), 3: (36, 14)}[turn]
@@ -1616,6 +1620,9 @@ def check_equipped_routes(base):
         if random_state is None:
             assert state["health"] <= 0
             assert result["message"] == {
+                (14, 15): ("The Cold Bolt hit the Ancient Blue Dragon!\nThe Ancient Blue Dragon bites you!\n"
+                           "The Ancient Blue Dragon attacks you 2 times and claws you 1 time!\n"
+                           "The Ancient Blue Dragon lashes you!\nThe Ancient Blue Dragon tramples you!"),
                 (8, 1): ("You missed the Ice Devil!\nThe Ice Devil bites you!\nThe Ice Devil lashes you!\n"
                          "The Ice Devil attacks you 2 times and claws you 2 times!"),
                 (25, 27): "The Wizard casts Summon Monster!\nThe Wizard casts Fire Bolt!",
