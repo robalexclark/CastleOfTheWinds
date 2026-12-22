@@ -1177,6 +1177,15 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "ca7e071523a1e13bdb6a69ce4da1ae6f81004a015f24fc8ad326d3ee00559d42",
             "Level 27 Barrow Wight melee diverged.");
 
+        var west27 = Load("fresh-hill27.sav.gz");
+        foreach (char direction in "55424818674488453288677777777777") west27.Move((ushort)(direction - '0'));
+        byte[] west27Data = west27.World.Player.Data;
+        Require(west27.Snapshot() is { X: 27, Y: 7, Health: 11, Clock: 55101 } &&
+            ItemStore.Read32(west27Data, 0x4fca) == 0x62f95076 &&
+            Convert.ToHexStringLower(SHA256.HashData(west27Data.AsSpan(0xcf2, 0x3000))) ==
+                "a9c907521afd8a348bb6b782a1a079608c41d74f614ed5c2535e11695b1d67d4",
+            "Level 27 Hill Giant pursuit diverged at the blocked doorway.");
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
