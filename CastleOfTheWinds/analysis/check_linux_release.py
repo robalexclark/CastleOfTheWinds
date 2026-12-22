@@ -1349,6 +1349,10 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("11-white", "prrp6", (34, 2, 143657, 32), "915988b3",
+         "04422ede14d674d92a83c0a8c322940c243fd6570b0846b01f581920c3e4197f"),
+        ("11-ogre", "4r555", (49, 8, 143086, 29), "7d7e0b5c",
+         "e57b8bc3dcf6f65dc0196c073ef28624737261f8a037a26beb8e925ef903d4f4"),
         ("10-statue", "cc4444", (34, 4, 142670, 12), "cd8785fa",
          "35930d89cc344ae6da62ecb70102556c8683a1586ef040901532375cc5d44b3d"),
         ("8-east", "88887prrp7pp6pp", (11, 32, 142109, 34), "02ab03d5",
@@ -1647,6 +1651,14 @@ def check_equipped_routes(base):
                 found_door = True
             maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
             scene = api.request(base, route + "/scene")
+            if name == "11-white" and turn == 4:
+                assert result["message"] == "You missed the White Wolf!\nThe White Wolf bites you!"
+            if name == "11-ogre" and turn >= 2:
+                assert result["message"] == (
+                    "You hit the Huge Ogre!\nThe Huge Ogre hits you!",
+                    "The Huge Ogre barely deflects your strike.",
+                    "You hit the Huge Ogre!\nThe Huge Ogre missed you!",
+                )[turn - 2]
             if name == "10-statue" and turn == 5:
                 assert state["experience"] == 314 and state["mana"] == 3
                 assert result["message"] == ("You hit the Animated Bronze Statue!\nThe Eerie Ghost touches you!\n"

@@ -4,6 +4,12 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 11 Huge Ogre and White Wolf
+
+The fresh Level 11 melee handler rejected both targets with HTTP 409. From the stair, `4r555` now matches the Huge Ogre hit, deflection and missed counterattack. From the later 328 XP save, `prrp6` matches the White Wolf miss and two points of bite damage. Firefox reopened both branches and CASTLE2 matched their maps and random states (`7d7e0b5c` and `915988b3`). Nine focused groups and both Firefox package stages passed.
+
+Separately, `mmrrmmrrrhh` with Cold Bolt aimed at (48,10) killed the Ogre for 14 XP. From that save, `prp2p777rp7px` reached Level 12. Both traces matched CASTLE2 on every map and random state. Firefox restarted at (9,15), tick 143931, 328 XP, 34/34 HP and 4/19 mana. CASTLE2 loaded the download with matching map and RNG `a5760dbd`. Save SHA-256 `6b426b6a03ca276e5b5b1bed0fce6e50e05c6b766186129222475cb37d8a5fb3`. This diagnostic spans builds. From this save, investigate Goblin Fighter melee (`php3`), rendering after theft (`rrrrp3p5ppp`) and the Two Headed Giant attack (`rrpp5p5ppr5p`).
+
 ### Episode II Level 10 Animated Bronze Statue and Level 11 descent
 
 Two Cold Bolts at (32,5) killed a Giant Red Ant for 7 XP. Four southeast actions then returned HTTP 409 on the second melee attempt against the Animated Bronze Statue. The regression covers the fresh Level 10 statue with flags `0x0187`, the hit, the Eerie Ghost’s strength drain and the counterattack. Firefox restarted at 12/34 HP and CASTLE2 reopened the save with matching map and RNG `cd8785fa`. Nine focused groups and both Firefox package stages passed.
