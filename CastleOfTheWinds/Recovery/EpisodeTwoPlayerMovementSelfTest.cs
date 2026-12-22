@@ -753,6 +753,23 @@ public static class EpisodeTwoPlayerMovementSelfTest
             return new EpisodeTwoStartSession(image, EpisodeTwoApplicationSaveRecovery.CreateCold(image, save.ToArray()),
                 false, false, movementAllowed: true, readLocalClock: () => generation ?? clock, startupTimeZone: StartupClockRules.CompiledDefault);
         }
+        var encounter = Load("fresh-kobold4.sav.gz");
+        Require(encounter.Move(2).State is { X: 24, Y: 25, Clock: 3026, Health: 11 },
+            "Level 4 approach to the Kobold changed.");
+        foreach (var (direction, hp, tick, random, map) in new (ushort, int, uint, uint, string)[]
+        {
+            (3, 5, 3076, 0x1228787e, "b9cf3247bb1b188c6ecd7ae32f740f69ad6033cefedb455a711dc7e60877f50f"),
+            (4, -4, 3126, 0xa95a7fd4, "5047e46a587aa2683cb71ac7c6cf5e7255a6cd3fbd24108735a2cda638813b34"),
+        })
+        {
+            var state = encounter.Move(direction).State;
+            byte[] combat = encounter.World.Player.Data;
+            Require(state is { X: 24, Y: 25 } && state.Health == hp && state.Clock == tick &&
+                ItemStore.Read32(combat, 0x4fca) == random &&
+                Convert.ToHexStringLower(SHA256.HashData(combat.AsSpan(0xcf2, 0x3000))) == map,
+                $"Level 4 Kobold and Rat-Man fight diverged at tick {tick}.");
+        }
+
         // CASTLE2 clears the remembered row while retaining the column for species 13 and 77.
         var pursuit = Load("fresh-rat-man5.sav.gz");
         foreach (var (y, tick, random, map) in new (int, uint, uint, string)[]
