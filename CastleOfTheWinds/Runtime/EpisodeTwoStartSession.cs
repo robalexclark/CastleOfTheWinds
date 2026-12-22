@@ -3239,10 +3239,11 @@ public sealed class EpisodeTwoStartSession
             }
             string? shadeStoryText = shadePage != 0 ? ReadStoryPage(image, shadePage) : null;
             bool fastEffects = levelOne && coldLevelOneMovement && Word(data, 0x040e) != 0;
+            bool townEffects = currentLevel == 0 && Word(data, 0x040c) != 0;
             int marketShop = Word(data, 0x96) == 0 &&
                 MovementRules.GetBoundedDestination(action, new(data[0x4e23], data[0x4e22]), world.Width, world.Height, 0)?.Position is { } door
                 ? EpisodeTwoPlayerMovementRules.MarketShop(data, 0xcf2 + (door.Y * 64 + door.X) * 3, world.MapObjects) : -1;
-            RecoveredEpisodeTwoStartWorld movementWorld = levelTwoConnector || levelTwo || fastEffects || marketShop >= 0 || keepPage is 10 or 13
+            RecoveredEpisodeTwoStartWorld movementWorld = levelTwoConnector || levelTwo || fastEffects || townEffects || marketShop >= 0 || keepPage is 10 or 13
                 ? CloneWorld(world) : world;
             byte[][] movementActors = levelTwo
                 ? EpisodeTwoLevelTwoRecovery.RequireSupportedMovementActors(image, movementWorld, action, importedPartOne)
@@ -3310,7 +3311,14 @@ public sealed class EpisodeTwoStartSession
                 runeBlockedByHelm: runeBlockedByHelm, allowLevelTwoShadeStory: levelTwoShadeStory || levelTwoShadeStoryReturn,
                 advancePlayerExpiry: deferQueuedExpiry,
                 beforePlayerPositionUpdate: levelTwoArchway ? () => { AdvanceLevelTwoActors(); AdvanceQueuedExpiry(); } : null,
-                mapObjects: movementWorld.MapObjects);
+                mapObjects: movementWorld.MapObjects, advanceTimedEffects: townEffects ? days =>
+                {
+                    AdvanceQueuedExpiry();
+                    queuedExpiryDays = null;
+                    var items = new ItemStore(movementWorld, image);
+                    PoisonDayHandler(movementData, items)?.Invoke(days);
+                    movementWorld = CommitItemStore(movementWorld, items);
+                } : null);
             if (moved && fastEffects)
             {
                 ushort elapsed = checked((ushort)(ItemStore.Read32(movementData, 0x3d0a) - previousClock));
@@ -3510,12 +3518,11 @@ public sealed class EpisodeTwoStartSession
         ushort elapsed = ActionCostRules.ScaleRatio(ActionCostRules.ScalePercent(50, Word(data, 0x4e1e)),
             Word(data, 0x4e1c), Word(data, 0x4e1a));
         string[] messages = [];
+        var items = new ItemStore(staged, image);
         AdvanceCalendar(data, elapsed, advancePlayerExpiry: days =>
-        {
-            var items = new ItemStore(staged, image);
-            messages = PlayerExpiryQueue.AdvanceEpisodeTwo(data, items, days, Carries(items, 9, 8));
-            staged = CommitItemStore(staged, items);
-        }, advanceMonth: () => AdvanceMonthlyCreatureHealth(data, new ItemStore(staged, image)));
+            messages = PlayerExpiryQueue.AdvanceEpisodeTwo(data, items, days, Carries(items, 9, 8)),
+            advanceTimedEffects: PoisonDayHandler(data, items), advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items));
+        staged = CommitItemStore(staged, items);
         data[0x4e24] = data[0x4e22]; data[0x4e25] = data[0x4e23];
         data[0x4e22] = (byte)point.Y; data[0x4e23] = (byte)point.X;
         data[0x4e2e] = 0;
@@ -3688,7 +3695,7 @@ public sealed class EpisodeTwoStartSession
         ushort shadePage = shadeVisit ? ShadePage(stagedWorld.MapObjects[data[0xcf4 + (5 * 64 + 3) * 3]][5], items) : (ushort)0;
         string? shadeText = shadePage != 0 ? ReadStoryPage(image, shadePage) : null;
         bool supportedPoisonQueue = Word(data, 0x040c) != 0 && (Word(data, 0x0096) is >= 3 and <= 5 or 13 ||
-            Word(data, 0x0096) is >= 6 and <= 27 && data[0x4fce] == 0);
+            Word(data, 0x0096) is 2 or >= 6 and <= 27 && data[0x4fce] == 0);
         Action<ushort>? advanceTimedEffects = supportedPoisonQueue ? days =>
         {
             TimedDamageQueue.RequireSupportedEpisodeTwo(data, items, 0x040c, 0x040c);

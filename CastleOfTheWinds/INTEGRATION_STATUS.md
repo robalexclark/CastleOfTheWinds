@@ -4,6 +4,12 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Éira reaches pages 25 and 26
+
+The cross-build diagnostic reached the Jarl and King Lifthransir through packaged Firefox. A 116-move regression from Level 2 checks the map trace and day rollover while resistance and poison effects are active. The original expires three Acid resistance effects on step nine. Timed damage precedes daily healing. The keep approach ends at (28,23), tick 184522 with 40 HP and 10 mana.
+
+Firefox displayed page 25 and restarted from the keep at tick 184553. CASTLE2 had already taken the queued east step at tick 184584. C# consumes that step with the next input. The shade visit displayed page 26 and the final restart matched CASTLE2 at (3,5), tick 188707, RNG `8f40316b`, including actor targets and deadlines. Éira retained one Helm of Storms, level 6 and 1018 XP. The 147374-byte save has SHA-256 `f380d3e42d2a7600e7b82fcb15b10b551c0d9025bfe11a29c3181b4a05db3306`. Local evidence is in `fresh-c05590ce/single605/helm-ending1139.json`. Both Linux package stages passed. This does not establish a single-build campaign or an earned Episode I import.
+
 ### Episode II Level 3 stair rendering
 
 CASTLE2 draws the empty down stair with flags 6 using a white background and symbol 5. The published scene also needed the actor overlay on terrain 60 with flags 38. The regression verifies both the route and exact stair draws. Both package stages passed. The cross-build Firefox restart on Level 2 retained the Helm, 40 HP and 10 mana at (9,14), tick 180926. Save SHA-256 `5e6a7d0484d6200629c51101aad28f464ff99d32a3717833ec53d1429ec05144`.

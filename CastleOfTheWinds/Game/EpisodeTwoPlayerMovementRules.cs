@@ -135,7 +135,7 @@ public static class EpisodeTwoPlayerMovementRules
         bool allowKnownDayEffectTick = false, Action<string>? dayEffectExpired = null,
         bool runeBlockedByHelm = false, bool allowLevelTwoShadeStory = false,
         Action<ushort>? advancePlayerExpiry = null, Action? beforePlayerPositionUpdate = null,
-        IReadOnlyDictionary<byte, byte[]>? mapObjects = null)
+        IReadOnlyDictionary<byte, byte[]>? mapObjects = null, Action<ushort>? advanceTimedEffects = null)
     {
         if (data.Length < 0x5000 || tileDefinitions.Length < 256) throw new ArgumentException("Expected a C2 level-zero world and all tile definitions.");
         if (action is < 1 or > 8) throw new ArgumentOutOfRangeException(nameof(action));
@@ -463,7 +463,7 @@ public static class EpisodeTwoPlayerMovementRules
         ushort elapsed = ActionCostRules.ScaleRatio(
             ActionCostRules.ScalePercent(actionTime, Word(data, 0x4E1E)), Word(data, 0x4E1C), Word(data, 0x4E1A));
         AdvanceCalendar(data, elapsed, allowKnownDayEffectTick, dayEffectExpired, runeBlockedByHelm,
-            advancePlayerExpiry: advancePlayerExpiry,
+            advancePlayerExpiry: advancePlayerExpiry, advanceTimedEffects: advanceTimedEffects,
             // Monthly creature healing has no recipients in the empty return town.
             advanceMonth: levelZero && Word(data, 0x3dc0) != 0 && Word(data, 0x4fd2) == 0 ? static () => { } : null);
         beforePlayerPositionUpdate?.Invoke();
