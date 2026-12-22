@@ -1279,6 +1279,18 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "3110e4d32359f5aa2d6aeaae3f24ae1ba383eec1737dfcd6e355beb0fe4f77e3",
             "Level 24 species 112 lost its turn after clearing the remembered row.");
 
+        foreach (char command in "p2prrrprpp69")
+        {
+            if (command is 'p' or 'r') ascent24.CastSpell(command == 'p' ? 4 : 21);
+            else ascent24.Move((ushort)(command - '0'));
+        }
+        byte[] ascentData23 = ascent24.World.Player.Data;
+        Require(ascent24.Snapshot() is { Level: 23, X: 35, Y: 43, Health: 11, Clock: 371351 } &&
+            ItemStore.Read32(ascentData23, 0x4fca) == 0x232d8db4 &&
+            Convert.ToHexStringLower(SHA256.HashData(ascentData23.AsSpan(0xcf2, 0x3000))) ==
+                "5dd70e8dc58fe890481f9785ceaa75da1fc2748beaa26cdda53c6f38caca195a",
+            "Level 23 overdue species 118 missed its eastward move on stair arrival.");
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
