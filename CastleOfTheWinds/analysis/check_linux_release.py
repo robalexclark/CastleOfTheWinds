@@ -1359,6 +1359,8 @@ def check_equipped_routes(base):
          "3d9a0adb7eb4c466852ddbec267b6b8923e2a1af95619c153158137f05a2b3dd"),
         ("27-dragon", "ccccp", (16, 36, 154341, 30), "886b00de",
          "e388804fb869e60f3c19543ccf2a555f0e3a0836c03494b1d0c451c85addaa6c"),
+        ("27-wizard-teleport", "hhrrhrrrrrr", (22, 27, 155799, 20), "f0e7c319",
+         "3bc1541d8866edcf579a26363ba8b947ca1b26531594a26d7aeed9f879350c24"),
         ("27-dragon", "cc3", (15, 27, 154241, 4), "66cdcfa4",
          "90d054e531a559d94a9c4440ddc04f0c75821e7b422fb61f7b353f36dec87ad4"),
         ("27-return", "rrrrr", (4, 37, 153554, 34), "18eccf5d",
@@ -1701,6 +1703,8 @@ def check_equipped_routes(base):
                     "You missed the Eerie Ghost!", "The Water Elemental buffets you!",
                     "The Eerie Ghost touches you!", "You feel clumsier!",
                     "You feel less resistant to Acid!", "You feel less resistant to Acid!"]
+            if name == "27-wizard-teleport" and turn == 7:
+                assert result["messages"] == ["You feel more resistant to Acid!", "The Wizard casts Teleport!"]
             if name == "27-dragon" and actions == "ccccp":
                 assert state["health"] == (34, 34, 34, 32, 30)[turn]
             if name == "27-dragon" and actions == "cc3" and turn == 2:
@@ -1927,7 +1931,7 @@ def check_equipped_routes(base):
             assert result["message"].endswith("The Evil Warrior hits you!")
         if name == "11":
             assert state["wallet"] == game["state"]["wallet"] == 3568
-        assert maps.hexdigest() == map_hash
+        assert maps.hexdigest() == map_hash, (name, actions, maps.hexdigest(), map_hash)
         assert (state["x"], state["y"], state["clock"], state["health"]) == expected, (name, actions, expected, state["health"], result["message"])
         if expected[:2] in ((40, 9), (49, 42)):
             assert result["message"] == "You trigger a hidden glyph!"

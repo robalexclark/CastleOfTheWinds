@@ -6741,11 +6741,18 @@ public sealed class EpisodeTwoStartSession
             defaultFallback = true;
             return false;
         }
-        uint relocationRandom = roll.State;
+        return CastWizardTeleport(data, stagedWorld, items, actor, messages, roll.State, now);
+    }
+
+    bool CastWizardTeleport(byte[] data, RecoveredEpisodeTwoStartWorld stagedWorld, ItemStore items,
+        byte[] actor, List<string> messages, uint relocationRandom, uint clock)
+    {
+        byte[] creatureCode = image.Data(image.Segments[15]);
+        ushort actionCounter = Word(actor, 32);
         (int x, int y) = EpisodeTwoTeleportRules.FindDestination(data, tileDefinitions, tileCategories,
             stagedWorld.MapObjects, actor[23], actor[22], ref relocationRandom, generatedDungeon: true);
         actor[26] = 0;
-        if (!RelocateGeneratedActorToEmptyCell(data, stagedWorld, items, actor, new((short)x, (short)y), now)) return false;
+        if (!RelocateGeneratedActorToEmptyCell(data, stagedWorld, items, actor, new((short)x, (short)y), clock)) return false;
         ItemStore.Put32(data, 0x4fca, relocationRandom);
         ItemStore.Put(actor, 32, (ushort)(actionCounter - 1));
         ushort nameId = (ushort)(ItemStore.Word(creatureCode, 0x0c32) & 0x3fff);
@@ -7143,6 +7150,8 @@ public sealed class EpisodeTwoStartSession
         if (actor[1] == 5 && action is not (10 or 11)) return false;
         if (action == 3)
             return CastWizardPhaseDoor(data, stagedWorld, items, actor, messages, selector.State);
+        if (action == 8 && Word(data, 0x96) == 27 && data[0x4fce] == 0)
+            return CastWizardTeleport(data, stagedWorld, items, actor, messages, selector.State, unchecked(ItemStore.Read32(actor, 14) + 1));
         if (actor[1] == 5 || action == 10 && Word(data, 0x96) == 27 && data[0x4fce] == 0)
             return CastWizardSummon(data, stagedWorld, items, actor, now, messages, action, selector.State);
         if (action is < 4 or > 7) return false;

@@ -4,6 +4,12 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Very Old Green Dragon defeated and Wizard Teleport
+
+After escaping, `rrrrrrhhhh` restored 33 HP and 14 mana. From there `3p6r` and five Cold Bolts aimed west at columns 14 through 18 on row 27 killed the dragon. Firefox and CASTLE2 agreed on the 90 XP award, 564 XP total, 17 HP and 5 mana at tick 155249. Save SHA-256 `f0349f59224c8dfacf59cf192e697a6a3d9ab7b4716e9bbbe120d6553537d80e`.
+
+During `hhrrhrrrrrr`, the eighth action returned HTTP 409 because a healthy Wizard selected Teleport. CASTLE2 drew the spell from seven options and relocated the Wizard to (46,56). The saved actor position, deadline and counter matched for that turn and the following three. Nine focused groups and both packaged Firefox checks passed. Firefox restarted at (22,27), tick 155799, 20/34 HP and 18/19 mana. CASTLE2 loaded the download with matching map and RNG `f0e7c319`. SHA-256 `f4dabe2e6ebc20994a7fbf482124b07b00d7e171a83e67b4da5688722aa54a71`. This cross-build diagnostic is 46 XP short of character level 6.
+
 ### Episode II poison gas at day rollover
 
 From the full-health dragon approach, cast four Cold Bolts at (18,27) and Phase Door. The first poison breath coincides with day rollover. C# previously regenerated before applying hourly damage, producing 33 instead of 34 HP. The regression checks 34, 34, 34, 32 and 30 HP against CASTLE2. Nine focused groups and both packaged Firefox stages passed. Firefox restarted at (16,36), tick 154341, 30/34 HP, 6/19 mana and 474 XP. CASTLE2 loaded the download with matching map and RNG `886b00de`. SHA-256 `46786d9931cdf05d0b93eaf1b7528ce8f332022b7b2ae5b28472b29a526a8753`. The dragon still has 36 HP. This remains a cross-build diagnostic.
