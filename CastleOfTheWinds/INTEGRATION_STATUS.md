@@ -4,6 +4,12 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 17 Hill Giant
+
+From the Level 17 stair, `ppp46` returned HTTP 409 on melee. The regression now matches the dodge and counterattack leaving 24 HP. Firefox restarted at (29,14) and CASTLE2 matched the map and RNG `48d87a01`. Nine focused groups and both Firefox package stages passed.
+
+From the same stair, `rrprrrrrrppm88h8mmmmhhhhh` aimed Cold Bolt at (28,17). The Giant fell with a mighty crash, earning 40 XP at 1 HP. The regression checks the native death message shared by melee and projectile kills. All 25 maps and random states matched CASTLE2. Firefox restarted at (29,18), tick 149307, 474 XP, 34/34 HP and 3/19 mana. CASTLE2 reopened the save with matching map and RNG `64f51452`. Save SHA-256 `8335e565eddad02a92c3bc1122d0fd9d81be6f412322af5d860d1849d1e35c65`. This diagnostic spans builds.
+
 ### Episode II Level 16 Huge Lizard and Level 17 descent
 
 From the Level 16 stair, three west commands returned HTTP 409 on the first melee attempt. The regression checks the Huge Lizard bite, miss, slash and retaliation. Firefox restarted at (29,29) with 18 HP and CASTLE2 matched the map and RNG `3ae25256`. Nine focused groups and both Firefox package stages passed.

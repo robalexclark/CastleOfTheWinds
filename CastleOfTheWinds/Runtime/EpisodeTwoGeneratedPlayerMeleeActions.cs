@@ -21,7 +21,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
 
     internal static string DeathMessage(NeImage image, ReadOnlySpan<byte> actor) =>
         EpisodeTwoPlayerAttackTextRecovery.ReadGeneratedMelee(image, actor[1], actor,
-            actor[1] is 73 or 74 or 76 or 77 or 81 or 83 ? (ushort)0x72 : actor[1] == 21 ? (ushort)0x73 : (ushort)0x1d);
+            actor[1] is 73 or 74 or 76 or 77 or 81 or 83 ? (ushort)0x72 : actor[1] is 21 or 23 ? (ushort)0x73 : (ushort)0x1d);
 
     internal static bool IsBrownBear(ReadOnlySpan<byte> actor) =>
         actor.Length == 42 && actor[1] == 100 && actor[18] == 2 &&
@@ -149,7 +149,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
             actor[34..] is [5, 0x12, 4, 0x11, 3, 0x1c, 2, 0x41] ||
         level == 15 && IsAnimatedIronStatue(actor) ||
         level is 7 or 9 or 10 or 13 or 16 or 18 && IsEerieGhost(actor) ||
-        level == 6 && IsHillGiant(actor) ||
+        level is 6 or 12 or 13 or 17 && IsHillGiant(actor) ||
         level is >= 6 and <= 9 && IsGrayWolf(actor) ||
         level is 5 or 6 or 8 or 9 or 13 && IsBrownBear(actor) ||
         level is 23 or 26 or 27 && IsVampire(actor) ||
@@ -159,9 +159,9 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level is 18 or 21 && actor.Length == 42 && actor[18] == 2 && actor[1] == 16 && actor[34..] is [4, 0, 0, 0x52, 4, 0, 0, 0x81] ||
         level == 16 && IsTunnelWight(actor) ||
         level is 9 or 11 or 12 or 13 or 15 or 25 && IsWhiteWolf(actor) ||
-        level == 13 && (IsHillGiant(actor) || IsBearMan(actor)) ||
+        level == 13 && IsBearMan(actor) ||
         level is 3 or 12 && IsGiantRedAnt(actor) ||
-        level == 12 && IsHillGiant(actor) || level is 7 or 12 && IsYoungBlueDragon(actor) ||
+        level is 7 or 12 && IsYoungBlueDragon(actor) ||
         level is 8 or 13 && actor.Length == 38 && actor[18] == 1 && actor[1] == 114 && actor[34..] is [6, 0, 0, 0x61] ||
         level is 13 or 14 && actor.Length == 38 && actor[18] == 1 && actor[1] == 113 && actor[34..] is [6, 0, 0, 0x71] ||
         level is 12 or 23 or 27 && actor.Length == 38 && actor[1] == 0 && actor[18] == 1 && actor[34..] is [2, 0, 0, 0x61] ||

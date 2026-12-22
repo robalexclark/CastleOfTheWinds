@@ -1349,6 +1349,10 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("17-giant", "rrprrrrrrppc88h8cccchhhhh", (29, 18, 149307, 34), "64f51452",
+         "3fb1dbb2264505d06856158eebfad252e599d8094af2178b1b49b56e5090cb70"),
+        ("17-giant", "ppp46", (29, 14, 148286, 24), "48d87a01",
+         "ca5e1975357ab03cbd2e9cdaf78db0d5947688ad9b5852b9c311c4859e39faf7"),
         ("16-lizard", "777", (29, 29, 147470, 18), "3ae25256",
          "7fae43b253973d78dd584c46ac13bcecf56de28679f016b17a3fa199c779174b"),
         ("15-bear", "pp3", (2, 35, 147083, 24), "65b156ca",
@@ -1598,7 +1602,7 @@ def check_equipped_routes(base):
         for turn, action in enumerate(actions):
             if action == "c":
                 api.request(base, route + "/spells/cast", {"index": 7, "continueOverdraw": False})
-                targets = {"10-statue": (32, 5), "6-berserker": (39, 19), "6-ogres": (42, 32), "7-gray": (60, 45), "7-blue": (57, 34), "10-ogre": (46, 50), "10-thief": (50, 50), "11-rat": (41, 38), "27-green": (23, 24)}
+                targets = {"17-giant": (28, 17), "10-statue": (32, 5), "6-berserker": (39, 19), "6-ogres": (42, 32), "7-gray": (60, 45), "7-blue": (57, 34), "10-ogre": (46, 50), "10-thief": (50, 50), "11-rat": (41, 38), "27-green": (23, 24)}
                 x, y = targets.get(name, (17, 14) if turn == 3 else (15, 15))
                 result = api.request(base, route + "/spells/target", {"x": x, "y": y})
                 if name == "27-green":
@@ -1665,6 +1669,12 @@ def check_equipped_routes(base):
                 found_door = True
             maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
             scene = api.request(base, route + "/scene")
+            if name == "17-giant" and actions == "ppp46" and turn == 4:
+                assert result["message"] == "The Hill Giant narrowly escapes your slashing attack.\nThe Hill Giant hits you!"
+            if name == "17-giant" and turn == 19:
+                assert state["experience"] == 474 and state["health"] == 1
+                assert result["messages"] == ["The Cold Bolt hit the Hill Giant!",
+                                              "The Hill Giant falls dead with a mighty crash!"]
             if name == "16-lizard":
                 assert result["message"] == (
                     "The Huge Lizard bites you!",
