@@ -822,6 +822,16 @@ public static class EpisodeTwoPlayerMovementSelfTest
         }
         Require(west.Snapshot() is { X: 5, Y: 59, Clock: 7076 }, "Level 7 west stair changed.");
 
+        var wolf = Load("fresh-wolf-man9.sav.gz");
+        foreach (char direction in "3333346777777776767777777777877777777777777887688811111111112333333322333344")
+            wolf.Move((ushort)(direction - '0'));
+        Require(wolf.Snapshot() is { X: 23, Y: 44, Health: 5, Clock: 13701 }, "Level 9 Wolf-Man approach changed.");
+        Require(wolf.Move(4).State is { X: 23, Y: 44, Health: 0, Clock: 13751 } &&
+            ItemStore.Read32(wolf.World.Player.Data, 0x4fca) == 0x6a70061f &&
+            Convert.ToHexStringLower(SHA256.HashData(wolf.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "8696be9ea1a678c42aaa175596cd7a6350567e625270e0bf811d814d23b2a698",
+            "Level 9 Wolf-Man counterattack differs from CASTLE2.");
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {

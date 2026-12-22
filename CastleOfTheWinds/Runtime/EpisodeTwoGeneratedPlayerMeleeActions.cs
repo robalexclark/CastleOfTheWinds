@@ -130,7 +130,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level == 13 && actor.Length == 38 && actor[18] == 1 && actor[1] == 65 && actor[34..] is [2, 6, 0, 0xa1] ||
         level == 12 && IsGoblinFighter(actor) ||
         level == 6 && actor.Length == 38 && actor[1] == 4 && actor[18] == 1 && actor[34..] is [4, 0, 0, 0x62] ||
-        level == 9 && IsWalkingCorpse(actor) ||
+        level == 9 && (IsWalkingCorpse(actor) || IsWolfMan(actor)) ||
         level == 10 && IsBandit(actor) ||
         level == 11 && IsRatMan(actor) ||
         level == 13 && IsViper(actor) ||
@@ -331,6 +331,9 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor.Length == 42 && actor[1] == 2 && actor[18] == 2 &&
         actor[34..] is [4, 0, 0, 0x41, 2, 0x45, 0, 0x61];
 
+    static bool IsWolfMan(ReadOnlySpan<byte> actor) =>
+        actor.Length == 42 && actor[18] == 2 && actor[1] == 14 && actor[34..] is [4, 0x28, 0, 0x32, 4, 0, 0, 0x61];
+
     static bool IsRatMan(ReadOnlySpan<byte> actor) =>
         actor.Length == 38 && actor[1] == 13 && actor[18] == 1 && actor[34..] is [4, 0, 0, 0x51];
 
@@ -456,7 +459,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
              actor[1] == 115 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04400081"))) ||
          actor.Length == 42 && actor[18] == 2 &&
             (actor[1] == 20 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("0400004204000061")) ||
-             actor[1] == 14 && actor[34..] is [4, 0x28, 0, 0x32, 4, 0, 0, 0x61] ||
+             IsWolfMan(actor) ||
              actor[1] == 30 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("022a0061020a0081")) ||
              actor[1] == 97 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("02280032022a0081")) ||
              actor[1] == 98 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("02280052042a0041")) ||
