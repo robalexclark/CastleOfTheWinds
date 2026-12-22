@@ -4,6 +4,10 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II poison gas at day rollover
+
+From the full-health dragon approach, cast four Cold Bolts at (18,27) and Phase Door. The first poison breath coincides with day rollover. C# previously regenerated before applying hourly damage, producing 33 instead of 34 HP. The regression checks 34, 34, 34, 32 and 30 HP against CASTLE2. Nine focused groups and both packaged Firefox stages passed. Firefox restarted at (16,36), tick 154341, 30/34 HP, 6/19 mana and 474 XP. CASTLE2 loaded the download with matching map and RNG `886b00de`. SHA-256 `46786d9931cdf05d0b93eaf1b7528ce8f332022b7b2ae5b28472b29a526a8753`. The dragon still has 36 HP. This remains a cross-build diagnostic.
+
 ### Episode II Very Old Green Dragon melee
 
 From the Wizard approach, two Cold Bolts aimed at (18,27) followed by an east strike previously returned HTTP 409. The Level 27 dragon uses the existing four-attack descriptor shared by species 45 and 51. CASTLE2 deflected the strike, then delivered a bite and two claws before seven acid expiries. The regression checks this ordered exchange, cumulative maps, HP and RNG. Nine focused groups and both packaged Firefox stages passed. Firefox restarted at tick 154241 with 4 HP and 11 mana. CASTLE2 loaded the download with matching map and RNG `66cdcfa4`. SHA-256 `921d85683ba23596097f66a3901636a0526188ea101065e4fca9a9ae61455e98`. This diagnostic branch did not defeat the dragon.

@@ -8575,9 +8575,16 @@ public sealed class EpisodeTwoStartSession
                 throw new NotSupportedException("C2 generated action reached an unsupported creature turn."); // recovery-guard: e2-actor-scheduler
             advanced = true;
         }
+        var poisonDay = PoisonDayHandler(data, items);
         AdvanceCalendar(data, elapsed, messages.Add, handlesHourlyEffects: true,
             advanceDayList: DungeonDayHandler(data, items, messages),
-            advanceTimedEffects: PoisonDayHandler(data, items),
+            advanceTimedEffects: days =>
+            {
+                // At day rollover the hourly poison tick precedes health regeneration.
+                AdvanceGeneratedCreatureEffects(data, items, ticks);
+                ticks = 0;
+                poisonDay?.Invoke(days);
+            },
             advancePlayerExpiry: days =>
             {
                 AdvanceActors();
