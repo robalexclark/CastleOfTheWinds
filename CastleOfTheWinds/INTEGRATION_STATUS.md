@@ -8,7 +8,13 @@ coverage; its counts are not a percentage completion estimate for the game.
 
 On `ph666p8r89pp4rpprprp9` from the Level 19 save below, the Level 17 stair handler rejected species 118 with a cleared target row and retained column. The fixed route matches all 21 native maps and RNG states. Firefox reopened at (38,17), tick 125452, 16/26 HP, 2/15 mana and 131 XP after a Tunnel Wight reduced maximum health. CASTLE2 loaded the browser save with matching map and RNG ed30e8b5. Save SHA-256 `cdef065f5ef972820c3f2b89009ac746528c04454b506f7202a7f4a9bc6e9607`. Nine focused groups and both Firefox package stages passed. This diagnostic spans builds.
 
-The subsequent `hrphr678r6` places object 24 at (30,33) instead of CASTLE2’s (31,33). The maps converge on the next step. The route to Level 16 remains unverified.
+### Episode II Level 17 movement and Level 16 stair follower
+
+On `hrphr678r6`, CASTLE2 reset the waiting species 118 deadline to tick 125758. Keeping the later deadline left the creature one column behind at tick 125864. Continuing with `89p` exposed another difference. The species 83 follower must retain its travel delay and arrival target on Level 16. Both regressions failed before their respective fixes. All 13 action maps and RNG states now match CASTLE2.
+
+Firefox reopened before Phase Door at (43,2), tick 125920, 26/26 HP, 5/15 mana and 131 XP. Save SHA-256 `9306799b6ba225c197be1d4d997a701a58de9fc7c330b425d2074fb486b1c9aa`. CASTLE2 loaded the follower with deadline 125974 and target (43,2), then matched the uninterrupted Phase Door map and RNG c9c75fa8. Nine focused groups and both Firefox package stages passed. This diagnostic spans builds.
+
+The next route `pp67prp` from Level 16 diverges at tick 126226. C# leaves object 34 at (43,3) and uses 38 at (23,53). CASTLE2 clears (43,3) and uses 34 at (23,53). The route to Level 15 remains unverified.
 
 ### Episode II Level 19 visible wall occupant
 

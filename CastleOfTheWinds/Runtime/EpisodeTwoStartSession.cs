@@ -5720,7 +5720,7 @@ public sealed class EpisodeTwoStartSession
             }
             else if (species118Turn && due >= now)
             {
-                if (Word(data, 0x96) == 27) ItemStore.Put32(actor, 14, now);
+                if (Word(data, 0x96) == 27 || Word(data, 0x96) == 17 && data[0x4fce] == 0) ItemStore.Put32(actor, 14, now);
                 continue;
             }
             else if ((coldStartConnector || Word(data, 0x96) is 16 or 17 && data[0x4fce] is 0 or 4 ||
@@ -7437,7 +7437,7 @@ public sealed class EpisodeTwoStartSession
         foreach (byte[] actor in ReadScheduledActors(data, items))
         {
             // These followers keep the travel delay added by PlaceStairActor and remember the arrival square.
-            if ((Word(data, 0x96), actor[1]) is (7, 98) or (17, 3 or 23 or 74) or (18 or 21, 74) or (19 or 20, 24) or (26, 112) or (27, 110) && Word(actor, 28) == follower)
+            if ((Word(data, 0x96), actor[1]) is (7, 98) or (16, 83) or (17, 3 or 23 or 74) or (18 or 21, 74) or (19 or 20, 24) or (26, 112) or (27, 110) && Word(actor, 28) == follower)
             {
                 actor[24] = actor[22];
                 actor[25] = actor[23];
