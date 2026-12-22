@@ -1217,6 +1217,16 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "5565dbbb2dc5fd779cc11c4239a675c0d5863a52bc91d0b8685ca25a9cfa516f",
             "Level 27 Hill Giant lost sight between movement turns before Phase Door.");
 
+        var phaseReturn25 = Load("fresh-return25.sav.gz");
+        foreach (char command in "prrrrp")
+            phaseReturn25.CastSpell(command == 'p' ? (ushort)4 : (ushort)21, continueOverdraw: true);
+        byte[] returnData25 = phaseReturn25.World.Player.Data;
+        Require(phaseReturn25.Snapshot() is { X: 54, Y: 12, Health: 22, Clock: 370376 } &&
+            ItemStore.Read32(returnData25, 0x4fca) == 0x3bdd1303 &&
+            Convert.ToHexStringLower(SHA256.HashData(returnData25.AsSpan(0xcf2, 0x3000))) ==
+                "9fc360c6224413004041d8f773b31da171c766c465a852a6f5d441785e68f25e",
+            "Level 25 species 52 failed to move east with only the remembered X coordinate.");
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
