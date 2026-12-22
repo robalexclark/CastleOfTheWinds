@@ -9776,7 +9776,7 @@ public sealed class EpisodeTwoStartSession
                 throw new NotSupportedException("This C2 Heal Major Wounds mana cost is not recovered.");
             if (index == 30 && manaCost != 9)
                 throw new NotSupportedException("This C2 Healing mana cost is not recovered.");
-            if (index == 9 && manaCost != 3)
+            if (index == 9 && manaCost is not (2 or 3))
                 throw new NotSupportedException("This C2 Detect Traps mana cost is not recovered.");
             if (index == 1 && manaCost != 1)
                 throw new NotSupportedException("This C2 Detect Objects mana cost is not recovered.");
@@ -9882,7 +9882,7 @@ public sealed class EpisodeTwoStartSession
                 world = stagedWorld with { Player = stagedWorld.Player with { Items = items.Records.Where(pair => !pendingObjects.Contains(pair.Key)).ToDictionary(pair => pair.Key, pair => pair.Value) } };
                 return new(ReadState(), overdrawMessages.Concat(["Command Pending: Magic Spell..."]).ToArray());
             }
-            bool dungeonSpell = (index is 4 or 5 or 21 or 22 || ThreeManaResistance(data, index)) && SupportsDungeonSpellScheduling(data);
+            bool dungeonSpell = (index is 4 or 5 or 9 or 21 or 22 || ThreeManaResistance(data, index)) && SupportsDungeonSpellScheduling(data);
             if (dungeonSpell && generatedFloorNextHandle is ushort spellNext)
                 items.RestoreNextHandle(spellNext);
             bool dungeonHealing = index is 0 or 14 or 27 or 30 && Word(data, 0x96) >= 3 && data[0x4fce] != 4;
@@ -9948,9 +9948,7 @@ public sealed class EpisodeTwoStartSession
             }
             else if (index == 9)
             {
-                uint random = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x4FCA));
-                EpisodeTwoTrapDetectionRules.Apply(data, tileCategories, ref random);
-                BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x4FCA), random);
+                if (!dungeonSpell) RevealTraps(data);
             }
             else if (index == 1)
             {
@@ -9980,17 +9978,27 @@ public sealed class EpisodeTwoStartSession
             else
                 EpisodeTwoItemUseRules.ApplyLevitationSpell(data, Word(data, 0x4E0A));
 
-            // Apply the spell before scheduled responses, including lethal attacks.
+            // Detect Traps consumes its random draws after the scheduled responses.
             if (dungeonHealing || dungeonSpell)
             {
                 if (dungeonHealing && generatedFloorNextHandle is ushort nextHandle) items.RestoreNextHandle(nextHandle);
                 if (index == 5)
                     overdrawMessages.Add(shieldApplied ? "You feel protected!" : EpisodeTwoItemUseRules.NoEffectMessage);
-                else if (index != 4)
+                else if (index is not (4 or 9))
                     overdrawMessages.Add(dungeonHealing ? "You feel healthier!" :
                         resistanceMessage ?? throw new InvalidDataException("Missing C2 resistance spell message."));
                 ushort elapsed = ActionCostRules.ScaleRatio(checked((ushort)castingTime), Word(data, 0x4E1C), Word(data, 0x4E1A));
-                AdvanceDungeonAction(stagedWorld, items, elapsed, overdrawMessages);
+                if (index == 9)
+                {
+                    for (int advanced = 0; advanced < elapsed && data[0x4fce] != 4; advanced += 50)
+                        AdvanceDungeonAction(stagedWorld, items, (ushort)Math.Min(50, elapsed - advanced), overdrawMessages);
+                    if (data[0x4fce] != 4)
+                    {
+                        RevealTraps(data);
+                        overdrawMessages.Add("You sense traps");
+                    }
+                }
+                else AdvanceDungeonAction(stagedWorld, items, elapsed, overdrawMessages);
                 world = WithRetainedMapRecords(stagedWorld, items);
                 if (generatedFloorNextHandle is not null) generatedFloorNextHandle = items.NextHandle;
                 return new(ReadState(), overdrawMessages.ToArray());
@@ -10253,7 +10261,7 @@ public sealed class EpisodeTwoStartSession
                     index == 11 && unchecked((sbyte)data[0x55C + index * 12]) > 0 && Word(data, 0x55E + index * 12) == 50 &&
                     Word(data, 0x4A34) == 0 && data.AsSpan(0x4F1E, 10).IndexOfAnyExcept((byte)0) < 0 ||
                     index == 12 && data[0x55C + index * 12] == 4 && Word(data, 0x55E + index * 12) == 50 ||
-                    index == 9 && data[0x55C + index * 12] == 3 && Word(data, 0x55E + index * 12) == 300 ||
+                    index == 9 && data[0x55C + index * 12] is 2 or 3 && Word(data, 0x55E + index * 12) == 300 ||
                     index == 1 && data[0x55C + index * 12] == 1 && Word(data, 0x55E + index * 12) == 300 ||
                     index == 7 && data[0x55C + index * 12] is 2 or 3 && Word(data, 0x55E + index * 12) == 50 ||
                     index == 16 && data[0x55C + index * 12] is 3 or 4 && Word(data, 0x55E + index * 12) == 50 ||

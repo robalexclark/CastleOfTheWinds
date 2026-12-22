@@ -1349,6 +1349,8 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("6-detect", "d", (33, 25, 141140, 34), "b24927cc",
+         "1638ecbf606fab1bb787d53d6c16b6b83dd902690f6abc3256f032312495b5ea"),
         ("6-berserker", "c2", (37, 21, 140174, 13), "0fcaaa83",
          "02962c786f26662581044b8af84a18c412f8b750e4eb937b0c351f40c9f73e2a"),
         ("6-white", "p77r77", (35, 32, 139524, 5), "5134bef7",
@@ -1584,8 +1586,8 @@ def check_equipped_routes(base):
                 result = api.request(base, route + "/site?action=53&x=51&y=59", {})
                 assert result["message"].endswith("You failed to disarm the trap." if turn == 5 else "You disarmed the trap.")
                 assert result["state"]["experience"] == (40 if turn == 5 else 44)
-            elif action in "hrp":
-                spell = {"h": 0, "r": 21, "p": 4}[action]
+            elif action in "hrpd":
+                spell = {"h": 0, "r": 21, "p": 4, "d": 9}[action]
                 result = api.request(base, route + "/spells/cast", {"index": spell, "continueOverdraw": False})
             else:
                 result = api.request(base, route + "/move", {"action": int({"q": 42, "x": 10}.get(action, action))})
@@ -1635,6 +1637,9 @@ def check_equipped_routes(base):
                 found_door = True
             maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
             scene = api.request(base, route + "/scene")
+            if name == "6-detect":
+                assert result["message"] == "You feel less resistant to Acid!\n" * 3 + "You sense traps"
+                assert state["mana"] == 13
             if name == "6-berserker" and turn == 1:
                 assert result["message"] == ("You missed the Berserker!\n"
                                              "The Berserker attacks you 2 times and hits you 2 times!")

@@ -4,6 +4,10 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 6 Detect Traps cast
+
+The learned two-mana cast returned HTTP 409. Advancing all 300 ticks together also misplaced creatures. Six 50-tick steps followed by detection reproduced CASTLE2’s three Acid expiry messages, trap notice, map and RNG `b24927cc`. The nine focused groups passed. Firefox cast the spell in the Linux package and restarted at (33,25), tick 141140, 307 XP, 34/34 HP and 13/19 mana. CASTLE2 loaded the downloaded save with the same map and RNG. Save SHA-256 `f8ba0c1e55999424143a0ea25b9a2c20dfcf6b826b8e213d23f68ac791557bf2`. This cross-build diagnostic does not cover the one-mana cost or lethal interruptions.
+
 ### Episode II character level 5 and Detect Traps
 
 From the Carrion Creeper save, a Cold Bolt at (39,19) followed by northeast melee returned HTTP 409. Fresh Level 6 now accepts the observed Berserker record. The regression checks the miss and both retaliatory hits. Both Firefox package stages, nine focused groups and the managed melee group passed.
