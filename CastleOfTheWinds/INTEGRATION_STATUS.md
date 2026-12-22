@@ -4,6 +4,12 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 6 Phase Door landing and second Walking Corpse
+
+From the first Walking Corpse victory, `hhrrrrrpp` reached (42,31) with a matching map but the scene returned HTTP 409. Fresh Level 6 now renders terrain 42 with flags 2. The regression checks resource 28 at (40,32). Both managed scene groups, nine focused groups and both packaged Firefox stages passed.
+
+Two Cold Bolts southwest destroyed the second Walking Corpse. All 11 maps and RNG states matched CASTLE2. Firefox reopened at (42,31), tick 138237, 21/26 HP, 14/15 mana and 247 XP. CASTLE2 loaded the save with matching map and RNG 26d6cd26. Save SHA-256 `aed69fb7d10880e8a4b63c8ae344728831066e994a4bcef4eab2e97e9e9e50fa`. This diagnostic spans builds.
+
 ### Episode II Level 6 Walking Corpse melee
 
 From the Level 6 arrival save, `pp444` rejected the displayed Walking Corpse on the first strike and the wounded creature on the next strike without scene rendering. The fresh Level 6 rule now recognizes those flags on the existing attack record. Three hits earned 7 XP. Firefox reopened at (25,37), tick 137687, 18/26 HP, 12/15 mana and 240 XP. CASTLE2 loaded the browser save with matching map and RNG 62eeb965. Save SHA-256 `b7c4fb459a5f8796e1ad0b621ed07a215c5c707a5095be446b5210207e7bfd36`. Both Firefox package stages, nine focused groups and the managed melee group passed. This diagnostic spans builds.
