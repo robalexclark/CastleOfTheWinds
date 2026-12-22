@@ -4,6 +4,12 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 7 Gray Wolf, Evil Warrior and Level 6 return
+
+From the recovered dragon save, `5p34` returned HTTP 409 on Gray Wolf melee. The existing wolf record is now accepted on fresh Level 7. The regression checks the leg hit before two resistance expirations and the kill after three Cold Bolts southeast. Packaged Firefox reopened at 208 XP, 17/26 HP and 8/15 mana. Both Firefox package stages, nine focused groups and the managed melee group passed.
+
+With m denoting Cold Bolt east, `hhrrrrmhhh3hhh3h3m3m` defeated the Evil Warrior for another 25 XP at 4 HP. After `rhhrhrrrrrr3349`, Firefox reopened on Level 6 at (11,33), tick 137437, 26/26 HP, 14/15 mana and 233 XP. All 42 maps and RNG states matched CASTLE2 across these three segments. CASTLE2 reopened the last save with matching map and RNG ef7e6e79. Save SHA-256 `af641e0a6778ef08d02a9253ab9ede30cb30ffc2dc55d327fbffc99c959a61cb`. This diagnostic spans builds.
+
 ### Episode II Level 7 Young Blue Dragon
 
 From Level 7 arrival, `43333pp4prprprprrrrrr111` approached the dragon. Two north attacks exposed HTTP 409 and then incorrect message order. Fresh Level 7 now accepts the existing Young Blue Dragon record and reports combat and retaliation before resistance expiry. CASTLE2 and packaged Firefox both ended this branch with 4/26 HP and 16/15 mana.
