@@ -4,6 +4,10 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 27 mana recovery
+
+From the Level 27 return save, species 120 reaches (8,1), clears its target row and retains column 8. The second Resist Acid cast previously stopped with HTTP 409. The five-cast regression checks mana from 10 to 18, cumulative maps and final RNG. Nine focused groups and both packaged Firefox stages passed. Firefox restarted at (4,37), tick 153554, 34/34 HP, 18/19 mana and 474 XP. CASTLE2 loaded the download with matching map and RNG `18eccf5d`. SHA-256 `ba29fe63c31bf3e0973b7effa33b6eaf3195a01ff54d9bcc3aac0839c783fce4`. This remains a cross-build diagnostic.
+
 ### Episode II Level 24 pursuit and return to Level 27
 
 From Level 23, `ppppp46x` led to the Horned Devil attack at (18,38). Level 24 fixture SHA-256 `c4667b22284b36f41239e34b18ab31e88ac2ad9518a7f72ec43e59cf4d30d516` before compression. After Phase Door, species 3 cleared its remembered row but retained column 18. The next heal returned HTTP 409 until the scheduler accepted this original target state. The recovery and descent regressions check the cumulative maps and final RNG. Nine focused groups and both packaged Firefox checks passed.
