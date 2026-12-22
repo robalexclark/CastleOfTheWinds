@@ -1037,6 +1037,17 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "2863a0c15a2c559216e8d33878ccf06534abcc3574049655eb441b2f1fe0d2a5",
             "Level 22 Frost Giant melee on the stairs diverged.");
 
+        var frostRestart = Load("fresh-frost22.sav.gz");
+        frostRestart.Move(2);
+        frostRestart.Move(6);
+        var frostTurn = frostRestart.Move(6).State;
+        byte[] frostData = frostRestart.World.Player.Data;
+        Require(frostTurn is { X: 44, Y: 19, Health: 7, Clock: 43301 } &&
+            ItemStore.Read32(frostData, 0x4fca) == 0x5425334b &&
+            Convert.ToHexStringLower(SHA256.HashData(frostData.AsSpan(0xcf2, 0x3000))) ==
+                "a130b86a0050c7ccd9831395527316048912809129a0d10fc309cc5886092487",
+            "Level 22 Frost Giant turn after loading diverged.");
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
