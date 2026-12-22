@@ -4,6 +4,12 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 14 Magma Elemental
+
+From the Level 14 stair, `p55rp77` failed with HTTP 409 on melee. The fresh Level 14 handler now admits the same Magma Elemental record as Level 13. The regression checks the dodge and counterattack leaving 17 HP. Firefox restarted at (27,18) and CASTLE2 matched the map and RNG `c6863791`. Both Firefox package stages and nine focused groups passed.
+
+From the same stair, `prr55rrrrrpmrrmmmmmmmrrhhhh` with each Cold Bolt aimed at (27,18) earned 55 XP. Éira survived with 5 HP and healed to full. All 27 maps and random states matched CASTLE2. Firefox restarted at (34,18), tick 146384, 413 XP, 34/34 HP and 5/19 mana. CASTLE2 reopened the save with matching map and RNG `b94ce0c8`. Save SHA-256 `d60a30d60c2e83f5f36ab3fbdab47a2572725996662839f045cf71b8d1dcf46d`. This diagnostic spans builds.
+
 ### Episode II Level 13 Slime and Level 14 descent
 
 Four east commands from the Level 13 save returned HTTP 409 on the second command. Admitting the melee and counterattack exposed a fourth-command mismatch. CASTLE2 clears the temporary hit modifier on the Slime’s turn. The regression checks both immune hits, the subsequent miss, acid responses, maps and saved RNG. Firefox reopened at (37,10) with 34 HP and CASTLE2 matched the map and RNG `e9cac1d6`. Nine focused groups and both Firefox package stages passed.

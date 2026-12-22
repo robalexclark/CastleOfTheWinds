@@ -1349,6 +1349,8 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("14-magma", "p55rp77", (27, 18, 145363, 17), "c6863791",
+         "214133ec11b0b562a6dd4b2b2e1b164ad6ffe781744efe00874aba7c2097e472"),
         ("13-slime", "3333", (37, 10, 144847, 34), "e9cac1d6",
          "71000c8bf82a0fa3319984e5c940f37b640bb38ca39cd1a0e60429d93c252f55"),
         ("12-north", "php3", (3, 33, 144131, 26), "08f1b661",
@@ -1659,6 +1661,8 @@ def check_equipped_routes(base):
                 found_door = True
             maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
             scene = api.request(base, route + "/scene")
+            if name == "14-magma" and turn == 6:
+                assert result["message"] == "The Magma Elemental dodges your swing!\nThe Magma Elemental hits you!"
             if name == "13-slime":
                 attack = ("", "You hit the Slime!\nThe Slime is immune to the attack!\n",
                           "You hit the Slime!\nThe Slime is immune to the attack!\n",
