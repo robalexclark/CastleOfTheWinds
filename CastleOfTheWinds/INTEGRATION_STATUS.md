@@ -14,7 +14,11 @@ On `hrphr678r6`, CASTLE2 reset the waiting species 118 deadline to tick 125758. 
 
 Firefox reopened before Phase Door at (43,2), tick 125920, 26/26 HP, 5/15 mana and 131 XP. Save SHA-256 `9306799b6ba225c197be1d4d997a701a58de9fc7c330b425d2074fb486b1c9aa`. CASTLE2 loaded the follower with deadline 125974 and target (43,2), then matched the uninterrupted Phase Door map and RNG c9c75fa8. Nine focused groups and both Firefox package stages passed. This diagnostic spans builds.
 
-The next route `pp67prp` from Level 16 diverges at tick 126226. C# leaves object 34 at (43,3) and uses 38 at (23,53). CASTLE2 clears (43,3) and uses 34 at (23,53). The route to Level 15 remains unverified.
+### Episode II return from Level 16 to Level 13
+
+On `pp67prp`, species 112 took the wrong alternative around a blocked remembered target. It moved onto an existing record at (43,4), masking the mismatch until object 34 was needed at (23,53). Trying vertical alternatives first matches CASTLE2. The seven-action regression failed before the fix and passed afterward.
+
+From the corrected Level 16 save, `pp67prp667777779rrp9` reached Level 14. From that Firefox save, `rppp22p33332333rrrp2349` reached Level 13. All 20 and 23 maps and RNG states matched their native traces. Firefox and CASTLE2 reopened the Level 15, 14 and 13 saves. The last checkpoint is (33,26), tick 127498, 26/26 HP, 9/15 mana and 131 XP. Save SHA-256 `769830ed76b0ea5acf2db0a5ae5bc254f6742025469ea1b78ef0213ff11aea66`. Nine focused groups and both Firefox package stages passed. This diagnostic spans builds. On separate Level 14 branches `rpppp` failed scene rendering and `rrp4p23r` rejected a species 112 turn.
 
 ### Episode II Level 19 visible wall occupant
 

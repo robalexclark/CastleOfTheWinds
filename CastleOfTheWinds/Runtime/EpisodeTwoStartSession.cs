@@ -8241,7 +8241,7 @@ public sealed class EpisodeTwoStartSession
                     destination = EpisodeTwoCreatureMovementRules.ChoosePursuitStep(origin, remembered,
                         point => CanEnter(point, 1),
                         // 1078:3893 tries vertical alternatives first on these remembered-target routes.
-                        verticalFirst: (Word(data, 0x96), actor[1]) is (4, 29 or 30) or (27, 21 or 111 or 118 or 121 or 131) or (9 or 10, 77) or (10, 105 or 129));
+                        verticalFirst: (Word(data, 0x96), actor[1]) is (4, 29 or 30) or (16, 112) or (27, 21 or 111 or 118 or 121 or 131) or (9 or 10, 77) or (10, 105 or 129));
                     if (destination is null) actor[24] = 0xff;
                 }
                 else if (actor[21] == 0xff || handlerOriginRequestsRandomMove)
