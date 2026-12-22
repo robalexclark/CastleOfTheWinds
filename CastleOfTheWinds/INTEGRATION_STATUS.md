@@ -4,6 +4,10 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 7 stair departure
+
+From the Detect Traps save, Firefox reached Level 7 via `6rppx`. Moving northeast returned HTTP 409 because species 23 retained a target column with its row cleared. The fresh Level 7 handler now accepts this state. The regression follows `2ppx` through Level 8. All four maps and random states matched CASTLE2 during comparison. Both Firefox package stages and nine focused groups passed. Firefox restarted at (54,52), tick 141506, 307 XP, 34/34 HP and 11/19 mana. CASTLE2 reopened the download with matching map and RNG `e1ea2d50`. Save SHA-256 `e31ff4b319955c90a6dcd95431cec41f51afd28af81887dbcf5f0c72f807106b`. This diagnostic spans builds.
+
 ### Episode II Level 6 Detect Traps cast
 
 The learned two-mana cast returned HTTP 409. Advancing all 300 ticks together also misplaced creatures. Six 50-tick steps followed by detection reproduced CASTLE2’s three Acid expiry messages, trap notice, map and RNG `b24927cc`. The nine focused groups passed. Firefox cast the spell in the Linux package and restarted at (33,25), tick 141140, 307 XP, 34/34 HP and 13/19 mana. CASTLE2 loaded the downloaded save with the same map and RNG. Save SHA-256 `f8ba0c1e55999424143a0ea25b9a2c20dfcf6b826b8e213d23f68ac791557bf2`. This cross-build diagnostic does not cover the one-mana cost or lethal interruptions.
