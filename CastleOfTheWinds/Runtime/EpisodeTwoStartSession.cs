@@ -6018,6 +6018,16 @@ public sealed class EpisodeTwoStartSession
                     throw new NotSupportedException("C2 level-twenty captured species79 turn is not recovered.");
                 actorActive = true;
             }
+            else if (actor[1] == 5 && Word(data, 0x96) == 18 && data[0x4fce] == 0 && due < now &&
+                     (actor[10] & 0x81) == 0x81 &&
+                     RunRecoveredC2WizardSelectedSpell(data, stagedWorld, items, actor, now, messages, out _))
+            {
+                actors = ReadScheduledActors(data, items);
+                actorIndex--;
+                // 1078:1f96 synchronizes a caster with no more actions due on roster restart.
+                if (ItemStore.Read32(actor, 14) > now) ItemStore.Put32(actor, 14, now);
+                actorActive = true;
+            }
             else if ((actor[10] & 1) != 0 && due < now &&
                 (UsesRecoveredGeneratedActorHandler(actor) || frostGiantOrElemental ||
                  IsRecoveredFrostGiant(data, actor) ||
@@ -6798,7 +6808,7 @@ public sealed class EpisodeTwoStartSession
         ItemStore.Put32(actor, 14, unchecked(ItemStore.Read32(actor, 14) + 1));
         ItemStore.Put32(data, 0x4fca, relocationRandom);
         ItemStore.Put(actor, 32, (ushort)(actionCounter - 1));
-        ushort nameId = (ushort)(ItemStore.Word(creatureCode, 0x0c32) & 0x3fff);
+        ushort nameId = (ushort)(ItemStore.Word(creatureCode, 0x0c32 + actor[1] * 2) & 0x3fff);
         ushort actionId = ItemStore.Word(creatureCode, 0x0ad8 + 6);
         messages.Add($"The {OriginalTextRecovery.Read(image, nameId)} casts {OriginalTextRecovery.Read(image, actionId)}!");
         return true;
@@ -6982,7 +6992,7 @@ public sealed class EpisodeTwoStartSession
         ItemStore.Put(actor, 32, (ushort)(actionCounter - 1));
         uint actorDelay = (uint)Math.Max(1, (actor[7] * 50 & 0xffff) / actor[6]);
         ItemStore.Put32(actor, 14, unchecked(ItemStore.Read32(actor, 14) + actorDelay));
-        ushort nameId = (ushort)(ItemStore.Word(creatureCode, 0x0c32) & 0x3fff);
+        ushort nameId = (ushort)(ItemStore.Word(creatureCode, 0x0c32 + actor[1] * 2) & 0x3fff);
         ushort actionId = ItemStore.Word(creatureCode, 0x0ad8 + 2 * action);
         messages.Add($"The {OriginalTextRecovery.Read(image, nameId)} casts {OriginalTextRecovery.Read(image, actionId)}!");
         return true;
@@ -7094,15 +7104,15 @@ public sealed class EpisodeTwoStartSession
         defaultFallback = false;
         ushort state = ItemStore.Word(actor, 30), actionCounter = ItemStore.Word(actor, 32);
         uint spells = (uint)(state & 0xfff8);
-        if (actor[1] != 0 || (ItemStore.Word(actor, 10) & 0x201) != 1 || (spells & 0x70) == 0 || (state & 0x200) != 0 ||
-            actionCounter is 0 or >= 10 || ItemStore.Word(actor, 2) < 25 ||
+        if (actor[1] is not (0 or 5) || (ItemStore.Word(actor, 10) & 0x201) != 1 || (spells & 0x70) == 0 || (state & 0x200) != 0 ||
+            actionCounter == 0 || actor[1] == 0 && (actionCounter >= 10 || ItemStore.Word(actor, 2) < 25) ||
             BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14)) >= now)
             return false;
 
         var origin = new MapPosition(actor[23], actor[22]);
         var player = new MapPosition(data[0x4e23], data[0x4e22]);
         byte[] creatureCode = image.Data(image.Segments[15]);
-        if (MovementRules.GetDistance(origin, player) >= creatureCode[0x00bd + 4] ||
+        if (MovementRules.GetDistance(origin, player) >= creatureCode[0x00bd + actor[1] * 0x12 + 4] ||
             !VisibilityRules.HasLineOfSight(origin, player, point =>
                 (terrainDefinitions[0xf6 + data[0x0cf2 + (point.Y * 64 + point.X) * 3] * 4] & 0x40) == 0))
             return false;
@@ -7111,6 +7121,11 @@ public sealed class EpisodeTwoStartSession
             origin.Y >= BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x4be8)) &&
             origin.Y <= BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x3cf6));
         if (!viewport && (actor[10] & 0x80) == 0) return false;
+        if (actionCounter >= 10)
+        {
+            ItemStore.Put(actor, 32, (ushort)(actionCounter - 1));
+            return false;
+        }
 
         RandomStep cast = EpisodeTwoRandomRules.Next(ItemStore.Read32(data, 0x4fca), 4);
         if (cast.Value == 0)
@@ -7119,13 +7134,16 @@ public sealed class EpisodeTwoStartSession
             defaultFallback = true;
             return false;
         }
+        if (actor[1] == 5 && Word(actor, 2) is >= 10 and < 25 && (state & 8) != 0 && MovementRules.GetDistance(origin, player) == 1)
+            return CastWizardPhaseDoor(data, stagedWorld, items, actor, messages, cast.State);
         // 1078:1ee0 selects the nth set bit after dropping the three low flags.
         RandomStep selector = EpisodeTwoRandomRules.Next(cast.State, (ushort)BitOperations.PopCount(spells));
         for (int i = 0; i < selector.Value; i++) spells &= spells - 1;
         int action = BitOperations.TrailingZeroCount(spells);
+        if (actor[1] == 5 && action is not (10 or 11)) return false;
         if (action == 3)
             return CastWizardPhaseDoor(data, stagedWorld, items, actor, messages, selector.State);
-        if (action == 10 && Word(data, 0x96) == 27 && data[0x4fce] == 0)
+        if (actor[1] == 5 || action == 10 && Word(data, 0x96) == 27 && data[0x4fce] == 0)
             return CastWizardSummon(data, stagedWorld, items, actor, now, messages, action, selector.State);
         if (action is < 4 or > 7) return false;
         ItemStore.Put32(data, 0x4fca, selector.State);

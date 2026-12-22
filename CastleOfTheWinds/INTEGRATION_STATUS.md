@@ -4,6 +4,12 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 18 Necromancer summons
+
+From the 474 XP Level 18 arrival below, Phase Door, southeast, Resist Acid, Phase Door, three Cold Bolts at (32,35) and west reproduce the two summons, two Necromancer hits, two Wizard hits and the subsequent enemy Phase Door. Synchronizing the caster deadline after roster restart restores the second Necromancer hit. Acid resistance expiry still appears before the final exchange in C# and after it in CASTLE2. Other spell selections remain unverified.
+
+Nine focused groups and both packaged Firefox checks passed. Firefox restarted at (33,35), tick 150031, 11/34 HP and 2/19 mana. CASTLE2 loaded the download with matching map and RNG `954cca04`. SHA-256 `33cc83950e399a173b3fed2c451a109a60286c3a36fbd54e870092d11a60dab7`. This is a cross-build diagnostic.
+
 ### Episode II Level 18 Necromancer melee and exposed terrain
 
 From the Hill Giant save, `33rrrp18x` reached Level 18 at (37,22), tick 149652, 474 XP, 34/34 HP and 8/19 mana. Firefox restarted and CASTLE2 loaded the download with matching map and RNG `07e169f7`. Save SHA-256 `c605c62668f3fb500936630b607b57d60dd8ba7d44b4f29b78fa4ae88660cfec`. This diagnostic spans builds.
