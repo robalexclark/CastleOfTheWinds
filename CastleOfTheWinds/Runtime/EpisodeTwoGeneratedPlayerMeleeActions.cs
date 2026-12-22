@@ -126,6 +126,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor.Length == 38 && actor[1] == 76 && actor[18] == 1 && actor[34..] is [5, 0x46, 5, 0x31];
 
     internal static bool SupportsFreshMidDungeonMelee(ushort level, ReadOnlySpan<byte> actor) =>
+        level == 13 && IsViper(actor) ||
         level is 18 or 19 && actor.Length == 42 && actor[1] == 24 && actor[18] == 2 &&
             actor[34..] is [6, 0, 0, 0x61, 6, 0x3b, 0, 0xa1] ||
         level is 7 or 17 or 18 && actor.Length == 38 && actor[1] == 3 && actor[18] == 1 && actor[34..] is [6, 0, 0, 0x61] ||

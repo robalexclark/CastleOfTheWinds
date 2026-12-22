@@ -1349,6 +1349,8 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("13-viper", "55", (33, 26, 127598, 26), "e9d66c18",
+         "367aded97fbe1a0b281a4b5d1a7ecb7202cc14afca757c2eb85964797ca694ac"),
         ("14-ascent", "rpppp", (15, 33, 126906, 26), "9a831085",
          "f1a296fe57adfd3418c9709fc1094aa12fbcf3fd8f4f6d3f24957581e7edd5fa"),
         ("14-ascent", "rrp4p23r", (10, 18, 126990, 26), "a1fcc0ff",
@@ -1594,6 +1596,10 @@ def check_equipped_routes(base):
                 found_door = True
             maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
             scene = api.request(base, route + "/scene")
+            if name == "13-viper":
+                assert result["message"] == ("Your swing goes wide!\nThe Viper missed you!",
+                                             "You deal the Viper a solid blow!\nThe Viper is dead!")[turn]
+                assert state["experience"] == (131, 136)[turn]
             if name == "14-ascent" and actions == "rpppp" and turn == 4:
                 assert any((op["x"], op["y"], op["resourceId"]) == (15 * 32, 34 * 32, 11)
                            for op in scene["operations"])

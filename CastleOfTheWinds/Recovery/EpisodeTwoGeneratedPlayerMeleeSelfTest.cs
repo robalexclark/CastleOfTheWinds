@@ -350,6 +350,8 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
         unsupportedViper[41] ^= 1;
         Require(viperRecord.AsSpan(34, 8).SequenceEqual(Convert.FromHexString("022a0061020a0081")) &&
                 EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeViper(3, viperRecord) &&
+                EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshMidDungeonMelee(13, viperRecord) &&
+                !EpisodeTwoGeneratedPlayerMeleeActions.SupportsFreshMidDungeonMelee(13, unsupportedViper) &&
                 !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeViper(4, viperRecord) &&
                 !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeViper(3, unsupportedViper),
             "C2 level-three Viper melee admission no longer matches the native descriptor.");

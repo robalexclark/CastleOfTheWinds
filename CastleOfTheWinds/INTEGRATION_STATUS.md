@@ -4,6 +4,10 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 13 Viper melee
+
+From the Level 13 arrival save, moving south into a Viper returned HTTP 409. The fresh campaign now accepts the existing Viper descriptor on Level 13. The managed check rejects an altered descriptor. The route regression checks both native maps, the missed first exchange, the lethal second swing and the increase from 131 to 136 XP. Packaged Firefox reopened at (33,26), tick 127598, 26/26 HP and 9/15 mana. CASTLE2 loaded the save with matching map and RNG e9d66c18. Save SHA-256 `7eb59ff5d7cf2e45cd817eb7f4485c9df3575de7f96f3420b8bf7eb194e044dd`. A separate two-Cold-Bolt branch earned the same XP at 22 HP and 5 mana. The managed melee group, nine focused groups and both Firefox package stages passed. This diagnostic spans builds.
+
 ### Episode II return to Level 17
 
 On `ph666p8r89pp4rpprprp9` from the Level 19 save below, the Level 17 stair handler rejected species 118 with a cleared target row and retained column. The fixed route matches all 21 native maps and RNG states. Firefox reopened at (38,17), tick 125452, 16/26 HP, 2/15 mana and 131 XP after a Tunnel Wight reduced maximum health. CASTLE2 loaded the browser save with matching map and RNG ed30e8b5. Save SHA-256 `cdef065f5ef972820c3f2b89009ac746528c04454b506f7202a7f4a9bc6e9607`. Nine focused groups and both Firefox package stages passed. This diagnostic spans builds.
