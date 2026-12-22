@@ -5916,7 +5916,7 @@ public sealed class EpisodeTwoStartSession
             else if (IsCapturedSpecies65ClockOnlyTurn(data, actor, due, now))
                 BinaryPrimitives.WriteUInt32LittleEndian(actor.AsSpan(14), now);
             else if ((IsRecoveredC2ThiefCommonTurn(actor) || IsRecoveredC2ThiefSummonClockOnlyTurn(actor) ||
-                      Word(data, 0x96) == 10 && actor[1] == 0 && (Word(actor, 10) & 0x201) == 1) && due >= now)
+                      (Word(data, 0x96) == 10 || Word(data, 0x96) == 27 && data[0x4fce] == 0) && actor[1] == 0 && (Word(actor, 10) & 0x201) == 1) && due >= now)
                 BinaryPrimitives.WriteUInt32LittleEndian(actor.AsSpan(14), now);
             else if (actor[1] == 0 && (actor[10] & 1) != 0 && due < now)
             {

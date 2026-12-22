@@ -1355,6 +1355,8 @@ def check_equipped_routes(base):
          "047a9c528105b447dab8f7d32a0c5b9048a263080adbfc5bd04391428f8703e4"),
         ("24-devil", "ph4prp122r2x", (26, 1, 152751, 27), "d21b0276",
          "4ad760dd08fa4f827ae5ee06227b385256606144c68162ab40bbc90ad4dba806"),
+        ("27-return", "rrrrrrrppppp3", (5, 23, 153933, 34), "b6b6bc5f",
+         "3d9a0adb7eb4c466852ddbec267b6b8923e2a1af95619c153158137f05a2b3dd"),
         ("27-return", "rrrrr", (4, 37, 153554, 34), "18eccf5d",
          "8b96e02915c76fda09484cfb78697c2f9defd87d0996f1dae96e5317235c61dc"),
         ("24-devil", "phhrrr", (10, 45, 152577, 34), "2c5136a6",
@@ -1695,7 +1697,7 @@ def check_equipped_routes(base):
                     "You missed the Eerie Ghost!", "The Water Elemental buffets you!",
                     "The Eerie Ghost touches you!", "You feel clumsier!",
                     "You feel less resistant to Acid!", "You feel less resistant to Acid!"]
-            if name == "27-return":
+            if name == "27-return" and turn < 5:
                 assert state["mana"] == 10 + turn * 2
             if name == "21-wolf" and action == "x":
                 assert state["level"] == 22 and state["mana"] == 11

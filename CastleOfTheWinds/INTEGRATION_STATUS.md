@@ -4,6 +4,12 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 27 Wizard deadline
+
+After five recovery casts, `rrppppp3` rejected a Wizard whose next action was two ticks away. Both active Wizards synchronized to the current clock in CASTLE2. The regression includes the five casts and checks the maps and final RNG. Nine focused groups and both packaged Firefox stages passed.
+
+From the recovered save, `ppprpppr2p33` matched CASTLE2 on every map and RNG state. Firefox restarted at (15,27), tick 154091, 474 XP, 34/34 HP and 15/19 mana. CASTLE2 loaded the download with matching map and RNG `767334d2`. SHA-256 `5ec621cb7349348a5c52c646f0bfa1be376a3cddef24124a6eb1a97840a989d6`. This cross-build diagnostic faces a Very Old Green Dragon at (18,27).
+
 ### Episode II Level 27 mana recovery
 
 From the Level 27 return save, species 120 reaches (8,1), clears its target row and retains column 8. The second Resist Acid cast previously stopped with HTTP 409. The five-cast regression checks mana from 10 to 18, cumulative maps and final RNG. Nine focused groups and both packaged Firefox stages passed. Firefox restarted at (4,37), tick 153554, 34/34 HP, 18/19 mana and 474 XP. CASTLE2 loaded the download with matching map and RNG `18eccf5d`. SHA-256 `ba29fe63c31bf3e0973b7effa33b6eaf3195a01ff54d9bcc3aac0839c783fce4`. This remains a cross-build diagnostic.
