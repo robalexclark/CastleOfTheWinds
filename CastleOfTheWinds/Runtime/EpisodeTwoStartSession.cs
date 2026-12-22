@@ -5720,7 +5720,7 @@ public sealed class EpisodeTwoStartSession
             }
             else if (species118Turn && due >= now)
             {
-                if (Word(data, 0x96) == 27 || Word(data, 0x96) == 17 && data[0x4fce] == 0) ItemStore.Put32(actor, 14, now);
+                if (Word(data, 0x96) == 27 || Word(data, 0x96) is 17 or 21 && data[0x4fce] == 0) ItemStore.Put32(actor, 14, now);
                 continue;
             }
             else if ((coldStartConnector || Word(data, 0x96) is 16 or 17 && data[0x4fce] is 0 or 4 ||
@@ -8251,6 +8251,7 @@ public sealed class EpisodeTwoStartSession
                             Word(data, 0x96) == 5 && actor[1] is 98 or 104 && data[0x4fce] == 0 ||
                             Word(data, 0x96) == 8 && actor[1] == 8 ||
                             Word(data, 0x96) == 18 && actor[1] is 23 or 132 ||
+                            Word(data, 0x96) == 21 && actor[1] == 5 && data[0x4fce] == 0 ||
                             Word(data, 0x96) == 27 && SupportsAbyssFiend(data, actor) ||
                             Word(data, 0x96) == 12 && actor[1] == 115);
                     if (destination is null && !preserveTargetOnNoStep) actor[24] = 0xff;

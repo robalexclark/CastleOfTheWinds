@@ -4,6 +4,12 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 21 pursuit and Level 22 arrival
+
+From the full-health shared stair fixture, `rph45p3p8rp7` now reproduces the Necromancer taking the vertical detour, synchronized wandering deadlines for species 118 and 120, and melee with the Eerie Ghost on the stairs. CASTLE2 and C# agree on all twelve maps and RNG states, 19 HP and reduced dexterity. Acid expiry messages still precede the exchange in C# and follow it in CASTLE2.
+
+The separate descent `rph56p3r33ppx` matched all thirteen maps and RNG states. The Very Old Blue Dragon lashed and trampled the character. Firefox restarted at Level 22 (16,7), tick 151253, 474 XP, 20/34 HP and 11/19 mana. CASTLE2 loaded the download with matching map and RNG `e435a7b8`. SHA-256 `d567065dbde17018e5842ff8693347198afb8ac0e8e649ee3221e4df12140d13`. Nine focused groups and both packaged Firefox checks passed. This is a cross-build diagnostic.
+
 ### Episode II Level 21 shared stair
 
 From Level 19, `p6x` and `323prprpx` reached Level 21 at (21,8), tick 150729, 474 XP, 34/34 HP and 12/19 mana. Both Firefox downloads restarted and loaded in CASTLE2 with matching maps and RNG. The Level 21 fixture has uncompressed SHA-256 `d18f2df3f70960569ba8c12643bae18db96695526ada73ba5d0790dc65ae29d7`.

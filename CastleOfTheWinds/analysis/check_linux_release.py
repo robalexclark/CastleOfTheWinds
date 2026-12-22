@@ -1349,6 +1349,10 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("21-wolf", "rph45p3p8rp7", (29, 23, 151245, 19), "266ea78c",
+         "34bb5ea0203c3810fb650a2b9aad6211a1d47c91e16f7cd1dd90a1289b05feb3"),
+        ("21-wolf", "rph56p3r33ppx", (16, 7, 151253, 20), "e435a7b8",
+         "047a9c528105b447dab8f7d32a0c5b9048a263080adbfc5bd04391428f8703e4"),
         ("21-wolf", "rrr", (21, 8, 150879, 14), "faa89f8e",
          "7c81e4b5dbab34f2c5fba0f9a5e7d761660feb899257dc8b7bf42554694fd29b"),
         ("18-east", "rpp7rprrp66666x", (45, 45, 150255, 34), "b94aaa36",
@@ -1679,7 +1683,12 @@ def check_equipped_routes(base):
                 found_door = True
             maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
             scene = api.request(base, route + "/scene")
-            if name == "21-wolf":
+            if name == "21-wolf" and actions == "rph45p3p8rp7" and turn == 11:
+                assert base64.b64decode(state["attributes"]) == bytes.fromhex("3c3c3c322e3c3a26")
+                assert "The Eerie Ghost touches you!" in result["message"]
+            if name == "21-wolf" and action == "x":
+                assert state["level"] == 22 and state["mana"] == 11
+            if name == "21-wolf" and actions == "rrr":
                 assert state["health"] == (28, 22, 14)[turn]
                 assert result["messages"] == ["You feel more resistant to Acid!",
                     "The Wolf-Man attacks you 2 times and claws you 2 times!" if turn == 1 else "The Wolf-Man hits you!"]
