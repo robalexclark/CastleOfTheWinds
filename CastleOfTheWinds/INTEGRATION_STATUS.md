@@ -4,6 +4,12 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 10 Animated Bronze Statue and Level 11 descent
+
+Two Cold Bolts at (32,5) killed a Giant Red Ant for 7 XP. Four southeast actions then returned HTTP 409 on the second melee attempt against the Animated Bronze Statue. The regression covers the fresh Level 10 statue with flags `0x0187`, the hit, the Eerie Ghost’s strength drain and the counterattack. Firefox restarted at 12/34 HP and CASTLE2 reopened the save with matching map and RNG `cd8785fa`. Nine focused groups and both Firefox package stages passed.
+
+On a separate branch, the same two shots followed by `rrpp4666x` matched all eleven native maps and random states. Firefox restarted on Level 11 at (48,7), tick 142857, 314 XP, 34/34 HP and 5/19 mana. CASTLE2 loaded the download with matching map and RNG `c620140b`. Save SHA-256 `3de45c544809f1fc457b1cd39d6383b5eb459707352131536d03d74ef251c27b`. This diagnostic spans builds.
+
 ### Episode II Level 8 Hill Giant and Level 10 descent
 
 The Level 8 branch `88887prrp7pp6pp` diverged on move 14 and returned HTTP 409 on move 15. CASTLE2 updated the awake Hill Giant’s target between turns, pursued (13,45) after Phase Door and cleared only the remembered row. The regression checks all 15 maps and the final saved RNG. Firefox restarted at (11,32) with 34 HP and 9 mana. CASTLE2 reopened the download with matching map and RNG `02ab03d5`. Nine focused groups and both Firefox package stages passed.

@@ -605,7 +605,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(level == 21 && data[0x4fce] == 0 && iceDevil && flags == 7 && Word(actor, 30) == 1) &&
                 !(iceDevil && flags is 0x010f or 0x87 or 0x187) &&
                 !(levelFiveGiantScorpion && flags == 0x87) &&
-                !(freshTenTarget && actor[1] is 0 or 8 && flags == 0x0187) &&
+                !(freshTenTarget && actor[1] is 0 or 8 or 126 && flags == 0x0187) &&
                 !(freshTenTarget && actor[1] == 31 && flags is 0x010e or 0x0187) &&
                 !(level is 8 or 10 && data[0x4fce] == 0 && (levelSixTroll || levelThreeWildDog || freshTenTarget) && flags == 0x010f) &&
                 !(level is 7 or 8 or 11 && levelSixTroll && flags is 0x040f or 0x050f) &&

@@ -1349,6 +1349,8 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("10-statue", "cc4444", (34, 4, 142670, 12), "cd8785fa",
+         "35930d89cc344ae6da62ecb70102556c8683a1586ef040901532375cc5d44b3d"),
         ("8-east", "88887prrp7pp6pp", (11, 32, 142109, 34), "02ab03d5",
          "8ed4de09f8a953ee4db1c6c6fbbc46e132d6ecfe4c79ea475fe3f6c43522d9de"),
         ("8-east", "pp7", (58, 47, 141656, 26), "a22ed948",
@@ -1578,7 +1580,7 @@ def check_equipped_routes(base):
         for turn, action in enumerate(actions):
             if action == "c":
                 api.request(base, route + "/spells/cast", {"index": 7, "continueOverdraw": False})
-                targets = {"6-berserker": (39, 19), "6-ogres": (42, 32), "7-gray": (60, 45), "7-blue": (57, 34), "10-ogre": (46, 50), "10-thief": (50, 50), "11-rat": (41, 38), "27-green": (23, 24)}
+                targets = {"10-statue": (32, 5), "6-berserker": (39, 19), "6-ogres": (42, 32), "7-gray": (60, 45), "7-blue": (57, 34), "10-ogre": (46, 50), "10-thief": (50, 50), "11-rat": (41, 38), "27-green": (23, 24)}
                 x, y = targets.get(name, (17, 14) if turn == 3 else (15, 15))
                 result = api.request(base, route + "/spells/target", {"x": x, "y": y})
                 if name == "27-green":
@@ -1645,6 +1647,10 @@ def check_equipped_routes(base):
                 found_door = True
             maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
             scene = api.request(base, route + "/scene")
+            if name == "10-statue" and turn == 5:
+                assert state["experience"] == 314 and state["mana"] == 3
+                assert result["message"] == ("You hit the Animated Bronze Statue!\nThe Eerie Ghost touches you!\n"
+                                             "You feel weaker!\nThe Animated Bronze Statue hits you!")
             if name == "8-east" and turn == len(actions) - 1:
                 assert state["mana"] == 9
                 if actions == "pp7":
