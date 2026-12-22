@@ -963,6 +963,25 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 $"Level 18 dragon combat diverged at tick {tick}.");
         }
 
+        var elementalFight = Load("fresh-elemental19.sav.gz");
+        elementalFight.CastSpell(4);
+        elementalFight.Move(8);
+        elementalFight.CastSpell(4);
+        foreach (char direction in "111111122") elementalFight.Move((ushort)(direction - '0'));
+        foreach (var (hp, tick, random, map) in new (int, uint, uint, string)[]
+        {
+            (7, 38226, 0x5e2eb913, "ea204629d9bbf0b1e90e6b5fc18988321946d807d0a48f6774f3f94b37c343f3"),
+            (-21, 38276, 0xe3a2f0de, "9203ad4344692781160360931ebdcd574930631bbe3f89be0fc69d4f6ebd0165"),
+        })
+        {
+            var state = elementalFight.Move(2).State;
+            byte[] combat = elementalFight.World.Player.Data;
+            Require(state is { X: 28, Y: 35 } && state.Health == hp && state.Clock == tick &&
+                ItemStore.Read32(combat, 0x4fca) == random &&
+                Convert.ToHexStringLower(SHA256.HashData(combat.AsSpan(0xcf2, 0x3000))) == map,
+                $"Level 19 elemental combat diverged at tick {tick}.");
+        }
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
