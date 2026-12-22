@@ -1349,6 +1349,8 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("10-ogre", "hrhrrrrr77777ccc", (47, 50, 131738, 16), "673e33eb",
+         "40de570456bccf6b812ea382cc247005a5fbf10f21725f221ac516f9b70eacea"),
         ("10-thief", "rrp7hr4prprrp777ccc", (51, 50, 131022, 18), "f0811ffa",
          "5e811b597ba91a8997761f1bda04242176afc64157161c9af54ba68d102cb476"),
         ("10-thief", "rrp7hr4prprrp777", (51, 50, 130872, 24), "34f55c13",
@@ -1540,7 +1542,7 @@ def check_equipped_routes(base):
         for turn, action in enumerate(actions):
             if action == "c":
                 api.request(base, route + "/spells/cast", {"index": 7, "continueOverdraw": False})
-                targets = {"10-thief": (50, 50), "11-rat": (41, 38), "27-green": (23, 24)}
+                targets = {"10-ogre": (46, 50), "10-thief": (50, 50), "11-rat": (41, 38), "27-green": (23, 24)}
                 x, y = targets.get(name, (17, 14) if turn == 3 else (15, 15))
                 result = api.request(base, route + "/spells/target", {"x": x, "y": y})
                 if name == "27-green":
@@ -1607,6 +1609,11 @@ def check_equipped_routes(base):
                 found_door = True
             maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
             scene = api.request(base, route + "/scene")
+            if name == "10-ogre" and turn == 12:
+                assert result["message"] == "You hit the Huge Ogre in the chest!\nThe Huge Ogre missed you!"
+            if name == "10-ogre" and turn == 15:
+                assert result["messages"] == ["The Cold Bolt hit the Huge Ogre!", "The Huge Ogre is dead!"]
+                assert state["experience"] == 170 and state["mana"] == 9
             if name == "10-thief":
                 assert state["wallet"] == (2841 if turn < 4 else 2630)
                 if turn == 4:

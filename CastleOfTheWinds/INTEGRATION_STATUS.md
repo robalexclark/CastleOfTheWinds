@@ -4,6 +4,10 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 10 Huge Ogre melee
+
+After the Bandit fight, `hrhrrrrr77777` returned HTTP 409 on the first swing against a Huge Ogre. Fresh Level 10 melee now accepts the observed species 19 single attack. The chest hit and three Cold Bolts aimed west earned 14 XP. All 16 maps and RNG states matched CASTLE2. Firefox reopened at (47,50), tick 131738, 16/26 HP, 9/15 mana and 170 XP. CASTLE2 loaded the browser save with matching map and RNG 673e33eb. Save SHA-256 `0eaff02124fd0d0e5de8f4700acfef56d7f67b17aa5c3196356218943c89151a`. The managed melee group, nine focused groups and both Firefox package stages passed. This diagnostic spans builds.
+
 ### Episode II Level 10 thief pursuit and Bandit combat
 
 After the theft below, `4prp` left the thief at (10,9) instead of (8,11) despite matching RNG. The Level 10 thief now tries the vertical detour first when pursuing a remembered target. Continuing with `rrp777` exposed HTTP 409 on Bandit melee. Fresh Level 10 now accepts the Level 7 Bandit descriptor including the seen flag. The Bandit hit for two damage, then died after three Cold Bolts aimed west. All 19 maps and RNG states from Level 10 arrival matched CASTLE2.
