@@ -137,7 +137,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level is 18 or 19 && actor.Length == 42 && actor[1] == 24 && actor[18] == 2 &&
             actor[34..] is [6, 0, 0, 0x61, 6, 0x3b, 0, 0xa1] ||
         level is 7 or 17 or 18 && actor.Length == 38 && actor[1] == 3 && actor[18] == 1 && actor[34..] is [6, 0, 0, 0x61] ||
-        level == 21 && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 &&
+        level is 21 or 22 && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 &&
             actor[34..] is [8, 0, 0, 0x61, 4, 0x3d, 0, 0xa1] ||
         level == 13 && actor.Length == 50 && actor[1] == 55 && actor[18] == 4 &&
             actor[34..] is [2, 0x28, 0, 0x52, 2, 0x38, 0, 0x91, 4, 0x2c, 0, 0x51, 10, 0x2a, 0, 0x41] ||

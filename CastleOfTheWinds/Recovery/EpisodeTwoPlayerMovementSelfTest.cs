@@ -1023,6 +1023,20 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "6b6425eac72daa3cf489e0f65c0a7519236040281367d6ac080f6f74e471510c",
             "Level 22 lethal iceball diverged.");
 
+        var giantFight = Load("fresh-blue22.sav.gz");
+        foreach (char direction in blueApproach) giantFight.Move((ushort)(direction - '0'));
+        giantFight.CastSpell(4);
+        foreach (char direction in "11111112222222222222222") giantFight.Move((ushort)(direction - '0'));
+        giantFight.CastSpell(4);
+        foreach (char direction in "678") giantFight.Move((ushort)(direction - '0'));
+        var giantTurn = giantFight.Move(8).State;
+        byte[] giantData = giantFight.World.Player.Data;
+        Require(giantTurn is { X: 45, Y: 20, Health: -11, Clock: 43351 } &&
+            ItemStore.Read32(giantData, 0x4fca) == 0x79e07493 &&
+            Convert.ToHexStringLower(SHA256.HashData(giantData.AsSpan(0xcf2, 0x3000))) ==
+                "2863a0c15a2c559216e8d33878ccf06534abcc3574049655eb441b2f1fe0d2a5",
+            "Level 22 Frost Giant melee on the stairs diverged.");
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
