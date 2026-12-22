@@ -1157,14 +1157,14 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "4029c5e87c0dbe1c1149753bf7a8bb7711417805a45e3cd6e6a40de5797c5a53",
             "Level 26 trap delay diverged south of the secret door.");
 
-        var stone27 = Load("fresh-stone27.sav.gz");
-        var rest27 = stone27.Move(80);
-        byte[] stoneData27 = stone27.World.Player.Data;
+        var hill27 = Load("fresh-hill27.sav.gz");
+        var rest27 = hill27.Move(80);
+        byte[] hillData27 = hill27.World.Player.Data;
         Require(!rest27.RestPending && rest27.State is { X: 39, Y: 6, Health: 7, Clock: 54326 } &&
-            ItemStore.Read32(stoneData27, 0x4fca) == 0x739c4182 &&
-            Convert.ToHexStringLower(SHA256.HashData(stoneData27.AsSpan(0xcf2, 0x3000))) ==
+            ItemStore.Read32(hillData27, 0x4fca) == 0x739c4182 &&
+            Convert.ToHexStringLower(SHA256.HashData(hillData27.AsSpan(0xcf2, 0x3000))) ==
                 "9ea5640c0f27cd5255b3a3876148b97ed0ff709daca78b470362f3dd8adcb15c",
-            "Level 27 Stone Giant mana rest interruption diverged.");
+            "Level 27 Hill Giant mana rest interruption diverged.");
 
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
