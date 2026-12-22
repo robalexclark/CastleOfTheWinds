@@ -1352,6 +1352,8 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0xcf2, 0x3000))) == map,
                 $"Level 22 remembered target movement diverged after {commands}.");
         }
+        VerifyLevel22Turn("5pppprrrr5pp689", 372326, -6, 0x68dd463f,
+            "9cfcff83f336b327b5c2967882a5ae85495dd9484842abcabab81f6df25c8901");
         VerifyLevel22Turn("5p4r6664p", 372001, 2, 0x62f5cc0c,
             "c2fdfd1fa889d9080b7e975c4748aafd4eab95cfa60ff41b97713e341d56c7a6");
         VerifyLevel22Turn("55pp", 371851, 4, 0x1aea57cb,
