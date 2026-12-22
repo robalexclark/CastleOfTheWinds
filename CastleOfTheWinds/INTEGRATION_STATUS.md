@@ -4,6 +4,12 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 11 Dust Elemental and recovery to Level 10
+
+After the seven Rat-Man exchanges below, alternating northwest melee and Cold Bolt twice killed the Rat-Man for 10 XP. Moving `1121` then returned HTTP 409 at the Dust Elemental. The fresh Level 11 route now accepts the existing species 115 attack descriptor. The extended regression checks all 19 maps, the kill, XP, dodge and retaliation down to 5 HP. Both Firefox package stages, nine focused groups and the managed melee group passed.
+
+From 5 HP, `pprphrhprh11rp4r49` reached Level 10. All 22 maps and RNG states from the Rat-Man kill onward matched CASTLE2. Firefox reopened at (40,21), tick 130156, 26/26 HP, 4/15 mana and 146 XP. CASTLE2 loaded the save with matching map and RNG a6f0dc64. Save SHA-256 `2dd85d8fbcfe8435d3e47da9d93859ec29942e811933a98ecf829e70f87ed56a`. This diagnostic spans builds.
+
 ### Episode II Level 11 Rat-Man melee
 
 After the Level 13 Viper, Éira climbed via `111111119` and `7pp687rp6pp1rp5559`. From that Level 11 save, `55p18` returned HTTP 409 on the first Rat-Man attack. The fresh campaign now accepts the same attack descriptor used on Level 7. The regression follows `55p18888888` through seven exchanges, including both shield messages and three damage. Packaged Firefox reopened at (42,39), tick 129024, 23/26 HP, 6/15 mana and 136 XP. CASTLE2 reopened the save with matching map and RNG ccfa0fa4. Save SHA-256 `d42ab224f341017464ea84e2ef20d87e2fdff77cae3be25e6f0f6696af819b1a`. The managed melee group and nine focused groups passed. This diagnostic spans builds.
