@@ -4,6 +4,10 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Helm return to Level 9
+
+Follower 101 retains its travel delay and remembers the arrival stair at (21,45). The new save regression caught a deadline 33 ticks early despite matching maps and RNG. Packaged Firefox restarted at tick 177319 with the Helm, 35 HP, 4 mana and 1018 XP. Save SHA-256 `fb4e64a79b10a8a294afa9b30bbe085a4e2ba29752cb6973230f805833090828`. Equipped routes and both packaging stages passed. This cross-build diagnostic continues toward the Jarl.
+
 ### Episode II Helm return through Level 12
 
 Entering Level 12, dragon 53 now pursues its remembered target. Later, the overdue Cave Bear with flags 0x010e checks sight before moving. Both saved-route regressions failed before the fixes. The 18-action route `7pprrp6prpp5667789` matched CASTLE2 into Level 11. Packaged Firefox restarted at (49,48), tick 176342 with the Helm, 40 HP, 7 mana and 1018 XP. Save SHA-256 `5273f2068ee06950da2a59967657f495677d22308323201e0693c54e8368c52c`. Equipped routes and both package stages passed. This remains a cross-build diagnostic.

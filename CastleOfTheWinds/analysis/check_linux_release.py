@@ -1499,6 +1499,8 @@ def check_equipped_routes(base):
          "fa056f0a9f801813aa0edf487b4c3d40348966de1cab245cff469cc5b069bd92"),
         ("26-helm-pursuit", "hrpphp5454hpprh443hrrp7", (50, 47, 168554, 40), "ac2a7b1e",
          "552ef6049f0b1495a56a17b9dac444a1bed086fc3948fa4779cbe45b5a5f0715"),
+        ("10-helm", "2p11p11r19", (21, 45, 177319, 35), "038ba4db",
+         "53e8f208aeb03e00f623a9539cb176d418d1642d08c5703b70be7093344cc8e6"),
         ("12-helm", "7pprrppp", (23, 47, 175994, 40), "b30aedf0",
          "fc0bd260fc8ea65cdc99907b99cf5c5c334e77787a8793cdaa40a0b0441b301c"),
         ("13-helm", "rrp9", (57, 34, 175613, 40), "3b2d7c91",
@@ -2068,6 +2070,8 @@ def check_equipped_routes(base):
         saved = api.request(base, route + "/save", binary_response=True)
         start = int.from_bytes(saved[12:14], "little")
         assert saved[start+60:start+64].hex() == random_state
+        if name == "10-helm":
+            assert state["level"] == 9 and saved.count(bytes.fromhex("dbb40200020101ff2d152d15")) == 1
         if name == "19-helm":
             # CASTLE2 preserves the following Tunnel Wight's deadline and target on the arrival stair.
             assert state["level"] == 18 and saved.count(bytes.fromhex("599b0200030101ff060b060b")) == 1
