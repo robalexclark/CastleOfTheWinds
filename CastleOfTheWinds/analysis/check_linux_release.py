@@ -1349,6 +1349,8 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("21-wolf", "rrr", (21, 8, 150879, 14), "faa89f8e",
+         "7c81e4b5dbab34f2c5fba0f9a5e7d761660feb899257dc8b7bf42554694fd29b"),
         ("18-east", "rpp7rprrp66666x", (45, 45, 150255, 34), "b94aaa36",
          "49a46dc46d9213fe552a4244b55bb276a006422a7f33c12bb5c1a84cc5a097f8"),
         ("18-east", "p4rpccc7", (33, 35, 150031, 11), "954cca04",
@@ -1677,6 +1679,10 @@ def check_equipped_routes(base):
                 found_door = True
             maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
             scene = api.request(base, route + "/scene")
+            if name == "21-wolf":
+                assert state["health"] == (28, 22, 14)[turn]
+                assert result["messages"] == ["You feel more resistant to Acid!",
+                    "The Wolf-Man attacks you 2 times and claws you 2 times!" if turn == 1 else "The Wolf-Man hits you!"]
             if name == "18-east" and actions == "p4rpccc7" and turn == 5:
                 assert result["messages"] == ["The Cold Bolt hit the Necromancer!",
                                               "The Necromancer casts Summon Monster!",

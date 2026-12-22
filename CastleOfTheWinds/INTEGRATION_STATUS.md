@@ -4,6 +4,14 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 21 shared stair
+
+From Level 19, `p6x` and `323prprpx` reached Level 21 at (21,8), tick 150729, 474 XP, 34/34 HP and 12/19 mana. Both Firefox downloads restarted and loaded in CASTLE2 with matching maps and RNG. The Level 21 fixture has uncompressed SHA-256 `d18f2df3f70960569ba8c12643bae18db96695526ada73ba5d0790dc65ae29d7`.
+
+A Wolf-Man shares the arrival stair. Three Resist Acid casts initially skipped its attacks in C#. After allowing melee on subsequent turns, health matched CASTLE2 at 28, 22 and 14, including the middle double claw. Nine focused groups and both Firefox package checks passed. Firefox restarted at tick 150879 and CASTLE2 loaded the download with matching map and RNG `faa89f8e`. SHA-256 `111ee1d89efa31b0e02e4f86c95eedf6ab68479440f6db0a19c81c4d1cc71ae9`.
+
+This remains a cross-build diagnostic. From the full-health fixture `rph45p3p8rp7x` first differs on move five in Necromancer movement. Discard the managed-only Level 22 result.
+
 ### Episode II Level 18 descent timing
 
 From the 474 XP arrival, `rpp7rprrp66666x` diverged on step 12 because species 120 kept a future deadline on a turn with no action due. Applying the existing synchronization rule to Level 18 restored CASTLE2 map and RNG agreement across all 15 commands. Nine focused groups and both packaged Firefox checks passed. Firefox restarted on Level 19 at (45,45), tick 150255, 34/34 HP, 12/19 mana and 474 XP. CASTLE2 loaded the download with matching map and RNG `b94aaa36`. SHA-256 `28a340924a0c1a92cd2d1b6d23848d33d3e6383048365e2e1bece3f48113dd6e`. This cross-build diagnostic follows the full gate on `3ec2b565`.

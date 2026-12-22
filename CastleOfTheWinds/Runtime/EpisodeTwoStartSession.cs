@@ -7960,7 +7960,9 @@ public sealed class EpisodeTwoStartSession
         }
         // A fatal first hit changes the player mode before the remaining due attacks.
         bool bullManOnStair = actor[1] == 16 && !stairArrival;
-        bool wolfOnArrival = (Word(data, 0x96), actor[1]) is (7, 98) or (13, 99) && data[0x4fce] == 0;
+        bool wolfOnStair = data[0x4fce] == 0 &&
+            ((Word(data, 0x96), actor[1]) is (7, 98) or (13, 99) ||
+             !stairArrival && (Word(data, 0x96), actor[1]) == (21, 14));
         // A dragon checks breath once per scheduled turn, even when several attacks are due.
         bool checkedBreath = false;
         while (due < now)
@@ -8170,7 +8172,7 @@ public sealed class EpisodeTwoStartSession
                     actor[1] == 119 && distance == 0;
                 bool inMeleeRange = coldStartConnector && distance == 0 && actor[1] is 115 or 22 or 113 or 120 &&
                     data[playerCell] is 0x12 or 0x13;
-                if (wolfOnArrival && distance == 0 && data[playerCell] == 0x12) inMeleeRange = true;
+                if (wolfOnStair && distance == 0 && data[playerCell] == 0x12) inMeleeRange = true;
                 bool stairVampire = distance == 0 && actor[1] == 76 && data[playerCell] == 0x12 &&
                     Word(data, 0x96) == 27 && data[0x4fce] == 0;
                 if (stairVampire) inMeleeRange = true;
