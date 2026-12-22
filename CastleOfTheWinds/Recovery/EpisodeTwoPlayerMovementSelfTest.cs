@@ -1441,6 +1441,27 @@ public static class EpisodeTwoPlayerMovementSelfTest
             "Level 17 species 38 wandered instead of pursuing the remembered target.");
         _ = ascent17.Scene();
 
+        byte[] saved17 = ascent17.EncodeApplicationSave();
+        void VerifyPursuit17(bool cast, uint tick, uint random, string map)
+        {
+            var turn = new EpisodeTwoStartSession(image,
+                EpisodeTwoApplicationSaveRecovery.CreateCold(image, saved17), false, false);
+            turn.CastSpell(4);
+            turn.CastSpell(4);
+            if (cast) turn.CastSpell(4);
+            else turn.Move(4);
+            byte[] data = turn.World.Player.Data;
+            Require(turn.Snapshot().Clock == tick && turn.Snapshot().Health == 7 &&
+                ItemStore.Read32(data, 0x4fca) == random &&
+                Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0xcf2, 0x3000))) == map,
+                $"Level 17 movement after reaching a remembered target diverged at {tick}.");
+            _ = turn.Scene();
+        }
+        VerifyPursuit17(true, 374976, 0xd1d81fb1,
+            "0b7bcee7e29853541834b11d07504e4e4b5a64475868adc6cef9484424e605dd");
+        VerifyPursuit17(false, 374951, 0x83b41118,
+            "c4a3d5bec38f609b0641cadd02b951e0276cb3ab42fad1e909c39838a671e823");
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
