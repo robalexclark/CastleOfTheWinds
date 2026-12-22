@@ -4,6 +4,12 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II return to Level 19
+
+On `hp224429` the Level 20 Animated Marble Statue moved into sight and hit in the same scheduled turn. The Level 19 stair handler then needed to accept a cleared target row with a retained column for species 118. The regression checks eight native maps and the fatal Very Old White Dragon attack. Packaged Firefox confirmed −5 HP at tick 124353.
+
+On `rp4hp5669` from the Level 20 save below, all nine maps matched CASTLE2. Firefox reopened at (10,4), tick 124461, 27/30 HP, 3/15 mana and 131 XP. CASTLE2 loaded the Firefox save with matching map and RNG 56a4f515. Save SHA-256 `5a1bf0074a5c14304be7d0f70c942b705e25df695b90a6be5836b5baca267868`. Nine focused groups and both Firefox package stages passed. This diagnostic spans builds.
+
 ### Episode II Level 22 dragon sight and return to Level 21
 
 Species 45 recalculated sight mid-turn and moved to (21,10) instead of (19,10). Retaining the initial sight check corrected maps 14 and 15. All 21 maps and RNG states now match on `3p6pp11rrp77rprp67789` from the Level 22 save below. Firefox reopened at (28,23), tick 123633, 30/30 HP, 6/15 mana, 131 XP. Save SHA-256 `96e4fd22d11581e941a2becb3672ce7df9a56c1f90ed66c49a1a67b32dafb98b`. Nine focused groups and both Firefox package stages passed.

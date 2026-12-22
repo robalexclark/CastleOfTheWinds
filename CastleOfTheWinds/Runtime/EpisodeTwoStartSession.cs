@@ -5689,7 +5689,7 @@ public sealed class EpisodeTwoStartSession
             bool frostGiantOrElemental = coldStartConnector && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFrostGiantOrMagmaElemental(Word(data, 0x0096), actor);
             bool defaultSpecies118 = actor[1] == 118 && (data[0x4fce] == 0 && Word(data, 0x96) is 14 or >= 17 and <= 19 or >= 21 and <= 26 && !stairArrival ||
                 stairArrival && data[0x4fce] == 0 && Word(data, 0x96) is 16 or 17 or 19 or 21 && due < now && Word(actor, 10) == 15 && Word(actor, 24) == ushort.MaxValue ||
-                stairArrival && data[0x4fce] == 0 && Word(data, 0x96) == 19 && due < now && Word(actor, 10) == 0x010f && actor[24] < 64 && actor[25] < 64 ||
+                stairArrival && data[0x4fce] == 0 && Word(data, 0x96) == 19 && due < now && Word(actor, 10) == 0x010f && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64 ||
                 coldStartConnector && Word(data, 0x96) == 15 ||
                 data[0x4fce] is 0 or 1 && Word(data, 0x96) is 11 or 13 || data[0x4fce] == 1 && Word(data, 0x96) is 17 or 21 or 23 ||
                 data[0x4fce] == 1 && Word(data, 0x96) == 26 && !stairArrival);
@@ -8141,7 +8141,7 @@ public sealed class EpisodeTwoStartSession
                 int playerCell = 0x0cf2 + (player.Y * 64 + player.X) * 3;
                 // Recheck sight after a pursuit step in the same scheduled turn.
                 bool reacquiring = !seesPlayerAtHandlerEntry && origin != handlerOrigin &&
-                    (Word(data, 0x96), actor[1]) is (27, 5) or (10, 115);
+                    (Word(data, 0x96), actor[1]) is (27, 5) or (10, 115) or (20, 128);
                 bool visible = actor[1] == 98 || reacquiring
                     ? VisibilityRules.HasLineOfSight(origin, player, point =>
                           (terrainDefinitions[0xf6 + data[0x0cf2 + (point.Y * 64 + point.X) * 3] * 4] & 0x40) == 0) &&
