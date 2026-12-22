@@ -1166,6 +1166,17 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "9ea5640c0f27cd5255b3a3876148b97ed0ff709daca78b470362f3dd8adcb15c",
             "Level 27 Hill Giant mana rest interruption diverged.");
 
+        var wight27 = Load("fresh-hill27.sav.gz");
+        wight27.Move(5);
+        wight27.Move(7);
+        var wightTurn = wight27.Move(7).State;
+        byte[] wightData = wight27.World.Player.Data;
+        Require(wightTurn is { X: 38, Y: 7, Health: 0, Clock: 54401 } &&
+            ItemStore.Read32(wightData, 0x4fca) == 0x050493b6 &&
+            Convert.ToHexStringLower(SHA256.HashData(wightData.AsSpan(0xcf2, 0x3000))) ==
+                "ca7e071523a1e13bdb6a69ce4da1ae6f81004a015f24fc8ad326d3ee00559d42",
+            "Level 27 Barrow Wight melee diverged.");
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
