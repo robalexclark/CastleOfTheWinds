@@ -1066,6 +1066,19 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "2ea2f02efa8b1bc66a27b8521e773d647d71fe2e26b7776476121200462f0f75",
             "Level 25 pursuit diverged after losing sight of the player.");
 
+        var whiteFight = Load("fresh-pursuit25.sav.gz");
+        foreach (char direction in "4445543222333333") whiteFight.Move((ushort)(direction - '0'));
+        whiteFight.CastSpell(4);
+        for (int i = 0; i < 13; i++) whiteFight.Move(42);
+        foreach (char direction in "111111222") whiteFight.Move((ushort)(direction - '0'));
+        var whiteTurn = whiteFight.Move(2).State;
+        byte[] whiteData = whiteFight.World.Player.Data;
+        Require(whiteTurn is { X: 27, Y: 6, Health: -37, Clock: 52676 } &&
+            ItemStore.Read32(whiteData, 0x4fca) == 0x8213854d &&
+            Convert.ToHexStringLower(SHA256.HashData(whiteData.AsSpan(0xcf2, 0x3000))) ==
+                "a70d20a11501f5eb09074034741de702d71f0c25eb60409dfa178fc70e39bb08",
+            "Level 25 Ancient White Dragon melee diverged.");
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
