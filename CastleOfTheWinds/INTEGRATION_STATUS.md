@@ -4,6 +4,12 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 9 Gray Wolf melee and ascent to Level 8
+
+After the Walking Corpse, `p778h8` returned HTTP 409 on Gray Wolf melee. Fresh Level 9 now accepts the same wolf descriptor as Levels 6 and 8. The regression checks the attack, bite and Tunnel Wight drain. Firefox reopened at 21/26 HP and CASTLE2 confirmed current attributes 37/60/54/38, map and RNG 7bc9b76d. The managed melee group, nine focused groups and both Firefox package stages passed.
+
+A separate route from the Walking Corpse save, `hpprrpprprp4p6ppprpp59`, avoided the drain. All 22 maps and RNG states matched CASTLE2. Firefox reopened on Level 8 at (12,11), tick 133278, 20/26 HP, 5/15 mana and 177 XP. CASTLE2 loaded the browser save with matching map and RNG fbcca70e. Save SHA-256 `e3b21a5b6a8e41466ad4869d55b165c90d01bfe02a2517d5206287e2239ac9d3`. These diagnostics span builds.
+
 ### Episode II Level 9 Walking Corpse melee
 
 From the Huge Ogre save, `h6p6rp89` reached Level 9. The third south command returned HTTP 409. Fresh Level 9 now accepts the existing Walking Corpse attack record. Five south commands destroyed the corpse and earned 7 XP. Firefox reopened at (29,6), tick 132262, 23/26 HP, 8/15 mana and 177 XP. CASTLE2 loaded the save with matching map and RNG eec518a3. Save SHA-256 `b0289316f53171555c58dc9794d3652ee815ca157e786a9cff88f52c60c0d83f`. Both Firefox package stages, the managed melee group and nine focused groups passed. This diagnostic spans builds.

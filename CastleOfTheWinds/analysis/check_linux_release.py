@@ -1349,6 +1349,8 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("9-corpse", "55555p778h8", (16, 8, 132499, 21), "7bc9b76d",
+         "a0da683d22fc08081604ae1171d3dac3f5b367e640983f60a699ed06f1d51957"),
         ("9-corpse", "55555", (29, 6, 132262, 23), "eec518a3",
          "38941a36ef86b4acf90703f03f8358f88c2efb1862aad6386e9033abe3663985"),
         ("10-ogre", "hrhrrrrr77777ccc", (47, 50, 131738, 16), "673e33eb",
@@ -1611,7 +1613,11 @@ def check_equipped_routes(base):
                 found_door = True
             maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
             scene = api.request(base, route + "/scene")
-            if name == "9-corpse" and turn >= 2:
+            if name == "9-corpse" and turn == 10:
+                assert result["message"] == ("You strike a ringing blow against the Gray Wolf, which stumbles under your assault.\n"
+                                             "The Gray Wolf bites you!\nThe Tunnel Wight touches you!\nYou feel frailer!")
+                assert base64.b64decode(state["attributes"]) == bytes([60, 60, 60, 50, 37, 60, 54, 38])
+            if name == "9-corpse" and 2 <= turn <= 4:
                 assert result["message"] == (
                     "The Walking Corpse staggers from your furious assault.",
                     "You hit the Walking Corpse!\nThe Walking Corpse hits you!",
