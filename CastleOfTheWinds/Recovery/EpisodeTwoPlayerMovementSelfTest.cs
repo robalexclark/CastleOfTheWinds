@@ -1431,6 +1431,16 @@ public static class EpisodeTwoPlayerMovementSelfTest
         VerifyArrival18("44pp34rprr89", 5, 373401, 0x35764416,
             "d513045464767c186416ee970c1c98eead2bd49cdd3599d3fa0849d0c6a07330");
 
+        var ascent17 = Load("fresh-ascent17.sav.gz");
+        var arrival17 = ascent17.Move(9).State;
+        byte[] ascentData17 = ascent17.World.Player.Data;
+        Require(arrival17 is { Level: 17, X: 55, Y: 42, Health: 7, Clock: 374826 } &&
+            ItemStore.Read32(ascentData17, 0x4fca) == 0x5a31d04b &&
+            Convert.ToHexStringLower(SHA256.HashData(ascentData17.AsSpan(0xcf2, 0x3000))) ==
+                "d3571a1414e1e7a7e9aab72261351860fdc63a12a966545323ff6f120a3fd510",
+            "Level 17 species 38 wandered instead of pursuing the remembered target.");
+        _ = ascent17.Scene();
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
