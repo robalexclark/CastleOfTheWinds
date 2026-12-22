@@ -859,6 +859,16 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 $"Level 10 Cave Bear combat diverged at tick {tick}.");
         }
 
+        var viperFight = Load("fresh-cave-bear10.sav.gz");
+        foreach (char direction in "3333321111") viperFight.Move((ushort)(direction - '0'));
+        viperFight.CastSpell(4);
+        foreach (char direction in "111888") viperFight.Move((ushort)(direction - '0'));
+        Require(viperFight.Move(8).State is { X: 25, Y: 31, Health: 13, Clock: 16426 } &&
+            ItemStore.Read32(viperFight.World.Player.Data, 0x4fca) == 0xe3bf4a87 &&
+            Convert.ToHexStringLower(SHA256.HashData(viperFight.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "367a7b50eda1ab08cb22455db85e2ee8bdd7cb57c2731248007272c396bc2594",
+            "Level 10 Viper follow-up differs from CASTLE2.");
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
