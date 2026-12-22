@@ -4,6 +4,12 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II return to Level 17
+
+On `ph666p8r89pp4rpprprp9` from the Level 19 save below, the Level 17 stair handler rejected species 118 with a cleared target row and retained column. The fixed route matches all 21 native maps and RNG states. Firefox reopened at (38,17), tick 125452, 16/26 HP, 2/15 mana and 131 XP after a Tunnel Wight reduced maximum health. CASTLE2 loaded the browser save with matching map and RNG ed30e8b5. Save SHA-256 `cdef065f5ef972820c3f2b89009ac746528c04454b506f7202a7f4a9bc6e9607`. Nine focused groups and both Firefox package stages passed. This diagnostic spans builds.
+
+The subsequent `hrphr678r6` places object 24 at (30,33) instead of CASTLE2’s (31,33). The maps converge on the next step. The route to Level 16 remains unverified.
+
 ### Episode II Level 19 visible wall occupant
 
 On `prh66` from the Level 19 save below, the scene request returned HTTP 409. CASTLE2 placed species 75 on terrain 0 with flags 2 at (14,13). The regression checks icon 344 at that position, five native maps and the final RNG. Packaged Firefox reopened at (14,11), tick 124772, 9/26 HP and 3/15 mana. Nine focused groups and both Firefox package stages passed. This is a diagnostic branch.
