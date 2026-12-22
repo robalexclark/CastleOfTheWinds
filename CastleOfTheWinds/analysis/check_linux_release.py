@@ -1349,6 +1349,10 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("7-blue", "43333pp4prprprprrrrrr111ccc", (57, 35, 135113, 6), "3587cd60",
+         "7c8e976d7dabea3f3b626670e8c57a85bbf66cf386759e95299871cec6813ae9"),
+        ("7-blue", "43333pp4prprprprrrrrr11111", (57, 35, 135063, 4), "72f6a77b",
+         "85dc6ee8bfa014f6ec10a946b29205d80688674c4f6f23f60ae1f29b751ba8fb"),
         ("8-thief", "pph11", (24, 11, 133528, 26), "602f1aa5",
          "bc1aa98329bac4e86d5c00653bf2edd746cec280864ffb70e3a19e29617576ed"),
         ("8-thief", "php2r", (23, 6, 133507, 26), "e1cfbfb9",
@@ -1550,7 +1554,7 @@ def check_equipped_routes(base):
         for turn, action in enumerate(actions):
             if action == "c":
                 api.request(base, route + "/spells/cast", {"index": 7, "continueOverdraw": False})
-                targets = {"10-ogre": (46, 50), "10-thief": (50, 50), "11-rat": (41, 38), "27-green": (23, 24)}
+                targets = {"7-blue": (57, 34), "10-ogre": (46, 50), "10-thief": (50, 50), "11-rat": (41, 38), "27-green": (23, 24)}
                 x, y = targets.get(name, (17, 14) if turn == 3 else (15, 15))
                 result = api.request(base, route + "/spells/target", {"x": x, "y": y})
                 if name == "27-green":
@@ -1617,6 +1621,17 @@ def check_equipped_routes(base):
                 found_door = True
             maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
             scene = api.request(base, route + "/scene")
+            if name == "7-blue" and turn == 26:
+                assert result["messages"] == ["The Cold Bolt hit the Young Blue Dragon!", "The Young Blue Dragon is dead!"]
+                assert state["experience"] == 197 and state["mana"] == 10
+            if name == "7-blue" and action == "1" and turn == 24:
+                assert state["health"] == 18
+                assert result["message"] == ("You miss the Young Blue Dragon by a league!\n"
+                                             "The Young Blue Dragon lashes you!\nThe Young Blue Dragon tramples you!\n"
+                                             "You feel less resistant to Acid!\nYou feel less resistant to Acid!")
+            if name == "7-blue" and action == "1" and turn == 25:
+                assert result["message"] == ("You missed the Young Blue Dragon!\nThe Young Blue Dragon bites you!\n"
+                                             "The Young Blue Dragon attacks you 2 times and claws you 2 times!")
             if name == "8-thief":
                 assert state["wallet"] == (2630 if turn < 3 else 2420)
                 if turn == 3:

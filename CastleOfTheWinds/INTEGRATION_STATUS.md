@@ -4,6 +4,12 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 7 Young Blue Dragon
+
+From Level 7 arrival, `43333pp4prprprprrrrrr111` approached the dragon. Two north attacks exposed HTTP 409 and then incorrect message order. Fresh Level 7 now accepts the existing Young Blue Dragon record and reports combat and retaliation before resistance expiry. CASTLE2 and packaged Firefox both ended this branch with 4/26 HP and 16/15 mana.
+
+Three Cold Bolts north from the same approach killed the dragon for 20 XP. After `hhhrrrr`, Firefox reopened at (57,35), tick 135463, 26/26 HP, 15/15 mana and 197 XP. All 34 maps and RNG states matched CASTLE2, which loaded the save with matching map and RNG 2b649c33. Save SHA-256 `ce9c3e2821f3c9bcfc781c6f8de82e81c5b22370cc4ef3d01558ef002ed3323c`. Both Firefox package stages, nine focused groups and the managed melee group passed. This diagnostic spans builds.
+
 ### Episode II Level 8 thief and ascent to Level 7
 
 From the Level 8 arrival below, `php2r` exposed terrain 29 at (24,6). C# rejected the scene and processed an ordinary hit where CASTLE2 stole coins. The fresh Level 8 thief now uses the theft and escape handler. A second branch, `pph11`, exposed rejected melee against the same thief. Both five-turn regressions match native maps and RNG. Both browser saves reopened in CASTLE2 with denomination counts (0,2,24,0), down from (0,3,26,0). Both Firefox package stages, nine focused groups and the managed melee and Level 14 movement groups passed.

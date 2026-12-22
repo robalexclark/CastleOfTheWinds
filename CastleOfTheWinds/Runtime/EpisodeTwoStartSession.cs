@@ -4517,7 +4517,7 @@ public sealed class EpisodeTwoStartSession
         }
         var combat = initialMessages.Concat(deathMessage is null ? [] : [deathMessage]);
         // Fresh dungeon turns advance actors before expiring player resistances.
-        IEnumerable<string> messages = freshDeepMelee && Word(data, 0x96) == 27
+        IEnumerable<string> messages = freshDeepMelee && Word(data, 0x96) is 7 or 27
             ? combat.Concat(actorMessages).Concat(expiryMessages)
             : resumeAfterChoice ? combat.Concat(expiryMessages).Concat(actorMessages)
             : expiryMessages.Concat(combat).Concat(actorMessages);
