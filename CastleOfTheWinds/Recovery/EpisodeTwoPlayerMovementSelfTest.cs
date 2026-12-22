@@ -770,19 +770,22 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 $"Level 4 Kobold and Rat-Man fight diverged at tick {tick}.");
         }
 
-        // CASTLE2 clears the remembered row while retaining the column for species 13 and 77.
+        // CASTLE2 clears the remembered row while retaining the column for species 9, 13 and 77.
         var pursuit = Load("fresh-rat-man5.sav.gz");
-        foreach (var (y, tick, random, map) in new (int, uint, uint, string)[]
+        foreach (var (direction, x, y, tick, random, map) in new (ushort, int, int, uint, uint, string)[]
         {
-            (46, 3176, 0x33de9b0d, "f51471fa47c906f6905007a514fd4edf69091fee031ce02c72b07d061c1c460b"),
-            (47, 3201, 0x11e3099b, "b33ccc38517f8e8d7871b52ff0423b57e9de72179deef54a463ef9e503132e8a"),
-            (48, 3226, 0xc51309a1, "e0dd55ab4c7041c1dd196b3bd01953b5c4e4f2018eea16ba79f57f613b94280c"),
-            (49, 3276, 0x7eb27e78, "6822b1fae77a6c70c1341fb5c751894eb165cc67408c45c1e82432c6724b78e7"),
+            (5, 49, 46, 3176, 0x33de9b0d, "f51471fa47c906f6905007a514fd4edf69091fee031ce02c72b07d061c1c460b"),
+            (5, 49, 47, 3201, 0x11e3099b, "b33ccc38517f8e8d7871b52ff0423b57e9de72179deef54a463ef9e503132e8a"),
+            (5, 49, 48, 3226, 0xc51309a1, "e0dd55ab4c7041c1dd196b3bd01953b5c4e4f2018eea16ba79f57f613b94280c"),
+            (5, 49, 49, 3276, 0x7eb27e78, "6822b1fae77a6c70c1341fb5c751894eb165cc67408c45c1e82432c6724b78e7"),
+            (6, 48, 50, 3301, 0x7eb27e78, "12a6ec903cd31aaffd675450033c435fd263811ab26e6c4d73340ebdd7a9151c"),
+            (8, 47, 49, 3326, 0x7eb27e78, "660ba50c66c96a3be21f8798c85482700495af9561c491c89dd9d300ee5d3d94"),
+            (1, 47, 48, 3351, 0x06e949c4, "cd7f8dc475186a1a82720f5e682143a2b85ad3a8eb8d50ac97b03a2964583d96"),
         })
         {
-            var step = pursuit.Move(5);
+            var step = pursuit.Move(direction);
             byte[] pursuitData = pursuit.World.Player.Data;
-            Require(step.Moved && step.State is { Level: 5, X: 49, Health: 8 } && step.State.Y == y &&
+            Require(step.Moved && step.State is { Level: 5, Health: 8 } && step.State.X == x && step.State.Y == y &&
                 step.State.Clock == tick && ItemStore.Read32(pursuitData, 0x4fca) == random &&
                 Convert.ToHexStringLower(SHA256.HashData(pursuitData.AsSpan(0xcf2, 0x3000))) == map,
                 $"Level 5 pursuit diverged at tick {tick}.");
