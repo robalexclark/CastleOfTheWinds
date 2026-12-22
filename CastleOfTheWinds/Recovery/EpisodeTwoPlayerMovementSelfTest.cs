@@ -1147,6 +1147,16 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "b37c276032cabccdd2fda8bbe326d1e0339be1c3c113d3d329e224633ab1804a",
             "Level 26 Search should be interrupted before revealing the door.");
 
+        var trap26 = Load("fresh-pursuit26.sav.gz");
+        foreach (char direction in "66888775") trap26.Move((ushort)(direction - '0'));
+        var trapTurn26 = trap26.Move(5).State;
+        byte[] trapData26 = trap26.World.Player.Data;
+        Require(trapTurn26 is { X: 45, Y: 28, Health: -5, Clock: 54201 } &&
+            ItemStore.Read32(trapData26, 0x4fca) == 0x4873c390 &&
+            Convert.ToHexStringLower(SHA256.HashData(trapData26.AsSpan(0xcf2, 0x3000))) ==
+                "4029c5e87c0dbe1c1149753bf7a8bb7711417805a45e3cd6e6a40de5797c5a53",
+            "Level 26 trap delay diverged south of the secret door.");
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {

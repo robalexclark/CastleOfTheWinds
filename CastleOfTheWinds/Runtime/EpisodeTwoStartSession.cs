@@ -8187,7 +8187,7 @@ public sealed class EpisodeTwoStartSession
                 int playerCell = 0x0cf2 + (player.Y * 64 + player.X) * 3;
                 // Recheck sight after a pursuit step in the same scheduled turn.
                 bool reacquiring = !seesPlayerAtHandlerEntry && origin != handlerOrigin &&
-                    (Word(data, 0x96), actor[1]) is (27, 5) or (10, 115) or (20, 128) or (13, 3);
+                    (Word(data, 0x96), actor[1]) is (27, 5) or (10, 115) or (20, 128) or (13, 3) or (26, 101);
                 bool visible = actor[1] == 98 || reacquiring
                     ? VisibilityRules.HasLineOfSight(origin, player, point =>
                           (terrainDefinitions[0xf6 + data[0x0cf2 + (point.Y * 64 + point.X) * 3] * 4] & 0x40) == 0) &&
@@ -8250,6 +8250,11 @@ public sealed class EpisodeTwoStartSession
                         actor[25] = data[0x4e23];
                     }
                     EpisodeTwoCreatureAttackActions.Run(data, actor, image, messages, items);
+                    if (data[0x4fce] == 4 && actor[1] == 101 && Word(data, 0x96) == 26 && Word(data, 0x4a4a) != 0)
+                    {
+                        ItemStore.Put32(actor, 14, now);
+                        return true;
+                    }
                     due = BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14));
                     if (due > now) return true;
                     continue;
