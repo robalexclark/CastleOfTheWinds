@@ -1261,6 +1261,24 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "Level 24 Animated Wooden Statue diverged after Phase Door.");
         }
 
+        resumed24.CastSpell(4);
+        resumed24.Move(2);
+        resumed24.CastSpell(4);
+        ushort statueIcon = EpisodeTwoEntityGraphicsRules.ReadIconResourceId(image.Data(image.Segments[15]), 129);
+        Require(resumed24.Snapshot() is { X: 16, Y: 26, Clock: 370776, Health: 2 } &&
+            resumed24.Scene().Operations.Any(draw => draw.Kind == 2 && draw.ResourceId == statueIcon &&
+                draw.X == 16 * 32 && draw.Y == 27 * 32),
+            "Level 24 visible wooden statue missing after Phase Door.");
+
+        ascent24.Move(2);
+        for (int cast = 0; cast < 3; cast++) ascent24.CastSpell(4);
+        ascentData24 = ascent24.World.Player.Data;
+        Require(ascent24.Snapshot() is { X: 16, Y: 28, Health: 11, Clock: 370826 } &&
+            ItemStore.Read32(ascentData24, 0x4fca) == 0xfae75e30 &&
+            Convert.ToHexStringLower(SHA256.HashData(ascentData24.AsSpan(0xcf2, 0x3000))) ==
+                "3110e4d32359f5aa2d6aeaae3f24ae1ba383eec1737dfcd6e355beb0fe4f77e3",
+            "Level 24 species 112 lost its turn after clearing the remembered row.");
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
