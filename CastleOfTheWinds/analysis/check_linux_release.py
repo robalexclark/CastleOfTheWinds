@@ -1499,6 +1499,8 @@ def check_equipped_routes(base):
          "fa056f0a9f801813aa0edf487b4c3d40348966de1cab245cff469cc5b069bd92"),
         ("26-helm-pursuit", "hrpphp5454hpprh443hrrp7", (50, 47, 168554, 40), "ac2a7b1e",
          "552ef6049f0b1495a56a17b9dac444a1bed086fc3948fa4779cbe45b5a5f0715"),
+        ("19-helm", "pp49", (11, 6, 170784, 40), "b5c54b90",
+         "ea660234168b438f6cb51c42dc83512d084ec67bae3f35e91e101846e7e87954"),
         ("26-helm-pursuit", "p", (8, 23, 167606, 27), "ebbf394e",
          "5cc44f9b62628bd70647b1dd358b8801565e00b8ed548ef3641013e49fde0be9"),
         ("26-helm-return", "h", (6, 23, 167256, -1), None,
@@ -2060,6 +2062,9 @@ def check_equipped_routes(base):
         saved = api.request(base, route + "/save", binary_response=True)
         start = int.from_bytes(saved[12:14], "little")
         assert saved[start+60:start+64].hex() == random_state
+        if name == "19-helm":
+            # CASTLE2 preserves the following Tunnel Wight's deadline and target on the arrival stair.
+            assert state["level"] == 18 and saved.count(bytes.fromhex("599b0200030101ff060b060b")) == 1
         if name == "7-wolf" and actions == "hphp67r":
             restored = api.request(base, "/api/2/games/load", saved, "application/octet-stream")["state"]
             assert restored["wallet"] == 2841 and restored["map"] == state["map"]
