@@ -927,6 +927,19 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 $"Level 14 Cave Bear combat diverged at tick {tick}.");
         }
 
+        var trail = Load("fresh-bear-trail15.sav.gz");
+        foreach (char direction in "87777777778111211111112218112333333333344") trail.Move((ushort)(direction - '0'));
+        Require(trail.Snapshot() is { X: 37, Y: 33, Health: 16, Mana: 6, Clock: 29976 } &&
+            ItemStore.Read32(trail.World.Player.Data, 0x4fca) == 0xbd5f669b &&
+            Convert.ToHexStringLower(SHA256.HashData(trail.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "7a61dabab3c5894e3050b9f2bc65339d79d77979f73626fb507a971cc61392ca",
+            "Level 15 Cave Bear pursuit differs from CASTLE2.");
+        Require(trail.Move(3).State is { X: 38, Y: 33, Health: 17, Mana: 3, Clock: 30001 } &&
+            ItemStore.Read32(trail.World.Player.Data, 0x4fca) == 0x86dbeea1 &&
+            Convert.ToHexStringLower(SHA256.HashData(trail.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "9688b3e80350e5efc522b6a04b4b4a7789f5585faa34c27c423c6155a7d6e94b",
+            "Level 15 mana glyph differs from CASTLE2.");
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
