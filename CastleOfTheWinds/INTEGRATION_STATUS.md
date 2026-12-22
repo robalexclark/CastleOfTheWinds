@@ -4,6 +4,10 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Very Old Green Dragon melee
+
+From the Wizard approach, two Cold Bolts aimed at (18,27) followed by an east strike previously returned HTTP 409. The Level 27 dragon uses the existing four-attack descriptor shared by species 45 and 51. CASTLE2 deflected the strike, then delivered a bite and two claws before seven acid expiries. The regression checks this ordered exchange, cumulative maps, HP and RNG. Nine focused groups and both packaged Firefox stages passed. Firefox restarted at tick 154241 with 4 HP and 11 mana. CASTLE2 loaded the download with matching map and RNG `66cdcfa4`. SHA-256 `921d85683ba23596097f66a3901636a0526188ea101065e4fca9a9ae61455e98`. This diagnostic branch did not defeat the dragon.
+
 ### Episode II Level 27 Wizard deadline
 
 After five recovery casts, `rrppppp3` rejected a Wizard whose next action was two ticks away. Both active Wizards synchronized to the current clock in CASTLE2. The regression includes the five casts and checks the maps and final RNG. Nine focused groups and both packaged Firefox stages passed.

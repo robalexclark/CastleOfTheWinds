@@ -1357,6 +1357,8 @@ def check_equipped_routes(base):
          "4ad760dd08fa4f827ae5ee06227b385256606144c68162ab40bbc90ad4dba806"),
         ("27-return", "rrrrrrrppppp3", (5, 23, 153933, 34), "b6b6bc5f",
          "3d9a0adb7eb4c466852ddbec267b6b8923e2a1af95619c153158137f05a2b3dd"),
+        ("27-dragon", "cc3", (15, 27, 154241, 4), "66cdcfa4",
+         "90d054e531a559d94a9c4440ddc04f0c75821e7b422fb61f7b353f36dec87ad4"),
         ("27-return", "rrrrr", (4, 37, 153554, 34), "18eccf5d",
          "8b96e02915c76fda09484cfb78697c2f9defd87d0996f1dae96e5317235c61dc"),
         ("24-devil", "phhrrr", (10, 45, 152577, 34), "2c5136a6",
@@ -1624,7 +1626,7 @@ def check_equipped_routes(base):
         for turn, action in enumerate(actions):
             if action == "c":
                 api.request(base, route + "/spells/cast", {"index": 7, "continueOverdraw": False})
-                targets = {"18-east": (32, 35), "17-giant": (28, 17), "10-statue": (32, 5), "6-berserker": (39, 19), "6-ogres": (42, 32), "7-gray": (60, 45), "7-blue": (57, 34), "10-ogre": (46, 50), "10-thief": (50, 50), "11-rat": (41, 38), "27-green": (23, 24)}
+                targets = {"27-dragon": (18, 27), "18-east": (32, 35), "17-giant": (28, 17), "10-statue": (32, 5), "6-berserker": (39, 19), "6-ogres": (42, 32), "7-gray": (60, 45), "7-blue": (57, 34), "10-ogre": (46, 50), "10-thief": (50, 50), "11-rat": (41, 38), "27-green": (23, 24)}
                 x, y = targets.get(name, (17, 14) if turn == 3 else (15, 15))
                 result = api.request(base, route + "/spells/target", {"x": x, "y": y})
                 if name == "27-green":
@@ -1697,6 +1699,12 @@ def check_equipped_routes(base):
                     "You missed the Eerie Ghost!", "The Water Elemental buffets you!",
                     "The Eerie Ghost touches you!", "You feel clumsier!",
                     "You feel less resistant to Acid!", "You feel less resistant to Acid!"]
+            if name == "27-dragon" and turn == 2:
+                assert result["message"].splitlines() == [
+                    "The Very Old Green Dragon's scaly hide deflects your blow.",
+                    "The Very Old Green Dragon bites you!",
+                    "The Very Old Green Dragon attacks you 2 times and claws you 2 times!",
+                ] + ["You feel less resistant to Acid!"] * 7
             if name == "27-return" and turn < 5:
                 assert state["mana"] == 10 + turn * 2
             if name == "21-wolf" and action == "x":
