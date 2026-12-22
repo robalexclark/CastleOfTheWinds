@@ -1204,6 +1204,19 @@ public static class EpisodeTwoPlayerMovementSelfTest
             "3c3c3c32343c362ff800fafd0000000000000000",
             "Level 27 Barrow Wight attribute drain during sleep diverged.");
 
+        var phase27 = Load("fresh-hill27.sav.gz");
+        foreach (char command in "545p33p5487p")
+        {
+            if (command == 'p') phase27.CastSpell(4, continueOverdraw: true);
+            else phase27.Move((ushort)(command - '0'));
+        }
+        byte[] phaseData27 = phase27.World.Player.Data;
+        Require(phase27.Snapshot() is { X: 56, Y: 16, Health: 17, Clock: 54651 } &&
+            ItemStore.Read32(phaseData27, 0x4fca) == 0xf3005a16 &&
+            Convert.ToHexStringLower(SHA256.HashData(phaseData27.AsSpan(0xcf2, 0x3000))) ==
+                "5565dbbb2dc5fd779cc11c4239a675c0d5863a52bc91d0b8685ca25a9cfa516f",
+            "Level 27 Hill Giant lost sight between movement turns before Phase Door.");
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
