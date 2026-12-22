@@ -1056,6 +1056,16 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "26a2ebd1b603b57ea3820258c40887ee26c06b2ac2f59016f4fae015a3d0d84e",
             "Level 23 Frost Giant pursuit after descending diverged.");
 
+        var chase25 = Load("fresh-pursuit25.sav.gz");
+        foreach (char direction in "4445543222333333") chase25.Move((ushort)(direction - '0'));
+        var chaseTurn = chase25.Move(3).State;
+        byte[] chaseData = chase25.World.Player.Data;
+        Require(chaseTurn is { X: 23, Y: 23, Health: 9, Clock: 44576 } &&
+            ItemStore.Read32(chaseData, 0x4fca) == 0x26d87b1a &&
+            Convert.ToHexStringLower(SHA256.HashData(chaseData.AsSpan(0xcf2, 0x3000))) ==
+                "2ea2f02efa8b1bc66a27b8521e773d647d71fe2e26b7776476121200462f0f75",
+            "Level 25 pursuit diverged after losing sight of the player.");
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
