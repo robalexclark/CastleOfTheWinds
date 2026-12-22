@@ -947,6 +947,22 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "045e31a2e7d943e3f124511d4aa117774b356656909d553fce4d147113ba8a6e",
             "Level 17 cold glyph differs from CASTLE2.");
 
+        var dragonFight = Load("fresh-dragon18.sav.gz");
+        foreach (char direction in "555555444344432222") dragonFight.Move((ushort)(direction - '0'));
+        foreach (var (hp, tick, random, map) in new (int, uint, uint, string)[]
+        {
+            (1, 37951, 0xdc40abcd, "71d5b110eb93ae0bc09b137225ba469e5c2176d2e68262724fe4cff736017dc1"),
+            (-13, 38001, 0x1d4d37e0, "0777221b20c19ff1cbb9b2ac2de8163159d9b4e54ff43ffde000abe90dc509e3"),
+        })
+        {
+            var state = dragonFight.Move(2).State;
+            byte[] combat = dragonFight.World.Player.Data;
+            Require(state is { X: 27, Y: 49 } && state.Health == hp && state.Clock == tick &&
+                ItemStore.Read32(combat, 0x4fca) == random &&
+                Convert.ToHexStringLower(SHA256.HashData(combat.AsSpan(0xcf2, 0x3000))) == map,
+                $"Level 18 dragon combat diverged at tick {tick}.");
+        }
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
