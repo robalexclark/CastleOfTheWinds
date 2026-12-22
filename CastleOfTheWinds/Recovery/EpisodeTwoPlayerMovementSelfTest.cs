@@ -1336,7 +1336,7 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "e084aa0c6e2ab79ec56f196e78b89f69c0b943a617560de8087b19aa47102bee",
             "Level 22 species 5 must synchronize its clock without moving or updating its target.");
 
-        void VerifyLevel22Turn(string commands, uint clock, int health, uint random, string map)
+        void VerifyLevel22Turn(string commands, uint clock, int health, uint random, string map, string? calendar = null)
         {
             var turn = new EpisodeTwoStartSession(image,
                 EpisodeTwoApplicationSaveRecovery.CreateCold(image, resumed23.EncodeApplicationSave()), false, false);
@@ -1348,10 +1348,15 @@ public static class EpisodeTwoPlayerMovementSelfTest
             byte[] data = turn.World.Player.Data;
             _ = turn.Scene();
             Require(turn.Snapshot().Clock == clock && turn.Snapshot().Health == health &&
+                (calendar is null || Convert.ToHexStringLower(data.AsSpan(0x4d58, 8)) == calendar) &&
                 ItemStore.Read32(data, 0x4fca) == random &&
                 Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0xcf2, 0x3000))) == map,
-                $"Level 22 remembered target movement diverged after {commands}.");
+                $"Level 22 turn diverged after {commands}.");
         }
+        VerifyLevel22Turn("5p456pr5", 372001, -19, 0x9ad92152,
+            "017cd27dc84c73a86b0b7f1d2b476e84d1b8578f511e4adf6793bf5b7b8ffbf3", "000a01090b000000");
+        VerifyLevel22Turn("prrpp5", 372001, -3, 0x9dec5b3e,
+            "9a4657682231e172d809aa6aa72dd33a1dbdf4289ca3762090fa5fc11b23c4a2", "000a01090b000000");
         VerifyLevel22Turn("5pppprrrr5pp689", 372326, -6, 0x68dd463f,
             "9cfcff83f336b327b5c2967882a5ae85495dd9484842abcabab81f6df25c8901");
         VerifyLevel22Turn("5p4r6664p", 372001, 2, 0x62f5cc0c,
