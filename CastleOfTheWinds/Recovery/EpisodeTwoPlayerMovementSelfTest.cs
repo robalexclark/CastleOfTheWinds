@@ -1409,6 +1409,28 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "80ca49986f6a75af919b76947de1a59a4e2f3079c1be0a15d0089b081c0581f8",
             "Level 19 species 21 lost its turn after reaching the remembered target.");
 
+        void VerifyArrival18(string commands, int health, uint clock, uint random, string map)
+        {
+            var ascent18 = new EpisodeTwoStartSession(image,
+                EpisodeTwoApplicationSaveRecovery.CreateCold(image, saved19), false, false);
+            foreach (char command in commands)
+            {
+                if (command is 'p' or 'r') ascent18.CastSpell(command == 'p' ? 4 : 21);
+                else ascent18.Move((ushort)(command - '0'));
+            }
+            byte[] data = ascent18.World.Player.Data;
+            var state = ascent18.Snapshot();
+            Require(state is { Level: 18, X: 15, Y: 6 } && state.Health == health && state.Clock == clock &&
+                ItemStore.Read32(data, 0x4fca) == random &&
+                Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0xcf2, 0x3000))) == map,
+                $"Level 18 stair combat diverged after {commands} at {state.Health} HP.");
+            _ = ascent18.Scene();
+        }
+        VerifyArrival18("rrpp44r5prr89", 0, 373476, 0x011c1946,
+            "82dc9d9b68f78445bb3a01af949416979440f4b25a4ca6e6b8fbf99fbe7656b9");
+        VerifyArrival18("44pp34rprr89", 5, 373401, 0x35764416,
+            "d513045464767c186416ee970c1c98eead2bd49cdd3599d3fa0849d0c6a07330");
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {

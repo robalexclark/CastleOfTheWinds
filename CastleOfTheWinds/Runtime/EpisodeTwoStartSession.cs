@@ -5691,7 +5691,7 @@ public sealed class EpisodeTwoStartSession
                 continue;
             }
             // The Level 18 wake roll precedes the adjacent dragon's turn, even if the sleeper stays dormant.
-            if (stairArrival && Word(data, 0x96) == 18 && data[0x4fce] == 0 && actor[1] == 132 && (actor[10] & 1) == 0 &&
+            if (stairArrival && Word(data, 0x96) == 18 && data[0x4fce] == 0 && actor[1] is 23 or 132 && (actor[10] & 1) == 0 &&
                 CheckGeneratedActorSight(data, actor, now)) continue;
             // CASTLE2 1078:19bb tests the bat before 1078:1142 can wake it.
             bool batWasAwake = actor[1] == 96 && (actor[10] & 1) != 0;
