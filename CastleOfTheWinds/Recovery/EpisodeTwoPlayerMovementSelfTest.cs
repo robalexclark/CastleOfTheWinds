@@ -869,6 +869,21 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "367a7b50eda1ab08cb22455db85e2ee8bdd7cb57c2731248007272c396bc2594",
             "Level 10 Viper follow-up differs from CASTLE2.");
 
+        foreach (var (route, tick, random, map) in new (string, uint, uint, string)[]
+        {
+            ("p", 20251, 0x16d0ab20, "31fb7ba4afa0fd0f112e862fa355606b9f40dbe36b99cc8dad7232df268bc9f6"),
+            ("111122211", 20426, 0xe03cf4f5, "a6bd4a492444c7fae5fffc9193e3020e678574fb3dc189442f24da3785ead265"),
+        })
+        {
+            var wander = Load("fresh-wander13.sav.gz");
+            if (route == "p") wander.CastSpell(4);
+            else foreach (char direction in route) wander.Move((ushort)(direction - '0'));
+            byte[] floor = wander.World.Player.Data;
+            Require(wander.Snapshot().Clock == tick && ItemStore.Read32(floor, 0x4fca) == random &&
+                Convert.ToHexStringLower(SHA256.HashData(floor.AsSpan(0xcf2, 0x3000))) == map,
+                $"Level 13 species 21 movement differs from CASTLE2 at tick {tick}.");
+        }
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
