@@ -4,6 +4,12 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 13 Slime and Level 14 descent
+
+Four east commands from the Level 13 save returned HTTP 409 on the second command. Admitting the melee and counterattack exposed a fourth-command mismatch. CASTLE2 clears the temporary hit modifier on the Slime’s turn. The regression checks both immune hits, the subsequent miss, acid responses, maps and saved RNG. Firefox reopened at (37,10) with 34 HP and CASTLE2 matched the map and RNG `e9cac1d6`. Nine focused groups and both Firefox package stages passed.
+
+On a separate branch, three Cold Bolts at (36,14), three Resist Acid casts and one Cold Bolt at (38,10) defeated the Young Red Dragon and Slime for 30 XP. Moving east and descending completed nine actions with matching native maps and random states. Firefox restarted on Level 14 at (37,2), tick 145076, 358 XP, 34/34 HP and 5/19 mana. CASTLE2 loaded the download with matching map and RNG `7e231a91`. Save SHA-256 `7cff910009408e14bad819faaca349f2688f0a4bfd773319419a1cf99dd330bd`. This diagnostic spans builds.
+
 ### Episode II Level 12 encounters and Level 13 descent
 
 From the Level 12 save below, `php3` now resolves Goblin Fighter melee (26 HP). On `rrrrp3p5ppp` the Sneak Thief tries the purse instead of hitting twice. The balance stays at 2420 and the scene draws icon 335 on terrain 72 at (26,47). On `rrpp5p5ppr5p` both Two Headed Giant attacks hit (16 HP). Each route reproduced HTTP 409 before the fixes. Nine focused groups and both Firefox package stages passed.

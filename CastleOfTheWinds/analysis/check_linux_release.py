@@ -1349,6 +1349,8 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("13-slime", "3333", (37, 10, 144847, 34), "e9cac1d6",
+         "71000c8bf82a0fa3319984e5c940f37b640bb38ca39cd1a0e60429d93c252f55"),
         ("12-north", "php3", (3, 33, 144131, 26), "08f1b661",
          "8349b6db1fc34e884303e830369748b007c21c4b54788139b8b818c078e43cee"),
         ("12-north", "rrrrp3p5ppp", (26, 49, 144439, 34), "394ddb1b",
@@ -1657,6 +1659,11 @@ def check_equipped_routes(base):
                 found_door = True
             maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
             scene = api.request(base, route + "/scene")
+            if name == "13-slime":
+                attack = ("", "You hit the Slime!\nThe Slime is immune to the attack!\n",
+                          "You hit the Slime!\nThe Slime is immune to the attack!\n",
+                          "You miss the Slime by a league!\n")[turn]
+                assert result["message"] == attack + "The Slime hit you!\nYou are covered with acid!\nYou resist the attack!"
             if name == "12-north" and turn == len(actions) - 1:
                 if actions == "php3":
                     assert result["message"] == "You missed the Goblin Fighter!\nThe Goblin Fighter hits you!"
