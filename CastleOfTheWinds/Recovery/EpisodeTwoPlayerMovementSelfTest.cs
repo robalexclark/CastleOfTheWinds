@@ -841,6 +841,24 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "9db3a833e1ca7d5263f3fb2fc5f0dbecdbd5c79a08d0df59979721462fd86194",
             "Level 9 mana glyph differs from CASTLE2.");
 
+        var bearFight = Load("fresh-cave-bear10.sav.gz");
+        foreach (char direction in "33333211111")
+            bearFight.Move((ushort)(direction - '0'));
+        foreach (var (hp, tick, random, map) in new (int, uint, uint, string)[]
+        {
+            (13, 16226, 0xd003caea, "04bccb21aa637a2f144f60b318094cf89d58862ff374dc0f7f9d785fa13048da"),
+            (8, 16276, 0xf5ef4517, "cbcf2244ebc69827d18012e490bf828522c2b9f47187dc0cc100691d0b4ca8ea"),
+            (0, 16326, 0x49d75eb2, "725afa8bcaa2766d6d527f9b45d773b5c17e94acf503e8b2b2300b7d5852991e"),
+        })
+        {
+            var state = bearFight.Move(1).State;
+            byte[] combat = bearFight.World.Player.Data;
+            Require(state is { X: 22, Y: 34 } && state.Health == hp && state.Clock == tick &&
+                ItemStore.Read32(combat, 0x4fca) == random &&
+                Convert.ToHexStringLower(SHA256.HashData(combat.AsSpan(0xcf2, 0x3000))) == map,
+                $"Level 10 Cave Bear combat diverged at tick {tick}.");
+        }
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
