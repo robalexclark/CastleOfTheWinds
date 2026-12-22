@@ -1324,6 +1324,38 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "860d506069fc77265417aa3a9f4807a5190a41661f19ecb67de7a31112077071",
             "Level 22 pursuit diverged after reloading the stair arrival and casting Phase Door.");
 
+        resumed22.CastSpell(21);
+        resumed22.Move(4);
+        resumedData22 = resumed22.World.Player.Data;
+        byte species5Cell = resumedData22[0xcf4 + 3 * (7 * 64 + 12)];
+        byte[] species5 = resumed22.World.Player.Items[ItemStore.Word(resumed22.World.MapObjects[species5Cell], 0)];
+        Require(resumed22.Snapshot() is { X: 14, Y: 8, Health: 9, Clock: 371826 } &&
+            species5[1] == 5 && ItemStore.Read32(species5, 14) == 371826 && ItemStore.Word(species5, 24) == 0x0d07 &&
+            ItemStore.Read32(resumedData22, 0x4fca) == 0x9edb3cc2 &&
+            Convert.ToHexStringLower(SHA256.HashData(resumedData22.AsSpan(0xcf2, 0x3000))) ==
+                "e084aa0c6e2ab79ec56f196e78b89f69c0b943a617560de8087b19aa47102bee",
+            "Level 22 species 5 must synchronize its clock without moving or updating its target.");
+
+        void VerifyLevel22Turn(string commands, uint clock, int health, uint random, string map)
+        {
+            var turn = new EpisodeTwoStartSession(image,
+                EpisodeTwoApplicationSaveRecovery.CreateCold(image, resumed23.EncodeApplicationSave()), false, false);
+            foreach (char command in commands)
+            {
+                if (command is 'p' or 'r') turn.CastSpell(command == 'p' ? 4 : 21);
+                else turn.Move((ushort)(command - '0'));
+            }
+            byte[] data = turn.World.Player.Data;
+            Require(turn.Snapshot().Clock == clock && turn.Snapshot().Health == health &&
+                ItemStore.Read32(data, 0x4fca) == random &&
+                Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0xcf2, 0x3000))) == map,
+                $"Level 22 remembered target movement diverged after {commands}.");
+        }
+        VerifyLevel22Turn("ppr", 371851, 12, 0xbc83a7bd,
+            "ba96069150740c8df7f1d6ba1d983307fb72af2fd6321b8ffbef18a774c3da37");
+        VerifyLevel22Turn("5p4r6664", 371951, 10, 0xbdcc77c7,
+            "ddf0f001231cd15d1abbf1acaf5d1ce4cef341dde3fcb4e21724a41e37d92053");
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
