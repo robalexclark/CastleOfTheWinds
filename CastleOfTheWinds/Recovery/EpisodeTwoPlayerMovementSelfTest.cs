@@ -1462,7 +1462,7 @@ public static class EpisodeTwoPlayerMovementSelfTest
         VerifyPursuit17(false, 374951, 0x83b41118,
             "c4a3d5bec38f609b0641cadd02b951e0276cb3ab42fad1e909c39838a671e823");
 
-        void VerifyReturn15(string commands, int level, int health, uint tick, uint random, string map)
+        EpisodeTwoStartSession VerifyReturn15(string commands, int level, int health, uint tick, uint random, string map)
         {
             var turn = Load("fresh-return15.sav.gz");
             foreach (char command in commands)
@@ -1477,11 +1477,30 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0xcf2, 0x3000))) == map,
                 $"Level 15 return diverged after {commands}.");
             _ = turn.Scene();
+            return turn;
         }
         VerifyReturn15("prpp4pp", 15, 8, 375576, 0x41a03bce,
             "4ac0044e2783328fe68c48b874774b632e85a182429b0d69b1851ecb6071ffae");
-        VerifyReturn15("p678pp6pp1p6rrrr59", 14, 5, 375951, 0xd38b522c,
+        var ascent14 = VerifyReturn15("p678pp6pp1p6rrrr59", 14, 5, 375951, 0xd38b522c,
             "635e8c4da6200d6f9eaa00b0ee9f22889b7e07012fc0402f13492c62436fa5e5");
+
+        var ascent13 = new EpisodeTwoStartSession(image,
+            EpisodeTwoApplicationSaveRecovery.CreateCold(image, ascent14.EncodeApplicationSave()), false, false);
+        ascent13.CastSpell(4);
+        ascent13.Move(2);
+        ascent13.CastSpell(4);
+        ascent13.Move(9);
+        _ = ascent13.Scene();
+        var resumed13 = new EpisodeTwoStartSession(image,
+            EpisodeTwoApplicationSaveRecovery.CreateCold(image, ascent13.EncodeApplicationSave()), false, false);
+        resumed13.CastSpell(4);
+        resumed13.CastSpell(4);
+        byte[] resumedData13 = resumed13.World.Player.Data;
+        Require(resumed13.Snapshot() is { Level: 13, X: 7, Y: 5, Health: 6, Clock: 376201 } &&
+            ItemStore.Read32(resumedData13, 0x4fca) == 0x796537a7 &&
+            Convert.ToHexStringLower(SHA256.HashData(resumedData13.AsSpan(0xcf2, 0x3000))) ==
+                "f11068158bc9f8a155ff03acd3d913c872c1f341eaa106b2d8f1f15efa38ecf3",
+            "Level 13 species 74 or 77 failed to move east after reaching its target.");
 
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
