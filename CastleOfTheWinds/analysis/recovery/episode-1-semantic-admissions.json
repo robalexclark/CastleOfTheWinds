@@ -1024,7 +1024,7 @@
     },
     {
       "path": "Recovery/EpisodeTwoSceneGraphicsRecovery.cs",
-      "sha256": "23d2f62a06d543eea5cf794bcd76217acbfbb2a2ac073ad80cf79c19652dbb48",
+      "sha256": "92d0cd4a59f023abc3ab0589d69eff91c48691e50fc86dda1b5d15af86971232",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1404,7 +1404,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "223c0367574ab03e8449d2b30cd03d351755ee9c56bb2199ecd75002e0ac50aa",
+      "sha256": "c38dc2b9e3520c4e47464bfb215f94ff0cd49bfb98f0347ed6bd188a40317f3d",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

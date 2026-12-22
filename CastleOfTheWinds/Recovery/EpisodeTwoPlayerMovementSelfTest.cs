@@ -1384,6 +1384,31 @@ public static class EpisodeTwoPlayerMovementSelfTest
             "Level 19 species 118 failed to resume movement with its remembered column on stair arrival.");
         _ = ascent19.Scene();
 
+        byte[] saved19 = ascent19.EncodeApplicationSave();
+        var reveal19 = new EpisodeTwoStartSession(image,
+            EpisodeTwoApplicationSaveRecovery.CreateCold(image, saved19), false, false);
+        reveal19.Move(4);
+        reveal19.CastSpell(21);
+        reveal19.CastSpell(4);
+        Require(reveal19.Snapshot() is { X: 17, Y: 28, Health: 4, Clock: 373076 } &&
+            Convert.ToHexStringLower(SHA256.HashData(reveal19.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "44cc57f12b3b2790c055124172aa377d993de78d215e45672e20c1839e0a8de8",
+            "Level 19 Phase Door did not reveal terrain 29.");
+        _ = reveal19.Scene();
+
+        var pursuit19 = new EpisodeTwoStartSession(image,
+            EpisodeTwoApplicationSaveRecovery.CreateCold(image, saved19), false, false);
+        pursuit19.Move(4);
+        pursuit19.Move(4);
+        pursuit19.CastSpell(4);
+        pursuit19.CastSpell(21);
+        byte[] pursuitData19 = pursuit19.World.Player.Data;
+        Require(pursuit19.Snapshot() is { X: 10, Y: 37, Health: 4, Clock: 373101 } &&
+            ItemStore.Read32(pursuitData19, 0x4fca) == 0x5c942ee8 &&
+            Convert.ToHexStringLower(SHA256.HashData(pursuitData19.AsSpan(0xcf2, 0x3000))) ==
+                "80ca49986f6a75af919b76947de1a59a4e2f3079c1be0a15d0089b081c0581f8",
+            "Level 19 species 21 lost its turn after reaching the remembered target.");
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
