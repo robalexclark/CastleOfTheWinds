@@ -7481,7 +7481,7 @@ public sealed class EpisodeTwoStartSession
         foreach (byte[] actor in ReadScheduledActors(data, items))
         {
             // These followers keep the travel delay added by PlaceStairActor and remember the arrival square.
-            if ((Word(data, 0x96), actor[1]) is (7, 98) or (9, 101) or (16, 83) or (17, 3 or 23 or 74) or (18, 74 or 77) or (21, 74) or (19 or 20, 24) or (26, 112) or (27, 110) && Word(actor, 28) == follower)
+            if ((Word(data, 0x96), actor[1]) is (7, 98) or (9 or 25, 101) or (16, 83) or (17, 3 or 23 or 74) or (18, 74 or 77) or (21, 74) or (19 or 20, 24) or (26, 112) or (27, 110) && Word(actor, 28) == follower)
             {
                 actor[24] = actor[22];
                 actor[25] = actor[23];
@@ -8211,7 +8211,7 @@ public sealed class EpisodeTwoStartSession
                 if (distance == 0 && (actor[1] == 15 || bullManOnStair) && data[playerCell] == 0x12 &&
                     Word(data, 0x96) == 19 && data[0x4fce] == 0) inMeleeRange = true;
                 if (distance == 0 && data[playerCell] == 0x13 && data[0x4fce] == 0 &&
-                    (Word(data, 0x96), actor[1]) is (8, 115) or (17, 3) or (19, 24)) inMeleeRange = true;
+                    (Word(data, 0x96), actor[1]) is (8, 115) or (17, 3) or (19, 24) or (25, 101)) inMeleeRange = true;
                 if (distance == 0 && actor[1] is 23 or 118 && data[playerCell] == 0x12 &&
                     Word(data, 0x96) == 18 && data[0x4fce] == 0) inMeleeRange = true;
                 if (distance == 0 && data[playerCell] == 0x12 && data[0x4fce] == 0 &&

@@ -1111,6 +1111,23 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "185cfd0705e1281900319aff33c472b98ef6def5cacdba7cf8439b2a82c017c6",
             "Level 25 stair return diverged with a pursuing Spiked Devil.");
 
+        foreach (var (tick, hp, random, map) in new (uint, int, uint, string)[]
+        {
+            (53451, 19, 0x86a7215d, "393c526097f7c34021530d08fa4cec0bb0cbb1b75c2a03559fe4c22cc8ff6ca1"),
+            (53501, 11, 0x365e36a4, "2da0c16839d20bb21487c047e8de073d0c7b9b215bc91eb8caec4d775d8232ff"),
+            (53551, 8, 0x24e6cbfe, "b4e5cb8a8d41d4bfb9a63faf652e54cf1c955c451a87f6e0b873ab2a051941e8"),
+            (53601, 1, 0x281c3023, "3c6acda7e8f3570e7abe232920f456121ab401403fd443e65879b7ee228682eb"),
+            (53651, -5, 0x7983cf54, "ebbf764db9d7e84ec6e07e5462bff33be586bfe2ea53817593c010c5b857922f"),
+        })
+        {
+            var rest = return25.Move(80);
+            byte[] restData = return25.World.Player.Data;
+            Require(!rest.RestPending && rest.State.Clock == tick && rest.State.Health == hp &&
+                ItemStore.Read32(restData, 0x4fca) == random &&
+                Convert.ToHexStringLower(SHA256.HashData(restData.AsSpan(0xcf2, 0x3000))) == map,
+                $"Level 25 Cave Bear stair attack diverged at tick {tick}.");
+        }
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
