@@ -1079,6 +1079,16 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "a70d20a11501f5eb09074034741de702d71f0c25eb60409dfa178fc70e39bb08",
             "Level 25 Ancient White Dragon melee diverged.");
 
+        var chase26 = Load("fresh-pursuit26.sav.gz");
+        foreach (char direction in "6688878") chase26.Move((ushort)(direction - '0'));
+        var westTurn = chase26.Move(1).State;
+        byte[] westData = chase26.World.Player.Data;
+        Require(westTurn is { X: 45, Y: 24, Health: 19, Clock: 53576 } &&
+            ItemStore.Read32(westData, 0x4fca) == 0x78649404 &&
+            Convert.ToHexStringLower(SHA256.HashData(westData.AsSpan(0xcf2, 0x3000))) ==
+                "2f67fe202e6d06e166e2f9cd2b0329a42f87bc373d4e4a898417088429c86ad5",
+            "Level 26 pursuit west of the stairs diverged.");
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
