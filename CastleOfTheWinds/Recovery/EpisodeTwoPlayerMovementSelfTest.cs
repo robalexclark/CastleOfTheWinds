@@ -1462,6 +1462,27 @@ public static class EpisodeTwoPlayerMovementSelfTest
         VerifyPursuit17(false, 374951, 0x83b41118,
             "c4a3d5bec38f609b0641cadd02b951e0276cb3ab42fad1e909c39838a671e823");
 
+        void VerifyReturn15(string commands, int level, int health, uint tick, uint random, string map)
+        {
+            var turn = Load("fresh-return15.sav.gz");
+            foreach (char command in commands)
+            {
+                if (command is 'p' or 'r') turn.CastSpell(command == 'p' ? 4 : 21);
+                else turn.Move((ushort)(command - '0'));
+            }
+            byte[] data = turn.World.Player.Data;
+            var state = turn.Snapshot();
+            Require(state.Level == level && state.Clock == tick && state.Health == health &&
+                ItemStore.Read32(data, 0x4fca) == random &&
+                Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0xcf2, 0x3000))) == map,
+                $"Level 15 return diverged after {commands}.");
+            _ = turn.Scene();
+        }
+        VerifyReturn15("prpp4pp", 15, 8, 375576, 0x41a03bce,
+            "4ac0044e2783328fe68c48b874774b632e85a182429b0d69b1851ecb6071ffae");
+        VerifyReturn15("p678pp6pp1p6rrrr59", 14, 5, 375951, 0xd38b522c,
+            "635e8c4da6200d6f9eaa00b0ee9f22889b7e07012fc0402f13492c62436fa5e5");
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
