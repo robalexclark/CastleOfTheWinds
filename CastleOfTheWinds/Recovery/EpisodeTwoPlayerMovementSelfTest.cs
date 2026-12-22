@@ -1227,6 +1227,26 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "9fc360c6224413004041d8f773b31da171c766c465a852a6f5d441785e68f25e",
             "Level 25 species 52 failed to move east with only the remembered X coordinate.");
 
+        var ascent24 = Load("fresh-return25.sav.gz");
+        foreach (char command in "66prp66prp679")
+        {
+            if (command is 'p' or 'r') ascent24.CastSpell(command == 'p' ? 4 : 21);
+            else ascent24.Move((ushort)(command - '0'));
+        }
+        byte[] ascentData24 = ascent24.World.Player.Data;
+        Require(ascent24.Snapshot() is { Level: 24, X: 16, Y: 28, Health: 10, Clock: 370551 } &&
+            ItemStore.Read32(ascentData24, 0x4fca) == 0x1095a853 &&
+            Convert.ToHexStringLower(SHA256.HashData(ascentData24.AsSpan(0xcf2, 0x3000))) ==
+                "9db8483e6ee91ac406864cd96ff0b6c30101bcd1efba534990806c13d7180f6d",
+            "Level 24 stair arrival diverged during the overdue species 118 turn.");
+        ascent24.CastSpell(4);
+        ascentData24 = ascent24.World.Player.Data;
+        Require(ascent24.Snapshot() is { X: 21, Y: 18, Health: 10, Clock: 370601 } &&
+            ItemStore.Read32(ascentData24, 0x4fca) == 0x196b5f0b &&
+            Convert.ToHexStringLower(SHA256.HashData(ascentData24.AsSpan(0xcf2, 0x3000))) ==
+                "88278dd617419ac142c9de8df7a1244949d13e26b1e977df1e83605c92ea2f62",
+            "Level 24 species 51 failed to resume movement after reaching its remembered target.");
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
