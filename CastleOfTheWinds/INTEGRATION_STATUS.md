@@ -4,6 +4,10 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 18 descent timing
+
+From the 474 XP arrival, `rpp7rprrp66666x` diverged on step 12 because species 120 kept a future deadline on a turn with no action due. Applying the existing synchronization rule to Level 18 restored CASTLE2 map and RNG agreement across all 15 commands. Nine focused groups and both packaged Firefox checks passed. Firefox restarted on Level 19 at (45,45), tick 150255, 34/34 HP, 12/19 mana and 474 XP. CASTLE2 loaded the download with matching map and RNG `b94aaa36`. SHA-256 `28a340924a0c1a92cd2d1b6d23848d33d3e6383048365e2e1bece3f48113dd6e`. This cross-build diagnostic follows the full gate on `3ec2b565`.
+
 ### Episode II Level 18 Necromancer summons
 
 From the 474 XP Level 18 arrival below, Phase Door, southeast, Resist Acid, Phase Door, three Cold Bolts at (32,35) and west reproduce the two summons, two Necromancer hits, two Wizard hits and the subsequent enemy Phase Door. Synchronizing the caster deadline after roster restart restores the second Necromancer hit. Acid resistance expiry still appears before the final exchange in C# and after it in CASTLE2. Other spell selections remain unverified.
