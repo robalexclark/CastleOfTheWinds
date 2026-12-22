@@ -983,7 +983,8 @@ public static class EpisodeTwoPlayerMovementSelfTest
         }
 
         var blueFight = Load("fresh-blue22.sav.gz");
-        foreach (char direction in "222333333332222") blueFight.Move((ushort)(direction - '0'));
+        const string blueApproach = "222333333332222";
+        foreach (char direction in blueApproach) blueFight.Move((ushort)(direction - '0'));
         var blueTurn = blueFight.Move(2).State;
         byte[] blueData = blueFight.World.Player.Data;
         Require(blueTurn is { X: 16, Y: 53, Health: 7, Clock: 42576 } &&
@@ -991,6 +992,28 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(blueData.AsSpan(0xcf2, 0x3000))) ==
                 "f4377e02310499be4dca93c6c33dfa2b892066d964c09d542e3684733de4f982",
             "Level 22 Very Old Blue Dragon melee diverged.");
+
+        var devilPursuit = Load("fresh-blue22.sav.gz");
+        foreach (char direction in blueApproach) devilPursuit.Move((ushort)(direction - '0'));
+        devilPursuit.CastSpell(4);
+        foreach (char direction in "11111112") devilPursuit.Move((ushort)(direction - '0'));
+        foreach (var (moves, tick, hp, random, map) in new (int, uint, int, uint, string)[]
+        {
+            (1, 42801, 19, 0x1edfe41a, "b765e03356238d3724a70bab39d5682b6df35e8054f51d39c51a7253ba0f692d"),
+            (1, 42826, 19, 0x65f091f8, "6b9afd2cbd6e51cc0493faabb10804317e3666afd87b702800d3ec5eeea461be"),
+            (7, 43026, 14, 0x52d57a4a, "eab5274e50e3fd02b2d619a7e3bfa598a993942509aab3536cb0a07115eec911"),
+            (2, 43076, 14, 0x837e72bf, "49d8cb8a0355bb69c3c8ac34638f499ac0664bd4c000f1b45b42f6123d013cc8"),
+            (1, 43101, 14, 0x2ad495f4, "236e59084b15fd18e8a4507be2c68bb27291941743caaa7cb744d6d6deca00f6"),
+            (4, 43201, 15, 0x86ebf6cc, "83ef53bf325c9f9ac06e674312f79a9f59d1601f95093edc59a33f4477b9ce31"),
+        })
+        {
+            for (int i = 1; i < moves; i++) devilPursuit.Move(2);
+            var turn = devilPursuit.Move(2).State;
+            byte[] devilData = devilPursuit.World.Player.Data;
+            Require(turn.Health == hp && turn.Clock == tick && ItemStore.Read32(devilData, 0x4fca) == random &&
+                Convert.ToHexStringLower(SHA256.HashData(devilData.AsSpan(0xcf2, 0x3000))) == map,
+                $"Level 22 pursuit diverged at tick {tick}.");
+        }
 
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
