@@ -3344,13 +3344,13 @@ public sealed class EpisodeTwoStartSession
             {
                 levelZeroCache = importedCache ?? throw new InvalidDataException("The imported level-zero cache was not captured before the connector move.");
                 // shortcut: session tokens represent the shimmed GlobalAlloc handles; replace when native cache handles are restored.
-                BinaryPrimitives.WriteUInt16LittleEndian(world.Player.Data.AsSpan(0x3D9C), nextCacheToken++);
+                BinaryPrimitives.WriteUInt16LittleEndian(movementData.AsSpan(0x3D9C), nextCacheToken++);
                 world = EpisodeTwoLevelTransitionRecovery.EnterImportedLevelOne(image, movementWorld);
             }
             else if (moved && connector && coldConnector)
             {
                 levelZeroCache = importedCache ?? throw new InvalidDataException("The cold level-zero cache was not captured before the connector move.");
-                BinaryPrimitives.WriteUInt16LittleEndian(world.Player.Data.AsSpan(0x3D9C), 0xA000);
+                BinaryPrimitives.WriteUInt16LittleEndian(movementData.AsSpan(0x3D9C), 0xA000);
                 nextGeneratedCacheHandle = Math.Max(nextGeneratedCacheHandle, (ushort)0xA002);
                 world = EpisodeTwoLevelTransitionRecovery.EnterImportedLevelOne(image, movementWorld, coldStart: true,
                     coldWalkedConnector: coldWalkedConnector);
@@ -3502,10 +3502,11 @@ public sealed class EpisodeTwoStartSession
         return true;
     }
 
-    EpisodeTwoMoveResult MoveReturnCorridor(ushort action)
+    EpisodeTwoMoveResult MoveReturnCorridor(ushort action, bool clearQueuedExit = false)
     {
         var staged = CloneWorld(world);
         byte[] data = staged.Player.Data;
+        if (clearQueuedExit) ItemStore.Put(data, 0x023a, 0);
         var origin = new MapPosition(data[0x4e23], data[0x4e22]);
         var next = MovementRules.GetBoundedDestination(action, origin, staged.Width, staged.Height, 0)?.Position;
         if (next is not MapPosition point) return new(false, ReadState(), null);
@@ -10100,6 +10101,13 @@ public sealed class EpisodeTwoStartSession
             }
             else if (storyPage == 3)
             {
+                storyPage = 0;
+                storyText = storyTitle = null;
+            }
+            else if (storyPage == 25 && Word(world.Player.Data, 0x023a) == 3)
+            {
+                // CASTLE2 completes the queued east step before accepting another command.
+                MoveReturnCorridor(3, clearQueuedExit: true);
                 storyPage = 0;
                 storyText = storyTitle = null;
             }

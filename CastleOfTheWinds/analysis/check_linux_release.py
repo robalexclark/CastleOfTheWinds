@@ -2079,6 +2079,15 @@ def check_equipped_routes(base):
         saved = api.request(base, route + "/save", binary_response=True)
         start = int.from_bytes(saved[12:14], "little")
         assert saved[start+60:start+64].hex() == random_state
+        if name == "2-helm":
+            visit = api.request(base, route + "/move", {"action": 7})["state"]
+            assert visit["story"]["page"] == 25
+            departure = api.request(base, route + "/story/advance", {})
+            assert (departure["x"], departure["y"], departure["clock"]) == (28, 23, 184584), departure["clock"]
+            download = api.request(base, route + "/save", binary_response=True)
+            resumed = api.request(base, "/api/2/games/load", download, "application/octet-stream")
+            east = api.request(base, "/api/2/games/" + resumed["id"] + "/move", {"action": 3})["state"]
+            assert (east["x"], east["y"], east["clock"]) == (29, 23, 184615)
         if name == "10-helm":
             assert state["level"] == 9 and saved.count(bytes.fromhex("dbb40200020101ff2d152d15")) == 1
         if name == "19-helm":

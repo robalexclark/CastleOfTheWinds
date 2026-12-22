@@ -311,8 +311,8 @@ def run(package, folder, saved=None, *, returned_keep=False, escape27=False):
                                 assert 'motions for thee to take his place' in text, text
                                 (folder / 'page26.txt').write_text(text)
                                 browser.click('css selector', '#continue-story')
-                            # The keep adds a queued east step to the first move.
-                            tick += 50 if action in 'nwlde' else 25
+                            # Closing page 25 includes the queued east step.
+                            tick += 50 if action in 'nwldk' else 25
                         else:
                             spell = {'p': 'Phase Door', 'r': 'Resist Acid', 'h': 'Heal Minor Wounds'}[action]
                             browser.click('css selector', f'[aria-label="Cast {spell}"]')
@@ -4168,12 +4168,12 @@ def visit_keep(package, output, source, fixtures, *, current=False):
         ('stairs', 2, '2rp8rhp9', 164320, 25),
         ('corridor', 1, '533355d555555', 164670, 26),
         ('town', 0, RETURN_CORRIDOR, 166620, 29),
-        ('keep', 0, KEEP_APPROACH + 'k', 167270, 30),
+        ('keep', 0, KEEP_APPROACH + 'k', 167295, 30),
         ('ending', 2, ending, 170670, 36),
     ] if current else [
         ('corridor', 1, '533355d555555', 166120, 28),
         ('town', 0, RETURN_CORRIDOR, 168070, 32),
-        ('keep', 0, KEEP_APPROACH + 'k', 168720, 33),
+        ('keep', 0, KEEP_APPROACH + 'k', 168745, 33),
         ('ending', 2, ending, 172120, 32),
     ]
     mana, max_health = (10, 36) if current else (29, 44)
@@ -4182,7 +4182,7 @@ def visit_keep(package, output, source, fixtures, *, current=False):
         source = saved[0]
         if not current or stage == 'ending':
             fixture = 'shade-ending603.sav.gz' if current else {
-                'keep': 'shade-keep625.sav.gz', 'ending': 'shade-ending726.sav.gz'
+                'keep': 'shade-keep-exit625.sav.gz', 'ending': 'shade-ending726.sav.gz'
             }.get(stage, f'shade-helm60{level}.sav.gz')
             assert source.read_bytes() == gzip.decompress((fixtures / fixture).read_bytes())
         run(package, output / f'restart-{stage}', saved)
