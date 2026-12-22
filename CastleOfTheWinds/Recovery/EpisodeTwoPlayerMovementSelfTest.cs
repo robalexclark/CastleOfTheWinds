@@ -1346,11 +1346,16 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 else turn.Move((ushort)(command - '0'));
             }
             byte[] data = turn.World.Player.Data;
+            _ = turn.Scene();
             Require(turn.Snapshot().Clock == clock && turn.Snapshot().Health == health &&
                 ItemStore.Read32(data, 0x4fca) == random &&
                 Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0xcf2, 0x3000))) == map,
                 $"Level 22 remembered target movement diverged after {commands}.");
         }
+        VerifyLevel22Turn("55pp", 371851, 4, 0x1aea57cb,
+            "efafd8576d15e2517a2462bf5145172157fe841e2f850b8726d791a436c37bec");
+        VerifyLevel22Turn("55pr", 371851, 12, 0x99cf34e0,
+            "7691ac211c0e2a91a5468b4077e11eb9194c5e4882f7abb64f3fa270573e921c");
         VerifyLevel22Turn("ppr", 371851, 12, 0xbc83a7bd,
             "ba96069150740c8df7f1d6ba1d983307fb72af2fd6321b8ffbef18a774c3da37");
         VerifyLevel22Turn("5p4r6664", 371951, 10, 0xbdcc77c7,
