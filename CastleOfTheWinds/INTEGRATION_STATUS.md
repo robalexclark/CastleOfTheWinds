@@ -4,6 +4,10 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Helm return to Level 25
+
+On Level 26 the Ice Devil can retain its target column after clearing the row. It also synchronizes its deadline on turns when it is already ahead of the world clock. The two regressions cover a Phase Door rejection and a later map divergence on the exit stair. Both exits matched CASTLE2 after the fix. The 24-action route `hrpphp5454hpprh443hrrp79` reached (24,2) at tick 168585. Packaged Firefox retained the Helm, 40 HP, 3 mana and 1018 XP after restart. All 16 actor positions and deadlines matched CASTLE2. Save SHA-256 `c98916b9f600b0117f10a962c27c56bf69ecdb8349f30d6c34e4b0dcd51bbe44`. Equipped routes and both packaging stages passed. This is cross-build diagnostic evidence.
+
 ### Episode II Helm return to Level 26
 
 Éira defeated Surtur after 83 actions from the gate restart. CASTLE2 and packaged Firefox agreed at page 24, tick 166250, 1018 XP. Two steps west and pickup yielded one Helm of Storms after restart (save SHA-256 `04104ce7849ac63b66ff111ac2d4188df049be8355b94d412255d79f8ebd525f`). The route and hashes are in `fresh-c05590ce/single605/surtur-helm1084.json` under the local state directory.
