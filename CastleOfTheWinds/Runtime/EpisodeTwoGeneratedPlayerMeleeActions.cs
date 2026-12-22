@@ -246,6 +246,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                        actor.Length == 38 && actor[18] == 1 &&
                        (actor[1] is 1 or 73 && actor[34..] is [2, 0, 0, 0x81] ||
                         actor[1] == 3 && actor[34..] is [6, 0, 0, 0x61] ||
+                        actor[1] == 19 && actor[34..] is [6, 0, 0, 0x41] ||
                         actor[1] == 31 && actor[34..] is [2, 0x2a, 0, 0xa1] ||
                         actor[1] == 106 && actor[34..] is [2, 0x0a, 0, 0x81]) ||
                        actor.Length == 42 && actor[1] == 80 && actor[18] == 2 &&
@@ -621,6 +622,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(level == 27 && (SupportsFireElemental(level, actor) || SupportsFireGiant(level, actor) || SupportsAbyssFiend(level, actor) || SupportsSurtur(level, actor) || SupportsSpikedDevil(level, actor)) && flags is 7 or 0x107) &&
                 !(freshDeepTarget && flags is 0x010f or 0x040f or 0x050f or 0x87 or 0x187 or 0x487 or 0x587) &&
                 !(level is 9 or 11 && levelSixTroll && flags is 0x87 or 0x187 or 0x010f) &&
+                !(freshSixOpponent && level == 6 && actor[1] == 19 && flags == 0x0187) &&
                 !(freshSixOpponent && level == 6 && IsWalkingCorpse(actor) && flags is 0x010e or 0x87 or 0x0187) &&
                 !(freshSixOpponent && level == 8 && flags is 0x0087 or 0x0187) &&
                 !(freshSixOpponent && flags is 0x010f or 0x050f) &&

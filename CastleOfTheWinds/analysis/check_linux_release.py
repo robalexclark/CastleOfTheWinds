@@ -1349,6 +1349,10 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("6-ogres", "hhhc5hchhhc5", (42, 31, 138837, 12), "1dcf06aa",
+         "27a33b8aafe524f0069808aaa9f872504ff56b0d3bd4bc52658f4e177743e0d0"),
+        ("6-ogres", "555", (42, 31, 138387, 3), "99e99fbc",
+         "a03ab7ba34a570a3e5aafb1d35e5b8b7bc914cc92cf0923173a0e1d63842e784"),
         ("6-corpse", "pp444hhrrrrrpp", (42, 31, 138137, 26), "41496d44",
          "1f3f13c627d910ae69cb2707b3671114bfe88fd7f24c4a1eb369b0752e5ff313"),
         ("6-corpse", "pp444", (25, 37, 137687, 18), "62eeb965",
@@ -1560,7 +1564,7 @@ def check_equipped_routes(base):
         for turn, action in enumerate(actions):
             if action == "c":
                 api.request(base, route + "/spells/cast", {"index": 7, "continueOverdraw": False})
-                targets = {"7-gray": (60, 45), "7-blue": (57, 34), "10-ogre": (46, 50), "10-thief": (50, 50), "11-rat": (41, 38), "27-green": (23, 24)}
+                targets = {"6-ogres": (42, 32), "7-gray": (60, 45), "7-blue": (57, 34), "10-ogre": (46, 50), "10-thief": (50, 50), "11-rat": (41, 38), "27-green": (23, 24)}
                 x, y = targets.get(name, (17, 14) if turn == 3 else (15, 15))
                 result = api.request(base, route + "/spells/target", {"x": x, "y": y})
                 if name == "27-green":
@@ -1627,6 +1631,18 @@ def check_equipped_routes(base):
                 found_door = True
             maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
             scene = api.request(base, route + "/scene")
+            if name == "6-ogres" and turn == 11:
+                assert state["experience"] == 261 and state["mana"] == 1
+                assert "The Huge Ogre is dead!" in result["message"]
+                assert any((op["x"], op["y"], op["resourceId"]) == (40 * 32, 32 * 32, 318)
+                           for op in scene["operations"])
+            if name == "6-ogres" and actions == "555":
+                assert state["health"] == (16, 3, 3)[turn]
+                assert result["message"] == (
+                    "You hit the Huge Ogre!\nThe Huge Ogre hits you!",
+                    "You hit the Huge Ogre in the arm!\nThe Huge Ogre hits you!\nThe Huge Ogre hits you!",
+                    "The Huge Ogre evades your swing!",
+                )[turn]
             if name == "6-corpse" and turn == 13:
                 assert any((op["x"], op["y"], op["resourceId"]) == (40 * 32, 32 * 32, 28)
                            for op in scene["operations"])

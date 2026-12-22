@@ -4,6 +4,12 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 6 Huge Ogres
+
+After the second Walking Corpse, `555` returned HTTP 409 on the first strike. Fresh Level 6 now accepts the observed Huge Ogre attack record and wounded flags. With m denoting Cold Bolt south, `hhhm5hmhhhm5` killed one Ogre and exposed a second HTTP 409 when another Ogre entered terrain 42 at (40,32). The regression checks the kill, XP and Ogre icon there. Both Firefox package stages, nine focused groups and three managed groups passed.
+
+After `h1rphrrrr`, Firefox reopened at (34,37), tick 139266, 26/26 HP, 8/15 mana and 261 XP. All 21 maps and RNG states across combat and recovery matched CASTLE2. CASTLE2 loaded the browser save with matching map and RNG 74d1a4da. Save SHA-256 `539b94ed5639635ca352c603ddbd9dfe7e48256e725e65a49f3fc8545eade4cd`. This diagnostic spans builds.
+
 ### Episode II Level 6 Phase Door landing and second Walking Corpse
 
 From the first Walking Corpse victory, `hhrrrrrpp` reached (42,31) with a matching map but the scene returned HTTP 409. Fresh Level 6 now renders terrain 42 with flags 2. The regression checks resource 28 at (40,32). Both managed scene groups, nine focused groups and both packaged Firefox stages passed.
