@@ -6,7 +6,7 @@ coverage; its counts are not a percentage completion estimate for the game.
 
 ### Episode II return to Level 22
 
-From the Level 25 save below, `3294p44444455966p6p9` reached Level 22 with all 20 action maps matching CASTLE2. Firefox reopened at (45,43), tick 122466, 30/30 HP, 4/15 mana and 131 XP. CASTLE2 loaded the Firefox save with matching map and RNG f86e357d. Save SHA-256 `dbca2595be99709d5e2c5fa065ae4288272467aaba0dcd69165cfe4cb9397bb8`. Nine focused groups and both Firefox package stages passed. This diagnostic spans builds. A separate Level 23 branch casting Resist Acid immediately after arrival returned HTTP 409 on the scene request.
+From the Level 25 save below, `3294p44444455966p6p9` reached Level 22 with all 20 action maps matching CASTLE2. Firefox reopened at (45,43), tick 122466, 30/30 HP, 4/15 mana and 131 XP. CASTLE2 loaded the Firefox save with matching map and RNG f86e357d. Save SHA-256 `dbca2595be99709d5e2c5fa065ae4288272467aaba0dcd69165cfe4cb9397bb8`. Nine focused groups and both Firefox package stages passed. This diagnostic spans builds. Casting Resist Acid immediately on Level 23 previously returned HTTP 409 on the scene request. CASTLE2 placed a Very Old Red Dragon on terrain 42 at (25,52). The regression checks icon 321 at that location and the native map and RNG. Packaged Firefox reopened at tick 122243.
 
 ### Episode II return to Level 25
 

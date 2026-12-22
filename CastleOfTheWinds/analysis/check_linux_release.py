@@ -1349,6 +1349,8 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("23-red", "r", (23, 54, 122243, 30), "f3b66610",
+         "9de4da686f367e751a512fea38e259a25d84c285670c8176e2bdb95be4d0ff2a"),
         ("26-sight", "2pp", (8, 25, 120643, 30), "7b8aa41d",
          "986db38e044ca5b45e913ef04ddf3f2fe169148954fe17e23a7b4a9f012dfc93"),
         ("27-frost", "456rppp666pp", (31, 54, 120716, -11), None,
@@ -1571,7 +1573,10 @@ def check_equipped_routes(base):
             if action == "q" and result["message"] == "You find a secret door!":
                 found_door = True
             maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
-            api.request(base, route + "/scene")
+            scene = api.request(base, route + "/scene")
+            if name == "23-red":
+                assert any((op["x"], op["y"], op["resourceId"]) == (25 * 32, 52 * 32, 321)
+                           for op in scene["operations"])
         if name == "27-frost" and actions == "456rpppp":
             assert result["message"] == "The Frost Giant throws an iceball at you and hits!"
         if name == "27-wizard-phase":
