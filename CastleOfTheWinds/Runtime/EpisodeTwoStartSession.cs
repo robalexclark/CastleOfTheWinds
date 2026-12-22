@@ -7692,7 +7692,7 @@ public sealed class EpisodeTwoStartSession
               data[0x4fce] == 1 && (Word(data, 0x96) == 7 || Word(data, 0x96) is 8 or 9 && actor[1] == 83 || Word(data, 0x96) == 10 && actor[1] is 96 or 100) && actor[24] == 0xff && actor[25] < Word(data, 0x0388) ||
               Word(data, 0x96) == 27 && data[0x4fce] == 0 && (actor[1] is 0 or 4 or 16 or 21 or 22 or 39 or 43 or 45 or 46 or 49 or 50 or 51 or 57 or 58 or 76 or 78 or 82 or 110 or 111 or 112 or 115 or 118 or 119 or 120 or 121 or 131 ||
                   EpisodeTwoGeneratedPlayerMeleeActions.SupportsMarbleStatue(27, actor)) && actor[24] == 0xff && actor[25] < 64 ||
-              Word(data, 0x96) == 26 && data[0x4fce] == 0 && (actor[1] is 0 or 5 or 15 or 16 or 23 or 38 or 39 or 40 or 48 or 54 or 57 or 76 or 82 or 101 or 111 or 118 or 120 or 121 ||
+              Word(data, 0x96) == 26 && data[0x4fce] == 0 && (actor[1] is 0 or 5 or 15 or 16 or 23 or 38 or 39 or 40 or 48 or 51 or 54 or 57 or 76 or 82 or 101 or 111 or 118 or 120 or 121 ||
                   EpisodeTwoGeneratedPlayerMeleeActions.SupportsMarbleStatue(26, actor)) && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 25 && data[0x4fce] == 0 && (actor[1] is 0 or 4 or 39 or 44 or 75 or 76 or 77 or 81 or 82 or 110 or 111 or 118 or 119 or 120 ||
                   EpisodeTwoGeneratedPlayerMeleeActions.SupportsFireGiant(25, actor) ||
@@ -8150,7 +8150,7 @@ public sealed class EpisodeTwoStartSession
                     Word(data, 0x96) == 10 && data[0x4fce] == 0 && actor[1] is 35 or 48 ||
                     Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] is 39 or 44 or 52 ||
                     (Word(data, 0x96), actor[1]) is (4 or 13, 35) or (4 or 5, 47) or (5, 41) or (11, 37) or (12, 53) or (16, 38 or 48 or 57) or (18 or 27, 39) or (19, 42 or 51) or (21, 45 or 58) or (23, 39) or (24 or 27, 46) or (27, 43 or 45 or 49 or 50 or 51 or 57 or 58) && data[0x4fce] == 0 ||
-                    Word(data, 0x96) == 26 && data[0x4fce] == 0 && actor[1] is 38 or 39 or 40 or 48 or 57 ||
+                    Word(data, 0x96) == 26 && data[0x4fce] == 0 && actor[1] is 38 or 39 or 40 or 48 or 51 or 57 ||
                     Word(data, 0x96) == 22 && data[0x4fce] == 1 && actor[1] is 45 or 48 ||
                     Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] is 36 or 45 or 50 or 58 ||
                     Word(data, 0x96) == 20 && data[0x4fce] == 0 && actor[1] is 37 or 41 or 51 or 52))

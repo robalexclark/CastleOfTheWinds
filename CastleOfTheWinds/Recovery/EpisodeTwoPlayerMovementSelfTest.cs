@@ -1128,6 +1128,25 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 $"Level 25 Cave Bear stair attack diverged at tick {tick}.");
         }
 
+        var remembered26 = Load("fresh-pursuit26.sav.gz");
+        remembered26.Move(5);
+        remembered26.Move(6);
+        remembered26.Move(8);
+        byte[] rememberedData = remembered26.World.Player.Data;
+        Require(ItemStore.Read32(rememberedData, 0x4fca) == 0x93f71eaa &&
+            Convert.ToHexStringLower(SHA256.HashData(rememberedData.AsSpan(0xcf2, 0x3000))) ==
+                "05b2335683777a340b641da4b98656695fc5f452acaae9965b1472d9d6a1aef0",
+            "Level 26 Very Old White Dragon lost its remembered target.");
+
+        foreach (char direction in "7887711") remembered26.Move((ushort)(direction - '0'));
+        var interrupted26 = remembered26.Move(42).State;
+        rememberedData = remembered26.World.Player.Data;
+        Require(interrupted26 is { Clock: 53926, Health: 19 } &&
+            ItemStore.Read32(rememberedData, 0x4fca) == 0x9cdfb99c &&
+            Convert.ToHexStringLower(SHA256.HashData(rememberedData.AsSpan(0xcf2, 0x3000))) ==
+                "b37c276032cabccdd2fda8bbe326d1e0339be1c3c113d3d329e224633ab1804a",
+            "Level 26 Search should be interrupted before revealing the door.");
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
