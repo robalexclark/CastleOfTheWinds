@@ -1291,6 +1291,17 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "5dd70e8dc58fe890481f9785ceaa75da1fc2748beaa26cdda53c6f38caca195a",
             "Level 23 overdue species 118 missed its eastward move on stair arrival.");
 
+        _ = ascent24.Scene();
+        var resumed23 = new EpisodeTwoStartSession(image,
+            EpisodeTwoApplicationSaveRecovery.CreateCold(image, ascent24.EncodeApplicationSave()), false, false);
+        foreach (char command in "pprp") resumed23.CastSpell(command == 'p' ? 4 : 21);
+        byte[] resumedData23 = resumed23.World.Player.Data;
+        Require(resumed23.Snapshot() is { Level: 23, X: 20, Y: 23, Health: 12, Clock: 371551 } &&
+            ItemStore.Read32(resumedData23, 0x4fca) == 0xe602fbcf &&
+            Convert.ToHexStringLower(SHA256.HashData(resumedData23.AsSpan(0xcf2, 0x3000))) ==
+                "dab9f70848b8620e4f98b6c835845b7deec11fa4663cf5ac5bd5f13f3e45acdf",
+            "Level 23 species 110 failed to move south after reaching its remembered target.");
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
