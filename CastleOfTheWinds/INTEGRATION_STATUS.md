@@ -4,6 +4,12 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II character level 5 and Detect Traps
+
+From the Carrion Creeper save, a Cold Bolt at (39,19) followed by northeast melee returned HTTP 409. Fresh Level 6 now accepts the observed Berserker record. The regression checks the miss and both retaliatory hits. Both Firefox package stages, nine focused groups and the managed melee group passed.
+
+On a separate branch, `m6r6mmm66hmm2` aimed Cold Bolt northeast twice the distance for the first shot and one tile thereafter. At 1 HP and zero mana the final swing earned 30 XP. The native trace stopped at the spell prompt with 307 XP, character level 5, 9/34 HP and 19/19 mana. Firefox learned Detect Traps and CASTLE2 read 307 XP from the save. The native trace did not exercise the choice itself. After four heals Firefox reopened with Detect Traps at (33,25), tick 140840, 34/34 HP and 15/19 mana. CASTLE2 loaded this save with matching map and RNG e8accaa2. Save SHA-256 `fc66a3489586cc6120bb0da9b2fc7f44ceb40b9801a80bfcac57450be04d4a2d`. This diagnostic spans builds.
+
 ### Episode II Level 6 Young Adult White Dragon and Carrion Creeper
 
 From the recovered Ogre save, `p77r77` returned HTTP 409 on the first strike. Fresh Level 6 now admits the existing Young Adult White Dragon attack record. Firefox and CASTLE2 reopened after the two exchanges at 5 HP with matching map and RNG 5134bef7. The managed melee group, nine focused groups and both Firefox package stages passed.

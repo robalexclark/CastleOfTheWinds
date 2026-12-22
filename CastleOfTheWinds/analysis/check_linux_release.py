@@ -1349,6 +1349,8 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("6-berserker", "c2", (37, 21, 140174, 13), "0fcaaa83",
+         "02962c786f26662581044b8af84a18c412f8b750e4eb937b0c351f40c9f73e2a"),
         ("6-white", "p77r77", (35, 32, 139524, 5), "5134bef7",
          "e4d21b4572b0dc5fc7acbf495a91a9d358421928775af7fa26b6e4e306b4a4c8"),
         ("6-ogres", "hhhc5hchhhc5", (42, 31, 138837, 12), "1dcf06aa",
@@ -1566,7 +1568,7 @@ def check_equipped_routes(base):
         for turn, action in enumerate(actions):
             if action == "c":
                 api.request(base, route + "/spells/cast", {"index": 7, "continueOverdraw": False})
-                targets = {"6-ogres": (42, 32), "7-gray": (60, 45), "7-blue": (57, 34), "10-ogre": (46, 50), "10-thief": (50, 50), "11-rat": (41, 38), "27-green": (23, 24)}
+                targets = {"6-berserker": (39, 19), "6-ogres": (42, 32), "7-gray": (60, 45), "7-blue": (57, 34), "10-ogre": (46, 50), "10-thief": (50, 50), "11-rat": (41, 38), "27-green": (23, 24)}
                 x, y = targets.get(name, (17, 14) if turn == 3 else (15, 15))
                 result = api.request(base, route + "/spells/target", {"x": x, "y": y})
                 if name == "27-green":
@@ -1633,6 +1635,9 @@ def check_equipped_routes(base):
                 found_door = True
             maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
             scene = api.request(base, route + "/scene")
+            if name == "6-berserker" and turn == 1:
+                assert result["message"] == ("You missed the Berserker!\n"
+                                             "The Berserker attacks you 2 times and hits you 2 times!")
             if name == "6-white" and turn == 4:
                 assert state["health"] == 21
                 assert result["message"] == ("You smite the Young Adult White Dragon, driving it back a step.\n"
