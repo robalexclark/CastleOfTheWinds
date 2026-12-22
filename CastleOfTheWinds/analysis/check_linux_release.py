@@ -1349,6 +1349,8 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("10-thief", "rrp7hr", (31, 29, 130435, 26), "74baf976",
+         "5a158c70ea84d89e702fb56e4a281128173e0a36feb2edd2929d124f6c308ce2"),
         ("11-rat", "55p188888888c8c1121", (43, 36, 129361, 5), "fd7e5df0",
          "8cbe3d98bfdb2b2ce9aae1feefff7c75d9ea84ab39ebdc34740106c1052ea44a"),
         ("11-rat", "55p18888888", (42, 39, 129024, 23), "ccfa0fa4",
@@ -1600,6 +1602,12 @@ def check_equipped_routes(base):
                 found_door = True
             maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
             scene = api.request(base, route + "/scene")
+            if name == "10-thief":
+                assert state["wallet"] == (2841 if turn < 4 else 2630)
+                if turn == 4:
+                    assert result["messages"] == ["You feel healthier!", "Your purse feels lighter..."]
+                if turn == 5:
+                    assert result["messages"] == ["You feel more resistant to Acid!", "The Thief vanishes!"]
             if name == "11-rat" and turn == 14:
                 assert result["messages"] == ["The Cold Bolt hit the Rat-Man!", "The Rat-Man is dead!"]
                 assert state["experience"] == 146

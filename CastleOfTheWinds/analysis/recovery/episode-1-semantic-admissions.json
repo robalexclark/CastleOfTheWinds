@@ -398,7 +398,7 @@
     },
     {
       "path": "Game/EpisodeTwoTeleportRules.cs",
-      "sha256": "1abc3b4915e9932a67a3f65b024656fe2f69e81e56abf96d5ba7bb79dfc8902a",
+      "sha256": "bd107cedcd2bd845506766afc41be1e95b78fdf21308a00c223c2f8c5b6b1458",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
