@@ -1349,6 +1349,10 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("18-east", "p4rp7", (33, 35, 149881, 28), "9637a07e",
+         "7056ca7474fa2836314c249fa5fc26286ae6e7c2984ee3fa2338338dcf20fb75"),
+        ("18-east", "rp6pprp6", (34, 51, 150010, 34), "cbfe8fa9",
+         "5032802418c5af4813af05cce474c5e94985a75c912f36007ae22d54673eeb68"),
         ("17-giant", "rrprrrrrrppc88h8cccchhhhh", (29, 18, 149307, 34), "64f51452",
          "3fb1dbb2264505d06856158eebfad252e599d8094af2178b1b49b56e5090cb70"),
         ("17-giant", "ppp46", (29, 14, 148286, 24), "48d87a01",
@@ -1669,6 +1673,11 @@ def check_equipped_routes(base):
                 found_door = True
             maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
             scene = api.request(base, route + "/scene")
+            if name == "18-east" and actions == "rp6pprp6" and turn == 7:
+                assert [(op["kind"], op["resourceId"]) for op in scene["operations"]
+                        if (op["x"], op["y"]) == (34 * 32, 52 * 32)] == [(1, 0x9200), (2, 11)]
+            if name == "18-east" and actions == "p4rp7" and turn == 4:
+                assert result["message"] == "You missed the Necromancer!\nThe Necromancer hits you!"
             if name == "17-giant" and actions == "ppp46" and turn == 4:
                 assert result["message"] == "The Hill Giant narrowly escapes your slashing attack.\nThe Hill Giant hits you!"
             if name == "17-giant" and turn == 19:

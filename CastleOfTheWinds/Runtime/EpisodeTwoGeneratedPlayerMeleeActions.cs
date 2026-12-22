@@ -56,7 +56,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor[34..] is [5, 0x12, 4, 0x31, 5, 0x12, 4, 1, 5, 0x12, 4, 0x21];
 
     internal static bool SupportsNecromancer(ushort level, ReadOnlySpan<byte> actor) =>
-        level is 21 or 26 or 27 && actor.Length == 38 && actor[1] == 5 && actor[18] == 1 && actor[20] == 1 &&
+        level is 18 or 21 or 26 or 27 && actor.Length == 38 && actor[1] == 5 && actor[18] == 1 && actor[20] == 1 &&
         actor[34..] is [2, 0, 0, 0x61];
 
     internal static bool SupportsFireElemental(ushort level, ReadOnlySpan<byte> actor) =>

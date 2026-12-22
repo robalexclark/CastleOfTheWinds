@@ -4,6 +4,14 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 18 Necromancer melee and exposed terrain
+
+From the Hill Giant save, `33rrrp18x` reached Level 18 at (37,22), tick 149652, 474 XP, 34/34 HP and 8/19 mana. Firefox restarted and CASTLE2 loaded the download with matching map and RNG `07e169f7`. Save SHA-256 `c605c62668f3fb500936630b607b57d60dd8ba7d44b4f29b78fa4ae88660cfec`. This diagnostic spans builds.
+
+Two branches reproduced HTTP 409. The regression for `p4rp7` checks the missed attack and Necromancer retaliation leaving 28 HP. On `rp6pprp6` terrain 33 with flags 34 at (34,52) now draws brush 0x9200 and icon 11. Both Firefox saves reopened in CASTLE2 with matching maps and random states. Nine focused groups and both Firefox package stages passed.
+
+On a separate branch after `p4rp` and two Cold Bolts at (32,35), CASTLE2 casts Summon Monster and Summon Undead while the managed Necromancer attacks twice. Discard the subsequent managed 539 XP result. Continue from 474 XP.
+
 ### Episode II Level 17 Hill Giant
 
 From the Level 17 stair, `ppp46` returned HTTP 409 on melee. The regression now matches the dodge and counterattack leaving 24 HP. Firefox restarted at (29,14) and CASTLE2 matched the map and RNG `48d87a01`. Nine focused groups and both Firefox package stages passed.
