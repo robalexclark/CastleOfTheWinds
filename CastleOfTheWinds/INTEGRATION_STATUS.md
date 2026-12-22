@@ -4,6 +4,10 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 9 Walking Corpse melee
+
+From the Huge Ogre save, `h6p6rp89` reached Level 9. The third south command returned HTTP 409. Fresh Level 9 now accepts the existing Walking Corpse attack record. Five south commands destroyed the corpse and earned 7 XP. Firefox reopened at (29,6), tick 132262, 23/26 HP, 8/15 mana and 177 XP. CASTLE2 loaded the save with matching map and RNG eec518a3. Save SHA-256 `b0289316f53171555c58dc9794d3652ee815ca157e786a9cff88f52c60c0d83f`. Both Firefox package stages, the managed melee group and nine focused groups passed. This diagnostic spans builds.
+
 ### Episode II Level 10 Huge Ogre melee
 
 After the Bandit fight, `hrhrrrrr77777` returned HTTP 409 on the first swing against a Huge Ogre. Fresh Level 10 melee now accepts the observed species 19 single attack. The chest hit and three Cold Bolts aimed west earned 14 XP. All 16 maps and RNG states matched CASTLE2. Firefox reopened at (47,50), tick 131738, 16/26 HP, 9/15 mana and 170 XP. CASTLE2 loaded the browser save with matching map and RNG 673e33eb. Save SHA-256 `0eaff02124fd0d0e5de8f4700acfef56d7f67b17aa5c3196356218943c89151a`. The managed melee group, nine focused groups and both Firefox package stages passed. This diagnostic spans builds.

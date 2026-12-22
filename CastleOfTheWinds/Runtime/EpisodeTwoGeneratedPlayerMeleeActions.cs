@@ -126,6 +126,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor.Length == 38 && actor[1] == 76 && actor[18] == 1 && actor[34..] is [5, 0x46, 5, 0x31];
 
     internal static bool SupportsFreshMidDungeonMelee(ushort level, ReadOnlySpan<byte> actor) =>
+        level == 9 && IsWalkingCorpse(actor) ||
         level == 10 && IsBandit(actor) ||
         level == 11 && IsRatMan(actor) ||
         level == 13 && IsViper(actor) ||
@@ -237,7 +238,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
     internal static bool SupportsLevelSevenMelee(ushort level, ReadOnlySpan<byte> actor) =>
         level == 7 && (IsAnimatedWoodenStatue(actor) || IsBandit(actor) ||
         IsRatMan(actor) ||
-        actor.Length == 38 && actor[1] == 73 && actor[18] == 1 && actor[34..] is [2, 0, 0, 0x81]);
+        IsWalkingCorpse(actor));
 
     internal static bool SupportsFreshSixOpponent(ushort level, ReadOnlySpan<byte> actor) =>
         level == 8 && IsCarrionCreeper(actor) ||
@@ -317,6 +318,9 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
 
     internal static bool SupportsLevelThreeViper(ushort level, ReadOnlySpan<byte> actor) =>
         level == 3 && IsViper(actor);
+
+    static bool IsWalkingCorpse(ReadOnlySpan<byte> actor) =>
+        actor.Length == 38 && actor[1] == 73 && actor[18] == 1 && actor[34..] is [2, 0, 0, 0x81];
 
     static bool IsBandit(ReadOnlySpan<byte> actor) =>
         actor.Length == 42 && actor[1] == 2 && actor[18] == 2 &&

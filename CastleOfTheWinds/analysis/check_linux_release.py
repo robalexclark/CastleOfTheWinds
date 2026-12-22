@@ -1349,6 +1349,8 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("9-corpse", "55555", (29, 6, 132262, 23), "eec518a3",
+         "38941a36ef86b4acf90703f03f8358f88c2efb1862aad6386e9033abe3663985"),
         ("10-ogre", "hrhrrrrr77777ccc", (47, 50, 131738, 16), "673e33eb",
          "40de570456bccf6b812ea382cc247005a5fbf10f21725f221ac516f9b70eacea"),
         ("10-thief", "rrp7hr4prprrp777ccc", (51, 50, 131022, 18), "f0811ffa",
@@ -1609,6 +1611,13 @@ def check_equipped_routes(base):
                 found_door = True
             maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
             scene = api.request(base, route + "/scene")
+            if name == "9-corpse" and turn >= 2:
+                assert result["message"] == (
+                    "The Walking Corpse staggers from your furious assault.",
+                    "You hit the Walking Corpse!\nThe Walking Corpse hits you!",
+                    "You hit the Walking Corpse in the chest!\nThe Walking Corpse is destroyed!",
+                )[turn - 2]
+                assert state["experience"] == (170 if turn < 4 else 177)
             if name == "10-ogre" and turn == 12:
                 assert result["message"] == "You hit the Huge Ogre in the chest!\nThe Huge Ogre missed you!"
             if name == "10-ogre" and turn == 15:
