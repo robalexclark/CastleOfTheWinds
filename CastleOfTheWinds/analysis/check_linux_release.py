@@ -1499,6 +1499,8 @@ def check_equipped_routes(base):
          "fa056f0a9f801813aa0edf487b4c3d40348966de1cab245cff469cc5b069bd92"),
         ("26-helm-pursuit", "hrpphp5454hpprh443hrrp7", (50, 47, 168554, 40), "ac2a7b1e",
          "552ef6049f0b1495a56a17b9dac444a1bed086fc3948fa4779cbe45b5a5f0715"),
+        ("16-helm", "phhrp667rrp6", (37, 28, 174059, 40), "dab8805c",
+         "5cb3a54dd86d2a7da47df1b06c84988c37a60313af490e2c187350a4e6f15bef"),
         ("19-helm", "pp49", (11, 6, 170784, 40), "b5c54b90",
          "ea660234168b438f6cb51c42dc83512d084ec67bae3f35e91e101846e7e87954"),
         ("26-helm-pursuit", "p", (8, 23, 167606, 27), "ebbf394e",

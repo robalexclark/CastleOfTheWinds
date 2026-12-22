@@ -4,6 +4,10 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Helm return through Level 16
+
+On Level 16 dragon 57 now clears the remembered row when blocked and pursues its last visible target after Phase Door. The twelve-action regression first diverged on action eleven. The corrected route `phhrp667rrp67pr79` matched CASTLE2 through Level 15. Packaged Firefox restarted at (8,55), tick 174252 with the Helm, 40 HP, 6 mana and 1018 XP. Save SHA-256 `707ac1b0f5eec7a2a98826d1bae2fd26184e8561ecf03fd75b5cf90ba447ba5b`. Equipped routes and both packaging stages passed. This cross-build diagnostic continues toward the Jarl.
+
 ### Episode II Helm return to Level 18
 
 Éira reached Level 19 with the Helm via six further Firefox restarts. During the next two Phase Door casts, dragons 42 and 51 needed to pursue the last visible position. CASTLE2 cleared the blocked target row at 1078:3964. The four-action regression `pp49` checks the map sequence and the following Tunnel Wight’s saved deadline and target. Resetting that deadline on Level 18 previously advanced its turn by 38 ticks. All 21 actor positions, targets and deadlines matched CASTLE2 after the packaged restart at (11,6), tick 170784, 40 HP, 4 mana and 1018 XP. Save SHA-256 `1313ff6ae142c17e13400ae723cc9b8c3ff9d5e29672b4b9e6ee55c396023c02`. Equipped routes and both package stages passed. The cross-build return to the Jarl remains in progress.
