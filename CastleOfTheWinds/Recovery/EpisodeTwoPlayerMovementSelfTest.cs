@@ -1048,6 +1048,14 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "a130b86a0050c7ccd9831395527316048912809129a0d10fc309cc5886092487",
             "Level 22 Frost Giant turn after loading diverged.");
 
+        var frostFollower = Load("fresh-frost23.sav.gz");
+        foreach (char direction in "555434334333") frostFollower.Move((ushort)(direction - '0'));
+        byte[] followerData = frostFollower.World.Player.Data;
+        Require(ItemStore.Read32(followerData, 0x4fca) == 0x104902c8 &&
+            Convert.ToHexStringLower(SHA256.HashData(followerData.AsSpan(0xcf2, 0x3000))) ==
+                "26a2ebd1b603b57ea3820258c40887ee26c06b2ac2f59016f4fae015a3d0d84e",
+            "Level 23 Frost Giant pursuit after descending diverged.");
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
