@@ -8038,7 +8038,7 @@ public sealed class EpisodeTwoStartSession
                 byte range = creatureCode[0x00bd + actor[1] * 0x12 + 4];
                 int targetCell = 0x0cf2 + (actorTarget.Y * 64 + actorTarget.X) * 3;
                 // These dragons keep their initial sight result across multiple steps in one scheduled turn.
-                bool retainSight = actor[1] == 48 || actor[1] == 39 && Word(data, 0x96) == 26;
+                bool retainSight = actor[1] == 48 || actor[1] == 45 && Word(data, 0x96) == 22 || actor[1] == 39 && Word(data, 0x96) == 26;
                 bool visible = retainSight ? seesPlayerAtHandlerEntry : (distance < range || (data[targetCell + 1] & 4) != 0) &&
                     VisibilityRules.HasLineOfSight(origin, actorTarget, point =>
                         (terrainDefinitions[0xf6 + data[0x0cf2 + (point.Y * 64 + point.X) * 3] * 4] & 0x40) == 0);

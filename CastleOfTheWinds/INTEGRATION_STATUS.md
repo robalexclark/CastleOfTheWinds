@@ -4,6 +4,12 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 22 dragon sight and return to Level 21
+
+Species 45 recalculated sight mid-turn and moved to (21,10) instead of (19,10). Retaining the initial sight check corrected maps 14 and 15. All 21 maps and RNG states now match on `3p6pp11rrp77rprp67789` from the Level 22 save below. Firefox reopened at (28,23), tick 123633, 30/30 HP, 6/15 mana, 131 XP. Save SHA-256 `ddc4ca5450d132c3cd754446f0e4bb3a164d61fb62a234f44b9eee49484f8335`. Nine focused groups and both Firefox package stages passed.
+
+The next Phase Door still differs from uninterrupted CASTLE2. On arrival species 74 shares the stair. Native deadline 0x1e31f and target row 23 differ from the browser save’s 0x1e2f9 and cleared row. CASTLE2 loading the browser save reproduces the C# Phase Door result. This cross-build diagnostic does not establish full actor parity.
+
 ### Episode II return to Level 22
 
 From the Level 25 save below, `3294p44444455966p6p9` reached Level 22 with all 20 action maps matching CASTLE2. Firefox reopened at (45,43), tick 122466, 30/30 HP, 4/15 mana and 131 XP. CASTLE2 loaded the Firefox save with matching map and RNG f86e357d. Save SHA-256 `dbca2595be99709d5e2c5fa065ae4288272467aaba0dcd69165cfe4cb9397bb8`. Nine focused groups and both Firefox package stages passed. This diagnostic spans builds. Casting Resist Acid immediately on Level 23 previously returned HTTP 409 on the scene request. CASTLE2 placed a Very Old Red Dragon on terrain 42 at (25,52). The regression checks icon 321 at that location and the native map and RNG. Packaged Firefox reopened at tick 122243.
