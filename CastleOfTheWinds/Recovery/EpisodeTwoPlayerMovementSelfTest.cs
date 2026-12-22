@@ -791,6 +791,22 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 $"Level 5 pursuit diverged at tick {tick}.");
         }
 
+        var goblin = Load("fresh-goblin6.sav.gz");
+        for (int step = 0; step < 3; step++) Require(goblin.Move(5).Moved, "Level 6 Goblin approach blocked.");
+        foreach (var (hp, tick, random, map) in new (int, uint, uint, string)[]
+        {
+            (4, 3501, 0x2a89b855, "8a6cb2e51135bc74f67ceed294afcbdb506843fc06b70d08a9885bfb14e71925"),
+            (-2, 3551, 0x63e2ab23, "b3e178343e20a0717cedf90bca48b7265f53f8de6295b2239af587b3302983af"),
+        })
+        {
+            var state = goblin.Move(5).State;
+            byte[] combat = goblin.World.Player.Data;
+            Require(state is { X: 4, Y: 4 } && state.Health == hp && state.Clock == tick &&
+                ItemStore.Read32(combat, 0x4fca) == random &&
+                Convert.ToHexStringLower(SHA256.HashData(combat.AsSpan(0xcf2, 0x3000))) == map,
+                $"Level 6 Goblin Fighter combat diverged at tick {tick}.");
+        }
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
