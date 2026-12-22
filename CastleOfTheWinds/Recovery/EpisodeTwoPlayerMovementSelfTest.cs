@@ -1313,6 +1313,17 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "1004d5ad8d9e00eae7871666613f6d5f76cc83de4f67726788d7b5313d9915c4",
             "Level 22 stair arrival diverged during species 118 movement and species 57 and 134 pursuit.");
 
+        _ = resumed23.Scene();
+        var resumed22 = new EpisodeTwoStartSession(image,
+            EpisodeTwoApplicationSaveRecovery.CreateCold(image, resumed23.EncodeApplicationSave()), false, false);
+        resumed22.CastSpell(4);
+        byte[] resumedData22 = resumed22.World.Player.Data;
+        Require(resumed22.Snapshot() is { X: 13, Y: 7, Health: 12, Clock: 371751 } &&
+            ItemStore.Read32(resumedData22, 0x4fca) == 0xaa1f112a &&
+            Convert.ToHexStringLower(SHA256.HashData(resumedData22.AsSpan(0xcf2, 0x3000))) ==
+                "860d506069fc77265417aa3a9f4807a5190a41661f19ecb67de7a31112077071",
+            "Level 22 pursuit diverged after reloading the stair arrival and casting Phase Door.");
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
