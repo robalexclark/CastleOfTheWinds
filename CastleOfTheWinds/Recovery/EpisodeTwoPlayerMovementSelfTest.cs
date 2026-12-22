@@ -982,6 +982,16 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 $"Level 19 elemental combat diverged at tick {tick}.");
         }
 
+        var blueFight = Load("fresh-blue22.sav.gz");
+        foreach (char direction in "222333333332222") blueFight.Move((ushort)(direction - '0'));
+        var blueTurn = blueFight.Move(2).State;
+        byte[] blueData = blueFight.World.Player.Data;
+        Require(blueTurn is { X: 16, Y: 53, Health: 7, Clock: 42576 } &&
+            ItemStore.Read32(blueData, 0x4fca) == 0x3aaf27df &&
+            Convert.ToHexStringLower(SHA256.HashData(blueData.AsSpan(0xcf2, 0x3000))) ==
+                "f4377e02310499be4dca93c6c33dfa2b892066d964c09d542e3684733de4f982",
+            "Level 22 Very Old Blue Dragon melee diverged.");
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
