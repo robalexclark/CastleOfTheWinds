@@ -126,6 +126,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor.Length == 38 && actor[1] == 76 && actor[18] == 1 && actor[34..] is [5, 0x46, 5, 0x31];
 
     internal static bool SupportsFreshMidDungeonMelee(ushort level, ReadOnlySpan<byte> actor) =>
+        level == 10 && IsBandit(actor) ||
         level == 11 && IsRatMan(actor) ||
         level == 13 && IsViper(actor) ||
         level is 18 or 19 && actor.Length == 42 && actor[1] == 24 && actor[18] == 2 &&
@@ -233,8 +234,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
          actor[1] == 73 && actor[34..] is [2, 0, 0, 0x81]));
 
     internal static bool SupportsLevelSevenMelee(ushort level, ReadOnlySpan<byte> actor) =>
-        level == 7 && (IsAnimatedWoodenStatue(actor) || actor.Length == 42 && actor[1] == 2 && actor[18] == 2 &&
-        actor[34..] is [4, 0, 0, 0x41, 2, 0x45, 0, 0x61] ||
+        level == 7 && (IsAnimatedWoodenStatue(actor) || IsBandit(actor) ||
         IsRatMan(actor) ||
         actor.Length == 38 && actor[1] == 73 && actor[18] == 1 && actor[34..] is [2, 0, 0, 0x81]);
 
@@ -316,6 +316,10 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
 
     internal static bool SupportsLevelThreeViper(ushort level, ReadOnlySpan<byte> actor) =>
         level == 3 && IsViper(actor);
+
+    static bool IsBandit(ReadOnlySpan<byte> actor) =>
+        actor.Length == 42 && actor[1] == 2 && actor[18] == 2 &&
+        actor[34..] is [4, 0, 0, 0x41, 2, 0x45, 0, 0x61];
 
     static bool IsRatMan(ReadOnlySpan<byte> actor) =>
         actor.Length == 38 && actor[1] == 13 && actor[18] == 1 && actor[34..] is [4, 0, 0, 0x51];
@@ -572,6 +576,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(SupportsLevelTenBullMan(level, actor) && flags is 0x87 or 0x187 or 0x10f) &&
                 !((levelNineCreature || freshTenTarget || level == 4 && data[0x4fce] == 0) && actor[1] == 83 && flags is 0x87 or 0x0187) &&
                 // Rendering the landing marks visible opponents as seen before the next attack.
+                !(freshDeepTarget && level == 10 && IsBandit(actor) && flags == 0x010e) &&
                 !(freshDeepTarget && level == 13 && IsHillGiant(actor) && flags == 0x010e) &&
                 !(freshDeepTarget && level is 13 or 24 && actor[1] == 113 && flags == 0x010e) &&
                 !(level == 4 && data[0x4fce] == 0 && actor[1] == 115 && flags == 0x010f) &&

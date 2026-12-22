@@ -4,6 +4,12 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 10 thief pursuit and Bandit combat
+
+After the theft below, `4prp` left the thief at (10,9) instead of (8,11) despite matching RNG. The Level 10 thief now tries the vertical detour first when pursuing a remembered target. Continuing with `rrp777` exposed HTTP 409 on Bandit melee. Fresh Level 10 now accepts the Level 7 Bandit descriptor including the seen flag. The Bandit hit for two damage, then died after three Cold Bolts aimed west. All 19 maps and RNG states from Level 10 arrival matched CASTLE2.
+
+Firefox reopened at (51,50), tick 131022, 18/26 HP, 5/15 mana and 156 XP. CASTLE2 loaded the browser save with matching map and RNG f0811ffa. Save SHA-256 `e6fa82a55a2429828cf85a5c81ee8cbb26b666df54cef65208320c1991835805`. Both Firefox package stages, nine focused groups and the managed melee and Level 14 movement groups passed. This diagnostic spans builds.
+
 ### Episode II Level 10 Smirking Sneak Thief escape
 
 From the Level 10 arrival below, `rrp7hr` returned HTTP 409 on the final spell after a theft. Fresh Level 10 thief escapes now use the generated dungeon destination search already used on Level 7. The regression checks six maps, messages and the wallet change from 2841 to 2630. CASTLE2 showed denomination counts (1,4,28,0) becoming (0,3,26,0). Firefox reopened at (31,29), tick 130435, 26/26 HP, 8/15 mana and 146 XP. CASTLE2 reopened the browser save with the same coins, thief at (6,5), matching map and RNG 74baf976. Save SHA-256 `3548487a6ef756152bc858d6819c2cab40e242199004fcdd574f3930244678e3`. The Level 14 movement group, nine focused groups and both Firefox package stages passed. This diagnostic spans builds.

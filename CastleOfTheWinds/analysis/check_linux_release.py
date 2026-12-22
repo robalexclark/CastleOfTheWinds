@@ -1349,6 +1349,10 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("10-thief", "rrp7hr4prprrp777ccc", (51, 50, 131022, 18), "f0811ffa",
+         "5e811b597ba91a8997761f1bda04242176afc64157161c9af54ba68d102cb476"),
+        ("10-thief", "rrp7hr4prprrp777", (51, 50, 130872, 24), "34f55c13",
+         "8cfcf22808a6ae8490f6198039019ccff0185ebf48bee4b9411d5522899149fd"),
         ("10-thief", "rrp7hr", (31, 29, 130435, 26), "74baf976",
          "5a158c70ea84d89e702fb56e4a281128173e0a36feb2edd2929d124f6c308ce2"),
         ("11-rat", "55p188888888c8c1121", (43, 36, 129361, 5), "fd7e5df0",
@@ -1536,7 +1540,8 @@ def check_equipped_routes(base):
         for turn, action in enumerate(actions):
             if action == "c":
                 api.request(base, route + "/spells/cast", {"index": 7, "continueOverdraw": False})
-                x, y = (41, 38) if name == "11-rat" else (23, 24) if name == "27-green" else (17, 14) if turn == 3 else (15, 15)
+                targets = {"10-thief": (50, 50), "11-rat": (41, 38), "27-green": (23, 24)}
+                x, y = targets.get(name, (17, 14) if turn == 3 else (15, 15))
                 result = api.request(base, route + "/spells/target", {"x": x, "y": y})
                 if name == "27-green":
                     assert result["messages"] == ["The Cold Bolt hit the Very Old Green Dragon!",
@@ -1608,6 +1613,11 @@ def check_equipped_routes(base):
                     assert result["messages"] == ["You feel healthier!", "Your purse feels lighter..."]
                 if turn == 5:
                     assert result["messages"] == ["You feel more resistant to Acid!", "The Thief vanishes!"]
+                if turn == 15:
+                    assert result["message"] == "You missed the Bandit!\nThe Bandit fires an arrow at you and hits!"
+                if turn == 18:
+                    assert result["messages"] == ["The Cold Bolt hit the Bandit!", "The Bandit is dead!"]
+                    assert state["experience"] == 156 and state["mana"] == 5
             if name == "11-rat" and turn == 14:
                 assert result["messages"] == ["The Cold Bolt hit the Rat-Man!", "The Rat-Man is dead!"]
                 assert state["experience"] == 146
