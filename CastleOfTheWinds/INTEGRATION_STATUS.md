@@ -4,9 +4,13 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II return to Level 22
+
+From the Level 25 save below, `3294p44444455966p6p9` reached Level 22 with all 20 action maps matching CASTLE2. Firefox reopened at (45,43), tick 122466, 30/30 HP, 4/15 mana and 131 XP. CASTLE2 loaded the Firefox save with matching map and RNG f86e357d. Save SHA-256 `dbca2595be99709d5e2c5fa065ae4288272467aaba0dcd69165cfe4cb9397bb8`. Nine focused groups and both Firefox package stages passed. This diagnostic spans builds. A separate Level 23 branch casting Resist Acid immediately after arrival returned HTTP 409 on the scene request.
+
 ### Episode II return to Level 25
 
-From the Level 26 save below, `22222p4pppp55pp555pp39` reached (24,2) on Level 25 at tick 121612. All 22 action maps matched CASTLE2. Firefox reopened at 30/30 HP, 7/15 mana and 131 XP. CASTLE2 loaded the save with matching map and RNG 810c3612. Save SHA-256 `6f0b5077b51b13144fd1c96709f7006ea74e3240af4feac2e0fc235b11b4ce34`. Nine focused groups and both Firefox package stages passed. This diagnostic spans builds. A separate Level 26 branch `2pp` still returns HTTP 409 for species 118 at (14,28).
+From the Level 26 save below, `22222p4pppp55pp555pp39` reached (24,2) on Level 25 at tick 121612. All 22 action maps matched CASTLE2. Firefox reopened at 30/30 HP, 7/15 mana and 131 XP. CASTLE2 loaded the save with matching map and RNG 810c3612. Save SHA-256 `6f0b5077b51b13144fd1c96709f7006ea74e3240af4feac2e0fc235b11b4ce34`. Nine focused groups and both Firefox package stages passed. This diagnostic spans builds. On the separate Level 26 branch `2pp`, species 118 at (14,28) remained asleep in CASTLE2. Accepting its 0x010e flags in the existing wake check resolved HTTP 409. The three action maps and RNG matched, and Firefox reopened at (8,25), tick 120643.
 
 ### Episode II fresh Level 27 Frost Giant turns and return upstairs
 
