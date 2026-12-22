@@ -4833,7 +4833,7 @@ public sealed class EpisodeTwoStartSession
             }
             bool actorActive = creatureMoved;
             // Distant actors can move throughout a loaded-floor Search without interrupting it.
-            if (coldStartConnector || Word(data, 0x96) == 7 || Word(data, 0x96) is 4 or 5 or 6 or 9 or 10 or 11 or 13 or 14 or >= 16 and <= 23 or 25 or 27 && data[0x4fce] == 0) actorActive = false;
+            if (coldStartConnector || Word(data, 0x96) == 7 || Word(data, 0x96) is 4 or 5 or 6 or 9 or 10 or 11 or 13 or 14 or >= 16 and <= 23 or >= 25 and <= 27 && data[0x4fce] == 0) actorActive = false;
             // A ranged hit interrupts Search even when the attacker is outside sight.
             actorActive |= actorHit;
             if (!allowCapturedLevelFourteenFrontier && (actorActive || HasNearbyScheduledCreature(data, stagedWorld)))

@@ -1089,6 +1089,19 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "2f67fe202e6d06e166e2f9cd2b0329a42f87bc373d4e4a898417088429c86ad5",
             "Level 26 pursuit west of the stairs diverged.");
 
+        foreach (var (tick, hp, random, map) in new (uint, int, uint, string)[]
+        {
+            (53826, 19, 0xaf11b529, "23f6aab8ed119140e5fb8282941b55c5e34cac2d7e2ecb6a86352bfa4d0abe4c"),
+            (53876, 11, 0x210b7253, "3b257d0ad2432fc003b4f4871df5adf359796e96f4112a524f5d4d15479672eb"),
+        })
+        {
+            var searchTurn = chase26.Move(42).State;
+            Require(searchTurn.Clock == tick && searchTurn.Health == hp &&
+                ItemStore.Read32(chase26.World.Player.Data, 0x4fca) == random &&
+                Convert.ToHexStringLower(SHA256.HashData(chase26.World.Player.Data.AsSpan(0xcf2, 0x3000))) == map,
+                $"Level 26 Search interruption diverged at tick {tick}.");
+        }
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
