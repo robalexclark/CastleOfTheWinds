@@ -884,6 +884,14 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 $"Level 13 species 21 movement differs from CASTLE2 at tick {tick}.");
         }
 
+        var sleepGas = Load("fresh-wander13.sav.gz");
+        foreach (char direction in "111122211") sleepGas.Move((ushort)(direction - '0'));
+        Require(sleepGas.Move(1).State is { X: 28, Y: 29, Health: -6, Clock: 21051 } &&
+            ItemStore.Read32(sleepGas.World.Player.Data, 0x4fca) == 0x8da3664c &&
+            Convert.ToHexStringLower(SHA256.HashData(sleepGas.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "ef70fdae8414dadf989e92c99e4bfba3927aa762ff342134401ff57e97397632",
+            "Level 13 Evil Warrior failed to acquire the sleeping player during the gas delay.");
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
