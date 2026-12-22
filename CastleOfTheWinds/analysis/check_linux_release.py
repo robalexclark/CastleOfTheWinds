@@ -1349,6 +1349,8 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("27-wizard-phase", "rrr33333", (29, 27, 119144, 12), "60eb4ce7",
+         "27fcef8bd65a67c77bab80924a1a5d37c560c4958b2da0b4793a3fe764a6fdc5"),
         ("27-green", "hhrpppc", (23, 23, 118569, 10), "7caf00d8",
          "034ee52e476a70b192a6671e1ded1c7ce125da8b4b6cd5afcd7a5451e02cb7bb"),
         ("27-blue", "mrmm6", (39, 11, 118169, 2), "ee8e6488",
@@ -1556,6 +1558,8 @@ def check_equipped_routes(base):
                 found_door = True
             maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
             api.request(base, route + "/scene")
+        if name == "27-wizard-phase":
+            assert result["message"] == "The Wizard blocks your swing!\nThe Wizard casts Phase Door!"
         if name == "20" and expected[:2] == (34, 11):
             assert result["message"] == "You trigger a hidden glyph!\nYou are hit by Lightning!"
         if name == "19" and expected[:2] == (21, 56):

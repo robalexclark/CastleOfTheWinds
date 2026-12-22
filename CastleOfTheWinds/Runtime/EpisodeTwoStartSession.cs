@@ -6781,6 +6781,15 @@ public sealed class EpisodeTwoStartSession
             if (selector.Value != 0) return false;
             relocationRandom = selector.State;
         }
+        return CastWizardPhaseDoor(data, stagedWorld, items, actor, messages, relocationRandom);
+    }
+
+    bool CastWizardPhaseDoor(byte[] data, RecoveredEpisodeTwoStartWorld stagedWorld, ItemStore items,
+        byte[] actor, List<string> messages, uint relocationRandom)
+    {
+        var origin = new MapPosition(actor[23], actor[22]);
+        byte[] creatureCode = image.Data(image.Segments[15]);
+        ushort actionCounter = ItemStore.Word(actor, 32);
         MapPosition destination = FindRecoveredC2ThiefPhaseDoorDestination(data, stagedWorld, origin, ref relocationRandom);
         actor[26] = 0;
         // 1078:4c11 adds one tick to the relocation deadline.
@@ -7113,6 +7122,8 @@ public sealed class EpisodeTwoStartSession
         RandomStep selector = EpisodeTwoRandomRules.Next(cast.State, (ushort)BitOperations.PopCount(spells));
         for (int i = 0; i < selector.Value; i++) spells &= spells - 1;
         int action = BitOperations.TrailingZeroCount(spells);
+        if (action == 3)
+            return CastWizardPhaseDoor(data, stagedWorld, items, actor, messages, selector.State);
         if (action == 10 && Word(data, 0x96) == 27 && data[0x4fce] == 0)
             return CastWizardSummon(data, stagedWorld, items, actor, now, messages, action, selector.State);
         if (action is < 4 or > 7) return false;
@@ -7520,6 +7531,15 @@ public sealed class EpisodeTwoStartSession
         return stagedWorld;
     }
 
+    static void ReleaseActorMapRecord(byte[] data, ItemStore items, byte sourceIndex, ushort sourceHandle, ushort contents)
+    {
+        if (contents != 0) items.FreeInventory(contents);
+        items.Record(sourceHandle).AsSpan().Clear();
+        ItemStore.Put(data, 0x4a66 + sourceIndex * 2, (ushort)0);
+        if (ItemStore.Word(data, 0x4a66) == 0) ItemStore.Put(data, 0x4a66, sourceHandle);
+        else items.Free(sourceHandle);
+    }
+
     bool RelocateGeneratedActorToEmptyCell(byte[] data, RecoveredEpisodeTwoStartWorld stagedWorld,
         ItemStore items, byte[] actor, MapPosition destination, uint? clock = null)
     {
@@ -7554,6 +7574,12 @@ public sealed class EpisodeTwoStartSession
         if (!relocation.Success || stagedWorld.ObjectHandles is not Dictionary<byte, ushort> handles ||
             stagedWorld.MapObjects is not Dictionary<byte, byte[]> mapObjects) return false;
 
+        byte freed = relocation.FreedIndex;
+        if (freed != 0)
+        {
+            if (!handles.Remove(freed, out ushort handle)) return false;
+            ReleaseActorMapRecord(data, items, freed, handle, Word(mapObjects[freed], 2));
+        }
         var updatedObjects = new Dictionary<byte, byte[]>();
         for (int slot = 1; slot < records.Length; slot++)
         {
@@ -7732,11 +7758,7 @@ public sealed class EpisodeTwoStartSession
                 if (stagedWorld.ObjectHandles is not Dictionary<byte, ushort> handles ||
                     stagedWorld.MapObjects is not Dictionary<byte, byte[]> mapObjects ||
                     !handles.Remove(sourceIndex) || !mapObjects.Remove(sourceIndex)) return false;
-                if (contents != 0) items.FreeInventory(contents);
-                items.Record(sourceHandle).AsSpan().Clear();
-                ItemStore.Put(data, 0x4a66 + sourceIndex * 2, (ushort)0);
-                if (ItemStore.Word(data, 0x4a66) == 0) ItemStore.Put(data, 0x4a66, sourceHandle);
-                else items.Free(sourceHandle);
+                ReleaseActorMapRecord(data, items, sourceIndex, sourceHandle, contents);
                 data[oldCell + 2] = 0;
             }
             else

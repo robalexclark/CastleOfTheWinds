@@ -4,6 +4,12 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Wizard choosing Phase Door in melee
+
+A healthy Level 27 Wizard selected Phase Door after blocking a swing. The selector previously returned HTTP 409. Landing on an existing map record at (23,23) also left a stale handle for the discarded origin. Relocation now releases it through the same path as ordinary movement. The regression checks eight action maps, messages, clock, HP and RNG.
+
+Firefox reopened at 12/30 HP, tick 119144. Save SHA-256 `6c8a8f9fbd2b2d152e1b5be765ac4397c2e674226e6e1543accbfd8f461b698a`. After two heals and two Resist Acid casts Éira had 29/30 HP and 15/15 mana. CASTLE2 loaded both saves with the same maps and RNG as uninterrupted native play. Nine focused groups and both Firefox package stages passed. This diagnostic spans builds.
+
 ### Episode II Level 27 Wizard after Phase Door
 
 After three Phase Doors the Wizard reached (34,19). CASTLE2 cleared its target row but kept column 34. The next player action, Cold Bolt against a Very Old Green Dragon, previously failed with HTTP 409. The regression checks all seven maps, attack messages and final RNG. Firefox reopened at 10/30 HP. Phase Door and two heals then reached (28,27), tick 118719, 26/30 HP and 7/15 mana. CASTLE2 loaded the Firefox save with the same map and RNG as the uninterrupted native trace. Save SHA-256 `db25a6d84598dbf31057364414c90b1819c418d7c57d96051f255029a5ecee08`. Nine focused groups and both Firefox package stages passed. This is a cross-build diagnostic.
