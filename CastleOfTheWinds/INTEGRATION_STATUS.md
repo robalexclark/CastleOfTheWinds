@@ -4,6 +4,12 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II character level 6 and Surtur gates
+
+After `hhhhhhrrr` from the Wizard Teleport save, Firefox resumed at tick 156249, 30 HP and 18 mana. From this save `2rp2mmmmmm3m2466pmmrmrm` defeated the Ancient Blue Dragon. Here m is Cold Bolt. The targets were (15 through 20,15), (20,15), (22,17), (21,16), (19,14) and (18,13). CASTLE2 matched all 22 preceding maps and RNG states, then reached the spell choice at 674 XP, 18/40 HP and 21/21 mana. Firefox learned Lightning Bolt and restarted. CASTLE2 loaded the download, SHA-256 `0f2823cbd81c96f3ccf755cb296d0124e91af9153140ab90190880a06b8d5afe`. The native trace stopped at the choice.
+
+Three heals and 16 Resist Acid casts produced 40 HP and 50 mana in both games. Save SHA-256 `d9f8e0e3a5965a8fa7a39c836cddacafcd72bbffb7380356901189f79d3ac862`. In `pprrrpmmhmhm`, m now means Lightning Bolt aimed south at rows 39, 37, 35 and 33. The first gate synchronized an earlier Wizard in CASTLE2. Missing this changed the map on the third bolt. The regression checks both gates and all twelve maps. Nine focused groups and both Firefox package stages passed. Firefox restarted at (31,32), tick 158802, 9 HP and 39 mana. CASTLE2 loaded the save with matching map, RNG `ee3a182e` and Surtur at (31,33) with 226 HP. SHA-256 `0196b5c3ad3e824f63d9922fcafa5958685e8586f053917f1a1252aa82fe8ad4`. This cross-build diagnostic is unfinished.
+
 ### Episode II Very Old Green Dragon defeated and Wizard Teleport
 
 After escaping, `rrrrrrhhhh` restored 33 HP and 14 mana. From there `3p6r` and five Cold Bolts aimed west at columns 14 through 18 on row 27 killed the dragon. Firefox and CASTLE2 agreed on the 90 XP award, 564 XP total, 17 HP and 5 mana at tick 155249. Save SHA-256 `f0349f59224c8dfacf59cf192e697a6a3d9ab7b4716e9bbbe120d6553537d80e`.

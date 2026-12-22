@@ -1497,6 +1497,8 @@ def check_equipped_routes(base):
          "849d8e15395ec010460fe0a460773aa60d79e04d9056cf81c437a4da303ac019"),
         ("27-bronze", "r122", (35, 15, 116594, 10), "4f883bee",
          "fa056f0a9f801813aa0edf487b4c3d40348966de1cab245cff469cc5b069bd92"),
+        ("27-lightning-gates", "pprrrpmmhmhm", (31, 32, 158802, 9), "ee3a182e",
+         "9dd4c7166e13be728ea8de8d58608172081d1aff5b902b2c141ca6457819a358"),
         ("27-wizard", "7", (25, 27, 115831, -8), None,
          "3a0275118a86300a464d5b06e206322d1645986bd0163e71af14524adcad580b"),
         ("27-shield", "3", (8, 1, 115469, -9), None,
@@ -1637,6 +1639,12 @@ def check_equipped_routes(base):
                     assert result["messages"] == ["The Cold Bolt hit the Very Old Green Dragon!",
                                                   "The Very Old Green Dragon lashes you!",
                                                   "The Very Old Green Dragon tramples you!"]
+            elif action == "m" and name == "27-lightning-gates":
+                api.request(base, route + "/spells/cast", {"index": 16, "continueOverdraw": False})
+                y = {6: 39, 7: 37, 9: 35, 11: 33}[turn]
+                result = api.request(base, route + "/spells/target", {"x": 31, "y": y})
+                assert result["messages"][0] == "The Lightning Bolt hit Surtur!"
+                assert ("Surtur opens a gate!" in result["messages"]) == (turn in (7, 9))
             elif action == "m" and name == "27-blue":
                 api.request(base, route + "/spells/cast", {"index": 3, "continueOverdraw": False})
                 x, y = {0: (34, 16), 2: (35, 15), 3: (36, 14)}[turn]
