@@ -6,9 +6,9 @@ coverage; its counts are not a percentage completion estimate for the game.
 
 ### Episode II Level 22 dragon sight and return to Level 21
 
-Species 45 recalculated sight mid-turn and moved to (21,10) instead of (19,10). Retaining the initial sight check corrected maps 14 and 15. All 21 maps and RNG states now match on `3p6pp11rrp77rprp67789` from the Level 22 save below. Firefox reopened at (28,23), tick 123633, 30/30 HP, 6/15 mana, 131 XP. Save SHA-256 `ddc4ca5450d132c3cd754446f0e4bb3a164d61fb62a234f44b9eee49484f8335`. Nine focused groups and both Firefox package stages passed.
+Species 45 recalculated sight mid-turn and moved to (21,10) instead of (19,10). Retaining the initial sight check corrected maps 14 and 15. All 21 maps and RNG states now match on `3p6pp11rrp77rprp67789` from the Level 22 save below. Firefox reopened at (28,23), tick 123633, 30/30 HP, 6/15 mana, 131 XP. Save SHA-256 `96e4fd22d11581e941a2becb3672ce7df9a56c1f90ed66c49a1a67b32dafb98b`. Nine focused groups and both Firefox package stages passed.
 
-The next Phase Door still differs from uninterrupted CASTLE2. On arrival species 74 shares the stair. Native deadline 0x1e31f and target row 23 differ from the browser save’s 0x1e2f9 and cleared row. CASTLE2 loading the browser save reproduces the C# Phase Door result. This cross-build diagnostic does not establish full actor parity.
+The Level 21 stair follower (species 74) now retains its travel delay and arrival target. CASTLE2 loaded the corrected Firefox save with deadline 0x1e31f and target (28,23). The new regression checks the first Phase Door after arrival. All 27 maps and RNG states matched uninterrupted native play through the additional `p221p9` to Level 20. Firefox reopened there at (40,12), tick 123951, 26/30 HP, 4/15 mana, 131 XP. Save SHA-256 `1634d2fd82c5644e41398c03fb2cd21309fa33f2010f328c8ef6a0bb38c9ac11`. Nine focused groups and both Firefox package stages passed. This remains a cross-build diagnostic.
 
 ### Episode II return to Level 22
 
