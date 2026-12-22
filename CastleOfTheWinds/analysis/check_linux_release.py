@@ -1685,7 +1685,10 @@ def check_equipped_routes(base):
             scene = api.request(base, route + "/scene")
             if name == "21-wolf" and actions == "rph45p3p8rp7" and turn == 11:
                 assert base64.b64decode(state["attributes"]) == bytes.fromhex("3c3c3c322e3c3a26")
-                assert "The Eerie Ghost touches you!" in result["message"]
+                assert result["message"].splitlines() == [
+                    "You missed the Eerie Ghost!", "The Water Elemental buffets you!",
+                    "The Eerie Ghost touches you!", "You feel clumsier!",
+                    "You feel less resistant to Acid!", "You feel less resistant to Acid!"]
             if name == "21-wolf" and action == "x":
                 assert state["level"] == 22 and state["mana"] == 11
             if name == "21-wolf" and actions == "rrr":
@@ -1700,7 +1703,9 @@ def check_equipped_routes(base):
                 assert result["messages"] == (["The Cold Bolt hit the Necromancer!"] +
                                               ["The Necromancer hits you!"] * 2 + ["The Wizard hits you!"] * 2)
             if name == "18-east" and actions == "p4rpccc7" and turn == 7:
-                assert "The Necromancer casts Phase Door!" in result["message"]
+                assert result["message"].splitlines() == [
+                    "You missed the Necromancer!", "The Necromancer casts Phase Door!",
+                    "The Wizard hits you!", "The Wizard hits you!", "You feel less resistant to Acid!"]
             if name == "18-east" and actions == "rp6pprp6" and turn == 7:
                 assert [(op["kind"], op["resourceId"]) for op in scene["operations"]
                         if (op["x"], op["y"]) == (34 * 32, 52 * 32)] == [(1, 0x9200), (2, 11)]

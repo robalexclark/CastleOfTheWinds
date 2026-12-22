@@ -4,9 +4,15 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II melee feedback and Level 23 arrival
+
+The Level 18 and 21 melee regressions failed when resistance expiry appeared before combat. Both now check the full CASTLE2 sequence, also reproduced in packaged Firefox. Nine focused groups and both Firefox package stages passed.
+
+From Level 22, `p3php2hprpprrpx` matched all 15 CASTLE2 maps and RNG states. Firefox restarted on Level 23 at (3,49), tick 151940, 474 XP, 34/34 HP and 8/19 mana. CASTLE2 loaded the download with matching map and RNG `8178c851`. SHA-256 `3e5e26e9067a15e30a2ab567d11ba9e1bb2b08024a88f5b36bcbc5f0517852d5`. This remains a cross-build diagnostic.
+
 ### Episode II Level 21 pursuit and Level 22 arrival
 
-From the full-health shared stair fixture, `rph45p3p8rp7` now reproduces the Necromancer taking the vertical detour, synchronized wandering deadlines for species 118 and 120, and melee with the Eerie Ghost on the stairs. CASTLE2 and C# agree on all twelve maps and RNG states, 19 HP and reduced dexterity. Acid expiry messages still precede the exchange in C# and follow it in CASTLE2.
+From the full-health shared stair fixture, `rph45p3p8rp7` now reproduces the Necromancer taking the vertical detour, synchronized wandering deadlines for species 118 and 120, and melee with the Eerie Ghost on the stairs. CASTLE2 and C# agree on all twelve maps and RNG states, 19 HP and reduced dexterity. Both acid expiry messages follow the exchange in Firefox and CASTLE2.
 
 The separate descent `rph56p3r33ppx` matched all thirteen maps and RNG states. The Very Old Blue Dragon lashed and trampled the character. Firefox restarted at Level 22 (16,7), tick 151253, 474 XP, 20/34 HP and 11/19 mana. CASTLE2 loaded the download with matching map and RNG `e435a7b8`. SHA-256 `d567065dbde17018e5842ff8693347198afb8ac0e8e649ee3221e4df12140d13`. Nine focused groups and both packaged Firefox checks passed. This is a cross-build diagnostic.
 
@@ -24,7 +30,7 @@ From the 474 XP arrival, `rpp7rprrp66666x` diverged on step 12 because species 1
 
 ### Episode II Level 18 Necromancer summons
 
-From the 474 XP Level 18 arrival below, Phase Door, southeast, Resist Acid, Phase Door, three Cold Bolts at (32,35) and west reproduce the two summons, two Necromancer hits, two Wizard hits and the subsequent enemy Phase Door. Synchronizing the caster deadline after roster restart restores the second Necromancer hit. Acid resistance expiry still appears before the final exchange in C# and after it in CASTLE2. Other spell selections remain unverified.
+From the 474 XP Level 18 arrival below, Phase Door, southeast, Resist Acid, Phase Door, three Cold Bolts at (32,35) and west reproduce the two summons, two Necromancer hits, two Wizard hits and the subsequent enemy Phase Door. Synchronizing the caster deadline after roster restart restores the second Necromancer hit. Acid resistance expiry follows both Wizard hits in Firefox and CASTLE2. Other spell selections remain unverified.
 
 Nine focused groups and both packaged Firefox checks passed. Firefox restarted at (33,35), tick 150031, 11/34 HP and 2/19 mana. CASTLE2 loaded the download with matching map and RNG `954cca04`. SHA-256 `33cc83950e399a173b3fed2c451a109a60286c3a36fbd54e870092d11a60dab7`. This is a cross-build diagnostic.
 
