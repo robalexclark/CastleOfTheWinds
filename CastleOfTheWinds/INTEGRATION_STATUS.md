@@ -4,6 +4,10 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II Level 19 visible wall occupant
+
+On `prh66` from the Level 19 save below, the scene request returned HTTP 409. CASTLE2 placed species 75 on terrain 0 with flags 2 at (14,13). The regression checks icon 344 at that position, five native maps and the final RNG. Packaged Firefox reopened at (14,11), tick 124772, 9/26 HP and 3/15 mana. Nine focused groups and both Firefox package stages passed. This is a diagnostic branch.
+
 ### Episode II return to Level 19
 
 On `hp224429` the Level 20 Animated Marble Statue moved into sight and hit in the same scheduled turn. The Level 19 stair handler then needed to accept a cleared target row with a retained column for species 118. The regression checks eight native maps and the fatal Very Old White Dragon attack. Packaged Firefox confirmed −5 HP at tick 124353.
