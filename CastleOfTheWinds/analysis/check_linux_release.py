@@ -1349,6 +1349,12 @@ def check_equipped_routes(base):
          "e0b7326914f9c2a4d48a271ccc647114c49f8b36327676f5950cdd13749add64"),
         ("6-return", "rrphrp66678h", (7, 50, 91943, 13), "bdafbb61",
          "835972dd32dceda60a8a97d869a94ac7bc53fb0ac83dce9bbce0267647f20001"),
+        ("27-frost", "456rpp4pp", (31, 33, 120567, 30), "0df3aec6",
+         "f196007a50a500701ec052fe6cf0bdab502ed1d8a654b9bcca9ae1bb9d4b518b"),
+        ("27-frost", "4rpprp44p6", (30, 42, 120642, 30), "280472e5",
+         "8195887eebd21c8501e6a5de27f5ebca57cbd719e498c14439dbf66028b43b5c"),
+        ("27-frost", "456rpppp", (31, 40, 120530, 18), "c8d4ce47",
+         "fa6a1a7effc0332aca723a8544cb65da4b8eee4a55d9c9c7109152dc83396a25"),
         ("27-ancient", "pppccc", (14, 15, 119894, -34), None,
          "5c4d022d3096a9e81c119d7f1bdd48319a6841b7db26546853363806486e2556"),
         ("27-wizard-phase", "rrr33333", (29, 27, 119144, 12), "60eb4ce7",
@@ -1562,6 +1568,8 @@ def check_equipped_routes(base):
                 found_door = True
             maps.update(hashlib.sha256(base64.b64decode(state["map"])).digest())
             api.request(base, route + "/scene")
+        if name == "27-frost" and actions == "456rpppp":
+            assert result["message"] == "The Frost Giant throws an iceball at you and hits!"
         if name == "27-wizard-phase":
             assert result["message"] == "The Wizard blocks your swing!\nThe Wizard casts Phase Door!"
         if name == "20" and expected[:2] == (34, 11):

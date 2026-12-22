@@ -4,6 +4,12 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II fresh Level 27 Frost Giant turns and return upstairs
+
+The fresh campaign now uses the same Frost Giant descriptor as the imported Level 27 handler. Three regressions cover waking and throwing an iceball, remaining asleep and waiting for a future turn. Firefox reopened after the iceball at (31,40), tick 120530, 18/30 HP. The longer sequence `456rppp666pp` from the same fixture still returns HTTP 409 at (33,40).
+
+On another branch two Resist Acid spells, three Phase Doors and the stairs at (8,1) returned Éira to Level 26. All six maps matched CASTLE2. Firefox reopened at (6,23), tick 120456, 131 XP, 30/30 HP and 16/15 mana. Native play also gave 16/15 mana. CASTLE2 loaded the Firefox save with matching map and RNG. Save SHA-256 `b46bce03674a165664221d70f28a0743016dfeb38b0e4d158e77ddf651ce3982`. Nine focused groups and both Firefox package stages passed. This diagnostic spans builds.
+
 ### Episode II Ancient Blue Dragon breath timing
 
 At tick 119894 two attacks were due in one scheduled turn. CASTLE2 reduced the breath counter from four to three and made no breath roll. C# rolled again after the first attack, replacing lash and trample with lightning and ending at −75 HP. The regression and packaged Firefox now match the original messages and −34 HP.

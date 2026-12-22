@@ -5872,7 +5872,7 @@ public sealed class EpisodeTwoStartSession
                 continue;
             else if (due >= now && Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] is 22 or 134 && Word(actor, 10) == 15)
                 continue;
-            else if (due >= now && Word(data, 0x96) == 27 && IsImportedFrostGiant(data, actor))
+            else if (due >= now && Word(data, 0x96) == 27 && IsRecoveredFrostGiant(data, actor))
                 continue;
             else if (due >= now &&
                      SupportsAbyssFiend(data, actor))
@@ -6019,7 +6019,7 @@ public sealed class EpisodeTwoStartSession
             }
             else if ((actor[10] & 1) != 0 && due < now &&
                 (UsesRecoveredGeneratedActorHandler(actor) || frostGiantOrElemental ||
-                 IsImportedFrostGiant(data, actor) ||
+                 IsRecoveredFrostGiant(data, actor) ||
                  Word(data, 0x96) == 22 && data[0x4fce] is 0 or 1 && actor.Length == 42 && actor[18] == 2 &&
                     actor[24] == data[0x4e22] && actor[25] == data[0x4e23] &&
                     actor[1] == 134 && actor.AsSpan(34) is [12, 0, 0, 0x61, 6, 0x3d, 0, 0xa1] ||
@@ -6518,8 +6518,8 @@ public sealed class EpisodeTwoStartSession
         ItemStore.Put32(data, 0x4fca, random);
     }
 
-    static bool IsImportedFrostGiant(byte[] data, byte[] actor) =>
-        data[0x4fce] == 1 && Word(data, 0x96) is 22 or 27 && actor.Length == 42 && actor[1] == 22 &&
+    static bool IsRecoveredFrostGiant(byte[] data, byte[] actor) =>
+        (Word(data, 0x96), data[0x4fce]) is (22, 1) or (27, 0 or 1) && actor.Length == 42 && actor[1] == 22 &&
         actor[18] == 2 && actor.AsSpan(34) is [8, 0, 0, 0x61, 4, 0x3d, 0, 0xa1];
 
     static bool UsesRecoveredGeneratedActorHandler(byte[] actor) =>
@@ -6531,10 +6531,10 @@ public sealed class EpisodeTwoStartSession
         // Both demons heal before the wake check, including turns spent out of sight.
         if ((Word(data, 0x96), actor[1]) is (26 or 27, 121) or (27, 131) && Word(actor, 2) < Word(actor, 4))
             RegenerateDemon(actor);
-        if ((!UsesRecoveredGeneratedActorHandler(actor) && !IsImportedFrostGiant(data, actor) && actor[1] != 21 &&
+        if ((!UsesRecoveredGeneratedActorHandler(actor) && !IsRecoveredFrostGiant(data, actor) && actor[1] != 21 &&
              !(Word(data, 0x96) is 13 or 19 && data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.IsHillGiant(actor)) &&
              !(Word(data, 0x96) == 20 && data[0x4fce] <= 1 && actor[1] == 133 && actor.Length == 42 && ItemStore.Read32(actor, 14) < now) &&
-             !(Word(data, 0x96) is 9 or 10 or 11 or 12 or 14 or 19 or 20 or 21 or 22 or 23 or 25 or 26 or 27 && data[0x4fce] == 0 && actor[1] == 22 && actor.Length == 42 &&
+             !(Word(data, 0x96) is 9 or 10 or 11 or 12 or 14 or 19 or 20 or 21 or 22 or 23 or 25 or 26 && data[0x4fce] == 0 && actor[1] == 22 && actor.Length == 42 &&
                Word(actor, 10) == 14 && actor[18] == 2 && actor.AsSpan(34) is [8, 0, 0, 0x61, 4, 0x3d, 0, 0xa1]) &&
              !(Word(data, 0x96) == 22 && data[0x4fce] is 0 or 1 && actor[1] == 134 && actor.Length == 42) &&
              !(Word(data, 0x96) is 13 or >= 16 and <= 19 or >= 21 and <= 26 && data[0x4fce] == 0 && actor[1] == 118 && Word(actor, 10) == 14 &&
