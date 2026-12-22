@@ -242,12 +242,11 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         IsWalkingCorpse(actor));
 
     internal static bool SupportsFreshSixOpponent(ushort level, ReadOnlySpan<byte> actor) =>
-        level == 8 && IsCarrionCreeper(actor) ||
-        level == 6 && (IsCarrionCreeper(actor) ||
-                       actor.Length == 38 && actor[18] == 1 &&
+        level is 6 or 8 && (IsCarrionCreeper(actor) ||
+            actor.Length == 38 && actor[18] == 1 && actor[1] == 19 && actor[34..] is [6, 0, 0, 0x41]) ||
+        level == 6 && (actor.Length == 38 && actor[18] == 1 &&
                        (actor[1] is 1 or 73 && actor[34..] is [2, 0, 0, 0x81] ||
                         actor[1] == 3 && actor[34..] is [6, 0, 0, 0x61] ||
-                        actor[1] == 19 && actor[34..] is [6, 0, 0, 0x41] ||
                         actor[1] == 31 && actor[34..] is [2, 0x2a, 0, 0xa1] ||
                         actor[1] == 106 && actor[34..] is [2, 0x0a, 0, 0x81]) ||
                        actor.Length == 42 && actor[1] == 80 && actor[18] == 2 &&
