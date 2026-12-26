@@ -1759,6 +1759,14 @@ public static class EpisodeTwoPlayerMovementSelfTest
         foreach (char move in "22244423333332433333333433333333") creeper5.Move((ushort)(move - '0'));
         Require(creeper5.Snapshot() is { Health: -1, Clock: 4151 } &&
             ItemStore.Read32(creeper5.World.Player.Data, 0x4fca) == 0xdf1f98c0u, "Level 5 repeated Creeper attack diverged.");
+        var phasePursuit = Load("fresh-phase4-return.sav.gz");
+        foreach (char move in "5x444455555qq33pp55")
+            if (move == 'p') phasePursuit.CastSpell(4);
+            else phasePursuit.Move(move switch { 'q' => 42, 'x' => 10, _ => (ushort)(move - '0') });
+        Require(phasePursuit.Snapshot() is { Health: 16, Clock: 11451, X: 17, Y: 46 } &&
+            ItemStore.Read32(phasePursuit.World.Player.Data, 0x4fca) == 0xa1a123bdu &&
+            Convert.ToHexStringLower(SHA256.HashData(phasePursuit.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "0c99a0e8161f16a1be2cc68dd4aa6c05fc5f4938dfcc64ea1fa0fcb30ef34b15", "Level 5 pursuit after Phase Door diverged.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
