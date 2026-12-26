@@ -1592,6 +1592,22 @@ public static class EpisodeTwoPlayerMovementSelfTest
             }
         }
 
+        foreach (var (floor, route, rng, hash) in new[]
+        {
+            (25, "rph6rrp6pp", 0x71ba2068u, "135523c53904b01d4aaa66b93da87a2061495aa53ff2e7f0eaca2499d2b6436d"),
+            (26, "666prh5pprppr", 0x9fd0ee87u, "f59d7488260a117260cc3f0335b0ca4ba4a5625f9032964097b5152120f4c621")
+        })
+        {
+            var giantPursuit = Load($"fresh-giant-return{floor}.sav.gz");
+            foreach (char command in route)
+                if (command is 'p' or 'r' or 'h') giantPursuit.CastSpell(command == 'p' ? 4 : command == 'r' ? 21 : 0);
+                else giantPursuit.Move((ushort)(command - '0'));
+            byte[] floorData = giantPursuit.World.Player.Data;
+            Require(ItemStore.Read32(floorData, 0x4fca) == rng &&
+                Convert.ToHexStringLower(SHA256.HashData(floorData.AsSpan(0xcf2, 0x3000))) == hash,
+                $"Level {floor} pursuit diverged after losing sight of the player.");
+        }
+
         var stair23Giant = Load("fresh-return23-phase.sav.gz");
         stair23Giant.CastSpell(21);
         Require(stair23Giant.Snapshot() is { Health: 20, Clock: 575226 } &&
