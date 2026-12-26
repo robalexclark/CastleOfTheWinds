@@ -1621,6 +1621,15 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(follower24.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "46956896c3242606c8bf037db74f51b60936f2e44248db1eed6c5aa837f1f669",
             "Level 24 stair follower stopped after reaching the remembered position.");
+        var thiassaMelee = new EpisodeTwoStartSession(image,
+            EpisodeTwoApplicationSaveRecovery.CreateCold(image, thiassaArrival.EncodeApplicationSave()), false, false);
+        thiassaMelee.Move(1);
+        foreach (int spell in new[] { 4, 5, 21, 21, 21, 4, 4, 4 }) thiassaMelee.CastSpell(spell);
+        var thiassaStrike = thiassaMelee.Move(8);
+        Require(thiassaStrike.State is { Story.Page: 20, Health: -4, Clock: 576376 } &&
+            thiassaStrike.Message == "You smite Thiassa, driving it back a step.\nThiassa hits you!\nThe Fire Giant throws a boulder at you and hits!" &&
+            ItemStore.Read32(thiassaMelee.World.Player.Data, 0x4fca) == 0x1ec45695u &&
+            thiassaMelee.AdvanceStory().Story is null, "Thiassa introduction or retaliation diverged.");
         var lostThiassa = new EpisodeTwoStartSession(image,
             EpisodeTwoApplicationSaveRecovery.CreateCold(image, thiassaArrival.EncodeApplicationSave()), false, false);
         foreach (char command in "1ps7pp88pp")

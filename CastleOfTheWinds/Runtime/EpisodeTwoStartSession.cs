@@ -3743,7 +3743,7 @@ public sealed class EpisodeTwoStartSession
                 stagedWorld.MapObjects.TryGetValue(objectIndex, out byte[]? floorObject) && floorObject.Length >= 8 &&
                 Word(floorObject, 0) == 0)
                 allowFloorObject = true;
-            if (((data[cell + 1] & 1) == 0 || (Word(data, 0x96) == 10 || (Word(data, 0x96), data[cell]) is (5 or 8 or 17 or 21 or 22, 34) or (18, 59) or (27, 32 or 34 or 59)) && data[0x4fce] == 0) && objectIndex != 0 &&
+            if (((data[cell + 1] & 1) == 0 || (Word(data, 0x96) == 10 || (Word(data, 0x96), data[cell]) is (5 or 8 or 17 or 21 or 22, 34) or (18 or 24, 59) or (27, 32 or 34 or 59)) && data[0x4fce] == 0) && objectIndex != 0 &&
                 stagedWorld.MapObjects.TryGetValue(objectIndex, out byte[]? mapObject) && mapObject.Length >= 8 &&
                 Word(mapObject, 0) != 0)
             {
@@ -4257,6 +4257,7 @@ public sealed class EpisodeTwoStartSession
             (18, 132) when data[0x4e42] == 0 => 14,
             (20, 133) when data[0x4e44] == 0 => 16,
             (22, 134) when data[0x4e46] == 0 => 18,
+            (24, 135) when data[0x4e48] == 0 => 20,
             (27, 131) when data[0x4e4b] == 0 => 23,
             _ => 0
         };
@@ -8281,7 +8282,6 @@ public sealed class EpisodeTwoStartSession
                     if (data[0x4fce] == 0 && distance >= 2 && (actor[10] & 0x36) == 6 &&
                         (Word(data, 0x96) is 12 or 13 or 19 && EpisodeTwoGeneratedPlayerMeleeActions.IsHillGiant(actor) ||
                          Word(data, 0x96) == 20 && actor[1] == 24 && actor.AsSpan(38) is [6, 0x3b, 0, 0xa1] ||
-                         Word(data, 0x96) == 24 && actor[1] == 135 && actor.AsSpan(38) is [6, 0x3b, 0, 0xa1] ||
                          IsRecoveredFrostGiant(data, actor) ||
                          EpisodeTwoGeneratedPlayerMeleeActions.SupportsFireGiant(Word(data, 0x96), actor)) &&
                         ((actor[10] & 0x80) != 0 || origin.X >= Word(data, 0x3d84) && origin.X <= Word(data, 0x4dde) &&
@@ -10133,7 +10133,7 @@ public sealed class EpisodeTwoStartSession
                 storyPage = 0;
                 storyText = storyTitle = null;
             }
-            else if (storyPage is 5 or 7 or 10 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 21 or 22 or 23 or 24 or 25 or 26)
+            else if (storyPage is 5 or 7 or 10 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24 or 25 or 26)
             {
                 storyPage = 0;
                 storyText = storyTitle = null;
