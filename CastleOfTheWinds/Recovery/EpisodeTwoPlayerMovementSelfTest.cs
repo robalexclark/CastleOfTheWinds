@@ -1746,6 +1746,14 @@ public static class EpisodeTwoPlayerMovementSelfTest
             throw new InvalidDataException("Accepted skipped floors without a triggered trapdoor.");
         }
         catch (InvalidDataException ex) when (ex.Message == "Unexpected inactive cache for a fresh Episode Two character.") { }
+        var painted9 = Load("fresh-trapdoor6.sav.gz", new DateTime(1993, 8, 7, 14, 22, 46));
+        painted9.CastSpell(21);
+        foreach (char direction in "4544444444") painted9.Move((ushort)(direction - '0'));
+        var landing9 = EpisodeTwoApplicationSaveRecovery.CreateCold(image, painted9.EncodeApplicationSave());
+        var draws9 = EpisodeTwoSceneGraphicsRecovery.ReadExecutableScene(image, landing9, 9)?.Operations;
+        Require(draws9 != null && draws9.Contains(new SceneDraw(2, 10, 224, 1888, 32, 32)) &&
+            draws9.Count(op => op == new SceneDraw(2, 326, 256, 1952, 32, 32, Mirrored: true)) == 2,
+            "Level 9 landing lost terrain 32 or the mirrored creature beside the stairs.");
         var falling6 = Load("fresh-trapdoor6.sav.gz", new DateTime(1993, 8, 7, 14, 22, 9));
         foreach (char direction in "454444444") falling6.Move((ushort)(direction - '0'));
         var landing7 = falling6.Move(4);
