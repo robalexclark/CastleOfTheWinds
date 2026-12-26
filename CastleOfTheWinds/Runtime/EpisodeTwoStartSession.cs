@@ -8281,6 +8281,7 @@ public sealed class EpisodeTwoStartSession
                     if (data[0x4fce] == 0 && distance >= 2 && (actor[10] & 0x36) == 6 &&
                         (Word(data, 0x96) is 12 or 13 or 19 && EpisodeTwoGeneratedPlayerMeleeActions.IsHillGiant(actor) ||
                          Word(data, 0x96) == 20 && actor[1] == 24 && actor.AsSpan(38) is [6, 0x3b, 0, 0xa1] ||
+                         Word(data, 0x96) == 24 && actor[1] == 135 && actor.AsSpan(38) is [6, 0x3b, 0, 0xa1] ||
                          IsRecoveredFrostGiant(data, actor) ||
                          EpisodeTwoGeneratedPlayerMeleeActions.SupportsFireGiant(Word(data, 0x96), actor)) &&
                         ((actor[10] & 0x80) != 0 || origin.X >= Word(data, 0x3d84) && origin.X <= Word(data, 0x4dde) &&

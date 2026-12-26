@@ -64,7 +64,8 @@ internal static class EpisodeTwoCreatureAttackActions
         ReadOnlySpan<byte> descriptor)
     {
         byte[] code = image.Data(image.Segments[15]);
-        bool supportedActor = actor.Length == 38 && actor[1] == 131 &&
+        bool thiassa = actor.Length == 42 && actor[1] == 135 && descriptor is [6, 0x3b, 0, 0xa1];
+        bool supportedActor = thiassa || actor.Length == 38 && actor[1] == 131 &&
             descriptor is [16, 2, 0x10, 0x61] or [14, 8, 0x10, 0x61] or [16, 0x48, 0x10, 0x71] ||
             (EpisodeTwoGeneratedPlayerMeleeActions.IsHillGiant(actor) ||
              actor.Length == 42 && actor[1] == 22 && actor[18] == 2 && descriptor is [4, 0x3d, 0, 0xa1] ||
