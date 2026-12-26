@@ -18,6 +18,9 @@ public partial class Main : Node3D
     Node3D room, hero;
     readonly System.Collections.Generic.HashSet<Vector2I> floors = new();
     float yaw = .30f;
+    Vector2? rightPress;
+    float initialYaw;
+    bool rotating;
     string root, save;
     bool busy;
     static Color Ink(string hex) => new(hex);
@@ -26,6 +29,7 @@ public partial class Main : Node3D
         root = System.Environment.GetEnvironmentVariable("COTW_ROOT") ?? Path.GetFullPath(OS.HasFeature("editor") ? ProjectSettings.GlobalizePath("res://../../") : Path.Combine(Path.GetDirectoryName(OS.GetExecutablePath()), "../../.."));
         save = ProjectSettings.GlobalizePath("user://encounter.sav");
         AddChild(camera);
+        GetWindow().FocusExited += () => rightPress = null;
         AddChild(new WorldEnvironment
         {
             Environment = new Godot.Environment
@@ -57,7 +61,7 @@ public partial class Main : Node3D
         Panel(status, 24, 24, 365); Panel(log, 24, 607, 620); Panel(guide, 24, 730, 1232); Panel(pack, 907, 24, 349);
         status.Modulate = Ink("ffdaa0"); status.AddThemeFontSizeOverride("font_size", 20);
         log.AutowrapMode = TextServer.AutowrapMode.WordSmart; log.MaxLinesVisible = 4;
-        guide.Text = "Click   Move / strike     •     Right click   Actions     •     S   Spellbook     •     M   Magic Arrow     •     Q E   Orbit     •     Wheel   Zoom     •     Esc   Cancel     •     R   Restart";
+        guide.Text = "Click   Move / strike    •    Right click   Actions    •    Right drag or Q / E   Rotate    •    Wheel   Zoom    •    S   Spells    •    M   Magic Arrow    •    Esc   Cancel    •    R   Restart";
         hud.AddChild(dismiss);
         dismiss.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         dismiss.AddChild(menu);
@@ -194,7 +198,7 @@ public partial class Main : Node3D
             if (cell is { } tile)
             {
                 var delta = tile - new Vector2I(state.X, state.Y);
-                string actor = game.Actors().Where(a => a.x == tile.X && a.y == tile.Y).Select(a => game.Species(a.species)).FirstOrDefault();
+                string actor = actors.Where(a => a.x == tile.X && a.y == tile.Y).Select(a => game.Species(a.species)).FirstOrDefault();
                 var here = delta == Vector2I.Zero;
                 Heading(here ? "Your character" : actor ?? "Dungeon floor");
                 if (!here)
@@ -244,7 +248,7 @@ public partial class Main : Node3D
         if (state.Casting != null) return;
         var from = hero.Position;
         var delta = directions[i];
-        bool attack = game.Actors().Any(a => a.x == state.X + delta.X && a.y == state.Y + delta.Y);
+        bool attack = actors.Any(a => a.x == state.X + delta.X && a.y == state.Y + delta.Y);
         Apply(game.Step(i + 1));
         var end = hero.Position;
         hero.Position = from;
@@ -287,11 +291,61 @@ public partial class Main : Node3D
         catch (Exception e) { log.Text = e.Message; state = game.Snapshot(); GD.PushWarning(e.Message); }
         finally { effect?.QueueFree(); busy = false; }
     }
+    Vector2I PickCell(Vector2 position)
+    {
+        var p = camera.ProjectRayOrigin(position); var d = camera.ProjectRayNormal(position);
+        var hit = p - d * (p.Y / d.Y);
+        var cell = new Vector2I(Mathf.RoundToInt(hit.X), Mathf.RoundToInt(hit.Z));
+        // Prefer the closest visible body over the floor behind its head.
+        float distance = GetViewport().GetVisibleRect().Size.Y * .47f / camera.Size;
+        void Pick(int x, int y, float height)
+        {
+            var bottom = camera.UnprojectPosition(new V(x, .32f, y));
+            var top = camera.UnprojectPosition(new V(x, height, y));
+            float gap = Geometry2D.GetClosestPointToSegment(position, bottom, top).DistanceTo(position);
+            if (gap < distance) { cell = new(x, y); distance = gap; }
+        }
+        Pick(state.X, state.Y, 1.3f);
+        foreach (var actor in actors) Pick(actor.x, actor.y, 1);
+        return cell;
+    }
+
+    // Start only over the map, but finish even if the pointer crosses the HUD.
+    public override void _Input(InputEvent ev)
+    {
+        if (rightPress is not { } start || ev is not InputEventMouse mouse) return;
+        bool released = mouse is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: false };
+        if (released)
+        {
+            rightPress = null;
+            GetViewport().SetInputAsHandled();
+        }
+        else if (mouse is not InputEventMouseMotion) return;
+        else if (!mouse.ButtonMask.HasFlag(MouseButtonMask.Right)) { rightPress = null; return; }
+
+        // The release can carry the last part of a fast drag between frames.
+        var delta = mouse.Position - start;
+        if (rotating || delta.Length() >= 6)
+        {
+            rotating = true;
+            yaw = Mathf.Wrap(initialYaw - delta.X * Mathf.Tau / 900f, -Mathf.Pi, Mathf.Pi);
+            Orbit();
+        }
+        else if (released)
+        {
+            Guard(() =>
+            {
+                var cell = PickCell(start);
+                OpenActions(start, floors.Contains(cell) ? cell : null);
+            });
+        }
+    }
+
     public override void _UnhandledInput(InputEvent ev)
     {
         Guard(() =>
         {
-            if (state == null) return;
+            if (state == null || rightPress != null) return;
             if (dismiss.Visible)
             {
                 if (ev is InputEventKey { Pressed: true, Keycode: Key.Escape or Key.S })
@@ -304,25 +358,18 @@ public partial class Main : Node3D
             {
                 if (mouse.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown)
                 {
-                    camera.Size = Math.Clamp(camera.Size + (mouse.ButtonIndex == MouseButton.WheelUp ? -1 : 1), 6, 21); return;
+                    camera.Size = Math.Clamp(camera.Size + (mouse.ButtonIndex == MouseButton.WheelUp ? -1 : 1), 6, 21); Orbit(); return;
                 }
                 if (mouse.ButtonIndex is not (MouseButton.Left or MouseButton.Right)) return;
-                var p = camera.ProjectRayOrigin(mouse.Position); var d = camera.ProjectRayNormal(mouse.Position);
-                var hit = p - d * (p.Y / d.Y);
-                var cell = new Vector2I(Mathf.RoundToInt(hit.X), Mathf.RoundToInt(hit.Z));
-                // Prefer the closest visible body over the floor behind its head.
-                float distance = GetViewport().GetVisibleRect().Size.Y * .47f / camera.Size;
-                void Pick(int x, int y, float height)
+                if (mouse.ButtonIndex == MouseButton.Right)
                 {
-                    var bottom = camera.UnprojectPosition(new V(x, .32f, y));
-                    var top = camera.UnprojectPosition(new V(x, height, y));
-                    float gap = Geometry2D.GetClosestPointToSegment(mouse.Position, bottom, top).DistanceTo(mouse.Position);
-                    if (gap < distance) { cell = new(x, y); distance = gap; }
+                    rightPress = mouse.Position;
+                    initialYaw = yaw;
+                    rotating = false;
+                    return;
                 }
-                Pick(state.X, state.Y, 1.3f);
-                foreach (var actor in game.Actors()) Pick(actor.x, actor.y, 1);
-                if (mouse.ButtonIndex == MouseButton.Right) OpenActions(mouse.Position, floors.Contains(cell) ? cell : null);
-                else if (state.Casting?.Phase == "item-selection") Book();
+                var cell = PickCell(mouse.Position);
+                if (state.Casting?.Phase == "item-selection") Book();
                 else if (state.Casting != null) Shoot(cell);
                 else
                 {

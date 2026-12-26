@@ -91,15 +91,20 @@ public partial class Main
         flicker.TweenProperty(light, "light_energy", 2.6f, .22);
         flicker.TweenProperty(light, "light_energy", 3.5f, .36);
     }
+    V floorCenter;
+    (int x, int y, int species)[] actors;
     void Orbit()
     {
         var eye = new V(Mathf.Sin(yaw), 1.25f, Mathf.Cos(yaw));
-        var center = new V(state.X, 0, state.Y) - new V(eye.Z, 0, -eye.X) * 1.65f - new V(eye.X, 0, eye.Z) * .42f;
+        // Center the revealed room beside the sidebar, keeping the hero in view at high zoom.
+        var player = new V(state.X, 0, state.Y);
+        var pivot = player + (floorCenter - player).LimitLength(camera.Size * .33f);
+        var center = pivot + new V(eye.Z, 0, -eye.X) * (camera.Size * .23f) + new V(eye.X, 0, eye.Z) * (camera.Size * .021f);
         camera.Position = center + eye * 16; camera.LookAt(center);
-        var actors = System.Linq.Enumerable.ToArray(game.Actors());
         foreach (var wall in walls)
         {
-            bool front = (wall.Position - hero.Position).Dot(eye) > .1f;
+            var offset = wall.Position - player;
+            bool front = offset.Dot(eye) > .1f || (offset.LengthSquared() <= 2 && offset.Dot(eye) > -.5f);
             foreach (var a in actors)
             {
                 var diff = wall.Position - new V(a.x, 0, a.y);
@@ -159,9 +164,13 @@ public partial class Main
                 }
             }
         }
+        floorCenter = V.Zero;
+        foreach (var tile in floors) floorCenter += new V(tile.X, 0, tile.Y);
+        floorCenter = floors.Count > 0 ? floorCenter / floors.Count : new V(state.X, 0, state.Y);
+        actors = System.Linq.Enumerable.ToArray(game.Actors());
         hero = Figure(state.X, state.Y, true);
         hero.AddChild(new OmniLight3D { Position = new(0, 2.8f, 0), LightColor = Ink("ffd494"), LightEnergy = .23f, OmniRange = 4 });
-        foreach (var a in game.Actors())
+        foreach (var a in actors)
         {
             var actor = Figure(a.x, a.y, false);
             actor.Rotation = new(0, Mathf.Atan2(state.X - a.x, state.Y - a.y), 0);
