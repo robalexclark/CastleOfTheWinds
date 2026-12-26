@@ -1592,6 +1592,15 @@ public static class EpisodeTwoPlayerMovementSelfTest
             }
         }
 
+        var gates = Load("fresh-surtur-gates.sav.gz");
+        gates.CastSpell(3);
+        gates.CompleteSpellTarget(13, 42);
+        Require(gates.Snapshot() is { Health: 18, Clock: 585701 } &&
+            ItemStore.Read32(gates.World.Player.Data, 0x4fca) == 0x4464fc4du &&
+            Convert.ToHexStringLower(SHA256.HashData(gates.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "ed74561cd3e3c3818960d7af497176fd19bcfb3288ae8e748e36fae5885e166c",
+            "Level 27 species 42 wandered instead of pursuing after Surtur opened two gates.");
+
         foreach (var (floor, route, rng, hash) in new[]
         {
             (25, "rph6rrp6pp", 0x71ba2068u, "135523c53904b01d4aaa66b93da87a2061495aa53ff2e7f0eaca2499d2b6436d"),
