@@ -1592,6 +1592,24 @@ public static class EpisodeTwoPlayerMovementSelfTest
             }
         }
 
+        var stairBuffet = Load("fresh-helm-return19.sav.gz");
+        var healOnStairs = stairBuffet.CastSpell(0);
+        Require(healOnStairs.State is { Health: 9, Clock: 617901 } &&
+            healOnStairs.Message == "You feel healthier!\nThe Water Elemental buffets you!" &&
+            ItemStore.Read32(stairBuffet.World.Player.Data, 0x4fca) == 0x5e77d8beu,
+            "The Level 19 Water Elemental skipped its shared-stair attack.");
+        Require(stairBuffet.CastSpell(21).State is { Health: -3, Clock: 617951 } &&
+            ItemStore.Read32(stairBuffet.World.Player.Data, 0x4fca) == 0x3a6d5a53u,
+            "The Level 19 Water Elemental missed its second stair attack.");
+
+        var helmDragon = Load("fresh-helm-dragon19.sav.gz");
+        helmDragon.CastSpell(4);
+        Require(helmDragon.Snapshot() is { Health: 20, Clock: 618226 } &&
+            ItemStore.Read32(helmDragon.World.Player.Data, 0x4fca) == 0xc1783d57u &&
+            Convert.ToHexStringLower(SHA256.HashData(helmDragon.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "273342419bc5d2557594f0feabdab4d3f0e193d1c396148800a91e4027accbd3",
+            "Level 19 species 36 failed to wander after reaching its target.");
+
         var helmStair = Load("fresh-helm-return19.sav.gz");
         helmStair.CastSpell(4);
         Require(helmStair.Snapshot() is { X: 25, Y: 2, Health: 17, Clock: 617901 } &&
