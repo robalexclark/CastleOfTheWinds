@@ -4,6 +4,28 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Episode II fresh stair and trapdoor saves
+
+A fresh 60/60/60/50 character reached Level 6 in Firefox on the Linux x64
+package from `e63c5dad`. The Level 6 save is `fresh-trapdoor6.sav.gz`.
+Subsequent tests used later builds. They do not establish a single-build win.
+
+* A Level 4 descent now stores the departing floor before generating Level 5.
+  The explicit in-place constructor replay still has its original heap and map.
+  All 60 second values at 1993-08-07 14:22 UTC passed the HTTP round trip
+  from `fresh-wolf-stairs4.sav.gz`. The nine previously rejected arrival maps
+  matched CASTLE2. The return at second 09 also matched after a reload.
+* On Level 6, `4544444444` falls to Level 7. Casting Resist Acid first
+  changes the fall to Level 9 at tick 6001. Both branches passed movement,
+  save, reload and scene checks at all 60 seconds. Loading a modified copy
+  with the triggering bit cleared fails as expected.
+* Firefox on `55d11968` reopened the Level 9 landing at (20,32) with 11 HP.
+  CASTLE2 loaded the same 20,266 bytes, preserved as `fresh-trapdoor9.sav.gz`.
+  The uncompressed SHA-256 is
+  `e8b68daca2cf21237a8b547936a7d91ed3f00e1fe08a66f5674d86fd2a8d441e`.
+  At second 09 the subsequent Level 10 descent matched the native map and
+  random state and the managed loader accepted the resulting save.
+
 ### Keep exit and imported connector
 
 Both Éira and Shade matched the original keep departure after closing page 25. The Firefox ending saves remained byte-identical. The older pending-exit save remains covered separately. The detached gate on `98e0591c` failed ApplicationSaveSelfTest because a town movement copy missed the imported connector cache handle. Both connector paths now write the handle to the world passed to the transition. The focused save test passed.
