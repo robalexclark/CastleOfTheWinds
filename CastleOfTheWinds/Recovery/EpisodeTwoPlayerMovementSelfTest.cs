@@ -1557,6 +1557,24 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "dcaae1831afb976063a61c18c052d5619c8c2fb1e038f42c68868c076ea982f6",
             "Level 5 ghost moved too early after Phase Door.");
 
+        var ogreFight = Load("fresh-ogre5-return.sav.gz");
+        foreach (char direction in "555555333")
+        {
+            ogreFight.Move((ushort)(direction - '0'));
+            _ = ogreFight.Scene();
+        }
+        foreach (var (tick, hp, rng) in new[]
+        {
+            (529876, 22, 0x98e34576u), (529926, 22, 0xe87066c0u), (529976, 17, 0x3a3ce918u)
+        })
+        {
+            var blow = ogreFight.Move(5);
+            Require(blow.State is { X: 49, Y: 38 } && blow.State.Clock == tick && blow.State.Health == hp &&
+                ItemStore.Read32(ogreFight.World.Player.Data, 0x4fca) == rng,
+                $"Level 5 Huge Ogre melee diverged at tick {tick}.");
+            _ = ogreFight.Scene();
+        }
+
         var snakeFight = Load("fresh-snake4-return.sav.gz");
         foreach (char action in "333334qqqqqqqqqq33")
             snakeFight.Move(action == 'q' ? (ushort)42 : (ushort)(action - '0'));
