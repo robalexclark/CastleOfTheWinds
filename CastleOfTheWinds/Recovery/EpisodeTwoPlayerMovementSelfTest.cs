@@ -1723,6 +1723,16 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(south4.Move(5).State is { Health: 3, Clock: 3226 } &&
             ItemStore.Read32(south4.World.Player.Data, 0x4fca) == 0x2e6f51bcu,
             "White Wolf bite at the Level 4 landing differed from CASTLE2.");
+        var falling6 = Load("fresh-trapdoor6.sav.gz", new DateTime(1993, 8, 7, 14, 22, 9));
+        foreach (char direction in "454444444") falling6.Move((ushort)(direction - '0'));
+        var landing7 = falling6.Move(4);
+        Require(landing7.State is { Level: 7, X: 23, Y: 5, Clock: 5951, Health: 11 } &&
+            landing7.Message == "You fall through a trap door!" &&
+            ItemStore.Read32(falling6.World.Player.Data, 0x4fca) == 0x5f21d700u &&
+            Convert.ToHexStringLower(SHA256.HashData(falling6.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "217c3c9e37401cf67b4eeec71aa2ee004aae1361b0a24a5efaf9dd90aa953d2c",
+            $"Level 6 trapdoor landing diverged at {landing7.State.X},{landing7.State.Y}.");
+        _ = EpisodeTwoApplicationSaveRecovery.CreateCold(image, falling6.EncodeApplicationSave());
         var glyphWolf = Load("fresh-wolf-glyph.sav.gz");
         glyphWolf.Move(4);
         for (int y = 7; y <= 10; y++)
