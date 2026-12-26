@@ -1780,6 +1780,11 @@ public static class EpisodeTwoPlayerMovementSelfTest
         foreach (char move in "555566666678888") wolf6.Move((ushort)(move - '0'));
         Require(wolf6.Snapshot() is { Health: 3, Clock: 6426 } &&
             ItemStore.Read32(wolf6.World.Player.Data, 0x4fca) == 0x98f9a8aau, "Level 6 Wolf-Man collision diverged.");
+        var prisoner6 = Load("fresh-prisoner6.sav.gz");
+        Require(prisoner6.Move(6).State is { Health: 20, Clock: 8126, X: 14, Y: 28 } &&
+            ItemStore.Read32(prisoner6.World.Player.Data, 0x4fca) == 0x9c36710eu &&
+            Convert.ToHexStringLower(SHA256.HashData(prisoner6.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "6cf1db6491e898be29004633b03806552964e40a615550ecb6da4117bd1ce184", "Level 6 approach after the prisoner spoke diverged.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
