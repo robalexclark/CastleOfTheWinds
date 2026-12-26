@@ -1678,6 +1678,20 @@ public static class EpisodeTwoPlayerMovementSelfTest
                               new(1, 0x9102, 1504, 1152, 32, 32), new(2, 371, 1504, 1152, 32, 32) }),
             "Level 4 terrain 3 and creature repaint differ from CASTLE2.");
 
+        foreach (bool repaint in new[] { false, true })
+        {
+            var grassWolf = Load("fresh-level4-grass.sav.gz");
+            grassWolf.Move(1);
+            if (repaint) Require(grassWolf.Scene().Operations.Contains(new SceneDraw(2, 371, 1472, 1120, 32, 32, Mirrored: true)),
+                "Level 4 creature missing after turning west on grass.");
+            grassWolf.Move(1);
+            grassWolf.Move(1);
+            var counter = grassWolf.Move(1);
+            Require(counter.State is { Health: 4, Clock: 4026 } &&
+                ItemStore.Read32(grassWolf.World.Player.Data, 0x4fca) == 0xcffdbba1u,
+                "Level 4 Gray Wolf second exchange diverged from CASTLE2.");
+        }
+
         var surturScene = Load("fresh-surtur-scene.sav.gz");
         Require(surturScene.Scene().Operations.Any(draw => draw.Kind == 2 &&
             draw.X == 31 * 32 && draw.Y == 28 * 32), "Level 27 Surtur missing beside the player.");
