@@ -1592,6 +1592,12 @@ public static class EpisodeTwoPlayerMovementSelfTest
             }
         }
 
+        var stair23Giant = Load("fresh-return23-phase.sav.gz");
+        stair23Giant.CastSpell(21);
+        Require(stair23Giant.Snapshot() is { Health: 20, Clock: 575226 } &&
+            ItemStore.Read32(stair23Giant.World.Player.Data, 0x4fca) == 0x35325ef2u,
+            "Level 23 frost giant skipped its attack on the shared stair.");
+
         var return23Phase = Load("fresh-return23-phase.sav.gz");
         return23Phase.CastSpell(4);
         return23Phase.CastSpell(4);
