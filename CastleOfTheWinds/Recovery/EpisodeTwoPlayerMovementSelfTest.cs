@@ -1557,6 +1557,15 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "dcaae1831afb976063a61c18c052d5619c8c2fb1e038f42c68868c076ea982f6",
             "Level 5 ghost moved too early after Phase Door.");
 
+        var shadeReturn = Load("fresh-shade-return.sav.gz");
+        var arrival = shadeReturn.Move(10);
+        byte[] arrivalData = shadeReturn.World.Player.Data;
+        Require(arrival.Moved && arrival.State is { Level: 3, X: 35, Y: 30, Clock: 509476, Health: 22 } &&
+            ItemStore.Read32(arrivalData, 0x4fca) == 0xfd42793c &&
+            Convert.ToHexStringLower(SHA256.HashData(arrivalData.AsSpan(0xcf2, 0x3000))) ==
+                "366e4aeaa8ec0d450fa2fe6d7af68999966051fb6c1b1f16de178dc4aa49bcc7",
+            "Level 3 Cave Bear turn diverged after the return to the shade.");
+
         var keep = Load("fresh-keep-return.sav.gz");
         foreach (char direction in "555555555555555333333345555555")
             Require(keep.Move((ushort)(direction - '0')).Moved, "Could not approach the keep after returning.");
