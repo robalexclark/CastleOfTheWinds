@@ -1621,6 +1621,19 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(follower24.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "46956896c3242606c8bf037db74f51b60936f2e44248db1eed6c5aa837f1f669",
             "Level 24 stair follower stopped after reaching the remembered position.");
+        var thiassa = new EpisodeTwoStartSession(image,
+            EpisodeTwoApplicationSaveRecovery.CreateCold(image, thiassaArrival.EncodeApplicationSave()), false, false);
+        foreach (char command in "5ps77pprp")
+            if (command is 'p' or 's' or 'r') thiassa.CastSpell(command == 'p' ? 4 : command == 's' ? 5 : 21);
+            else thiassa.Move((ushort)(command - '0'));
+        thiassa.CastSpell(3);
+        thiassa.CompleteSpellTarget(14, 6);
+        thiassa.Move(1);
+        thiassa.Move(6);
+        Require(thiassa.Snapshot().Clock == 576376 && ItemStore.Read32(thiassa.World.Player.Data, 0x4fca) == 0x777b8f98u &&
+            thiassa.World.Player.Items.Values.Any(actor => actor.Length == 42 && actor[1] == 135 &&
+                actor[22] == 4 && actor[23] == 14 && actor[24] == 5 && actor[25] == 18),
+            "Thiassa must track the player without moving at her exact deadline.");
         thiassaArrival.CastSpell(4);
         Require(thiassaArrival.Snapshot().Clock == 575951 &&
             ItemStore.Read32(thiassaArrival.World.Player.Data, 0x4fca) == 0xf7ac1336u,
