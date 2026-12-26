@@ -1726,6 +1726,14 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Require(ItemStore.Read32(hall4.World.Player.Data, 0x4fca) == 0x59915b06u,
                 "Level 4 spider melee random state diverged.");
         }
+        var corners5 = Load("fresh-spider-hall4.sav.gz", new DateTime(1993, 8, 7, 14, 22, 49));
+        foreach (char direction in "444455444333233") corners5.Move((ushort)(direction - '0'));
+        var cornerWorld = EpisodeTwoApplicationSaveRecovery.CreateCold(image, corners5.EncodeApplicationSave());
+        var edges = EpisodeTwoSceneGraphicsRecovery.ReadExecutableScene(image, cornerWorld, 5)?.Operations;
+        Require(edges != null && edges.Contains(new SceneDraw(3, 24, 736, 1376, 32, 32)) &&
+            edges.Contains(new SceneDraw(3, 23, 800, 1376, 32, 32)) &&
+            edges.Contains(new SceneDraw(3, 26, 640, 1536, 32, 32)) &&
+            edges.Contains(new SceneDraw(3, 25, 896, 1536, 32, 32)), "Level 5 diagonal walls differ from CASTLE2.");
         var retainedTrap = Load("fresh-spider-hall4.sav.gz", new DateTime(1993, 8, 7, 14, 22, 9));
         foreach (char direction in "444455444333233") retainedTrap.Move((ushort)(direction - '0'));
         var safeLanding = retainedTrap.Snapshot();
