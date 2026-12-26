@@ -1592,6 +1592,14 @@ public static class EpisodeTwoPlayerMovementSelfTest
             }
         }
 
+        var helmGlob = Load("fresh-helm-return3.sav.gz");
+        foreach (int spell in new[] { 21, 4, 21, 4 }) helmGlob.CastSpell(spell);
+        Require(helmGlob.Snapshot() is { X: 3, Y: 30, Health: 36, Clock: 625376 } &&
+            ItemStore.Read32(helmGlob.World.Player.Data, 0x4fca) == 0x28b071d0u &&
+            Convert.ToHexStringLower(SHA256.HashData(helmGlob.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "64c3264446ef3aa2ca0113ab68ecb827470d2f44fba1f097158fd7db2651a7a2",
+            "Level 3 Glob failed to leave the previous player position.");
+
         var helmThief = Load("fresh-helm-return13.sav.gz");
         for (int i = 0; i < 3; i++) helmThief.CastSpell(4);
         Require(helmThief.Snapshot() is { X: 7, Y: 19, Health: 37, Clock: 620901 } &&
