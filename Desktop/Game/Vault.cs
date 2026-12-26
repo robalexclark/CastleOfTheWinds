@@ -156,6 +156,7 @@ public partial class Main
         terrain?.QueueFree();
         terrain = new Node3D();
         AddChild(terrain);
+        var previous = lastScene;
         lastScene = scene;
         houses.Clear(); signs.Clear();
         floors.Clear();
@@ -163,8 +164,9 @@ public partial class Main
         if (Outdoors) { Village(scene); return; }
         var ground = StoneSurface();
         var paving = Rim(.47f, .47f, .47f, .47f);
-        bool Open(int x, int z) => x >= 0 && x < scene.Width && z >= 0 && z < scene.Height &&
-            scene.Cells[z * scene.Width + x] is { Explored: true } and ({ Wall: false } or { Id: 16 or 17 });
+        bool Passage(int x, int z) => x >= 0 && x < scene.Width && z >= 0 && z < scene.Height &&
+            scene.Cells[z * scene.Width + x] is { Wall: false } or { Id: 16 or 17 };
+        bool Open(int x, int z) => Passage(x, z) && scene.Cells[z * scene.Width + x].Explored;
         for (int z = 0; z < scene.Height; z++) for (int x = 0; x < scene.Width; x++)
         {
             var tile = scene.Cells[z * scene.Width + x];
@@ -181,16 +183,25 @@ public partial class Main
                 {
                     var frame = new Node3D { Position = p };
                     terrain.AddChild(frame);
-                    if (!Open(x, z - 1) && !Open(x, z + 1)) frame.RotateY(Mathf.Pi / 2);
+                    // Exploration changes the visible floor, never the axis of the door frame.
+                    if (!Passage(x, z - 1) && !Passage(x, z + 1)) frame.RotateY(Mathf.Pi / 2);
                     foreach (int side in new[] { -1, 1 })
                         Timber(frame, new(.44f * side, .36f, 0), new(.12f, .72f, .18f), "624235");
-                    if (tile.Id == 16)
+                    var hinge = new Node3D { Name = "DoorHinge", Position = V.Left * .38f };
+                    frame.AddChild(hinge);
+                    Timber(hinge, new(.38f, .32f, 0), new(.76f, .64f, .1f), "b57842");
+                    foreach (float y in new[] { .13f, .52f })
+                        Timber(hinge, new(.38f, y, 0), new(.76f, .07f, .13f), "3e3232");
+                    if (tile.Id == 16) Sign("Door", p + V.Up * .94f);
+                    float angle = tile.Id == 17 ? Mathf.Pi / 2 : 0;
+                    if (!Reduced && previous?.State.Area == state.Area && previous.Width == scene.Width &&
+                        previous.Height == scene.Height && previous.Cells[z * scene.Width + x] is
+                        { Explored: true, Id: 16 or 17 } old && old.Id != tile.Id)
                     {
-                        Timber(frame, V.Up * .32f, new(.8f, .64f, .12f), "b57842");
-                        foreach (float y in new[] { .13f, .52f })
-                            Timber(frame, V.Up * y, new(.81f, .07f, .15f), "3e3232");
-                        Sign("Door", p + V.Up * .94f);
+                        hinge.RotateY(Mathf.Pi / 2 - angle);
+                        hinge.CreateTween().TweenProperty(hinge, "rotation:y", angle, .16).SetTrans(Tween.TransitionType.Sine);
                     }
+                    else hinge.RotateY(angle);
                 }
                 if (tile.Trap)
                 {

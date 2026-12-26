@@ -201,6 +201,23 @@ func run():
         push_error("Search did not reveal the door")
         quit(1)
         return
+    var hinge = func():
+        for h in game.find_children("DoorHinge", "Node3D", true, false):
+            if h.get_parent().position == Vector3(20, 0, 59): return h
+    var post = hinge.call().global_position
+    var closed = hinge.call().get_child(0).global_position - post
+    for action in ["Open door", "Close door"]:
+        await click_tile(20, 59, MOUSE_BUTTON_RIGHT)
+        await choose(action)
+        await create_timer(.25).timeout
+        var h = hinge.call()
+        var panel = h.get_child(0).global_position - post
+        var angle = PI / 2 if action == "Open door" else 0.0
+        if not h.global_position.is_equal_approx(post) or absf(closed.slide(Vector3.UP).angle_to(panel.slide(Vector3.UP)) - angle) > .001:
+            push_error("Door should swing a quarter turn around a fixed post")
+            quit(1)
+            return
+    print("PASS side-hinged opening and closing")
     await press(KEY_RIGHT)
     await choose("Travel and actions")
     expect("Position   20, 59")
