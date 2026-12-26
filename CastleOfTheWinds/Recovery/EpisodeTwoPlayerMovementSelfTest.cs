@@ -1723,6 +1723,29 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(south4.Move(5).State is { Health: 3, Clock: 3226 } &&
             ItemStore.Read32(south4.World.Player.Data, 0x4fca) == 0x2e6f51bcu,
             "White Wolf bite at the Level 4 landing differed from CASTLE2.");
+        var skip6 = Load("fresh-trapdoor6.sav.gz", new DateTime(1993, 8, 7, 14, 22, 9));
+        skip6.CastSpell(21);
+        foreach (char direction in "4544444444") skip6.Move((ushort)(direction - '0'));
+        byte[] skippedSave = skip6.EncodeApplicationSave();
+        var skipData = EpisodeTwoApplicationSaveRecovery.CreateCold(image, skippedSave).Player.Data;
+        Require(ItemStore.Word(skipData, 0x96) == 9 && ItemStore.Read32(skipData, 0x3d0a) == 6001 &&
+            ItemStore.Word(skipData, 0x4ee6) == 0 && ItemStore.Word(skipData, 0x4f1e) == 10 &&
+            ItemStore.Word(skipData, 0x3d9c + 7 * 36) == 0 && ItemStore.Word(skipData, 0x3d9c + 8 * 36) == 0 &&
+            Convert.ToHexStringLower(SHA256.HashData(skipData.AsSpan(0xcf2, 0x3000))) ==
+                "73916de3da16e38e2b9fc398fc47e7eaba9e74b01919106f34bf90cf21a05b22",
+            "Level 6 trapdoor across midnight failed to preserve the Level 9 landing.");
+        int offsets6 = (int)ItemStore.Read32(skippedSave, 28);
+        int start6 = (int)ItemStore.Read32(skippedSave, offsets6 + 6 * 4);
+        int start9 = (int)ItemStore.Read32(skippedSave, offsets6 + 9 * 4);
+        int trap6 = skippedSave.AsSpan(start6, start9 - start6).IndexOf(Convert.FromHexString("000000008b000000"));
+        Require(trap6 >= 0, "Missing triggered trapdoor in Level 6 cache.");
+        skippedSave[start6 + trap6 + 4] = 11;
+        try
+        {
+            EpisodeTwoApplicationSaveRecovery.CreateCold(image, skippedSave);
+            throw new InvalidDataException("Accepted skipped floors without a triggered trapdoor.");
+        }
+        catch (InvalidDataException ex) when (ex.Message == "Unexpected inactive cache for a fresh Episode Two character.") { }
         var falling6 = Load("fresh-trapdoor6.sav.gz", new DateTime(1993, 8, 7, 14, 22, 9));
         foreach (char direction in "454444444") falling6.Move((ushort)(direction - '0'));
         var landing7 = falling6.Move(4);

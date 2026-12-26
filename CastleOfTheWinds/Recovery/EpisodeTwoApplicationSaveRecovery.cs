@@ -169,7 +169,7 @@ internal static class EpisodeTwoApplicationSaveRecovery
                 if (level > previous + 1)
                 {
                     // Only a triggered random trapdoor can skip one or two unvisited floors.
-                    if (previous < first || previous == 3 || previous is >= 5 and < 12 || level > previous + 3) return false;
+                    if (previous < first || previous == 3 || previous is 5 or >= 7 and < 12 || level > previous + 3) return false;
                     if (!HasTriggeredTrapdoor(previous, 11)) return false;
                 }
                 previous = level;
