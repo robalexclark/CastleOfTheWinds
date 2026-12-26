@@ -1,8 +1,24 @@
+using CastleOfTheWinds.Game;
 using CastleOfTheWinds.Recovery;
 
 namespace CastleOfTheWinds.Runtime;
 
-public readonly record struct TerrainView(byte Id, bool Explored, bool Wall, string? Site = null, GroundStack? Loot = null, bool Trap = false);
+public readonly record struct TerrainView(byte Id, bool Explored, bool Wall, bool Enterable,
+    string? Site = null, GroundStack? Loot = null, TrapView? Trap = null);
+
+public readonly record struct TrapView(byte Kind, byte Icon, string Name)
+{
+    // The original Examine and terrain painters use separate text and icon tables.
+    internal static TrapView? Read(NeImage image, ReadOnlySpan<byte> data, byte flags, byte category, byte packed, bool actTwo)
+    {
+        if (category != 11 || (flags & 0x12) != 2) return null;
+        int kind = packed & 0x7f;
+        if (kind == 0) return null;
+        if (kind > 23) return new((byte)kind, 0, "Unknown trap");
+        ushort text = ItemStore.Word(data, (actTwo ? 0x34c : 0x444) + 2 * kind);
+        return new((byte)kind, data[(actTwo ? 0x516 : 0x5f2) + kind], OriginalTextRecovery.Read(image, text));
+    }
+}
 public readonly record struct ActorView(int X, int Y, byte Species, string Name);
 public readonly record struct ItemKind(byte Kind, byte Variant);
 public readonly record struct GroundStack(ItemKind Icon, int Count)
@@ -66,7 +82,7 @@ public sealed partial class OpeningGameSession
             var scene = graphics.Scene;
             var terrain = scene.Cells.Select(cell => new TerrainView(cell.Terrain,
                 (cell.Flags & 2) != 0, (definitions[cell.Terrain] & 64) != 0,
-                Trap: categories[cell.Terrain] == 11 && (cell.Flags & 0x12) == 2)).ToArray();
+                TerrainRules.CanEnter(1, cell.Terrain, definitions[cell.Terrain], Data[0x4037 + cell.Terrain], cell.ObjectIndex))).ToArray();
             for (int i = 0; i < terrain.Length; i++)
             {
                 var c = scene.Cells[i];
@@ -76,7 +92,9 @@ public sealed partial class OpeningGameSession
                 int shop = type switch { 1 => 2, 3 => 0, 4 => 1, 6 => 3, >= 15 and <= 18 => type - 11, _ => -1 };
                 string? site = shop >= 0 ? OriginalTextRecovery.Read(image, titleIds[shop]) :
                     type switch { 5 => "Temple", 7 or 19 => "Passage", _ => null };
-                terrain[i] = terrain[i] with { Site = site, Loot = shop < 0 ? GroundStack.Read(items, ItemStore.Word(obj, 2)) : null };
+                terrain[i] = terrain[i] with { Site = site,
+                    Trap = TrapView.Read(image, Data, c.Flags, categories[c.Terrain], obj[4], actTwo: false),
+                    Loot = shop < 0 ? GroundStack.Read(items, ItemStore.Word(obj, 2)) : null };
             }
             return new(state, scene.Width, scene.Height, terrain, VisibleActors().ToArray(), TacticalView.ReadBelt(items, ItemName));
         }

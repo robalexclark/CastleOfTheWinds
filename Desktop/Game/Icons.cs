@@ -1,11 +1,36 @@
 using Godot;
 using CastleOfTheWinds.Runtime;
+using CastleOfTheWinds.Recovery;
 using System;
 using System.Collections.Generic;
 
 public partial class Main
 {
     readonly Dictionary<(string, string), Texture2D> icons = new();
+
+    readonly Dictionary<(bool, byte), Texture2D> trapIcons = new();
+
+    Texture2D TrapIcon(TrapView trap)
+    {
+        if (trap.Icon == 0) return Glyph(Flame, Spark);
+        var key = (second != null, trap.Icon);
+        if (trapIcons.TryGetValue(key, out var texture)) return texture;
+        var source = ImageFor(second == null ? 1 : 2);
+        var dib = source.Data(source.Resources[Images.GroupIconIndex(source, trap.Icon)]);
+        // Original 32x32, 4-bit Windows icon: 16 BGR palette entries, bottom-up pixels, then the AND mask.
+        if (dib.Length < 744 || BitConverter.ToInt32(dib, 0) != 40 || BitConverter.ToInt32(dib, 4) != 32 ||
+            BitConverter.ToInt32(dib, 8) != 64 || BitConverter.ToUInt16(dib, 14) != 4 || BitConverter.ToInt32(dib, 16) != 0)
+            throw new System.IO.InvalidDataException("Unsupported trap icon format.");
+        using var pixels = Image.CreateEmpty(32, 32, false, Image.Format.Rgba8);
+        for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++)
+        {
+            if ((dib[616 + y * 4 + x / 8] & (128 >> (x % 8))) != 0) continue;
+            int pair = dib[104 + y * 16 + x / 2];
+            int color = 40 + 4 * (x % 2 == 0 ? pair >> 4 : pair & 15);
+            pixels.SetPixel(x, 31 - y, Color.Color8(dib[color + 2], dib[color + 1], dib[color]));
+        }
+        return trapIcons[key] = ImageTexture.CreateFromImage(pixels);
+    }
 
     Texture2D Glyph(string color, string path)
     {

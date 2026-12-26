@@ -295,14 +295,18 @@ public partial class Main : Node3D
                     var delta = tile - new Vector2I(state.X, state.Y);
                     string actor = view.Actors.Where(a => a.X == tile.X && a.Y == tile.Y).Select(a => a.Name).FirstOrDefault();
                     var site = view.Cells[tile.Y * view.Width + tile.X];
-                    string terrain = site.Trap ? "Trap" : site.Id switch
+                    string terrain = site.Trap?.Name ?? site.Site ?? site.Id switch
                     {
                         16 => "Closed door", 17 => "Open door", _ => Outdoors ? "Ground" : "Dungeon floor"
                     };
-                    Heading(delta == Vector2I.Zero ? "Your character" : actor ?? terrain);
+                    bool building = Outdoors && site.Site is not (null or "Passage");
+                    Heading(delta == Vector2I.Zero && !building && site.Trap == null ? "Your character" : actor ?? terrain,
+                        site.Trap is { } trap ? TrapIcon(trap) : null);
                     var actions = new HBoxContainer();
                     commands.AddChild(actions);
-                    if (delta != Vector2I.Zero)
+                    if (building)
+                        Option(actions, "Enter", () => WalkTo(tile));
+                    else if (delta != Vector2I.Zero)
                     {
                         string label = CanRoute(tile) ? "Walk here" : actor != null && delta == delta.Sign() ? "Melee attack" : "Step toward tile";
                         Option(actions, label, () => WalkTo(tile));
@@ -319,7 +323,7 @@ public partial class Main : Node3D
                     var target = view.Cells[c.Y * view.Width + c.X];
                     if (target.Id is 16 or 17)
                         Option(more, target.Id == 16 ? "Open door" : "Close door", () => Site(c, false));
-                    if (target.Trap) Option(more, "Disarm", () => Site(c, true));
+                    if (target.Trap != null) Option(more, "Disarm", () => Site(c, true));
                 }
                 Option(more, "Actions", Travel);
                 Option(more, "Pack", Inventory);
@@ -407,6 +411,7 @@ public partial class Main : Node3D
         {
             int step = Array.IndexOf(directions, (cell - PositionOnMap).Sign());
             if (step >= 0) Walk(step);
+            else if (state.Merchant != null) Shop();
             return;
         }
         using var grid = new AStarGrid2D { Region = new(0, 0, view.Width, view.Height) };
@@ -415,7 +420,7 @@ public partial class Main : Node3D
         foreach (var p in floors)
         {
             var tile = view.Cells[p.Y * view.Width + p.X];
-            if (tile.Explored && !tile.Trap && tile.Id != 16 && (tile.Site == null || p == cell))
+            if (tile.Explored && tile.Trap == null && tile.Id != 16 && (tile.Site == null || p == cell))
                 grid.SetPointSolid(p, false);
         }
         grid.SetPointSolid(PositionOnMap, false);
@@ -432,7 +437,7 @@ public partial class Main : Node3D
         stepDelay = .18;
         if (PositionOnMap != next || before.Area != state.Area || state.Health < before.Health ||
             view.Actors.Length > 0 || overlay.Visible || state.DeathReason != null || !string.IsNullOrWhiteSpace(log.Text) ||
-            route.Any(p => view.Cells[p.Y * view.Width + p.X].Trap))
+            route.Any(p => view.Cells[p.Y * view.Width + p.X].Trap != null))
             route.Clear();
     }
 
@@ -514,6 +519,7 @@ public partial class Main : Node3D
     {
         var p = camera.ProjectRayOrigin(position); var d = camera.ProjectRayNormal(position);
         var hit = p - d * (p.Y / d.Y);
+        if (Outdoors && state.Casting == null && PickBuilding(position, p, hit) is { } door) return door;
         var cell = new Vector2I(Mathf.RoundToInt(hit.X), Mathf.RoundToInt(hit.Z));
         // Prefer the closest visible body over the floor behind its head.
         float distance = GetViewport().GetVisibleRect().Size.Y * .47f / camera.Size;

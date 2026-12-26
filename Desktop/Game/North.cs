@@ -7,12 +7,12 @@ using V = Godot.Vector3;
 public partial class Main
 {
     readonly Dictionary<string, ArrayMesh> scenery = new();
-    readonly List<(Node3D house, V center)> houses = new();
+    readonly List<(MeshInstance3D house, Vector2I? door)> houses = new();
     readonly List<Label3D> signs = new();
     static MeshInstance3D Timber(Node3D parent, V position, V size, string tint, bool glow = false) =>
         Shape(parent, new BoxMesh(), position, size, tint, glow);
 
-    Node3D Prop(string key, V position, System.Action<Node3D> create)
+    MeshInstance3D Prop(string key, V position, System.Action<Node3D> create)
     {
         if (!scenery.TryGetValue(key, out var mesh))
         {
@@ -138,8 +138,38 @@ public partial class Main
             Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
             NoDepthTest = true
         };
+        if (Outdoors && text.Length > 26)
+        {
+            label.Width = 490;
+            label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        }
         terrain.AddChild(label); signs.Add(label);
     }
+    Vector2I? PickBuilding(Vector2 position, V origin, V ground)
+    {
+        float pixels = GetViewport().GetVisibleRect().Size.Y / camera.Size;
+        foreach (var sign in signs)
+        {
+            if (!sign.Visible) continue;
+            var delta = (camera.UnprojectPosition(sign.Position) - position).Abs();
+            // Billboard bounds are cubic, so use the text height to keep nearby paths clickable.
+            float height = sign.FontSize * sign.PixelSize * pixels;
+            if (sign.AutowrapMode != TextServer.AutowrapMode.Off) height *= 2;
+            if (delta.X <= sign.GetAabb().Size.X * .5f * pixels && delta.Y <= height * .7f)
+                return new((int)sign.Position.X, (int)sign.Position.Z);
+        }
+        Vector2I? picked = null;
+        foreach (var (house, door) in houses)
+        {
+            if (door == null) continue;
+            var hit = house.Mesh.GenerateTriangleMesh().IntersectSegment(house.ToLocal(origin), house.ToLocal(ground));
+            if (hit.Count == 0) continue;
+            ground = house.ToGlobal((V)hit["position"]);
+            picked = door;
+        }
+        return picked;
+    }
+
     void Village(TacticalView map)
     {
         using var ground = StoneSurface();
@@ -150,7 +180,7 @@ public partial class Main
             int x = i % map.Width, z = i / map.Width;
             var p = new V(x, 0, z);
             var rng = new System.Random(i * 337 + 17);
-            if (!tile.Wall) floors.Add(new(x, z));
+            if (tile.Enterable) floors.Add(new(x, z));
             bool path = tile.Id is 3 or 100 or 101 or 86 or 129 || tile.Site == "Passage";
             bool water = tile.Id is 13 or 14 or 15;
             var shade = Ink(path ? "785e46" : water ? "245775" : tile.Id is 5 or 6 ? "244947" : "587467");
@@ -223,7 +253,7 @@ public partial class Main
             var house = Prop($"home{tile.Id}-{temple}", center, h => Longhouse(h, temple, tile.Id));
             house.RotateY(facing * Mathf.Pi / 2);
             house.Scale = new((facing % 2 == 0 ? w : d) / 3f, 1, (facing % 2 == 0 ? d : w) / 3f);
-            houses.Add((house, center));
+            houses.Add((house, entrance < 0 ? null : new Vector2I(entrance % map.Width, entrance / map.Width)));
             terrain.AddChild(new OmniLight3D
             {
                 Position = center + V.Up * 1.6f + V.Back.Rotated(V.Up, facing * Mathf.Pi / 2) * 1.55f,

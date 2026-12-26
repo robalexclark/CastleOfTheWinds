@@ -130,9 +130,9 @@ public partial class Main
         foreach (var sign in signs)
             sign.Visible = labels && sign.Position.DistanceTo(player) < camera.Size * .69f &&
                 !view.Actors.Any(a => sign.Position.X == a.X && sign.Position.Z == a.Y);
-        foreach (var (house, centerPoint) in houses)
+        foreach (var (house, _) in houses)
         {
-            V diff = centerPoint - player;
+            V diff = house.Position - player;
             var screenDistance = Mathf.Abs(diff.Dot(new V(eye.Z, 0, -eye.X)));
             float toward = diff.Dot(eye);
             float cut = toward > 0 ? (1 - Mathf.SmoothStep(1.15f, 2.7f, screenDistance)) * (1 - Mathf.SmoothStep(2.1f, 4.4f, toward)) : 0;
@@ -146,7 +146,7 @@ public partial class Main
         for (int i = 0; i < scene.Cells.Length; i++)
         {
             var a = scene.Cells[i]; var b = lastScene.Cells[i];
-            if (a.Id != b.Id || a.Wall != b.Wall || a.Explored != b.Explored || a.Site != b.Site || a.Trap != b.Trap) return false;
+            if (a.Id != b.Id || a.Wall != b.Wall || a.Enterable != b.Enterable || a.Explored != b.Explored || a.Site != b.Site || a.Trap != b.Trap) return false;
         }
         return true;
     }
@@ -203,11 +203,16 @@ public partial class Main
                     }
                     else hinge.RotateY(angle);
                 }
-                if (tile.Trap)
+                if (tile.Trap is { } trap)
                 {
-                    foreach (int side in new[] { -1, 1 })
-                        Timber(terrain, p + V.Up * .015f, new(.74f, .025f, .084f), "dc542d").RotateY(side * Mathf.Pi / 4);
-                    Sign("Trap", p + V.Up * .38f);
+                    Shape(terrain, new TorusMesh { InnerRadius = .392f, OuterRadius = .43f }, p + V.Up * .02f, V.One, "da4825");
+                    terrain.AddChild(new Sprite3D
+                    {
+                        Texture = TrapIcon(trap), Position = p + V.Up * .052f, PixelSize = .022f,
+                        RotationDegrees = new(-90, 0, 0), TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
+                        CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
+                    });
+                    Sign(trap.Name, p + V.Up * .71f);
                 }
                 if (tile.Id is 18 or 19)
                 {

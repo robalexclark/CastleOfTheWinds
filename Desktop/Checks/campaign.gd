@@ -151,8 +151,11 @@ func run():
     seed(42) # Reproducible stock at the general store.
     await choose("Begin journey")
     await choose("Enter the village")
-    for code in [KEY_RIGHT, KEY_RIGHT, KEY_DOWN, KEY_RIGHT]:
-        await press(code)
+    await click_at(root.get_camera_3d().unproject_position(Vector3(17, 1.7, 18)), MOUSE_BUTTON_RIGHT)
+    expect("Gunnhild's General Store")
+    await choose("Enter")
+    await create_timer(1).timeout
+    expect("Gunnhild's General Store")
     for purchase in ["2 Slot Belt", "Elixir of Heal Minor Wounds"]:
         await choose(purchase)
         await choose("Accept")
@@ -217,6 +220,11 @@ func run():
     await choose("Travel and actions")
     expect("Position   28, 22")
     await choose("Return")
+    await click_at(root.get_camera_3d().unproject_position(Vector3(33, 2.2, 21)), MOUSE_BUTTON_LEFT)
+    await create_timer(1.5).timeout
+    expect("Steinthor Thorlaksson's House of Magic")
+    await choose("Leave")
+    print("PASS shop entry by keyboard, right-clicking a roof and clicking a new merchant's sign")
     await press(KEY_ESCAPE)
     await choose("Load a save")
     await load_save("episode-2-application-save-page15.bin")
@@ -282,11 +290,23 @@ func run():
     await press(KEY_ESCAPE)
     await choose("Load a save")
     await load_save("shade-pit602.sav.gz")
-    var traps = game.find_children("*", "Label3D", true, false).filter(func(label): return label.text == "Trap")
-    if not traps.any(func(t): return t.position.x == 3 and t.position.z == 38) or traps.size() != 3:
-        push_error("Expected the three known traps only")
+    var traps = {Vector2(3, 38): "A pit", Vector2(36, 46): "A poison gas trap", Vector2(26, 55): "an acid trap"}
+    var glyphs = {}
+    for sprite in game.find_children("*", "Sprite3D", true, false):
+        if sprite.billboard == BaseMaterial3D.BILLBOARD_DISABLED:
+            glyphs[sprite.texture] = Vector2(sprite.position.x, sprite.position.z)
+    for label in game.find_children("*", "Label3D", true, false):
+        var tile = Vector2(label.position.x, label.position.z)
+        if tile in glyphs.values() and traps.get(tile) == label.text:
+            traps.erase(tile)
+    if not traps.is_empty() or glyphs.size() != 3:
+        push_error("Expected distinct pit, poison gas and acid glyphs with matching names")
         quit(1)
         return
+    await click_tile(3, 38, MOUSE_BUTTON_RIGHT)
+    expect("A pit")
+    expect("Disarm")
+    await press(KEY_ESCAPE)
     print("PASS quiet search, secret door discovery, crossing and visible traps")
     await press(KEY_ESCAPE)
     await choose("Load a save")

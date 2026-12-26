@@ -1404,9 +1404,9 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.Presentation.cs",
-      "sha256": "fba2a21c8f8a47c0ba587f5869d1c81828b7734fb81b3a5997ac791740064db2",
+      "sha256": "8fede367f048fce8028ee634db72941271018aa04a22f81dcf130002dbaa4df7",
       "review": "excluded",
-      "notes": "Episode II-only map, item, load and save presentation API outside the Episode I review. The detached view includes the existing free-hand item and occupied or empty belt slots."
+      "notes": "Episode II-only map, item, load and save presentation API outside the Episode I review. The detached view includes the existing free-hand item and occupied or empty belt slots. Terrain entry, revealed trap names and icons and first-visit merchant titles come from the movement, icon and text tables without generating stock."
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
@@ -1952,9 +1952,9 @@
     },
     {
       "path": "Runtime/OpeningGameSession.Presentation.cs",
-      "sha256": "7868f3f3593e62b105482cd5cc2bdb88229ee3bc5cb0371fc98a6a314e06499b",
+      "sha256": "6ffd7ac03dc2fcb7dae5bd2acba17c808e8b879e5813a08cb3533efeb517e758",
       "review": "reviewed",
-      "notes": "Reviewed shared input, save, native scene processing, visible actors, item kinds and terrain projection. Load delegates to application restoration. Explicit scenario spells use the existing learning rules. No fixture, hash, location or seed-based selection. Creation calls the native constructor, sets difficulty and names the character. Explored map objects supply sites, floor item kind and count from the live container. Trap markers require explored terrain in the trap category with its hidden flag cleared. Auto-equip availability intersects the session preferred slots with available equipment slots. Belt slots come from the equipped kind 15 container, preserving empty slots without changing the spell shortcut table."
+      "notes": "Reviewed shared input, save, native scene processing, visible actors, item kinds and terrain projection. Load delegates to application restoration. Explicit scenario spells use the existing learning rules. No fixture, hash, location or seed-based selection. Creation calls the native constructor, sets difficulty and names the character. Explored map objects supply sites, floor item kind and count from the live container. Trap markers require explored terrain in the trap category with its hidden flag cleared. Auto-equip availability intersects the session preferred slots with available equipment slots. Belt slots come from the equipped kind 15 container, preserving empty slots without changing the spell shortcut table. Terrain entry uses the movement predicate. Revealed traps supply their native Examine names and map icons."
     }
   ],
   "findings": [

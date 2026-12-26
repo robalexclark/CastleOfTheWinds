@@ -21,7 +21,8 @@ public partial class Main
     bool Outdoors => second == null ? state.Area <= 1 : state.Area == 0;
     string Chapter => demo ? "TRAINING" : second == null ? "ACT I" : "ACT II";
     string Location => Outdoors ? second != null ? "THE KEEP" : state.Area == 0 ? "THE VILLAGE" : "NORTHERN PASS" : $"DEPTH  {state.Area}";
-    NeImage ImageFor(int act) => new(Path.Combine(root, $"castwind/castle{act}/CASTLE{act}.EXE"));
+    readonly NeImage[] episodes = new NeImage[2];
+    NeImage ImageFor(int act) => episodes[act - 1] ??= new(Path.Combine(root, $"castwind/castle{act}/CASTLE{act}.EXE"));
     string Checkpoint => ProjectSettings.GlobalizePath(demo ? "user://encounter.sav" : "user://journey.sav");
 
     void InitMenu()

@@ -5,6 +5,8 @@ namespace CastleOfTheWinds.Runtime;
 
 public sealed partial class EpisodeTwoStartSession
 {
+    byte[]? merchantTitles;
+
     public static EpisodeTwoStartSession Load(NeImage image, byte[] save) =>
         new(image, EpisodeTwoApplicationSaveRecovery.CreateCold(image, save), importedPartOne: false,
             showPartOneStory: false, movementAllowed: true, coldStartConnector: true);
@@ -37,11 +39,19 @@ public sealed partial class EpisodeTwoStartSession
                     bool explored = (data[offset + 1] & 2) != 0;
                     int i = y * s.Width + x;
                     cells[i] = new(tile, explored, (tileDefinitions[tile] & 64) != 0,
-                        Trap: explored && tileCategories[tile] == 11 && (data[offset + 1] & 0x10) == 0);
+                        TerrainRules.CanEnter(2, tile, tileDefinitions[tile], data[0x411f + tile], data[offset + 2]));
                     if (data[offset + 2] == 0 || !world.MapObjects.TryGetValue(data[offset + 2], out var record)) continue;
+                    if (tileCategories[tile] == 11)
+                        cells[i] = cells[i] with { Trap = TrapView.Read(image, data, data[offset + 1], tileCategories[tile], record[4], actTwo: true) };
                     int shop = EpisodeTwoPlayerMovementRules.MarketShop(data, offset, world.MapObjects);
-                    if (explored && shop >= 0 && world.Player.Items.TryGetValue(Word(data, 0x42a + shop * 14 + 10), out var title))
-                        cells[i] = cells[i] with { Site = System.Text.Encoding.Latin1.GetString(title).TrimEnd('\0') };
+                    if (explored && shop >= 0)
+                    {
+                        // Before the first visit the title and stock have not been allocated yet.
+                        var shopName = world.Player.Items.TryGetValue(Word(data, 0x42a + shop * 14 + 10), out var title)
+                            ? System.Text.Encoding.Latin1.GetString(title).TrimEnd('\0')
+                            : OriginalTextRecovery.Read(image, Word(merchantTitles ??= image.Data(image.Segments[14]), 0x70 + shop * 2));
+                        cells[i] = cells[i] with { Site = shopName, Enterable = true };
+                    }
                     if (explored && shop < 0 && Word(record, 2) != 0)
                         cells[i] = cells[i] with { Loot = GroundStack.Read(items ??= new ItemStore(world, image), Word(record, 2)) };
                     if (s.Level < 2 || Word(record, 0) == 0 || !world.Player.Items.TryGetValue(Word(record, 0), out var actor)) continue;

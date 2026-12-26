@@ -6,11 +6,13 @@ Run `Desktop/run` in the experimental worktree on Linux, or open `Desktop/bin/Li
 
 Choose **New campaign** for Act I. Name your hero, pick a starting spell and difficulty, then spend 130 to 230 points across the four attributes. Walk west and south to Bjorn the Blacksmith, south to the temple, or north through the pass toward the first dungeon. The default camera faces roughly north.
 
+Click a shop building or its name to walk to the entrance and open the shop. You can also right-click it and choose **Enter**, or use the movement keys to step onto the doorway.
+
 Use **Continue campaign** to return to the last F5 checkpoint or **Load a save** to open a supported application save from either act. F5 writes `user://journey.sav` via a temporary file. Opening another file leaves that file alone. Reloading restores the saved state but can produce a different future random sequence.
 
 At the Act I ending the continue button writes `user://victory.sav` and passes that victory to the engine's Act II importer. **Import a victorious hero** starts the same transfer from an existing winning save. For a reproducible preview, select `CastleOfTheWinds/evidence/ghidra/application-save-page15-winner-episode-1.bin` from the worktree. The engine reads the original episode data, including the names Hrungnir and Surtur.
 
-Press **F**, choose **Search nearby** in the sidebar or right-click and choose **Search**. This searches your square and its immediate neighbours, including diagonals. The search takes game time and nearby creatures can interrupt it. A search can miss a hidden door or trap. Once revealed, a door can be opened by stepping towards it or by right-clicking it. Revealed traps have a red cross and a Disarm action.
+Press **F**, choose **Search nearby** in the sidebar or right-click and choose **Search**. This searches your square and its immediate neighbours, including diagonals. The search takes game time and nearby creatures can interrupt it. A search can miss a hidden door or trap. Once revealed, a door can be opened by stepping towards it or by right-clicking it. Revealed traps use their original floor glyphs. Right-click a glyph to see the trap name and **Disarm** action. Some traps share a glyph, including sleep, poison and slow gas.
 
 Floor items use the inventory icons. A count beside the icon marks a pile. In Act I, use **Take in free hand** on a single item, or open your pack with **I**, select the spellbook and choose **Hold in free hand**. Then choose **Read** from the sidebar or inventory. Moving a book from your pack to your hand and reading it both take time. Nearby monsters can attack during either action. Press **S** to find the learned spell.
 
