@@ -1604,6 +1604,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 $"Heal Minor Wounds diverged in the {place} without a creature roster.");
         }
 
+        var helmReturnToShade = Load("fresh-helm-shade.sav.gz");
+        for (int i = 0; i < 19; i++) helmReturnToShade.Move(1);
+        for (int i = 0; i < 9; i++) helmReturnToShade.Move(7);
+        Require(helmReturnToShade.Snapshot() is { Story.Page: 26, Health: 37, Clock: 631651, X: 3, Y: 5 } &&
+            ItemStore.Read32(helmReturnToShade.World.Player.Data, 0x4fca) == 0x9b9826c3u,
+            "Returning the Helm to the shade across midnight diverged.");
+
         var helmGlob = Load("fresh-helm-return3.sav.gz");
         foreach (int spell in new[] { 21, 4, 21, 4 }) helmGlob.CastSpell(spell);
         Require(helmGlob.Snapshot() is { X: 3, Y: 30, Health: 36, Clock: 625376 } &&

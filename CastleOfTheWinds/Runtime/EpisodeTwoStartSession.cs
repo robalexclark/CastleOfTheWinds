@@ -3456,13 +3456,16 @@ public sealed class EpisodeTwoStartSession
         (data[0x4fce] == 0 || Word(data, 0x96) is 26 or 27 && data[0x4fce] == 1) &&
         EpisodeTwoGeneratedPlayerMeleeActions.SupportsAbyssFiend(Word(data, 0x96), actor);
 
+    // Command 4 can persist after leaving the keep. It schedules no waiting time.
+    static bool HasIdleKeepCommand(byte[] data) =>
+        Word(data, 0x023a) == 4 && Word(data, 0x023c) == 0 && data[0x4e4d] == 1 && Word(data, 0x96) == 2;
+
     bool DispatchGeneratedQueuedTime(byte[] data, RecoveredEpisodeTwoStartWorld stagedWorld,
         ItemStore items, List<string> messages)
     {
         ushort action = Word(data, 0x023a);
         if (action == 0) return false;
-        // The keep leaves command 4 set across ordinary movement. It schedules no waiting time.
-        if (action == 4 && Word(data, 0x023c) == 0 && data[0x4e4d] == 1 && Word(data, 0x96) == 2) return false;
+        if (HasIdleKeepCommand(data)) return false;
         if (action != 0x39) throw new NotSupportedException($"C2 queued action 0x{action:x4} is not recovered.");
         ushort elapsed = Word(data, 0x023c);
         byte[] calendar = data.AsSpan(0x4d5b, 5).ToArray();
@@ -4023,7 +4026,7 @@ public sealed class EpisodeTwoStartSession
                 actorsAdvanced = true;
                 if (data[0x4FCE] == 4) return;
                 if (Word(data, 0x040C) != 0 && advanceTimedEffects is null ||
-                    Word(data, 0x425A) != 0 || Word(data, 0x4EE6) != 0 && expiryDayList is null || Word(data, 0x023A) != 0 && !trapSleep && !queuedActionFromActorTurn)
+                    Word(data, 0x425A) != 0 || Word(data, 0x4EE6) != 0 && expiryDayList is null || Word(data, 0x023A) != 0 && !trapSleep && !queuedActionFromActorTurn && !HasIdleKeepCommand(data))
                     throw new NotSupportedException("C2 movement expiry after a lethal actor turn or a new timed or queued action is not recovered.");
                 expiryMessages.AddRange(PlayerExpiryQueue.AdvanceEpisodeTwo(data, items, days, Carries(items, 9, 8), () => returning = true));
             }, advanceTimedEffects: advanceTimedEffects, advanceDayList: expiryDayList, advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items),
