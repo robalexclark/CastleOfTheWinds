@@ -63,10 +63,7 @@ public partial class Main : Node3D
         }
         Panel(status, 24, 24, 365); Panel(log, 24, 607, 620); Panel(guide, 24, 730, 1232);
         var sidebar = new VBoxContainer();
-        var stairs = Line(sidebar);
-        Link(stairs, "Ascend   (,)", () => Step(9));
-        Link(stairs, "Descend   (.)", () => Step(10));
-        pack = Scroll(sidebar, 603);
+        pack = Scroll(sidebar, 646);
         Panel(sidebar, 907, 24, 349);
         status.Modulate = Ink("ffdaa0"); status.AddThemeFontSizeOverride("font_size", 20);
         log.AutowrapMode = TextServer.AutowrapMode.WordSmart; log.MaxLinesVisible = 4;
@@ -127,8 +124,10 @@ public partial class Main : Node3D
         ActionButton(SearchLabel, Search, SpellIcon(10)).TooltipText = SearchHint;
         foreach (var item in state.UseMenu ?? [])
             if (item.Enabled) ActionButton($"{UseLabel(item.Handle)}   ·   {item.Name}", () => UseCarried(item), GearIcon(item.Handle));
+        if (HeldItem is { } held)
+            ActionButton(ReturnLabel(held), () => Remove(7), GearIcon(held.Handle)).Disabled = !held.CanRemove;
         Title("EQUIPMENT    /    REMOVE");
-        foreach (var item in state.Equipment.Where(x => x.CanRemove)) ActionButton(item.Name, () => Remove(item.Slot), GearIcon(item.Handle));
+        foreach (var item in state.Equipment.Where(x => x.CanRemove && x.Slot != 7)) ActionButton(item.Name, () => Remove(item.Slot), GearIcon(item.Handle));
         Title("PACK");
         foreach (var item in state.Bag)
             ActionButton(item.Name, CanEquip(item) ? () => Equip(item.Handle) : () => Inspect(item), GearIcon(item.Handle));
@@ -207,6 +206,15 @@ public partial class Main : Node3D
             column.AddChild(b);
             return b;
         }
+        void EditOnRightClick(Button button, Action edit)
+        {
+            button.GuiInput += ev =>
+            {
+                if (ev is not InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }) return;
+                button.AcceptEvent();
+                Guard(edit);
+            };
+        }
         VBoxContainer ScrollingList(int count)
         {
             var scroll = new ScrollContainer
@@ -267,7 +275,7 @@ public partial class Main : Node3D
                 Heading("Equipment");
                 var items = ScrollingList(state.Equipment.Count(i => i.CanRemove) + state.Bag.Count(CanEquip));
                 foreach (var item in state.Equipment.Where(i => i.CanRemove))
-                    Option(items, "Remove   ·   " + item.Name, () => Remove(item.Slot), GearIcon(item.Handle));
+                    Option(items, item.Slot == 7 ? ReturnLabel(item) : "Remove   ·   " + item.Name, () => Remove(item.Slot), GearIcon(item.Handle));
                 foreach (var item in state.Bag.Where(CanEquip))
                     Option(items, "Equip   ·   " + item.Name, () => Equip(item.Handle), GearIcon(item.Handle));
                 Option(commands, "Back to quick slots", Return);
@@ -315,7 +323,30 @@ public partial class Main : Node3D
                 }
                 Option(more, "Actions", Travel);
                 Option(more, "Pack", Inventory);
-                Heading($"Quick slots    /    {state.Mana} MP");
+                var stairs = Line(commands);
+                Option(stairs, "Ascend   (,)", () => Step(9));
+                Option(stairs, "Descend   (.)", () => Step(10));
+                if (HeldItem is { } held)
+                    Option(commands, ReturnLabel(held), () => Remove(7), GearIcon(held.Handle), held.CanRemove);
+                if (view.Belt.Length > 0)
+                {
+                    var belt = new GridContainer { Columns = 2 };
+                    Scroll(commands, view.Belt.Length > 2 ? 106 : 52).AddChild(belt);
+                    for (ushort i = 0; i < view.Belt.Length; i++)
+                    {
+                        ushort index = i;
+                        var item = view.Belt[i];
+                        var use = state.UseMenu?.FirstOrDefault(u => u.Handle == item?.Handle);
+                        string label = item == null ? "Empty" : use == null ? item.Name : $"{UseLabel(item.Handle)} {item.Name}";
+                        void Manage() => BeltSlot(index);
+                        var button = Option(belt, $"Belt {i + 1}   ·   {label}", use == null ? Manage : () => UseCarried(use),
+                            item == null ? null : GearIcon(item.Handle), game != null && (use?.Enabled ?? true));
+                        button.CustomMinimumSize = new(190, 49);
+                        if (game != null) EditOnRightClick(button, Manage);
+                        else button.TooltipText = "Belt transfers are unavailable in Act II.";
+                    }
+                }
+                Heading($"Spell shortcuts    /    {state.Mana} MP");
                 var grid = new GridContainer { Columns = 2 };
                 commands.AddChild(grid);
                 for (int i = 0; i < 10; i++)
@@ -329,14 +360,7 @@ public partial class Main : Node3D
                         ? Option(grid, $"+   Assign slot {position + 1}", Edit)
                         : Option(grid, $"{spell.Name}\n{spell.ManaCost} MP", () => Cast(spell.Index, cell), SpellIcon(spell.Index), ReadyToCast(spell));
                     button.CustomMinimumSize = new(201, 49);
-                    button.GuiInput += ev =>
-                    {
-                        if (ev is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true })
-                        {
-                            button.AcceptEvent();
-                            Guard(Edit);
-                        }
-                    };
+                    EditOnRightClick(button, Edit);
                 }
                 var footer = new HBoxContainer();
                 commands.AddChild(footer);

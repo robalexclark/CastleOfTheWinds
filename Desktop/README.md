@@ -14,6 +14,10 @@ Press **F**, choose **Search nearby** in the sidebar or right-click and choose *
 
 Floor items use the inventory icons. A count beside the icon marks a pile. In Act I, use **Take in free hand** on a single item, or open your pack with **I**, select the spellbook and choose **Hold in free hand**. Then choose **Read** from the sidebar or inventory. Moving a book from your pack to your hand and reading it both take time. Nearby monsters can attack during either action. Press **S** to find the learned spell.
 
+To empty your free hand, choose **Free hand · Return to pack** in the sidebar, inventory or right-click menu. Moving an item takes game time.
+
+Equipping a belt adds one item shortcut per actual belt slot. The ten spell shortcuts are independent. In Act I, right-click the map and select an empty belt slot to store a pack item. Click a filled slot to use the item, or right-click it to return it to your pack. Inventory also lists each belt slot. The Act II engine currently exposes belt contents for display only.
+
 **Dungeon encounter** starts a separate level-six training session with four kobolds and seven demo spells. Right-click a kobold and choose Cold Bolt. Training uses `user://encounter.sav` and keeps the spell list in that save. The campaign gets no training spells.
 
 | Input | Action |
@@ -21,11 +25,11 @@ Floor items use the inventory icons. A count beside the icon marks a pile. In Ac
 | Arrows, Home, End, PgUp, PgDn | Step or strike in eight camera-relative directions |
 | Left click | Walk to explored ground, strike an adjacent enemy or choose a spell target |
 | Right click | Open quick slots, tile actions, spellbook and equipment. Targeted spells use the clicked tile. |
-| Click an empty slot or right-click a filled one | Assign or clear a spell. Act I stores slots in the save. Act II uses local preferences across heroes and only offers learned spells. |
+| Click an empty spell slot or right-click a filled one | Assign or clear a spell. Act I stores slots in the save. Act II uses local preferences across heroes and only offers learned spells. |
 | S, I | Browse spells or inventory. Scroll longer lists with the wheel. |
 | Right drag, Q and E, wheel | Rotate freely, ease through 45° turns or zoom |
 | G, F, Space | Pick up, search or wait |
-| Comma, period | Ascend or descend. Both buttons stay at the top of the sidebar. |
+| Comma, period | Ascend or descend. Both commands are also in the right-click menu. |
 | R | Open travel and actions, or restart the training encounter |
 | F5, F9 | Replace or reload the current mode's checkpoint |
 | Escape | Stop walking, close a menu, cancel targeting or open the main menu. The simulation can spend mana when aiming begins. |
@@ -45,7 +49,7 @@ The automated Act I route covers character creation, shop purchase and equipment
 Use a .NET SDK with net10.0 support and the Godot .NET editor with matching desktop release templates. The Linux scripts expect the editor directory under `~/.local/opt/cotw`. Run these commands from the worktree root.
 
 - `dotnet run --project Desktop/Checks` verifies campaign routes, the encounter, checkpoints, transfer and content reads. Add `-- --catalog` for the recovered spell, ordinary equipment and entity tables. Entities include noncombatants. The report excludes consumables and enchantment permutations.
-- `XDG_DATA_HOME="$(mktemp -d)" Desktop/run --headless --fixed-fps 60 --script ../Checks/campaign.gd` checks audio settings, click travel, stair controls, menus, trade, equipment, import, checkpoints, recorded ogre attack and learning from a book. Use a fresh data directory to protect existing saves.
+- `XDG_DATA_HOME="$(mktemp -d)" Desktop/run --headless --fixed-fps 60 --script ../Checks/campaign.gd` checks audio settings, click travel, right-click stairs, belt and hand transfers, creature models, menus, trade, equipment, import, checkpoints, recorded ogre attack and learning from a book. Use a fresh data directory to protect existing saves.
 - `Desktop/run --headless --fixed-fps 60 --script ../Checks/orbit.gd` checks mouse and keyboard turns, reversal, short clicks and quick slot icons.
 - `Desktop/export` builds Linux, Windows and unsigned macOS packages under `Desktop/bin`. Keep the executable, data directory and pack together. For a moved build or macOS app, set `COTW_ROOT` to the absolute worktree path before launch. The client reads `castwind/castle1/CASTLE1.EXE` and `castwind/castle2/CASTLE2.EXE` there. Training also requires `CastleOfTheWinds/evidence/ghidra/application-save-generated-level6-episode-1.bin`.
 

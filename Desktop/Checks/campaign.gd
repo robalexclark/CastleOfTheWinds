@@ -30,6 +30,17 @@ func choose(text):
     button.pressed.emit()
     await process_frame
 
+func use_and_wait(spell):
+    var pack_button = visible_text("I    Inventory")
+    await choose(spell)
+    var deadline = Time.get_ticks_msec() + 5000
+    while is_instance_valid(pack_button) and pack_button.is_inside_tree():
+        if Time.get_ticks_msec() > deadline:
+            push_error("Spell did not finish " + spell)
+            quit(1)
+            return
+        await process_frame
+
 func press(code):
     var key = InputEventKey.new()
     key.keycode = code
@@ -38,7 +49,9 @@ func press(code):
     await process_frame
 
 func click_tile(x, y, button = MOUSE_BUTTON_LEFT):
-    var at = root.get_camera_3d().unproject_position(Vector3(x, 0, y))
+    await click_at(root.get_camera_3d().unproject_position(Vector3(x, 0, y)), button)
+
+func click_at(at, button):
     for down in [true, false]:
         var click = InputEventMouseButton.new()
         click.button_index = button
@@ -135,6 +148,44 @@ func run():
     expect("LEVEL 1      ·      450 coins")
     await press(KEY_ESCAPE)
     await choose("New campaign")
+    seed(42) # Reproducible stock at the general store.
+    await choose("Begin journey")
+    await choose("Enter the village")
+    for code in [KEY_RIGHT, KEY_RIGHT, KEY_DOWN, KEY_RIGHT]:
+        await press(code)
+    for purchase in ["2 Slot Belt", "Elixir of Heal Minor Wounds"]:
+        await choose(purchase)
+        await choose("Accept")
+    await choose("Leave")
+    await choose("2 Slot Belt")
+    await choose("Elixir of Heal Minor Wounds")
+    await choose("Hold in free hand")
+    await choose("Free hand   ·   Return to pack")
+    await click_at(Vector2(405, 320), MOUSE_BUTTON_RIGHT)
+    expect("Belt 1   ·   Empty")
+    if visible_text("Belt 3"):
+        push_error("Extra item slot on a two-slot belt")
+        quit(1)
+        return
+    await choose("Belt 2   ·   Empty")
+    await choose("Store   ·   Elixir")
+    await click_at(Vector2(405, 320), MOUSE_BUTTON_RIGHT)
+    expect("Belt 2   ·   Drink Elixir")
+    expect("+   Assign slot 10")
+    await process_frame
+    await click_at(visible_text("Belt 2   ·   Drink Elixir").get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
+    await choose("Return to pack   ·   Elixir")
+    await click_at(Vector2(405, 320), MOUSE_BUTTON_RIGHT)
+    await choose("Belt 1   ·   Empty")
+    await choose("Store   ·   Elixir")
+    await click_at(Vector2(405, 320), MOUSE_BUTTON_RIGHT)
+    await use_and_wait("Belt 1   ·   Drink Elixir")
+    await click_at(Vector2(405, 320), MOUSE_BUTTON_RIGHT)
+    expect("Belt 1   ·   Empty")
+    await press(KEY_ESCAPE)
+    print("PASS free hand return and two belt slots independent of spell shortcuts")
+    await press(KEY_ESCAPE)
+    await choose("New campaign")
     await choose("Begin journey")
     await choose("Enter the village")
     await choose("F    Search nearby")
@@ -182,11 +233,17 @@ func run():
     await press(KEY_ESCAPE)
     await choose("Load a save")
     await load_save("shade-ghost9.sav.gz")
+    if visible_text("Descend", true):
+        push_error("Stair buttons should only appear in the menu")
+        quit(1)
+        return
+    await click_at(Vector2(405, 320), MOUSE_BUTTON_RIGHT)
     await choose("Descend")
     expect("◆  ACT II   /   DEPTH  10")
+    await click_at(Vector2(405, 320), MOUSE_BUTTON_RIGHT)
     await choose("Ascend")
     expect("◆  ACT II   /   DEPTH  9")
-    print("PASS sidebar descent and ascent")
+    print("PASS right-click descent and ascent")
     await press(KEY_ESCAPE)
     await choose("Load a save")
     await load_save("shade-search7.sav.gz")
@@ -250,18 +307,10 @@ func run():
     # Move away from the kobolds before spending time handling the book.
     for spell in ["Heal Minor Wounds", "Phase Door"]:
         await press(KEY_S)
-        var pack_button = visible_text("I    Inventory")
-        await choose(spell)
-        var deadline = Time.get_ticks_msec() + 5000
-        while is_instance_valid(pack_button) and pack_button.is_inside_tree():
-            if Time.get_ticks_msec() > deadline:
-                push_error("Spell did not finish " + spell)
-                quit(1)
-                return
-            await process_frame
+        await use_and_wait(spell)
     await choose("A Book of Spells")
     await choose("Hold in free hand")
-    await choose("Read   ·   A Book of Spells")
+    await use_and_wait("Read   ·   A Book of Spells")
     expect("You learn the spell of Neutralize Poison")
     await press(KEY_S)
     expect("Neutralize Poison")

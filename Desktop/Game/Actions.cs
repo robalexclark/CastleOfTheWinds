@@ -93,7 +93,24 @@ public partial class Main
         else Refresh(second.Unequip(slot).Message);
     }
 
-    bool HandEmpty => game != null && state.Equipment.Any(item => item.Slot == 7 && item.Handle == 0);
+    GearView HeldItem => state.Equipment.FirstOrDefault(i => i.Slot == 7 && i.Handle != 0);
+    bool HandEmpty => game != null && HeldItem == null;
+    static string ReturnLabel(GearView item) => "Free hand   ·   Return to pack   ·   " + item.Name;
+
+    void BeltSlot(ushort slot)
+    {
+        var list = Sheet($"Belt slot {slot + 1}", Inventory);
+        if (view.Belt[slot] is { } held)
+            Link(list, "Return to pack   ·   " + held.Name, () => Apply(game.TransferItem(held.Handle, "bag")), GearIcon(held.Handle));
+        else
+        {
+            Caption(list, state.Bag.Length == 0 ? "Your pack is empty." : "Choose an item from your pack.");
+            var choices = Scroll(list, 350);
+            foreach (var item in state.Bag)
+                Link(choices, "Store   ·   " + item.Name, () => Apply(game.TransferItem(item.Handle, "belt", slot)), GearIcon(item.Handle));
+        }
+        Link(list, "Back", Inventory);
+    }
 
     string UseLabel(ushort handle) => Kind(handle).Kind switch
     {
@@ -119,11 +136,18 @@ public partial class Main
         var entries = Scroll(list, 450);
         Caption(entries, "EQUIPPED", 15);
         foreach (var item in state.Equipment.Where(i => i.Handle != 0))
-            Link(entries, $"{item.Label}    ·    {item.Name}", () => Remove(item.Slot), GearIcon(item.Handle)).Disabled = !item.CanRemove;
+            Link(entries, item.Slot == 7 ? ReturnLabel(item) : $"{item.Label}    ·    {item.Name}", () => Remove(item.Slot), GearIcon(item.Handle)).Disabled = !item.CanRemove;
         foreach (var item in state.Equipment.Where(i => i.CanOpen && game != null))
             Link(entries, "Open   ·   " + item.Name, () => Apply(game.OpenContainer(item.Handle)), GearIcon(item.Handle));
         foreach (var item in state.UseMenu ?? [])
             Link(entries, $"{UseLabel(item.Handle)}   ·   {item.Name}", () => UseCarried(item), GearIcon(item.Handle)).Disabled = !item.Enabled;
+        for (ushort i = 0; i < view.Belt.Length; i++)
+        {
+            ushort slot = i;
+            var item = view.Belt[i];
+            Link(entries, $"Belt {i + 1}   ·   " + (item?.Name ?? "Empty"), () => BeltSlot(slot),
+                item == null ? null : GearIcon(item.Handle)).Disabled = game == null;
+        }
         Caption(entries, "PACK", 15);
         if (state.Bag.Length == 0) Caption(entries, "Your pack is empty.");
         foreach (var item in state.Bag)

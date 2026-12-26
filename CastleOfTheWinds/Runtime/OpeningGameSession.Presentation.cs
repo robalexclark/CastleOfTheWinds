@@ -17,7 +17,15 @@ public readonly record struct GroundStack(ItemKind Icon, int Count)
     }
 }
 public sealed record TacticalView(OpeningSnapshot State, int Width, int Height, TerrainView[] Cells,
-    ActorView[] Actors);
+    ActorView[] Actors, ItemView?[] Belt)
+{
+    internal static ItemView?[] ReadBelt(ItemStore items, Func<ushort, string> name)
+    {
+        ushort belt = items.PlayerSlot(4);
+        if (belt == 0 || items.Record(belt)[0] != 15) return [];
+        return items.Contents(belt).Select(h => h == 0 ? null : new ItemView(h, name(h), 0)).ToArray();
+    }
+}
 
 public sealed partial class OpeningGameSession
 {
@@ -70,7 +78,7 @@ public sealed partial class OpeningGameSession
                     type switch { 5 => "Temple", 7 or 19 => "Passage", _ => null };
                 terrain[i] = terrain[i] with { Site = site, Loot = shop < 0 ? GroundStack.Read(items, ItemStore.Word(obj, 2)) : null };
             }
-            return new(state, scene.Width, scene.Height, terrain, VisibleActors().ToArray());
+            return new(state, scene.Width, scene.Height, terrain, VisibleActors().ToArray(), TacticalView.ReadBelt(items, ItemName));
         }
     }
 

@@ -51,14 +51,19 @@ public sealed partial class EpisodeTwoStartSession
                     actors.Add(new(x, y, species, OriginalTextRecovery.Read(image, name)));
                 }
             var spells = s.Spells.Select(a => new SpellView(a.Index, a.Name, a.ManaCost, a.CanCast)).ToArray();
+            var equipment = s.Equipment ?? [];
+            if (s.FreeHand is { } held)
+                equipment = [.. equipment, new GearView(7, "Free hand", held.Handle, held.Name, CanEquipmentAction(data))];
             var state = new OpeningSnapshot(s.X, s.Y, s.Health, s.MaximumHealth, s.Mana, s.MaximumMana,
                 s.CharacterLevel, s.Clock, [], s.Attributes.Select(a => (int)a).ToArray(), data[0x4e28] != 0, s.Sign ?? "",
                 s.Wallet, s.Bank, s.Merchant is { } m ? new(m.Type, m.Name, m.Stock) : null,
-                s.Bag, spells, s.Equipment ?? [], s.Level, s.Story is { } story ? new(story.Page, story.Text, story.Title) : null,
+                s.Bag, spells, equipment, s.Level, s.Story is { } story ? new(story.Page, story.Text, story.Title) : null,
                 s.LevelUpChoices is { Length: > 0 } choices ? new(s.CharacterLevel, choices.Select(a => new SpellOptionView(a.Index, a.Name)).ToArray()) : null,
                 s.DeathReason, s.Ground, IdentifyTargets: s.IdentifyTargets, RemoveCurseTargets: s.RemoveCurseTargets,
                 SpellShortcuts: spells.Take(10).Select(a => a.Index).ToArray());
-            return new(state, s.Width, s.Height, cells, actors.ToArray());
+            items ??= new ItemStore(world, image);
+            return new(state, s.Width, s.Height, cells, actors.ToArray(),
+                TacticalView.ReadBelt(items, h => DescribeItem(items.Record(h), data)));
         }
     }
 }
