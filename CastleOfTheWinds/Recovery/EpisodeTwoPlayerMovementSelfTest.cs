@@ -1592,6 +1592,14 @@ public static class EpisodeTwoPlayerMovementSelfTest
             }
         }
 
+        var helmStair = Load("fresh-helm-return19.sav.gz");
+        helmStair.CastSpell(4);
+        Require(helmStair.Snapshot() is { X: 25, Y: 2, Health: 17, Clock: 617901 } &&
+            ItemStore.Read32(helmStair.World.Player.Data, 0x4fca) == 0x24237170u &&
+            Convert.ToHexStringLower(SHA256.HashData(helmStair.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "34a55de7b941acb57f944ce64133499f18f8b473f4426467d87b2930b3257df1",
+            "Level 19 species 112 diverged when the helm carrier left the stairs.");
+
         var helmReturn = Load("fresh-helm-return26.sav.gz");
         for (int i = 0; i < 5; i++) helmReturn.CastSpell(4);
         Require(helmReturn.Snapshot() is { X: 8, Y: 31, Health: 33, Clock: 614901 } &&
