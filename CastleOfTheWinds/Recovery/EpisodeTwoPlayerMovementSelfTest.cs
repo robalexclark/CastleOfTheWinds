@@ -1612,6 +1612,15 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(thiassaArrival.World.Player.Items.Values.Any(actor => actor.Length == 38 && actor[1] == 110 &&
             ItemStore.Read32(actor, 14) == 575957 && actor[24] == 19 && actor[25] == 44),
             "Level 24 stair follower lost its travel delay or destination.");
+        var follower24 = new EpisodeTwoStartSession(image,
+            EpisodeTwoApplicationSaveRecovery.CreateCold(image, thiassaArrival.EncodeApplicationSave()), false, false);
+        follower24.Move(1);
+        follower24.CastSpell(4);
+        follower24.CastSpell(5);
+        Require(follower24.Snapshot().Clock == 576026 && ItemStore.Read32(follower24.World.Player.Data, 0x4fca) == 0x24fb203fu &&
+            Convert.ToHexStringLower(SHA256.HashData(follower24.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "46956896c3242606c8bf037db74f51b60936f2e44248db1eed6c5aa837f1f669",
+            "Level 24 stair follower stopped after reaching the remembered position.");
         thiassaArrival.CastSpell(4);
         Require(thiassaArrival.Snapshot().Clock == 575951 &&
             ItemStore.Read32(thiassaArrival.World.Player.Data, 0x4fca) == 0xf7ac1336u,
