@@ -1557,6 +1557,21 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "dcaae1831afb976063a61c18c052d5619c8c2fb1e038f42c68868c076ea982f6",
             "Level 5 ghost moved too early after Phase Door.");
 
+        var ratFight = Load("fresh-rat-man3.sav.gz");
+        foreach (var (tick, hp, rng, text) in new[]
+        {
+            (511126, 10, 0xe2f82e45u, "The Rat-Man cowers under its shield, barely avoiding your blows."),
+            (511176, 10, 0x828e902cu, "You missed the Rat-Man!"),
+            (511226, 3, 0x59b20a10u, "You hit the Rat-Man in the leg!")
+        })
+        {
+            var attack = ratFight.Move(3);
+            Require(attack.State is { X: 21, Y: 44 } && attack.State.Clock == tick && attack.State.Health == hp &&
+                attack.Message?.StartsWith(text, StringComparison.Ordinal) == true &&
+                ItemStore.Read32(ratFight.World.Player.Data, 0x4fca) == rng,
+                $"Level 3 Rat-Man melee diverged at tick {tick}.");
+        }
+
         var shadeReturn = Load("fresh-shade-return.sav.gz");
         var arrival = shadeReturn.Move(10);
         byte[] arrivalData = shadeReturn.World.Player.Data;
