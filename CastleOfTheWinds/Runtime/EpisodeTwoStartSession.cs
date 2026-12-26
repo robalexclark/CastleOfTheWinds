@@ -6056,7 +6056,7 @@ public sealed class EpisodeTwoStartSession
                     (actor[24] == data[0x4e22] && actor[25] == data[0x4e23] ||
                      data[0x4fce] == 0 && Word(actor, 10) is 0x010f or 0x0187 && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64) &&
                     actor[1] == 134 && actor.AsSpan(34) is [12, 0, 0, 0x61, 6, 0x3d, 0, 0xa1] ||
-                 Word(data, 0x96) == 27 && data[0x4fce] <= 1 && actor[1] is 21 or 131 ||
+                 Word(data, 0x96) == 27 && (data[0x4fce] <= 1 && actor[1] is 21 or 131 || data[0x4fce] == 4 && actor[1] == 131) ||
                  Word(data, 0x96) == 20 && data[0x4fce] == 1 && actor[1] == 23 && actor.Length == 42 && actor[18] == 2 ||
                  (Word(data, 0x96) == 13 && data[0x4fce] == 0 || stairArrival && Word(data, 0x96) == 20 && data[0x4fce] == 1) && actor[1] == 5 && Word(actor, 24) == ushort.MaxValue ||
                  Word(data, 0x96) is >= 17 and <= 27 && data[0x4fce] == 0 && actor[1] == 5 ||
@@ -9960,8 +9960,8 @@ public sealed class EpisodeTwoStartSession
             bool dungeonSpell = (index is 4 or 5 or 9 or 21 or 22 || ThreeManaResistance(data, index)) && SupportsDungeonSpellScheduling(data);
             if (dungeonSpell && generatedFloorNextHandle is ushort spellNext)
                 items.RestoreNextHandle(spellNext);
-            bool dungeonHealing = index is 0 or 14 or 27 or 30 && Word(data, 0x96) >= 3 && data[0x4fce] != 4;
-            if (data[0x4FCE] == 4)
+            bool dungeonHealing = index is 0 or 14 or 27 or 30 && Word(data, 0x96) >= 3 && (data[0x4fce] != 4 || index == 0);
+            if (data[0x4FCE] == 4 && !dungeonHealing)
             {
                 if (index != 0 || castingTime != 50)
                     throw new NotSupportedException("C2 fatal overdraw time is recovered only for Heal Minor Wounds at 50 units.");

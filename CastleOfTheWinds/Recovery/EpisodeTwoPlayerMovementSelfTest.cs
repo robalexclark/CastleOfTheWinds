@@ -1592,6 +1592,16 @@ public static class EpisodeTwoPlayerMovementSelfTest
             }
         }
 
+        var overdraw = Load("fresh-surtur-overdraw.sav.gz");
+        var lastHeal = overdraw.CastSpell(0, continueOverdraw: true);
+        Require(lastHeal.State is { Health: -14, MaximumHealth: 32, Mana: -2, Clock: 600951,
+                DeathReason: "Killed by The Demon Lord Surtur" } &&
+            lastHeal.Message == "You feel frailer!\nYou feel healthier!\nSurtur hits you!" &&
+            ItemStore.Read32(overdraw.World.Player.Data, 0x4fca) == 0x44f61353u &&
+            Convert.ToHexStringLower(SHA256.HashData(overdraw.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "95c42123d79fe64951b7b9a91e3541b589ada9f7e39bbd2443f2c375c14c73c6",
+            "Level 27 healing overdraw skipped Surtur's lethal response.");
+
         var surturScene = Load("fresh-surtur-scene.sav.gz");
         Require(surturScene.Scene().Operations.Any(draw => draw.Kind == 2 &&
             draw.X == 31 * 32 && draw.Y == 28 * 32), "Level 27 Surtur missing beside the player.");
