@@ -1592,6 +1592,14 @@ public static class EpisodeTwoPlayerMovementSelfTest
             }
         }
 
+        var helmReturn = Load("fresh-helm-return26.sav.gz");
+        for (int i = 0; i < 5; i++) helmReturn.CastSpell(4);
+        Require(helmReturn.Snapshot() is { X: 8, Y: 31, Health: 33, Clock: 614901 } &&
+            ItemStore.Read32(helmReturn.World.Player.Data, 0x4fca) == 0x9a31f7e0u &&
+            Convert.ToHexStringLower(SHA256.HashData(helmReturn.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "35e1f6f6e4e03f89599aa9bedfec60ff405f7543d5a6c2608ba962cb78ef68bb",
+            "Level 26 species 119 failed to wander on the return with the Helm of Storms.");
+
         var overdraw = Load("fresh-surtur-overdraw.sav.gz");
         var lastHeal = overdraw.CastSpell(0, continueOverdraw: true);
         Require(lastHeal.State is { Health: -14, MaximumHealth: 32, Mana: -2, Clock: 600951,
