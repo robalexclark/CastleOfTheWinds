@@ -1592,6 +1592,14 @@ public static class EpisodeTwoPlayerMovementSelfTest
             }
         }
 
+        var helmThief = Load("fresh-helm-return13.sav.gz");
+        for (int i = 0; i < 3; i++) helmThief.CastSpell(4);
+        Require(helmThief.Snapshot() is { X: 7, Y: 19, Health: 37, Clock: 620901 } &&
+            ItemStore.Read32(helmThief.World.Player.Data, 0x4fca) == 0x3d5c1a29u &&
+            Convert.ToHexStringLower(SHA256.HashData(helmThief.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "f58ec6e239281db7e73d99181f52b7f5761e1fb2b5357564bd720fce4b97b2fb",
+            "Level 13 thief failed to wander after reaching the remembered position.");
+
         var stairBuffet = Load("fresh-helm-return19.sav.gz");
         var healOnStairs = stairBuffet.CastSpell(0);
         Require(healOnStairs.State is { Health: 9, Clock: 617901 } &&
