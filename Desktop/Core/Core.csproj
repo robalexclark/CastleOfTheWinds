@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><DefineConstants>GAME_DISTRIBUTION</DefineConstants></PropertyGroup>
+<ItemGroup>
+<Compile Include="../../CastleOfTheWinds/Game/*.cs;../../CastleOfTheWinds/Runtime/*.cs;../../CastleOfTheWinds/Recovery/*.cs" Exclude="../../CastleOfTheWinds/Recovery/*SelfTest.cs;../../CastleOfTheWinds/Recovery/TurnStepDriver.cs" />
+</ItemGroup>
+</Project>

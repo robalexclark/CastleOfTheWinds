@@ -1,0 +1,10 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"/..
+engine="$HOME/.local/opt/cotw/Godot_v4.6.1-stable_mono_linux_x86_64/Godot_v4.6.1-stable_mono_linux.x86_64"
+"$engine" --headless --path Desktop/Game --import
+for pair in Linux:x86_64 Windows:exe macOS:zip; do
+    platform=${pair%:*}
+    mkdir -p "Desktop/bin/$platform"
+    "$engine" --headless --path Desktop/Game --export-release "$platform" "$PWD/Desktop/bin/$platform/Northkeep.${pair#*:}"
+done

@@ -1,0 +1,7 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"/..
+engine="$HOME/.local/opt/cotw/Godot_v4.6.1-stable_mono_linux_x86_64"
+dotnet restore Desktop/Game/Desktop.csproj --source "$engine/GodotSharp/Tools/nupkgs"
+dotnet build Desktop/Game/Desktop.csproj --no-restore
+exec "$engine/Godot_v4.6.1-stable_mono_linux.x86_64" --path Desktop/Game "$@"
