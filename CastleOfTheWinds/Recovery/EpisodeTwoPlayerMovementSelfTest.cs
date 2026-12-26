@@ -1557,6 +1557,29 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "dcaae1831afb976063a61c18c052d5619c8c2fb1e038f42c68868c076ea982f6",
             "Level 5 ghost moved too early after Phase Door.");
 
+        foreach (bool renderScene in new[] { true, false })
+        {
+            var koboldReturn = Load("fresh-kobold7-return.sav.gz");
+            koboldReturn.CastSpell(4);
+            koboldReturn.CastSpell(4);
+            foreach (var (tick, hp, rng, text) in new[]
+            {
+                (542801, 27, 0x9dab428cu, "The Kobold blocks your attack!"),
+                (542851, 27, 0xd731f4efu, "You hit the Kobold!"),
+                (542901, 24, 0xbb2a2727u, "You miss the Kobold by a league!"),
+                (542951, 20, 0xf00a7002u, "You merely bruise the Kobold as it dodges to one side."),
+                (543001, 21, 0x4c43effdu, "You hit the Kobold in the head!")
+            })
+            {
+                if (renderScene) _ = koboldReturn.Scene();
+                var hit = koboldReturn.Move(8);
+                Require(hit.State is { X: 35, Y: 34 } && hit.State.Clock == tick && hit.State.Health == hp &&
+                    hit.Message?.StartsWith(text, StringComparison.Ordinal) == true &&
+                    ItemStore.Read32(koboldReturn.World.Player.Data, 0x4fca) == rng,
+                    $"Level 7 Kobold melee diverged at tick {tick}.");
+            }
+        }
+
         var glyphReturn = Load("fresh-viper6-return.sav.gz");
         glyphReturn.Move(5);
         var glyphStep = glyphReturn.Move(6);

@@ -241,7 +241,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
 
     internal static bool SupportsLevelSevenMelee(ushort level, ReadOnlySpan<byte> actor) =>
         level == 7 && (IsAnimatedWoodenStatue(actor) || IsBandit(actor) ||
-        IsRatMan(actor) ||
+        IsKobold(actor) || IsRatMan(actor) ||
         IsWalkingCorpse(actor));
 
     internal static bool SupportsFreshSixOpponent(ushort level, ReadOnlySpan<byte> actor) =>
@@ -333,6 +333,9 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
 
     static bool IsWolfMan(ReadOnlySpan<byte> actor) =>
         actor.Length == 42 && actor[18] == 2 && actor[1] == 14 && actor[34..] is [4, 0x28, 0, 0x32, 4, 0, 0, 0x61];
+
+    static bool IsKobold(ReadOnlySpan<byte> actor) =>
+        actor.Length == 38 && actor[1] == 9 && actor[18] == 1 && actor[34..] is [2, 0, 0, 0x41];
 
     static bool IsRatMan(ReadOnlySpan<byte> actor) =>
         actor.Length == 38 && actor[1] == 13 && actor[18] == 1 && actor[34..] is [4, 0, 0, 0x51];
@@ -440,7 +443,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         (actor.Length == 38 && actor[18] == 1 &&
             (actor[1] == 1 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000081")) ||
              actor[1] == 8 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000031")) ||
-             actor[1] == 9 && actor[34..] is [2, 0, 0, 0x41] || IsRatMan(actor) ||
+             IsKobold(actor) || IsRatMan(actor) ||
              actor[1] == 12 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04000041")) ||
              actor[1] == 19 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("06000041")) ||
              actor[1] == 10 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000051")) ||
@@ -475,7 +478,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         (IsGrayWolf(actor) || IsYoungBlueDragon(actor) || IsGiantRedAnt(actor) || IsCarrionCreeper(actor) || actor.Length == 38 && actor[18] == 1 &&
             (actor[1] == 3 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("06000061")) ||
              actor[1] == 19 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("06000041")) ||
-             actor[1] == 9 && actor[34..] is [2, 0, 0, 0x41] ||
+             IsKobold(actor) ||
              actor[1] == 8 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000031")) ||
              actor[1] == 12 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04000041")) ||
              actor[1] == 4 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04000062")) ||
@@ -601,7 +604,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(level == 4 && data[0x4fce] == 0 && IsAnimatedWoodenStatue(actor) && flags is 0x010f or 0x0187) &&
                 !(level == 4 && data[0x4fce] == 0 && actor[1] == 29 && flags == 0x0087) &&
                 !(level == 4 && data[0x4fce] == 0 && actor[1] is 12 or 14 or 29 or 30 or 98 && flags == 0x0187) &&
-                !(levelSevenMelee && (flags == 0x010f || actor[1] is 13 or 129 && flags == 0x010e || actor[1] is 13 or 73 or 129 && flags == 0x0187)) &&
+                !(levelSevenMelee && (flags == 0x010f || actor[1] == 9 && flags == 0x87 || actor[1] is 13 or 129 && flags == 0x010e || actor[1] is 9 or 13 or 73 or 129 && flags == 0x0187)) &&
                 !(data[0x4fce] == 0 && levelThreeGoblinFighter && flags == 0x0087) &&
                 !(data[0x4fce] == 0 && (levelThreeGoblinFighter || levelThreeManticore) && flags is 0x010f or 0x0187) &&
                 !(level is 3 or 5 && data[0x4fce] == 0 && levelThreeGiantBat && flags is 0x010f or 0x0187) &&
