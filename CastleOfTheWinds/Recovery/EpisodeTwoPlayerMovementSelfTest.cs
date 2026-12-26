@@ -1592,6 +1592,18 @@ public static class EpisodeTwoPlayerMovementSelfTest
             }
         }
 
+        foreach (var (place, expectedHp, expectedClock) in new[]
+        {
+            ("corridor", 36, 627101u), ("keep", 12, 628876u)
+        })
+        {
+            var returning = Load($"fresh-helm-{place}.sav.gz");
+            var heal = returning.CastSpell(0);
+            Require(heal.State.Health == expectedHp && heal.State.Mana == 9 && heal.State.Clock == expectedClock &&
+                heal.Message == "You feel healthier!" && ItemStore.Read32(returning.World.Player.Data, 0x4fca) == 0x9b9826c3u,
+                $"Heal Minor Wounds diverged in the {place} without a creature roster.");
+        }
+
         var helmGlob = Load("fresh-helm-return3.sav.gz");
         foreach (int spell in new[] { 21, 4, 21, 4 }) helmGlob.CastSpell(spell);
         Require(helmGlob.Snapshot() is { X: 3, Y: 30, Health: 36, Clock: 625376 } &&

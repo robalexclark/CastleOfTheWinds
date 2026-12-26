@@ -9919,7 +9919,7 @@ public sealed class EpisodeTwoStartSession
                 if (Word(data, 0x4F1E) != 0 || Word(data, 0x4DEC) != 0)
                     throw new NotSupportedException("C2 Rune of Return with an existing timed effect is not recovered.");
             }
-            bool startLevelWithoutRoster = index is 21 or 22 or 26 && Word(data, 0x0096) is 0 or 1 && Word(data, 0x4FD2) == 0;
+            bool startLevelWithoutRoster = index is 0 or 21 or 22 or 26 && Word(data, 0x0096) is 0 or 1 && Word(data, 0x4FD2) == 0;
             bool runeBlockedByHelm = index == 26 && Carries(items, 9, 8);
             byte[]? identifiedItem = index == 10 ? FindIdentifyTarget(items, data, targetHandle!.Value) : null;
             byte[]? curseItem = index == 17 ? FindRemoveCurseTarget(items, targetHandle!.Value) : null;
