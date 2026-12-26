@@ -1580,6 +1580,15 @@ public static class EpisodeTwoPlayerMovementSelfTest
                     Convert.ToHexStringLower(SHA256.HashData(dragonData.AsSpan(0xcf2, 0x3000))) ==
                         "f5ebe948703ca9973630f421a1fddaf0c16fbf8218dc17cdccd500038b4f76f3",
                     "Level 14 species 41 wandered instead of reaching its remembered target.");
+                thiefReturn.Move(8);
+                thiefReturn.CastSpell(4);
+                thiefReturn.CastSpell(4);
+                dragonData = thiefReturn.World.Player.Data;
+                Require(thiefReturn.Snapshot().Clock == 545276 &&
+                    ItemStore.Read32(dragonData, 0x4fca) == 0xd76e443au &&
+                    Convert.ToHexStringLower(SHA256.HashData(dragonData.AsSpan(0xcf2, 0x3000))) ==
+                        "5cd0c4c1c8c3474a00bcfbc07c8a55cdb8859dfacf4a6d4988fea91482882340",
+                    "Level 14 species 98 diverged after reaching the previous player position.");
             }
         }
 
