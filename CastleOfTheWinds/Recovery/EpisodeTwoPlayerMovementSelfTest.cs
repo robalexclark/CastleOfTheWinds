@@ -1592,6 +1592,14 @@ public static class EpisodeTwoPlayerMovementSelfTest
             }
         }
 
+        var retreat = Load("fresh-utgard-retreat.sav.gz");
+        foreach (ushort direction in new ushort[] { 6, 7, 7 }) retreat.Move(direction);
+        byte[] retreatData = retreat.World.Player.Data;
+        Require(retreat.Snapshot().Clock == 547076 && ItemStore.Read32(retreatData, 0x4fca) == 0xc4ee0f84u &&
+            Convert.ToHexStringLower(SHA256.HashData(retreatData.AsSpan(0xcf2, 0x3000))) ==
+                "1fde28ac9be7fe045d9049207228d17c515ff2477d001c5f77c6d177dfc9ee4c",
+            "Level 18 dragons lost the remembered target during retreat from Utgardhalok.");
+
         var viperEleven = Load("fresh-pursuit11-return.sav.gz");
         viperEleven.Move(3);
         viperEleven.Move(4);
