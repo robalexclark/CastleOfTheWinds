@@ -594,7 +594,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(importedCreeperOrStatue && flags is 0x10f or 0x87 or 0x187) &&
                 !(levelNineCreature && actor[1] == 54 && flags == 0x87) &&
                 !(level is 3 or 5 or 13 && data[0x4fce] == 0 && actor[1] == 65 && flags is 0x0105 or 0x0185) &&
-                !(levelNineCreature && actor[1] == 65 && flags == 0x85) &&
+                !((levelNineCreature || level == 5 && data[0x4fce] == 0) && actor[1] == 65 && flags == 0x85) &&
                 !(SupportsLevelTenBullMan(level, actor) && flags is 0x87 or 0x187 or 0x10f) &&
                 !((levelNineCreature || freshTenTarget || level == 4 && data[0x4fce] == 0) && actor[1] == 83 && flags is 0x87 or 0x0187) &&
                 // Rendering the landing marks visible opponents as seen before the next attack.
@@ -656,7 +656,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(level == 6 && data[0x4fce] == 0 && levelThreeTrapdoorSpider && flags == 0x0187) &&
                 !(level == 5 && actor[1] == 94 && flags is 0x010f or 0x87 or 0x187) &&
                 !(level == 5 && actor[1] == 8 && (flags == 0x87 || data[0x4fce] == 0 && flags is 0x050f or 0x0587)) &&
-                !(level == 5 && data[0x4fce] == 0 && IsCarrionCreeper(actor) && flags == 0x010f) &&
+                !(level == 5 && data[0x4fce] == 0 && IsCarrionCreeper(actor) && flags is 0x010f or 0x87) &&
                 !(level == 5 && data[0x4fce] == 0 && (IsYoungBlueDragon(actor) || IsGrayWolf(actor) || IsWhiteWolf(actor) || actor[1] is 9 or 47) && flags == 0x010f) &&
                 !(level == 5 && data[0x4fce] == 0 && actor[1] is 4 or 8 or 12 or 19 or 29 or 31 or 73 or 83 && flags is 0x010f or 0x0187) &&
                 !(level == 5 && data[0x4fce] == 0 && actor[1] is 31 or 73 && flags == 0x87) &&

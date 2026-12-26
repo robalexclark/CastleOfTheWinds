@@ -1749,6 +1749,16 @@ public static class EpisodeTwoPlayerMovementSelfTest
         foreach (char move in "333333332111876") slime5.Move((ushort)(move - '0'));
         Require(slime5.Snapshot() is { Health: 0, Clock: 4126 } &&
             ItemStore.Read32(slime5.World.Player.Data, 0x4fca) == 0xb80b1241u, "Level 5 Slime acid diverged.");
+        var resistant = Load("fresh-slime5.sav.gz");
+        foreach (char move in "3333333321118") resistant.Move((ushort)(move - '0'));
+        resistant.CastSpell(21);
+        foreach (char move in "766") resistant.Move((ushort)(move - '0'));
+        Require(resistant.Snapshot() is { Health: -1, Clock: 4226 } &&
+            ItemStore.Read32(resistant.World.Player.Data, 0x4fca) == 0xaf0c1af0u, "Level 5 resisted Slime acid diverged.");
+        var creeper5 = Load("fresh-creeper5.sav.gz");
+        foreach (char move in "22244423333332433333333433333333") creeper5.Move((ushort)(move - '0'));
+        Require(creeper5.Snapshot() is { Health: -1, Clock: 4151 } &&
+            ItemStore.Read32(creeper5.World.Player.Data, 0x4fca) == 0xdf1f98c0u, "Level 5 repeated Creeper attack diverged.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
