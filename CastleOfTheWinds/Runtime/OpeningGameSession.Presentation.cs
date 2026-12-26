@@ -2,9 +2,20 @@ using CastleOfTheWinds.Recovery;
 
 namespace CastleOfTheWinds.Runtime;
 
-public readonly record struct TerrainView(byte Id, bool Explored, bool Wall, string? Site = null, bool Loot = false);
+public readonly record struct TerrainView(byte Id, bool Explored, bool Wall, string? Site = null, GroundStack? Loot = null);
 public readonly record struct ActorView(int X, int Y, byte Species, string Name);
 public readonly record struct ItemKind(byte Kind, byte Variant);
+public readonly record struct GroundStack(ItemKind Icon, int Count)
+{
+    internal static GroundStack? Read(ItemStore items, ushort floor)
+    {
+        if (floor == 0) return null;
+        var contents = items.Contents(floor);
+        if (contents.Length == 0) return null;
+        var top = items.Record(contents[0]);
+        return new(new(top[0], top[1]), contents.Length);
+    }
+}
 public sealed record TacticalView(OpeningSnapshot State, int Width, int Height, TerrainView[] Cells,
     ActorView[] Actors);
 
@@ -56,11 +67,15 @@ public sealed partial class OpeningGameSession
                 int shop = type switch { 1 => 2, 3 => 0, 4 => 1, 6 => 3, >= 15 and <= 18 => type - 11, _ => -1 };
                 string? site = shop >= 0 ? OriginalTextRecovery.Read(image, titleIds[shop]) :
                     type switch { 5 => "Temple", 7 or 19 => "Passage", _ => null };
-                terrain[i] = terrain[i] with { Site = site, Loot = ItemStore.Word(obj, 2) != 0 };
+                terrain[i] = terrain[i] with { Site = site, Loot = shop < 0 ? GroundStack.Read(items, ItemStore.Word(obj, 2)) : null };
             }
             return new(state, scene.Width, scene.Height, terrain, VisibleActors().ToArray());
         }
     }
+
+    // A vacant generic slot can accept a book, but Equip without a requested slot needs a preferred position.
+    public bool CanAutoEquip(ItemView item) => item.EquipmentSlots is { Length: > 0 } slots &&
+        GearSlotsFor(GetItemKind(item.Handle).Kind).Any(slots.Contains);
 
     // Spell selectors can expose belt and container items between map updates.
     public ItemKind GetItemKind(ushort handle)

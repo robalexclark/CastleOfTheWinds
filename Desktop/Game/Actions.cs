@@ -69,6 +69,8 @@ public partial class Main
         else Refresh(string.Join(" ", second.Pickup().Messages));
     }
 
+    bool CanEquip(ItemView item) => game?.CanAutoEquip(item) ?? item.CanEquip;
+
     void Equip(ushort handle)
     {
         if (game != null) Apply(game.Equip(handle));
@@ -79,6 +81,25 @@ public partial class Main
         if (game != null) Apply(game.Unequip(slot));
         else Refresh(second.Unequip(slot).Message);
     }
+
+    bool HandEmpty => game != null && state.Equipment.Any(item => item.Slot == 7 && item.Handle == 0);
+
+    string UseLabel(ushort handle) => Kind(handle).Kind switch
+    {
+        1 => "Drink",
+        2 => "Read",
+        17 => "Eat",
+        _ => "Use"
+    };
+
+    void UseCarried(UseMenuView item)
+    {
+        var result = game.UseSelection(item.SelectionIndex);
+        if (result.Casting?.Phase == "animation") { ClearOverlay(); FinishSpell(result, null); }
+        else Apply(result);
+    }
+
+    void TakeInHand() => Apply(game.TakeFloorItemToFreeHand());
 
     void Inventory()
     {
@@ -91,12 +112,7 @@ public partial class Main
         foreach (var item in state.Equipment.Where(i => i.CanOpen && game != null))
             Link(entries, "Open   ·   " + item.Name, () => Apply(game.OpenContainer(item.Handle)), GearIcon(item.Handle));
         foreach (var item in state.UseMenu ?? [])
-            Link(entries, "Use   ·   " + item.Name, () =>
-            {
-                var result = game.UseSelection(item.SelectionIndex);
-                if (result.Casting?.Phase == "animation") { ClearOverlay(); FinishSpell(result, null); }
-                else Apply(result);
-            }, GearIcon(item.Handle)).Disabled = !item.Enabled;
+            Link(entries, $"{UseLabel(item.Handle)}   ·   {item.Name}", () => UseCarried(item), GearIcon(item.Handle)).Disabled = !item.Enabled;
         Caption(entries, "PACK", 15);
         if (state.Bag.Length == 0) Caption(entries, "Your pack is empty.");
         foreach (var item in state.Bag)
@@ -105,6 +121,8 @@ public partial class Main
         {
             Caption(entries, "AT YOUR FEET", 15);
             foreach (var item in state.Ground) Link(entries, item.Name, Pickup, GearIcon(item.Handle));
+            if (HandEmpty && state.Ground.Length == 1)
+                Link(entries, "Take in free hand", TakeInHand, GearIcon(state.Ground[0].Handle));
         }
         Link(list, "Return", ClearOverlay);
     }
@@ -112,10 +130,17 @@ public partial class Main
     void Inspect(ItemView item)
     {
         var list = Sheet(item.Name, Inventory);
-        if (item.CanEquip) Link(list, "Equip", () => Equip(item.Handle));
-        if (second != null && item.CanUse) Link(list, "Use", () => Refresh(second.Use(item.Handle).Message));
+        if (CanEquip(item)) Link(list, "Equip", () => Equip(item.Handle));
+        if (second != null && item.CanUse) Link(list, UseLabel(item.Handle), () => Refresh(second.Use(item.Handle).Message));
         if (game != null)
         {
+            if (Kind(item.Handle).Kind is >= 1 and <= 4 or 17)
+            {
+                Caption(list, HandEmpty
+                    ? $"Move this item to your free hand, then choose {UseLabel(item.Handle)}. Both actions take time and nearby enemies can attack."
+                    : "Your free hand is occupied. Return the held item to your pack first.");
+                Link(list, "Hold in free hand", () => Apply(game.TransferItem(item.Handle, "hand")), GearIcon(item.Handle)).Disabled = !HandEmpty;
+            }
             if (item.CanOpen) Link(list, "Open", () => Apply(game.OpenContainer(item.Handle)));
             Link(list, "Drop", () => Apply(game.Drop(item.Handle)));
         }

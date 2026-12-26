@@ -1404,7 +1404,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.Presentation.cs",
-      "sha256": "1dbb9a40437dbdb8991473422ac6d7e6f9a2e7aa0d7943604d1552236ca929a0",
+      "sha256": "4dd5c080618e2dc3422f89acffae1b3ebff0b4047423949cd8c43ebeac4140b5",
       "review": "excluded",
       "notes": "Episode II-only map, item, load and save presentation API outside the Episode I review."
     },
@@ -1952,9 +1952,9 @@
     },
     {
       "path": "Runtime/OpeningGameSession.Presentation.cs",
-      "sha256": "c0373c21f5c0aa842963ec107858d1e1e7c7775d7b4ec6cc6fec1175853fcbae",
+      "sha256": "38df4afd5e5105556286c21b225a6ac6d2c460f4ab8e54c4fd83ba0c4703463d",
       "review": "reviewed",
-      "notes": "Reviewed shared input, save, native scene processing, visible actors, item kinds and terrain projection. Load delegates to application restoration. Explicit scenario spells use the existing learning rules. No fixture, hash, location or seed-based selection. Creation calls the native constructor, sets difficulty and names the character. Explored map objects supply sites and loot flags."
+      "notes": "Reviewed shared input, save, native scene processing, visible actors, item kinds and terrain projection. Load delegates to application restoration. Explicit scenario spells use the existing learning rules. No fixture, hash, location or seed-based selection. Creation calls the native constructor, sets difficulty and names the character. Explored map objects supply sites, floor item kind and count from the live container. Auto-equip availability intersects the session preferred slots with available equipment slots."
     }
   ],
   "findings": [

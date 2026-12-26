@@ -1,4 +1,5 @@
 using Godot;
+using CastleOfTheWinds.Runtime;
 using System;
 using System.Collections.Generic;
 
@@ -54,11 +55,18 @@ public partial class Main
         _ => Glyph(Violet, Spark)
     };
 
-    Texture2D GearIcon(ushort handle)
+    ItemKind Kind(ushort handle) => game?.GetItemKind(handle) ?? second.GetItemKind(handle);
+    Texture2D GearIcon(ushort handle) => GearIcon(Kind(handle));
+    Texture2D GearIcon(ItemKind item)
     {
-        var (kind, variant) = game?.GetItemKind(handle) ?? second.GetItemKind(handle);
+        var (kind, variant) = item;
         return kind switch
         {
+            1 => Glyph(Jade, "M12 3H20V7H18V12C30 16 27 29 16 29S2 16 14 12V7H12Z M8 19Q12 17 16 19T24 19M12 7H20"),
+            2 when variant == 1 => BookIcon(),
+            2 => Glyph("ffe3ab", "M7 4H26Q31 4 29 11H24V24Q24 28 20 28H4Q1 27 3 21H7Z M7 4Q11 4 10 10H24M3 21H19Q17 27 21 28M12 14H20M11 17H17"),
+            3 => Glyph(Violet, "M3 27L19 11L21 13L5 29Z M20 3L24 7L30 7L26 11L26 17L22 13L16 13L20 9Z M10 4V10M7 7H13"),
+            4 => Glyph(Ice, "M7 29L16 12Q10 4 22 2L28 7L24 15L19 14L10 30Z M19 7L23 6L24 10L20 11Z"),
             5 => Glyph(Gold, "M4 3L16 15L28 3M16 12L23 20L16 29L9 20Z M16 17L19 20L16 24L13 20Z"),
             6 when variant is 4 or 10 or 13 => Glyph("b6d4ed", "M5 29L23 5M14 5Q23 11 26 18L30 9L20 3ZM3 27L7 30"),
             6 when variant is 1 or 3 or 8 or 9 or 11 or 15 => Glyph("c9d8e5", "M6 27L21 10M4 26L7 29M12 8L18 2L30 14L24 20Z"),
@@ -73,6 +81,12 @@ public partial class Main
             13 => Glyph(Gold, "M6 19a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M9 19a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M10 6L13 3H19L22 6L16 12Z"),
             14 => Glyph("d49467", "M7 4H21L19 17L28 23V28H6L8 17Z M8 10H20M7 24H28"),
             15 => Glyph(Gold, "M3 10H29V22H3Z M11 12H21V20H11Z M15 16H20"),
+            16 when variant is 5 or 8 or 9 => Glyph(Gold, "M3 25V12Q3 6 9 6H23Q29 6 29 12V25Z M3 15H29M13 13H19V19H13Z M8 6V25M24 6V25"),
+            16 => Glyph("dba268", "M6 27V13Q6 6 12 6H20Q26 6 26 13V27Z M12 6V3H20V6M6 13L16 17L26 13M11 20H21V24H11Z"),
+            17 => Glyph("e99458", "M3 19Q3 7 16 7T29 19Q29 25 23 25H9Q3 25 3 19Z M9 10L12 17M15 8L18 15M21 9L24 16"),
+            18 => Glyph(Gold, "M3 11a9 5 0 1 0 18 0a9 5 0 1 0 -18 0M3 11V20Q3 24 11 24M3 16Q4 19 11 19M13 21a8 8 0 1 0 16 0a8 8 0 1 0 -16 0M21 16V26"),
+            19 => SpellIcon(4),
+            20 => Glyph("f5d597", "M6 3L15 5L26 3L25 16L28 29L16 27L5 29L7 18Z M11 11H21M11 15H19M10 19H21M11 23H16"),
             _ => Glyph(Gold, "M3 10L16 4L29 10V23L16 29L3 23ZM3 10L16 16L29 10M16 16V29")
         };
     }

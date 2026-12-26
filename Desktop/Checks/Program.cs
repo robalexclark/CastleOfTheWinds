@@ -17,6 +17,8 @@ var g = Encounter.Start(".");
 var view = g.ResolveTurn();
 var initial = view.State;
 Check(initial.X == 54 && initial.Y == 7 && view.Actors.Length == 4 && view.Actors.All(a => a.Species == 7 && a.Name == "Kobold"), "level six opening");
+Check(view.Cells[10 * view.Width + 52].Loot == new GroundStack(new ItemKind(2, 1), 1)
+      && view.Cells.Where(c => c.Loot != null).Select(c => c.Loot.Value.Icon.Kind).Distinct().Count() == 4, "book, coins, potion and parchment on the floor");
 var cast = g.CastSpell(3).Casting!;
 var cancelled = g.CancelTarget(cast.Id);
 Check(cancelled.Casting == null && cancelled.Mana == 4 && cancelled.Clock == initial.Clock, "cancel exits targeting");
@@ -48,9 +50,13 @@ Check(worn.Equipment.Any(x => x.Handle == armor.Handle), "equip");
 g = Encounter.Start(".");
 g.ResolveTurn();
 var dropped = g.Snapshot().Bag.First();
+var icon = g.GetItemKind(dropped.Handle);
 g.Drop(dropped.Handle);
-g.ResolveTurn();
+var droppedView = g.ResolveTurn();
+int here = droppedView.State.Y * droppedView.Width + droppedView.State.X;
+Check(droppedView.Cells[here].Loot?.Icon == icon, "dropped item keeps inventory icon");
 var taken = g.Pickup();
+Check(g.ResolveTurn().Cells[here].Loot == null, "pickup clears the floor icon");
 Check(taken.Bag.Any(item => item.Name == dropped.Name), "drop and pick up");
 g = Encounter.Start(".");
 g.ResolveTurn();
@@ -59,6 +65,13 @@ Check(moved.Y == 8, "step south");
 g.ResolveTurn();
 var melee = g.Step(5);
 Check(melee.Clock != moved.Clock && melee.Message.Length > 0, "melee");
+g = Encounter.Start(".");
+g.ResolveTurn();
+foreach (int step in new[] { 5, 6, 6 }) { g.Step(step); g.ResolveTurn(); }
+var floorBook = g.Snapshot().Ground.Single();
+var hand = g.TakeFloorItemToFreeHand();
+Check(hand.UseMenu!.Any(item => item.Enabled && item.Handle == floorBook.Handle)
+      && g.ResolveTurn().State.Ground.Length == 0, "take a floor book straight into the free hand");
 var winner = File.ReadAllBytes("CastleOfTheWinds/evidence/ghidra/application-save-page15-winner-episode-1.bin");
 var first = new NeImage("castwind/castle1/CASTLE1.EXE");
 var second = new NeImage("castwind/castle2/CASTLE2.EXE");

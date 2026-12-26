@@ -116,11 +116,19 @@ public partial class Main : Node3D
         pack.AddChild(new Label { Text = "STR   INT   CON   DEX\n" + string.Join("      ", state.Attributes) });
         ActionButton($"S    Spellbook    ·    {state.Spells.Length} learned", Book, BookIcon());
         ActionButton($"I    Inventory    ·    {state.Bag.Length} items", Inventory);
+        foreach (var item in state.UseMenu ?? [])
+            if (item.Enabled) ActionButton($"{UseLabel(item.Handle)}   ·   {item.Name}", () => UseCarried(item), GearIcon(item.Handle));
         Title("EQUIPMENT    /    REMOVE");
         foreach (var item in state.Equipment.Where(x => x.CanRemove)) ActionButton(item.Name, () => Remove(item.Slot), GearIcon(item.Handle));
-        Title("PACK    /    EQUIP");
-        foreach (var item in state.Bag.Where(x => x.CanEquip)) ActionButton(item.Name, () => Equip(item.Handle), GearIcon(item.Handle));
-        ActionButton("G    Pick up     ·     " + state.Ground.Length, () => Pickup());
+        Title("PACK");
+        foreach (var item in state.Bag)
+            ActionButton(item.Name, CanEquip(item) ? () => Equip(item.Handle) : () => Inspect(item), GearIcon(item.Handle));
+        if (state.Ground is [var single])
+        {
+            ActionButton("G    Pick up   ·   " + single.Name, Pickup, GearIcon(single.Handle));
+            if (HandEmpty) ActionButton("Take in free hand", TakeInHand, GearIcon(single.Handle));
+        }
+        else ActionButton("G    Pick up     ·     " + state.Ground.Length, Pickup);
         ActionButton("F5   Save checkpoint", Save);
         ActionButton("F9   Load checkpoint", Reload);
         ActionButton("Travel and actions", Travel);
@@ -246,10 +254,10 @@ public partial class Main : Node3D
             else if (page == Page.Gear)
             {
                 Heading("Equipment");
-                var items = ScrollingList(state.Equipment.Count(i => i.CanRemove) + state.Bag.Count(i => i.CanEquip));
+                var items = ScrollingList(state.Equipment.Count(i => i.CanRemove) + state.Bag.Count(CanEquip));
                 foreach (var item in state.Equipment.Where(i => i.CanRemove))
                     Option(items, "Remove   ·   " + item.Name, () => Remove(item.Slot), GearIcon(item.Handle));
-                foreach (var item in state.Bag.Where(i => i.CanEquip))
+                foreach (var item in state.Bag.Where(CanEquip))
                     Option(items, "Equip   ·   " + item.Name, () => Equip(item.Handle), GearIcon(item.Handle));
                 Option(commands, "Back to quick slots", Return);
             }
@@ -276,7 +284,9 @@ public partial class Main : Node3D
                         Option(actions, actor != null && delta == delta.Sign() ? "Melee attack" : "Step toward tile", () => Walk(step));
                     }
                     Option(actions, "Wait one turn", () => Step(40));
-                    if (state.Ground.Length > 0) Option(actions, "Pick up", () => Pickup());
+                    if (state.Ground.Length > 0) Option(actions, "Pick up", Pickup, GearIcon(state.Ground[0].Handle));
+                    if (HandEmpty && state.Ground is [var single])
+                        Option(commands, "Take in free hand   ·   " + single.Name, TakeInHand, GearIcon(single.Handle));
                 }
                 if (!demo)
                 {

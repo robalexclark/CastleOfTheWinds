@@ -7,9 +7,9 @@ var failed := false
 func _initialize():
     run.call_deferred()
 
-func visible_text(prefix):
+func visible_text(prefix, buttons_only = false):
     for node in game.find_children("*", "Control", true, false):
-        if (node is Label or node is Button) and node.is_visible_in_tree() and node.text.begins_with(prefix):
+        if (node is Button or (not buttons_only and node is Label)) and node.is_visible_in_tree() and node.text.begins_with(prefix):
             return node
     return null
 
@@ -21,7 +21,7 @@ func expect(prefix):
 
 func choose(text):
     if failed: return
-    var button = visible_text(text)
+    var button = visible_text(text, true)
     if not (button is Button) or button.disabled:
         failed = true
         push_error("Missing or disabled button " + text)
@@ -126,6 +126,41 @@ func run():
         push_error("Missing Huge Ogre")
         quit(1)
         return
+    game.StartDemo()
+    await process_frame
+    var loot = game.find_children("*", "Sprite3D", true, false)
+    var books = loot.filter(func(icon): return icon.position.x == 52 and icon.position.z == 10)
+    if books.size() != 1 or books[0].texture != visible_text("S    Spellbook").icon:
+        push_error("The floor book should share the spellbook icon")
+        quit(1)
+        return
+    for code in [KEY_DOWN, KEY_END, KEY_END]:
+        await press(code)
+    expect("Take in free hand")
+    await press(KEY_G)
+    await choose("A Book of Spells")
+    expect("Hold in free hand")
+    await choose("Back")
+    await choose("Return")
+    # Move away from the kobolds before spending time handling the book.
+    for spell in ["Heal Minor Wounds", "Phase Door"]:
+        await press(KEY_S)
+        var pack_button = visible_text("I    Inventory")
+        await choose(spell)
+        var deadline = Time.get_ticks_msec() + 5000
+        while is_instance_valid(pack_button) and pack_button.is_inside_tree():
+            if Time.get_ticks_msec() > deadline:
+                push_error("Spell did not finish " + spell)
+                quit(1)
+                return
+            await process_frame
+    await choose("A Book of Spells")
+    await choose("Hold in free hand")
+    await choose("Read   ·   A Book of Spells")
+    expect("You learn the spell of Neutralize Poison")
+    await press(KEY_S)
+    expect("Neutralize Poison")
     if not failed:
+        print("PASS floor icon, pickup, free hand, read and learn spell")
         print("PASS village gates, diagonal passage, new hero, trade, equipment, import, checkpoints, Act II descent and recorded Huge Ogre")
         quit()

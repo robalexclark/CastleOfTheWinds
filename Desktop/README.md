@@ -10,6 +10,8 @@ Use **Continue campaign** to return to the last F5 checkpoint or **Load a save**
 
 At the Act I ending the continue button writes `user://victory.sav` and passes that victory to the engine's Act II importer. **Import a victorious hero** starts the same transfer from an existing winning save. For a reproducible preview, select `CastleOfTheWinds/evidence/ghidra/application-save-page15-winner-episode-1.bin` from the worktree. The engine reads the original episode data, including the names Hrungnir and Surtur.
 
+Floor items use the inventory icons. A count beside the icon marks a pile. In Act I, use **Take in free hand** on a single item, or open your pack with **I**, select the spellbook and choose **Hold in free hand**. Then choose **Read** from the sidebar or inventory. Moving a book from your pack to your hand and reading it both take time. Nearby monsters can attack during either action. Press **S** to find the learned spell.
+
 **Dungeon encounter** starts a separate level-six training session with four kobolds and seven demo spells. Right-click a kobold and choose Cold Bolt. Training uses `user://encounter.sav` and keeps the spell list in that save. The campaign gets no training spells.
 
 | Input | Action |
@@ -39,7 +41,7 @@ The automated Act I route covers character creation, shop purchase and equipment
 Use a .NET SDK with net10.0 support and the Godot .NET editor with matching desktop release templates. The Linux scripts expect the editor directory under `~/.local/opt/cotw`. Run these commands from the worktree root.
 
 - `dotnet run --project Desktop/Checks` verifies campaign routes, the encounter, checkpoints, transfer and content reads. Add `-- --catalog` for the recovered spell, ordinary equipment and entity tables. Entities include noncombatants. The report excludes consumables and enchantment permutations.
-- `XDG_DATA_HOME="$(mktemp -d)" Desktop/run --headless --fixed-fps 60 --script ../Checks/campaign.gd` checks the menus, trade, equipment, import, checkpoints, descent and the recorded ogre attack. Use a fresh data directory to protect existing saves.
+- `XDG_DATA_HOME="$(mktemp -d)" Desktop/run --headless --fixed-fps 60 --script ../Checks/campaign.gd` checks the menus, trade, equipment, import, checkpoints, descent, recorded ogre attack and learning from a book. Use a fresh data directory to protect existing saves.
 - `Desktop/run --headless --fixed-fps 60 --script ../Checks/orbit.gd` checks mouse and keyboard turns, reversal, short clicks and quick slot icons.
 - `Desktop/export` builds Linux, Windows and unsigned macOS packages under `Desktop/bin`. Keep the executable, data directory and pack together. For a moved build or macOS app, set `COTW_ROOT` to the absolute worktree path before launch. The client reads `castwind/castle1/CASTLE1.EXE` and `castwind/castle2/CASTLE2.EXE` there. Training also requires `CastleOfTheWinds/evidence/ghidra/application-save-generated-level6-episode-1.bin`.
 

@@ -27,6 +27,7 @@ public sealed partial class EpisodeTwoStartSession
             var s = Snapshot();
             var cells = new TerrainView[s.Width * s.Height];
             var actors = new List<ActorView>();
+            ItemStore? items = null;
             byte[] data = world.Player.Data, creatures = image.Data(image.Segments[15]);
             for (short y = 0; y < s.Height; y++)
                 for (short x = 0; x < s.Width; x++)
@@ -40,7 +41,8 @@ public sealed partial class EpisodeTwoStartSession
                     int shop = EpisodeTwoPlayerMovementRules.MarketShop(data, offset, world.MapObjects);
                     if (explored && shop >= 0 && world.Player.Items.TryGetValue(Word(data, 0x42a + shop * 14 + 10), out var title))
                         cells[i] = cells[i] with { Site = System.Text.Encoding.Latin1.GetString(title).TrimEnd('\0') };
-                    if (explored && Word(record, 2) != 0) cells[i] = cells[i] with { Loot = true };
+                    if (explored && shop < 0 && Word(record, 2) != 0)
+                        cells[i] = cells[i] with { Loot = GroundStack.Read(items ??= new ItemStore(world, image), Word(record, 2)) };
                     if (s.Level < 2 || Word(record, 0) == 0 || !world.Player.Items.TryGetValue(Word(record, 0), out var actor)) continue;
                     byte species = actor[1];
                     if (!EpisodeTwoEntityGraphicsRules.IsVisible(data, new(x, y), species, creatures, terrainDefinitions, mapMode: true)) continue;

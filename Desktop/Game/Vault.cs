@@ -5,7 +5,6 @@ using V = Godot.Vector3;
 
 public partial class Main
 {
-    readonly List<Node3D> walls = new();
     Node3D terrain;
     TacticalView lastScene;
     static MeshInstance3D Shape(Node3D parent, Mesh mesh, V p, V size, string tint, bool glow = false)
@@ -136,22 +135,6 @@ public partial class Main
             float cut = toward > 0 ? (1 - Mathf.SmoothStep(1.15f, 2.7f, screenDistance)) * (1 - Mathf.SmoothStep(2.1f, 4.4f, toward)) : 0;
             house.Scale = new(house.Scale.X, Mathf.Lerp(1, .18f, cut), house.Scale.Z);
         }
-        foreach (var wall in walls)
-        {
-            V position = wall.Position;
-            var offset = position - player;
-            float height = Mathf.SmoothStep(-.8f, .85f, -offset.Dot(eye));
-            if (offset.LengthSquared() <= 2)
-                height = Mathf.Min(height, Mathf.SmoothStep(.15f, 1.2f, -offset.Dot(eye)));
-            foreach (var a in view.Actors)
-            {
-                var diff = position - new V(a.X, 0, a.Y);
-                if (diff.LengthSquared() <= 2)
-                    height = Mathf.Min(height, Mathf.SmoothStep(0, 1, -diff.Dot(eye)));
-            }
-            float scale = Mathf.Lerp(.22f, 1, height);
-            if (Mathf.Abs(wall.Scale.Y - scale) > .0001f) wall.Scale = new(1, scale, 1);
-        }
     }
 
     bool SameTerrain(TacticalView scene)
@@ -160,7 +143,7 @@ public partial class Main
         for (int i = 0; i < scene.Cells.Length; i++)
         {
             var a = scene.Cells[i]; var b = lastScene.Cells[i];
-            if (a != b) return false;
+            if (a.Id != b.Id || a.Wall != b.Wall || a.Explored != b.Explored || a.Site != b.Site) return false;
         }
         return true;
     }
@@ -171,7 +154,7 @@ public partial class Main
         terrain = new Node3D();
         AddChild(terrain);
         lastScene = scene;
-        walls.Clear(); houses.Clear(); signs.Clear();
+        houses.Clear(); signs.Clear();
         floors.Clear();
         PrepareStone();
         if (Outdoors) { Village(scene); return; }
@@ -201,9 +184,6 @@ public partial class Main
                 continue;
             }
 
-            var wall = new Node3D { Position = p };
-            terrain.AddChild(wall);
-            var stone = StoneSurface();
             var slate = Ink("404c62").Lerp(Ink("626276"), rng.NextSingle() * .55f);
             // Cut back only the corners between diagonal floor tiles and pave the gap.
             float Corner(int dx, int dz)
@@ -222,10 +202,8 @@ public partial class Main
                 return .08f;
             }
             var rim = Rim(Corner(-1, -1), Corner(1, -1), Corner(1, 1), Corner(-1, 1));
-            Slab(stone, V.Zero, -.32f, .41f, slate.Darkened(.12f), rim);
-            Slab(stone, V.Zero, .41f, .79f + rng.NextSingle() * .06f, slate, rim);
-            FinishStone(wall, stone);
-            walls.Add(wall);
+            Slab(ground, p, -.32f, .26f, slate.Darkened(.12f), rim);
+            Slab(ground, p, .26f, .52f, slate, rim);
         }
         FinishStone(terrain, ground);
         floorCenter = V.Zero;
@@ -245,11 +223,22 @@ public partial class Main
             idle.TweenProperty(breath, "scale:y", scale * 1.022f, 1.48).SetTrans(Tween.TransitionType.Sine);
             idle.TweenProperty(breath, "scale:y", scale, 1.48).SetTrans(Tween.TransitionType.Sine);
         }
-        for (int i = 0; i < scene.Cells.Length; i++) if (scene.Cells[i].Loot)
+        for (int i = 0; i < scene.Cells.Length; i++)
         {
-            var pos = new V(i % scene.Width, .12f, i / scene.Width);
-            Timber(room, pos, new(.42f, .28f, .31f), "805130");
-            Timber(room, pos + V.Up * .08f, new(.45f, .04f, .34f), "e2ac55");
+            if (scene.Cells[i].Loot is not { } loot) continue;
+            var pos = new V(i % scene.Width, .24f, i / scene.Width);
+            Oval(room, pos - V.Up * .22f, new(.73f, .035f, .60f), "242338");
+            room.AddChild(new Sprite3D
+            {
+                Texture = GearIcon(loot.Icon), Position = pos, PixelSize = .019f,
+                Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
+            });
+            if (loot.Count > 1) room.AddChild(new Label3D
+            {
+                Text = "×" + loot.Count, Position = pos + V.Up * .45f, FontSize = 28,
+                Billboard = BaseMaterial3D.BillboardModeEnum.Enabled
+            });
         }
         hero.AddChild(new OmniLight3D { Position = new(0, 2.8f, 0), LightColor = Ink("ffd494"), LightEnergy = Outdoors ? .23f : 1.25f, OmniRange = Outdoors ? 4 : 7 });
         foreach (var a in view.Actors)
