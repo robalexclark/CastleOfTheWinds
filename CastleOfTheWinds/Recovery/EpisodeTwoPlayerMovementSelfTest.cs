@@ -1598,6 +1598,25 @@ public static class EpisodeTwoPlayerMovementSelfTest
             ItemStore.Read32(stair23Giant.World.Player.Data, 0x4fca) == 0x35325ef2u,
             "Level 23 frost giant skipped its attack on the shared stair.");
 
+        var thiassaArrival = Load("fresh-return23-phase.sav.gz");
+        foreach (char command in "rphphp5r2333ppp446")
+            if (command is 'p' or 'r' or 'h') thiassaArrival.CastSpell(command == 'p' ? 4 : command == 'r' ? 21 : 0);
+            else thiassaArrival.Move((ushort)(command - '0'));
+        thiassaArrival.Move(10);
+        byte[] arrival24Data = thiassaArrival.World.Player.Data;
+        Require(thiassaArrival.Snapshot() is { Level: 24, Clock: 575901, Health: 35 } &&
+            ItemStore.Read32(arrival24Data, 0x4fca) == 0xbf0be4c4u &&
+            Convert.ToHexStringLower(SHA256.HashData(arrival24Data.AsSpan(0xcf2, 0x3000))) ==
+                "9a8532f1a960de98bd9dd98241ec4c5ec72571348fd76efc1207e5a1b519ebd9",
+            "Level 24 dragon failed to pursue its remembered target on return.");
+        Require(thiassaArrival.World.Player.Items.Values.Any(actor => actor.Length == 38 && actor[1] == 110 &&
+            ItemStore.Read32(actor, 14) == 575957 && actor[24] == 19 && actor[25] == 44),
+            "Level 24 stair follower lost its travel delay or destination.");
+        thiassaArrival.CastSpell(4);
+        Require(thiassaArrival.Snapshot().Clock == 575951 &&
+            ItemStore.Read32(thiassaArrival.World.Player.Data, 0x4fca) == 0xf7ac1336u,
+            "Level 24 stair follower moved too soon after Phase Door.");
+
         var return23Phase = Load("fresh-return23-phase.sav.gz");
         return23Phase.CastSpell(4);
         return23Phase.CastSpell(4);
