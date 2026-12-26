@@ -1404,7 +1404,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.Presentation.cs",
-      "sha256": "4dd5c080618e2dc3422f89acffae1b3ebff0b4047423949cd8c43ebeac4140b5",
+      "sha256": "220c16b497715a60512aa25c9bf7bcbcad25f4c718f64f4d196eb197ff84614a",
       "review": "excluded",
       "notes": "Episode II-only map, item, load and save presentation API outside the Episode I review."
     },
@@ -1952,9 +1952,9 @@
     },
     {
       "path": "Runtime/OpeningGameSession.Presentation.cs",
-      "sha256": "38df4afd5e5105556286c21b225a6ac6d2c460f4ab8e54c4fd83ba0c4703463d",
+      "sha256": "1e1c26a3370b75a7a18333c941cdb17fb3f14fc2dbf8c026856f9046ac7fbf84",
       "review": "reviewed",
-      "notes": "Reviewed shared input, save, native scene processing, visible actors, item kinds and terrain projection. Load delegates to application restoration. Explicit scenario spells use the existing learning rules. No fixture, hash, location or seed-based selection. Creation calls the native constructor, sets difficulty and names the character. Explored map objects supply sites, floor item kind and count from the live container. Auto-equip availability intersects the session preferred slots with available equipment slots."
+      "notes": "Reviewed shared input, save, native scene processing, visible actors, item kinds and terrain projection. Load delegates to application restoration. Explicit scenario spells use the existing learning rules. No fixture, hash, location or seed-based selection. Creation calls the native constructor, sets difficulty and names the character. Explored map objects supply sites, floor item kind and count from the live container. Trap markers require explored terrain in the trap category with its hidden flag cleared. Auto-equip availability intersects the session preferred slots with available equipment slots."
     }
   ],
   "findings": [

@@ -44,6 +44,13 @@ func load_save(file):
         quit(1)
         return
     var path = ProjectSettings.globalize_path("res://../../CastleOfTheWinds/evidence/ghidra/" + file)
+    var temp: FileAccess
+    if file.ends_with(".gz"):
+        var archive = ProjectSettings.globalize_path("res://../../CastleOfTheWinds/analysis/fixtures/" + file)
+        temp = FileAccess.create_temp(FileAccess.READ_WRITE, "northkeep", "sav")
+        temp.store_buffer(FileAccess.get_file_as_bytes(archive).decompress_dynamic(1048576, FileAccess.COMPRESSION_GZIP))
+        temp.flush()
+        path = temp.get_path_absolute()
     dialogs[0].file_selected.emit(path)
     await process_frame
 
@@ -86,6 +93,8 @@ func run():
     await choose("New campaign")
     await choose("Begin journey")
     await choose("Enter the village")
+    await choose("F    Search nearby")
+    expect("You search nearby and find nothing")
     for i in 17:
         await press(KEY_UP)
     expect("◆  ACT I   /   NORTHERN PASS")
@@ -126,6 +135,33 @@ func run():
         push_error("Missing Huge Ogre")
         quit(1)
         return
+    await press(KEY_ESCAPE)
+    await choose("Load a save")
+    await load_save("shade-search7.sav.gz")
+    var door = func(label): return label.text == "Door" and label.position.x == 20 and label.position.z == 59
+    if game.find_children("*", "Label3D", true, false).any(door):
+        push_error("Secret door visible before searching")
+        quit(1)
+        return
+    await press(KEY_F)
+    expect("You find a secret door!")
+    if not game.find_children("*", "Label3D", true, false).any(door):
+        push_error("Search did not reveal the door")
+        quit(1)
+        return
+    await press(KEY_RIGHT)
+    await choose("Travel and actions")
+    expect("Position   20, 59")
+    await choose("Return")
+    await press(KEY_ESCAPE)
+    await choose("Load a save")
+    await load_save("shade-pit602.sav.gz")
+    var traps = game.find_children("*", "Label3D", true, false).filter(func(label): return label.text == "Trap")
+    if not traps.any(func(t): return t.position.x == 3 and t.position.z == 38) or traps.size() != 3:
+        push_error("Expected the three known traps only")
+        quit(1)
+        return
+    print("PASS quiet search, secret door discovery, crossing and visible traps")
     game.StartDemo()
     await process_frame
     var loot = game.find_children("*", "Sprite3D", true, false)

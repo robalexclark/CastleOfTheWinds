@@ -36,7 +36,8 @@ public sealed partial class EpisodeTwoStartSession
                     byte tile = data[offset];
                     bool explored = (data[offset + 1] & 2) != 0;
                     int i = y * s.Width + x;
-                    cells[i] = new(tile, explored, (tileDefinitions[tile] & 64) != 0);
+                    cells[i] = new(tile, explored, (tileDefinitions[tile] & 64) != 0,
+                        Trap: explored && tileCategories[tile] == 11 && (data[offset + 1] & 0x10) == 0);
                     if (data[offset + 2] == 0 || !world.MapObjects.TryGetValue(data[offset + 2], out var record)) continue;
                     int shop = EpisodeTwoPlayerMovementRules.MarketShop(data, offset, world.MapObjects);
                     if (explored && shop >= 0 && world.Player.Items.TryGetValue(Word(data, 0x42a + shop * 14 + 10), out var title))

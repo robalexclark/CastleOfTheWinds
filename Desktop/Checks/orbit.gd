@@ -73,6 +73,18 @@ func run():
             push_error("Missing icon or name for " + caption)
             quit(1)
             return
+    var search = buttons.filter(func(b): return b.is_visible_in_tree() and b.text == "Search")
+    if search.size() != 1:
+        push_error("Expected Search in the right-click menu")
+        quit(1)
+        return
+    search[0].pressed.emit()
+    await process_frame
+    if not game.find_children("*", "Label", true, false).any(func(label): return label.text.contains("You are interrupted!")):
+        push_error("Missing search interruption during the kobold encounter")
+        quit(1)
+        return
+    print("PASS right-click search and interruption")
     print("PASS quick slot and equipment icons")
     print("PASS smooth drag, fast reverse, keyboard easing and short click")
     quit()

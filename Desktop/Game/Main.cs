@@ -65,7 +65,7 @@ public partial class Main : Node3D
         Panel(scroll, 907, 24, 349);
         status.Modulate = Ink("ffdaa0"); status.AddThemeFontSizeOverride("font_size", 20);
         log.AutowrapMode = TextServer.AutowrapMode.WordSmart; log.MaxLinesVisible = 4;
-        guide.Text = "Click   Move / strike    •    Right click   Quick slots    •    Right drag or Q / E   Rotate    •    Wheel   Zoom    •    S   Spells    •    I   Pack    •    Esc   Menu";
+        guide.Text = "Click   Move / strike   •   Right click   Actions   •   Right drag or Q / E   Rotate   •   Wheel   Zoom   •   F   Search   •   S   Spells   •   I   Pack   •   Esc   Menu";
         hud.AddChild(dismiss);
         dismiss.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         dismiss.AddChild(menu);
@@ -82,6 +82,8 @@ public partial class Main : Node3D
             ShadowColor = Ink("00000077")
         });
         menu.AddChild(commands);
+        // Wrapped buttons can change the panel size after it opens near a screen edge.
+        menu.Resized += () => menu.Position = FitMenu(menu.Position);
 
         dismiss.GuiInput += ev =>
         {
@@ -105,17 +107,19 @@ public partial class Main : Node3D
         log.Text = (state.DeathReason != null ? state.DeathReason + "   •   Esc for menu" : string.IsNullOrWhiteSpace(text) ? state.Message : text).Replace("\r", "");
         foreach (var child in pack.GetChildren()) { pack.RemoveChild(child); child.QueueFree(); }
         void Title(string title) => pack.AddChild(new Label { Text = title, Modulate = Ink("eebd79") });
-        void ActionButton(string label, Action action, Texture2D icon = null)
+        Button ActionButton(string label, Action action, Texture2D icon = null)
         {
             var b = Row(label, icon);
             b.AddThemeFontSizeOverride("font_size", 14);
             b.Pressed += () => Guard(action); pack.AddChild(b);
+            return b;
         }
         Title($"LEVEL {state.Level}      ·      {state.Wallet} coins");
         ActionButton("Character and attributes", Character);
         pack.AddChild(new Label { Text = "STR   INT   CON   DEX\n" + string.Join("      ", state.Attributes) });
         ActionButton($"S    Spellbook    ·    {state.Spells.Length} learned", Book, BookIcon());
         ActionButton($"I    Inventory    ·    {state.Bag.Length} items", Inventory);
+        ActionButton(SearchLabel, Search, SpellIcon(10)).TooltipText = SearchHint;
         foreach (var item in state.UseMenu ?? [])
             if (item.Enabled) ActionButton($"{UseLabel(item.Handle)}   ·   {item.Name}", () => UseCarried(item), GearIcon(item.Handle));
         Title("EQUIPMENT    /    REMOVE");
@@ -175,6 +179,7 @@ public partial class Main : Node3D
     enum Page { Quick, Book, Gear }
     bool ReadyToCast(SpellView spell) => spell.CanCast && spell.ManaCost <= state.Mana;
     void Book() => OpenActions(new Vector2(472, 147), null, Page.Book);
+    Vector2 FitMenu(Vector2 at) => at.Clamp(new Vector2(8, 8), dismiss.Size - menu.Size - new Vector2(8, 8));
     void OpenActions(Vector2 at, Vector2I? cell, Page page = Page.Quick, int slot = -1)
     {
         if (state.DeathReason != null || state.Story != null || state.SpellChoice != null) return;
@@ -275,7 +280,12 @@ public partial class Main : Node3D
                 {
                     var delta = tile - new Vector2I(state.X, state.Y);
                     string actor = view.Actors.Where(a => a.X == tile.X && a.Y == tile.Y).Select(a => a.Name).FirstOrDefault();
-                    Heading(delta == Vector2I.Zero ? "Your character" : actor ?? (Outdoors ? "Ground" : "Dungeon floor"));
+                    var site = view.Cells[tile.Y * view.Width + tile.X];
+                    string terrain = site.Trap ? "Trap" : site.Id switch
+                    {
+                        16 => "Closed door", 17 => "Open door", _ => Outdoors ? "Ground" : "Dungeon floor"
+                    };
+                    Heading(delta == Vector2I.Zero ? "Your character" : actor ?? terrain);
                     var actions = new HBoxContainer();
                     commands.AddChild(actions);
                     if (delta != Vector2I.Zero)
@@ -288,17 +298,17 @@ public partial class Main : Node3D
                     if (HandEmpty && state.Ground is [var single])
                         Option(commands, "Take in free hand   ·   " + single.Name, TakeInHand, GearIcon(single.Handle));
                 }
-                if (!demo)
+                var more = new HBoxContainer(); commands.AddChild(more);
+                Option(more, "Search", Search, SpellIcon(10)).TooltipText = SearchHint;
+                if (cell is { } c)
                 {
-                    var more = new HBoxContainer(); commands.AddChild(more);
-                    Option(more, "Actions", Travel);
-                    if (cell is { } c)
-                    {
-                        Option(more, "Door", () => Site(c, false));
-                        Option(more, "Disarm", () => Site(c, true));
-                    }
-                    Option(more, "Pack", Inventory);
+                    var target = view.Cells[c.Y * view.Width + c.X];
+                    if (target.Id is 16 or 17)
+                        Option(more, target.Id == 16 ? "Open door" : "Close door", () => Site(c, false));
+                    if (target.Trap) Option(more, "Disarm", () => Site(c, true));
                 }
+                Option(more, "Actions", Travel);
+                Option(more, "Pack", Inventory);
                 Heading($"Quick slots    /    {state.Mana} MP");
                 var grid = new GridContainer { Columns = 2 };
                 commands.AddChild(grid);
@@ -337,7 +347,7 @@ public partial class Main : Node3D
             at.X += at.X + menu.Size.X + 98 < dismiss.Size.X ? 90 : -menu.Size.X - 90;
             at.Y -= menu.Size.Y * .5f;
         }
-        menu.Position = at.Clamp(new Vector2(8, 8), dismiss.Size - menu.Size - new Vector2(8, 8));
+        menu.Position = FitMenu(at);
     }
     void Cast(int index, Vector2I? target = null)
     {
@@ -503,7 +513,9 @@ public partial class Main : Node3D
             if (state == null || rightPress != null) return;
             if (dismiss.Visible)
             {
-                if (ev is InputEventKey { Pressed: true, Keycode: Key.Escape or Key.S })
+                if (ev is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F } && state.Casting == null)
+                    Search();
+                else if (ev is InputEventKey { Pressed: true, Keycode: Key.Escape or Key.S })
                 {
                     CloseMenu();
                 }
@@ -542,7 +554,7 @@ public partial class Main : Node3D
                 case Key.Space: Step(40); break;
                 case Key.Comma: Step(9); break;
                 case Key.Period: Step(10); break;
-                case Key.F: Step(42); break;
+                case Key.F: Search(); break;
                 case Key.F9: Reload(); break;
                 case Key.F5: Save(); break;
                 case Key.G: Pickup(); break;

@@ -13,6 +13,20 @@ public partial class Main
         else Refresh(second.Move((ushort)action).Message);
     }
 
+    const string SearchLabel = "F    Search nearby";
+    const string SearchHint = "Search your square and its neighbours for secret doors and traps. This takes time. Enemies can interrupt you.";
+
+    void Search()
+    {
+        if (state.Casting != null)
+        {
+            log.Text = "Finish or cancel casting before searching.";
+            return;
+        }
+        Step(42);
+        if (string.IsNullOrWhiteSpace(log.Text)) log.Text = "You search nearby and find nothing this time.";
+    }
+
     void Site(Vector2I cell, bool trap)
     {
         if (second != null) Refresh(second.SiteAction((ushort)(trap ? 53 : 24), cell.X, cell.Y).Message);
@@ -33,7 +47,7 @@ public partial class Main
         var stairs = Line(list);
         Link(stairs, "<   Ascend", () => Step(9));
         Link(stairs, ">   Descend", () => Step(10));
-        Link(list, "Search nearby", () => Step(42));
+        Link(list, SearchLabel, Search, SpellIcon(10)).TooltipText = SearchHint;
         Link(list, "Wait one turn", () => Step(40));
         var rest = Line(list);
         Link(rest, "Rest for health", () => Step(59));

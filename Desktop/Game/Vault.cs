@@ -143,7 +143,7 @@ public partial class Main
         for (int i = 0; i < scene.Cells.Length; i++)
         {
             var a = scene.Cells[i]; var b = lastScene.Cells[i];
-            if (a.Id != b.Id || a.Wall != b.Wall || a.Explored != b.Explored || a.Site != b.Site) return false;
+            if (a.Id != b.Id || a.Wall != b.Wall || a.Explored != b.Explored || a.Site != b.Site || a.Trap != b.Trap) return false;
         }
         return true;
     }
@@ -174,7 +174,27 @@ public partial class Main
                 floors.Add(new(x, z));
                 var tint = Ink("87919b").Lerp(Ink("a99b85"), rng.NextSingle() * .65f);
                 Slab(ground, p, -.11f, -.005f, tint, paving);
-                if (door) Timber(terrain, p + V.Up * .44f, new(.84f, .88f, .16f), "93592c").RotateY(tile.Id == 16 ? 0 : 1.43f);
+                if (door)
+                {
+                    var frame = new Node3D { Position = p };
+                    terrain.AddChild(frame);
+                    if (!Open(x, z - 1) && !Open(x, z + 1)) frame.RotateY(Mathf.Pi / 2);
+                    foreach (int side in new[] { -1, 1 })
+                        Timber(frame, new(.44f * side, .36f, 0), new(.12f, .72f, .18f), "624235");
+                    if (tile.Id == 16)
+                    {
+                        Timber(frame, V.Up * .32f, new(.8f, .64f, .12f), "b57842");
+                        foreach (float y in new[] { .13f, .52f })
+                            Timber(frame, V.Up * y, new(.81f, .07f, .15f), "3e3232");
+                        Sign("Door", p + V.Up * .94f);
+                    }
+                }
+                if (tile.Trap)
+                {
+                    foreach (int side in new[] { -1, 1 })
+                        Timber(terrain, p + V.Up * .015f, new(.74f, .025f, .084f), "dc542d").RotateY(side * Mathf.Pi / 4);
+                    Sign("Trap", p + V.Up * .38f);
+                }
                 if (tile.Id is 18 or 19)
                 {
                     Sign(tile.Id == 18 ? "Ascend" : "Descend", p + V.Up * .72f);

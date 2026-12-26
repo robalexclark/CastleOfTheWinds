@@ -10,6 +10,8 @@ Use **Continue campaign** to return to the last F5 checkpoint or **Load a save**
 
 At the Act I ending the continue button writes `user://victory.sav` and passes that victory to the engine's Act II importer. **Import a victorious hero** starts the same transfer from an existing winning save. For a reproducible preview, select `CastleOfTheWinds/evidence/ghidra/application-save-page15-winner-episode-1.bin` from the worktree. The engine reads the original episode data, including the names Hrungnir and Surtur.
 
+Press **F**, choose **Search nearby** in the sidebar or right-click and choose **Search**. This searches your square and its immediate neighbours, including diagonals. The search takes game time and nearby creatures can interrupt it. A search can miss a hidden door or trap. Once revealed, a door can be opened by stepping towards it or by right-clicking it. Revealed traps have a red cross and a Disarm action.
+
 Floor items use the inventory icons. A count beside the icon marks a pile. In Act I, use **Take in free hand** on a single item, or open your pack with **I**, select the spellbook and choose **Hold in free hand**. Then choose **Read** from the sidebar or inventory. Moving a book from your pack to your hand and reading it both take time. Nearby monsters can attack during either action. Press **S** to find the learned spell.
 
 **Dungeon encounter** starts a separate level-six training session with four kobolds and seven demo spells. Right-click a kobold and choose Cold Bolt. Training uses `user://encounter.sav` and keeps the spell list in that save. The campaign gets no training spells.

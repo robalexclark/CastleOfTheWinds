@@ -2,7 +2,7 @@ using CastleOfTheWinds.Recovery;
 
 namespace CastleOfTheWinds.Runtime;
 
-public readonly record struct TerrainView(byte Id, bool Explored, bool Wall, string? Site = null, GroundStack? Loot = null);
+public readonly record struct TerrainView(byte Id, bool Explored, bool Wall, string? Site = null, GroundStack? Loot = null, bool Trap = false);
 public readonly record struct ActorView(int X, int Y, byte Species, string Name);
 public readonly record struct ItemKind(byte Kind, byte Variant);
 public readonly record struct GroundStack(ItemKind Icon, int Count)
@@ -57,7 +57,8 @@ public sealed partial class OpeningGameSession
             var (graphics, state) = ResolveScene();
             var scene = graphics.Scene;
             var terrain = scene.Cells.Select(cell => new TerrainView(cell.Terrain,
-                (cell.Flags & 2) != 0, (definitions[cell.Terrain] & 64) != 0)).ToArray();
+                (cell.Flags & 2) != 0, (definitions[cell.Terrain] & 64) != 0,
+                Trap: categories[cell.Terrain] == 11 && (cell.Flags & 0x12) == 2)).ToArray();
             for (int i = 0; i < terrain.Length; i++)
             {
                 var c = scene.Cells[i];
