@@ -1557,6 +1557,27 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "dcaae1831afb976063a61c18c052d5619c8c2fb1e038f42c68868c076ea982f6",
             "Level 5 ghost moved too early after Phase Door.");
 
+        var wightReturn = Load("fresh-wight9-return.sav.gz");
+        wightReturn.CastSpell(4);
+        wightReturn.CastSpell(21);
+        wightReturn.CastSpell(4);
+        foreach (var (tick, rng, response) in new[]
+        {
+            (543826, 0x41898343u, "You feel weaker!"),
+            (543876, 0xea4eac65u, "The Tunnel Wight missed you!"),
+            (543926, 0xceb4c07au, "You feel clumsier!")
+        })
+        {
+            _ = wightReturn.Scene();
+            var swing = wightReturn.Move(1);
+            Require(swing.State is { X: 51, Y: 51, Health: 30 } && swing.State.Clock == tick &&
+                swing.Message?.Contains(response, StringComparison.Ordinal) == true &&
+                ItemStore.Read32(wightReturn.World.Player.Data, 0x4fca) == rng,
+                $"Level 9 Tunnel Wight melee diverged at tick {tick}.");
+        }
+        Require(wightReturn.World.Player.Data.AsSpan(0x4dee, 12).SequenceEqual(
+            Convert.FromHexString("3c3c3c32363c232ffa00e7fd")), "Tunnel Wight attribute loss diverged.");
+
         foreach (bool renderScene in new[] { true, false })
         {
             var koboldReturn = Load("fresh-kobold7-return.sav.gz");
