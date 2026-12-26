@@ -1592,6 +1592,14 @@ public static class EpisodeTwoPlayerMovementSelfTest
             }
         }
 
+        var thrymApproach = Load("fresh-thrym-approach.sav.gz");
+        thrymApproach.CastSpell(4);
+        byte[] thrymData = thrymApproach.World.Player.Data;
+        Require(thrymApproach.Snapshot().Clock == 572326 && ItemStore.Read32(thrymData, 0x4fca) == 0x132c7415u &&
+            Convert.ToHexStringLower(SHA256.HashData(thrymData.AsSpan(0xcf2, 0x3000))) ==
+                "6a1096fab9986300567224b122017769281903d91f5a7667ba51c21d3ac18bcd",
+            "Level 22 dragons lost the stair position after Phase Door.");
+
         var stoneKing = Load("fresh-rungnir-final-arrow.sav.gz");
         stoneKing.CastSpell(3);
         stoneKing.CompleteSpellTarget(12, 24);
