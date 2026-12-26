@@ -93,6 +93,26 @@ public partial class Main
         }
     }
 
+    static void Gate(Node3D gate)
+    {
+        const string oak = "815137", iron = "39404c", brass = "c39053";
+        for (int s = -1; s <= 1; s += 2)
+        {
+            float x = s * .92f;
+            Timber(gate, new(x, .22f, 0), new(.54f, .46f, .58f), "646370");
+            Timber(gate, new(x, 1.15f, 0), new(.32f, 1.94f, .36f), oak);
+            foreach (float y in new[] { .52f, 1.61f, 2.04f })
+                Timber(gate, new(x, y, 0), new(.36f, .09f, .40f), iron);
+            Timber(gate, new(x * .78f, 1.64f, 0), new(.14f, .71f, .21f), oak).RotateZ(s * .78f);
+            for (int i = 0; i < 4; i++)
+                Timber(gate, new(s * (1.18f + .22f * i), .52f, 0), new(.20f, 1.06f, .19f), i % 2 == 0 ? "69412e" : oak);
+            Timber(gate, new(s * 1.5f, .89f, 0), new(.91f, .13f, .26f), iron);
+            Timber(gate, new(0, 1.91f, s * .185f), V.One * .28f, brass).RotateZ(Mathf.Pi / 4);
+        }
+        Timber(gate, new(0, 1.91f, 0), new(2.62f, .30f, .33f), oak);
+        Timber(gate, new(0, 2.1f, 0), new(2.78f, .11f, .45f), "536271");
+    }
+
     static void Pine(Node3D tree)
     {
         Taper(tree, V.Zero, V.Up * 2.6f, .12f, .04f, "4c3430", 7);
@@ -131,7 +151,7 @@ public partial class Main
             var p = new V(x, 0, z);
             var rng = new System.Random(i * 337 + 17);
             if (!tile.Wall) floors.Add(new(x, z));
-            bool path = tile.Id is 3 or 100 or 101 or 86 or 129;
+            bool path = tile.Id is 3 or 100 or 101 or 86 or 129 || tile.Site == "Passage";
             bool water = tile.Id is 13 or 14 or 15;
             var shade = Ink(path ? "785e46" : water ? "245775" : tile.Id is 5 or 6 ? "244947" : "587467");
             for (int j = 0; j < 4; j++)
@@ -163,7 +183,7 @@ public partial class Main
             }
             else if (tile.Wall)
                 Boulder(ground, p, new(.86f, 1 + rng.NextSingle() * .8f, .78f), Ink("596176"), rng);
-            if (tile.Site != null) Sign(tile.Site, p + V.Up * (tile.Site == "Passage" ? .64f : 2.2f));
+            if (tile.Site != null && tile.Site != "Passage") Sign(tile.Site, p + V.Up * 2.2f);
             if (tile.Id == 129)
             {
                 Taper(terrain, p, p + V.Up * .37f, .445f, .475f, "68606a", 14);
@@ -181,14 +201,26 @@ public partial class Main
             int w = 1, d = 1;
             while (x + w < map.Width && map.Cells[i + w].Id == tile.Id) w++;
             while (z + d < map.Height && map.Cells[i + d * map.Width].Id == tile.Id) d++;
-            for (int j = 0; j < d; j++) for (int k = 0; k < w; k++) used.Add(i + j * map.Width + k);
-            if (tile.Site == "Passage" || w > 7 || d > 7) continue;
+            int entrance = -1, facing = 0;
+            for (int j = 0; j < d; j++) for (int k = 0; k < w; k++)
+            {
+                int index = i + j * map.Width + k;
+                used.Add(index);
+                if (map.Cells[index].Site == null) continue;
+                entrance = index;
+                facing = k == 0 ? 3 : k == w - 1 ? 1 : j == 0 ? 2 : 0;
+            }
+            if (entrance >= 0 && map.Cells[entrance].Site == "Passage")
+            {
+                var gate = Prop("gate", new(entrance % map.Width, 0, entrance / map.Width), Gate);
+                gate.Name = "RoadGate";
+                if (d > w) gate.RotateY(Mathf.Pi / 2);
+                continue;
+            }
+            if (w > 7 || d > 7) continue;
             bool temple = tile.Id == 104 && second == null;
             var center = p + new V(w - 1, 0, d - 1) * .5f;
             var house = Prop($"home{tile.Id}-{temple}", center, h => Longhouse(h, temple, tile.Id));
-            int facing = 0;
-            for (int j = 0; j < d; j++) for (int k = 0; k < w; k++) if (map.Cells[i + j * map.Width + k].Site != null)
-                facing = k == 0 ? 3 : k == w - 1 ? 1 : j == 0 ? 2 : 0;
             house.RotateY(facing * Mathf.Pi / 2);
             house.Scale = new((facing % 2 == 0 ? w : d) / 3f, 1, (facing % 2 == 0 ? d : w) / 3f);
             houses.Add((house, center));

@@ -59,6 +59,12 @@ func run():
     await choose("Begin journey")
     await choose("Enter the village")
     expect("◆  ACT I   /   THE VILLAGE")
+    var gate = game.find_child("RoadGate", true, false)
+    var labels = game.find_children("*", "Label3D", true, false)
+    if not gate or gate.position != Vector3(13, 0, 0) or labels.any(func(label): return label.text == "Passage"):
+        push_error("Expected the open gate at the north end of the village road")
+        quit(1)
+        return
     for code in [KEY_LEFT, KEY_LEFT, KEY_DOWN, KEY_LEFT]:
         await press(code)
     expect("Bjorn the Blacksmith")
@@ -76,6 +82,24 @@ func run():
     await press(KEY_ESCAPE)
     await choose("Continue campaign")
     expect("LEVEL 1      ·      450 coins")
+    await press(KEY_ESCAPE)
+    await choose("New campaign")
+    await choose("Begin journey")
+    await choose("Enter the village")
+    for i in 17:
+        await press(KEY_UP)
+    expect("◆  ACT I   /   NORTHERN PASS")
+    gate = game.find_child("RoadGate", true, false)
+    if not gate or gate.position != Vector3(10, 0, 39):
+        push_error("Missing return gate")
+        quit(1)
+        return
+    for step in "1".repeat(32) + "331333333133331331111" + "1".repeat(6):
+        await press(KEY_UP if step == "1" else KEY_RIGHT)
+    await press(KEY_PAGEUP)
+    await choose("Travel and actions")
+    expect("Position   25, 32")
+    await choose("Return")
     await press(KEY_ESCAPE)
     await choose("Import a victorious hero")
     await load_save("application-save-page15-winner-episode-1.bin")
@@ -103,5 +127,5 @@ func run():
         quit(1)
         return
     if not failed:
-        print("PASS new hero, trade, equipment, import, checkpoints, Act II descent and recorded Huge Ogre")
+        print("PASS village gates, diagonal passage, new hero, trade, equipment, import, checkpoints, Act II descent and recorded Huge Ogre")
         quit()

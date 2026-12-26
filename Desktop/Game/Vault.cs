@@ -5,7 +5,7 @@ using V = Godot.Vector3;
 
 public partial class Main
 {
-    readonly List<(Node3D stone, Node3D brazier)> walls = new();
+    readonly List<Node3D> walls = new();
     Node3D terrain;
     TacticalView lastScene;
     static MeshInstance3D Shape(Node3D parent, Mesh mesh, V p, V size, string tint, bool glow = false)
@@ -62,63 +62,33 @@ public partial class Main
         st.Dispose();
     }
 
-    // Cut each flagstone halfway to the surrounding jittered centers. The seams
-    // are independent of movement squares and remain fixed when more tiles appear.
-    static void Flagstone(SurfaceTool st, Vector2I tile)
+    // Both courses and paving stay within one cell, even where two paths meet diagonally.
+    static V[] Rim(float nw, float ne, float se, float sw)
     {
-        static V Site(int x, int z)
+        const float r = .498f;
+        return [new(-nw, 0, -r), new(ne, 0, -r), new(r, 0, -ne), new(r, 0, se),
+            new(se, 0, r), new(-sw, 0, r), new(-r, 0, sw), new(-r, 0, -nw)];
+    }
+
+    static void Slab(SurfaceTool st, V p, float bottom, float top, Color tint, V[] rim)
+    {
+        void Face(V a, V b, V c)
         {
-            var rand = new System.Random(x * 7919 ^ z * 1553);
-            return new V(x + (rand.NextSingle() - .5f) * .64f, 0, z + (rand.NextSingle() - .5f) * .64f);
+            st.AddVertex(a); st.AddVertex(b); st.AddVertex(c);
         }
-        V p = Site(tile.X, tile.Y);
-        List<V> rim = [new(-1, 0, -1), new(1, 0, -1), new(1, 0, 1), new(-1, 0, 1)];
-        for (int z = -2; z <= 2; z++) for (int x = -2; x <= 2; x++)
+        V foot = p + V.Up * bottom, cap = p + V.Up * top, edge = cap - V.Up * .045f;
+        for (int i = 0; i < rim.Length; i++)
         {
-            if (x == 0 && z == 0) continue;
-            var axis = Site(tile.X + x, tile.Y + z) - p;
-            float plane = axis.LengthSquared() * .5f;
-            var cut = new List<V>();
-            var prev = rim[^1]; float from = prev.Dot(axis) - plane;
-            foreach (var point in rim)
-            {
-                float to = point.Dot(axis) - plane;
-                if ((from > 0) != (to > 0)) cut.Add(prev.Lerp(point, from / (from - to)));
-                if (to <= 0) cut.Add(point);
-                prev = point; from = to;
-            }
-            rim = cut;
-        }
-        // Mortar under the rounded corners.
-        st.SetColor(Ink("282734"));
-        var basePoint = new V(tile.X, -.077f, tile.Y);
-        for (int i = 0; i < 4; i++)
-        {
-            st.AddVertex(basePoint);
-            st.AddVertex(basePoint + new V(-.52f, 0, -.52f).Rotated(V.Up, -i * Mathf.Pi / 2));
-            st.AddVertex(basePoint + new V(.52f, 0, -.52f).Rotated(V.Up, -i * Mathf.Pi / 2));
-        }
-        var rand = new System.Random(tile.X * 151 + tile.Y * 3947);
-        var tint = Ink("52657a").Lerp(Ink("867e76"), rand.NextSingle() * .67f);
-        p.Y = -.012f;
-        var edges = new List<V>();
-        for (int i = 0; i < rim.Count; i++)
-        {
-            var a = rim[i]; var b = rim[(i + 1) % rim.Count];
-            edges.Add(a.Lerp(b, .09f)); edges.Add(a.Lerp(b, .91f));
-        }
-        for (int i = 0; i < edges.Count; i++)
-        {
-            var a = edges[i]; var b = edges[(i + 1) % edges.Count];
-            var u = p + a * .927f; var v = p + b * .927f;
-            var l = p + a + V.Down * .048f; var r = p + b + V.Down * .048f;
+            V a = rim[i], b = rim[(i + 1) % rim.Length];
+            V u = cap + a * .93f, v = cap + b * .93f;
+            st.SetColor(tint.Darkened(.25f));
+            Face(foot + a, foot + b, edge + a);
+            Face(edge + a, foot + b, edge + b);
+            st.SetColor(tint.Lightened(.09f));
+            Face(edge + a, edge + b, u);
+            Face(u, edge + b, v);
             st.SetColor(tint);
-            st.AddVertex(p); st.AddVertex(u); st.AddVertex(v);
-            st.AddVertex(u);
-            st.SetColor(tint.Darkened(.4f));
-            st.AddVertex(l); st.AddVertex(r); st.AddVertex(r);
-            st.SetColor(tint);
-            st.AddVertex(v); st.AddVertex(u);
+            Face(cap, u, v);
         }
     }
 
@@ -147,27 +117,6 @@ public partial class Main
             (lower, upper) = (upper, lower);
         }
     }
-    static Node3D Brazier(Node3D parent, float y)
-    {
-        var bowl = new Node3D { Position = V.Up * y }; parent.AddChild(bowl);
-        Taper(bowl, V.Zero, V.Up * .14f, .24f, .135f, "292232");
-        Taper(bowl, V.Up * .14f, V.Up * .31f, .135f, .315f, "4c3132");
-        Taper(bowl, V.Up * .31f, V.Up * .35f, .315f, .315f, "a77138");
-        for (int i = -1; i <= 1; i++)
-        {
-            var flame = Oval(bowl, new(i * .118f, .46f, .05f * i), new(.176f, .42f - .17f * i * i, .19f), i == 0 ? "ffba42" : "ff5315", true);
-            Curve(bowl, new(i * .112f, .425f, .04f * i), new(i * .21f - .08f, .63f, .017f), new(.07f + i * .14f, .895f - .21f * i * i, 0), .095f, "ff711b");
-            flame.RotateZ(i * .38f);
-        }
-        var light = new OmniLight3D { LightEnergy = 3.0f, LightColor = Ink("ff8430"), OmniRange = 5 };
-        // The light stays in the world when foreground rocks drop for visibility.
-        light.Position = parent.Position + V.Up * (y + .76f);
-        parent.GetParent().AddChild(light);
-        var flicker = light.CreateTween().SetLoops();
-        flicker.TweenProperty(light, "light_energy", 2.6f, .22);
-        flicker.TweenProperty(light, "light_energy", 3.5f, .36);
-        return bowl;
-    }
     V floorCenter;
     void Orbit()
     {
@@ -187,7 +136,7 @@ public partial class Main
             float cut = toward > 0 ? (1 - Mathf.SmoothStep(1.15f, 2.7f, screenDistance)) * (1 - Mathf.SmoothStep(2.1f, 4.4f, toward)) : 0;
             house.Scale = new(house.Scale.X, Mathf.Lerp(1, .18f, cut), house.Scale.Z);
         }
-        foreach (var (wall, brazier) in walls)
+        foreach (var wall in walls)
         {
             V position = wall.Position;
             var offset = position - player;
@@ -200,12 +149,8 @@ public partial class Main
                 if (diff.LengthSquared() <= 2)
                     height = Mathf.Min(height, Mathf.SmoothStep(0, 1, -diff.Dot(eye)));
             }
-            float scale = Mathf.Lerp(.14f, 1, height);
-            if (Mathf.Abs(wall.Scale.Y - scale) > .0001f)
-            {
-                wall.Scale = new(1, scale, 1);
-                if (brazier != null) brazier.Scale = new(1, 1 / scale, 1);
-            }
+            float scale = Mathf.Lerp(.22f, 1, height);
+            if (Mathf.Abs(wall.Scale.Y - scale) > .0001f) wall.Scale = new(1, scale, 1);
         }
     }
 
@@ -231,57 +176,56 @@ public partial class Main
         PrepareStone();
         if (Outdoors) { Village(scene); return; }
         var ground = StoneSurface();
+        var paving = Rim(.47f, .47f, .47f, .47f);
+        bool Open(int x, int z) => x >= 0 && x < scene.Width && z >= 0 && z < scene.Height &&
+            scene.Cells[z * scene.Width + x] is { Explored: true } and ({ Wall: false } or { Id: 16 or 17 });
         for (int z = 0; z < scene.Height; z++) for (int x = 0; x < scene.Width; x++)
         {
             var tile = scene.Cells[z * scene.Width + x];
             if (!tile.Explored) continue;
             V p = new(x, 0, z);
             var rng = new System.Random(7919 * x + z);
-            if (tile.Site != null) Sign(tile.Site, p + V.Up * .62f);
-            if (tile.Id is 18 or 19)
-            {
-                Sign(tile.Id == 18 ? "Ascend" : "Descend", p + V.Up * .72f);
-                for (int j = 0; j < 4; j++) Timber(terrain, p + new V(0, .04f + j * .08f, .34f - .22f * j), new(.86f, .09f, .24f), "a18e79");
-            }
-            if (tile.Id is 16 or 17)
-            {
-                Timber(terrain, p + V.Up * .44f, new(.84f, .88f, .16f), "93592c").RotateY(tile.Id == 16 ? 0 : 1.43f);
-                floors.Add(new(x, z)); Flagstone(ground, new(x, z)); continue;
-            }
-            if (!tile.Wall)
+            bool door = tile.Id is 16 or 17;
+            if (Open(x, z))
             {
                 floors.Add(new(x, z));
-                Flagstone(ground, new(x, z));
+                var tint = Ink("87919b").Lerp(Ink("a99b85"), rng.NextSingle() * .65f);
+                Slab(ground, p, -.11f, -.005f, tint, paving);
+                if (door) Timber(terrain, p + V.Up * .44f, new(.84f, .88f, .16f), "93592c").RotateY(tile.Id == 16 ? 0 : 1.43f);
+                if (tile.Id is 18 or 19)
+                {
+                    Sign(tile.Id == 18 ? "Ascend" : "Descend", p + V.Up * .72f);
+                    for (int j = 0; j < 4; j++) Timber(terrain, p + new V(0, .04f + j * .08f, .34f - .22f * j), new(.86f, .09f, .24f), "a18e79");
+                }
+                else if (tile.Site != null) Sign(tile.Site, p + V.Up * .62f);
                 continue;
             }
-            // Keep the outer lip solid even when the camera lowers the wall.
-            Boulder(ground, p - V.Up * .54f, new(.695f, .60f, .695f), Ink("364155"), rng);
-            var wall = new Node3D { Position = p }; terrain.AddChild(wall);
-            var cliff = StoneSurface();
-            float height = .79f + rng.NextSingle() * .96f;
-            Boulder(cliff, V.Down * .18f, new(.676f, height + .18f, .667f), Ink("4f5e72"), rng);
-            for (int j = 0; j < 7; j++)
+
+            var wall = new Node3D { Position = p };
+            terrain.AddChild(wall);
+            var stone = StoneSurface();
+            var slate = Ink("404c62").Lerp(Ink("626276"), rng.NextSingle() * .55f);
+            // Cut back only the corners between diagonal floor tiles and pave the gap.
+            float Corner(int dx, int dz)
             {
-                float angle = (j + rng.NextSingle()) * Mathf.Tau / 7;
-                float size = .13f + rng.NextSingle() * .23f;
-                var foot = new V(.54f * Mathf.Sin(angle), -.11f, .54f * Mathf.Cos(angle));
-                Boulder(cliff, foot, new(size, .25f + 1.4f * size, size), j % 3 == 0 ? Ink("566858") : Ink("66677a"), rng);
-            }
-            if ((x + z) % 5 != 0 && rng.Next(3) == 1)
-            {
-                var moss = new V(rng.NextSingle() * .4f - .2f, height - .147f, rng.NextSingle() * .38f - .19f);
-                Boulder(cliff, moss, new(.38f, .174f, .34f), Ink("355d43"), rng);
-                for (int i = 0; i < 9; i++)
+                if (!Open(x + dx, z) || !Open(x, z + dz) || Open(x + dx, z + dz)) return .42f;
+                if (dz > 0)
                 {
-                    V o = new(rng.NextSingle() * .42f - .21f, .098f, rng.NextSingle() * .36f - .18f);
-                    V tip = o + new V(o.X * 1.22f, .07f + rng.NextSingle() * .25f, o.Z * 1.45f);
-                    V side = new V(-o.Z, 0, o.X).Normalized() * .041f;
-                    cliff.SetColor(i % 2 == 0 ? Ink("87a36d") : Ink("688763"));
-                    cliff.AddVertex(moss + o - side); cliff.AddVertex(moss + tip); cliff.AddVertex(moss + o + side);
+                    // The northern wall lays one continuous paving stone under both cutouts.
+                    var center = p + new V(dx * .5f, -.015f, .5f);
+                    var east = V.Right * .46f;
+                    var south = V.Back * .46f;
+                    ground.SetColor(Ink("a29b8e"));
+                    ground.AddVertex(center - south); ground.AddVertex(center + east); ground.AddVertex(center + south);
+                    ground.AddVertex(center + south); ground.AddVertex(center - east); ground.AddVertex(center - south);
                 }
+                return .08f;
             }
-            FinishStone(wall, cliff);
-            walls.Add((wall, (x + z) % 5 == 0 ? Brazier(wall, height - .025f) : null));
+            var rim = Rim(Corner(-1, -1), Corner(1, -1), Corner(1, 1), Corner(-1, 1));
+            Slab(stone, V.Zero, -.32f, .41f, slate.Darkened(.12f), rim);
+            Slab(stone, V.Zero, .41f, .79f + rng.NextSingle() * .06f, slate, rim);
+            FinishStone(wall, stone);
+            walls.Add(wall);
         }
         FinishStone(terrain, ground);
         floorCenter = V.Zero;
@@ -307,7 +251,7 @@ public partial class Main
             Timber(room, pos, new(.42f, .28f, .31f), "805130");
             Timber(room, pos + V.Up * .08f, new(.45f, .04f, .34f), "e2ac55");
         }
-        hero.AddChild(new OmniLight3D { Position = new(0, 2.8f, 0), LightColor = Ink("ffd494"), LightEnergy = .23f, OmniRange = 4 });
+        hero.AddChild(new OmniLight3D { Position = new(0, 2.8f, 0), LightColor = Ink("ffd494"), LightEnergy = Outdoors ? .23f : 1.25f, OmniRange = Outdoors ? 4 : 7 });
         foreach (var a in view.Actors)
         {
             var actor = Figure(a.X, a.Y, false, Form(second != null, a.Species));
