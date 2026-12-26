@@ -10,7 +10,7 @@ public partial class Main : Node3D
 {
     readonly Camera3D camera = new() { Projection = Camera3D.ProjectionType.Orthogonal, Size = 12.7f };
     readonly Label status = new(), log = new(), guide = new();
-    readonly VBoxContainer pack = new();
+    VBoxContainer pack;
     readonly Control dismiss = new() { Visible = false };
     readonly PanelContainer menu = new();
     readonly VBoxContainer commands = new();
@@ -19,6 +19,8 @@ public partial class Main : Node3D
     TacticalView view;
     Node3D room, hero;
     readonly System.Collections.Generic.HashSet<Vector2I> floors = new();
+    readonly System.Collections.Generic.Queue<Vector2I> route = new();
+    double stepDelay;
     float yaw = .30f, targetYaw = .30f, turnSpeed;
     Vector2? rightPress;
     float initialYaw;
@@ -30,7 +32,7 @@ public partial class Main : Node3D
     {
         root = System.Environment.GetEnvironmentVariable("COTW_ROOT") ?? Path.GetFullPath(OS.HasFeature("editor") ? ProjectSettings.GlobalizePath("res://../../") : Path.Combine(Path.GetDirectoryName(OS.GetExecutablePath()), "../../.."));
         AddChild(camera);
-        GetWindow().FocusExited += () => rightPress = null;
+        GetWindow().FocusExited += () => { rightPress = null; route.Clear(); };
         AddChild(new WorldEnvironment
         {
             Environment = new Godot.Environment
@@ -59,13 +61,16 @@ public partial class Main : Node3D
             });
             hud.AddChild(box); box.AddChild(content);
         }
-        Panel(status, 24, 24, 365); Panel(log, 24, 607, 620); Panel(guide, 24, 730, 1232); var scroll = new ScrollContainer { CustomMinimumSize = new(0, 646), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
-        pack.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        scroll.AddChild(pack);
-        Panel(scroll, 907, 24, 349);
+        Panel(status, 24, 24, 365); Panel(log, 24, 607, 620); Panel(guide, 24, 730, 1232);
+        var sidebar = new VBoxContainer();
+        var stairs = Line(sidebar);
+        Link(stairs, "Ascend   (,)", () => Step(9));
+        Link(stairs, "Descend   (.)", () => Step(10));
+        pack = Scroll(sidebar, 603);
+        Panel(sidebar, 907, 24, 349);
         status.Modulate = Ink("ffdaa0"); status.AddThemeFontSizeOverride("font_size", 20);
         log.AutowrapMode = TextServer.AutowrapMode.WordSmart; log.MaxLinesVisible = 4;
-        guide.Text = "Click   Move / strike   •   Right click   Actions   •   Right drag or Q / E   Rotate   •   Wheel   Zoom   •   F   Search   •   S   Spells   •   I   Pack   •   Esc   Menu";
+        guide.Text = "Click   Walk here / strike   •   Right click   Actions   •   Right drag or Q / E   Rotate   •   Wheel   Zoom   •   F   Search   •   Esc   Stop / menu";
         hud.AddChild(dismiss);
         dismiss.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         dismiss.AddChild(menu);
@@ -155,10 +160,11 @@ public partial class Main : Node3D
         try { action(); }
         catch (NotSupportedException e)
         {
+            route.Clear();
             error.Text = "The shared engine cannot resolve this action yet. Try another action or load a checkpoint.";
             GD.PushWarning(e.Message);
         }
-        catch (Exception e) { error.Text = e.Message; GD.PushWarning(e.Message); }
+        catch (Exception e) { route.Clear(); error.Text = e.Message; GD.PushWarning(e.Message); }
     }
     void Apply(OpeningSnapshot result) => Refresh(result.Message);
     void CloseMenu()
@@ -290,8 +296,8 @@ public partial class Main : Node3D
                     commands.AddChild(actions);
                     if (delta != Vector2I.Zero)
                     {
-                        int step = Array.IndexOf(directions, delta.Sign());
-                        Option(actions, actor != null && delta == delta.Sign() ? "Melee attack" : "Step toward tile", () => Walk(step));
+                        string label = CanRoute(tile) ? "Walk here" : actor != null && delta == delta.Sign() ? "Melee attack" : "Step toward tile";
+                        Option(actions, label, () => WalkTo(tile));
                     }
                     Option(actions, "Wait one turn", () => Step(40));
                     if (state.Ground.Length > 0) Option(actions, "Pick up", Pickup, GearIcon(state.Ground[0].Handle));
@@ -367,6 +373,45 @@ public partial class Main : Node3D
         else FinishSpell(state, null);
     }
     static readonly Vector2I[] directions = { new(0, -1), new(1, -1), new(1, 0), new(1, 1), new(0, 1), new(-1, 1), new(-1, 0), new(-1, -1) };
+    Vector2I PositionOnMap => new(state.X, state.Y);
+    bool CanRoute(Vector2I cell) => view.Actors.Length == 0 && floors.Contains(cell) &&
+        (cell - PositionOnMap).LengthSquared() > 2;
+
+    void WalkTo(Vector2I cell)
+    {
+        if (!CanRoute(cell))
+        {
+            int step = Array.IndexOf(directions, (cell - PositionOnMap).Sign());
+            if (step >= 0) Walk(step);
+            return;
+        }
+        using var grid = new AStarGrid2D { Region = new(0, 0, view.Width, view.Height) };
+        grid.Update();
+        grid.FillSolidRegion(grid.Region);
+        foreach (var p in floors)
+        {
+            var tile = view.Cells[p.Y * view.Width + p.X];
+            if (tile.Explored && !tile.Trap && tile.Id != 16 && (tile.Site == null || p == cell))
+                grid.SetPointSolid(p, false);
+        }
+        grid.SetPointSolid(PositionOnMap, false);
+        foreach (var p in grid.GetIdPath(PositionOnMap, cell).Skip(1)) route.Enqueue(p);
+        if (route.Count == 0) log.Text = "No clear route across explored ground.";
+        else FollowRoute();
+    }
+
+    void FollowRoute()
+    {
+        var next = route.Dequeue();
+        var before = state;
+        Walk(Array.IndexOf(directions, next - PositionOnMap));
+        stepDelay = .18;
+        if (PositionOnMap != next || before.Area != state.Area || state.Health < before.Health ||
+            view.Actors.Length > 0 || overlay.Visible || state.DeathReason != null || !string.IsNullOrWhiteSpace(log.Text) ||
+            route.Any(p => view.Cells[p.Y * view.Width + p.X].Trap))
+            route.Clear();
+    }
+
     void Walk(int i)
     {
         if (state.Casting != null) return;
@@ -383,7 +428,16 @@ public partial class Main : Node3D
         hero.Position = from;
         var tween = hero.CreateTween();
         if (attack) tween.TweenProperty(hero, "position", from + new V(delta.X, 0, delta.Y) * .45f, .09);
-        if (!attack && from != end) tween.TweenProperty(hero, "position", from.Lerp(end, .5f) + V.Up * .067f, .08);
+        if (!attack && from != end)
+        {
+            var walker = hero;
+            tween.TweenMethod(Callable.From<float>(t =>
+            {
+                walker.Position = from.Lerp(end, t) + V.Up * (.067f * Mathf.Sin(t * Mathf.Pi));
+                Orbit();
+            }), 0f, 1f, .165);
+            return;
+        }
         tween.TweenProperty(hero, "position", end, .085);
         if (attack)
         {
@@ -453,6 +507,7 @@ public partial class Main : Node3D
 
     public override void _Process(double delta)
     {
+        if (route.Count > 0 && (stepDelay -= delta) <= 0) Guard(FollowRoute);
         if (hero == null || (yaw == targetYaw && turnSpeed == 0)) return;
         // Critically damped motion, evaluated once per frame regardless of mouse event frequency.
         float dt = (float)delta;
@@ -474,6 +529,11 @@ public partial class Main : Node3D
     // Start only over the map, but finish even if the pointer crosses the HUD.
     public override void _Input(InputEvent ev)
     {
+        if (route.Count > 0 && ev is InputEventKey { Pressed: true } or InputEventMouseButton { Pressed: true })
+        {
+            route.Clear();
+            if (ev is InputEventKey { Keycode: Key.Escape }) GetViewport().SetInputAsHandled();
+        }
         if (rightPress is not { } start || ev is not InputEventMouse mouse) return;
         bool released = mouse is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: false };
         if (released)
@@ -538,12 +598,7 @@ public partial class Main : Node3D
                 var cell = PickCell(mouse.Position);
                 if (state.Casting?.Phase == "item-selection") Book();
                 else if (state.Casting != null) Shoot(cell);
-                else
-                {
-                    var diff = cell - new Vector2I(state.X, state.Y);
-                    int i = Array.IndexOf(directions, diff.Sign());
-                    if (i >= 0) Walk(i);
-                }
+                else WalkTo(cell);
             }
             if (ev is not InputEventKey { Pressed: true, Echo: false } k) return;
             switch (k.Keycode)

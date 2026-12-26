@@ -1,5 +1,6 @@
 using Godot;
 using CastleOfTheWinds.Runtime;
+using System.Linq;
 using System.Collections.Generic;
 using V = Godot.Vector3;
 
@@ -121,12 +122,14 @@ public partial class Main
     {
         var eye = new V(Mathf.Sin(yaw), 1.25f, Mathf.Cos(yaw));
         // Center the revealed room beside the sidebar, keeping the hero in view at high zoom.
-        var player = new V(state.X, 0, state.Y);
+        var player = new V(hero.Position.X, 0, hero.Position.Z);
         var pivot = Outdoors ? player : player + (floorCenter - player).LimitLength(camera.Size * .33f);
         var center = pivot + new V(eye.Z, 0, -eye.X) * (camera.Size * .23f) + new V(eye.X, 0, eye.Z) * (camera.Size * .021f);
         camera.Position = center + eye * 16; camera.LookAt(center);
         bool labels = (bool)prefs.GetValue("play", "labels", true);
-        foreach (var sign in signs) sign.Visible = labels && sign.Position.DistanceTo(player) < camera.Size * .69f;
+        foreach (var sign in signs)
+            sign.Visible = labels && sign.Position.DistanceTo(player) < camera.Size * .69f &&
+                !view.Actors.Any(a => sign.Position.X == a.X && sign.Position.Z == a.Y);
         foreach (var (house, centerPoint) in houses)
         {
             V diff = centerPoint - player;
@@ -365,9 +368,10 @@ public partial class Main
 
     Node3D Figure(int x, int z, bool player, string form = "hero")
     {
-        var n = new Node3D { Position = new(x, 0, z) }; room.AddChild(n);
+        float height = view.Cells[z * view.Width + x].Id is 18 or 19 ? .24f : 0;
+        var n = new Node3D { Position = new(x, height, z) }; room.AddChild(n);
         Shape(n, new TorusMesh { InnerRadius = .41f, OuterRadius = .431f, Rings = 48, RingSegments = 6 }, V.Up * .018f, V.One, player ? "29b9b4" : "b43a1c", true);
-        Oval(n, new(0, .01f, 0), new(.79f, .019f, .58f), "171722");
+        Oval(n, new(0, .01f, 0), height == 0 ? new(.79f, .019f, .58f) : new(.58f, .019f, .22f), "171722");
         if (player && state.Female) form = "maiden";
         if (!figures.TryGetValue(form, out var mesh))
         {

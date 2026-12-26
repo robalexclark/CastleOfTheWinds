@@ -36,6 +36,8 @@ public partial class Main
         error.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         error.Size = new(1200, 48);
         prefs.Load(PrefsFile);
+        if (!prefs.HasSectionKey("play", "music_volume"))
+            prefs.SetValue("play", "music_volume", prefs.GetValue("play", "volume", .38f));
         score.Stream = GD.Load<AudioStreamOggVorbis>("res://Passage.ogg");
         ((AudioStreamOggVorbis)score.Stream).Loop = true;
         AddChild(score);
@@ -63,7 +65,7 @@ public partial class Main
 
     void ApplySettings()
     {
-        score.VolumeDb = Mathf.LinearToDb((float)prefs.GetValue("play", "volume", .38f));
+        score.VolumeLinear = (float)prefs.GetValue("play", "music_volume");
         GetViewport().Msaa3D = (bool)prefs.GetValue("play", "edges", true) ? Viewport.Msaa.Msaa4X : Viewport.Msaa.Disabled;
         GetWindow().Mode = (bool)prefs.GetValue("play", "fullscreen", false) ? Window.ModeEnum.Fullscreen : Window.ModeEnum.Windowed;
     }
@@ -166,10 +168,15 @@ public partial class Main
     void Settings()
     {
         var list = Sheet("Settings", TitleScreen, true);
-        Caption(list, "Music and effects volume");
-        var volume = new HSlider { MaxValue = 1, Step = .01, Value = (double)prefs.GetValue("play", "volume", .38) };
-        volume.ValueChanged += v => { prefs.SetValue("play", "volume", v); score.VolumeDb = Mathf.LinearToDb((float)v); };
-        list.AddChild(volume);
+        void Volume(string key, string label, AudioStreamPlayer player)
+        {
+            Caption(list, label);
+            var slider = new HSlider { MaxValue = 1, Step = .01, Value = (double)prefs.GetValue("play", key, .38) };
+            slider.ValueChanged += v => { prefs.SetValue("play", key, v); player.VolumeLinear = (float)v; };
+            list.AddChild(slider);
+        }
+        Volume("music_volume", "Music volume", score);
+        Volume("volume", "Sound effects volume", sound);
         void Toggle(string key, string label, bool initial)
         {
             var b = new CheckButton { Text = label, ButtonPressed = (bool)prefs.GetValue("play", key, initial) };

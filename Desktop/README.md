@@ -19,18 +19,20 @@ Floor items use the inventory icons. A count beside the icon marks a pile. In Ac
 | Input | Action |
 |---|---|
 | Arrows, Home, End, PgUp, PgDn | Step or strike in eight camera-relative directions |
-| Left click | Step toward a tile, strike an adjacent enemy or choose a spell target |
+| Left click | Walk to explored ground, strike an adjacent enemy or choose a spell target |
 | Right click | Open quick slots, tile actions, spellbook and equipment. Targeted spells use the clicked tile. |
 | Click an empty slot or right-click a filled one | Assign or clear a spell. Act I stores slots in the save. Act II uses local preferences across heroes and only offers learned spells. |
 | S, I | Browse spells or inventory. Scroll longer lists with the wheel. |
 | Right drag, Q and E, wheel | Rotate freely, ease through 45° turns or zoom |
 | G, F, Space | Pick up, search or wait |
-| Comma, period | Ascend or descend |
+| Comma, period | Ascend or descend. Both buttons stay at the top of the sidebar. |
 | R | Open travel and actions, or restart the training encounter |
 | F5, F9 | Replace or reload the current mode's checkpoint |
-| Escape | Close a menu, cancel targeting or open the main menu. The simulation can spend mana when aiming begins. |
+| Escape | Stop walking, close a menu, cancel targeting or open the main menu. The simulation can spend mana when aiming begins. |
 
-Settings include music and effects volume, fullscreen, smoothing, reduced motion and location labels. The fjord backdrop, instrumental loop and sound effects are original generated assets. Houses, terrain and creatures use procedural meshes. Several species share a model.
+Click a distant floor tile or right-click and choose **Walk here**. Each step takes its usual game time. The path avoids known traps and closed doors. You stop when a creature appears, you take damage or the game reports an event. With a creature in sight or when clicking beyond explored ground, you move one step at a time.
+
+Settings include separate music and sound effects levels, fullscreen, smoothing, reduced motion and location labels. The fjord backdrop, instrumental loop and sound effects are original generated assets. Houses, terrain and creatures use procedural meshes. Several species share a model.
 
 ## What is playable
 
@@ -43,7 +45,7 @@ The automated Act I route covers character creation, shop purchase and equipment
 Use a .NET SDK with net10.0 support and the Godot .NET editor with matching desktop release templates. The Linux scripts expect the editor directory under `~/.local/opt/cotw`. Run these commands from the worktree root.
 
 - `dotnet run --project Desktop/Checks` verifies campaign routes, the encounter, checkpoints, transfer and content reads. Add `-- --catalog` for the recovered spell, ordinary equipment and entity tables. Entities include noncombatants. The report excludes consumables and enchantment permutations.
-- `XDG_DATA_HOME="$(mktemp -d)" Desktop/run --headless --fixed-fps 60 --script ../Checks/campaign.gd` checks the menus, trade, equipment, import, checkpoints, descent, recorded ogre attack and learning from a book. Use a fresh data directory to protect existing saves.
+- `XDG_DATA_HOME="$(mktemp -d)" Desktop/run --headless --fixed-fps 60 --script ../Checks/campaign.gd` checks audio settings, click travel, stair controls, menus, trade, equipment, import, checkpoints, recorded ogre attack and learning from a book. Use a fresh data directory to protect existing saves.
 - `Desktop/run --headless --fixed-fps 60 --script ../Checks/orbit.gd` checks mouse and keyboard turns, reversal, short clicks and quick slot icons.
 - `Desktop/export` builds Linux, Windows and unsigned macOS packages under `Desktop/bin`. Keep the executable, data directory and pack together. For a moved build or macOS app, set `COTW_ROOT` to the absolute worktree path before launch. The client reads `castwind/castle1/CASTLE1.EXE` and `castwind/castle2/CASTLE2.EXE` there. Training also requires `CastleOfTheWinds/evidence/ghidra/application-save-generated-level6-episode-1.bin`.
 

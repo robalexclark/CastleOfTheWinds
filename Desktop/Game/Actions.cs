@@ -43,10 +43,7 @@ public partial class Main
     {
         var list = Sheet(Location, ClearOverlay);
         Caption(list, $"Position   {state.X}, {state.Y}     ·     {Chapter}     ·     Turn clock   {state.Clock}", 16, "91d4c1");
-        Caption(list, "Use the arrows for a single step. Diagonals use Home, End, Page Up and Page Down. Right-click a tile for doors, traps and spells.");
-        var stairs = Line(list);
-        Link(stairs, "<   Ascend", () => Step(9));
-        Link(stairs, ">   Descend", () => Step(10));
+        Caption(list, "Click explored ground to walk there. Esc stops you. Use the arrows for a single step. Diagonals use Home, End, Page Up and Page Down. Right-click a tile for doors, traps and spells.");
         Link(list, SearchLabel, Search, SpellIcon(10)).TooltipText = SearchHint;
         Link(list, "Wait one turn", () => Step(40));
         var rest = Line(list);

@@ -13,7 +13,8 @@ public partial class Main
         31 => "lizard",
         >= 35 and <= 58 => new[] { "red", "blue", "frost", "green" }[(id - 35) / 6],
         65 or 66 => "slime",
-        72 or 73 => "bones",
+        72 => "skeleton",
+        73 => "corpse",
         >= 74 and <= 83 => "shade",
         93 => "rat",
         96 => "bat",
@@ -35,7 +36,8 @@ public partial class Main
         22 => "lizard",
         >= 25 and <= 32 => new[] { "red", "blue", "frost", "green" }[(id - 25) / 2],
         35 or 36 => "slime",
-        42 or 43 => "bones",
+        42 => "skeleton",
+        43 => "corpse",
         >= 44 and <= 48 => "shade",
         51 => "rat",
         54 => "bat",
@@ -46,6 +48,52 @@ public partial class Main
         74 => "stone king",
         _ => "raider"
     };
+
+    static void Skeleton(Node3D body)
+    {
+        const string bone = "c1b9a5", joint = "ac9674", hollow = "170f16";
+        // Tilt the face up so the sockets read from the tactical camera.
+        var skull = new Node3D { Position = new(0, 1.53f, .07f), RotationDegrees = new(-32, 0, 0) };
+        body.AddChild(skull);
+        Oval(skull, new(0, .045f, 0), new(.54f, .49f, .47f), bone);
+        Oval(skull, new(0, -.093f, .09f), new(.41f, .20f, .28f), bone);
+        Oval(skull, new(0, -.21f, .08f), new(.32f, .11f, .27f), joint);
+        Taper(skull, new(0, -.122f, .23f), new(0, -.043f, .23f), .047f, .008f, hollow, 5);
+        for (int i = -2; i <= 2; i++)
+            Timber(skull, new(.053f * i, -.157f, .221f - .009f * i * i), new(.042f, .065f, .046f), bone);
+
+        Taper(body, new(0, .64f, -.06f), new(0, 1.44f, -.04f), .055f, .044f, joint);
+        Taper(body, new(0, .95f, .135f), new(0, 1.23f, .12f), .024f, .046f, bone);
+        foreach (int s in new[] { -1, 1 })
+        {
+            Oval(skull, new(.109f * s, .014f, .199f), new(.172f, .176f, .115f), hollow);
+            for (int i = 0; i < 4; i++)
+            {
+                float y = 1.19f - i * .088f;
+                Curve(body, new(0, y, -.075f), new(s * (.51f - .014f * i * i), y - .06f, .07f),
+                    new(0, y - .015f, .15f), .04f, bone);
+            }
+            V shoulder = new(s * .29f, 1.22f, 0), elbow = new(s * .39f, .92f, -.04f);
+            V hand = new(s * .36f, .96f + .12f * s, .34f);
+            Taper(body, new(0, 1.2f, .12f), shoulder, .03f, .047f, bone);
+            Oval(body, shoulder, V.One * .15f, joint);
+            Taper(body, shoulder, elbow, .046f, .036f, bone);
+            foreach (int j in new[] { -1, 1 })
+                Taper(body, elbow + V.Right * j * .039f, hand, .026f, .02f, bone);
+            Oval(body, hand, new(.12f, .1f, .14f), joint);
+            for (int j = -1; j <= 1; j++)
+                Curve(body, hand + V.Right * j * .045f, hand + new V(j * .069f, .015f, .2f),
+                    hand + new V(j * .05f, -.145f, .125f), .024f, bone);
+
+            V hip = new(s * .123f, .65f, -.055f), knee = new(s * .204f, .36f, .11f + s * .105f);
+            V ankle = new(s * .23f, .08f, -.1f + s * .13f);
+            Taper(body, V.Up * .62f, hip + V.Up * .115f, .063f, .108f, joint);
+            Taper(body, hip, knee, .058f, .039f, bone);
+            Oval(body, knee, V.One * .134f, joint);
+            Taper(body, knee, ankle, .05f, .031f, bone);
+            Oval(body, ankle + V.Back * .064f, new(.125f, .1f, .25f), bone);
+        }
+    }
 
     static void Monster(Node3D b, string form)
     {
@@ -65,8 +113,9 @@ public partial class Main
         {
             foreach (int s in new[] { -1, 1 }) Oval(b, center + V.Right * s * gap, new(.071f, .062f, .06f), "ff9234", true);
         }
+        if (form == "skeleton") { Skeleton(b); return; }
         if (form == "kobold" || form == "beastman") { Sculpt(b, false); return; }
-        if (form is "raider" or "giant" or "stone king" or "flame king" or "goblin" or "bones")
+        if (form is "raider" or "giant" or "stone king" or "flame king" or "goblin" or "corpse")
         {
             Sculpt(b, true);
             if (form is "stone king" or "flame king" or "giant")
@@ -78,7 +127,7 @@ public partial class Main
                 if (form == "flame king") for (int j = -3; j <= 3; j++)
                     Curve(b, new(j * .13f, 1, -.28f), new(j * .25f, 1.4f, -.21f), new(j * .16f, 2 - .08f * j * j, -.46f), .157f, "ef5a17");
             }
-            if (form == "bones") { Oval(b, new(0, 1.26f, .24f), new(.41f, .46f, .29f), "ddd3b6"); Eyes(new(0, 1.26f, .38f), .086f); }
+            if (form == "corpse") { Oval(b, new(0, 1.26f, .24f), new(.41f, .46f, .29f), "ddd3b6"); Eyes(new(0, 1.26f, .38f), .086f); }
             return;
         }
         if (form is "shade" or "spirit")

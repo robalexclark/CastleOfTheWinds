@@ -37,6 +37,16 @@ func press(code):
     root.push_input(key, true)
     await process_frame
 
+func click_tile(x, y, button = MOUSE_BUTTON_LEFT):
+    var at = root.get_camera_3d().unproject_position(Vector3(x, 0, y))
+    for down in [true, false]:
+        var click = InputEventMouseButton.new()
+        click.button_index = button
+        click.position = at
+        click.pressed = down
+        root.push_input(click, true)
+        await process_frame
+
 func load_save(file):
     var dialogs = game.find_children("*", "FileDialog", true, false)
     if dialogs.is_empty():
@@ -55,13 +65,32 @@ func load_save(file):
     await process_frame
 
 func run():
-    if FileAccess.file_exists("user://journey.sav"):
+    if FileAccess.file_exists("user://journey.sav") or FileAccess.file_exists("user://settings.cfg"):
         push_error("Use a fresh XDG_DATA_HOME to protect the campaign checkpoint")
         quit(1)
         return
+    var prefs = ConfigFile.new()
+    prefs.set_value("play", "volume", .62)
+    prefs.save("user://settings.cfg")
     game = load("res://Main.tscn").instantiate()
     root.add_child(game)
     await process_frame
+    await choose("Settings")
+    var sliders = game.find_children("*", "HSlider", true, false)
+    if sliders.size() != 2 or not is_equal_approx(sliders[0].value, .62) or not is_equal_approx(sliders[1].value, .62):
+        push_error("Both sliders should inherit the old volume")
+        quit(1)
+        return
+    sliders[0].value = 0
+    sliders[1].value = .75
+    await choose("Done")
+    prefs.load("user://settings.cfg")
+    var music = game.find_children("*", "AudioStreamPlayer", true, false)[0]
+    if music.volume_linear > .001 or prefs.get_value("play", "music_volume") != 0 or prefs.get_value("play", "volume") != .75:
+        push_error("Music mute and effects level should persist independently")
+        quit(1)
+        return
+    print("PASS independent music and effects settings")
     await choose("New campaign")
     await choose("Begin journey")
     await choose("Enter the village")
@@ -72,6 +101,21 @@ func run():
         push_error("Expected the open gate at the north end of the village road")
         quit(1)
         return
+    await click_tile(13, 13)
+    await create_timer(.85).timeout
+    await choose("Travel and actions")
+    expect("Position   13, 13 ")
+    await choose("Return")
+    await click_tile(13, 17, MOUSE_BUTTON_RIGHT)
+    await choose("Walk here")
+    await press(KEY_ESCAPE)
+    await create_timer(.4).timeout
+    await choose("Travel and actions")
+    expect("Position   13, 14 ")
+    await choose("Return")
+    await click_tile(13, 17)
+    await create_timer(.6).timeout
+    print("PASS click travel and Escape interruption")
     for code in [KEY_LEFT, KEY_LEFT, KEY_DOWN, KEY_LEFT]:
         await press(code)
     expect("Bjorn the Blacksmith")
@@ -135,6 +179,14 @@ func run():
         push_error("Missing Huge Ogre")
         quit(1)
         return
+    await press(KEY_ESCAPE)
+    await choose("Load a save")
+    await load_save("shade-ghost9.sav.gz")
+    await choose("Descend")
+    expect("◆  ACT II   /   DEPTH  10")
+    await choose("Ascend")
+    expect("◆  ACT II   /   DEPTH  9")
+    print("PASS sidebar descent and ascent")
     await press(KEY_ESCAPE)
     await choose("Load a save")
     await load_save("shade-search7.sav.gz")
