@@ -19,7 +19,6 @@ public sealed partial class OpeningGameSession
                 yield return (actor[23], actor[22], actor[1]);
         }
     }
-    void TeachArrow() => WorldEffectQueue.LearnSpell(world.Player.Data, image, 3, levels.AppendMessage);
     public static EpisodeTwoStartSession ContinueCampaign(string root, byte[] winner)
     {
         var first = new NeImage(Path.Combine(root, "castwind/castle1/CASTLE1.EXE"));
@@ -31,7 +30,9 @@ public sealed partial class OpeningGameSession
     public static OpeningGameSession Encounter(string root)
     {
         var game = LoadDesktop(root, Path.Combine(root, "CastleOfTheWinds/evidence/ghidra/application-save-generated-level6-episode-1.bin"));
-        game.TeachArrow();
+        // Demo loadout only. Restored characters keep their own learned spells.
+        foreach (ushort spell in new ushort[] { 3, 0, 1, 2, 4, 5, 7 })
+            WorldEffectQueue.LearnSpell(game.world.Player.Data, game.image, spell, game.levels.AppendMessage);
         game.Scene();
         game.Step(5); // The fixture starts before the first exploration reveal.
         return game;

@@ -7,12 +7,16 @@ using V = Godot.Vector3;
 
 public partial class Main : Node3D
 {
-    readonly Camera3D camera = new() { Projection = Camera3D.ProjectionType.Orthogonal, Size = 12 };
+    readonly Camera3D camera = new() { Projection = Camera3D.ProjectionType.Orthogonal, Size = 12.7f };
     readonly Label status = new(), log = new(), guide = new();
     readonly VBoxContainer pack = new();
+    readonly Control dismiss = new() { Visible = false };
+    readonly PanelContainer menu = new();
+    readonly VBoxContainer commands = new();
     OpeningGameSession game;
     OpeningSnapshot state;
     Node3D room, hero;
+    readonly System.Collections.Generic.HashSet<Vector2I> floors = new();
     float yaw = .30f;
     string root, save;
     bool busy;
@@ -53,7 +57,29 @@ public partial class Main : Node3D
         Panel(status, 24, 24, 365); Panel(log, 24, 607, 620); Panel(guide, 24, 730, 1232); Panel(pack, 907, 24, 349);
         status.Modulate = Ink("ffdaa0"); status.AddThemeFontSizeOverride("font_size", 20);
         log.AutowrapMode = TextServer.AutowrapMode.WordSmart; log.MaxLinesVisible = 4;
-        guide.Text = "Arrows / Home End PgUp PgDn   Step     •     Click   Move / strike     •     Q E   Orbit     •     Wheel   Zoom     •     M   Magic Arrow     •     Esc   Cancel     •     R   Restart";
+        guide.Text = "Click   Move / strike     •     Right click   Actions     •     S   Spellbook     •     M   Magic Arrow     •     Q E   Orbit     •     Wheel   Zoom     •     Esc   Cancel     •     R   Restart";
+        hud.AddChild(dismiss);
+        dismiss.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        dismiss.AddChild(menu);
+        menu.AddThemeStyleboxOverride("panel", new StyleBoxFlat
+        {
+            BgColor = Ink("101e2cfc"),
+            BorderColor = Ink("be9558"),
+            BorderWidthTop = 2,
+            ContentMarginLeft = 12,
+            ContentMarginRight = 12,
+            ContentMarginTop = 10,
+            ContentMarginBottom = 12,
+            ShadowSize = 10,
+            ShadowColor = Ink("00000077")
+        });
+        menu.AddChild(commands);
+
+        dismiss.GuiInput += ev =>
+        {
+            if (ev is InputEventMouseButton { Pressed: true } button && button.ButtonIndex is MouseButton.Left or MouseButton.Right)
+                Guard(CloseMenu);
+        };
         Guard(() => Reset(false));
     }
 
@@ -72,7 +98,7 @@ public partial class Main : Node3D
         room = new(); AddChild(room);
         Build(scene);
         Orbit();
-        status.Text = $"◆   DUNGEON     /     DEPTH  {state.Area}\nHealth  {state.Health} / {state.MaximumHealth}      Mana  {state.Mana} / {state.MaximumMana}";
+        UpdateStatus();
         log.Text = (state.DeathReason != null ? state.DeathReason + "   •   R to restart" : string.IsNullOrWhiteSpace(text) ? state.Message : text).Replace("\r", "");
         foreach (var child in pack.GetChildren()) { pack.RemoveChild(child); child.QueueFree(); }
         void Title(string title) => pack.AddChild(new Label { Text = title, Modulate = Ink("eebd79") });
@@ -84,8 +110,8 @@ public partial class Main : Node3D
         }
         Title($"CHARACTER    /    LV {state.Level}");
         pack.AddChild(new Label { Text = "STR   INT   CON   DEX\n" + string.Join("      ", state.Attributes) });
-        Title("SPELLBOOK");
-        foreach (var spell in state.Spells) ActionButton($"{spell.Name}    /    {spell.ManaCost} MP", () => Cast(spell.Index));
+        ActionButton($"S    Spellbook    ·    {state.Spells.Length} learned", Book);
+        if (state.Spells.Any(spell => spell.Index == 3)) ActionButton("M    Magic Arrow", () => Cast(3));
         Title("EQUIPMENT    /    REMOVE");
         foreach (var item in state.Equipment.Where(x => x.CanRemove)) ActionButton(item.Name, () => Apply(game.Unequip(item.Slot)));
         Title("PACK    /    EQUIP");
@@ -97,6 +123,8 @@ public partial class Main : Node3D
         if (state.SpellChoice != null) foreach (var choice in state.SpellChoice.Choices)
             ActionButton("Learn " + choice.Name, () => Apply(game.ChooseSpell(choice.Index)));
     }
+
+    void UpdateStatus() => status.Text = $"◆   DUNGEON     /     DEPTH  {state.Area}\nHealth  {state.Health} / {state.MaximumHealth}      Mana  {state.Mana} / {state.MaximumMana}";
 
     void Save()
     {
@@ -111,12 +139,104 @@ public partial class Main : Node3D
         catch (Exception e) { log.Text = e.Message; GD.PushWarning(e.Message); }
     }
     void Apply(OpeningSnapshot result) => Refresh(result.Message);
-    void Cast(int index)
+    void CloseMenu()
     {
+        dismiss.Hide();
+        if (state.Casting?.Phase == "item-selection") SelectItem(null);
+    }
+    void Book() => OpenActions(new Vector2(572, 147), null);
+    void OpenActions(Vector2 at, Vector2I? cell)
+    {
+        if (state.DeathReason != null || state.Story != null || state.SpellChoice != null) return;
+        foreach (var old in commands.GetChildren()) { commands.RemoveChild(old); old.QueueFree(); }
+        void Heading(string text) => commands.AddChild(new Label { Text = text, Modulate = Ink("ebc783") });
+        void Option(VBoxContainer column, string caption, Action action, bool enabled = true)
+        {
+            var b = new Button
+            {
+                Text = caption,
+                Disabled = !enabled,
+                Alignment = HorizontalAlignment.Left,
+                CustomMinimumSize = new(0, 35),
+                FocusMode = Control.FocusModeEnum.None
+            };
+            b.Pressed += () => { dismiss.Hide(); Guard(action); };
+            column.AddChild(b);
+        }
+        VBoxContainer ScrollingList(int count)
+        {
+            var scroll = new ScrollContainer
+            {
+                HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+                CustomMinimumSize = new(292, Math.Min(310, count * 39))
+            };
+            var list = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            scroll.AddChild(list);
+            commands.AddChild(scroll);
+            return list;
+        }
+        if (state.Casting is { Phase: "item-selection" } pending)
+        {
+            Heading("Choose an item");
+            var targets = pending.SpellIndex == 10 ? state.IdentifyTargets : state.RemoveCurseTargets;
+            var items = ScrollingList(targets?.Length ?? 0);
+            foreach (var item in targets ?? Array.Empty<ItemView>()) Option(items, item.Name, () => SelectItem(item.Handle));
+            Option(commands, "Cancel", () => SelectItem(null));
+        }
+        else if (state.Casting is { Phase: "target" } aim)
+        {
+            Heading(state.Spells.First(s => s.Index == aim.SpellIndex).Name);
+            if (cell is { } here) Option(commands, "Cast here", () => Shoot(here));
+            Option(commands, "Cancel targeting", () => Apply(game.CancelTarget(aim.Id)));
+        }
+        else
+        {
+            if (cell is { } tile)
+            {
+                var delta = tile - new Vector2I(state.X, state.Y);
+                string actor = game.Actors().Where(a => a.x == tile.X && a.y == tile.Y).Select(a => game.Species(a.species)).FirstOrDefault();
+                var here = delta == Vector2I.Zero;
+                Heading(here ? "Your character" : actor ?? "Dungeon floor");
+                if (!here)
+                {
+                    int step = Array.IndexOf(directions, delta.Sign());
+                    Option(commands, actor != null && delta == delta.Sign() ? "Melee attack" : "Step toward tile", () => Walk(step));
+                }
+                if (state.Ground.Length > 0) Option(commands, "Pick up at your feet", () => Apply(game.Pickup()));
+                Option(commands, "Wait one turn", () => Apply(game.Step(40)));
+            }
+            Heading($"SPELLS    /    {state.Mana} MP available");
+            var list = ScrollingList(state.Spells.Length);
+            foreach (var s in state.Spells)
+            {
+                bool ready = s.CanCast && s.ManaCost <= state.Mana;
+                Option(list, $"{s.Name}   ·   {s.ManaCost} MP", () => Cast(s.Index, cell), ready);
+            }
+        }
+        menu.CustomMinimumSize = new(320, 0);
+        dismiss.Show();
+        menu.ResetSize();
+        if (cell != null)
+        {
+            at.X += at.X + menu.Size.X + 98 < dismiss.Size.X ? 90 : -menu.Size.X - 90;
+            at.Y -= menu.Size.Y * .5f;
+        }
+        menu.Position = at.Clamp(new Vector2(8, 8), dismiss.Size - menu.Size - new Vector2(8, 8));
+    }
+    void Cast(int index, Vector2I? target = null)
+    {
+        if (state.Casting != null) return;
+        var spell = state.Spells.FirstOrDefault(s => s.Index == index);
+        if (spell == null || !spell.CanCast || spell.ManaCost > state.Mana) { log.Text = "Spell unavailable."; return; }
         state = game.CastSpell(index);
-        if (state.Casting?.Phase == "confirmation") { Apply(game.ConfirmCast(state.Casting.Id, false)); return; }
-        if (state.Casting == null) Apply(state);
-        else log.Text = "Choose a target on the floor. Esc cancels.";
+        UpdateStatus();
+        if (state.Casting?.Phase == "target")
+        {
+            if (target is { } cell) Shoot(cell);
+            else log.Text = spell.Name + "   •   Choose a target. Esc cancels.";
+        }
+        else if (state.Casting?.Phase == "item-selection") Book();
+        else FinishSpell(state, null);
     }
     static readonly Vector2I[] directions = { new(0, -1), new(1, -1), new(1, 0), new(1, 1), new(0, 1), new(-1, 1), new(-1, 0), new(-1, -1) };
     void Walk(int i)
@@ -132,48 +252,78 @@ public partial class Main : Node3D
         if (attack) tween.TweenProperty(hero, "position", from + new V(delta.X, 0, delta.Y) * .45f, .09);
         tween.TweenProperty(hero, "position", end, .16);
     }
-    async void Shoot(Vector2I cell)
+    void SelectItem(ushort? handle)
+    {
+        var pending = state.Casting;
+        Apply(pending.SpellIndex == 10 ? game.SelectIdentifyItem(pending.Id, handle) : game.SelectRemoveCurseItem(pending.Id, handle));
+    }
+    void Shoot(Vector2I cell) => FinishSpell(game.TargetSpell(state.Casting.Id, cell.X, cell.Y), cell);
+    async void FinishSpell(OpeningSnapshot result, Vector2I? target)
     {
         busy = true;
-        Node3D bolt = null;
+        Node3D effect = null;
         try
         {
-            var result = game.TargetSpell(state.Casting.Id, cell.X, cell.Y);
-            if (result.Casting?.Phase == "animation")
+            if (result.Casting is { Phase: "animation" } cast)
             {
-                bolt = Shape(room, new SphereMesh(), hero.Position + V.Up * .8f, new(.26f, .26f, .26f), "76ffff", true);
-                bolt.AddChild(new OmniLight3D { LightColor = Ink("52dfff"), LightEnergy = 4, OmniRange = 3 });
-                var flight = bolt.CreateTween();
-                flight.TweenProperty(bolt, "position", new V(cell.X, .6f, cell.Y), .33);
-                await ToSignal(flight, Tween.SignalName.Finished);
-                while (result.Casting is { Phase: "animation" } frame) result = game.AdvanceCast(frame.Id, frame.Sequence);
+                string color = cast.SpellIndex switch { 0 => "65ffaa", 5 => "ffc457", 7 => "75cfff", 4 => "cc80ff", _ => "76ffff" };
+                bool shot = cast.Projectile != null && target != null;
+                effect = Shape(room, shot ? new SphereMesh() : new TorusMesh { InnerRadius = .40f, OuterRadius = .43f },
+                    hero.Position + V.Up * (shot ? .8f : .08f), shot ? V.One * .26f : V.One, color, true);
+                effect.AddChild(new OmniLight3D { LightColor = Ink(color), LightEnergy = 2, OmniRange = 3 });
+                var end = shot ? new V(target.Value.X, .6f, target.Value.Y) : hero.Position + V.Up * 1.4f;
+                var flight = effect.CreateTween();
+                flight.TweenProperty(effect, "position", end, shot ? .33 : .55);
+                if (shot) await ToSignal(flight, Tween.SignalName.Finished);
+                while (result.Casting is { Phase: "animation" } frame)
+                {
+                    if (!shot) await ToSignal(GetTree().CreateTimer(.04), SceneTreeTimer.SignalName.Timeout);
+                    result = game.AdvanceCast(frame.Id, frame.Sequence);
+                }
             }
-            Apply(result);
+            if (result.Casting?.Phase == "target") { state = result; log.Text = "Choose a target within range."; }
+            else Apply(result);
         }
-        catch (Exception e) { log.Text = e.Message; state = game.Snapshot(); }
-        finally { bolt?.QueueFree(); busy = false; }
+        catch (Exception e) { log.Text = e.Message; state = game.Snapshot(); GD.PushWarning(e.Message); }
+        finally { effect?.QueueFree(); busy = false; }
     }
     public override void _UnhandledInput(InputEvent ev)
     {
         Guard(() =>
         {
             if (state == null) return;
+            if (dismiss.Visible)
+            {
+                if (ev is InputEventKey { Pressed: true, Keycode: Key.Escape or Key.S })
+                {
+                    CloseMenu();
+                }
+                return;
+            }
             if (ev is InputEventMouseButton { Pressed: true } mouse)
             {
                 if (mouse.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown)
                 {
                     camera.Size = Math.Clamp(camera.Size + (mouse.ButtonIndex == MouseButton.WheelUp ? -1 : 1), 6, 21); return;
                 }
-                if (mouse.ButtonIndex != MouseButton.Left) return;
+                if (mouse.ButtonIndex is not (MouseButton.Left or MouseButton.Right)) return;
                 var p = camera.ProjectRayOrigin(mouse.Position); var d = camera.ProjectRayNormal(mouse.Position);
                 var hit = p - d * (p.Y / d.Y);
                 var cell = new Vector2I(Mathf.RoundToInt(hit.X), Mathf.RoundToInt(hit.Z));
-                foreach (var a in game.Actors())
+                // Prefer the closest visible body over the floor behind its head.
+                float distance = GetViewport().GetVisibleRect().Size.Y * .47f / camera.Size;
+                void Pick(int x, int y, float height)
                 {
-                    var projected = camera.UnprojectPosition(new V(a.x, .6f, a.y));
-                    if (projected.DistanceTo(mouse.Position) < GetViewport().GetVisibleRect().Size.Y * .48f / camera.Size) { cell = new(a.x, a.y); break; }
+                    var bottom = camera.UnprojectPosition(new V(x, .32f, y));
+                    var top = camera.UnprojectPosition(new V(x, height, y));
+                    float gap = Geometry2D.GetClosestPointToSegment(mouse.Position, bottom, top).DistanceTo(mouse.Position);
+                    if (gap < distance) { cell = new(x, y); distance = gap; }
                 }
-                if (state.Casting != null) Shoot(cell);
+                Pick(state.X, state.Y, 1.3f);
+                foreach (var actor in game.Actors()) Pick(actor.x, actor.y, 1);
+                if (mouse.ButtonIndex == MouseButton.Right) OpenActions(mouse.Position, floors.Contains(cell) ? cell : null);
+                else if (state.Casting?.Phase == "item-selection") Book();
+                else if (state.Casting != null) Shoot(cell);
                 else
                 {
                     var diff = cell - new Vector2I(state.X, state.Y);
@@ -189,8 +339,12 @@ public partial class Main : Node3D
                 case Key.F9: Reset(true); break;
                 case Key.F5: Save(); break;
                 case Key.G: Apply(game.Pickup()); break;
+                case Key.S: Book(); break;
                 case Key.M: Cast(3); break;
-                case Key.Escape: if (state.Casting != null) Apply(game.CancelTarget(state.Casting.Id)); break;
+                case Key.Escape:
+                    if (state.Casting?.Phase == "item-selection") SelectItem(null);
+                    else if (state.Casting != null) Apply(game.CancelTarget(state.Casting.Id));
+                    break;
                 default:
                     int i = Array.IndexOf(new[] { Key.Up, Key.Pageup, Key.Right, Key.Pagedown, Key.Down, Key.End, Key.Left, Key.Home }, k.Keycode);
                     if (i >= 0) Walk(Mathf.PosMod(i - Mathf.RoundToInt(yaw / (Mathf.Pi / 4)), 8));
