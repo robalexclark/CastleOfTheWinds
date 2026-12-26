@@ -1,0 +1,287 @@
+using CastleOfTheWinds.Recovery;
+using CastleOfTheWinds.Runtime;
+using Godot;
+using Northkeep;
+using System;
+using System.IO;
+using System.Linq;
+using File = System.IO.File;
+
+public partial class Main
+{
+    readonly CanvasLayer hud = new();
+    readonly Control overlay = new();
+    readonly AudioStreamPlayer score = new();
+    readonly ConfigFile prefs = new();
+    readonly Label error = new();
+    const string PrefsFile = "user://settings.cfg";
+    EpisodeTwoStartSession second;
+    bool demo;
+    Action back;
+    bool Outdoors => second == null ? state.Area <= 1 : state.Area == 0;
+    string Chapter => demo ? "TRAINING" : second == null ? "ACT I" : "ACT II";
+    string Location => Outdoors ? second != null ? "THE KEEP" : state.Area == 0 ? "THE VILLAGE" : "NORTHERN PASS" : $"DEPTH  {state.Area}";
+    NeImage ImageFor(int act) => new(Path.Combine(root, $"castwind/castle{act}/CASTLE{act}.EXE"));
+    string Checkpoint => ProjectSettings.GlobalizePath(demo ? "user://encounter.sav" : "user://journey.sav");
+
+    void InitMenu()
+    {
+        hud.AddChild(overlay);
+        overlay.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        overlay.Hide();
+        hud.AddChild(error);
+        error.Position = new(36, 752);
+        error.Modulate = Ink("ffaf86");
+        error.MouseFilter = Control.MouseFilterEnum.Ignore;
+        error.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        error.Size = new(1200, 48);
+        prefs.Load(PrefsFile);
+        score.Stream = GD.Load<AudioStreamOggVorbis>("res://Passage.ogg");
+        ((AudioStreamOggVorbis)score.Stream).Loop = true;
+        AddChild(score);
+        ApplySettings();
+        if (DisplayServer.GetName() != "headless") score.Play();
+        AddChild(sound);
+        if (OS.GetCmdlineUserArgs().Contains("--encounter")) StartDemo();
+        else TitleScreen();
+    }
+
+    readonly AudioStreamPlayer sound = new();
+    void Cue(bool strike)
+    {
+        if (DisplayServer.GetName() == "headless") return;
+        sound.Stream = GD.Load<AudioStreamWav>(strike ? "res://Strike.wav" : "res://Step.wav");
+        sound.VolumeDb = Mathf.LinearToDb((float)prefs.GetValue("play", "volume", .38f)) - (strike ? 6 : 0);
+        sound.PitchScale = (float)GD.RandRange(.89, 1.1);
+        sound.Play();
+    }
+    public override void _ExitTree()
+    {
+        score.Stop();
+        sound.Stop();
+    }
+
+    void ApplySettings()
+    {
+        score.VolumeDb = Mathf.LinearToDb((float)prefs.GetValue("play", "volume", .38f));
+        GetViewport().Msaa3D = (bool)prefs.GetValue("play", "edges", true) ? Viewport.Msaa.Msaa4X : Viewport.Msaa.Disabled;
+        GetWindow().Mode = (bool)prefs.GetValue("play", "fullscreen", false) ? Window.ModeEnum.Fullscreen : Window.ModeEnum.Windowed;
+    }
+
+    void ClearOverlay()
+    {
+        foreach (var n in overlay.GetChildren()) { overlay.RemoveChild(n); n.QueueFree(); }
+        overlay.Hide();
+        error.Text = "";
+        back = null;
+    }
+
+    static Label Caption(Container parent, string text, int size = 17, string color = "f6e4c0")
+    {
+        var label = new Label { Text = text.Replace("\r", ""), Modulate = Ink(color), AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        label.AddThemeFontSizeOverride("font_size", size);
+        parent.AddChild(label);
+        return label;
+    }
+
+    Button Link(Container parent, string text, Action action, Texture2D icon = null)
+    {
+        var button = Row(text, icon);
+        button.AddThemeFontSizeOverride("font_size", 16);
+        button.Pressed += () => Guard(action);
+        parent.AddChild(button);
+        return button;
+    }
+    static HBoxContainer Line(Container parent)
+    {
+        var line = new HBoxContainer();
+        parent.AddChild(line);
+        return line;
+    }
+
+    static VBoxContainer Scroll(Container parent, int height)
+    {
+        var scroll = new ScrollContainer { CustomMinimumSize = new(0, height), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        var list = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        scroll.AddChild(list); parent.AddChild(scroll);
+        return list;
+    }
+
+    VBoxContainer Sheet(string title, Action cancel = null, bool landscape = false)
+    {
+        ClearOverlay();
+        dismiss.Hide();
+        overlay.Show();
+        back = cancel;
+        if (landscape)
+        {
+            overlay.AddChild(new TextureRect
+            {
+                Texture = GD.Load<Texture2D>("res://Fjord.png"),
+                Size = new(1280, 800),
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered
+            });
+        }
+        else overlay.AddChild(new ColorRect { Color = Ink("030913ad"), Size = new(1280, 800) });
+        var center = new CenterContainer { Position = new(landscape ? 40 : 0, 0), Size = new(landscape ? 500 : 1280, 786) };
+        overlay.AddChild(center);
+        var panel = new PanelContainer { CustomMinimumSize = new(landscape ? 458 : 612, 0) };
+        panel.AddThemeStyleboxOverride("panel", new StyleBoxFlat
+        {
+            BgColor = Ink(landscape ? "04101aa8" : "0c1b29fc"),
+            BorderWidthTop = 2,
+            BorderWidthBottom = 1,
+            BorderColor = Ink("b68c53"),
+            ContentMarginLeft = 28,
+            ContentMarginRight = 28,
+            ContentMarginTop = 23,
+            ContentMarginBottom = 23
+        });
+        center.AddChild(panel);
+        var list = new VBoxContainer();
+        list.AddThemeConstantOverride("separation", 8);
+        panel.AddChild(list);
+        Caption(list, title, landscape ? 27 : 24, "ffda99");
+        return list;
+    }
+
+    void TitleScreen()
+    {
+        var list = Sheet("N O R T H K E E P", landscape: true);
+        Caption(list, "Castle of the Winds", 33);
+        Caption(list, "THE TWO ACTS     /     A NORTHERN SAGA\n", 14, "84d5cd");
+        if (state != null) Link(list, "Resume", ClearOverlay);
+        if (File.Exists(ProjectSettings.GlobalizePath("user://journey.sav")))
+            Link(list, "Continue campaign", () => LoadFile(ProjectSettings.GlobalizePath("user://journey.sav")));
+        Link(list, "New campaign", CreateHero);
+        Link(list, "Load a save", () => Browse(false));
+        Link(list, "Import a victorious hero", () => Browse(true));
+        Link(list, "Dungeon encounter", StartDemo);
+        Link(list, "Settings", Settings);
+        Link(list, "Quit", () => GetTree().Quit());
+        if (state != null) back = ClearOverlay;
+    }
+
+    void Settings()
+    {
+        var list = Sheet("Settings", TitleScreen, true);
+        Caption(list, "Music and effects volume");
+        var volume = new HSlider { MaxValue = 1, Step = .01, Value = (double)prefs.GetValue("play", "volume", .38) };
+        volume.ValueChanged += v => { prefs.SetValue("play", "volume", v); score.VolumeDb = Mathf.LinearToDb((float)v); };
+        list.AddChild(volume);
+        void Toggle(string key, string label, bool initial)
+        {
+            var b = new CheckButton { Text = label, ButtonPressed = (bool)prefs.GetValue("play", key, initial) };
+            b.Toggled += enabled => { prefs.SetValue("play", key, enabled); ApplySettings(); };
+            list.AddChild(b);
+        }
+        Toggle("edges", "Smooth edges", true);
+        Toggle("fullscreen", "Fullscreen", false);
+        Toggle("motion", "Reduce motion", false);
+        Toggle("labels", "Show location labels", true);
+        back = () => { prefs.Save(PrefsFile); lastScene = null; TitleScreen(); };
+        Link(list, "Done", back);
+    }
+
+    void CreateHero()
+    {
+        var list = Sheet("Create your hero", TitleScreen, true);
+        var name = new LineEdit { Text = "Eira", MaxLength = 79, PlaceholderText = "Name" };
+        list.AddChild(name);
+        var row = Line(list);
+        var appearance = new OptionButton { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        appearance.AddItem("Female"); appearance.AddItem("Male"); row.AddChild(appearance);
+        var difficulty = new OptionButton { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        for (int i = 0; i < 4; i++) difficulty.AddItem($"Difficulty   {i}");
+        row.AddChild(difficulty);
+        var points = Caption(list, "", 16, "83dec9");
+        var stats = new SpinBox[4];
+        string[] labels = ["Strength", "Intelligence", "Constitution", "Dexterity"];
+        int[] defaults = [60, 50, 62, 58];
+        for (int i = 0; i < 4; i++)
+        {
+            var line = Line(list);
+            Caption(line, labels[i]).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            stats[i] = new SpinBox { MinValue = 20, MaxValue = 72, Value = defaults[i], CustomMinimumSize = new(116, 0) };
+            line.AddChild(stats[i]);
+        }
+        Caption(list, "Starting spell");
+        var spells = new OptionButton();
+        var first = ImageFor(1);
+        foreach (var choice in StartingSpellRecovery.ReadChoices(first))
+            spells.AddIconItem(SpellIcon(choice.Index), choice.Name, choice.Index);
+        list.AddChild(spells);
+        var begin = Link(list, "Begin journey", () =>
+        {
+            var next = OpeningGameSession.NewCharacter(first, name.Text.Trim(), stats.Select(s => (byte)s.Value).ToArray(),
+                appearance.Selected == 0, spells.GetSelectedId(), difficulty.Selected, GD.Randi());
+            Enter(next, null, false, "The northern road leads out of the village. Look for the shop signs.");
+            var intro = Sheet("The story begins");
+            Caption(Scroll(intro, 426), StoryTextRecovery.Read(first, 1, state.Female), 18);
+            Link(intro, "Enter the village", ClearOverlay);
+        });
+        void Budget()
+        {
+            int remaining = 230 - stats.Sum(s => (int)s.Value);
+            points.Text = $"{remaining} points remaining   ·   Allocate 130 to 230";
+            begin.Disabled = remaining is < 0 or > 100 || string.IsNullOrWhiteSpace(name.Text);
+        }
+        foreach (var spin in stats) spin.ValueChanged += _ => Budget();
+        name.TextChanged += _ => Budget();
+        Budget();
+        Link(list, "Back", TitleScreen);
+    }
+
+    void Browse(bool winner)
+    {
+        var dialog = new FileDialog
+        {
+            FileMode = FileDialog.FileModeEnum.OpenFile,
+            Access = FileDialog.AccessEnum.Filesystem,
+            Title = winner ? "Choose a completed Act I save" : "Choose a save from either act",
+            CurrentDir = OS.GetUserDataDir()
+        };
+        dialog.FileSelected += path => { dialog.QueueFree(); Guard(() => LoadFile(path, winner)); };
+        dialog.Canceled += () => dialog.QueueFree();
+        overlay.AddChild(dialog);
+        dialog.PopupCentered(new(760, 510));
+    }
+
+    void Enter(OpeningGameSession first, EpisodeTwoStartSession next, bool training, string message)
+    {
+        var initial = first?.ResolveTurn() ?? next.ResolveTurn();
+        game = first; second = next; demo = training;
+        yaw = targetYaw = .3f; turnSpeed = 0; lastScene = null; camera.Size = training ? 12.7f : 11.8f;
+        ClearOverlay();
+        dismiss.Hide();
+        Refresh(message, initial);
+    }
+    public void StartDemo() => Enter(Encounter.Start(root), null, true, "Right-click a kobold to choose an action or cast a spell.");
+    void LoadFile(string path, bool winner = false, bool training = false)
+    {
+        if (!File.Exists(path)) throw new IOException("No checkpoint yet. Use F5 to save first.");
+        if (new FileInfo(path).Length > 1024 * 1024) throw new InvalidDataException("Choose a Castle save under 1 MiB.");
+        var bytes = File.ReadAllBytes(path);
+        if (winner) Enter(null, CampaignContent.ContinueCampaign(ImageFor(1), ImageFor(2), bytes), false, "Act II");
+        else if (bytes is [0x77, 0x77, 1, ..]) Enter(null, EpisodeTwoStartSession.Load(ImageFor(2), bytes), false, "Act II restored.");
+        else Enter(OpeningGameSession.Load(ImageFor(1), bytes, 42), null, training, "Checkpoint restored.");
+    }
+
+    static void WriteSave(string path, byte[] data)
+    {
+        File.WriteAllBytes(path + ".tmp", data);
+        File.Move(path + ".tmp", path, true);
+    }
+
+    void Handoff()
+    {
+        var winner = game.Save();
+        WriteSave(ProjectSettings.GlobalizePath("user://victory.sav"), winner);
+        var next = CampaignContent.ContinueCampaign(ImageFor(1), ImageFor(2), winner);
+        var initial = next.ResolveTurn();
+        game.ResolvePartOneEnding(1);
+        second = next; game = null; demo = false; lastScene = null;
+        Refresh("Act II", initial);
+    }
+}

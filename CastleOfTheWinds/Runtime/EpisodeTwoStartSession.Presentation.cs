@@ -1,0 +1,61 @@
+using CastleOfTheWinds.Game;
+using CastleOfTheWinds.Recovery;
+
+namespace CastleOfTheWinds.Runtime;
+
+public sealed partial class EpisodeTwoStartSession
+{
+    public static EpisodeTwoStartSession Load(NeImage image, byte[] save) =>
+        new(image, EpisodeTwoApplicationSaveRecovery.CreateCold(image, save), importedPartOne: false,
+            showPartOneStory: false, movementAllowed: true, coldStartConnector: true);
+
+    public byte[] Save() => EncodeApplicationSave();
+
+    public ItemKind GetItemKind(ushort handle)
+    {
+        lock (gate)
+        {
+            var record = world.Player.Items[handle];
+            return new(record[0], record[1]);
+        }
+    }
+
+    public TacticalView ResolveTurn()
+    {
+        lock (gate)
+        {
+            var s = Snapshot();
+            var cells = new TerrainView[s.Width * s.Height];
+            var actors = new List<ActorView>();
+            byte[] data = world.Player.Data, creatures = image.Data(image.Segments[15]);
+            for (short y = 0; y < s.Height; y++)
+                for (short x = 0; x < s.Width; x++)
+                {
+                    int offset = 0xcf2 + (y * 64 + x) * 3;
+                    byte tile = data[offset];
+                    bool explored = (data[offset + 1] & 2) != 0;
+                    int i = y * s.Width + x;
+                    cells[i] = new(tile, explored, (tileDefinitions[tile] & 64) != 0);
+                    if (data[offset + 2] == 0 || !world.MapObjects.TryGetValue(data[offset + 2], out var record)) continue;
+                    int shop = EpisodeTwoPlayerMovementRules.MarketShop(data, offset, world.MapObjects);
+                    if (explored && shop >= 0 && world.Player.Items.TryGetValue(Word(data, 0x42a + shop * 14 + 10), out var title))
+                        cells[i] = cells[i] with { Site = System.Text.Encoding.Latin1.GetString(title).TrimEnd('\0') };
+                    if (explored && Word(record, 2) != 0) cells[i] = cells[i] with { Loot = true };
+                    if (s.Level < 2 || Word(record, 0) == 0 || !world.Player.Items.TryGetValue(Word(record, 0), out var actor)) continue;
+                    byte species = actor[1];
+                    if (!EpisodeTwoEntityGraphicsRules.IsVisible(data, new(x, y), species, creatures, terrainDefinitions, mapMode: true)) continue;
+                    ushort name = (ushort)(Word(creatures, 0xc32 + species * 2) & 0x3fff);
+                    actors.Add(new(x, y, species, OriginalTextRecovery.Read(image, name)));
+                }
+            var spells = s.Spells.Select(a => new SpellView(a.Index, a.Name, a.ManaCost, a.CanCast)).ToArray();
+            var state = new OpeningSnapshot(s.X, s.Y, s.Health, s.MaximumHealth, s.Mana, s.MaximumMana,
+                s.CharacterLevel, s.Clock, [], s.Attributes.Select(a => (int)a).ToArray(), data[0x4e28] != 0, s.Sign ?? "",
+                s.Wallet, s.Bank, s.Merchant is { } m ? new(m.Type, m.Name, m.Stock) : null,
+                s.Bag, spells, s.Equipment ?? [], s.Level, s.Story is { } story ? new(story.Page, story.Text, story.Title) : null,
+                s.LevelUpChoices is { Length: > 0 } choices ? new(s.CharacterLevel, choices.Select(a => new SpellOptionView(a.Index, a.Name)).ToArray()) : null,
+                s.DeathReason, s.Ground, IdentifyTargets: s.IdentifyTargets, RemoveCurseTargets: s.RemoveCurseTargets,
+                SpellShortcuts: spells.Take(10).Select(a => a.Index).ToArray());
+            return new(state, s.Width, s.Height, cells, actors.ToArray());
+        }
+    }
+}

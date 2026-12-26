@@ -69,6 +69,27 @@ static class Parity
             var bytes = await client.GetByteArrayAsync(game + "/save");
             if (!bytes.SequenceEqual(desktop.Save())) throw new Exception("Save mismatch after melee");
             Console.WriteLine("PASS identical browser and desktop save bytes");
+
+            var winner = File.ReadAllBytes("CastleOfTheWinds/evidence/ghidra/application-save-page15-winner-episode-1.bin");
+            var keep = CampaignContent.ContinueCampaign(new NeImage("castwind/castle1/CASTLE1.EXE"),
+                new NeImage("castwind/castle2/CASTLE2.EXE"), winner);
+            using var import = await client.PostAsync("/api/2/games/import", new ByteArrayContent(winner));
+            var imported = await import.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<JsonObject>();
+            string actTwo = "/api/2/games/" + imported["id"];
+            if (!JsonNode.DeepEquals(imported["state"], JsonSerializer.SerializeToNode(keep.Snapshot(), JsonSerializerOptions.Web)))
+                throw new Exception("Act II import mismatch");
+            keep.AdvanceStory();
+            using var story = await client.PostAsync(actTwo + "/story/advance", null);
+            story.EnsureSuccessStatusCode();
+            using var step = await client.PostAsJsonAsync(actTwo + "/move", new { action = 1 });
+            var moved = await step.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<JsonObject>();
+            keep.Move(1);
+            var view = keep.ResolveTurn();
+            if (!JsonNode.DeepEquals(moved["state"], JsonSerializer.SerializeToNode(keep.Snapshot(), JsonSerializerOptions.Web))
+                || view.State.Y != (int)moved["state"]["y"]) throw new Exception("Act II movement mismatch");
+            if (!(await client.GetByteArrayAsync(actTwo + "/save")).SequenceEqual(keep.Save()))
+                throw new Exception("Act II save mismatch");
+            Console.WriteLine("PASS identical Act II import, first move and save bytes");
         }
         finally
         {

@@ -37,7 +37,7 @@ public sealed record EpisodeTwoSpellCastResult(EpisodeTwoSessionSnapshot State, 
 }
 public sealed record EpisodeTwoLevelUpResult(EpisodeTwoSessionSnapshot State, string[] Messages);
 
-public sealed class EpisodeTwoStartSession
+public sealed partial class EpisodeTwoStartSession
 {
     static readonly string[] CapturedLevelFourteenMovementInputs =
     [

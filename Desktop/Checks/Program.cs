@@ -62,6 +62,7 @@ Check(melee.Clock != moved.Clock && melee.Message.Length > 0, "melee");
 var winner = File.ReadAllBytes("CastleOfTheWinds/evidence/ghidra/application-save-page15-winner-episode-1.bin");
 var first = new NeImage("castwind/castle1/CASTLE1.EXE");
 var second = new NeImage("castwind/castle2/CASTLE2.EXE");
+Campaign.Verify(first, second, winner);
 var next = CampaignContent.ContinueCampaign(first, second, winner).Snapshot();
 Check(next.Level == 0 && next.Health == 10 && next.Mana == 5 && next.Story != null, "winning save starts act two");
 var names = CampaignContent.Names(first, second).ToArray();

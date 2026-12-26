@@ -174,9 +174,19 @@ public partial class Main
         var eye = new V(Mathf.Sin(yaw), 1.25f, Mathf.Cos(yaw));
         // Center the revealed room beside the sidebar, keeping the hero in view at high zoom.
         var player = new V(state.X, 0, state.Y);
-        var pivot = player + (floorCenter - player).LimitLength(camera.Size * .33f);
+        var pivot = Outdoors ? player : player + (floorCenter - player).LimitLength(camera.Size * .33f);
         var center = pivot + new V(eye.Z, 0, -eye.X) * (camera.Size * .23f) + new V(eye.X, 0, eye.Z) * (camera.Size * .021f);
         camera.Position = center + eye * 16; camera.LookAt(center);
+        bool labels = (bool)prefs.GetValue("play", "labels", true);
+        foreach (var sign in signs) sign.Visible = labels && sign.Position.DistanceTo(player) < camera.Size * .69f;
+        foreach (var (house, centerPoint) in houses)
+        {
+            V diff = centerPoint - player;
+            var screenDistance = Mathf.Abs(diff.Dot(new V(eye.Z, 0, -eye.X)));
+            float toward = diff.Dot(eye);
+            float cut = toward > 0 ? (1 - Mathf.SmoothStep(1.15f, 2.7f, screenDistance)) * (1 - Mathf.SmoothStep(2.1f, 4.4f, toward)) : 0;
+            house.Scale = new(house.Scale.X, Mathf.Lerp(1, .18f, cut), house.Scale.Z);
+        }
         foreach (var (wall, brazier) in walls)
         {
             V position = wall.Position;
@@ -216,9 +226,10 @@ public partial class Main
         terrain = new Node3D();
         AddChild(terrain);
         lastScene = scene;
-        walls.Clear();
+        walls.Clear(); houses.Clear(); signs.Clear();
         floors.Clear();
         PrepareStone();
+        if (Outdoors) { Village(scene); return; }
         var ground = StoneSurface();
         for (int z = 0; z < scene.Height; z++) for (int x = 0; x < scene.Width; x++)
         {
@@ -226,6 +237,17 @@ public partial class Main
             if (!tile.Explored) continue;
             V p = new(x, 0, z);
             var rng = new System.Random(7919 * x + z);
+            if (tile.Site != null) Sign(tile.Site, p + V.Up * .62f);
+            if (tile.Id is 18 or 19)
+            {
+                Sign(tile.Id == 18 ? "Ascend" : "Descend", p + V.Up * .72f);
+                for (int j = 0; j < 4; j++) Timber(terrain, p + new V(0, .04f + j * .08f, .34f - .22f * j), new(.86f, .09f, .24f), "a18e79");
+            }
+            if (tile.Id is 16 or 17)
+            {
+                Timber(terrain, p + V.Up * .44f, new(.84f, .88f, .16f), "93592c").RotateY(tile.Id == 16 ? 0 : 1.43f);
+                floors.Add(new(x, z)); Flagstone(ground, new(x, z)); continue;
+            }
             if (!tile.Wall)
             {
                 floors.Add(new(x, z));
@@ -271,10 +293,24 @@ public partial class Main
     {
         if (!SameTerrain(scene)) BuildTerrain(scene);
         hero = Figure(state.X, state.Y, true);
+        if (!Reduced)
+        {
+            var breath = hero.GetChild<Node3D>(2);
+            float scale = breath.Scale.Y;
+            var idle = breath.CreateTween().SetLoops();
+            idle.TweenProperty(breath, "scale:y", scale * 1.022f, 1.48).SetTrans(Tween.TransitionType.Sine);
+            idle.TweenProperty(breath, "scale:y", scale, 1.48).SetTrans(Tween.TransitionType.Sine);
+        }
+        for (int i = 0; i < scene.Cells.Length; i++) if (scene.Cells[i].Loot)
+        {
+            var pos = new V(i % scene.Width, .12f, i / scene.Width);
+            Timber(room, pos, new(.42f, .28f, .31f), "805130");
+            Timber(room, pos + V.Up * .08f, new(.45f, .04f, .34f), "e2ac55");
+        }
         hero.AddChild(new OmniLight3D { Position = new(0, 2.8f, 0), LightColor = Ink("ffd494"), LightEnergy = .23f, OmniRange = 4 });
         foreach (var a in view.Actors)
         {
-            var actor = Figure(a.X, a.Y, false);
+            var actor = Figure(a.X, a.Y, false, Form(second != null, a.Species));
             actor.Rotation = new(0, Mathf.Atan2(state.X - a.X, state.Y - a.Y), 0);
             actor.AddChild(new Label3D
             {
@@ -332,7 +368,7 @@ public partial class Main
         Shape(parent, new SphereMesh { RadialSegments = 16, Rings = 8 }, center, size, color, glow);
 
     // All parts move together. Bake them once per model, keeping glowing eyes separate.
-    readonly Dictionary<bool, ArrayMesh> figures = new();
+    readonly Dictionary<string, ArrayMesh> figures = new();
     static ArrayMesh BakeFigure(Node3D body)
     {
         using var solid = new SurfaceTool();
@@ -374,26 +410,44 @@ public partial class Main
         return mesh;
     }
 
-    Node3D Figure(int x, int z, bool player)
+    Node3D Figure(int x, int z, bool player, string form = "hero")
     {
         var n = new Node3D { Position = new(x, 0, z) }; room.AddChild(n);
         Shape(n, new TorusMesh { InnerRadius = .41f, OuterRadius = .431f, Rings = 48, RingSegments = 6 }, V.Up * .018f, V.One, player ? "29b9b4" : "b43a1c", true);
         Oval(n, new(0, .01f, 0), new(.79f, .019f, .58f), "171722");
-        if (!figures.TryGetValue(player, out var mesh))
+        if (player && state.Female) form = "maiden";
+        if (!figures.TryGetValue(form, out var mesh))
         {
             var body = new Node3D();
             try
             {
-                Sculpt(body, player);
-                figures[player] = mesh = BakeFigure(body);
+                if (player) Sculpt(body, true, state.Female); else Monster(body, form);
+                figures[form] = mesh = BakeFigure(body);
             }
             finally { body.Free(); }
         }
-        n.AddChild(new MeshInstance3D { Mesh = mesh, Scale = V.One * (player ? 1f : .81f) });
+        float scale = form switch
+        {
+            "stone king" or "flame king" => 1.59f,
+            "giant" or "bear" => 1.2f,
+            "rat" or "bat" => .53f,
+            "goblin" or "spider" => .72f,
+            "kobold" => .81f,
+            _ => 1f
+        };
+        var model = new MeshInstance3D { Mesh = mesh, Scale = V.One * scale };
+        n.AddChild(model);
+        if (!player && !Reduced)
+        {
+            var sway = model.CreateTween().SetLoops();
+            float bob = form is "bat" or "shade" ? .16f : .036f;
+            sway.TweenProperty(model, "position:y", bob, .94f).SetTrans(Tween.TransitionType.Sine);
+            sway.TweenProperty(model, "position:y", 0, .94f).SetTrans(Tween.TransitionType.Sine);
+        }
         return n;
     }
 
-    static void Sculpt(Node3D body, bool player)
+    static void Sculpt(Node3D body, bool player, bool female = false)
     {
         const string leather = "402531", brass = "d49645", steel = "52667b", fur = "b95529";
         string coat = player ? "156279" : fur;
@@ -416,7 +470,7 @@ public partial class Main
         Taper(body, new(0, .68f, 0), new(0, 1.06f, .048f), .205f, .265f, coat);
         Taper(body, new(0, .61f, 0), new(0, .70f, 0), .259f, .23f, leather);
         Oval(body, new(0, .66f, .24f), new(.13f, .12f, .055f), brass);
-        if (player) Raider(body); else Kobold(body);
+        if (player) Raider(body, female); else Kobold(body);
         // The blade narrows from a brass crossguard to a point.
         V hilt = new(-.36f, .84f, .31f), dir = new(-.36f, .83f, .33f);
         Taper(body, hilt - dir * .21f, hilt + dir * .11f, .028f, .03f, leather);
@@ -424,7 +478,7 @@ public partial class Main
         Taper(body, hilt + new V(-.17f, .038f, .035f), hilt + new V(.1f, .15f, .035f), .026f, .026f, brass);
     }
 
-    static void Raider(Node3D body)
+    static void Raider(Node3D body, bool female)
     {
         const string gold = "c58738", iron = "364960";
         for (int i = -2; i <= 2; i++)
@@ -434,11 +488,20 @@ public partial class Main
         }
         Oval(body, new(0, 1.085f, 0), new(.69f, .18f, .58f), "96816b");
         Oval(body, new(0, 1.293f, .056f), new(.38f, .46f, .39f), "cb8052");
-        Oval(body, new(0, 1.16f, .193f), new(.36f, .26f, .21f), "7a3828");
-        for (int i = -3; i <= 3; i++)
+        if (female)
         {
-            Curve(body, new(i * .039f, 1.218f, .224f), new(i * .063f, 1.06f, .352f),
-                new(i * .03f, .893f + .012f * i * i, .305f), .057f, i % 2 == 0 ? "a74e27" : "833822");
+            for (int side = -1; side <= 1; side += 2)
+                for (int j = 0; j < 7; j++)
+                    Oval(body, new(side * (.18f + .012f * (j % 2)), 1.28f - j * .064f, .108f + .026f * j), new(.112f, .126f, .114f), "ce853b");
+        }
+        else
+        {
+            Oval(body, new(0, 1.16f, .193f), new(.36f, .26f, .21f), "7a3828");
+            for (int i = -3; i <= 3; i++)
+            {
+                Curve(body, new(i * .039f, 1.218f, .224f), new(i * .063f, 1.06f, .352f),
+                    new(i * .03f, .893f + .012f * i * i, .305f), .057f, i % 2 == 0 ? "a74e27" : "833822");
+            }
         }
         Oval(body, new(0, 1.287f, .25f), new(.084f, .112f, .079f), "db9465");
         for (int s = -1; s <= 1; s += 2)
@@ -447,7 +510,7 @@ public partial class Main
             Taper(body, new(.147f * s, 1.16f, .2f), new(.19f * s, 1.38f, .12f), .044f, .074f, iron);
             Curve(body, new(.16f * s, 1.42f, .025f), new(.39f * s, 1.45f, .014f), new(.348f * s, 1.71f, -.118f), .084f, "e6c899");
             Taper(body, new(.175f * s, 1.428f, .023f), new(.228f * s, 1.447f, .02f), .094f, .093f, gold);
-            Curve(body, new(0, 1.224f, .265f), new(.097f * s, 1.22f, .337f), new(.19f * s, 1.141f, .308f), .035f, "c16a39");
+            if (!female) Curve(body, new(0, 1.224f, .265f), new(.097f * s, 1.22f, .337f), new(.19f * s, 1.141f, .308f), .035f, "c16a39");
         }
         Oval(body, new(0, 1.385f, .04f), new(.46f, .41f, .48f), iron);
         Taper(body, new(0, 1.344f, .04f), new(0, 1.39f, .04f), .235f, .234f, gold);

@@ -23,6 +23,7 @@ func right_drag(distance, send_motion = true):
 func run():
     var game = load("res://Main.tscn").instantiate()
     root.add_child(game)
+    game.StartDemo()
     await process_frame
     var camera = root.get_camera_3d()
     var original = camera.basis

@@ -2,7 +2,7 @@ using CastleOfTheWinds.Recovery;
 
 namespace CastleOfTheWinds.Runtime;
 
-public readonly record struct TerrainView(byte Id, bool Explored, bool Wall);
+public readonly record struct TerrainView(byte Id, bool Explored, bool Wall, string? Site = null, bool Loot = false);
 public readonly record struct ActorView(int X, int Y, byte Species, string Name);
 public readonly record struct ItemKind(byte Kind, byte Variant);
 public sealed record TacticalView(OpeningSnapshot State, int Width, int Height, TerrainView[] Cells,
@@ -10,6 +10,16 @@ public sealed record TacticalView(OpeningSnapshot State, int Width, int Height, 
 
 public sealed partial class OpeningGameSession
 {
+    public static OpeningGameSession NewCharacter(NeImage image, string name, byte[] attributes, bool female, int spell, int difficulty, uint seed)
+    {
+        if (difficulty is < 0 or > 3) throw new ArgumentOutOfRangeException(nameof(difficulty));
+        var session = new OpeningGameSession(image, attributes, female, spell, seed);
+        ItemStore.Put(session.Data, 0x4c60, (ushort)difficulty);
+        session.OpenCharacterDetails();
+        session.ResolveCharacterDetails(name);
+        return session;
+    }
+
     public static OpeningGameSession Load(NeImage image, ReadOnlySpan<byte> save, uint randomSeed,
         ReadOnlySpan<ushort> additionalSpells = default)
     {
@@ -37,6 +47,17 @@ public sealed partial class OpeningGameSession
             var scene = graphics.Scene;
             var terrain = scene.Cells.Select(cell => new TerrainView(cell.Terrain,
                 (cell.Flags & 2) != 0, (definitions[cell.Terrain] & 64) != 0)).ToArray();
+            for (int i = 0; i < terrain.Length; i++)
+            {
+                var c = scene.Cells[i];
+                if (!terrain[i].Explored || c.ObjectIndex == 0) continue;
+                var obj = MapObject(c.ObjectIndex);
+                int type = obj[5] >> 2;
+                int shop = type switch { 1 => 2, 3 => 0, 4 => 1, 6 => 3, >= 15 and <= 18 => type - 11, _ => -1 };
+                string? site = shop >= 0 ? OriginalTextRecovery.Read(image, titleIds[shop]) :
+                    type switch { 5 => "Temple", 7 or 19 => "Passage", _ => null };
+                terrain[i] = terrain[i] with { Site = site, Loot = ItemStore.Word(obj, 2) != 0 };
+            }
             return new(state, scene.Width, scene.Height, terrain, VisibleActors().ToArray());
         }
     }

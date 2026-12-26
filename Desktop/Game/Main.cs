@@ -23,13 +23,12 @@ public partial class Main : Node3D
     Vector2? rightPress;
     float initialYaw;
     bool rotating;
-    string root, save;
+    string root;
     bool busy;
     static Color Ink(string hex) => new(hex);
     public override void _Ready()
     {
         root = System.Environment.GetEnvironmentVariable("COTW_ROOT") ?? Path.GetFullPath(OS.HasFeature("editor") ? ProjectSettings.GlobalizePath("res://../../") : Path.Combine(Path.GetDirectoryName(OS.GetExecutablePath()), "../../.."));
-        save = ProjectSettings.GlobalizePath("user://encounter.sav");
         AddChild(camera);
         GetWindow().FocusExited += () => rightPress = null;
         AddChild(new WorldEnvironment
@@ -44,7 +43,7 @@ public partial class Main : Node3D
             }
         });
         AddChild(new DirectionalLight3D { RotationDegrees = new(-52, -36, 0), LightColor = Ink("bedfff"), LightEnergy = .65f, ShadowEnabled = true, DirectionalShadowMode = DirectionalLight3D.ShadowMode.Orthogonal, DirectionalShadowMaxDistance = 40 });
-        var hud = new CanvasLayer(); AddChild(hud);
+        AddChild(hud);
         void Panel(Control content, float x, float y, float width)
         {
             var box = new PanelContainer { Position = new(x, y), CustomMinimumSize = new(width, 0) };
@@ -60,10 +59,13 @@ public partial class Main : Node3D
             });
             hud.AddChild(box); box.AddChild(content);
         }
-        Panel(status, 24, 24, 365); Panel(log, 24, 607, 620); Panel(guide, 24, 730, 1232); Panel(pack, 907, 24, 349);
+        Panel(status, 24, 24, 365); Panel(log, 24, 607, 620); Panel(guide, 24, 730, 1232); var scroll = new ScrollContainer { CustomMinimumSize = new(0, 646), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        pack.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        scroll.AddChild(pack);
+        Panel(scroll, 907, 24, 349);
         status.Modulate = Ink("ffdaa0"); status.AddThemeFontSizeOverride("font_size", 20);
         log.AutowrapMode = TextServer.AutowrapMode.WordSmart; log.MaxLinesVisible = 4;
-        guide.Text = "Click   Move / strike    •    Right click   Quick slots    •    Right drag or Q / E   Rotate    •    Wheel   Zoom    •    S   Spells    •    Esc   Cancel    •    R   Restart";
+        guide.Text = "Click   Move / strike    •    Right click   Quick slots    •    Right drag or Q / E   Rotate    •    Wheel   Zoom    •    S   Spells    •    I   Pack    •    Esc   Menu";
         hud.AddChild(dismiss);
         dismiss.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         dismiss.AddChild(menu);
@@ -86,26 +88,21 @@ public partial class Main : Node3D
             if (ev is InputEventMouseButton { Pressed: true } button && button.ButtonIndex is MouseButton.Left or MouseButton.Right)
                 Guard(CloseMenu);
         };
-        Guard(() => Reset(false));
+        InitMenu();
     }
 
-    void Reset(bool load)
+    void Refresh(string text, TacticalView initial = null)
     {
-        var next = load ? Encounter.Load(root, save) : Encounter.Start(root);
-        game = next;
-        Refresh(load ? "Checkpoint restored." : "Right-click a kobold to choose an action or cast a spell.");
-    }
-
-    void Refresh(string text)
-    {
-        view = game.ResolveTurn();
+        view = initial ?? (game?.ResolveTurn() ?? second.ResolveTurn());
+        ClearOverlay();
+        dismiss.Hide();
         state = view.State;
         if (room != null) room.QueueFree();
         room = new(); AddChild(room);
         Build(view);
         Orbit();
         UpdateStatus();
-        log.Text = (state.DeathReason != null ? state.DeathReason + "   •   R to restart" : string.IsNullOrWhiteSpace(text) ? state.Message : text).Replace("\r", "");
+        log.Text = (state.DeathReason != null ? state.DeathReason + "   •   Esc for menu" : string.IsNullOrWhiteSpace(text) ? state.Message : text).Replace("\r", "");
         foreach (var child in pack.GetChildren()) { pack.RemoveChild(child); child.QueueFree(); }
         void Title(string title) => pack.AddChild(new Label { Text = title, Modulate = Ink("eebd79") });
         void ActionButton(string label, Action action, Texture2D icon = null)
@@ -114,34 +111,42 @@ public partial class Main : Node3D
             b.AddThemeFontSizeOverride("font_size", 14);
             b.Pressed += () => Guard(action); pack.AddChild(b);
         }
-        Title($"CHARACTER    /    LV {state.Level}");
+        Title($"LEVEL {state.Level}      ·      {state.Wallet} coins");
+        ActionButton("Character and attributes", Character);
         pack.AddChild(new Label { Text = "STR   INT   CON   DEX\n" + string.Join("      ", state.Attributes) });
         ActionButton($"S    Spellbook    ·    {state.Spells.Length} learned", Book, BookIcon());
+        ActionButton($"I    Inventory    ·    {state.Bag.Length} items", Inventory);
         Title("EQUIPMENT    /    REMOVE");
-        foreach (var item in state.Equipment.Where(x => x.CanRemove)) ActionButton(item.Name, () => Apply(game.Unequip(item.Slot)), GearIcon(item.Handle));
+        foreach (var item in state.Equipment.Where(x => x.CanRemove)) ActionButton(item.Name, () => Remove(item.Slot), GearIcon(item.Handle));
         Title("PACK    /    EQUIP");
-        foreach (var item in state.Bag.Where(x => x.CanEquip)) ActionButton(item.Name, () => Apply(game.Equip(item.Handle)), GearIcon(item.Handle));
-        ActionButton("G    Pick up     ·     " + state.Ground.Length, () => Apply(game.Pickup()));
+        foreach (var item in state.Bag.Where(x => x.CanEquip)) ActionButton(item.Name, () => Equip(item.Handle), GearIcon(item.Handle));
+        ActionButton("G    Pick up     ·     " + state.Ground.Length, () => Pickup());
         ActionButton("F5   Save checkpoint", Save);
-        ActionButton("F9   Load checkpoint", () => Reset(true));
-        if (state.Story != null) ActionButton("Continue", () => Apply(game.CloseStory()));
-        if (state.SpellChoice != null) foreach (var choice in state.SpellChoice.Choices)
-            ActionButton("Learn " + choice.Name, () => Apply(game.ChooseSpell(choice.Index)), SpellIcon(choice.Index));
+        ActionButton("F9   Load checkpoint", Reload);
+        ActionButton("Travel and actions", Travel);
+        ActionButton("Esc   Main menu", TitleScreen);
+        Pending();
     }
 
-    void UpdateStatus() => status.Text = $"◆   DUNGEON     /     DEPTH  {state.Area}\nHealth  {state.Health} / {state.MaximumHealth}      Mana  {state.Mana} / {state.MaximumMana}";
+    void UpdateStatus() => status.Text = $"◆  {Chapter}   /   {Location}\nHealth  {state.Health} / {state.MaximumHealth}    Mana  {state.Mana} / {state.MaximumMana}";
 
+    void Reload() => LoadFile(Checkpoint, training: demo);
     void Save()
     {
-        File.WriteAllBytes(save + ".tmp", game.Save());
-        File.Move(save + ".tmp", save, true);
+        WriteSave(Checkpoint, game?.Save() ?? second.Save());
+        error.Text = "";
         log.Text = "Checkpoint saved.";
     }
     void Guard(Action action)
     {
         if (busy) return;
         try { action(); }
-        catch (Exception e) { log.Text = e.Message; GD.PushWarning(e.Message); }
+        catch (NotSupportedException e)
+        {
+            error.Text = "The shared engine cannot resolve this action yet. Try another action or load a checkpoint.";
+            GD.PushWarning(e.Message);
+        }
+        catch (Exception e) { error.Text = e.Message; GD.PushWarning(e.Message); }
     }
     void Apply(OpeningSnapshot result) => Refresh(result.Message);
     void CloseMenu()
@@ -205,9 +210,9 @@ public partial class Main : Node3D
         }
         else if (state.Casting is { Phase: "target" } aim)
         {
-            Heading(state.Spells.First(s => s.Index == aim.SpellIndex).Name, SpellIcon(aim.SpellIndex));
+            Heading(state.Spells.FirstOrDefault(s => s.Index == aim.SpellIndex)?.Name ?? "Choose target", SpellIcon(aim.SpellIndex));
             if (cell is { } here) Option(commands, "Cast here", () => Shoot(here));
-            Option(commands, "Cancel targeting", () => Apply(game.CancelTarget(aim.Id)));
+            Option(commands, "Cancel targeting", () => CancelAim());
         }
         else
         {
@@ -216,10 +221,17 @@ public partial class Main : Node3D
             {
                 Heading($"Choose a spell for slot {slot + 1}");
                 // Ask the simulation for assignable spells and close the modal before returning to gameplay.
-                var choices = game.OpenSpellMenu().SpellMenu.Choices;
-                state = game.CloseSpellMenu();
+                var choices = game == null ? state.Spells : game.OpenSpellMenu().SpellMenu.Choices;
+                if (game != null) state = game.CloseSpellMenu();
                 void Assign(int? index)
                 {
+                    if (second != null)
+                    {
+                        prefs.SetValue("slots", slot.ToString(), index ?? -1);
+                        prefs.Save(PrefsFile);
+                        Return();
+                        return;
+                    }
                     game.OpenSpellMenu();
                     try { game.AssignSpellShortcut(slot, index); }
                     finally { state = game.CloseSpellMenu(); }
@@ -236,9 +248,9 @@ public partial class Main : Node3D
                 Heading("Equipment");
                 var items = ScrollingList(state.Equipment.Count(i => i.CanRemove) + state.Bag.Count(i => i.CanEquip));
                 foreach (var item in state.Equipment.Where(i => i.CanRemove))
-                    Option(items, "Remove   ·   " + item.Name, () => Apply(game.Unequip(item.Slot)), GearIcon(item.Handle));
+                    Option(items, "Remove   ·   " + item.Name, () => Remove(item.Slot), GearIcon(item.Handle));
                 foreach (var item in state.Bag.Where(i => i.CanEquip))
-                    Option(items, "Equip   ·   " + item.Name, () => Apply(game.Equip(item.Handle)), GearIcon(item.Handle));
+                    Option(items, "Equip   ·   " + item.Name, () => Equip(item.Handle), GearIcon(item.Handle));
                 Option(commands, "Back to quick slots", Return);
             }
             else if (page == Page.Book)
@@ -255,7 +267,7 @@ public partial class Main : Node3D
                 {
                     var delta = tile - new Vector2I(state.X, state.Y);
                     string actor = view.Actors.Where(a => a.X == tile.X && a.Y == tile.Y).Select(a => a.Name).FirstOrDefault();
-                    Heading(delta == Vector2I.Zero ? "Your character" : actor ?? "Dungeon floor");
+                    Heading(delta == Vector2I.Zero ? "Your character" : actor ?? (Outdoors ? "Ground" : "Dungeon floor"));
                     var actions = new HBoxContainer();
                     commands.AddChild(actions);
                     if (delta != Vector2I.Zero)
@@ -263,16 +275,29 @@ public partial class Main : Node3D
                         int step = Array.IndexOf(directions, delta.Sign());
                         Option(actions, actor != null && delta == delta.Sign() ? "Melee attack" : "Step toward tile", () => Walk(step));
                     }
-                    Option(actions, "Wait one turn", () => Apply(game.Step(40)));
-                    if (state.Ground.Length > 0) Option(actions, "Pick up", () => Apply(game.Pickup()));
+                    Option(actions, "Wait one turn", () => Step(40));
+                    if (state.Ground.Length > 0) Option(actions, "Pick up", () => Pickup());
+                }
+                if (!demo)
+                {
+                    var more = new HBoxContainer(); commands.AddChild(more);
+                    Option(more, "Actions", Travel);
+                    if (cell is { } c)
+                    {
+                        Option(more, "Door", () => Site(c, false));
+                        Option(more, "Disarm", () => Site(c, true));
+                    }
+                    Option(more, "Pack", Inventory);
                 }
                 Heading($"Quick slots    /    {state.Mana} MP");
                 var grid = new GridContainer { Columns = 2 };
                 commands.AddChild(grid);
-                for (int i = 0; i < state.SpellShortcuts.Length; i++)
+                for (int i = 0; i < 10; i++)
                 {
                     int position = i;
-                    var spell = state.Spells.FirstOrDefault(s => s.Index == state.SpellShortcuts[position]);
+                    int id = state.SpellShortcuts.ElementAtOrDefault(position);
+                    if (second != null) id = (int)prefs.GetValue("slots", position.ToString(), position < state.SpellShortcuts.Length ? id : -1);
+                    var spell = state.Spells.FirstOrDefault(s => s.Index == id);
                     void Edit() => OpenActions(origin, cell, slot: position);
                     var button = spell == null
                         ? Option(grid, $"+   Assign slot {position + 1}", Edit)
@@ -309,6 +334,8 @@ public partial class Main : Node3D
         if (state.Casting != null) return;
         var spell = state.Spells.FirstOrDefault(s => s.Index == index);
         if (spell == null || !ReadyToCast(spell)) { log.Text = "Spell unavailable."; return; }
+        Cue(true);
+        if (second != null) { CastSecond(index, target); return; }
         state = game.CastSpell(index);
         UpdateStatus();
         if (state.Casting?.Phase == "target")
@@ -326,19 +353,36 @@ public partial class Main : Node3D
         var from = hero.Position;
         var delta = directions[i];
         bool attack = view.Actors.Any(a => a.X == state.X + delta.X && a.Y == state.Y + delta.Y);
-        Apply(game.Step(i + 1));
+        int area = state.Area;
+        Step(i + 1);
+        if (area != state.Area) return;
+        Cue(attack);
+        hero.Rotation = new(0, Mathf.Atan2(delta.X, delta.Y), 0);
+        if (Reduced || overlay.Visible) return;
         var end = hero.Position;
         hero.Position = from;
         var tween = hero.CreateTween();
         if (attack) tween.TweenProperty(hero, "position", from + new V(delta.X, 0, delta.Y) * .45f, .09);
-        tween.TweenProperty(hero, "position", end, .16);
+        if (!attack && from != end) tween.TweenProperty(hero, "position", from.Lerp(end, .5f) + V.Up * .067f, .08);
+        tween.TweenProperty(hero, "position", end, .085);
+        if (attack)
+        {
+            var swing = hero.GetChild<Node3D>(2).CreateTween();
+            swing.TweenProperty(hero.GetChild<Node3D>(2), "rotation:y", -.92f, .085);
+            swing.TweenProperty(hero.GetChild<Node3D>(2), "rotation:y", 0, .14);
+        }
     }
     void SelectItem(ushort? handle)
     {
         var pending = state.Casting;
         Apply(pending.SpellIndex == 10 ? game.SelectIdentifyItem(pending.Id, handle) : game.SelectRemoveCurseItem(pending.Id, handle));
     }
-    void Shoot(Vector2I cell) => FinishSpell(game.TargetSpell(state.Casting.Id, cell.X, cell.Y), cell);
+    void Shoot(Vector2I cell)
+    {
+        if (second == null) FinishSpell(game.TargetSpell(state.Casting.Id, cell.X, cell.Y), cell);
+        else if (second.Snapshot().Targeting == "clairvoyance") Refresh(second.CompleteClairvoyanceTarget(cell.X, cell.Y).Message);
+        else Refresh(second.CompleteSpellTarget(cell.X, cell.Y).Message);
+    }
     async void FinishSpell(OpeningSnapshot result, Vector2I? target)
     {
         busy = true;
@@ -441,6 +485,11 @@ public partial class Main : Node3D
     {
         Guard(() =>
         {
+            if (overlay.Visible)
+            {
+                if (ev is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape }) back?.Invoke();
+                return;
+            }
             if (state == null || rightPress != null) return;
             if (dismiss.Visible)
             {
@@ -478,14 +527,20 @@ public partial class Main : Node3D
             switch (k.Keycode)
             {
                 case Key.Q: case Key.E: targetYaw += (k.Keycode == Key.Q ? -1 : 1) * Mathf.Pi / 4; break;
-                case Key.R: Reset(false); break;
-                case Key.F9: Reset(true); break;
+                case Key.R: if (demo) StartDemo(); else Travel(); break;
+                case Key.I: Inventory(); break;
+                case Key.Space: Step(40); break;
+                case Key.Comma: Step(9); break;
+                case Key.Period: Step(10); break;
+                case Key.F: Step(42); break;
+                case Key.F9: Reload(); break;
                 case Key.F5: Save(); break;
-                case Key.G: Apply(game.Pickup()); break;
+                case Key.G: Pickup(); break;
                 case Key.S: Book(); break;
                 case Key.Escape:
                     if (state.Casting?.Phase == "item-selection") SelectItem(null);
-                    else if (state.Casting != null) Apply(game.CancelTarget(state.Casting.Id));
+                    else if (state.Casting != null) CancelAim();
+                    else TitleScreen();
                     break;
                 default:
                     int i = Array.IndexOf(new[] { Key.Up, Key.Pageup, Key.Right, Key.Pagedown, Key.Down, Key.End, Key.Left, Key.Home }, k.Keycode);
