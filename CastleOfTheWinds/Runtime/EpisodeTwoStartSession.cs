@@ -5405,7 +5405,8 @@ public sealed class EpisodeTwoStartSession
               currentLevel == 4 && generationSeed is null ||
               currentLevel == 6 && (generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 4 * 36)) ||
                                     generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 5 * 36))) ||
-              currentLevel is >= 9 and <= 11 && (generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 7 * 36)) ||
+              currentLevel is >= 9 and <= 11 && (generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 6 * 36)) ||
+                                                generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 7 * 36)) ||
                                                 generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 8 * 36)))) && destinationLevel == currentLevel + 1 && destinationEntry is 0 or 1 ||
              currentLevel is >= 6 and <= 27 && destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 &&
              generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + destinationLevel * 36)));

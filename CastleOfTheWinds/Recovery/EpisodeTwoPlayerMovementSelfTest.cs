@@ -1723,6 +1723,16 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(south4.Move(5).State is { Health: 3, Clock: 3226 } &&
             ItemStore.Read32(south4.World.Player.Data, 0x4fca) == 0x2e6f51bcu,
             "White Wolf bite at the Level 4 landing differed from CASTLE2.");
+        var afterSkip = Load("fresh-trapdoor9.sav.gz", new DateTime(1993, 8, 7, 14, 22, 9));
+        foreach (char direction in "4433333323333332111111") afterSkip.Move((ushort)(direction - '0'));
+        var next10 = afterSkip.Move(10);
+        Require(next10.State is { Level: 10, X: 60, Y: 41, Clock: 6626 } &&
+            ItemStore.Read32(afterSkip.World.Player.Data, 0x4fca) == 0x23d8bd70u &&
+            Convert.ToHexStringLower(SHA256.HashData(afterSkip.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "a9732663888aabe9bc8b018fa5765ae471d3158f7a8c9e624b867ce023daeb8e",
+            "Level 10 inherited Level 9 after a three-floor trapdoor.");
+        _ = EpisodeTwoApplicationSaveRecovery.CreateCold(image, afterSkip.EncodeApplicationSave());
+
         var skip6 = Load("fresh-trapdoor6.sav.gz", new DateTime(1993, 8, 7, 14, 22, 9));
         skip6.CastSpell(21);
         foreach (char direction in "4544444444") skip6.Move((ushort)(direction - '0'));
