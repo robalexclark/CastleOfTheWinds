@@ -1557,6 +1557,15 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "dcaae1831afb976063a61c18c052d5619c8c2fb1e038f42c68868c076ea982f6",
             "Level 5 ghost moved too early after Phase Door.");
 
+        var koboldFight = Load("fresh-kobold5-return.sav.gz");
+        koboldFight.Move(5);
+        koboldFight.Move(5);
+        var koboldKill = koboldFight.Move(5);
+        Require(koboldKill.State is { X: 49, Y: 40, Clock: 530126, Health: 10, Experience: 141 } &&
+            koboldKill.Message == "You hit the Kobold!\nThe Kobold is dead!\nThe Rat-Man hits you!" &&
+            ItemStore.Read32(koboldFight.World.Player.Data, 0x4fca) == 0xe6eb3cef,
+            "Level 5 Kobold kill or Rat-Man response diverged.");
+
         var ogreFight = Load("fresh-ogre5-return.sav.gz");
         foreach (char direction in "555555333")
         {
