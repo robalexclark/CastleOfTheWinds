@@ -5863,14 +5863,14 @@ public sealed class EpisodeTwoStartSession
                      stairArrival && Word(data, 0x96) == 20 && data[0x4fce] == 1 && actor[1] is 22 or 23 &&
                      Word(actor, 10) == 14 && Word(actor, 24) == ushort.MaxValue ||
                      Word(data, 0x96) is 19 or 22 && data[0x4fce] == 1 && actor[1] == 22 && (actor[10] & 1) != 0 ||
-                     Word(data, 0x96) is 17 or 18 or 21 or 22 or 23 or 25 && data[0x4fce] == 0 && actor[1] == 5 && (actor[10] & 1) != 0 ||
+                     Word(data, 0x96) is 15 or 17 or 18 or 21 or 22 or 23 or 25 && data[0x4fce] == 0 && actor[1] == 5 && (actor[10] & 1) != 0 ||
                      Word(data, 0x96) is 9 or 10 or 11 or 12 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 25 && data[0x4fce] == 0 && actor[1] == 22 && (actor[10] & 1) != 0))
             {
                 if (Word(data, 0x96) is 21 or 22 && data[0x4fce] == 0 && actor[1] == 22 && (actor[10] & 1) != 0)
                     CheckGeneratedActorSight(data, actor, now);
                 // Inactive arrivals and the Abyss Fiend synchronize to the floor clock.
                 if ((actor[10] & 1) == 0 || !stairArrival && actor[1] == 121 ||
-                    Word(data, 0x96) == 18 && data[0x4fce] == 0 && actor[1] == 5 && Word(actor, 24) == ushort.MaxValue ||
+                    Word(data, 0x96) is 15 or 18 && data[0x4fce] == 0 && actor[1] == 5 && Word(actor, 24) == ushort.MaxValue ||
                     Word(data, 0x96) == 23 && data[0x4fce] == 0 && actor[1] == 5 && actor[24] == 0xff && actor[25] < 64 ||
                     Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] == 5 ||
                     Word(data, 0x96) == 21 && data[0x4fce] == 0 && actor[1] is 0 or 5)
@@ -6067,7 +6067,7 @@ public sealed class EpisodeTwoStartSession
                     actor[1] == 134 && actor.AsSpan(34) is [12, 0, 0, 0x61, 6, 0x3d, 0, 0xa1] ||
                  Word(data, 0x96) == 27 && (data[0x4fce] <= 1 && actor[1] is 21 or 131 || data[0x4fce] == 4 && actor[1] == 131) ||
                  Word(data, 0x96) == 20 && data[0x4fce] == 1 && actor[1] == 23 && actor.Length == 42 && actor[18] == 2 ||
-                 (Word(data, 0x96) == 13 && data[0x4fce] == 0 || stairArrival && Word(data, 0x96) == 20 && data[0x4fce] == 1) && actor[1] == 5 && Word(actor, 24) == ushort.MaxValue ||
+                 (Word(data, 0x96) is 13 or 15 && data[0x4fce] == 0 || stairArrival && Word(data, 0x96) == 20 && data[0x4fce] == 1) && actor[1] == 5 && Word(actor, 24) == ushort.MaxValue ||
                  Word(data, 0x96) is >= 17 and <= 27 && data[0x4fce] == 0 && actor[1] == 5 ||
                  SupportsAbyssFiend(data, actor) ||
                  (Word(data, 0x96), data[0x4fce]) is (19 or 20 or 21 or 23 or 24 or 25, 0) or (25, 1) && actor[1] == 121 && actor.Length == 42 &&
@@ -6081,7 +6081,7 @@ public sealed class EpisodeTwoStartSession
                  coldStartConnector && Word(data, 0x0096) == 17 && actor[1] == 5 && Word(actor, 24) == ushort.MaxValue ||
                  capturedLevelNineMovementInProgress && Word(data, 0x0096) == 9 && actor[1] == 23 ||
                  allowCapturedLevelNineteenDownStairRoute && actor[1] == 119 ||
-                 Word(data, 0x96) is 13 or 14 or 16 or 19 or 21 or 22 or 23 or 25 or 26 && data[0x4fce] == 0 && actor[1] == 21 ||
+                 Word(data, 0x96) is 13 or 14 or 15 or 16 or 19 or 21 or 22 or 23 or 25 or 26 && data[0x4fce] == 0 && actor[1] == 21 ||
                  Word(data, 0x96) == 24 && data[0x4fce] == 0 && actor[1] is 21 or 135 ||
                  coldStartConnector && Word(data, 0x0096) is 11 or 17 && actor[1] == 21 ||
                  species118Turn ||
@@ -7725,9 +7725,10 @@ public sealed class EpisodeTwoStartSession
               (Word(data, 0x96), actor[1]) is (2, 99) or (3, 66) or (5, 1) or (14, 0 or 21 or 41 or 66 or 98 or 112) or (13, 0 or 15 or 19 or 23 or 30 or 35 or 66 or 74 or 77 or 83 or 99 or 114) or (23, 3 or 4 or 5 or 22 or 39 or 110 or 111 or 114 or 119 or 121) or (21 or 24, 119) or (24, 3 or 20 or 21 or 39 or 46 or 51 or 110 or 112 or 129 or 135) or (19, 0 or 15 or 16 or 21 or 23 or 36 or 42 or 51 or 75 or 77 or 101 or 109 or 112 or 115 or 118 or 119) or (17, 0 or 3 or 23 or 38 or 83 or 112 or 118 or 119) or (15, 3 or 14 or 15 or 54 or 99 or 101 or 109 or 127) or (9, 12) or (8, 23 or 129) or (7, 23 or 104) or (5, 8 or 10 or 73 or 101) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
               // The default pursuit step clears only the row on arrival. The next
               // turn may still hold the previous column, including after a reload.
-              ((Word(data, 0x96) is >= 5 and <= 10 or 13) && data[0x4fce] == 0 ||
+              ((Word(data, 0x96) is >= 5 and <= 10 or 13 or 15) && data[0x4fce] == 0 ||
                Word(data, 0x96) == 10 && data[0x4fce] == 4 && actor[1] == 15) &&
-                  (UsesRecoveredGeneratedActorHandler(actor) || Word(data, 0x96) == 10 && actor[1] == 0) &&
+                  (UsesRecoveredGeneratedActorHandler(actor) || Word(data, 0x96) == 10 && actor[1] == 0 ||
+                   Word(data, 0x96) == 15 && actor[1] == 21) &&
                   actor[24] == 0xff && actor[25] < Word(data, 0x0388) ||
               data[0x4fce] == 0 && (Word(data, 0x96) is 3 or 4 && UsesRecoveredGeneratedActorHandler(actor) ||
                   Word(data, 0x96) == 6 && EpisodeTwoGeneratedPlayerMeleeActions.IsHillGiant(actor)) &&

@@ -8756,3 +8756,20 @@ sleeping species 22 actor at (51,45) previously blocked every open
 exit after restart. `--prepared-rank4-10` steps north to (41,24),
 matching CASTLE2 at tick 50176. Firefox then saved, reloaded and
 moved north again. These are checkpoint runs.
+
+## December 26 gate and fresh Episode II checkpoint
+
+The detached full gate passed on c2381764102e0f975137c7fe0e5a4bf14da1fa08.
+The 250 managed groups, seven arena tests and 264 recovery tests passed.
+The verified gate and undated protocol are in
+`~/.local/state/cotw/validation-c2381764/`. All 74 prior attempts remain
+preserved. No acceptance window was opened. Later changes need their own gate.
+
+Firefox 162.0.2 on the self-contained Linux x64 build from 2e79c571 reached
+Level 15 with a fresh 60/60/60/50 character. The route and browser downloads
+are in `~/.local/state/cotw/fresh-c05590ce/single1275/`. The Level 15 save
+reopened at (18,46), tick 186651, 20/20 HP, 3/8 mana and 11 XP. Its SHA-256
+is `bf1e7e27c82060c412435df244d496b68daf70ea08a735980414770e69425880`.
+The package showed a scene error on Level 4 and blocked the first northeast
+step on Level 15. This is diagnostic evidence only. A campaign on one
+published build through the ending remains required.

@@ -1801,6 +1801,17 @@ public static class EpisodeTwoPlayerMovementSelfTest
             ItemStore.Read32(pursuit13.World.Player.Data, 0x4fca) == 0x01608727u &&
             Convert.ToHexStringLower(SHA256.HashData(pursuit13.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "4f9ed375e2ffb0789ba073dbc80647843220119bcaaec569a9a68f14eae5f922", "Level 13 pursuit after arrival diverged.");
+        var arrival15 = Load("fresh-stair15-troll.sav.gz");
+        Require(arrival15.Move(2).State is { Health: 20, Clock: 186676, X: 19, Y: 45 } &&
+            ItemStore.Read32(arrival15.World.Player.Data, 0x4fca) == 0xa5f35c58u, "Level 15 first pursuit diverged.");
+        foreach (char move in "222222112333333333333333333333444322") arrival15.Move((ushort)(move - '0'));
+        Require(arrival15.Snapshot() is { Health: 20, Clock: 187576, X: 53, Y: 37 } &&
+            ItemStore.Read32(arrival15.World.Player.Data, 0x4fca) == 0x6bda4ae0u &&
+            Convert.ToHexStringLower(SHA256.HashData(arrival15.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "d503b1410573a8a1083892ca8209a5d1ae374d12b99e51826e0f03e346b318a9", "Level 15 eastward traversal diverged.");
+        var troll15 = Load("fresh-stair15-troll.sav.gz");
+        Require(troll15.Move(9).State is { Level: 15, Health: 20, Clock: 186701 } &&
+            ItemStore.Read32(troll15.World.Player.Data, 0x4fca) == 0x23b455aau, "Level 15 occupied stair attack diverged.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
