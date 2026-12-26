@@ -1671,6 +1671,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "95c42123d79fe64951b7b9a91e3541b589ada9f7e39bbd2443f2c375c14c73c6",
             "Level 27 healing overdraw skipped Surtur's lethal response.");
 
+        var grass = Load("fresh-level4-grass.sav.gz").Scene();
+        Require(grass.Operations.Contains(new SceneDraw(2, 11, 96, 96, 32, 32)), "Level 4 terrain 60 icon missing.");
+        Require(grass.Operations.Where(draw => draw.X == 47 * 32 && draw.Y == 36 * 32).SequenceEqual(
+            new SceneDraw[] { new(1, 0x9102, 1504, 1152, 32, 32), new(2, 371, 1504, 1152, 32, 32),
+                              new(1, 0x9102, 1504, 1152, 32, 32), new(2, 371, 1504, 1152, 32, 32) }),
+            "Level 4 terrain 3 and creature repaint differ from CASTLE2.");
+
         var surturScene = Load("fresh-surtur-scene.sav.gz");
         Require(surturScene.Scene().Operations.Any(draw => draw.Kind == 2 &&
             draw.X == 31 * 32 && draw.Y == 28 * 32), "Level 27 Surtur missing beside the player.");
