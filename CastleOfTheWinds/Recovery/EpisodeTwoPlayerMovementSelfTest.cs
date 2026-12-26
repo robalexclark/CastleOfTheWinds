@@ -1557,6 +1557,22 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "dcaae1831afb976063a61c18c052d5619c8c2fb1e038f42c68868c076ea982f6",
             "Level 5 ghost moved too early after Phase Door.");
 
+        var resistance = Load("fresh-return2.sav.gz");
+        resistance.CastSpell(21);
+        byte[] resisted = resistance.World.Player.Data;
+        Require(resistance.Snapshot() is { Health: 3, Clock: 380476 } &&
+            BinaryPrimitives.ReadUInt16LittleEndian(resisted.AsSpan(0x4e06)) == 10 &&
+            BinaryPrimitives.ReadUInt16LittleEndian(resisted.AsSpan(0x4a24)) == 36 &&
+            ItemStore.Read32(resisted, 0x4fca) == 0x4b8192b2 &&
+            Convert.ToHexStringLower(SHA256.HashData(resisted.AsSpan(0xcf2, 0x3000))) ==
+                "431a598e7043537f686077faff7d79a0fec2e6ea0049db48a838d43e32c2e816",
+            "Level 2 lost stacked Resist Acid effects on the return from Level 3.");
+        var timers = PlayerExpiryQueue.ReadEpisodeTwo(resisted, new ItemStore(resistance.World, image));
+        var restoredResistance = EpisodeTwoApplicationSaveRecovery.CreateCold(image, resistance.EncodeApplicationSave());
+        var savedTimers = PlayerExpiryQueue.ReadEpisodeTwo(restoredResistance.Player.Data, new ItemStore(restoredResistance, image));
+        Require(timers.Pending.Count == 35 && timers.Current == savedTimers.Current &&
+            timers.Pending.SequenceEqual(savedTimers.Pending), "Level 2 resistance timers changed on reload.");
+
         var levelTwo = Load("fresh-return2.sav.gz");
         levelTwo.CastSpell(4);
         byte[] townApproach = levelTwo.World.Player.Data;

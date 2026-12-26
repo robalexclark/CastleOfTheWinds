@@ -11512,7 +11512,8 @@ public sealed class EpisodeTwoStartSession
         bool noResistanceCounters = Word(data, 0x4A1E) == 0 && Word(data, 0x4A20) == 0 &&
             Word(data, 0x4A22) == 0 && Word(data, 0x4A24) == 0 && Word(data, 0x4A26) == 0;
         if (current == 0 && Word(data, 0x4DEC) == 0 && noResistanceCounters) return true;
-        if (current != 0 && currentType is 3 or (>= 35 and <= 39) or 64 && SupportsDungeonSpellScheduling(data) &&
+        if (current != 0 && currentType is 3 or (>= 35 and <= 39) or 64 &&
+            (Word(data, 0x96) >= 2 && data[0x4fce] is 0 or 1) &&
             (index is 21 or 22 || ThreeManaResistance(data, index)))
         {
             var (active, pending) = PlayerExpiryQueue.ReadEpisodeTwo(data, items);
