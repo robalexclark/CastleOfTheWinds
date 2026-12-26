@@ -1557,6 +1557,17 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "dcaae1831afb976063a61c18c052d5619c8c2fb1e038f42c68868c076ea982f6",
             "Level 5 ghost moved too early after Phase Door.");
 
+        var pursuitReturn = Load("fresh-pursuit11-return.sav.gz");
+        pursuitReturn.Move(2);
+        pursuitReturn.Move(3);
+        pursuitReturn.CastSpell(4);
+        byte[] returnPursuitData = pursuitReturn.World.Player.Data;
+        Require(pursuitReturn.Snapshot() is { X: 52, Y: 24, Health: 30, Clock: 544251 } &&
+            ItemStore.Read32(returnPursuitData, 0x4fca) == 0x40884529 &&
+            Convert.ToHexStringLower(SHA256.HashData(returnPursuitData.AsSpan(0xcf2, 0x3000))) ==
+                "ea0506c2c961abc5cc72b666e1507fcfa297bf52fd5081c567fee84361384037",
+            "Level 11 remembered pursuit took the wrong diagonal after Phase Door.");
+
         var wightReturn = Load("fresh-wight9-return.sav.gz");
         wightReturn.CastSpell(4);
         wightReturn.CastSpell(21);

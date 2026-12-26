@@ -8162,7 +8162,8 @@ public sealed class EpisodeTwoStartSession
                 {
                     storedTarget = new MapPosition(actor[25], actor[24]);
                     destination = EpisodeTwoCreatureMovementRules.ChoosePursuitStep(origin, storedTarget.Value,
-                        point => CanEnter(point, 1));
+                        point => CanEnter(point, 1),
+                        verticalFirst: Word(data, 0x96) == 11 && actor[1] == 53);
                     if (destination is null) actor[24] = 0xff;
                 }
                 else if (actor[21] == 0xff || handlerOriginRequestsRandomMove)
