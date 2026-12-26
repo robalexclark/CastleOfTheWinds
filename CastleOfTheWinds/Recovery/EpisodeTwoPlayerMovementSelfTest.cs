@@ -1557,6 +1557,19 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "dcaae1831afb976063a61c18c052d5619c8c2fb1e038f42c68868c076ea982f6",
             "Level 5 ghost moved too early after Phase Door.");
 
+        var snakeFight = Load("fresh-snake4-return.sav.gz");
+        foreach (char action in "333334qqqqqqqqqq33")
+            snakeFight.Move(action == 'q' ? (ushort)42 : (ushort)(action - '0'));
+        // The original accepts consecutive attacks without a scene refresh marking the snake as seen.
+        Require(snakeFight.Move(3).State is { Health: 19, Clock: 518076 } &&
+            ItemStore.Read32(snakeFight.World.Player.Data, 0x4fca) == 0xa1165520,
+            "Level 4 Large Snake first attack diverged.");
+        var secondStrike = snakeFight.Move(3);
+        Require(secondStrike.State is { Health: 16, Clock: 518126 } &&
+            secondStrike.Message?.StartsWith("The Large Snake evades your clumsy blow!", StringComparison.Ordinal) == true &&
+            ItemStore.Read32(snakeFight.World.Player.Data, 0x4fca) == 0xf173ccd0,
+            "Level 4 Large Snake second attack diverged.");
+
         var ratFight = Load("fresh-rat-man3.sav.gz");
         foreach (var (tick, hp, rng, text) in new[]
         {
