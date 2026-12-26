@@ -1592,6 +1592,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
             }
         }
 
+        var giantKing = Load("fresh-utgard-final-arrow.sav.gz");
+        giantKing.CastSpell(3);
+        var finalArrow = giantKing.CompleteSpellTarget(6, 13);
+        Require(finalArrow.State.Story?.Page == 15 && giantKing.World.Player.Data[0x4e43] == 1 &&
+            giantKing.AdvanceStory() is { Story: null, Clock: 557051, Health: 11, Experience: 216 },
+            "Utgardhalok death must show page 15 and resume after the final arrow.");
+
         var retreat = Load("fresh-utgard-retreat.sav.gz");
         foreach (ushort direction in new ushort[] { 6, 7, 7 }) retreat.Move(direction);
         byte[] retreatData = retreat.World.Player.Data;

@@ -4303,7 +4303,7 @@ public sealed class EpisodeTwoStartSession
             baseCost: 50, splashSpell: 0,
             allowCapturedLevelFiveArrivalCaveBearClock);
         ClearLevelSixFreshMovement();
-        if (introduction != null && !(attack.Killed && introductionPage == 23))
+        if (introduction != null && !attack.Killed)
         {
             storyPage = introductionPage;
             storyText = introduction;
@@ -4357,10 +4357,15 @@ public sealed class EpisodeTwoStartSession
         byte[] data = stagedWorld.Player.Data;
         byte[]? mapObject = objectIndex == 0 ? null : stagedWorld.MapObjects[objectIndex];
         byte[] actor = items.Record(actorHandle);
-        bool defeatedSurtur = killed && EpisodeTwoGeneratedPlayerMeleeActions.SupportsSurtur(Word(data, 0x96), actor);
-        if (defeatedSurtur)
+        // CASTLE2 segment 16:1abc selects a death page for type 0x10 giant kings.
+        ushort defeatPage = 0;
+        if (killed && EpisodeTwoGeneratedPlayerMeleeActions.SupportsSurtur(Word(data, 0x96), actor))
+            defeatPage = 24;
+        else if (killed && actor[0] == 0x10 && actor[1] is >= 132 and <= 135)
+            defeatPage = (ushort)(15 + 2 * (actor[1] - 132));
+        if (defeatPage != 0)
         {
-            data[0x4e4c] = 1;
+            data[0x4e34 + defeatPage] = 1;
             deathMessage = null;
         }
         // Native releases a lethal target's empty map object after the scheduled actor pass.
@@ -4519,9 +4524,9 @@ public sealed class EpisodeTwoStartSession
         };
         world = stagedWorld;
         generatedFloorNextHandle = items.NextHandle;
-        if (defeatedSurtur)
+        if (defeatPage != 0)
         {
-            storyPage = 24;
+            storyPage = defeatPage;
             storyText = ReadStoryPage(image, storyPage);
             storyTitle = null;
         }
@@ -10124,7 +10129,7 @@ public sealed class EpisodeTwoStartSession
                 storyPage = 0;
                 storyText = storyTitle = null;
             }
-            else if (storyPage is 5 or 7 or 10 or 12 or 13 or 14 or 16 or 22 or 23 or 24 or 25 or 26)
+            else if (storyPage is 5 or 7 or 10 or 12 or 13 or 14 or 15 or 16 or 17 or 19 or 21 or 22 or 23 or 24 or 25 or 26)
             {
                 storyPage = 0;
                 storyText = storyTitle = null;
