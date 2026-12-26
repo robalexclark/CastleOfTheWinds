@@ -1772,6 +1772,14 @@ public static class EpisodeTwoPlayerMovementSelfTest
             ItemStore.Read32(marker4.World.Player.Data, 0x4fca) == 0x45c3b583u &&
             Convert.ToHexStringLower(SHA256.HashData(marker4.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "37a125008c956adaf687e91b9edb5ca33d0bf617c5218a254ea4ed21c3bfeed3", "Level 4 room marker triggered a mana trap.");
+        var glyph6 = Load("fresh-mana-glyph6.sav.gz");
+        for (int step = 0; step < 9; step++) glyph6.Move(1);
+        Require(glyph6.Snapshot() is { Health: 11, Mana: 3, Clock: 6251 } &&
+            ItemStore.Read32(glyph6.World.Player.Data, 0x4fca) == 0xe110e9fbu, "Level 6 mana glyph diverged.");
+        var wolf6 = Load("fresh-mana-glyph6.sav.gz");
+        foreach (char move in "555566666678888") wolf6.Move((ushort)(move - '0'));
+        Require(wolf6.Snapshot() is { Health: 3, Clock: 6426 } &&
+            ItemStore.Read32(wolf6.World.Player.Data, 0x4fca) == 0x98f9a8aau, "Level 6 Wolf-Man collision diverged.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&

@@ -247,7 +247,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         IsWalkingCorpse(actor));
 
     internal static bool SupportsFreshSixOpponent(ushort level, ReadOnlySpan<byte> actor) =>
-        level == 6 && (IsGoblinFighter(actor) || IsViper(actor)) ||
+        level == 6 && (IsGoblinFighter(actor) || IsViper(actor) || IsWolfMan(actor)) ||
         level is 6 or 8 && IsCarrionCreeper(actor) ||
         level is 6 or 8 or 11 && actor.Length == 38 && actor[18] == 1 && actor[1] == 19 && actor[34..] is [6, 0, 0, 0x41] ||
         level == 6 && (actor.Length == 38 && actor[18] == 1 &&
