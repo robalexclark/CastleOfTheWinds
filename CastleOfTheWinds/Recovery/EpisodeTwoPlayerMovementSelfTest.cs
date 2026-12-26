@@ -1592,6 +1592,10 @@ public static class EpisodeTwoPlayerMovementSelfTest
             }
         }
 
+        var redScene = Load("fresh-red-scene.sav.gz");
+        Require(redScene.Scene().Operations.Any(draw => draw.Kind == 2 &&
+            draw.X == 31 * 32 && draw.Y == 28 * 32), "Level 27 red dragon missing beside the player.");
+
         var redBreath = Load("fresh-red-breath.sav.gz");
         redBreath.CastSpell(3);
         var fire = redBreath.CompleteSpellTarget(28, 39);
