@@ -1699,6 +1699,21 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "2267a670d8840151face91b872e8d6907114ffa35587c24bbe8342daf72964ab",
             "Level 4 return after save and reload differed from CASTLE2.");
 
+        foreach (bool paintStairs in new[] { false, true })
+        {
+            var whiteStairs = Load("fresh-white-wolf-stair5.sav.gz");
+            if (paintStairs)
+            {
+                var scene5 = whiteStairs.Scene();
+                Require(scene5.Operations.Contains(new SceneDraw(2, 26, 896, 736, 32, 32)) &&
+                    scene5.Operations.Count(op => op == new SceneDraw(2, 362, 896, 1120, 32, 32)) == 2,
+                    "Level 5 fire trap or White Wolf stair repaint differed from CASTLE2.");
+            }
+            var encounter5 = whiteStairs.Move(5);
+            Require(encounter5.State is { X: 28, Y: 34, Health: -6, Clock: 4617 } &&
+                ItemStore.Read32(whiteStairs.World.Player.Data, 0x4fca) == 0xbf0691abu,
+                "White Wolf guarding Level 5 stairs differed from CASTLE2.");
+        }
         var glyphWolf = Load("fresh-wolf-glyph.sav.gz");
         glyphWolf.Move(4);
         for (int y = 7; y <= 10; y++)
