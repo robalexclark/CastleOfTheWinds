@@ -1557,6 +1557,15 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "dcaae1831afb976063a61c18c052d5619c8c2fb1e038f42c68868c076ea982f6",
             "Level 5 ghost moved too early after Phase Door.");
 
+        var glyphReturn = Load("fresh-viper6-return.sav.gz");
+        glyphReturn.Move(5);
+        var glyphStep = glyphReturn.Move(6);
+        Require(glyphStep.State is { X: 3, Y: 3, Health: 1, Clock: 530551 } &&
+            glyphStep.Message == "You trigger a hidden glyph!" &&
+            glyphReturn.World.MapObjects[9][4] == 0x80 &&
+            ItemStore.Read32(glyphReturn.World.Player.Data, 0x4fca) == 0x89c1c236,
+            "Level 6 hidden glyph damage or consumption diverged.");
+
         var viperReturn = Load("fresh-viper6-return.sav.gz");
         viperReturn.Move(5);
         viperReturn.Move(5);
