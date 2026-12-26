@@ -1528,6 +1528,27 @@ public static class EpisodeTwoPlayerMovementSelfTest
         byte[] ghost5 = ascent5.World.Player.Items[ItemStore.Word(ascent5.World.MapObjects[ascentData5[0xcf4 + 3 * (47 * 64 + 3)]], 0)];
         Require(ghost5[1] == 74 && ItemStore.Read32(ghost5, 14) == 379251 && ItemStore.Word(ghost5, 24) == 0x032f,
             "Level 5 ghost lost its travel delay or arrival target.");
+        var ghostTurn = new EpisodeTwoStartSession(image,
+            EpisodeTwoApplicationSaveRecovery.CreateCold(image, ascent5.EncodeApplicationSave()), false, false);
+        for (int i = 0; i < 3; i++) ghostTurn.CastSpell(21);
+        byte[] ghostData = ghostTurn.World.Player.Data;
+        Require(ghostTurn.Snapshot() is { Health: 6, Clock: 379351 } &&
+            ItemStore.Read32(ghostData, 0x4fca) == 0xdb78240d &&
+            Convert.ToHexStringLower(SHA256.HashData(ghostData.AsSpan(0xcf2, 0x3000))) ==
+                "f515cd5d64282a1bd8e302c326221666dd9944cf06954a53fbb6591fc5c8d835",
+            "The ghost missed its attack while sharing the Level 5 stairs.");
+
+        ghostTurn.CastSpell(21);
+        ghostTurn.CastSpell(21);
+        ghostTurn.CastSpell(4);
+        ghostTurn.CastSpell(4);
+        ghostData = ghostTurn.World.Player.Data;
+        Require(ghostTurn.Snapshot() is { X: 2, Y: 53, Health: 6, Clock: 379551 } &&
+            ItemStore.Read32(ghostData, 0x4fca) == 0x1808dec3 &&
+            Convert.ToHexStringLower(SHA256.HashData(ghostData.AsSpan(0xcf2, 0x3000))) ==
+                "25fc438fc3bf7186bf02f0d2739f76cd4c650d3ba49e70ba414389be87f7a7a1",
+            "Level 5 ghost failed to move after Phase Door.");
+
         ascent5.CastSpell(4);
         ascentData5 = ascent5.World.Player.Data;
         Require(ascent5.Snapshot() is { X: 11, Y: 46, Health: 6, Clock: 379251 } &&
