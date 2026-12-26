@@ -1645,6 +1645,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
             thiassaStrike.Message == "You smite Thiassa, driving it back a step.\nThiassa hits you!\nThe Fire Giant throws a boulder at you and hits!" &&
             ItemStore.Read32(thiassaMelee.World.Player.Data, 0x4fca) == 0x1ec45695u &&
             thiassaMelee.AdvanceStory().Story is null, "Thiassa introduction or retaliation diverged.");
+        var dragon24 = Load("fresh-thiassa-dragon.sav.gz");
+        dragon24.CastSpell(4);
+        Require(dragon24.Snapshot() is { Health: 34, Clock: 580576 } &&
+            ItemStore.Read32(dragon24.World.Player.Data, 0x4fca) == 0x607c4a83u &&
+            Convert.ToHexStringLower(SHA256.HashData(dragon24.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "a8bc67176cc33a0461049de3b0a4d6c99cb025f7f80234a645fdaf463edd5cbe",
+            "Level 24 dragon stopped after reaching the remembered tile during the Thiassa fight.");
         var lostThiassa = new EpisodeTwoStartSession(image,
             EpisodeTwoApplicationSaveRecovery.CreateCold(image, thiassaArrival.EncodeApplicationSave()), false, false);
         foreach (char command in "1ps7pp88pp")
