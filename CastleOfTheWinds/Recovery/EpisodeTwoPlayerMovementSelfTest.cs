@@ -2274,6 +2274,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Require(keep.Pickup().State.Ground.Length == 0, "Could not collect the keep reward.");
         }
 
+        var follower2 = Load("fresh-stair-follower2.sav.gz");
+        follower2.Move(4);
+        var stairPaint = EpisodeTwoSceneGraphicsRecovery.ReadExecutableScene(image, follower2.World, 2)?.Operations;
+        Require(stairPaint?.Where(op => op.X == 288 && op.Y == 448).Select(op => op.ResourceId)
+            .SequenceEqual(new ushort[] { 0x9000, 5, 380, 0x9000, 5, 380 }) == true,
+            "Level 2 follower did not repaint the down stair in roster order.");
+
         var resistance = Load("fresh-return2.sav.gz");
         resistance.CastSpell(21);
         byte[] resisted = resistance.World.Player.Data;
