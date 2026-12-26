@@ -443,7 +443,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
              actor[1] == 53 && actor.Slice(34, 16).SequenceEqual(Convert.FromHexString("0228003202380061022c0081062a0041"))));
 
     internal static bool SupportsLevelFourCapturedMeleeRecords(ushort level, ReadOnlySpan<byte> actor) => level == 4 &&
-        (actor.Length == 38 && actor[18] == 1 &&
+        (IsWhiteWolf(actor) || actor.Length == 38 && actor[18] == 1 &&
             (actor[1] == 1 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000081")) ||
              actor[1] == 8 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000031")) ||
              IsKobold(actor) || IsRatMan(actor) ||
@@ -603,7 +603,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(level == 4 && data[0x4fce] == 0 && actor[1] == 115 && flags == 0x010f) &&
                 !(level == 3 && data[0x4fce] == 0 && IsRatMan(actor) && flags is 0x010f or 0x0187) &&
                 !(level == 4 && data[0x4fce] == 0 && actor[1] is 9 or 13 && flags is 0x010f or 0x0187) &&
-                !(level == 4 && data[0x4fce] == 0 && actor[1] is 12 or 14 or 29 or 30 or 73 or 83 or 98 or 106 && flags is 0x010e or 0x010f) &&
+                !(level == 4 && data[0x4fce] == 0 && actor[1] is 12 or 14 or 29 or 30 or 73 or 83 or 97 or 98 or 99 or 106 && flags is 0x010e or 0x010f) &&
                 !(level == 4 && data[0x4fce] == 0 && IsAnimatedWoodenStatue(actor) && flags is 0x010f or 0x0187) &&
                 !(level == 4 && data[0x4fce] == 0 && actor[1] is 29 or 98 && flags == 0x0087) &&
                 !(level == 4 && data[0x4fce] == 0 && actor[1] is 12 or 14 or 29 or 30 or 98 && flags == 0x0187) &&

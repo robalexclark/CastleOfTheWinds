@@ -1714,6 +1714,15 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 ItemStore.Read32(whiteStairs.World.Player.Data, 0x4fca) == 0xbf0691abu,
                 "White Wolf guarding Level 5 stairs differed from CASTLE2.");
         }
+        var north4 = Load("fresh-level4-ambush.sav.gz");
+        north4.Move(1);
+        Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
+            ItemStore.Read32(north4.World.Player.Data, 0x4fca) == 0x71b03c56u,
+            "Manticore tailspikes after a missed attack differed from CASTLE2.");
+        var south4 = Load("fresh-level4-ambush.sav.gz");
+        Require(south4.Move(5).State is { Health: 3, Clock: 3226 } &&
+            ItemStore.Read32(south4.World.Player.Data, 0x4fca) == 0x2e6f51bcu,
+            "White Wolf bite at the Level 4 landing differed from CASTLE2.");
         var glyphWolf = Load("fresh-wolf-glyph.sav.gz");
         glyphWolf.Move(4);
         for (int y = 7; y <= 10; y++)
