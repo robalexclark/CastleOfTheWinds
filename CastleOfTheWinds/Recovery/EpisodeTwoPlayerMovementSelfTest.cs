@@ -1621,6 +1621,18 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(follower24.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "46956896c3242606c8bf037db74f51b60936f2e44248db1eed6c5aa837f1f669",
             "Level 24 stair follower stopped after reaching the remembered position.");
+        var lostThiassa = new EpisodeTwoStartSession(image,
+            EpisodeTwoApplicationSaveRecovery.CreateCold(image, thiassaArrival.EncodeApplicationSave()), false, false);
+        foreach (char command in "1ps7pp88pp")
+            if (command is 'p' or 's') lostThiassa.CastSpell(command == 'p' ? 4 : 5);
+            else lostThiassa.Move((ushort)(command - '0'));
+        lostThiassa.CastSpell(3);
+        lostThiassa.CompleteSpellTarget(16, 6);
+        lostThiassa.CastSpell(4);
+        lostThiassa.CastSpell(4);
+        Require(lostThiassa.Snapshot() is { Health: 20, Clock: 576451 } &&
+            ItemStore.Read32(lostThiassa.World.Player.Data, 0x4fca) == 0x967b1bbcu,
+            "Thiassa failed to move after reaching the previous Phase Door position.");
         var thiassa = Load("fresh-thiassa-pursuit.sav.gz");
         thiassa.Move(6);
         Require(thiassa.Snapshot().Clock == 576376 && ItemStore.Read32(thiassa.World.Player.Data, 0x4fca) == 0x777b8f98u &&
