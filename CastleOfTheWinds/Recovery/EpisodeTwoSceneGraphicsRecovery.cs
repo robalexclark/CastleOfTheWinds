@@ -413,6 +413,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                                 !(level == 22 && world.Player.Data[0x4fce] == 0 && mirrored && actor[1] == 57 && cells[i].Terrain == 60 && cells[i].Flags == 38) &&
                                 !(level == 22 && world.Player.Data[0x4fce] == 0 && !mirrored &&
                                   (cells[i].Terrain, cells[i].Flags) is (60, 38) or (33, 46) or (59, 39)) &&
+                                !(level == 3 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 37 && cells[i].Flags == 2) &&
                                 !(level is 17 or 22 or 25 && world.Player.Data[0x4fce] == 1 && cells[i].Terrain == 37) &&
                                 !(level == 6 && world.Player.Data[0x4fce] is 0 or 1 && cells[i].Terrain == 57) &&
                                 !(level == 27 && world.Player.Data[0x4fce] is 0 or 4 && cells[i].Terrain is 32 or 64) &&

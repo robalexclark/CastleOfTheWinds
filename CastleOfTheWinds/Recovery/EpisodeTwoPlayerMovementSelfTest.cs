@@ -1671,6 +1671,22 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "95c42123d79fe64951b7b9a91e3541b589ada9f7e39bbd2443f2c375c14c73c6",
             "Level 27 healing overdraw skipped Surtur's lethal response.");
 
+        var glyphWolf = Load("fresh-wolf-glyph.sav.gz");
+        glyphWolf.Move(4);
+        for (int y = 7; y <= 10; y++)
+        {
+            glyphWolf.Move(5);
+            var glyphScene = glyphWolf.Scene();
+            if (y == 8) continue;
+            int glyphY = y == 7 ? 6 : 8;
+            Require(glyphScene.Operations.Where(draw => draw.X == 384 && draw.Y == glyphY * 32)
+                .Select(draw => (int)draw.ResourceId).SequenceEqual(y == 7
+                    ? [0x9200, 27, 71, 361, 0x9200, 27, 71, 361] : [0x9200, 27, 361, 0x9200, 27, 361]),
+                "Triggered glyph, floor item and wolf paint order differs from CASTLE2.");
+            Require(glyphScene.Operations.Count(draw => draw.X == 384 && draw.Y == glyphY * 32 &&
+                draw.ResourceId == 361 && draw.Mirrored) == 2, "Gray Wolf missing over a triggered glyph.");
+        }
+
         var grass = Load("fresh-level4-grass.sav.gz").Scene();
         Require(grass.Operations.Contains(new SceneDraw(2, 11, 96, 96, 32, 32)), "Level 4 terrain 60 icon missing.");
         Require(grass.Operations.Where(draw => draw.X == 47 * 32 && draw.Y == 36 * 32).SequenceEqual(
