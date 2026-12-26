@@ -1671,6 +1671,21 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "95c42123d79fe64951b7b9a91e3541b589ada9f7e39bbd2443f2c375c14c73c6",
             "Level 27 healing overdraw skipped Surtur's lethal response.");
 
+        var wolfStairs = Load("fresh-wolf-stairs4.sav.gz", new DateTime(1993, 8, 7, 14, 22, 9));
+        var nextFloor = wolfStairs.Move(10);
+        Require(nextFloor.State is { X: 44, Y: 52, Clock: 3395, Health: 7 } &&
+            ItemStore.Read32(wolfStairs.World.Player.Data, 0x4fca) == 0x22b56a6du &&
+            Convert.ToHexStringLower(SHA256.HashData(wolfStairs.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "b2d4f6c2b9353dbdc1a6714b6c3034dc7fc38c1559b8d14b9345f209c6429275",
+            "Level 5 inherited the departing Level 4 wolf.");
+        var restoredWolfFloor = new EpisodeTwoStartSession(image,
+            EpisodeTwoApplicationSaveRecovery.CreateCold(image, wolfStairs.EncodeApplicationSave()), false, false, movementAllowed: true);
+        Require(restoredWolfFloor.Move(9).State is { X: 54, Y: 13, Clock: 3432, Health: 7 } &&
+            ItemStore.Read32(restoredWolfFloor.World.Player.Data, 0x4fca) == 0xaf955743u &&
+            Convert.ToHexStringLower(SHA256.HashData(restoredWolfFloor.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "2267a670d8840151face91b872e8d6907114ffa35587c24bbe8342daf72964ab",
+            "Level 4 return after save and reload differed from CASTLE2.");
+
         var glyphWolf = Load("fresh-wolf-glyph.sav.gz");
         glyphWolf.Move(4);
         for (int y = 7; y <= 10; y++)
