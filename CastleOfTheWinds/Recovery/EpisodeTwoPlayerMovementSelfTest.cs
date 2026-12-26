@@ -1592,6 +1592,14 @@ public static class EpisodeTwoPlayerMovementSelfTest
             }
         }
 
+        var gateEscape = Load("fresh-surtur-escape.sav.gz");
+        gateEscape.CastSpell(4);
+        Require(gateEscape.Snapshot() is { Health: 13, Clock: 585926 } &&
+            ItemStore.Read32(gateEscape.World.Player.Data, 0x4fca) == 0x3d4a0ea1u &&
+            Convert.ToHexStringLower(SHA256.HashData(gateEscape.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "ee3246d35793564d371c3078bc7f6bea26b4056a1426c385060278a444137bd3",
+            "Level 27 species 42 failed to resume wandering after losing the target.");
+
         var gates = Load("fresh-surtur-gates.sav.gz");
         gates.CastSpell(3);
         gates.CompleteSpellTarget(13, 42);
