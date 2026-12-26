@@ -5719,7 +5719,7 @@ public sealed class EpisodeTwoStartSession
             if (actor[1] == 1 && (allowCapturedLevelFourteenFrontier ||
                     Word(data, 0x96) is 9 or 10 && data[0x4fce] is 0 or 1 && IsGeneratedSneakThief(actor) ||
                     data[0x4fce] == 0 && (Word(data, 0x96) is 6 or 7 or 8 || !stairArrival && Word(data, 0x96) is 11 or 12 ||
-                        Word(data, 0x96) == 5 && (Word(actor, 10) is 0x000f or 0x010f || (actor[11] & 4) != 0 &&
+                        Word(data, 0x96) == 5 && (stairArrival && Word(actor, 10) == 14 && IsGeneratedSneakThief(actor) || Word(actor, 10) is 0x000f or 0x010f || (actor[11] & 4) != 0 &&
                         data[0xcf2 + (actor[22] * 64 + actor[23]) * 3] == 0x12)) ||
                     stairArrival && Word(data, 0x96) is 11 or 12 && data[0x4fce] == 0 && (actor[10] & 1) == 0 ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeSneakThief(Word(data, 0x0096), actor) ||
@@ -5868,7 +5868,7 @@ public sealed class EpisodeTwoStartSession
                     Word(data, 0x96) == 21 && data[0x4fce] == 0 && actor[1] is 0 or 5)
                     ItemStore.Put32(actor, 14, now);
             }
-            else if ((Word(data, 0x96), data[0x4fce]) is (4, 0) or (25, 1) && actor[1] == 23 &&
+            else if ((Word(data, 0x96), data[0x4fce]) is (4 or 5, 0) or (25, 1) && actor[1] == 23 &&
                      Word(actor, 10) == 14 && Word(actor, 24) == ushort.MaxValue &&
                      MovementRules.GetDistance(new(actor[23], actor[22]), actorTarget) >= image.Data(image.Segments[15])[0xbd + 23 * 0x12 + 4])
                 ItemStore.Put32(actor, 14, now);

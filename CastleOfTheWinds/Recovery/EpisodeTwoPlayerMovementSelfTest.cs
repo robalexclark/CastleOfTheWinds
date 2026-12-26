@@ -1671,6 +1671,19 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "95c42123d79fe64951b7b9a91e3541b589ada9f7e39bbd2443f2c375c14c73c6",
             "Level 27 healing overdraw skipped Surtur's lethal response.");
 
+        foreach (var (second, rng, map) in new[]
+        {
+            (5, 0x8a9d99a6u, "a524060baa2befbf98d91dc0cb215147b7c3443b349dced5da5f1808ea8a7184"),
+            (23, 0xfc849b3au, "51f3934f718a2ac7165026b80fc51fbcc7457bcf34155b75f3cb174f012be8b7")
+        })
+        {
+            var arrival5 = Load("fresh-wolf-stairs4.sav.gz", new DateTime(1993, 8, 7, 14, 22, second));
+            arrival5.Move(10);
+            var landingData = arrival5.World.Player.Data;
+            Require(ItemStore.Read32(landingData, 0x4fca) == rng &&
+                Convert.ToHexStringLower(SHA256.HashData(landingData.AsSpan(0xcf2, 0x3000))) == map,
+                $"Level 5 bear or thief arrival differs at second {second}.");
+        }
         var wolfStairs = Load("fresh-wolf-stairs4.sav.gz", new DateTime(1993, 8, 7, 14, 22, 9));
         var nextFloor = wolfStairs.Move(10);
         Require(nextFloor.State is { X: 44, Y: 52, Clock: 3395, Health: 7 } &&
