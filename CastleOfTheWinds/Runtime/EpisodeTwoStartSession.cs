@@ -7704,7 +7704,7 @@ public sealed class EpisodeTwoStartSession
                   EpisodeTwoGeneratedPlayerMeleeActions.SupportsMarbleStatue(25, actor)) && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] is 3 or 5 or 21 or 22 or 36 or 45 or 50 or 57 or 58 or 74 or 75 or 80 or 83 or 99 or 109 or 112 or 118 or 120 or 134 && actor[24] == 0xff && actor[25] < 64 ||
               (Word(data, 0x96) == 20 && actor[1] is 37 or 41 or 51 or 82 || Word(data, 0x96) is 19 or 21 && actor[1] == 82 || Word(data, 0x96) == 21 && actor[1] == 58) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
-              (Word(data, 0x96), actor[1]) is (2, 99) or (5, 1) or (14, 0 or 21 or 66 or 112) or (13, 15 or 19 or 23 or 30 or 35 or 66 or 74 or 77 or 83 or 99 or 114) or (23, 3 or 4 or 5 or 22 or 39 or 110 or 111 or 119 or 121) or (21 or 24, 119) or (24, 3 or 20 or 51 or 112 or 129) or (19, 0 or 15 or 16 or 21 or 23 or 42 or 51 or 75 or 77 or 101 or 109 or 115 or 118 or 119) or (17, 0 or 3 or 23 or 38 or 83 or 112 or 118 or 119) or (15, 3 or 14 or 15 or 54 or 99 or 101 or 109 or 127) or (9, 12) or (8, 23 or 129) or (7, 23 or 104) or (5, 8 or 10 or 73 or 101) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
+              (Word(data, 0x96), actor[1]) is (2, 99) or (5, 1) or (14, 0 or 21 or 41 or 66 or 112) or (13, 15 or 19 or 23 or 30 or 35 or 66 or 74 or 77 or 83 or 99 or 114) or (23, 3 or 4 or 5 or 22 or 39 or 110 or 111 or 119 or 121) or (21 or 24, 119) or (24, 3 or 20 or 51 or 112 or 129) or (19, 0 or 15 or 16 or 21 or 23 or 42 or 51 or 75 or 77 or 101 or 109 or 115 or 118 or 119) or (17, 0 or 3 or 23 or 38 or 83 or 112 or 118 or 119) or (15, 3 or 14 or 15 or 54 or 99 or 101 or 109 or 127) or (9, 12) or (8, 23 or 129) or (7, 23 or 104) or (5, 8 or 10 or 73 or 101) && data[0x4fce] == 0 && actor[24] == 0xff && actor[25] < 64 ||
               // The default pursuit step clears only the row on arrival. The next
               // turn may still hold the previous column, including after a reload.
               (Word(data, 0x96) is >= 6 and <= 10 && data[0x4fce] == 0 ||
@@ -8154,7 +8154,7 @@ public sealed class EpisodeTwoStartSession
                     Word(data, 0x96) == 23 && data[0x4fce] == 1 && actor[1] == 57 ||
                     Word(data, 0x96) == 10 && data[0x4fce] == 0 && actor[1] is 35 or 48 ||
                     Word(data, 0x96) == 25 && data[0x4fce] == 0 && actor[1] is 39 or 44 or 52 ||
-                    (Word(data, 0x96), actor[1]) is (4 or 13, 35) or (4 or 5, 47) or (5, 41 or 53) or (11, 37 or 53) or (12, 53) or (16, 38 or 48 or 57) or (17, 38) or (18 or 27, 39) or (19, 42 or 51) or (21, 45 or 58) or (23, 39) or (24, 51) or (24 or 27, 46) or (27, 43 or 45 or 49 or 50 or 51 or 57 or 58) && data[0x4fce] == 0 ||
+                    (Word(data, 0x96), actor[1]) is (4 or 13, 35) or (4 or 5, 47) or (5, 41 or 53) or (11, 37 or 53) or (12, 53) or (14, 41) or (16, 38 or 48 or 57) or (17, 38) or (18 or 27, 39) or (19, 42 or 51) or (21, 45 or 58) or (23, 39) or (24, 51) or (24 or 27, 46) or (27, 43 or 45 or 49 or 50 or 51 or 57 or 58) && data[0x4fce] == 0 ||
                     Word(data, 0x96) == 26 && data[0x4fce] == 0 && actor[1] is 38 or 39 or 40 or 48 or 51 or 57 ||
                     Word(data, 0x96) == 22 && data[0x4fce] == 1 && actor[1] is 45 or 48 ||
                     Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] is 36 or 45 or 50 or 57 or 58 ||

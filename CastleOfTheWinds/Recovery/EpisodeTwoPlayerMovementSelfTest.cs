@@ -1571,6 +1571,16 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Require(thiefReturn.Snapshot().Clock == tick && ItemStore.Read32(thiefData, 0x4fca) == rng &&
                 Convert.ToHexStringLower(SHA256.HashData(thiefData.AsSpan(0xcf2, 0x3000))) == map,
                 $"Level 13 thief wake diverged at tick {tick}.");
+            if (tick == 545126)
+            {
+                thiefReturn.Move(10);
+                byte[] dragonData = thiefReturn.World.Player.Data;
+                Require(thiefReturn.Snapshot() is { Level: 14, Clock: 545151 } &&
+                    ItemStore.Read32(dragonData, 0x4fca) == 0xabb8abdau &&
+                    Convert.ToHexStringLower(SHA256.HashData(dragonData.AsSpan(0xcf2, 0x3000))) ==
+                        "f5ebe948703ca9973630f421a1fddaf0c16fbf8218dc17cdccd500038b4f76f3",
+                    "Level 14 species 41 wandered instead of reaching its remembered target.");
+            }
         }
 
         var viperEleven = Load("fresh-pursuit11-return.sav.gz");
