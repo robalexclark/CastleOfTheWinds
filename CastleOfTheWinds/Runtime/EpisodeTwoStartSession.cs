@@ -3515,7 +3515,8 @@ public sealed class EpisodeTwoStartSession
         bool exit = point == new MapPosition(51, 39) && data[cell] == 0x8c && data[cell + 2] == 2;
         bool leaveTown = point == new MapPosition(20, 0) && data[cell] == 0x8c && data[cell + 2] == 29;
         bool dungeon = point == new MapPosition(12, 0) && data[cell] == 0x8e && data[cell + 2] == 1;
-        if (!exit && !leaveTown && !dungeon && (data[cell + 2] != 0 || !TerrainRules.CanEnter(2, data[cell], tileDefinitions[data[cell]], data[0x411f + data[cell]], 0)))
+        bool reward = clearQueuedExit && storyPage is 10 or 13 && point.X == data[0x4e25] && point.Y == data[0x4e24];
+        if (!exit && !leaveTown && !dungeon && (data[cell + 2] != 0 && !reward || !TerrainRules.CanEnter(2, data[cell], tileDefinitions[data[cell]], data[0x411f + data[cell]], 0)))
             return new(false, ReadState(), null);
         ushort elapsed = ActionCostRules.ScaleRatio(ActionCostRules.ScalePercent(50, Word(data, 0x4e1e)),
             Word(data, 0x4e1c), Word(data, 0x4e1a));
@@ -10113,10 +10114,12 @@ public sealed class EpisodeTwoStartSession
                 storyPage = 0;
                 storyText = storyTitle = null;
             }
-            else if (storyPage == 25 && Word(world.Player.Data, 0x023a) == 3)
+            else if (Word(world.Player.Data, 0x023a) == 3 && (storyPage == 25 ||
+                storyPage is 10 or 13 && generatedFloorCaches.ContainsKey(Word(world.Player.Data, 0x3dc0))))
             {
                 // CASTLE2 completes the queued east step before accepting another command.
-                MoveReturnCorridor(3, clearQueuedExit: true);
+                if (!MoveReturnCorridor(3, clearQueuedExit: true).Moved)
+                    return ReadState();
                 storyPage = 0;
                 storyText = storyTitle = null;
             }

@@ -1557,6 +1557,20 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "dcaae1831afb976063a61c18c052d5619c8c2fb1e038f42c68868c076ea982f6",
             "Level 5 ghost moved too early after Phase Door.");
 
+        var keep = Load("fresh-keep-return.sav.gz");
+        foreach (char direction in "555555555555555333333345555555")
+            Require(keep.Move((ushort)(direction - '0')).Moved, "Could not approach the keep after returning.");
+        foreach (int page in new[] { 13, 10 })
+        {
+            Require(keep.Move(7).State.Story?.Page == page, $"Missing return reward page {page}.");
+            var reward = keep.AdvanceStory();
+            Require(reward is { Story: null, X: 28, Y: 23, Ground.Length: 1 } &&
+                ItemStore.Word(keep.World.Player.Data, 0x023a) == 0 &&
+                (page != 13 || reward.Clock == 506176 && ItemStore.Read32(keep.World.Player.Data, 0x4fca) == 0x9de7828b),
+                $"Keep reward {page} did not finish the queued return step.");
+            Require(keep.Pickup().State.Ground.Length == 0, "Could not collect the keep reward.");
+        }
+
         var resistance = Load("fresh-return2.sav.gz");
         resistance.CastSpell(21);
         byte[] resisted = resistance.World.Player.Data;
