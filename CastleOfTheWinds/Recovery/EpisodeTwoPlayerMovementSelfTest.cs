@@ -1592,6 +1592,10 @@ public static class EpisodeTwoPlayerMovementSelfTest
             }
         }
 
+        var surturScene = Load("fresh-surtur-scene.sav.gz");
+        Require(surturScene.Scene().Operations.Any(draw => draw.Kind == 2 &&
+            draw.X == 31 * 32 && draw.Y == 28 * 32), "Level 27 Surtur missing beside the player.");
+
         var redScene = Load("fresh-red-scene.sav.gz");
         Require(redScene.Scene().Operations.Any(draw => draw.Kind == 2 &&
             draw.X == 31 * 32 && draw.Y == 28 * 32), "Level 27 red dragon missing beside the player.");
