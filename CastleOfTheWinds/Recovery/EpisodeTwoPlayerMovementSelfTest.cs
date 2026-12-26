@@ -1785,6 +1785,14 @@ public static class EpisodeTwoPlayerMovementSelfTest
             ItemStore.Read32(prisoner6.World.Player.Data, 0x4fca) == 0x9c36710eu &&
             Convert.ToHexStringLower(SHA256.HashData(prisoner6.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "6cf1db6491e898be29004633b03806552964e40a615550ecb6da4117bd1ce184", "Level 6 approach after the prisoner spoke diverged.");
+        var gas8 = Load("fresh-bandit8.sav.gz");
+        gas8.Move(5);
+        gas8.Move(5);
+        Require(gas8.Move(5).State is { Health: 20, Clock: 27351 } &&
+            ItemStore.Read32(gas8.World.Player.Data, 0x4fca) == 0xbf8aedd9u && ItemStore.Word(gas8.World.Player.Data, 0x40c) != 0, "Level 8 gas trap diverged.");
+        var bandit8 = Load("fresh-bandit8.sav.gz");
+        Require(bandit8.Move(9).State is { Level: 8, Health: 20, Clock: 27326 } &&
+            ItemStore.Read32(bandit8.World.Player.Data, 0x4fca) == 0x40672484u, "Level 8 occupied stair attack diverged.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
