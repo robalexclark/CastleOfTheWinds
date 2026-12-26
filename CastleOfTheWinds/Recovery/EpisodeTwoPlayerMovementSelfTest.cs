@@ -1557,6 +1557,15 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "dcaae1831afb976063a61c18c052d5619c8c2fb1e038f42c68868c076ea982f6",
             "Level 5 ghost moved too early after Phase Door.");
 
+        var levelTwo = Load("fresh-return2.sav.gz");
+        levelTwo.CastSpell(4);
+        byte[] townApproach = levelTwo.World.Player.Data;
+        Require(levelTwo.Snapshot() is { X: 8, Y: 5, Health: 3, Clock: 380476 } &&
+            ItemStore.Read32(townApproach, 0x4fca) == 0x88b5529e &&
+            Convert.ToHexStringLower(SHA256.HashData(townApproach.AsSpan(0xcf2, 0x3000))) ==
+                "36474c5f2cb673a46cf83d5f38d2aa6cf63c441eedadadca5c1f962daf0113ab",
+            "Level 2 Phase Door into a room diverged after reloading the return from Level 3.");
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {

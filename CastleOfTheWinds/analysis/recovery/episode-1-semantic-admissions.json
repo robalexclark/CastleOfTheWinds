@@ -362,7 +362,7 @@
     },
     {
       "path": "Game/EpisodeTwoPhaseDoorRules.cs",
-      "sha256": "aef15060b61056f40a782804aff15d47a0fb088f9fdcd973294487cf7dc6d315",
+      "sha256": "a92461f5758c8376ddebd7969c0ab7633b1d939cfffa5cdf0cb45d1b305c0056",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
