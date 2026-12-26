@@ -1606,6 +1606,14 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "cd7432e38e75767ed2abc550f95dd3fd878b27cb8e2ed02ec3e3a80280f1dee5",
             "Level 27 red dragon fire diverged after shooting the white dragon.");
 
+        var wander109 = Load("fresh-surtur-wander.sav.gz");
+        wander109.CastSpell(4);
+        Require(wander109.Snapshot() is { Health: 38, Clock: 591951, X: 40, Y: 55 } &&
+            ItemStore.Read32(wander109.World.Player.Data, 0x4fca) == 0x03f0d3aau &&
+            Convert.ToHexStringLower(SHA256.HashData(wander109.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "7b3a0f4efafaa07fffb9ae7314b2c24d6eb90a843ab694d80b4c7b7b8f6238d4",
+            "Level 27 species 109 failed to wander after losing sight of the player.");
+
         var gateEscape = Load("fresh-surtur-escape.sav.gz");
         gateEscape.CastSpell(4);
         Require(gateEscape.Snapshot() is { Health: 13, Clock: 585926 } &&
