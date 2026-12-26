@@ -1616,6 +1616,16 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(thrymApproach.World.Player.Items.Values.Count(actor => actor.Length == 42 &&
             actor[1] == 22 && actor[24] == 18 && actor[25] == 48) == 4,
             "Awake frost giants failed to track the north step between turns.");
+        var thrymShot = new EpisodeTwoStartSession(image,
+            EpisodeTwoApplicationSaveRecovery.CreateCold(image, thrymApproach.EncodeApplicationSave()), false, false);
+        thrymShot.CastSpell(3);
+        thrymShot.CompleteSpellTarget(46, 20);
+        thrymShot.CastSpell(4);
+        byte[] thrymShotData = thrymShot.World.Player.Data;
+        Require(thrymShot.Snapshot().Clock == 572951 && ItemStore.Read32(thrymShotData, 0x4fca) == 0x8da1a82fu &&
+            Convert.ToHexStringLower(SHA256.HashData(thrymShotData.AsSpan(0xcf2, 0x3000))) ==
+                "dca3fba8bc2f7dd13a573d924a04baae00feb5a59d2f1c754668ce128ea326d7",
+            "Thrym lost the previous player position after Magic Arrow and Phase Door.");
         var iceball = thrymApproach.Move(6);
         var thrymAttack = thrymApproach.Move(6);
         Require(iceball.Message == "Thrym throws an iceball at you and hits!" &&

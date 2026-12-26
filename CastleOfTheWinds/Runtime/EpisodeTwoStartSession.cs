@@ -6051,7 +6051,7 @@ public sealed class EpisodeTwoStartSession
                  IsRecoveredFrostGiant(data, actor) ||
                  Word(data, 0x96) == 22 && data[0x4fce] is 0 or 1 && actor.Length == 42 && actor[18] == 2 &&
                     (actor[24] == data[0x4e22] && actor[25] == data[0x4e23] ||
-                     data[0x4fce] == 0 && Word(actor, 10) == 0x010f && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64) &&
+                     data[0x4fce] == 0 && Word(actor, 10) is 0x010f or 0x0187 && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64) &&
                     actor[1] == 134 && actor.AsSpan(34) is [12, 0, 0, 0x61, 6, 0x3d, 0, 0xa1] ||
                  Word(data, 0x96) == 27 && data[0x4fce] <= 1 && actor[1] is 21 or 131 ||
                  Word(data, 0x96) == 20 && data[0x4fce] == 1 && actor[1] == 23 && actor.Length == 42 && actor[18] == 2 ||
