@@ -1,0 +1,11 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"/..
+dotnet build CastleOfTheWinds -c Release
+dotnet build CastleOfTheWinds -c Release -p:GameDistribution=true
+dotnet run -c Release --project Desktop/Checks
+engine=CastleOfTheWinds.Engine.dll
+cmp "CastleOfTheWinds/bin/GameDistribution/Release/net10.0/$engine" "Desktop/Checks/bin/Release/net10.0/$engine"
+for build in Release GameDistribution/Release; do
+    dotnet run --no-build -c Release --project Desktop/Checks -- --parity "CastleOfTheWinds/bin/$build/net10.0/CastleOfTheWinds.dll"
+done

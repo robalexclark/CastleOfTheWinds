@@ -159,8 +159,8 @@ app.MapGet("/api/games/{id:guid}", (Guid id) =>
     try { return Results.Ok(SessionResponse(id, session)); }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
 });
-EpisodeTwoStartSession StartEpisodeTwo(RecoveredEpisodeTwoStartWorld world, bool imported = false, bool loaded = false) =>
-    new(games[1], world, importedPartOne: imported, showPartOneStory: imported, movementAllowed: true,
+EpisodeTwoStartSession StartEpisodeTwo(RecoveredEpisodeTwoStartWorld world, bool loaded = false) =>
+    new(games[1], world, importedPartOne: false, showPartOneStory: false, movementAllowed: true,
         coldStartConnector: loaded, readLocalClock: () => timeProvider.GetLocalNow().DateTime, startupTimeZone: startupTimeZone);
 
 app.MapPost("/api/2/games", (EpisodeTwoGameCreation request) =>
@@ -184,8 +184,8 @@ app.MapPost("/api/2/games/import", async (HttpRequest request) =>
     if (error is not null) return error;
     try
     {
-        RecoveredEpisodeTwoStartWorld world = EpisodeTwoPartOneImportRecovery.Create(games[0], games[1], bytes!);
-        var session = StartEpisodeTwo(world, imported: true);
+        var session = CampaignContent.ContinueCampaign(games[0], games[1], bytes!,
+            () => timeProvider.GetLocalNow().DateTime, startupTimeZone);
         Guid id = Guid.NewGuid(); var response = EpisodeTwoSessionResponse(id, session);
         episodeTwoSessions[id] = session;
         return Results.Ok(response);
@@ -405,8 +405,8 @@ app.MapGet("/api/games/{id:guid}/scene", (Guid id) =>
     if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
     try
     {
-        var scene=session.Scene();
-        return Results.Ok(new { scene.Scene,scene.Operations,scene.Assets,scene.Brushes,scene.Limitations,State=session.Snapshot() });
+        var (scene, state) = session.ResolveScene();
+        return Results.Ok(new { scene.Scene,scene.Operations,scene.Assets,scene.Brushes,scene.Limitations,State=state });
     }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
 });

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <DefineConstants>$(DefineConstants);GAME_DISTRIBUTION</DefineConstants>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Game/**/*.cs;../Runtime/**/*.cs;../Recovery/**/*.cs"
+             Exclude="../Recovery/**/*SelfTest.cs;../Recovery/SelfTestSuites.cs;../Recovery/TurnStepDriver.cs" />
+    <InternalsVisibleTo Include="CastleOfTheWinds" />
+  </ItemGroup>
+</Project>

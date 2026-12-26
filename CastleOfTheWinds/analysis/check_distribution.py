@@ -37,10 +37,10 @@ with tempfile.TemporaryDirectory(prefix='cotw-distribution-') as temporary:
 
     subprocess.run(['dotnet', 'publish', str(ROOT), '-c', 'Release', '-p:GameDistribution=true',
                     '-o', str(publish)], check=True, cwd=ROOT)
-    assembly = (publish / 'CastleOfTheWinds.dll').read_bytes()
+    assemblies = [(publish / name).read_bytes() for name in ('CastleOfTheWinds.dll', 'CastleOfTheWinds.Engine.dll')]
     oracle_paths = (ROOT / 'evidence/ghidra').glob('episode-2-*-oracle.json.gz')
     for oracle in oracle_paths:
-        if oracle.read_bytes() in assembly:
+        if any(oracle.read_bytes() in assembly for assembly in assemblies):
             raise AssertionError(f'Development oracle shipped in distribution: {oracle.name}')
 
     with socket.socket() as listener:

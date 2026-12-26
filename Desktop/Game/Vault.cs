@@ -1,5 +1,5 @@
 using Godot;
-using CastleOfTheWinds.Recovery;
+using CastleOfTheWinds.Runtime;
 using System.Collections.Generic;
 using V = Godot.Vector3;
 
@@ -7,7 +7,7 @@ public partial class Main
 {
     readonly List<(Node3D stone, Node3D brazier)> walls = new();
     Node3D terrain;
-    RecoveredOpeningScene lastScene;
+    TacticalView lastScene;
     static MeshInstance3D Shape(Node3D parent, Mesh mesh, V p, V size, string tint, bool glow = false)
     {
         var m = new MeshInstance3D
@@ -169,7 +169,6 @@ public partial class Main
         return bowl;
     }
     V floorCenter;
-    (int x, int y, int species)[] actors;
     void Orbit()
     {
         var eye = new V(Mathf.Sin(yaw), 1.25f, Mathf.Cos(yaw));
@@ -185,9 +184,9 @@ public partial class Main
             float height = Mathf.SmoothStep(-.8f, .85f, -offset.Dot(eye));
             if (offset.LengthSquared() <= 2)
                 height = Mathf.Min(height, Mathf.SmoothStep(.15f, 1.2f, -offset.Dot(eye)));
-            foreach (var a in actors)
+            foreach (var a in view.Actors)
             {
-                var diff = position - new V(a.x, 0, a.y);
+                var diff = position - new V(a.X, 0, a.Y);
                 if (diff.LengthSquared() <= 2)
                     height = Mathf.Min(height, Mathf.SmoothStep(0, 1, -diff.Dot(eye)));
             }
@@ -200,18 +199,18 @@ public partial class Main
         }
     }
 
-    bool SameTerrain(RecoveredOpeningScene scene)
+    bool SameTerrain(TacticalView scene)
     {
         if (lastScene == null || scene.Width != lastScene.Width || scene.Height != lastScene.Height) return false;
-        for (int i = 0; i < scene.Cells.Count; i++)
+        for (int i = 0; i < scene.Cells.Length; i++)
         {
             var a = scene.Cells[i]; var b = lastScene.Cells[i];
-            if (a.Terrain != b.Terrain || ((a.Flags ^ b.Flags) & 2) != 0) return false;
+            if (a != b) return false;
         }
         return true;
     }
 
-    void BuildTerrain(RecoveredOpeningScene scene)
+    void BuildTerrain(TacticalView scene)
     {
         terrain?.QueueFree();
         terrain = new Node3D();
@@ -224,10 +223,10 @@ public partial class Main
         for (int z = 0; z < scene.Height; z++) for (int x = 0; x < scene.Width; x++)
         {
             var tile = scene.Cells[z * scene.Width + x];
-            if ((tile.Flags & 2) == 0) continue;
+            if (!tile.Explored) continue;
             V p = new(x, 0, z);
             var rng = new System.Random(7919 * x + z);
-            if (!game.Wall(tile.Terrain))
+            if (!tile.Wall)
             {
                 floors.Add(new(x, z));
                 Flagstone(ground, new(x, z));
@@ -268,19 +267,18 @@ public partial class Main
         floorCenter = floors.Count > 0 ? floorCenter / floors.Count : new V(state.X, 0, state.Y);
     }
 
-    void Build(RecoveredOpeningScene scene)
+    void Build(TacticalView scene)
     {
         if (!SameTerrain(scene)) BuildTerrain(scene);
-        actors = System.Linq.Enumerable.ToArray(game.Actors());
         hero = Figure(state.X, state.Y, true);
         hero.AddChild(new OmniLight3D { Position = new(0, 2.8f, 0), LightColor = Ink("ffd494"), LightEnergy = .23f, OmniRange = 4 });
-        foreach (var a in actors)
+        foreach (var a in view.Actors)
         {
-            var actor = Figure(a.x, a.y, false);
-            actor.Rotation = new(0, Mathf.Atan2(state.X - a.x, state.Y - a.y), 0);
+            var actor = Figure(a.X, a.Y, false);
+            actor.Rotation = new(0, Mathf.Atan2(state.X - a.X, state.Y - a.Y), 0);
             actor.AddChild(new Label3D
             {
-                Text = game.Species(a.species),
+                Text = a.Name,
                 Position = V.Up * 2.14f,
                 FontSize = 40,
                 Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,

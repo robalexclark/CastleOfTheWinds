@@ -5,7 +5,7 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Desktop", "Desktop.csproj", "{6BF4FAAC-5AD8-4AEB-BC70-8B99E9D5DE54}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Core", "..\Core\Core.csproj", "{1D4B7CC2-0D2F-42B5-83BF-428B0176574A}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CastleOfTheWinds.Engine", "..\..\CastleOfTheWinds\Engine\CastleOfTheWinds.Engine.csproj", "{1D4B7CC2-0D2F-42B5-83BF-428B0176574A}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

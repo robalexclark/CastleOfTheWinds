@@ -27,6 +27,16 @@ Use the .NET SDK with net10.0 support and the .NET editor with matching desktop 
 - `dotnet run --project Desktop/Checks -- --catalog` also prints act, category, ID and name for the recovered spell, ordinary equipment and entity tables. Entity names include noncombatants. The report excludes consumables and enchantment permutations.
 - `Desktop/export` builds local desktop packages under Desktop/bin. Keep the executable, data directory and pack together. For a moved build or macOS app, set COTW_ROOT to the absolute worktree path before launch. The export requires external castwind/castle1/CASTLE1.EXE and CastleOfTheWinds/evidence/ghidra/application-save-generated-level6-episode-1.bin under that root. macOS export is unsigned.
 
-Core links the committed simulation sources from the adjacent project, excluding the web host and recovery tests. Run scene processing at command boundaries only. The simulation can change state when painting. The camera only reads visible actors.
+## Shared engine
+
+The browser distribution (`GameDistribution=true`) and Godot reference `CastleOfTheWinds/Engine/CastleOfTheWinds.Engine.csproj`. This library builds the existing Game, Runtime and Recovery sources without the web server, self-tests or embedded development evidence. The diagnostic browser build keeps the same sources in one assembly for its compiled recovery checks and campaign tooling.
+
+Use `OpeningGameSession` commands for gameplay. Native painting can complete pending actions. Call `ResolveTurn()` at a scene refresh, then render the detached `TacticalView` as often as needed. Camera rotation and zoom must only use the view. Spell selection and animation use the session's explicit commands. The classic scene endpoint shares the same paint and snapshot operation. `Desktop/Encounter.cs` owns the demo checkpoint and extra starting spells.
+
+Identify artwork by act and content type, then species, terrain ID, spell index or equipment kind and variant. Save handles identify individual items and can change on reload. Use `CampaignContent.ContinueCampaign` for the original winning-save import.
+
+### Taking engine updates
+
+Merge a validated port revision into the experimental branch and run `Desktop/check-engine` from this worktree. It builds both browser configurations, checks the release engine binary, runs the desktop simulation checks and starts temporary loopback hosts. It compares the same checkpoint, map and state after load, movement and melee, then checks the resulting saves byte for byte. Run the Godot check above and `Desktop/export` to rebuild the local packages. A separate branch or previously exported game only gains changes after integration and rebuild. New content may still need art and interactions.
 
 The playable scope is one encounter. Models are procedural placeholders. The winning-save transfer is tested independently. There is no playable Act II scene, town, campaign navigation or end-to-end playthrough yet.

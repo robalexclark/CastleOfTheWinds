@@ -1,4 +1,5 @@
 using Godot;
+using Northkeep;
 using System;
 using System.IO;
 using System.Linq;
@@ -15,6 +16,7 @@ public partial class Main : Node3D
     readonly VBoxContainer commands = new();
     OpeningGameSession game;
     OpeningSnapshot state;
+    TacticalView view;
     Node3D room, hero;
     readonly System.Collections.Generic.HashSet<Vector2I> floors = new();
     float yaw = .30f, targetYaw = .30f, turnSpeed;
@@ -89,18 +91,18 @@ public partial class Main : Node3D
 
     void Reset(bool load)
     {
-        var next = load ? OpeningGameSession.LoadDesktop(root, save) : OpeningGameSession.Encounter(root);
+        var next = load ? Encounter.Load(root, save) : Encounter.Start(root);
         game = next;
         Refresh(load ? "Checkpoint restored." : "Right-click a kobold to choose an action or cast a spell.");
     }
 
     void Refresh(string text)
     {
-        var scene = game.Scene().Scene;
-        state = game.Snapshot();
+        view = game.ResolveTurn();
+        state = view.State;
         if (room != null) room.QueueFree();
         room = new(); AddChild(room);
-        Build(scene);
+        Build(view);
         Orbit();
         UpdateStatus();
         log.Text = (state.DeathReason != null ? state.DeathReason + "   •   R to restart" : string.IsNullOrWhiteSpace(text) ? state.Message : text).Replace("\r", "");
@@ -131,7 +133,7 @@ public partial class Main : Node3D
 
     void Save()
     {
-        File.WriteAllBytes(save + ".tmp", game.SaveDesktop());
+        File.WriteAllBytes(save + ".tmp", game.Save());
         File.Move(save + ".tmp", save, true);
         log.Text = "Checkpoint saved.";
     }
@@ -252,7 +254,7 @@ public partial class Main : Node3D
                 if (cell is { } tile)
                 {
                     var delta = tile - new Vector2I(state.X, state.Y);
-                    string actor = actors.Where(a => a.x == tile.X && a.y == tile.Y).Select(a => game.Species(a.species)).FirstOrDefault();
+                    string actor = view.Actors.Where(a => a.X == tile.X && a.Y == tile.Y).Select(a => a.Name).FirstOrDefault();
                     Heading(delta == Vector2I.Zero ? "Your character" : actor ?? "Dungeon floor");
                     var actions = new HBoxContainer();
                     commands.AddChild(actions);
@@ -323,7 +325,7 @@ public partial class Main : Node3D
         if (state.Casting != null) return;
         var from = hero.Position;
         var delta = directions[i];
-        bool attack = actors.Any(a => a.x == state.X + delta.X && a.y == state.Y + delta.Y);
+        bool attack = view.Actors.Any(a => a.X == state.X + delta.X && a.Y == state.Y + delta.Y);
         Apply(game.Step(i + 1));
         var end = hero.Position;
         hero.Position = from;
@@ -381,7 +383,7 @@ public partial class Main : Node3D
             if (gap < distance) { cell = new(x, y); distance = gap; }
         }
         Pick(state.X, state.Y, 1.3f);
-        foreach (var actor in actors) Pick(actor.x, actor.y, 1);
+        foreach (var actor in view.Actors) Pick(actor.X, actor.Y, 1);
         return cell;
     }
 

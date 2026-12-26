@@ -26,7 +26,7 @@ def candidates(text):
 
 
 def production_paths():
-    paths = [ROOT / 'Program.cs', ROOT / 'CastleOfTheWinds.csproj']
+    paths = [ROOT / 'Program.cs', ROOT / 'CastleOfTheWinds.csproj', ROOT / 'Engine/CastleOfTheWinds.Engine.csproj']
     for folder in ('Game', 'Runtime', 'Recovery'):
         paths.extend((ROOT / folder).rglob('*.cs'))
     return sorted(path for path in paths
@@ -169,7 +169,7 @@ def check_episode_one_item_admissions(rows, entries, sources):
     require(recorded == actual, 'Episode I item comparison audit is stale or incomplete')
 
 def semantic_source_inventory():
-    paths = [ROOT / 'CastleOfTheWinds.csproj']
+    paths = [ROOT / 'CastleOfTheWinds.csproj', ROOT / 'Engine/CastleOfTheWinds.Engine.csproj']
     paths.extend(path for path in ROOT.rglob('*.cs')
                  if not {'bin','obj','.git'} & set(path.relative_to(ROOT).parts)
                  and not (path.parent == ROOT / 'Recovery' and 'SelfTest' in path.name))

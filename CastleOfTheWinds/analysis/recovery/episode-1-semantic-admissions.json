@@ -31,9 +31,9 @@
     },
     {
       "path": "CastleOfTheWinds.csproj",
-      "sha256": "e32a066267e7d2468878eb0e00dce7d7c6aeed2c547a59ced9e6d9e12cea44df",
+      "sha256": "28ff9f42e79c5f7debe12c31840d970afb872ead423198e0c4e97db04e5faeb0",
       "review": "reviewed",
-      "notes": "Supplied EXEs copied to publish; E2 oracle embedded resources exist only for non-distribution builds, and self-tests/TurnStepDriver removed from distribution compile."
+      "notes": "Reviewed web build split. The shipped host references the engine instead of recompiling the simulation. Supplied EXEs are copied to publish. Embedded E2 oracles and diagnostic code remain confined to the single-assembly development build."
     },
     {
       "path": "Game/ActionCostRules.cs",
@@ -934,9 +934,9 @@
     },
     {
       "path": "Program.cs",
-      "sha256": "497b61337193bc86024af8b48c4e2ffc8474aaf46fc40a3f519bbdff6e230a90",
+      "sha256": "f44963943b3fd5919a115308e93dda0b8a9700f2cc43093a708551049f189707",
       "review": "reviewed",
-      "notes": "E1 HTTP endpoints dispatch session commands; new/load RNG seed samples configured clock, no seed equality admission. Development step/export routes are preprocessor excluded from distribution. Reviewed native0ba6 live option/view/RNG inheritance and138a..139b forced-disk reconstruction; session GUID identifies current host, not captured gameplay. Fresh loads retain defaults; no hash/seed/position admission. Validation pending. Public original-stair translation and operation-specific preflight reviewed; unknown-host/cache guards remain. No seed, hash, position, move-count or fixture admission. Reviewed request-scoped rest interruption and deferred input; request identity is session coordination, not gameplay-state admission."
+      "notes": "E1 HTTP endpoints dispatch session commands; new/load RNG seed samples configured clock, no seed equality admission. Development step/export routes are preprocessor excluded from distribution. Reviewed native0ba6 live option/view/RNG inheritance and138a..139b forced-disk reconstruction; session GUID identifies current host, not captured gameplay. Fresh loads retain defaults; no hash/seed/position admission. Validation pending. Public original-stair translation and operation-specific preflight reviewed; unknown-host/cache guards remain. No seed, hash, position, move-count or fixture admission. Reviewed request-scoped rest interruption and deferred input; request identity is session coordination, not gameplay-state admission. Shared scene resolution preserves native paint before snapshot. Imported characters use the same Episode II constructor flags and clock as before."
     },
     {
       "path": "Recovery/CombatDataRecovery.cs",
@@ -1931,6 +1931,24 @@
       "review": "reviewed",
       "notes": "Reviewed all 347 dense lines. Browser sends public HTTP commands based on current snapshot/modal ownership and native command ids; area is a display-cache key, spell indices are command routing, and sessionStorage stores session id only. No state hash, seed, move-count, captured coordinate or oracle lookup. Merchant identification source/known-item recovery in progress; focused validation passed; canonical pending. Shop casting caller/phase recovery in progress; validation pending. Load preflight/current-session handoff reviewed: nativeMENU74 cancellation retains five targets; successful owned inventory teardown replaces four point targets with saved plain state. Shared loadBlocked keeps modal/busy ownership explicit because file input is outside inert game; invalid/oversized load preserves old target. Scoped native, Node and Firefox pointer/file/modal checks pass; canonical validation passes on408d7993. Reviewed native0ba6 live option/view/RNG inheritance and138a..139b forced-disk reconstruction; session GUID identifies current host, not captured gameplay. Fresh loads retain defaults; no hash/seed/position admission. Validation pending. Same-session Load carries only the existing session GUID; binary file, modal preflight and staged attachment remain unchanged. Public original-stair translation and operation-specific preflight reviewed; unknown-host/cache guards remain. No seed, hash, position, move-count or fixture admission. Reviewed open-container Hold control; it calls the existing state-derived transfer endpoint. Open-container equipment choices use native slot eligibility and the existing transfer endpoint. Reviewed request-scoped rest interruption and deferred input; request identity is session coordination, not gameplay-state admission. Reviewed rest interruption ownership through modal selector and completion; identity scopes concurrent input, not gameplay-state admission. Reviewed ordered browser input replay after rest; no gameplay-state admission.",
       "previousSha256": "d01e3ce43cd6a8a914460aa69ab99e5d0f2019b3e091828145551df46bf34a5b"
+    },
+    {
+      "path": "Engine/CastleOfTheWinds.Engine.csproj",
+      "sha256": "92d2c43ca798840a25088051713f173b5eee4d80f2bbfd347b782e1a1697ab8e",
+      "review": "reviewed",
+      "notes": "Compiles the production Game, Runtime and Recovery sources with GAME_DISTRIBUTION. No self-tests, turn driver, web entry point or embedded evidence. The web host retains internal access for existing session operations."
+    },
+    {
+      "path": "Runtime/CampaignContent.cs",
+      "sha256": "a311fb4569a0e35923ca2781c02c7157289db6ca41a0ff4ca6bb1b9532079942",
+      "review": "reviewed",
+      "notes": "Names and identifiers come from original spell, equipment and entity resources. The Episode II handoff delegates to the existing import and session initialization. No save-specific admission."
+    },
+    {
+      "path": "Runtime/OpeningGameSession.Presentation.cs",
+      "sha256": "e51f3b865256546432416ea1752dbec4bc5f69619d619682b87cdcc9305effae",
+      "review": "reviewed",
+      "notes": "Reviewed shared input, save, native scene processing, visible actors, item kinds and terrain projection. Load delegates to application restoration. Explicit scenario spells use the existing learning rules. No fixture, hash, location or seed-based selection."
     }
   ],
   "findings": [

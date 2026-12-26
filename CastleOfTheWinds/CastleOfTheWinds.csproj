@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Engine/**</DefaultItemExcludes>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -18,8 +19,8 @@
     <Content Include="../castwind/castle2/CASTLE2.EXE" Link="castwind/castle2/CASTLE2.EXE" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup Condition="'$(GameDistribution)' == 'true'">
-    <Compile Remove="Recovery/**/*SelfTest.cs" />
-    <Compile Remove="Recovery/SelfTest.cs;Recovery/TurnStepDriver.cs" />
+    <Compile Remove="Game/**/*.cs;Runtime/**/*.cs;Recovery/**/*.cs" />
+    <ProjectReference Include="Engine/CastleOfTheWinds.Engine.csproj" />
   </ItemGroup>
   <ItemGroup Condition="'$(GameDistribution)' != 'true'">
     <EmbeddedResource Include="evidence/ghidra/episode-2-scene-oracle.json.gz" LogicalName="CastleOfTheWinds.EpisodeTwoSceneOracle.gz" />

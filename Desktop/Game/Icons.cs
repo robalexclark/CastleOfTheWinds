@@ -56,7 +56,7 @@ public partial class Main
 
     Texture2D GearIcon(ushort handle)
     {
-        var (kind, variant) = game.ItemStyle(handle);
+        var (kind, variant) = game.GetItemKind(handle);
         return kind switch
         {
             5 => Glyph(Gold, "M4 3L16 15L28 3M16 12L23 20L16 29L9 20Z M16 17L19 20L16 24L13 20Z"),
