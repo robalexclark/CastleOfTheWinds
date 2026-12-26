@@ -1557,6 +1557,60 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "dcaae1831afb976063a61c18c052d5619c8c2fb1e038f42c68868c076ea982f6",
             "Level 5 ghost moved too early after Phase Door.");
 
+        var ratFight = Load("fresh-rat-man3.sav.gz");
+        foreach (var (tick, hp, rng, text) in new[]
+        {
+            (511126, 10, 0xe2f82e45u, "The Rat-Man cowers under its shield, barely avoiding your blows."),
+            (511176, 10, 0x828e902cu, "You missed the Rat-Man!"),
+            (511226, 3, 0x59b20a10u, "You hit the Rat-Man in the leg!")
+        })
+        {
+            var attack = ratFight.Move(3);
+            Require(attack.State is { X: 21, Y: 44 } && attack.State.Clock == tick && attack.State.Health == hp &&
+                attack.Message?.StartsWith(text, StringComparison.Ordinal) == true &&
+                ItemStore.Read32(ratFight.World.Player.Data, 0x4fca) == rng,
+                $"Level 3 Rat-Man melee diverged at tick {tick}.");
+        }
+
+        var shadeReturn = Load("fresh-shade-return.sav.gz");
+        var arrival = shadeReturn.Move(10);
+        byte[] arrivalData = shadeReturn.World.Player.Data;
+        Require(arrival.Moved && arrival.State is { Level: 3, X: 35, Y: 30, Clock: 509476, Health: 22 } &&
+            ItemStore.Read32(arrivalData, 0x4fca) == 0xfd42793c &&
+            Convert.ToHexStringLower(SHA256.HashData(arrivalData.AsSpan(0xcf2, 0x3000))) ==
+                "366e4aeaa8ec0d450fa2fe6d7af68999966051fb6c1b1f16de178dc4aa49bcc7",
+            "Level 3 Cave Bear turn diverged after the return to the shade.");
+
+        var keep = Load("fresh-keep-return.sav.gz");
+        foreach (char direction in "555555555555555333333345555555")
+            Require(keep.Move((ushort)(direction - '0')).Moved, "Could not approach the keep after returning.");
+        foreach (int page in new[] { 13, 10 })
+        {
+            Require(keep.Move(7).State.Story?.Page == page, $"Missing return reward page {page}.");
+            var reward = keep.AdvanceStory();
+            Require(reward is { Story: null, X: 28, Y: 23, Ground.Length: 1 } &&
+                ItemStore.Word(keep.World.Player.Data, 0x023a) == 0 &&
+                (page != 13 || reward.Clock == 506176 && ItemStore.Read32(keep.World.Player.Data, 0x4fca) == 0x9de7828b),
+                $"Keep reward {page} did not finish the queued return step.");
+            Require(keep.Pickup().State.Ground.Length == 0, "Could not collect the keep reward.");
+        }
+
+        var resistance = Load("fresh-return2.sav.gz");
+        resistance.CastSpell(21);
+        byte[] resisted = resistance.World.Player.Data;
+        Require(resistance.Snapshot() is { Health: 3, Clock: 380476 } &&
+            BinaryPrimitives.ReadUInt16LittleEndian(resisted.AsSpan(0x4e06)) == 10 &&
+            BinaryPrimitives.ReadUInt16LittleEndian(resisted.AsSpan(0x4a24)) == 36 &&
+            ItemStore.Read32(resisted, 0x4fca) == 0x4b8192b2 &&
+            Convert.ToHexStringLower(SHA256.HashData(resisted.AsSpan(0xcf2, 0x3000))) ==
+                "431a598e7043537f686077faff7d79a0fec2e6ea0049db48a838d43e32c2e816",
+            "Level 2 lost stacked Resist Acid effects on the return from Level 3.");
+        var timers = PlayerExpiryQueue.ReadEpisodeTwo(resisted, new ItemStore(resistance.World, image));
+        var restoredResistance = EpisodeTwoApplicationSaveRecovery.CreateCold(image, resistance.EncodeApplicationSave());
+        var savedTimers = PlayerExpiryQueue.ReadEpisodeTwo(restoredResistance.Player.Data, new ItemStore(restoredResistance, image));
+        Require(timers.Pending.Count == 35 && timers.Current == savedTimers.Current &&
+            timers.Pending.SequenceEqual(savedTimers.Pending), "Level 2 resistance timers changed on reload.");
+
         var levelTwo = Load("fresh-return2.sav.gz");
         levelTwo.CastSpell(4);
         byte[] townApproach = levelTwo.World.Player.Data;

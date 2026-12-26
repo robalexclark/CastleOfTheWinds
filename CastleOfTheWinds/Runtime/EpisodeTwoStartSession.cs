@@ -3515,7 +3515,8 @@ public sealed class EpisodeTwoStartSession
         bool exit = point == new MapPosition(51, 39) && data[cell] == 0x8c && data[cell + 2] == 2;
         bool leaveTown = point == new MapPosition(20, 0) && data[cell] == 0x8c && data[cell + 2] == 29;
         bool dungeon = point == new MapPosition(12, 0) && data[cell] == 0x8e && data[cell + 2] == 1;
-        if (!exit && !leaveTown && !dungeon && (data[cell + 2] != 0 || !TerrainRules.CanEnter(2, data[cell], tileDefinitions[data[cell]], data[0x411f + data[cell]], 0)))
+        bool reward = clearQueuedExit && storyPage is 10 or 13 && point.X == data[0x4e25] && point.Y == data[0x4e24];
+        if (!exit && !leaveTown && !dungeon && (data[cell + 2] != 0 && !reward || !TerrainRules.CanEnter(2, data[cell], tileDefinitions[data[cell]], data[0x411f + data[cell]], 0)))
             return new(false, ReadState(), null);
         ushort elapsed = ActionCostRules.ScaleRatio(ActionCostRules.ScalePercent(50, Word(data, 0x4e1e)),
             Word(data, 0x4e1c), Word(data, 0x4e1a));
@@ -6054,7 +6055,7 @@ public sealed class EpisodeTwoStartSession
                  (Word(data, 0x96), data[0x4fce]) is (19 or 20 or 21 or 23 or 24 or 25, 0) or (25, 1) && actor[1] == 121 && actor.Length == 42 &&
                     (Word(actor, 24) == ushort.MaxValue || Word(data, 0x96) == 19 && actor[24] < 64 && actor[25] < 64) ||
                  (Word(data, 0x96), data[0x4fce]) is (8 or 9 or 10 or 11 or 12 or 17 or 19 or 20 or 21 or 22 or 23 or 25, 0) or (19, 1) && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 ||
-                 Word(data, 0x96) is 6 or 7 or 8 or 13 or 15 or 16 or 17 or 19 or 21 or 22 or 23 or 25 or 26 or 27 && data[0x4fce] == 0 && actor[1] == 23 && actor.Length == 42 && actor[18] == 2 ||
+                 Word(data, 0x96) is 3 or 6 or 7 or 8 or 13 or 15 or 16 or 17 or 19 or 21 or 22 or 23 or 25 or 26 or 27 && data[0x4fce] == 0 && actor[1] == 23 && actor.Length == 42 && actor[18] == 2 ||
                  Word(data, 0x96) == 18 && data[0x4fce] == 0 && actor[1] is 22 or 23 or 132 && actor.Length == 42 && actor[18] == 2 ||
                  actor[1] == 23 && (coldStartConnector && Word(data, 0x96) == 9 ||
                     data[0x4fce] == 0 && Word(data, 0x96) is 9 or 10 or 11 or 12) ||
@@ -10113,10 +10114,12 @@ public sealed class EpisodeTwoStartSession
                 storyPage = 0;
                 storyText = storyTitle = null;
             }
-            else if (storyPage == 25 && Word(world.Player.Data, 0x023a) == 3)
+            else if (Word(world.Player.Data, 0x023a) == 3 && (storyPage == 25 ||
+                storyPage is 10 or 13 && generatedFloorCaches.ContainsKey(Word(world.Player.Data, 0x3dc0))))
             {
                 // CASTLE2 completes the queued east step before accepting another command.
-                MoveReturnCorridor(3, clearQueuedExit: true);
+                if (!MoveReturnCorridor(3, clearQueuedExit: true).Moved)
+                    return ReadState();
                 storyPage = 0;
                 storyText = storyTitle = null;
             }
@@ -11512,7 +11515,8 @@ public sealed class EpisodeTwoStartSession
         bool noResistanceCounters = Word(data, 0x4A1E) == 0 && Word(data, 0x4A20) == 0 &&
             Word(data, 0x4A22) == 0 && Word(data, 0x4A24) == 0 && Word(data, 0x4A26) == 0;
         if (current == 0 && Word(data, 0x4DEC) == 0 && noResistanceCounters) return true;
-        if (current != 0 && currentType is 3 or (>= 35 and <= 39) or 64 && SupportsDungeonSpellScheduling(data) &&
+        if (current != 0 && currentType is 3 or (>= 35 and <= 39) or 64 &&
+            (Word(data, 0x96) >= 2 && data[0x4fce] is 0 or 1) &&
             (index is 21 or 22 || ThreeManaResistance(data, index)))
         {
             var (active, pending) = PlayerExpiryQueue.ReadEpisodeTwo(data, items);
