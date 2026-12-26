@@ -1621,6 +1621,21 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(follower24.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "46956896c3242606c8bf037db74f51b60936f2e44248db1eed6c5aa837f1f669",
             "Level 24 stair follower stopped after reaching the remembered position.");
+        var firePursuit = new EpisodeTwoStartSession(image,
+            EpisodeTwoApplicationSaveRecovery.CreateCold(image, thiassaArrival.EncodeApplicationSave()), false, false);
+        firePursuit.Move(5);
+        foreach (int spell in new[] { 4, 21, 21, 21, 21, 21, 21, 5, 4 }) firePursuit.CastSpell(spell);
+        firePursuit.Move(7);
+        firePursuit.CastSpell(4);
+        firePursuit.CastSpell(3);
+        firePursuit.CompleteSpellTarget(14, 6);
+        firePursuit.CastSpell(4);
+        firePursuit.Move(8);
+        Require(firePursuit.Snapshot() is { Health: 5, Clock: 576576 } &&
+            ItemStore.Read32(firePursuit.World.Player.Data, 0x4fca) == 0x648f0a8bu &&
+            Convert.ToHexStringLower(SHA256.HashData(firePursuit.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "764691ae4eb6f79b2a8bea08a679322a34f7e4f8912f0db17ae42e06efa9c734",
+            "Fire Giant stopped at the previous Phase Door position.");
         var thiassaMelee = new EpisodeTwoStartSession(image,
             EpisodeTwoApplicationSaveRecovery.CreateCold(image, thiassaArrival.EncodeApplicationSave()), false, false);
         thiassaMelee.Move(1);
