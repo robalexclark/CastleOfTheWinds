@@ -1599,6 +1599,15 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(thrymData.AsSpan(0xcf2, 0x3000))) ==
                 "6a1096fab9986300567224b122017769281903d91f5a7667ba51c21d3ac18bcd",
             "Level 22 dragons lost the stair position after Phase Door.");
+        thrymApproach.CastSpell(0);
+        thrymApproach.CastSpell(4);
+        thrymApproach.Move(2);
+        thrymApproach.CastSpell(4);
+        thrymApproach.CastSpell(5);
+        thrymApproach.Move(7);
+        thrymApproach.CastSpell(4);
+        Require(thrymApproach.Scene().Operations.Any(draw => draw.Kind == 2 && draw.Mirrored &&
+            draw.X == 44 * 32 && draw.Y == 21 * 32), "Level 22 mirrored dragon missing beside the player.");
 
         var stoneKing = Load("fresh-rungnir-final-arrow.sav.gz");
         stoneKing.CastSpell(3);
