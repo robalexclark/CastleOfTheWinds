@@ -5400,7 +5400,9 @@ public sealed class EpisodeTwoStartSession
              currentLevel is >= 4 and <= 10 && destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 &&
              generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + (currentLevel + 1) * 36)) ||
              currentLevel is 5 or 11 or 12 or 27 && destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 ||
-             (currentLevel is 4 or 5 or 7 or 8 or >= 12 and <= 26 ||
+             (currentLevel is 5 or 7 or 8 or >= 12 and <= 26 ||
+              // The explicit Level 5 constructor seed replays an in-place transition.
+              currentLevel == 4 && generationSeed is null ||
               currentLevel == 6 && (generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 4 * 36)) ||
                                     generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 5 * 36))) ||
               currentLevel is >= 9 and <= 11 && (generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 7 * 36)) ||
