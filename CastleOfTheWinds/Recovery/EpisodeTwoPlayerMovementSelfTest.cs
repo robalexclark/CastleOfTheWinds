@@ -1512,6 +1512,30 @@ public static class EpisodeTwoPlayerMovementSelfTest
             "Level 11 pursuit and subsequent wandering diverged on stair arrival.");
         _ = ascent11.Scene();
 
+        var ascent5 = Load("fresh-return6.sav.gz");
+        foreach (char command in "1ppprrp89")
+        {
+            if (command is 'p' or 'r') ascent5.CastSpell(command == 'p' ? 4 : 21);
+            else ascent5.Move((ushort)(command - '0'));
+        }
+        byte[] ascentData5 = ascent5.World.Player.Data;
+        Require(ascent5.Snapshot() is { Level: 5, X: 3, Y: 47, Health: 6, Clock: 379201 } &&
+            ItemStore.Read32(ascentData5, 0x4fca) == 0x6e2838b7 &&
+            Convert.ToHexStringLower(SHA256.HashData(ascentData5.AsSpan(0xcf2, 0x3000))) ==
+                "c849a3ae102c73ebbf4fec44082105c650046364abf7d643da55f8175a003db0",
+            "Level 5 stair arrival diverged during species 53 pursuit and ghost overlap.");
+        _ = ascent5.Scene();
+        byte[] ghost5 = ascent5.World.Player.Items[ItemStore.Word(ascent5.World.MapObjects[ascentData5[0xcf4 + 3 * (47 * 64 + 3)]], 0)];
+        Require(ghost5[1] == 74 && ItemStore.Read32(ghost5, 14) == 379251 && ItemStore.Word(ghost5, 24) == 0x032f,
+            "Level 5 ghost lost its travel delay or arrival target.");
+        ascent5.CastSpell(4);
+        ascentData5 = ascent5.World.Player.Data;
+        Require(ascent5.Snapshot() is { X: 11, Y: 46, Health: 6, Clock: 379251 } &&
+            ItemStore.Read32(ascentData5, 0x4fca) == 0x97c5a5a6 &&
+            Convert.ToHexStringLower(SHA256.HashData(ascentData5.AsSpan(0xcf2, 0x3000))) ==
+                "dcaae1831afb976063a61c18c052d5619c8c2fb1e038f42c68868c076ea982f6",
+            "Level 5 ghost moved too early after Phase Door.");
+
         var stairs = Load("returned-west-4.sav.gz");
         void RoundTrip(ushort action, ushort level, short x, short y, uint tick, uint random, string map)
         {
