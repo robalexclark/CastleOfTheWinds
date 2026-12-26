@@ -17,7 +17,7 @@ public partial class Main : Node3D
     OpeningSnapshot state;
     Node3D room, hero;
     readonly System.Collections.Generic.HashSet<Vector2I> floors = new();
-    float yaw = .30f;
+    float yaw = .30f, targetYaw = .30f, turnSpeed;
     Vector2? rightPress;
     float initialYaw;
     bool rotating;
@@ -41,7 +41,7 @@ public partial class Main : Node3D
                 AmbientLightEnergy = .32f
             }
         });
-        AddChild(new DirectionalLight3D { RotationDegrees = new(-52, -36, 0), LightColor = Ink("bedfff"), LightEnergy = .65f, ShadowEnabled = true });
+        AddChild(new DirectionalLight3D { RotationDegrees = new(-52, -36, 0), LightColor = Ink("bedfff"), LightEnergy = .65f, ShadowEnabled = true, DirectionalShadowMode = DirectionalLight3D.ShadowMode.Orthogonal, DirectionalShadowMaxDistance = 40 });
         var hud = new CanvasLayer(); AddChild(hud);
         void Panel(Control content, float x, float y, float width)
         {
@@ -310,6 +310,26 @@ public partial class Main : Node3D
         return cell;
     }
 
+    public override void _Process(double delta)
+    {
+        if (hero == null || (yaw == targetYaw && turnSpeed == 0)) return;
+        // Critically damped motion, evaluated once per frame regardless of mouse event frequency.
+        float dt = (float)delta;
+        float rate = rightPress.HasValue ? 44 : 30;
+        float error = yaw - targetYaw;
+        float change = (turnSpeed + rate * error) * dt;
+        float decay = Mathf.Exp(-rate * dt);
+        yaw = targetYaw + (error + change) * decay;
+        turnSpeed = (turnSpeed - rate * change) * decay;
+        if (Mathf.Abs(yaw - targetYaw) < .0001f && Mathf.Abs(turnSpeed) < .004f)
+        {
+            turnSpeed = 0;
+            if (!rightPress.HasValue) targetYaw = Mathf.Wrap(targetYaw, -Mathf.Pi, Mathf.Pi);
+            yaw = targetYaw;
+        }
+        Orbit();
+    }
+
     // Start only over the map, but finish even if the pointer crosses the HUD.
     public override void _Input(InputEvent ev)
     {
@@ -328,8 +348,7 @@ public partial class Main : Node3D
         if (rotating || delta.Length() >= 6)
         {
             rotating = true;
-            yaw = Mathf.Wrap(initialYaw - delta.X * Mathf.Tau / 900f, -Mathf.Pi, Mathf.Pi);
-            Orbit();
+            targetYaw = initialYaw - delta.X * Mathf.Tau / 900f;
         }
         else if (released)
         {
@@ -364,7 +383,7 @@ public partial class Main : Node3D
                 if (mouse.ButtonIndex == MouseButton.Right)
                 {
                     rightPress = mouse.Position;
-                    initialYaw = yaw;
+                    initialYaw = targetYaw;
                     rotating = false;
                     return;
                 }
@@ -381,7 +400,7 @@ public partial class Main : Node3D
             if (ev is not InputEventKey { Pressed: true, Echo: false } k) return;
             switch (k.Keycode)
             {
-                case Key.Q: case Key.E: yaw += (k.Keycode == Key.Q ? -1 : 1) * Mathf.Pi / 4; Orbit(); break;
+                case Key.Q: case Key.E: targetYaw += (k.Keycode == Key.Q ? -1 : 1) * Mathf.Pi / 4; break;
                 case Key.R: Reset(false); break;
                 case Key.F9: Reset(true); break;
                 case Key.F5: Save(); break;

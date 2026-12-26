@@ -11,7 +11,7 @@ The demo opens the recorded Act I level-six dungeon with four kobolds. It teache
 | Right click | Show actions for a visible tile or creature. Targeted spells use that tile immediately. |
 | S | Open the spellbook. Scroll longer lists with the wheel. |
 | Hold right button and drag horizontally | Rotate the map freely. Release without dragging for actions. |
-| Q and E, wheel | Rotate in 45° steps and zoom |
+| Q and E, wheel | Ease through 45° turns and zoom |
 | M, Escape | Aim Magic Arrow, close a menu or cancel targeting. The simulation spends mana when aiming begins. |
 | Gear or pack button | Remove or equip an eligible item |
 | G | Pick up at your feet |
@@ -22,7 +22,7 @@ The demo opens the recorded Act I level-six dungeon with four kobolds. It teache
 Use the .NET SDK with net10.0 support and the .NET editor with matching desktop release templates. The Linux scripts expect the extracted editor directory under ~/.local/opt/cotw. Run these commands from the worktree root.
 
 - `dotnet run --project Desktop/Checks` verifies the encounter, checkpoint, transfer and content reads.
-- `Desktop/run --headless --script ../Checks/orbit.gd` checks mouse rotation and short-click actions.
+- `Desktop/run --headless --script ../Checks/orbit.gd` checks smooth mouse and keyboard turns, reversal and short-click actions.
 - `dotnet run --project Desktop/Checks -- --catalog` also prints act, category, ID and name for the recovered spell, ordinary equipment and entity tables. Entity names include noncombatants. The report excludes consumables and enchantment permutations.
 - `Desktop/export` builds local desktop packages under Desktop/bin. Keep the executable, data directory and pack together. For a moved build or macOS app, set COTW_ROOT to the absolute worktree path before launch. The export requires external castwind/castle1/CASTLE1.EXE and CastleOfTheWinds/evidence/ghidra/application-save-generated-level6-episode-1.bin under that root. macOS export is unsigned.
 

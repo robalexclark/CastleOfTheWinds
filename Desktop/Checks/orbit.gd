@@ -27,12 +27,38 @@ func run():
     var camera = root.get_camera_3d()
     var original = camera.basis
     right_drag(225)
+    await process_frame
+    await process_frame
+    var progress = original.x.dot(camera.basis.x)
+    if progress <= 0.0 or progress >= 1.0:
+        push_error("Expected an intermediate angle on the way to a quarter turn")
+        quit(1)
+        return
+    await create_timer(0.55).timeout
     var quarter = camera.basis
     right_drag(-225, false)
+    await create_timer(0.55).timeout
     if not is_zero_approx(original.x.dot(quarter.x)) or not camera.basis.is_equal_approx(original):
         push_error("Quarter turn or reverse drag failed")
         quit(1)
         return
+    var turn = InputEventKey.new()
+    turn.keycode = KEY_E
+    turn.pressed = true
+    root.push_input(turn, true)
+    await process_frame
+    await process_frame
+    var angle = original.x.angle_to(camera.basis.x)
+    if angle <= 0.0 or angle >= PI/4:
+        push_error("Keyboard turn should ease toward 45 degrees")
+        quit(1)
+        return
+    await create_timer(0.55).timeout
+    if not is_equal_approx(original.x.angle_to(camera.basis.x), PI/4):
+        push_error("Keyboard turn did not settle at 45 degrees")
+        quit(1)
+        return
+    original = camera.basis
     right_drag(2)
     await process_frame
     var buttons = game.find_children("*", "Button", true, false)
@@ -41,5 +67,5 @@ func run():
         push_error("A short right click should open the actions menu without rotating")
         quit(1)
         return
-    print("PASS right drag, reverse and short click")
+    print("PASS smooth drag, fast reverse, keyboard easing and short click")
     quit()

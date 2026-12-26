@@ -5,7 +5,9 @@ using V = Godot.Vector3;
 
 public partial class Main
 {
-    readonly List<Node3D> walls = new();
+    readonly List<(Node3D stone, Node3D brazier)> walls = new();
+    Node3D terrain;
+    RecoveredOpeningScene lastScene;
     static MeshInstance3D Shape(Node3D parent, Mesh mesh, V p, V size, string tint, bool glow = false)
     {
         var m = new MeshInstance3D
@@ -24,57 +26,128 @@ public partial class Main
         };
         parent.AddChild(m); return m;
     }
-    readonly List<ArrayMesh> stones = new();
-    readonly List<StandardMaterial3D> slate = new();
+    StandardMaterial3D rock;
     void PrepareStone()
     {
-        if (stones.Count > 0) return;
-        var noise = new FastNoiseLite { Frequency = .016f, FractalOctaves = 5 };
+        if (rock != null) return;
+        var noise = new FastNoiseLite { Frequency = .028f, FractalOctaves = 5 };
         var pixels = noise.GetSeamlessImage(256, 256);
         for (int y = 0; y < 256; y++) for (int x = 0; x < 256; x++)
-            pixels.SetPixel(x, y, pixels.GetPixel(x, y).Lerp(Colors.White, .69f));
+            pixels.SetPixel(x, y, pixels.GetPixel(x, y).Lerp(Colors.White, .56f));
         pixels.GenerateMipmaps();
-        var grain = ImageTexture.CreateFromImage(pixels);
-        foreach (var tint in new[] { "444f62", "4c5c6d", "4d5a6b", "415069", "585f68" })
-            slate.Add(new StandardMaterial3D
-            {
-                AlbedoColor = Ink(tint),
-                AlbedoTexture = grain,
-                Uv1Triplanar = true,
-                Uv1WorldTriplanar = true,
-                Uv1Scale = new(.32f, .32f, .32f),
-                Roughness = .91f
-            });
-        var rng = new System.Random(792);
-        for (int k = 0; k < 10; k++)
+        rock = new StandardMaterial3D
         {
-            // Clip each corner independently and bevel the top edge.
-            var st = new SurfaceTool();
-            st.Begin(Mesh.PrimitiveType.Triangles);
-            st.SetSmoothGroup(uint.MaxValue);
-            V[] outline = new V[8];
-            for (int i = 0; i < 4; i++)
+            VertexColorUseAsAlbedo = true,
+            VertexColorIsSrgb = true,
+            AlbedoTexture = ImageTexture.CreateFromImage(pixels),
+            Uv1Triplanar = true,
+            Uv1WorldTriplanar = true,
+            Uv1Scale = new(.27f, .27f, .27f),
+            Roughness = .92f
+        };
+    }
+
+    static SurfaceTool StoneSurface()
+    {
+        var st = new SurfaceTool();
+        st.Begin(Mesh.PrimitiveType.Triangles);
+        return st;
+    }
+
+    void FinishStone(Node3D parent, SurfaceTool st)
+    {
+        st.GenerateNormals();
+        st.Index();
+        parent.AddChild(new MeshInstance3D { Mesh = st.Commit(), MaterialOverride = rock });
+        st.Dispose();
+    }
+
+    // Cut each flagstone halfway to the surrounding jittered centers. The seams
+    // are independent of movement squares and remain fixed when more tiles appear.
+    static void Flagstone(SurfaceTool st, Vector2I tile)
+    {
+        static V Site(int x, int z)
+        {
+            var rand = new System.Random(x * 7919 ^ z * 1553);
+            return new V(x + (rand.NextSingle() - .5f) * .64f, 0, z + (rand.NextSingle() - .5f) * .64f);
+        }
+        V p = Site(tile.X, tile.Y);
+        List<V> rim = [new(-1, 0, -1), new(1, 0, -1), new(1, 0, 1), new(-1, 0, 1)];
+        for (int z = -2; z <= 2; z++) for (int x = -2; x <= 2; x++)
+        {
+            if (x == 0 && z == 0) continue;
+            var axis = Site(tile.X + x, tile.Y + z) - p;
+            float plane = axis.LengthSquared() * .5f;
+            var cut = new List<V>();
+            var prev = rim[^1]; float from = prev.Dot(axis) - plane;
+            foreach (var point in rim)
             {
-                float cut = .024f + rng.NextSingle() * .11f;
-                float angle = -i * Mathf.Pi / 2;
-                outline[2 * i] = new V(-.5f, 0, -.5f + cut).Rotated(V.Up, angle);
-                outline[2 * i + 1] = new V(-.5f + cut, 0, -.5f).Rotated(V.Up, angle);
+                float to = point.Dot(axis) - plane;
+                if ((from > 0) != (to > 0)) cut.Add(prev.Lerp(point, from / (from - to)));
+                if (to <= 0) cut.Add(point);
+                prev = point; from = to;
             }
-            void Face(V a, V b, V c) { st.AddVertex(a); st.AddVertex(b); st.AddVertex(c); }
-            for (int i = 0; i < 8; i++)
-            {
-                var a = outline[i]; var b = outline[(i + 1) % 8];
-                var top = a * .91f + V.Up * .5f; var next = b * .91f + V.Up * .5f;
-                var u = a + V.Up * .345f; var v = b + V.Up * .345f;
-                Face(V.Up * .5f, top, next);
-                Face(top, u, v); Face(top, v, next);
-                Face(u, a - V.Up * .5f, b - V.Up * .5f); Face(u, b - V.Up * .5f, v);
-            }
-            st.GenerateNormals();
-            stones.Add(st.Commit());
+            rim = cut;
+        }
+        // Mortar under the rounded corners.
+        st.SetColor(Ink("282734"));
+        var basePoint = new V(tile.X, -.077f, tile.Y);
+        for (int i = 0; i < 4; i++)
+        {
+            st.AddVertex(basePoint);
+            st.AddVertex(basePoint + new V(-.52f, 0, -.52f).Rotated(V.Up, -i * Mathf.Pi / 2));
+            st.AddVertex(basePoint + new V(.52f, 0, -.52f).Rotated(V.Up, -i * Mathf.Pi / 2));
+        }
+        var rand = new System.Random(tile.X * 151 + tile.Y * 3947);
+        var tint = Ink("52657a").Lerp(Ink("867e76"), rand.NextSingle() * .67f);
+        p.Y = -.012f;
+        var edges = new List<V>();
+        for (int i = 0; i < rim.Count; i++)
+        {
+            var a = rim[i]; var b = rim[(i + 1) % rim.Count];
+            edges.Add(a.Lerp(b, .09f)); edges.Add(a.Lerp(b, .91f));
+        }
+        for (int i = 0; i < edges.Count; i++)
+        {
+            var a = edges[i]; var b = edges[(i + 1) % edges.Count];
+            var u = p + a * .927f; var v = p + b * .927f;
+            var l = p + a + V.Down * .048f; var r = p + b + V.Down * .048f;
+            st.SetColor(tint);
+            st.AddVertex(p); st.AddVertex(u); st.AddVertex(v);
+            st.AddVertex(u);
+            st.SetColor(tint.Darkened(.4f));
+            st.AddVertex(l); st.AddVertex(r); st.AddVertex(r);
+            st.SetColor(tint);
+            st.AddVertex(v); st.AddVertex(u);
         }
     }
-    static void Brazier(Node3D parent, float y)
+
+    // Weathered outcrops with a broad foot and a round, off-center crown.
+    static void Boulder(SurfaceTool st, V p, V size, Color tint, System.Random rng)
+    {
+        int count = size.X < .5f ? 7 : 14;
+        V[] lower = new V[count], upper = new V[count];
+        float angle = rng.NextSingle();
+        V tilt = new((rng.NextSingle() - .5f) * .28f, 0, (rng.NextSingle() - .5f) * .28f);
+        foreach (var (height, radius, shade) in new[] { (0f, .78f, .47f), (.27f, 1f, .74f), (.71f, .91f, .94f), (.923f, .68f, 1.02f), (1f, 0f, 1.17f) })
+        {
+            for (int i = 0; i < count; i++)
+            {
+                float t = angle + Mathf.Tau * i / count;
+                var lateral = new V(Mathf.Sin(t), 0, Mathf.Cos(t)) * (radius * (.92f + rng.NextSingle() * .14f));
+                upper[i] = p + (lateral + tilt * height + V.Up * (height + radius * (rng.NextSingle() - .5f) * .11f)) * size;
+            }
+            if (height > 0) for (int i = 0; i < count; i++)
+            {
+                int j = (i + 1) % count;
+                st.SetColor(tint * new Color(shade, shade, shade));
+                st.AddVertex(lower[i]); st.AddVertex(upper[i]); st.AddVertex(lower[j]);
+                if (radius > 0) { st.AddVertex(upper[i]); st.AddVertex(upper[j]); st.AddVertex(lower[j]); }
+            }
+            (lower, upper) = (upper, lower);
+        }
+    }
+    static Node3D Brazier(Node3D parent, float y)
     {
         var bowl = new Node3D { Position = V.Up * y }; parent.AddChild(bowl);
         Taper(bowl, V.Zero, V.Up * .14f, .24f, .135f, "292232");
@@ -82,14 +155,18 @@ public partial class Main
         Taper(bowl, V.Up * .31f, V.Up * .35f, .315f, .315f, "a77138");
         for (int i = -1; i <= 1; i++)
         {
-            var flame = Oval(bowl, new(i * .118f, .45f, .05f * i), new(.17f, .4f - .17f * i * i, .19f), i == 0 ? "ffac32" : "ff5e15", true);
+            var flame = Oval(bowl, new(i * .118f, .46f, .05f * i), new(.176f, .42f - .17f * i * i, .19f), i == 0 ? "ffba42" : "ff5315", true);
+            Curve(bowl, new(i * .112f, .425f, .04f * i), new(i * .21f - .08f, .63f, .017f), new(.07f + i * .14f, .895f - .21f * i * i, 0), .095f, "ff711b");
             flame.RotateZ(i * .38f);
         }
-        var light = new OmniLight3D { Position = V.Up * .76f, LightEnergy = 3.0f, LightColor = Ink("ff8430"), OmniRange = 5 };
-        bowl.AddChild(light);
+        var light = new OmniLight3D { LightEnergy = 3.0f, LightColor = Ink("ff8430"), OmniRange = 5 };
+        // The light stays in the world when foreground rocks drop for visibility.
+        light.Position = parent.Position + V.Up * (y + .76f);
+        parent.GetParent().AddChild(light);
         var flicker = light.CreateTween().SetLoops();
         flicker.TweenProperty(light, "light_energy", 2.6f, .22);
         flicker.TweenProperty(light, "light_energy", 3.5f, .36);
+        return bowl;
     }
     V floorCenter;
     (int x, int y, int species)[] actors;
@@ -101,72 +178,99 @@ public partial class Main
         var pivot = player + (floorCenter - player).LimitLength(camera.Size * .33f);
         var center = pivot + new V(eye.Z, 0, -eye.X) * (camera.Size * .23f) + new V(eye.X, 0, eye.Z) * (camera.Size * .021f);
         camera.Position = center + eye * 16; camera.LookAt(center);
-        foreach (var wall in walls)
+        foreach (var (wall, brazier) in walls)
         {
-            var offset = wall.Position - player;
-            bool front = offset.Dot(eye) > .1f || (offset.LengthSquared() <= 2 && offset.Dot(eye) > -.5f);
+            V position = wall.Position;
+            var offset = position - player;
+            float height = Mathf.SmoothStep(-.8f, .85f, -offset.Dot(eye));
+            if (offset.LengthSquared() <= 2)
+                height = Mathf.Min(height, Mathf.SmoothStep(.15f, 1.2f, -offset.Dot(eye)));
             foreach (var a in actors)
             {
-                var diff = wall.Position - new V(a.x, 0, a.y);
-                if (diff.LengthSquared() <= 2 && diff.Dot(eye) > 0) front = true;
+                var diff = position - new V(a.x, 0, a.y);
+                if (diff.LengthSquared() <= 2)
+                    height = Mathf.Min(height, Mathf.SmoothStep(0, 1, -diff.Dot(eye)));
             }
-            wall.Scale = new(1, front ? .16f : 1, 1);
+            float scale = Mathf.Lerp(.14f, 1, height);
+            if (Mathf.Abs(wall.Scale.Y - scale) > .0001f)
+            {
+                wall.Scale = new(1, scale, 1);
+                if (brazier != null) brazier.Scale = new(1, 1 / scale, 1);
+            }
         }
     }
 
-    void Build(RecoveredOpeningScene scene)
+    bool SameTerrain(RecoveredOpeningScene scene)
     {
+        if (lastScene == null || scene.Width != lastScene.Width || scene.Height != lastScene.Height) return false;
+        for (int i = 0; i < scene.Cells.Count; i++)
+        {
+            var a = scene.Cells[i]; var b = lastScene.Cells[i];
+            if (a.Terrain != b.Terrain || ((a.Flags ^ b.Flags) & 2) != 0) return false;
+        }
+        return true;
+    }
+
+    void BuildTerrain(RecoveredOpeningScene scene)
+    {
+        terrain?.QueueFree();
+        terrain = new Node3D();
+        AddChild(terrain);
+        lastScene = scene;
         walls.Clear();
         floors.Clear();
         PrepareStone();
-        var rng = new System.Random(64);
-        void Stone(Node3D parent, V at, V size)
-        {
-            var m = new MeshInstance3D
-            {
-                Mesh = stones[rng.Next(stones.Count)],
-                MaterialOverride = slate[rng.Next(slate.Count)],
-                Position = at,
-                Scale = size
-            };
-            parent.AddChild(m);
-        }
+        var ground = StoneSurface();
         for (int z = 0; z < scene.Height; z++) for (int x = 0; x < scene.Width; x++)
         {
             var tile = scene.Cells[z * scene.Width + x];
             if ((tile.Flags & 2) == 0) continue;
-            var p = new V(x, 0, z);
-            if (!game.Wall(tile.Terrain)) floors.Add(new(x, z));
-            Stone(room, p - V.Up * .16f, new(.999f, .31f, .999f));
-            if (game.Wall(tile.Terrain))
+            V p = new(x, 0, z);
+            var rng = new System.Random(7919 * x + z);
+            if (!game.Wall(tile.Terrain))
             {
-                var wall = new Node3D { Position = p }; room.AddChild(wall); walls.Add(wall);
-                float height = 1.24f + rng.NextSingle() * .27f;
-                for (int i = 0; i < 4; i++)
-                {
-                    var pos = V.Up * (height * (i + .5f) / 4);
-                    if ((x + z + i) % 3 == 0)
-                    {
-                        for (int j = -1; j <= 1; j += 2) Stone(wall, pos + V.Right * .25f * j, new(.49f, height / 4, 1));
-                    }
-                    else Stone(wall, pos, new(.995f, height / 4, .99f));
-                }
-                Stone(wall, V.Up * (height + .11f), new(1, .22f, 1.065f));
-                if ((x + z) % 5 == 0) Brazier(wall, height + .22f);
+                floors.Add(new(x, z));
+                Flagstone(ground, new(x, z));
+                continue;
             }
-            else if (rng.Next(5) == 0)
+            // Keep the outer lip solid even when the camera lowers the wall.
+            Boulder(ground, p - V.Up * .54f, new(.695f, .60f, .695f), Ink("364155"), rng);
+            var wall = new Node3D { Position = p }; terrain.AddChild(wall);
+            var cliff = StoneSurface();
+            float height = .79f + rng.NextSingle() * .96f;
+            Boulder(cliff, V.Down * .18f, new(.676f, height + .18f, .667f), Ink("4f5e72"), rng);
+            for (int j = 0; j < 7; j++)
             {
-                for (int j = 0; j < 4; j++)
+                float angle = (j + rng.NextSingle()) * Mathf.Tau / 7;
+                float size = .13f + rng.NextSingle() * .23f;
+                var foot = new V(.54f * Mathf.Sin(angle), -.11f, .54f * Mathf.Cos(angle));
+                Boulder(cliff, foot, new(size, .25f + 1.4f * size, size), j % 3 == 0 ? Ink("566858") : Ink("66677a"), rng);
+            }
+            if ((x + z) % 5 != 0 && rng.Next(3) == 1)
+            {
+                var moss = new V(rng.NextSingle() * .4f - .2f, height - .147f, rng.NextSingle() * .38f - .19f);
+                Boulder(cliff, moss, new(.38f, .174f, .34f), Ink("355d43"), rng);
+                for (int i = 0; i < 9; i++)
                 {
-                    var chip = new V(rng.NextSingle() * .24f + .24f, .024f, rng.NextSingle() * .27f - .14f);
-                    float size = rng.NextSingle() * .13f + .048f;
-                    Stone(room, p + chip, new(size, size * .43f, size * .81f));
+                    V o = new(rng.NextSingle() * .42f - .21f, .098f, rng.NextSingle() * .36f - .18f);
+                    V tip = o + new V(o.X * 1.22f, .07f + rng.NextSingle() * .25f, o.Z * 1.45f);
+                    V side = new V(-o.Z, 0, o.X).Normalized() * .041f;
+                    cliff.SetColor(i % 2 == 0 ? Ink("87a36d") : Ink("688763"));
+                    cliff.AddVertex(moss + o - side); cliff.AddVertex(moss + tip); cliff.AddVertex(moss + o + side);
                 }
             }
+            FinishStone(wall, cliff);
+            walls.Add((wall, (x + z) % 5 == 0 ? Brazier(wall, height - .025f) : null));
         }
+        FinishStone(terrain, ground);
         floorCenter = V.Zero;
         foreach (var tile in floors) floorCenter += new V(tile.X, 0, tile.Y);
         floorCenter = floors.Count > 0 ? floorCenter / floors.Count : new V(state.X, 0, state.Y);
+    }
+
+    void Build(RecoveredOpeningScene scene)
+    {
+        if (!SameTerrain(scene)) BuildTerrain(scene);
         actors = System.Linq.Enumerable.ToArray(game.Actors());
         hero = Figure(state.X, state.Y, true);
         hero.AddChild(new OmniLight3D { Position = new(0, 2.8f, 0), LightColor = Ink("ffd494"), LightEnergy = .23f, OmniRange = 4 });
@@ -185,6 +289,38 @@ public partial class Main
         }
     }
 
+    // Sweep a tapered curve through the bend, using the tangent for each cross-section.
+    static void Curve(Node3D parent, V a, V bend, V end, float radius, string tint)
+    {
+        using var st = new SurfaceTool();
+        st.Begin(Mesh.PrimitiveType.Triangles);
+        const int count = 12;
+        var previous = new V[count];
+        var rim = new V[count];
+        V binormal = (bend - a).Cross(end - bend).Normalized();
+        for (int ring = 0; ring <= 9; ring++)
+        {
+            float t = ring / 9f;
+            V p = a.Lerp(bend, t).Lerp(bend.Lerp(end, t), t);
+            var normal = (bend - a).Lerp(end - bend, t).Normalized().Cross(binormal);
+            for (int i = 0; i < count; i++)
+            {
+                float angle = i * Mathf.Tau / count;
+                rim[i] = p + (binormal * Mathf.Cos(angle) + normal * Mathf.Sin(angle)) * (radius * (1 - t * t));
+            }
+            if (ring != 0) for (int i = 0; i < count; i++)
+            {
+                int j = (i + 1) % count;
+                st.AddVertex(previous[i]); st.AddVertex(rim[i]); st.AddVertex(previous[j]);
+                if (ring < 9) { st.AddVertex(rim[i]); st.AddVertex(rim[j]); st.AddVertex(previous[j]); }
+            }
+            (previous, rim) = (rim, previous);
+        }
+        st.GenerateNormals();
+        st.Index();
+        Shape(parent, st.Commit(), V.Zero, V.One, tint);
+    }
+
     // A tapered section between two joints. The local Y axis follows the limb.
     static Node3D Taper(Node3D parent, V a, V b, float start, float end, string color, int sides = 12)
     {
@@ -197,12 +333,70 @@ public partial class Main
     static MeshInstance3D Oval(Node3D parent, V center, V size, string color, bool glow = false) =>
         Shape(parent, new SphereMesh { RadialSegments = 16, Rings = 8 }, center, size, color, glow);
 
+    // All parts move together. Bake them once per model, keeping glowing eyes separate.
+    readonly Dictionary<bool, ArrayMesh> figures = new();
+    static ArrayMesh BakeFigure(Node3D body)
+    {
+        using var solid = new SurfaceTool();
+        using var glow = new SurfaceTool();
+        solid.Begin(Mesh.PrimitiveType.Triangles);
+        glow.Begin(Mesh.PrimitiveType.Triangles);
+        int solidCount = 0, glowCount = 0;
+        void Bake(Node3D part, Transform3D transform)
+        {
+            if (part is MeshInstance3D model)
+            {
+                var mat = (StandardMaterial3D)model.MaterialOverride;
+                var surface = mat.EmissionEnabled ? glow : solid;
+                var offset = mat.EmissionEnabled ? glowCount : solidCount;
+                using var arrays = model.Mesh.SurfaceGetArrays(0);
+                var positions = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+                var normals = arrays[(int)Mesh.ArrayType.Normal].AsVector3Array();
+                var indices = arrays[(int)Mesh.ArrayType.Index].AsInt32Array();
+                var normalMatrix = transform.Basis.Inverse().Transposed();
+                surface.SetColor(mat.AlbedoColor);
+                for (int i = 0; i < positions.Length; i++)
+                {
+                    surface.SetNormal((normalMatrix * normals[i]).Normalized());
+                    surface.AddVertex(transform * positions[i]);
+                }
+                foreach (var i in indices) surface.AddIndex(offset + i);
+                if (mat.EmissionEnabled) glowCount += positions.Length; else solidCount += positions.Length;
+            }
+            foreach (Node3D child in part.GetChildren()) Bake(child, transform * child.Transform);
+        }
+        Bake(body, Transform3D.Identity);
+        solid.SetMaterial(new StandardMaterial3D { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = .82f });
+        var mesh = solid.Commit();
+        if (glowCount > 0)
+        {
+            glow.SetMaterial(new StandardMaterial3D { EmissionEnabled = true, Emission = Ink("ffb31f"), EmissionEnergyMultiplier = 2 });
+            glow.Commit(mesh);
+        }
+        return mesh;
+    }
+
     Node3D Figure(int x, int z, bool player)
     {
         var n = new Node3D { Position = new(x, 0, z) }; room.AddChild(n);
-        Shape(n, new TorusMesh { InnerRadius = .41f, OuterRadius = .431f }, V.Up * .018f, V.One, player ? "29b9b4" : "b43a1c", true);
+        Shape(n, new TorusMesh { InnerRadius = .41f, OuterRadius = .431f, Rings = 48, RingSegments = 6 }, V.Up * .018f, V.One, player ? "29b9b4" : "b43a1c", true);
         Oval(n, new(0, .01f, 0), new(.79f, .019f, .58f), "171722");
-        var body = new Node3D { Scale = V.One * (player ? 1f : .81f) }; n.AddChild(body);
+        if (!figures.TryGetValue(player, out var mesh))
+        {
+            var body = new Node3D();
+            try
+            {
+                Sculpt(body, player);
+                figures[player] = mesh = BakeFigure(body);
+            }
+            finally { body.Free(); }
+        }
+        n.AddChild(new MeshInstance3D { Mesh = mesh, Scale = V.One * (player ? 1f : .81f) });
+        return n;
+    }
+
+    static void Sculpt(Node3D body, bool player)
+    {
         const string leather = "402531", brass = "d49645", steel = "52667b", fur = "b95529";
         string coat = player ? "156279" : fur;
         // Stagger the feet and bend the knees, with a lower stance for the kobolds.
@@ -230,7 +424,6 @@ public partial class Main
         Taper(body, hilt - dir * .21f, hilt + dir * .11f, .028f, .03f, leather);
         Taper(body, hilt + dir * .11f, hilt + dir * (player ? .68f : .54f), .075f, 0, "a3becf", 4);
         Taper(body, hilt + new V(-.17f, .038f, .035f), hilt + new V(.1f, .15f, .035f), .026f, .026f, brass);
-        return n;
     }
 
     static void Raider(Node3D body)
@@ -243,14 +436,20 @@ public partial class Main
         }
         Oval(body, new(0, 1.085f, 0), new(.69f, .18f, .58f), "96816b");
         Oval(body, new(0, 1.293f, .056f), new(.38f, .46f, .39f), "cb8052");
-        Taper(body, new(0, .93f, .32f), new(0, 1.27f, .172f), .035f, .168f, "823c22");
+        Oval(body, new(0, 1.16f, .193f), new(.36f, .26f, .21f), "7a3828");
+        for (int i = -3; i <= 3; i++)
+        {
+            Curve(body, new(i * .039f, 1.218f, .224f), new(i * .063f, 1.06f, .352f),
+                new(i * .03f, .893f + .012f * i * i, .305f), .057f, i % 2 == 0 ? "a74e27" : "833822");
+        }
         Oval(body, new(0, 1.287f, .25f), new(.084f, .112f, .079f), "db9465");
         for (int s = -1; s <= 1; s += 2)
         {
             Oval(body, new(.085f * s, 1.31f, .231f), new(.045f, .029f, .029f), "201723");
             Taper(body, new(.147f * s, 1.16f, .2f), new(.19f * s, 1.38f, .12f), .044f, .074f, iron);
-            Taper(body, new(.16f * s, 1.42f, .03f), new(.31f * s, 1.48f, 0), .086f, .058f, "c8aa7e");
-            Taper(body, new(.31f * s, 1.48f, 0), new(.365f * s, 1.64f, -.08f), .058f, 0, "f0d4a4");
+            Curve(body, new(.16f * s, 1.42f, .025f), new(.39f * s, 1.45f, .014f), new(.348f * s, 1.71f, -.118f), .084f, "e6c899");
+            Taper(body, new(.175f * s, 1.428f, .023f), new(.228f * s, 1.447f, .02f), .094f, .093f, gold);
+            Curve(body, new(0, 1.224f, .265f), new(.097f * s, 1.22f, .337f), new(.19f * s, 1.141f, .308f), .035f, "c16a39");
         }
         Oval(body, new(0, 1.385f, .04f), new(.46f, .41f, .48f), iron);
         Taper(body, new(0, 1.344f, .04f), new(0, 1.39f, .04f), .235f, .234f, gold);
@@ -285,7 +484,11 @@ public partial class Main
             Oval(head, new(.128f * s, .034f, .247f), new(.081f, .046f, .035f), "ffb31f", true).RotateZ(.42f * s);
             Taper(head, new(.09f * s, -.093f, .34f), new(.08f * s, -.202f, .352f), .032f, 0, "f6deaa");
         }
-        Taper(body, new(0, .57f, -.14f), new(.235f, .39f, -.52f), .102f, .06f, russet);
-        Taper(body, new(.235f, .39f, -.52f), new(.39f, .67f, -.67f), .06f, 0, "823623");
+        Curve(body, new(0, .57f, -.14f), new(.23f, .22f, -.62f), new(.4f, .73f, -.76f), .09f, russet);
+        for (int i = -1; i <= 1; i++)
+            Curve(head, new(i * .085f, .182f, -.046f), new(i * .126f, .315f, -.132f), new(i * .145f, .239f, -.375f), .061f, "713334");
+        Taper(body, new(-.216f, 1.03f, -.118f), new(.117f, .704f, -.182f), .047f, .038f, "412437");
+        Oval(body, new(.136f, .678f, -.21f), new(.224f, .19f, .142f), "6d3f31");
+        Oval(body, new(.132f, .706f, -.279f), new(.039f, .04f, .021f), "ebb95d");
     }
 }
