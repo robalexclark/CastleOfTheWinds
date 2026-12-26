@@ -1557,6 +1557,23 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "dcaae1831afb976063a61c18c052d5619c8c2fb1e038f42c68868c076ea982f6",
             "Level 5 ghost moved too early after Phase Door.");
 
+        var viperReturn = Load("fresh-viper6-return.sav.gz");
+        viperReturn.Move(5);
+        viperReturn.Move(5);
+        foreach (var (tick, hp, rng, response) in new[]
+        {
+            (530601, 11, 0x587c2f81u, "The Viper poisons you!"),
+            (530651, 10, 0x4dc6fd30u, "The Viper bites you!"),
+            (530701, 10, 0x42ad2b61u, "The Viper poisons you!")
+        })
+        {
+            var strike = viperReturn.Move(5);
+            Require(strike.State is { X: 4, Y: 3 } && strike.State.Clock == tick && strike.State.Health == hp &&
+                strike.Message?.EndsWith(response, StringComparison.Ordinal) == true &&
+                ItemStore.Read32(viperReturn.World.Player.Data, 0x4fca) == rng,
+                $"Level 6 Viper melee diverged at tick {tick}.");
+        }
+
         var koboldFight = Load("fresh-kobold5-return.sav.gz");
         koboldFight.Move(5);
         koboldFight.Move(5);
