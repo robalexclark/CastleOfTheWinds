@@ -1714,6 +1714,18 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 ItemStore.Read32(whiteStairs.World.Player.Data, 0x4fca) == 0xbf0691abu,
                 "White Wolf guarding Level 5 stairs differed from CASTLE2.");
         }
+        foreach (bool repaint4 in new[] { false, true })
+        {
+            var hall4 = Load("fresh-spider-hall4.sav.gz");
+            foreach (char direction in "44466555555567") hall4.Move((ushort)(direction - '0'));
+            foreach (int health in new[] { 9, 7, 1, -2 })
+            {
+                if (repaint4) _ = hall4.Scene();
+                Require(hall4.Move(7).State.Health == health, "Giant Trapdoor Spider melee differed on Level 4.");
+            }
+            Require(ItemStore.Read32(hall4.World.Player.Data, 0x4fca) == 0x59915b06u,
+                "Level 4 spider melee random state diverged.");
+        }
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
