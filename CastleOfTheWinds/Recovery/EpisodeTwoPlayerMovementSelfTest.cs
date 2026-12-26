@@ -1796,6 +1796,11 @@ public static class EpisodeTwoPlayerMovementSelfTest
         var warrior11 = Load("fresh-warrior11.sav.gz");
         Require(warrior11.Move(3).State is { Health: 8, Clock: 183176, X: 6, Y: 4 } &&
             ItemStore.Read32(warrior11.World.Player.Data, 0x4fca) == 0x9821102du, "Level 11 Evil Warrior parry diverged.");
+        var pursuit13 = Load("fresh-pursuit13.sav.gz");
+        Require(pursuit13.Move(3).State is { Health: 20, Clock: 186776, X: 46, Y: 19 } &&
+            ItemStore.Read32(pursuit13.World.Player.Data, 0x4fca) == 0x01608727u &&
+            Convert.ToHexStringLower(SHA256.HashData(pursuit13.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "4f9ed375e2ffb0789ba073dbc80647843220119bcaaec569a9a68f14eae5f922", "Level 13 pursuit after arrival diverged.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
