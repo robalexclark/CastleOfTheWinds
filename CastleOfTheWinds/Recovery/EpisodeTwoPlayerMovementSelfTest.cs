@@ -1616,6 +1616,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(thrymApproach.World.Player.Items.Values.Count(actor => actor.Length == 42 &&
             actor[1] == 22 && actor[24] == 18 && actor[25] == 48) == 4,
             "Awake frost giants failed to track the north step between turns.");
+        var iceball = thrymApproach.Move(6);
+        var thrymAttack = thrymApproach.Move(6);
+        Require(iceball.Message == "Thrym throws an iceball at you and hits!" &&
+            thrymAttack.State is { Clock: 572926, Health: -13, Story.Page: 18 } &&
+            thrymAttack.Message == "You missed Thrym!\nThe Frost Giant throws an iceball at you and hits!\nThrym hits you!" &&
+            ItemStore.Read32(thrymApproach.World.Player.Data, 0x4fca) == 0xbad98758u,
+            "Thrym introduction or retaliation diverged from the native melee turn.");
 
         var stoneKing = Load("fresh-rungnir-final-arrow.sav.gz");
         stoneKing.CastSpell(3);

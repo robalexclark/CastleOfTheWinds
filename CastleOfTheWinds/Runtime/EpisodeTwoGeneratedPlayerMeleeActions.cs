@@ -297,6 +297,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("020a0081"));
 
     internal static bool SupportsFrostGiantOrMagmaElemental(ushort level, ReadOnlySpan<byte> actor) =>
+        level == 22 && actor.Length == 42 && actor[1] == 134 && actor[18] == 2 && actor[34..] is [12, 0, 0, 0x61, 6, 0x3d, 0, 0xa1] ||
         level == 16 && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 ||
         level is 17 or 24 && actor.Length == 38 && actor[1] == 113 && actor[18] == 1 && (level == 17 || actor[34..] is [6, 0, 0, 0x71]);
 
@@ -538,9 +539,9 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool levelFiveCapturedMeleeRecord = SupportsLevelFiveCapturedMeleeRecords(level, actor);
         bool levelNineCreature = SupportsLevelNineCreature(level, actor);
         bool freshTenTarget = data[0x4fce] == 0 && SupportsFreshLevelTenMelee(level, actor);
-        bool magmaElemental = level == 24 && data[0x4fce] == 0 && SupportsFrostGiantOrMagmaElemental(level, actor);
+        bool freshFrostOrMagma = level is 22 or 24 && data[0x4fce] == 0 && SupportsFrostGiantOrMagmaElemental(level, actor);
         bool hornedDevil = SupportsReturningHornedDevil(data, actor);
-        bool freshDeepTarget = data[0x4fce] == 0 && (magmaElemental || level == 11 && (IsHillGiant(actor) || IsGiantRedAnt(actor)) || SupportsFreshMidDungeonMelee(level, actor) ||
+        bool freshDeepTarget = data[0x4fce] == 0 && (freshFrostOrMagma || level == 11 && (IsHillGiant(actor) || IsGiantRedAnt(actor)) || SupportsFreshMidDungeonMelee(level, actor) ||
             level is 14 or 16 && IsCarrionCreeper(actor) ||
             level is 16 or 21 or 22 or 23 or 25 or 26 or 27 && SupportsIceDevil(actor) ||
             levelTwentyStoneGiant ||
