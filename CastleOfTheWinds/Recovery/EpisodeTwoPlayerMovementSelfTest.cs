@@ -1608,6 +1608,14 @@ public static class EpisodeTwoPlayerMovementSelfTest
         thrymApproach.CastSpell(4);
         Require(thrymApproach.Scene().Operations.Any(draw => draw.Kind == 2 && draw.Mirrored &&
             draw.X == 44 * 32 && draw.Y == 21 * 32), "Level 22 mirrored dragon missing beside the player.");
+        thrymApproach.CastSpell(4);
+        thrymApproach.CastSpell(21);
+        thrymApproach.CastSpell(21);
+        thrymApproach.CastSpell(4);
+        thrymApproach.Move(1);
+        Require(thrymApproach.World.Player.Items.Values.Count(actor => actor.Length == 42 &&
+            actor[1] == 22 && actor[24] == 18 && actor[25] == 48) == 4,
+            "Awake frost giants failed to track the north step between turns.");
 
         var stoneKing = Load("fresh-rungnir-final-arrow.sav.gz");
         stoneKing.CastSpell(3);
