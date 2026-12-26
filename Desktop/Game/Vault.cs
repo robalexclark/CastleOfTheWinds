@@ -277,12 +277,13 @@ public partial class Main
         hero.AddChild(new OmniLight3D { Position = new(0, 2.8f, 0), LightColor = Ink("ffd494"), LightEnergy = Outdoors ? .23f : 1.25f, OmniRange = Outdoors ? 4 : 7 });
         foreach (var a in view.Actors)
         {
-            var actor = Figure(a.X, a.Y, false, Form(second != null, a.Species));
+            var form = Form(second != null, a.Species);
+            var actor = Figure(a.X, a.Y, false, form);
             actor.Rotation = new(0, Mathf.Atan2(state.X - a.X, state.Y - a.Y), 0);
             actor.AddChild(new Label3D
             {
                 Text = a.Name,
-                Position = V.Up * 2.14f,
+                Position = V.Up * (Giant(form) ? 3.08f : 2.14f),
                 FontSize = 40,
                 Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
                 Modulate = Ink("ffc898")
@@ -397,9 +398,12 @@ public partial class Main
         float scale = form switch
         {
             "stone king" or "flame king" => 1.59f,
-            "giant" or "bear" => 1.2f,
-            "rat" or "bat" => .53f,
-            "goblin" or "spider" => .72f,
+            _ when Giant(form) => 1.18f,
+            "bear" or "cave bear" => 1.13f,
+            "rat" => .53f,
+            "bat" => .61f,
+            "creeper" or "scorpion" => .76f,
+            "goblin" or "goblin fighter" or "spider" or "ant" => .72f,
             "kobold" => .81f,
             _ => 1f
         };
@@ -408,7 +412,7 @@ public partial class Main
         if (!player && !Reduced)
         {
             var sway = model.CreateTween().SetLoops();
-            float bob = form is "bat" or "shade" ? .16f : .036f;
+            float bob = form is "bat" or "ghost" or "spectre" ? .16f : .036f;
             sway.TweenProperty(model, "position:y", bob, .94f).SetTrans(Tween.TransitionType.Sine);
             sway.TweenProperty(model, "position:y", 0, .94f).SetTrans(Tween.TransitionType.Sine);
         }

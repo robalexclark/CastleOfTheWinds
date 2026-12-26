@@ -288,6 +288,18 @@ func run():
         quit(1)
         return
     print("PASS quiet search, secret door discovery, crossing and visible traps")
+    await press(KEY_ESCAPE)
+    await choose("Load a save")
+    await load_save("shade-terrain4.sav.gz")
+    var shapes = []
+    for species in ["Walking Corpse", "Giant Scorpion", "Smirking Sneak Thief", "Bandit", "Large Snake", "Viper", "Goblin Fighter", "Huge Lizard"]:
+        var matches = game.find_children("*", "Label3D", true, false).filter(func(label): return label.text == species)
+        if matches.is_empty() or matches[0].get_parent().get_child(2).mesh.get_instance_id() in shapes:
+            push_error("Missing or shared creature model for " + species)
+            quit(1)
+            return
+        shapes.append(matches[0].get_parent().get_child(2).mesh.get_instance_id())
+    print("PASS eight distinct creature models in the depth-four encounter")
     game.StartDemo()
     await process_frame
     var loot = game.find_children("*", "Sprite3D", true, false)
