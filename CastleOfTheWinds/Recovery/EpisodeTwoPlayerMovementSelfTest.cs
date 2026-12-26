@@ -1599,6 +1599,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(retreatData.AsSpan(0xcf2, 0x3000))) ==
                 "1fde28ac9be7fe045d9049207228d17c515ff2477d001c5f77c6d177dfc9ee4c",
             "Level 18 dragons lost the remembered target during retreat from Utgardhalok.");
+        retreat.CastSpell(4);
+        for (int step = 0; step < 6; step++) Require(retreat.Move(59).RestPending, "Rest interrupted early.");
+        retreatData = retreat.World.Player.Data;
+        Require(retreat.Snapshot().Clock == 547426 && ItemStore.Read32(retreatData, 0x4fca) == 0x103e0594u &&
+            Convert.ToHexStringLower(SHA256.HashData(retreatData.AsSpan(0xcf2, 0x3000))) ==
+                "1af2e893914273f6904807095317837edbae1e397ffa1a405851bd069bc7eaa8",
+            "Level 18 giant took the wrong detour during rest.");
 
         var viperEleven = Load("fresh-pursuit11-return.sav.gz");
         viperEleven.Move(3);
