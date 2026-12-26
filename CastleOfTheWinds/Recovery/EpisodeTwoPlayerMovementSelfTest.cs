@@ -1557,6 +1557,22 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "dcaae1831afb976063a61c18c052d5619c8c2fb1e038f42c68868c076ea982f6",
             "Level 5 ghost moved too early after Phase Door.");
 
+        foreach (var (route, tick, rng, map) in new[]
+        {
+            ("p8p118rrr1pp", 545076, 0x99b8287cu, "d9864f0cf3e6d97a8bdb8cbc9e9587d9d4ab329b69ea2007d040fcd38cf57e58"),
+            ("p8p118rrr1p7778", 545126, 0xb34a8a54u, "e66db72631698454340037268a2f29fe0a9ce129c6834bdf000ac5e7365329eb")
+        })
+        {
+            var thiefReturn = Load("fresh-thief13-return.sav.gz");
+            foreach (char command in route)
+                if (command is 'p' or 'r') thiefReturn.CastSpell(command == 'p' ? 4 : 21);
+                else thiefReturn.Move((ushort)(command - '0'));
+            byte[] thiefData = thiefReturn.World.Player.Data;
+            Require(thiefReturn.Snapshot().Clock == tick && ItemStore.Read32(thiefData, 0x4fca) == rng &&
+                Convert.ToHexStringLower(SHA256.HashData(thiefData.AsSpan(0xcf2, 0x3000))) == map,
+                $"Level 13 thief wake diverged at tick {tick}.");
+        }
+
         var viperEleven = Load("fresh-pursuit11-return.sav.gz");
         viperEleven.Move(3);
         viperEleven.Move(4);
