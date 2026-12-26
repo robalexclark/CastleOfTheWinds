@@ -1824,6 +1824,11 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Require(EpisodeTwoSceneGraphicsRecovery.ReadExecutableScene(image, decorated4.World, 4) != null,
                 $"Level 4 scene missing at tick {decorated4.Snapshot().Clock}.");
         }
+        var bear3 = Load("fresh-bear3.sav.gz");
+        for (int step = 0; step < 13; step++) bear3.Move(1);
+        Require(bear3.Snapshot() is { Health: 1, Clock: 3301 } && ItemStore.Read32(bear3.World.Player.Data, 0x4fca) == 0x0ac6f316u &&
+            bear3.Move(1).State is { Health: -9, Clock: 3351 } && ItemStore.Read32(bear3.World.Player.Data, 0x4fca) == 0x9b3d25dbu,
+            "Level 3 Brown Bear claw and bite sequence diverged.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
