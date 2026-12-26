@@ -1726,6 +1726,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Require(ItemStore.Read32(hall4.World.Player.Data, 0x4fca) == 0x59915b06u,
                 "Level 4 spider melee random state diverged.");
         }
+        var retainedTrap = Load("fresh-spider-hall4.sav.gz", new DateTime(1993, 8, 7, 14, 22, 9));
+        foreach (char direction in "444455444333233") retainedTrap.Move((ushort)(direction - '0'));
+        var safeLanding = retainedTrap.Snapshot();
+        var safeFloor = EpisodeTwoApplicationSaveRecovery.CreateCold(image, retainedTrap.EncodeApplicationSave());
+        Require(safeLanding is { Level: 5, Health: 11, Clock: 3476 } &&
+            safeFloor.Player.Data[0xcf2 + 3 * (64 * safeLanding.Y + safeLanding.X)] is 1 or 2,
+            "Retained trapdoor stranded the player in solid rock on Level 5.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&

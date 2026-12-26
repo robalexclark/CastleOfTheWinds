@@ -3853,7 +3853,7 @@ public sealed class EpisodeTwoStartSession
                     data, tileCategories, stagedWorld.MapObjects, target);
                 fallingTrapdoor = !supportedSpikeTrap && !randomTrapdoor &&
                     EpisodeTwoDungeonTrapActions.IsCapturedFallingTrapdoor(data, tileCategories, stagedWorld.MapObjects, target) &&
-                    Word(data, 0x0096) == 3;
+                    (Word(data, 0x0096) == 3 || Word(data, 0x0096) == 4 && data[0x4fce] == 0);
                 if (fallingTrapdoor)
                 {
                     bool originalRoute = action == 3 &&
@@ -3980,7 +3980,7 @@ public sealed class EpisodeTwoStartSession
         {
             EpisodeTwoDungeonTrapActions.PrepareFallingTrapdoor(data, destination!.Value,
                 stagedWorld.MapObjects, stagedWorld.ObjectHandles, items, trapIndex);
-            return MoveGeneratedDungeonFloorToLevel(stagedWorld, 4, 4, null,
+            return MoveGeneratedDungeonFloorToLevel(stagedWorld, checked((ushort)(Word(data, 0x96) + 1)), 4, null,
                 [OriginalTextRecovery.Read(image, 0x233)], actionAlreadyAdvanced: false,
                 afterSourceFloorSaved: _ => EpisodeTwoDungeonTrapActions.FinishFallingTrapdoor(data, destination.Value));
         }
@@ -5410,7 +5410,7 @@ public sealed class EpisodeTwoStartSession
                                                 generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 8 * 36)))) && destinationLevel == currentLevel + 1 && destinationEntry is 0 or 1 ||
              currentLevel is >= 6 and <= 27 && destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 &&
              generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + destinationLevel * 36)));
-        separateFloors |= !stairTransition && destinationEntry == 4 && currentLevel == 3 && destinationLevel == 4 &&
+        separateFloors |= !stairTransition && destinationEntry == 4 && currentLevel is 3 or 4 && destinationLevel == currentLevel + 1 &&
             data[0x4fce] == 0 && HasValidLevelTwoCache(data);
         separateFloors |= !stairTransition && destinationEntry is null && data[0x4fce] == 0 &&
             currentLevel is 4 or 6 or >= 12 and <= 26 && destinationLevel > currentLevel && destinationLevel <= 27 &&
@@ -5524,6 +5524,10 @@ public sealed class EpisodeTwoStartSession
         }
 
         byte x, y;
+        // A retained Level 3 trapdoor can point to a missing fifth entry on Level 5.
+        // CASTLE2 strands the player in solid rock at (0,0). Use the normal free-floor landing.
+        if (sourceLevel == 4 && destinationLevel == 5 && destinationEntry == 4 &&
+            Word(data, 0x3da2 + destinationLevel * 36 + 4 * 4) == 0) destinationEntry = null;
         if (destinationEntry is byte entryIndex)
         {
             int entry = 0x3da2 + destinationLevel * 36 + entryIndex * 4;

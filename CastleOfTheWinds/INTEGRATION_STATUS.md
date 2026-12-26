@@ -4,6 +4,17 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Intentional fix for a missing Level 5 trapdoor landing
+
+On `fresh-spider-hall4.sav.gz`, moves `444455444333233` trigger a retained
+kind-22 trapdoor at (29,10). At 1993-08-07 14:22:09 CASTLE2 used the empty
+fifth connection on Level 5 and put the player at (0,0) in solid rock.
+The C# port uses normal unoccupied floor placement for that missing entry.
+This changes the position, nearby visibility and random state. The Level 3
+fall still uses its original Level 4 connection. The new regression checks
+that the Level 5 landing is floor after saving and reloading. CASTLE2
+reopened the managed save at (43,27), 11 HP, tick 3476.
+
 ### Episode II fresh stair and trapdoor saves
 
 A fresh 60/60/60/50 character reached Level 6 in Firefox on the Linux x64
