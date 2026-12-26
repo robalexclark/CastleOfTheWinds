@@ -1592,6 +1592,19 @@ public static class EpisodeTwoPlayerMovementSelfTest
             }
         }
 
+        var stoneKing = Load("fresh-rungnir-final-arrow.sav.gz");
+        stoneKing.CastSpell(3);
+        stoneKing.CompleteSpellTarget(12, 24);
+        stoneKing.ChooseLevelUpSpell(0);
+        Require(stoneKing.Snapshot().Story?.Page == 17 && stoneKing.World.Player.Data[0x4e45] == 1 &&
+            stoneKing.AdvanceStory() is { Story: null, Clock: 571626, Health: 10, Experience: 296 },
+            "Rungnir death page lost during spell selection.");
+        var meleeKing = Load("fresh-rungnir-final-arrow.sav.gz");
+        var retaliation = meleeKing.Move(5);
+        Require(retaliation.State is { Clock: 571626, Health: -9 } &&
+            ItemStore.Read32(meleeKing.World.Player.Data, 0x4fca) == 0x101800d5u,
+            "Rungnir retaliation after a missed attack diverged.");
+
         var giantKing = Load("fresh-utgard-final-arrow.sav.gz");
         giantKing.CastSpell(3);
         var finalArrow = giantKing.CompleteSpellTarget(6, 13);

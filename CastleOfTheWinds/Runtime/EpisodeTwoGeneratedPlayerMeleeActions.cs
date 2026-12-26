@@ -543,7 +543,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool freshDeepTarget = data[0x4fce] == 0 && (magmaElemental || level == 11 && (IsHillGiant(actor) || IsGiantRedAnt(actor)) || SupportsFreshMidDungeonMelee(level, actor) ||
             level is 14 or 16 && IsCarrionCreeper(actor) ||
             level is 16 or 21 or 22 or 23 or 25 or 26 or 27 && SupportsIceDevil(actor) ||
-            levelTwentyStoneGiant && actor[1] is 24 or 79 ||
+            levelTwentyStoneGiant ||
             SupportsFreshLevelEighteenMelee(level, actor) || SupportsFreshLevelNineteenMelee(level, actor) ||
             hornedDevil || SupportsNecromancer(level, actor) || SupportsFireElemental(level, actor) || SupportsFireGiant(level, actor) || SupportsSurtur(level, actor) || SupportsAbyssWraith(level, actor) || SupportsSpikedDevil(level, actor) || SupportsAbyssFiend(level, actor) || SupportsMarbleStatue(level, actor) || SupportsFreshDeepDragon(level, actor));
         bool importedElemental = SupportsImportedElemental(data, actor);
