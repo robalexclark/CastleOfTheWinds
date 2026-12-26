@@ -1741,6 +1741,14 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(safeLanding is { Level: 5, Health: 11, Clock: 3476 } &&
             safeFloor.Player.Data[0xcf2 + 3 * (64 * safeLanding.Y + safeLanding.X)] is 1 or 2,
             "Retained trapdoor stranded the player in solid rock on Level 5.");
+        var bandit5 = Load("fresh-bandit5.sav.gz");
+        foreach (char move in "567667") bandit5.Move((ushort)(move - '0'));
+        Require(bandit5.Snapshot() is { Health: 0, Clock: 3451 } &&
+            ItemStore.Read32(bandit5.World.Player.Data, 0x4fca) == 0xc03e7f7bu, "Level 5 Bandit arrow diverged.");
+        var slime5 = Load("fresh-slime5.sav.gz");
+        foreach (char move in "333333332111876") slime5.Move((ushort)(move - '0'));
+        Require(slime5.Snapshot() is { Health: 0, Clock: 4126 } &&
+            ItemStore.Read32(slime5.World.Player.Data, 0x4fca) == 0xb80b1241u, "Level 5 Slime acid diverged.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&

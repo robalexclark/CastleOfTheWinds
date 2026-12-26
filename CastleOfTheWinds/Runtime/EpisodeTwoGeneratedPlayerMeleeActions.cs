@@ -480,6 +480,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
     internal static bool SupportsLevelFiveCapturedMeleeRecords(ushort level, ReadOnlySpan<byte> actor) => level == 5 &&
         (IsGrayWolf(actor) || IsWhiteWolf(actor) || IsYoungBlueDragon(actor) || IsGiantRedAnt(actor) || IsCarrionCreeper(actor) || actor.Length == 38 && actor[18] == 1 &&
             (actor[1] == 3 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("06000061")) ||
+             actor[1] == 65 && actor[34..] is [2, 6, 0, 0xa1] ||
              actor[1] == 19 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("06000041")) ||
              IsKobold(actor) ||
              actor[1] == 8 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000031")) ||
@@ -592,7 +593,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(SupportsImportedIronStatue(data, actor) && flags == 0x10e) &&
                 !(importedCreeperOrStatue && flags is 0x10f or 0x87 or 0x187) &&
                 !(levelNineCreature && actor[1] == 54 && flags == 0x87) &&
-                !(level is 3 or 13 && data[0x4fce] == 0 && actor[1] == 65 && flags is 0x0105 or 0x0185) &&
+                !(level is 3 or 5 or 13 && data[0x4fce] == 0 && actor[1] == 65 && flags is 0x0105 or 0x0185) &&
                 !(levelNineCreature && actor[1] == 65 && flags == 0x85) &&
                 !(SupportsLevelTenBullMan(level, actor) && flags is 0x87 or 0x187 or 0x10f) &&
                 !((levelNineCreature || freshTenTarget || level == 4 && data[0x4fce] == 0) && actor[1] == 83 && flags is 0x87 or 0x0187) &&
@@ -618,6 +619,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(stairOpponent && flags is 0x040f or 0x0487) &&
                 !(level == 3 && data[0x4fce] == 1 && actor[1] == 10 && flags is 0x010f or 0x87 or 0x187) &&
                 !(level == 3 && actor[1] == 2 && flags is 0x87 or 0x187) &&
+                !(level == 5 && data[0x4fce] == 0 && actor[1] == 2 && flags == 0x87) &&
                 !(level == 5 && actor[1] == 2 && flags is 0x010f or 0x0187) &&
                 !(level == 3 && actor[1] == 36 && flags == 0x87) &&
                 !(level is 3 or 5 && actor[1] == 80 && flags is 0x010e or 0x010f or 0x87 or 0x187) &&
