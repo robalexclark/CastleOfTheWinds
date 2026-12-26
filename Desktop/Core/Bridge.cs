@@ -26,6 +26,11 @@ public sealed partial class OpeningGameSession
         var imported = EpisodeTwoPartOneImportRecovery.Create(first, second, winner);
         return new EpisodeTwoStartSession(second, imported, importedPartOne: true, showPartOneStory: true);
     }
+    public (byte Kind, byte Variant) ItemStyle(ushort handle)
+    {
+        var item = items.Record(handle);
+        return (item[0], item[1]);
+    }
     public string Species(int id) => EntityDataRecovery.ReadName(image, checked((byte)id));
     public static OpeningGameSession Encounter(string root)
     {

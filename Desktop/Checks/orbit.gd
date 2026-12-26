@@ -67,5 +67,11 @@ func run():
         push_error("A short right click should open the actions menu without rotating")
         quit(1)
         return
+    for caption in ["Magic Arrow", "Cold Bolt", "Normal Dagger", "Normal Gauntlets"]:
+        if not buttons.any(func(b): return b.is_visible_in_tree() and b.text.begins_with(caption) and b.icon != null):
+            push_error("Missing icon or name for " + caption)
+            quit(1)
+            return
+    print("PASS quick slot and equipment icons")
     print("PASS smooth drag, fast reverse, keyboard easing and short click")
     quit()

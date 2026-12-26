@@ -21,14 +21,20 @@ g.Scene();
 var path = Path.GetTempFileName();
 try
 {
+    g.OpenSpellMenu();
+    g.AssignSpellShortcut(0, null);
+    g.AssignSpellShortcut(9, 3);
+    g.CloseSpellMenu();
     File.WriteAllBytes(path, g.SaveDesktop());
     var loaded = OpeningGameSession.LoadDesktop(".", path).Snapshot();
+    Check(loaded.SpellShortcuts is { Length: 10 } slots && slots[0] == -1 && slots[9] == 3 && loaded.Clock == shot.Clock, "quick slots survive reload without advancing time");
     Check(loaded.Health == shot.Health && loaded.Mana == shot.Mana && loaded.X == shot.X && loaded.Y == shot.Y && loaded.Spells.Select(x => x.Index).SequenceEqual(initial.Spells.Select(x => x.Index)), "save and restart");
 }
 finally { File.Delete(path); }
 g = OpeningGameSession.Encounter(".");
 g.Scene();
 var armor = g.Snapshot().Bag.First(x => x.CanEquip);
+Check(g.ItemStyle(armor.Handle) == (7, 1), "leather armor icon source");
 var worn = g.Equip(armor.Handle);
 Check(worn.Equipment.Any(x => x.Handle == armor.Handle), "equip");
 g = OpeningGameSession.Encounter(".");
