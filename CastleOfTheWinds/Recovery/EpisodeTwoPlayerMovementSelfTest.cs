@@ -1767,6 +1767,11 @@ public static class EpisodeTwoPlayerMovementSelfTest
             ItemStore.Read32(phasePursuit.World.Player.Data, 0x4fca) == 0xa1a123bdu &&
             Convert.ToHexStringLower(SHA256.HashData(phasePursuit.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "0c99a0e8161f16a1be2cc68dd4aa6c05fc5f4938dfcc64ea1fa0fcb30ef34b15", "Level 5 pursuit after Phase Door diverged.");
+        var marker4 = Load("fresh-marker4.sav.gz");
+        Require(marker4.Move(2).State is { Health: 11, Mana: 5, Clock: 3026, X: 36, Y: 18 } &&
+            ItemStore.Read32(marker4.World.Player.Data, 0x4fca) == 0x45c3b583u &&
+            Convert.ToHexStringLower(SHA256.HashData(marker4.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "37a125008c956adaf687e91b9edb5ca33d0bf617c5218a254ea4ed21c3bfeed3", "Level 4 room marker triggered a mana trap.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&

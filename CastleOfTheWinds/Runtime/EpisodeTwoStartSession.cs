@@ -3843,7 +3843,7 @@ public sealed class EpisodeTwoStartSession
                 stagedWorld.MapObjects.TryGetValue(objectIndex, out var roomMarker) &&
                 roomMarker is [0, 0, 0, 0, var room, 0, 0, 0] &&
                 (Word(data, 0x96), data[cell], data[cell + 1], room) is
-                    (10, 1, 0x37, 20) or (10, 0x1d, 0x23, 7) or (18, 0x3b, 0x27, 14) or (27, 0x3b, 0x27, 10))
+                    (4, 2, 0x37, 20) or (10, 1, 0x37, 20) or (10, 0x1d, 0x23, 7) or (18, 0x3b, 0x27, 14) or (27, 0x3b, 0x27, 10))
                 markedRoom = allowFloorObject = true;
             else if ((data[cell + 1] & 1) != 0 && !shadeApproach && !shadeVisit)
             {
