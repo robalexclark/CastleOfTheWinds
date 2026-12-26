@@ -1557,6 +1557,23 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "dcaae1831afb976063a61c18c052d5619c8c2fb1e038f42c68868c076ea982f6",
             "Level 5 ghost moved too early after Phase Door.");
 
+        var viperEleven = Load("fresh-pursuit11-return.sav.gz");
+        viperEleven.Move(3);
+        viperEleven.Move(4);
+        foreach (var (tick, rng, response) in new[]
+        {
+            (544251, 0x40884529u, "The Viper poisons you!"),
+            (544301, 0xafc09378u, "The Viper missed you!"),
+            (544351, 0x4c5fffcau, "The Viper poisons you!")
+        })
+        {
+            var result = viperEleven.Move(6);
+            Require(result.State is { X: 43, Y: 30, Health: 30 } && result.State.Clock == tick &&
+                result.Message?.EndsWith(response, StringComparison.Ordinal) == true &&
+                ItemStore.Read32(viperEleven.World.Player.Data, 0x4fca) == rng,
+                $"Level 11 Viper melee diverged at tick {tick}.");
+        }
+
         var pursuitReturn = Load("fresh-pursuit11-return.sav.gz");
         pursuitReturn.Move(2);
         pursuitReturn.Move(3);

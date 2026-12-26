@@ -133,7 +133,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level == 9 && (IsWalkingCorpse(actor) || IsWolfMan(actor)) ||
         level == 10 && IsBandit(actor) ||
         level == 11 && IsRatMan(actor) ||
-        level == 13 && IsViper(actor) ||
+        level is 11 or 13 && IsViper(actor) ||
         level is 18 or 19 && actor.Length == 42 && actor[1] == 24 && actor[18] == 2 &&
             actor[34..] is [6, 0, 0, 0x61, 6, 0x3b, 0, 0xa1] ||
         level is 7 or 17 or 18 && actor.Length == 38 && actor[1] == 3 && actor[18] == 1 && actor[34..] is [6, 0, 0, 0x61] ||
