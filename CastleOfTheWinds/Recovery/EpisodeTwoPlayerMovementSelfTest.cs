@@ -1592,6 +1592,16 @@ public static class EpisodeTwoPlayerMovementSelfTest
             }
         }
 
+        var return23Phase = Load("fresh-return23-phase.sav.gz");
+        return23Phase.CastSpell(4);
+        return23Phase.CastSpell(4);
+        byte[] phase23Data = return23Phase.World.Player.Data;
+        Require(return23Phase.Snapshot() is { Clock: 575276, Health: 34, Mana: 11 } &&
+            ItemStore.Read32(phase23Data, 0x4fca) == 0xcc725ea5u &&
+            Convert.ToHexStringLower(SHA256.HashData(phase23Data.AsSpan(0xcf2, 0x3000))) ==
+                "44fcef06998e1b8d7c53c87c7b5e361cb3d5e5f74b87ce561767dd9e48ed0f46",
+            "Level 23 species 114 failed to move after losing its target at the stairs.");
+
         var thrymApproach = Load("fresh-thrym-approach.sav.gz");
         thrymApproach.CastSpell(4);
         byte[] thrymData = thrymApproach.World.Player.Data;
