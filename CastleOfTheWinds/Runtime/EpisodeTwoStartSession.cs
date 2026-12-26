@@ -8114,10 +8114,10 @@ public sealed class EpisodeTwoStartSession
                     else if (counter != 0 && Next(4) == 0)
                     {
                         ushort specialType = BinaryPrimitives.ReadUInt16LittleEndian(actor.AsSpan(30));
-                        if (specialType is not (24 or 26 or 27)) return false;
+                        if (specialType is not (23 or 24 or 26 or 27)) return false;
                         messages.Add(EpisodeTwoCreatureAttackTextRecovery.ReadBreath(image, actor[1], (byte)(specialType << 1)));
                         data[0x023e] = 0;
-                        if (specialType is 24 or 26)
+                        if (specialType != 27)
                         {
                             ushort warning = 0;
                             int damage = EpisodeTwoCreatureAttackActions.ApplyResistance(data,
