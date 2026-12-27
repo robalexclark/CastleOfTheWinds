@@ -1950,6 +1950,15 @@ public static class EpisodeTwoPlayerMovementSelfTest
         var wolfMan5 = Load("fresh-wolf-man5.sav.gz");
         Require(wolfMan5.Move(8).State is { Health: 0, Clock: 9476 } &&
             ItemStore.Read32(wolfMan5.World.Player.Data, 0x4fca) == 0x52f70756u, "Level 5 Wolf-Man counterattack diverged.");
+        var shadow3 = Load("fresh-shadow3.sav.gz");
+        for (int i = 0; i < 10; i++) shadow3.Move(7);
+        Require(shadow3.Move(7) is { State: { Health: 1, Clock: 3251 }, Message: "You missed the Shadow!\nThe Shadow hits you!" } &&
+            ItemStore.Read32(shadow3.World.Player.Data, 0x4fca) == 0x19feb03eu, "Level 3 Shadow exchange diverged.");
+        var shadowReturn3 = Load("fresh-shadow-return3.sav.gz");
+        shadowReturn3.Move(5);
+        shadowReturn3.Move(6);
+        Require(shadowReturn3.Move(6).State is { Health: 4, Clock: 3751 } &&
+            ItemStore.Read32(shadowReturn3.World.Player.Data, 0x4fca) == 0xfd9b441bu, "Level 3 Shadow follow-up diverged.");
         var giantRat4 = Load("fresh-giant-rat4.sav.gz");
         giantRat4.Move(1);
         giantRat4.Move(1);
