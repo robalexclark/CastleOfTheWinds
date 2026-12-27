@@ -9712,3 +9712,29 @@ full gate with unchanged source and assemblies, 250 managed groups,
 656 native checks, 171 exclusions, 7 arena tests and 264 recovery tests.
 The verified pending handoff preserves all 74 attempts, without dates
 or registration. acceptanceStarted=false.
+
+## Fatal drain and the Level 23 approach
+
+Each archive passed the checksum and both Firefox stages. Single1409
+continues across builds with reloads.
+
+- 9965914b, SHA-256 21c96e2d488ea998a70e745f34940c8bc44a84893d8ff670c990056a87efe2d5.
+  Single1419 head5 reopened with 6 HP after the Kobold counterattack.
+  Single1409 restEast19b reopened with 17 HP and two mana at 531101.
+- 625b7065, SHA-256 54b45653af2f9952d68016418d481c5076466dfcb158bb53f04e1a31925588e0.
+  On a separate diagnostic branch the Eerie Ghost reduced Dexterity
+  below zero. CASTLE2 stored effective Dexterity zero and phase 4 with
+  17/17 HP. Firefox displayed “Killed by a fatally low Dexterity” and
+  disabled saving at 533751. The surviving branch reached Level 20 and
+  reopened west21c at 541151. A separate fresh single1422 reached
+  Level 4 and could not attack the Rat-Man on its up stair.
+- 5945f516, SHA-256 b9042dd73555dfe52d6f7e2a18b7cf84bab3ad34b26c39620206242453ccd7f1.
+  Firefox reproduced the Rat-Man death at 3051, −4 HP. Both single1409
+  Level 22 arrivals reopened. Rest and disarm on rest22d led to earn22d
+  with 20 XP and full HP and mana. Firefox reopened east23d with 17 HP
+  and five mana at (39,32), clock 722626.
+
+The refused Level 22 arrival at 2026-12-27T12:40:36Z has a separate
+managed regression. The newly awake Frost Giant retains its target
+(58,17) and waits for its deadline. The published run generated a
+different layout. Native generation parity is unverified.
