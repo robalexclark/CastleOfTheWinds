@@ -1024,7 +1024,7 @@
     },
     {
       "path": "Recovery/EpisodeTwoSceneGraphicsRecovery.cs",
-      "sha256": "7371a6fee431141f582ef8d023ae6bca3a23c9502796ecd2658e7df03d8cddc8",
+      "sha256": "6860f92c77c248babf63f4d9edf5fa44b600ea46fa1ff5edf3a8c34a0ab34356",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

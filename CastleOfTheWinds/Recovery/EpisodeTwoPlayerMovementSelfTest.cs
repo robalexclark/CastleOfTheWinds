@@ -2421,6 +2421,15 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(EpisodeTwoSceneGraphicsRecovery.ReadExecutableScene(image, eastPaint16.World, 16)?.Operations
             .Where(op => op.X == 1824 && op.Y == 1120).Select(op => op.ResourceId).SequenceEqual(new ushort[] { 37376, 28 }) == true,
             "Level 16 eastern floor did not paint the native brush and icon.");
+        var search16 = Load("fresh-north-search16.sav.gz");
+        search16.Move(42);
+        Require(search16.Snapshot() is { X: 21, Y: 30, Health: 16, Clock: 74926 } &&
+            ItemStore.Read32(search16.World.Player.Data, 0x4fca) == 0xbaa3cd5eu &&
+            Convert.ToHexStringLower(SHA256.HashData(search16.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "88681393df50aea74fb8e3ae8c43d8d5bb38b3ef8665c939d4bd69ebb19bc3b4",
+            "Northern route search16 diverged from CASTLE2.");
+        Require(search16.Scene().Operations.Count(op => op.X == 672 && op.Y == 928 && op.Mirrored) == 2,
+            "Level 16 interrupted search lost a mirrored actor pass.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
