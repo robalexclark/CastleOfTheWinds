@@ -3456,6 +3456,14 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "efc238d2d88208e591b0a9b16bf13ae835ea385ffdbfdbc4a7349f8499265b1f" &&
             fireGate18.Scene().Operations.Contains(new SceneDraw(2, 26, 96, 1920, 32, 32)),
             "Level 18 fire trap and Hill Giant retaliation diverged from CASTLE2.");
+        var hallWest18 = Load("fresh-north-hallWest18.sav.gz");
+        hallWest18.Move(7);
+        Require(hallWest18.Snapshot() is { X: 18, Y: 11, Health: 17, Clock: 483376 } &&
+            hallWest18.Scene().Operations.Contains(new SceneDraw(2, 11, 544, 352, 32, 32)) &&
+            ItemStore.Read32(hallWest18.World.Player.Data, 0x4fca) == 0x26072817u &&
+            Convert.ToHexStringLower(SHA256.HashData(hallWest18.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "8098036ec805ec3b703be60e7ad231bc5360cc9cb9ad3fe9eeafe433c4cc1f98",
+            "Northern route hallWest18 diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
