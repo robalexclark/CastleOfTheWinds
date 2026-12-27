@@ -1940,6 +1940,11 @@ public static class EpisodeTwoPlayerMovementSelfTest
         var wolfMan5 = Load("fresh-wolf-man5.sav.gz");
         Require(wolfMan5.Move(8).State is { Health: 0, Clock: 9476 } &&
             ItemStore.Read32(wolfMan5.World.Player.Data, 0x4fca) == 0x52f70756u, "Level 5 Wolf-Man counterattack diverged.");
+        var hillGiant3 = Load("fresh-hill-giant3.sav.gz");
+        Require(hillGiant3.Move(7).State.Clock == 4751 &&
+            hillGiant3.Scene().Operations.Where(op => op.X == 544 && op.Y == 640).SequenceEqual(
+                new SceneDraw[] { new(1, 0x9200, 544, 640, 32, 32), new(2, 332, 544, 640, 32, 32) }),
+            "Level 3 Hill Giant repaint on unseen keep terrain diverged.");
         var troll8 = Load("fresh-troll8.sav.gz");
         Require(troll8.Move(7).State is { Health: -3, Clock: 5851 } &&
             ItemStore.Read32(troll8.World.Player.Data, 0x4fca) == 0xd5aa399du, "Level 8 fatal Troll turn diverged.");
