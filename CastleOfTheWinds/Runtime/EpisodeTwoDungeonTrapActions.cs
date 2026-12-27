@@ -94,7 +94,7 @@ internal static class EpisodeTwoDungeonTrapActions
         if (index == 0 || (data[cell + 1] & 1) == 0 || categories[data[cell]] != 11 ||
             !objects.TryGetValue(index, out byte[]? trap) || trap.Length < 5) return false;
         byte kind = (byte)(trap[4] & 0x7f);
-        if (data[cell] == 0x3d) return data[0x4fce] == 0 && (level == 27 && kind is 2 or 16 || level == 4 && kind == 13);
+        if (data[cell] == 0x3d) return data[0x4fce] == 0 && (level == 18 && kind == 8 || level == 27 && kind is 2 or 16 || level == 4 && kind == 13);
         if (data[cell] != 0x22) return false;
         return level is >= 3 and <= 5 && (kind is >= 1 and <= 10 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21) ||
             level is 8 or 13 && data[0x4fce] == 0 && kind == 3 ||
@@ -443,7 +443,7 @@ internal static class EpisodeTwoDungeonTrapActions
             data[cell] = data[cell] == 0x22 ? (byte)0x24 : (byte)0x3f;
             data[cell + 1] &= 0xfe;
             if (BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is 12 or 13 ||
-                ItemStore.Word(data, 0x96) == 11 && ItemStore.Word(trap, 0) == 0 && ItemStore.Word(trap, 2) == 0 ||
+                ItemStore.Word(data, 0x96) is 11 or 18 && ItemStore.Word(trap, 0) == 0 && ItemStore.Word(trap, 2) == 0 ||
                 ItemStore.Word(data, 0x96) is 26 or 27 && ItemStore.Word(trap, 2) == 0)
             {
                 data[cell + 2] = 0;

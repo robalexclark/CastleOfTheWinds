@@ -3448,6 +3448,14 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(paleGate18.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "a3ed0c603327493551d67a35438aa7a338fbab5e9ef47fbfa928a91a33a8d0d6",
             "Northern route paleGate18 diverged from CASTLE2.");
+        var fireGate18 = Load("fresh-north-paleGate18.sav.gz");
+        fireGate18.Move(4);
+        Require(fireGate18.Snapshot() is { X: 3, Y: 60, Health: 6, Clock: 408476 } &&
+            ItemStore.Read32(fireGate18.World.Player.Data, 0x4fca) == 0xfaba7b4fu &&
+            Convert.ToHexStringLower(SHA256.HashData(fireGate18.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "efc238d2d88208e591b0a9b16bf13ae835ea385ffdbfdbc4a7349f8499265b1f" &&
+            fireGate18.Scene().Operations.Contains(new SceneDraw(2, 26, 96, 1920, 32, 32)),
+            "Level 18 fire trap and Hill Giant retaliation diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&

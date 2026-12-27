@@ -543,6 +543,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                       level == 23 && world.Player.Data[0x4fce] is 0 or 4 && tile is 42 or 61 or 103 ||
                       level == 27 && world.Player.Data[0x4fce] is 0 or 4 && tile is 31 or 64 ||
                       (level, world.Player.Data[0x4fce]) is (19, 0) or (27, 0 or 4) && tile == 36 ||
+                      level == 18 && world.Player.Data[0x4fce] == 0 && tile == 63 && cells[at].Flags == 38 ||
                       level == 16 && world.Player.Data[0x4fce] == 0 && tile == 33 && cells[at].Flags == 34 ||
                       level == 22 && (world.Player.Data[0x4fce] == 0 && tile == 33 || world.Player.Data[0x4fce] is 0 or 4 && tile == 59) ||
                       level == 25 && world.Player.Data[0x4fce] is 0 or 4 && tile is 31 or 33 ||
