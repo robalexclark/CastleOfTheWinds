@@ -3419,6 +3419,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(blueWest15.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "1808c98b55c6adf281bfbc6880feb988d67a5bca7ab953f7eede582d78640f5d",
             "Northern route blueWest15 diverged from CASTLE2.");
+        var hornSearch15 = Load("fresh-north-hornSearch15.sav.gz");
+        hornSearch15.Move(42);
+        Require(hornSearch15.Snapshot() is { X: 29, Y: 33, Health: 17, Clock: 399176 } &&
+            ItemStore.Read32(hornSearch15.World.Player.Data, 0x4fca) == 0x79f1a6a1u &&
+            Convert.ToHexStringLower(SHA256.HashData(hornSearch15.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "055a61cf904fd00231642e2b8d7750cc497a9b02b868c3a4a6417d4e7b8a225e",
+            "Northern route hornSearch15 diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&

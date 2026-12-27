@@ -5804,7 +5804,7 @@ public sealed class EpisodeTwoStartSession
                 {
                     uint randomBefore = ItemStore.Read32(data, 0x4fca);
                     if (!(allowCapturedLevelTwentyFirstMove || allowCapturedLevelTwentyArrivalAction9 ||
-                          Word(data, 0x96) is >= 17 and <= 27 && data[0x4fce] == 0 ||
+                          Word(data, 0x96) is 15 or >= 17 and <= 27 && data[0x4fce] == 0 ||
                           Word(data, 0x96) is 19 or 22 or 23 or 24 or 26 or 27 && data[0x4fce] == 1 ||
                           coldStartConnector && Word(data, 0x0096) == 20 ||
                           allowCapturedLevelTwentySecondFrontier ||
