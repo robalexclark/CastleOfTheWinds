@@ -1812,6 +1812,9 @@ public static class EpisodeTwoPlayerMovementSelfTest
         var troll15 = Load("fresh-stair15-troll.sav.gz");
         Require(troll15.Move(9).State is { Level: 15, Health: 20, Clock: 186701 } &&
             ItemStore.Read32(troll15.World.Player.Data, 0x4fca) == 0x23b455aau, "Level 15 occupied stair attack diverged.");
+        var rocks4 = Load("fresh-kobold-rocks4.sav.gz");
+        Require(rocks4.Scene().Operations.Count(op => op.X == 1056 && op.Y == 192 && op.Mirrored) == 2,
+            "Level 4 Kobold missing over triggered falling rocks.");
         var decorated4 = Load("fresh-marker4.sav.gz");
         foreach (char move in "334555555544446644666") decorated4.Move((ushort)(move - '0'));
         var hallPaint = EpisodeTwoSceneGraphicsRecovery.ReadExecutableScene(image, decorated4.World, 4)?.Operations;
