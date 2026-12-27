@@ -3142,6 +3142,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "e2bdc254d38affd2f6712b9cd896a7939bfef795be24f0266c3a5465a8da8c09",
             "Northern route goblin5West diverged from CASTLE2.");
         _ = goblin5West.Scene();
+        var rest14Far = Load("fresh-north-rest14Far.sav.gz");
+        rest14Far.Move(42);
+        Require(rest14Far.Snapshot() is { X: 41, Y: 54, Health: 20, Clock: 145101 } &&
+            ItemStore.Read32(rest14Far.World.Player.Data, 0x4fca) == 0x22abdb19u &&
+            Convert.ToHexStringLower(SHA256.HashData(rest14Far.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "c5bd25150a58a8809c221b715996162b0305c631c1b97e71053e3e444521093e",
+            "Northern route rest14Far diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
