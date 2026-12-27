@@ -2068,6 +2068,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
             slimeStair.Move(5).State is { Clock: 3476, Health: -9 } &&
             ItemStore.Read32(slimeStair.World.Player.Data, 0x4fca) == 0xf07adc2du,
             "Slime immunity and fatal acid strikes on the Level 4 stair diverged.");
+        var skeleton7 = Load("fresh-skeleton7.sav.gz");
+        for (int i = 0; i < 3; i++) skeleton7.Move(5);
+        Require(skeleton7.Move(5).State is { Health: 6, Clock: 5626 } &&
+            ItemStore.Read32(skeleton7.World.Player.Data, 0x4fca) == 0x728cace2u &&
+            skeleton7.Move(5).State is { Health: 2, Clock: 5676 } &&
+            ItemStore.Read32(skeleton7.World.Player.Data, 0x4fca) == 0x9639c1ccu,
+            "Level 7 Skeleton strikes diverged from CASTLE2.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
