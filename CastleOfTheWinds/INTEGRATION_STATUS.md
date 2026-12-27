@@ -9339,3 +9339,22 @@ Rat-Man east and Gruesome Troll southeast. On 9899bfb2, Firefox replayed
 the two separate attacks from the same save and matched CASTLE2 deaths
 at -6 and -1 HP respectively at clock 3001. Both packages passed both
 Firefox stages. These are encounter checks, not campaign wins.
+
+9899bfb2bbd34c99022497dffa4d3fa86dd49f15 passed the agreed detached
+gate (250 managed groups, 656 native checks, 171 exclusions, 7 arena
+and 264 integration tests). Source and assemblies were unchanged. The
+undated handoff preserves 74 attempts with acceptanceStarted=false.
+
+4d585d42 reopened the single1365 Walking Corpse replay at 1/11 HP,
+clock 3051. On single1366 a disconnected stair led to a pre-descent
+reload, then a trapdoor to Level 5. The Level 6 Tunnel Wight replay on
+a38b6077 reopened at 9/10 HP, clock 7476. Both packages passed both
+Firefox stages.
+
+Fresh single1367 on a38b6077 reached Level 14 at 19/19 HP, clock
+292726, with Phase Door learned at 10 XP. The route reloaded Level 8
+to rest after reaching Level 9 without mana. Diagnostic output replaced
+the deep9 through deep11 text logs. The saves and route list survived.
+Separate Firefox checks verify9 through verify11 reopened matching
+visible states. Re-serialized bytes differed. This is partial campaign
+evidence only.
