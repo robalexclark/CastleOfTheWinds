@@ -9106,3 +9106,13 @@ rested to 21 HP, defeated Utgardhalok with Magic Arrow and learned
 Shield. The download reopened at (32,37), 137 XP, 9/27 HP, 17/17 mana,
 clock 743276. A separate Level 18 scene probe checks the single mirrored
 dragon pass at (54,9) and two mirrored passes at (53,7) against CASTLE2.
+
+Detached be44e46fce0a17d72e3c7ffbff14365a2ca8e54e passed the agreed
+gate with 250 managed groups, 656 native checks, 171 exclusions, 7 arena
+and 264 recovery tests. Source and assemblies stayed unchanged. All 74
+prior attempts remain in the undated handoff with acceptanceStarted=false.
+
+In single1328 on f6b0154d the Firefox character defeated Rungnir, reopened
+at clock 767676 with 217 XP, rested to 27 HP and reached Level 22 at
+(12,51), clock 776401. A separate Level 20 probe after firing and walking
+east showed Rungnir tracking the player at the exact turn deadline.

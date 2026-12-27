@@ -2667,6 +2667,15 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(berserker17.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "afdc5518d170b70856000965c3716821745be47589bf7c970be47ef2894e9adb",
             "Northern route berserker17 diverged from CASTLE2.");
+        var rungDelay = Load("fresh-north-rungDelay.sav.gz");
+        rungDelay.Move(6);
+        var rungRecord = rungDelay.World.Player.Items.Values.Single(record => record.Length == 42 && record[0] == 16 && record[1] == 133);
+        Require(rungRecord[24] == 48 && rungRecord[25] == 9, "Rungnir lost sight of the moving player.");
+        Require(rungDelay.Snapshot() is { X: 9, Y: 48, Health: 27, Clock: 766101 } &&
+            ItemStore.Read32(rungDelay.World.Player.Data, 0x4fca) == 0x71901551u &&
+            Convert.ToHexStringLower(SHA256.HashData(rungDelay.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "b3a9521628e11ccc2dd76f5a95998e6abb9f6ea20d431da2473acd5236ab3f52",
+            "Northern route rungDelay diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
