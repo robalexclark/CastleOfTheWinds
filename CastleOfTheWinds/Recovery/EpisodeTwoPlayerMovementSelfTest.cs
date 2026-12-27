@@ -2247,6 +2247,11 @@ public static class EpisodeTwoPlayerMovementSelfTest
         foreach (char digit in "95333555555555") returnScorpion3.Move((ushort)(digit - 48));
         Require(returnScorpion3.Snapshot() is { Level: 1, X: 12, Y: 0, Health: 17, Clock: 545851 },
             "Scorpion kill left a stale spare handle across the arch.");
+        var returnBear4 = Load("fresh-bear-return4.sav.gz");
+        foreach (char digit in "6777") returnBear4.Move((ushort)(digit - 48));
+        Require(returnBear4.Snapshot() is { Level: 4, X: 36, Y: 30, Health: 17, Clock: 721826 } &&
+            ItemStore.Read32(returnBear4.World.Player.Data, 0x4fca) == 0x0193c6d5u,
+            "Level 4 Cave Bear dodge diverged.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
