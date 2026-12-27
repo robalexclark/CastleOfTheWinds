@@ -3512,6 +3512,16 @@ public static class EpisodeTwoPlayerMovementSelfTest
             stairFrost22.World.Player.Items.Values.Any(a => a.Length == 42 && a[1] == 22 && a[23] == 59 && a[22] == 20 &&
                 ItemStore.Word(a, 24) == 0x3a11 && ItemStore.Read32(a, 14) == 0x843bf),
             "The newly awake Level 22 Frost Giant lost its target or acted before its deadline.");
+        var stairOgre4 = Load("fresh-north-stairRat4.sav.gz");
+        Require(stairOgre4.Move(1).State is { Health: -4, Clock: 3051, DeathReason: "Killed by a Rat-Man" },
+            "The Rat-Man must also retaliate when the player swings at the adjacent Huge Ogre.");
+        var stairRat4 = Load("fresh-north-stairRat4.sav.gz");
+        stairRat4.Move(9);
+        Require(stairRat4.Snapshot() is { X: 46, Y: 20, Health: -4, Clock: 3051, DeathReason: "Killed by a Rat-Man" } &&
+            ItemStore.Read32(stairRat4.World.Player.Data, 0x4fca) == 0xa8750d2bu &&
+            Convert.ToHexStringLower(SHA256.HashData(stairRat4.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "a5c06c6193fb8ca42a64d9cbb072d1cad52c182ab825674c7fccf903fd5c2246",
+            "Northern route stairRat4 diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
