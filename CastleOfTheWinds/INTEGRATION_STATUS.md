@@ -9579,3 +9579,28 @@ Search interruption. Firefox on e984f733 matched CASTLE2 at 396576
 and reached Level 16. The separate southward walk from mana15 still
 showed a map difference after step two and an unsupported arrow trap
 on step three. Neither branch is a single-build campaign.
+
+The 91d5bae5 archive passed both Firefox stages and SHA-256
+7c8802de3efd41ee86d50bd4cb697ba34b35073d0d817fda33e5266e77f4fb9b.
+Single1395 reproduced the Spiked Devil death at clock 428201, -4 HP.
+Single1402 started fresh and reopened east5 with 4 XP from a disarm.
+Single1399 reached up9, then rested at stairs7 and reached late12.
+
+On single1395 the isolated Level 15 arrow hit from arrow15probe took
+3 HP in CASTLE2. The original three south steps from mana15 took 4 HP.
+The second step depended on species 120 synchronizing its clock before
+wandering. After e2659b87 and 01abb8ec the maps match all three steps.
+Firefox reopened arrow15 with 14 HP at (23,22), clock 396401.
+Both Firefox stages passed on 01abb8ec, archive SHA-256
+ee0ac49fee65fabc24db8e2d2e7eafd070f982b843a6f880b318e48d6068c8de.
+Single1403 reached north8 on that build, 11 HP, 0 XP, clock 5026.
+
+Single1399 rested on Level 10 and reached rested12. On f2946e89
+Search moved the Hill Giant and the Brown Bear attacked from the
+shared stair. Firefox reopened bear12 at 6 HP, clock 216501, matching
+CASTLE2. Reloading rested12 and escaping reached hill14 at 10 HP,
+2 mana, clock 216951. Both Firefox stages passed, archive SHA-256
+b52e23d6b786b6732f27ed8f125f5783affb37ae4426b7be97dbd70142a9e236.
+The separate pursuit12 reload in CASTLE2 synchronized the Hill Giant
+from 216756 to 216751 without a random draw. The 68fc4953 regression
+checks the actor clock directly. These branches are diagnostic.
