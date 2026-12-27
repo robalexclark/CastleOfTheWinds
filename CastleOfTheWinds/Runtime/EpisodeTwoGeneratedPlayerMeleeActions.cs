@@ -251,7 +251,8 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         IsWalkingCorpse(actor));
 
     internal static bool SupportsFreshSixOpponent(ushort level, ReadOnlySpan<byte> actor) =>
-        level == 8 && IsBandit(actor) ||
+        level == 8 && (IsBandit(actor) || IsWhiteWolf(actor) ||
+            actor.Length == 42 && actor[1] == 20 && actor[18] == 2 && actor[34..] is [4, 0, 0, 0x42, 4, 0, 0, 0x61]) ||
         level == 6 && (IsGoblinFighter(actor) || IsViper(actor) || IsWolfMan(actor)) ||
         level is 6 or 8 && IsCarrionCreeper(actor) ||
         level is 6 or 8 or 11 && actor.Length == 38 && actor[18] == 1 && actor[1] == 19 && actor[34..] is [6, 0, 0, 0x41] ||
@@ -658,7 +659,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(freshSixOpponent && level is 6 or 11 && actor[1] == 19 && flags == 0x0187) &&
                 !(freshSixOpponent && level == 6 && IsGoblinFighter(actor) && flags == 0x87) &&
                 !(freshSixOpponent && level == 6 && IsWalkingCorpse(actor) && flags is 0x010e or 0x87 or 0x0187) &&
-                !(freshSixOpponent && level == 8 && flags is 0x0087 or 0x0187) &&
+                !(freshSixOpponent && level == 8 && (flags is 0x0087 or 0x0187 || IsWhiteWolf(actor) && flags == 0x010e)) &&
                 !(freshSixOpponent && flags is 0x010f or 0x050f) &&
                 !(level == 6 && data[0x4fce] == 0 && actor[1] is 1 or 31 or 80 && flags is 0x010e or 0x0187) &&
                 !(level is 6 or 8 && data[0x4fce] == 0 && actor[1] == 96 && (flags is 0x010e or 0x0187 || level == 8 && flags == 0x010f)) &&
