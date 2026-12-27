@@ -5910,7 +5910,7 @@ public sealed class EpisodeTwoStartSession
                 continue;
             else if (due >= now && data[0x4fce] == 0 &&
                      (Word(data, 0x96) == 24 && actor[1] == 135 && (actor[10] & 1) != 0 ||
-                      Word(data, 0x96) == 20 && actor[1] == 133 && Word(actor, 10) == 0x187))
+                      (Word(data, 0x96), actor[1]) is (20, 133) or (22, 134) && Word(actor, 10) == 0x187))
                 CheckGeneratedActorSight(data, actor, now);
             else if (due >= now && Word(data, 0x96) == 20 && data[0x4fce] == 0 && actor[1] == 133 && Word(actor, 10) is 15 or 0x10f)
                 continue;

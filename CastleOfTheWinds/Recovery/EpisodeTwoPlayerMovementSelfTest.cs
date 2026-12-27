@@ -2676,6 +2676,15 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(rungDelay.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "b3a9521628e11ccc2dd76f5a95998e6abb9f6ea20d431da2473acd5236ab3f52",
             "Northern route rungDelay diverged from CASTLE2.");
+        var thrymDelay = Load("fresh-north-thrymDelay.sav.gz");
+        thrymDelay.Move(8);
+        var thrymRecord = thrymDelay.World.Player.Items.Values.Single(record => record.Length == 42 && record[0] == 16 && record[1] == 134);
+        Require(thrymRecord[24] == 60 && thrymRecord[25] == 36, "Thrym lost sight of the moving player.");
+        Require(thrymDelay.Snapshot() is { X: 36, Y: 60, Health: 23, Clock: 777076 } &&
+            ItemStore.Read32(thrymDelay.World.Player.Data, 0x4fca) == 0x43b1d332u &&
+            Convert.ToHexStringLower(SHA256.HashData(thrymDelay.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "ccea74906fb0f15845fd05c341ff7404f81d9f4cf5fe19f375a7e959ad95fc3b",
+            "Northern route thrymDelay diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
