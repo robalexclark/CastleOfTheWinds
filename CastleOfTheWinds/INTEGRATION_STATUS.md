@@ -9033,3 +9033,16 @@ The 144477-byte save has SHA-256
 b451ca4abacafff5eabfa490cd1f5f041fdb05ee9d39837a5fa8799d886d0b19.
 See fresh-c05590ce/shade-page26-4b2c0174 for 67 checksummed files.
 This diagnostic does not establish a single-build playthrough.
+
+Detached d4470d877bef40b655945851ce42814070cb9bdb passed 250 managed
+groups, 656 native checks with 171 exclusions, 7 arena and 264 recovery
+tests. Source and assemblies were unchanged. The undated frozen handoff
+retains 74 attempts and acceptanceStarted=false.
+
+The single1328 diagnostic first reached Level 8 on 4b2c0174. Its early
+folders named floor4 through floor7 are all on Level 3. Use the actual
+reload logs. The route resumed from that character, reached Level 9 on
+2b82c768 and Level 12 on e1694e37 after two trap disarms for 6 XP.
+It predates the Manticore correction and is not single-build evidence.
+The Level 10 trapdoor test uses a scratch copy separate from the successful
+Firefox disarm. See README for the different landing and native load.

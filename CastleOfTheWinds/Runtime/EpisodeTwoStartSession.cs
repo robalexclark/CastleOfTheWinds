@@ -5417,7 +5417,7 @@ public sealed class EpisodeTwoStartSession
         separateFloors |= !stairTransition && destinationEntry == 4 && currentLevel is 3 or 4 && destinationLevel == currentLevel + 1 &&
             data[0x4fce] == 0 && HasValidLevelTwoCache(data);
         separateFloors |= !stairTransition && destinationEntry is null && data[0x4fce] == 0 &&
-            currentLevel is 4 or 6 or >= 12 and <= 26 && destinationLevel > currentLevel && destinationLevel <= 27 &&
+            currentLevel is 4 or 6 or 10 or >= 12 and <= 26 && destinationLevel > currentLevel && destinationLevel <= 27 &&
             Word(data, 0x3d9c + destinationLevel * 36) == 0;
         bool freshReturn = stairTransition && data[0x4fce] == 0 && currentLevel is 4 or 5 or 6 or 9 or 10 &&
             destinationLevel == currentLevel - 1 && destinationEntry is 2 or 3 && Word(data, 0x3d9c + destinationLevel * 36) == 0;

@@ -2427,6 +2427,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
             "Level 10 inherited Level 9 after a three-floor trapdoor.");
         _ = EpisodeTwoApplicationSaveRecovery.CreateCold(image, afterSkip.EncodeApplicationSave());
 
+        var skip10 = Load("fresh-north-pit10.sav.gz", new DateTime(2026, 12, 27, 1, 30, 46));
+        Require(skip10.Move(6).State is { Level: 12, X: 35, Y: 26, Health: 11, Clock: 14551 },
+            "Level 10 trapdoor did not reach Level 12.");
+        byte[] fall10 = skip10.EncodeApplicationSave();
+        byte[] restored12 = EpisodeTwoApplicationSaveRecovery.CreateCold(image, fall10).Player.Data;
+        Require(ItemStore.Word(restored12, 0x96) == 12 && ItemStore.Word(restored12, 0x3d9c + 11 * 36) == 0 &&
+            ItemStore.Word(restored12, 0x3d9c + 10 * 36) != 0, "Level 10 fall lost the departure cache.");
         var skip6 = Load("fresh-trapdoor6.sav.gz", new DateTime(1993, 8, 7, 14, 22, 9));
         skip6.CastSpell(21);
         foreach (char direction in "4544444444") skip6.Move((ushort)(direction - '0'));
@@ -2438,18 +2445,23 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(skipData.AsSpan(0xcf2, 0x3000))) ==
                 "73916de3da16e38e2b9fc398fc47e7eaba9e74b01919106f34bf90cf21a05b22",
             "Level 6 trapdoor across midnight failed to preserve the Level 9 landing.");
-        int offsets6 = (int)ItemStore.Read32(skippedSave, 28);
-        int start6 = (int)ItemStore.Read32(skippedSave, offsets6 + 6 * 4);
-        int start9 = (int)ItemStore.Read32(skippedSave, offsets6 + 9 * 4);
-        int trap6 = skippedSave.AsSpan(start6, start9 - start6).IndexOf(Convert.FromHexString("000000008b000000"));
-        Require(trap6 >= 0, "Missing triggered trapdoor in Level 6 cache.");
-        skippedSave[start6 + trap6 + 4] = 11;
-        try
+        RejectUntriggeredGap(skippedSave, 6, 9);
+        RejectUntriggeredGap(fall10, 10, 12);
+        void RejectUntriggeredGap(byte[] skippedSave, int source, int destination)
         {
-            EpisodeTwoApplicationSaveRecovery.CreateCold(image, skippedSave);
-            throw new InvalidDataException("Accepted skipped floors without a triggered trapdoor.");
+            int offsets = (int)ItemStore.Read32(skippedSave, 28);
+            int start = (int)ItemStore.Read32(skippedSave, offsets + source * 4);
+            int end = (int)ItemStore.Read32(skippedSave, offsets + destination * 4);
+            int trap = skippedSave.AsSpan(start, end - start).IndexOf(Convert.FromHexString("000000008b000000"));
+            Require(trap >= 0, "Missing triggered trapdoor in departure cache.");
+            skippedSave[start + trap + 4] = 11;
+            try
+            {
+                EpisodeTwoApplicationSaveRecovery.CreateCold(image, skippedSave);
+                throw new InvalidDataException("Accepted skipped floors without a triggered trapdoor.");
+            }
+            catch (InvalidDataException ex) when (ex.Message == "Unexpected inactive cache for a fresh Episode Two character.") { }
         }
-        catch (InvalidDataException ex) when (ex.Message == "Unexpected inactive cache for a fresh Episode Two character.") { }
         var painted9 = Load("fresh-trapdoor6.sav.gz", new DateTime(1993, 8, 7, 14, 22, 46));
         painted9.CastSpell(21);
         foreach (char direction in "4544444444") painted9.Move((ushort)(direction - '0'));
