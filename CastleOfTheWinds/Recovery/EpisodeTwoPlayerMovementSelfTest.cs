@@ -2236,6 +2236,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(pursuit15.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "611fddd2b8ba65dc184399f5c70993f67417ca8c4487c044040d38fe2efb8e84",
             "Level 15 species 5 lost its target on Phase Door.");
+        var seen3 = Load("fresh-seen3.sav.gz");
+        var still3 = Load("fresh-still3.sav.gz");
+        Require(seen3.Move(8).State is { Health: 6, Clock: 515751 } &&
+            ItemStore.Read32(seen3.World.Player.Data, 0x4fca) == 0x25620120u &&
+            still3.Move(7).State is { Health: 6, Clock: 515876 } &&
+            ItemStore.Read32(still3.World.Player.Data, 0x4fca) == 0x73241bcau,
+            "Seen Level 3 Giant Scorpion dodge or hit diverged.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
