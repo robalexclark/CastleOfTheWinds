@@ -1829,6 +1829,10 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(bear3.Snapshot() is { Health: 1, Clock: 3301 } && ItemStore.Read32(bear3.World.Player.Data, 0x4fca) == 0x0ac6f316u &&
             bear3.Move(1).State is { Health: -9, Clock: 3351 } && ItemStore.Read32(bear3.World.Player.Data, 0x4fca) == 0x9b3d25dbu,
             "Level 3 Brown Bear claw and bite sequence diverged.");
+        var bear4 = Load("fresh-ogre4.sav.gz");
+        foreach (char move in "1111187777777q766666665555554") bear4.Move(move == 'q' ? (ushort)42 : (ushort)(move - '0'));
+        Require(bear4.Snapshot() is { Health: -4, Clock: 4451 } &&
+            ItemStore.Read32(bear4.World.Player.Data, 0x4fca) == 0xb6000bebu, "Level 4 Brown Bear counterattack diverged.");
         var ogre4 = Load("fresh-ogre4.sav.gz");
         Require(ogre4.Move(6).State is { Health: -1, Clock: 3576 } &&
             ItemStore.Read32(ogre4.World.Player.Data, 0x4fca) == 0x9e50fabeu, "Level 4 Ogre counterattack diverged.");
@@ -1836,6 +1840,10 @@ public static class EpisodeTwoPlayerMovementSelfTest
         foreach (char move in "11111877777771222q2222") troll4.Move(move == 'q' ? (ushort)42 : (ushort)(move - '0'));
         Require(troll4.Snapshot() is { Health: -4, Clock: 4701 } &&
             ItemStore.Read32(troll4.World.Player.Data, 0x4fca) == 0xa0736222u, "Level 4 Troll counterattack diverged.");
+        var ghostFight5 = Load("fresh-ghost5.sav.gz");
+        Require(ghostFight5.Move(3).State is { Health: 7, Clock: 4676 } && ItemStore.Read32(ghostFight5.World.Player.Data, 0x4fca) == 0x1be5dcbfu &&
+            ghostFight5.Move(3).State is { Health: 7, Clock: 4726 } && ItemStore.Read32(ghostFight5.World.Player.Data, 0x4fca) == 0x8ff6c9b3u,
+            "Level 5 Eerie Ghost resisted touches diverged.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
