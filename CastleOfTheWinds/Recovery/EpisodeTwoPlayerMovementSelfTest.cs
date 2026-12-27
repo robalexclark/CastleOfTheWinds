@@ -2295,6 +2295,12 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 "b5b81bdc5bc7900f79c5ed6cdd39152ed13021cd998e0c39c44d3366e1327edc",
             "Level 24 dragon did not pursue the remembered target.");
         dragonMemory24.Scene();
+        var dragonNorth24 = Load("fresh-dragon-north24.sav.gz");
+        Require(dragonNorth24.Move(3).State is { X: 45, Y: 56, Health: 6, Clock: 759701 } &&
+            ItemStore.Read32(dragonNorth24.World.Player.Data, 0x4fca) == 0xdda48d63u &&
+            Convert.ToHexStringLower(SHA256.HashData(dragonNorth24.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "2d89af0866bf9bd196095eb34c0dee6b6676c89eab9ece472e258b967ba52339",
+            "Level 24 dragon did not wander north after losing its target.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
