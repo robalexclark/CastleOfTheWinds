@@ -436,7 +436,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                                 !(level == 24 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 42 && cells[i].Flags == 2 && actor[1] == 129) &&
                                 !(level == 27 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 42 && actor[1] is 45 or 57 or 111 or 121 or 131) &&
                                 !(level == 3 && world.Player.Data[0x4fce] == 0 && (cells[i].Terrain, cells[i].Flags) is (11, 38) or (60, 38) or (46, 34) or (10, 34) or (8, 6) or (4, 6) or (3, 6) or (98, 6) or (99, 6)) &&
-                                !(level == 4 && world.Player.Data[0x4fce] == 0 && (cells[i].Terrain, cells[i].Flags) is (35, 2) or (11, 38)) &&
+                                !(level == 4 && world.Player.Data[0x4fce] == 0 && (cells[i].Terrain, cells[i].Flags) is (35, 2) or (11, 38) or (8, 6)) &&
                                 !(level == 4 && world.Player.Data[0x4fce] is 0 or 4 && cells[i].Flags == 6 &&
                                   cells[i].Terrain is 3 or 4 or 98 or 99) &&
                                 !(level == 26 && cells[i].Terrain is 37 or 43 or 70) &&
@@ -521,7 +521,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                     !(level == 18 && tile == 37) &&
                     !(level == 19 && tile is 38 or 41) &&
                     !(level == 10 && tile is 2 or 16 or 17 or 25 or 31 or 33 or >= 38 and <= 41 or 61 or >= 65 and <= 68)) return null;
-                if (tile == 121 || tile == 140 && level != 8 && !(level is 5 or 9 or 10 && world.Player.Data[0x4fce] is 0 or 4)) { x++; continue; }
+                if (tile == 121 || tile == 140 && !(level == 4 && world.Player.Data[0x4fce] == 0 && cells[at].Flags == 7) && level != 8 && !(level is 5 or 9 or 10 && world.Player.Data[0x4fce] is 0 or 4)) { x++; continue; }
                 if (!(level == 5 && tile == 10 && cells[at].Flags == 34 && overlays.ContainsKey(at) || level == 4 && tile == 58 || level == 5 && tile == 58 && cells[at].Flags == 38 || level == 25 && tile == 43 || level == 19 && tile is 31 or 43 or 58 or 61 || level == 27 && tile == 32 || level == 20 && tile is 29 or 31 or 32 or 33 or 61 ||
                       level is 3 or 4 && world.Player.Data[0x4fce] == 0 && tile == 31 && cells[at].Flags == 46 ||
                       level == 19 && world.Player.Data[0x4fce] == 0 && (tile, cells[at].Flags) is (33, 34) or (32, 35) ||
@@ -1011,22 +1011,10 @@ public static class EpisodeTwoSceneGraphicsRecovery
                 if (icon != 0) visibleFloorIcons.Add(cell, icon);
             }
         var recipes = fixture.GetProperty("tiles").EnumerateArray()
-            .Where(tile => tile.GetProperty("level").GetUInt16() == level ||
-                level == 4 && data[0x4fce] == 0 && tile.GetProperty("level").GetUInt16() == 3 &&
-                tile.GetProperty("flags").GetByte() == 6 && tile.GetProperty("terrain").GetByte() is >= 134 and <= 138)
+            .Where(tile => tile.GetProperty("level").GetUInt16() == level)
             .ToDictionary(tile => (tile.GetProperty("terrain").GetByte(), tile.GetProperty("flags").GetByte()));
         // CASTLE2 1088:089e paints the lit down stair with the same white fill and icon 5.
-        if (level is 3 or 4) recipes.TryAdd((19, 38), recipes[(19, 34)]);
-        if (level == 4 && data[0x4fce] == 0)
-        {
-            // Retained town tiles use their ordinary fill under light. The object pass adds contents.
-            foreach (byte tile in new byte[] { 0, 1, 3, 4, 8, 16, 87, 88, 89, 98, 99, 100, 101, 102 })
-                recipes.TryAdd((tile, 6), recipes[(tile, 2)]);
-            foreach (byte tile in new byte[] { 1, 60, 74 })
-                recipes.TryAdd((tile, 38), recipes[(tile, 2)]);
-            recipes.TryAdd((11, 39), recipes[(11, 2)]);
-            recipes.TryAdd((97, 7), recipes[(97, 2)]);
-        }
+        if (level == 3) recipes.TryAdd((19, 38), recipes[(19, 34)]);
         if (level == 3) recipes.TryAdd((19, 46), recipes[(19, 34)]);
         // The lit room floor beneath the pile uses the same pattern brush (0x9201).
         if (level == 3) recipes.TryAdd((2, 38), recipes[(2, 2)]);
@@ -1093,7 +1081,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                 var tile = (recipe.GetProperty("terrain").GetByte(), recipe.GetProperty("flags").GetByte());
                 if (draws.Length == 1 && tileIcon is null &&
                     (draws[0].ResourceId == 0x9200 && (floorIcon != 0 || level == 3 && (data[0x4fce] == 1 || tile == (10, 34))) ||
-                     (level == 3 && tile == (8, 6) || level == 4 && data[0x4fce] == 0 && tile is (4 or 8, 2)) && floorIcon == 0 && draws[0].ResourceId == 0x9103))
+                     level == 3 && tile == (8, 6) && floorIcon == 0 && draws[0].ResourceId == 0x9103))
                 {
                     AddRecipe(recipe, x, y);
                     AddActorIcon(floorIcon, x, y, false);
@@ -1144,13 +1132,13 @@ public static class EpisodeTwoSceneGraphicsRecovery
                     AddBrushes(recipe);
                     continue;
                 }
-                if ((level == 3 && data[0x4fce] is 0 or 4 || level == 4 && data[0x4fce] == 0) && terrain == 121 && flags is 6 or 7)
+                if (level == 3 && data[0x4fce] is 0 or 4 && terrain == 121 && flags is 6 or 7)
                 {
-                    // The retained town building has no draw in the native arrival.
+                    // The retained town building has no draw in the native Level 3 arrival.
                     x++;
                     continue;
                 }
-                if ((level == 3 && data[0x4fce] is 0 or 4 || level == 4 && data[0x4fce] == 0) && terrain is 132 or 139 && flags == 6 && data[offset + 2] == 0)
+                if (level == 3 && data[0x4fce] is 0 or 4 && terrain is 132 or 139 && flags == 6 && data[offset + 2] == 0)
                 {
                     short left = (short)(x * 32), top = (short)(y * 32);
                     operations.Add(new(1, 0x9103, left, top, 32, 32));
@@ -1162,13 +1150,6 @@ public static class EpisodeTwoSceneGraphicsRecovery
                         brushes[0x9002] = new(0x9002, "#808080", null);
                         brushes[0x9208] = new(0x9208, null, 120);
                     }
-                    x++;
-                    continue;
-                }
-                if (level == 4 && data[0x4fce] == 0 && terrain == 140 && flags == 7)
-                {
-                    AddRecipe(recipes[(3, 2)], x, y);
-                    AddActorIcon(53, x, y, false);
                     x++;
                     continue;
                 }
