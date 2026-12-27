@@ -9642,3 +9642,20 @@ other corridor for obstructions. The no-safe-path refusal remains.
 The managed regression checks the resulting map and published scene.
 An independent process reopened the save at (6,15), 11 HP, clock 2951.
 This is a safety difference, with no native generation parity claim.
+
+Detached 17ab017b0646c789e7759e54ac0e9e25de8a6308 passed the full
+gate on December 27 with unchanged source and assemblies, 250 managed
+groups, 656 native checks, 171 exclusions, 7 arena and 264 recovery
+tests. The undated handoff preserves all 74 prior attempts. No acceptance
+started. The separately observed published town4 failure makes this
+revision unsuitable for release despite the passing standard gate.
+
+On 202c5071 the archive passed both Firefox stages and checksum
+5c397d0c3e96fd602ee0a8a5a38ccda0f1e7bce4d18e94e7f08c9dbfd37270f4.
+Firefox moved east and reopened the generated single1407 after3 save,
+and single1408 dustplay5 reopened with 1 HP at clock 3926.
+Single1409 started fresh on this archive. Two Level 5 disarms and
+one Level 6 disarm earned 10 XP and Phase Door. After rests on Levels
+9 and 11 Firefox reopened full12 with 17 HP at (4,2), clock 216651.
+The next 44 moves reached (48,6), 12 HP, clock 217751, matching CASTLE2
+health and map. Firefox could not display tile 32/35 at (48,7).
