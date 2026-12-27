@@ -4,6 +4,39 @@ The faithful browser port is incomplete. Both episodes still require earned camp
 The [generated recovery ledger](analysis/RECOVERY_LEDGER.md) records operation
 coverage; its counts are not a percentage completion estimate for the game.
 
+### Intentional fix for a missing Level 5 trapdoor landing
+
+On `fresh-spider-hall4.sav.gz`, moves `444455444333233` trigger a retained
+kind-22 trapdoor at (29,10). At 1993-08-07 14:22:09 CASTLE2 used the empty
+fifth connection on Level 5 and put the player at (0,0) in solid rock.
+The C# port uses normal unoccupied floor placement for that missing entry.
+This changes the position, nearby visibility and random state. The Level 3
+fall still uses its original Level 4 connection. The new regression checks
+that the Level 5 landing is floor after saving and reloading. CASTLE2
+reopened the managed save at (43,27), 11 HP, tick 3476.
+
+### Episode II fresh stair and trapdoor saves
+
+A fresh 60/60/60/50 character reached Level 6 in Firefox on the Linux x64
+package from `e63c5dad`. The Level 6 save is `fresh-trapdoor6.sav.gz`.
+Subsequent tests used later builds. They do not establish a single-build win.
+
+* A Level 4 descent now stores the departing floor before generating Level 5.
+  The explicit in-place constructor replay still has its original heap and map.
+  All 60 second values at 1993-08-07 14:22 UTC passed the HTTP round trip
+  from `fresh-wolf-stairs4.sav.gz`. The nine previously rejected arrival maps
+  matched CASTLE2. The return at second 09 also matched after a reload.
+* On Level 6, `4544444444` falls to Level 7. Casting Resist Acid first
+  changes the fall to Level 9 at tick 6001. Both branches passed movement,
+  save, reload and scene checks at all 60 seconds. Loading a modified copy
+  with the triggering bit cleared fails as expected.
+* Firefox on `55d11968` reopened the Level 9 landing at (20,32) with 11 HP.
+  CASTLE2 loaded the same 20,266 bytes, preserved as `fresh-trapdoor9.sav.gz`.
+  The uncompressed SHA-256 is
+  `e8b68daca2cf21237a8b547936a7d91ed3f00e1fe08a66f5674d86fd2a8d441e`.
+  At second 09 the subsequent Level 10 descent matched the native map and
+  random state and the managed loader accepted the resulting save.
+
 ### Keep exit and imported connector
 
 Both Éira and Shade matched the original keep departure after closing page 25. The Firefox ending saves remained byte-identical. The older pending-exit save remains covered separately. The detached gate on `98e0591c` failed ApplicationSaveSelfTest because a town movement copy missed the imported connector cache handle. Both connector paths now write the handle to the world passed to the transition. The focused save test passed.
@@ -5693,7 +5726,7 @@ layouts. A single published-build campaign remains open.
 
 | Workstream | Verified | Remaining proof |
 | --- | --- | --- |
-| Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
+| Episode I | Prepared Firefox ending and restart at 1512a174, earned Level 20 checkpoint replay and restart at 61ff2e9e | Registered B/D0 then gated D1–D3, separate full browser campaign |
 | Episode II import | Prepared import segments through Level 27 and restart | Continuous earned import, boss fight and ending |
 | Episode II fresh | Earned fresh 60/60/60/50 Firefox segments through page 26 and restart | Replay the complete chain on one release build |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
@@ -8723,3 +8756,729 @@ sleeping species 22 actor at (51,45) previously blocked every open
 exit after restart. `--prepared-rank4-10` steps north to (41,24),
 matching CASTLE2 at tick 50176. Firefox then saved, reloaded and
 moved north again. These are checkpoint runs.
+
+## December 26 gate and fresh Episode II checkpoint
+
+The detached full gate passed on c2381764102e0f975137c7fe0e5a4bf14da1fa08.
+The 250 managed groups, seven arena tests and 264 recovery tests passed.
+The verified gate and undated protocol are in
+`~/.local/state/cotw/validation-c2381764/`. All 74 prior attempts remain
+preserved. No acceptance window was opened. Later changes need their own gate.
+
+Firefox 162.0.2 on the self-contained Linux x64 build from 2e79c571 reached
+Level 15 with a fresh 60/60/60/50 character. The route and browser downloads
+are in `~/.local/state/cotw/fresh-c05590ce/single1275/`. The Level 15 save
+reopened at (18,46), tick 186651, 20/20 HP, 3/8 mana and 11 XP. Its SHA-256
+is `bf1e7e27c82060c412435df244d496b68daf70ea08a735980414770e69425880`.
+The package showed a scene error on Level 4 and blocked the first northeast
+step on Level 15. This is diagnostic evidence only. A campaign on one
+published build through the ending remains required.
+
+## December 27 detached gate and Firefox checks
+
+The detached gate passed on e608de42a869430108a777007f85d1a5d7f6ec4b.
+The verified result in ~/.local/state/cotw/validation-e608de42/ covers
+656 native checks with 171 exclusions, 250 managed groups, seven arena
+tests and 264 recovery tests. The undated pending protocol retains 74
+prior attempts. Acceptance has not started.
+
+Under ~/.local/state/cotw/fresh-c05590ce/, the published e608de42 build
+replayed the two single1275 failures in Firefox. The Level 4 hallway and
+37 Level 15 moves both passed across restarts. The f1916be5 build reopened
+single1276/recheck1277 at Level 7, clock 6801, with 11 HP and 7 XP.
+On 76dd78dc the single1277/verify1279 Goblin encounter reopened at clock
+3951 with 2 HP, including the visible first strike missing from 11edb91a.
+
+The single1279 run hit a blocked room edge on first descent. Retrying
+from the unchanged before-level3.sav reached Level 4, where the falling
+rocks and fire glyph scenes failed at clocks 3501 and 3810. Preserve both
+browser downloads as regression inputs. These checks span builds and do
+not establish a complete campaign.
+
+### 2026-12-27 — Episode II browser restarts and detached gates
+
+The agreed full gate passed on both 76dd78dcd4f6ad4f7a3ea91175601d148ca9710e
+and 0e5257ce8fe4eaf2691599824fceb91dc388fad9. Each validation directory
+has its own verified gate and undated pending protocol with 74 preserved
+attempts. Acceptance remains unstarted.
+
+Under ~/.local/state/cotw/fresh-c05590ce/ the Firefox restart logs show
+the following results on published Linux x64 builds.
+
+| Log | Build | Result after restart |
+| --- | --- | --- |
+| single1279/corridor1281.log | 3634c548 | Level 4 after rocks and glyph, 2 HP, clock 4624 |
+| single1281/arrival1282.log | 3eea8b4b | Level 7 after day rollover, 10 HP, clock 7801 |
+| single1282/door1283.log | 0e5257ce | Level 6 after room reveal, 11 HP, clock 7926 |
+| single1286/passage1287.log | dc744bc1 | Level 5 stairs after teleport, 7 HP, clock 10151 |
+
+These are individual checkpoint replays. The fresh single1287 character on
+dc744bc1 reached Level 8 with 11 HP and 4 XP. Keep the browser saves separate
+from exploratory copies used to compare the original and managed turns.
+
+### 2026-12-27 — Fresh Episode II combat and inherited keep events
+
+Detached b6f2ecb718ab3eea0dd1a699b3e4076ead188e85 passed the agreed
+full gate with 250 managed groups, 7 arena tests and 264 recovery tests.
+The verified gate reports acceptanceStarted=false. The undated pending
+protocol preserves the 74 prior attempts.
+
+The following Firefox replays are under ~/.local/state/cotw/fresh-c05590ce/.
+The published dc3b52ca build reopened single1287/wolf1288 at 4 HP and
+clock 5626 after the White Wolf exchange. The ce90d055 build passed the
+Hill Giant repaint at clock 4751 and reopened single1288/hill1289 on
+Level 4 with 2 HP. On b783e2fe, single1289/arch1290 reopened at (12,23),
+clock 3201, with the relief message shown on crossing.
+
+The same Level 3 map retained a disconnected stair at (9,14). CASTLE2
+entered invalid Level 48 at (0,0) in single1289/stairx.n. The existing
+stair safeguard returned HTTP 409 with all 7,546 bytes unchanged in
+single1289/check.py. The Level 3 descriptor instead leads down at (11,5)
+and (33,11). This is the same intentional safety difference already
+covered for the disconnected Level 4 stair in check_linux_release.py.
+
+### Episode II stair returns and Level 3 ambush
+
+Detached ce90d05577853c16a230370a8546e5fa438c71cf and
+340898ba7951c737001a69e2cc1260223d6fb742 passed the agreed gate.
+Both verification logs record acceptanceStarted=false.
+
+Under ~/.local/state/cotw/fresh-c05590ce/ the published Firefox Level 4
+restart checks include single1290/broken1291 (disarm, 3 XP),
+single1291/icons1292 (unrevealed room), single1292/rat1293 (1 XP),
+single1293/icon1294 (room entry, 7 HP) and single1294/combat1295
+(occupied stairs, 1 HP). On 72685236, single1294/recheck3.log records
+60 byte-identical landing saves, 37 climbs, 16 combat turns and seven
+blocked room edges on return. These are diagnostic replays.
+
+At single1295/create, the first east strike was refused. After admitting
+the Viper, the port missed one damage point when the attack added poison
+at day rollover. Commit 79df3182 checks the queue after the actors act.
+The two strikes match CASTLE2 in single1295/f.n at ticks 3001 and 3051
+with 7 then 5 HP and random states 697f3203 and 4e14768e.
+
+### December 27 return sweep and packaged combat
+
+On 0ab8a1f2 the two managed groups EpisodeTwoFreshStoryRoute and
+EpisodeTwoGeneratedRoomSelfTest passed. Under ~/.local/state/cotw/fresh-c05590ce/
+single1294/recheck5.log records all 60 byte-identical Level 4 landing
+saves, 44 climbs and 16 stair combat turns. No return refused. Case 40
+kept both the follower and item links at (12, 17). The README describes
+the fallback for rooms with an existing passage on a different side.
+
+The published 477239f1 package reopened the diagnostic Level 5 room
+icon in single1296/icon1297 at clock 4276 and 2 HP. CASTLE2 drew 0x9200
+and icon 9 at (1248, 576). A separate Level 3 probe at single1297/arch
+sent CASTLE2 to zero-sized Level 48. C# preserved all 7,717 bytes. The
+Linux release test uses the existing fresh-arch3 fixture for that event.
+
+The published 669c8340 package passed both Firefox stages and reopened
+single1297/goblin1298 after four strikes on the returning Level 2 Goblin
+at 7 HP, 1 XP, clock 3201. Its fresh Firefox run reached single1298/floor4
+at 7 HP, clock 3376. On 3ea8d4da, the Slime strikes match single1298/attack.n
+at 1 HP and -9 HP, including the RNG. These are focused checks and
+diagnostic saves. Neither unmodified Episode II campaign is complete.
+
+Detached 72685236bb97d9f3cda6f104a98b863db877cafa passed the agreed
+gate with 250 managed groups, 7 arena tests and 264 recovery tests.
+The verified gate records acceptanceStarted=false. Its undated pending
+protocol preserves all 74 attempts. The dfe5396b package reopened
+single1298/slime1299 at clock 3426 and 1 HP. On the next Level 3 route
+single1299/scene.sav at (16, 20), the native painter drew background
+0x9200 then Rat-Man icon 380 at (576, 704) on unrevealed terrain 10.
+
+### December 27 alternate Level 7 route and countdown
+
+Detached dfe5396b08d7e3aa0fe086bd794714df8edc2803 passed the agreed
+gate with 250 managed groups, 7 arena tests and 264 recovery tests.
+The undated pending protocol preserves all 74 prior attempts and
+the verification log records acceptanceStarted=false.
+
+Under ~/.local/state/cotw/fresh-c05590ce/ the 70927fe5 Firefox replay
+single1299/rat1300 reopened at clock 4076 with 5 HP. The single1300
+restart probe died to a Manticore. Reloading the same Level 3 save
+and taking the east stair reached Level 7 at 8 HP, clock 5501.
+On b168db0a single1300/repaint1302 reopened at 2 HP after the two
+Skeleton exchanges. The original browser failure was the seen bit
+set on repaint between attacks. The regression includes that repaint.
+
+The following single1300 diagnostics span builds. On 3d0e300b west1303
+used the western Level 6 route, disarmed the pit and returned to Level 7
+at 11 HP and 2 XP. On 10dc03ae teleport1304 matches the native Level 8
+trap at (39, 14), clock 11301. The same character reached Level 10 in
+Firefox at clock 13251 after moving away and back on the Level 9 stair
+to avoid a day rollover refusal. Commit fb13c0e7 covers the direct
+crossing and the next westward rollover. Original evidence is in
+9x.n, check10.n and step.n. The separately cached landing difference
+is documented in README.md. No acceptance case was launched.
+
+### December 27 Level 16 story and occupied tiles
+
+Detached 10dc03ae615b38e1fb5b5cc30ddd579d6b4f0ce9 passed the agreed
+gate with 250 managed groups, 7 arena tests and 264 recovery tests.
+Source and assemblies stayed unchanged. All 74 attempts are preserved
+in the undated pending protocol and acceptanceStarted=false.
+
+The single1300 Firefox diagnostic continued on fb13c0e7 to Level 11,
+then b9be1dd9 to Level 14, earning Phase Door at 13 XP on Level 13.
+After an Adult Red Dragon killed the direct route, west15 reopened
+from the same Level 14 save. On 25706fbc floor16 reopened at (9,12)
+with 18 HP and 7 mana at clock 23226. This spans builds.
+
+From single1300/shore the southeast attack originally returned 409
+on the page 12 tile. CASTLE2 (shore.n) attacks the Barrow Wight and
+stays at (30,10). The managed replay now matches its messages, map
+hash a7dc673696a2c1492e011091a9ba7e1c36927e6aad0ccb446bb5f0c95c304d03,
+clock 24676, HP 18 and RNG 3355b7b2, leaving the story pending.
+
+### December 27 Level 16 crossing to Level 24
+
+Detached 996dfb1802af490572fbd4e76a137c69c2bbaa8d passed the full
+agreed gate with 250 managed groups, 7 arena and 264 recovery tests.
+The source and assemblies were unchanged. Its frozen pending protocol
+keeps 74 preserved attempts and no dates. acceptanceStarted=false.
+
+The single1300 Firefox diagnostic spans builds. In the fresh-c05590ce
+state directory, shore-a21d24f0 and west23-a21d24f0 have SHA256SUMS,
+routes, traces and browser saves. On 11c0240e the character saw page 12,
+lost Dexterity to the glyph, then reopened Levels 17 and 18. On a21d24f0
+the first four moves matched CASTLE2 including the mana glyph and Horned
+Devil attack. Firefox reopened Levels 19 through 23, disarming the Level
+21 pit for two XP. Separate replay of the fall matches CASTLE2 at 11 HP.
+The Level 22 Cave Bear regression comes from a separate API layout.
+
+All 33 successive map hashes in single1300/west23.api matched west23.n
+through the Level 23 stair. CASTLE2 recorded mana fcff after the Abyss
+Wraith touch. On b7b9b5a6 Firefox reopened west24 at (14,9), clock 31051,
+13/18 HP, -4/7 mana and 15 XP. No single-build campaign is claimed.
+
+Detached b7b9b5a62d52189796d4eef596c16cc3a1cad65f passed 250 managed
+groups, 656 native checks with 171 exclusions, 7 arena and 264 recovery
+tests. Source and assemblies stayed unchanged. The frozen board has 74
+preserved attempts, no dates and acceptanceStarted=false.
+
+In single1300/routes the Firefox diagnostic reached Level 27, learned
+Magic Arrow on Level 26, returned to the keep and equipped the helmet
+and gauntlets. Three Magic Arrows killed the Giant Scorpion on Level 3.
+The scorpion3 restart has 61 XP, 17 HP and 7 mana at clock 545501.
+From that save 95333555555555 failed clearing Level 2 at the arch.
+The cache had restored a spare handle without a heap record. Restoring
+only allocated objects now reaches Level 1 at clock 545851 in one session.
+
+Detached 2d304fa4442e050ad1f5fdc32e0877cc8cec241e passed the full gate
+with 250 managed groups, 656 native checks, 171 exclusions, 7 arena
+and 264 recovery tests. Verified unchanged source and assemblies, 74
+preserved attempts, undated handoff and acceptanceStarted=false.
+
+The single1300 Firefox diagnostic crossed the arch twice on efe501fd,
+restarted on Level 18 after recovering from 5 to 17 HP, then exposed
+a scene refusal at the hall. On 8efc74c1 the hall rendered and reopened.
+After 14 Magic Arrow hits CASTLE2 loaded hits14 with Utgardhalok at 7/90.
+Two more hits in Firefox earned level 4, Shield and Utgardhalok's story.
+The utgard18 restart shows 147 XP at clock 740626. Level 20 reopened at
+741201. The fresh-c05590ce/utgard-8efc74c1 directory has checksums for
+18 files including the saves and traces. This is multi-build evidence.
+
+Detached 8efc74c1f631b75be15dcc59654d91e9b04a39e1 passed the agreed
+gate with 250 managed groups, 656 native checks, 171 exclusions, 7 arena
+and 264 recovery tests. Source and assemblies stayed unchanged. The
+undated handoff preserved all 74 attempts with acceptanceStarted=false.
+
+The single1300 Firefox diagnostic defeated Rungnir on 8efc74c1 (227 XP),
+then Thrym on 00d09845 (317 XP, level 5, Heal Minor Wounds). The first
+hall24 trace used the preceding package without the Fire Elemental fix.
+Phase Door was refused and subsequent inputs killed the character.
+Replaying from south24 on d66cfcfc reached near24b with 11 HP, 7 mana
+and clock 757751. The fresh-c05590ce/thrym-00d09845 directory preserves
+23 checksummed files including the failed trace. These are diagnostic
+restarts across builds and do not qualify as release campaigns.
+
+Detached 1f799d4e870811597b1eee054c5dd2b2c04a2f96 passed the agreed
+gate with 250 managed groups, 656 native checks, 171 exclusions, 7 arena
+and 264 recovery tests. Verified clean source, unchanged assemblies and
+the undated handoff with all 74 preserved attempts. acceptanceStarted=false.
+
+Firefox on 1f799d4e earned Thiassa's page 21 and 417 XP. On b17589fa
+the same diagnostic character reached Level 27, defeated three dragons,
+learned Lightning Bolt at 692 XP and opened page 23. The successful
+path after page23 was surt64, surt87, surt130, approach214, defeated27,
+helm27. The surt117 and surt224 diagnostic branches were abandoned.
+One separate probe reached page 24 at negative HP and is excluded.
+The live Firefox finish showed page 24 with 9/32 HP and 1036 XP at clock
+811601. The Helm of Storms persisted in the bag after restart at 811626.
+The fresh-c05590ce/surtur-b17589fa directory has 50 checksummed files.
+This multi-build diagnostic still needs the return home and proves no
+single-build release campaign or Episode I acceptance.
+
+### 2026-12-27 — Fresh character returns with the Helm
+
+Detached b17589faf74a1e1866a8a48783d16059bd36a383 passed 250 managed
+groups, 656 native checks with 171 exclusions, 7 arena and 264 recovery
+tests. Verified unchanged source and assemblies and 74 preserved attempts.
+The pending protocol is undated and acceptanceStarted=false.
+
+The single1300 Firefox diagnostic carried the Helm home across builds.
+Level 26 needed remembered-target movement before the Fire Giant's turn,
+Level 22 needed a cave bear with a cleared target row, and Level 5 needed
+the same cleared row for a Glob. The captured spell turns match CASTLE2
+map bytes and RNG. The Level 17 stair probe retained the 20 departing
+actors plus 19 restored actors. The entry regression checks the player
+only. The separate Level 17 pursuit regression compares the full map
+and RNG after loading a save already on that floor.
+
+On 4b2c0174 Firefox reached page 25 at 822201 and page 26 at 824676.
+The fresh process reopened the shade save at (3,5), 32/32 HP, 7/23 mana,
+1036 XP with the Helm. CASTLE2 emulation loaded it with pages 24–26 seen.
+The 144477-byte save has SHA-256
+b451ca4abacafff5eabfa490cd1f5f041fdb05ee9d39837a5fa8799d886d0b19.
+See fresh-c05590ce/shade-page26-4b2c0174 for 67 checksummed files.
+This diagnostic does not establish a single-build playthrough.
+
+Detached d4470d877bef40b655945851ce42814070cb9bdb passed 250 managed
+groups, 656 native checks with 171 exclusions, 7 arena and 264 recovery
+tests. Source and assemblies were unchanged. The undated frozen handoff
+retains 74 attempts and acceptanceStarted=false.
+
+The single1328 diagnostic first reached Level 8 on 4b2c0174. Its early
+folders named floor4 through floor7 are all on Level 3. Use the actual
+reload logs. The route resumed from that character, reached Level 9 on
+2b82c768 and Level 12 on e1694e37 after two trap disarms for 6 XP.
+It predates the Manticore correction and is not single-build evidence.
+The Level 10 trapdoor test uses a scratch copy separate from the successful
+Firefox disarm. See README for the different landing and native load.
+
+Detached 815d889bd719d104e18d2365bd6445adf819ea6b passed 250 managed
+groups, 656 native checks with 171 exclusions, 7 arena and 264 recovery
+tests. Source and assemblies stayed unchanged. The frozen handoff is
+undated with 74 prior attempts and acceptanceStarted=false.
+
+The same single1328 Firefox character continued through Level 16. On
+0e2cb9ea the western trap disarm reached 19 XP and a Phase Door led to
+the down stair. The north17 and north18 downloads reopened in fresh
+processes. Level 18 starts at (54,13), 16/16 HP, 0/10 mana, clock 73601.
+This remains a multi-build diagnostic. Separate CASTLE2 replays cover
+the fatal Earth Elemental attack, Shadow stair hit, fire glyph and
+attacking a Fire Giant standing over a second trap.
+
+Detached 0ad2f56c32dc6a3bda869b8035486957eb54c042 passed 250 managed
+groups, 656 native checks with 171 exclusions, 7 arena and 264 recovery
+tests. Source and assemblies stayed unchanged. The frozen handoff is
+undated with 74 prior attempts and acceptanceStarted=false.
+
+The single1328 Firefox diagnostic retreated to Level 16, recovered
+16/16 health and 10/10 mana, and returned through cached Levels 17 and
+18. On d7baf8e4 the route reached Level 23 after three Level 21 trap
+disarms. On 4ea0a15f north24 reopened at (21,16), clock 383651 with
+29 XP and 16 HP. The character spans builds. The cached Level 18 stair
+harness retains three actors from Level 17. An independent CASTLE2
+reload of the managed landing reproduces the next Phase Door fatality.
+
+Detached 4bfd294dcee39a339dbad94f8dd0b7a785b86f93 passed the agreed
+gate with 250 managed groups, 656 native checks, 171 exclusions, 7 arena
+and 264 recovery tests. Source and assemblies stayed unchanged. The
+undated handoff preserves all 74 attempts with acceptanceStarted=false.
+
+In single1328, six more Level 24 disarms brought the character to 50 XP
+and Magic Arrow. After Level 27, back1 stopped on a regenerated Level 3
+and keepNorth encountered an unsupported Level 2 scene. On a514eeed,
+archNorth reached Level 1 and giftTown reopened in town at (28,23),
+clock 722451, with 21/21 HP, 15/15 mana, the Amulet of Kings, Gauntlets
+of Slaying and Meteoric Steel Helmet equipped. This remains a multi-build
+Firefox diagnostic. The next descent encountered a Brown Bear on Level 2.
+
+On a fresh Level 2 return with Level 3 cached, Magic Arrow now retains
+the browser exploration mode while a target is pending. CASTLE2 sets its
+dispatcher byte to 1. As with deeper projectiles, the browser uses its
+pending-target flag so the fresh character can continue moving. The
+bearArch regression checks two adjacent hits and retaliation. A second
+route kills the follower at range and descends with a spare roster slot.
+CASTLE2 reloaded the managed stair save and matched the Level 3 landing
+at (43,22), clock 725851, 21 HP, 8 mana, map and RNG.
+
+In the single1328 multi-build Firefox diagnostic, south3b was an empty
+input run. On a9c7db4f south3c defeated the Level 2 bear and reopened
+at (43,22), 67 XP. The Level 10 Dust Elemental left 6 HP. On Level 17
+CASTLE2 killed the player after 2321 in a scratch probe. The regression
+now checks that fatal interception and the alternate Resist Acid and
+Phase Door route against native RNG. Firefox instead used rr2ppppp,
+rested to 13 HP and used p1px on f6b0154d. On Level 18 the character
+rested to 21 HP, defeated Utgardhalok with Magic Arrow and learned
+Shield. The download reopened at (32,37), 137 XP, 9/27 HP, 17/17 mana,
+clock 743276. A separate Level 18 scene probe checks the single mirrored
+dragon pass at (54,9) and two mirrored passes at (53,7) against CASTLE2.
+
+Detached be44e46fce0a17d72e3c7ffbff14365a2ca8e54e passed the agreed
+gate with 250 managed groups, 656 native checks, 171 exclusions, 7 arena
+and 264 recovery tests. Source and assemblies stayed unchanged. All 74
+prior attempts remain in the undated handoff with acceptanceStarted=false.
+
+In single1328 on f6b0154d the Firefox character defeated Rungnir, reopened
+at clock 767676 with 217 XP, rested to 27 HP and reached Level 22 at
+(12,51), clock 776401. A separate Level 20 probe after firing and walking
+east showed Rungnir tracking the player at the exact turn deadline.
+
+The same single1328 Firefox diagnostic on f6b0154d defeated Thrym, learned
+Heal Minor Wounds and reopened at 36/36 HP, 19/19 mana and 307 XP. After
+Thiassa's story the Level 24 download reopened at (2,62), clock 783626,
+32/36 HP, 6/19 mana and 407 XP. This establishes Four Kings progress
+across builds. On a separate Level 23 branch after Resist Acid and Phase
+Door, CASTLE2 drew brush 37376 with icons 10 and 11 at (12,8) and (16,10).
+
+Detached 138598910ab5635ded2e83851293ff75a633a97c passed the agreed
+gate with 250 managed groups, 656 native checks, 171 exclusions, 7 arena
+and 264 recovery tests. Source and assemblies stayed unchanged. The
+undated handoff retains 74 attempts and acceptanceStarted=false.
+
+On f6b0154d the single1328 Firefox diagnostic reached Surtur on Level 27,
+defeated three dragons and learned Lightning Bolt. The bolt692 download
+reopened with 11/45 HP and 24/24 mana at clock 792501. After opening the
+secret door at (49,14) and defeating the Fire Elemental, elemental752
+reopened with 3 HP and 1 mana. Phase Door from that save left the player
+at (44,7) with no mana and the next Resist Acid cast proved fatal in a
+scratch probe. This branch provides no ending or acceptance evidence.
+
+On 393640f0 the single1344 fresh Firefox character reached Level 3.
+A Brown Bear killed the player after two south moves in a scratch probe.
+Firefox went upstairs instead, returned to town and closed pages 2 and 3
+at the keep. The first browser script timed out waiting for a single
+page to close. The audience replay handled both and reopened at (27,23),
+clock 5101. A scratch copy taken back to Level 2 at clock 6876 reproduced
+a refusal on the north step. CASTLE2 cleared queued direction 3 on that
+step, retained 11 HP and reached (12,23) at 6901 with RNG d6987daa.
+EpisodeTwoFreshStoryRoute reproduced the refusal before the fix and
+passed afterward. The fixed scratch route returned to Level 3 at 8176.
+
+The 1db7d55a Linux package passed both Firefox stages. The single1344
+audience download continued through the arch and reopened at (12,23),
+clock 6901. This is cross-build evidence. On a scratch return to Level 3,
+the displayed stair at (9,14) had no matching connection. The original
+dispatcher went to (0,0). C# refused that climb. Investigate why the
+symbol appears there before treating this as a compatibility difference.
+
+On the same package, single1345 began at 60/60/60/50 and reopened Level 3
+at (11,5), clock 2951. The Hobgoblin and Huge Lizard blocked both exits
+to the east. The two first attacks were refused with flags 010f and both
+follow-ups with flags 0187. After admitting these records for fresh Level 3,
+EpisodeTwoFreshStoryRoute and EpisodeTwoGeneratedPlayerMeleeSelfTest
+passed. Independent CASTLE2 probes and C# agree on health 11 and 8
+at 3001 and fatal -1 and -4 at 3051, with RNG ee5c5f12 on both deaths.
+
+The single1344 stair at (9,14) repeats the documented single1289
+disconnected stair. The HTTP 409 preserved the entire 12,855-byte save.
+The earlier Level 20 replay ending still hashes to
+9165fd42b43af1413b55c461b8161214e67b4a3414f6c0825ca2af95e190f451.
+
+The single1346 Firefox run on 1c3f21bb encountered the guarded native
+room-connection retry on first descent. Reloading the pre-descent
+download and retrying with the ordinary local clock reached Level 3.
+A north branch matched CASTLE2 after the Gray Wolf fix at 8 and 5 HP.
+Firefox went east instead and reopened at (40,24), clock 3551.
+The download matched the scratch fixture byte for byte. CASTLE2 uses
+the connected stair despite the sign. At 2026-12-27 01:30:46 both
+dispatchers reached Level 4 at (24,50), 11 HP, clock 3576 and RNG
+2ae3e2d8. EpisodeTwoFreshStoryRoute passed. This is diagnostic evidence.
+
+Detached 393640f057916cdad3be29205d2e9185b0138a91 passed the agreed
+gate with 250 managed groups, 656 native checks, 171 exclusions, 7 arena
+and 264 recovery tests. Source and assemblies stayed unchanged. The
+undated handoff retains all 74 attempts with acceptanceStarted=false.
+
+On 4664d522 the single1346 eastern stair download continued to Level 4.
+Both Firefox and CASTLE2 reopened at (19,28), clock 3576. A new
+60/60/60/50 character in single1347 reached Level 4 at (51,50), clock
+3001. The Level 3 Giant Bat probe matched CASTLE2 through both attacks.
+Five north steps from north4 lead to a gas trap. The next step at (51,44)
+was refused by both the trap and movement checks. The fresh Level 4
+route now queues poison and matches the native map, 11 HP, clock 3151
+and RNG 979a04e6. The fresh story, generated movement and generated
+melee suites passed. These fixes postdate the 393640f0 gate.
+
+Both package checks on 9b92c1f2 passed. The earlier single1347 north4
+download crossed the gas trap in Firefox and reopened with 11 HP at
+(51,44), clock 3151. Another branch on 4664d522 returned to Level 3 and
+found an amulet on the up stair at (17,1). CASTLE2 climbs without pickup.
+The fresh story regression now reaches Level 2 at (9,14), 11 HP, clock
+3076. The stair harness retains departing actors and the map hashes
+differ. Only the landing, health and clock are asserted here.
+
+On 54c95322 the single1347 loot3 download reopened on Level 2 at (9,14)
+with 11 HP at clock 3076 after climbing past the amulet. Both Firefox
+package stages passed. The new single1349 character reached (30,19)
+on Level 3 but the scene failed on descent and restart. CASTLE2 drew
+brush 37376 and icon 9 at pixels (928,608) and (960,640). The published
+scene path now admits tile 31 with flags 38 on fresh Level 3 and the
+fresh story regression checks both draws.
+
+The single1349 restart on 65d86312 succeeded but one step north exposed
+tile 31 with flags 34. CASTLE2 drew brush 37376 and icon 9 at (928,544).
+On 5b65cbad Firefox walked north, found and disarmed the fire trap and
+reopened at (30,15) with 3 XP, 11 HP, clock 4251. This spans builds.
+
+The separate single1350 fresh Firefox character on 65d86312 reached
+Level 6 and reopened at (11,4), 11 HP, 5 mana, 3 XP, clock 4926 after
+a trap disarm. In a scratch branch a Rat-Man followed upstairs. When
+the player tried to descend, the first C# fix allowed the player strike
+but missed the Rat-Man's response. The actor can now fight from the
+same stair square. The first two attacks match CASTLE2 through 5276
+and 5326 with 11 then 4 HP. Fresh story and generated melee passed.
+
+Starting one command earlier exposed a premature attack in c5232e0a.
+Do not use road1352 for campaign proof. CASTLE2 climbs without an
+attack at 5226, RNG 494d144c. The shared stair combat now excludes
+arrival. The pre-climb and post-climb regressions both pass, and a
+continuous 9xx probe matches 11, 11 and 4 HP through clock 5326.
+
+On ea7c2b9b Firefox continued the single1350 earned6 save through
+443325555q9xx. The climb left 11 HP at 5226. The two attempted descents
+resolved combat at 5276 and 5326 and the download reopened on Level 5
+at (47,1) with 4 HP and 3 XP. This is cross-build evidence. CASTLE2 also
+allows the player to step west and attack the follower from beside the
+stair. The two attacks from the west leave 11 then 4 HP at 5301 and 5351.
+
+Detached 9b92c1f2b010c47a73ac00120ba32f7fc4291201 passed the agreed
+gate with 250 managed groups, 656 native checks, 171 exclusions, 7 arena
+and 264 recovery tests. Source and assemblies stayed unchanged. The
+undated handoff retains all 74 prior attempts with acceptanceStarted=false.
+
+On 6178cafe both Linux x64 Firefox stages passed. The single1354
+60/60/60/50 character reached Level 4 after a lightning glyph and
+Rat-Man strike and reopened at (33,32), clock 3101, 5/11 HP and 5/5 mana.
+
+On 6178cafe single1354 reached Level 6 with 3 XP. The Level 7 landing
+at (47,3) failed to render. Replaying the descent at 07:26:56 UTC on
+2026-12-27 reproduced the failure at clock 12526. CASTLE2 reloaded the
+reproduction and drew brush 0x9201 then icon 30 at (48,8). A separate
+browser retry generated a different floor and returned to Level 6 for
+7 XP, so it cannot verify the failed landing.
+
+EpisodeTwoFreshStoryRoute failed on that save before d7b140ea and
+passed after it. Both Linux x64 Firefox stages passed, archive SHA-256
+524ab398e4a2b3961645bd0ada6ecde3e735eedbf9821ee4be62c6315462c5c4.
+Firefox loaded the reproduced save, moved southwest three times and
+reopened the download at (44,6), clock 12601, 10/11 HP, 5/5 mana, 3 XP.
+This is a diagnostic replay only.
+
+Fresh single1355 on d7b140ea lost its automatic restart movement to a
+Hobgoblin. Reloading the Level 3 save and moving east instead reached
+Level 4, then Level 6. Firefox earned 4 XP on a return to Level 5 and
+reopened on Level 6 at (22,48), clock 10401. Search refused the stage 2
+rescue countdown. CASTLE2 advanced the timer from 10 to 9, clock 11001,
+RNG cedc75c9. EpisodeTwoFreshStoryRoute now checks that transition.
+The change covers ordinary countdown ticks, leaving expiry separate.
+
+Detached 409898e0f61f8c7fcb605bc18d87c981cfc5e139 passed the agreed
+gate with 250 managed groups, 656 native checks, 171 exclusions, 7 arena
+and 264 recovery tests. Source and assemblies stayed unchanged. The
+undated protocol preserves 74 attempts with acceptanceStarted=false.
+
+On 67575370 both Firefox stages passed. The single1355 trap6 replay
+disarmed the trap and reopened with 7 XP at clock 11601. Fresh single1356
+reached a Level 4 down stair with a pile at (18,1). CASTLE2 began
+Level 5 generation but the native probe reached its instruction limit.
+On bfcd610c the managed regression verified the cached pile after cold
+reload. Both Firefox stages passed and the cross-build descent reopened
+at (16,29) on Level 5 with 11 HP, clock 3326. Fresh single1357 encountered
+a Cave Bear timing refusal and an unconnectable room on Level 3 generation
+before a retry reached Level 4. These are open generation issues.
+
+The single1356 west5 replay of five climb commands against the Walking
+Corpse produced 11, 7, 7, 3 and -1 HP in CASTLE2 and managed play at
+clocks 3376 through 3576. The earlier scratch replay that climbed back
+with 7 XP lacked counterattacks and is invalid.
+
+The single1357 arrival at 07:42:09 UTC involved species 23, a Hill
+Giant despite the old Cave Bear refusal text. The native generation
+probe hit its instruction limit. CASTLE2 independently loaded the
+reproduced landing and synchronized the distant inactive giant at
+(37,1) to 2976 on the south step, RNG a5e77f9b. The managed regression
+checks the descent and this step. EpisodeTwoFreshStoryRoute passed.
+
+Detached fa6c16f0431b988e880f18ba02385a80bd2fbf37 passed the agreed
+gate with 250 managed groups, 656 native checks, 171 exclusions, 7 arena
+and 264 recovery tests. Source and assemblies stayed unchanged. The
+undated protocol preserves all 74 attempts with acceptanceStarted=false.
+
+Fresh single1358 exposed all four diagonal landing tiles on Level 3.
+CASTLE2 drew brush 0x9001 and bitmaps 24, 23, 26 and 25. After ef1f8ac6
+the scene displayed but the seen bit blocked the statue attack. On
+e5db702e Firefox reopened at clock 3001 with 2 HP after that attack.
+The single1359 Level 4 Creeper replay on 99eaa65a matched the native
+death at clock 3601. Both focused groups passed, as did both Firefox
+smoke stages on the self-contained Linux x64 archive with SHA-256
+43bfe8ed6a4c8da012cc273ad421d43ad603a7d40ab9e168be50aa7715b356d3.
+
+Fresh single1361 on 99eaa65a used Resist Acid, evaded a troll and a
+Shadow, and disarmed three traps on Levels 4 and 6. Firefox reopened
+bypass6 at (16,30) with 10 HP, 7 mana, 8 XP and clock 18051 after
+drawing a Manticore out of the passage. The campaign remains open.
+
+On 99eaa65a the single1361 character learned Phase Door at 12 XP and
+reopened on Level 7 (24,58) with 7 HP at clock 20326. The stage 2 rescue
+warning at expiry matched CASTLE2 drums on Level 6 and silent removal
+on Level 7. With 3ba4f63b the cross-build Firefox replay reached Level 8
+and reopened with 20 HP at clock 28376. Fresh single1362 died on the
+automatic restart move. The separate south/east Dust Elemental replay
+on 5edd1ec9 matched native death at -18 HP and clock 3026 in Firefox.
+Both packages passed both Firefox stages.
+
+Single1363 reached Level 5 (35,39) with 11 HP, clock 3701. Six northeast
+steps in CASTLE2 show a Hill Giant following the remembered (40,34)
+square to (38,34), due 3896, RNG c3caaf78. The updated managed story
+regression checks the second and sixth steps, including the sight update
+between movement turns.
+
+The detached gate at d6d05d944906bdc36c833e755200e9ea4b87dcbe
+passed 250 managed groups, the agreed 656 native checks with 171
+exclusions, 7 arena tests and 264 integration tests. Source and assemblies
+were unchanged. The undated handoff preserves 74 attempts and
+acceptanceStarted=false.
+
+Firefox on 47a96a9c reopened the cross-build pursuit at (41,33) with
+11 HP at clock 3851. Fresh single1364 on Level 3 found a visible
+Rat-Man east and Gruesome Troll southeast. On 9899bfb2, Firefox replayed
+the two separate attacks from the same save and matched CASTLE2 deaths
+at -6 and -1 HP respectively at clock 3001. Both packages passed both
+Firefox stages. These are encounter checks, not campaign wins.
+
+9899bfb2bbd34c99022497dffa4d3fa86dd49f15 passed the agreed detached
+gate (250 managed groups, 656 native checks, 171 exclusions, 7 arena
+and 264 integration tests). Source and assemblies were unchanged. The
+undated handoff preserves 74 attempts with acceptanceStarted=false.
+
+4d585d42 reopened the single1365 Walking Corpse replay at 1/11 HP,
+clock 3051. On single1366 a disconnected stair led to a pre-descent
+reload, then a trapdoor to Level 5. The Level 6 Tunnel Wight replay on
+a38b6077 reopened at 9/10 HP, clock 7476. Both packages passed both
+Firefox stages.
+
+Fresh single1367 on a38b6077 reached Level 14 at 19/19 HP, clock
+292726, with Phase Door learned at 10 XP. The route reloaded Level 8
+to rest after reaching Level 9 without mana. Diagnostic output replaced
+the deep9 through deep11 text logs. The saves and route list survived.
+Separate Firefox checks verify9 through verify11 reopened matching
+visible states. Re-serialized bytes differed. This is partial campaign
+evidence only.
+
+dc5b232e88842214dc396ed721fa140cb2c018f2 passed the agreed detached
+gate (250 managed groups, 656 native checks, 171 exclusions, 7 arena
+and 264 integration tests), with source and assemblies unchanged.
+The undated handoff retained all 74 attempts and acceptanceStarted=false.
+
+Single1367 continued across packages for diagnostics. It reached Level
+15 on dc5b232e, Level 20 on 1b1d8234 after resting from the Level 18
+save, and Level 27 on a6622aa6 after resting from the Level 25 save.
+On 265a4e8c the Fire Elemental branch matched native death at -17 HP
+and clock 973551. The alternate eastern path earned 31 XP. Returning
+to Level 26 with four mana before two escape casts led to 44 XP.
+
+Level 26 fire trap at (10,18) on 4ffccd99 matched the fatal turn but
+failed to paint. The 73b4ee7e Firefox replay showed flames, Horned Devil
+burn and death at -12 HP, clock 999676. The alternative disarm and
+three-step continuation on 6e1a5bd2 reopened at (10,16), 13 HP,
+clock 1000426. None of these cross-build checks proves release completion.
+
+265a4e8c918a6f653e30a415bb26dd99cfa27ab5 passed the detached gate
+(250 managed groups, 656 native checks, 171 exclusions, 7 arena and
+264 integration tests). Source and assemblies stayed unchanged. The
+undated handoff preserved 74 attempts with acceptanceStarted=false.
+
+Firefox diagnostics continued with single1367 on fd46dc64. The Horned
+Devil killed the character at -1 HP, clock 1000476. The single1375
+Level 3 scene refusal on that build was resolved on d8439a2b. The
+save reopened at (23,14), 11 HP, clock 2951 with the CASTLE2 overlays
+at (22,12). Single1376 reloaded before descent following a room
+connection refusal. Two Huge Ogre attacks on b35f026e left 3 HP at
+clock 3051.
+
+Single1377 reached Level 4 at (31,5) on b35f026e. On 5661556e two
+attempts to climb the occupied stair in Firefox left 6 then -7 HP
+at clocks 3051 and 3101. CASTLE2 finishes the thief's due attacks
+even after a lethal blow. Both focused managed groups and both Firefox
+package stages passed. These checks used multiple builds.
+
+b35f026e01aadbcf64a82123aea28fae28221e97 passed the detached gate
+on December 27 (250 managed groups, 656 native checks, 171 exclusions,
+7 arena tests and 264 integration tests). Source and assemblies stayed
+unchanged. The undated handoff retained 74 attempts, acceptanceStarted=false.
+
+Follow-up Firefox checks used browser saves from earlier packages.
+On a5be2afd single1378 reopened at 3 HP, clock 3251 after six Kobold
+attacks. On Level 4 the Young White Dragon and Cave Bear encounter
+ended at -5 HP, clock 3126. On e1a8fbdc single1379 showed Slime immunity
+and fatal acid damage at -5 HP, clock 3076. On 5a3c0122 single1380
+reopened after the Walking Corpse encounter at 4 HP, clock 3276.
+On 9cce6226 single1381 showed the Evil Warrior killing the character
+at 0 HP, clock 3326. All four archives passed both Firefox package
+stages and checksum verification. Single-build completion remains open.
+
+9cce6226f51d0726ef4e4820d665b3b012387056 passed the December 27
+detached gate (250 managed groups, 656 native checks, 171 exclusions,
+7 arena and 264 integration tests). Source and assemblies remained
+unchanged. The undated handoff preserved 74 attempts, acceptanceStarted=false.
+
+Firefox on fabaeb7c reopened single1382 after Giant Rat kills on Levels
+3 and 4 at 1 and 5 HP respectively. Single1383 reloaded before the
+first dungeon descent twice. Its western staircase exposed a Bandit
+fight on Level 4. Combat matched CASTLE2 on 2d529c6d but the final
+scene failed. Firefox on 985af903 displayed the shot at -2 HP, clock
+4076. During route exploration the east branch reused the path3.log
+diagnostic filename. Browser saves, move logs and routes remain separate.
+
+Single1384 reached Level 6 with 7 XP on 2d529c6d after branching from
+the Level 4 stair save to disarm two traps. The e1053a23 Firefox
+replay reopened after poison gas at clock 13676, 10 HP, then failed to
+render the fatal Skeleton turn. On 8f46a55b the final scene displayed
+at -4 HP, clock 13876.
+
+Single1386 reached Level 13 on e1053a23. One Level 7 branch earned
+6 XP and exposed a Cave Bear refusal. A separate Level 8 descent
+refused species 0 at (13,27). Reloading Level 6, disarming a trap and
+taking the eastern secret door led to 11 XP and Phase Door on Level 7.
+After reaching Level 13 without mana, reloading Level 12 and resting
+led to a fatal Spider encounter. From the rested save, Phase Door and
+65 searches allowed a second descent with 20 HP and 2 mana. A distant
+Vampire stopped the second move. Firefox on 5d8eb0d2 verified the
+Cave Bear death at -2 HP, clock 9126. The first bc1c0a60 packaging
+command left an empty directory. The retry passed both Firefox
+stages and checksum verification. It reopened the Vampire replay at
+(14,10) and a separate descent to Level 14 at (41,54), 20 HP, 1 mana.
+These cross-build checks do not establish single-build completion.
+
+8f46a55bd9cbb774f068bcaaf9783671dd658393 passed the detached gate
+on December 27 with 250 managed groups, 656 native checks, 171
+exclusions, 7 arena and 264 integration tests. Source and assemblies
+stayed unchanged. The undated handoff preserved all 74 attempts and
+acceptanceStarted=false.
+
+Single1389 on bc1c0a60 reached Level 5 with 7 HP, clock 3451. Firefox
+on cb52ed81 replayed the Goblin Fighter attack at -4 HP, clock 3551.
+Single1386 continued across packages on d2e10c5f. Resting on Level 14
+restored 9/9 mana, clock 216501. The regression fixture rest14Far
+is a diagnostic save after 63 rest steps. The browser replay began
+from after14 and completed the entire rest. Firefox reopened Levels
+15, 16 and 17 with 20 HP and 8, 4 and 2 mana respectively. Three
+unseen actors of species 120 stopped the next turn on Level 17.
+Single1391 on d2e10c5f reached Level 4 at 11 HP, clock 3001 and
+exposed the second Giant Red Ant attack refusal.
+
+### December 27 northern routes and Level 22
+
+The 5fcf48f3 Linux x64 package passed both Firefox stages and checksum
+verification (ee9fb795faf75eda7f1abf473d61b3c32750e5e5bafc9e5c720ac349447e5b06).
+Single1391 reproduced the Giant Red Ant death at -2 HP, clock 3601.
+Single1386 reopened Level 17 at (52,35), clock 218026, then Level 18
+at (12,32) with 20 HP and no mana, clock 218976. Reloading recover16
+and resting restored 9 mana. The low17 branch reopened Levels 17–20
+with 8, 4, 3 and 0 mana. At 1 HP on Level 20 the player escaped to
+(48,42) and rested to 20 HP and 9 mana, clock 504051. Firefox reopened
+Levels 21 and 22 with 20 and 4 HP. Phase Door then refused an active
+Abyss Fiend at (8,31). This character spans several builds.
+
+The bcfbc573 Linux x64 package passed both Firefox stages and checksum
+verification (b71ca77208f4e93365e6e756e8d015f104e68f5216fb59ac9e17da43a2ec5cfd).
+Firefox replayed single1392's north4 approach and Huge Lizard attack,
+reopening at (40,1), 7 HP, clock 3301. The attack fixture is the
+diagnostic save immediately after the bite. Single1393 began on this
+package and disarmed three traps on Level 5 for 4, 3 and 3 XP. Firefox
+reopened after learning Phase Door with 19 HP, 9 mana, clock 11476,
+then reached Level 8 with 19 HP and 4 mana.

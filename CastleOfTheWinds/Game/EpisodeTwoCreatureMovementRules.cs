@@ -227,7 +227,8 @@ public static class EpisodeTwoCreatureMovementRules
         var origin = new MapPosition(actor[23], actor[22]);
         var player = new MapPosition(data[0x4e23], data[0x4e22]);
         int distance = MovementRules.GetDistance(origin, player);
-        if (distance > 2 || distance == 2 && BinaryPrimitives.ReadUInt16LittleEndian(actor.AsSpan(30)) != 0)
+        ushort messageState = BinaryPrimitives.ReadUInt16LittleEndian(actor.AsSpan(30));
+        if (distance > 2 || distance == 2 && messageState != 0 || distance == 1 && messageState == 1)
             return true;
         if (distance != 2) return false;
         return !VisibilityRules.HasLineOfSight(origin, player, point =>

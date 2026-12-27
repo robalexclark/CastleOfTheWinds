@@ -369,7 +369,8 @@ public static class EpisodeTwoSceneGraphicsRecovery
                     {
                         bool mirrored = EpisodeTwoEntityGraphicsRules.ShouldDraw(world.Player.Data, actor, definitions);
                         SceneDraw icon = new(2, EpisodeTwoEntityGraphicsRules.ReadIconResourceId(definitions, actor[1]), left, top, 32, 32, mirrored);
-                        if (level == 2 && cells[i].Terrain != 20 && !(actor[1] == 99 && cells[i].Terrain is 1 or 8 or 17))
+                        bool stairFollower = level == 2 && (actor[1], cells[i].Terrain) is (13, 19) or (100, 1 or 8 or 17 or 20);
+                        if (level == 2 && cells[i].Terrain != 20 && !stairFollower && !(actor[1] == 99 && cells[i].Terrain is 1 or 8 or 17))
                         {
                             if (actors.Count != 0 || visibleActor != null || cells[i].Terrain != 10 || mirrored) return null;
                             if (overlays.ContainsKey(i))
@@ -388,15 +389,24 @@ public static class EpisodeTwoSceneGraphicsRecovery
                         {
                             if ((cells[i].Flags & 2) == 0)
                             {
-                                bool hiddenFloor = level == 27 && world.Player.Data[0x4fce] == 0 && actor[1] == 118 && mirrored &&
+                                bool stairActor = level == 27 && world.Player.Data[0x4fce] == 0 && actor[1] == 121 &&
+                                    cells[i].Terrain == 18 && cells[i].Flags == 44;
+                                bool hiddenFloor = stairActor || level == 16 && world.Player.Data[0x4fce] == 0 && actor[1] is 78 or 79 && mirrored &&
+                                    cells[i].Terrain == 13 && cells[i].Flags == 32 ||
+                                    level == 24 && world.Player.Data[0x4fce] == 0 && actor[1] == 21 && !mirrored &&
+                                    cells[i].Terrain == 19 && cells[i].Flags == 44 ||
+                                    level == 18 && world.Player.Data[0x4fce] == 0 && actor[1] == 35 &&
+                                    cells[i].Terrain == 42 && cells[i].Flags == 0 ||
+                                    level == 27 && world.Player.Data[0x4fce] == 0 && actor[1] == 118 && mirrored &&
                                     cells[i].Terrain == 17 && cells[i].Flags == 0 ||
                                     level == 26 && cells[i].Terrain == 43 && cells[i].Flags == 44 ||
                                     level == 21 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 19 && cells[i].Flags == 32 ||
                                     level is 8 or 23 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 19 && cells[i].Flags == 0 ||
                                     level is 6 or 7 && world.Player.Data[0x4fce] == 0 && mirrored && cells[i].Terrain == 46 && cells[i].Flags == 32 ||
                                     !mirrored && (level is 6 or 7 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 10 ||
-                                                  level == 3 && world.Player.Data[0x4fce] == 0 && actor[1] == 95 && cells[i].Terrain == 10 && cells[i].Flags == 32 ||
-                                                  level == 6 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 30 && cells[i].Flags == 44 ||
+                                                  level == 3 && world.Player.Data[0x4fce] == 0 && actor[1] is 13 or 23 or 95 && cells[i].Terrain == 10 && cells[i].Flags == 32 ||
+                                                  level == 3 && world.Player.Data[0x4fce] == 0 && actor[1] == 95 && cells[i].Terrain == 46 && cells[i].Flags == 32 ||
+                                                  level == 6 && world.Player.Data[0x4fce] is 0 or 4 && cells[i].Terrain == 30 && cells[i].Flags == 44 ||
                                                   level == 14 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 44 && cells[i].Flags == 44 ||
                                                   level == 10 && cells[i].Terrain == 18 && cells[i].Flags == 44 ||
                                                   level == 11 && cells[i].Terrain == 19 && cells[i].Flags == 32);
@@ -405,25 +415,30 @@ public static class EpisodeTwoSceneGraphicsRecovery
                             }
                             else if (level == 2)
                             {
-                                if ((!mirrored && actor[1] != 99) || overlays.ContainsKey(i) || visibleActor != null) return null;
+                                if ((!mirrored && actor[1] != 99 && !stairFollower) || overlays.ContainsKey(i) || visibleActor != null) return null;
                             }
                             else if (cells[i].Terrain is not (1 or 2 or 16 or 17 or 18 or 19 or 34 or 61) &&
+                                !(level == 16 && world.Player.Data[0x4fce] == 0 && actor[1] == 80 && mirrored && cells[i].Terrain == 0 && cells[i].Flags == 2) &&
+                                !(level == 16 && world.Player.Data[0x4fce] == 0 && (actor[1], cells[i].Terrain) is (78 or 79, 13) or (79, 49) && cells[i].Flags == 34) &&
                                 !(level == 20 && world.Player.Data[0x4fce] == 0 && actor[1] == 24 && cells[i].Terrain == 33 && cells[i].Flags == 46) &&
                                 !(level == 20 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 32 && cells[i].Flags == 47) &&
+                                !(level == 22 && world.Player.Data[0x4fce] == 0 && mirrored && actor[1] == 57 && cells[i].Terrain == 60 && cells[i].Flags == 38) &&
                                 !(level == 22 && world.Player.Data[0x4fce] == 0 && !mirrored &&
                                   (cells[i].Terrain, cells[i].Flags) is (60, 38) or (33, 46) or (59, 39)) &&
+                                !(level == 3 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 37 && cells[i].Flags == 2) &&
                                 !(level is 17 or 22 or 25 && world.Player.Data[0x4fce] == 1 && cells[i].Terrain == 37) &&
                                 !(level == 6 && world.Player.Data[0x4fce] is 0 or 1 && cells[i].Terrain == 57) &&
                                 !(level == 27 && world.Player.Data[0x4fce] is 0 or 4 && cells[i].Terrain is 32 or 64) &&
                                 !((level, actor[1]) is (19, 75) or (8, 80) && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 0 && cells[i].Flags == 2) &&
                                 !(level == 6 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 42 && cells[i].Flags == 2 && actor[1] == 19) &&
-                                !(level == 23 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 42 && cells[i].Flags == 2 && actor[1] == 39) &&
+                                !(level is 23 or 27 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 42 && cells[i].Flags == 2 && actor[1] == 39) &&
                                 !(level == 21 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 42 && cells[i].Flags == 2 && actor[1] == 112) &&
                                 !(level == 24 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 42 && cells[i].Flags == 2 && actor[1] == 129) &&
-                                !(level == 27 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 42 && actor[1] is 45 or 57 or 111 or 121) &&
-                                !(level == 3 && world.Player.Data[0x4fce] == 0 && (cells[i].Terrain, cells[i].Flags) is (60, 38) or (46, 34) or (10, 34) or (8, 6) or (4, 6) or (3, 6) or (98, 6) or (99, 6)) &&
+                                !(level == 27 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 42 && actor[1] is 45 or 57 or 111 or 121 or 131) &&
+                                !(level == 3 && world.Player.Data[0x4fce] == 0 && (cells[i].Terrain, cells[i].Flags) is (11, 38) or (60, 38) or (46, 34) or (10, 34) or (8, 6) or (4, 6) or (3, 6) or (98, 6) or (99, 6)) &&
+                                !(level == 4 && world.Player.Data[0x4fce] == 0 && (cells[i].Terrain, cells[i].Flags) is (35, 2) or (11, 38)) &&
                                 !(level == 4 && world.Player.Data[0x4fce] is 0 or 4 && cells[i].Flags == 6 &&
-                                  (cells[i].Terrain == 4 || mirrored && actor[1] == 98 && cells[i].Terrain is 3 or 98 or 99)) &&
+                                  cells[i].Terrain is 3 or 4 or 98 or 99) &&
                                 !(level == 26 && cells[i].Terrain is 37 or 43 or 70) &&
                                 !(level is 18 or 20 or 24 or 27 && cells[i].Terrain is 59 or 60) &&
                                 !(level == 19 && world.Player.Data[0x4fce] is 0 or 4 && cells[i].Terrain == 58 && cells[i].Flags == 38) &&
@@ -436,6 +451,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                                 !(level is 8 or 10 && world.Player.Data[0x4fce] is 0 or 4 && (cells[i].Terrain is 4 or 98 || level == 10 && cells[i].Terrain == 3)) &&
                                 !(level == 11 && world.Player.Data[0x4fce] is 0 or 4 && cells[i].Terrain is 3 or 4 or 41 or 98 or 99) &&
                                 !(level == 14 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain is 71 or 73 && !mirrored) &&
+                                !(level == 17 && world.Player.Data[0x4fce] == 0 && actor[1] == 110 && mirrored && cells[i].Terrain == 41 && cells[i].Flags == 2) &&
                                 !(level == 25 && world.Player.Data[0x4fce] is 0 or 4 && cells[i].Terrain == 41 && actor[1] == 75) &&
                                 !(level == 25 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 33 && actor[1] == 77) &&
                                 !(level == 12 && world.Player.Data[0x4fce] == 0 && actor[1] == 53 && cells[i].Terrain == 72 && cells[i].Flags == 38) &&
@@ -507,24 +523,35 @@ public static class EpisodeTwoSceneGraphicsRecovery
                     !(level == 10 && tile is 2 or 16 or 17 or 25 or 31 or 33 or >= 38 and <= 41 or 61 or >= 65 and <= 68)) return null;
                 if (tile == 121 || tile == 140 && level != 8 && !(level is 5 or 9 or 10 && world.Player.Data[0x4fce] is 0 or 4)) { x++; continue; }
                 if (!(level == 5 && tile == 10 && cells[at].Flags == 34 && overlays.ContainsKey(at) || level == 4 && tile == 58 || level == 5 && tile == 58 && cells[at].Flags == 38 || level == 25 && tile == 43 || level == 19 && tile is 31 or 43 or 58 or 61 || level == 27 && tile == 32 || level == 20 && tile is 29 or 31 or 32 or 33 or 61 ||
-                      level == 5 && tile == 61 && cells[at].Flags == 55 ||
+                      level is 3 or 4 && world.Player.Data[0x4fce] == 0 && tile == 31 && cells[at].Flags == 46 ||
+                      level == 19 && world.Player.Data[0x4fce] == 0 && (tile, cells[at].Flags) is (33, 34) or (32, 35) ||
+                      (level == 9 || level == 23 && world.Player.Data[0x4fce] == 0) && tile == 32 && cells[at].Flags == 35 ||
+                      level == 7 && world.Player.Data[0x4fce] == 0 && tile == 70 && cells[at].Flags == 38 ||
+                      level == 3 && world.Player.Data[0x4fce] == 0 && tile is >= 65 and <= 68 && cells[at].Flags == 38 ||
+                      level == 5 && tile is >= 65 and <= 68 && cells[at].Flags == 38 ||
+                      level is 18 or 26 && world.Player.Data[0x4fce] is 0 or 4 && tile == 36 && cells[at].Flags == 2 ||
+                      level is 4 or 5 or 11 && tile == 36 && cells[at].Flags == 2 ||
+                      level is 5 or 22 && tile == 61 && cells[at].Flags == 55 ||
+                      level == 4 && world.Player.Data[0x4fce] == 0 && tile == 42 && cells[at].Flags == 6 ||
                       level == 4 && world.Player.Data[0x4fce] is 0 or 4 && tile is 65 or 66 && cells[at].Flags == 38 ||
-                      level is 7 or 18 && world.Player.Data[0x4fce] == 0 && tile == 33 && cells[at].Flags == 34 ||
+                      level is 5 or 7 or 18 or 23 && world.Player.Data[0x4fce] == 0 && tile == 33 && cells[at].Flags == 34 ||
                       level == 12 && world.Player.Data[0x4fce] == 0 && tile == 72 && cells[at].Flags == 38 ||
-                      (level, world.Player.Data[0x4fce]) is (8, 0 or 4) or (14, 0) && tile == 31 && cells[at].Flags == 34 ||
-                      level == 3 && world.Player.Data[0x4fce] == 0 && tile is 10 or 46 && cells[at].Flags == 34 ||
+                      (level, world.Player.Data[0x4fce]) is (8, 0 or 4) or (4 or 5 or 14, 0) && tile == 31 && cells[at].Flags == 34 ||
+                      level == 3 && world.Player.Data[0x4fce] == 0 && tile == 31 && cells[at].Flags is 34 or 38 ||
+                      level == 4 && world.Player.Data[0x4fce] == 4 && tile == 10 && cells[at].Flags == 34 ||
+                      level is 3 or 4 && world.Player.Data[0x4fce] == 0 && tile is 10 or 46 && cells[at].Flags == 34 ||
                       level == 23 && world.Player.Data[0x4fce] is 0 or 4 && tile is 42 or 61 or 103 ||
                       level == 27 && world.Player.Data[0x4fce] is 0 or 4 && tile is 31 or 64 ||
                       (level, world.Player.Data[0x4fce]) is (19, 0) or (27, 0 or 4) && tile == 36 ||
                       level == 22 && (world.Player.Data[0x4fce] == 0 && tile == 33 || world.Player.Data[0x4fce] is 0 or 4 && tile == 59) ||
                       level == 25 && world.Player.Data[0x4fce] is 0 or 4 && tile is 31 or 33 ||
                       level == 15 && tile is 30 or 31 ||
-                      (level, world.Player.Data[0x4fce]) is (9, 0 or 4) or (18, 4) or (6 or 14 or 15 or 18 or 21 or 22 or 25, 0) or (22, 4) && tile == 42 && cells[at].Flags == 2 ||
+                      (level, world.Player.Data[0x4fce]) is (9, 0 or 4) or (18, 4) or (6 or 14 or 15 or 16 or 18 or 21 or 22 or 25, 0) or (22, 4) && tile == 42 && cells[at].Flags == 2 ||
                       level == 10 && world.Player.Data[0x4fce] is 0 or 4 && tile == 30 && cells[at].Flags == 34 ||
                       level is 8 or 10 && world.Player.Data[0x4fce] == 0 && tile == 29 ||
-                      level == 19 && world.Player.Data[0x4fce] == 0 && tile == 29 && cells[at].Flags == 35 ||
+                      level is 16 or 19 && world.Player.Data[0x4fce] == 0 && tile == 29 && cells[at].Flags == 35 ||
                       level is 24 or 27 && tile == 42 ||
-                      level == 14 && tile is 36 or 61 or 71 or 73 || level == 21 && tile is 61 or 103 || level == 10 && tile is 61 or >= 65 and <= 68 || level is 3 or 4 or 24 or 27 && tile == 61 || level is 8 or 9 && world.Player.Data[0x4fce] is 0 or 4 && tile == 61 || level == 7 && world.Player.Data[0x4fce] == 0 && tile is 10 or 31 or 32 or 46 or 61 || level is 8 or 9 or 10 or 11 && world.Player.Data[0x4fce] is 0 or 4 && tile is 10 or 46 || level == 6 && world.Player.Data[0x4fce] is 0 or 4 && tile is 10 or 46 or 57 or 61 || level == 4 && world.Player.Data[0x4fce] == 4 && tile is 65 or 68 || level == 26 && tile is 42 or 43 or 61 or 70 || level is 23 or 24 && tile == 31 || level is 18 or 20 or 24 or 27 && tile == 59 || level is 11 or 12 && tile is 42 or 61 || level is 11 or 12 or 14 or 27 && tile == 33 || level == 16 && tile is 13 or 43 or 49 or 50) && (level == 3 || level == 4 && world.Player.Data[0x4fce] is 0 or 4 || level is >= 5 and <= 27 && world.Player.Data[0x4fce] is 0 or 4) && tile is not (0 or 1 or 2 or 3 or 4 or 7 or 8 or 9 or 11 or 15 or 16 or 17 or 18 or 19 or 25 or 34 or 35 or >= 37 and <= 41 or 60 or 74 or
+                      level == 14 && tile is 36 or 61 or 71 or 73 || level == 21 && tile is 61 or 103 || level == 10 && tile is 61 or >= 65 and <= 68 || level is 3 or 4 or 18 or 24 or 27 && tile == 61 || level is 8 or 9 && world.Player.Data[0x4fce] is 0 or 4 && tile == 61 || level == 7 && world.Player.Data[0x4fce] == 0 && tile is 10 or 31 or 32 or 46 or 61 || level is 8 or 9 or 10 or 11 && world.Player.Data[0x4fce] is 0 or 4 && tile is 10 or 46 || level == 6 && world.Player.Data[0x4fce] is 0 or 4 && tile is 10 or 46 or 57 or 61 || level == 4 && world.Player.Data[0x4fce] == 4 && tile is 65 or 68 || level == 26 && tile is 42 or 43 or 61 or 70 || level is 23 or 24 && tile == 31 || level is 18 or 20 or 24 or 27 && tile == 59 || level is 11 or 12 && tile is 42 or 61 || level is 11 or 12 or 14 or 27 && tile == 33 || level == 16 && tile is 13 or 43 or 49 or 50 or 51) && (level == 3 || level == 4 && world.Player.Data[0x4fce] is 0 or 4 || level is >= 5 and <= 27 && world.Player.Data[0x4fce] is 0 or 4) && tile is not (0 or 1 or 2 or 3 or 4 or 7 or 8 or 9 or 11 or 15 or 16 or 17 or 18 or 19 or 25 or 34 or 35 or >= 37 and <= 41 or 60 or 74 or
                                  87 or 88 or 89 or >= 97 and <= 102 or >= 132 and <= 139 or 140)) return null;
             }
             int definition = 0xf5 + tile * 4;
@@ -606,10 +633,11 @@ public static class EpisodeTwoSceneGraphicsRecovery
                     // Regenerated smaller floors retain off-map actors and use the unshifted repaint.
                     short originY = level == 3 && !icon.Mirrored && cells[cell].Terrain == 1 &&
                         cells[cell].Flags == 32 && !HasOffMapActors(world) ? (short)6 : (short)0;
-                    bool whiteBacking = icon.Mirrored || level == 10 && cells[cell].Terrain == 18 ||
-                        level == 11 && cells[cell].Terrain == 19;
+                    bool whiteBacking = icon.Mirrored || level is 10 or 27 && cells[cell].Terrain == 18 ||
+                        level is 11 or 24 && cells[cell].Terrain == 19;
                     draws.Add(new(1, whiteBacking ? (ushort)0x9000 : (ushort)0x9200, icon.X, icon.Y, 32, 32, PatternOriginY: originY));
                     bool blankFloor = level == 27 && icon.Mirrored && cells[cell].Terrain == 17 ||
+                        level == 3 && cells[cell].Terrain == 10 && actor[1] is 13 or 23 ||
                         level == 8 && icon.Mirrored && cells[cell].Terrain == 19 ||
                         level is 6 or 7 && (cells[cell].Terrain == 10 || icon.Mirrored && cells[cell].Terrain == 46);
                     if (!blankFloor && cells[cell].Terrain != 34 && !(icon.Mirrored && cells[cell].Terrain is 32 or 33))

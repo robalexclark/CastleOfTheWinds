@@ -10,7 +10,7 @@ public static class EpisodeTwoPlayerMovementRules
         bool allowCapturedRouteDoor = false,
         bool allowCapturedLevelThirteenMove = false, bool allowCapturedLevelNineteenMove = false,
         bool allowCapturedLevelTwentyMove = false, bool allowCapturedLevelFourteenMove = false,
-        bool advanceCalendar = true, bool coldLoad = false, bool allowShadeEvent = false,
+        bool advanceCalendar = true, bool coldLoad = false, bool allowValidatedEvent = false,
         Action<string>? dayEffectExpired = null, Action<ushort>? advanceTimedEffects = null, Action? advanceMonth = null,
         Action<ushort>? advanceDayList = null, Action? advanceYear = null)
     {
@@ -47,22 +47,24 @@ public static class EpisodeTwoPlayerMovementRules
             flags == 0x2e && data[cell + 2] == 0;
         // The threshold and occupied loot squares retain the room reveal bit.
         bool enteringRoom = (level == 27 || level == 20 && data[0x4fce] == 1 && allowFloorObject ||
-            data[cell + 2] == 0 && (level is 14 or 18 or 19 && data[0x4fce] == 0 || level is 7 or 8 or 10 or 26 && data[0x4fce] is 0 or 1)) &&
+            level == 6 && data[0x4fce] == 0 && allowFloorObject && data[0x0cf2 + (64 * y + x) * 3] == 1 ||
+            data[cell + 2] == 0 && (level is 6 or 14 or 18 or 19 && data[0x4fce] == 0 || level is 7 or 8 or 10 or 26 && data[0x4fce] is 0 or 1)) &&
             !allowSpikeTrap && tile == 1 && flags == 0x2e && (allowFloorObject ||
             data[cell + 2] == 0 && data[0x0cf2 + (64 * y + x) * 3] == 0x11 ||
             level is 10 or 26 && data[0x4fce] is 0 or 1 && data[0x0cf2 + (64 * y + x) * 3] == 1);
-        enteringRoom |= data[0x4fce] == 0 && !allowSpikeTrap && (level is 6 or 7 or 12 or 20 or 21 or 23 && tile == 1 || level == 19 && tile is 1 or 31 || level is 18 or 27 && tile is 1 or 33) &&
+        enteringRoom |= data[0x4fce] == 0 && !allowSpikeTrap && (level is 6 or 7 or 8 or 12 or 20 or 21 or 23 && tile == 1 || level == 19 && tile is 1 or 31 || level is 18 or 27 && tile is 1 or 33) &&
             flags == 0x2e && data[cell + 2] == 0 &&
-            (data[0x0cf2 + (64 * y + x) * 3] == 1 || level == 21 && data[0x0cf2 + (64 * y + x) * 3] == 0x25);
+            (data[0x0cf2 + (64 * y + x) * 3] == 1 || level == 6 && data[0x0cf2 + (64 * y + x) * 3] == 19 || level == 21 && data[0x0cf2 + (64 * y + x) * 3] == 0x25);
         enteringRoom |= level == 5 && data[0x4fce] == 0 && !allowSpikeTrap && tile == 18 && flags == 0x2e && data[cell + 2] == 0;
         bool markedRoom = allowFloorObject && (level is 18 or 27 && tile == 0x3b && flags == 0x27 ||
+            level == 4 && data[0x4fce] == 0 && tile == 2 && flags == 0x37 ||
             level == 10 && data[0x4fce] == 0 && (tile, flags) is (1, 0x37) or (0x1d, 0x23));
         bool returnArch = level == 2 && tile == 0x61 && flags == 7 && destination.Value.X == 12 &&
             destination.Value.Y is 23 or 24 && data[cell + 2] == 25 - destination.Value.Y;
-        if (!enteringRoom && !markedRoom && !returnArch && !allowShadeEvent)
+        if (!enteringRoom && !markedRoom && !returnArch && !allowValidatedEvent)
         {
             if ((!allowSpikeTrap && !capturedRouteDoor && (data[cell + 2] != 0 && !allowFloorObject || (flags & 0x09) != 0 && flags != 0x2c)) ||
-                (allowSpikeTrap && (tile != 0x22 && !(level is 3 or 27 && tile == 0x3d) || data[cell + 2] == 0 || (flags & 1) == 0)) ||
+                (allowSpikeTrap && (tile != 0x22 && !(level is 3 or 4 or 27 && tile == 0x3d) || data[cell + 2] == 0 || (flags & 1) == 0)) ||
                 (tile == 0x0D && !allowStoryPageTwelve))
                 throw new NotSupportedException("C2 generated-floor movement through objects, events or traps is not recovered.");
         }

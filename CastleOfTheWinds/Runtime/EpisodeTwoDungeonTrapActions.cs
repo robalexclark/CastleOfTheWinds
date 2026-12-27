@@ -7,7 +7,7 @@ namespace CastleOfTheWinds.Runtime;
 internal static class EpisodeTwoDungeonTrapActions
 {
     static bool SupportsManaGlyph(ushort level, byte mode) =>
-        (level, mode) is (9, 0) or (11, 1) or (12, 0) or (13, 0 or 1) or (14 or 15, 0) or (18, 0) or (20, 0) or (25, 0 or 1) or (27, 0);
+        (level, mode) is (6 or 9, 0) or (11, 1) or (12, 0) or (13, 0 or 1) or (14 or 15, 0) or (18, 0) or (20 or 21, 0) or (25, 0 or 1) or (27, 0);
 
     internal static bool IsRandomTrapdoor(ReadOnlySpan<byte> data, ReadOnlySpan<byte> categories,
         IReadOnlyDictionary<byte, byte[]> objects, MapPosition target)
@@ -94,14 +94,16 @@ internal static class EpisodeTwoDungeonTrapActions
         if (index == 0 || (data[cell + 1] & 1) == 0 || categories[data[cell]] != 11 ||
             !objects.TryGetValue(index, out byte[]? trap) || trap.Length < 5) return false;
         byte kind = (byte)(trap[4] & 0x7f);
-        if (data[cell] == 0x3d) return level == 27 && data[0x4fce] == 0 && kind is 2 or 16;
+        if (data[cell] == 0x3d) return data[0x4fce] == 0 && (level == 27 && kind is 2 or 16 || level == 4 && kind == 13);
         if (data[cell] != 0x22) return false;
         return level is >= 3 and <= 5 && (kind is >= 1 and <= 10 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21) ||
-            level == 13 && data[0x4fce] == 0 && kind == 3 ||
+            level is 8 or 13 && data[0x4fce] == 0 && kind == 3 ||
+            level is 6 or 8 && data[0x4fce] == 0 && kind == 13 ||
             allowCapturedLevelSixPoisonGas && level == 6 && kind == 13 ||
-            level == 6 && data[0x4fce] == 0 && kind is 4 or 10 ||
+            level == 6 && data[0x4fce] == 0 && kind is 1 or 4 or 10 ||
             level is 8 or 9 && kind == 18 || level == 7 && kind == 16 || level == 8 && kind is 16 or 17 ||
             level == 18 && kind is 4 or 10 ||
+            level == 18 && data[0x4fce] == 0 && kind == 15 ||
             level == 25 && data[0x4fce] == 1 && kind == 4 ||
             level == 20 && kind is 4 or 6 ||
             level == 20 && data[0x4fce] == 0 && kind is 5 or 7 or 10 or 13 or 16 ||
@@ -115,19 +117,19 @@ internal static class EpisodeTwoDungeonTrapActions
             level == 19 && data[0x4fce] is 0 or 1 && kind == 6 ||
             level == 17 && data[0x4fce] == 1 && kind is 10 or 18 ||
             level == 17 && data[0x4fce] == 0 && kind == 17 ||
-            (level, data[0x4fce]) is (13 or 17, 0) or (24 or 25, 1) && kind == 12 ||
-            level is 20 or 27 && data[0x4fce] == 0 && kind == 1 ||
-            level == 21 && data[0x4fce] == 0 && kind is 2 or 7 or 9 or 13 or 16 or 17 ||
+            (level, data[0x4fce]) is (13 or 17 or 21, 0) or (24 or 25, 1) && kind == 12 ||
+            level is 20 or 21 or 27 && data[0x4fce] == 0 && kind == 1 ||
+            level == 21 && data[0x4fce] == 0 && kind is 2 or 6 or 7 or 9 or 13 or 16 or 17 ||
             level == 24 && data[0x4fce] == 0 && kind is 6 or 12 or 16 ||
             level == 22 && data[0x4fce] == 0 && kind is 5 or 9 or 13 or 18 ||
             level == 22 && data[0x4fce] == 1 && kind is 6 or 16 or 17 or 21 ||
             level == 16 && data[0x4fce] == 1 && kind is 7 or 19 or 21 ||
             kind == 20 && SupportsManaGlyph(level, data[0x4fce]) ||
-            level == 11 && data[0x4fce] == 0 && kind is 6 or 15 or 18 ||
+            level == 11 && data[0x4fce] == 0 && kind is 6 or 8 or 15 or 18 ||
             level is 11 or 12 && data[0x4fce] == 0 && kind == 9 ||
-            (level is 10 or 16 or 18 or 19 && kind == 19 || level == 26 && kind is 4 or 10 or 12 or 16 or 18 or 19) && data[0x4fce] == 0 ||
+            (level is 6 or 10 or 16 or 18 or 19 && kind == 19 || level == 26 && kind is 4 or 8 or 10 or 12 or 16 or 18 or 19) && data[0x4fce] == 0 ||
             level == 14 && data[0x4fce] == 0 && kind is 15 or 17 or 19 ||
-            level is 8 or 11 or 17 or 20 or 21 or 25 && data[0x4fce] == 0 && kind == 21 ||
+            level is 8 or 11 or 16 or 17 or 20 or 21 or 25 && data[0x4fce] == 0 && kind == 21 ||
             level == 13 && kind is 5 or 13 ||
             level == 13 && data[0x4fce] == 0 && kind == 8 ||
             level == 25 && data[0x4fce] == 0 && kind is 2 or 4 or 7 or 12 or 14 or 18 or 19 ||
@@ -151,14 +153,14 @@ internal static class EpisodeTwoDungeonTrapActions
             (((trap[4] & 0x7f) is 19 or 20) && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is not (3 or 4 or 5) &&
                 !(data[0x4fce] == 1 && ItemStore.Word(data, 0x96) == 16 && (trap[4] & 0x7f) == 19) &&
                 !((trap[4] & 0x7f) == 20 && SupportsManaGlyph(ItemStore.Word(data, 0x96), data[0x4fce])) &&
-                !(data[0x4fce] == 0 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is 10 or 14 or 16 or 18 or 19 or 25 or 26 or 27 && (trap[4] & 0x7f) == 19)) ||
+                !(data[0x4fce] == 0 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is 6 or 10 or 14 or 16 or 18 or 19 or 25 or 26 or 27 && (trap[4] & 0x7f) == 19)) ||
             ((trap[4] & 0x7f) == 16 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is not (>= 3 and <= 5 or 7 or 8) &&
                 !(data[0x4fce] == 0 && ItemStore.Word(data, 0x96) is 19 or 20 or 21 or 24 or 26 or 27) &&
                 !(data[0x4fce] == 1 && ItemStore.Word(data, 0x96) == 22)) ||
             ((trap[4] & 0x7f) == 17 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is not (>= 3 and <= 5 or 8) &&
                 !((ItemStore.Word(data, 0x96), data[0x4fce]) is (22, 1) or (14 or 17 or 21 or 23, 0))) ||
             ((trap[4] & 0x7f) == 13 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is not (>= 3 and <= 5 or 13) &&
-                !(data[0x4fce] == 0 && ItemStore.Word(data, 0x96) is 19 or 20 or 21 or 22 or 23 or 27) &&
+                !(data[0x4fce] == 0 && ItemStore.Word(data, 0x96) is 6 or 8 or 19 or 20 or 21 or 22 or 23 or 27) &&
                 !(allowCapturedLevelSixPoisonGas && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) == 6)) ||
             !handles.TryGetValue(index, out ushort handle))
             throw new NotSupportedException("C2 generated-floor trap state changed before dispatch.");
@@ -440,7 +442,8 @@ internal static class EpisodeTwoDungeonTrapActions
             data[cell] = data[cell] == 0x22 ? (byte)0x24 : (byte)0x3f;
             data[cell + 1] &= 0xfe;
             if (BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is 12 or 13 ||
-                ItemStore.Word(data, 0x96) == 27 && ItemStore.Word(trap, 2) == 0)
+                ItemStore.Word(data, 0x96) == 11 && ItemStore.Word(trap, 0) == 0 && ItemStore.Word(trap, 2) == 0 ||
+                ItemStore.Word(data, 0x96) is 26 or 27 && ItemStore.Word(trap, 2) == 0)
             {
                 data[cell + 2] = 0;
                 removedMapObject = true;

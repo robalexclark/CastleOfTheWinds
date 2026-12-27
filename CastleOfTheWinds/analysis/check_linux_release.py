@@ -2531,18 +2531,27 @@ def check_fresh_north_road(base):
     }, '430b70db4e7584e8ec6bbf398a47f3e6f8f833cad3f1ee65e8f496acf3299c34')
     assert (state['x'], state['y'], state['health']) == (36, 26, 5)
 
-    # The retained stair at (36,26) has no connection. CASTLE2 reads level 56.
-    road = gzip.decompress(Path(__file__).with_name('fixtures').joinpath('fresh-road4.sav.gz').read_bytes())
-    game = api.request(base, '/api/2/games/load', road, 'application/octet-stream')
-    route = '/api/2/games/' + game['id']
-    before = api.request(base, route + '/save', binary_response=True)
-    try:
-        api.request(base, route + '/move', {'action': 10})
-    except RuntimeError as error:
-        assert 'HTTP 409' in str(error) and 'matching recorded stair and connection' in str(error)
-    else:
-        raise AssertionError('Unconnected stair accepted')
-    assert api.request(base, route + '/save', binary_response=True) == before
+    # The second inherited arch tile leads to a zero-sized Level 48 in CASTLE2.
+    # The retained stair at (36,26) has no connection and reads Level 56.
+    def check_exit(fixture, action, reason):
+        road = gzip.decompress((Path(__file__).parent / 'fixtures' / f'{fixture}.sav.gz').read_bytes())
+        game = api.request(base, '/api/2/games/load', road, 'application/octet-stream')
+        route = '/api/2/games/' + game['id']
+        if fixture == 'fresh-arch3':
+            state = api.request(base, route + '/move', {'action': 5})['state']
+            assert (state['level'], state['x'], state['y']) == (3, 12, 23)
+        before = api.request(base, route + '/save', binary_response=True)
+        try:
+            api.request(base, route + '/move', {'action': action})
+        except RuntimeError as error:
+            assert 'HTTP 409' in str(error) and reason in str(error)
+        else:
+            raise AssertionError(f'Unconnected exit accepted in {fixture}')
+        assert api.request(base, route + '/save', binary_response=True) == before
+        return route
+
+    check_exit('fresh-arch3', 5, 'generated-floor event or trap')
+    route = check_exit('fresh-road4', 10, 'matching recorded stair and connection')
     for action in map(int, '1777777781221'):
         state = api.request(base, route + '/move', {'action': action})['state']
         api.request(base, route + '/scene')
