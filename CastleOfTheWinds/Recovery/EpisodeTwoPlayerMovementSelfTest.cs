@@ -3328,6 +3328,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(alertCreeper4.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "34ed609aef7546ba45306f5adeda62014ea19f14bc3d45b5b67ed59169ccb57f",
             "Northern route alertCreeper4 diverged from CASTLE2.");
+        var hugeLizard4 = Load("fresh-north-hugeLizard4.sav.gz");
+        hugeLizard4.Move(1);
+        Require(hugeLizard4.Snapshot() is { X: 22, Y: 29, Health: 4, Clock: 3676 } &&
+            ItemStore.Read32(hugeLizard4.World.Player.Data, 0x4fca) == 0xee42b87bu &&
+            Convert.ToHexStringLower(SHA256.HashData(hugeLizard4.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "e31b16a71d0875c8ebe208488a44e6380331097959342c4e57a2ed999e756b7d",
+            "Northern route hugeLizard4 diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
