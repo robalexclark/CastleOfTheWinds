@@ -2766,6 +2766,16 @@ public static class EpisodeTwoPlayerMovementSelfTest
         var amuletStair = Load("fresh-north-amuletStair3.sav.gz", new DateTime(2026, 12, 27, 1, 30, 46));
         Require(amuletStair.Move(9).State is { Level: 2, X: 9, Y: 14, Clock: 3076, Health: 11 },
             "The amulet pile should not block the recorded stair to Level 2.");
+        var ratStair5 = Load("fresh-north-ratStair5.sav.gz");
+        ratStair5.Move(10);
+        Require(ratStair5.Snapshot() is { X: 47, Y: 1, Health: 11, Clock: 5276 } &&
+            ItemStore.Read32(ratStair5.World.Player.Data, 0x4fca) == 0xe5fcfb92u &&
+            Convert.ToHexStringLower(SHA256.HashData(ratStair5.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "041c2ffed6f9f6e2827b57361ba2a7af268e86077b45b9d9a2db26f0ef908637",
+            "Northern route ratStair5 diverged from CASTLE2.");
+        Require(ratStair5.Move(10).State is { Level: 5, Health: 4, Clock: 5326 } &&
+            ItemStore.Read32(ratStair5.World.Player.Data, 0x4fca) == 0xa77857a3u,
+            "Rat-Man follow-up on the occupied stair should leave 4 HP.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&

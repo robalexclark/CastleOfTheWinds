@@ -9208,3 +9208,16 @@ on Level 3 but the scene failed on descent and restart. CASTLE2 drew
 brush 37376 and icon 9 at pixels (928,608) and (960,640). The published
 scene path now admits tile 31 with flags 38 on fresh Level 3 and the
 fresh story regression checks both draws.
+
+The single1349 restart on 65d86312 succeeded but one step north exposed
+tile 31 with flags 34. CASTLE2 drew brush 37376 and icon 9 at (928,544).
+On 5b65cbad Firefox walked north, found and disarmed the fire trap and
+reopened at (30,15) with 3 XP, 11 HP, clock 4251. This spans builds.
+
+The separate single1350 fresh Firefox character on 65d86312 reached
+Level 6 and reopened at (11,4), 11 HP, 5 mana, 3 XP, clock 4926 after
+a trap disarm. In a scratch branch a Rat-Man followed upstairs. When
+the player tried to descend, the first C# fix allowed the player strike
+but missed the Rat-Man's response. The actor can now fight from the
+same stair square. The first two attacks match CASTLE2 through 5276
+and 5326 with 11 then 4 HP. Fresh story and generated melee passed.

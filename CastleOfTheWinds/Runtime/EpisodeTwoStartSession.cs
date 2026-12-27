@@ -8263,7 +8263,7 @@ public sealed class EpisodeTwoStartSession
                 if (distance == 0 && (actor[1] == 15 || bullManOnStair) && data[playerCell] == 0x12 &&
                     Word(data, 0x96) == 19 && data[0x4fce] == 0) inMeleeRange = true;
                 if (distance == 0 && data[playerCell] == 0x13 && data[0x4fce] == 0 &&
-                    (Word(data, 0x96), actor[1]) is (5, 74) or (8, 115) or (17, 3) or (19, 24 or 112) or (25, 101)) inMeleeRange = true;
+                    (Word(data, 0x96), actor[1]) is (5, 13 or 74) or (8, 115) or (17, 3) or (19, 24 or 112) or (25, 101)) inMeleeRange = true;
                 if (distance == 0 && actor[1] is 23 or 83 or 118 && data[playerCell] == 0x12 &&
                     Word(data, 0x96) == 18 && data[0x4fce] == 0) inMeleeRange = true;
                 if (distance == 0 && data[playerCell] == 0x12 && data[0x4fce] == 0 &&
