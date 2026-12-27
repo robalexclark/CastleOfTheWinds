@@ -2790,6 +2790,14 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(ratStair5.Move(10).State is { Level: 5, Health: 4, Clock: 5326 } &&
             ItemStore.Read32(ratStair5.World.Player.Data, 0x4fca) == 0xa77857a3u,
             "Rat-Man follow-up on the occupied stair should leave 4 HP.");
+        var searchDay6 = Load("fresh-north-searchDay6.sav.gz");
+        searchDay6.Move(42);
+        Require(searchDay6.Snapshot() is { X: 22, Y: 48, Health: 11, Clock: 11001 } &&
+            searchDay6.World.Player.Data[0x4ee6] == 9 && searchDay6.World.Player.Data[0x4eea] == 2 &&
+            ItemStore.Read32(searchDay6.World.Player.Data, 0x4fca) == 0xcedc75c9u &&
+            Convert.ToHexStringLower(SHA256.HashData(searchDay6.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "dd7d2b581fd8f1300807af2550ea1f781c2535c4bee7a809cfef876c7b823e84",
+            "Northern route searchDay6 diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&

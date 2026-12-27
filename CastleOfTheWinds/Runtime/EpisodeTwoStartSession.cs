@@ -4652,7 +4652,7 @@ public sealed class EpisodeTwoStartSession
             }
             if (days != 1 || Word(data, 0x4ee8) != 0x90 || Word(data, 0x4eec) != 0 || Word(data, 0x4eee) != 0)
                 throw new NotSupportedException("C2 level-six Search reached an unrecovered day-list event.");
-            if (parameter == 1 && remaining is >= 2 and <= 10)
+            if (parameter is >= 1 and <= 5 && remaining is >= 2 and <= 10)
             {
                 ItemStore.Put(data, 0x4ee6, checked((ushort)(remaining - 1)));
                 return;

@@ -9243,3 +9243,25 @@ undated handoff retains all 74 prior attempts with acceptanceStarted=false.
 On 6178cafe both Linux x64 Firefox stages passed. The single1354
 60/60/60/50 character reached Level 4 after a lightning glyph and
 Rat-Man strike and reopened at (33,32), clock 3101, 5/11 HP and 5/5 mana.
+
+On 6178cafe single1354 reached Level 6 with 3 XP. The Level 7 landing
+at (47,3) failed to render. Replaying the descent at 07:26:56 UTC on
+2026-12-27 reproduced the failure at clock 12526. CASTLE2 reloaded the
+reproduction and drew brush 0x9201 then icon 30 at (48,8). A separate
+browser retry generated a different floor and returned to Level 6 for
+7 XP, so it cannot verify the failed landing.
+
+EpisodeTwoFreshStoryRoute failed on that save before d7b140ea and
+passed after it. Both Linux x64 Firefox stages passed, archive SHA-256
+524ab398e4a2b3961645bd0ada6ecde3e735eedbf9821ee4be62c6315462c5c4.
+Firefox loaded the reproduced save, moved southwest three times and
+reopened the download at (44,6), clock 12601, 10/11 HP, 5/5 mana, 3 XP.
+This is a diagnostic replay only.
+
+Fresh single1355 on d7b140ea lost its automatic restart movement to a
+Hobgoblin. Reloading the Level 3 save and moving east instead reached
+Level 4, then Level 6. Firefox earned 4 XP on a return to Level 5 and
+reopened on Level 6 at (22,48), clock 10401. Search refused the stage 2
+rescue countdown. CASTLE2 advanced the timer from 10 to 9, clock 11001,
+RNG cedc75c9. EpisodeTwoFreshStoryRoute now checks that transition.
+The change covers ordinary countdown ticks, leaving expiry separate.
