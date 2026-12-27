@@ -2870,6 +2870,19 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(dust3East.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "a0fe7b7deb873c31faf9a82e9614ec5239882699dcc62cb25b1d65afa518f40a",
             "Northern route dust3East diverged from CASTLE2.");
+        var giant5Chase = Load("fresh-north-giant5Chase.sav.gz");
+        giant5Chase.Move(2);
+        giant5Chase.Move(2);
+        Require(giant5Chase.Snapshot() is { X: 37, Y: 37, Health: 11, Clock: 3751 } &&
+            ItemStore.Read32(giant5Chase.World.Player.Data, 0x4fca) == 0x591dc59au &&
+            Convert.ToHexStringLower(SHA256.HashData(giant5Chase.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "411f1c638aade4f2bdadc0548d2918311c0d6c80f49cd1566dcce03922cd15ed",
+            "Northern route giant5Chase diverged from CASTLE2.");
+        for (int step = 0; step < 4; step++) giant5Chase.Move(2);
+        Require(giant5Chase.World.Player.Items.Values.Any(a => a.Length == 42 && a[1] == 23 && a[22] == 34 && a[23] == 38 &&
+            a[24] == 34 && a[25] == 40 && ItemStore.Read32(a, 14) == 3896) &&
+            ItemStore.Read32(giant5Chase.World.Player.Data, 0x4fca) == 0xc3caaf78u,
+            "Level 5 Hill Giant lost the last visible position between turns.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&

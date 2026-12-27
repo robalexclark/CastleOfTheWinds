@@ -9311,3 +9311,18 @@ Fresh single1361 on 99eaa65a used Resist Acid, evaded a troll and a
 Shadow, and disarmed three traps on Levels 4 and 6. Firefox reopened
 bypass6 at (16,30) with 10 HP, 7 mana, 8 XP and clock 18051 after
 drawing a Manticore out of the passage. The campaign remains open.
+
+On 99eaa65a the single1361 character learned Phase Door at 12 XP and
+reopened on Level 7 (24,58) with 7 HP at clock 20326. The stage 2 rescue
+warning at expiry matched CASTLE2 drums on Level 6 and silent removal
+on Level 7. With 3ba4f63b the cross-build Firefox replay reached Level 8
+and reopened with 20 HP at clock 28376. Fresh single1362 died on the
+automatic restart move. The separate south/east Dust Elemental replay
+on 5edd1ec9 matched native death at -18 HP and clock 3026 in Firefox.
+Both packages passed both Firefox stages.
+
+Single1363 reached Level 5 (35,39) with 11 HP, clock 3701. Six northeast
+steps in CASTLE2 show a Hill Giant following the remembered (40,34)
+square to (38,34), due 3896, RNG c3caaf78. The updated managed story
+regression checks the second and sixth steps, including the sight update
+between movement turns.

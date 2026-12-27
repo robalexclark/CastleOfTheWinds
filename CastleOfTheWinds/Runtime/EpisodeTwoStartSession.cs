@@ -6033,7 +6033,7 @@ public sealed class EpisodeTwoStartSession
             else if (due >= now && (actor[1] == 23 || stairArrival && Word(data, 0x96) == 20 && data[0x4fce] == 1 && actor[1] == 22 && Word(actor, 10) == 15))
             {
                 // An awake creature observes the player even between movement turns.
-                if ((actor[10] & 1) != 0 && (actor[1] == 22 || Word(data, 0x96) is 6 or 8 or 10 or 12 or 17 or 26 or 27 && data[0x4fce] == 0))
+                if ((actor[10] & 1) != 0 && (actor[1] == 22 || Word(data, 0x96) is 5 or 6 or 8 or 10 or 12 or 17 or 26 or 27 && data[0x4fce] == 0))
                 {
                     var origin = new MapPosition(actor[23], actor[22]);
                     byte range = image.Data(image.Segments[15])[0xc1 + actor[1] * 0x12];
@@ -6094,6 +6094,7 @@ public sealed class EpisodeTwoStartSession
                  (Word(data, 0x96), data[0x4fce]) is (19 or 20 or 21 or 23 or 24 or 25, 0) or (25, 1) && actor[1] == 121 && actor.Length == 42 &&
                     (Word(actor, 24) == ushort.MaxValue || Word(data, 0x96) == 19 && actor[24] < 64 && actor[25] < 64) ||
                  (Word(data, 0x96), data[0x4fce]) is (8 or 9 or 10 or 11 or 12 or 17 or 19 or 20 or 21 or 22 or 23 or 25, 0) or (19, 1) && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 ||
+                 Word(data, 0x96) == 5 && data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.IsHillGiant(actor) ||
                  Word(data, 0x96) is 3 or 4 or 6 or 7 or 8 or 13 or 15 or 16 or 17 or 19 or 21 or 22 or 23 or 24 or 25 or 26 or 27 && data[0x4fce] == 0 && actor[1] == 23 && actor.Length == 42 && actor[18] == 2 ||
                  Word(data, 0x96) == 18 && data[0x4fce] == 0 && actor[1] is 22 or 23 or 132 && actor.Length == 42 && actor[18] == 2 ||
                  actor[1] == 23 && (coldStartConnector && Word(data, 0x96) == 9 ||
