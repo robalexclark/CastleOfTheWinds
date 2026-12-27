@@ -128,6 +128,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor.Length == 38 && actor[1] == 76 && actor[18] == 1 && actor[34..] is [5, 0x46, 5, 0x31];
 
     internal static bool SupportsFreshMidDungeonMelee(ushort level, ReadOnlySpan<byte> actor) =>
+        level == 9 && IsBerserker(actor) ||
         level == 15 && EpisodeTwoCreatureAttackActions.SupportsLevelSixTroll(actor) ||
         level == 16 && actor.Length == 38 && actor[18] == 1 && actor[1] == 31 && actor[34..] is [2, 0x2a, 0, 0xa1] ||
         level == 13 && actor.Length == 38 && actor[18] == 1 && actor[1] == 65 && actor[34..] is [2, 6, 0, 0xa1] ||
@@ -184,9 +185,11 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor.Length == 50 && actor[1] == 39 && actor[18] == 4 && actor[20] == 2 &&
         actor[34..] is [4, 0x28, 0, 0x62, 4, 0x38, 0, 0x71, 6, 0x2c, 0, 0x61, 14, 0x2a, 0, 0x61];
 
+    static bool IsBerserker(ReadOnlySpan<byte> actor) =>
+        actor.Length == 38 && actor[1] == 4 && actor[18] == 1 && actor[34..] is [4, 0, 0, 0x62];
+
     internal static bool SupportsImportedBerserker(byte[] data, ReadOnlySpan<byte> actor) =>
-        data[0x4fce] == 1 && ItemStore.Word(data, 0x96) == 22 && actor.Length == 38 &&
-        actor[1] == 4 && actor[18] == 1 && actor[34..] is [4, 0, 0, 0x62];
+        data[0x4fce] == 1 && ItemStore.Word(data, 0x96) == 22 && IsBerserker(actor);
 
     internal static bool SupportsImportedDragon(byte[] data, ReadOnlySpan<byte> actor) =>
         data[0x4fce] == 1 && (ItemStore.Word(data, 0x96) == 17 && IsVeryOldRedDragon(actor) ||
