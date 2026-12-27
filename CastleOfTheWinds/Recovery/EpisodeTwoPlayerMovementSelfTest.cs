@@ -2984,6 +2984,10 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(devil26.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "240e32bcc7e7599e208f11cd4275aa22599e4a179eab10bc854335927acadbd8",
             "Northern route devil26 diverged from CASTLE2.");
+        var overlay3 = Load("fresh-north-overlay3.sav.gz");
+        Require(overlay3.Scene().Operations.Where(op => op.X == 704 && op.Y == 384).SequenceEqual(
+            new SceneDraw[] { new(1, 0x9200, 704, 384, 32, 32), new(2, 33, 704, 384, 32, 32), new(2, 317, 704, 384, 32, 32) }),
+            "Level 3 actor on terrain 46 diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
