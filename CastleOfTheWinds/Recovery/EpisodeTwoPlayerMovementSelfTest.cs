@@ -2650,6 +2650,19 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(bearArch.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "88e2c42b8a6428adeb7c22ba38ff16550b2d31472e49023957b8890945204181",
             "Northern route bearArch diverged from CASTLE2.");
+        var stairDragon17 = Load("fresh-north-berserker17.sav.gz");
+        foreach (ushort step in new ushort[] { 2, 3, 2, 1 }) stairDragon17.Move(step);
+        Require(stairDragon17.Snapshot() is { X: 16, Y: 9, Health: -3, Clock: 731176 } &&
+            ItemStore.Read32(stairDragon17.World.Player.Data, 0x4fca) == 0xe4875c2eu,
+            "Young Red Dragon failed to intercept the Level 17 stair approach.");
+        var berserker17 = Load("fresh-north-berserker17.sav.gz");
+        berserker17.CastSpell(21);
+        berserker17.CastSpell(4);
+        Require(berserker17.Snapshot() is { X: 18, Y: 16, Health: 6, Clock: 731176 } &&
+            ItemStore.Read32(berserker17.World.Player.Data, 0x4fca) == 0xd5ed9c47u &&
+            Convert.ToHexStringLower(SHA256.HashData(berserker17.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "afdc5518d170b70856000965c3716821745be47589bf7c970be47ef2894e9adb",
+            "Northern route berserker17 diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
