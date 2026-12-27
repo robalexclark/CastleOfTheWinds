@@ -62,12 +62,28 @@ public partial class Main
         st.Dispose();
     }
 
-    // Both courses and paving stay within one cell, even where two paths meet diagonally.
-    static V[] Rim(float nw, float ne, float se, float sw)
+    const float HalfTile = .498f, PierRadius = .24f;
+    static V[] Rim(float corner)
     {
-        const float r = .498f;
-        return [new(-nw, 0, -r), new(ne, 0, -r), new(r, 0, -ne), new(r, 0, se),
-            new(se, 0, r), new(-sw, 0, r), new(-r, 0, sw), new(-r, 0, -nw)];
+        const float r = HalfTile;
+        return [new(-corner, 0, -r), new(corner, 0, -r), new(r, 0, -corner), new(r, 0, corner),
+            new(corner, 0, r), new(-corner, 0, r), new(-r, 0, corner), new(-r, 0, -corner)];
+    }
+
+    static readonly Vector2I[] diagonals = [new(-1, -1), new(1, -1), new(1, 1), new(-1, 1)];
+    readonly Dictionary<Vector2I, Vector2I[]> cutWalls = new();
+
+    // Opposing cuts would erase an isolated wall. Keep a small stone pier.
+    static bool IsPier(Vector2I[] cuts) => cuts.Length > 2 || (cuts.Length == 2 && cuts[0] == -cuts[1]);
+
+    static V[] CutRim(Vector2I[] cuts)
+    {
+        if (IsPier(cuts))
+            return [V.Forward * PierRadius, V.Right * PierRadius, V.Back * PierRadius, V.Left * PierRadius];
+        var toward = cuts.Length == 1 ? cuts[0] : (cuts[0] + cuts[1]) / 2;
+        var far = new V(-toward.X, 0, -toward.Y) * HalfTile;
+        var side = new V(far.Z, 0, -far.X);
+        return cuts.Length == 1 ? [side, far, -side] : [V.Zero, far + side, far - side];
     }
 
     static void Slab(SurfaceTool st, V p, float bottom, float top, Color tint, V[] rim)
@@ -77,10 +93,12 @@ public partial class Main
             st.AddVertex(a); st.AddVertex(b); st.AddVertex(c);
         }
         V foot = p + V.Up * bottom, cap = p + V.Up * top, edge = cap - V.Up * .045f;
+        // A triangle's tile center lies on its edge. Inset the bevel toward its centroid.
+        V center = rim.Length == 3 ? (rim[0] + rim[1] + rim[2]) / 3 : V.Zero;
         for (int i = 0; i < rim.Length; i++)
         {
             V a = rim[i], b = rim[(i + 1) % rim.Length];
-            V u = cap + a * .93f, v = cap + b * .93f;
+            V u = cap + a.Lerp(center, .07f), v = cap + b.Lerp(center, .07f);
             st.SetColor(tint.Darkened(.25f));
             Face(foot + a, foot + b, edge + a);
             Face(edge + a, foot + b, edge + b);
@@ -88,7 +106,7 @@ public partial class Main
             Face(edge + a, edge + b, u);
             Face(u, edge + b, v);
             st.SetColor(tint);
-            Face(cap, u, v);
+            Face(cap + center, u, v);
         }
     }
 
@@ -160,10 +178,12 @@ public partial class Main
         lastScene = scene;
         houses.Clear(); signs.Clear();
         floors.Clear();
+        cutWalls.Clear();
         PrepareStone();
         if (Outdoors) { Village(scene); return; }
         var ground = StoneSurface();
-        var paving = Rim(.47f, .47f, .47f, .47f);
+        var paving = Rim(.47f);
+        var wall = Rim(.42f);
         bool Passage(int x, int z) => x >= 0 && x < scene.Width && z >= 0 && z < scene.Height &&
             scene.Cells[z * scene.Width + x] is { Wall: false } or { Id: 16 or 17 };
         bool Open(int x, int z) => Passage(x, z) && scene.Cells[z * scene.Width + x].Explored;
@@ -224,23 +244,14 @@ public partial class Main
             }
 
             var slate = Ink("404c62").Lerp(Ink("626276"), rng.NextSingle() * .55f);
-            // Cut back only the corners between diagonal floor tiles and pave the gap.
-            float Corner(int dx, int dz)
+            var cuts = diagonals.Where(d => Open(x + d.X, z) && Open(x, z + d.Y) && !Open(x + d.X, z + d.Y)).ToArray();
+            var rim = wall;
+            if (cuts.Length != 0)
             {
-                if (!Open(x + dx, z) || !Open(x, z + dz) || Open(x + dx, z + dz)) return .42f;
-                if (dz > 0)
-                {
-                    // The northern wall lays one continuous paving stone under both cutouts.
-                    var center = p + new V(dx * .5f, -.015f, .5f);
-                    var east = V.Right * .46f;
-                    var south = V.Back * .46f;
-                    ground.SetColor(Ink("a29b8e"));
-                    ground.AddVertex(center - south); ground.AddVertex(center + east); ground.AddVertex(center + south);
-                    ground.AddVertex(center + south); ground.AddVertex(center - east); ground.AddVertex(center - south);
-                }
-                return .08f;
+                cutWalls[new(x, z)] = cuts;
+                rim = CutRim(cuts);
+                Slab(ground, p, -.11f, -.005f, Ink("a29b8e"), paving);
             }
-            var rim = Rim(Corner(-1, -1), Corner(1, -1), Corner(1, 1), Corner(-1, 1));
             Slab(ground, p, -.32f, .26f, slate.Darkened(.12f), rim);
             Slab(ground, p, .26f, .52f, slate, rim);
         }

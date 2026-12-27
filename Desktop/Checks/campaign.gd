@@ -230,10 +230,33 @@ func run():
         return
     for step in "1".repeat(32) + "331333333133331331111" + "1".repeat(6):
         await press(KEY_UP if step == "1" else KEY_RIGHT)
-    await press(KEY_PAGEUP)
+    # The two walls on this diagonal must end on the corner-to-corner line.
+    var edges = {Vector2i(24, 32): 0, Vector2i(25, 33): 0}
+    for mesh in game.find_children("*", "MeshInstance3D", true, false):
+        if not mesh.mesh is ArrayMesh or not mesh.material_override: continue
+        for v in mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+            var cell = Vector2i(roundi(v.x), roundi(v.z))
+            if v.y <= 0 or not edges.has(cell): continue
+            var inset = (v.x + v.z - cell.x - cell.y) * (1 if cell.x == 24 else -1)
+            if inset > .001:
+                push_error("A wall still projects into the diagonal passage")
+                quit(1)
+                return
+            if absf(inset) < .001:
+                edges[cell] |= 1 if v.x < cell.x else 2
+    if edges.values().min() != 3:
+        push_error("Missing triangular wall endpoints")
+        quit(1)
+        return
+    await click_tile(24.75, 32.85)
     await choose("Travel and actions")
     expect("Position   25, 32")
     await choose("Return")
+    await press(KEY_END)
+    await choose("Travel and actions")
+    expect("Position   24, 33")
+    await choose("Return")
+    print("PASS triangular walls and crossing by mouse and keyboard")
     await press(KEY_ESCAPE)
     await choose("Import a victorious hero")
     await load_save("application-save-page15-winner-episode-1.bin")

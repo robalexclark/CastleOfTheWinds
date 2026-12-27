@@ -521,6 +521,21 @@ public partial class Main : Node3D
         var hit = p - d * (p.Y / d.Y);
         if (Outdoors && state.Casting == null && PickBuilding(position, p, hit) is { } door) return door;
         var cell = new Vector2I(Mathf.RoundToInt(hit.X), Mathf.RoundToInt(hit.Z));
+        // The paving in a cutout connects two real floor cells, never a new movement square.
+        if (cutWalls.TryGetValue(cell, out var cuts))
+        {
+            float best = IsPier(cuts) ? PierRadius : 0;
+            var wall = cell;
+            foreach (var cut in cuts)
+            {
+                float x = (hit.X - wall.X) * cut.X, z = (hit.Z - wall.Y) * cut.Y;
+                if (x + z <= best) continue;
+                best = x + z;
+                var across = wall + new Vector2I(cut.X, 0);
+                var along = wall + new Vector2I(0, cut.Y);
+                cell = along == PositionOnMap || (across != PositionOnMap && x >= z) ? across : along;
+            }
+        }
         // Prefer the closest visible body over the floor behind its head.
         float distance = GetViewport().GetVisibleRect().Size.Y * .47f / camera.Size;
         void Pick(int x, int y, float height)
