@@ -1962,6 +1962,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(stairTroll4.Move(9).State is { Level: 4, Health: 1, Clock: 4176 } &&
             ItemStore.Read32(stairTroll4.World.Player.Data, 0x4fca) == 0x0445e482u,
             "Level 4 Giant Red Ant and Gruesome Troll stair exchange diverged.");
+        foreach (var (file, hp, rng) in new[] { ("fresh-hill-stair4-12.sav.gz", 11, 0x72c42950u), ("fresh-hill-stair4-57.sav.gz", 11, 0x1c58814fu) })
+        {
+            var hillStair4 = Load(file);
+            var combat4 = hillStair4.Move(9).State;
+            Require(combat4.Level == 4 && combat4.Health == hp && combat4.Clock == 4176 &&
+                ItemStore.Read32(hillStair4.World.Player.Data, 0x4fca) == rng, $"Level 4 Hill Giant turn diverged in {file}.");
+        }
         var stairAnt4 = Load("fresh-stair-ant4.sav.gz");
         Require(stairAnt4.Move(9).State is { Level: 4, Health: -2, Clock: 4176 } &&
             ItemStore.Read32(stairAnt4.World.Player.Data, 0x4fca) == 0xda001807u,
