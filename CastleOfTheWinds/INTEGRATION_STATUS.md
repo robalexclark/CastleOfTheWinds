@@ -9094,3 +9094,15 @@ bearArch regression checks two adjacent hits and retaliation. A second
 route kills the follower at range and descends with a spare roster slot.
 CASTLE2 reloaded the managed stair save and matched the Level 3 landing
 at (43,22), clock 725851, 21 HP, 8 mana, map and RNG.
+
+In the single1328 multi-build Firefox diagnostic, south3b was an empty
+input run. On a9c7db4f south3c defeated the Level 2 bear and reopened
+at (43,22), 67 XP. The Level 10 Dust Elemental left 6 HP. On Level 17
+CASTLE2 killed the player after 2321 in a scratch probe. The regression
+now checks that fatal interception and the alternate Resist Acid and
+Phase Door route against native RNG. Firefox instead used rr2ppppp,
+rested to 13 HP and used p1px on f6b0154d. On Level 18 the character
+rested to 21 HP, defeated Utgardhalok with Magic Arrow and learned
+Shield. The download reopened at (32,37), 137 XP, 9/27 HP, 17/17 mana,
+clock 743276. A separate Level 18 scene probe checks the single mirrored
+dragon pass at (54,9) and two mirrored passes at (53,7) against CASTLE2.

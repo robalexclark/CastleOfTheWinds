@@ -2650,6 +2650,10 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(bearArch.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "88e2c42b8a6428adeb7c22ba38ff16550b2d31472e49023957b8890945204181",
             "Northern route bearArch diverged from CASTLE2.");
+        var hidden18 = Load("fresh-north-hidden18.sav.gz").Scene();
+        Require(hidden18.Operations.Count(op => op.Mirrored && op.X == 1728 && op.Y == 288) == 1 &&
+            hidden18.Operations.Count(op => op.Mirrored && op.X == 1696 && op.Y == 224) == 2,
+            "Level 18 dragon changed the native mirrored repaint count.");
         var stairDragon17 = Load("fresh-north-berserker17.sav.gz");
         foreach (ushort step in new ushort[] { 2, 3, 2, 1 }) stairDragon17.Move(step);
         Require(stairDragon17.Snapshot() is { X: 16, Y: 9, Health: -3, Clock: 731176 } &&
