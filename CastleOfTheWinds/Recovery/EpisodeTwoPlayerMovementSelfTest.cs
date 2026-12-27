@@ -2222,6 +2222,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(Load("fresh-stair27.sav.gz").Scene().Operations.Where(op => op.X == 1120 && op.Y == 192)
             .Select(op => op.ResourceId).SequenceEqual(new ushort[] { 0x9000, 4, 351 }),
             "Level 27 unseen stair repaint diverged from CASTLE2.");
+        var wight25 = Load("fresh-wight25.sav.gz");
+        wight25.CastSpell(21);
+        Require(wight25.Snapshot() is { Health: 17, Mana: 16, Clock: 507026 } &&
+            ItemStore.Read32(wight25.World.Player.Data, 0x4fca) == 0x12090980u &&
+            Convert.ToHexStringLower(SHA256.HashData(wight25.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "7fb6ec9ad9b5338df723ac061018021c3f622c6b6e0b5afa9365a1d26d89857a",
+            "Level 25 Barrow Wight pursuit diverged on Resist Acid.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
