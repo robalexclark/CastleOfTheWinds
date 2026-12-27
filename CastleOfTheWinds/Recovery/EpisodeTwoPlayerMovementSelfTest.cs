@@ -3548,6 +3548,17 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(phaseTarget24.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "a3091bef04c3fcd7b4dc28c7735cc3381032095fde0b07bea388fe530446260b",
             "Northern route phaseTarget24 diverged from CASTLE2.");
+        var smashed25 = Load("fresh-north-smashed25.sav.gz");
+        smashed25.CastSpell(4);
+        smashed25.Move(42);
+        smashed25.Move(42);
+        Require(smashed25.Snapshot() is { X: 26, Y: 17, Health: 17, Clock: 725026 } &&
+            ItemStore.Read32(smashed25.World.Player.Data, 0x4fca) == 0xce27ccfcu &&
+            Convert.ToHexStringLower(SHA256.HashData(smashed25.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "e34ca7cc035b89b7eb7284a7b6fd83a8fee3bd4996b1c50c48a30621a9500f40",
+            "Northern route smashed25 diverged from CASTLE2.");
+        Require(smashed25.Scene().Operations.Where(op => op.X == 768 && op.Y == 576).Select(op => op.ResourceId)
+            .SequenceEqual(new ushort[] { 0x9200, 28, 321 }), "Level 25 smashed door actor paint diverged.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
