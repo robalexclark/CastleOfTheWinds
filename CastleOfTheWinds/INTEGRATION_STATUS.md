@@ -9952,3 +9952,22 @@ interrupted rest. CASTLE2 loaded the C# return save and matched clock
 148326, RNG d3dc07f7 and the map hash after rest. The uninterrupted
 emulated stair transition plus rest instead gave RNG 2c38a439 and two
 different object cells (4,6) and (14,52). Cross-stair parity remains open.
+
+### 2026-12-27 — verified 09756378 candidate, awaiting authorization
+
+Detached 0975637890d98c2f523b502f260ebd97887614a2 passed 250 managed
+groups, 656 native checks with 171 exclusions unchanged, 7 arena and
+265 recovery tests. Source and assemblies unchanged. Prepared browser
+ending and clean distribution passed. No earned ending or registration.
+In ~/.local/state/cotw/validation-09756378 the verified-gate.json SHA-256
+is 674e939fd577add34d631be70af501861d486bd5d6fb9334c3df39fd82266521
+and pending-protocol.json SHA-256 is
+c403b399b1dc230e3703650e2c2b0bd3e43636b9cf8648f09d3084f70317b900.
+All 76 prior evidence entries verified. B/D0 pending, D1–D3 reserved.
+No phase dates. The v4 authorization for 0f092a67 was consumed.
+
+Later Episode II work through 6aaf4200 is outside this gate. Road1462
+passed both Firefox stages. Single1454 up14 matched the API return save
+byte for byte. Rest14 restarted at 148326. The uninterrupted emulator
+trace shows 11 departing creatures plus the 9 returning ones, versus
+9 in the reloaded save. Keep this difference open for native verification.
