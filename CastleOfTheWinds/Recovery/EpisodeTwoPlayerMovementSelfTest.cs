@@ -2836,6 +2836,15 @@ public static class EpisodeTwoPlayerMovementSelfTest
             corpse5.Snapshot() is { Health: 7, Clock: 3426 } &&
             ItemStore.Read32(corpse5.World.Player.Data, 0x4fca) == 0x64dfacc1u,
             "Walking Corpse missed its due counterattack on the Level 5 stair.");
+        var creeper4South = Load("fresh-north-creeper4South.sav.gz");
+        creeper4South.Move(5);
+        Require(creeper4South.Move(5).State.Health == 1, "Carrion Creeper first attack diverged.");
+        creeper4South.Move(5);
+        Require(creeper4South.Snapshot() is { X: 43, Y: 48, Health: -1, Clock: 3601 } &&
+            ItemStore.Read32(creeper4South.World.Player.Data, 0x4fca) == 0xb365e333u &&
+            Convert.ToHexStringLower(SHA256.HashData(creeper4South.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "9106d5e33bdb930dc3b4a9b7025415a6a1c4fcff5e57d914789f2a2d5170144e",
+            "Northern route creeper4South diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
