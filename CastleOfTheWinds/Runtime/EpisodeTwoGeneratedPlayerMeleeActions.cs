@@ -625,6 +625,8 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(levelFourSneakThief && data[0x4fce] == 0 && flags is 0x050f or 0x0587) &&
                 !(level == 4 && data[0x4fce] == 0 && (IsBandit(actor) && flags is 0x010f or 0x0187 || IsManticore(actor) && flags == 0x0187)) &&
                 !(level == 4 && data[0x4fce] == 0 && actor[1] is 3 or 19 or 47 && flags == 0x010f) &&
+                !(level == 4 && data[0x4fce] == 0 && IsGoblinFighter(actor) && flags == 0x050f &&
+                    data[0xcf2 + (actor[22] * 64 + actor[23]) * 3] == 18) &&
                 !(level == 4 && data[0x4fce] == 0 && (IsRatMan(actor) && flags == 0x050f || IsCarrionCreeper(actor) && flags is 0x050f or 0x0587) &&
                     Word(actor, 22) == Word(data, 0x4e22) && data[0xcf2 + (actor[22] * 64 + actor[23]) * 3] == 18) &&
                 !(level == 4 && data[0x4fce] == 0 && actor[1] is 9 or 13 or 104 && flags is 0x010f or 0x0187) &&
