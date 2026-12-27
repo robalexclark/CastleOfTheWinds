@@ -2000,6 +2000,16 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(returnPile.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "4b646173953e2958e5a6dbfe13eb9d86e94a01556820efe225c4427e3abe620f",
             "Level 3 return lost the follower or the item on the stair.");
+        var pileDown4 = Load("fresh-north-pileDown4.sav.gz", new DateTime(2026, 12, 27, 1, 30, 46));
+        Require(pileDown4.Move(10).State is { Level: 5, X: 29, Y: 34, Clock: 3326 },
+            "Level 4 descent blocked by a floor pile.");
+        var reopened5 = new EpisodeTwoStartSession(image,
+            EpisodeTwoApplicationSaveRecovery.CreateCold(image, pileDown4.EncodeApplicationSave()), false, false);
+        ushort cache4 = BinaryPrimitives.ReadUInt16LittleEndian(reopened5.World.Player.Data.AsSpan(0x3d9c + 4 * 36));
+        ushort pileHandle = 0;
+        var cached4 = LevelStorage.Decode(reopened5.GeneratedFloorCaches[cache4], _ => pileHandle += 2, _ => { }, out _);
+        Require(BinaryPrimitives.ReadUInt16LittleEndian(cached4.Objects[cached4.Map[(64 + 18) * 3 + 2]].AsSpan(2)) != 0,
+            "Level 4 stair pile missing after descending and reopening the save.");
         var stairLoot4 = Load("fresh-stair-loot4.sav.gz", new DateTime(2026, 12, 27, 1, 30, 1));
         Require(stairLoot4.Move(9).State is { Level: 3, X: 33, Y: 7, Clock: 4151 } &&
             ItemStore.Read32(stairLoot4.World.Player.Data, 0x4fca) == 0x4a6c090eu &&
