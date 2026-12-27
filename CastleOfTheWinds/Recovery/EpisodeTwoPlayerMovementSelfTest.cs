@@ -3836,6 +3836,14 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(returnWander14.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "943651e43c92f8d0fd3851839d0df83266851201854d8fb36cc3b062be854269",
             "Reloaded Level 14 interrupted rest diverged from CASTLE2.");
+        var bearMan15 = Load("fresh-north-bearMan15.sav.gz");
+        bearMan15.Move(7);
+        for (int step = 0; step < 4; step++) bearMan15.Move(1);
+        Require(bearMan15.Snapshot() is { X: 9, Y: 48, Health: 1, Clock: 155226 } &&
+            ItemStore.Read32(bearMan15.World.Player.Data, 0x4fca) == 0x478c2985u &&
+            Convert.ToHexStringLower(SHA256.HashData(bearMan15.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "463bc278fe49c04b4f7af18c4ade65f3e1af8cde10fdd944e467541abab2b26f",
+            "Northern route bearMan15 diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
