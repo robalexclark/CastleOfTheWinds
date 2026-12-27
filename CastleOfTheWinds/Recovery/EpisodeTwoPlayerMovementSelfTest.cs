@@ -2277,6 +2277,12 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(hall22.Scene().Operations.Where(op => (op.X, op.Y) is (768, 736) or (1056, 800))
             .Select(op => op.ResourceId).SequenceEqual(new ushort[] { 0x9201, 10, 355, 0x9201, 0x9201, 10, 355 }),
             "Level 22 hall and Thrym repaint diverged from CASTLE2.");
+        var fireWest24 = Load("fresh-fire-west24.sav.gz");
+        Require(fireWest24.Move(6).State is { X: 9, Y: 13, Health: 19, Clock: 756551 } &&
+            ItemStore.Read32(fireWest24.World.Player.Data, 0x4fca) == 0x0eb16453u &&
+            Convert.ToHexStringLower(SHA256.HashData(fireWest24.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "6e2cbe49799b6b63a83f6de49556ce3de6573369be4a6e09439b89cb7c955068",
+            "Level 24 Fire Elemental westward movement diverged.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
