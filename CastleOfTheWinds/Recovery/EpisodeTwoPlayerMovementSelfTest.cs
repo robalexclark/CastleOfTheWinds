@@ -1948,6 +1948,15 @@ public static class EpisodeTwoPlayerMovementSelfTest
         var wolfMan5 = Load("fresh-wolf-man5.sav.gz");
         Require(wolfMan5.Move(8).State is { Health: 0, Clock: 9476 } &&
             ItemStore.Read32(wolfMan5.World.Player.Data, 0x4fca) == 0x52f70756u, "Level 5 Wolf-Man counterattack diverged.");
+        var giantRat4 = Load("fresh-giant-rat4.sav.gz");
+        giantRat4.Move(1);
+        giantRat4.Move(1);
+        Require(giantRat4.Move(1) is { State: { Health: 11, Clock: 4326 }, Message: "You hit the Giant Rat!\nThe Giant Rat is dead!" } &&
+            ItemStore.Read32(giantRat4.World.Player.Data, 0x4fca) == 0x1e3ee5c4u &&
+            Convert.ToHexStringLower(SHA256.HashData(giantRat4.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "c7a2649f7e262b2aa82e8a707463741b8e12daa10e432dde49a262e9edf14fd9", "Level 4 Giant Rat kill diverged.");
+        Require(giantRat4.Move(1).State is { X: 43, Y: 20, Clock: 4351 } &&
+            ItemStore.Read32(giantRat4.World.Player.Data, 0x4fca) == 0x4fccf1f5u, "Giant Rat square remained blocked.");
         var kobold3 = Load("fresh-kobold3.sav.gz");
         Require(kobold3.Move(3).State is { Health: -4, Clock: 3401 } &&
             ItemStore.Read32(kobold3.World.Player.Data, 0x4fca) == 0x59468f95u, "Level 3 Kobold and Rat-Man turn diverged.");
