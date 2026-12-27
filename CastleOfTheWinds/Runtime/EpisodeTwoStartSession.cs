@@ -8063,7 +8063,12 @@ public sealed class EpisodeTwoStartSession
                     actor[24] = data[0x4e22];
                     actor[25] = data[0x4e23];
                     uint previousDue = due;
-                    EpisodeTwoManticoreAttacks.Run(data, actor, image, messages);
+                    if ((actor[11] & 4) != 0)
+                    {
+                        actor[11] &= 0xfb;
+                        Delay();
+                    }
+                    else EpisodeTwoManticoreAttacks.Run(data, actor, image, messages);
                     due = BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14));
                     if (data[0x4fce] == 4 || due >= now) return true;
                     if (due <= previousDue) return false;

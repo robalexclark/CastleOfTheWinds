@@ -2070,8 +2070,10 @@ public static class EpisodeTwoPlayerMovementSelfTest
             "Slime immunity and fatal acid strikes on the Level 4 stair diverged.");
         var dayStair7 = Load("fresh-day-stair7.sav.gz", new DateTime(2026, 12, 27, 1, 30, 46));
         var arrivalDay8 = dayStair7.Move(10).State;
-        Require(arrivalDay8 is { Level: 8, Clock: 6001, Health: 7 } &&
-            ItemStore.Word(dayStair7.World.Player.Data, 0x4ee6) == 0,
+        Require(arrivalDay8 is { Level: 8, X: 50, Y: 54, Clock: 6001, Health: 7 } &&
+            ItemStore.Word(dayStair7.World.Player.Data, 0x4ee6) == 0 &&
+            dayStair7.Move(1).State is { Health: 7, Clock: 6026 } &&
+            ItemStore.Read32(dayStair7.World.Player.Data, 0x4fca) == 0xbb0c39c8u,
             "Level 7 descent did not expire the room timer on day rollover.");
         // C# caches Level 9 separately. CASTLE2 reloads this landing with the same countdown.
         var dayStair9 = Load("fresh-day-stair9.sav.gz", new DateTime(2026, 12, 27, 1, 30, 46));
@@ -2378,6 +2380,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(sleepingBear9.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "766241dc8487c13fe8e850201d485bb691506e10d177b85b3be995f86c714bf8",
             "Northern route sleepingBear9 diverged from CASTLE2.");
+        var mantArrival8 = Load("fresh-north-mantArrival8.sav.gz");
+        mantArrival8.Move(1);
+        Require(mantArrival8.Snapshot() is { X: 35, Y: 41, Health: 6, Clock: 6076 } &&
+            ItemStore.Read32(mantArrival8.World.Player.Data, 0x4fca) == 0x0b491358u &&
+            Convert.ToHexStringLower(SHA256.HashData(mantArrival8.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "0f3c8aa5ae0a48d21b52d467983ca8379747f529d5219ad4e7c4a55111ebcf74",
+            "Northern route mantArrival8 diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
