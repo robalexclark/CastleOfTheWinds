@@ -2745,6 +2745,14 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(batEntry3.Move(5).State is { Health: 11, Clock: 3051 } &&
             ItemStore.Read32(batEntry3.World.Player.Data, 0x4fca) == 0xaae3efbau,
             "Giant Bat evasion diverged after the first strike.");
+        var gasExit4 = Load("fresh-north-gasExit4.sav.gz");
+        gasExit4.Move(1);
+        Require(gasExit4.Snapshot() is { X: 51, Y: 44, Health: 11, Clock: 3151 } &&
+            ItemStore.Word(gasExit4.World.Player.Data, 0x040c) != 0 &&
+            ItemStore.Read32(gasExit4.World.Player.Data, 0x4fca) == 0x979a04e6u &&
+            Convert.ToHexStringLower(SHA256.HashData(gasExit4.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "4dce33608c2d350d7ec624cf7c923b48f19c45d5811a8ecc2df7d82ecdf6d995",
+            "Northern route gasExit4 diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&

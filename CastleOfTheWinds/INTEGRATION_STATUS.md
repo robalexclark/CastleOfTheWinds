@@ -9177,3 +9177,18 @@ The download matched the scratch fixture byte for byte. CASTLE2 uses
 the connected stair despite the sign. At 2026-12-27 01:30:46 both
 dispatchers reached Level 4 at (24,50), 11 HP, clock 3576 and RNG
 2ae3e2d8. EpisodeTwoFreshStoryRoute passed. This is diagnostic evidence.
+
+Detached 393640f057916cdad3be29205d2e9185b0138a91 passed the agreed
+gate with 250 managed groups, 656 native checks, 171 exclusions, 7 arena
+and 264 recovery tests. Source and assemblies stayed unchanged. The
+undated handoff retains all 74 attempts with acceptanceStarted=false.
+
+On 4664d522 the single1346 eastern stair download continued to Level 4.
+Both Firefox and CASTLE2 reopened at (19,28), clock 3576. A new
+60/60/60/50 character in single1347 reached Level 4 at (51,50), clock
+3001. The Level 3 Giant Bat probe matched CASTLE2 through both attacks.
+Five north steps from north4 lead to a gas trap. The next step at (51,44)
+was refused by both the trap and movement checks. The fresh Level 4
+route now queues poison and matches the native map, 11 HP, clock 3151
+and RNG 979a04e6. The fresh story, generated movement and generated
+melee suites passed. These fixes postdate the 393640f0 gate.
