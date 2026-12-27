@@ -9059,3 +9059,16 @@ processes. Level 18 starts at (54,13), 16/16 HP, 0/10 mana, clock 73601.
 This remains a multi-build diagnostic. Separate CASTLE2 replays cover
 the fatal Earth Elemental attack, Shadow stair hit, fire glyph and
 attacking a Fire Giant standing over a second trap.
+
+Detached 0ad2f56c32dc6a3bda869b8035486957eb54c042 passed 250 managed
+groups, 656 native checks with 171 exclusions, 7 arena and 264 recovery
+tests. Source and assemblies stayed unchanged. The frozen handoff is
+undated with 74 prior attempts and acceptanceStarted=false.
+
+The single1328 Firefox diagnostic retreated to Level 16, recovered
+16/16 health and 10/10 mana, and returned through cached Levels 17 and
+18. On d7baf8e4 the route reached Level 23 after three Level 21 trap
+disarms. On 4ea0a15f north24 reopened at (21,16), clock 383651 with
+29 XP and 16 HP. The character spans builds. The cached Level 18 stair
+harness retains three actors from Level 17. An independent CASTLE2
+reload of the managed landing reproduces the next Phase Door fatality.

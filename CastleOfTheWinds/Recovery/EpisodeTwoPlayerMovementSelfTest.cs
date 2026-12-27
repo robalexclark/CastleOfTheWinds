@@ -2542,6 +2542,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
             "Northern route phase23north diverged from CASTLE2.");
         Require(phase23north.Scene().Operations.Where(op => op.X == 512 && op.Y == 320).Select(op => op.ResourceId)
             .SequenceEqual(new ushort[] { 37376, 11 }), "Level 23 Phase Door lost the adjacent floor symbol.");
+        var bear24north = Load("fresh-north-bear24north.sav.gz");
+        bear24north.Move(42);
+        Require(bear24north.Snapshot() is { X: 21, Y: 16, Health: 16, Clock: 384251 } &&
+            ItemStore.Read32(bear24north.World.Player.Data, 0x4fca) == 0xa20ed69bu &&
+            Convert.ToHexStringLower(SHA256.HashData(bear24north.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "11e04b840ea3d12fa05acd4ac9525df7c2db549b666a63cc640e34bee206aedf",
+            "Northern route bear24north diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
