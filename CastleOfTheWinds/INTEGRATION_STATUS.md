@@ -8930,3 +8930,24 @@ on the page 12 tile. CASTLE2 (shore.n) attacks the Barrow Wight and
 stays at (30,10). The managed replay now matches its messages, map
 hash a7dc673696a2c1492e011091a9ba7e1c36927e6aad0ccb446bb5f0c95c304d03,
 clock 24676, HP 18 and RNG 3355b7b2, leaving the story pending.
+
+### December 27 Level 16 crossing to Level 24
+
+Detached 996dfb1802af490572fbd4e76a137c69c2bbaa8d passed the full
+agreed gate with 250 managed groups, 7 arena and 264 recovery tests.
+The source and assemblies were unchanged. Its frozen pending protocol
+keeps 74 preserved attempts and no dates. acceptanceStarted=false.
+
+The single1300 Firefox diagnostic spans builds. In the fresh-c05590ce
+state directory, shore-a21d24f0 and west23-a21d24f0 have SHA256SUMS,
+routes, traces and browser saves. On 11c0240e the character saw page 12,
+lost Dexterity to the glyph, then reopened Levels 17 and 18. On a21d24f0
+the first four moves matched CASTLE2 including the mana glyph and Horned
+Devil attack. Firefox reopened Levels 19 through 23, disarming the Level
+21 pit for two XP. Separate replay of the fall matches CASTLE2 at 11 HP.
+The Level 22 Cave Bear regression comes from a separate API layout.
+
+All 33 successive map hashes in single1300/west23.api matched west23.n
+through the Level 23 stair. CASTLE2 recorded mana fcff after the Abyss
+Wraith touch. On b7b9b5a6 Firefox reopened west24 at (14,9), clock 31051,
+13/18 HP, -4/7 mana and 15 XP. No single-build campaign is claimed.

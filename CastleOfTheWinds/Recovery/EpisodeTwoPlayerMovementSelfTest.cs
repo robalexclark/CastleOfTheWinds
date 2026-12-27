@@ -2203,6 +2203,12 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(pursuit23.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "d1a4b192d8961cedec7d8e4c9519212e83054e29d94096fe84b42ad2be5ce34a",
             "Level 23 species 80 pursuit diverged during the Necromancer attack.");
+        var corner24 = Load("fresh-corner24.sav.gz");
+        Require(corner24.Move(6).State is { Health: 14, Clock: 31276 } &&
+            ItemStore.Read32(corner24.World.Player.Data, 0x4fca) == 0xbf3301bdu &&
+            Convert.ToHexStringLower(SHA256.HashData(corner24.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "0a911643534cd7ddb6573eb1e84336d92f7f782895a13fd900b4b85a6cab9742",
+            "Level 24 species 82 pursuit diverged after the corner.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
