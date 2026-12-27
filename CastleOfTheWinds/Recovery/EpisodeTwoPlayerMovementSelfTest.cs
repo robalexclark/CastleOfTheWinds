@@ -2467,6 +2467,15 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(shadowStair18.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "5ee57b85b007e3b0daee696b92be18cfe1f94f25f3950351661162cb23ba9ca3",
             "Northern route shadowStair18 diverged from CASTLE2.");
+        var stone18 = Load("fresh-north-stone18.sav.gz");
+        stone18.Move(2);
+        Require(stone18.Snapshot() is { X: 26, Y: 8, Health: -8, Clock: 74601 } &&
+            ItemStore.Read32(stone18.World.Player.Data, 0x4fca) == 0xa383acbcu &&
+            Convert.ToHexStringLower(SHA256.HashData(stone18.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "81fa78e923d3d3b421cb9e9b794093e6878fc3acf0e0ef382e70063b9c53765a",
+            "Northern route stone18 diverged from CASTLE2.");
+        Require(stone18.Scene().Operations.Where(op => op.X == 1408 && op.Y == 480).Select(op => op.ResourceId)
+            .SequenceEqual(new ushort[] { 37376, 26 }), "Level 18 fire glyph missing after lethal boulder.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
