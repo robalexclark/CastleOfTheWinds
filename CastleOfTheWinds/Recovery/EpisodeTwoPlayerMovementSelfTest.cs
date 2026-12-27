@@ -1844,6 +1844,16 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(ghostFight5.Move(3).State is { Health: 7, Clock: 4676 } && ItemStore.Read32(ghostFight5.World.Player.Data, 0x4fca) == 0x1be5dcbfu &&
             ghostFight5.Move(3).State is { Health: 7, Clock: 4726 } && ItemStore.Read32(ghostFight5.World.Player.Data, 0x4fca) == 0x8ff6c9b3u,
             "Level 5 Eerie Ghost resisted touches diverged.");
+        var dormant7 = Load("fresh-dormant7.sav.gz");
+        dormant7.Move(1);
+        var afterDoor7 = dormant7.Move(8).State;
+        var sleepingGiant = dormant7.World.Player.Items.Values.Single(record => record.Length == 42 && record[1] == 23 && record[22] == 17 && record[23] == 40);
+        Require(afterDoor7 is { Health: 11, Clock: 6801, X: 53, Y: 27 } && ItemStore.Read32(sleepingGiant, 14) == 6801 &&
+            ItemStore.Read32(dormant7.World.Player.Data, 0x4fca) == 0x90a12532u, "Level 7 sleeping giant clock diverged.");
+        var bandit7 = Load("fresh-dormant7.sav.gz");
+        foreach (char move in "4444444655") bandit7.Move((ushort)(move - '0'));
+        Require(bandit7.Snapshot() is { Health: 0, Clock: 7026 } &&
+            ItemStore.Read32(bandit7.World.Player.Data, 0x4fca) == 0xdc460e24u, "Level 7 Bandit follow-up diverged.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
