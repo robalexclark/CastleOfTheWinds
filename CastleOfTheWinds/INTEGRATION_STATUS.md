@@ -9395,3 +9395,18 @@ attempts to climb the occupied stair in Firefox left 6 then -7 HP
 at clocks 3051 and 3101. CASTLE2 finishes the thief's due attacks
 even after a lethal blow. Both focused managed groups and both Firefox
 package stages passed. These checks used multiple builds.
+
+b35f026e01aadbcf64a82123aea28fae28221e97 passed the detached gate
+on December 27 (250 managed groups, 656 native checks, 171 exclusions,
+7 arena tests and 264 integration tests). Source and assemblies stayed
+unchanged. The undated handoff retained 74 attempts, acceptanceStarted=false.
+
+Follow-up Firefox checks used browser saves from earlier packages.
+On a5be2afd single1378 reopened at 3 HP, clock 3251 after six Kobold
+attacks. On Level 4 the Young White Dragon and Cave Bear encounter
+ended at -5 HP, clock 3126. On e1a8fbdc single1379 showed Slime immunity
+and fatal acid damage at -5 HP, clock 3076. On 5a3c0122 single1380
+reopened after the Walking Corpse encounter at 4 HP, clock 3276.
+On 9cce6226 single1381 showed the Evil Warrior killing the character
+at 0 HP, clock 3326. All four archives passed both Firefox package
+stages and checksum verification. Single-build completion remains open.
