@@ -692,6 +692,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(level == 4 && data[0x4fce] == 0 && IsCarrionCreeper(actor) && flags is 0x010e or 0x0187) &&
                 !(level == 5 && data[0x4fce] == 0 && IsCarrionCreeper(actor) && flags is 0x010f or 0x87) &&
                 !(level == 5 && data[0x4fce] == 0 && (IsYoungBlueDragon(actor) || IsGrayWolf(actor) || IsWhiteWolf(actor) || actor[1] is 9 or 47) && flags == 0x010f) &&
+                !(level == 5 && data[0x4fce] == 0 && IsGoblinFighter(actor) && flags == 0x010e) &&
                 !(level == 5 && data[0x4fce] == 0 && actor[1] is 4 or 8 or 12 or 19 or 29 or 31 or 73 or 83 && flags is 0x010f or 0x0187) &&
                 !(level == 5 && data[0x4fce] == 0 && actor[1] is 14 or 29 or 31 or 73 && flags == 0x87) &&
                 !(level == 5 && IsGiantRedAnt(actor) && flags is 0x010f or 0x0187) &&
