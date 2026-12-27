@@ -1915,6 +1915,11 @@ public static class EpisodeTwoPlayerMovementSelfTest
         var ratRetry3 = Load("fresh-rat-retry3.sav.gz");
         Require(ratRetry3.Move(2).State.Health == 1 && ratRetry3.Move(2).State is { Health: -4, Clock: 3176 } &&
             ItemStore.Read32(ratRetry3.World.Player.Data, 0x4fca) == 0xb694a750u, "Level 3 Rat-Man follow-up diverged.");
+        var landingWight4 = Load("fresh-wight-landing4.sav.gz");
+        var touch4 = landingWight4.Move(3);
+        Require(touch4.State is { Health: 11, Clock: 3776 } &&
+            touch4.Message?.Contains("The Wild Dog missed you!") == true && touch4.Message.Contains("You feel weaker!") &&
+            ItemStore.Read32(landingWight4.World.Player.Data, 0x4fca) == 0x3245ed08u, "Level 4 Barrow Wight touch diverged.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
