@@ -8836,3 +8836,23 @@ stair safeguard returned HTTP 409 with all 7,546 bytes unchanged in
 single1289/check.py. The Level 3 descriptor instead leads down at (11,5)
 and (33,11). This is the same intentional safety difference already
 covered for the disconnected Level 4 stair in check_linux_release.py.
+
+### Episode II stair returns and Level 3 ambush
+
+Detached ce90d05577853c16a230370a8546e5fa438c71cf and
+340898ba7951c737001a69e2cc1260223d6fb742 passed the agreed gate.
+Both verification logs record acceptanceStarted=false.
+
+Under ~/.local/state/cotw/fresh-c05590ce/ the published Firefox Level 4
+restart checks include single1290/broken1291 (disarm, 3 XP),
+single1291/icons1292 (unrevealed room), single1292/rat1293 (1 XP),
+single1293/icon1294 (room entry, 7 HP) and single1294/combat1295
+(occupied stairs, 1 HP). On 72685236, single1294/recheck3.log records
+60 byte-identical landing saves, 37 climbs, 16 combat turns and seven
+blocked room edges on return. These are diagnostic replays.
+
+At single1295/create, the first east strike was refused. After admitting
+the Viper, the port missed one damage point when the attack added poison
+at day rollover. Commit 79df3182 checks the queue after the actors act.
+The two strikes match CASTLE2 in single1295/f.n at ticks 3001 and 3051
+with 7 then 5 HP and random states 697f3203 and 4e14768e.
