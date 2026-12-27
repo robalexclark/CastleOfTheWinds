@@ -660,6 +660,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(freshDeepTarget && SupportsMarbleStatue(level, actor) && flags == 0x010e) &&
                 !(freshDeepTarget && level == 12 && actor[1] == 41 && flags == 0x010e) &&
                 !(freshDeepTarget && level == 22 && actor[1] == 101 && flags == 0x010e) &&
+                !(freshDeepTarget && level == 13 && actor[1] == 115 && flags == 0x010e) &&
                 !(freshDeepTarget && level == 16 && actor[1] is 77 or 78 or 115 && flags == 0x010e) &&
                 !(freshDeepTarget && level == 25 && actor[1] == 37 && flags == 0x010e) &&
                 !(iceDevil && level == 27 && data[0x4fce] == 0 && flags == 0x010e) &&
