@@ -9410,3 +9410,36 @@ reopened after the Walking Corpse encounter at 4 HP, clock 3276.
 On 9cce6226 single1381 showed the Evil Warrior killing the character
 at 0 HP, clock 3326. All four archives passed both Firefox package
 stages and checksum verification. Single-build completion remains open.
+
+9cce6226f51d0726ef4e4820d665b3b012387056 passed the December 27
+detached gate (250 managed groups, 656 native checks, 171 exclusions,
+7 arena and 264 integration tests). Source and assemblies remained
+unchanged. The undated handoff preserved 74 attempts, acceptanceStarted=false.
+
+Firefox on fabaeb7c reopened single1382 after Giant Rat kills on Levels
+3 and 4 at 1 and 5 HP respectively. Single1383 reloaded before the
+first dungeon descent twice. Its western staircase exposed a Bandit
+fight on Level 4. Combat matched CASTLE2 on 2d529c6d but the final
+scene failed. Firefox on 985af903 displayed the shot at -2 HP, clock
+4076. During route exploration the east branch reused the path3.log
+diagnostic filename. Browser saves, move logs and routes remain separate.
+
+Single1384 reached Level 6 with 7 XP on 2d529c6d after branching from
+the Level 4 stair save to disarm two traps. The e1053a23 Firefox
+replay reopened after poison gas at clock 13676, 10 HP, then failed to
+render the fatal Skeleton turn. On 8f46a55b the final scene displayed
+at -4 HP, clock 13876.
+
+Single1386 reached Level 13 on e1053a23. One Level 7 branch earned
+6 XP and exposed a Cave Bear refusal. A separate Level 8 descent
+refused species 0 at (13,27). Reloading Level 6, disarming a trap and
+taking the eastern secret door led to 11 XP and Phase Door on Level 7.
+After reaching Level 13 without mana, reloading Level 12 and resting
+led to a fatal Spider encounter. From the rested save, Phase Door and
+65 searches allowed a second descent with 20 HP and 2 mana. A distant
+Vampire stopped the second move. Firefox on 5d8eb0d2 verified the
+Cave Bear death at -2 HP, clock 9126. The first bc1c0a60 packaging
+command left an empty directory. The retry passed both Firefox
+stages and checksum verification. It reopened the Vampire replay at
+(14,10) and a separate descent to Level 14 at (41,54), 20 HP, 1 mana.
+These cross-build checks do not establish single-build completion.
