@@ -261,6 +261,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level is 6 or 8 or 11 && actor.Length == 38 && actor[18] == 1 && actor[1] == 19 && actor[34..] is [6, 0, 0, 0x41] ||
         level == 6 && (actor.Length == 38 && actor[18] == 1 &&
                        (actor[1] is 1 or 73 && actor[34..] is [2, 0, 0, 0x81] ||
+                        actor[1] == 72 && actor[34..] is [2, 0, 0, 0x61] ||
                         actor[1] == 3 && actor[34..] is [6, 0, 0, 0x61] ||
                         actor[1] == 31 && actor[34..] is [2, 0x2a, 0, 0xa1] ||
                         actor[1] == 106 && actor[34..] is [2, 0x0a, 0, 0x81]) ||
@@ -671,6 +672,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(level is 9 or 11 && levelSixTroll && flags is 0x87 or 0x187 or 0x010f) &&
                 !(freshSixOpponent && level == 6 && (IsViper(actor) || IsCarrionCreeper(actor) || IsTunnelWight(actor)) && flags == 0x0187) &&
                 !(freshSixOpponent && level is 6 or 11 && actor[1] == 19 && flags == 0x0187) &&
+                !(freshSixOpponent && level == 6 && actor[1] == 72 && (flags & ~0x100) is 0x0e or 0x87) &&
                 !(freshSixOpponent && level == 6 && IsGoblinFighter(actor) && flags == 0x87) &&
                 !(freshSixOpponent && level == 6 && IsWalkingCorpse(actor) && flags is 0x010e or 0x87 or 0x0187) &&
                 !(freshSixOpponent && level == 8 && (flags is 0x0087 or 0x0187 || IsWhiteWolf(actor) && flags == 0x010e)) &&

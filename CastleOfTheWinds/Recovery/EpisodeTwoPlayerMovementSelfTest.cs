@@ -3088,6 +3088,26 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(bandit4West.Scene().Operations.Where(op => op.X == 512 && op.Y == 576)
             .Select(op => (op.Kind, op.ResourceId)).SequenceEqual<(byte, ushort)>([(1, 0x9200)]),
             "Level 4 fatal Bandit turn lost the native terrain at (16,18).");
+        var gas6South = Load("fresh-north-gas6South.sav.gz");
+        foreach (char step in "344433346655555") gas6South.Move((byte)(step - '0'));
+        Require(ItemStore.Word(gas6South.World.Player.Data, 0x40c) != 0, "Level 6 gas must queue poison.");
+        Require(gas6South.Snapshot() is { X: 21, Y: 12, Health: 10, Clock: 13676 } &&
+            ItemStore.Read32(gas6South.World.Player.Data, 0x4fca) == 0x6eb8ecd9u &&
+            Convert.ToHexStringLower(SHA256.HashData(gas6South.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "9a8e066bb1b82c6bd287afebd7bdc8ca315c43345ed9311774a5903b3bd009d8",
+            "Northern route gas6South diverged from CASTLE2.");
+        for (int turn = 0; turn < 4; turn++)
+        {
+            _ = gas6South.Scene();
+            var exchange = gas6South.Move(5);
+            if (turn == 2) Require(exchange.Message == "The Skeleton blocks your clumsy blow!\nThe Skeleton missed you!\nYou hear somebody screaming for help!",
+                "Level 6 ambient message preceded the combat turn.");
+        }
+        Require(gas6South.Snapshot() is { Health: -4, Clock: 13876 } &&
+            ItemStore.Read32(gas6South.World.Player.Data, 0x4fca) == 0xe09a3d0eu &&
+            Convert.ToHexStringLower(SHA256.HashData(gas6South.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "0c13bb3e44ba016255a1fac5be2a5f3fa347af95e5223e67f499da1831eb4bcd",
+            "Level 6 Skeleton beyond poison gas diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
