@@ -8815,3 +8815,24 @@ the following results on published Linux x64 builds.
 These are individual checkpoint replays. The fresh single1287 character on
 dc744bc1 reached Level 8 with 11 HP and 4 XP. Keep the browser saves separate
 from exploratory copies used to compare the original and managed turns.
+
+### 2026-12-27 — Fresh Episode II combat and inherited keep events
+
+Detached b6f2ecb718ab3eea0dd1a699b3e4076ead188e85 passed the agreed
+full gate with 250 managed groups, 7 arena tests and 264 recovery tests.
+The verified gate reports acceptanceStarted=false. The undated pending
+protocol preserves the 74 prior attempts.
+
+The following Firefox replays are under ~/.local/state/cotw/fresh-c05590ce/.
+The published dc3b52ca build reopened single1287/wolf1288 at 4 HP and
+clock 5626 after the White Wolf exchange. The ce90d055 build passed the
+Hill Giant repaint at clock 4751 and reopened single1288/hill1289 on
+Level 4 with 2 HP. On b783e2fe, single1289/arch1290 reopened at (12,23),
+clock 3201, with the relief message shown on crossing.
+
+The same Level 3 map retained a disconnected stair at (9,14). CASTLE2
+entered invalid Level 48 at (0,0) in single1289/stairx.n. The existing
+stair safeguard returned HTTP 409 with all 7,546 bytes unchanged in
+single1289/check.py. The Level 3 descriptor instead leads down at (11,5)
+and (33,11). This is the same intentional safety difference already
+covered for the disconnected Level 4 stair in check_linux_release.py.
