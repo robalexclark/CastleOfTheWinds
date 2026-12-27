@@ -3352,6 +3352,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
         var pillar12 = Load("fresh-north-pillar12.sav.gz");
         Require(pillar12.Scene().Operations.Where(op => op.X == 1536 && op.Y == 224).Select(op => op.ResourceId)
             .SequenceEqual(new ushort[] { 0x9200, 10 }), "Level 12 eastern tile diverged from CASTLE2.");
+        var banditSouth6 = Load("fresh-north-banditSouth6.sav.gz");
+        banditSouth6.Move(4);
+        Require(banditSouth6.Snapshot() is { X: 41, Y: 57, Health: 4, Clock: 3951 } &&
+            ItemStore.Read32(banditSouth6.World.Player.Data, 0x4fca) == 0xb27ee70eu &&
+            Convert.ToHexStringLower(SHA256.HashData(banditSouth6.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "d22954c71cd721ed527e7c8d0b6cb0a496c404e8c1fb2bde150cc47815bff854",
+            "Northern route banditSouth6 diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&

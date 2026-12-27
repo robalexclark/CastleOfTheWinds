@@ -137,7 +137,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level is 8 or 12 && IsGoblinFighter(actor) ||
         level == 6 && actor.Length == 38 && actor[1] == 4 && actor[18] == 1 && actor[34..] is [4, 0, 0, 0x62] ||
         level == 9 && (IsWalkingCorpse(actor) || IsWolfMan(actor)) ||
-        level == 10 && IsBandit(actor) ||
+        level is 6 or 10 && IsBandit(actor) ||
         level == 11 && IsRatMan(actor) ||
         level is 11 or 13 && IsViper(actor) ||
         level is 18 or 19 && actor.Length == 42 && actor[1] == 24 && actor[18] == 2 &&
