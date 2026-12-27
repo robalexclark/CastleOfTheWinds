@@ -9326,3 +9326,16 @@ steps in CASTLE2 show a Hill Giant following the remembered (40,34)
 square to (38,34), due 3896, RNG c3caaf78. The updated managed story
 regression checks the second and sixth steps, including the sight update
 between movement turns.
+
+The detached gate at d6d05d944906bdc36c833e755200e9ea4b87dcbe
+passed 250 managed groups, the agreed 656 native checks with 171
+exclusions, 7 arena tests and 264 integration tests. Source and assemblies
+were unchanged. The undated handoff preserves 74 attempts and
+acceptanceStarted=false.
+
+Firefox on 47a96a9c reopened the cross-build pursuit at (41,33) with
+11 HP at clock 3851. Fresh single1364 on Level 3 found a visible
+Rat-Man east and Gruesome Troll southeast. On 9899bfb2, Firefox replayed
+the two separate attacks from the same save and matched CASTLE2 deaths
+at -6 and -1 HP respectively at clock 3001. Both packages passed both
+Firefox stages. These are encounter checks, not campaign wins.
