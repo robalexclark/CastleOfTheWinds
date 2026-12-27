@@ -9971,3 +9971,25 @@ passed both Firefox stages. Single1454 up14 matched the API return save
 byte for byte. Rest14 restarted at 148326. The uninterrupted emulator
 trace shows 11 departing creatures plus the 9 returning ones, versus
 9 in the reloaded save. Keep this difference open for native verification.
+
+### 2026-12-27 — 09756378 B/D0 terminal outcome
+
+Authorized window 2026-12-27T20:17:11Z through 2027-01-03T20:17:11Z.
+One new B character. Controller exited 1, campaign-blocked, at 22:14:48Z.
+18,500 budget intents, 7 reloads, 7,052.73 active seconds. Level 20
+reached and one Magic Arrow hit Hrungnir. A Manticore killed the player
+on Level 19 during Phase Door. After the controller restored Level 18,
+the Level 19 down-stair approach stopped at (26,23), 17 HP and zero
+mana, with “critical health during down-stair approach”. No ending.
+D1–D3 reserved. No retry, new attempt requires fix, gate and authorization.
+
+Under ~/.local/state/cotw/candidate-09756378-v4/B/D0, 260 files verified
+against terminal-seal.json, including the separate validation board,
+preflight and controller log. Preserve both the seal and report next time.
+
+| Evidence | SHA-256 |
+| --- | --- |
+| terminal-seal.json | c84df3a0ad5e3d56342b33b0b439f431641f91b027726b38744e3df07ab8f834 |
+| final-report.json | 8fd0270b391d4905c98343c247feb75b66ab32c2f2bc676c17f8fc9ef8a4a6ef |
+| run/saves/365495-e79b503b5052e22c.sav (Level 20, 73,262 bytes) | e79b503b5052e22cb53fef9de51b761c73c4afe17688b3738015d5bf4337b8d8 |
+| artifacts/deepest.sav (Level 19, 76,634 bytes) | f92a5e0bb760f94c1b15ac1084d965c1e630d9d6607f0ee56ca9b14c391f2c49 |
