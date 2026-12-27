@@ -3471,6 +3471,15 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(frostBlink19.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "549050ffa617abf782393ad6600e176eb90fba60a63e7ccb2217ce4653ab2acb",
             "Northern route frostBlink19 diverged from CASTLE2.");
+        var archActor4 = Load("fresh-north-archActor4.sav.gz");
+        archActor4.Move(2);
+        Require(archActor4.Snapshot() is { X: 37, Y: 37, Health: 11, Clock: 3501 } &&
+            EpisodeTwoSceneGraphicsRecovery.ReadExecutableScene(image, archActor4.World, 4)?.Operations
+                .Count(op => op == new SceneDraw(2, 316, 384, 768, 32, 32)) == 2 &&
+            ItemStore.Read32(archActor4.World.Player.Data, 0x4fca) == 0x1aff0852u &&
+            Convert.ToHexStringLower(SHA256.HashData(archActor4.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "52e4599b4e608bb1db9b34132fd8700cec8d30321b9e51f513e868831a4c7c4b",
+            "Northern route archActor4 diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&

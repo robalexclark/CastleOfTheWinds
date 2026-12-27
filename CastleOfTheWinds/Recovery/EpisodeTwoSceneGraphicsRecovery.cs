@@ -418,6 +418,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                                 if ((!mirrored && actor[1] != 99 && !stairFollower) || overlays.ContainsKey(i) || visibleActor != null) return null;
                             }
                             else if (cells[i].Terrain is not (1 or 2 or 16 or 17 or 18 or 19 or 34 or 61) &&
+                                !(level == 4 && world.Player.Data[0x4fce] == 0 && actor[1] == 105 && !mirrored && cells[i].Terrain == 97 && cells[i].Flags == 7) &&
                                 !(level == 16 && world.Player.Data[0x4fce] == 0 && actor[1] == 80 && mirrored && cells[i].Terrain == 0 && cells[i].Flags == 2) &&
                                 !(level == 16 && world.Player.Data[0x4fce] == 0 && (actor[1], cells[i].Terrain) is (78 or 79, 13) or (79, 49) && cells[i].Flags == 34) &&
                                 !(level == 20 && world.Player.Data[0x4fce] == 0 && actor[1] == 24 && cells[i].Terrain == 33 && cells[i].Flags == 46) &&
