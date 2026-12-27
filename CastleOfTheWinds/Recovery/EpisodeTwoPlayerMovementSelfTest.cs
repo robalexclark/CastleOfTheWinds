@@ -3569,6 +3569,14 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(creeperUp4.Move(9).State is { Health: -1, Clock: 3101 } &&
             ItemStore.Read32(creeperUp4.World.Player.Data, 0x4fca) == 0x942e7d97u,
             "The Large Snake should kill the poisoned player on the second stair attack.");
+        var pursuit26f = Load("fresh-north-pursuit26f.sav.gz");
+        foreach (char direction in "8888q888888788888777")
+            pursuit26f.Move(direction == 'q' ? (ushort)42 : (ushort)(direction - '0'));
+        Require(pursuit26f.Snapshot() is { X: 30, Y: 27, Health: 15, Clock: 725026 } &&
+            ItemStore.Read32(pursuit26f.World.Player.Data, 0x4fca) == 0xf8efc920u &&
+            Convert.ToHexStringLower(SHA256.HashData(pursuit26f.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "2e1a09b1d945fbd3909c854197a6b2a2fa8a9884a637570af5f6b1765c9f8ac9",
+            "Northern route pursuit26f diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
