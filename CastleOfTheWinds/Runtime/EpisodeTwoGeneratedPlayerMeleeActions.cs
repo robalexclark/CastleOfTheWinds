@@ -414,7 +414,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000081"));
 
     internal static bool SupportsLevelThreeCapturedMeleeRecords(ushort level, ReadOnlySpan<byte> actor) => level == 3 &&
-        (IsWhiteWolf(actor) || IsRatMan(actor) ||
+        (IsKobold(actor) || IsWhiteWolf(actor) || IsRatMan(actor) ||
          actor.Length == 38 && actor[18] == 1 &&
             (actor[1] == 1 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000081")) ||
              actor[1] == 3 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("06000061")) ||

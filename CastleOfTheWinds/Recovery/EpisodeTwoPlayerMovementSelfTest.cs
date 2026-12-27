@@ -1948,6 +1948,9 @@ public static class EpisodeTwoPlayerMovementSelfTest
         var wolfMan5 = Load("fresh-wolf-man5.sav.gz");
         Require(wolfMan5.Move(8).State is { Health: 0, Clock: 9476 } &&
             ItemStore.Read32(wolfMan5.World.Player.Data, 0x4fca) == 0x52f70756u, "Level 5 Wolf-Man counterattack diverged.");
+        var kobold3 = Load("fresh-kobold3.sav.gz");
+        Require(kobold3.Move(3).State is { Health: -4, Clock: 3401 } &&
+            ItemStore.Read32(kobold3.World.Player.Data, 0x4fca) == 0x59468f95u, "Level 3 Kobold and Rat-Man turn diverged.");
         var arch3 = Load("fresh-arch3.sav.gz");
         Require(arch3.Move(5) is { State: { Y: 23, Clock: 3201 }, Message: "You feel a sense of relief as you pass under the archway!" } &&
             Convert.ToHexStringLower(SHA256.HashData(arch3.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
