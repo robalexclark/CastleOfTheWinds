@@ -2147,6 +2147,12 @@ public static class EpisodeTwoPlayerMovementSelfTest
             shore16.World.Player.Data[0x4e40] == 0 &&
             ItemStore.Read32(shore16.World.Player.Data, 0x4fca) == 0x3355b7b2u,
             "Level 16 Barrow Wight collision consumed the story or diverged from CASTLE2.");
+        var glyph16 = Load("fresh-glyph16.sav.gz");
+        var loss16 = glyph16.Move(3);
+        Require(loss16.State is { Health: 18, Clock: 25051 } &&
+            loss16.Message?.EndsWith("You lose  Dexterity", StringComparison.Ordinal) == true &&
+            ItemStore.Read32(glyph16.World.Player.Data, 0x4fca) == 0xb09dec5eu,
+            "Level 16 Dexterity glyph diverged from CASTLE2.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
