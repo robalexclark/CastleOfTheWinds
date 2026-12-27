@@ -9516,3 +9516,35 @@ south branch reached Level 7, then reloaded door5 on Level 5 to earn
 2, 4, 2 and 3 XP from traps. Firefox reopened after learning Phase
 Door with 18 HP, 9 mana, 11 XP, clock 16276. This is one character
 with reloads, separate from the sealed Episode I acceptance attempts.
+
+### Level 21 stair attack and sustained rest
+
+Three more Linux x64 builds passed both Firefox stages and archive
+verification. Each passed EpisodeTwoFreshStoryRoute with its new
+CASTLE2 regression.
+
+- af8ccd88 0b93a341d5504b64175dc1dfe1e63a6578b572bff1544f36e09bf3052b23f669
+- 9c90e183 db039e965f824f4b141506b005cc42ac63a232f7f74ff1c7c99e18fcece136bc
+- d4798a21 7d525e12d6dc222ac6545b105eec661c510aafa97c61c11df542ed393d41feb0
+
+Single1393's fresh21 Search exposed an unseen Vampire and a Horned
+Devil on the player's stair. The Vampire change alone left 9 HP.
+With the stair attack Firefox and CASTLE2 both ended at -4 HP,
+clock 418501. Reloading deep19 on dda893b2 and resting before descent
+instead reached Level 26 with 19 HP. On 9c90e183 Search and mana rest
+reopened at (52,42), 19 HP and 9 mana, clock 720051. Firefox then
+reopened Level 27 at (53,52), 17/17 HP and 5 mana, clock 720401.
+Single1386 separately reached 33 XP after seven Level 26 disarms.
+A second consecutive attempt at (10,45) was refused on a trap trigger.
+Searching between disarms avoided the trigger and earned 4 XP.
+The refusal remains open. The Ice Devil killed the player during the
+next branch at (6,38), clock 876276.
+
+Single1395 reached Level 15 on 448ee0fe. Returning to far14 exposed
+a species 23 refusal on rest step 55. The fixture starts after 54
+diagnostic steps. Firefox on d4798a21 replayed the full rest from
+far14 to clock 360101. After two Firefox session startup timeouts,
+a scratch 100-second socket timeout allowed a fresh process to verify
+the original download at (7,30), 18 HP, 9 mana and 11 XP. These
+campaigns span builds. Single1399 began on d4798a21 and its Level 3
+download reopened at (38,12), clock 2951 after a similar startup retry.
