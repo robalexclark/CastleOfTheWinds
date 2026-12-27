@@ -2430,6 +2430,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
             "Northern route search16 diverged from CASTLE2.");
         Require(search16.Scene().Operations.Count(op => op.X == 672 && op.Y == 928 && op.Mirrored) == 2,
             "Level 16 interrupted search lost a mirrored actor pass.");
+        var earth17 = Load("fresh-north-earth17.sav.gz");
+        earth17.Move(2);
+        Require(earth17.Snapshot() is { X: 15, Y: 11, Health: -3, Clock: 72976 } &&
+            ItemStore.Read32(earth17.World.Player.Data, 0x4fca) == 0xbfbdb171u &&
+            Convert.ToHexStringLower(SHA256.HashData(earth17.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "a8b0eb04f95f10ee16ef514252e73bb30f6055897383737982359c226a06bf4e",
+            "Northern route earth17 diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&

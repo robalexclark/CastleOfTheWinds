@@ -131,6 +131,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level == 9 && IsBerserker(actor) ||
         level == 15 && EpisodeTwoCreatureAttackActions.SupportsLevelSixTroll(actor) ||
         level == 16 && actor.Length == 38 && actor[18] == 1 && actor[1] == 31 && actor[34..] is [2, 0x2a, 0, 0xa1] ||
+        level == 17 && actor.Length == 38 && actor[18] == 1 && actor[1] == 110 && actor[34..] is [8, 0, 0, 0x81] ||
         level == 13 && actor.Length == 38 && actor[18] == 1 && actor[1] == 65 && actor[34..] is [2, 6, 0, 0xa1] ||
         level == 12 && IsGoblinFighter(actor) ||
         level == 6 && actor.Length == 38 && actor[1] == 4 && actor[18] == 1 && actor[34..] is [4, 0, 0, 0x62] ||
