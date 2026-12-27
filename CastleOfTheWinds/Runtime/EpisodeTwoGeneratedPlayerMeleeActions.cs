@@ -360,8 +360,8 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor.Length == 38 && actor[1] == 66 && actor[18] == 1 &&
         actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04000041"));
 
-    internal static bool SupportsImportedGoblin(byte[] data, ReadOnlySpan<byte> actor) =>
-        ItemStore.Word(data, 0x96) == 7 && data[0x4fce] == 1 && actor.Length == 38 && actor[1] == 8 &&
+    internal static bool SupportsAdjacentGoblin(byte[] data, ReadOnlySpan<byte> actor) =>
+        (ItemStore.Word(data, 0x96), data[0x4fce]) is (7, 1) or (2, 0) && actor.Length == 38 && actor[1] == 8 &&
         actor[18] == 1 && actor[34..] is [2, 0, 0, 0x31] &&
         Math.Abs(actor[22] - data[0x4e22]) <= 1 && Math.Abs(actor[23] - data[0x4e23]) <= 1;
 
@@ -563,7 +563,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool freshSixOpponent = data[0x4fce] == 0 && SupportsFreshSixOpponent(level, actor);
         bool levelSevenMelee = data[0x4fce] == 0 && SupportsLevelSevenMelee(level, actor);
         bool levelSixPlayerMelee = level is 6 or 8 && data[0x4fce] == 0 && levelThreeGiantBat || freshSixOpponent || hornedDevil || importedBerserker || importedBearOrDragon || importedCreeperOrStatue || importedElemental || SupportsLevelTenBullMan(level, actor) || freshTenTarget || freshDeepTarget || level is 26 or 27 && data[0x4fce] == 1 && SupportsAbyssFiend(level, actor) || SupportsLevelSixPlayerMelee(level, actor) || level is 6 or 8 or 10 && (levelThreeWildDog || levelThreeTrapdoorSpider);
-        bool importedGoblin = SupportsImportedGoblin(data, actor);
+        bool adjacentGoblin = SupportsAdjacentGoblin(data, actor);
         bool stairOpponent = level == 4 && data[0x4fce] == 1 && actor.Length == 42 && actor[1] == 2 &&
             actor[18] == 2 && actor[34..] is [4, 0, 0, 0x41, 2, 0x45, 0, 0x61] &&
             actor[22] == data[0x4e22] && actor[23] == data[0x4e23];
@@ -585,10 +585,10 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
             level is 7 or 8 or 9 or 11 && data[0x4fce] == 0 && EpisodeTwoCreatureAttackActions.SupportsLevelSixTroll(actor);
         bool frostGiantOrElemental = SupportsFrostGiantOrMagmaElemental(level, actor);
         bool iceDevil = SupportsIceDevil(actor);
-        supportedSpecies |= importedGoblin || stairOpponent || frostGiantOrElemental || iceDevil;
+        supportedSpecies |= adjacentGoblin || stairOpponent || frostGiantOrElemental || iceDevil;
         bool levelElevenBullMan = SupportsLevelElevenBullMan(level, actor);
-        if (image.Sha256 != SourceHash || level is not (3 or 4 or 5) && !importedGoblin && !iceDevil && !frostGiantOrElemental && !levelFourteenThief && !levelEightCreature && !levelSixTroll && !levelSevenMelee && !levelSixPlayerMelee && !levelNineCreature && !levelElevenBullMan && !levelTwentyHornedDevil && !levelTwentyStoneGiant ||
-            !(levelNineCreature && actor[1] is 10 or 12 or 41 or 54 or 65 or 83 or 97 or 115 && data[0x4fce] == 0) && !freshDeepTarget && !freshTenTarget && !(levelSixTroll && data[0x4FCE] == 0) &&
+        if (image.Sha256 != SourceHash || level is not (3 or 4 or 5) && !adjacentGoblin && !iceDevil && !frostGiantOrElemental && !levelFourteenThief && !levelEightCreature && !levelSixTroll && !levelSevenMelee && !levelSixPlayerMelee && !levelNineCreature && !levelElevenBullMan && !levelTwentyHornedDevil && !levelTwentyStoneGiant ||
+            !adjacentGoblin && !(levelNineCreature && actor[1] is 10 or 12 or 41 or 54 or 65 or 83 or 97 or 115 && data[0x4fce] == 0) && !freshDeepTarget && !freshTenTarget && !(levelSixTroll && data[0x4FCE] == 0) &&
             data[0x4FCE] != 1 && !levelSevenMelee && !freshSixOpponent && !newPlayerLevelThreeDragon && !levelFiveYoungAdultGreenDragon && !levelFiveGiantScorpion && !levelThreeSneakThief && !levelThreeCarrionCreeper && !levelThreeManticore && !levelThreeViper && !levelThreeGlob && !levelThreeGoblinFighter && !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider && !levelThreeAnimatedWoodenStatue && !levelThreeGiantBat && !levelFourGiantBat && !levelThreeCapturedMeleeRecord && !levelFourCapturedMeleeRecord && !levelFiveCapturedMeleeRecord ||
             !supportedSpecies && !levelFourteenThief && !levelEightCreature && !levelSixTroll && !levelSevenMelee && !levelSixPlayerMelee && !levelNineCreature && !levelElevenBullMan && !levelTwentyHornedDevil && !levelTwentyStoneGiant && !levelThreeSneakThief && !levelFourSneakThief && !levelThreeManticore && !levelThreeViper && !levelThreeGlob && !levelThreeGoblinFighter && !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider && !levelThreeAnimatedWoodenStatue && !levelThreeGiantBat && !levelFourGiantBat && !levelThreeCapturedMeleeRecord && !levelFourCapturedMeleeRecord && !levelFiveCapturedMeleeRecord ||
             !newPlayerLevelThreeDragon && !sleepingTarget && flags is not (0x0e or 0x0f) && !(actor[1] == 65 && flags == 0x05) &&
@@ -625,7 +625,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(level is 3 or 5 && data[0x4fce] == 0 && levelThreeGiantBat && flags is 0x010f or 0x0187) &&
                 !(level == 3 && actor[1] is 2 or 29 or 74 or 93 or 99 && flags is 0x010e or 0x010f) &&
                 !(level == 3 && data[0x4fce] == 0 && (actor[1], flags) is (93, 0x0187) or (31, 0x010e) or (83, 0x010f or 0x0187)) &&
-                !(importedGoblin && (flags & ~0x100) is 0x040f or 0x0487 or 0x0087) &&
+                !(adjacentGoblin && (flags & ~0x100) is 0x040f or 0x0487 or 0x0087) &&
                 !(stairOpponent && flags is 0x040f or 0x0487) &&
                 !(level == 3 && data[0x4fce] == 1 && actor[1] == 10 && flags is 0x010f or 0x87 or 0x187) &&
                 !(level == 3 && actor[1] == 2 && flags is 0x87 or 0x187) &&

@@ -2022,6 +2022,14 @@ public static class EpisodeTwoPlayerMovementSelfTest
         var kobold3 = Load("fresh-kobold3.sav.gz");
         Require(kobold3.Move(3).State is { Health: -4, Clock: 3401 } &&
             ItemStore.Read32(kobold3.World.Player.Data, 0x4fca) == 0x59468f95u, "Level 3 Kobold and Rat-Man turn diverged.");
+        var goblinReturn = Load("fresh-follower-goblin2.sav.gz");
+        foreach (var (tick, hp, seed) in new[] { (3051, 11, 0x2a621ef4u), (3101, 10, 0x53d5c801u),
+            (3151, 7, 0xb972ad7au), (3201, 7, 0xc0c58de6u) })
+        {
+            var hit = goblinReturn.Move(1).State;
+            Require(hit.Clock == tick && hit.Health == hp && ItemStore.Read32(goblinReturn.World.Player.Data, 0x4fca) == seed,
+                $"Returning Goblin melee diverged at {tick}.");
+        }
         var arch3 = Load("fresh-arch3.sav.gz");
         Require(arch3.Move(5) is { State: { Y: 23, Clock: 3201 }, Message: "You feel a sense of relief as you pass under the archway!" } &&
             Convert.ToHexStringLower(SHA256.HashData(arch3.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
