@@ -1818,11 +1818,17 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(Load("fresh-north-tile70.sav.gz").Scene().Operations.Where(op => op.X == 1536 && op.Y == 256)
             .Select(op => op.ResourceId).SequenceEqual(new ushort[] { 0x9201, 30 }),
             "Level 7 stair landing tile 70 paint diverged from CASTLE2.");
-        var diagonals3 = Load("fresh-north-diagonals3.sav.gz").Scene().Operations;
+        var statue3Landing = Load("fresh-north-diagonals3.sav.gz");
+        var diagonals3 = statue3Landing.Scene().Operations;
         Require(diagonals3.Where(op => op.Y == 64 && op.X is 1248 or 1312).Select(op => op.ResourceId)
             .SequenceEqual(new ushort[] { 0x9001, 24, 0x9001, 23 }), "Level 3 diagonal landing paint diverged.");
         Require(diagonals3.Where(op => op.Y == 224 && op.X is 1152 or 1408).Select(op => op.ResourceId)
             .SequenceEqual(new ushort[] { 0x9001, 26, 0x9001, 25 }), "Level 3 lower diagonals diverged.");
+        Require(statue3Landing.Move(4).State is { Health: 2, Clock: 3001 } &&
+            ItemStore.Read32(statue3Landing.World.Player.Data, 0x4fca) == 0x2d8e9493u &&
+            Convert.ToHexStringLower(SHA256.HashData(statue3Landing.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "4eb8e380963324d8c09d62f49634395dc432866dcc7e6b4b8f45f8999193e736",
+            "Painted Level 3 statue attack diverged from CASTLE2.");
         var fireGlyph4 = Load("fresh-fire-glyph4.sav.gz");
         Require(fireGlyph4.Scene().Operations.Where(op => op.X == 960 && op.Y == 512).Select(op => op.ResourceId)
             .SequenceEqual(new ushort[] { 0x9200, 26, 323 }), "Level 4 triggered fire glyph paint diverged.");
