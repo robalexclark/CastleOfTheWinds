@@ -1858,6 +1858,17 @@ public static class EpisodeTwoPlayerMovementSelfTest
         for (int i = 0; i < 5; i++) goblin3.Move(7);
         Require(goblin3.Snapshot() is { Health: 2, Clock: 3951 } &&
             ItemStore.Read32(goblin3.World.Player.Data, 0x4fca) == 0xe2165d16u, "Level 3 Goblin follow-up diverged.");
+        var seenGoblin3 = Load("fresh-seen-goblin3.sav.gz");
+        seenGoblin3.Move(7);
+        Require(seenGoblin3.Move(7).State is { Health: 9, Clock: 3751 } &&
+            ItemStore.Read32(seenGoblin3.World.Player.Data, 0x4fca) == 0x017ed5ccu, "Visible Level 3 Goblin diverged.");
+        var scorpion4 = Load("fresh-sc-follow4.sav.gz");
+        scorpion4.Move(1);
+        Require(scorpion4.Move(1).State is { Health: 9, Clock: 3626 } &&
+            ItemStore.Read32(scorpion4.World.Player.Data, 0x4fca) == 0xbaa77be6u, "Level 4 Giant Scorpion follow-up diverged.");
+        var thiefFollow4 = Load("fresh-thief-follow4.sav.gz");
+        Require(thiefFollow4.Move(6).State is { Health: -4, Clock: 3426 } &&
+            ItemStore.Read32(thiefFollow4.World.Player.Data, 0x4fca) == 0x4d81c71cu, "Level 4 Sneak Thief follow-up diverged.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&

@@ -612,6 +612,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(level == 4 && data[0x4fce] == 0 && IsAnimatedWoodenStatue(actor) && flags is 0x010f or 0x0187) &&
                 !(level == 4 && data[0x4fce] == 0 && actor[1] == 105 && flags is 0x010f or 0x0087 or 0x0187) &&
                 !(level == 4 && data[0x4fce] == 0 && actor[1] is 20 or 29 or 98 && flags == 0x0087) &&
+                !(level == 4 && data[0x4fce] == 0 && actor[1] is 1 or 106 && (flags & ~0x100) == 0x87) &&
                 !(level == 4 && data[0x4fce] == 0 && actor[1] is 12 or 14 or 29 or 30 or 98 && flags == 0x0187) &&
                 !(levelSevenMelee && (flags == 0x010f || actor[1] is 2 or 9 && flags == 0x87 || actor[1] is 13 or 129 && flags == 0x010e || actor[1] is 9 or 13 or 73 or 129 && flags == 0x0187)) &&
                 !(data[0x4fce] == 0 && levelThreeGoblinFighter && flags == 0x0087) &&
@@ -625,7 +626,8 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(level == 3 && actor[1] == 2 && flags is 0x87 or 0x187) &&
                 !(level == 5 && data[0x4fce] == 0 && actor[1] == 2 && flags == 0x87) &&
                 !(level == 5 && actor[1] == 2 && flags is 0x010f or 0x0187) &&
-                !(level == 3 && (actor[1] == 36 || actor[1] == 8 && data[0x4fce] == 0) && flags == 0x87) &&
+                !(level == 3 && actor[1] == 8 && data[0x4fce] == 0 && flags is 0x87 or 0x10f or 0x187) &&
+                !(level == 3 && actor[1] == 36 && flags == 0x87) &&
                 !(level is 3 or 5 && actor[1] == 80 && flags is 0x010e or 0x010f or 0x87 or 0x187) &&
                 !(level == 21 && data[0x4fce] == 0 && iceDevil && flags == 7 && Word(actor, 30) == 1) &&
                 !(iceDevil && flags is 0x010f or 0x87 or 0x187) &&
