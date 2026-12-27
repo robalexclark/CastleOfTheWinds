@@ -8911,3 +8911,22 @@ to avoid a day rollover refusal. Commit fb13c0e7 covers the direct
 crossing and the next westward rollover. Original evidence is in
 9x.n, check10.n and step.n. The separately cached landing difference
 is documented in README.md. No acceptance case was launched.
+
+### December 27 Level 16 story and occupied tiles
+
+Detached 10dc03ae615b38e1fb5b5cc30ddd579d6b4f0ce9 passed the agreed
+gate with 250 managed groups, 7 arena tests and 264 recovery tests.
+Source and assemblies stayed unchanged. All 74 attempts are preserved
+in the undated pending protocol and acceptanceStarted=false.
+
+The single1300 Firefox diagnostic continued on fb13c0e7 to Level 11,
+then b9be1dd9 to Level 14, earning Phase Door at 13 XP on Level 13.
+After an Adult Red Dragon killed the direct route, west15 reopened
+from the same Level 14 save. On 25706fbc floor16 reopened at (9,12)
+with 18 HP and 7 mana at clock 23226. This spans builds.
+
+From single1300/shore the southeast attack originally returned 409
+on the page 12 tile. CASTLE2 (shore.n) attacks the Barrow Wight and
+stays at (30,10). The managed replay now matches its messages, map
+hash a7dc673696a2c1492e011091a9ba7e1c36927e6aad0ccb446bb5f0c95c304d03,
+clock 24676, HP 18 and RNG 3355b7b2, leaving the story pending.

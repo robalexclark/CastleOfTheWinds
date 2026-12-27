@@ -2142,6 +2142,11 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(whiteDragon5.Move(8).State is { Health: -3, Clock: 3501 } &&
             ItemStore.Read32(whiteDragon5.World.Player.Data, 0x4fca) == 0xc73d1807u,
             "Level 5 Young Adult White Dragon retaliation diverged.");
+        var shore16 = Load("fresh-shore16.sav.gz");
+        Require(shore16.Move(4).State is { Health: 18, Clock: 24676 } &&
+            shore16.World.Player.Data[0x4e40] == 0 &&
+            ItemStore.Read32(shore16.World.Player.Data, 0x4fca) == 0x3355b7b2u,
+            "Level 16 Barrow Wight collision consumed the story or diverged from CASTLE2.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&

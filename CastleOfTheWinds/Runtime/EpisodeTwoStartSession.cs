@@ -3712,15 +3712,6 @@ public sealed class EpisodeTwoStartSession
         {
             int cell = 0x0cf2 + (target.Y * 64 + target.X) * 3;
             byte objectIndex = data[cell + 2];
-            if (data[cell] == 0x0d)
-            {
-                if (!(Word(data, 0x0096) == 5 && data[cell + 1] == 6 ||
-                    Word(data, 0x0096) == 16 && data[0x4fce] == 0 && data[cell + 1] == 0x22) || objectIndex != 0)
-                    throw new NotSupportedException("C2 generated-floor page-twelve event tile variant is not recovered.");
-                storyPageTwelve = data[0x4e40] == 0;
-                if (storyPageTwelve) _ = ReadStoryPage(image, 12);
-                data[0x4e40] = 1;
-            }
             if ((capturedLevelTwentyTenthFrontier || capturedLevelTwentyEleventhFrontier) &&
                 Word(data, 0x0096) == 20 && Word(data, 0x4FD2) != 0)
             {
@@ -3833,6 +3824,16 @@ public sealed class EpisodeTwoStartSession
                         capturedLevelTwentySeventhFrontier,
                         allowCapturedLevelFourteenFrontier: capturedLevelFourteenFrontier,
                         allowCapturedLevelFiveArrivalCaveBearClock: allowCapturedLevelFiveArrivalCaveBearClock);
+            }
+            // A creature on the story tile takes the attack before the player can enter.
+            if (data[cell] == 0x0d)
+            {
+                if (!(Word(data, 0x0096) == 5 && data[cell + 1] == 6 ||
+                    Word(data, 0x0096) == 16 && data[0x4fce] == 0 && data[cell + 1] == 0x22) || objectIndex != 0)
+                    throw new NotSupportedException("C2 generated-floor page-twelve event tile variant is not recovered.");
+                storyPageTwelve = data[0x4e40] == 0;
+                if (storyPageTwelve) _ = ReadStoryPage(image, 12);
+                data[0x4e40] = 1;
             }
             if (Word(data, 0x96) == 2 && data[0x4fce] == 0 && target.X == 12 && target.Y is 23 or 24 &&
                 data[cell] == 0x61 && data[cell + 1] == 7 && objectIndex == 25 - target.Y &&
