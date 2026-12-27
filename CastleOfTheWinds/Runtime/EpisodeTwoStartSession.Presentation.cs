@@ -66,8 +66,9 @@ public sealed partial class EpisodeTwoStartSession
             var s = Snapshot();
             var cells = new TerrainView[s.Width * s.Height];
             var actors = new List<ActorView>();
-            ItemStore? items = null;
+            var items = new ItemStore(world, image);
             byte[] data = world.Player.Data, creatures = image.Data(image.Segments[15]);
+            string Describe(ushort handle) => DescribeItem(items.Record(handle), data);
             for (short y = 0; y < s.Height; y++)
                 for (short x = 0; x < s.Width; x++)
                 {
@@ -90,7 +91,7 @@ public sealed partial class EpisodeTwoStartSession
                         cells[i] = cells[i] with { Site = shopName, Enterable = true };
                     }
                     if (explored && shop < 0 && Word(record, 2) != 0)
-                        cells[i] = cells[i] with { Loot = GroundStack.Read(items ??= new ItemStore(world, image), Word(record, 2)) };
+                        cells[i] = cells[i] with { Loot = GroundStack.Read(items, Word(record, 2), Describe) };
                     if (s.Level < 2 || Word(record, 0) == 0 || !world.Player.Items.TryGetValue(Word(record, 0), out var actor)) continue;
                     byte species = actor[1];
                     if (!EpisodeTwoEntityGraphicsRules.IsVisible(data, new(x, y), species, creatures, terrainDefinitions, mapMode: true)) continue;
@@ -108,10 +109,10 @@ public sealed partial class EpisodeTwoStartSession
                 s.LevelUpChoices is { Length: > 0 } choices ? new(s.CharacterLevel, choices.Select(a => new SpellOptionView(a.Index, a.Name)).ToArray()) : null,
                 s.DeathReason, s.Ground, IdentifyTargets: s.IdentifyTargets, RemoveCurseTargets: s.RemoveCurseTargets,
                 SpellShortcuts: spells.Take(10).Select(a => a.Index).ToArray());
-            items ??= new ItemStore(world, image);
             return new(state, s.Width, s.Height, cells, actors.ToArray(),
-                TacticalView.ReadBelt(items, h => DescribeItem(items.Record(h), data)),
-                ExperienceView.Read(s.Experience, s.CharacterLevel, Word(data, 0x4d66), Word(data, 0xae)));
+                TacticalView.ReadBelt(items, Describe),
+                ExperienceView.Read(s.Experience, s.CharacterLevel, Word(data, 0x4d66), Word(data, 0xae)),
+                PlayerEffects.Read(data, items, actTwo: true));
         }
     }
 }

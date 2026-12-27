@@ -17,7 +17,7 @@ var g = Encounter.Start(".");
 var view = g.ResolveTurn();
 var initial = view.State;
 Check(initial.X == 54 && initial.Y == 7 && view.Actors.Length == 4 && view.Actors.All(a => a.Species == 7 && a.Name == "Kobold"), "level six opening");
-Check(view.Cells[10 * view.Width + 52].Loot == new GroundStack(new ItemKind(2, 1), 1)
+Check(view.Cells[10 * view.Width + 52].Loot == new GroundStack(new ItemKind(2, 1), 1, "A Book of Spells")
       && view.Cells.Where(c => c.Loot != null).Select(c => c.Loot.Value.Icon.Kind).Distinct().Count() == 4, "book, coins, potion and parchment on the floor");
 var cast = g.CastSpell(3).Casting!;
 var cancelled = g.CancelTarget(cast.Id);
@@ -55,6 +55,7 @@ g.Drop(dropped.Handle);
 var droppedView = g.ResolveTurn();
 int here = droppedView.State.Y * droppedView.Width + droppedView.State.X;
 Check(droppedView.Cells[here].Loot?.Icon == icon, "dropped item keeps inventory icon");
+Check(droppedView.Cells[here].Loot?.Name == dropped.Name, "floor label uses the known inventory name");
 var taken = g.Pickup();
 Check(g.ResolveTurn().Cells[here].Loot == null, "pickup clears the floor icon");
 Check(taken.Bag.Any(item => item.Name == dropped.Name), "drop and pick up");
@@ -99,6 +100,7 @@ foreach (var spell in initial.Spells.Where(s => s.Index != 3))
         Thread.Sleep(16);
         response = g.AdvanceCast(frame.Id, frame.Sequence);
     }
+    if (spell.Index == 5) Check(g.ResolveTurn().Effects.Shielded, "shield status after casting");
     Check(response.Casting == null && response.Mana == initial.Mana - spell.ManaCost, spell.Name + " resolves at learned cost");
 }
 g = Encounter.Start(".");

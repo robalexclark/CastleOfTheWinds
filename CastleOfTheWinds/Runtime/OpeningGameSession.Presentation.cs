@@ -24,15 +24,18 @@ public readonly record struct ItemKind(byte Kind, byte Variant)
 {
     public bool IsPack => Kind == 16 && Variant is 1 or 3 or 6 or 10 or 11 or 12;
 }
-public readonly record struct GroundStack(ItemKind Icon, int Count)
+public readonly record struct GroundStack(ItemKind Icon, int Count, string Name)
 {
-    internal static GroundStack? Read(ItemStore items, ushort floor)
+    internal static GroundStack? Read(ItemStore items, ushort floor, Func<ushort, string> describe)
     {
         if (floor == 0) return null;
         var contents = items.Contents(floor);
         if (contents.Length == 0) return null;
         var top = items.Record(contents[0]);
-        return new(new(top[0], top[1]), contents.Length);
+        string name;
+        try { name = describe(contents[0]); }
+        catch (NotSupportedException) { name = "Item"; }
+        return new(new(top[0], top[1]), contents.Length, name);
     }
 }
 public readonly record struct ExperienceView(uint Total, uint Start, uint? Next)
@@ -44,8 +47,26 @@ public readonly record struct ExperienceView(uint Total, uint Start, uint? Next)
         new(total, level > 1 ? ExperienceRules.Threshold((ushort)(level - 1), pricingLevel, difficulty) : 0,
             level < 29 ? ExperienceRules.Threshold(level, pricingLevel, difficulty) : null);
 }
+public readonly record struct PlayerEffects(bool Poisoned, bool Shielded, bool Levitating,
+    bool Invisible, bool TrueSight, bool DetectMonsters)
+{
+    internal static PlayerEffects Read(ReadOnlySpan<byte> data, ItemStore items, bool actTwo)
+    {
+        bool poisoned = TimedDamageQueue.ContainsType(data, items, actTwo ? (ushort)0x40c : TimedDamageQueue.SlowPointer, TimedDamageQueue.Damage32)
+            || TimedDamageQueue.ContainsType(data, items, actTwo ? (ushort)0x40e : TimedDamageQueue.FastPointer, TimedDamageQueue.Damage32);
+        int active = actTwo ? 0x4f1e : 0x4e1e;
+        bool shield = ItemStore.Word(data, active) != 0 && ItemStore.Word(data, active + 2) == 3 &&
+            ItemStore.Word(data, active + 4) == 0xfffa;
+        ushort pending = ItemStore.Word(data, actTwo ? 0x4dec : 0x4ce6);
+        if (!shield && pending != 0)
+            shield = TimedEffectRules.Read(items.Record(pending)).Any(e => e.Type == 3 && e.Parameter == 0xfffa);
+        int first = actTwo ? 0x4a34 : 0x492e;
+        return new(poisoned, shield, (short)ItemStore.Word(data, first) > 0, (short)ItemStore.Word(data, first + 14) > 0,
+            (short)ItemStore.Word(data, first + 18) > 0, (short)ItemStore.Word(data, first + 20) > 0);
+    }
+}
 public sealed record TacticalView(OpeningSnapshot State, int Width, int Height, TerrainView[] Cells,
-    ActorView[] Actors, ItemView?[] Belt, ExperienceView Experience)
+    ActorView[] Actors, ItemView?[] Belt, ExperienceView Experience, PlayerEffects Effects)
 {
     internal static ItemView?[] ReadBelt(ItemStore items, Func<ushort, string> name)
     {
@@ -155,10 +176,11 @@ public sealed partial class OpeningGameSession
                     type switch { 5 => "Temple", 7 or 19 => "Passage", _ => null };
                 terrain[i] = terrain[i] with { Site = site,
                     Trap = TrapView.Read(image, Data, c.Flags, categories[c.Terrain], obj[4], actTwo: false),
-                    Loot = shop < 0 ? GroundStack.Read(items, ItemStore.Word(obj, 2)) : null };
+                    Loot = shop < 0 ? GroundStack.Read(items, ItemStore.Word(obj, 2), ItemName) : null };
             }
             return new(state, scene.Width, scene.Height, terrain, VisibleActors().ToArray(), TacticalView.ReadBelt(items, ItemName),
-                ExperienceView.Read(ItemStore.Read32(Data, 0x4d06), state.Level, Word(0x4c60), Word(0xae)));
+                ExperienceView.Read(ItemStore.Read32(Data, 0x4d06), state.Level, Word(0x4c60), Word(0xae)),
+                PlayerEffects.Read(Data, items, actTwo: false));
         }
     }
 

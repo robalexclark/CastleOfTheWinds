@@ -142,11 +142,13 @@ public partial class Main
     void Orbit()
     {
         var eye = new V(Mathf.Sin(yaw), 1.25f, Mathf.Cos(yaw));
-        // Center the revealed room beside the sidebar, keeping the hero in view at high zoom.
         var player = new V(hero.Position.X, 0, hero.Position.Z);
-        var pivot = Outdoors ? player : player + (floorCenter - player).LimitLength(camera.Size * .33f);
-        var center = pivot + new V(eye.Z, 0, -eye.X) * (camera.Size * .23f) + new V(eye.X, 0, eye.Z) * (camera.Size * .021f);
+        var pivot = Outdoors ? player : player + (floorCenter - player).LimitLength(camera.Size * .18f);
+        var center = pivot + V.Up * .48f;
         camera.Position = center + eye * 16; camera.LookAt(center);
+        lastPointer = null;
+        miniMap.QueueRedraw();
+        guideLayer.QueueRedraw();
         bool labels = (bool)prefs.GetValue("play", "labels", true);
         foreach (var sign in signs)
             sign.Visible = labels && sign.Position.DistanceTo(player) < camera.Size * .69f &&

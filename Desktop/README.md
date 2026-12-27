@@ -6,25 +6,29 @@ Run `Desktop/run` in the experimental worktree on Linux, or open `Desktop/bin/Li
 
 Choose **New campaign** for Act I. Difficulty defaults to **1**. Name your hero, pick a starting spell and difficulty, then spend 130 to 230 points across the four attributes. Walk west and south to Bjorn the Blacksmith, south to the temple, or north through the pass toward the first dungeon. The default camera faces roughly north.
 
+Click the portrait or press **C** to inspect your character. The bars show health, mana and progress since your last level. Hover over effect icons for their names. **Gear** opens equipment actions. **Esc** opens the menu with save and load controls.
+
+The mini-map stays north-up. The gold needle points toward north in the 3D view and the green cone shows the camera direction on the map. Click the mini-map or press **M** to see explored terrain on this floor. Hover over a square to see its coordinates and known details. Press **M** again or **Esc** to close. The map does not advance time.
+
 Click a shop building or its name to walk to the entrance and open the shop. You can also right-click it and choose **Enter**, or use the movement keys to step onto the doorway.
 
 Use **Continue campaign** to return to the last F5 checkpoint or **Load a save** to open a supported application save from either act. F5 writes `user://journey.sav` via a temporary file. Opening another file leaves that file alone. Reloading restores the saved state but can produce a different future random sequence.
 
 At the Act I ending the continue button writes `user://victory.sav` and passes that victory to the engine's Act II importer. **Import a victorious hero** starts the same transfer from an existing winning save. For a reproducible preview, select `CastleOfTheWinds/evidence/ghidra/application-save-page15-winner-episode-1.bin` from the worktree. The engine reads the original episode data, including the names Hrungnir and Surtur.
 
-Press **F**, choose **Search nearby** in the sidebar or right-click and choose **Search**. This searches your square and its immediate neighbours, including diagonals. The search takes game time and nearby creatures can interrupt it. A search can miss a hidden door or trap. Once revealed, a door can be opened by stepping towards it or by right-clicking it. Revealed traps use their original floor glyphs. Right-click a glyph to see the trap name and **Disarm** action. Some traps share a glyph, including sleep, poison and slow gas.
+Press **F**, choose **Search nearby** on the action bar or right-click and choose **Search**. This searches your square and its immediate neighbours, including diagonals. The search takes game time and nearby creatures can interrupt it. A search can miss a hidden door or trap. Once revealed, a door can be opened by stepping towards it or by right-clicking it. Revealed traps use their original floor glyphs. Right-click a glyph to see the trap name and **Disarm** action. Some traps share a glyph, including sleep, poison and slow gas.
 
 Press **I** to see your hero and all 13 equipment slots alongside the floor, pack and belt. The top row shows total weight against rated weight, bulk, purse and bank balance. Pack and belt limits appear above their own grids. Hover for the full item name and action. Select pack items to inspect them, worn equipment to remove it, or a floor item to pick up the pile. Scroll each grid independently.
 
-Floor items use the inventory icons. A count beside the icon marks a pile. In Act I, use **Take in free hand** on a single item, or open your pack with **I**, select the spellbook and choose **Hold in free hand**. Then choose **Read** from the sidebar or select the book in your free hand and choose **Read**. Moving a book from your pack to your hand and reading it both take time. Nearby monsters can attack during either action. Press **S** to find the learned spell.
+Floor items use the inventory icons. A count beside the icon marks a pile. In Act I, use **Take in free hand** on a single item, or open your pack with **I**, select the spellbook and choose **Hold in free hand**. Then choose **Read** above the action bar or select the book in your free hand and choose **Read**. Moving a book from your pack to your hand and reading it both take time. Nearby monsters can attack during either action. Press **S** to find the learned spell.
 
 Press **I** and drag an item onto a highlighted slot. Drag worn gear to the pack to remove it. To replace the starter dagger, drop a sword onto the dagger or click the sword and choose **Equip · Replace Normal Dagger**. The dagger goes into your pack. Changing weapons costs two actions and can stop halfway if you take damage or more enemies appear. In Act I, if your pack cannot hold both weapons at once, the old weapon goes into your free hand. Drag it back into the pack once there is room. In Act I, drag pack items to the floor to drop them. Dragging from the floor to the pack uses the normal pickup action for the whole pile.
 
 At the general store, select a pack and choose **Buy and equip** to avoid trying to fit it inside your current pack. To switch later, click the equipped pack at the bottom left of inventory or drag another pack from your pack contents or free hand onto it. Your items transfer with you. The old pack goes inside the new one or into your free hand if it will not fit. If neither works, the exchange is cancelled. A pack change uses one inventory action. Buying and equipping together uses the purchase action.
 
-To empty your free hand, select the held item in inventory and choose **Return to pack** if an action menu appears. The sidebar and right-click menu also offer **Free hand · Return to pack**. Moving an item takes game time.
+To empty your free hand, select the held item in inventory and choose **Return to pack** if an action menu appears. You can also click **Free hand** above the log or select **Free hand · Return to pack** in the right-click menu. Moving an item takes game time.
 
-Equipping a belt adds one item shortcut per actual belt slot. The ten spell shortcuts are independent. In Act I, right-click the map and select an empty belt slot to store a pack item. Click a filled slot to use the item, or right-click it to return it to your pack. Select a belt slot in inventory to store, use or return an item. The Act II engine currently exposes belt contents for display only.
+Equipping a belt adds one item shortcut per actual belt slot. The ten spell shortcuts are independent. In Act I, select an empty belt slot on the action bar or in the right-click menu to store a pack item. Click a filled slot to use the item, or right-click it to return it to your pack. Select a belt slot in inventory to store, use or return an item. The Act II engine currently exposes belt contents for display only.
 
 | Input | Action |
 |---|---|
@@ -32,6 +36,9 @@ Equipping a belt adds one item shortcut per actual belt slot. The ten spell shor
 | Left click | Walk to explored ground, strike an adjacent enemy or choose a spell target |
 | Right click | Open quick slots, tile actions, spellbook and equipment. Targeted spells use the clicked tile. |
 | Click an empty spell slot or right-click a filled one | Assign or clear a spell. Act I stores slots in the save. Act II uses local preferences across heroes and only offers learned spells. |
+| M, C | Explored map or character sheet |
+| L | Toggle the last 100 events since starting or loading a game |
+| Hold Alt | Label visible floor items and piles |
 | S, I | Browse spells or inventory. Scroll longer lists with the wheel. |
 | Right drag, Q and E, wheel | Rotate freely, ease through 45° turns or zoom |
 | G, F, Space | Pick up, search or wait |
@@ -40,7 +47,7 @@ Equipping a belt adds one item shortcut per actual belt slot. The ten spell shor
 | F5, F9 | Replace or reload the current mode's checkpoint |
 | Escape | Stop walking, close a menu, cancel targeting or open the main menu. The simulation can spend mana when aiming begins. |
 
-Click a distant floor tile or right-click and choose **Walk here**. Each step takes its usual game time. The path avoids known traps and closed doors. You stop when a creature appears, you take damage or the game reports an event. With a creature in sight or when clicking beyond explored ground, you move one step at a time.
+Hover over explored ground to preview the route and step count. Click a distant floor tile or right-click and choose **Walk here**. Each step takes its usual game time. The path avoids known traps and closed doors. You stop when a creature appears, you take damage or the game reports an event. With a creature in sight or when clicking beyond explored ground, you move one step at a time.
 
 Settings include separate music and sound effects levels, fullscreen, smoothing, reduced motion and location labels. The fjord backdrop, instrumental loop and sound effects are original generated assets. Houses, terrain and creatures use procedural meshes. Several species share a model. The inventory and map share a hero model that updates when you change equipment.
 

@@ -20,11 +20,11 @@ public partial class Main
     {
         if (state.Casting != null)
         {
-            log.Text = "Finish or cancel casting before searching.";
+            Message = "Finish or cancel casting before searching.";
             return;
         }
         Step(42);
-        if (string.IsNullOrWhiteSpace(log.Text)) log.Text = "You search nearby and find nothing this time.";
+        if (string.IsNullOrWhiteSpace(Message)) Message = "You search nearby and find nothing this time.";
     }
 
     void Site(Vector2I cell, bool trap)
@@ -43,7 +43,11 @@ public partial class Main
     {
         var list = Sheet(Location, ClearOverlay);
         Caption(list, $"Position   {state.X}, {state.Y}     ·     {Chapter}     ·     Turn clock   {state.Clock}", 16, "91d4c1");
-        Caption(list, "Click explored ground to walk there. Esc stops you. Use the arrows for a single step. Diagonals use Home, End, Page Up and Page Down. Right-click a tile for doors, traps and spells.");
+        Caption(list, "Click explored ground to walk there. Esc stops you. Use the arrows for a single step. Diagonals use Home, End, Page Up and Page Down. Right-click for doors, stairs, traps and spell shortcuts. Hold Alt to show loot. Rotate with Q / E or right drag. Zoom with the wheel.");
+        var options = Line(list);
+        Link(options, "M    Map", ShowMap);
+        Link(options, "C    Character", Character);
+        Link(options, "Esc    Menu", TitleScreen);
         Link(list, SearchLabel, Search, SpellIcon(10)).TooltipText = SearchHint;
         Link(list, "Wait one turn", () => Step(40));
         var rest = Line(list);
@@ -69,6 +73,9 @@ public partial class Main
         {
             var s = second.Snapshot();
             Caption(list, s.Stats.Name, 22);
+            string[] attributes = ["Strength", "Intelligence", "Constitution", "Dexterity"];
+            for (int i = 0; i < attributes.Length; i++)
+                Caption(list, $"{attributes[i]}   {s.Attributes[i + 4]}     /     Base   {s.Attributes[i]}", 16, "86dacb");
             Caption(list, $"Level   {s.CharacterLevel}     ·     Experience   {s.Experience}\nArmor   {s.Stats.Armor}     ·     Speed   {s.Stats.Speed}\nWeight   {s.Stats.Weight} / {s.Stats.RatedWeight}");
         }
         Link(list, "Return", ClearOverlay);
@@ -124,13 +131,13 @@ public partial class Main
             if (overlay.Visible || state.DeathReason != null) return;
             if (Worn(2) != null)
             {
-                if (string.IsNullOrWhiteSpace(log.Text)) log.Text = $"Could not return {old.Name} to your pack.";
+                if (string.IsNullOrWhiteSpace(Message)) Message = $"Could not return {old.Name} to your pack.";
                 return;
             }
             if (state.Health < health || view.Actors.Length > enemies ||
                 !(state.Bag.Any(i => i.Handle == handle) || HeldItem?.Handle == handle || OnBelt(handle)))
             {
-                log.Text += "\n" + (handNotice ?? $"{old.Name} is in your pack.") + " Equip the new weapon when ready.";
+                Message += "\n" + (handNotice ?? $"{old.Name} is in your pack.") + " Equip the new weapon when ready.";
                 return;
             }
         }
@@ -143,7 +150,7 @@ public partial class Main
         else if (HeldItem?.Handle == handle || OnBelt(handle))
             Apply(game.TransferItem(handle, "equipment", slot));
         else Apply(game.Equip(handle, slot));
-        if (handNotice != null) log.Text = (log.Text + "\n" + handNotice).Trim();
+        if (handNotice != null) Message = (Message + "\n" + handNotice).Trim();
     }
 
     void Remove(ushort slot)
@@ -273,7 +280,7 @@ public partial class Main
         var m = state.Merchant;
         var list = Sheet(m.Name, Leave);
         Caption(list, $"Purse   {state.Wallet}      ·      Bank   {state.Bank}", 16, "84d5cd");
-        if (!string.IsNullOrEmpty(log.Text)) Caption(list, log.Text, 15).MaxLinesVisible = 2;
+        if (!string.IsNullOrEmpty(Message)) Caption(list, Message, 15).MaxLinesVisible = 2;
         var stock = Scroll(list, 414);
         Caption(stock, "BUY", 15);
         foreach (var item in m.Stock)

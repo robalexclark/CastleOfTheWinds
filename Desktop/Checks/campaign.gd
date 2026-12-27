@@ -169,6 +169,31 @@ func run():
     expect("◆  ACT I   /   THE VILLAGE")
     expect("XP  0")
     expect("10 to Lv 2")
+    var mini = game.find_child("MiniMap", true, false)
+    await click_at(mini.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
+    if not game.find_child("ExploredMap", true, false):
+        push_error("Clicking the mini-map should open the explored map")
+        quit(1)
+        return
+    await press(KEY_UP)
+    await press(KEY_M)
+    await press(KEY_M)
+    expect("North is up")
+    await press(KEY_ESCAPE)
+    await press(KEY_L)
+    var log = game.find_children("*", "RichTextLabel", true, false)[0]
+    if not log.is_visible_in_tree() or not log.text.contains("northern road"):
+        push_error("Expected event history")
+        quit(1)
+        return
+    await press(KEY_L)
+    await click_at(Vector2(62, 67), MOUSE_BUTTON_LEFT)
+    expect("Character")
+    await choose("Return")
+    await choose("Travel and actions")
+    expect("Position   13, 17 ")
+    await choose("Return")
+    print("PASS map toggle, movement blocked on the map and log history")
     var gate = game.find_child("RoadGate", true, false)
     var labels = game.find_children("*", "Label3D", true, false)
     if not gate or gate.position != Vector3(13, 0, 0) or labels.any(func(label): return label.text == "Passage"):
@@ -196,7 +221,8 @@ func run():
     await choose("Normal Suit of Leather Armor")
     await choose("Accept")
     await choose("Leave")
-    await choose("Normal Suit of Leather Armor")
+    await choose("Gear")
+    await choose("Equip   ·   Normal Suit of Leather Armor")
     expect("LEVEL 1      ·      450 coins")
     await press(KEY_I)
     expect("EQUIPPED")
@@ -333,8 +359,13 @@ func run():
         await choose(purchase)
         await choose("Accept")
     await choose("Leave")
-    await choose("2 Slot Belt")
+    await choose("Gear")
+    await choose("Equip   ·   2 Slot Belt")
     await press(KEY_I)
+    if game.find_children("QuickBelt*", "Button", true, false).size() != 2:
+        push_error("Expected two belt buttons on the action bar")
+        quit(1)
+        return
     await inventory_drag("Elixir of Heal Minor Wounds", "BeltSlot0")
     await inventory_drag("Elixir of Heal Minor Wounds", "PACK")
     await inventory_click("Elixir of Heal Minor Wounds")
@@ -360,6 +391,12 @@ func run():
     await press(KEY_I)
     await inventory_click("Belt 1   ·   Empty")
     await choose("Store   ·   Elixir")
+    await process_frame
+    var quick = game.find_child("QuickBelt0", true, false)
+    await click_at(quick.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
+    expect("Return to pack   ·   Elixir")
+    await choose("Back")
+    await choose("Return")
     await click_at(Vector2(405, 320), MOUSE_BUTTON_RIGHT)
     await use_and_wait("Belt 1   ·   Drink Elixir")
     await click_at(Vector2(405, 320), MOUSE_BUTTON_RIGHT)
@@ -414,6 +451,9 @@ func run():
     await load_save("application-save-page15-winner-episode-1.bin")
     await choose("Continue")
     expect("◆  ACT II   /   THE KEEP")
+    await press(KEY_C)
+    expect("Constitution")
+    await choose("Return")
     await press(KEY_UP)
     await press(KEY_F5)
     expect("Checkpoint saved.")
@@ -434,7 +474,8 @@ func run():
     var descent = "1" + "8".repeat(15) + "7" + "8".repeat(23) + "1"
     for step in descent + "1".repeat(9) + "7".repeat(7) + "771111175":
         await press(keys[step])
-    expect("◆  ACT II   /   DEPTH  2\nHealth  3 /")
+    expect("◆  ACT II   /   DEPTH  2")
+    expect("Health   3 /")
     var actors = game.find_children("*", "Label3D", true, false)
     if not actors.any(func(actor): return actor.text == "Huge Ogre"):
         push_error("Missing Huge Ogre")
@@ -445,7 +486,7 @@ func run():
     await load_save("shade-ghost9.sav.gz")
     expect("XP  137")
     expect("153 to Lv 5")
-    var bars = game.find_children("*", "ProgressBar", true, false)
+    var bars = game.find_children("ExperienceBar", "ProgressBar", true, false)
     if bars.size() != 1 or not bars[0].is_visible_in_tree() or not is_equal_approx(bars[0].ratio, 7.0 / 160):
         push_error("Expected 7 XP earned since level 4 on the restored character")
         quit(1)
@@ -553,7 +594,8 @@ func run():
     expect("Take in free hand")
     await press(KEY_I)
     await inventory_click("A Book of Spells")
-    await choose("A Book of Spells")
+    await press(KEY_I)
+    await inventory_click("A Book of Spells")
     expect("Hold in free hand")
     await choose("Back")
     await choose("Return")
@@ -561,7 +603,8 @@ func run():
     for spell in ["Heal Minor Wounds", "Phase Door"]:
         await press(KEY_S)
         await use_and_wait(spell)
-    await choose("A Book of Spells")
+    await press(KEY_I)
+    await inventory_click("A Book of Spells")
     await choose("Hold in free hand")
     await use_and_wait("Read   ·   A Book of Spells")
     expect("You learn the spell of Neutralize Poison")

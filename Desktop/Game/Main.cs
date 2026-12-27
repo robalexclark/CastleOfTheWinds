@@ -15,14 +15,6 @@ public partial class Main : Node3D
         ShadowBias = .024f, ShadowNormalBias = .65f, DirectionalShadowMaxDistance = 44,
         DirectionalShadowMode = DirectionalLight3D.ShadowMode.Orthogonal
     };
-    readonly Label status = new(), log = new(), guide = new();
-    readonly Label experience = new(), nextLevel = new();
-    readonly ProgressBar experienceBar = new()
-    {
-        ShowPercentage = false, Step = 0, MaxValue = 1, CustomMinimumSize = new(70, 8),
-        SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter
-    };
-    VBoxContainer pack;
     readonly Control dismiss = new() { Visible = false };
     readonly PanelContainer menu = new();
     readonly VBoxContainer commands = new();
@@ -44,7 +36,7 @@ public partial class Main : Node3D
     {
         root = System.Environment.GetEnvironmentVariable("COTW_ROOT") ?? Path.GetFullPath(OS.HasFeature("editor") ? ProjectSettings.GlobalizePath("res://../../") : Path.Combine(Path.GetDirectoryName(OS.GetExecutablePath()), "../../.."));
         AddChild(camera);
-        GetWindow().FocusExited += () => { rightPress = null; route.Clear(); };
+        GetWindow().FocusExited += () => { rightPress = null; route.Clear(); highlightLoot = false; pointer = null; };
         AddChild(new WorldEnvironment
         {
             Environment = new Godot.Environment
@@ -58,37 +50,7 @@ public partial class Main : Node3D
         });
         AddChild(sun);
         AddChild(hud);
-        void Panel(Control content, float x, float y, float width)
-        {
-            var box = new PanelContainer { Position = new(x, y), CustomMinimumSize = new(width, 0) };
-            box.AddThemeStyleboxOverride("panel", new StyleBoxFlat
-            {
-                BgColor = Ink("091422ee"),
-                BorderColor = Ink("c39456"),
-                BorderWidthLeft = 3,
-                ContentMarginLeft = 16,
-                ContentMarginRight = 16,
-                ContentMarginTop = 11,
-                ContentMarginBottom = 11
-            });
-            hud.AddChild(box); box.AddChild(content);
-        }
-        var vitals = new VBoxContainer();
-        var progress = new HBoxContainer();
-        progress.AddThemeConstantOverride("separation", 10);
-        experience.Modulate = Ink("86dfce");
-        nextLevel.Modulate = Ink("c4d5df");
-        experienceBar.AddThemeStyleboxOverride("background", new StyleBoxFlat { BgColor = Ink("283e50") });
-        experienceBar.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = Ink("65ceba") });
-        progress.AddChild(experience); progress.AddChild(experienceBar); progress.AddChild(nextLevel);
-        vitals.AddChild(status); vitals.AddChild(progress);
-        Panel(vitals, 24, 24, 365); Panel(log, 24, 607, 620); Panel(guide, 24, 730, 1232);
-        var sidebar = new VBoxContainer();
-        pack = Scroll(sidebar, 646);
-        Panel(sidebar, 907, 24, 349);
-        status.Modulate = Ink("ffdaa0"); status.AddThemeFontSizeOverride("font_size", 20);
-        log.AutowrapMode = TextServer.AutowrapMode.WordSmart; log.MaxLinesVisible = 4;
-        guide.Text = "Click   Walk here / strike   •   Right click   Actions   •   Right drag or Q / E   Rotate   •   Wheel   Zoom   •   F   Search   •   Esc   Stop / menu";
+        BuildHud();
         hud.AddChild(dismiss);
         dismiss.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         dismiss.AddChild(menu);
@@ -127,52 +89,9 @@ public partial class Main : Node3D
         Build(view);
         Orbit();
         UpdateStatus();
-        log.Text = (state.DeathReason != null ? state.DeathReason + "   •   Esc for menu" : string.IsNullOrWhiteSpace(text) ? state.Message : text).Replace("\r", "");
-        foreach (var child in pack.GetChildren()) { pack.RemoveChild(child); child.QueueFree(); }
-        void Title(string title) => pack.AddChild(new Label { Text = title, Modulate = Ink("eebd79") });
-        Button ActionButton(string label, Action action, Texture2D icon = null)
-        {
-            var b = Row(label, icon);
-            b.AddThemeFontSizeOverride("font_size", 14);
-            b.Pressed += () => Guard(action); pack.AddChild(b);
-            return b;
-        }
-        Title($"LEVEL {state.Level}      ·      {state.Wallet} coins");
-        ActionButton("Character and attributes", Character);
-        pack.AddChild(new Label { Text = "STR   INT   CON   DEX\n" + string.Join("      ", state.Attributes) });
-        ActionButton($"S    Spellbook    ·    {state.Spells.Length} learned", Book, BookIcon());
-        ActionButton($"I    Inventory    ·    {state.Bag.Length} items", Inventory);
-        ActionButton(SearchLabel, Search, SpellIcon(10)).TooltipText = SearchHint;
-        foreach (var item in state.UseMenu ?? [])
-            if (item.Enabled) ActionButton($"{UseLabel(item.Handle)}   ·   {item.Name}", () => UseCarried(item), GearIcon(item.Handle));
-        if (HeldItem is { } held)
-            ActionButton(ReturnLabel(held), () => Remove(7), GearIcon(held.Handle)).Disabled = !held.CanRemove;
-        Title("EQUIPMENT    /    REMOVE");
-        foreach (var item in state.Equipment.Where(x => x.CanRemove && x.Slot != 7)) ActionButton(item.Name, () => Remove(item.Slot), GearIcon(item.Handle));
-        Title("PACK");
-        foreach (var item in state.Bag)
-            ActionButton(item.Name, () => SelectPackItem(item), GearIcon(item.Handle));
-        if (state.Ground is [var single])
-        {
-            ActionButton("G    Pick up   ·   " + single.Name, Pickup, GearIcon(single.Handle));
-            if (HandEmpty) ActionButton("Take in free hand", TakeInHand, GearIcon(single.Handle));
-        }
-        else ActionButton("G    Pick up     ·     " + state.Ground.Length, Pickup);
-        ActionButton("F5   Save checkpoint", Save);
-        ActionButton("F9   Load checkpoint", Reload);
-        ActionButton("Travel and actions", Travel);
-        ActionButton("Esc   Main menu", TitleScreen);
+        Message = (state.DeathReason != null ? state.DeathReason + "   •   Esc for menu" : string.IsNullOrWhiteSpace(text) ? state.Message : text).Replace("\r", "");
+        RefreshActions();
         Pending();
-    }
-
-    void UpdateStatus()
-    {
-        status.Text = $"◆  {Chapter}   /   {Location}\nHealth  {state.Health} / {state.MaximumHealth}    Mana  {state.Mana} / {state.MaximumMana}";
-        var xp = view.Experience;
-        experience.Text = $"XP  {xp.Total:N0}";
-        experienceBar.Value = xp.Fraction;
-        nextLevel.Text = xp.Next is uint target
-            ? $"{Math.Max(0, (long)target - xp.Total):N0} to Lv {view.State.Level + 1}" : "Max level";
     }
 
     void Reload() => LoadFile(Checkpoint, training: demo);
@@ -180,7 +99,7 @@ public partial class Main : Node3D
     {
         WriteSave(Checkpoint, game?.Save() ?? second.Save());
         error.Text = "";
-        log.Text = "Checkpoint saved.";
+        Message = "Checkpoint saved.";
     }
     void Guard(Action action)
     {
@@ -210,6 +129,15 @@ public partial class Main : Node3D
         AutowrapMode = TextServer.AutowrapMode.WordSmart,
         CustomMinimumSize = new(0, 39)
     };
+    void EditOnRightClick(Button button, Action edit)
+    {
+        button.GuiInput += ev =>
+        {
+            if (ev is not InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }) return;
+            button.AcceptEvent();
+            Guard(edit);
+        };
+    }
     enum Page { Quick, Book, Gear }
     bool ReadyToCast(SpellView spell) => spell.CanCast && spell.ManaCost <= state.Mana;
     void Book() => OpenActions(new Vector2(472, 147), null, Page.Book);
@@ -234,15 +162,6 @@ public partial class Main : Node3D
             b.Pressed += () => { dismiss.Hide(); Guard(action); };
             column.AddChild(b);
             return b;
-        }
-        void EditOnRightClick(Button button, Action edit)
-        {
-            button.GuiInput += ev =>
-            {
-                if (ev is not InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }) return;
-                button.AcceptEvent();
-                Guard(edit);
-            };
         }
         VBoxContainer ScrollingList(int count)
         {
@@ -322,14 +241,10 @@ public partial class Main : Node3D
                 if (cell is { } tile)
                 {
                     var delta = tile - new Vector2I(state.X, state.Y);
-                    string actor = view.Actors.Where(a => a.X == tile.X && a.Y == tile.Y).Select(a => a.Name).FirstOrDefault();
+                    bool actor = view.Actors.Any(a => a.X == tile.X && a.Y == tile.Y);
                     var site = view.Cells[tile.Y * view.Width + tile.X];
-                    string terrain = site.Trap?.Name ?? site.Site ?? site.Id switch
-                    {
-                        16 => "Closed door", 17 => "Open door", _ => Outdoors ? "Ground" : "Dungeon floor"
-                    };
                     bool building = Outdoors && site.Site is not (null or "Passage");
-                    Heading(delta == Vector2I.Zero && !building && site.Trap == null ? "Your character" : actor ?? terrain,
+                    Heading(delta == Vector2I.Zero && !building && site.Trap == null ? "Your character" : DescribeCell(tile),
                         site.Trap is { } trap ? TrapIcon(trap) : null);
                     var actions = new HBoxContainer();
                     commands.AddChild(actions);
@@ -337,7 +252,7 @@ public partial class Main : Node3D
                         Option(actions, "Enter", () => WalkTo(tile));
                     else if (delta != Vector2I.Zero)
                     {
-                        string label = CanRoute(tile) ? "Walk here" : actor != null && delta == delta.Sign() ? "Melee attack" : "Step toward tile";
+                        string label = CanRoute(tile) ? "Walk here" : actor && delta == delta.Sign() ? "Melee attack" : "Step toward tile";
                         Option(actions, label, () => WalkTo(tile));
                     }
                     Option(actions, "Wait one turn", () => Step(40));
@@ -416,7 +331,7 @@ public partial class Main : Node3D
     {
         if (state.Casting != null) return;
         var spell = state.Spells.FirstOrDefault(s => s.Index == index);
-        if (spell == null || !ReadyToCast(spell)) { log.Text = "Spell unavailable."; return; }
+        if (spell == null || !ReadyToCast(spell)) { Message = "Spell unavailable."; return; }
         Cue(true);
         if (second != null) { CastSecond(index, target); return; }
         state = game.CastSpell(index);
@@ -424,7 +339,7 @@ public partial class Main : Node3D
         if (state.Casting?.Phase == "target")
         {
             if (target is { } cell) Shoot(cell);
-            else log.Text = spell.Name + "   •   Choose a target. Esc cancels.";
+            else Message = spell.Name + "   •   Choose a target. Esc cancels.";
         }
         else if (state.Casting?.Phase == "item-selection") Book();
         else FinishSpell(state, null);
@@ -443,18 +358,8 @@ public partial class Main : Node3D
             else if (state.Merchant != null) Shop();
             return;
         }
-        using var grid = new AStarGrid2D { Region = new(0, 0, view.Width, view.Height) };
-        grid.Update();
-        grid.FillSolidRegion(grid.Region);
-        foreach (var p in floors)
-        {
-            var tile = view.Cells[p.Y * view.Width + p.X];
-            if (tile.Explored && tile.Trap == null && tile.Id != 16 && (tile.Site == null || p == cell))
-                grid.SetPointSolid(p, false);
-        }
-        grid.SetPointSolid(PositionOnMap, false);
-        foreach (var p in grid.GetIdPath(PositionOnMap, cell).Skip(1)) route.Enqueue(p);
-        if (route.Count == 0) log.Text = "No clear route across explored ground.";
+        foreach (var p in PathTo(cell).Skip(1)) route.Enqueue(p);
+        if (route.Count == 0) Message = "No clear route across explored ground.";
         else FollowRoute();
     }
 
@@ -465,7 +370,7 @@ public partial class Main : Node3D
         Walk(Array.IndexOf(directions, next - PositionOnMap));
         stepDelay = .18;
         if (PositionOnMap != next || before.Area != state.Area || state.Health < before.Health ||
-            view.Actors.Length > 0 || overlay.Visible || state.DeathReason != null || !string.IsNullOrWhiteSpace(log.Text) ||
+            view.Actors.Length > 0 || overlay.Visible || state.DeathReason != null || !string.IsNullOrWhiteSpace(Message) ||
             route.Any(p => view.Cells[p.Y * view.Width + p.X].Trap != null))
             route.Clear();
     }
@@ -538,10 +443,10 @@ public partial class Main : Node3D
                     result = game.AdvanceCast(frame.Id, frame.Sequence);
                 }
             }
-            if (result.Casting?.Phase == "target") { state = result; log.Text = "Choose a target within range."; }
+            if (result.Casting?.Phase == "target") { state = result; Message = "Choose a target within range."; }
             else Apply(result);
         }
-        catch (Exception e) { log.Text = e.Message; state = game.Snapshot(); GD.PushWarning(e.Message); }
+        catch (Exception e) { Message = e.Message; state = game.Snapshot(); GD.PushWarning(e.Message); }
         finally { effect?.QueueFree(); busy = false; }
     }
     Vector2I PickCell(Vector2 position)
@@ -582,6 +487,7 @@ public partial class Main : Node3D
     public override void _Process(double delta)
     {
         if (route.Count > 0 && (stepDelay -= delta) <= 0) Guard(FollowRoute);
+        UpdateHover();
         if (hero == null || (yaw == targetYaw && turnSpeed == 0)) return;
         // Critically damped motion, evaluated once per frame regardless of mouse event frequency.
         float dt = (float)delta;
@@ -609,11 +515,13 @@ public partial class Main : Node3D
             GetViewport().SetInputAsHandled();
             return;
         }
-        if (route.Count > 0 && ev is InputEventKey { Pressed: true } or InputEventMouseButton { Pressed: true })
+        if (route.Count > 0 && ev is InputEventKey { Pressed: true, Keycode: not Key.Alt } or InputEventMouseButton { Pressed: true })
         {
             route.Clear();
             if (ev is InputEventKey { Keycode: Key.Escape }) GetViewport().SetInputAsHandled();
         }
+        if (ev is InputEventMouseMotion motion) pointer = motion.Position;
+        if (ev is InputEventKey { Keycode: Key.Alt } alt) highlightLoot = alt.Pressed;
         if (rightPress is not { } start || ev is not InputEventMouse mouse) return;
         bool released = mouse is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: false };
         if (released)
@@ -647,7 +555,8 @@ public partial class Main : Node3D
         {
             if (overlay.Visible)
             {
-                if (ev is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape }) back?.Invoke();
+                if (ev is InputEventKey { Pressed: true, Echo: false } key &&
+                    (key.Keycode == Key.Escape || key.Keycode == Key.M && fullMap != null)) back?.Invoke();
                 return;
             }
             if (state == null || rightPress != null) return;
@@ -685,6 +594,9 @@ public partial class Main : Node3D
             {
                 case Key.Q: case Key.E: targetYaw += (k.Keycode == Key.Q ? -1 : 1) * Mathf.Pi / 4; break;
                 case Key.R: if (demo) StartDemo(); else Travel(); break;
+                case Key.M: ShowMap(); break;
+                case Key.C: Character(); break;
+                case Key.L: ToggleLog(); break;
                 case Key.I: Inventory(); break;
                 case Key.Space: Step(40); break;
                 case Key.Comma: Step(9); break;

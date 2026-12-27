@@ -75,6 +75,7 @@ public partial class Main
     {
         foreach (var n in overlay.GetChildren()) { overlay.RemoveChild(n); n.QueueFree(); }
         overlay.Hide();
+        fullMap = null;
         error.Text = "";
         back = null;
     }
@@ -154,7 +155,16 @@ public partial class Main
         var list = Sheet("N O R T H K E E P", landscape: true);
         Caption(list, "Castle of the Winds", 33);
         Caption(list, "THE TWO ACTS     /     A NORTHERN SAGA\n", 14, "84d5cd");
-        if (state != null) Link(list, "Resume", ClearOverlay);
+        if (state != null)
+        {
+            Link(list, "Resume", ClearOverlay);
+            if (state.DeathReason == null && state.Terminal == null && state.Casting == null)
+            {
+                var checkpoints = Line(list);
+                Link(checkpoints, "F5    Save checkpoint", () => { ClearOverlay(); Save(); });
+                Link(checkpoints, "F9    Load checkpoint", Reload).Disabled = !File.Exists(Checkpoint);
+            }
+        }
         if (File.Exists(ProjectSettings.GlobalizePath("user://journey.sav")))
             Link(list, "Continue campaign", () => LoadFile(ProjectSettings.GlobalizePath("user://journey.sav")));
         Link(list, "New campaign", CreateHero);
@@ -260,6 +270,8 @@ public partial class Main
     {
         var initial = first?.ResolveTurn() ?? next.ResolveTurn();
         game = first; second = next; demo = training;
+        history.Clear();
+        SetLog(false);
         yaw = targetYaw = .3f; turnSpeed = 0; lastScene = null; camera.Size = training ? 12.7f : 11.8f;
         ClearOverlay();
         dismiss.Hide();

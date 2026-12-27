@@ -308,26 +308,33 @@ public partial class Main
             frame.DrawSetTransform(new(181, 395), 0, new(1, .19f));
             frame.DrawCircle(Vector2.Zero, 90, Ink("07151f"));
         };
-        var portrait = new SubViewportContainer { Size = new(363, 420), MouseFilter = Control.MouseFilterEnum.Ignore };
-        frame.AddChild(portrait);
-        var scene = new SubViewport
-        {
-            Size = new(363, 420), OwnWorld3D = true, TransparentBg = true,
-            Msaa3D = GetViewport().Msaa3D, RenderTargetUpdateMode = SubViewport.UpdateMode.Once
-        };
-        portrait.AddChild(scene);
-        scene.AddChild(new Camera3D { Projection = Camera3D.ProjectionType.Orthogonal, Size = 2.13f,
-            Position = new(0, 1.18f, 4), Rotation = new(-.054f, 0, 0) });
-        scene.AddChild(new DirectionalLight3D { RotationDegrees = new(-36, -36, 0), LightColor = Ink("ffdebd"), LightEnergy = 1.25f });
-        scene.AddChild(new DirectionalLight3D { RotationDegrees = new(-15, 65, 0), LightColor = Ink("98d8ff"), LightEnergy = .54f });
-        scene.AddChild(new DirectionalLight3D { RotationDegrees = new(-22, 139, 0), LightColor = Ink("9ae6ff"), LightEnergy = 2.2f });
-        var body = new Node3D { Rotation = new(0, -.14f, 0) };
-        scene.AddChild(body);
-        body.AddChild(new MeshInstance3D { Mesh = HeroMesh() });
+        PortraitView(frame, new(363, 420), false);
         var title = new Label { Text = $"{(string.IsNullOrWhiteSpace(name) ? "Hero" : name)}   ·   Level {state.Level}",
             Position = new(8, 427), Size = new(347, 32), HorizontalAlignment = HorizontalAlignment.Center,
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, Modulate = Ink("ffda99") };
         title.AddThemeFontSizeOverride("font_size", 19);
         frame.AddChild(title);
+    }
+
+    MeshInstance3D PortraitView(Control frame, Vector2I size, bool bust)
+    {
+        var portrait = new SubViewportContainer { Size = size, MouseFilter = Control.MouseFilterEnum.Ignore };
+        frame.AddChild(portrait);
+        var scene = new SubViewport
+        {
+            Size = size, OwnWorld3D = true, TransparentBg = true,
+            Msaa3D = GetViewport().Msaa3D, RenderTargetUpdateMode = SubViewport.UpdateMode.Once
+        };
+        portrait.AddChild(scene);
+        scene.AddChild(new Camera3D { Projection = Camera3D.ProjectionType.Orthogonal, Size = bust ? 1.24f : 2.13f,
+            Position = new(0, bust ? 1.64f : 1.18f, 4), Rotation = new(-.054f, 0, 0) });
+        scene.AddChild(new DirectionalLight3D { RotationDegrees = new(-36, -36, 0), LightColor = Ink("ffdebd"), LightEnergy = 1.25f });
+        scene.AddChild(new DirectionalLight3D { RotationDegrees = new(-15, 65, 0), LightColor = Ink("98d8ff"), LightEnergy = .54f });
+        scene.AddChild(new DirectionalLight3D { RotationDegrees = new(-22, 139, 0), LightColor = Ink("9ae6ff"), LightEnergy = 2.2f });
+        var body = new Node3D { Rotation = new(0, -.14f, 0) };
+        scene.AddChild(body);
+        var model = new MeshInstance3D { Mesh = HeroMesh() };
+        body.AddChild(model);
+        return model;
     }
 }

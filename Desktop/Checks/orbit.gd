@@ -68,14 +68,23 @@ func run():
         push_error("A short right click should open the actions menu without rotating")
         quit(1)
         return
-    for caption in ["Magic Arrow", "Cold Bolt", "Normal Dagger", "Normal Gauntlets"]:
+    for caption in ["Magic Arrow", "Cold Bolt", "Equipment", "I    Inventory"]:
         if not buttons.any(func(b): return b.is_visible_in_tree() and b.text.begins_with(caption) and b.icon != null):
             push_error("Missing icon or name for " + caption)
             quit(1)
             return
-    var search = buttons.filter(func(b): return b.is_visible_in_tree() and b.text == "Search")
+    buttons.filter(func(b): return b.is_visible_in_tree() and b.text == "Equipment")[0].pressed.emit()
+    await process_frame
+    for item in ["Normal Dagger", "Normal Gauntlets"]:
+        if not game.find_children("*", "Button", true, false).any(func(b): return b.is_visible_in_tree() and b.text.ends_with(item) and b.icon != null):
+            push_error("Missing equipment icon or name for " + item)
+            quit(1)
+            return
+    game.find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree() and b.text == "Back to quick slots")[0].pressed.emit()
+    await process_frame
+    var search = game.find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree() and b.text == "Search")
     if search.size() != 1:
-        push_error("Expected Search in the right-click menu")
+        push_error("Expected search on reopening the menu")
         quit(1)
         return
     search[0].pressed.emit()
