@@ -624,7 +624,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(levelFourSneakThief && data[0x4fce] == 0 && flags is 0x050f or 0x0587) &&
                 !(level == 4 && data[0x4fce] == 0 && IsBandit(actor) && flags is 0x010f or 0x0187) &&
                 !(level == 4 && data[0x4fce] == 0 && actor[1] is 3 or 19 or 47 && flags == 0x010f) &&
-                !(level == 4 && data[0x4fce] == 0 && actor[1] is 9 or 13 && flags is 0x010f or 0x0187) &&
+                !(level == 4 && data[0x4fce] == 0 && actor[1] is 9 or 13 or 104 && flags is 0x010f or 0x0187) &&
                 !(level == 4 && data[0x4fce] == 0 && actor[1] is 12 or 14 or 29 or 30 or 73 or 83 or 97 or 98 or 99 or 104 or 106 && flags is 0x010e or 0x010f) &&
                 !(level == 4 && data[0x4fce] == 0 && IsAnimatedWoodenStatue(actor) && flags is 0x010f or 0x0187) &&
                 !(level == 4 && data[0x4fce] == 0 && actor[1] == 105 && flags is 0x010f or 0x0087 or 0x0187) &&
