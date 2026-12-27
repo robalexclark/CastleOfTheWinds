@@ -42,7 +42,9 @@ Equipping a belt adds one item shortcut per actual belt slot. The ten spell shor
 
 Click a distant floor tile or right-click and choose **Walk here**. Each step takes its usual game time. The path avoids known traps and closed doors. You stop when a creature appears, you take damage or the game reports an event. With a creature in sight or when clicking beyond explored ground, you move one step at a time.
 
-Settings include separate music and sound effects levels, fullscreen, smoothing, reduced motion and location labels. The fjord backdrop, instrumental loop and sound effects are original generated assets. Houses, terrain and creatures use procedural meshes. Several species share a model.
+Settings include separate music and sound effects levels, fullscreen, smoothing, reduced motion and location labels. The fjord backdrop, instrumental loop and sound effects are original generated assets. Houses, terrain and creatures use procedural meshes. Several species share a model. The inventory and map share a hero model that updates when you change equipment.
+
+The 1K surface textures in `Game/Materials` are [CC0 assets from Poly Haven](https://polyhaven.com/license). Rob Tuytel created [Castle Wall Slates](https://polyhaven.com/a/castle_wall_slates), [Grass Path 3](https://polyhaven.com/a/grass_path_3), [Grey Roof Tiles 02](https://polyhaven.com/a/grey_roof_tiles_02), [Medieval Wood](https://polyhaven.com/a/medieval_wood) and [Mossy Rock](https://polyhaven.com/a/mossy_rock). Amal Kumar created [Monastery Stone Floor](https://polyhaven.com/a/monastery_stone_floor).
 
 ## What is playable
 

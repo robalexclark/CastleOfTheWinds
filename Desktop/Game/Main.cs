@@ -8,7 +8,13 @@ using V = Godot.Vector3;
 
 public partial class Main : Node3D
 {
-    readonly Camera3D camera = new() { Projection = Camera3D.ProjectionType.Orthogonal, Size = 12.7f };
+    readonly Camera3D camera = new() { Projection = Camera3D.ProjectionType.Orthogonal, Size = 12.7f, Far = 46 };
+    readonly DirectionalLight3D sun = new()
+    {
+        RotationDegrees = new(-42, -54, 0), ShadowEnabled = true, ShadowBlur = 1.4f,
+        ShadowBias = .024f, ShadowNormalBias = .65f, DirectionalShadowMaxDistance = 44,
+        DirectionalShadowMode = DirectionalLight3D.ShadowMode.Orthogonal
+    };
     readonly Label status = new(), log = new(), guide = new();
     VBoxContainer pack;
     readonly Control dismiss = new() { Visible = false };
@@ -40,11 +46,11 @@ public partial class Main : Node3D
                 BackgroundMode = Godot.Environment.BGMode.Color,
                 BackgroundColor = Ink("0b111c"),
                 AmbientLightSource = Godot.Environment.AmbientSource.Color,
-                AmbientLightColor = Ink("91a6c9"),
-                AmbientLightEnergy = .32f
+                AmbientLightColor = Ink("93b5d9"),
+                AmbientLightEnergy = .37f
             }
         });
-        AddChild(new DirectionalLight3D { RotationDegrees = new(-52, -36, 0), LightColor = Ink("bedfff"), LightEnergy = .65f, ShadowEnabled = true, DirectionalShadowMode = DirectionalLight3D.ShadowMode.Orthogonal, DirectionalShadowMaxDistance = 40 });
+        AddChild(sun);
         AddChild(hud);
         void Panel(Control content, float x, float y, float width)
         {

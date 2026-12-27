@@ -5,7 +5,8 @@ engine="$HOME/.local/opt/cotw/Godot_v4.6.1-stable_mono_linux_x86_64"
 dotnet restore Desktop/Game/Desktop.csproj --source "$engine/GodotSharp/Tools/nupkgs"
 dotnet build Desktop/Game/Desktop.csproj --no-restore
 editor="$engine/Godot_v4.6.1-stable_mono_linux.x86_64"
-if ! compgen -G 'Desktop/Game/.godot/imported/Fjord.png-*.ctex' >/dev/null; then
+if ! compgen -G 'Desktop/Game/.godot/imported/Fjord.png-*.ctex' >/dev/null ||
+   ! compgen -G 'Desktop/Game/.godot/imported/mossy_rock.jpg-*.ctex' >/dev/null; then
     "$editor" --headless --path Desktop/Game --import
 fi
 exec "$editor" --path Desktop/Game "$@"

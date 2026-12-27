@@ -18,6 +18,7 @@ public partial class Main
             MaterialOverride = new StandardMaterial3D
             {
                 AlbedoColor = Ink(tint),
+                Metallic = tint is "657e90" or "43576a" or "ddad61" or "d4a661" or "c58738" or "b6ccdd" or "d8e9ff" or "edbc70" or "abbccc" ? 1 : 0,
                 Roughness = .82f,
                 EmissionEnabled = glow,
                 Emission = Ink(tint),
@@ -26,25 +27,28 @@ public partial class Main
         };
         parent.AddChild(m); return m;
     }
-    StandardMaterial3D rock;
-    void PrepareStone()
+    static Texture2D Map(string name) => GD.Load<Texture2D>($"res://Materials/{name}.jpg");
+
+    static StandardMaterial3D Masonry(string name, float scale) => new()
     {
-        if (rock != null) return;
-        var noise = new FastNoiseLite { Frequency = .028f, FractalOctaves = 5 };
-        var pixels = noise.GetSeamlessImage(256, 256);
-        for (int y = 0; y < 256; y++) for (int x = 0; x < 256; x++)
-            pixels.SetPixel(x, y, pixels.GetPixel(x, y).Lerp(Colors.White, .56f));
-        pixels.GenerateMipmaps();
-        rock = new StandardMaterial3D
-        {
-            VertexColorUseAsAlbedo = true,
-            VertexColorIsSrgb = true,
-            AlbedoTexture = ImageTexture.CreateFromImage(pixels),
-            Uv1Triplanar = true,
-            Uv1WorldTriplanar = true,
-            Uv1Scale = new(.27f, .27f, .27f),
-            Roughness = .92f
-        };
+        VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true,
+        AlbedoTexture = Map(name), NormalEnabled = true, NormalTexture = Map(name + "-n"),
+        NormalScale = .88f, Uv1Triplanar = true, Uv1WorldTriplanar = true,
+        Uv1Scale = V.One * scale, Roughness = .76f
+    };
+
+    readonly StandardMaterial3D pavingStone = Masonry("monastery_stone_floor", .35f);
+    readonly StandardMaterial3D rampart = Masonry("castle_wall_slates", .43f);
+    readonly StandardMaterial3D crag = Masonry("mossy_rock", .6f);
+    readonly ShaderMaterial trail = new() { Shader = GD.Load<Shader>("res://Materials/Trail.gdshader") };
+    readonly ShaderMaterial clothing = Relief(false), wood = Relief(true);
+
+    static ShaderMaterial Relief(bool timber)
+    {
+        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Materials/Relief.gdshader") };
+        material.SetShaderParameter("grain", Map(timber ? "medieval_wood" : "mossy_rock"));
+        material.SetShaderParameter("timber", timber);
+        return material;
     }
 
     static SurfaceTool StoneSurface()
@@ -54,12 +58,11 @@ public partial class Main
         return st;
     }
 
-    void FinishStone(Node3D parent, SurfaceTool st)
+    static void FinishStone(Node3D parent, SurfaceTool st, Material material)
     {
         st.GenerateNormals();
         st.Index();
-        parent.AddChild(new MeshInstance3D { Mesh = st.Commit(), MaterialOverride = rock });
-        st.Dispose();
+        parent.AddChild(new MeshInstance3D { Mesh = st.Commit(), MaterialOverride = material });
     }
 
     const float HalfTile = .498f, PierRadius = .24f;
@@ -171,11 +174,15 @@ public partial class Main
         houses.Clear(); signs.Clear();
         floors.Clear();
         cutWalls.Clear();
-        PrepareStone();
+        sun.LightColor = Ink(Outdoors ? "ffe3bf" : "95baff");
+        sun.LightEnergy = Outdoors ? .82f : .51f;
         if (Outdoors) { Village(scene); return; }
-        var ground = StoneSurface();
+        using var ground = StoneSurface();
+        using var walls = StoneSurface();
+        bool hasWalls = false;
         var paving = Rim(.47f);
         var wall = Rim(.42f);
+        var tread = Rim(.445f).Select(v => v * new V(.91f, 1, .226f)).ToArray();
         bool Passage(int x, int z) => x >= 0 && x < scene.Width && z >= 0 && z < scene.Height &&
             scene.Cells[z * scene.Width + x] is { Wall: false } or { Id: 16 or 17 };
         bool Open(int x, int z) => Passage(x, z) && scene.Cells[z * scene.Width + x].Explored;
@@ -189,7 +196,7 @@ public partial class Main
             if (Open(x, z))
             {
                 floors.Add(new(x, z));
-                var tint = Ink("87919b").Lerp(Ink("a99b85"), rng.NextSingle() * .65f);
+                var tint = Ink("c9eaff").Lerp(Ink("fff8ea"), rng.NextSingle());
                 Slab(ground, p, -.11f, -.005f, tint, paving);
                 if (door)
                 {
@@ -201,9 +208,17 @@ public partial class Main
                         Timber(frame, new(.44f * side, .36f, 0), new(.12f, .72f, .18f), "624235");
                     var hinge = new Node3D { Name = "DoorHinge", Position = V.Left * .38f };
                     frame.AddChild(hinge);
-                    Timber(hinge, new(.38f, .32f, 0), new(.76f, .64f, .1f), "b57842");
-                    foreach (float y in new[] { .13f, .52f })
-                        Timber(hinge, new(.38f, y, 0), new(.76f, .07f, .13f), "3e3232");
+                    Prop("door", V.Right * .38f, panel =>
+                    {
+                        for (int k = 0; k < 6; k++)
+                            Timber(panel, new((k - 2.5f) * .126f, .32f, 0), new(.122f, .64f, .096f), k % 2 == 0 ? "a16340" : "895233");
+                        foreach (float y in new[] { .13f, .52f })
+                        {
+                            Timber(panel, new(0, y, 0), new(.76f, .065f, .12f), "38343a");
+                            for (int k = 0; k < 4; k++)
+                                Oval(panel, new((k - 1.5f) * .195f, y, 0), new(.039f,.039f,.145f), "bf995e");
+                        }
+                    }, hinge);
                     if (tile.Id == 16) Sign("Door", p + V.Up * .94f);
                     float angle = tile.Id == 17 ? Mathf.Pi / 2 : 0;
                     if (!Reduced && previous?.State.Area == state.Area && previous.Width == scene.Width &&
@@ -229,25 +244,31 @@ public partial class Main
                 if (tile.Id is 18 or 19)
                 {
                     Sign(tile.Id == 18 ? "Ascend" : "Descend", p + V.Up * .72f);
-                    for (int j = 0; j < 4; j++) Timber(terrain, p + new V(0, .04f + j * .08f, .34f - .22f * j), new(.86f, .09f, .24f), "a18e79");
+                    for (int j = 0; j < 4; j++)
+                    {
+                        var step = p + new V(0, 0, .34f - .22f * j);
+                        Slab(ground, step, 0, .08f + j * .08f, Ink("ffefd1"), tread);
+                    }
                 }
                 else if (tile.Site != null) Sign(tile.Site, p + V.Up * .62f);
                 continue;
             }
 
-            var slate = Ink("404c62").Lerp(Ink("626276"), rng.NextSingle() * .55f);
+            hasWalls = true;
+            var slate = Ink("6586a0").Lerp(Ink("97afbe"), rng.NextSingle() * .68f);
             var cuts = diagonals.Where(d => Open(x + d.X, z) && Open(x, z + d.Y) && !Open(x + d.X, z + d.Y)).ToArray();
             var rim = wall;
             if (cuts.Length != 0)
             {
                 cutWalls[new(x, z)] = cuts;
                 rim = CutRim(cuts);
-                Slab(ground, p, -.11f, -.005f, Ink("a29b8e"), paving);
+                Slab(ground, p, -.11f, -.005f, Ink("def1ff"), paving);
             }
-            Slab(ground, p, -.32f, .26f, slate.Darkened(.12f), rim);
-            Slab(ground, p, .26f, .52f, slate, rim);
+            Slab(walls, p, -.32f, .26f, slate.Darkened(.12f), rim);
+            Slab(walls, p, .26f, .52f, slate, rim);
         }
-        FinishStone(terrain, ground);
+        if (floors.Count != 0) FinishStone(terrain, ground, pavingStone);
+        if (hasWalls) FinishStone(terrain, walls, rampart);
         floorCenter = V.Zero;
         foreach (var tile in floors) floorCenter += new V(tile.X, 0, tile.Y);
         floorCenter = floors.Count > 0 ? floorCenter / floors.Count : new V(state.X, 0, state.Y);
@@ -282,7 +303,7 @@ public partial class Main
                 Billboard = BaseMaterial3D.BillboardModeEnum.Enabled
             });
         }
-        hero.AddChild(new OmniLight3D { Position = new(0, 2.8f, 0), LightColor = Ink("ffd494"), LightEnergy = Outdoors ? .23f : 1.25f, OmniRange = Outdoors ? 4 : 7 });
+        hero.AddChild(new OmniLight3D { Position = new(0, 2.8f, 0), LightColor = Ink("ffbf7d"), LightEnergy = Outdoors ? .36f : 1.84f, OmniRange = Outdoors ? 4 : 6.3f, OmniAttenuation = .74f });
         foreach (var a in view.Actors)
         {
             var form = Form(second != null, a.Species);
@@ -345,7 +366,7 @@ public partial class Main
 
     // All parts move together. Bake them once per model, keeping glowing eyes separate.
     readonly Dictionary<string, ArrayMesh> figures = new();
-    static ArrayMesh BakeFigure(Node3D body)
+    ArrayMesh BakeFigure(Node3D body, bool building = false)
     {
         using var solid = new SurfaceTool();
         using var glow = new SurfaceTool();
@@ -363,10 +384,14 @@ public partial class Main
                 var positions = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
                 var normals = arrays[(int)Mesh.ArrayType.Normal].AsVector3Array();
                 var indices = arrays[(int)Mesh.ArrayType.Index].AsInt32Array();
+                var colors = arrays[(int)Mesh.ArrayType.Color];
+                var pattern = colors.VariantType == Variant.Type.PackedColorArray ? colors.AsColorArray() : null;
                 var normalMatrix = transform.Basis.Inverse().Transposed();
                 surface.SetColor(mat.AlbedoColor);
+                surface.SetUV(new(mat.Metallic, 0));
                 for (int i = 0; i < positions.Length; i++)
                 {
+                    if (pattern != null) surface.SetColor(pattern[i] * mat.AlbedoColor);
                     surface.SetNormal((normalMatrix * normals[i]).Normalized());
                     surface.AddVertex(transform * positions[i]);
                 }
@@ -376,7 +401,7 @@ public partial class Main
             foreach (Node3D child in part.GetChildren()) Bake(child, transform * child.Transform);
         }
         Bake(body, Transform3D.Identity);
-        solid.SetMaterial(new StandardMaterial3D { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = .82f });
+        solid.SetMaterial(building ? wood : clothing);
         var mesh = solid.Commit();
         if (glowCount > 0)
         {
@@ -385,6 +410,21 @@ public partial class Main
         }
         return mesh;
     }
+
+    readonly PlaneMesh shadow = new()
+    {
+        Size = new(.86f, .75f),
+        Material = new StandardMaterial3D
+        {
+            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            AlbedoTexture = new GradientTexture2D
+            {
+                Fill = GradientTexture2D.FillEnum.Radial, FillFrom = new(.5f,.5f), FillTo = new(1,.5f),
+                Gradient = new Gradient { Colors = [Ink("0b0b13d9"), Ink("0b0b1300")] }
+            }
+        }
+    };
 
     Node3D Figure(int x, int z, bool player, string form = "hero")
     {
@@ -399,14 +439,19 @@ public partial class Main
             ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
             AlbedoColor = Ink("65fff3b0")
         };
-        Oval(n, new(0, .01f, 0), height == 0 ? new(.79f, .019f, .58f) : new(.58f, .019f, .22f), "171722");
-        if (player && state.Female) form = "maiden";
-        if (!figures.TryGetValue(form, out var mesh))
+        n.AddChild(new MeshInstance3D
+        {
+            Mesh = shadow, Position = V.Up * .009f, Scale = height == 0 ? V.One : new(.9f, 1, .42f),
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
+        });
+        ArrayMesh mesh;
+        if (player) mesh = HeroMesh();
+        else if (!figures.TryGetValue(form, out mesh))
         {
             var body = new Node3D();
             try
             {
-                if (player) Sculpt(body, true, state.Female); else Monster(body, form);
+                Monster(body, form);
                 figures[form] = mesh = BakeFigure(body);
             }
             finally { body.Free(); }
@@ -420,10 +465,12 @@ public partial class Main
             "bat" => .61f,
             "creeper" or "scorpion" => .76f,
             "goblin" or "goblin fighter" or "spider" or "ant" => .72f,
-            "kobold" => .81f,
+            "kobold" => .87f,
+            "hero" => .97f,
             _ => 1f
         };
         var model = new MeshInstance3D { Mesh = mesh, Scale = V.One * scale };
+        if (player) model.Name = "HeroModel";
         n.AddChild(model);
         if (!player && !Reduced)
         {
@@ -435,76 +482,67 @@ public partial class Main
         return n;
     }
 
-    static void Sculpt(Node3D body, bool player, bool female = false)
+    // The portrait and map share the same silhouette. Keep only the current outfit.
+    ItemKind?[] outfit;
+    bool maiden;
+    ArrayMesh champion;
+
+    ArrayMesh HeroMesh()
     {
-        const string leather = "402531", brass = "d49645", steel = "52667b", fur = "b95529";
-        string coat = player ? "156279" : fur;
-        // Stagger the feet and bend the knees, with a lower stance for the kobolds.
-        for (int s = -1; s <= 1; s += 2)
+        var gear = new ItemKind?[13];
+        foreach (var item in state.Equipment)
+            if (item.Handle != 0) gear[item.Slot] = Kind(item.Handle);
+        if (champion != null && maiden == state.Female && gear.SequenceEqual(outfit)) return champion;
+        var body = new Node3D();
+        try
         {
-            V foot = new(.16f * s, .1f, .09f * s), knee = new(.17f * s, .36f, .1f + .08f * s);
-            Oval(body, foot + V.Back * .044f, new(.19f, .18f, .32f), leather);
-            Taper(body, foot, knee, .078f, .098f, leather);
-            Taper(body, knee, new(.106f * s, .64f, 0), .094f, .13f, player ? "243341" : "692d20");
-            Oval(body, knee, new(.198f, .14f, .20f), player ? steel : "81402c");
-            V elbow = new(.33f * s, .75f, .11f), hand = new(.36f * s, .84f, .31f);
-            Taper(body, new(.18f * s, 1, 0), elbow, .12f, .082f, coat);
-            Taper(body, elbow, hand, .1f, .07f, leather);
-            Oval(body, hand, new(.145f, .17f, .14f), player ? leather : fur);
-            Oval(body, new(.242f * s, 1, .02f), new(.29f, .25f, .33f), player ? steel : leather);
-            if (player) Oval(body, new(.248f * s, .96f, .02f), new(.31f, .08f, .35f), brass);
+            Portrait(body, state.Female, gear);
+            champion = BakeFigure(body);
+            outfit = gear;
+            maiden = state.Female;
+            return champion;
         }
-        Taper(body, new(0, .47f, 0), new(0, .73f, 0), .28f, .2f, player ? "0b425d" : leather);
-        Taper(body, new(0, .68f, 0), new(0, 1.06f, .048f), .205f, .265f, coat);
-        Taper(body, new(0, .61f, 0), new(0, .70f, 0), .259f, .23f, leather);
-        Oval(body, new(0, .66f, .24f), new(.13f, .12f, .055f), brass);
-        if (player) Raider(body, female); else Kobold(body);
-        // The blade narrows from a brass crossguard to a point.
-        V hilt = new(-.36f, .84f, .31f), dir = new(-.36f, .83f, .33f);
-        Taper(body, hilt - dir * .21f, hilt + dir * .11f, .028f, .03f, leather);
-        Taper(body, hilt + dir * .11f, hilt + dir * (player ? .68f : .54f), .075f, 0, "a3becf", 4);
-        Taper(body, hilt + new V(-.17f, .038f, .035f), hilt + new V(.1f, .15f, .035f), .026f, .026f, brass);
+        finally { body.Free(); }
     }
 
-    static void Raider(Node3D body, bool female)
+    static void Mantle(Node3D body, bool cloak)
     {
-        const string gold = "c58738", iron = "364960";
-        for (int i = -2; i <= 2; i++)
+        // Curved pleats sweep away from the calves. Stitch the border into the same surface.
+        using var cloth = StoneSurface();
+        V Point(int column, float drop)
         {
-            var fold = Taper(body, new(i * .144f, .23f + .018f * i * i, -.43f), new(i * .09f, 1.07f, -.12f), .12f, .07f, i % 2 == 0 ? "0a4b71" : "083858");
-            fold.Scale = new(1, 1, .42f);
+            float u = column / 16f - 1;
+            float pleat = Mathf.Sin(17 * u + drop * .62f);
+            return new V(u * (.255f + .154f * drop) + drop * drop * .077f,
+                1.51f - .065f * u * u - drop * ((cloak ? 1.27f : .89f) - .17f * u * u + .034f * pleat),
+                -.19f + .144f * u * u - drop * drop * .31f + .039f * pleat);
         }
-        Oval(body, new(0, 1.085f, 0), new(.69f, .18f, .58f), "96816b");
-        Oval(body, new(0, 1.293f, .056f), new(.38f, .46f, .39f), "cb8052");
-        if (female)
+        float[] rows = [0, .2f, .4f, .6f, .8f, .94f, 1];
+        for (int i = 0; i < 32; i++) for (int j = 1; j < rows.Length; j++)
         {
-            Curve(body, new(-.053f, 1.22f, .23f), new(0, 1.198f, .24f), new(.053f, 1.22f, .23f), .009f, "853831");
-            for (int side = -1; side <= 1; side += 2)
-                for (int j = 0; j < 7; j++)
-                    Oval(body, new(side * (.18f + .012f * (j % 2)), 1.28f - j * .064f, .108f + .026f * j), new(.112f, .126f, .114f), "ce853b");
-        }
-        else
-        {
-            Oval(body, new(0, 1.16f, .193f), new(.36f, .26f, .21f), "7a3828");
-            for (int i = -3; i <= 3; i++)
+            V a = Point(i, rows[j-1]), b = Point(i+1, rows[j-1]), c = Point(i, rows[j]), d = Point(i+1, rows[j]);
+            foreach (var (x, y, z) in new[] { (a, b, c), (c, b, d) })
             {
-                Curve(body, new(i * .039f, 1.218f, .224f), new(i * .063f, 1.06f, .352f),
-                    new(i * .03f, .893f + .012f * i * i, .305f), .057f, i % 2 == 0 ? "a74e27" : "833822");
+                cloth.SetSmoothGroup(0);
+                cloth.AddVertex(x); cloth.AddVertex(y); cloth.AddVertex(z);
+                cloth.SetSmoothGroup(1);
+                cloth.AddVertex(z); cloth.AddVertex(y); cloth.AddVertex(x);
             }
         }
-        Oval(body, new(0, 1.287f, .25f), new(.084f, .112f, .079f), "db9465");
+        cloth.GenerateNormals();
+        cloth.Index();
+        Shape(body, cloth.Commit(), V.Zero, V.One, cloak ? "792940" : "14667a");
+        for (int i = 0; i < 32; i++)
+            Taper(body, Point(i, .94f), Point(i+1, .94f), .011f, .011f, "d4a661", 5);
         for (int s = -1; s <= 1; s += 2)
         {
-            Oval(body, new(.085f * s, 1.31f, .231f), new(.045f, .029f, .029f), "201723");
-            if (!female) Curve(body, new(0, 1.224f, .265f), new(.097f * s, 1.22f, .337f), new(.19f * s, 1.141f, .308f), .035f, "c16a39");
-            Taper(body, new(.147f * s, 1.16f, .2f), new(.19f * s, 1.38f, .12f), .044f, .074f, iron);
-            Curve(body, new(.16f * s, 1.42f, .025f), new(.39f * s, 1.45f, .014f), new(.348f * s, 1.71f, -.118f), .084f, "e6c899");
-            Taper(body, new(.175f * s, 1.428f, .023f), new(.228f * s, 1.447f, .02f), .094f, .093f, gold);
+            for (int i = 0; i < 12; i++)
+            {
+                float t = i / 11f;
+                var p = new V(s * (.09f + t * .196f), 1.53f - t * .064f, -.04f + .07f * Mathf.Sin(i * 2));
+                Curve(body, p, p + new V(s * .044f, .046f, .086f), p + new V(s * .067f, -.086f - .046f * Mathf.Cos(i), .151f), .054f, i % 3 == 0 ? "8c7764" : "ab9983");
+            }
         }
-        Oval(body, new(0, 1.385f, .04f), new(.46f, .41f, .48f), iron);
-        Taper(body, new(0, 1.344f, .04f), new(0, 1.39f, .04f), .235f, .234f, gold);
-        Oval(body, new(0, 1.407f, .04f), new(.052f, .408f, .489f), gold);
-        RoundShield(body, new(.38f, .88f, .34f));
     }
 
     static void RoundShield(Node3D body, V position)
@@ -525,19 +563,45 @@ public partial class Main
 
     static void Kobold(Node3D body)
     {
-        const string russet = "ae4927";
-        var head = new Node3D { Position = new(0, 1.22f, .195f), Rotation = new(-.32f, 0, .07f) };
-        body.AddChild(head);
-        Oval(head, V.Zero, new(.55f, .49f, .52f), russet);
-        Oval(head, new(0, -.07f, .218f), new(.3f, .21f, .37f), "d98848");
-        Oval(head, new(0, -.027f, .38f), new(.15f, .091f, .09f), "371e26");
+        const string russet = "893c29";
+        const string leather = "39292a", bronze = "bf8246";
+        V hips = new(0, .6f, -.14f), neck = new(0, 1.12f, .15f);
+        Taper(body, hips, neck, .14f, .201f, "783728");
+        Taper(body, hips, hips.Lerp(neck, .23f), .185f, .155f, leather);
         for (int s = -1; s <= 1; s += 2)
         {
-            var ear = Taper(head, new(.16f * s, .052f, 0), new(.51f * s, .34f, -.14f), .137f, 0, russet);
+            V foot = new(s * .185f, .075f, .14f * s), heel = foot + new V(.016f * s, .208f, -.144f);
+            V knee = foot + new V(.027f * s, .344f, .065f);
+            Taper(body, hips + V.Right * s * .082f, knee, .115f, .079f, russet);
+            Taper(body, knee, heel, .074f, .055f, leather);
+            Taper(body, heel, foot, .058f, .044f, russet);
+            V shoulder = new(.178f * s, 1.02f, .13f), elbow = new(s * .31f, .756f, .053f);
+            V hand = new(s * .33f, .71f - .12f * s, .35f);
+            Taper(body, shoulder, elbow, .084f, .052f, russet);
+            Taper(body, shoulder.Lerp(elbow, .29f), shoulder + V.Up * .065f, .116f, .066f, leather, 7);
+            Taper(body, elbow, hand, .08f, .045f, leather);
+            Taper(body, elbow.Lerp(hand,.69f),elbow.Lerp(hand,.77f),.066f,.064f,bronze);
+            Oval(body, hand, new(.1f,.13f,.12f), russet);
+            for (int k = -1; k <= 1; k++)
+            {
+                var toe = foot + new V(k * .043f, -.026f, .06f);
+                Taper(body, toe, toe + new V(.033f * k, -.022f, .144f), .037f, 0, "d7be95", 5);
+                if (s == 1) Taper(body, hand + V.Right * k * .037f, hand + new V(k * .058f,-.134f,.04f),.023f,0,"d7be95",5);
+            }
+            if (s == -1) PortraitWeapon(body, hand, 7);
+        }
+        var head = new Node3D { Position = new(0, 1.178f, .261f), Scale = new(.7f,.66f,.88f), Rotation = new(-.21f, 0, .07f) };
+        body.AddChild(head);
+        Oval(head, V.Zero, new(.55f, .49f, .52f), russet);
+        Oval(head, new(0, -.07f, .218f), new(.275f, .18f, .35f), "b17144");
+        Oval(head, new(0, -.027f, .38f), new(.105f, .076f, .082f), "371e26");
+        for (int s = -1; s <= 1; s += 2)
+        {
+            var ear = Taper(head, new(.16f * s, .052f, 0), new(.45f * s, .237f, -.275f), .137f, 0, russet);
             ear.Scale = new(1, 1, .52f);
-            Taper(head, new(.125f * s, .16f, 0), new(.147f * s, .36f, -.13f), .084f, 0, "5a3030");
+            Taper(head, new(.125f * s, .16f, 0), new(.24f * s, .4f, -.28f), .084f, 0, "5a3030");
             Oval(head, new(.124f * s, .032f, .219f), new(.125f, .084f, .067f), "351526").RotateZ(.42f * s);
-            Oval(head, new(.128f * s, .034f, .247f), new(.081f, .046f, .035f), "ffb31f", true).RotateZ(.42f * s);
+            Oval(head, new(.128f * s, .034f, .247f), new(.074f, .032f, .027f), "ffb31f", true).RotateZ(.42f * s);
             Taper(head, new(.09f * s, -.093f, .34f), new(.08f * s, -.202f, .352f), .032f, 0, "f6deaa");
         }
         Curve(body, new(0, .57f, -.14f), new(.23f, .22f, -.62f), new(.4f, .73f, -.76f), .09f, russet);

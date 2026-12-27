@@ -12,16 +12,16 @@ public partial class Main
     static MeshInstance3D Timber(Node3D parent, V position, V size, string tint, bool glow = false) =>
         Shape(parent, new BoxMesh(), position, size, tint, glow);
 
-    MeshInstance3D Prop(string key, V position, System.Action<Node3D> create)
+    MeshInstance3D Prop(string key, V position, System.Action<Node3D> create, Node3D parent = null)
     {
         if (!scenery.TryGetValue(key, out var mesh))
         {
             var body = new Node3D();
-            try { create(body); scenery[key] = mesh = BakeFigure(body); }
+            try { create(body); scenery[key] = mesh = BakeFigure(body, building: true); }
             finally { body.Free(); }
         }
         var model = new MeshInstance3D { Mesh = mesh, Position = position };
-        terrain.AddChild(model);
+        (parent ?? terrain).AddChild(model);
         return model;
     }
 
@@ -44,13 +44,8 @@ public partial class Main
                 Timber(h, new(s * 1.275f, .79f, j * .75f), new(.045f, .37f, .27f), "ffb458", true);
                 Timber(h, new(s * 1.31f, .79f, j * .75f), new(.046f, .44f, .036f), bark);
             }
-            for (int j = 0; j <= 6; j++)
-            {
-                float x = .14f + j * .219f;
-                var shingle = Timber(h, new(s * x, 2.39f - x * .92f, 0), new(.4f, .118f, 2.82f), j % 2 == 0 ? roof : "33404b");
-                shingle.Rotation = new(0, 0, -s * .57f);
-                if (j < 4 && style % 3 != 0) Timber(h, new(s * x, 2.47f - x * .92f, .01f), new(.393f, .068f, 2.79f), j % 2 == 0 ? "849ca9" : "788f9f").RotateZ(-s * .65f);
-            }
+            Timber(h, new(s * .77f, 1.72f, 0), new(2.12f, .11f, 2.8f), bark).RotateZ(-s * .742f);
+            Timber(h, new(s * 1.54f, 1.01f, 0), new(.092f, .15f, 2.94f), oak);
             for (int end = -1; end <= 1; end += 2)
             {
                 Taper(h, new(1.58f * s, 1.01f, end * 1.41f), new(-.22f * s, 2.64f, end * 1.41f), .083f, .066f, oak);
@@ -88,8 +83,33 @@ public partial class Main
         }
         else
         {
-            Timber(h, new(.78f, 1.86f, -.54f), new(.38f, .95f, .37f), "56444a");
-            Timber(h, new(.78f, 2.35f, -.54f), new(.43f, .12f, .43f), "859497");
+            Timber(h, new(.78f, 1.91f, -.54f), new(.35f, .95f, .34f), "493737");
+            for (int i = 0; i < 5; i++)
+                Timber(h, new(.78f, 1.99f + .104f * i, -.54f), new(.37f, .098f, .36f), i % 2 == 0 ? "77665a" : "675648");
+            Timber(h, new(.78f, 2.48f, -.54f), new(.456f, .08f, .45f), "878281");
+            Timber(h, new(.78f, 2.524f, -.54f), new(.28f, .014f, .28f), "1a1315");
+        }
+    }
+
+    readonly PlaneMesh shingles = new() { Size = new(2.81f, 2.122f) };
+
+    void Roof(MeshInstance3D house, int style)
+    {
+        var slate = new StandardMaterial3D
+        {
+            AlbedoTexture = Map("grey_roof_tiles_02"), NormalEnabled = true,
+            NormalTexture = Map("grey_roof_tiles_02-n"), Roughness = .66f, Uv1Scale = new(1.3f, 1, 1),
+            AlbedoColor = Ink((style % 3) switch { 0 => "8bc6ca", 1 => "f8ba9d", _ => "cad8ee" })
+        };
+        foreach (int s in new[] { -1, 1 })
+        {
+            var pitch = new Basis(V.Back, -s * .742f);
+            house.AddChild(new MeshInstance3D
+            {
+                Mesh = shingles, MaterialOverride = slate,
+                Position = new V(s * .77f, 1.72f, 0) + pitch.Y * .058f,
+                Basis = pitch * new Basis(V.Up, s * Mathf.Pi / 2)
+            });
         }
     }
 
@@ -113,16 +133,42 @@ public partial class Main
         Timber(gate, new(0, 2.1f, 0), new(2.78f, .11f, .45f), "536271");
     }
 
-    static void Pine(Node3D tree)
+    static ArrayMesh Pine()
     {
-        Taper(tree, V.Zero, V.Up * 2.6f, .12f, .04f, "4c3430", 7);
-        for (int k = 0; k < 5; k++)
+        using var branches = StoneSurface();
+        var rng = new System.Random(83);
+        for (int layer = 0; layer < 12; layer++)
         {
-            float radius = .75f - k * .108f, y = .35f + k * .397f;
-            var bough = Taper(tree, V.Up * y, V.Up * (y + 1.24f - k * .052f), radius, 0, k % 2 == 0 ? "164042" : "234d4c", 9);
-            bough.RotateY(k * 1.2f);
-            Taper(tree, V.Up * (y + .17f), V.Up * (y + 1.29f - k * .052f), radius * .894f, 0, k < 3 ? "507378" : "9cbac3", 9).RotateY(k * 1.2f);
+            float t = layer / 12f;
+            for (int j = 0; j < 7; j++)
+            {
+                var axis = V.Back.Rotated(V.Up, j * .898f + layer * 2.4f + rng.NextSingle() * .42f);
+                var side = axis.Cross(V.Up);
+                var stem = V.Up * (.74f + t * 2.3f + rng.NextSingle() * .16f);
+                float length = (.7f + .33f * rng.NextSingle()) * (1 - t * .84f);
+                var tip = stem + (axis - V.Up * (.63f - t * .43f)) * length;
+                var tint = Ink("153330").Lerp(Ink("709590"), t * .72f + .23f * rng.NextSingle());
+                for (int k = 0; k < 7; k++)
+                {
+                    float f = k / 7f;
+                    var ridge = stem.Lerp(tip, f);
+                    var next = ridge.Lerp(tip, .54f) + V.Up * .045f;
+                    foreach (int s in new[] { -1, 1 })
+                    {
+                        float spread = length * (.28f + rng.NextSingle() * .17f) * (1 - f);
+                        var end = ridge + (side * s + axis * 1.2f - V.Up * (rng.NextSingle() + .45f)) * spread;
+                        branches.SetColor(tint.Darkened(.39f)); branches.AddVertex(ridge);
+                        branches.SetColor(tint); branches.AddVertex(s == 1 ? end : next);
+                        branches.AddVertex(s == 1 ? next : end);
+                    }
+                }
+            }
         }
+        branches.GenerateNormals();
+        branches.Index();
+        branches.SetMaterial(new StandardMaterial3D { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true,
+            CullMode = BaseMaterial3D.CullModeEnum.Disabled, Roughness = .98f });
+        return branches.Commit();
     }
 
     void Sign(string text, V p)
@@ -171,7 +217,18 @@ public partial class Main
 
     void Village(TacticalView map)
     {
+        using var turf = StoneSurface();
         using var ground = StoneSurface();
+        trail.SetShaderParameter("soil", Map("grass_path_3"));
+        trail.SetShaderParameter("soil_normal", Map("grass_path_3-n"));
+        trail.SetShaderParameter("heath", Map("mossy_rock"));
+        trail.SetShaderParameter("heath_normal", Map("mossy_rock-n"));
+
+        bool Road(int x, int z)
+        {
+            var cell = map.Cells[Mathf.Clamp(z, 0, map.Height - 1) * map.Width + Mathf.Clamp(x, 0, map.Width - 1)];
+            return cell.Id is 3 or 100 or 101 or 86 or 129 || cell.Site == "Passage";
+        }
         var used = new HashSet<int>();
         for (int i = 0; i < map.Cells.Length; i++)
         {
@@ -180,51 +237,77 @@ public partial class Main
             var p = new V(x, 0, z);
             var rng = new System.Random(i * 337 + 17);
             if (tile.Enterable) floors.Add(new(x, z));
-            bool path = tile.Id is 3 or 100 or 101 or 86 or 129 || tile.Site == "Passage";
+            bool path = Road(x, z);
             bool water = tile.Id is 13 or 14 or 15;
-            var shade = Ink(path ? "785e46" : water ? "245775" : tile.Id is 5 or 6 ? "244947" : "587467");
+            float Weight(int u, int v) => ((path ? 1 : 0) + (Road(x + u, z) ? 1 : 0)
+                + (Road(x, z + v) ? 1 : 0) + (Road(x + u, z + v) ? 1 : 0)) * .25f;
+            // Share path weights on both sides of every cell edge, including bends.
+            turf.SetColor(Ink(water ? "447ebb" : tile.Id is 5 or 6 ? "8eabb0" : "ffffff"));
             for (int j = 0; j < 4; j++)
             {
-                var a = new V(-.505f, 0, -.505f).Rotated(V.Up, -j * Mathf.Pi / 2);
-                var b = new V(.505f, 0, -.505f).Rotated(V.Up, -j * Mathf.Pi / 2);
-                ground.SetColor(shade.Lightened(rng.NextSingle() * .07f));
-                ground.AddVertex(p); ground.AddVertex(p + a); ground.AddVertex(p + b);
+                int dx = j is 0 or 3 ? -1 : 1, dz = j < 2 ? -1 : 1;
+                var a = new V(dx, 0, dz) * .5f;
+                var b = new V(-dz, 0, dx) * .5f;
+                turf.SetUV(new(path ? 1 : 0, 0)); turf.AddVertex(p);
+                turf.SetUV(new(Weight(dx, dz), 0)); turf.AddVertex(p + a);
+                turf.SetUV(new(Weight(-dz, dx), 0)); turf.AddVertex(p + b);
             }
             if (tile.Id is 5 or 6)
             {
-                var tree = Prop("pine", p + new V(rng.NextSingle() - .5f, 0, rng.NextSingle() - .5f) * .56f, Pine);
+                if (!scenery.TryGetValue("pine", out var crown)) scenery["pine"] = crown = Pine();
+                var tree = Prop("trunk", p + new V(rng.NextSingle() - .5f, 0, rng.NextSingle() - .5f) * .56f,
+                    h => Taper(h, V.Zero, V.Up * 2.93f, .115f, .013f, "583d30", 7));
+                tree.AddChild(new MeshInstance3D { Mesh = crown });
                 tree.Scale = V.One * (.57f + rng.NextSingle() * .61f);
                 tree.RotateY(rng.NextSingle() * 6);
             }
             else if (tile.Id is 4 or 3 or 129)
             {
-                for (int k = 0; k < 3; k++)
+                for (int k = 0; k < (path ? 1 : 5); k++)
                 {
                     var at = p + new V(rng.NextSingle() - .5f, 0, rng.NextSingle() - .5f);
-                    if (path || k == 0) Boulder(ground, at, new(.085f + .08f * rng.NextSingle(), .045f, .088f), Ink(path ? "967e68" : "738085"), rng);
+                    if (path || k == 0) Boulder(ground, at, new(.038f + .068f * rng.NextSingle(), .03f, .056f), Ink("cdbda4"), rng);
                     else for (int q = 0; q < 5; q++)
                     {
-                        var side = new V(.022f, 0, 0).Rotated(V.Up, q * 1.28f);
-                        ground.SetColor(Ink("314c39")); ground.AddVertex(at - side); ground.AddVertex(at + side);
-                        ground.SetColor(Ink(q == 0 && i % 4 == 0 ? "ffbc74" : "a4b976")); ground.AddVertex(at + V.Up * (.07f + rng.NextSingle() * .19f) + side * 3);
+                        var side = new V(.018f, 0, 0).Rotated(V.Up, q * 1.28f);
+                        ground.SetColor(Ink("637940")); ground.AddVertex(at - side); ground.AddVertex(at + side);
+                        ground.SetColor(Ink(q == 0 && i % 4 == 0 ? "ffbc74" : "d9ef91")); ground.AddVertex(at + V.Up * (.07f + rng.NextSingle() * .19f) + side * 3);
                     }
                 }
             }
             else if (tile.Wall)
-                Boulder(ground, p, new(.86f, 1 + rng.NextSingle() * .8f, .78f), Ink("596176"), rng);
+                Boulder(ground, p, new(.86f, 1 + rng.NextSingle() * .8f, .78f), Ink("9eafbb"), rng);
             if (tile.Site != null && tile.Site != "Passage") Sign(tile.Site, p + V.Up * 2.2f);
-            if (tile.Id == 129)
+            if (tile.Id == 129) Prop("fountain", p, fountain =>
             {
-                Taper(terrain, p, p + V.Up * .37f, .445f, .475f, "68606a", 14);
-                Taper(terrain, p + V.Up * .37f, p + V.Up * .383f, .377f, .38f, "295779", 14);
-                Taper(terrain, p + V.Up * .36f, p + V.Up * .95f, .102f, .077f, "a6987b");
-                Oval(terrain, p + V.Up * 1.02f, V.One * .226f, "75a4c0", true);
-            }
+                Taper(fountain, V.Zero, V.Up * .35f, .45f, .444f, "524b47", 24);
+                Taper(fountain, V.Up * .35f, V.Up * .36f, .38f, .382f, "326273", 24);
+                for (int j = 0; j < 16; j++)
+                {
+                    float angle = j * Mathf.Tau / 16;
+                    var stone = Timber(fountain, V.Back.Rotated(V.Up, angle) * .416f + V.Up * .36f,
+                        new(.159f,.16f,.126f), j % 2 == 0 ? "877b70" : "746b69");
+                    stone.RotateY(angle);
+                }
+                Taper(fountain, V.Up * .35f, V.Up * .56f, .12f, .065f, "786b5e");
+                Taper(fountain, V.Up * .54f, V.Up * .67f, .07f, .213f, "928473", 16);
+                Taper(fountain, V.Up * .67f, V.Up * .68f, .201f, .202f, "5598a3", 16);
+                for (int j = 0; j < 6; j++)
+                {
+                    var radial = V.Back.Rotated(V.Up, j * Mathf.Tau / 6);
+                    Curve(fountain, radial * .197f + V.Up * .676f, radial * .3f + V.Up * .738f,
+                        radial * .316f + V.Up * .35f, .017f, "a5d9ed");
+                }
+            });
             if (tile.Id == 86) Prop("lamp", p, h =>
             {
-                Taper(h, V.Zero, V.Up * 1.28f, .063f, .049f, "573933");
-                Oval(h, V.Up * 1.28f, new(.23f, .37f, .23f), "ffb343", true);
-                Taper(h, V.Up * 1.44f, V.Up * 1.59f, .21f, .03f, "3e3130", 8);
+                Taper(h, V.Zero, V.Up * 1.2f, .057f, .038f, "573933");
+                Taper(h, V.Up * .02f, V.Up * .18f, .13f, .088f, "514346", 8);
+                Taper(h, V.Up * 1.12f, V.Up * 1.2f, .06f, .146f, "322e34", 6);
+                Timber(h, V.Up * 1.34f, new(.159f,.268f,.159f), "ffae45", true);
+                for (int j = 0; j < 4; j++)
+                    Timber(h, V.Up * 1.34f + new V(.087f,0,.087f).Rotated(V.Up,j * Mathf.Pi / 2), new(.021f,.32f,.021f), "2e292e");
+                Taper(h, V.Up * 1.48f, V.Up * 1.65f, .193f, .019f, "3e3130", 6);
             });
             if (tile.Id < 103 || tile.Id > (second == null ? 118 : 128) || !used.Add(i)) continue;
             int w = 1, d = 1;
@@ -250,6 +333,7 @@ public partial class Main
             bool temple = tile.Id == 104 && second == null;
             var center = p + new V(w - 1, 0, d - 1) * .5f;
             var house = Prop($"home{tile.Id}-{temple}", center, h => Longhouse(h, temple, tile.Id));
+            Roof(house, tile.Id);
             house.RotateY(facing * Mathf.Pi / 2);
             house.Scale = new((facing % 2 == 0 ? w : d) / 3f, 1, (facing % 2 == 0 ? d : w) / 3f);
             if (entrance >= 0) houses.Add((house, new(entrance % map.Width, entrance / map.Width)));
@@ -257,10 +341,11 @@ public partial class Main
             {
                 Position = center + V.Up * 1.6f + V.Back.Rotated(V.Up, facing * Mathf.Pi / 2) * 1.55f,
                 LightColor = Ink("ffa04f"),
-                LightEnergy = 2.3f,
+                LightEnergy = 2.05f,
                 OmniRange = 3.5f
             });
         }
-        FinishStone(terrain, ground);
+        FinishStone(terrain, turf, trail);
+        FinishStone(terrain, ground, crag);
     }
 }

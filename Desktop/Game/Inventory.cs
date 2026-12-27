@@ -323,9 +323,7 @@ public partial class Main
         scene.AddChild(new DirectionalLight3D { RotationDegrees = new(-22, 139, 0), LightColor = Ink("9ae6ff"), LightEnergy = 2.2f });
         var body = new Node3D { Rotation = new(0, -.14f, 0) };
         scene.AddChild(body);
-        var equipped = new ItemKind?[13];
-        foreach (var gear in state.Equipment.Where(g => g.Handle != 0)) equipped[gear.Slot] = Kind(gear.Handle);
-        Portrait(body, state.Female, equipped);
+        body.AddChild(new MeshInstance3D { Mesh = HeroMesh() });
         var title = new Label { Text = $"{(string.IsNullOrWhiteSpace(name) ? "Hero" : name)}   ·   Level {state.Level}",
             Position = new(8, 427), Size = new(347, 32), HorizontalAlignment = HorizontalAlignment.Center,
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, Modulate = Ink("ffda99") };

@@ -45,7 +45,7 @@ public partial class Main
     {
         const string bone = "c1b9a5", joint = "ac9674", hollow = "170f16";
         // Tilt the face up so the sockets read from the tactical camera.
-        var skull = new Node3D { Position = new(0, 1.53f, .07f), RotationDegrees = new(-32, 0, 0) };
+        var skull = new Node3D { Position = new(0, 1.49f, .07f), Scale = new(.62f, .7f, .72f), RotationDegrees = new(-32, 0, 0) };
         body.AddChild(skull);
         Oval(skull, new(0, .045f, 0), new(.54f, .49f, .47f), bone);
         Oval(skull, new(0, -.093f, .09f), new(.41f, .20f, .28f), bone);
@@ -58,7 +58,7 @@ public partial class Main
         Taper(body, new(0, .95f, .135f), new(0, 1.23f, .12f), .024f, .046f, bone);
         foreach (int s in new[] { -1, 1 })
         {
-            Oval(skull, new(.109f * s, .014f, .199f), new(.172f, .176f, .115f), hollow);
+            Oval(skull, new(.109f * s, .014f, .199f), new(.155f, .128f, .098f), hollow);
             for (int i = 0; i < 4; i++)
             {
                 float y = 1.19f - i * .088f;
@@ -93,7 +93,7 @@ public partial class Main
         Taper(b, new(0, .53f, -.1f), new(-.05f, 1.06f, .13f), .2f, .29f, cloth);
         for (int i = -2; i <= 2; i++)
             Taper(b, new(i * .084f, .72f, .085f), new(i * .105f, .29f + .09f * ((i + 2) % 2), .14f), .09f, .013f, cloth);
-        var head = new Node3D { Position = new(-.09f, 1.24f, .24f), RotationDegrees = new(-24, 0, 19) };
+        var head = new Node3D { Position = new(-.09f, 1.24f, .24f), Scale = new(.64f,.72f,.75f), RotationDegrees = new(-24, 0, 19) };
         b.AddChild(head);
         Oval(head, V.Zero, new(.51f, .56f, .49f), skin);
         Oval(head, new(.105f, .2f, .086f), new(.24f, .122f, .21f), wound);
@@ -151,18 +151,31 @@ public partial class Main
         };
         string trim = statue ? skin : "463132";
         float width = giant || beast || form == "orc" ? .35f : .256f;
-        Taper(b, V.Up * .54f, V.Up * 1.09f, .188f, width, coat);
-        Taper(b, V.Up * .51f, V.Up * .65f, .235f, .212f, trim);
+        Taper(b, V.Up * .55f, V.Up * 1.06f, .149f, width, coat).Scale = new(1, 1, .79f);
+        Taper(b, V.Up * 1.06f, V.Up * 1.16f, width, .112f, coat).Scale = new(1, 1, .79f);
+        Taper(b, V.Up * 1.08f, V.Up * 1.26f, .096f, .078f, skin);
+        Taper(b, V.Up * .47f, V.Up * .67f, .246f, .16f, coat).Scale = new(1, 1, .82f);
+        Taper(b, V.Up * .615f, V.Up * .69f, .201f, .187f, trim).Scale = new(1, 1, .86f);
+        if (!beast && !devil && !statue)
+        {
+            Timber(b, new(0, .653f, .168f), new(.078f, .058f, .02f), "d4a661");
+            Taper(b, new(-.206f, 1.098f, .123f), new(.125f, .674f, .133f), .038f, .029f, trim, 6);
+        }
         if (mage || form == "vampire") Taper(b, V.Up * .05f, V.Up * .94f, .377f, .204f, coat);
         foreach (int s in new[] { -1, 1 })
         {
             V foot = new(s * .167f, .09f, s * .091f), shoulder = new(s * width, 1, 0);
-            Taper(b, new(s * .115f, .58f, 0), foot, .131f, .089f, trim);
-            Oval(b, foot + V.Back * .06f, new(.212f, .17f, .341f), trim);
-            V hand = new(s * (width + .138f), .894f - s * .13f, .316f);
-            Oval(b, shoulder, V.One * .301f, coat);
-            Taper(b, shoulder, hand, .117f, .075f, mage ? coat : skin);
-            Oval(b, hand, V.One * .173f, skin);
+            V knee = foot + new V(.014f * s, .238f, .056f);
+            Taper(b, new(s * .115f, .575f, 0), knee, .105f, .078f, trim);
+            Taper(b, foot, knee + V.Up * .037f, .061f, .087f, trim);
+            Taper(b, foot - V.Up * .086f + V.Back * .046f, foot, .084f, .069f, trim, 8).Scale = new(1,1,1.66f);
+            V hand = new(s * (width + .105f), .805f - s * .092f, .324f);
+            V elbow = new(s * (width + .093f), .771f, .071f);
+            Taper(b, shoulder, elbow, .091f, .063f, coat);
+            Taper(b, shoulder.Lerp(elbow, .35f), shoulder + V.Up * .075f, .115f, .077f, coat, 8);
+            Taper(b, elbow, hand, .076f, .046f, mage ? coat : skin);
+            Taper(b, elbow.Lerp(hand,.29f), elbow.Lerp(hand,.81f), .077f, .056f, trim);
+            Oval(b, hand, new(.113f,.138f,.12f), skin);
             if (form == "vampire")
                 Taper(b, shoulder, new(s * .58f, 1.53f, -.16f), .18f, 0, "a20e29", 5);
             if (s == 1 || form == "prisoner") continue;
@@ -173,14 +186,18 @@ public partial class Main
                 if (mage) Oval(b, top, V.One * .21f, "efb64c", true);
                 else Timber(b, top, new(.57f, .318f, .36f), "696374");
             }
-            else if (!devil) Taper(b, hand, hand + new V(-.234f, .58f, .083f), .085f, 0, statue ? skin : "b7c6cb", 4);
+            else if (statue) Taper(b, hand, hand + new V(-.234f, .58f, .083f), .085f, 0, skin, 4);
+            else if (!devil) PortraitWeapon(b, hand, 7);
         }
         for (int i = 0; i < (form == "two heads" ? 2 : 1); i++)
         {
             var h = new Node3D { Position = new(form == "two heads" ? i * .454f - .227f : 0, 1.29f, .07f),
-                RotationDegrees = new(-24, 0, 0) };
+                Scale = giant ? new(.87f,.87f,.92f) : new(.66f,.73f,.75f), RotationDegrees = new(-16, 0, 0) };
             b.AddChild(h);
-            Oval(h, V.Zero, new(.461f, .517f, .451f), skin);
+            Taper(h, new(0, -.231f, .065f), V.Zero, .128f, .211f, skin, 9);
+            Taper(h, V.Zero, V.Up * .184f, .211f, .18f, skin, 9);
+            Taper(h, V.Up * .184f, V.Up * .246f, .18f, .087f, skin, 9);
+            Taper(h, new(0, -.094f, .234f), new(0, .064f, .174f), .041f, .022f, skin, 5);
             if (beast || form is "troll" or "ogre")
             {
                 Oval(h, new(0, -.082f, .207f), new(.322f, .244f, .346f), skin);
@@ -208,7 +225,7 @@ public partial class Main
                 Taper(h, V.Up * .09f, V.Up * .32f, .27f, .176f, coat);
             foreach (int s in new[] { -1, 1 })
             {
-                Oval(h, new(s * .094f, .034f, .21f), new(.082f, .057f, .05f), "221d22", devil || form.EndsWith("wight"));
+                Oval(h, new(s * .086f, .034f, .182f), new(.077f, .034f, .04f), "221d22", devil || form.EndsWith("wight"));
                 if (goblin || form == "troll") Taper(h, new(s * .17f, 0, 0), new(s * .448f, .173f, -.04f), .105f, 0, skin);
                 if (goblin || form == "vampire") Taper(h, new(s * .105f, -.16f, .176f), new(s * .111f, -.036f, .29f), .048f, 0, "ead9af");
                 if (devil || form is "bull-man" or "flame king" or "stone king")
@@ -294,7 +311,7 @@ public partial class Main
         }
         if (form == "skeleton") { Skeleton(b); return; }
         if (form == "corpse") { WalkingCorpse(b); return; }
-        if (form == "kobold") { Sculpt(b, false); return; }
+        if (form == "kobold") { Kobold(b); return; }
         if (form is "air" or "earth" or "water" or "fire" or "magma" or "dust" or "ice") { Elemental(b, form); return; }
         if (form is "ghost" or "spectre" or "shadow" || form.EndsWith("wraith"))
         {
@@ -317,10 +334,46 @@ public partial class Main
         }
         if (form is "serpent" or "viper")
         {
-            string scales = form == "viper" ? "98572b" : "426535";
-            for (int j = 0; j < 2; j++) Shape(b, new TorusMesh { InnerRadius = .19f, OuterRadius = .45f }, V.Up * (.14f + j * .18f), V.One, scales);
-            Curve(b, new(0, .21f, 0), new(-.48f, .8f, 0), new(0, 1, .18f), .16f, scales);
-            Oval(b, new(0, .97f, .17f), new(.44f, .34f, .43f), scales); Eyes(new(0, 1.02f, .33f), .125f); return;
+            bool viper = form == "viper";
+            string scales = viper ? "925431" : "456042", stripe = viper ? "522d25" : "223d32";
+            // A continuous, narrowing spiral lifts into a striking S-curve.
+            V Spine(float t)
+            {
+                float angle = t * Mathf.Tau * 1.58f;
+                if (t < 1)
+                    return new V(Mathf.Cos(angle) * .44f, .065f + t * .25f, Mathf.Sin(angle) * .36f) * new V(1.2f - .62f * t, 1, 1);
+                float u = t - 1;
+                return new(-.224f + .224f * u, .315f + .603f * u, -.174f - .17f * Mathf.Sin(u * Mathf.Pi) + .256f * u);
+            }
+            using var coil = StoneSurface();
+            V[] last = new V[12], ring = new V[12];
+            for (int i = 0; i <= 56; i++)
+            {
+                float t = i < 40 ? i / 40f : 1 + (i - 40) / 16f;
+                V tangent = (Spine(t + .01f) - Spine(t - .01f)).Normalized();
+                V up = (t < 1 ? V.Up : V.Back).Slide(tangent).Normalized();
+                float radius = .014f + .098f * Mathf.Min(1, t * 3) - .044f * Mathf.Max(0, t - 1);
+                for (int j = 0; j < 12; j++)
+                    ring[j] = Spine(t) + up.Rotated(tangent, j * Mathf.Tau / 12) * radius;
+                if (i > 0) for (int j = 0; j < 12; j++)
+                {
+                    int next = (j + 1) % 12;
+                    coil.SetColor(Ink((i + Mathf.Abs(j - 6) / 2) % 5 < 2 ? stripe : scales));
+                    coil.AddVertex(last[j]); coil.AddVertex(ring[j]); coil.AddVertex(last[next]);
+                    coil.AddVertex(last[next]); coil.AddVertex(ring[j]); coil.AddVertex(ring[next]);
+                }
+                (ring, last) = (last, ring);
+            }
+            coil.GenerateNormals();
+            coil.Index();
+            Shape(b, coil.Commit(), V.Zero, V.One, "ffffff");
+            V head = Spine(2);
+            Taper(b, head - V.Back * .09f, head + V.Back * .243f, viper ? .195f : .15f, .073f, scales, 9).Scale = new(1,1,.58f);
+            Taper(b, head - V.Up * .054f, head + new V(0,-.12f,.226f), .105f, .056f, "ac8653", 8).Scale = new(1,1,.45f);
+            Eyes(head + new V(0,.041f,.115f), .084f);
+            foreach (int s in new[] { -1, 1 })
+                Taper(b, head + new V(.052f*s,0,.182f), head + new V(.049f*s,-.114f,.214f), .022f, 0, "e2dcbe", 6);
+            return;
         }
         if (form == "creeper")
         {
@@ -375,7 +428,12 @@ public partial class Main
         bool bear = form is "bear" or "cave bear";
         bool reptile = dragon || form == "lizard";
         float y = form == "bat" ? 1.08f : form is "rat" or "lizard" ? .27f : .49f;
-        Oval(b, new(0, y, -.1f), bear ? new(.88f, .89f, 1.22f) : new(.62f, .67f, 1.05f), hide);
+        float girth = bear ? .393f : reptile ? .223f : .244f;
+        V rump = new(0, y, -.406f), waist = new(0, y, -.138f), chest = new(0, y + .042f, .196f);
+        Taper(b, rump, waist, girth * .93f, girth * .78f, hide);
+        Taper(b, waist, chest, girth * .78f, girth, hide);
+        Oval(b, rump, V.One * (girth * 1.85f), hide);
+        Taper(b, chest, new(0, y + .19f, .476f), girth, girth * .65f, hide);
         if (form == "manticore")
         {
             Oval(b, new(0, y + .272f, .347f), V.One * .837f, "873b20");
@@ -385,10 +443,12 @@ public partial class Main
         }
         else
         {
-            Oval(b, new(0, y + .21f, .44f), new(.61f, .58f, .59f), hide);
-            Oval(b, new(0, y + .12f, .73f), new(.38f, .27f, .47f), form == "rat" ? "ad7a68" : hide);
-            if (!reptile) Oval(b, new(0, y + .18f, .938f), new(.155f, .11f, .094f), "211b24");
-            Eyes(new(0, y + .324f, .691f), .13f);
+            V brow = new(0, y + .23f, .489f), snout = new(0, y + .122f, .888f);
+            Oval(b, brow, bear ? new(.57f,.56f,.5f) : new(.435f,.385f,.427f), hide);
+            Taper(b, brow, snout, .195f, reptile ? .109f : .077f, hide, 9).Scale = new(1, 1, .71f);
+            Taper(b, brow - V.Up * .13f, snout - V.Up * .087f, .139f, .065f, hide, 8).Scale = new(1, 1, .55f);
+            if (!reptile) Oval(b, snout, new(.153f,.095f,.097f), form == "rat" ? "bd866d" : "211b24");
+            Eyes(new(0, y + .282f, .634f), .142f);
         }
         if (reptile)
             for (int i = 0; i < 6; i++)
@@ -400,8 +460,14 @@ public partial class Main
                 Taper(b, new(s * .166f, y + .38f, .39f), new(s * .27f, y + .7f, .24f), .111f, 0, dragon ? "efdbad" : hide, 7);
             if (form != "bat") foreach (float z in new[] { .16f, -.39f })
             {
-                Taper(b, new(.19f * s, y, z), new((reptile ? .398f : .237f) * s, .07f, z + .045f), .126f, .078f, hide);
-                Oval(b, new((reptile ? .398f : .237f) * s, .081f, z + .1f), new(.23f, .16f, .29f), hide);
+                float stride = s * (z < 0 ? -.087f : .087f);
+                V hip = new(girth * .71f * s, y, z);
+                V knee = new((reptile ? .402f : girth) * s, y * .58f, z + stride + (z < 0 ? .132f : -.107f));
+                V paw = new((reptile ? .34f : girth) * s, .049f, z + stride + .062f);
+                Taper(b, hip, knee, girth * .6f, girth * .31f, hide);
+                Taper(b, knee, paw, girth * .33f, girth * .229f, hide);
+                for (int k = -1; k <= 1; k++)
+                    Taper(b, paw + V.Right * .044f * k, paw + new V(.081f * k, -.036f, .147f), .044f, .008f, hide, 6);
             }
             if (wings) Wing(b, s, y, hide);
         }

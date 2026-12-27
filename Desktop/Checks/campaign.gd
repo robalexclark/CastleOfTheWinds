@@ -228,9 +228,17 @@ func run():
     await choose("Accept")
     await choose("Leave")
     await press(KEY_I)
+    var dagger = game.find_child("HeroModel", true, false).mesh
     await inventory_drag("Normal Short Sword", "Equipment12", false)
     await inventory_drag("Normal Short Sword", "Equipment2", false, true)
     await inventory_drag("Normal Short Sword", "Equipment2")
+    var armed = game.find_child("HeroModel", true, false).mesh
+    var portrait = game.find_child("Inventory", true, false).find_children("*", "MeshInstance3D", true, false)
+    if armed == dagger or portrait.size() != 1 or portrait[0].mesh != armed:
+        push_error("The map and portrait must both show the newly equipped sword")
+        quit(1)
+        return
+    print("PASS shared map and inventory model after weapon replacement")
     await inventory_click("Normal Dagger")
     await choose("Equip   ·   Replace Normal Short Sword")
     await press(KEY_I)

@@ -4,7 +4,6 @@ using V = Godot.Vector3;
 
 public partial class Main
 {
-    // The inventory camera sees a full-height figure, unlike the small overhead map pieces.
     static void Portrait(Node3D body, bool female, ItemKind?[] gear)
     {
         const string gold = "ddad61", iron = "657e90", hide = "512e26", cloth = "174f5b", skin = "c98660";
@@ -15,10 +14,7 @@ public partial class Main
         void Band(float y, float top, float w, float width, string color, float depth = .74f) =>
             Taper(body, new(0, y, 0), new(0, top, 0), w, width, color).Scale = new(1, 1, depth);
 
-        if (Worn(11))
-            for (int i = -3; i <= 3; i++)
-                Taper(body, new(i * .112f, .2f + i * i * .018f, -.28f), new(i * .061f, 1.49f, -.09f),
-                    .087f, .065f, i % 2 == 0 ? "68304a" : "421d32", 6).Scale = new(1, 1, .48f);
+        Mantle(body, Worn(11));
         Band(.755f, .929f, .258f, .219f, "103a47", .83f);
         Band(.929f, 1.024f, .219f, waist, "103a47", .83f);
         Band(.77f, .787f, .258f, .254f, "c19955", .83f);
@@ -48,7 +44,7 @@ public partial class Main
         if (Worn(10)) Oval(body, new(0, 1.32f, .208f), new(.064f, .087f, .031f), gold);
         for (int s = -1; s <= 1; s += 2)
         {
-            V ankle = new(s * .166f, .075f, .078f * s), knee = new(s * .148f, .508f, .052f + .073f * s);
+            V ankle = new(s * .185f, .075f, .128f * s), knee = new(s * .167f, .508f, .088f + .11f * s);
             string boot = Worn(9) ? "87472e" : "342326";
             Taper(body, knee - V.Up * .017f, new(s * .081f, .91f, 0), .079f, .098f, "283342", 9);
             Taper(body, ankle, knee + V.Up * .019f, .056f, .084f, "222839", 9);
@@ -64,7 +60,7 @@ public partial class Main
             }
 
             V shoulder = new(s * chest, 1.439f, 0), elbow = new(s * .305f, 1.174f, .039f);
-            V hand = s < 0 ? hilt : new(.339f, .927f, .164f);
+            V hand = s < 0 ? hilt : new(.345f, .961f, .202f);
             Taper(body, shoulder - V.Up * .018f, elbow - V.Up * .046f, .085f, .069f, cloth, 9);
             Taper(body, shoulder.Lerp(elbow, .36f), shoulder + V.Up * .058f, .113f, .072f, Worn(0) ? coat : "373540", 8);
             Taper(body, shoulder, shoulder + new V(-s * .055f, .065f, 0), .094f, .059f, Worn(0) ? coat : "373540", 8);
@@ -89,7 +85,7 @@ public partial class Main
     static void PortraitHead(Node3D body, bool female, bool helmet)
     {
         const string skin = "dc956c", hair = "52271c", copper = "9c4726", iron = "43576a";
-        var head = new Node3D { Position = new(0, 1.73f, .012f), Rotation = new(-.04f, -.105f, 0) };
+        var head = new Node3D { Position = new(0, 1.73f, .012f), Rotation = new(-.145f, -.105f, 0), Scale = new(1.14f,1.09f,1.14f) };
         body.AddChild(head);
         Taper(head, new(0, -.122f, .041f), new(0, -.009f, 0), .052f, .106f, skin, 8);
         Taper(head, new(0, -.009f, 0), new(0, .104f, 0), .106f, .099f, skin, 8);
