@@ -3375,6 +3375,15 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(hillClock14.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "19ab456f6e887de0a966a8261c47ca0a7a68b05f231afb2cebc84d211326c0ab",
             "Northern route hillClock14 diverged from CASTLE2.");
+        var acidEast15 = Load("fresh-north-acidEast15.sav.gz");
+        acidEast15.Move(4);
+        var acidReload15 = EpisodeTwoApplicationSaveRecovery.CreateCold(image, acidEast15.EncodeApplicationSave());
+        Require(acidReload15.MapObjects[36][4] == 0x89, "Level 15 acid trap lost its revealed state.");
+        Require(acidEast15.Snapshot() is { X: 30, Y: 26, Health: 14, Clock: 399376 } &&
+            ItemStore.Read32(acidEast15.World.Player.Data, 0x4fca) == 0x98e0c9e3u &&
+            Convert.ToHexStringLower(SHA256.HashData(acidEast15.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "16726fe350437c1a535e3b79fbd520817202878321c382bc0ba030c1751bb9aa",
+            "Northern route acidEast15 diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
