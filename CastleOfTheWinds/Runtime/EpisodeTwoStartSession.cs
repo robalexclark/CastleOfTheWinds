@@ -6088,7 +6088,7 @@ public sealed class EpisodeTwoStartSession
                     actor[1] == 134 && actor.AsSpan(34) is [12, 0, 0, 0x61, 6, 0x3d, 0, 0xa1] ||
                  Word(data, 0x96) == 27 && (data[0x4fce] <= 1 && actor[1] is 21 or 131 || data[0x4fce] == 4 && actor[1] == 131) ||
                  Word(data, 0x96) == 20 && data[0x4fce] == 1 && actor[1] == 23 && actor.Length == 42 && actor[18] == 2 ||
-                 (Word(data, 0x96) == 13 && data[0x4fce] == 0 || stairArrival && Word(data, 0x96) == 20 && data[0x4fce] == 1) && actor[1] == 5 && Word(actor, 24) == ushort.MaxValue ||
+                 (Word(data, 0x96) is 12 or 13 && data[0x4fce] == 0 || stairArrival && Word(data, 0x96) == 20 && data[0x4fce] == 1) && actor[1] == 5 && Word(actor, 24) == ushort.MaxValue ||
                  Word(data, 0x96) is 14 or 15 or >= 17 and <= 27 && data[0x4fce] == 0 && actor[1] == 5 ||
                  SupportsAbyssFiend(data, actor) ||
                  (Word(data, 0x96), data[0x4fce]) is (19 or 20 or 21 or 23 or 24 or 25, 0) or (25, 1) && actor[1] == 121 && actor.Length == 42 &&
@@ -8272,7 +8272,7 @@ public sealed class EpisodeTwoStartSession
                     Word(data, 0x96) == 18 && data[0x4fce] == 0) inMeleeRange = true;
                 if (distance == 0 && data[playerCell] == 0x12 && data[0x4fce] == 0 &&
                     ((Word(data, 0x96), actor[1]) is (4, 94) or (5, 73) or (13, 114) or (14, 21) or (23, 22) ||
-                     !stairArrival && Word(data, 0x96) == 4 && actor[1] == 104)) inMeleeRange = true;
+                     !stairArrival && (Word(data, 0x96), actor[1]) is (4, 104) or (12, 100))) inMeleeRange = true;
                 // A faster Elemental finishes its due stair attacks even after the first lethal hit.
                 if (distance == 0 && actor[1] == 115 && data[playerCell] == 0x12 &&
                     (Word(data, 0x96), data[0x4fce]) is (10, 0 or 4) or (12, 0)) inMeleeRange = true;
