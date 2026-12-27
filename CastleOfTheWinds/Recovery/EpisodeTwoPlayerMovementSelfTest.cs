@@ -3559,6 +3559,16 @@ public static class EpisodeTwoPlayerMovementSelfTest
             "Northern route smashed25 diverged from CASTLE2.");
         Require(smashed25.Scene().Operations.Where(op => op.X == 768 && op.Y == 576).Select(op => op.ResourceId)
             .SequenceEqual(new ushort[] { 0x9200, 28, 321 }), "Level 25 smashed door actor paint diverged.");
+        var creeperUp4 = Load("fresh-north-creeperUp4.sav.gz");
+        creeperUp4.Move(9);
+        Require(creeperUp4.Snapshot() is { X: 31, Y: 20, Health: 3, Clock: 3051 } &&
+            ItemStore.Read32(creeperUp4.World.Player.Data, 0x4fca) == 0x63f99d5fu &&
+            Convert.ToHexStringLower(SHA256.HashData(creeperUp4.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "988f1861fd1c7f1214f92fde9f307c84613b15a72d541bd137671816eefdbc4a",
+            "Northern route creeperUp4 diverged from CASTLE2.");
+        Require(creeperUp4.Move(9).State is { Health: -1, Clock: 3101 } &&
+            ItemStore.Read32(creeperUp4.World.Player.Data, 0x4fca) == 0x942e7d97u,
+            "The Large Snake should kill the poisoned player on the second stair attack.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
