@@ -2098,6 +2098,15 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(southwest11.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "26fce11ef6cba96eede782dc53e0430731e3c6bdb0bff8baa91f09feb30d37aa",
             "The Level 6 countdown did not expire on Level 11.");
+        southwest11.Move(7);
+        southwest11.Move(7);
+        Require(southwest11.Move(7) is { State: { Health: 10, Clock: 16276 }, Message: "You are engulfed in flames!" } &&
+            ItemStore.Read32(southwest11.World.Player.Data, 0x4fca) == 0x2172a8b3u &&
+            Convert.ToHexStringLower(SHA256.HashData(southwest11.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "874ecb9e14ca90987b40fc226d8085198f0e889a4d1c31f222460868e35fcfd9",
+            "Level 11 fire trap diverged.");
+        Require(southwest11.Scene().Operations.Where(op => op.X == 992 && op.Y == 1568)
+            .Select(op => op.ResourceId).SequenceEqual(new ushort[] { 0x9200, 26, 323 }), "Level 11 spent trap repaint diverged.");
         var westPit6 = Load("fresh-west-pit6.sav.gz");
         Require(westPit6.Move(1) is { State: { Health: 10, Clock: 9901 }, Message: "You fell into a pit!" } &&
             ItemStore.Read32(westPit6.World.Player.Data, 0x4fca) == 0x06c5ec42u &&
