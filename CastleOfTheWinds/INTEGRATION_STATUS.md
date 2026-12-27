@@ -8856,3 +8856,25 @@ the Viper, the port missed one damage point when the attack added poison
 at day rollover. Commit 79df3182 checks the queue after the actors act.
 The two strikes match CASTLE2 in single1295/f.n at ticks 3001 and 3051
 with 7 then 5 HP and random states 697f3203 and 4e14768e.
+
+### December 27 return sweep and packaged combat
+
+On 0ab8a1f2 the two managed groups EpisodeTwoFreshStoryRoute and
+EpisodeTwoGeneratedRoomSelfTest passed. Under ~/.local/state/cotw/fresh-c05590ce/
+single1294/recheck5.log records all 60 byte-identical Level 4 landing
+saves, 44 climbs and 16 stair combat turns. No return refused. Case 40
+kept both the follower and item links at (12, 17). The README describes
+the fallback for rooms with an existing passage on a different side.
+
+The published 477239f1 package reopened the diagnostic Level 5 room
+icon in single1296/icon1297 at clock 4276 and 2 HP. CASTLE2 drew 0x9200
+and icon 9 at (1248, 576). A separate Level 3 probe at single1297/arch
+sent CASTLE2 to zero-sized Level 48. C# preserved all 7,717 bytes. The
+Linux release test uses the existing fresh-arch3 fixture for that event.
+
+The published 669c8340 package passed both Firefox stages and reopened
+single1297/goblin1298 after four strikes on the returning Level 2 Goblin
+at 7 HP, 1 XP, clock 3201. Its fresh Firefox run reached single1298/floor4
+at 7 HP, clock 3376. On 3ea8d4da, the Slime strikes match single1298/attack.n
+at 1 HP and -9 HP, including the RNG. These are focused checks and
+diagnostic saves. Neither unmodified Episode II campaign is complete.
