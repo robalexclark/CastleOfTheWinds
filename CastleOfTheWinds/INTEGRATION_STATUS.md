@@ -9812,3 +9812,17 @@ Firefox stages. These diagnostics do not establish a campaign win.
 | 79a7676f | a70b870ae663b92d0e9189941074335645ec347b6b033677f21b156d52cfb32c | Wight22t reopened with 15 HP at (13,13) at 981726. |
 | 09fe92ff | 82a2923af8d5cee42283f3b27841ed3eda06ff1c5e84cc447792b85e9d4d2a2d | Wall22u reopened at (47,11) with 18 HP, clock 983401. Native paint repeats the background and Spectre at (47,12). |
 | 3fb1ba9b | 3054536009c14f483701703e1d612bea6c49197e3815fc77945a361389db96dc | Frost22u reopened at (48,13) with 14 HP, clock 984276. Native paint repeats the background, smashed doorway and Frost Giant at (48,12). |
+
+### Level 4 stair combat and Level 22 pursuit
+
+Each Linux x64 archive passed checksum verification and both Firefox stages.
+The following are separate browser diagnostics across builds. No acceptance
+attempt was registered. The original executable and C# agreed on the two
+fatal sequences, including final HP, clock and map digest.
+
+| Build | Archive SHA-256 | Firefox evidence |
+| --- | --- | --- |
+| b5720dd9 | cb7c4d244990cfdadf34ed973d2488d87a8bcd9d69cf1d7dfd2298b04d87c8c1 | Single1444 fatal4 ended at -2 HP, clock 3151, after the Bandit fired and the Rat-Man killed the player. Single1445 gas3 and north4 reopened with 3 XP. |
+| 1e24755d | 483921d56624076db6283b48d90a373a310d63158095e5c138363782460d69ce | Single1445 evade4 reopened after the Goblin Fighter evaded the blow on the stair, 4 HP at 4251. |
+| fed5ff94 | 7e501c0b5bc69b56f6090ce78316be6623ea542ff2fa36725bc2bdbcf4903ab6 | Single1445 block4 reopened after the shield block off the stair, 4 HP at 4326. |
+| a83fd578 | 5dcd8b5d3f8cef906554960c9bfa8b8cd7b7d13073fc9266650b55f63985bd4c | Single1393 search22v reopened at 983951. The east22t branch reached mana22v with 22 HP and 1 mana at 1008001. After Phase Door, bear22v reopened at 1009351. Two swings south ended in death by Spectre at -8 HP and 1009451 with saving disabled. |
