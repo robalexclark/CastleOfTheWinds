@@ -9147,3 +9147,18 @@ a refusal on the north step. CASTLE2 cleared queued direction 3 on that
 step, retained 11 HP and reached (12,23) at 6901 with RNG d6987daa.
 EpisodeTwoFreshStoryRoute reproduced the refusal before the fix and
 passed afterward. The fixed scratch route returned to Level 3 at 8176.
+
+The 1db7d55a Linux package passed both Firefox stages. The single1344
+audience download continued through the arch and reopened at (12,23),
+clock 6901. This is cross-build evidence. On a scratch return to Level 3,
+the displayed stair at (9,14) had no matching connection. The original
+dispatcher went to (0,0). C# refused that climb. Investigate why the
+symbol appears there before treating this as a compatibility difference.
+
+On the same package, single1345 began at 60/60/60/50 and reopened Level 3
+at (11,5), clock 2951. The Hobgoblin and Huge Lizard blocked both exits
+to the east. The two first attacks were refused with flags 010f and both
+follow-ups with flags 0187. After admitting these records for fresh Level 3,
+EpisodeTwoFreshStoryRoute and EpisodeTwoGeneratedPlayerMeleeSelfTest
+passed. Independent CASTLE2 probes and C# agree on health 11 and 8
+at 3001 and fatal -1 and -4 at 3051, with RNG ee5c5f12 on both deaths.

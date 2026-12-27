@@ -2705,6 +2705,22 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(keepArch44.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "29939274b9ff47eefc5423aa1e75660b2eb92345bffedc75130de736c81d0a5d",
             "Northern route keepArch44 diverged from CASTLE2.");
+        var guardedStairs3 = Load("fresh-north-guardedStairs3.sav.gz");
+        guardedStairs3.Move(3);
+        Require(guardedStairs3.Snapshot() is { X: 11, Y: 5, Health: 11, Clock: 3001 } &&
+            ItemStore.Read32(guardedStairs3.World.Player.Data, 0x4fca) == 0xc358497au &&
+            Convert.ToHexStringLower(SHA256.HashData(guardedStairs3.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "ac391b121d1191152e162590974639cb3c9ae9079ed473be29c0610e9f9e97b4",
+            "Northern route guardedStairs3 diverged from CASTLE2.");
+        var lizardStrike = Load("fresh-north-guardedStairs3.sav.gz");
+        Require(lizardStrike.Move(4).State is { Health: 8, Clock: 3001 } &&
+            ItemStore.Read32(lizardStrike.World.Player.Data, 0x4fca) == 0xc358497au,
+            "The Hobgoblin should hit after a missed strike on the Huge Lizard.");
+        Require(guardedStairs3.Move(3).State is { Health: -1, Clock: 3051 } &&
+            lizardStrike.Move(4).State is { Health: -4, Clock: 3051 } &&
+            ItemStore.Read32(guardedStairs3.World.Player.Data, 0x4fca) == 0xee5c5f12u &&
+            ItemStore.Read32(lizardStrike.World.Player.Data, 0x4fca) == 0xee5c5f12u,
+            "The second attack at the guarded stairs should be fatal in both branches.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
