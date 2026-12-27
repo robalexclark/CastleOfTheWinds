@@ -5724,7 +5724,7 @@ public sealed class EpisodeTwoStartSession
             bool batWasAwake = actor[1] == 96 && (actor[10] & 1) != 0;
             bool frostGiantOrElemental = coldStartConnector && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFrostGiantOrMagmaElemental(Word(data, 0x0096), actor);
             bool defaultSpecies118 = actor[1] == 118 && (data[0x4fce] == 0 && Word(data, 0x96) is 14 or >= 17 and <= 19 or >= 21 and <= 26 && !stairArrival ||
-                stairArrival && data[0x4fce] == 0 && Word(data, 0x96) is 16 or 17 or 19 or 21 or 23 or 24 && due < now && Word(actor, 10) == 15 && (Word(actor, 24) == ushort.MaxValue ||
+                stairArrival && data[0x4fce] == 0 && Word(data, 0x96) is 16 or 17 or 18 or 19 or 21 or 23 or 24 && due < now && Word(actor, 10) == 15 && (Word(actor, 24) == ushort.MaxValue ||
                     Word(data, 0x96) == 19 && actor[24] == 0xff && actor[25] < 64) ||
                 stairArrival && data[0x4fce] == 0 && Word(data, 0x96) is 17 or 19 or 21 or 22 or 25 && due < now && Word(actor, 10) == 0x010f && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64 ||
                 coldStartConnector && Word(data, 0x96) == 15 ||
@@ -7514,7 +7514,7 @@ public sealed class EpisodeTwoStartSession
         foreach (byte[] actor in ReadScheduledActors(data, items))
         {
             // These followers keep the travel delay added by PlaceStairActor and remember the arrival square.
-            if ((Word(data, 0x96), actor[1]) is (7, 98) or (9 or 25, 101) or (16, 83) or (17, 3 or 23 or 74) or (18, 74 or 77) or (5 or 21, 74) or (19 or 20, 24) or (26, 112) or (24 or 27, 110) && Word(actor, 28) == follower)
+            if ((Word(data, 0x96), actor[1]) is (7, 98) or (9 or 25, 101) or (16 or 18, 83) or (17, 3 or 23 or 74) or (18, 74 or 77) or (5 or 21, 74) or (19 or 20, 24) or (26, 112) or (24 or 27, 110) && Word(actor, 28) == follower)
             {
                 actor[24] = actor[22];
                 actor[25] = actor[23];

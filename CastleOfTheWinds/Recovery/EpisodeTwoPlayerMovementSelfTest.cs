@@ -2499,6 +2499,19 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(phaseReturn17.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "285c3479bd59ac7c21c3100410178b05e7da8318ea09b7c4c19026ae88217a64",
             "Northern route phaseReturn17 diverged from CASTLE2.");
+        var return18 = Load("fresh-north-return18.sav.gz");
+        return18.Move(10);
+        Require(return18.Snapshot() is { X: 54, Y: 13, Health: 16, Clock: 252501 } &&
+            ItemStore.Read32(return18.World.Player.Data, 0x4fca) == 0x44be9b42u &&
+            ItemStore.Read32(return18.World.Player.Items[ItemStore.Word(return18.World.MapObjects[45], 0)], 14) == 252526,
+            "Cached Level 18 reset the Shadow travel delay.");
+        // The stair harness retains three departing actors. Compare the next turn after a separate CASTLE2 reload.
+        return18.CastSpell(4);
+        Require(return18.Snapshot() is { X: 56, Y: 3, Health: -9, Clock: 252551 } &&
+            ItemStore.Read32(return18.World.Player.Data, 0x4fca) == 0x6a462035u &&
+            Convert.ToHexStringLower(SHA256.HashData(return18.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "2e2cfc0f7b1756eaaffa67c73f47329f48804c077823804a97b5cd7e9c0946dd",
+            "Level 18 Spiked Devil diverged from the native reload.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
