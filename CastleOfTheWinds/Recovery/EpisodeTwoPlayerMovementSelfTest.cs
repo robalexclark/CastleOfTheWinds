@@ -1818,6 +1818,11 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(Load("fresh-north-tile70.sav.gz").Scene().Operations.Where(op => op.X == 1536 && op.Y == 256)
             .Select(op => op.ResourceId).SequenceEqual(new ushort[] { 0x9201, 30 }),
             "Level 7 stair landing tile 70 paint diverged from CASTLE2.");
+        var diagonals3 = Load("fresh-north-diagonals3.sav.gz").Scene().Operations;
+        Require(diagonals3.Where(op => op.Y == 64 && op.X is 1248 or 1312).Select(op => op.ResourceId)
+            .SequenceEqual(new ushort[] { 0x9001, 24, 0x9001, 23 }), "Level 3 diagonal landing paint diverged.");
+        Require(diagonals3.Where(op => op.Y == 224 && op.X is 1152 or 1408).Select(op => op.ResourceId)
+            .SequenceEqual(new ushort[] { 0x9001, 26, 0x9001, 25 }), "Level 3 lower diagonals diverged.");
         var fireGlyph4 = Load("fresh-fire-glyph4.sav.gz");
         Require(fireGlyph4.Scene().Operations.Where(op => op.X == 960 && op.Y == 512).Select(op => op.ResourceId)
             .SequenceEqual(new ushort[] { 0x9200, 26, 323 }), "Level 4 triggered fire glyph paint diverged.");
