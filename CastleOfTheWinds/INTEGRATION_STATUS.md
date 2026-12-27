@@ -9116,3 +9116,10 @@ In single1328 on f6b0154d the Firefox character defeated Rungnir, reopened
 at clock 767676 with 217 XP, rested to 27 HP and reached Level 22 at
 (12,51), clock 776401. A separate Level 20 probe after firing and walking
 east showed Rungnir tracking the player at the exact turn deadline.
+
+The same single1328 Firefox diagnostic on f6b0154d defeated Thrym, learned
+Heal Minor Wounds and reopened at 36/36 HP, 19/19 mana and 307 XP. After
+Thiassa's story the Level 24 download reopened at (2,62), clock 783626,
+32/36 HP, 6/19 mana and 407 XP. This establishes Four Kings progress
+across builds. On a separate Level 23 branch after Resist Acid and Phase
+Door, CASTLE2 drew brush 37376 with icons 10 and 11 at (12,8) and (16,10).

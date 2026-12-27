@@ -2650,6 +2650,11 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(bearArch.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "88e2c42b8a6428adeb7c22ba38ff16550b2d31472e49023957b8890945204181",
             "Northern route bearArch diverged from CASTLE2.");
+        var symbol23 = Load("fresh-north-symbol23.sav.gz").Scene();
+        Require(symbol23.Operations.Where(op => op.X == 384 && op.Y == 256).Select(op => op.ResourceId)
+            .SequenceEqual(new ushort[] { 37376, 10 }) &&
+            symbol23.Operations.Where(op => op.X == 512 && op.Y == 320).Select(op => op.ResourceId)
+            .SequenceEqual(new ushort[] { 37376, 11 }), "Level 23 symbols differ from CASTLE2 paint.");
         var hidden18 = Load("fresh-north-hidden18.sav.gz").Scene();
         Require(hidden18.Operations.Count(op => op.Mirrored && op.X == 1728 && op.Y == 288) == 1 &&
             hidden18.Operations.Count(op => op.Mirrored && op.X == 1696 && op.Y == 224) == 2,
