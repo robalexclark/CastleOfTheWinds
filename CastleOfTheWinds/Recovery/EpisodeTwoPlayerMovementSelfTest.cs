@@ -2086,6 +2086,12 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(teleport8.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "b7ca906866d54bd786a8c20c4bdc309ccab0b660bf5a9b4d1e9ca9df0429b7b5",
             "Level 8 teleport trap beside the stair diverged from CASTLE2.");
+        var southwest11 = Load("fresh-southwest11.sav.gz");
+        for (int i = 0; i < 4; i++) southwest11.Move(6);
+        Require(ItemStore.Read32(southwest11.World.Player.Data, 0x4fca) == 0x9c185289u &&
+            Convert.ToHexStringLower(SHA256.HashData(southwest11.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "db19556961393eb762cfe4ebeb596bad8da9cf9fa5ca0b051da0f1cb87476287",
+            "Level 11 dormant creature turns diverged.");
         var westPit6 = Load("fresh-west-pit6.sav.gz");
         Require(westPit6.Move(1) is { State: { Health: 10, Clock: 9901 }, Message: "You fell into a pit!" } &&
             ItemStore.Read32(westPit6.World.Player.Data, 0x4fca) == 0x06c5ec42u &&

@@ -6598,7 +6598,7 @@ public sealed class EpisodeTwoStartSession
              !(Word(data, 0x96) is 9 or 10 or 11 or 12 or 14 or 19 or 20 or 21 or 22 or 23 or 25 or 26 && data[0x4fce] == 0 && actor[1] == 22 && actor.Length == 42 &&
                (Word(actor, 10) == 14 || Word(data, 0x96) == 22 && Word(actor, 10) == 0x10e) && actor[18] == 2 && actor.AsSpan(34) is [8, 0, 0, 0x61, 4, 0x3d, 0, 0xa1]) &&
              !(Word(data, 0x96) == 22 && data[0x4fce] is 0 or 1 && actor[1] == 134 && actor.Length == 42) &&
-             !(Word(data, 0x96) is 13 or >= 16 and <= 19 or >= 21 and <= 26 && data[0x4fce] == 0 && actor[1] == 118 && Word(actor, 10) is 14 or 0x10e &&
+             !(Word(data, 0x96) is 11 or 13 or >= 16 and <= 19 or >= 21 and <= 26 && data[0x4fce] == 0 && actor[1] == 118 && Word(actor, 10) is 14 or 0x10e &&
                Word(actor, 24) == ushort.MaxValue && actor.AsSpan(34) is [4, 0x28, 0, 0x62, 6, 0x38, 0, 0xa1]) &&
              !(Word(data, 0x96) is 13 or 17 or 21 or 26 && data[0x4fce] == 1 && actor[1] == 118 && ItemStore.Read32(actor, 14) < now) &&
              !((Word(data, 0x96) == 14 || Word(data, 0x96) is 7 or 13 or 17 or 26 && data[0x4fce] == 0) && Word(actor, 10) is 14 or 0x10e && Word(actor, 24) == ushort.MaxValue &&
