@@ -2883,6 +2883,20 @@ public static class EpisodeTwoPlayerMovementSelfTest
             a[24] == 34 && a[25] == 40 && ItemStore.Read32(a, 14) == 3896) &&
             ItemStore.Read32(giant5Chase.World.Player.Data, 0x4fca) == 0xc3caaf78u,
             "Level 5 Hill Giant lost the last visible position between turns.");
+        var troll3South = Load("fresh-north-troll3South.sav.gz");
+        troll3South.Move(4);
+        Require(troll3South.Snapshot() is { X: 11, Y: 5, Health: -1, Clock: 3001 } &&
+            ItemStore.Read32(troll3South.World.Player.Data, 0x4fca) == 0xdc0415aau &&
+            Convert.ToHexStringLower(SHA256.HashData(troll3South.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "4f8733b401e33d6adec6c3822581355a91e31285b226232c67499f69a451147a",
+            "Northern route troll3South diverged from CASTLE2.");
+        var rat3East = Load("fresh-north-troll3South.sav.gz");
+        rat3East.Move(3);
+        Require(rat3East.Snapshot() is { X: 11, Y: 5, Health: -6, Clock: 3001 } &&
+            ItemStore.Read32(rat3East.World.Player.Data, 0x4fca) == 0x7a08fb23u &&
+            Convert.ToHexStringLower(SHA256.HashData(rat3East.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "4f8733b401e33d6adec6c3822581355a91e31285b226232c67499f69a451147a",
+            "Northern route rat3East diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&

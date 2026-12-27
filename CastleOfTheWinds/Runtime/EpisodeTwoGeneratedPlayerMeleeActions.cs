@@ -614,7 +614,8 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(freshDeepTarget && level == 13 && IsHillGiant(actor) && flags == 0x010e) &&
                 !(freshDeepTarget && level is 13 or 24 && actor[1] == 113 && flags == 0x010e) &&
                 !(level is 3 or 4 && data[0x4fce] == 0 && actor[1] == 115 && flags == 0x010f) &&
-                !(level == 3 && data[0x4fce] == 0 && (IsWolfMan(actor) || levelThreeAnimatedWoodenStatue) && flags == 0x010f) &&
+                !(level == 3 && data[0x4fce] == 0 && IsRatMan(actor) && flags == 0x010e) &&
+                !(level == 3 && data[0x4fce] == 0 && (actor[1] == 20 || IsWolfMan(actor) || levelThreeAnimatedWoodenStatue) && flags == 0x010f) &&
                 !(level == 3 && data[0x4fce] == 0 && (IsCarrionCreeper(actor) || levelThreeViper) && flags is 0x010f or 0x0187) &&
                 !(level == 4 && data[0x4fce] == 0 && actor[1] == 19 && flags == 0x010f) &&
                 !(level == 4 && data[0x4fce] == 0 && actor[1] is 9 or 13 && flags is 0x010f or 0x0187) &&
