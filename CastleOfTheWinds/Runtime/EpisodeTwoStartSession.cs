@@ -8260,7 +8260,7 @@ public sealed class EpisodeTwoStartSession
                     Word(data, 0x96) == 24 && data[0x4fce] == 0) inMeleeRange = true;
                 // A pursuing thief can arrive on the same stair as the fresh player.
                 if (distance == 0 && actor[1] == 1 && data[playerCell] == 0x12 &&
-                    Word(data, 0x96) is 4 or 5 or 11 && data[0x4fce] == 0) inMeleeRange = true;
+                    (Word(data, 0x96), data[0x4fce]) is (4, 0 or 4) or (5 or 11, 0)) inMeleeRange = true;
                 if (distance == 0 && (actor[1] == 15 || bullManOnStair) && data[playerCell] == 0x12 &&
                     Word(data, 0x96) == 19 && data[0x4fce] == 0) inMeleeRange = true;
                 // The Rat-Man follows onto the stair before it can attack on the next command.
