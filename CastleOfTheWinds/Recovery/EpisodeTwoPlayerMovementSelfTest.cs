@@ -1854,6 +1854,10 @@ public static class EpisodeTwoPlayerMovementSelfTest
         foreach (char move in "4444444655") bandit7.Move((ushort)(move - '0'));
         Require(bandit7.Snapshot() is { Health: 0, Clock: 7026 } &&
             ItemStore.Read32(bandit7.World.Player.Data, 0x4fca) == 0xdc460e24u, "Level 7 Bandit follow-up diverged.");
+        var goblin3 = Load("fresh-goblin3-retry.sav.gz");
+        for (int i = 0; i < 5; i++) goblin3.Move(7);
+        Require(goblin3.Snapshot() is { Health: 2, Clock: 3951 } &&
+            ItemStore.Read32(goblin3.World.Player.Data, 0x4fca) == 0xe2165d16u, "Level 3 Goblin follow-up diverged.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
