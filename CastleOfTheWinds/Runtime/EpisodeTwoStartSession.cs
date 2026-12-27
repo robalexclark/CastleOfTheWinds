@@ -6091,7 +6091,7 @@ public sealed class EpisodeTwoStartSession
                  coldStartConnector && Word(data, 0x0096) == 17 && actor[1] == 5 && Word(actor, 24) == ushort.MaxValue ||
                  capturedLevelNineMovementInProgress && Word(data, 0x0096) == 9 && actor[1] == 23 ||
                  allowCapturedLevelNineteenDownStairRoute && actor[1] == 119 ||
-                 Word(data, 0x96) is 13 or 14 or 15 or 16 or 19 or 21 or 22 or 23 or 25 or 26 && data[0x4fce] == 0 && actor[1] == 21 ||
+                 Word(data, 0x96) is 13 or 14 or 15 or 16 or 18 or 19 or 21 or 22 or 23 or 25 or 26 && data[0x4fce] == 0 && actor[1] == 21 ||
                  Word(data, 0x96) == 24 && data[0x4fce] == 0 && actor[1] is 21 or 135 ||
                  coldStartConnector && Word(data, 0x0096) is 11 or 17 && actor[1] == 21 ||
                  species118Turn ||
@@ -8252,7 +8252,7 @@ public sealed class EpisodeTwoStartSession
                     Word(data, 0x96) == 19 && data[0x4fce] == 0) inMeleeRange = true;
                 if (distance == 0 && data[playerCell] == 0x13 && data[0x4fce] == 0 &&
                     (Word(data, 0x96), actor[1]) is (5, 74) or (8, 115) or (17, 3) or (19, 24 or 112) or (25, 101)) inMeleeRange = true;
-                if (distance == 0 && actor[1] is 23 or 118 && data[playerCell] == 0x12 &&
+                if (distance == 0 && actor[1] is 23 or 83 or 118 && data[playerCell] == 0x12 &&
                     Word(data, 0x96) == 18 && data[0x4fce] == 0) inMeleeRange = true;
                 if (distance == 0 && data[playerCell] == 0x12 && data[0x4fce] == 0 &&
                     ((Word(data, 0x96), actor[1]) is (4, 94) or (13, 114) or (14, 21) or (23, 22) ||
