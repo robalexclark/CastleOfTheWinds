@@ -2579,6 +2579,19 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(ascend25.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "efd0eb4bab77bff40bdf6f5759ab043a2f9602bba48555219305306f4016e4fe",
             "Northern route ascend25 diverged from CASTLE2.");
+        var ascend24 = Load("fresh-north-ascend24.sav.gz");
+        ascend24.Move(9);
+        Require(ascend24.Snapshot() is { X: 44, Y: 39, Health: 11, Clock: 547226 } &&
+            ascend24.World.Player.Items.Values.Any(a => a.Length == 42 && a[1] == 118 && a[22] == 37 && a[23] == 39 &&
+                a[24] == 37 && a[25] == 16 && ItemStore.Read32(a, 14) == 0x859b3),
+            "Cached Level 23 lost pursuit on the stairs.");
+        // Compare the next turn to the isolated native reload, without the harness departure roster.
+        ascend24.CastSpell(4);
+        Require(ascend24.Snapshot() is { X: 35, Y: 29, Health: 11, Clock: 547276 } &&
+            ItemStore.Read32(ascend24.World.Player.Data, 0x4fca) == 0xf30507b5u &&
+            Convert.ToHexStringLower(SHA256.HashData(ascend24.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "a2d02e9b68899f16ef56d2d6a8a173871b223b7a516649ac1476ae6b97f5093c",
+            "Northern route ascend24 diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
