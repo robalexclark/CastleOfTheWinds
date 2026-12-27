@@ -2219,6 +2219,9 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(devil27.Move(5).State is { Health: 3, Clock: 32151 } &&
             ItemStore.Read32(devil27.World.Player.Data, 0x4fca) == 0x6bdc071fu,
             "Level 27 Horned Devil evasion and burn diverged.");
+        Require(Load("fresh-stair27.sav.gz").Scene().Operations.Where(op => op.X == 1120 && op.Y == 192)
+            .Select(op => op.ResourceId).SequenceEqual(new ushort[] { 0x9000, 4, 351 }),
+            "Level 27 unseen stair repaint diverged from CASTLE2.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
