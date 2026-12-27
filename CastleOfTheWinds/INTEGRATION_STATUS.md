@@ -9482,3 +9482,37 @@ diagnostic save immediately after the bite. Single1393 began on this
 package and disarmed three traps on Level 5 for 4, 3 and 3 XP. Firefox
 reopened after learning Phase Door with 19 HP, 9 mana, clock 11476,
 then reached Level 8 with 19 HP and 4 mana.
+
+Detached 5fcf48f356b1b743260d85b829e670c1d632a18f passed the full
+gate on December 27 with 250 managed groups, 656 native checks,
+171 exclusions, 7 arena and 264 recovery tests. Source and assemblies
+were unchanged. The hash-checked undated handoff preserves 74 attempts
+and acceptanceStarted=false.
+
+The following Linux x64 packages passed both Firefox stages and
+checksum verification. Their focused story-route regressions passed.
+
+- 503bd9fc 86eb36de7038f7342e63d33fddf92c789c078af54548236407abac2bbd022f4b
+- 448ee0fe f6218627588c5b1f96af56db4cb97cab4c5cd7512aaeb731e42954b549dc4fc6
+- dda893b2 b1c37c8132916cf8ccb64e572b3f20a9dcc2a930add02afb59313e39276d5af6
+
+On 503bd9fc single1386 reopened after Phase Door at (48,59), 4 HP,
+5 mana, clock 505051 and reached Level 25 after recovering on Level 24.
+On 448ee0fe it reopened Level 26 at 20 HP, recovered 9 mana at
+(40,35) and reached Level 27 at (33,41), 20 HP, 5 mana, 11 XP,
+clock 867001. No traps on that floor. Reloading replenish26 and
+disarming at (38,41) earned two more XP on the alternate branch.
+
+Single1393 reached Level 13 on bcfbc573. On 448ee0fe it rested after
+Phase Door and reopened with 9 mana at (45,15), clock 360051.
+On dda893b2 it completed the Level 16 search and rested to 19 HP
+before interruption. Reloading north16 and walking to (25,21) instead
+led to Levels 17–20, reaching (9,44) with 10 HP, clock 364226.
+These are cross-build diagnostics.
+
+Single1395 on 448ee0fe reloaded its pre-Level 3 browser download
+three times (east, west, south) with the ordinary live clock. The
+south branch reached Level 7, then reloaded door5 on Level 5 to earn
+2, 4, 2 and 3 XP from traps. Firefox reopened after learning Phase
+Door with 18 HP, 9 mana, 11 XP, clock 16276. This is one character
+with reloads, separate from the sealed Episode I acceptance attempts.
