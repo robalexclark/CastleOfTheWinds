@@ -5576,8 +5576,14 @@ public sealed class EpisodeTwoStartSession
             stagedWorld.Height, new(x, y), Word(data, 0x4e26));
         int cell = 0x0cf2 + (y * 64 + x) * 3;
         if ((data[cell + 1] & 8) != 0)
-            RoomRevealRules.Reveal(data.AsSpan(0x0cf2, stagedWorld.Height * 64 * 3), stagedWorld.Width,
-                stagedWorld.Height, new(x, y), tileRevealMarkers, tileDefinitions);
+        {
+            // The in-place Level 4 return retains rooms extending beyond the smaller Level 3 viewport.
+            bool inheritedRoom = freshReturn && sourceLevel == 4 && !separateFloors;
+            int width = inheritedRoom ? world.Width : stagedWorld.Width;
+            int height = inheritedRoom ? world.Height : stagedWorld.Height;
+            RoomRevealRules.Reveal(data.AsSpan(0x0cf2, height * 64 * 3), width, height,
+                new(x, y), tileRevealMarkers, tileDefinitions);
+        }
 
         if (stairActorHandle is ushort carriedActor)
             stagedWorld = PlaceStairActor(data, stagedWorld, items, carriedActor, new(x, y));

@@ -1973,6 +1973,11 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(stairAnt4.Move(9).State is { Level: 4, Health: -2, Clock: 4176 } &&
             ItemStore.Read32(stairAnt4.World.Player.Data, 0x4fca) == 0xda001807u,
             "Level 4 occupied stair must resolve the Giant Red Ant attack before climbing.");
+        var border3 = Load("fresh-border-return3.sav.gz", new DateTime(2026, 12, 27, 1, 30, 3));
+        Require(border3.Move(9).State is { Level: 3, X: 47, Y: 4, Clock: 4151, Health: 10 } &&
+            Convert.ToHexStringLower(SHA256.HashData(border3.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "c932cf32b8d0287dc80b3c56536e895b4a64cdd62b9e32114a73b6bcb6859260",
+            "Level 3 return clipped the inherited room at the east border.");
         var stairLoot4 = Load("fresh-stair-loot4.sav.gz", new DateTime(2026, 12, 27, 1, 30, 1));
         Require(stairLoot4.Move(9).State is { Level: 3, X: 33, Y: 7, Clock: 4151 } &&
             ItemStore.Read32(stairLoot4.World.Player.Data, 0x4fca) == 0x4a6c090eu &&
