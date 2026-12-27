@@ -9221,3 +9221,9 @@ the player tried to descend, the first C# fix allowed the player strike
 but missed the Rat-Man's response. The actor can now fight from the
 same stair square. The first two attacks match CASTLE2 through 5276
 and 5326 with 11 then 4 HP. Fresh story and generated melee passed.
+
+Starting one command earlier exposed a premature attack in c5232e0a.
+Do not use road1352 for campaign proof. CASTLE2 climbs without an
+attack at 5226, RNG 494d144c. The shared stair combat now excludes
+arrival. The pre-climb and post-climb regressions both pass, and a
+continuous 9xx probe matches 11, 11 and 4 HP through clock 5326.

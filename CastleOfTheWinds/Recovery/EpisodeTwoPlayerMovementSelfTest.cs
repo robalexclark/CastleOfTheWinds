@@ -2766,6 +2766,10 @@ public static class EpisodeTwoPlayerMovementSelfTest
         var amuletStair = Load("fresh-north-amuletStair3.sav.gz", new DateTime(2026, 12, 27, 1, 30, 46));
         Require(amuletStair.Move(9).State is { Level: 2, X: 9, Y: 14, Clock: 3076, Health: 11 },
             "The amulet pile should not block the recorded stair to Level 2.");
+        var ratArrival = Load("fresh-north-beforeRat5.sav.gz");
+        Require(ratArrival.Move(9).State is { Level: 5, Health: 11, Clock: 5226 } &&
+            ItemStore.Read32(ratArrival.World.Player.Data, 0x4fca) == 0x494d144cu,
+            "The Rat-Man must not attack on arrival.");
         var ratStair5 = Load("fresh-north-ratStair5.sav.gz");
         ratStair5.Move(10);
         Require(ratStair5.Snapshot() is { X: 47, Y: 1, Health: 11, Clock: 5276 } &&
