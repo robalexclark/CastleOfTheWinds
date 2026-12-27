@@ -9072,3 +9072,16 @@ disarms. On 4ea0a15f north24 reopened at (21,16), clock 383651 with
 29 XP and 16 HP. The character spans builds. The cached Level 18 stair
 harness retains three actors from Level 17. An independent CASTLE2
 reload of the managed landing reproduces the next Phase Door fatality.
+
+Detached 4bfd294dcee39a339dbad94f8dd0b7a785b86f93 passed the agreed
+gate with 250 managed groups, 656 native checks, 171 exclusions, 7 arena
+and 264 recovery tests. Source and assemblies stayed unchanged. The
+undated handoff preserves all 74 attempts with acceptanceStarted=false.
+
+In single1328, six more Level 24 disarms brought the character to 50 XP
+and Magic Arrow. After Level 27, back1 stopped on a regenerated Level 3
+and keepNorth encountered an unsupported Level 2 scene. On a514eeed,
+archNorth reached Level 1 and giftTown reopened in town at (28,23),
+clock 722451, with 21/21 HP, 15/15 mana, the Amulet of Kings, Gauntlets
+of Slaying and Meteoric Steel Helmet equipped. This remains a multi-build
+Firefox diagnostic. The next descent encountered a Brown Bear on Level 2.

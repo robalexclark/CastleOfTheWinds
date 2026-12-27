@@ -2613,6 +2613,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
                     "Level 2 follower lost a mirrored pass near the archway.");
         }
         Require(returnAnt2.Snapshot() is { X: 12, Y: 23, Clock: 684976 }, "Level 2 archway route changed.");
+        var bearTurn = Load("fresh-north-bearArch.sav.gz");
+        foreach (ushort action in new ushort[] { 2, 1, 1, 8, 1, 1, 1, 1, 6, 7 }) bearTurn.Move(action);
+        Require(bearTurn.Snapshot() is { X: 10, Y: 15, Health: 21, Clock: 724501 } &&
+            ItemStore.Read32(bearTurn.World.Player.Data, 0x4fca) == 0xfdca6596u &&
+            Convert.ToHexStringLower(SHA256.HashData(bearTurn.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "882985f8a087ddda98687a6ba2bf624f707445977588a9dba13f5cc931ddf4bb",
+            "Brown Bear lost its remembered column on Level 2.");
         var bearArch = Load("fresh-north-bearArch.sav.gz");
         bearArch.Move(1);
         Require(bearArch.Snapshot() is { X: 12, Y: 22, Health: 21, Clock: 724301 } &&
