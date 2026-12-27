@@ -1839,6 +1839,8 @@ public static class EpisodeTwoPlayerMovementSelfTest
         foreach (int left in new[] { 1088, 1216 })
             Require(roomIcons4.Where(op => op.X == left && op.Y == 576).Select(op => op.ResourceId)
                 .SequenceEqual(new ushort[] { 0x9200, 9 }), "Level 4 room icon diverged.");
+        Require(Load("fresh-room-icon5.sav.gz").Scene().Operations.Where(op => op.X == 1248 && op.Y == 576)
+            .Select(op => op.ResourceId).SequenceEqual(new ushort[] { 0x9200, 9 }), "Level 5 room icon diverged.");
         var columnRoom5 = Load("fresh-column5.sav.gz").Scene().Operations;
         Require(columnRoom5.Where(op => op.X == 96 && op.Y == 1184).Select(op => op.ResourceId)
             .SequenceEqual(new ushort[] { 0x9200, 11 }), "Level 5 room column diverged.");
