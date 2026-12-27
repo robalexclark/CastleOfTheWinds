@@ -2179,6 +2179,10 @@ public static class EpisodeTwoPlayerMovementSelfTest
             icons19.Where(op => op.X == 1344 && op.Y == 1600)
             .Select(op => op.ResourceId).SequenceEqual(new ushort[] { 0x9200, 11 }),
             "Level 19 terrain icon diverged from CASTLE2.");
+        var bear22 = Load("fresh-bear22.sav.gz");
+        Require(bear22.Move(1).State is { Health: 10, Clock: 41076 } &&
+            ItemStore.Read32(bear22.World.Player.Data, 0x4fca) == 0xc67ea9bau,
+            "Level 22 Cave Bear bite diverged from CASTLE2.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&

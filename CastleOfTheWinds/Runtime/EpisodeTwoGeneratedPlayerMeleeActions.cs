@@ -171,7 +171,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level is 12 or 23 or 27 && actor.Length == 38 && actor[1] == 0 && actor[18] == 1 && actor[34..] is [2, 0, 0, 0x61] ||
         level == 12 && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 && actor[34..] is [8, 0, 0, 0x61, 4, 0x3d, 0, 0xa1] ||
         actor.Length >= 38 && actor.Length == 34 + actor[18] * 4 &&
-        (level == 12 || level is 10 or 11 or 13 or 16 or 18 or 19 or 23 or 27 && actor[1] == 115 || level is 10 or 14 or 15 or 18 or 23 or 24 && actor[1] == 101 ||
+        (level == 12 || level is 10 or 11 or 13 or 16 or 18 or 19 or 23 or 27 && actor[1] == 115 || level is 10 or 14 or 15 or 18 or 22 or 23 or 24 && actor[1] == 101 ||
          level is 9 or 21 && actor[1] == 109) &&
         (IsViper(actor) || IsGrayWolf(actor) || IsWildDog(actor) ||
          actor[1] == 101 && actor[34..] is [4, 0x28, 0, 0x42, 4, 0x2a, 0, 0x71] ||
@@ -646,6 +646,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(level is 7 or 8 or 11 && levelSixTroll && flags is 0x040f or 0x050f) &&
                 !(freshDeepTarget && SupportsMarbleStatue(level, actor) && flags == 0x010e) &&
                 !(freshDeepTarget && level == 12 && actor[1] == 41 && flags == 0x010e) &&
+                !(freshDeepTarget && level == 22 && actor[1] == 101 && flags == 0x010e) &&
                 !(freshDeepTarget && level == 16 && actor[1] is 77 or 78 or 115 && flags == 0x010e) &&
                 !(freshDeepTarget && level == 25 && actor[1] == 37 && flags == 0x010e) &&
                 !(iceDevil && level == 27 && data[0x4fce] == 0 && flags == 0x010e) &&
