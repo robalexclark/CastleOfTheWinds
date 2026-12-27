@@ -2411,6 +2411,16 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(EpisodeTwoSceneGraphicsRecovery.ReadExecutableScene(image, paint16.World, 16)?.Operations
             .Where(op => op.X == 1824 && op.Y == 928).Select(op => op.ResourceId).SequenceEqual(new ushort[] { 37376, 6 }) == true,
             "Level 16 revealed trap did not paint the native brush and icon.");
+        var eastPaint16 = Load("fresh-north-eastPaint16.sav.gz");
+        eastPaint16.Move(4);
+        Require(eastPaint16.Snapshot() is { X: 56, Y: 34, Health: 16, Clock: 46601 } &&
+            ItemStore.Read32(eastPaint16.World.Player.Data, 0x4fca) == 0x5c920905u &&
+            Convert.ToHexStringLower(SHA256.HashData(eastPaint16.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "d55971779c9cb0152c8edfb12d04dc044601051047a38798264d120d7f4f162c",
+            "Northern route eastPaint16 diverged from CASTLE2.");
+        Require(EpisodeTwoSceneGraphicsRecovery.ReadExecutableScene(image, eastPaint16.World, 16)?.Operations
+            .Where(op => op.X == 1824 && op.Y == 1120).Select(op => op.ResourceId).SequenceEqual(new ushort[] { 37376, 28 }) == true,
+            "Level 16 eastern floor did not paint the native brush and icon.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
