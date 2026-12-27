@@ -326,7 +326,7 @@
     },
     {
       "path": "Game/EpisodeTwoGeneratedStairRules.cs",
-      "sha256": "04cd59ac7b35c15b88835bc2537687187b3a2b83e010cd48cb2848f4b0a7ef04",
+      "sha256": "81bf0f0d3033d0d7b55ca25924296d84c0e42b285764ed7e05c037f743d71f40",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1404,7 +1404,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "a6080cfffc1947ea94a1e24b0c598e0108a9b2277fd20d4fd09af79d574dffeb",
+      "sha256": "62db23f16007d0597c9f7805c0369a987ea5f008eb5948c24c07b66e8fa1d05b",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },

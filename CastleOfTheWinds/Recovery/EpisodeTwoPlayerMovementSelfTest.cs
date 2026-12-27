@@ -1953,6 +1953,12 @@ public static class EpisodeTwoPlayerMovementSelfTest
         var wolfMan5 = Load("fresh-wolf-man5.sav.gz");
         Require(wolfMan5.Move(8).State is { Health: 0, Clock: 9476 } &&
             ItemStore.Read32(wolfMan5.World.Player.Data, 0x4fca) == 0x52f70756u, "Level 5 Wolf-Man counterattack diverged.");
+        var stairLoot4 = Load("fresh-stair-loot4.sav.gz", new DateTime(2026, 12, 27, 1, 30, 1));
+        Require(stairLoot4.Move(9).State is { Level: 3, X: 33, Y: 7, Clock: 4151 } &&
+            ItemStore.Read32(stairLoot4.World.Player.Data, 0x4fca) == 0x4a6c090eu &&
+            Convert.ToHexStringLower(SHA256.HashData(stairLoot4.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "9b3edc294e04692c653b3ab767d8bc23adfd76bac48061e533125807f5e9b2fc",
+            "Level 4 stair with a floor pile failed to return to Level 3.");
         var shadow3 = Load("fresh-shadow3.sav.gz");
         for (int i = 0; i < 10; i++) shadow3.Move(7);
         Require(shadow3.Move(7) is { State: { Health: 1, Clock: 3251 }, Message: "You missed the Shadow!\nThe Shadow hits you!" } &&
