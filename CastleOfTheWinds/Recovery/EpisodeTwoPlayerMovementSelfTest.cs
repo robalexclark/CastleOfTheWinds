@@ -3711,6 +3711,16 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(banditUp4.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "007e6563ce7ba8a88ac200666a992a890db0948419aa9b14feb105898677fd15",
             "Northern route banditUp4 diverged from CASTLE2.");
+        var goblinPursuit4 = Load("fresh-north-goblinUp4.sav.gz");
+        goblinPursuit4.Move(1);
+        goblinPursuit4.Move(42);
+        goblinPursuit4.Move(1);
+        goblinPursuit4.Move(5);
+        Require(goblinPursuit4.Snapshot() is { X: 26, Y: 16, Health: 4, Clock: 4326 } &&
+            ItemStore.Read32(goblinPursuit4.World.Player.Data, 0x4fca) == 0x7e8eb361u &&
+            Convert.ToHexStringLower(SHA256.HashData(goblinPursuit4.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "fd28de9c1e2952a38c01ce8a2c0c107d4704d6681371f13e01461a8e423f173e",
+            "Level 4 Goblin Fighter shield block after pursuit diverged from CASTLE2.");
         var goblinUp4 = Load("fresh-north-goblinUp4.sav.gz");
         goblinUp4.Move(1);
         goblinUp4.Move(5);
