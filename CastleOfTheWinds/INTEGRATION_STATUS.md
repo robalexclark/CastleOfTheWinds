@@ -9046,3 +9046,16 @@ reload logs. The route resumed from that character, reached Level 9 on
 It predates the Manticore correction and is not single-build evidence.
 The Level 10 trapdoor test uses a scratch copy separate from the successful
 Firefox disarm. See README for the different landing and native load.
+
+Detached 815d889bd719d104e18d2365bd6445adf819ea6b passed 250 managed
+groups, 656 native checks with 171 exclusions, 7 arena and 264 recovery
+tests. Source and assemblies stayed unchanged. The frozen handoff is
+undated with 74 prior attempts and acceptanceStarted=false.
+
+The same single1328 Firefox character continued through Level 16. On
+0e2cb9ea the western trap disarm reached 19 XP and a Phase Door led to
+the down stair. The north17 and north18 downloads reopened in fresh
+processes. Level 18 starts at (54,13), 16/16 HP, 0/10 mana, clock 73601.
+This remains a multi-build diagnostic. Separate CASTLE2 replays cover
+the fatal Earth Elemental attack, Shadow stair hit, fire glyph and
+attacking a Fire Giant standing over a second trap.

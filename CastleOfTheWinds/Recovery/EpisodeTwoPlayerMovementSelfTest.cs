@@ -2453,6 +2453,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
             "Northern route fire18 diverged from CASTLE2.");
         Require(fire18.Scene().Operations.Where(op => op.X == 1408 && op.Y == 480).Select(op => op.ResourceId)
             .SequenceEqual(new ushort[] { 37376, 26, 323 }), "Level 18 fire glyph lost its floor or player overlay.");
+        var giant18 = Load("fresh-north-giant18.sav.gz");
+        giant18.Move(7);
+        Require(giant18.Snapshot() is { X: 20, Y: 21, Health: 3, Clock: 74601 } &&
+            ItemStore.Read32(giant18.World.Player.Data, 0x4fca) == 0x1b565ca7u &&
+            Convert.ToHexStringLower(SHA256.HashData(giant18.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "16e218857e74784d1c900262958b4507d5188af8751d4f3ca4bb7b2e12981afe",
+            "Northern route giant18 diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
