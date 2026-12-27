@@ -9009,3 +9009,27 @@ The live Firefox finish showed page 24 with 9/32 HP and 1036 XP at clock
 The fresh-c05590ce/surtur-b17589fa directory has 50 checksummed files.
 This multi-build diagnostic still needs the return home and proves no
 single-build release campaign or Episode I acceptance.
+
+### 2026-12-27 — Fresh character returns with the Helm
+
+Detached b17589faf74a1e1866a8a48783d16059bd36a383 passed 250 managed
+groups, 656 native checks with 171 exclusions, 7 arena and 264 recovery
+tests. Verified unchanged source and assemblies and 74 preserved attempts.
+The pending protocol is undated and acceptanceStarted=false.
+
+The single1300 Firefox diagnostic carried the Helm home across builds.
+Level 26 needed remembered-target movement before the Fire Giant's turn,
+Level 22 needed a cave bear with a cleared target row, and Level 5 needed
+the same cleared row for a Glob. The captured spell turns match CASTLE2
+map bytes and RNG. The Level 17 stair probe retained the 20 departing
+actors plus 19 restored actors. The entry regression checks the player
+only. The separate Level 17 pursuit regression compares the full map
+and RNG after loading a save already on that floor.
+
+On 4b2c0174 Firefox reached page 25 at 822201 and page 26 at 824676.
+The fresh process reopened the shade save at (3,5), 32/32 HP, 7/23 mana,
+1036 XP with the Helm. CASTLE2 emulation loaded it with pages 24–26 seen.
+The 144477-byte save has SHA-256
+b451ca4abacafff5eabfa490cd1f5f041fdb05ee9d39837a5fa8799d886d0b19.
+See fresh-c05590ce/shade-page26-4b2c0174 for 67 checksummed files.
+This diagnostic does not establish a single-build playthrough.
