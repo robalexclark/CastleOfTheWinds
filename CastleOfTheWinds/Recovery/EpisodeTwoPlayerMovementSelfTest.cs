@@ -2187,6 +2187,10 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(wake18.Move(2).State is { Health: 18, Clock: 25626 } &&
             ItemStore.Read32(wake18.World.Player.Data, 0x4fca) == 0x61bb5b26u,
             "Level 18 species 119 did not act on waking.");
+        var pit21 = Load("fresh-pit21.sav.gz");
+        Require(pit21.Move(5).State is { Health: 11, Clock: 28401 } &&
+            ItemStore.Read32(pit21.World.Player.Data, 0x4fca) == 0x733a6de8u,
+            "Level 21 hidden pit diverged from CASTLE2.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
