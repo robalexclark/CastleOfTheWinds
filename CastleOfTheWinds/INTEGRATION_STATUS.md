@@ -9889,3 +9889,32 @@ diagnostic evidence only.
 | d0a10e79 | 2eede5800470a20ca89d658f0a45535edcee6b82187f2b8f651f0029647c0aa8 | The distant thief clock advanced on Level 9. North10 and north11 reopened. Rest11 recovered to 19 HP and 2 mana at 56976. |
 | 7e953602 | 4e57022113bf86be6996399f163a0404273f0fb5ee52697d8673780e11fac9b5 | Door11 reopened at 57726. CASTLE2 painted the background, smashed door and actor twice at (10,17). |
 | 07a7a382 | da141d3b4f7392a69b1737af99e982c9d450a5030b0a98a08b4434928b818c5b | Fight11 reopened at 57201 with 15 HP after the Gruesome Troll retaliated. |
+
+### Authorized Episode I v4 B/D0 terminal result, 27 December 2026
+
+The detached gate for b9a800d61c6d549f9bca793072fcb52dad7084ab passed
+250 managed groups, 656 native checks with 171 exclusions, 7 arena and
+264 integration tests. Its undated handoff was verified before registration.
+It predates the following attempt. Its 74-entry history is now incomplete.
+
+The separately authorized build 0f092a67dc64897990df7ad57459b2ee0a49c9ea
+ran B/D0 in the window 2026-12-27T15:59:42Z to 2027-01-03T15:59:42Z.
+The preflight protocol digest was
+3b591e32a3018ed29732bf662723e75dc6cfc02e177b4b2c6c6c9f6b079f6638.
+Exactly one new character used 19,446 intents, 7 loads and 7,706.69 active
+seconds. The controller stopped within budget at the bounded boss re-entry
+guard after recovering on area 20. The result is unmatched-stop. No winner,
+ending save or fresh-process ending proof was earned. D1–D3 remain reserved.
+
+Under ~/.local/state/cotw/candidate-0f092a67-v4/B/D0 the verified hashes are
+
+| File | SHA-256 |
+| --- | --- |
+| terminal-seal.json | 8a450b51783ea60ffbd96c5ef8b304d89f9489c8c0109c8f49f05e8ccd983bbb |
+| final-report.json | 30d2e2f7725aca87d1e4ae9ef9b7a0d9b5c859db1a1b7b592b5b4fd77e4f47eb |
+| artifacts/deepest.sav | bbd523cc41dd5fc8cd4cc1690298f036b67aef11478612fb4fe3dffffd3187a2 |
+
+The 76,640-byte checkpoint is at (52,10), level 5, 452 XP, 36 HP and
+21 mana. Use a copy for diagnostics only. Preserve the report and seal
+alongside all prior evidence in any future board. A new attempt requires
+a fix, full validation and separate authorization.
