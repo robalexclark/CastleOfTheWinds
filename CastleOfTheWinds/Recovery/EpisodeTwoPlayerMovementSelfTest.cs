@@ -3108,6 +3108,9 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(gas6South.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "0c13bb3e44ba016255a1fac5be2a5f3fa347af95e5223e67f499da1831eb4bcd",
             "Level 6 Skeleton beyond poison gas diverged from CASTLE2.");
+        Require(gas6South.Scene().Operations.Where(op => op.X == 672 && op.Y == 1696)
+            .Select(op => op.ResourceId).SequenceEqual(new ushort[] { 0x9200, 8, 359 }),
+            "Level 6 fatal Skeleton turn lost the native overlay at (21,53).");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
