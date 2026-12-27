@@ -618,6 +618,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(freshDeepTarget && level is 13 or 24 && actor[1] == 113 && flags == 0x010e) &&
                 !(level is 3 or 4 or 5 && data[0x4fce] == 0 && actor[1] == 115 && flags == 0x010f) &&
                 !(level == 3 && data[0x4fce] == 0 && IsRatMan(actor) && flags == 0x010e) &&
+                !(levelThreeGlob && data[0x4fce] == 0 && flags == 0x010f) &&
                 !(level == 3 && data[0x4fce] == 0 && (actor[1] == 19 || IsWalkingCorpse(actor)) && flags is 0x010e or 0x0187) &&
                 !(level == 3 && data[0x4fce] == 0 && (IsWalkingCorpse(actor) || actor[1] == 20 || IsWolfMan(actor) || levelThreeAnimatedWoodenStatue) && flags == 0x010f) &&
                 !(level == 3 && data[0x4fce] == 0 && (IsKobold(actor) || IsCarrionCreeper(actor) || levelThreeViper) && flags is 0x010f or 0x0187) &&
