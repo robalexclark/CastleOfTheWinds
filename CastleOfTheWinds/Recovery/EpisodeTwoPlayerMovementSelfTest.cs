@@ -2512,6 +2512,20 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(return18.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "2e2cfc0f7b1756eaaffa67c73f47329f48804c077823804a97b5cd7e9c0946dd",
             "Level 18 Spiked Devil diverged from the native reload.");
+        var manaGlyph21 = Load("fresh-north-manaGlyph21.sav.gz");
+        manaGlyph21.Move(1);
+        Require(manaGlyph21.Snapshot() is { X: 26, Y: 26, Health: 11, Clock: 253901 } &&
+            ItemStore.Read32(manaGlyph21.World.Player.Data, 0x4fca) == 0xddbb3168u &&
+            Convert.ToHexStringLower(SHA256.HashData(manaGlyph21.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "a10eea12fdb5d8a794e805d3a113dfbbc4d3c311b6558096695973f2cde681f1",
+            "Northern route manaGlyph21 diverged from CASTLE2.");
+        var dart21 = Load("fresh-north-dart21.sav.gz");
+        dart21.Move(1);
+        Require(dart21.Snapshot() is { X: 26, Y: 20, Health: 12, Clock: 254651 } &&
+            ItemStore.Read32(dart21.World.Player.Data, 0x4fca) == 0x1b0bb737u &&
+            Convert.ToHexStringLower(SHA256.HashData(dart21.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "5b78e1b8f1ebc0cc4c43ef7e5164e8e5aedca25a0e157b8b7064d523311c28a6",
+            "Northern route dart21 diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
