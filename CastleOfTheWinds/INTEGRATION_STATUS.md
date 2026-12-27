@@ -8886,3 +8886,28 @@ protocol preserves all 74 attempts. The dfe5396b package reopened
 single1298/slime1299 at clock 3426 and 1 HP. On the next Level 3 route
 single1299/scene.sav at (16, 20), the native painter drew background
 0x9200 then Rat-Man icon 380 at (576, 704) on unrevealed terrain 10.
+
+### December 27 alternate Level 7 route and countdown
+
+Detached dfe5396b08d7e3aa0fe086bd794714df8edc2803 passed the agreed
+gate with 250 managed groups, 7 arena tests and 264 recovery tests.
+The undated pending protocol preserves all 74 prior attempts and
+the verification log records acceptanceStarted=false.
+
+Under ~/.local/state/cotw/fresh-c05590ce/ the 70927fe5 Firefox replay
+single1299/rat1300 reopened at clock 4076 with 5 HP. The single1300
+restart probe died to a Manticore. Reloading the same Level 3 save
+and taking the east stair reached Level 7 at 8 HP, clock 5501.
+On b168db0a single1300/repaint1302 reopened at 2 HP after the two
+Skeleton exchanges. The original browser failure was the seen bit
+set on repaint between attacks. The regression includes that repaint.
+
+The following single1300 diagnostics span builds. On 3d0e300b west1303
+used the western Level 6 route, disarmed the pit and returned to Level 7
+at 11 HP and 2 XP. On 10dc03ae teleport1304 matches the native Level 8
+trap at (39, 14), clock 11301. The same character reached Level 10 in
+Firefox at clock 13251 after moving away and back on the Level 9 stair
+to avoid a day rollover refusal. Commit fb13c0e7 covers the direct
+crossing and the next westward rollover. Original evidence is in
+9x.n, check10.n and step.n. The separately cached landing difference
+is documented in README.md. No acceptance case was launched.
