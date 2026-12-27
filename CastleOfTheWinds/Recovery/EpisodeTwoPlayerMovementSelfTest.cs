@@ -3692,6 +3692,16 @@ public static class EpisodeTwoPlayerMovementSelfTest
             "Northern route wall22t diverged from CASTLE2.");
         Require(wall22t.Scene().Operations.Where(op => op.X == 1504 && op.Y == 384).Select(op => op.ResourceId)
             .SequenceEqual(new ushort[] { 0x9001, 344, 0x9001, 344 }), "Level 22 wall actor repaint diverged.");
+        var frost22u = Load("fresh-north-wall22t.sav.gz");
+        foreach (char direction in "qqq57q")
+            frost22u.Move(direction == 'q' ? (ushort)42 : (ushort)(direction - '0'));
+        Require(frost22u.Snapshot() is { X: 48, Y: 13, Health: 14, Clock: 984276 } &&
+            ItemStore.Read32(frost22u.World.Player.Data, 0x4fca) == 0x3631bfddu &&
+            Convert.ToHexStringLower(SHA256.HashData(frost22u.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "26c050c0d272f96e1e82c382c0d3105d6f38e557745dfe0c22efeb27cc20187a",
+            "Northern route frost22u diverged from CASTLE2.");
+        Require(frost22u.Scene().Operations.Where(op => op.X == 1536 && op.Y == 384).Select(op => op.ResourceId)
+            .SequenceEqual(new ushort[] { 0x9200, 28, 331, 0x9200, 28, 331 }), "Level 22 Frost Giant door repaint diverged.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
