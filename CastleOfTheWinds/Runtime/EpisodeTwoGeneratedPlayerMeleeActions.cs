@@ -168,7 +168,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level == 13 && IsBearMan(actor) ||
         level is 3 or 12 && IsGiantRedAnt(actor) ||
         level is 7 or 12 && IsYoungBlueDragon(actor) ||
-        level is 8 or 13 && actor.Length == 38 && actor[18] == 1 && actor[1] == 114 && actor[34..] is [6, 0, 0, 0x61] ||
+        level is 8 or 13 or 18 && actor.Length == 38 && actor[18] == 1 && actor[1] == 114 && actor[34..] is [6, 0, 0, 0x61] ||
         level is 13 or 14 && actor.Length == 38 && actor[18] == 1 && actor[1] == 113 && actor[34..] is [6, 0, 0, 0x71] ||
         level is 12 or 23 or 27 && actor.Length == 38 && actor[1] == 0 && actor[18] == 1 && actor[34..] is [2, 0, 0, 0x61] ||
         level == 12 && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 && actor[34..] is [8, 0, 0, 0x61, 4, 0x3d, 0, 0xa1] ||

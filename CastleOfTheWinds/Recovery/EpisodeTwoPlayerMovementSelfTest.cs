@@ -2476,6 +2476,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
             "Northern route stone18 diverged from CASTLE2.");
         Require(stone18.Scene().Operations.Where(op => op.X == 1408 && op.Y == 480).Select(op => op.ResourceId)
             .SequenceEqual(new ushort[] { 37376, 26 }), "Level 18 fire glyph missing after lethal boulder.");
+        var ice18 = Load("fresh-north-ice18.sav.gz");
+        ice18.Move(4);
+        Require(ice18.Snapshot() is { X: 33, Y: 22, Health: -4, Clock: 74801 } &&
+            ItemStore.Read32(ice18.World.Player.Data, 0x4fca) == 0xb90b69a0u &&
+            Convert.ToHexStringLower(SHA256.HashData(ice18.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "7b21ca900f6ca445a701329cbb4594a174d0445f314b1ef25731b7ad6c63bf4d",
+            "Northern route ice18 diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
