@@ -5460,7 +5460,8 @@ public sealed class EpisodeTwoStartSession
             (MatchesFreshShadeDescent(stagedWorld, items) ||
              (hasStock || repeatedTown) && levelTwoLink && data[0x4e37] == 1 && data[0x4e23] == 9 && data[0x4e22] == 14 &&
              stagedWorld.ObjectHandles.Count == Enumerable.Range(1, byte.MaxValue).Count(i => Word(data, 0x4a66 + i * 2) != 0) &&
-             items.Record(Word(data, 0x4fd2)) is { Length: 10 } roster && Word(roster, 0) == 3 &&
+             items.Record(Word(data, 0x4fd2)) is { Length: >= 10 } roster && Word(roster, 0) == 3 &&
+             (roster.Length == 10 || repeatedTown && roster.Length == 4 + 2 * Word(roster, 2)) &&
              Enumerable.Range(0, 3).All(i => items.Record(Word(roster, 4 + 2 * i)) is { Length: 38 } actor &&
                  ItemStore.Read32(actor, 14) == ItemStore.Read32(data, 0x3d0a)) &&
              Word(data, 0x388) == 25 && Word(data, 0x38a) == 25 &&
@@ -9407,6 +9408,10 @@ public sealed class EpisodeTwoStartSession
         if (warning != 0) feedback.Add(OriginalTextRecovery.Read(image, warning));
     }
 
+    bool IsReturningArrow(byte[] data, int index) =>
+        index == 3 && Word(data, 0x96) == 2 && data[0x4fce] == 0 &&
+        generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 3 * 36));
+
     public EpisodeTwoSpellCastResult CompleteSpellTarget(int x, int y)
     {
         lock (gate)
@@ -9470,7 +9475,8 @@ public sealed class EpisodeTwoStartSession
             bool dungeonSleep = sleepMonster && SupportsDungeonSpellScheduling(data) && point != origin;
             if (sleepMonster && !dungeonSleep && (x != 1 || y != 13 || origin != new MapPosition(3, 14) || targetObject == 0 || map[targetCell] != 0x0a))
                 throw new NotSupportedException("C2 Sleep Monster target completion is recovered only for the captured level-two Huge Ogre.");
-            bool dungeonBolt = spellIndex is 3 or 7 or 16 && Word(data, 0x96) >= 3 && (point != origin || boltScroll);
+            bool returningArrow = IsReturningArrow(data, spellIndex);
+            bool dungeonBolt = (returningArrow || spellIndex is 3 or 7 or 16 && Word(data, 0x96) >= 3) && (point != origin || boltScroll);
             if (scroll || dungeonBolt || dungeonSleep)
             {
                 var inventory = new ItemStore(stagedWorld, image);
@@ -9978,7 +9984,7 @@ public sealed class EpisodeTwoStartSession
                 BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x023C), checked((uint)castingTime));
                 BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x074E), (ushort)index);
                 // Keep the dungeon scheduler mode while targeting a dungeon projectile.
-                if (index is not (3 or 7 or 16 or 23) || Word(data, 0x96) < 3) data[0x4FCE] = 1;
+                if (index is not (3 or 7 or 16 or 23) || Word(data, 0x96) < 3 && !IsReturningArrow(data, index)) data[0x4FCE] = 1;
                 pendingLightTarget = index == 2;
                 pendingMagicArrowTarget = index is 3 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 31 or 33 or 34 or 35;
                 HashSet<ushort> pendingObjects = stagedWorld.ObjectHandles.Values.ToHashSet();

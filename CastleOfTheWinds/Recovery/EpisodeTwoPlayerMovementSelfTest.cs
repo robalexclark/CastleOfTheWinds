@@ -2620,6 +2620,29 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(bearTurn.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "882985f8a087ddda98687a6ba2bf624f707445977588a9dba13f5cc931ddf4bb",
             "Brown Bear lost its remembered column on Level 2.");
+        var bearBow = Load("fresh-north-bearArch.sav.gz");
+        bearBow.CastSpell(3);
+        var firstArrow = bearBow.CompleteSpellTarget(12, 21);
+        Require(firstArrow.Message == "The Magic Arrow hit the Brown Bear!" &&
+            firstArrow.State is { Health: 21, Mana: 14, Clock: 724301 },
+            "Level 2 return arrow failed to hit the stair follower.");
+        bearBow.CastSpell(3);
+        Require(bearBow.CompleteSpellTarget(12, 21).State is { Health: 19, Mana: 13, Clock: 724351 } &&
+            ItemStore.Read32(bearBow.World.Player.Data, 0x4fca) == 0x3f31ebc5u,
+            "Level 2 return arrow missed the bear counterattack.");
+        var bearDescent = Load("fresh-north-bearArch.sav.gz");
+        foreach (char step in "21181111111111111") bearDescent.Move((ushort)(step - '0'));
+        for (int row = 14; row >= 8; row--)
+        {
+            bearDescent.CastSpell(3);
+            bearDescent.CompleteSpellTarget(12, row);
+        }
+        foreach (char step in "77777777733333333355555555557771") bearDescent.Move((ushort)(step - '0'));
+        Require(bearDescent.Move(10).State is { X: 43, Y: 22, Health: 21, Mana: 8, Clock: 725851 } &&
+            ItemStore.Read32(bearDescent.World.Player.Data, 0x4fca) == 0x02d01590u &&
+            Convert.ToHexStringLower(SHA256.HashData(bearDescent.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "7f81efc0ace9d569171b475b656e69761e16fb702f7702cb39b20f8cd67b771f",
+            "Level 3 descent after defeating the stair follower diverged from CASTLE2.");
         var bearArch = Load("fresh-north-bearArch.sav.gz");
         bearArch.Move(1);
         Require(bearArch.Snapshot() is { X: 12, Y: 22, Health: 21, Clock: 724301 } &&

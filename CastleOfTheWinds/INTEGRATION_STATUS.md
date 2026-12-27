@@ -9085,3 +9085,12 @@ archNorth reached Level 1 and giftTown reopened in town at (28,23),
 clock 722451, with 21/21 HP, 15/15 mana, the Amulet of Kings, Gauntlets
 of Slaying and Meteoric Steel Helmet equipped. This remains a multi-build
 Firefox diagnostic. The next descent encountered a Brown Bear on Level 2.
+
+On a fresh Level 2 return with Level 3 cached, Magic Arrow now retains
+the browser exploration mode while a target is pending. CASTLE2 sets its
+dispatcher byte to 1. As with deeper projectiles, the browser uses its
+pending-target flag so the fresh character can continue moving. The
+bearArch regression checks two adjacent hits and retaliation. A second
+route kills the follower at range and descends with a spare roster slot.
+CASTLE2 reloaded the managed stair save and matched the Level 3 landing
+at (43,22), clock 725851, 21 HP, 8 mana, map and RNG.
