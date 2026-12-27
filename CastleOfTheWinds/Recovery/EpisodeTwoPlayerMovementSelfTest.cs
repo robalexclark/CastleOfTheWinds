@@ -3252,6 +3252,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(inactive8East.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "4760c2158a11200e17397ff1ceb2cb1b640bf410b2dc9255bcc11d571f37619f",
             "Level 8 Search diverged from CASTLE2 reload.");
+        var devil16South = Load("fresh-north-devil16South.sav.gz");
+        devil16South.Move(42);
+        Require(devil16South.Snapshot() is { X: 25, Y: 27, Health: -4, Clock: 428201 } &&
+            ItemStore.Read32(devil16South.World.Player.Data, 0x4fca) == 0x4354aadbu &&
+            Convert.ToHexStringLower(SHA256.HashData(devil16South.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "01172f22ac8ea9055afa6e660ffc8e5001c52c0ee16e18c6056708fada7cd604",
+            "Northern route devil16South diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&

@@ -74,7 +74,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor[34..] is [6, 0, 0, 0xa1];
 
     internal static bool SupportsSpikedDevil(ushort level, ReadOnlySpan<byte> actor) =>
-        level is 18 or 19 or 25 or 26 or 27 && actor.Length == 42 && actor[1] == 118 && actor[18] == 2 && actor[20] == 2 &&
+        level is 16 or 18 or 19 or 25 or 26 or 27 && actor.Length == 42 && actor[1] == 118 && actor[18] == 2 && actor[20] == 2 &&
         actor[34..] is [4, 0x28, 0, 0x62, 6, 0x38, 0, 0xa1];
 
     internal static bool SupportsAbyssFiend(ushort level, ReadOnlySpan<byte> actor) =>

@@ -5741,7 +5741,7 @@ public sealed class EpisodeTwoStartSession
                 data[0x4fce] == 1 && Word(data, 0x96) == 26 && !stairArrival);
             bool species118Turn = Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] == 118 && actor[0] == 14 && actor[27] == 0 ||
                 defaultSpecies118 && (Word(actor, 24) == ushort.MaxValue ||
-                Word(data, 0x96) is 17 or 18 or 19 or 21 or 22 or 23 or 24 or 25 or 26 && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64);
+                Word(data, 0x96) is 16 or 17 or 18 or 19 or 21 or 22 or 23 or 24 or 25 or 26 && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64);
             if (frostGiantOrElemental && due >= now) continue;
             if (actor[1] == 1 && (allowCapturedLevelFourteenFrontier ||
                     Word(data, 0x96) is 9 or 10 && data[0x4fce] is 0 or 1 && IsGeneratedSneakThief(actor) ||
