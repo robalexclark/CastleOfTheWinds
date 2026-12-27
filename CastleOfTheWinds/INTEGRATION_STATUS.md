@@ -9460,3 +9460,25 @@ from after14 and completed the entire rest. Firefox reopened Levels
 unseen actors of species 120 stopped the next turn on Level 17.
 Single1391 on d2e10c5f reached Level 4 at 11 HP, clock 3001 and
 exposed the second Giant Red Ant attack refusal.
+
+### December 27 northern routes and Level 22
+
+The 5fcf48f3 Linux x64 package passed both Firefox stages and checksum
+verification (ee9fb795faf75eda7f1abf473d61b3c32750e5e5bafc9e5c720ac349447e5b06).
+Single1391 reproduced the Giant Red Ant death at -2 HP, clock 3601.
+Single1386 reopened Level 17 at (52,35), clock 218026, then Level 18
+at (12,32) with 20 HP and no mana, clock 218976. Reloading recover16
+and resting restored 9 mana. The low17 branch reopened Levels 17–20
+with 8, 4, 3 and 0 mana. At 1 HP on Level 20 the player escaped to
+(48,42) and rested to 20 HP and 9 mana, clock 504051. Firefox reopened
+Levels 21 and 22 with 20 and 4 HP. Phase Door then refused an active
+Abyss Fiend at (8,31). This character spans several builds.
+
+The bcfbc573 Linux x64 package passed both Firefox stages and checksum
+verification (b71ca77208f4e93365e6e756e8d015f104e68f5216fb59ac9e17da43a2ec5cfd).
+Firefox replayed single1392's north4 approach and Huge Lizard attack,
+reopening at (40,1), 7 HP, clock 3301. The attack fixture is the
+diagnostic save immediately after the bite. Single1393 began on this
+package and disarmed three traps on Level 5 for 4, 3 and 3 XP. Firefox
+reopened after learning Phase Door with 19 HP, 9 mana, clock 11476,
+then reached Level 8 with 19 HP and 4 mana.

@@ -78,7 +78,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor[34..] is [4, 0x28, 0, 0x62, 6, 0x38, 0, 0xa1];
 
     internal static bool SupportsAbyssFiend(ushort level, ReadOnlySpan<byte> actor) =>
-        level is 21 or 23 or 25 or 26 or 27 && actor.Length == 42 && actor[1] == 121 && actor[18] == 2 && actor[20] == 2 &&
+        level is 21 or 22 or 23 or 25 or 26 or 27 && actor.Length == 42 && actor[1] == 121 && actor[18] == 2 && actor[20] == 2 &&
         actor[34..] is [4, 0, 4, 0x41, 4, 0, 6, 0x61];
 
     internal static bool SupportsMarbleStatue(ushort level, ReadOnlySpan<byte> actor) =>
