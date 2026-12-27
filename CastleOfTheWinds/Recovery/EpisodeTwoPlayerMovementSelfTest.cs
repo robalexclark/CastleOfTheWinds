@@ -1875,6 +1875,9 @@ public static class EpisodeTwoPlayerMovementSelfTest
         var thiefFollow4 = Load("fresh-thief-follow4.sav.gz");
         Require(thiefFollow4.Move(6).State is { Health: -4, Clock: 3426 } &&
             ItemStore.Read32(thiefFollow4.World.Player.Data, 0x4fca) == 0x4d81c71cu, "Level 4 Sneak Thief follow-up diverged.");
+        var creeperLanding4 = Load("fresh-creeper-landing4.sav.gz");
+        Require(creeperLanding4.Move(5).State is { Health: -1, Clock: 3051 } &&
+            ItemStore.Read32(creeperLanding4.World.Player.Data, 0x4fca) == 0x8b382e1fu, "Level 4 Creeper and Gray Wolf turn diverged.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
