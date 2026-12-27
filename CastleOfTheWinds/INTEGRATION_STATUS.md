@@ -9285,3 +9285,10 @@ The single1356 west5 replay of five climb commands against the Walking
 Corpse produced 11, 7, 7, 3 and -1 HP in CASTLE2 and managed play at
 clocks 3376 through 3576. The earlier scratch replay that climbed back
 with 7 XP lacked counterattacks and is invalid.
+
+The single1357 arrival at 07:42:09 UTC involved species 23, a Hill
+Giant despite the old Cave Bear refusal text. The native generation
+probe hit its instruction limit. CASTLE2 independently loaded the
+reproduced landing and synchronized the distant inactive giant at
+(37,1) to 2976 on the south step, RNG a5e77f9b. The managed regression
+checks the descent and this step. EpisodeTwoFreshStoryRoute passed.

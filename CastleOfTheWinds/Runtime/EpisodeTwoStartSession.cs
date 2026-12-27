@@ -5895,7 +5895,7 @@ public sealed class EpisodeTwoStartSession
                     Word(data, 0x96) == 21 && data[0x4fce] == 0 && actor[1] is 0 or 5)
                     ItemStore.Put32(actor, 14, now);
             }
-            else if ((Word(data, 0x96), data[0x4fce]) is (4 or 5, 0) or (25, 1) && actor[1] == 23 &&
+            else if ((Word(data, 0x96), data[0x4fce]) is (3 or 4 or 5, 0) or (25, 1) && actor[1] == 23 &&
                      Word(actor, 10) == 14 && Word(actor, 24) == ushort.MaxValue &&
                      MovementRules.GetDistance(new(actor[23], actor[22]), actorTarget) >= image.Data(image.Segments[15])[0xbd + 23 * 0x12 + 4])
                 ItemStore.Put32(actor, 14, now);

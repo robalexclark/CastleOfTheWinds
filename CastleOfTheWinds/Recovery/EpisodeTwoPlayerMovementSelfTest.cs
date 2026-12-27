@@ -1984,6 +1984,12 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(keepReturn3.Move(9).State is { Level: 3, Clock: 4151 } &&
             keepReturn3.Scene().Operations.Where(op => op.X == 160 && op.Y == 128).Select(op => op.ResourceId)
                 .SequenceEqual(new ushort[] { 0x9201, 315, 0x9201, 315 }), "Level 3 inherited keep actor repaint diverged.");
+        var distantGiant3 = Load("fresh-north-giant3.sav.gz", new DateTime(2026, 12, 27, 7, 42, 9));
+        Require(distantGiant3.Move(10).State is { Level: 3, X: 12, Y: 6, Clock: 2951 } &&
+            distantGiant3.Move(5).State is { X: 12, Y: 7, Health: 11, Clock: 2976 } &&
+            distantGiant3.World.Player.Items.Values.Any(a => a.Length == 42 && a[1] == 23 && a[22] == 1 && a[23] == 37 &&
+                ItemStore.Read32(a, 14) == 2976) && ItemStore.Read32(distantGiant3.World.Player.Data, 0x4fca) == 0xa5e77f9bu,
+            "Distant Level 3 Hill Giant failed to synchronize after the first step.");
         var sleepingGiant3 = Load("fresh-inactive-giant3.sav.gz", new DateTime(2026, 12, 27, 1, 30, 1));
         Require(sleepingGiant3.Move(9).State is { Level: 3, Clock: 4151, Health: 9 } &&
             sleepingGiant3.World.Player.Items.Values.Any(a => a.Length == 42 && a[1] == 23 && a[22] == 17 && a[23] == 32 &&
