@@ -622,7 +622,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(level == 3 && data[0x4fce] == 0 && (IsWalkingCorpse(actor) || actor[1] == 20 || IsWolfMan(actor) || levelThreeAnimatedWoodenStatue) && flags == 0x010f) &&
                 !(level == 3 && data[0x4fce] == 0 && (IsKobold(actor) || IsCarrionCreeper(actor) || levelThreeViper) && flags is 0x010f or 0x0187) &&
                 !(levelFourSneakThief && data[0x4fce] == 0 && flags is 0x050f or 0x0587) &&
-                !(level == 4 && data[0x4fce] == 0 && IsBandit(actor) && flags is 0x010f or 0x0187) &&
+                !(level == 4 && data[0x4fce] == 0 && (IsBandit(actor) && flags is 0x010f or 0x0187 || IsManticore(actor) && flags == 0x0187)) &&
                 !(level == 4 && data[0x4fce] == 0 && actor[1] is 3 or 19 or 47 && flags == 0x010f) &&
                 !(level == 4 && data[0x4fce] == 0 && (IsRatMan(actor) && flags == 0x050f || IsCarrionCreeper(actor) && flags is 0x050f or 0x0587) &&
                     Word(actor, 22) == Word(data, 0x4e22) && data[0xcf2 + (actor[22] * 64 + actor[23]) * 3] == 18) &&
