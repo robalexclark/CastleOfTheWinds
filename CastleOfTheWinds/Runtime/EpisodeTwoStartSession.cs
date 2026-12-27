@@ -7531,7 +7531,7 @@ public sealed class EpisodeTwoStartSession
         int cell = 0x0cf2 + (destination.Y * 64 + destination.X) * 3;
         byte objectIndex = data[cell + 2];
         byte[] actor = items.Record(actorHandle);
-        bool freshLanding = data[0x4fce] == 0 && (Word(data, 0x96) is 5 or 9 && data[cell] == 0x13 ||
+        bool freshLanding = data[0x4fce] == 0 && (Word(data, 0x96) is 3 or 5 or 9 && data[cell] == 0x13 ||
             Word(data, 0x96) is 4 or 6 or (>= 11 and <= 27) && data[cell] == 0x12);
         bool CanShare(byte index) => stagedWorld.MapObjects.TryGetValue(index, out var record) &&
             Word(record, 0) == 0 && Word(record, 2) != 0;

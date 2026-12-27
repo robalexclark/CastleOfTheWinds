@@ -3082,6 +3082,14 @@ public static class EpisodeTwoGeneratedRoomSelfTest
             occupied[cell + 1] = 6;
         }
         occupied[0xcf4 + (27 * 64 + 25) * 3] = 1;
+        var connectedRoom = occupied.ToArray();
+        for (int x = 26; x <= 28; x++) connectedRoom[0xcf2 + (30 * 64 + x) * 3] = 1;
+        var beforeConnection = connectedRoom.ToArray();
+        uint connectedSeed = 123;
+        EpisodeTwoDungeonConnectionRules.Connect(connectedRoom, new byte[256], new byte[256], [], 0,
+            10, 6, 17, 28, (_, _) => throw new InvalidOperationException(), ref connectedSeed);
+        if (connectedSeed != 123 || !connectedRoom.AsSpan().SequenceEqual(beforeConnection))
+            throw new InvalidDataException("Level 3 changed the occupied north edge despite an open east passage.");
         byte[] original = occupied.ToArray();
         uint state = 123;
         try

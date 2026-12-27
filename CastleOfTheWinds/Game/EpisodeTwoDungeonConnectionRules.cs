@@ -44,6 +44,11 @@ public static class EpisodeTwoDungeonConnectionRules
             reuseBackground = onlyBackground && Word(data, 0x96) == 3 && data[0x4fce] == 0;
             findBackground = data[0x4fce] == 0 && (Word(data, 0x96) is >= 4 and <= 12 ||
                 Word(data, 0x96) == 3 && !reuseBackground && scanAllowed);
+            if (!findBackground && !reuseBackground && Word(data, 0x96) == 3 && data[0x4fce] == 0 && HasOtherPassage())
+            {
+                random = state;
+                return;
+            }
             if (!reuseBackground && !findBackground)
                 RefuseBlockedEdge();
         }
@@ -106,19 +111,10 @@ public static class EpisodeTwoDungeonConnectionRules
                         break;
                     }
                 }
-                if (pass == 0 && !found && Word(data, 0x96) is 6 or 7 or 11 or 12)
+                if (pass == 0 && !found && Word(data, 0x96) is 6 or 7 or 11 or 12 && HasOtherPassage())
                 {
-                    // A blocked side may belong to a room already connected on another side.
-                    // Check even partially open edges before refusing. No extra target rolls.
-                    for (int side = 1; side < 4; side++)
-                    {
-                        ushort facing = (ushort)((direction + side * 2) % 8);
-                        HasNoEmptyTargetEdge(data, mapWidth, mapHeight, facing, roomWidth, roomHeight,
-                            originX, originY, out _, out bool connected, out _);
-                        if (!connected) continue;
-                        random = state;
-                        return;
-                    }
+                    random = state;
+                    return;
                 }
             }
             if (!found)
@@ -164,6 +160,18 @@ public static class EpisodeTwoDungeonConnectionRules
             startX = EdgeOffset(targetX, Next(10));
             startY = targetY;
             return (startX, startY, targetX, targetY);
+        }
+
+        bool HasOtherPassage()
+        {
+            for (int side = 1; side < 4; side++)
+            {
+                ushort facing = (ushort)((direction + side * 2) % 8);
+                HasNoEmptyTargetEdge(data, mapWidth, mapHeight, facing, roomWidth, roomHeight,
+                    originX, originY, out _, out bool connected, out _);
+                if (connected) return true;
+            }
+            return false;
         }
 
         ushort EdgeOffset(ushort edge, ushort roll)
