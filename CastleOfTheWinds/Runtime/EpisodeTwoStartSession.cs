@@ -5941,7 +5941,7 @@ public sealed class EpisodeTwoStartSession
             else if (Word(data, 0x96) == 27 && (data[0x4fce] <= 1 || data[0x4fce] == 4 && actor[1] == 131) && actor[1] is 131 or 21 or 111 or 121 &&
                      ((actor[10] & 1) == 0 || actor[1] == 131 && due >= now && data[0x4fce] == 0))
                 ItemStore.Put32(actor, 14, now);
-            else if (Word(data, 0x96) is 19 or >= 21 and <= 24 or 27 && data[0x4fce] == 0 && actor[1] == 0 && (actor[10] & 1) == 0)
+            else if (Word(data, 0x96) is 19 or >= 21 and <= 25 or 27 && data[0x4fce] == 0 && actor[1] == 0 && (actor[10] & 1) == 0)
                 ItemStore.Put32(actor, 14, now);
             else if (Word(data, 0x96) == 18 && data[0x4fce] <= 1 && actor[1] == 132 && due >= now)
                 continue;
