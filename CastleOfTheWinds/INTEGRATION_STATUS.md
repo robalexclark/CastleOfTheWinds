@@ -9234,3 +9234,12 @@ resolved combat at 5276 and 5326 and the download reopened on Level 5
 at (47,1) with 4 HP and 3 XP. This is cross-build evidence. CASTLE2 also
 allows the player to step west and attack the follower from beside the
 stair. The two attacks from the west leave 11 then 4 HP at 5301 and 5351.
+
+Detached 9b92c1f2b010c47a73ac00120ba32f7fc4291201 passed the agreed
+gate with 250 managed groups, 656 native checks, 171 exclusions, 7 arena
+and 264 recovery tests. Source and assemblies stayed unchanged. The
+undated handoff retains all 74 prior attempts with acceptanceStarted=false.
+
+On 6178cafe both Linux x64 Firefox stages passed. The single1354
+60/60/60/50 character reached Level 4 after a lightning glyph and
+Rat-Man strike and reopened at (33,32), clock 3101, 5/11 HP and 5/5 mana.
