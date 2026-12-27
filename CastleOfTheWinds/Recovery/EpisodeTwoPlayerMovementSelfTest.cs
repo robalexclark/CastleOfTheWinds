@@ -2283,6 +2283,11 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(fireWest24.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "6e2cbe49799b6b63a83f6de49556ce3de6573369be4a6e09439b89cb7c955068",
             "Level 24 Fire Elemental westward movement diverged.");
+        var stair24 = Load("fresh-thiassa-stair24.sav.gz");
+        stair24.CastSpell(4);
+        Require(stair24.Scene().Operations.Where(op => op.X == 1536 && op.Y == 1888)
+            .Select(op => op.ResourceId).SequenceEqual(new ushort[] { 0x9000, 5, 330 }),
+            "Level 24 stair repaint under the Fire Giant diverged.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
