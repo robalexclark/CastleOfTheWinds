@@ -5731,7 +5731,7 @@ public sealed class EpisodeTwoStartSession
             // CASTLE2 1078:19bb tests the bat before 1078:1142 can wake it.
             bool batWasAwake = actor[1] == 96 && (actor[10] & 1) != 0;
             bool frostGiantOrElemental = coldStartConnector && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFrostGiantOrMagmaElemental(Word(data, 0x0096), actor);
-            bool defaultSpecies118 = actor[1] == 118 && (data[0x4fce] == 0 && Word(data, 0x96) is 14 or >= 16 and <= 19 or >= 21 and <= 26 && !stairArrival ||
+            bool defaultSpecies118 = actor[1] == 118 && (data[0x4fce] == 0 && Word(data, 0x96) is >= 14 and <= 19 or >= 21 and <= 26 && !stairArrival ||
                 stairArrival && data[0x4fce] == 0 && Word(data, 0x96) is 16 or 17 or 18 or 19 or 21 or 23 or 24 or 26 && due < now && Word(actor, 10) == 15 && (Word(actor, 24) == ushort.MaxValue ||
                     Word(data, 0x96) is 23 or 26 && actor[24] < 64 && actor[25] < 64 ||
                     Word(data, 0x96) == 19 && actor[24] == 0xff && actor[25] < 64) ||
