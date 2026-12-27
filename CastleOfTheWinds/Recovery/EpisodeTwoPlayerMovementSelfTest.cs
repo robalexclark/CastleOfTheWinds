@@ -2288,6 +2288,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(stair24.Scene().Operations.Where(op => op.X == 1536 && op.Y == 1888)
             .Select(op => op.ResourceId).SequenceEqual(new ushort[] { 0x9000, 5, 330 }),
             "Level 24 stair repaint under the Fire Giant diverged.");
+        var dragonMemory24 = Load("fresh-dragon-memory24.sav.gz");
+        Require(dragonMemory24.Move(8).State is { X: 42, Y: 45, Clock: 758951 } &&
+            ItemStore.Read32(dragonMemory24.World.Player.Data, 0x4fca) == 0xdda8ada6u &&
+            Convert.ToHexStringLower(SHA256.HashData(dragonMemory24.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "b5b81bdc5bc7900f79c5ed6cdd39152ed13021cd998e0c39c44d3366e1327edc",
+            "Level 24 dragon did not pursue the remembered target.");
+        dragonMemory24.Scene();
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
