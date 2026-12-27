@@ -2093,6 +2093,10 @@ public static class EpisodeTwoPlayerMovementSelfTest
             wolfMan3.Move(3).State is { Health: 0, Clock: 3026 } &&
             ItemStore.Read32(wolfMan3.World.Player.Data, 0x4fca) == 0x1364c2dbu,
             "Level 3 Wolf-Man attack diverged from CASTLE2.");
+        var whiteDragon5 = Load("fresh-white-dragon5.sav.gz");
+        Require(whiteDragon5.Move(8).State is { Health: -3, Clock: 3501 } &&
+            ItemStore.Read32(whiteDragon5.World.Player.Data, 0x4fca) == 0xc73d1807u,
+            "Level 5 Young Adult White Dragon retaliation diverged.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
