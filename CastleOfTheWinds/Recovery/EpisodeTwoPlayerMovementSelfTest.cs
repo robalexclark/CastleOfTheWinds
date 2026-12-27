@@ -2209,6 +2209,16 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(corner24.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "0a911643534cd7ddb6573eb1e84336d92f7f782895a13fd900b4b85a6cab9742",
             "Level 24 species 82 pursuit diverged after the corner.");
+        var wizard27 = Load("fresh-wizard27.sav.gz");
+        var wait27 = wizard27.Move(80);
+        Require(!wait27.RestPending && wait27.State is { Health: 13, Clock: 32176 } &&
+            ItemStore.Read32(wizard27.World.Player.Data, 0x4fca) == 0x0a7254fcu,
+            "Level 27 dormant wizard diverged on interrupted rest.");
+        var devil27 = Load("fresh-wizard27.sav.gz");
+        devil27.Move(5);
+        Require(devil27.Move(5).State is { Health: 3, Clock: 32151 } &&
+            ItemStore.Read32(devil27.World.Player.Data, 0x4fca) == 0x6bdc071fu,
+            "Level 27 Horned Devil evasion and burn diverged.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
