@@ -277,7 +277,12 @@ public static class EpisodeTwoItemUseRules
         var components = new AttributeComponents(baseValue, modifier4, modifier2, modifier8, data[0x4DF2 + attribute]);
         var changed = AttributeEffectRules.Change(attribute, components, ReadDerivedAttributes(data), flags, delta);
         if (changed.DeathRequests != 0)
-            throw new NotSupportedException("C2 creature attribute-effect death handling is not recovered.");
+        {
+            if (changed.Derived.Health <= 0)
+                throw new NotSupportedException("C2 creature attribute-effect death handling is not recovered.");
+            data[0x4fce] = 4;
+            System.Text.Encoding.Latin1.GetBytes($"Killed by a fatally low {AttributeName(attribute)}\0", data.Slice(0x4e94, 80));
+        }
         WriteAttributeState(data, attribute, changed.Components, changed.Derived, items);
         return changed.Components.Effective < 20
             ? [AttributeChangeMessage(attribute, delta > 0), CriticalAttributeMessage(attribute)]
@@ -335,14 +340,16 @@ public static class EpisodeTwoItemUseRules
 
     static short SignedWord(ReadOnlySpan<byte> data, int offset) => unchecked((short)ItemStore.Word(data, offset));
 
-    internal static string CriticalAttributeMessage(int attribute) => $"Your {attribute switch
+    internal static string CriticalAttributeMessage(int attribute) => $"Your {AttributeName(attribute)} is critically low!";
+
+    static string AttributeName(int attribute) => attribute switch
     {
         0 => "Strength",
         1 => "Intelligence",
         2 => "Constitution",
         3 => "Dexterity",
         _ => throw new ArgumentOutOfRangeException(nameof(attribute))
-    }} is critically low!";
+    };
 
     internal static bool ApplyLevitation(byte[] data, ItemStore items, bool scroll)
     {

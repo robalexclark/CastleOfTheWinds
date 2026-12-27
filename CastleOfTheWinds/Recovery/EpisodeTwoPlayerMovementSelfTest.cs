@@ -3499,6 +3499,14 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(bridgeKobold5.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "e0fb3586d1ae7300adfd7755e664834166aa8eeef1ea1d69f7ecb006e987c2e5",
             "Northern route bridgeKobold5 diverged from CASTLE2.");
+        var ghostDrain19 = Load("fresh-north-ghostDrain19.sav.gz");
+        var fatalDrain19 = ghostDrain19.Move(42);
+        Require(ghostDrain19.Snapshot() is { X: 28, Y: 40, Health: 17, Clock: 533751, DeathReason: "Killed by a fatally low Dexterity" } &&
+            fatalDrain19.Message == "The Eerie Ghost touches you!\nYou feel clumsier!\nYour Dexterity is critically low!\nYou resist the attack!\nYou are interrupted!" &&
+            ItemStore.Read32(ghostDrain19.World.Player.Data, 0x4fca) == 0xfb14116du &&
+            Convert.ToHexStringLower(SHA256.HashData(ghostDrain19.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "a66f7c06c7a2790f0c7a65529da5998b76994409ea8f72feae61ed4c0d57d500",
+            "Northern route ghostDrain19 diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
