@@ -9738,3 +9738,23 @@ The refused Level 22 arrival at 2026-12-27T12:40:36Z has a separate
 managed regression. The newly awake Frost Giant retains its target
 (58,17) and waits for its deadline. The published run generated a
 different layout. Native generation parity is unverified.
+
+### Level 24 pursuit and detached gate, 27 December
+
+Detached 9965914b1ac706fe8ba04ebf10e4533c4022cbe1 passed the agreed
+full gate with 250 managed groups, 656 native checks, 171 exclusions,
+7 arena and 264 integration tests. Source and assemblies were unchanged.
+Verified the undated handoff hashes and all 74 preserved attempts.
+Acceptance remained unstarted. The following later packages passed
+archive verification and both Firefox stages separately.
+
+- 82002c46, SHA-256 f58e238367b8ef13c82571461518eb4ef92877110b3362e1964e502ed8f3fb9f.
+  Single1409 reopened frozen23 at (45,26) after the Ice Devil freeze
+  and Phase Door with 1 HP and four mana at 722676.
+- c74089b4, SHA-256 2e3a9b64fc94c18702f7db178e86ce2b9006115e2baa0068a7780a3cce94b8fb.
+  Walking from east23d reached east24d at (8,28) with 17 HP, five mana
+  and 20 XP at 723276. Separate fresh single1425 fell through a trapdoor
+  to Level 4 at (17,42) with 11 HP and five mana.
+- 4e00e21f, SHA-256 a191c65827067cb76cf516c5b58bdc91a79acd49d1e1a32231bb50929494e5df.
+  Single1409 reopened phase24e after two relocations at (8,26) with
+  17 HP and three mana at 723501. This remains a multi-build diagnostic.
