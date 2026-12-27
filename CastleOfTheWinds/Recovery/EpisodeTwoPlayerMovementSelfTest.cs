@@ -3625,6 +3625,14 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(returnDevils26.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "7e7025fb64ec6d4daf743e5bc3efec3956b22e1484fbf4777e6f6326dc6a0f48",
             "Cached Level 26 return must resolve both due devils and preserve the reopened map.");
+        var warrior25n = Load("fresh-north-warrior25n.sav.gz");
+        foreach (char direction in "46442") warrior25n.Move((ushort)(direction - '0'));
+        warrior25n.Move(42);
+        Require(warrior25n.Snapshot() is { X: 18, Y: 6, Health: -18, Clock: 963451 } &&
+            ItemStore.Read32(warrior25n.World.Player.Data, 0x4fca) == 0x57171802u &&
+            Convert.ToHexStringLower(SHA256.HashData(warrior25n.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "027d133cb8bf977e73492a390bc4a911a41d0278b840f855f0e20a64eb724eac",
+            "Northern route warrior25n diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
