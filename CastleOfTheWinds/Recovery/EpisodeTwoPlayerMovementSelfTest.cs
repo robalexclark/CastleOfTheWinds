@@ -3529,6 +3529,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(freezeStep23.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "bd77ecd00cc3e089286761de1a77eb953a09f57e577aaaad6d60842ab13fede4",
             "Northern route freezeStep23 diverged from CASTLE2.");
+        var pursuitStep23 = Load("fresh-north-freezeStep23.sav.gz");
+        foreach (char step in "66433") pursuitStep23.Move((ushort)(step - '0'));
+        Require(pursuitStep23.Snapshot() is { X: 40, Y: 35, Health: 17, Clock: 722751 } &&
+            ItemStore.Read32(pursuitStep23.World.Player.Data, 0x4fca) == 0x8681c4dcu &&
+            Convert.ToHexStringLower(SHA256.HashData(pursuitStep23.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "8e43460ede3cca927ae56170865214252db55dec771f91baebd7a4b68e2fdfda",
+            "Level 23 Ice Devil lost the last visible column.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
