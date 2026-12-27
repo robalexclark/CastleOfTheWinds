@@ -3035,6 +3035,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(kobold3North.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "d746be625e5984baeed0ff211cb63134c7523eda8048e5220baebd6d4bd39bd4",
             "Northern route Kobold follow-up diverged from CASTLE2.");
+        var slime3West = Load("fresh-north-slime3West.sav.gz");
+        for (int turn = 0; turn < 4; turn++) slime3West.Move(6);
+        Require(slime3West.Snapshot() is { X: 33, Y: 7, Health: -5, Clock: 3076 } &&
+            ItemStore.Read32(slime3West.World.Player.Data, 0x4fca) == 0xc0165da1u &&
+            Convert.ToHexStringLower(SHA256.HashData(slime3West.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "6e0f2d5f98247621e066577c524fff476d105f133112eff17fd5386d361cf733",
+            "Northern route slime3West diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
