@@ -5926,6 +5926,9 @@ public sealed class EpisodeTwoStartSession
                 continue;
             else if (due >= now && Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] == 134 && Word(actor, 10) is 15 or 0x10f)
                 continue;
+            else if (due >= now && Word(data, 0x96) == 27 && data[0x4fce] == 0 && actor[1] == 5 && Word(actor, 10) == 15 &&
+                     Word(actor, 24) == ushort.MaxValue)
+                ItemStore.Put32(actor, 14, now);
             else if (due >= now && Word(data, 0x96) == 27 && IsRecoveredFrostGiant(data, actor))
                 continue;
             else if (due >= now &&

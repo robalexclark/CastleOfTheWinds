@@ -3586,6 +3586,15 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(manticoreBite4.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "54ecc302b6f6a24c837c07e84476468bef1a3ea0b237cdf361660ee06a2c75fc",
             "Northern route manticoreBite4 diverged from CASTLE2.");
+        var early27 = Load("fresh-north-early27.sav.gz");
+        foreach (char direction in "657q66q66q66qq64")
+            early27.Move(direction == 'q' ? (ushort)42 : (ushort)(direction - '0'));
+        Require(early27.World.Player.Items.Values.Any(a => a.Length == 38 && a[1] == 5 && a[23] == 27 && a[22] == 5 &&
+                ItemStore.Read32(a, 14) == 725976) && early27.Snapshot() is { X: 17, Y: 55, Health: 6, Clock: 725976 } &&
+            ItemStore.Read32(early27.World.Player.Data, 0x4fca) == 0x90307175u &&
+            Convert.ToHexStringLower(SHA256.HashData(early27.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "3521227b8fa6443f26c4b5efd4db31abf6efc773f52fc47031eacbc2a33ca46b",
+            "Northern route early27 diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
