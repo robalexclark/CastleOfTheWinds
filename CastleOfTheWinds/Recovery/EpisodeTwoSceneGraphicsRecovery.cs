@@ -369,7 +369,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                     {
                         bool mirrored = EpisodeTwoEntityGraphicsRules.ShouldDraw(world.Player.Data, actor, definitions);
                         SceneDraw icon = new(2, EpisodeTwoEntityGraphicsRules.ReadIconResourceId(definitions, actor[1]), left, top, 32, 32, mirrored);
-                        bool stairFollower = level == 2 && actor[1] == 13 && cells[i].Terrain == 19;
+                        bool stairFollower = level == 2 && (actor[1], cells[i].Terrain) is (13, 19) or (100, 1 or 8 or 17 or 20);
                         if (level == 2 && cells[i].Terrain != 20 && !stairFollower && !(actor[1] == 99 && cells[i].Terrain is 1 or 8 or 17))
                         {
                             if (actors.Count != 0 || visibleActor != null || cells[i].Terrain != 10 || mirrored) return null;

@@ -2592,6 +2592,27 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(ascend24.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "a2d02e9b68899f16ef56d2d6a8a173871b223b7a516649ac1476ae6b97f5093c",
             "Northern route ascend24 diverged from CASTLE2.");
+        var returnAnt2 = Load("fresh-north-returnAnt2.sav.gz");
+        returnAnt2.Move(3);
+        Require(returnAnt2.Snapshot() is { X: 10, Y: 15, Health: 18, Clock: 684701 } &&
+            ItemStore.Read32(returnAnt2.World.Player.Data, 0x4fca) == 0x20344288u &&
+            Convert.ToHexStringLower(SHA256.HashData(returnAnt2.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "0e36fb2fd9d96c3ed7c10d100261e6be517fd79946a9e726e31f1e4964844251",
+            "Northern route returnAnt2 diverged from CASTLE2.");
+        Require(returnAnt2.Scene().Operations.Where(op => op.X == 288 && op.Y == 448).Select(op => op.ResourceId)
+            .SequenceEqual(new ushort[] { 35, 363, 35, 363 }), "Level 2 stair follower lost a native repaint.");
+        returnAnt2.Move(3);
+        Require(returnAnt2.Scene().Operations.Where(op => op.X == 320 && op.Y == 480).Select(op => op.ResourceId)
+            .SequenceEqual(new ushort[] { 37376, 363, 37376, 363 }), "Level 2 follower lost the floor repaint.");
+        foreach (char step in "355555555")
+        {
+            returnAnt2.Move((ushort)(step - '0'));
+            var frame = returnAnt2.Scene();
+            if (returnAnt2.Snapshot().Y is 21 or 23)
+                Require(frame.Operations.Count(op => op.X == 384 && op.Y == (returnAnt2.Snapshot().Y == 21 ? 576 : 608) && op.Mirrored) == 2,
+                    "Level 2 follower lost a mirrored pass near the archway.");
+        }
+        Require(returnAnt2.Snapshot() is { X: 12, Y: 23, Clock: 684976 }, "Level 2 archway route changed.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
