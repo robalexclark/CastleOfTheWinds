@@ -8978,3 +8978,17 @@ Two more hits in Firefox earned level 4, Shield and Utgardhalok's story.
 The utgard18 restart shows 147 XP at clock 740626. Level 20 reopened at
 741201. The fresh-c05590ce/utgard-8efc74c1 directory has checksums for
 18 files including the saves and traces. This is multi-build evidence.
+
+Detached 8efc74c1f631b75be15dcc59654d91e9b04a39e1 passed the agreed
+gate with 250 managed groups, 656 native checks, 171 exclusions, 7 arena
+and 264 recovery tests. Source and assemblies stayed unchanged. The
+undated handoff preserved all 74 attempts with acceptanceStarted=false.
+
+The single1300 Firefox diagnostic defeated Rungnir on 8efc74c1 (227 XP),
+then Thrym on 00d09845 (317 XP, level 5, Heal Minor Wounds). The first
+hall24 trace used the preceding package without the Fire Elemental fix.
+Phase Door was refused and subsequent inputs killed the character.
+Replaying from south24 on d66cfcfc reached near24b with 11 HP, 7 mana
+and clock 757751. The fresh-c05590ce/thrym-00d09845 directory preserves
+23 checksummed files including the failed trace. These are diagnostic
+restarts across builds and do not qualify as release campaigns.

@@ -7875,7 +7875,7 @@ public sealed class EpisodeTwoStartSession
         if (!allowCapturedSpecialDescriptor && Enumerable.Range(0, actor[18])
             .Any(index => (actor[36 + index * 4] & 1) != 0) && actor[1] != 120 && !unseenWander) return false;
         if (actor[1] == 120 && due < now && !seesPlayerAtHandlerEntry && !unseenWander &&
-            !(Word(data, 0x96) is 16 or 21 or 25 or 26 or 27 && data[0x4fce] == 0 && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64) &&
+            !(Word(data, 0x96) is 16 or 21 or 24 or 25 or 26 or 27 && data[0x4fce] == 0 && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64) &&
             !(Word(data, 0x96) is 23 or 24 && data[0x4fce] == 1 && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64) &&
             !(Word(data, 0x96) == 22 && data[0x4fce] is 0 or 1 && (actor[24] == 0xff || actor[24] < 64) && actor[25] < 64)) return false;
         // 1078:32db checks line of sight even beyond the wake range.

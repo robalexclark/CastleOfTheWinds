@@ -2308,6 +2308,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(hallWander24.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "a32b56449b689a2f7cbd4205b63986320c85db7185a6620fd69f4e65980f7c61",
             "Level 24 species 14 wandering after Resist Acid diverged.");
+        var remember24 = Load("fresh-remember24.sav.gz");
+        remember24.CastSpell(4);
+        Require(remember24.Snapshot() is { X: 49, Y: 37, Health: 29, Clock: 759776 } &&
+            ItemStore.Read32(remember24.World.Player.Data, 0x4fca) == 0x2a0672bau &&
+            Convert.ToHexStringLower(SHA256.HashData(remember24.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "395b36f4d231a5abcf153a718d0df7e4fc270fe5972d8206f4e3210b6e00d336",
+            "Level 24 species 120 pursuit after Phase Door diverged.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
