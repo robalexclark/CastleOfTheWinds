@@ -70,6 +70,16 @@ public sealed partial class OpeningGameSession
         }
     }
 
+    public bool EquippedWeaponFitsPack()
+    {
+        lock (gate)
+        {
+            ushort pack = items.PlayerSlot(13), weapon = items.PlayerSlot(2);
+            // Only the pack gains weight and bulk. The player already carries this weapon.
+            return weapon == 0 || pack != 0 && items.Admission(pack, weapon).FailedContainer != pack;
+        }
+    }
+
     public OpeningSnapshot EquipPack(ushort handle)
     {
         lock (gate) return AtomicCommand(() =>

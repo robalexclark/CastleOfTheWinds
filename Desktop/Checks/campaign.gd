@@ -250,6 +250,38 @@ func run():
     await inventory_drag("Normal Short Sword", "PACK")
     await choose("Return")
     print("PASS sword replacement by click and drag, incompatible slot, hand, pack and floor")
+    # Act I small pack at 45,500 / 50,000 bulk. Either weapon fits, both together do not.
+    for drag in [false, true]:
+        await press(KEY_ESCAPE)
+        await choose("Load a save")
+        var chooser = game.find_children("*", "FileDialog", true, false)[0]
+        chooser.file_selected.emit(ProjectSettings.globalize_path("res://../Checks/quarterstaff.sav"))
+        await process_frame
+        await press(KEY_I)
+        if drag:
+            await inventory_drag("Normal Gauntlets", "Equipment7")
+            await inventory_click("Normal Short Sword")
+            expect("No room for Normal Quarter Staff")
+            await choose("Equip   ·   Replace Normal Quarter Staff")
+            await choose("Back")
+            if inventory_item("Normal Quarter Staff").name != "Equipment2" or inventory_item("Normal Gauntlets").name != "Equipment7":
+                push_error("A blocked weapon change moved equipped items")
+                quit(1)
+                return
+            await inventory_drag("Normal Gauntlets", "Equipment6")
+            await inventory_drag("Normal Short Sword", "Equipment2")
+        else:
+            await inventory_click("Normal Short Sword")
+            expect("Your pack is too full. Normal Quarter Staff will go into your free hand.")
+            await choose("Equip   ·   Replace Normal Quarter Staff")
+            await press(KEY_I)
+        if inventory_item("Normal Short Sword").name != "Equipment2" or inventory_item("Normal Quarter Staff").name != "Equipment7":
+            push_error("Expected the sword equipped and the old staff in the free hand")
+            quit(1)
+            return
+        await inventory_drag("Normal Quarter Staff", "PACK")
+        await choose("Return")
+    print("PASS quarterstaff replacement from a nearly full pack by click and drag")
     await press(KEY_ESCAPE)
     await choose("New campaign")
     seed(2) # Large Pack at the general store.

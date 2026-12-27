@@ -99,13 +99,27 @@ public partial class Main
 
     bool OnBelt(ushort handle) => game != null && view.Belt.Any(i => i?.Handle == handle);
 
+    static string NoWeaponSpace(GearView weapon) =>
+        $"No room for {weapon.Name}. Empty your free hand or make space in your pack first.";
+
     void Equip(ushort handle, ushort? slot = null)
     {
+        string handNotice = null;
         if (Kind(handle).Kind == 6 && Worn(2) is { } old)
         {
             var health = state.Health;
             var enemies = view.Actors.Length;
-            Remove(2);
+            if (game != null && !game.EquippedWeaponFitsPack())
+            {
+                if (!HandEmpty)
+                {
+                    error.Text = NoWeaponSpace(old);
+                    return;
+                }
+                Apply(game.TransferItem(old.Handle, "hand"));
+                if (HeldItem?.Handle == old.Handle) handNotice = $"{old.Name} is in your free hand.";
+            }
+            else Remove(2);
             // Each half costs a turn. Don't queue the second action across an interruption.
             if (overlay.Visible || state.DeathReason != null) return;
             if (Worn(2) != null)
@@ -116,7 +130,7 @@ public partial class Main
             if (state.Health < health || view.Actors.Length > enemies ||
                 !(state.Bag.Any(i => i.Handle == handle) || HeldItem?.Handle == handle || OnBelt(handle)))
             {
-                log.Text += $"\n{old.Name} is in your pack. Equip the new weapon when ready.";
+                log.Text += "\n" + (handNotice ?? $"{old.Name} is in your pack.") + " Equip the new weapon when ready.";
                 return;
             }
         }
@@ -129,6 +143,7 @@ public partial class Main
         else if (HeldItem?.Handle == handle || OnBelt(handle))
             Apply(game.TransferItem(handle, "equipment", slot));
         else Apply(game.Equip(handle, slot));
+        if (handNotice != null) log.Text = (log.Text + "\n" + handNotice).Trim();
     }
 
     void Remove(ushort slot)
@@ -186,6 +201,9 @@ public partial class Main
             if (kind.Kind == 6 && Worn(2) is { } old)
             {
                 Caption(list, "Changing weapons takes two actions. Taking damage or spotting more enemies can interrupt the change.");
+                if (game != null && !game.EquippedWeaponFitsPack())
+                    Caption(list, HandEmpty ? $"Your pack is too full. {old.Name} will go into your free hand."
+                        : NoWeaponSpace(old));
                 Link(list, "Equip   ·   Replace " + old.Name, () => Equip(item.Handle), GearIcon(item.Handle));
             }
             else Link(list, "Equip", () => Equip(item.Handle));
