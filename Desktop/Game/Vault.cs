@@ -148,14 +148,6 @@ public partial class Main
         foreach (var sign in signs)
             sign.Visible = labels && sign.Position.DistanceTo(player) < camera.Size * .69f &&
                 !view.Actors.Any(a => sign.Position.X == a.X && sign.Position.Z == a.Y);
-        foreach (var (house, _) in houses)
-        {
-            V diff = house.Position - player;
-            var screenDistance = Mathf.Abs(diff.Dot(new V(eye.Z, 0, -eye.X)));
-            float toward = diff.Dot(eye);
-            float cut = toward > 0 ? (1 - Mathf.SmoothStep(1.15f, 2.7f, screenDistance)) * (1 - Mathf.SmoothStep(2.1f, 4.4f, toward)) : 0;
-            house.Scale = new(house.Scale.X, Mathf.Lerp(1, .18f, cut), house.Scale.Z);
-        }
     }
 
     bool SameTerrain(TacticalView scene)
@@ -398,7 +390,15 @@ public partial class Main
     {
         float height = view.Cells[z * view.Width + x].Id is 18 or 19 ? .24f : 0;
         var n = new Node3D { Position = new(x, height, z) }; room.AddChild(n);
-        Shape(n, new TorusMesh { InnerRadius = .41f, OuterRadius = .431f, Rings = 48, RingSegments = 6 }, V.Up * .018f, V.One, player ? "29b9b4" : "b43a1c", true);
+        var ring = Shape(n, new TorusMesh { InnerRadius = .41f, OuterRadius = .431f, Rings = 48, RingSegments = 6 }, V.Up * .018f, V.One, player ? "29b9b4" : "b43a1c", true);
+        // Show the position ring through roofs without moving the buildings.
+        if (player && Outdoors) ring.MaterialOverlay = new StandardMaterial3D
+        {
+            DepthTest = BaseMaterial3D.DepthTestEnum.Inverted,
+            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            AlbedoColor = Ink("65fff3b0")
+        };
         Oval(n, new(0, .01f, 0), height == 0 ? new(.79f, .019f, .58f) : new(.58f, .019f, .22f), "171722");
         if (player && state.Female) form = "maiden";
         if (!figures.TryGetValue(form, out var mesh))

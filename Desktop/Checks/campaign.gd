@@ -174,11 +174,18 @@ func run():
     seed(42) # Reproducible stock at the general store.
     await choose("Begin journey")
     await choose("Enter the village")
+    var shop = game.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.position == Vector3(17, 0, 18))[0]
+    var shop_pose = shop.global_transform
     await click_at(root.get_camera_3d().unproject_position(Vector3(17, 1.7, 18)), MOUSE_BUTTON_RIGHT)
     expect("Gunnhild's General Store")
     await choose("Enter")
     await create_timer(1).timeout
     expect("Gunnhild's General Store")
+    if not shop.global_transform.is_equal_approx(shop_pose):
+        push_error("The shop changed size or position on entry")
+        quit(1)
+        return
+    print("PASS shop keeps its full height on entry")
     for purchase in ["2 Slot Belt", "Elixir of Heal Minor Wounds"]:
         await choose(purchase)
         await choose("Accept")

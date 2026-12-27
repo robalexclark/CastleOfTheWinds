@@ -7,7 +7,7 @@ using V = Godot.Vector3;
 public partial class Main
 {
     readonly Dictionary<string, ArrayMesh> scenery = new();
-    readonly List<(MeshInstance3D house, Vector2I? door)> houses = new();
+    readonly List<(MeshInstance3D house, Vector2I door)> houses = new();
     readonly List<Label3D> signs = new();
     static MeshInstance3D Timber(Node3D parent, V position, V size, string tint, bool glow = false) =>
         Shape(parent, new BoxMesh(), position, size, tint, glow);
@@ -161,7 +161,6 @@ public partial class Main
         Vector2I? picked = null;
         foreach (var (house, door) in houses)
         {
-            if (door == null) continue;
             var hit = house.Mesh.GenerateTriangleMesh().IntersectSegment(house.ToLocal(origin), house.ToLocal(ground));
             if (hit.Count == 0) continue;
             ground = house.ToGlobal((V)hit["position"]);
@@ -253,7 +252,7 @@ public partial class Main
             var house = Prop($"home{tile.Id}-{temple}", center, h => Longhouse(h, temple, tile.Id));
             house.RotateY(facing * Mathf.Pi / 2);
             house.Scale = new((facing % 2 == 0 ? w : d) / 3f, 1, (facing % 2 == 0 ? d : w) / 3f);
-            houses.Add((house, entrance < 0 ? null : new Vector2I(entrance % map.Width, entrance / map.Width)));
+            if (entrance >= 0) houses.Add((house, new(entrance % map.Width, entrance / map.Width)));
             terrain.AddChild(new OmniLight3D
             {
                 Position = center + V.Up * 1.6f + V.Back.Rotated(V.Up, facing * Mathf.Pi / 2) * 1.55f,
