@@ -80,20 +80,60 @@ public partial class Main
         else Refresh(string.Join(" ", second.Pickup().Messages));
     }
 
-    bool CanEquip(ItemView item) => game?.CanAutoEquip(item) ?? item.CanEquip;
+    GearView Worn(int slot) => state.Equipment.FirstOrDefault(g => g.Slot == slot && g.Handle != 0);
+    bool CanWield(ushort handle) => Worn(2) is not { CanRemove: false } &&
+        (game?.CanWieldWeapon(handle) ?? second.CanWieldWeapon(handle));
 
-    void Equip(ushort handle)
+    bool CanEquip(ItemView item) => Kind(item.Handle).Kind == 6
+        ? CanWield(item.Handle) : game?.CanAutoEquip(item) ?? item.CanEquip;
+
+    void SelectPackItem(ItemView item)
     {
-        if (game != null) Apply(game.Equip(handle));
-        else Refresh(second.Equip(handle).Message);
+        if (!CanEquip(item) || Kind(item.Handle).Kind == 6 && Worn(2) != null) Inspect(item);
+        else Equip(item.Handle);
     }
+
+    bool OnBelt(ushort handle) => game != null && view.Belt.Any(i => i?.Handle == handle);
+
+    void Equip(ushort handle, ushort? slot = null)
+    {
+        if (Kind(handle).Kind == 6 && Worn(2) is { } old)
+        {
+            var health = state.Health;
+            var enemies = view.Actors.Length;
+            Remove(2);
+            // Each half costs a turn. Don't queue the second action across an interruption.
+            if (overlay.Visible || state.DeathReason != null) return;
+            if (Worn(2) != null)
+            {
+                if (string.IsNullOrWhiteSpace(log.Text)) log.Text = $"Could not return {old.Name} to your pack.";
+                return;
+            }
+            if (state.Health < health || view.Actors.Length > enemies ||
+                !(state.Bag.Any(i => i.Handle == handle) || HeldItem?.Handle == handle || OnBelt(handle)))
+            {
+                log.Text += $"\n{old.Name} is in your pack. Equip the new weapon when ready.";
+                return;
+            }
+        }
+        if (second != null)
+        {
+            if (slot == null && Kind(handle).Kind == 13)
+                slot = state.Bag.First(i => i.Handle == handle).EquipmentSlots.First();
+            Refresh(second.Equip(handle, slot).Message);
+        }
+        else if (HeldItem?.Handle == handle || OnBelt(handle))
+            Apply(game.TransferItem(handle, "equipment", slot));
+        else Apply(game.Equip(handle, slot));
+    }
+
     void Remove(ushort slot)
     {
         if (game != null) Apply(game.Unequip(slot));
         else Refresh(second.Unequip(slot).Message);
     }
 
-    GearView HeldItem => state.Equipment.FirstOrDefault(i => i.Slot == 7 && i.Handle != 0);
+    GearView HeldItem => Worn(7);
     bool HandEmpty => game != null && HeldItem == null;
     static string ReturnLabel(GearView item) => "Free hand   ·   Return to pack   ·   " + item.Name;
 
@@ -135,11 +175,23 @@ public partial class Main
     void Inspect(ItemView item)
     {
         var list = Sheet(item.Name, Inventory);
-        if (CanEquip(item)) Link(list, "Equip", () => Equip(item.Handle));
+        var kind = Kind(item.Handle);
+        if (CanEquip(item))
+        {
+            if (kind.Kind == 6 && Worn(2) is { } old)
+            {
+                Caption(list, "Changing weapons takes two actions. Taking damage or spotting more enemies can interrupt the change.");
+                Link(list, "Equip   ·   Replace " + old.Name, () => Equip(item.Handle), GearIcon(item.Handle));
+            }
+            else Link(list, "Equip", () => Equip(item.Handle));
+        }
+        else if (kind.Kind == 6)
+            Caption(list, kind.Variant == 17 && Worn(5) != null ? "Remove your shield to wield a two-handed sword." :
+                Worn(2) is { CanRemove: false } weapon ? $"You cannot remove {weapon.Name} right now." : "This weapon cannot be equipped right now.");
         if (second != null && item.CanUse) Link(list, UseLabel(item.Handle), () => Refresh(second.Use(item.Handle).Message));
         if (game != null)
         {
-            if (Kind(item.Handle).Kind is >= 1 and <= 4 or 17)
+            if (kind.Kind is >= 1 and <= 4 or 17)
             {
                 Caption(list, HandEmpty
                     ? $"Move this item to your free hand, then choose {UseLabel(item.Handle)}. Both actions take time and nearby enemies can attack."

@@ -35,6 +35,9 @@ static class Campaign
         }
         var shop = Walk("7757").State;
         var armor = shop.Merchant!.Stock.First(i => game.GetItemKind(i.Handle) == new ItemKind(7, 1));
+        var sword = shop.Merchant.Stock.First(i => game.GetItemKind(i.Handle) == new ItemKind(6, 7));
+        Assert(game.CanWieldWeapon(sword.Handle) && !game.CanWieldWeapon(armor.Handle) &&
+            shop.Equipment.Any(i => i.Slot == 2 && i.Name.Contains("Dagger")), "weapon compatibility with the starter dagger equipped");
         game.Buy(armor.Handle);
         Assert(game.ResolveTurn().State.Purchase != null, "shop confirmation");
         game.ResolvePurchase(true);

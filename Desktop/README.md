@@ -18,6 +18,8 @@ Press **I** to see your hero and all 13 equipment slots alongside the floor, pac
 
 Floor items use the inventory icons. A count beside the icon marks a pile. In Act I, use **Take in free hand** on a single item, or open your pack with **I**, select the spellbook and choose **Hold in free hand**. Then choose **Read** from the sidebar or select the book in your free hand and choose **Read**. Moving a book from your pack to your hand and reading it both take time. Nearby monsters can attack during either action. Press **S** to find the learned spell.
 
+Press **I** and drag an item onto a highlighted slot. Drag worn gear to the pack to remove it. To replace the starter dagger, drop a sword onto the dagger or click the sword and choose **Equip · Replace Normal Dagger**. The dagger goes into your pack. Changing weapons costs two actions and can stop halfway if you take damage or more enemies appear. In Act I, drag pack items to the floor to drop them. Dragging from the floor to the pack uses the normal pickup action for the whole pile.
+
 To empty your free hand, select the held item in inventory and choose **Return to pack** if an action menu appears. The sidebar and right-click menu also offer **Free hand · Return to pack**. Moving an item takes game time.
 
 Equipping a belt adds one item shortcut per actual belt slot. The ten spell shortcuts are independent. In Act I, right-click the map and select an empty belt slot to store a pack item. Click a filled slot to use the item, or right-click it to return it to your pack. Select a belt slot in inventory to store, use or return an item. The Act II engine currently exposes belt contents for display only.

@@ -56,6 +56,17 @@ public sealed record InventoryView(string Name, ContainerCapacity Carried, strin
 
 public sealed partial class OpeningGameSession
 {
+    // Check the incoming weapon before spending a turn putting the current one away.
+    public bool CanWieldWeapon(ushort handle)
+    {
+        lock (gate)
+        {
+            var item = items.Record(handle);
+            return item[0] == 6 && (item[1] != 17 || items.PlayerSlot(5) == 0) &&
+                EquipmentRules.SupportsPlain(2, item, true, PlayerExpiryQueue.SupportsEquipmentEffect, PlayerExpiryQueue.SupportsEquipmentImmediate);
+        }
+    }
+
     public InventoryView ReadInventory()
     {
         lock (gate) return InventoryView.Read(items, CharacterName, ItemName);

@@ -1404,9 +1404,9 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.Presentation.cs",
-      "sha256": "4f20c4b1aff79b37d45b093a9dcf46d9c7b99e64c7dc700e39163ec6c7a0b393",
+      "sha256": "05943b2e2b97c03566b1d18f2e4a8d0c6ced4d1574d77c211a42de31df61b35a",
       "review": "excluded",
-      "notes": "Episode II-only map, item, load and save presentation API outside the Episode I review. The detached view includes the existing free-hand item and occupied or empty belt slots. Terrain entry, revealed trap names and icons and first-visit merchant titles come from the movement, icon and text tables without generating stock. The inventory view reads the existing character name and player, pack and belt loads."
+      "notes": "Episode II-only map, item, load and save presentation API outside the Episode I review. The detached view includes the existing free-hand item and occupied or empty belt slots. Terrain entry, revealed trap names and icons and first-visit merchant titles come from the movement, icon and text tables without generating stock. The inventory view reads the existing character name and player, pack and belt loads. Weapon replacement checks shield compatibility and Episode II activation support before removal."
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
@@ -1953,9 +1953,9 @@
     },
     {
       "path": "Runtime/OpeningGameSession.Presentation.cs",
-      "sha256": "3eefa0ac16af8fc471869de12856bee58ca11de3e8010ddaf48314912b630212",
+      "sha256": "e325b2c378e0887ec1c9fa5f07564c36a3f201377fc1426833f0fbb0e74028b5",
       "review": "reviewed",
-      "notes": "Reviewed shared input, save, native scene processing, visible actors, item kinds and terrain projection. Load delegates to application restoration. Explicit scenario spells use the existing learning rules. No fixture, hash, location or seed-based selection. Creation calls the native constructor, sets difficulty and names the character. Explored map objects supply sites, floor item kind and count from the live container. Trap markers require explored terrain in the trap category with its hidden flag cleared. Auto-equip availability intersects the session preferred slots with available equipment slots. Belt slots come from the equipped kind 15 container, preserving empty slots without changing the spell shortcut table. Terrain entry uses the movement predicate. Revealed traps supply their native Examine names and map icons. Player, pack and belt loads come from the same item records as inventory admission."
+      "notes": "Reviewed shared input, save, native scene processing, visible actors, item kinds and terrain projection. Load delegates to application restoration. Explicit scenario spells use the existing learning rules. No fixture, hash, location or seed-based selection. Creation calls the native constructor, sets difficulty and names the character. Explored map objects supply sites, floor item kind and count from the live container. Trap markers require explored terrain in the trap category with its hidden flag cleared. Auto-equip availability intersects the session preferred slots with available equipment slots. Belt slots come from the equipped kind 15 container, preserving empty slots without changing the spell shortcut table. Terrain entry uses the movement predicate. Revealed traps supply their native Examine names and map icons. Player, pack and belt loads come from the same item records as inventory admission. Weapon replacement checks the original shield restriction and supported activation effects before removal."
     }
   ],
   "findings": [

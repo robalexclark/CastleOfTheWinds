@@ -60,17 +60,57 @@ func click_at(at, button):
         root.push_input(click, true)
         await process_frame
 
-func inventory_click(prefix):
-    await process_frame
+func inventory_item(prefix):
     var inventory = game.find_child("Inventory", true, false)
     if inventory:
         for button in inventory.find_children("*", "Button", true, false):
-            if button.accessibility_name.begins_with(prefix) and button.icon and not button.disabled:
-                await click_at(button.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
-                return
+            if not button.icon or button.disabled: continue
+            if button.accessibility_name.begins_with(prefix) or button.accessibility_name.ends_with("·   " + prefix):
+                return button
     push_error("Missing inventory action " + prefix)
     failed = true
     quit(1)
+    return null
+
+func inventory_click(prefix):
+    await process_frame
+    var button = inventory_item(prefix)
+    if button:
+        await click_at(button.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
+
+func inventory_drag(prefix, destination, accepted = true, cancel = false):
+    await process_frame
+    var source = inventory_item(prefix)
+    if not source: return
+    var start = source.get_global_rect().get_center()
+    var target = game.find_child("Inventory", true, false).find_child(destination, true, false)
+    var end = target.get_global_rect().get_center()
+    var click = InputEventMouseButton.new()
+    click.button_index = MOUSE_BUTTON_LEFT
+    click.position = start
+    click.pressed = true
+    root.push_input(click, true)
+    for point in [start + Vector2(16, 0), end]:
+        var motion = InputEventMouseMotion.new()
+        motion.position = point
+        motion.relative = point - start
+        motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+        root.push_input(motion, true)
+        await process_frame
+    if cancel:
+        await press(KEY_ESCAPE)
+    click = click.duplicate()
+    click.position = end
+    click.pressed = false
+    root.push_input(click, true)
+    await process_frame
+    var item = inventory_item(prefix)
+    if not item: return
+    var area = game.find_child("Inventory", true, false).find_child(destination, true, false)
+    if root.gui_is_drag_successful() != accepted or (item == area or area.is_ancestor_of(item)) != accepted:
+        push_error("Unexpected drop result for " + prefix + " onto " + destination)
+        failed = true
+        quit(1)
 
 func load_save(file):
     var dialogs = game.find_children("*", "FileDialog", true, false)
@@ -171,6 +211,31 @@ func run():
     expect("LEVEL 1      ·      450 coins")
     await press(KEY_ESCAPE)
     await choose("New campaign")
+    seed(42) # Bjorn has a short sword affordable with the starting purse.
+    await choose("Begin journey")
+    await choose("Enter the village")
+    for code in [KEY_LEFT, KEY_LEFT, KEY_DOWN, KEY_LEFT]:
+        await press(code)
+    await choose("Normal Short Sword")
+    await choose("Accept")
+    await choose("Leave")
+    await press(KEY_I)
+    await inventory_drag("Normal Short Sword", "Equipment12", false)
+    await inventory_drag("Normal Short Sword", "Equipment2", false, true)
+    await inventory_drag("Normal Short Sword", "Equipment2")
+    await inventory_click("Normal Dagger")
+    await choose("Equip   ·   Replace Normal Short Sword")
+    await press(KEY_I)
+    await inventory_drag("Normal Short Sword", "Equipment7")
+    await inventory_drag("Normal Short Sword", "Equipment2")
+    await inventory_drag("Normal Short Sword", "PACK")
+    await inventory_drag("Normal Dagger", "Equipment2")
+    await inventory_drag("Normal Short Sword", "FLOOR")
+    await inventory_drag("Normal Short Sword", "PACK")
+    await choose("Return")
+    print("PASS sword replacement by click and drag, incompatible slot, hand, pack and floor")
+    await press(KEY_ESCAPE)
+    await choose("New campaign")
     seed(42) # Reproducible stock at the general store.
     await choose("Begin journey")
     await choose("Enter the village")
@@ -192,6 +257,8 @@ func run():
     await choose("Leave")
     await choose("2 Slot Belt")
     await press(KEY_I)
+    await inventory_drag("Elixir of Heal Minor Wounds", "BeltSlot0")
+    await inventory_drag("Elixir of Heal Minor Wounds", "PACK")
     await inventory_click("Elixir of Heal Minor Wounds")
     await choose("Hold in free hand")
     await press(KEY_I)

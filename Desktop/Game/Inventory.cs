@@ -9,7 +9,9 @@ public partial class Main
     static string LoadText(ContainerCapacity load) =>
         $"Weight  {load.Totals.Weight:N0} / {load.WeightCapacity:N0} g      Bulk  {load.Totals.Word10:N0} / {load.Word10Capacity:N0} cm³";
 
-    void Inventory()
+    void Inventory() => InventoryScreen(null);
+
+    void InventoryScreen(string message)
     {
         var inventory = game?.ReadInventory() ?? second.ReadInventory();
         var list = Sheet(null, ClearOverlay);
@@ -29,9 +31,61 @@ public partial class Main
         list.AddChild(new HSeparator());
         var board = new Control { CustomMinimumSize = new(1128, 600) };
         list.AddChild(board);
-        const string help = "Select a pack item for actions. Select worn gear to remove it. Hover to see the full item name.";
-        var hint = Caption(list, help, 15, "a8ded9");
+        const string help = "Drag items between highlighted slots, pack and floor. Click an item for actions or worn gear to remove it.";
+        var hint = Caption(list, string.IsNullOrWhiteSpace(message) ? help : message.Replace("\n", " "), 15, "a8ded9");
         hint.MaxLinesVisible = 1;
+
+        var targets = new System.Collections.Generic.List<(Control control, Func<ushort, Action> move)>();
+        void Bind(Control control, ushort handle, Func<ushort, Action> move)
+        {
+            targets.Add((control, move));
+            Variant Drag(Vector2 point)
+            {
+                if (handle == 0) return default;
+                var preview = new TextureRect { Texture = ((Button)control).Icon, Scale = new(1.4f, 1.4f) };
+                preview.TreeExiting += () =>
+                {
+                    foreach (var target in targets)
+                        if (IsInstanceValid(target.control)) target.control.SelfModulate = Colors.White;
+                    if (IsInstanceValid(hint)) hint.Text = help;
+                };
+                control.SetDragPreview(preview);
+                foreach (var target in targets)
+                    target.control.SelfModulate = target.move(handle) == null ? Ink("728296") : new Color(1.45f, 2f, 1.8f);
+                bool onFloor = state.Ground.Any(i => i.Handle == handle);
+                hint.Text = onFloor && state.Ground.Length > 1
+                    ? "Drop on your pack to pick up the whole pile. Esc cancels."
+                    : !onFloor && Kind(handle).Kind == 6 && Worn(2) is { } weapon && weapon.Handle != handle && CanWield(handle)
+                    ? $"Drop on {weapon.Name} to replace it. Changing weapons takes two actions. Esc cancels."
+                    : control.AccessibilityName + "   ·   Release on a highlighted destination. Esc cancels.";
+                return (int)handle;
+            }
+            bool Accept(Vector2 point, Variant data) => data.VariantType == Variant.Type.Int && move(data.AsUInt16()) != null;
+            void Drop(Vector2 point, Variant data)
+            {
+                var action = move(data.AsUInt16());
+                if (action == null) return;
+                Guard(() =>
+                {
+                    action();
+                    if (!overlay.Visible && state.DeathReason == null && view.Actors.Length == 0 && state.Casting == null)
+                        InventoryScreen(log.Text);
+                });
+            }
+            control.SetDragForwarding(Callable.From<Vector2, Variant>(Drag),
+                Callable.From<Vector2, Variant, bool>(Accept), Callable.From<Vector2, Variant>(Drop));
+        }
+
+        Action ToPack(ushort handle)
+        {
+            if (state.Equipment.FirstOrDefault(g => g.Handle == handle) is { CanRemove: true } gear)
+                return () => Remove(gear.Slot);
+            if (OnBelt(handle))
+                return () => Apply(game.TransferItem(handle, "bag"));
+            return state.Ground.Any(i => i.Handle == handle) ? Pickup : null;
+        }
+        Action ToFloor(ushort handle) => game != null && state.Bag.Any(i => i.Handle == handle)
+            ? () => Apply(game.Drop(handle)) : null;
 
         Button Tile(Control parent, string text, Texture2D icon, string description, Action action, bool empty = false)
         {
@@ -71,8 +125,8 @@ public partial class Main
             button.AddThemeStyleboxOverride("hover", hover);
             button.AddThemeColorOverride("icon_disabled_color", empty ? Ink("a0baccaa") : Colors.White);
             button.FocusEntered += () => hint.Text = description;
-            button.MouseEntered += () => hint.Text = description;
-            button.MouseExited += () => hint.Text = help;
+            button.MouseEntered += () => { if (!GetViewport().GuiIsDragging()) hint.Text = description; };
+            button.MouseExited += () => { if (!GetViewport().GuiIsDragging()) hint.Text = help; };
             if (action != null) button.Pressed += () => Guard(action);
             parent.AddChild(button);
             return button;
@@ -92,7 +146,7 @@ public partial class Main
         Title("EQUIPPED", 0, 0, 609, $"{state.Equipment.Count(g => g.Handle != 0)} / 13 slots");
         void Slot(ushort slot, string label, byte kind, int column, int row)
         {
-            var gear = state.Equipment.FirstOrDefault(g => g.Slot == slot && g.Handle != 0);
+            var gear = Worn(slot);
             string text = gear?.Name ?? label;
             string desc = gear == null ? $"{label}   ·   Empty" : $"{label}   ·   {gear.Name}";
             Action action = null;
@@ -111,6 +165,23 @@ public partial class Main
                 else desc += "   ·   Cannot remove";
             }
             var button = Tile(board, text, gear == null ? GearIcon(new ItemKind(kind, 0)) : GearIcon(gear.Handle), desc, action, gear == null);
+            Bind(button, gear is { CanRemove: true } ? gear.Handle : (ushort)0, handle =>
+            {
+                var item = state.Bag.FirstOrDefault(i => i.Handle == handle);
+                if (slot == 7)
+                {
+                    if (gear != null) return null;
+                    if (item != null) return game != null ? () => Apply(game.TransferItem(handle, "hand")) : () => Refresh(second.Equip(handle, 7).Message);
+                    if (game != null && (OnBelt(handle) || state.Equipment.Any(g => g.Handle == handle && g.CanRemove)))
+                        return () => Apply(game.TransferItem(handle, "hand"));
+                    return HandEmpty && state.Ground is [var single] && single.Handle == handle ? TakeInHand : null;
+                }
+                if (Kind(handle).Kind != kind) return null;
+                if (item == null && HeldItem?.Handle != handle && !OnBelt(handle)) return null;
+                if (slot == 2) return CanWield(handle) ? () => Equip(handle, slot) : null;
+                if (gear != null || item != null && item.EquipmentSlots?.Contains(slot) != true) return null;
+                return () => Equip(handle, slot);
+            });
             button.Name = $"Equipment{slot}";
             button.Position = new(column * 123, 30 + row * 96);
             button.Size = new(117, 90);
@@ -129,18 +200,21 @@ public partial class Main
         Slot(4, "Belt", 15, 0, 4);
         Slot(9, "Boots", 14, 4, 4);
         var packLabel = Tile(board, inventory.PackName ?? "No pack", GearIcon(new ItemKind(16, 0)), "Pack contents are shown on the right.", null);
+        Bind(packLabel, 0, ToPack);
         packLabel.Position = new(0, 510); packLabel.Size = new(117, 90);
         var purse = Tile(board, $"{state.Wallet:N0} cp", GearIcon(new ItemKind(18, 0)), "Purse   ·   Copper on hand", null);
         purse.Position = new(492, 510); purse.Size = new(117, 90);
         PaperDoll(board, inventory.Name);
 
-        GridContainer Storage(string title, string detail, int y, int height, string empty)
+        GridContainer Storage(string title, string detail, int y, int height, string empty, Func<ushort, Action> drop = null)
         {
             Title(title, 635, y, 493, detail);
             var scroll = new ScrollContainer { Position = new(635, y + 30), Size = new(493, height),
                 FollowFocus = true, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
             scroll.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = Ink("0a1621") });
             board.AddChild(scroll);
+            scroll.Name = title;
+            if (drop != null) Bind(scroll, 0, drop);
             if (empty != null)
             {
                 var label = Caption(scroll, empty, 16, "839dad");
@@ -153,14 +227,14 @@ public partial class Main
             scroll.AddChild(grid);
             return grid;
         }
-        var floor = Storage("FLOOR", state.Ground.Length > 1 ? "Select any item to pick up the pile" : "At your feet", 0, 94, state.Ground.Length == 0 ? "Nothing on the ground" : null);
+        var floor = Storage("FLOOR", state.Ground.Length > 1 ? "Select any item to pick up the pile" : "At your feet", 0, 94, state.Ground.Length == 0 ? "Nothing on the ground" : null, ToFloor);
         foreach (var item in state.Ground)
-            Tile(floor, item.Name, GearIcon(item.Handle), state.Ground.Length > 1 ? $"Pick up pile   ·   {item.Name}" : $"Pick up   ·   {item.Name}", Pickup);
+            Bind(Tile(floor, item.Name, GearIcon(item.Handle), state.Ground.Length > 1 ? $"Pick up pile   ·   {item.Name}" : $"Pick up   ·   {item.Name}", Pickup), item.Handle, ToFloor);
         if (HandEmpty && state.Ground is [var single])
             Tile(floor, "Take in free hand", GearIcon(new ItemKind(11, 0)), $"Hold   ·   {single.Name}", TakeInHand);
-        var bag = Storage("PACK", inventory.Pack is { } p ? LoadText(p) : "", 141, 283, state.Bag.Length == 0 ? "Your pack is empty." : null);
+        var bag = Storage("PACK", inventory.Pack is { } p ? LoadText(p) : "", 141, 283, state.Bag.Length == 0 ? "Your pack is empty." : null, ToPack);
         foreach (var item in state.Bag)
-            Tile(bag, item.Name, GearIcon(item.Handle), $"Inspect   ·   {item.Name}", () => Inspect(item));
+            Bind(Tile(bag, item.Name, GearIcon(item.Handle), $"Inspect   ·   {item.Name}", () => Inspect(item)), item.Handle, ToPack);
         var belt = Storage("BELT", inventory.Belt is { } b ? LoadText(b) : "", 476, 94, view.Belt.Length == 0 ? "No belt equipped" : null);
         if (view.Belt.Length == 4) belt.Columns = 4;
         for (ushort i = 0; i < view.Belt.Length; i++)
@@ -168,8 +242,13 @@ public partial class Main
             ushort slot = i;
             var item = view.Belt[i];
             var name = $"Belt {i + 1}   ·   " + (item?.Name ?? "Empty");
-            Tile(belt, name, item == null ? GearIcon(new ItemKind(15, 0)) : GearIcon(item.Handle),
+            var button = Tile(belt, name, item == null ? GearIcon(new ItemKind(15, 0)) : GearIcon(item.Handle),
                 game == null ? "Belt transfers are unavailable in Act II." : name, game == null ? null : () => BeltSlot(slot), item == null);
+            button.Name = $"BeltSlot{i}";
+            if (game != null) Bind(button, item?.Handle ?? 0, handle =>
+                item == null && (state.Bag.Any(i => i.Handle == handle) || HeldItem?.Handle == handle ||
+                    OnBelt(handle))
+                    ? () => Apply(game.TransferItem(handle, "belt", slot)) : null);
         }
     }
 
@@ -196,7 +275,8 @@ public partial class Main
         {
             Vector2 center = new(181, 221);
             frame.DrawRect(new Rect2(Vector2.Zero, frame.Size), Ink("102535"));
-            frame.DrawCircle(center, 164, Ink("153345"));
+            for (int radius = 164; radius > 0; radius -= 4)
+                frame.DrawCircle(center, radius, Ink("153345").Lerp(Ink("34677a"), 1 - radius / 164f));
             foreach (int r in new[] { 143, 155, 164 })
                 frame.DrawArc(center, r, 0, Mathf.Tau, 96, Ink("bca57466"), 1, true);
             for (int i = 0; i < 48; i++)
@@ -204,7 +284,7 @@ public partial class Main
                 var ray = Vector2.Up.Rotated(i * Mathf.Tau / 48);
                 frame.DrawLine(center + ray * (i % 6 == 0 ? 144 : 156), center + ray * 164, Ink("d4b57b99"), 1, true);
             }
-            frame.DrawSetTransform(new(181, 382), 0, new(1, .19f));
+            frame.DrawSetTransform(new(181, 395), 0, new(1, .19f));
             frame.DrawCircle(Vector2.Zero, 90, Ink("07151f"));
         };
         var portrait = new SubViewportContainer { Size = new(363, 420), MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -215,15 +295,16 @@ public partial class Main
             Msaa3D = GetViewport().Msaa3D, RenderTargetUpdateMode = SubViewport.UpdateMode.Once
         };
         portrait.AddChild(scene);
-        scene.AddChild(new Camera3D { Projection = Camera3D.ProjectionType.Orthogonal, Size = 2.04f,
-            Position = new(0, 1.32f, 4), Rotation = new(-.107f, 0, 0) });
+        scene.AddChild(new Camera3D { Projection = Camera3D.ProjectionType.Orthogonal, Size = 2.13f,
+            Position = new(0, 1.18f, 4), Rotation = new(-.054f, 0, 0) });
         scene.AddChild(new DirectionalLight3D { RotationDegrees = new(-36, -36, 0), LightColor = Ink("ffdebd"), LightEnergy = 1.25f });
-        scene.AddChild(new DirectionalLight3D { RotationDegrees = new(-15, 65, 0), LightColor = Ink("98d8ff"), LightEnergy = .75f });
+        scene.AddChild(new DirectionalLight3D { RotationDegrees = new(-15, 65, 0), LightColor = Ink("98d8ff"), LightEnergy = .54f });
+        scene.AddChild(new DirectionalLight3D { RotationDegrees = new(-22, 139, 0), LightColor = Ink("9ae6ff"), LightEnergy = 2.2f });
         var body = new Node3D { Rotation = new(0, -.14f, 0) };
         scene.AddChild(body);
         var equipped = new ItemKind?[13];
         foreach (var gear in state.Equipment.Where(g => g.Handle != 0)) equipped[gear.Slot] = Kind(gear.Handle);
-        Sculpt(body, true, state.Female, equipped);
+        Portrait(body, state.Female, equipped);
         var title = new Label { Text = $"{(string.IsNullOrWhiteSpace(name) ? "Hero" : name)}   ·   Level {state.Level}",
             Position = new(8, 427), Size = new(347, 32), HorizontalAlignment = HorizontalAlignment.Center,
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, Modulate = Ink("ffda99") };

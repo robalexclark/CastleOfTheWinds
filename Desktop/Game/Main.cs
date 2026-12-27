@@ -130,7 +130,7 @@ public partial class Main : Node3D
         foreach (var item in state.Equipment.Where(x => x.CanRemove && x.Slot != 7)) ActionButton(item.Name, () => Remove(item.Slot), GearIcon(item.Handle));
         Title("PACK");
         foreach (var item in state.Bag)
-            ActionButton(item.Name, CanEquip(item) ? () => Equip(item.Handle) : () => Inspect(item), GearIcon(item.Handle));
+            ActionButton(item.Name, () => SelectPackItem(item), GearIcon(item.Handle));
         if (state.Ground is [var single])
         {
             ActionButton("G    Pick up   ·   " + single.Name, Pickup, GearIcon(single.Handle));
@@ -277,7 +277,7 @@ public partial class Main : Node3D
                 foreach (var item in state.Equipment.Where(i => i.CanRemove))
                     Option(items, item.Slot == 7 ? ReturnLabel(item) : "Remove   ·   " + item.Name, () => Remove(item.Slot), GearIcon(item.Handle));
                 foreach (var item in state.Bag.Where(CanEquip))
-                    Option(items, "Equip   ·   " + item.Name, () => Equip(item.Handle), GearIcon(item.Handle));
+                    Option(items, "Equip   ·   " + item.Name, () => SelectPackItem(item), GearIcon(item.Handle));
                 Option(commands, "Back to quick slots", Return);
             }
             else if (page == Page.Book)
@@ -574,6 +574,12 @@ public partial class Main : Node3D
     // Start only over the map, but finish even if the pointer crosses the HUD.
     public override void _Input(InputEvent ev)
     {
+        if (ev is InputEventKey { Pressed: true, Keycode: Key.Escape } && GetViewport().GuiIsDragging())
+        {
+            GetViewport().GuiCancelDrag();
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         if (route.Count > 0 && ev is InputEventKey { Pressed: true } or InputEventMouseButton { Pressed: true })
         {
             route.Clear();

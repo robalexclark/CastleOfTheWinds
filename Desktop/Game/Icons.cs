@@ -96,6 +96,7 @@ public partial class Main
             6 when variant is 4 or 10 or 13 => Glyph("b6d4ed", "M5 29L23 5M14 5Q23 11 26 18L30 9L20 3ZM3 27L7 30"),
             6 when variant is 1 or 3 or 8 or 9 or 11 or 15 => Glyph("c9d8e5", "M6 27L21 10M4 26L7 29M12 8L18 2L30 14L24 20Z"),
             6 when variant is 5 or 6 => Glyph(Gold, "M4 29L23 10M18 10L29 2L23 15Z"),
+            6 when variant == 2 => Glyph("e4cf99", "M5 26L14 17M9 13L19 23M12 16L27 5L17 21Z M4 24L8 28L5 30L2 27Z"),
             6 => Glyph("b7ddf9", Blade),
             7 => Glyph("e4a269", "M9 4L13 7H19L23 4L29 9L26 15L23 13L24 28H8L9 13L6 15L3 9Z M10 9L16 15L22 9M9 21H23M13 25H19"),
             8 => Glyph(Gold, Shield),
