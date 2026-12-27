@@ -2988,6 +2988,19 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(overlay3.Scene().Operations.Where(op => op.X == 704 && op.Y == 384).SequenceEqual(
             new SceneDraw[] { new(1, 0x9200, 704, 384, 32, 32), new(2, 33, 704, 384, 32, 32), new(2, 317, 704, 384, 32, 32) }),
             "Level 3 actor on terrain 46 diverged from CASTLE2.");
+        var ogre3 = Load("fresh-north-ogre3.sav.gz");
+        ogre3.Move(1);
+        Require(ogre3.Snapshot() is { X: 24, Y: 31, Health: 11, Clock: 3001 } &&
+            ItemStore.Read32(ogre3.World.Player.Data, 0x4fca) == 0xea2d5f7bu &&
+            Convert.ToHexStringLower(SHA256.HashData(ogre3.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "5326c5a37b5df5d1a7a28fea03217dc580937bbdce80f4bc9d16e410bc7d41eb",
+            "Northern route ogre3 diverged from CASTLE2.");
+        ogre3.Move(1);
+        Require(ogre3.Snapshot() is { X: 24, Y: 31, Health: 3, Clock: 3051 } &&
+            ItemStore.Read32(ogre3.World.Player.Data, 0x4fca) == 0xd13c6b33u &&
+            Convert.ToHexStringLower(SHA256.HashData(ogre3.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "e1c833127c93888c3599582b580de129e404dc1f258f98d05ac8030b99c6ae37",
+            "Northern route ogre3 follow-up diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
