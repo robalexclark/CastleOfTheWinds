@@ -2965,6 +2965,9 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(fire26.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "ceddd6c497f75548c471ffa5419c5021115b83b05abc4a913997328ef13459dc",
             "Northern route fire26 diverged from CASTLE2.");
+        Require(fire26.Scene().Operations.Where(op => op.X == 320 && op.Y == 576).SequenceEqual(
+            new SceneDraw[] { new(1, 0x9200, 320, 576, 32, 32), new(2, 26, 320, 576, 32, 32), new(2, 323, 320, 576, 32, 32) }),
+            "Level 26 spent fire trap and fatal player overlay diverged from CASTLE2.");
         var pursuit26 = Load("fresh-north-pursuit26.sav.gz");
         pursuit26.Move(8);
         pursuit26.Move(1);
