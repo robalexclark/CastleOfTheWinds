@@ -2332,6 +2332,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(wander25.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "8b735e0896fcb97c46c72ac35afc9b5d4126f9fffd6ea761d351626c4847c4f3",
             "Level 25 Abyss Fiend movement after Phase Door diverged.");
+        var giantHelm26 = Load("fresh-helm-giant26.sav.gz");
+        giantHelm26.CastSpell(21);
+        Require(giantHelm26.Snapshot() is { X: 18, Y: 36, Health: 29, Clock: 812501 } &&
+            ItemStore.Read32(giantHelm26.World.Player.Data, 0x4fca) == 0x4daba58bu &&
+            Convert.ToHexStringLower(SHA256.HashData(giantHelm26.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "bf7832808fa34b54a9b7aaf2baeb0b420c9c49657b30dc4274bf60bcf1c71ce0",
+            "Level 26 Fire Giant did not wander east on the Helm return.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
