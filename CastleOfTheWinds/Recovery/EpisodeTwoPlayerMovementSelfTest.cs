@@ -2272,6 +2272,11 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(phaseThrym.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "f840229ba4aa3c004356d494372698611679d3e736a58058d69ed3123d93049e",
             "Thrym lost the last known player position after Phase Door.");
+        var hall22 = Load("fresh-thrym-hall22.sav.gz");
+        hall22.CastSpell(4);
+        Require(hall22.Scene().Operations.Where(op => (op.X, op.Y) is (768, 736) or (1056, 800))
+            .Select(op => op.ResourceId).SequenceEqual(new ushort[] { 0x9201, 10, 355, 0x9201, 0x9201, 10, 355 }),
+            "Level 22 hall and Thrym repaint diverged from CASTLE2.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
