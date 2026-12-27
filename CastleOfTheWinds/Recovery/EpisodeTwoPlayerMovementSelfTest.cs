@@ -3014,6 +3014,27 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(thief4Up.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "7bf29e682692c3c19e3a76ba25847e6b0cedb1747958f56932c3c5b7d884ea6c",
             "Northern route thief4Up follow-up diverged from CASTLE2.");
+        var white4 = Load("fresh-north-white4.sav.gz");
+        white4.Move(4);
+        white4.Move(2);
+        Require(white4.Snapshot() is { X: 16, Y: 3, Health: -5, Clock: 3126 } &&
+            ItemStore.Read32(white4.World.Player.Data, 0x4fca) == 0x76f21009u &&
+            Convert.ToHexStringLower(SHA256.HashData(white4.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "f19e01f02cbc1269ff612ef12a9223a577dbc7dff303b32b6d2bfb67c44c402f",
+            "Northern route white4 diverged from CASTLE2.");
+        var kobold3North = Load("fresh-north-kobold3North.sav.gz");
+        kobold3North.Move(1);
+        Require(kobold3North.Snapshot() is { X: 18, Y: 30, Health: 10, Clock: 3001 } &&
+            ItemStore.Read32(kobold3North.World.Player.Data, 0x4fca) == 0x6f0556f4u &&
+            Convert.ToHexStringLower(SHA256.HashData(kobold3North.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "27727919412c0933eb28d2501614c04df40c30e00c1837ce3e247a1e1f4f6964",
+            "Northern route kobold3North diverged from CASTLE2.");
+        for (int attack = 0; attack < 5; attack++) kobold3North.Move(1);
+        Require(kobold3North.Snapshot() is { Health: 3, Clock: 3251 } &&
+            ItemStore.Read32(kobold3North.World.Player.Data, 0x4fca) == 0x8de1214du &&
+            Convert.ToHexStringLower(SHA256.HashData(kobold3North.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "d746be625e5984baeed0ff211cb63134c7523eda8048e5220baebd6d4bd39bd4",
+            "Northern route Kobold follow-up diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
