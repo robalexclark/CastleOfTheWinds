@@ -2721,6 +2721,16 @@ public static class EpisodeTwoPlayerMovementSelfTest
             ItemStore.Read32(guardedStairs3.World.Player.Data, 0x4fca) == 0xee5c5f12u &&
             ItemStore.Read32(lizardStrike.World.Player.Data, 0x4fca) == 0xee5c5f12u,
             "The second attack at the guarded stairs should be fatal in both branches.");
+        var wolfPass3 = Load("fresh-north-wolfPass3.sav.gz");
+        wolfPass3.Move(1);
+        Require(wolfPass3.Snapshot() is { X: 12, Y: 14, Health: 8, Clock: 3276 } &&
+            ItemStore.Read32(wolfPass3.World.Player.Data, 0x4fca) == 0x4b685023u &&
+            Convert.ToHexStringLower(SHA256.HashData(wolfPass3.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "05b96a596049ed31120fe88e16a40cc0d9a890d0bbe6f8874356b4ca4b734d42",
+            "Northern route wolfPass3 diverged from CASTLE2.");
+        Require(wolfPass3.Move(1).State is { Health: 5, Clock: 3326 } &&
+            ItemStore.Read32(wolfPass3.World.Player.Data, 0x4fca) == 0x7b3e9a42u,
+            "Gray Wolf follow-up should leave 5 HP after the evasion.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
