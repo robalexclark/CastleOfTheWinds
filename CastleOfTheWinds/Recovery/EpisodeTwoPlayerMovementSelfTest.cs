@@ -3507,6 +3507,11 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(ghostDrain19.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "a66f7c06c7a2790f0c7a65529da5998b76994409ea8f72feae61ed4c0d57d500",
             "Northern route ghostDrain19 diverged from CASTLE2.");
+        var stairFrost22 = Load("fresh-north-stairFrost22.sav.gz", new DateTime(2026, 12, 27, 12, 40, 36));
+        Require(stairFrost22.Move(10).State is { Level: 22, X: 58, Y: 17, Health: 17, Clock: 541601 } &&
+            stairFrost22.World.Player.Items.Values.Any(a => a.Length == 42 && a[1] == 22 && a[23] == 59 && a[22] == 20 &&
+                ItemStore.Word(a, 24) == 0x3a11 && ItemStore.Read32(a, 14) == 0x843bf),
+            "The newly awake Level 22 Frost Giant lost its target or acted before its deadline.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&

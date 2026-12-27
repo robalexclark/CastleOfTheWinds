@@ -5915,6 +5915,9 @@ public sealed class EpisodeTwoStartSession
                 ItemStore.Put32(actor, 14, now);
             else if (TryWakeGeneratedDefaultActor(data, actor, now, allowCapturedLevelNineteenDownStairRoute))
                 continue;
+            // A Frost Giant that just woke on arrival must still wait for its scheduled turn.
+            else if (stairArrival && due >= now && Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] == 22 && (actor[10] & 1) != 0)
+                continue;
             else if (due >= now && data[0x4fce] == 0 &&
                      (Word(data, 0x96) == 24 && actor[1] == 135 && (actor[10] & 1) != 0 ||
                       (Word(data, 0x96), actor[1]) is (20, 133) or (22, 134) && Word(actor, 10) == 0x187))
