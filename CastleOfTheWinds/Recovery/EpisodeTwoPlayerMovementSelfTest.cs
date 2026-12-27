@@ -1995,6 +1995,12 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(keepReturn3.Move(9).State is { Level: 3, Clock: 4151 } &&
             keepReturn3.Scene().Operations.Where(op => op.X == 160 && op.Y == 128).Select(op => op.ResourceId)
                 .SequenceEqual(new ushort[] { 0x9201, 315, 0x9201, 315 }), "Level 3 inherited keep actor repaint diverged.");
+        var occupiedNorth3 = Load("fresh-north-giant3.sav.gz", new DateTime(2026, 12, 27, 11, 35, 28));
+        Require(occupiedNorth3.Move(10).State is { Level: 3, X: 6, Y: 15, Health: 11, Clock: 2951 } &&
+            Convert.ToHexStringLower(SHA256.HashData(occupiedNorth3.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "9d16130da636686808b419a2da9c24926b09e8d49550c3f7e12cf4d76a4f17cb" &&
+            EpisodeTwoSceneGraphicsRecovery.ReadExecutableScene(image, occupiedNorth3.World, 3) != null,
+            "Fresh Level 3 could not safely bypass the occupied north edge.");
         var distantGiant3 = Load("fresh-north-giant3.sav.gz", new DateTime(2026, 12, 27, 7, 42, 9));
         Require(distantGiant3.Move(10).State is { Level: 3, X: 12, Y: 6, Clock: 2951 } &&
             distantGiant3.Move(5).State is { X: 12, Y: 7, Health: 11, Clock: 2976 } &&

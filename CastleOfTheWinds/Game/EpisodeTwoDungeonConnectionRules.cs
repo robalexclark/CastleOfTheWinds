@@ -28,7 +28,7 @@ public static class EpisodeTwoDungeonConnectionRules
                 direction = (ushort)(mapWidth - roomHeight - originY < originY ? 0 : 4);
         }
 
-        bool reuseBackground = false, findBackground = false;
+        bool reuseBackground = false, findBackground = false, skipOccupiedEdge = false;
         if (roomRecord.IsEmpty && HasNoEmptyTargetEdge(data, mapWidth, mapHeight, direction,
                 roomWidth, roomHeight, originX, originY, out bool onlyBackground, out bool hasPassage, out bool scanAllowed))
         {
@@ -49,6 +49,10 @@ public static class EpisodeTwoDungeonConnectionRules
                 random = state;
                 return;
             }
+            // Fresh Level 3 can inherit objects along the entire selected side.
+            // Only consider other sides, retaining the original target and length rolls.
+            if (!reuseBackground && !findBackground && Word(data, 0x96) == 3 && data[0x4fce] == 0 && originY >= 26)
+                skipOccupiedEdge = findBackground = true;
             if (!reuseBackground && !findBackground)
                 RefuseBlockedEdge();
         }
@@ -80,7 +84,7 @@ public static class EpisodeTwoDungeonConnectionRules
             int passes = Word(data, 0x96) == 11 ? 2 : 1;
             for (int pass = 0; pass < passes && !found; pass++)
             {
-                for (int side = 0; side < 4 && !found; side++)
+                for (int side = skipOccupiedEdge ? 1 : 0; side < 4 && !found; side++)
                 {
                     ushort facing = (ushort)((direction + side * 2) % 8);
                     bool vertical = facing is 0 or 4;

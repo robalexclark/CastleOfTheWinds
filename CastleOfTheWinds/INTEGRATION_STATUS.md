@@ -9620,3 +9620,25 @@ On c885b208 Firefox reproduced the single1399 hill13 Dust Elemental
 death at (34,4), -11 HP, clock 217101, including both attacks after
 a missed strike. Both Firefox stages passed, archive SHA-256
 ff34f75e1e3f29f0266725b23acfaacfbf14c5fb95345d5e2faf8f7a3782db36.
+
+The 17ab017b package passed the standard two Firefox stages and checksum
+e30797567f7e5c499f0b279119f51a001e4e1a9cde27c3d30c8e0d477ec56fe3
+but refused single1405 town4 at clock 3301. The first test had exercised
+the development renderer. e057187f removes those fallback changes and
+checks ReadExecutableScene directly against CASTLE2 paint operations.
+Its archive passed both Firefox stages and checksum
+ee00e79e5d184ff88ea10837384d39a4fb41e74bd30c8cff58a51e95e0412626.
+Firefox crossed the same tile, fought the Huge Lizard and reopened
+townfix4 with 4 HP at (22,29), clock 3676. The separate alert Creeper
+and Huge Lizard strikes matched native at clocks 3526 and 3676.
+
+Single1407 stopped on the Level 2 descent. Its before-level3.sav
+matches fresh-north-giant3 byte for byte. At 2026-12-27 11:35:28 UTC
+the Level 3 room at (29,26) has objects across its north edge on row 25
+and no other open passage. The original retry has no empty candidate.
+For a fresh room below the fixed town area the managed scan skips the
+occupied side, retaining the target and length rolls and checking each
+other corridor for obstructions. The no-safe-path refusal remains.
+The managed regression checks the resulting map and published scene.
+An independent process reopened the save at (6,15), 11 HP, clock 2951.
+This is a safety difference, with no native generation parity claim.

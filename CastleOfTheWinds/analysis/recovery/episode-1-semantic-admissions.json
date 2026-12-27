@@ -266,7 +266,7 @@
     },
     {
       "path": "Game/EpisodeTwoDungeonConnectionRules.cs",
-      "sha256": "8b354bf0c7d24ebae7f2afb5fadd626096339bc06ea442e1bad44e1ae1f06303",
+      "sha256": "20ccf00e016238659e2971f0c49255764e0f0470fe8e43bd9e9ee1d1e41ab709",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
