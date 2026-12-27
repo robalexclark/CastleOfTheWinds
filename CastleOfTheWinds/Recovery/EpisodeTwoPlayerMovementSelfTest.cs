@@ -3477,6 +3477,12 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(frostBlink19.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "e58ef1c5185046d8582dae1ce1dc975a74f18da6382cc0d56fe9bba57d64642f",
             "The second Level 19 Phase Door turn diverged from CASTLE2.");
+        frostBlink19.Move(42);
+        Require(frostBlink19.Snapshot() is { X: 14, Y: 41, Health: 9, Clock: 484251 } &&
+            ItemStore.Read32(frostBlink19.World.Player.Data, 0x4fca) == 0xf39ee60du &&
+            Convert.ToHexStringLower(SHA256.HashData(frostBlink19.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "47c324243fe41dea9f431790ea48d89275621e7d269f6ea7f7f181006c4ff799",
+            "Level 19 Search after escaping the dragon diverged from CASTLE2.");
         var archActor4 = Load("fresh-north-archActor4.sav.gz");
         archActor4.Move(2);
         Require(archActor4.Snapshot() is { X: 37, Y: 37, Health: 11, Clock: 3501 } &&

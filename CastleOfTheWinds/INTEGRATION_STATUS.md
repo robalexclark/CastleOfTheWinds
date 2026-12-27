@@ -9680,3 +9680,29 @@ gameplay and restart coverage only.
 | 304807b4 | 30ce85375e68b0bef1c15838e480ff97e885ff29c918f59ced46d1b712c8967e | The Ice Devil killed the character at clock 399676 with −3 HP, matching CASTLE2. |
 | 0c2d474d | 50a53c68c08067d7c0d129b5ce832c36e8602d6c4d45bb7b8be28ecfb5497e03 | Northwest from deep15, slowing gas and the Very Old Blue Dragon left 7 HP at (16,12), clock 399587. Returning to deep14 and spending five mana left two mana at reserve15. |
 | 32eced42 | bed8f313bc8a0de2e950dfc0abe56e84c2bccd1a5db7c75046cc75cd81e5b725 | Search advanced the Horned Devil at (5,42) to (9,42) in CASTLE2. The regression checks the map and RNG at clock 399176. Two Phase Doors and four southwest steps reached the stairs. Firefox reopened reserve16 at (12,5), 17 HP, 0 mana, clock 399401. |
+
+## Level 16 chamber through the western Level 19 arrival
+
+The following Linux x64 archives passed SHA-256 verification and both
+Firefox stages. All single1409 branches below used the same earned
+character. These are diagnostic saves spanning builds.
+
+| Revision | Archive SHA-256 | Browser result |
+| --- | --- | --- |
+| 1121d401 | a4a7e21fb655ac7230c1b20201575ee342dbc771b050ea4e7fc596adb7788b2a | Single1414 died on the second Creeper attack at clock 8326, matching CASTLE2. Single1409 reached 17 XP after two Level 16 disarms and reopened bridge16c with 17 HP. The east approach failed to render at (50,12). |
+| 1e3b23ec | c22f524b4ddfc3881a69aaa732d15c35256e417ca31b986c84ed64db6792eb3d | From paint16 the repaired route reached east17b, clock 406101. A third disarm and the south stairs reached east18 at (2,59), 19 XP. A separate northern rest from east17b restored four mana at (14,8), clock 480676. |
+| f0b06628 | f113bbad0fed1abcc3dabe23abba5657486aba8926c282f19fdead5bb02aecee | At east18 the Pale Wraith branch ended with −9 HP at 408501. The southeast fire trap branch reopened with 6 HP at 408476. From northrest17 the other stair reached north18a with 17 HP and two mana at 481926. |
+| 0a07a67d | d5258db92774cdde5ca377d783c0816b772dbc9c8f42f01de2cfaf2318a89247 | From beforeWest18 Firefox crossed the western chamber and reopened west19b at (12,52), 7 HP, two mana and 17 XP at 483551. |
+
+The independent fresh single1419 run on 0a07a67d reached Level 4.
+The arch at (12,24) required drawing icon 316 over icon 29 twice.
+The fallback error instead identified an unrelated hidden trap. Both
+the northeast and western approaches stopped on this build.
+
+The 1a7a6fd4 package passed both Firefox stages and checksum
+ddc71e1c8414b2e337b785bf889fbd556cb5e367871391fb62bbab1fc91b4e67.
+Reloading west4 and continuing through the formerly refused arch frame
+reached west5b with 9 HP at (35,18), clock 3626. This continuation spans
+builds. From single1409/west19b two Phase Doors escaped the dragon and
+Firefox reopened escape19 at (14,41) with 8 HP and no mana, clock 483651.
+The next Search regression checks the CASTLE2 map and RNG at 484251.
