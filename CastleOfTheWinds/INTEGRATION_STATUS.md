@@ -9604,3 +9604,19 @@ b52e23d6b786b6732f27ed8f125f5783affb37ae4426b7be97dbd70142a9e236.
 The separate pursuit12 reload in CASTLE2 synchronized the Hill Giant
 from 216756 to 216751 without a random draw. The 68fc4953 regression
 checks the actor clock directly. These branches are diagnostic.
+
+Detached 91d5bae5e93f88754eb7e995ca96f3948de1a1f0 passed the agreed
+full gate on December 27. Managed 250 groups, native 656 checks with
+171 exclusions, arena 7 and recovery integration 264 passed. Source
+and assemblies stayed unchanged. validation-91d5bae5 holds the verified
+gate and undated handoff with all 74 preserved attempts. Acceptance
+has not started. Later fixes require their own gate.
+
+On e8eddece Firefox reopened single1403 fight8 after the Goblin Fighter
+exchange, 11 HP, clock 5126. Both Firefox stages passed, archive SHA-256
+67e8f7cc378efef16cfa15bc2d9c7f90e7ccd669984ed229c1acd88453d3c05b.
+Single1405 started on this archive and reached north4.
+On c885b208 Firefox reproduced the single1399 hill13 Dust Elemental
+death at (34,4), -11 HP, clock 217101, including both attacks after
+a missed strike. Both Firefox stages passed, archive SHA-256
+ff34f75e1e3f29f0266725b23acfaacfbf14c5fb95345d5e2faf8f7a3782db36.

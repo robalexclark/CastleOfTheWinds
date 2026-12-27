@@ -1011,10 +1011,22 @@ public static class EpisodeTwoSceneGraphicsRecovery
                 if (icon != 0) visibleFloorIcons.Add(cell, icon);
             }
         var recipes = fixture.GetProperty("tiles").EnumerateArray()
-            .Where(tile => tile.GetProperty("level").GetUInt16() == level)
+            .Where(tile => tile.GetProperty("level").GetUInt16() == level ||
+                level == 4 && data[0x4fce] == 0 && tile.GetProperty("level").GetUInt16() == 3 &&
+                tile.GetProperty("flags").GetByte() == 6 && tile.GetProperty("terrain").GetByte() is >= 134 and <= 138)
             .ToDictionary(tile => (tile.GetProperty("terrain").GetByte(), tile.GetProperty("flags").GetByte()));
         // CASTLE2 1088:089e paints the lit down stair with the same white fill and icon 5.
-        if (level == 3) recipes.TryAdd((19, 38), recipes[(19, 34)]);
+        if (level is 3 or 4) recipes.TryAdd((19, 38), recipes[(19, 34)]);
+        if (level == 4 && data[0x4fce] == 0)
+        {
+            // Retained town tiles use their ordinary fill under light. The object pass adds contents.
+            foreach (byte tile in new byte[] { 0, 1, 3, 4, 8, 16, 87, 88, 89, 98, 99, 100, 101, 102 })
+                recipes.TryAdd((tile, 6), recipes[(tile, 2)]);
+            foreach (byte tile in new byte[] { 1, 60, 74 })
+                recipes.TryAdd((tile, 38), recipes[(tile, 2)]);
+            recipes.TryAdd((11, 39), recipes[(11, 2)]);
+            recipes.TryAdd((97, 7), recipes[(97, 2)]);
+        }
         if (level == 3) recipes.TryAdd((19, 46), recipes[(19, 34)]);
         // The lit room floor beneath the pile uses the same pattern brush (0x9201).
         if (level == 3) recipes.TryAdd((2, 38), recipes[(2, 2)]);
@@ -1081,7 +1093,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                 var tile = (recipe.GetProperty("terrain").GetByte(), recipe.GetProperty("flags").GetByte());
                 if (draws.Length == 1 && tileIcon is null &&
                     (draws[0].ResourceId == 0x9200 && (floorIcon != 0 || level == 3 && (data[0x4fce] == 1 || tile == (10, 34))) ||
-                     level == 3 && tile == (8, 6) && floorIcon == 0 && draws[0].ResourceId == 0x9103))
+                     (level == 3 && tile == (8, 6) || level == 4 && data[0x4fce] == 0 && tile is (4 or 8, 2)) && floorIcon == 0 && draws[0].ResourceId == 0x9103))
                 {
                     AddRecipe(recipe, x, y);
                     AddActorIcon(floorIcon, x, y, false);
@@ -1132,13 +1144,13 @@ public static class EpisodeTwoSceneGraphicsRecovery
                     AddBrushes(recipe);
                     continue;
                 }
-                if (level == 3 && data[0x4fce] is 0 or 4 && terrain == 121 && flags is 6 or 7)
+                if ((level == 3 && data[0x4fce] is 0 or 4 || level == 4 && data[0x4fce] == 0) && terrain == 121 && flags is 6 or 7)
                 {
-                    // The retained town building has no draw in the native Level 3 arrival.
+                    // The retained town building has no draw in the native arrival.
                     x++;
                     continue;
                 }
-                if (level == 3 && data[0x4fce] is 0 or 4 && terrain is 132 or 139 && flags == 6 && data[offset + 2] == 0)
+                if ((level == 3 && data[0x4fce] is 0 or 4 || level == 4 && data[0x4fce] == 0) && terrain is 132 or 139 && flags == 6 && data[offset + 2] == 0)
                 {
                     short left = (short)(x * 32), top = (short)(y * 32);
                     operations.Add(new(1, 0x9103, left, top, 32, 32));
@@ -1150,6 +1162,13 @@ public static class EpisodeTwoSceneGraphicsRecovery
                         brushes[0x9002] = new(0x9002, "#808080", null);
                         brushes[0x9208] = new(0x9208, null, 120);
                     }
+                    x++;
+                    continue;
+                }
+                if (level == 4 && data[0x4fce] == 0 && terrain == 140 && flags == 7)
+                {
+                    AddRecipe(recipes[(3, 2)], x, y);
+                    AddActorIcon(53, x, y, false);
                     x++;
                     continue;
                 }

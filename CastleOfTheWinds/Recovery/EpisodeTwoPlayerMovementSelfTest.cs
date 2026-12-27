@@ -3308,6 +3308,19 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(seenDust13.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "f822a62ca0aed3aae7187250a1398cbc27b8fb27b5de2b050938e57fdafa67b0",
             "Northern route seenDust13 diverged from CASTLE2.");
+        var litStairs4 = Load("fresh-north-litStairs4.sav.gz").Scene().Operations;
+        Require(litStairs4.Where(op => (op.X, op.Y) is (1696, 864) or (1728, 928) or (1632, 1248)).Select(op => op.ResourceId)
+            .SequenceEqual(new ushort[] { 0x9103, 38, 0x9206, 37, 0x9102, 53 }), "Level 4 town edges diverged from CASTLE2.");
+        Require(litStairs4.Where(op => op.Y == 896 && op.X == 704).Select(op => op.ResourceId)
+            .SequenceEqual(new ushort[] { 0x9200, 320, 0x9200, 320 }), "Level 4 lit creature diverged from CASTLE2.");
+        Require(litStairs4.Where(op => op.Y == 160 && op.X == 96).Select(op => op.ResourceId)
+            .SequenceEqual(new ushort[] { 0x9201 }), "Level 4 lit floor diverged from CASTLE2.");
+        Require(litStairs4.Where(op => op.Y == 160 && op.X == 64).Select(op => op.ResourceId)
+            .SequenceEqual(new ushort[] { 0x9201, 34 }), "Level 4 lit icon diverged from CASTLE2.");
+        Require(litStairs4.Where(op => op.Y == 96 && op.X == 96).Select(op => op.ResourceId)
+            .SequenceEqual(new ushort[] { 0x9201, 11 }), "Level 4 lit column diverged from CASTLE2.");
+        Require(litStairs4.Where(op => op.Y == 32 && op.X is 960 or 992).Select(op => op.ResourceId)
+            .SequenceEqual(new ushort[] { 0x9000, 5, 0x9000, 5, 71 }), "Level 4 lit stairs and pile diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
