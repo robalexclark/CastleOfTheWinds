@@ -3761,6 +3761,15 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(wake5.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "617ac544d44bcf906e1ac666868de991e24a0c1c9abbe99a09cbcf1a070c21e7",
             "Level 5 thief retaliation diverged from CASTLE2.");
+        var repeatThief5 = Load("fresh-north-seenThief5.sav.gz");
+        repeatThief5.Move(42);
+        repeatThief5.Move(4);
+        repeatThief5.Move(4);
+        Require(repeatThief5.Snapshot() is { X: 21, Y: 20, Health: -2, Clock: 3776 } &&
+            ItemStore.Read32(repeatThief5.World.Player.Data, 0x4fca) == 0x65237cedu &&
+            Convert.ToHexStringLower(SHA256.HashData(repeatThief5.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "3f2522f6012e386c00e7ee8f999c17cbae806029fb68fa41495c32eda9b0b116",
+            "Repeated Level 5 thief attacks diverged from CASTLE2.");
         var seenThief5 = Load("fresh-north-seenThief5.sav.gz");
         seenThief5.Move(4);
         Require(seenThief5.Snapshot() is { X: 21, Y: 20, Health: -1, Clock: 3676 } &&
