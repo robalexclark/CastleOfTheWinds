@@ -127,7 +127,7 @@ internal static class EpisodeTwoDungeonTrapActions
             kind == 20 && SupportsManaGlyph(level, data[0x4fce]) ||
             level == 11 && data[0x4fce] == 0 && kind is 6 or 8 or 15 or 18 ||
             level is 11 or 12 && data[0x4fce] == 0 && kind == 9 ||
-            (level is 6 or 10 or 16 or 18 or 19 && kind == 19 || level == 26 && kind is 4 or 10 or 12 or 16 or 18 or 19) && data[0x4fce] == 0 ||
+            (level is 6 or 10 or 16 or 18 or 19 && kind == 19 || level == 26 && kind is 4 or 8 or 10 or 12 or 16 or 18 or 19) && data[0x4fce] == 0 ||
             level == 14 && data[0x4fce] == 0 && kind is 15 or 17 or 19 ||
             level is 8 or 11 or 16 or 17 or 20 or 21 or 25 && data[0x4fce] == 0 && kind == 21 ||
             level == 13 && kind is 5 or 13 ||
@@ -443,7 +443,7 @@ internal static class EpisodeTwoDungeonTrapActions
             data[cell + 1] &= 0xfe;
             if (BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is 12 or 13 ||
                 ItemStore.Word(data, 0x96) == 11 && ItemStore.Word(trap, 0) == 0 && ItemStore.Word(trap, 2) == 0 ||
-                ItemStore.Word(data, 0x96) == 27 && ItemStore.Word(trap, 2) == 0)
+                ItemStore.Word(data, 0x96) is 26 or 27 && ItemStore.Word(trap, 2) == 0)
             {
                 data[cell + 2] = 0;
                 removedMapObject = true;
