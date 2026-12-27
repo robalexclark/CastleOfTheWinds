@@ -2229,6 +2229,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(wight25.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "7fb6ec9ad9b5338df723ac061018021c3f622c6b6e0b5afa9365a1d26d89857a",
             "Level 25 Barrow Wight pursuit diverged on Resist Acid.");
+        var pursuit15 = Load("fresh-pursuit15.sav.gz");
+        pursuit15.CastSpell(4);
+        Require(pursuit15.Snapshot() is { X: 33, Y: 7, Health: 11, Clock: 510426 } &&
+            ItemStore.Read32(pursuit15.World.Player.Data, 0x4fca) == 0x7e142bedu &&
+            Convert.ToHexStringLower(SHA256.HashData(pursuit15.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "611fddd2b8ba65dc184399f5c70993f67417ca8c4487c044040d38fe2efb8e84",
+            "Level 15 species 5 lost its target on Phase Door.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&

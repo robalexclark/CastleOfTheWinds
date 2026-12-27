@@ -6080,8 +6080,8 @@ public sealed class EpisodeTwoStartSession
                     actor[1] == 134 && actor.AsSpan(34) is [12, 0, 0, 0x61, 6, 0x3d, 0, 0xa1] ||
                  Word(data, 0x96) == 27 && (data[0x4fce] <= 1 && actor[1] is 21 or 131 || data[0x4fce] == 4 && actor[1] == 131) ||
                  Word(data, 0x96) == 20 && data[0x4fce] == 1 && actor[1] == 23 && actor.Length == 42 && actor[18] == 2 ||
-                 (Word(data, 0x96) is 13 or 15 && data[0x4fce] == 0 || stairArrival && Word(data, 0x96) == 20 && data[0x4fce] == 1) && actor[1] == 5 && Word(actor, 24) == ushort.MaxValue ||
-                 Word(data, 0x96) is >= 17 and <= 27 && data[0x4fce] == 0 && actor[1] == 5 ||
+                 (Word(data, 0x96) == 13 && data[0x4fce] == 0 || stairArrival && Word(data, 0x96) == 20 && data[0x4fce] == 1) && actor[1] == 5 && Word(actor, 24) == ushort.MaxValue ||
+                 Word(data, 0x96) is 15 or >= 17 and <= 27 && data[0x4fce] == 0 && actor[1] == 5 ||
                  SupportsAbyssFiend(data, actor) ||
                  (Word(data, 0x96), data[0x4fce]) is (19 or 20 or 21 or 23 or 24 or 25, 0) or (25, 1) && actor[1] == 121 && actor.Length == 42 &&
                     (Word(actor, 24) == ushort.MaxValue || Word(data, 0x96) == 19 && actor[24] < 64 && actor[25] < 64) ||
@@ -6606,7 +6606,7 @@ public sealed class EpisodeTwoStartSession
                (data[0x4fce] == 1 && actor[1] is 0 or 118 || data[0x4fce] == 0 && actor[1] == 0 && actor.Length == 38)) &&
              !(Word(data, 0x96) == 27 && data[0x4fce] <= 1 && actor[1] == 131 && ItemStore.Read32(actor, 14) < now) &&
              !(Word(data, 0x96) == 13 && data[0x4fce] == 0 && actor[1] == 5 && Word(actor, 10) == 14 && Word(actor, 24) == ushort.MaxValue) &&
-             !((Word(data, 0x96), data[0x4fce]) is (>= 16 and <= 19 or >= 21 and <= 27, 0) or (25, 1) && actor[1] == 5 && ItemStore.Read32(actor, 14) < now) &&
+             !((Word(data, 0x96), data[0x4fce]) is (>= 15 and <= 19 or >= 21 and <= 27, 0) or (25, 1) && actor[1] == 5 && ItemStore.Read32(actor, 14) < now) &&
              !((Word(data, 0x96) == 26 || ItemStore.Read32(actor, 14) < now) && SupportsAbyssFiend(data, actor)) &&
              !(Word(data, 0x96) == 24 && data[0x4fce] == 0 && actor[1] == 135 && ItemStore.Read32(actor, 14) < now) &&
              !(Word(data, 0x96) == 6 && data[0x4fce] == 0 && actor[1] == 23 && actor.Length == 42 &&
