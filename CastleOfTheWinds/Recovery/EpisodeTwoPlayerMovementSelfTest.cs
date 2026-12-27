@@ -2173,6 +2173,12 @@ public static class EpisodeTwoPlayerMovementSelfTest
             loss16.Message?.EndsWith("You lose  Dexterity", StringComparison.Ordinal) == true &&
             ItemStore.Read32(glyph16.World.Player.Data, 0x4fca) == 0xb09dec5eu,
             "Level 16 Dexterity glyph diverged from CASTLE2.");
+        var icons19 = Load("fresh-icon19.sav.gz").Scene().Operations;
+        Require(icons19.Where(op => op.X == 1280 && op.Y == 1536)
+            .Select(op => op.ResourceId).SequenceEqual(new ushort[] { 0x9200, 10 }) &&
+            icons19.Where(op => op.X == 1344 && op.Y == 1600)
+            .Select(op => op.ResourceId).SequenceEqual(new ushort[] { 0x9200, 11 }),
+            "Level 19 terrain icon diverged from CASTLE2.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
