@@ -2565,6 +2565,20 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(ancient26.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "b3f9a0d88bacbf963770d86c2f4493364d6f70d64d65691cb3d24c2b165bfa64",
             "Northern route ancient26 diverged from CASTLE2.");
+        var ascend25 = Load("fresh-north-ascend25.sav.gz");
+        ascend25.Move(9);
+        Require(ascend25.Snapshot() is { X: 9, Y: 37, Health: 10, Clock: 547101 } &&
+            ItemStore.Read32(ascend25.World.Player.Data, 0x4fca) == 0x582e03b1u &&
+            ascend25.World.Player.Items.Values.Any(a => a.Length == 38 && a[1] == 109 && a[22] == 11 && a[23] == 41 &&
+                a[24] == 0xff && a[25] == 41 && ItemStore.Read32(a, 14) == 0x85925),
+            "Level 24 lost the remembered target column on ascent.");
+        // The native stair harness carries departing actors. Check the full map after a separate native reload.
+        ascend25.CastSpell(4);
+        Require(ascend25.Snapshot() is { X: 18, Y: 46, Health: 10, Clock: 547151 } &&
+            ItemStore.Read32(ascend25.World.Player.Data, 0x4fca) == 0xd38167d6u &&
+            Convert.ToHexStringLower(SHA256.HashData(ascend25.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "efd0eb4bab77bff40bdf6f5759ab043a2f9602bba48555219305306f4016e4fe",
+            "Northern route ascend25 diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
