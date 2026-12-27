@@ -2068,10 +2068,17 @@ public static class EpisodeTwoPlayerMovementSelfTest
             slimeStair.Move(5).State is { Clock: 3476, Health: -9 } &&
             ItemStore.Read32(slimeStair.World.Player.Data, 0x4fca) == 0xf07adc2du,
             "Slime immunity and fatal acid strikes on the Level 4 stair diverged.");
+        var returnRoom6 = Load("fresh-return-room6.sav.gz");
+        Require(returnRoom6.Move(6).State is { X: 49, Y: 37, Clock: 5551, Health: 8 } &&
+            Convert.ToHexStringLower(SHA256.HashData(returnRoom6.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "8cc2ea50a34eeca7a3cb3d3aa0c0b5709b349a980ce405bdc8e2bde51300e3ff",
+            "Level 6 room reveal from the downward stair diverged.");
         var skeleton7 = Load("fresh-skeleton7.sav.gz");
         for (int i = 0; i < 3; i++) skeleton7.Move(5);
         Require(skeleton7.Move(5).State is { Health: 6, Clock: 5626 } &&
-            ItemStore.Read32(skeleton7.World.Player.Data, 0x4fca) == 0x728cace2u &&
+            ItemStore.Read32(skeleton7.World.Player.Data, 0x4fca) == 0x728cace2u, "First Level 7 Skeleton strike diverged.");
+        skeleton7.Scene();
+        Require(
             skeleton7.Move(5).State is { Health: 2, Clock: 5676 } &&
             ItemStore.Read32(skeleton7.World.Player.Data, 0x4fca) == 0x9639c1ccu,
             "Level 7 Skeleton strikes diverged from CASTLE2.");

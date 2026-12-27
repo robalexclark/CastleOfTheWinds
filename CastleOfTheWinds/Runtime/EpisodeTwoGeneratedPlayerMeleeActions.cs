@@ -620,7 +620,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(level == 4 && data[0x4fce] == 0 && (actor[1], flags) is (20 or 29 or 98, 0x0087) or (93, 0x010f)) &&
                 !(level == 4 && data[0x4fce] == 0 && actor[1] is 1 or 106 && (flags & ~0x100) == 0x87) &&
                 !(level == 4 && data[0x4fce] == 0 && actor[1] is 12 or 14 or 29 or 30 or 98 && flags == 0x0187) &&
-                !(levelSevenMelee && (flags == 0x010f || actor[1] is 2 or 9 or 72 && flags == 0x87 || actor[1] is 13 or 129 && flags == 0x010e || actor[1] is 9 or 13 or 73 or 129 && flags == 0x0187)) &&
+                !(levelSevenMelee && (flags == 0x010f || actor[1] is 2 or 9 or 72 && flags == 0x87 || actor[1] is 13 or 129 && flags == 0x010e || actor[1] is 9 or 13 or 72 or 73 or 129 && flags == 0x0187)) &&
                 !(data[0x4fce] == 0 && levelThreeGoblinFighter && flags == 0x0087) &&
                 !(data[0x4fce] == 0 && (levelThreeGoblinFighter || levelThreeManticore) && flags is 0x010f or 0x0187) &&
                 !(level is 3 or 5 && data[0x4fce] == 0 && levelThreeGiantBat && flags is 0x010f or 0x0187) &&
