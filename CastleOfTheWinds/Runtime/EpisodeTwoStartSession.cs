@@ -5731,7 +5731,7 @@ public sealed class EpisodeTwoStartSession
             // CASTLE2 1078:19bb tests the bat before 1078:1142 can wake it.
             bool batWasAwake = actor[1] == 96 && (actor[10] & 1) != 0;
             bool frostGiantOrElemental = coldStartConnector && EpisodeTwoGeneratedPlayerMeleeActions.SupportsFrostGiantOrMagmaElemental(Word(data, 0x0096), actor);
-            bool defaultSpecies118 = actor[1] == 118 && (data[0x4fce] == 0 && Word(data, 0x96) is 14 or >= 17 and <= 19 or >= 21 and <= 26 && !stairArrival ||
+            bool defaultSpecies118 = actor[1] == 118 && (data[0x4fce] == 0 && Word(data, 0x96) is 14 or >= 16 and <= 19 or >= 21 and <= 26 && !stairArrival ||
                 stairArrival && data[0x4fce] == 0 && Word(data, 0x96) is 16 or 17 or 18 or 19 or 21 or 23 or 24 && due < now && Word(actor, 10) == 15 && (Word(actor, 24) == ushort.MaxValue ||
                     Word(data, 0x96) == 23 && actor[24] < 64 && actor[25] < 64 ||
                     Word(data, 0x96) == 19 && actor[24] == 0xff && actor[25] < 64) ||
@@ -5941,7 +5941,7 @@ public sealed class EpisodeTwoStartSession
             else if (Word(data, 0x96) == 27 && (data[0x4fce] <= 1 || data[0x4fce] == 4 && actor[1] == 131) && actor[1] is 131 or 21 or 111 or 121 &&
                      ((actor[10] & 1) == 0 || actor[1] == 131 && due >= now && data[0x4fce] == 0))
                 ItemStore.Put32(actor, 14, now);
-            else if (Word(data, 0x96) is 19 or >= 21 and <= 25 or 27 && data[0x4fce] == 0 && actor[1] == 0 && (actor[10] & 1) == 0)
+            else if (Word(data, 0x96) is 16 or 19 or >= 21 and <= 25 or 27 && data[0x4fce] == 0 && actor[1] == 0 && (actor[10] & 1) == 0)
                 ItemStore.Put32(actor, 14, now);
             else if (Word(data, 0x96) == 18 && data[0x4fce] <= 1 && actor[1] == 132 && due >= now)
                 continue;
