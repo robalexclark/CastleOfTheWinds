@@ -2086,6 +2086,12 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(teleport8.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "b7ca906866d54bd786a8c20c4bdc309ccab0b660bf5a9b4d1e9ca9df0429b7b5",
             "Level 8 teleport trap beside the stair diverged from CASTLE2.");
+        var west15 = Load("fresh-west15.sav.gz");
+        foreach (ushort direction in new ushort[] { 4, 3, 4, 4 }) west15.Move(direction);
+        Require(ItemStore.Read32(west15.World.Player.Data, 0x4fca) == 0xe6a66513u &&
+            Convert.ToHexStringLower(SHA256.HashData(west15.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "2a4f80cc830a818c7dbf46784f6d3225d1350a86b4a01b0a50c4c84bd3fb2fc4",
+            "Level 15 dormant wizard turns diverged.");
         var southwest11 = Load("fresh-southwest11.sav.gz");
         for (int i = 0; i < 4; i++) southwest11.Move(6);
         Require(ItemStore.Read32(southwest11.World.Player.Data, 0x4fca) == 0x9c185289u &&

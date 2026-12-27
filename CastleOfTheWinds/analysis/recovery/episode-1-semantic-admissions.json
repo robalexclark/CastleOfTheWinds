@@ -1404,7 +1404,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "78480bb4b87edf148fb11907bef6b60d8abe1066523bc565fb203ea679b7f1fb",
+      "sha256": "13e43d5089833c227ed8837dee11cd44dab1366102e570d85a2a8f82aa0149ba",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
