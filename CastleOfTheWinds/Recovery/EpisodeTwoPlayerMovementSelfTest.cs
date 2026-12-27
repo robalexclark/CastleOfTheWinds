@@ -2770,6 +2770,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(ratArrival.Move(9).State is { Level: 5, Health: 11, Clock: 5226 } &&
             ItemStore.Read32(ratArrival.World.Player.Data, 0x4fca) == 0x494d144cu,
             "The Rat-Man must not attack on arrival.");
+        var westOfRat = Load("fresh-north-ratStair5.sav.gz");
+        Require(westOfRat.Move(7).State is { X: 46, Y: 1, Clock: 5251 } &&
+            westOfRat.Move(3).State is { Health: 11, Clock: 5301 } &&
+            ItemStore.Read32(westOfRat.World.Player.Data, 0x4fca) == 0xe5fcfb92u &&
+            westOfRat.Move(3).State is { Health: 4, Clock: 5351 } &&
+            ItemStore.Read32(westOfRat.World.Player.Data, 0x4fca) == 0xa77857a3u,
+            "Rat-Man should spend its first turn recovering after the player steps off the stair.");
         var ratStair5 = Load("fresh-north-ratStair5.sav.gz");
         ratStair5.Move(10);
         Require(ratStair5.Snapshot() is { X: 47, Y: 1, Health: 11, Clock: 5276 } &&

@@ -674,8 +674,8 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(level == 6 && (levelThreeWildDog || levelThreeTrapdoorSpider) && flags == 0x010f) &&
                 !(level == 6 && data[0x4fce] == 0 && levelThreeTrapdoorSpider && flags == 0x0187) &&
                 !(level == 5 && actor[1] == 94 && flags is 0x010f or 0x87 or 0x187) &&
-                !(level == 5 && data[0x4fce] == 0 && IsRatMan(actor) && flags is 0x050f or 0x0587 &&
-                    actor[22] == data[0x4e22] && actor[23] == data[0x4e23]) &&
+                !(level == 5 && data[0x4fce] == 0 && IsRatMan(actor) && flags is 0x050f or 0x0587 or 0x0187 &&
+                    actor[22] < 64 && actor[23] < 64 && data[0xcf2 + (actor[22] * 64 + actor[23]) * 3] == 0x13) &&
                 !(level == 5 && actor[1] == 8 && (flags == 0x87 || data[0x4fce] == 0 && flags is 0x050f or 0x0587)) &&
                 !(level == 4 && data[0x4fce] == 0 && IsCarrionCreeper(actor) && flags == 0x010e) &&
                 !(level == 5 && data[0x4fce] == 0 && IsCarrionCreeper(actor) && flags is 0x010f or 0x87) &&

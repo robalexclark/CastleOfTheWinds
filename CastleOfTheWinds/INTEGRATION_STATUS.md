@@ -9227,3 +9227,10 @@ Do not use road1352 for campaign proof. CASTLE2 climbs without an
 attack at 5226, RNG 494d144c. The shared stair combat now excludes
 arrival. The pre-climb and post-climb regressions both pass, and a
 continuous 9xx probe matches 11, 11 and 4 HP through clock 5326.
+
+On ea7c2b9b Firefox continued the single1350 earned6 save through
+443325555q9xx. The climb left 11 HP at 5226. The two attempted descents
+resolved combat at 5276 and 5326 and the download reopened on Level 5
+at (47,1) with 4 HP and 3 XP. This is cross-build evidence. CASTLE2 also
+allows the player to step west and attack the follower from beside the
+stair. The two attacks from the west leave 11 then 4 HP at 5301 and 5351.
