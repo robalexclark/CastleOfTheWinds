@@ -7883,7 +7883,7 @@ public sealed class EpisodeTwoStartSession
              (data[0x4fce] == 1 && Word(data, 0x96) is 19 or 20 or 22 or 23 or 24 or 25 && actor[1] == 120) ||
              data[0x4fce] == 0 && (Word(data, 0x96) == 18 && actor[1] is 76 or 120 ||
                 Word(data, 0x96) is 13 or 15 or 16 or 19 or 20 or 23 or 24 or 26 && actor[1] == 76 ||
-                Word(data, 0x96) is 16 or >= 19 and <= 27 && actor[1] == 120 ||
+                Word(data, 0x96) is >= 16 and <= 27 && actor[1] == 120 ||
                 Word(data, 0x96) == 21 && actor[1] == 121));
         if (!allowCapturedSpecialDescriptor && Enumerable.Range(0, actor[18])
             .Any(index => (actor[36 + index * 4] & 1) != 0) && actor[1] != 120 && !unseenWander) return false;
