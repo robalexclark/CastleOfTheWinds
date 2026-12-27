@@ -1890,6 +1890,17 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(arrivalData7.AsSpan(0xcf2, 0x3000))) ==
                 "c62608ebd5ea4ece66f7a149ebe97bdabdfd69097786f7a4821f4dae274e53fe",
             "Level 7 descent across a day boundary diverged.");
+        foreach (ushort direction in new ushort[] { 8, 1, 2 })
+        {
+            var roomDoor6 = Load("fresh-room-door6.sav.gz");
+            var step6 = roomDoor6.Move(direction).State;
+            var roomData6 = roomDoor6.World.Player.Data;
+            Require(step6 is { Clock: 6376, Y: 7 } && step6.X == (direction == 8 ? 39 : direction == 1 ? 40 : 41) &&
+                ItemStore.Read32(roomData6, 0x4fca) == 0xf7b3105du &&
+                Convert.ToHexStringLower(SHA256.HashData(roomData6.AsSpan(0xcf2, 0x3000))) ==
+                    "8b8e1b84f1c4bb389ef719e612f5c2c803777b1ae381897e87a542e179fa271f",
+                $"Level 6 doorway reveal diverged for direction {direction}.");
+        }
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
