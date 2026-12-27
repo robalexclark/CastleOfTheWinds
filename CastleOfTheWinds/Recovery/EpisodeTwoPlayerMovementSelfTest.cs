@@ -3349,6 +3349,9 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(dustWest5.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "afaf936fc243fbf8a823bdc7d80b37953a742c0514048dbdb91ca58974a52425",
             "Northern route dustWest5 diverged from CASTLE2.");
+        var pillar12 = Load("fresh-north-pillar12.sav.gz");
+        Require(pillar12.Scene().Operations.Where(op => op.X == 1536 && op.Y == 224).Select(op => op.ResourceId)
+            .SequenceEqual(new ushort[] { 0x9200, 10 }), "Level 12 eastern tile diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
