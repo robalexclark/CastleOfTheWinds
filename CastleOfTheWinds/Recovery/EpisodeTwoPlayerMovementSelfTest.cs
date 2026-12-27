@@ -3747,6 +3747,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(slimes4.Snapshot() is { X: 35, Y: 1, Health: -4, Clock: 3076 } &&
             ItemStore.Read32(slimes4.World.Player.Data, 0x4fca) == 0xb434dad6u,
             "Slime immunity and both acid attacks must match CASTLE2 after descent.");
+        var wake5 = Load("fresh-north-wake5.sav.gz");
+        wake5.Move(4);
+        Require(wake5.Snapshot() is { X: 20, Y: 19, Health: 11, Clock: 3601 } &&
+            ItemStore.Read32(wake5.World.Player.Data, 0x4fca) == 0x79cde015u &&
+            Convert.ToHexStringLower(SHA256.HashData(wake5.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "b5430262921169555ac011f38434390d2bbc01f143373003be0135848befd2a3",
+            "Northern route wake5 diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&

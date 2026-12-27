@@ -6630,7 +6630,8 @@ public sealed class EpisodeTwoStartSession
              !(Word(data, 0x96) == 12 && data[0x4fce] == 0 && actor[1] == 23 && actor.Length == 42 && Word(actor, 10) == 0x10e && ItemStore.Read32(actor, 14) < now) &&
              !(Word(data, 0x96) == 18 && data[0x4fce] == 0 && actor[1] is 23 or 132 && actor.Length == 42) &&
              !(allowCapturedLevelNineteenDownStairRoute && actor[1] == 119)) ||
-            actor[1] is 1 or 97 || actor[1] is >= 35 and <= 58) return false;
+            actor[1] == 1 && !(Word(data, 0x96) == 5 && data[0x4fce] == 0 && Word(actor, 10) == 14 && ItemStore.Read32(actor, 14) < now) ||
+            actor[1] == 97 || actor[1] is >= 35 and <= 58) return false;
         return CheckGeneratedActorSight(data, actor, now);
     }
 
