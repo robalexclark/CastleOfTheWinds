@@ -2068,6 +2068,11 @@ public static class EpisodeTwoPlayerMovementSelfTest
             slimeStair.Move(5).State is { Clock: 3476, Health: -9 } &&
             ItemStore.Read32(slimeStair.World.Player.Data, 0x4fca) == 0xf07adc2du,
             "Slime immunity and fatal acid strikes on the Level 4 stair diverged.");
+        var dayStair7 = Load("fresh-day-stair7.sav.gz", new DateTime(2026, 12, 27, 1, 30, 46));
+        var arrivalDay8 = dayStair7.Move(10).State;
+        Require(arrivalDay8 is { Level: 8, Clock: 6001, Health: 7 } &&
+            ItemStore.Word(dayStair7.World.Player.Data, 0x4ee6) == 0,
+            "Level 7 descent did not expire the room timer on day rollover.");
         // C# caches Level 9 separately. CASTLE2 reloads this landing with the same countdown.
         var dayStair9 = Load("fresh-day-stair9.sav.gz", new DateTime(2026, 12, 27, 1, 30, 46));
         Require(dayStair9.Move(10).State is { Level: 10, Clock: 13201, X: 2, Y: 23 } &&
