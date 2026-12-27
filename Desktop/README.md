@@ -4,7 +4,7 @@ Run `Desktop/run` in the experimental worktree on Linux, or open `Desktop/bin/Li
 
 ## Playing
 
-Choose **New campaign** for Act I. Name your hero, pick a starting spell and difficulty, then spend 130 to 230 points across the four attributes. Walk west and south to Bjorn the Blacksmith, south to the temple, or north through the pass toward the first dungeon. The default camera faces roughly north.
+Choose **New campaign** for Act I. Difficulty defaults to **1**. Name your hero, pick a starting spell and difficulty, then spend 130 to 230 points across the four attributes. Walk west and south to Bjorn the Blacksmith, south to the temple, or north through the pass toward the first dungeon. The default camera faces roughly north.
 
 Click a shop building or its name to walk to the entrance and open the shop. You can also right-click it and choose **Enter**, or use the movement keys to step onto the doorway.
 
@@ -25,8 +25,6 @@ At the general store, select a pack and choose **Buy and equip** to avoid trying
 To empty your free hand, select the held item in inventory and choose **Return to pack** if an action menu appears. The sidebar and right-click menu also offer **Free hand · Return to pack**. Moving an item takes game time.
 
 Equipping a belt adds one item shortcut per actual belt slot. The ten spell shortcuts are independent. In Act I, right-click the map and select an empty belt slot to store a pack item. Click a filled slot to use the item, or right-click it to return it to your pack. Select a belt slot in inventory to store, use or return an item. The Act II engine currently exposes belt contents for display only.
-
-**Dungeon encounter** starts a separate level-six training session with four kobolds and seven demo spells. Right-click a kobold and choose Cold Bolt. Training uses `user://encounter.sav` and keeps the spell list in that save. The campaign gets no training spells.
 
 | Input | Action |
 |---|---|
@@ -53,6 +51,8 @@ The automated Act I route covers character creation, shop purchase and equipment
 **A full two-act playthrough remains unverified.** The engine still refuses some moves. For example, on the tested victory import a westward step from (4, 15) on Act II level two stops before the ogre encounter. The client reports unsupported actions and logs the engine reason. Try another route or reload. Neither earning both victories nor complete coverage of every spell, item, interaction and creature has been demonstrated.
 
 ## Development
+
+Run `Desktop/run -- --encounter` for the separate level-six training encounter. It uses `user://encounter.sav`.
 
 Use a .NET SDK with net10.0 support and the Godot .NET editor with matching desktop release templates. The Linux scripts expect the editor directory under `~/.local/opt/cotw`. Run these commands from the worktree root.
 

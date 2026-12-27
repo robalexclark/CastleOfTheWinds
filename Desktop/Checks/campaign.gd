@@ -140,6 +140,10 @@ func run():
     game = load("res://Main.tscn").instantiate()
     root.add_child(game)
     await process_frame
+    if visible_text("Dungeon encounter", true):
+        push_error("The title menu still offers the training encounter")
+        quit(1)
+        return
     await choose("Settings")
     var sliders = game.find_children("*", "HSlider", true, false)
     if sliders.size() != 2 or not is_equal_approx(sliders[0].value, .62) or not is_equal_approx(sliders[1].value, .62):
@@ -157,6 +161,9 @@ func run():
         return
     print("PASS independent music and effects settings")
     await choose("New campaign")
+    expect("Difficulty   1")
+    print("PASS campaign menu and default difficulty")
+    visible_text("Difficulty   1").select(0) # Preserve the original shop prices for this checkpoint.
     await choose("Begin journey")
     await choose("Enter the village")
     expect("◆  ACT I   /   THE VILLAGE")
@@ -211,6 +218,7 @@ func run():
     expect("LEVEL 1      ·      450 coins")
     await press(KEY_ESCAPE)
     await choose("New campaign")
+    visible_text("Difficulty   1").select(0) # The short sword costs 1,470 at difficulty 0.
     seed(42) # Bjorn has a short sword affordable with the starting purse.
     await choose("Begin journey")
     await choose("Enter the village")

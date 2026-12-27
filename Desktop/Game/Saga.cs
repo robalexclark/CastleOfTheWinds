@@ -160,7 +160,6 @@ public partial class Main
         Link(list, "New campaign", CreateHero);
         Link(list, "Load a save", () => Browse(false));
         Link(list, "Import a victorious hero", () => Browse(true));
-        Link(list, "Dungeon encounter", StartDemo);
         Link(list, "Settings", Settings);
         Link(list, "Quit", () => GetTree().Quit());
         if (state != null) back = ClearOverlay;
@@ -202,6 +201,7 @@ public partial class Main
         appearance.AddItem("Female"); appearance.AddItem("Male"); row.AddChild(appearance);
         var difficulty = new OptionButton { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         for (int i = 0; i < 4; i++) difficulty.AddItem($"Difficulty   {i}");
+        difficulty.Select(1);
         row.AddChild(difficulty);
         var points = Caption(list, "", 16, "83dec9");
         var stats = new SpinBox[4];
