@@ -424,41 +424,68 @@ public partial class Main
         return n;
     }
 
-    static void Sculpt(Node3D body, bool player, bool female = false)
+    static void Sculpt(Node3D body, bool player, bool female = false, ItemKind?[] equipped = null)
     {
         const string leather = "402531", brass = "d49645", steel = "52667b", fur = "b95529";
-        string coat = player ? "156279" : fur;
+        bool Has(int slot) => equipped == null || equipped[slot] != null;
+        bool armored = player && Has(0);
+        string coat = player ? armored ? "156279" : "245468" : fur;
         // Stagger the feet and bend the knees, with a lower stance for the kobolds.
         for (int s = -1; s <= 1; s += 2)
         {
             V foot = new(.16f * s, .1f, .09f * s), knee = new(.17f * s, .36f, .1f + .08f * s);
             Oval(body, foot + V.Back * .044f, new(.19f, .18f, .32f), leather);
-            Taper(body, foot, knee, .078f, .098f, leather);
+            Taper(body, foot, knee, .078f, .098f, Has(9) ? leather : "243341");
             Taper(body, knee, new(.106f * s, .64f, 0), .094f, .13f, player ? "243341" : "692d20");
-            Oval(body, knee, new(.198f, .14f, .20f), player ? steel : "81402c");
+            Oval(body, knee, new(.198f, .14f, .20f), armored ? steel : player ? "243341" : "81402c");
             V elbow = new(.33f * s, .75f, .11f), hand = new(.36f * s, .84f, .31f);
             Taper(body, new(.18f * s, 1, 0), elbow, .12f, .082f, coat);
-            Taper(body, elbow, hand, .1f, .07f, leather);
-            Oval(body, hand, new(.145f, .17f, .14f), player ? leather : fur);
-            Oval(body, new(.242f * s, 1, .02f), new(.29f, .25f, .33f), player ? steel : leather);
-            if (player) Oval(body, new(.248f * s, .96f, .02f), new(.31f, .08f, .35f), brass);
+            Taper(body, elbow, hand, .1f, .07f, Has(1) ? leather : coat);
+            Oval(body, hand, new(.145f, .17f, .14f), player ? Has(6) ? leather : "cb8052" : fur);
+            Oval(body, new(.242f * s, 1, .02f), new(.29f, .25f, .33f), armored ? steel : player ? coat : leather);
+            if (armored) Oval(body, new(.248f * s, .96f, .02f), new(.31f, .08f, .35f), brass);
         }
         Taper(body, new(0, .47f, 0), new(0, .73f, 0), .28f, .2f, player ? "0b425d" : leather);
         Taper(body, new(0, .68f, 0), new(0, 1.06f, .048f), .205f, .265f, coat);
-        Taper(body, new(0, .61f, 0), new(0, .70f, 0), .259f, .23f, leather);
-        Oval(body, new(0, .66f, .24f), new(.13f, .12f, .055f), brass);
-        if (player) Raider(body, female); else Kobold(body);
+        if (Has(4))
+        {
+            Taper(body, new(0, .61f, 0), new(0, .70f, 0), .259f, .23f, leather);
+            Oval(body, new(0, .66f, .24f), new(.13f, .12f, .055f), brass);
+        }
+        if (player) Raider(body, female, Has); else Kobold(body);
+        if (equipped?[10] != null)
+        {
+            foreach (var side in new[] { -1, 1 })
+                Taper(body, new(side * .13f, 1.07f, .26f), new(0, .88f, .31f), .009f, .009f, brass);
+            Oval(body, new(0, .87f, .31f), new(.095f, .125f, .045f), brass);
+        }
+        if (!Has(2)) return;
         // The blade narrows from a brass crossguard to a point.
         V hilt = new(-.36f, .84f, .31f), dir = new(-.36f, .83f, .33f);
+        int weapon = equipped?[2]?.Variant ?? 0;
+        if (weapon is 1 or 3 or 4 or 5 or 6 or 8 or 9 or 10 or 11 or 13 or 15)
+        {
+            bool pole = weapon is 5 or 6;
+            var head = hilt + dir * (pole ? .73f : .52f);
+            Taper(body, hilt - dir * (pole ? .85f : .26f), head, .032f, .027f, "754630");
+            var across = new V(.9f, .39f, 0);
+            if (weapon == 6) Taper(body, head, head + dir * .21f, .072f, 0, "bcd8e3", 4);
+            else if (weapon is 3 or 11)
+                Timber(body, head, new(.35f, .16f, .17f), "899eb2").RotateZ(.41f);
+            else if (weapon is 4 or 10 or 13)
+                Taper(body, head, head - across * .19f, .055f, .18f, "b1c6d7", 6).Scale = new(1, 1, .24f);
+            else if (!pole) Oval(body, head, V.One * .21f, weapon == 1 ? "754630" : "899eb2");
+            return;
+        }
         Taper(body, hilt - dir * .21f, hilt + dir * .11f, .028f, .03f, leather);
-        Taper(body, hilt + dir * .11f, hilt + dir * (player ? .68f : .54f), .075f, 0, "a3becf", 4);
+        Taper(body, hilt + dir * .11f, hilt + dir * (weapon == 2 ? .4f : player ? .68f : .54f), .075f, 0, "a3becf", 4);
         Taper(body, hilt + new V(-.17f, .038f, .035f), hilt + new V(.1f, .15f, .035f), .026f, .026f, brass);
     }
 
-    static void Raider(Node3D body, bool female)
+    static void Raider(Node3D body, bool female, System.Func<int, bool> worn)
     {
         const string gold = "c58738", iron = "364960";
-        for (int i = -2; i <= 2; i++)
+        if (worn(11)) for (int i = -2; i <= 2; i++)
         {
             var fold = Taper(body, new(i * .144f, .23f + .018f * i * i, -.43f), new(i * .09f, 1.07f, -.12f), .12f, .07f, i % 2 == 0 ? "0a4b71" : "083858");
             fold.Scale = new(1, 1, .42f);
@@ -467,6 +494,7 @@ public partial class Main
         Oval(body, new(0, 1.293f, .056f), new(.38f, .46f, .39f), "cb8052");
         if (female)
         {
+            Curve(body, new(-.053f, 1.22f, .23f), new(0, 1.198f, .24f), new(.053f, 1.22f, .23f), .009f, "853831");
             for (int side = -1; side <= 1; side += 2)
                 for (int j = 0; j < 7; j++)
                     Oval(body, new(side * (.18f + .012f * (j % 2)), 1.28f - j * .064f, .108f + .026f * j), new(.112f, .126f, .114f), "ce853b");
@@ -484,14 +512,26 @@ public partial class Main
         for (int s = -1; s <= 1; s += 2)
         {
             Oval(body, new(.085f * s, 1.31f, .231f), new(.045f, .029f, .029f), "201723");
+            if (!female) Curve(body, new(0, 1.224f, .265f), new(.097f * s, 1.22f, .337f), new(.19f * s, 1.141f, .308f), .035f, "c16a39");
+            if (!worn(12)) continue;
             Taper(body, new(.147f * s, 1.16f, .2f), new(.19f * s, 1.38f, .12f), .044f, .074f, iron);
             Curve(body, new(.16f * s, 1.42f, .025f), new(.39f * s, 1.45f, .014f), new(.348f * s, 1.71f, -.118f), .084f, "e6c899");
             Taper(body, new(.175f * s, 1.428f, .023f), new(.228f * s, 1.447f, .02f), .094f, .093f, gold);
-            if (!female) Curve(body, new(0, 1.224f, .265f), new(.097f * s, 1.22f, .337f), new(.19f * s, 1.141f, .308f), .035f, "c16a39");
         }
-        Oval(body, new(0, 1.385f, .04f), new(.46f, .41f, .48f), iron);
-        Taper(body, new(0, 1.344f, .04f), new(0, 1.39f, .04f), .235f, .234f, gold);
-        Oval(body, new(0, 1.407f, .04f), new(.052f, .408f, .489f), gold);
+        if (worn(12))
+        {
+            Oval(body, new(0, 1.385f, .04f), new(.46f, .41f, .48f), iron);
+            Taper(body, new(0, 1.344f, .04f), new(0, 1.39f, .04f), .235f, .234f, gold);
+            Oval(body, new(0, 1.407f, .04f), new(.052f, .408f, .489f), gold);
+        }
+        else
+        {
+            string hair = female ? "ce853b" : "a74e27";
+            Oval(body, new(0, 1.416f, .024f), new(.406f, .25f, .44f), hair);
+            for (int i = -2; i <= 2; i++)
+                Oval(body, new(.069f * i, 1.419f + .01f * i, .18f - .012f * i * i), new(.127f, .15f, .13f), hair);
+        }
+        if (!worn(5)) return;
         var shield = new Node3D { Position = new(.38f, .88f, .34f), Rotation = new(-.48f, .49f, 0) };
         body.AddChild(shield);
         Taper(shield, V.Zero, V.Back * .072f, .329f, .32f, gold, 28);

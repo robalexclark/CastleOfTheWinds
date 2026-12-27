@@ -43,8 +43,24 @@ public sealed record TacticalView(OpeningSnapshot State, int Width, int Height, 
     }
 }
 
+public sealed record InventoryView(string Name, ContainerCapacity Carried, string? PackName, ContainerCapacity? Pack, ContainerCapacity? Belt)
+{
+    internal static InventoryView Read(ItemStore items, string name, Func<ushort, string> describe)
+    {
+        ushort pack = items.PlayerSlot(13), belt = items.PlayerSlot(4);
+        return new(name, items.Capacity(items.PlayerHandle), pack == 0 ? null : describe(pack),
+            pack == 0 ? null : items.Capacity(pack),
+            belt == 0 || items.Record(belt)[0] != 15 ? null : items.Capacity(belt));
+    }
+}
+
 public sealed partial class OpeningGameSession
 {
+    public InventoryView ReadInventory()
+    {
+        lock (gate) return InventoryView.Read(items, CharacterName, ItemName);
+    }
+
     public static OpeningGameSession NewCharacter(NeImage image, string name, byte[] attributes, bool female, int spell, int difficulty, uint seed)
     {
         if (difficulty is < 0 or > 3) throw new ArgumentOutOfRangeException(nameof(difficulty));

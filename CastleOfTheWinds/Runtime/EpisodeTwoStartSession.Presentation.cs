@@ -22,6 +22,15 @@ public sealed partial class EpisodeTwoStartSession
         }
     }
 
+    public InventoryView ReadInventory()
+    {
+        lock (gate)
+        {
+            var items = new ItemStore(world, image);
+            return InventoryView.Read(items, Snapshot().Stats.Name, h => DescribeItem(items.Record(h), world.Player.Data));
+        }
+    }
+
     public TacticalView ResolveTurn()
     {
         lock (gate)

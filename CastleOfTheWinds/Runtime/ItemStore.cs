@@ -888,11 +888,12 @@ internal sealed class ItemStore
         if (chain.Count == 0) throw new InvalidDataException("Empty container chain.");
         return chain.ToArray();
     }
-    ContainerCapacity[] Capacities(ushort[] handles) => handles.Select(handle =>
+    ContainerCapacity[] Capacities(ushort[] handles) => handles.Select(Capacity).ToArray();
+    internal ContainerCapacity Capacity(ushort handle)
     {
         var record = Record(handle);
         return new ContainerCapacity(new(record[9], Read32(record, 12), Read32(record, 16)), Read32(record, 20), Read32(record, 24));
-    }).ToArray();
+    }
     void Apply(ushort[] handles, ContainerTotals[] totals, bool refresh)
     {
         for (int i = 0; i < handles.Length; i++) { Put32(Record(handles[i]), 12, totals[i].Weight); Put32(Record(handles[i]), 16, totals[i].Word10); }

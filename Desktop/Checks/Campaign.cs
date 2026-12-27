@@ -15,6 +15,14 @@ static class Campaign
         var town = game.ResolveTurn();
         Assert(town.State is { Area: 0, X: 13, Y: 17, Female: true } && town.State.Spells.Length == 1 &&
             town.Cells[18 * town.Width + 10].Site?.Contains("Blacksmith") == true, "original village and starting loadout");
+        var beforeInventory = game.Save();
+        // Act I advances its save state on each write, so compare the first write of two identical loads.
+        var inspected = OpeningGameSession.Load(first, beforeInventory, 42);
+        var control = OpeningGameSession.Load(first, beforeInventory, 42);
+        var inventory = inspected.ReadInventory();
+        Assert(inventory.Name == "Eira" && inventory.Carried is { Totals.Weight: 3300, Totals.Word10: 3300, WeightCapacity: 37000 } &&
+            inventory.PackName == "Small Pack" && inventory.Pack is { WeightCapacity: 12000, Word10Capacity: 50000 } &&
+            inventory.Belt == null && inspected.Save().SequenceEqual(control.Save()), "Act I inventory loads without changing the save");
         TacticalView Walk(string route)
         {
             TacticalView view = null!;
@@ -57,6 +65,12 @@ static class Campaign
         Assert(keep.State is { Area: 0, Story: not null } && keep.Cells.Length == keep.Width * keep.Height, "Act II introduction and keep map");
         act.AdvanceStory();
         act.ResolveTurn();
+        var stats = act.Snapshot().Stats;
+        beforeInventory = act.Save();
+        inventory = act.ReadInventory();
+        Assert(inventory.Carried.Totals.Weight == stats.Weight && inventory.Carried.Totals.Word10 == stats.Bulk &&
+            inventory.Carried.WeightCapacity == stats.RatedWeight && inventory.Carried.Word10Capacity == stats.MaximumBulk &&
+            act.Save().SequenceEqual(beforeInventory), "Act II inventory matches character details without changing the save");
         act.Move(1);
         var moved = act.ResolveTurn().State;
         var next = EpisodeTwoStartSession.Load(second, act.Save()).ResolveTurn();

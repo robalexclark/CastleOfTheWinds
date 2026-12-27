@@ -1404,9 +1404,9 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.Presentation.cs",
-      "sha256": "8fede367f048fce8028ee634db72941271018aa04a22f81dcf130002dbaa4df7",
+      "sha256": "4f20c4b1aff79b37d45b093a9dcf46d9c7b99e64c7dc700e39163ec6c7a0b393",
       "review": "excluded",
-      "notes": "Episode II-only map, item, load and save presentation API outside the Episode I review. The detached view includes the existing free-hand item and occupied or empty belt slots. Terrain entry, revealed trap names and icons and first-visit merchant titles come from the movement, icon and text tables without generating stock."
+      "notes": "Episode II-only map, item, load and save presentation API outside the Episode I review. The detached view includes the existing free-hand item and occupied or empty belt slots. Terrain entry, revealed trap names and icons and first-visit merchant titles come from the movement, icon and text tables without generating stock. The inventory view reads the existing character name and player, pack and belt loads."
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
@@ -1479,9 +1479,10 @@
     },
     {
       "path": "Runtime/ItemStore.cs",
-      "sha256": "ba19174b33d3219e7be5121c962bd9e5858a2f3e0e1e3eff122d5f394ac66415",
+      "sha256": "a0573ba2844c50a169f7dec3194b3a72b21303d6a2b3fe5a36e0524866b44788",
       "review": "reviewed",
       "notes": [
+        "The inventory view shares the existing per-container capacity reader with admission checks.",
         "Reviewed container growth routed through the existing shared Resize operation; no captured-state admission or evidence lookup was introduced.",
         "Reviewed exclusion of structurally valid world-expiry queue allocations using their DS owner pointer and existing queue layout; genuine item aliases remain guarded.",
         "Reviewed exclusion of structurally valid player-expiry queue allocations from item-name alias checks; the DS owner pointer and queue layout identify the allocation, without captured-state matching.",
@@ -1952,9 +1953,9 @@
     },
     {
       "path": "Runtime/OpeningGameSession.Presentation.cs",
-      "sha256": "6ffd7ac03dc2fcb7dae5bd2acba17c808e8b879e5813a08cb3533efeb517e758",
+      "sha256": "3eefa0ac16af8fc471869de12856bee58ca11de3e8010ddaf48314912b630212",
       "review": "reviewed",
-      "notes": "Reviewed shared input, save, native scene processing, visible actors, item kinds and terrain projection. Load delegates to application restoration. Explicit scenario spells use the existing learning rules. No fixture, hash, location or seed-based selection. Creation calls the native constructor, sets difficulty and names the character. Explored map objects supply sites, floor item kind and count from the live container. Trap markers require explored terrain in the trap category with its hidden flag cleared. Auto-equip availability intersects the session preferred slots with available equipment slots. Belt slots come from the equipped kind 15 container, preserving empty slots without changing the spell shortcut table. Terrain entry uses the movement predicate. Revealed traps supply their native Examine names and map icons."
+      "notes": "Reviewed shared input, save, native scene processing, visible actors, item kinds and terrain projection. Load delegates to application restoration. Explicit scenario spells use the existing learning rules. No fixture, hash, location or seed-based selection. Creation calls the native constructor, sets difficulty and names the character. Explored map objects supply sites, floor item kind and count from the live container. Trap markers require explored terrain in the trap category with its hidden flag cleared. Auto-equip availability intersects the session preferred slots with available equipment slots. Belt slots come from the equipped kind 15 container, preserving empty slots without changing the spell shortcut table. Terrain entry uses the movement predicate. Revealed traps supply their native Examine names and map icons. Player, pack and belt loads come from the same item records as inventory admission."
     }
   ],
   "findings": [

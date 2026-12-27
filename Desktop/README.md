@@ -14,11 +14,13 @@ At the Act I ending the continue button writes `user://victory.sav` and passes t
 
 Press **F**, choose **Search nearby** in the sidebar or right-click and choose **Search**. This searches your square and its immediate neighbours, including diagonals. The search takes game time and nearby creatures can interrupt it. A search can miss a hidden door or trap. Once revealed, a door can be opened by stepping towards it or by right-clicking it. Revealed traps use their original floor glyphs. Right-click a glyph to see the trap name and **Disarm** action. Some traps share a glyph, including sleep, poison and slow gas.
 
-Floor items use the inventory icons. A count beside the icon marks a pile. In Act I, use **Take in free hand** on a single item, or open your pack with **I**, select the spellbook and choose **Hold in free hand**. Then choose **Read** from the sidebar or inventory. Moving a book from your pack to your hand and reading it both take time. Nearby monsters can attack during either action. Press **S** to find the learned spell.
+Press **I** to see your hero and all 13 equipment slots alongside the floor, pack and belt. The top row shows total weight against rated weight, bulk, purse and bank balance. Pack and belt limits appear above their own grids. Hover for the full item name and action. Select pack items to inspect them, worn equipment to remove it, or a floor item to pick up the pile. Scroll each grid independently.
 
-To empty your free hand, choose **Free hand · Return to pack** in the sidebar, inventory or right-click menu. Moving an item takes game time.
+Floor items use the inventory icons. A count beside the icon marks a pile. In Act I, use **Take in free hand** on a single item, or open your pack with **I**, select the spellbook and choose **Hold in free hand**. Then choose **Read** from the sidebar or select the book in your free hand and choose **Read**. Moving a book from your pack to your hand and reading it both take time. Nearby monsters can attack during either action. Press **S** to find the learned spell.
 
-Equipping a belt adds one item shortcut per actual belt slot. The ten spell shortcuts are independent. In Act I, right-click the map and select an empty belt slot to store a pack item. Click a filled slot to use the item, or right-click it to return it to your pack. Inventory also lists each belt slot. The Act II engine currently exposes belt contents for display only.
+To empty your free hand, select the held item in inventory and choose **Return to pack** if an action menu appears. The sidebar and right-click menu also offer **Free hand · Return to pack**. Moving an item takes game time.
+
+Equipping a belt adds one item shortcut per actual belt slot. The ten spell shortcuts are independent. In Act I, right-click the map and select an empty belt slot to store a pack item. Click a filled slot to use the item, or right-click it to return it to your pack. Select a belt slot in inventory to store, use or return an item. The Act II engine currently exposes belt contents for display only.
 
 **Dungeon encounter** starts a separate level-six training session with four kobolds and seven demo spells. Right-click a kobold and choose Cold Bolt. Training uses `user://encounter.sav` and keeps the spell list in that save. The campaign gets no training spells.
 

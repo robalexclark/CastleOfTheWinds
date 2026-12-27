@@ -145,7 +145,7 @@ public partial class Main
         var list = new VBoxContainer();
         list.AddThemeConstantOverride("separation", 8);
         panel.AddChild(list);
-        Caption(list, title, landscape ? 27 : 24, "ffda99");
+        if (title != null) Caption(list, title, landscape ? 27 : 24, "ffda99");
         return list;
     }
 

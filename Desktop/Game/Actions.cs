@@ -101,7 +101,10 @@ public partial class Main
     {
         var list = Sheet($"Belt slot {slot + 1}", Inventory);
         if (view.Belt[slot] is { } held)
+        {
+            UseOption(list, held.Handle);
             Link(list, "Return to pack   ·   " + held.Name, () => Apply(game.TransferItem(held.Handle, "bag")), GearIcon(held.Handle));
+        }
         else
         {
             Caption(list, state.Bag.Length == 0 ? "Your pack is empty." : "Choose an item from your pack.");
@@ -128,39 +131,6 @@ public partial class Main
     }
 
     void TakeInHand() => Apply(game.TakeFloorItemToFreeHand());
-
-    void Inventory()
-    {
-        var list = Sheet("Inventory", ClearOverlay);
-        Caption(list, $"Purse    {state.Wallet}       ·       Bank    {state.Bank}", 16, "85d4bf");
-        var entries = Scroll(list, 450);
-        Caption(entries, "EQUIPPED", 15);
-        foreach (var item in state.Equipment.Where(i => i.Handle != 0))
-            Link(entries, item.Slot == 7 ? ReturnLabel(item) : $"{item.Label}    ·    {item.Name}", () => Remove(item.Slot), GearIcon(item.Handle)).Disabled = !item.CanRemove;
-        foreach (var item in state.Equipment.Where(i => i.CanOpen && game != null))
-            Link(entries, "Open   ·   " + item.Name, () => Apply(game.OpenContainer(item.Handle)), GearIcon(item.Handle));
-        foreach (var item in state.UseMenu ?? [])
-            Link(entries, $"{UseLabel(item.Handle)}   ·   {item.Name}", () => UseCarried(item), GearIcon(item.Handle)).Disabled = !item.Enabled;
-        for (ushort i = 0; i < view.Belt.Length; i++)
-        {
-            ushort slot = i;
-            var item = view.Belt[i];
-            Link(entries, $"Belt {i + 1}   ·   " + (item?.Name ?? "Empty"), () => BeltSlot(slot),
-                item == null ? null : GearIcon(item.Handle)).Disabled = game == null;
-        }
-        Caption(entries, "PACK", 15);
-        if (state.Bag.Length == 0) Caption(entries, "Your pack is empty.");
-        foreach (var item in state.Bag)
-            Link(entries, item.Name, () => Inspect(item), GearIcon(item.Handle));
-        if (state.Ground.Length > 0)
-        {
-            Caption(entries, "AT YOUR FEET", 15);
-            foreach (var item in state.Ground) Link(entries, item.Name, Pickup, GearIcon(item.Handle));
-            if (HandEmpty && state.Ground.Length == 1)
-                Link(entries, "Take in free hand", TakeInHand, GearIcon(state.Ground[0].Handle));
-        }
-        Link(list, "Return", ClearOverlay);
-    }
 
     void Inspect(ItemView item)
     {

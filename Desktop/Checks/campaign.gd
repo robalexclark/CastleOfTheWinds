@@ -60,6 +60,18 @@ func click_at(at, button):
         root.push_input(click, true)
         await process_frame
 
+func inventory_click(prefix):
+    await process_frame
+    var inventory = game.find_child("Inventory", true, false)
+    if inventory:
+        for button in inventory.find_children("*", "Button", true, false):
+            if button.accessibility_name.begins_with(prefix) and button.icon and not button.disabled:
+                await click_at(button.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
+                return
+    push_error("Missing inventory action " + prefix)
+    failed = true
+    quit(1)
+
 func load_save(file):
     var dialogs = game.find_children("*", "FileDialog", true, false)
     if dialogs.is_empty():
@@ -139,8 +151,19 @@ func run():
     expect("LEVEL 1      ·      450 coins")
     await press(KEY_I)
     expect("EQUIPPED")
+    expect("FLOOR")
     expect("PACK")
+    expect("BELT")
+    expect("No belt equipped")
+    expect("Weight  ")
+    await inventory_click("Normal Suit of Leather Armor")
+    await press(KEY_I)
+    expect("Armor")
+    await inventory_click("Normal Suit of Leather Armor")
+    await choose("Equip")
+    await press(KEY_I)
     await choose("Return")
+    print("PASS inventory equipment removal and re-equipping from the pack")
     await press(KEY_F5)
     expect("Checkpoint saved.")
     await press(KEY_ESCAPE)
@@ -161,9 +184,13 @@ func run():
         await choose("Accept")
     await choose("Leave")
     await choose("2 Slot Belt")
-    await choose("Elixir of Heal Minor Wounds")
+    await press(KEY_I)
+    await inventory_click("Elixir of Heal Minor Wounds")
     await choose("Hold in free hand")
-    await choose("Free hand   ·   Return to pack")
+    await press(KEY_I)
+    await inventory_click("Elixir of Heal Minor Wounds")
+    expect("Drink   ·   Elixir")
+    await choose("Return to pack")
     await click_at(Vector2(405, 320), MOUSE_BUTTON_RIGHT)
     expect("Belt 1   ·   Empty")
     if visible_text("Belt 3"):
@@ -178,8 +205,8 @@ func run():
     await process_frame
     await click_at(visible_text("Belt 2   ·   Drink Elixir").get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
     await choose("Return to pack   ·   Elixir")
-    await click_at(Vector2(405, 320), MOUSE_BUTTON_RIGHT)
-    await choose("Belt 1   ·   Empty")
+    await press(KEY_I)
+    await inventory_click("Belt 1   ·   Empty")
     await choose("Store   ·   Elixir")
     await click_at(Vector2(405, 320), MOUSE_BUTTON_RIGHT)
     await use_and_wait("Belt 1   ·   Drink Elixir")
@@ -290,6 +317,16 @@ func run():
     await press(KEY_ESCAPE)
     await choose("Load a save")
     await load_save("shade-pit602.sav.gz")
+    await press(KEY_I)
+    await process_frame
+    var slots = game.find_child("Inventory", true, false).find_children("Equipment*", "Button", true, false)
+    if slots.size() != 13 or slots.any(func(b): return not b.icon or b.size.y > 90):
+        push_error("Expected 13 equipment slots with icons and no overlap")
+        quit(1)
+        return
+    expect("Enchanted Amulet of Kings")
+    expect("Enchanted War Hammer")
+    await press(KEY_ESCAPE)
     var traps = {Vector2(3, 38): "A pit", Vector2(36, 46): "A poison gas trap", Vector2(26, 55): "an acid trap"}
     var glyphs = {}
     for sprite in game.find_children("*", "Sprite3D", true, false):
@@ -331,7 +368,8 @@ func run():
     for code in [KEY_DOWN, KEY_END, KEY_END]:
         await press(code)
     expect("Take in free hand")
-    await press(KEY_G)
+    await press(KEY_I)
+    await inventory_click("A Book of Spells")
     await choose("A Book of Spells")
     expect("Hold in free hand")
     await choose("Back")
