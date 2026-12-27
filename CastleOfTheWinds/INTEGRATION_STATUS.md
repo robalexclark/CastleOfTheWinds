@@ -9826,3 +9826,21 @@ fatal sequences, including final HP, clock and map digest.
 | 1e24755d | 483921d56624076db6283b48d90a373a310d63158095e5c138363782460d69ce | Single1445 evade4 reopened after the Goblin Fighter evaded the blow on the stair, 4 HP at 4251. |
 | fed5ff94 | 7e501c0b5bc69b56f6090ce78316be6623ea542ff2fa36725bc2bdbcf4903ab6 | Single1445 block4 reopened after the shield block off the stair, 4 HP at 4326. |
 | a83fd578 | 5dcd8b5d3f8cef906554960c9bfa8b8cd7b7d13073fc9266650b55f63985bd4c | Single1393 search22v reopened at 983951. The east22t branch reached mana22v with 22 HP and 1 mana at 1008001. After Phase Door, bear22v reopened at 1009351. Two swings south ended in death by Spectre at -8 HP and 1009451 with saving disabled. |
+
+### Level 4 Slimes and Level 5 thief
+
+Detached aa76a262966a5361a80811d0f8f0ce358b2aa31e passed the agreed full
+gate on December 27 with 250 managed groups, 656 native checks, 171
+exclusions, 7 arena tests and 264 integration tests. Source and assemblies
+were unchanged. The verified handoff retained all 74 attempts, with both
+hashes checked, no phase dates and acceptanceStarted=false. The following
+later builds each passed archive verification and both Firefox stages.
+
+| Build | Linux x64 archive SHA-256 | Evidence |
+| --- | --- | --- |
+| fe1eed79 | 72e0c1aee74f491ebe6d80a95c6d7968a017c3489259b4225398824154381ec0 | Single1448 stair3 at 1993-08-07 14:22:09 landed on the Slime with 8 HP at 3026 in CASTLE2 and C#. Live Firefox generated a different landing at (25,44), then reopened north5 and south5 at 11 HP. |
+| 03eeb790 | 6dd43c02d6dfcadca45aa3f5bcd4c3eebb7997b947665f0b67c2c92285f9278c | The fixed-clock eastward attack met immunity and both acid attacks. Managed and original HP reached -4 at 3076. |
+| 715b5651 | a1b6b5f4a70f4218d70f66eea4741077ed963bc5a14cf15aa77bc64586d2e47c | Single1448 thief5 reopened with 11 HP after the purse message at 3626. |
+| a9bfaf89 | a5c7526d94564b2e807121e51be3211f5e280b8530ffa7625d1ba8751f81c3e3 | The managed south5 replay matched both retaliatory hits, map and RNG. The rendered target still required separate coverage. |
+| be7cbac6 | 14b96a6ea8d73d607b5b26dfde8f1313ebdcb619f4db6e501b42cb2dd0ea6314 | Single1448 fatal5 matched CASTLE2 at -1 HP and 3676 with saving disabled after one southeast attack from thief5. |
+| ac51aa6d | 98c9dea5359694fc47a7b9155c3c8ae88aac3e0ea1247f76725d35856b065ffc | Single1448 fatal5b matched CASTLE2 at -2 HP and 3776 with saving disabled after Search and two southeast attacks from thief5. |
