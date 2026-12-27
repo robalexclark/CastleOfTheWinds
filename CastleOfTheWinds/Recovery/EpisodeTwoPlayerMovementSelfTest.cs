@@ -3321,6 +3321,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
             .SequenceEqual(new ushort[] { 0x9201, 11 }), "Level 4 lit column diverged from CASTLE2.");
         Require(litStairs4.Where(op => op.Y == 32 && op.X is 960 or 992).Select(op => op.ResourceId)
             .SequenceEqual(new ushort[] { 0x9000, 5, 0x9000, 5, 71 }), "Level 4 lit stairs and pile diverged from CASTLE2.");
+        var alertCreeper4 = Load("fresh-north-alertCreeper4.sav.gz");
+        alertCreeper4.Move(8);
+        Require(alertCreeper4.Snapshot() is { X: 24, Y: 35, Health: 4, Clock: 3526 } &&
+            ItemStore.Read32(alertCreeper4.World.Player.Data, 0x4fca) == 0xfb9455d0u &&
+            Convert.ToHexStringLower(SHA256.HashData(alertCreeper4.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "34ed609aef7546ba45306f5adeda62014ea19f14bc3d45b5b67ed59169ccb57f",
+            "Northern route alertCreeper4 diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
