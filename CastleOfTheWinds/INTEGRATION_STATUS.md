@@ -9192,3 +9192,11 @@ was refused by both the trap and movement checks. The fresh Level 4
 route now queues poison and matches the native map, 11 HP, clock 3151
 and RNG 979a04e6. The fresh story, generated movement and generated
 melee suites passed. These fixes postdate the 393640f0 gate.
+
+Both package checks on 9b92c1f2 passed. The earlier single1347 north4
+download crossed the gas trap in Firefox and reopened with 11 HP at
+(51,44), clock 3151. Another branch on 4664d522 returned to Level 3 and
+found an amulet on the up stair at (17,1). CASTLE2 climbs without pickup.
+The fresh story regression now reaches Level 2 at (9,14), 11 HP, clock
+3076. The stair harness retains departing actors and the map hashes
+differ. Only the landing, health and clock are asserted here.

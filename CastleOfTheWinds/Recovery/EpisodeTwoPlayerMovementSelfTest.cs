@@ -2753,6 +2753,9 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(gasExit4.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "4dce33608c2d350d7ec624cf7c923b48f19c45d5811a8ecc2df7d82ecdf6d995",
             "Northern route gasExit4 diverged from CASTLE2.");
+        var amuletStair = Load("fresh-north-amuletStair3.sav.gz", new DateTime(2026, 12, 27, 1, 30, 46));
+        Require(amuletStair.Move(9).State is { Level: 2, X: 9, Y: 14, Clock: 3076, Health: 11 },
+            "The amulet pile should not block the recorded stair to Level 2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
