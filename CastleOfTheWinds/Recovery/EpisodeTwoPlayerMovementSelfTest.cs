@@ -2444,6 +2444,15 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(shadow18.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "85f13e32ad37f1d0855e368ea46b2881e24e5002b0a58b2b11bb862335474e47",
             "Northern route shadow18 diverged from CASTLE2.");
+        var fire18 = Load("fresh-north-fire18.sav.gz");
+        fire18.Move(7);
+        Require(fire18.Snapshot() is { X: 44, Y: 15, Health: 7, Clock: 73851 } &&
+            ItemStore.Read32(fire18.World.Player.Data, 0x4fca) == 0xbfa6153fu &&
+            Convert.ToHexStringLower(SHA256.HashData(fire18.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "928f40e60c91755df3edaa9c10d07924ba5599bed096c4451e0de745bed1e98d",
+            "Northern route fire18 diverged from CASTLE2.");
+        Require(fire18.Scene().Operations.Where(op => op.X == 1408 && op.Y == 480).Select(op => op.ResourceId)
+            .SequenceEqual(new ushort[] { 37376, 26, 323 }), "Level 18 fire glyph lost its floor or player overlay.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
