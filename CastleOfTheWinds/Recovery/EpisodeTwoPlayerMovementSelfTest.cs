@@ -2735,6 +2735,16 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(signStair.Move(10).State is { Level: 4, X: 24, Y: 50, Clock: 3576, Health: 11 } &&
             ItemStore.Read32(signStair.World.Player.Data, 0x4fca) == 0x2ae3e2d8u,
             "The sign on the eastern stair should not block the Level 4 descent.");
+        var batEntry3 = Load("fresh-north-batEntry3.sav.gz");
+        batEntry3.Move(5);
+        Require(batEntry3.Snapshot() is { X: 30, Y: 3, Health: 11, Clock: 3001 } &&
+            ItemStore.Read32(batEntry3.World.Player.Data, 0x4fca) == 0x7d038f34u &&
+            Convert.ToHexStringLower(SHA256.HashData(batEntry3.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "2571f6caf8a7102e60aae5300c482cd7effd38acb7ca06122b86b4d7280ccc78",
+            "Northern route batEntry3 diverged from CASTLE2.");
+        Require(batEntry3.Move(5).State is { Health: 11, Clock: 3051 } &&
+            ItemStore.Read32(batEntry3.World.Player.Data, 0x4fca) == 0xaae3efbau,
+            "Giant Bat evasion diverged after the first strike.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
