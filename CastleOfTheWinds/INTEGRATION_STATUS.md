@@ -9945,3 +9945,10 @@ The Level 12 Pale Wraith branch restarted at (33,20), clock 75626,
 19 HP and -2 mana after native drain. The separate stairs branch reached
 Level 14 (42,51), clock 147801, 19 HP, 2 mana and 16 XP. Single1454
 spans builds and remains diagnostic.
+
+Single1454 reached Level 15 and restarted at (43,59), clock 148126
+on Road1461 (c91294ca). The Level 14 return fixture isolates a subsequent
+interrupted rest. CASTLE2 loaded the C# return save and matched clock
+148326, RNG d3dc07f7 and the map hash after rest. The uninterrupted
+emulated stair transition plus rest instead gave RNG 2c38a439 and two
+different object cells (4,6) and (14,52). Cross-stair parity remains open.
