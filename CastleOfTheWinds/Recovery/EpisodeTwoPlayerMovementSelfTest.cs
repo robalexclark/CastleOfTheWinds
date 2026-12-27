@@ -2315,6 +2315,16 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(remember24.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "395b36f4d231a5abcf153a718d0df7e4fc270fe5972d8206f4e3210b6e00d336",
             "Level 24 species 120 pursuit after Phase Door diverged.");
+        var wake25 = Load("fresh-abyss-wake25.sav.gz");
+        wake25.CastSpell(4);
+        Require(wake25.Snapshot() is { X: 33, Y: 12, Health: 7, Clock: 764276 } &&
+            ItemStore.Read32(wake25.World.Player.Data, 0x4fca) == 0xf5f879b1u,
+            "Level 25 Abyss Fiend missed the Phase Door arrival.");
+        _ = wake25.Scene();
+        wake25.CastSpell(0);
+        Require(wake25.Snapshot() is { Health: 8, Clock: 764326 } &&
+            ItemStore.Read32(wake25.World.Player.Data, 0x4fca) == 0x12db7c20u,
+            "Level 25 Abyss Fiend burn diverged.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
