@@ -1934,6 +1934,9 @@ public static class EpisodeTwoPlayerMovementSelfTest
         var berserker9 = Load("fresh-berserker9.sav.gz");
         Require(berserker9.Move(3).State is { Health: -3, Clock: 11201 } &&
             ItemStore.Read32(berserker9.World.Player.Data, 0x4fca) == 0x930577b4u, "Level 9 Berserker counterattack diverged.");
+        var wolfMan5 = Load("fresh-wolf-man5.sav.gz");
+        Require(wolfMan5.Move(8).State is { Health: 0, Clock: 9476 } &&
+            ItemStore.Read32(wolfMan5.World.Player.Data, 0x4fca) == 0x52f70756u, "Level 5 Wolf-Man counterattack diverged.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
