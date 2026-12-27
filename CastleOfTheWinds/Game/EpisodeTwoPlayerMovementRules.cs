@@ -44,7 +44,7 @@ public static class EpisodeTwoPlayerMovementRules
         byte tile = data[cell], flags = data[cell + 1];
         bool capturedRouteDoor = (level is >= 3 and <= 5 || allowCapturedRouteDoor && level == 12 || allowCapturedLevelNineteenMove && level == 19) &&
             (tile == 1 || allowCapturedLevelNineteenMove && level == 19 && tile == 31) &&
-            flags == 0x2e && data[cell + 2] == 0;
+            (flags == 0x2e || level == 3 && data[0x4fce] == 0 && flags == 0x3e) && data[cell + 2] == 0;
         // The threshold and occupied loot squares retain the room reveal bit.
         bool enteringRoom = (level == 27 || level == 20 && data[0x4fce] == 1 && allowFloorObject ||
             level == 6 && data[0x4fce] == 0 && allowFloorObject && data[0x0cf2 + (64 * y + x) * 3] == 1 ||

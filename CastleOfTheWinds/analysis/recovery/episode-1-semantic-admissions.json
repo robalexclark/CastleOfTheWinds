@@ -368,7 +368,7 @@
     },
     {
       "path": "Game/EpisodeTwoPlayerMovementRules.cs",
-      "sha256": "71108b24328ecc8d67cb7bb63795ae9e849cd9c37f4e40ef41a5323a9774f390",
+      "sha256": "2d1d2fda5506294ce64b3af5865aee99b5fb7d0d06940372b50c7f8746797568",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
