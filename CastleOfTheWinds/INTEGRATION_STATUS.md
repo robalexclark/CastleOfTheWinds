@@ -8878,3 +8878,11 @@ at 7 HP, 1 XP, clock 3201. Its fresh Firefox run reached single1298/floor4
 at 7 HP, clock 3376. On 3ea8d4da, the Slime strikes match single1298/attack.n
 at 1 HP and -9 HP, including the RNG. These are focused checks and
 diagnostic saves. Neither unmodified Episode II campaign is complete.
+
+Detached 72685236bb97d9f3cda6f104a98b863db877cafa passed the agreed
+gate with 250 managed groups, 7 arena tests and 264 recovery tests.
+The verified gate records acceptanceStarted=false. Its undated pending
+protocol preserves all 74 attempts. The dfe5396b package reopened
+single1298/slime1299 at clock 3426 and 1 HP. On the next Level 3 route
+single1299/scene.sav at (16, 20), the native painter drew background
+0x9200 then Rat-Man icon 380 at (576, 704) on unrevealed terrain 10.

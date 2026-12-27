@@ -1829,6 +1829,8 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(inheritedKeep4.Any(op => op.X == 672 && op.Y == 448 && op.ResourceId == 0x9200) &&
             inheritedKeep4.Where(op => op.X == 704 && op.Y == 448).Select(op => op.ResourceId)
                 .SequenceEqual(new ushort[] { 0x9200, 33 }), "Level 4 inherited keep terrain diverged.");
+        Require(Load("fresh-hidden-rat-man3.sav.gz").Scene().Operations.Where(op => op.X == 576 && op.Y == 704)
+            .Select(op => op.ResourceId).SequenceEqual(new ushort[] { 0x9200, 380 }), "Level 3 hidden floor Rat-Man repaint diverged.");
         var roomIcons3 = Load("fresh-room-icons3.sav.gz").Scene().Operations;
         foreach (int left in new[] { 1216, 1344 })
             Require(roomIcons3.Where(op => op.X == left && op.Y == 576).Select(op => op.ResourceId)
