@@ -140,7 +140,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level is 11 or 13 && IsViper(actor) ||
         level is 18 or 19 && actor.Length == 42 && actor[1] == 24 && actor[18] == 2 &&
             actor[34..] is [6, 0, 0, 0x61, 6, 0x3b, 0, 0xa1] ||
-        level is 7 or 11 or 17 or 18 && actor.Length == 38 && actor[1] == 3 && actor[18] == 1 && actor[34..] is [6, 0, 0, 0x61] ||
+        level is 7 or 10 or 11 or 17 or 18 && actor.Length == 38 && actor[1] == 3 && actor[18] == 1 && actor[34..] is [6, 0, 0, 0x61] ||
         level is 21 or 22 && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 &&
             actor[34..] is [8, 0, 0, 0x61, 4, 0x3d, 0, 0xa1] ||
         level == 13 && actor.Length == 50 && actor[1] == 55 && actor[18] == 4 &&
