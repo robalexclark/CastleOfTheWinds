@@ -2845,6 +2845,23 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(creeper4South.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "9106d5e33bdb930dc3b4a9b7025415a6a1c4fcff5e57d914789f2a2d5170144e",
             "Northern route creeper4South diverged from CASTLE2.");
+        var rescueDrums6 = Load("fresh-north-rescueDrums6.sav.gz");
+        Require(rescueDrums6.Move(42).Message == "You hear drums beating ominously!" &&
+            rescueDrums6.World.Player.Data[0x4ee6] == 10 && rescueDrums6.World.Player.Data[0x4eea] == 3,
+            "Rescue drums did not start the next interval.");
+        Require(rescueDrums6.Snapshot() is { X: 7, Y: 28, Health: 18, Clock: 20651 } &&
+            ItemStore.Read32(rescueDrums6.World.Player.Data, 0x4fca) == 0xb75f1e2cu &&
+            Convert.ToHexStringLower(SHA256.HashData(rescueDrums6.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "653c39c64322c51922204cfeacd557acc7366e8c9f6067e678f015d1edd843f4",
+            "Northern route rescueDrums6 diverged from CASTLE2.");
+        var rescueEnd7 = Load("fresh-north-rescueEnd7.sav.gz");
+        rescueEnd7.Move(42);
+        Require(rescueEnd7.Snapshot() is { X: 24, Y: 58, Health: 8, Clock: 20926 } &&
+            rescueEnd7.World.Player.Data[0x4ee6] == 0 &&
+            ItemStore.Read32(rescueEnd7.World.Player.Data, 0x4fca) == 0xfe2f9e93u &&
+            Convert.ToHexStringLower(SHA256.HashData(rescueEnd7.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "c4fea9fbf63cac921b0be6f3f2cc9b6bac120cfa60f4efe1bcc57845cd263884",
+            "Northern route rescueEnd7 diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&

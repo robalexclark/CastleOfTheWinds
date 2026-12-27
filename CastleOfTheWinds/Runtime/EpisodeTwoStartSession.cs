@@ -4657,12 +4657,12 @@ public sealed class EpisodeTwoStartSession
                 ItemStore.Put(data, 0x4ee6, checked((ushort)(remaining - 1)));
                 return;
             }
-            if (remaining != 1 || parameter is not (0 or 1))
+            if (remaining != 1 || parameter > 4)
                 throw new NotSupportedException("C2 level-six Search reached an unrecovered day-list event.");
             ItemStore.Put(data, 0x4ee6, 0);
             byte[][] actors = ReadScheduledActors(data, items);
             if (!actors.Any(actor => actor[1] == 0x13) || !actors.Any(actor => actor[1] == 0x88)) return;
-            if (Word(data, 0x038c) == 0) messages.Add(OriginalTextRecovery.Read(image, parameter == 0 ? (ushort)0x39d : (ushort)0x39e));
+            if (Word(data, 0x038c) == 0) messages.Add(OriginalTextRecovery.Read(image, (ushort)(0x39d + parameter)));
             ItemStore.Put(data, 0x4ee6, 10);
             ItemStore.Put(data, 0x4eea, (ushort)(parameter + 1));
         }
