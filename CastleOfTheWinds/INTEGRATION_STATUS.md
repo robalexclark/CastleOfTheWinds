@@ -8794,3 +8794,24 @@ from the unchanged before-level3.sav reached Level 4, where the falling
 rocks and fire glyph scenes failed at clocks 3501 and 3810. Preserve both
 browser downloads as regression inputs. These checks span builds and do
 not establish a complete campaign.
+
+### 2026-12-27 — Episode II browser restarts and detached gates
+
+The agreed full gate passed on both 76dd78dcd4f6ad4f7a3ea91175601d148ca9710e
+and 0e5257ce8fe4eaf2691599824fceb91dc388fad9. Each validation directory
+has its own verified gate and undated pending protocol with 74 preserved
+attempts. Acceptance remains unstarted.
+
+Under ~/.local/state/cotw/fresh-c05590ce/ the Firefox restart logs show
+the following results on published Linux x64 builds.
+
+| Log | Build | Result after restart |
+| --- | --- | --- |
+| single1279/corridor1281.log | 3634c548 | Level 4 after rocks and glyph, 2 HP, clock 4624 |
+| single1281/arrival1282.log | 3eea8b4b | Level 7 after day rollover, 10 HP, clock 7801 |
+| single1282/door1283.log | 0e5257ce | Level 6 after room reveal, 11 HP, clock 7926 |
+| single1286/passage1287.log | dc744bc1 | Level 5 stairs after teleport, 7 HP, clock 10151 |
+
+These are individual checkpoint replays. The fresh single1287 character on
+dc744bc1 reached Level 8 with 11 HP and 4 XP. Keep the browser saves separate
+from exploratory copies used to compare the original and managed turns.
