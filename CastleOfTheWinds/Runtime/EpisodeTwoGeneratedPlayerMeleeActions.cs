@@ -594,6 +594,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(importedElemental && flags == 0x10f) &&
                 !(SupportsImportedIronStatue(data, actor) && flags == 0x10e) &&
                 !(importedCreeperOrStatue && flags is 0x10f or 0x87 or 0x187) &&
+                !(levelNineCreature && data[0x4fce] == 0 && actor[1] == 12 && (flags & ~0x100) == 0x87) &&
                 !(levelNineCreature && actor[1] == 54 && flags == 0x87) &&
                 !(level is 3 or 5 or 13 && data[0x4fce] == 0 && actor[1] == 65 && flags is 0x0105 or 0x0185) &&
                 !((levelNineCreature || level == 5 && data[0x4fce] == 0) && actor[1] == 65 && flags == 0x85) &&

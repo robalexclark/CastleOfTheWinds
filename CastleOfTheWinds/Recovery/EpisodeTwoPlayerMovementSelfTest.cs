@@ -1927,6 +1927,10 @@ public static class EpisodeTwoPlayerMovementSelfTest
         var goblinFighter9 = Load("fresh-goblin-fighter9.sav.gz");
         Require(goblinFighter9.Move(1).State is { Health: -3, Clock: 13051 } &&
             ItemStore.Read32(goblinFighter9.World.Player.Data, 0x4fca) == 0xe1fb275du, "Level 9 Goblin Fighter turn diverged.");
+        var fighterFollow9 = Load("fresh-goblin-fighter9-follow.sav.gz");
+        Require(fighterFollow9.Move(1).State.Health == 1 && fighterFollow9.Move(1).State.Health == 1 &&
+            fighterFollow9.Move(1).State is { Health: -4, Clock: 13426 } &&
+            ItemStore.Read32(fighterFollow9.World.Player.Data, 0x4fca) == 0xb72e8135u, "Level 9 Goblin Fighter follow-up diverged.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
