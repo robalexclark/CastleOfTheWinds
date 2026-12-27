@@ -5726,7 +5726,7 @@ layouts. A single published-build campaign remains open.
 
 | Workstream | Verified | Remaining proof |
 | --- | --- | --- |
-| Episode I | Prepared Firefox ending and restart at 1512a174 | Earned Level 20 replay, registered B/D0 then gated D1–D3, separate full browser campaign |
+| Episode I | Prepared Firefox ending and restart at 1512a174, earned Level 20 checkpoint replay and restart at 61ff2e9e | Registered B/D0 then gated D1–D3, separate full browser campaign |
 | Episode II import | Prepared import segments through Level 27 and restart | Continuous earned import, boss fight and ending |
 | Episode II fresh | Earned fresh 60/60/60/50 Firefox segments through page 26 and restart | Replay the complete chain on one release build |
 | Gameplay | See the generated recovery ledger for scoped evidence | General actor and effect scheduling, targeting, inventory, services and remaining commands |
@@ -9162,3 +9162,18 @@ follow-ups with flags 0187. After admitting these records for fresh Level 3,
 EpisodeTwoFreshStoryRoute and EpisodeTwoGeneratedPlayerMeleeSelfTest
 passed. Independent CASTLE2 probes and C# agree on health 11 and 8
 at 3001 and fatal -1 and -4 at 3051, with RNG ee5c5f12 on both deaths.
+
+The single1344 stair at (9,14) repeats the documented single1289
+disconnected stair. The HTTP 409 preserved the entire 12,855-byte save.
+The earlier Level 20 replay ending still hashes to
+9165fd42b43af1413b55c461b8161214e67b4a3414f6c0825ca2af95e190f451.
+
+The single1346 Firefox run on 1c3f21bb encountered the guarded native
+room-connection retry on first descent. Reloading the pre-descent
+download and retrying with the ordinary local clock reached Level 3.
+A north branch matched CASTLE2 after the Gray Wolf fix at 8 and 5 HP.
+Firefox went east instead and reopened at (40,24), clock 3551.
+The download matched the scratch fixture byte for byte. CASTLE2 uses
+the connected stair despite the sign. At 2026-12-27 01:30:46 both
+dispatchers reached Level 4 at (24,50), 11 HP, clock 3576 and RNG
+2ae3e2d8. EpisodeTwoFreshStoryRoute passed. This is diagnostic evidence.

@@ -2731,6 +2731,10 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(wolfPass3.Move(1).State is { Health: 5, Clock: 3326 } &&
             ItemStore.Read32(wolfPass3.World.Player.Data, 0x4fca) == 0x7b3e9a42u,
             "Gray Wolf follow-up should leave 5 HP after the evasion.");
+        var signStair = Load("fresh-north-signStair3.sav.gz", new DateTime(2026, 12, 27, 1, 30, 46));
+        Require(signStair.Move(10).State is { Level: 4, X: 24, Y: 50, Clock: 3576, Health: 11 } &&
+            ItemStore.Read32(signStair.World.Player.Data, 0x4fca) == 0x2ae3e2d8u,
+            "The sign on the eastern stair should not block the Level 4 descent.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&

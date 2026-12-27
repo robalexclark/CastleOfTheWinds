@@ -4934,7 +4934,10 @@ public sealed class EpisodeTwoStartSession
             data[0x4e22] < world.Height && data[0x4e23] < world.Width && data[stairCell] == 18 && (data[stairCell + 1] & 1) == 0 &&
             world.MapObjects.TryGetValue(data[stairCell + 2], out var pile) && pile is [0, 0, _, _, 0, 0, 0, 0] &&
             Word(pile, 2) != 0 && new ItemStore(world, image).Contents(Word(pile, 2)).Length > 0;
-        EpisodeTwoStairConnection connection = EpisodeTwoGeneratedStairRules.FindConnection(data, action, floorLoot)
+        bool stairSign = action == 10 && Word(data, 0x96) == 3 && data[0x4fce] == 0 &&
+            data[0x4e22] < world.Height && data[0x4e23] < world.Width && data[stairCell] == 19 && (data[stairCell + 1] & 1) == 0 &&
+            world.MapObjects.TryGetValue(data[stairCell + 2], out var sign) && sign is [0, 0, 0, 0, 0, 0x4c, 0xc6, 2];
+        EpisodeTwoStairConnection connection = EpisodeTwoGeneratedStairRules.FindConnection(data, action, floorLoot || stairSign)
             ?? throw new NotSupportedException("C2 generated-level climb actions require the matching recorded stair and connection.");
         if (action == 9 && Word(data, 0x0096) == 3 && data[0x4fce] == 0 &&
             connection.DestinationLevel == 2 && connection.DestinationEntry == 2 &&
