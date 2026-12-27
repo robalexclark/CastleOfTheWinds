@@ -1920,6 +1920,10 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(touch4.State is { Health: 11, Clock: 3776 } &&
             touch4.Message?.Contains("The Wild Dog missed you!") == true && touch4.Message.Contains("You feel weaker!") &&
             ItemStore.Read32(landingWight4.World.Player.Data, 0x4fca) == 0x3245ed08u, "Level 4 Barrow Wight touch diverged.");
+        var snakeFollow5 = Load("fresh-snake-follow5.sav.gz");
+        Require(snakeFollow5.Move(8).State.Health == 10 && snakeFollow5.Move(8).State.Health == 10 &&
+            snakeFollow5.Move(8).State is { Health: 5, Clock: 4126 } &&
+            ItemStore.Read32(snakeFollow5.World.Player.Data, 0x4fca) == 0xe81f68a7u, "Level 5 Large Snake follow-up diverged.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
