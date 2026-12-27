@@ -110,7 +110,8 @@ public sealed partial class EpisodeTwoStartSession
                 SpellShortcuts: spells.Take(10).Select(a => a.Index).ToArray());
             items ??= new ItemStore(world, image);
             return new(state, s.Width, s.Height, cells, actors.ToArray(),
-                TacticalView.ReadBelt(items, h => DescribeItem(items.Record(h), data)));
+                TacticalView.ReadBelt(items, h => DescribeItem(items.Record(h), data)),
+                ExperienceView.Read(s.Experience, s.CharacterLevel, Word(data, 0x4d66), Word(data, 0xae)));
         }
     }
 }

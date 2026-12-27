@@ -15,6 +15,10 @@ static class Campaign
         var town = game.ResolveTurn();
         Assert(town.State is { Area: 0, X: 13, Y: 17, Female: true } && town.State.Spells.Length == 1 &&
             town.Cells[18 * town.Width + 10].Site?.Contains("Blacksmith") == true, "original village and starting loadout");
+        Assert(town.Experience is { Total: 0, Start: 0, Next: 10, Fraction: 0 }, "empty XP bar in the village");
+        Assert(new ExperienceView(20, 20, 80).Fraction == 0 && new ExperienceView(50, 20, 80).Fraction == .5 &&
+            new ExperienceView(10, 20, 80).Fraction == 0 && new ExperienceView(90, 80, null).Fraction == 1,
+            "XP progress within a level, below its starting threshold and at the cap");
         var beforeInventory = game.Save();
         // Act I advances its save state on each write, so compare the first write of two identical loads.
         var inspected = OpeningGameSession.Load(first, beforeInventory, 42);
@@ -109,7 +113,10 @@ static class Campaign
         Assert(keep.State is { Area: 0, Story: not null } && keep.Cells.Length == keep.Width * keep.Height, "Act II introduction and keep map");
         act.AdvanceStory();
         act.ResolveTurn();
-        var stats = act.Snapshot().Stats;
+        var character = act.Snapshot();
+        var stats = character.Stats;
+        Assert(keep.Experience.Total == character.Experience && keep.Experience.Next == stats.NextLevelAt,
+            "Act II XP matches character details");
         beforeInventory = act.Save();
         inventory = act.ReadInventory();
         Assert(inventory.Carried.Totals.Weight == stats.Weight && inventory.Carried.Totals.Word10 == stats.Bulk &&
@@ -118,6 +125,7 @@ static class Campaign
         act.Move(1);
         var moved = act.ResolveTurn().State;
         var next = EpisodeTwoStartSession.Load(second, act.Save()).ResolveTurn();
+        Assert(next.Experience == keep.Experience, "Act II XP survives checkpoint reload");
         Assert(next.State.Y == keep.State.Y - 1 && next.State.Y == moved.Y && next.State.Clock == moved.Clock, "Act II movement, save and restore");
         TacticalView WalkKeep(EpisodeTwoStartSession session, string route)
         {

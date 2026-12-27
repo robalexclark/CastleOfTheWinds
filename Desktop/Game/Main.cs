@@ -16,6 +16,12 @@ public partial class Main : Node3D
         DirectionalShadowMode = DirectionalLight3D.ShadowMode.Orthogonal
     };
     readonly Label status = new(), log = new(), guide = new();
+    readonly Label experience = new(), nextLevel = new();
+    readonly ProgressBar experienceBar = new()
+    {
+        ShowPercentage = false, Step = 0, MaxValue = 1, CustomMinimumSize = new(70, 8),
+        SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter
+    };
     VBoxContainer pack;
     readonly Control dismiss = new() { Visible = false };
     readonly PanelContainer menu = new();
@@ -67,7 +73,16 @@ public partial class Main : Node3D
             });
             hud.AddChild(box); box.AddChild(content);
         }
-        Panel(status, 24, 24, 365); Panel(log, 24, 607, 620); Panel(guide, 24, 730, 1232);
+        var vitals = new VBoxContainer();
+        var progress = new HBoxContainer();
+        progress.AddThemeConstantOverride("separation", 10);
+        experience.Modulate = Ink("86dfce");
+        nextLevel.Modulate = Ink("c4d5df");
+        experienceBar.AddThemeStyleboxOverride("background", new StyleBoxFlat { BgColor = Ink("283e50") });
+        experienceBar.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = Ink("65ceba") });
+        progress.AddChild(experience); progress.AddChild(experienceBar); progress.AddChild(nextLevel);
+        vitals.AddChild(status); vitals.AddChild(progress);
+        Panel(vitals, 24, 24, 365); Panel(log, 24, 607, 620); Panel(guide, 24, 730, 1232);
         var sidebar = new VBoxContainer();
         pack = Scroll(sidebar, 646);
         Panel(sidebar, 907, 24, 349);
@@ -150,7 +165,15 @@ public partial class Main : Node3D
         Pending();
     }
 
-    void UpdateStatus() => status.Text = $"◆  {Chapter}   /   {Location}\nHealth  {state.Health} / {state.MaximumHealth}    Mana  {state.Mana} / {state.MaximumMana}";
+    void UpdateStatus()
+    {
+        status.Text = $"◆  {Chapter}   /   {Location}\nHealth  {state.Health} / {state.MaximumHealth}    Mana  {state.Mana} / {state.MaximumMana}";
+        var xp = view.Experience;
+        experience.Text = $"XP  {xp.Total:N0}";
+        experienceBar.Value = xp.Fraction;
+        nextLevel.Text = xp.Next is uint target
+            ? $"{Math.Max(0, (long)target - xp.Total):N0} to Lv {view.State.Level + 1}" : "Max level";
+    }
 
     void Reload() => LoadFile(Checkpoint, training: demo);
     void Save()

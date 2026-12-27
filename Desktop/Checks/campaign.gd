@@ -167,6 +167,8 @@ func run():
     await choose("Begin journey")
     await choose("Enter the village")
     expect("◆  ACT I   /   THE VILLAGE")
+    expect("XP  0")
+    expect("10 to Lv 2")
     var gate = game.find_child("RoadGate", true, false)
     var labels = game.find_children("*", "Label3D", true, false)
     if not gate or gate.position != Vector3(13, 0, 0) or labels.any(func(label): return label.text == "Passage"):
@@ -441,6 +443,14 @@ func run():
     await press(KEY_ESCAPE)
     await choose("Load a save")
     await load_save("shade-ghost9.sav.gz")
+    expect("XP  137")
+    expect("153 to Lv 5")
+    var bars = game.find_children("*", "ProgressBar", true, false)
+    if bars.size() != 1 or not bars[0].is_visible_in_tree() or not is_equal_approx(bars[0].ratio, 7.0 / 160):
+        push_error("Expected 7 XP earned since level 4 on the restored character")
+        quit(1)
+        return
+    print("PASS XP display in the village and progress within the restored Act II level")
     if visible_text("Descend", true):
         push_error("Stair buttons should only appear in the menu")
         quit(1)

@@ -1404,9 +1404,9 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.Presentation.cs",
-      "sha256": "39f80fddf40d8e346081a1f4a28a3f2947cad0c148bfd07e230d0ed4efb47d63",
+      "sha256": "879dee0a4df67b0f670e6c94699c10426068f966ca89f5466c61bc805049fc6b",
       "review": "excluded",
-      "notes": "Episode II-only map, item, load and save presentation API outside the Episode I review. The detached view includes the existing free-hand item and occupied or empty belt slots. Terrain entry, revealed trap names and icons and first-visit merchant titles come from the movement, icon and text tables without generating stock. The inventory view reads the existing character name and player, pack and belt loads. Weapon replacement checks shield compatibility and Episode II activation support before removal."
+      "notes": "Episode II-only map, item, load and save presentation API outside the Episode I review. The detached view includes the existing free-hand item and occupied or empty belt slots. Terrain entry, revealed trap names and icons and first-visit merchant titles come from the movement, icon and text tables without generating stock. The inventory view reads the existing character name and player, pack and belt loads. Weapon replacement checks shield compatibility and Episode II activation support before removal. The tactical view reads live experience and uses the level progression rules for its thresholds."
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
@@ -1954,9 +1954,9 @@
     },
     {
       "path": "Runtime/OpeningGameSession.Presentation.cs",
-      "sha256": "91120b7350e543083ae478a0546a34d045218bac0ee5503536461cd991f7fdf9",
+      "sha256": "45a58451973009314af28690986d43189af5f255bf3b3c7225db892e857b7042",
       "review": "reviewed",
-      "notes": "Reviewed shared input, save, native scene processing, visible actors, item kinds and terrain projection. Load delegates to application restoration. Explicit scenario spells use the existing learning rules. No fixture, hash, location or seed-based selection. Creation calls the native constructor, sets difficulty and names the character. Explored map objects supply sites, floor item kind and count from the live container. Trap markers require explored terrain in the trap category with its hidden flag cleared. Auto-equip availability intersects the session preferred slots with available equipment slots. Belt slots come from the equipped kind 15 container, preserving empty slots without changing the spell shortcut table. Terrain entry uses the movement predicate. Revealed traps supply their native Examine names and map icons. Player, pack and belt loads come from the same item records as inventory admission. Weapon replacement checks the original shield restriction and supported activation effects before removal. The pack space check uses the original inventory admission for the equipped weapon and ignores duplicate load on the player. Desktop pack exchange is a convenience action using the inventory transfer time scale, not a recovered single native command."
+      "notes": "Reviewed shared input, save, native scene processing, visible actors, item kinds and terrain projection. Load delegates to application restoration. Explicit scenario spells use the existing learning rules. No fixture, hash, location or seed-based selection. Creation calls the native constructor, sets difficulty and names the character. Explored map objects supply sites, floor item kind and count from the live container. Trap markers require explored terrain in the trap category with its hidden flag cleared. Auto-equip availability intersects the session preferred slots with available equipment slots. Belt slots come from the equipped kind 15 container, preserving empty slots without changing the spell shortcut table. Terrain entry uses the movement predicate. Revealed traps supply their native Examine names and map icons. Player, pack and belt loads come from the same item records as inventory admission. Weapon replacement checks the original shield restriction and supported activation effects before removal. The pack space check uses the original inventory admission for the equipped weapon and ignores duplicate load on the player. Desktop pack exchange is a convenience action using the inventory transfer time scale, not a recovered single native command. The tactical view reads live experience and uses the level progression rules for its thresholds."
     }
   ],
   "findings": [

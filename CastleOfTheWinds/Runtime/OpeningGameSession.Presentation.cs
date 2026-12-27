@@ -35,8 +35,17 @@ public readonly record struct GroundStack(ItemKind Icon, int Count)
         return new(new(top[0], top[1]), contents.Length);
     }
 }
+public readonly record struct ExperienceView(uint Total, uint Start, uint? Next)
+{
+    public double Fraction => Next is uint target && target > Start
+        ? Math.Clamp(((double)Total - Start) / (target - Start), 0, 1) : 1;
+
+    internal static ExperienceView Read(uint total, ushort level, ushort pricingLevel, ushort difficulty) =>
+        new(total, level > 1 ? ExperienceRules.Threshold((ushort)(level - 1), pricingLevel, difficulty) : 0,
+            level < 29 ? ExperienceRules.Threshold(level, pricingLevel, difficulty) : null);
+}
 public sealed record TacticalView(OpeningSnapshot State, int Width, int Height, TerrainView[] Cells,
-    ActorView[] Actors, ItemView?[] Belt)
+    ActorView[] Actors, ItemView?[] Belt, ExperienceView Experience)
 {
     internal static ItemView?[] ReadBelt(ItemStore items, Func<ushort, string> name)
     {
@@ -148,7 +157,8 @@ public sealed partial class OpeningGameSession
                     Trap = TrapView.Read(image, Data, c.Flags, categories[c.Terrain], obj[4], actTwo: false),
                     Loot = shop < 0 ? GroundStack.Read(items, ItemStore.Word(obj, 2)) : null };
             }
-            return new(state, scene.Width, scene.Height, terrain, VisibleActors().ToArray(), TacticalView.ReadBelt(items, ItemName));
+            return new(state, scene.Width, scene.Height, terrain, VisibleActors().ToArray(), TacticalView.ReadBelt(items, ItemName),
+                ExperienceView.Read(ItemStore.Read32(Data, 0x4d06), state.Level, Word(0x4c60), Word(0xae)));
         }
     }
 
