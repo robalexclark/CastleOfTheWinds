@@ -5901,10 +5901,10 @@ public sealed class EpisodeTwoStartSession
                 ItemStore.Put32(actor, 14, now);
             else if (actor[1] == 23 && !allowCapturedLevelFiveArrivalCaveBearClock && (actor[10] & 1) == 0 && due >= now)
             {
-                if (stairArrival && Word(data, 0x96) == 9 && data[0x4fce] == 0 &&
+                if (stairArrival && Word(data, 0x96) is 8 or 9 && data[0x4fce] == 0 &&
                     Word(actor, 10) == 14 && Word(actor, 24) == ushort.MaxValue)
                     TryWakeGeneratedDefaultActor(data, actor, now);
-                else if (!(Word(data, 0x96) is 6 or 7 && data[0x4fce] == 0) && (actor[22] != 8 || actor[23] != 48 || due != now))
+                else if (!(Word(data, 0x96) is 6 or 7 or 8 && data[0x4fce] == 0) && (actor[22] != 8 || actor[23] != 48 || due != now))
                     throw new NotSupportedException("C2 inactive Cave Bear no-due turn is not recovered outside the captured level-five arrival actor.");
             }
             // Outside wake range an inactive thief advances only its overdue clock.
@@ -6055,7 +6055,7 @@ public sealed class EpisodeTwoStartSession
             else if (actor[1] == 23 && !allowCapturedLevelFiveArrivalCaveBearClock && (actor[10] & 1) == 0 && due < now)
             {
                 // After the wake check an inactive Cave Bear synchronizes without taking a turn.
-                bool freshLowerFloor = Word(data, 0x96) is 3 or 6 or 7 or 9 or 10 or 11 or 12 or 14 or 15 or 17 or 19 or 20 or 21 or 23 or 24 or 25 or 26 && data[0x4fce] == 0;
+                bool freshLowerFloor = Word(data, 0x96) is 3 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 14 or 15 or 17 or 19 or 20 or 21 or 23 or 24 or 25 or 26 && data[0x4fce] == 0;
                 if (!freshLowerFloor && (Word(data, 0x0096) != 5 || actor[22] != 8 || actor[23] != 48 ||
                     due != now - 0x25 && due != now - 0x4b))
                     throw new NotSupportedException("C2 inactive Cave Bear due clock sync is only recovered at its captured floor coordinate and clock offsets.");
