@@ -8992,3 +8992,20 @@ Replaying from south24 on d66cfcfc reached near24b with 11 HP, 7 mana
 and clock 757751. The fresh-c05590ce/thrym-00d09845 directory preserves
 23 checksummed files including the failed trace. These are diagnostic
 restarts across builds and do not qualify as release campaigns.
+
+Detached 1f799d4e870811597b1eee054c5dd2b2c04a2f96 passed the agreed
+gate with 250 managed groups, 656 native checks, 171 exclusions, 7 arena
+and 264 recovery tests. Verified clean source, unchanged assemblies and
+the undated handoff with all 74 preserved attempts. acceptanceStarted=false.
+
+Firefox on 1f799d4e earned Thiassa's page 21 and 417 XP. On b17589fa
+the same diagnostic character reached Level 27, defeated three dragons,
+learned Lightning Bolt at 692 XP and opened page 23. The successful
+path after page23 was surt64, surt87, surt130, approach214, defeated27,
+helm27. The surt117 and surt224 diagnostic branches were abandoned.
+One separate probe reached page 24 at negative HP and is excluded.
+The live Firefox finish showed page 24 with 9/32 HP and 1036 XP at clock
+811601. The Helm of Storms persisted in the bag after restart at 811626.
+The fresh-c05590ce/surtur-b17589fa directory has 50 checksummed files.
+This multi-build diagnostic still needs the return home and proves no
+single-build release campaign or Episode I acceptance.
