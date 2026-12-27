@@ -1887,6 +1887,18 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):result=finish('/api/games/test',initial)
         self.assertEqual((result,calls),(('resumed',19),[]))
 
+    def test_hrungnir_volley_breaks_off_when_wounded_and_surrounded(self):
+        player=dict(area=20,x=32,y=36,health=21,maximumHealth=36,mana=13,deathReason=None,
+                    spells=[dict(index=i,canCast=True,manaCost=1) for i in (3,4)])
+        objects=[dict(position=dict(x=x,y=y),state=list(handle.to_bytes(2,'little')))
+                 for x,y,handle in [(34,37,25042),(32,37,25166),(33,36,25064)]]
+        fire=actual('fire_hrungnir_volley',request=lambda path:dict(scene=dict(objects=objects)),
+            find_hrungnir=rules.find_hrungnir,actor_safe=rules.actor_safe,
+            http_request=lambda path:dict(state=dict(data='',records={'25042':'104a4800'})),
+            map_target_in_view=lambda *a:True,bolt_path_clear=lambda *a:True,
+            graphics=graphics(),cast_training_bolt=lambda *a:self.fail('fatal fourth arrow'))
+        self.assertIs(fire('/api/games/test',player,25042),player)
+
     def test_hrungnir_volley_retargets_then_preserves_escape_mana(self):
         for mana,hp,clear,expected in [(4,12,True,1),(4,6,True,2),(2,6,True,1),(4,6,False,0)]:
             shots=[]

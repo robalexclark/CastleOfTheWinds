@@ -9918,3 +9918,30 @@ The 76,640-byte checkpoint is at (52,10), level 5, 452 XP, 36 HP and
 21 mana. Use a copy for diagnostics only. Preserve the report and seal
 alongside all prior evidence in any future board. A new attempt requires
 a fix, full validation and separate authorization.
+
+### 2026-12-27 — v4 checkpoint replay and Single1454
+
+The copied v4 checkpoint loaded with Hrungnir at (17,40), 90/90 HP,
+handle 24638. His inventory contained the Amulet of Kings (24652,
+type 5 subtype 10). The scene, records and action snapshots are in
+~/.local/state/cotw/diagnostics/area20-v4-0f092a67/{replay,guard}.
+The first continuation died on the fourth arrow at request 600.
+At (32,36) the player had 21/36 HP, 13 mana, two adjacent guards and
+a 72 HP boss. The boulder, Goblin Fighter and Gray Wolf took 24 HP.
+The native comparison matched. The regression failed on that shot.
+
+Breaking off a wounded volley near a guard unless one hit can finish
+the boss let Phase Door and healing restore 36 HP. The revised trace
+reached the sealed bounded re-entry stop at (20,29), 12 mana, boss
+85 HP at (40,38), 754 requests and zero reloads. No mismatch reported.
+The second diagnostic omitted intermediate checkpoint exports.
+Neither continuation earned an ending. All 265 integration and 7 arena
+tests passed. No attempt or budget was reopened.
+
+Episode II commit 65c7a94f passed the story and melee groups and both
+Firefox package stages. Road1460 SHA-256 was
+bc39c727358cf58aa7d7036364dfe16af202d7e0e3c4620d0432354dc4c40b9f.
+The Level 12 Pale Wraith branch restarted at (33,20), clock 75626,
+19 HP and -2 mana after native drain. The separate stairs branch reached
+Level 14 (42,51), clock 147801, 19 HP, 2 mana and 16 XP. Single1454
+spans builds and remains diagnostic.

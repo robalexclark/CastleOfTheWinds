@@ -2208,6 +2208,7 @@ def fire_hrungnir_volley(prefix,state,handle):
         origin=state['x'],state['y']
         guards=[(o['position']['x'],o['position']['y']) for o in scene['objects']
                 if any(o['state'][:2]) and (o['state'][0]|o['state'][1]<<8)!=handle]
+        if hp>6 and state["health"]*4<state["maximumHealth"]*3 and not actor_safe(origin,guards,1):break
         distance=max(abs(origin[0]-target[0]),abs(origin[1]-target[1]))
         if distance>8 or not bolt_path_clear(origin,target,scene,graphics,guards):break
         if (retreat_steps<3 and state['health']==state['maximumHealth'] and
