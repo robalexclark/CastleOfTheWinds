@@ -1818,6 +1818,10 @@ public static class EpisodeTwoPlayerMovementSelfTest
         var fireGlyph4 = Load("fresh-fire-glyph4.sav.gz");
         Require(fireGlyph4.Scene().Operations.Where(op => op.X == 960 && op.Y == 512).Select(op => op.ResourceId)
             .SequenceEqual(new ushort[] { 0x9200, 26, 323 }), "Level 4 triggered fire glyph paint diverged.");
+        var keepDoor4 = Load("fresh-keep-door4.sav.gz");
+        foreach (char move in "87677") keepDoor4.Move((ushort)(move - '0'));
+        Require(keepDoor4.Scene().Operations.Where(op => op.X == 288 && op.Y == 672).Select(op => op.ResourceId)
+            .SequenceEqual(new ushort[] { 0x9200, 28 }), "Level 4 broken keep door repaint diverged.");
         var inheritedKeep4 = Load("fresh-keep-landing4.sav.gz").Scene().Operations;
         Require(inheritedKeep4.Any(op => op.X == 672 && op.Y == 448 && op.ResourceId == 0x9200) &&
             inheritedKeep4.Where(op => op.X == 704 && op.Y == 448).Select(op => op.ResourceId)
