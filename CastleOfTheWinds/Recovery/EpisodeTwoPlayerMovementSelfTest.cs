@@ -2492,6 +2492,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
             "Northern route return17 diverged from CASTLE2.");
         Require(return17.Scene().Operations.Count(op => op.X == 448 && op.Y == 384 && op.Mirrored) == 2,
             "Level 17 cached return lost the mirrored Earth Elemental.");
+        var phaseReturn17 = Load("fresh-north-phaseReturn17.sav.gz");
+        phaseReturn17.CastSpell(4);
+        Require(phaseReturn17.Snapshot() is { X: 17, Y: 9, Health: 7, Clock: 252301 } &&
+            ItemStore.Read32(phaseReturn17.World.Player.Data, 0x4fca) == 0x40317c79u &&
+            Convert.ToHexStringLower(SHA256.HashData(phaseReturn17.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "285c3479bd59ac7c21c3100410178b05e7da8318ea09b7c4c19026ae88217a64",
+            "Northern route phaseReturn17 diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
