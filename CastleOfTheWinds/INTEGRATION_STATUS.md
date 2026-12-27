@@ -9659,3 +9659,24 @@ one Level 6 disarm earned 10 XP and Phase Door. After rests on Levels
 9 and 11 Firefox reopened full12 with 17 HP at (4,2), clock 216651.
 The next 44 moves reached (48,6), 12 HP, clock 217751, matching CASTLE2
 health and map. Firefox could not display tile 32/35 at (48,7).
+
+## Level 15 routes and the Level 16 restart
+
+Detached 925f6549668fe6fc8b2770eb5847ea6fbe1a81b9 passed the agreed
+full gate on December 27. Source and assemblies stayed unchanged.
+The gate covered 250 managed groups, 656 native checks, 171 exclusions,
+7 arena tests and 264 recovery tests. The verified undated handoff
+preserves 74 attempts with acceptanceStarted=false.
+
+Each Linux x64 archive below passed its checksum and both Firefox stages.
+The single1409 saves span revisions and include reloads. They document
+gameplay and restart coverage only.
+
+| Revision | Archive SHA-256 | Firefox evidence |
+| --- | --- | --- |
+| 925f6549 | cf19259c8f5131f196dfed1aff982f4e7bccc019e9cd57898dc8c6a6d7b99942 | The secret door beyond full12 led to past12 on Level 13 at (29,45), 16 HP, clock 219826. After rest the character reached Level 14. |
+| 37829819 | 44402091e4755d89b4bf2fece0bc2c49067e517771724f502bf736ea41bc7aa0 | Rest restored 7 mana on deep14. Level 15 reopened at (25,21), clock 399251. The separate single1410 Bandit counterattack left 4 HP at (41,57), clock 3951. |
+| d547b537 | b53529989414be54d3c474cec717d5d3540cde13ac9037a3264bf5b7b269ab78 | The acid and pit traps left 14 and 12 HP. Beyond15 reopened with 13 HP at clock 399626. |
+| 304807b4 | 30ce85375e68b0bef1c15838e480ff97e885ff29c918f59ced46d1b712c8967e | The Ice Devil killed the character at clock 399676 with −3 HP, matching CASTLE2. |
+| 0c2d474d | 50a53c68c08067d7c0d129b5ce832c36e8602d6c4d45bb7b8be28ecfb5497e03 | Northwest from deep15, slowing gas and the Very Old Blue Dragon left 7 HP at (16,12), clock 399587. Returning to deep14 and spending five mana left two mana at reserve15. |
+| 32eced42 | bed8f313bc8a0de2e950dfc0abe56e84c2bccd1a5db7c75046cc75cd81e5b725 | Search advanced the Horned Devil at (5,42) to (9,42) in CASTLE2. The regression checks the map and RNG at clock 399176. Two Phase Doors and four southwest steps reached the stairs. Firefox reopened reserve16 at (12,5), 17 HP, 0 mana, clock 399401. |

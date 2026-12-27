@@ -673,6 +673,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(level == 27 && (SupportsFireElemental(level, actor) || SupportsFireGiant(level, actor) || SupportsAbyssFiend(level, actor) || SupportsSurtur(level, actor) || SupportsSpikedDevil(level, actor)) && flags is 7 or 0x107) &&
                 !(freshDeepTarget && flags is 0x010f or 0x040f or 0x050f or 0x87 or 0x187 or 0x487 or 0x587) &&
                 !(level is 9 or 11 && levelSixTroll && flags is 0x87 or 0x187 or 0x010f) &&
+                !(freshSixOpponent && level == 6 && IsCarrionCreeper(actor) && flags == 0x0087) &&
                 !(freshSixOpponent && level == 6 && (IsViper(actor) || IsCarrionCreeper(actor) || IsTunnelWight(actor)) && flags == 0x0187) &&
                 !(freshSixOpponent && level is 6 or 11 && actor[1] == 19 && flags == 0x0187) &&
                 !(freshSixOpponent && level == 6 && actor[1] == 72 && (flags & ~0x100) is 0x0e or 0x87) &&

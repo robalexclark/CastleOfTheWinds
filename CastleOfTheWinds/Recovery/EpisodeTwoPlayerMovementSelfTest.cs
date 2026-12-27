@@ -3426,6 +3426,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(hornSearch15.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "055a61cf904fd00231642e2b8d7750cc497a9b02b868c3a4a6417d4e7b8a225e",
             "Northern route hornSearch15 diverged from CASTLE2.");
+        var bridgeCreeper6 = Load("fresh-north-bridgeCreeper6.sav.gz");
+        foreach (char direction in "555554222222222222") bridgeCreeper6.Move((ushort)(direction - '0'));
+        Require(bridgeCreeper6.Snapshot() is { X: 41, Y: 12, Health: 0, Clock: 8326 } &&
+            ItemStore.Read32(bridgeCreeper6.World.Player.Data, 0x4fca) == 0x3ffb2114u &&
+            Convert.ToHexStringLower(SHA256.HashData(bridgeCreeper6.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "594129403717d93c2e4ac577f4ce4d723f9c20584092b21156fcbd2a5ef10e78",
+            "Northern route bridgeCreeper6 diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
