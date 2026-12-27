@@ -3384,6 +3384,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(acidEast15.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "16726fe350437c1a535e3b79fbd520817202878321c382bc0ba030c1751bb9aa",
             "Northern route acidEast15 diverged from CASTLE2.");
+        var waitPit15 = Load("fresh-north-pitEast15.sav.gz");
+        waitPit15.Move(42);
+        Require(waitPit15.Snapshot() is { X: 37, Y: 33, Health: 15, Clock: 399901 } &&
+            ItemStore.Read32(waitPit15.World.Player.Data, 0x4fca) == 0x9571502au &&
+            Convert.ToHexStringLower(SHA256.HashData(waitPit15.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "ad67663220e20acbdd89cc426d9e5e288e6e45c48b333e7b68140757d27263f3",
+            "Level 15 Ice Devil Search interruption diverged from CASTLE2.");
         var pitEast15 = Load("fresh-north-pitEast15.sav.gz");
         pitEast15.Move(4);
         Require(pitEast15.Snapshot() is { X: 38, Y: 34, Health: 12, Clock: 399576 } &&
