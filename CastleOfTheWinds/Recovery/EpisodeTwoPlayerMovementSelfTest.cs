@@ -1977,6 +1977,11 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(keepReturn3.Move(9).State is { Level: 3, Clock: 4151 } &&
             keepReturn3.Scene().Operations.Where(op => op.X == 160 && op.Y == 128).Select(op => op.ResourceId)
                 .SequenceEqual(new ushort[] { 0x9201, 315, 0x9201, 315 }), "Level 3 inherited keep actor repaint diverged.");
+        var sleepingGiant3 = Load("fresh-inactive-giant3.sav.gz", new DateTime(2026, 12, 27, 1, 30, 1));
+        Require(sleepingGiant3.Move(9).State is { Level: 3, Clock: 4151, Health: 9 } &&
+            sleepingGiant3.World.Player.Items.Values.Any(a => a.Length == 42 && a[1] == 23 && a[22] == 17 && a[23] == 32 &&
+                ItemStore.Read32(a, 14) == 4151) && ItemStore.Read32(sleepingGiant3.World.Player.Data, 0x4fca) == 0x5c4af50cu,
+            "Level 3 inactive Hill Giant did not synchronize on return.");
         var border3 = Load("fresh-border-return3.sav.gz", new DateTime(2026, 12, 27, 1, 30, 3));
         Require(border3.Move(9).State is { Level: 3, X: 47, Y: 4, Clock: 4151, Health: 10 } &&
             Convert.ToHexStringLower(SHA256.HashData(border3.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
