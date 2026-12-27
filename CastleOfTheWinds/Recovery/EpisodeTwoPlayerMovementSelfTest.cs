@@ -1940,6 +1940,14 @@ public static class EpisodeTwoPlayerMovementSelfTest
         var wolfMan5 = Load("fresh-wolf-man5.sav.gz");
         Require(wolfMan5.Move(8).State is { Health: 0, Clock: 9476 } &&
             ItemStore.Read32(wolfMan5.World.Player.Data, 0x4fca) == 0x52f70756u, "Level 5 Wolf-Man counterattack diverged.");
+        var roomLoot6 = Load("fresh-room-loot6.sav.gz");
+        var lootRecord6 = roomLoot6.World.MapObjects[9].ToArray();
+        Require(roomLoot6.Move(3).State is { Health: 1, X: 52, Y: 47, Clock: 5351 } &&
+            roomLoot6.World.MapObjects[9].SequenceEqual(lootRecord6) &&
+            ItemStore.Read32(roomLoot6.World.Player.Data, 0x4fca) == 0xde4b7dafu &&
+            Convert.ToHexStringLower(SHA256.HashData(roomLoot6.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "74daa9f9ec4c7ac5c0b8bb3570c66e87607dd0cd89eaf11078a5315decc032b0",
+            "Level 6 loot square and Ogre turn diverged.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&

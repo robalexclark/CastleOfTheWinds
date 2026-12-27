@@ -47,6 +47,7 @@ public static class EpisodeTwoPlayerMovementRules
             flags == 0x2e && data[cell + 2] == 0;
         // The threshold and occupied loot squares retain the room reveal bit.
         bool enteringRoom = (level == 27 || level == 20 && data[0x4fce] == 1 && allowFloorObject ||
+            level == 6 && data[0x4fce] == 0 && allowFloorObject && data[0x0cf2 + (64 * y + x) * 3] == 1 ||
             data[cell + 2] == 0 && (level is 6 or 14 or 18 or 19 && data[0x4fce] == 0 || level is 7 or 8 or 10 or 26 && data[0x4fce] is 0 or 1)) &&
             !allowSpikeTrap && tile == 1 && flags == 0x2e && (allowFloorObject ||
             data[cell + 2] == 0 && data[0x0cf2 + (64 * y + x) * 3] == 0x11 ||
