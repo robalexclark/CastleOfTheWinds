@@ -9858,3 +9858,22 @@ For validation-0f092a67 the verified-gate.json SHA-256 is
 cbeb09ce28fbb4bc94e119b81629ea2ded16741c142e98f2f0eeba95d25efcf3.
 The pending-protocol.json SHA-256 is
 7a1bb4cc91e00acfeec4887f97a86f8d27ddf5c936383de5b02f04bb6fe04c86.
+
+### Level 8 dart and interrupted Search
+
+Single1454 reached north8 on ac51aa6d with 6 XP after disarming traps
+on Levels 5 and 6. The eastward step had refused a kind 6 trap.
+CASTLE2 and 3854a40c both missed the player with the dart at tick 12201.
+Firefox reopened dart8 after the return step at 12226. The 3854a40c
+Linux x64 archive SHA-256 is
+0aa36c4bcd9d2dc62891db07d66e9602e0c4769dd11be467fd1218eee55e8b3e.
+
+Five steps south from north8, distant movement interrupted Search after
+50 ticks. CASTLE2 completed 600 ticks. Build f8eb1781 matches the original
+map and random state at 12901. Firefox continued from dart8, disarmed the
+dart, found the secret door, then disarmed the next trap and learned Phase
+Door. The phase8 restart showed 12 XP, 19 HP and 10 mana at 18476.
+The f8eb1781 archive SHA-256 is
+310d8772098fe658eb4f54c6558f33f28f154639c619c1c4c13131c4823f792a.
+Both archives passed checksum verification and both Firefox stages.
+This diagnostic crossed builds and does not count as a release campaign.
