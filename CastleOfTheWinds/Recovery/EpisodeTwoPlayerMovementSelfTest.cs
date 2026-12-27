@@ -2068,6 +2068,18 @@ public static class EpisodeTwoPlayerMovementSelfTest
             slimeStair.Move(5).State is { Clock: 3476, Health: -9 } &&
             ItemStore.Read32(slimeStair.World.Player.Data, 0x4fca) == 0xf07adc2du,
             "Slime immunity and fatal acid strikes on the Level 4 stair diverged.");
+        // C# caches Level 9 separately. CASTLE2 reloads this landing with the same countdown.
+        var dayStair9 = Load("fresh-day-stair9.sav.gz", new DateTime(2026, 12, 27, 1, 30, 46));
+        Require(dayStair9.Move(10).State is { Level: 10, Clock: 13201, X: 2, Y: 23 } &&
+            ItemStore.Word(dayStair9.World.Player.Data, 0x4ee6) == 5 &&
+            ItemStore.Read32(dayStair9.World.Player.Data, 0x4fca) == 0x3a0cabe5u &&
+            dayStair9.Move(9).State is { Level: 9, X: 3, Y: 46, Clock: 13226 },
+            "Level 9 stair day countdown diverged.");
+        var west10 = Load("fresh-day-west10.sav.gz");
+        Require(west10.Move(7).State is { Clock: 13801, X: 16, Y: 32 } &&
+            ItemStore.Word(west10.World.Player.Data, 0x4ee6) == 4 &&
+            ItemStore.Read32(west10.World.Player.Data, 0x4fca) == 0xb5711766u,
+            "Level 10 movement day countdown diverged.");
         var teleport8 = Load("fresh-teleport-stair8.sav.gz");
         Require(teleport8.Move(5) is { State: { X: 39, Y: 14, Health: 11, Clock: 11301 }, Message: "You trigger a teleport trap!" } &&
             ItemStore.Read32(teleport8.World.Player.Data, 0x4fca) == 0x5fe06b73u &&
