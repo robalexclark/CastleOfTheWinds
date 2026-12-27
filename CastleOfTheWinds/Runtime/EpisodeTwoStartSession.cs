@@ -7882,7 +7882,7 @@ public sealed class EpisodeTwoStartSession
             (data[0x4fce] == 1 && Word(data, 0x96) is 23 or 24 or 26 && actor[1] == 76 ||
              (data[0x4fce] == 1 && Word(data, 0x96) is 19 or 20 or 22 or 23 or 24 or 25 && actor[1] == 120) ||
              data[0x4fce] == 0 && (Word(data, 0x96) == 18 && actor[1] is 76 or 120 ||
-                Word(data, 0x96) is 13 or 15 or 16 or 19 or 20 or 23 or 24 or 26 && actor[1] == 76 ||
+                Word(data, 0x96) is 13 or 15 or 16 or 19 or 20 or 21 or 23 or 24 or 26 && actor[1] == 76 ||
                 Word(data, 0x96) is >= 16 and <= 27 && actor[1] == 120 ||
                 Word(data, 0x96) == 21 && actor[1] == 121));
         if (!allowCapturedSpecialDescriptor && Enumerable.Range(0, actor[18])
@@ -8257,7 +8257,7 @@ public sealed class EpisodeTwoStartSession
                 if (distance == 0 && (actor[1], data[playerCell]) is (120, 0x12 or 0x13) or (112, 0x13) &&
                     Word(data, 0x96) == 26 && data[0x4fce] == 0) inMeleeRange = true;
                 if (distance == 0 && actor[1] == 119 && data[playerCell] == 0x12 &&
-                    Word(data, 0x96) == 24 && data[0x4fce] == 0) inMeleeRange = true;
+                    Word(data, 0x96) is 21 or 24 && data[0x4fce] == 0) inMeleeRange = true;
                 // A pursuing thief can arrive on the same stair as the fresh player.
                 if (distance == 0 && actor[1] == 1 && data[playerCell] == 0x12 &&
                     (Word(data, 0x96), data[0x4fce]) is (4, 0 or 4) or (5 or 11, 0)) inMeleeRange = true;
