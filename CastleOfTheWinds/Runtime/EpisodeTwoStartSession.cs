@@ -7727,7 +7727,7 @@ public sealed class EpisodeTwoStartSession
                   EpisodeTwoGeneratedPlayerMeleeActions.SupportsMarbleStatue(27, actor)) && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 26 && data[0x4fce] == 0 && (actor[1] is 0 or 5 or 15 or 16 or 23 or 38 or 39 or 40 or 48 or 51 or 54 or 57 or 75 or 76 or 82 or 101 or 111 or 118 or 119 or 120 or 121 ||
                   EpisodeTwoGeneratedPlayerMeleeActions.SupportsMarbleStatue(26, actor)) && actor[24] == 0xff && actor[25] < 64 ||
-              Word(data, 0x96) == 25 && data[0x4fce] == 0 && (actor[1] is 0 or 4 or 39 or 44 or 52 or 75 or 76 or 77 or 78 or 81 or 82 or 110 or 111 or 112 or 118 or 119 or 120 ||
+              Word(data, 0x96) == 25 && data[0x4fce] == 0 && (actor[1] is 0 or 4 or 5 or 39 or 44 or 52 or 75 or 76 or 77 or 78 or 81 or 82 or 110 or 111 or 112 or 118 or 119 or 120 or 121 ||
                   EpisodeTwoGeneratedPlayerMeleeActions.SupportsFireGiant(25, actor) ||
                   EpisodeTwoGeneratedPlayerMeleeActions.SupportsMarbleStatue(25, actor)) && actor[24] == 0xff && actor[25] < 64 ||
               Word(data, 0x96) == 22 && data[0x4fce] == 0 && actor[1] is 3 or 5 or 21 or 22 or 36 or 45 or 46 or 50 or 51 or 57 or 58 or 74 or 75 or 80 or 83 or 99 or 109 or 112 or 118 or 120 or 129 or 134 && actor[24] == 0xff && actor[25] < 64 ||

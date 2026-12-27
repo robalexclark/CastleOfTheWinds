@@ -2325,6 +2325,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(wake25.Snapshot() is { Health: 8, Clock: 764326 } &&
             ItemStore.Read32(wake25.World.Player.Data, 0x4fca) == 0x12db7c20u,
             "Level 25 Abyss Fiend burn diverged.");
+        var wander25 = Load("fresh-abyss-wander25.sav.gz");
+        wander25.CastSpell(4);
+        Require(wander25.Snapshot() is { X: 19, Y: 19, Health: 1, Clock: 764376 } &&
+            ItemStore.Read32(wander25.World.Player.Data, 0x4fca) == 0x5c7541f5u &&
+            Convert.ToHexStringLower(SHA256.HashData(wander25.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "8b735e0896fcb97c46c72ac35afc9b5d4126f9fffd6ea761d351626c4847c4f3",
+            "Level 25 Abyss Fiend movement after Phase Door diverged.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
