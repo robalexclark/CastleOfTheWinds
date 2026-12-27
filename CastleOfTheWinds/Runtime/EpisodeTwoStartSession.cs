@@ -7750,7 +7750,7 @@ public sealed class EpisodeTwoStartSession
               ((Word(data, 0x96) is >= 5 and <= 10 or 13 or 15) && data[0x4fce] == 0 ||
                Word(data, 0x96) == 10 && data[0x4fce] == 4 && actor[1] == 15) &&
                   (UsesRecoveredGeneratedActorHandler(actor) || Word(data, 0x96) == 10 && actor[1] == 0 ||
-                   Word(data, 0x96) == 15 && actor[1] == 21) &&
+                   Word(data, 0x96) is 13 or 15 && actor[1] == 21) &&
                   actor[24] == 0xff && actor[25] < Word(data, 0x0388) ||
               data[0x4fce] == 0 && (Word(data, 0x96) is 3 or 4 && UsesRecoveredGeneratedActorHandler(actor) ||
                   Word(data, 0x96) == 2 && EpisodeTwoGeneratedPlayerMeleeActions.IsBrownBear(actor) ||
