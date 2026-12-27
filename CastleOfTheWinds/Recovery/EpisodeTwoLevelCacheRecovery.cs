@@ -44,9 +44,7 @@ public static class EpisodeTwoLevelCacheRecovery
         RestoredLevel restored = LevelStorage.Decode(cache, items.Allocate, items.RegisterEntity, out consumed);
         if (consumed != cache.Length || restored.Map.Length != 0x3000)
             throw new InvalidDataException("C2 generated-floor cache length or map size is invalid.");
-        byte[] mapTable = cache[16..].ToArray();
-        _ = LevelMapStorage.Decode(mapTable, out int mapBytes);
-        BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x4a66), Word(mapTable, mapBytes));
+        // Slot zero is a spare heap handle. Only live map objects get new allocations.
         BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x3d0a), restored.SavedClock);
         restored.LocalState.CopyTo(data, 0x4ee6);
         BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x425a), restored.EffectQueueHandle);

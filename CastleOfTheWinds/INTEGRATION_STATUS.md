@@ -8951,3 +8951,16 @@ All 33 successive map hashes in single1300/west23.api matched west23.n
 through the Level 23 stair. CASTLE2 recorded mana fcff after the Abyss
 Wraith touch. On b7b9b5a6 Firefox reopened west24 at (14,9), clock 31051,
 13/18 HP, -4/7 mana and 15 XP. No single-build campaign is claimed.
+
+Detached b7b9b5a62d52189796d4eef596c16cc3a1cad65f passed 250 managed
+groups, 656 native checks with 171 exclusions, 7 arena and 264 recovery
+tests. Source and assemblies stayed unchanged. The frozen board has 74
+preserved attempts, no dates and acceptanceStarted=false.
+
+In single1300/routes the Firefox diagnostic reached Level 27, learned
+Magic Arrow on Level 26, returned to the keep and equipped the helmet
+and gauntlets. Three Magic Arrows killed the Giant Scorpion on Level 3.
+The scorpion3 restart has 61 XP, 17 HP and 7 mana at clock 545501.
+From that save 95333555555555 failed clearing Level 2 at the arch.
+The cache had restored a spare handle without a heap record. Restoring
+only allocated objects now reaches Level 1 at clock 545851 in one session.

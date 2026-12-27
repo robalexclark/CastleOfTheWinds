@@ -2243,6 +2243,10 @@ public static class EpisodeTwoPlayerMovementSelfTest
             still3.Move(7).State is { Health: 6, Clock: 515876 } &&
             ItemStore.Read32(still3.World.Player.Data, 0x4fca) == 0x73241bcau,
             "Seen Level 3 Giant Scorpion dodge or hit diverged.");
+        var returnScorpion3 = Load("fresh-scorpion-return3.sav.gz");
+        foreach (char digit in "95333555555555") returnScorpion3.Move((ushort)(digit - 48));
+        Require(returnScorpion3.Snapshot() is { Level: 1, X: 12, Y: 0, Health: 17, Clock: 545851 },
+            "Scorpion kill left a stale spare handle across the arch.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
