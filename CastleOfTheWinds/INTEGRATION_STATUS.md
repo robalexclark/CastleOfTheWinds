@@ -9292,3 +9292,22 @@ probe hit its instruction limit. CASTLE2 independently loaded the
 reproduced landing and synchronized the distant inactive giant at
 (37,1) to 2976 on the south step, RNG a5e77f9b. The managed regression
 checks the descent and this step. EpisodeTwoFreshStoryRoute passed.
+
+Detached fa6c16f0431b988e880f18ba02385a80bd2fbf37 passed the agreed
+gate with 250 managed groups, 656 native checks, 171 exclusions, 7 arena
+and 264 recovery tests. Source and assemblies stayed unchanged. The
+undated protocol preserves all 74 attempts with acceptanceStarted=false.
+
+Fresh single1358 exposed all four diagonal landing tiles on Level 3.
+CASTLE2 drew brush 0x9001 and bitmaps 24, 23, 26 and 25. After ef1f8ac6
+the scene displayed but the seen bit blocked the statue attack. On
+e5db702e Firefox reopened at clock 3001 with 2 HP after that attack.
+The single1359 Level 4 Creeper replay on 99eaa65a matched the native
+death at clock 3601. Both focused groups passed, as did both Firefox
+smoke stages on the self-contained Linux x64 archive with SHA-256
+43bfe8ed6a4c8da012cc273ad421d43ad603a7d40ab9e168be50aa7715b356d3.
+
+Fresh single1361 on 99eaa65a used Resist Acid, evaded a troll and a
+Shadow, and disarmed three traps on Levels 4 and 6. Firefox reopened
+bypass6 at (16,30) with 10 HP, 7 mana, 8 XP and clock 18051 after
+drawing a Manticore out of the passage. The campaign remains open.
