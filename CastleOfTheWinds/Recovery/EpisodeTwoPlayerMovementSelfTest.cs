@@ -3799,6 +3799,15 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(distantThief9.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "e293882a2f95a22e1db2537c126af28ca26a6c103ea14d3049e3a9e241bf868c",
             "Northern route distantThief9 diverged from CASTLE2.");
+        var door11 = Load("fresh-north-door11.sav.gz");
+        door11.Move(42);
+        Require(door11.Snapshot() is { X: 11, Y: 17, Health: 19, Clock: 57726 } &&
+            ItemStore.Read32(door11.World.Player.Data, 0x4fca) == 0x5ecdacc5u &&
+            Convert.ToHexStringLower(SHA256.HashData(door11.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "b7c8a2c8f93ee4d58fc5ef3fcf6d9122acf85ee2e04aad8327a78d52b24212a2",
+            "Northern route door11 diverged from CASTLE2.");
+        Require(door11.Scene().Operations.Where(op => op.X == 320 && op.Y == 544).Select(op => op.ResourceId)
+            .SequenceEqual(new ushort[] { 0x9200, 28, 321, 0x9200, 28, 321 }), "Level 11 doorway repaint diverged.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
