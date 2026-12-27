@@ -2533,6 +2533,15 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(sleep21.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "1036b62afa04a408db670db4ff0752c60839655acc1a4512f0cc856fa188c280",
             "Northern route sleep21 diverged from CASTLE2.");
+        var phase23north = Load("fresh-north-phase23north.sav.gz");
+        phase23north.CastSpell(4);
+        Require(phase23north.Snapshot() is { X: 16, Y: 9, Health: 16, Clock: 383126 } &&
+            ItemStore.Read32(phase23north.World.Player.Data, 0x4fca) == 0xebec9563u &&
+            Convert.ToHexStringLower(SHA256.HashData(phase23north.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "8945d0dc15293fad65e9ede28794e67893de6859e51015c91174888f6a5a7d68",
+            "Northern route phase23north diverged from CASTLE2.");
+        Require(phase23north.Scene().Operations.Where(op => op.X == 512 && op.Y == 320).Select(op => op.ResourceId)
+            .SequenceEqual(new ushort[] { 37376, 11 }), "Level 23 Phase Door lost the adjacent floor symbol.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
