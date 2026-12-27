@@ -1815,6 +1815,9 @@ public static class EpisodeTwoPlayerMovementSelfTest
         var rocks4 = Load("fresh-kobold-rocks4.sav.gz");
         Require(rocks4.Scene().Operations.Count(op => op.X == 1056 && op.Y == 192 && op.Mirrored) == 2,
             "Level 4 Kobold missing over triggered falling rocks.");
+        var fireGlyph4 = Load("fresh-fire-glyph4.sav.gz");
+        Require(fireGlyph4.Scene().Operations.Where(op => op.X == 960 && op.Y == 512).Select(op => op.ResourceId)
+            .SequenceEqual(new ushort[] { 0x9200, 26, 323 }), "Level 4 triggered fire glyph paint diverged.");
         var decorated4 = Load("fresh-marker4.sav.gz");
         foreach (char move in "334555555544446644666") decorated4.Move((ushort)(move - '0'));
         var hallPaint = EpisodeTwoSceneGraphicsRecovery.ReadExecutableScene(image, decorated4.World, 4)?.Operations;
