@@ -2038,6 +2038,12 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(roomLoot6.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "74daa9f9ec4c7ac5c0b8bb3570c66e87607dd0cd89eaf11078a5315decc032b0",
             "Level 6 loot square and Ogre turn diverged.");
+        var ambush3 = Load("fresh-viper-ambush3.sav.gz");
+        Require(ambush3.Move(3).State is { Health: 7, Clock: 3001 } &&
+            ItemStore.Read32(ambush3.World.Player.Data, 0x4fca) == 0x697f3203u &&
+            ambush3.Move(3).State is { Health: 5, Clock: 3051 } &&
+            ItemStore.Read32(ambush3.World.Player.Data, 0x4fca) == 0x4e14768eu,
+            "Level 3 Viper and Manticore ambush diverged from CASTLE2.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&

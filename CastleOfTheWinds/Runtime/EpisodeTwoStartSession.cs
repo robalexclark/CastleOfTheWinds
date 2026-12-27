@@ -4476,12 +4476,7 @@ public sealed class EpisodeTwoStartSession
         bool freshDeepMelee = Word(data, 0x0096) is 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 16 or 18 or 19 or >= 21 and <= 27 && data[0x4fce] == 0;
         bool importedMelee = Word(data, 0x96) is 13 or 23 && data[0x4fce] == 1;
         bool deferCalendarForPoisonActors = (Word(data, 0x0096) == 5 || freshDeepMelee) && Word(data, 0x040c) != 0;
-        Action<ushort>? advanceTimedEffects = deferCalendarForPoisonActors ? days =>
-        {
-            TimedDamageQueue.RequireSupportedEpisodeTwo(data, items, 0x040c, 0x040c);
-            TimedDamageQueue.Advance(data, items, 0x040c, days,
-                effect => EpisodeTwoCreatureAttackActions.ApplyTimedPoisonGas(data, image, effect));
-        } : null;
+        void AdvanceMeleePoison(ushort days) => PoisonDayHandler(data, items)?.Invoke(days);
         bool yearElapsed = false;
         var meleeDayList = freshDeepMelee ? DungeonDayHandler(data, items, expiryMessages) : null;
         if (meleeDayList is not null || importedMelee || deferCalendarForPoisonActors || freshDeepMelee && Word(data, 0x96) is not (6 or 7))
@@ -4497,7 +4492,7 @@ public sealed class EpisodeTwoStartSession
                         Word(data, 0x4EE6) != 0 && meleeDayList is null || Word(data, 0x023A) != 0 && (queuedBefore != 0 || Word(data, 0x023A) != 0x39))
                         throw new NotSupportedException("C2 melee poison day rollover after a lethal actor turn or a new queued action is not recovered.");
                     expiryMessages.AddRange(PlayerExpiryQueue.AdvanceEpisodeTwo(data, items, days, Carries(items, 9, 8)));
-                }, advanceTimedEffects: advanceTimedEffects, advanceDayList: meleeDayList, handlesHourlyEffects: true,
+                }, advanceTimedEffects: AdvanceMeleePoison, advanceDayList: meleeDayList, handlesHourlyEffects: true,
                 advanceMonth: freshDeepMelee || importedMelee ? () => AdvanceMonthlyCreatureHealth(data, items) : null,
                 advanceYear: freshDeepMelee ? () => yearElapsed = true : null);
         }
