@@ -2339,6 +2339,17 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(helmBear22.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "f82296ca2fd797a5cdea7a43e170d01098a21348e95debb798d5069a22fbb9d6",
             "Helm return helmBear22 diverged from CASTLE2.");
+        var helmArrival17 = Load("fresh-helm-helmArrival17.sav.gz");
+        helmArrival17.Move(9);
+        Require(helmArrival17.Snapshot() is { X: 23, Y: 36, Health: 32, Clock: 814926 } &&
+            helmArrival17.Snapshot().Level == 17, "Helm return failed to restore Level 17.");
+        var helmPursuit17 = Load("fresh-helm-helmPursuit17.sav.gz");
+        helmPursuit17.CastSpell(21);
+        Require(helmPursuit17.Snapshot() is { X: 23, Y: 36, Health: 32, Clock: 814976 } &&
+            ItemStore.Read32(helmPursuit17.World.Player.Data, 0x4fca) == 0x861720d8u &&
+            Convert.ToHexStringLower(SHA256.HashData(helmPursuit17.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "7bf649da0bc940209c061c361dce11cc793ce360cfb766e510fbf478fc7b0dda",
+            "Helm return helmPursuit17 diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
