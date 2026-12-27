@@ -601,6 +601,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(importedCreeperOrStatue && flags is 0x10f or 0x87 or 0x187) &&
                 !(levelNineCreature && data[0x4fce] == 0 && actor[1] == 12 && (flags & ~0x100) == 0x87) &&
                 !(levelNineCreature && actor[1] == 54 && flags == 0x87) &&
+                !(levelFiveYoungAdultGreenDragon && data[0x4fce] == 0 && flags == 0x010f) &&
                 !(level is 3 or 4 or 5 or 13 && data[0x4fce] == 0 && actor[1] == 65 && flags is 0x0105 or 0x0185) &&
                 !((levelNineCreature || level == 5 && data[0x4fce] == 0) && actor[1] == 65 && flags == 0x85) &&
                 !(SupportsLevelTenBullMan(level, actor) && flags is 0x87 or 0x187 or 0x10f) &&

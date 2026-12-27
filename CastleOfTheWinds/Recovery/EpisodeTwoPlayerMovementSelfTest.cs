@@ -2252,6 +2252,12 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(returnBear4.Snapshot() is { Level: 4, X: 36, Y: 30, Health: 17, Clock: 721826 } &&
             ItemStore.Read32(returnBear4.World.Player.Data, 0x4fca) == 0x0193c6d5u,
             "Level 4 Cave Bear dodge diverged.");
+        var returnGreen5 = Load("fresh-green-return5.sav.gz");
+        returnGreen5.Move(1);
+        returnGreen5.Move(1);
+        Require(returnGreen5.Move(1).State is { X: 4, Y: 15, Health: 4, Clock: 722201 } &&
+            ItemStore.Read32(returnGreen5.World.Player.Data, 0x4fca) == 0x6b139763u,
+            "Level 5 Young Adult Green Dragon dodge and retaliation diverged.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
