@@ -5883,7 +5883,7 @@ public sealed class EpisodeTwoStartSession
                      Word(actor, 10) == 14 && Word(actor, 24) == ushort.MaxValue ||
                      Word(data, 0x96) is 19 or 22 && data[0x4fce] == 1 && actor[1] == 22 && (actor[10] & 1) != 0 ||
                      Word(data, 0x96) is 12 or 15 or 17 or 18 or 21 or 22 or 23 or 25 && data[0x4fce] == 0 && actor[1] == 5 && (actor[10] & 1) != 0 ||
-                     Word(data, 0x96) is 9 or 10 or 11 or 12 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 25 or 26 && data[0x4fce] == 0 && actor[1] == 22 && (actor[10] & 1) != 0))
+                     Word(data, 0x96) is 9 or 10 or 11 or 12 or 14 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 25 or 26 && data[0x4fce] == 0 && actor[1] == 22 && (actor[10] & 1) != 0))
             {
                 if (Word(data, 0x96) is 21 or 22 && data[0x4fce] == 0 && actor[1] == 22 && (actor[10] & 1) != 0)
                     CheckGeneratedActorSight(data, actor, now);
@@ -6093,7 +6093,7 @@ public sealed class EpisodeTwoStartSession
                  SupportsAbyssFiend(data, actor) ||
                  (Word(data, 0x96), data[0x4fce]) is (19 or 20 or 21 or 23 or 24 or 25, 0) or (25, 1) && actor[1] == 121 && actor.Length == 42 &&
                     (Word(actor, 24) == ushort.MaxValue || Word(data, 0x96) == 19 && actor[24] < 64 && actor[25] < 64) ||
-                 (Word(data, 0x96), data[0x4fce]) is (8 or 9 or 10 or 11 or 12 or 17 or 19 or 20 or 21 or 22 or 23 or 25 or 26, 0) or (19, 1) && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 ||
+                 (Word(data, 0x96), data[0x4fce]) is (8 or 9 or 10 or 11 or 12 or 14 or 17 or 19 or 20 or 21 or 22 or 23 or 25 or 26, 0) or (19, 1) && actor.Length == 42 && actor[1] == 22 && actor[18] == 2 ||
                  Word(data, 0x96) == 5 && data[0x4fce] == 0 && EpisodeTwoGeneratedPlayerMeleeActions.IsHillGiant(actor) ||
                  Word(data, 0x96) is 3 or 4 or 6 or 7 or 8 or 13 or 14 or 15 or 16 or 17 or 19 or 21 or 22 or 23 or 24 or 25 or 26 or 27 && data[0x4fce] == 0 && actor[1] == 23 && actor.Length == 42 && actor[18] == 2 ||
                  Word(data, 0x96) == 18 && data[0x4fce] == 0 && actor[1] is 22 or 23 or 132 && actor.Length == 42 && actor[18] == 2 ||
