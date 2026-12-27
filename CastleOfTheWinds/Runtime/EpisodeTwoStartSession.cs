@@ -5789,7 +5789,7 @@ public sealed class EpisodeTwoStartSession
                 {
                     if (!EpisodeTwoCreatureMovementRules.TryRunSpecies119NoDueTurn(data, actor,
                             image.Data(image.Segments[15]), terrainDefinitions, out _) &&
-                        !((Word(data, 0x96) is 17 or 19 or >= 21 and <= 27 && data[0x4fce] == 0 ||
+                        !((Word(data, 0x96) is 17 or 18 or 19 or >= 21 and <= 27 && data[0x4fce] == 0 ||
                            Word(data, 0x96) is 22 or 27 && data[0x4fce] == 1) && (actor[10] & 1) != 0 && due < now &&
                           RunGeneratedSpecies119DueTurn(data, stagedWorld, items, actor, now, messages)))
                         throw new NotSupportedException($"C2 species119 turn is unrecovered at ({actor[23]},{actor[22]}), flags 0x{ItemStore.Word(actor, 10):x4}, due 0x{due:x8}, world 0x{now:x8}, RNG 0x{ItemStore.Read32(data, 0x4fca):x8}.");

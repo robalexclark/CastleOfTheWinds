@@ -2183,6 +2183,10 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(bear22.Move(1).State is { Health: 10, Clock: 41076 } &&
             ItemStore.Read32(bear22.World.Player.Data, 0x4fca) == 0xc67ea9bau,
             "Level 22 Cave Bear bite diverged from CASTLE2.");
+        var wake18 = Load("fresh-wake18.sav.gz");
+        Require(wake18.Move(2).State is { Health: 18, Clock: 25626 } &&
+            ItemStore.Read32(wake18.World.Player.Data, 0x4fca) == 0x61bb5b26u,
+            "Level 18 species 119 did not act on waking.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
