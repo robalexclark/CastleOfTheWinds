@@ -3808,6 +3808,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
             "Northern route door11 diverged from CASTLE2.");
         Require(door11.Scene().Operations.Where(op => op.X == 320 && op.Y == 544).Select(op => op.ResourceId)
             .SequenceEqual(new ushort[] { 0x9200, 28, 321, 0x9200, 28, 321 }), "Level 11 doorway repaint diverged.");
+        var visibleTroll11 = Load("fresh-north-visibleTroll11.sav.gz");
+        visibleTroll11.Move(7);
+        Require(visibleTroll11.Snapshot() is { X: 24, Y: 17, Health: 15, Clock: 57201 } &&
+            ItemStore.Read32(visibleTroll11.World.Player.Data, 0x4fca) == 0x6e235828u &&
+            Convert.ToHexStringLower(SHA256.HashData(visibleTroll11.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "99e8b35f2eaa285366c90314a7f2d436bfd7805d5272fc705e7a11e3359ea493",
+            "Northern route visibleTroll11 diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
