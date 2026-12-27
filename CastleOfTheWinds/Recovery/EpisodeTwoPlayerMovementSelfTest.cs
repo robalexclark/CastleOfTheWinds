@@ -3492,6 +3492,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(archActor4.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "52e4599b4e608bb1db9b34132fd8700cec8d30321b9e51f513e868831a4c7c4b",
             "Northern route archActor4 diverged from CASTLE2.");
+        var bridgeKobold5 = Load("fresh-north-bridgeKobold5.sav.gz");
+        bridgeKobold5.Move(4);
+        Require(bridgeKobold5.Snapshot() is { X: 39, Y: 22, Health: 6, Clock: 3826 } &&
+            ItemStore.Read32(bridgeKobold5.World.Player.Data, 0x4fca) == 0xd5ed7d86u &&
+            Convert.ToHexStringLower(SHA256.HashData(bridgeKobold5.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "e0fb3586d1ae7300adfd7755e664834166aa8eeef1ea1d69f7ecb006e987c2e5",
+            "Northern route bridgeKobold5 diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&

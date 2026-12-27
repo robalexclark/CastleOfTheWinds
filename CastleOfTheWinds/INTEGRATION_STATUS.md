@@ -9706,3 +9706,9 @@ reached west5b with 9 HP at (35,18), clock 3626. This continuation spans
 builds. From single1409/west19b two Phase Doors escaped the dragon and
 Firefox reopened escape19 at (14,41) with 8 HP and no mana, clock 483651.
 The next Search regression checks the CASTLE2 map and RNG at 484251.
+
+Detached 1121d401c74acd08b2c6237336c15fbe1f729662 passed the agreed
+full gate with unchanged source and assemblies, 250 managed groups,
+656 native checks, 171 exclusions, 7 arena tests and 264 recovery tests.
+The verified pending handoff preserves all 74 attempts, without dates
+or registration. acceptanceStarted=false.
