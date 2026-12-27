@@ -3838,6 +3838,10 @@ public sealed class EpisodeTwoStartSession
                 data[cell] == 0x61 && data[cell + 1] == 7 && objectIndex == 25 - target.Y &&
                 generatedFloorCaches.ContainsKey(Word(data, 0x3e08)))
                 returnArch = true;
+            else if (Word(data, 0x96) == 3 && data[0x4fce] == 0 && target.X == 12 && target.Y == 23 &&
+                data[0x4e22] == 22 && data[cell] == 0x61 && data[cell + 1] == 7 &&
+                stagedWorld.MapObjects.TryGetValue(objectIndex, out var arch) && arch is [0, 0, 0, 0, 0, 0x50, 0x7c, 3])
+                returnArch = true;
             // CASTLE2 keeps the empty room marker linked when the player crosses it.
             else if (data[0x4fce] == 0 &&
                 stagedWorld.MapObjects.TryGetValue(objectIndex, out var roomMarker) &&
@@ -3927,7 +3931,7 @@ public sealed class EpisodeTwoStartSession
         if (!EpisodeTwoPlayerMovementRules.MoveGeneratedDungeonFloorStep(data, tileDefinitions, tileRevealMarkers, action,
                 supportedSpikeTrap || randomTrapdoor || fallingTrapdoor, allowFloorObject,
                 allowStoryPageTwelve: destination is { } eventTarget && data[0x0cf2 + (eventTarget.Y * 64 + eventTarget.X) * 3] == 0x0d,
-                allowShadeEvent: shadeApproach || shadeVisit,
+                allowValidatedEvent: shadeApproach || shadeVisit || returnArch,
                 coldLoad: coldStartConnector,
                 allowCapturedRouteDoor: capturedLevelTwelveRouteTurn,
                 allowCapturedLevelThirteenMove: Word(data, 0x0096) == 13,
