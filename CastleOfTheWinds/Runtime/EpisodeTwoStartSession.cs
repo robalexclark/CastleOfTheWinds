@@ -4848,7 +4848,7 @@ public sealed class EpisodeTwoStartSession
             }
             bool actorActive = creatureMoved;
             // Distant actors can move throughout a loaded-floor Search without interrupting it.
-            if (coldStartConnector || Word(data, 0x96) == 7 || Word(data, 0x96) is 4 or 5 or 6 or 9 or 10 or 11 or 13 or 14 or >= 16 and <= 23 or >= 25 and <= 27 && data[0x4fce] == 0) actorActive = false;
+            if (coldStartConnector || Word(data, 0x96) == 7 || Word(data, 0x96) is 4 or 5 or 6 or 9 or 10 or 11 or >= 13 and <= 23 or >= 25 and <= 27 && data[0x4fce] == 0) actorActive = false;
             // A ranged hit interrupts Search even when the attacker is outside sight.
             actorActive |= actorHit;
             if (!allowCapturedLevelFourteenFrontier && (actorActive || HasNearbyScheduledCreature(data, stagedWorld)))
@@ -7883,7 +7883,7 @@ public sealed class EpisodeTwoStartSession
              (data[0x4fce] == 1 && Word(data, 0x96) is 19 or 20 or 22 or 23 or 24 or 25 && actor[1] == 120) ||
              data[0x4fce] == 0 && (Word(data, 0x96) == 18 && actor[1] is 76 or 120 ||
                 Word(data, 0x96) is 13 or 15 or 16 or 19 or 20 or 21 or 23 or 24 or 26 && actor[1] == 76 ||
-                Word(data, 0x96) is >= 16 and <= 27 && actor[1] == 120 ||
+                Word(data, 0x96) is >= 15 and <= 27 && actor[1] == 120 ||
                 Word(data, 0x96) == 21 && actor[1] == 121));
         if (!allowCapturedSpecialDescriptor && Enumerable.Range(0, actor[18])
             .Any(index => (actor[36 + index * 4] & 1) != 0) && actor[1] != 120 && !unseenWander) return false;
