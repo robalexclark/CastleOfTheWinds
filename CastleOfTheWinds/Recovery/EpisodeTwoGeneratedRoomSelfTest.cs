@@ -2974,6 +2974,14 @@ public static class EpisodeTwoGeneratedRoomSelfTest
             12, 8, 33, 23, (_, _) => throw new InvalidOperationException(), ref seed);
         if (seed != 123 || !inherited.AsSpan().SequenceEqual(initial))
             throw new InvalidDataException("Reusing the Level 5 passage altered the map or consumed a target roll.");
+        ItemStore.Put(inherited, 0x96, 3);
+        ItemStore.Put(inherited, 0x388, 48);
+        ItemStore.Put(inherited, 0x38a, 48);
+        initial = inherited.ToArray();
+        EpisodeTwoDungeonConnectionRules.Connect(inherited, new byte[256], new byte[256], [], 2,
+            12, 8, 33, 23, (_, _) => throw new InvalidOperationException(), ref seed);
+        if (seed != 123 || !inherited.AsSpan().SequenceEqual(initial))
+            throw new InvalidDataException("Reusing the Level 3 passage altered the map or consumed a target roll.");
 
         // Fresh Level 3 at 2026-12-16 02:58:24 UTC. The east wall has no zero tile.
         byte[] mixed = new byte[65536];
