@@ -2068,6 +2068,12 @@ public static class EpisodeTwoPlayerMovementSelfTest
             slimeStair.Move(5).State is { Clock: 3476, Health: -9 } &&
             ItemStore.Read32(slimeStair.World.Player.Data, 0x4fca) == 0xf07adc2du,
             "Slime immunity and fatal acid strikes on the Level 4 stair diverged.");
+        var teleport8 = Load("fresh-teleport-stair8.sav.gz");
+        Require(teleport8.Move(5) is { State: { X: 39, Y: 14, Health: 11, Clock: 11301 }, Message: "You trigger a teleport trap!" } &&
+            ItemStore.Read32(teleport8.World.Player.Data, 0x4fca) == 0x5fe06b73u &&
+            Convert.ToHexStringLower(SHA256.HashData(teleport8.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "b7ca906866d54bd786a8c20c4bdc309ccab0b660bf5a9b4d1e9ca9df0429b7b5",
+            "Level 8 teleport trap beside the stair diverged from CASTLE2.");
         var westPit6 = Load("fresh-west-pit6.sav.gz");
         Require(westPit6.Move(1) is { State: { Health: 10, Clock: 9901 }, Message: "You fell into a pit!" } &&
             ItemStore.Read32(westPit6.World.Player.Data, 0x4fca) == 0x06c5ec42u &&

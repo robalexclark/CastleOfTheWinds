@@ -97,7 +97,7 @@ internal static class EpisodeTwoDungeonTrapActions
         if (data[cell] == 0x3d) return level == 27 && data[0x4fce] == 0 && kind is 2 or 16;
         if (data[cell] != 0x22) return false;
         return level is >= 3 and <= 5 && (kind is >= 1 and <= 10 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21) ||
-            level == 13 && data[0x4fce] == 0 && kind == 3 ||
+            level is 8 or 13 && data[0x4fce] == 0 && kind == 3 ||
             level == 8 && data[0x4fce] == 0 && kind == 13 ||
             allowCapturedLevelSixPoisonGas && level == 6 && kind == 13 ||
             level == 6 && data[0x4fce] == 0 && kind is 1 or 4 or 10 ||

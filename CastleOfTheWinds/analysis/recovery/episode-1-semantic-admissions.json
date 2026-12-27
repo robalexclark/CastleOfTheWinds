@@ -398,7 +398,7 @@
     },
     {
       "path": "Game/EpisodeTwoTeleportRules.cs",
-      "sha256": "3901af00ec6fdc9872310e34ca22144ec896fe22ab2087bc179792216cc83a2c",
+      "sha256": "83898883c8d0b3c9063283bf09eedf15d1fa22c58f7fc09c54b9b122c587e921",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1344,7 +1344,7 @@
     },
     {
       "path": "Runtime/EpisodeTwoDungeonTrapActions.cs",
-      "sha256": "d6e98572a6d1be4535b024165b705ac9722bf58945464f41fad6910a646235d7",
+      "sha256": "739be6b851db6ac618c25532d034dd4820e9a6f7ab3075d34570513d844aa7fe",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
