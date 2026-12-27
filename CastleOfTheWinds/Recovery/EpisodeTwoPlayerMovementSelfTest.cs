@@ -2060,6 +2060,12 @@ public static class EpisodeTwoPlayerMovementSelfTest
             ambush3.Move(3).State is { Health: 5, Clock: 3051 } &&
             ItemStore.Read32(ambush3.World.Player.Data, 0x4fca) == 0x4e14768eu,
             "Level 3 Viper and Manticore ambush diverged from CASTLE2.");
+        var slimeStair = Load("fresh-slime-stair4.sav.gz");
+        Require(slimeStair.Move(5).State is { Clock: 3426, Health: 1 } &&
+            ItemStore.Read32(slimeStair.World.Player.Data, 0x4fca) == 0x266ea010u &&
+            slimeStair.Move(5).State is { Clock: 3476, Health: -9 } &&
+            ItemStore.Read32(slimeStair.World.Player.Data, 0x4fca) == 0xf07adc2du,
+            "Slime immunity and fatal acid strikes on the Level 4 stair diverged.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
