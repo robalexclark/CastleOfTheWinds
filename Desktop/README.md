@@ -20,6 +20,8 @@ Floor items use the inventory icons. A count beside the icon marks a pile. In Ac
 
 Press **I** and drag an item onto a highlighted slot. Drag worn gear to the pack to remove it. To replace the starter dagger, drop a sword onto the dagger or click the sword and choose **Equip · Replace Normal Dagger**. The dagger goes into your pack. Changing weapons costs two actions and can stop halfway if you take damage or more enemies appear. In Act I, drag pack items to the floor to drop them. Dragging from the floor to the pack uses the normal pickup action for the whole pile.
 
+At the general store, select a pack and choose **Buy and equip** to avoid trying to fit it inside your current pack. To switch later, click the equipped pack at the bottom left of inventory or drag another pack from your pack contents or free hand onto it. Your items transfer with you. The old pack goes inside the new one or into your free hand if it will not fit. If neither works, the exchange is cancelled. A pack change uses one inventory action. Buying and equipping together uses the purchase action.
+
 To empty your free hand, select the held item in inventory and choose **Return to pack** if an action menu appears. The sidebar and right-click menu also offer **Free hand · Return to pack**. Moving an item takes game time.
 
 Equipping a belt adds one item shortcut per actual belt slot. The ten spell shortcuts are independent. In Act I, right-click the map and select an empty belt slot to store a pack item. Click a filled slot to use the item, or right-click it to return it to your pack. Select a belt slot in inventory to store, use or return an item. The Act II engine currently exposes belt contents for display only.

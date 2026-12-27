@@ -516,6 +516,39 @@ internal sealed class ItemStore
         if (purse[0] != 16 || purse[1] != 13) throw new InvalidDataException("Expected a native subtype13 purse.");
         if (Contents(handle).Length != 4) throw new InvalidDataException("The native subtype13 purse must have four denomination slots.");
     }
+    // Only call inside an atomic command or a staged world. A refused move must roll back the whole exchange.
+    internal string EquipPack(ushort handle, bool purchased = false)
+    {
+        ushort old = PlayerSlot(13);
+        var item = Record(handle);
+        if (!new ItemKind(item[0], item[1]).IsPack || handle == old)
+            throw new ArgumentException("Select a replacement pack.");
+        if (old != 0 && EquipmentRules.CannotRemove(13, Record(old)))
+            throw new ArgumentException("You cannot remove your current pack.");
+        if (!purchased)
+        {
+            if (PlayerSlot(7) == handle) Remove(player, handle);
+            else if (old != 0 && Contents(old).Contains(handle)) Remove(old, handle);
+            else throw new ArgumentException("Select a pack from your inventory or free hand.");
+        }
+        if (old != 0)
+        {
+            Remove(player, old);
+            foreach (ushort child in Contents(old))
+            {
+                Remove(old, child);
+                if (!Append(handle, child))
+                    throw new ArgumentException("The new pack cannot hold everything. Empty some of your current pack first.");
+            }
+        }
+        if (!InsertPlayer(13, handle))
+            throw new ArgumentException("You cannot carry the new pack with this load.");
+        if (old == 0) return "Pack equipped.";
+        if (Append(handle, old)) return "Pack equipped. Your old pack is inside it.";
+        if (PlayerSlot(7) == 0 && InsertPlayer(7, old)) return "Pack equipped. Your old pack is in your free hand.";
+        throw new ArgumentException("No room for the old pack. Free your hand or reduce your load first.");
+    }
+
     public ushort PlayerHandle => player;
     public bool InsertPlayer(int slot, ushort item, bool recalculatePlayerLoad = true) => Insert(player, slot, item, recalculatePlayerLoad: recalculatePlayerLoad);
     public bool Insert(ushort destination, int slot, ushort item, bool check = true, Action<ushort>? message = null, bool recalculatePlayerLoad = true)

@@ -20,7 +20,10 @@ public readonly record struct TrapView(byte Kind, byte Icon, string Name)
     }
 }
 public readonly record struct ActorView(int X, int Y, byte Species, string Name);
-public readonly record struct ItemKind(byte Kind, byte Variant);
+public readonly record struct ItemKind(byte Kind, byte Variant)
+{
+    public bool IsPack => Kind == 16 && Variant is 1 or 3 or 6 or 10 or 11 or 12;
+}
 public readonly record struct GroundStack(ItemKind Icon, int Count)
 {
     internal static GroundStack? Read(ItemStore items, ushort floor)
@@ -65,6 +68,18 @@ public sealed partial class OpeningGameSession
             return item[0] == 6 && (item[1] != 17 || items.PlayerSlot(5) == 0) &&
                 EquipmentRules.SupportsPlain(2, item, true, PlayerExpiryQueue.SupportsEquipmentEffect, PlayerExpiryQueue.SupportsEquipmentImmediate);
         }
+    }
+
+    public OpeningSnapshot EquipPack(ushort handle)
+    {
+        lock (gate) return AtomicCommand(() =>
+        {
+            RequireInput();
+            levels.ClearMessages();
+            string message = items.EquipPack(handle);
+            Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)), inventoryTransfer: true);
+            return SnapshotCore(message);
+        });
     }
 
     public InventoryView ReadInventory()

@@ -8944,9 +8944,9 @@ public sealed partial class EpisodeTwoStartSession
     }
 
     public EpisodeTwoPickupResult Sell(ushort handle) => Trade(handle, selling: true);
-    public EpisodeTwoPickupResult Buy(ushort handle) => Trade(handle, selling: false);
+    public EpisodeTwoPickupResult Buy(ushort handle, bool equipPack = false) => Trade(handle, selling: false, equipPack);
 
-    EpisodeTwoPickupResult Trade(ushort handle, bool selling)
+    EpisodeTwoPickupResult Trade(ushort handle, bool selling, bool equipPack = false)
     {
         lock (gate)
         {
@@ -8998,7 +8998,8 @@ public sealed partial class EpisodeTwoStartSession
                     discard |= broken;
                 }
             }
-            if (!discard && !items.Append(selling ? stock : bag, handle))
+            if (equipPack) notices.Add(items.EquipPack(handle, purchased: true));
+            else if (!discard && !items.Append(selling ? stock : bag, handle))
                 return new(current, [selling ? "The shop is full." : "That item will not fit in your bag."]);
             if (selling)
             {

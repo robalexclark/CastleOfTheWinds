@@ -84,12 +84,16 @@ public partial class Main
     bool CanWield(ushort handle) => Worn(2) is not { CanRemove: false } &&
         (game?.CanWieldWeapon(handle) ?? second.CanWieldWeapon(handle));
 
-    bool CanEquip(ItemView item) => Kind(item.Handle).Kind == 6
-        ? CanWield(item.Handle) : game?.CanAutoEquip(item) ?? item.CanEquip;
+    bool CanEquip(ItemView item) => Kind(item.Handle) switch
+    {
+        { IsPack: true } => true,
+        { Kind: 6 } => CanWield(item.Handle),
+        _ => game?.CanAutoEquip(item) ?? item.CanEquip
+    };
 
     void SelectPackItem(ItemView item)
     {
-        if (!CanEquip(item) || Kind(item.Handle).Kind == 6 && Worn(2) != null) Inspect(item);
+        if (Kind(item.Handle).IsPack || !CanEquip(item) || Kind(item.Handle).Kind == 6 && Worn(2) != null) Inspect(item);
         else Equip(item.Handle);
     }
 
@@ -176,7 +180,8 @@ public partial class Main
     {
         var list = Sheet(item.Name, Inventory);
         var kind = Kind(item.Handle);
-        if (CanEquip(item))
+        if (kind.IsPack) PackOption(list, item.Handle);
+        else if (CanEquip(item))
         {
             if (kind.Kind == 6 && Worn(2) is { } old)
             {
@@ -212,6 +217,38 @@ public partial class Main
         Link(buttons, "Decline", () => respond(false));
     }
 
+    void ChangePack(ushort handle, bool buying = false)
+    {
+        string message;
+        try
+        {
+            if (game != null)
+                message = (buying ? game.ResolvePurchase(true, equipPack: true) : game.EquipPack(handle)).Message;
+            else message = buying ? string.Join(" ", second.Buy(handle, equipPack: true).Messages) : second.EquipPack(handle).Message;
+        }
+        catch (ArgumentException error)
+        {
+            if (buying && game != null) game.ResolvePurchase(false);
+            message = error.Message;
+        }
+        Refresh(message);
+    }
+
+    void PackPurchase(ushort handle, uint price)
+    {
+        void Cancel() { if (game != null) Apply(game.ResolvePurchase(false)); else Shop(); }
+        var item = state.Merchant.Stock.First(i => i.Handle == handle);
+        var list = Sheet($"{item.Name}   ·   {price} copper", Cancel);
+        Caption(list, "Equipping this pack transfers your items and keeps the old pack inside it or in your free hand.");
+        Link(list, "Buy and equip", () => ChangePack(handle, buying: true), GearIcon(handle));
+        Link(list, "Buy only", () =>
+        {
+            if (game != null) Apply(game.ResolvePurchase(true));
+            else Refresh(string.Join(" ", second.Buy(handle).Messages));
+        });
+        Link(list, "Decline", Cancel);
+    }
+
     void Shop()
     {
         void Leave() { if (game != null) Apply(game.CloseMerchant()); else ClearOverlay(); }
@@ -224,7 +261,9 @@ public partial class Main
         foreach (var item in m.Stock)
             Link(stock, $"{item.Name}    ·    {item.Price}", () =>
             {
-                if (game != null) Apply(game.Buy(item.Handle)); else Refresh(string.Join(" ", second.Buy(item.Handle).Messages));
+                if (game != null) Apply(game.Buy(item.Handle));
+                else if (Kind(item.Handle).IsPack) PackPurchase(item.Handle, item.Price);
+                else Refresh(string.Join(" ", second.Buy(item.Handle).Messages));
             }, GearIcon(item.Handle));
         Caption(stock, "YOUR ITEMS", 15);
         foreach (var item in state.Bag)
@@ -310,7 +349,12 @@ public partial class Main
                 else Apply(game.SelectRemoveCurseItem(state.Casting.Id, null, true, yes));
             }); return;
         }
-        if (state.Purchase is { } purchase) { Ask(purchase.Title, purchase.Text, yes => Apply(game.ResolvePurchase(yes))); return; }
+        if (state.Purchase is { } purchase)
+        {
+            if (Kind(purchase.Handle).IsPack) PackPurchase(purchase.Handle, purchase.Price);
+            else Ask(purchase.Title, purchase.Text, yes => Apply(game.ResolvePurchase(yes)));
+            return;
+        }
         if (state.Identification is { } id) { Ask(id.Title, id.Text, yes => Apply(game.ResolveIdentification(yes))); return; }
         if (state.JunkSale is { } sale)
         {

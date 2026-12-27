@@ -53,7 +53,9 @@ public partial class Main
                 foreach (var target in targets)
                     target.control.SelfModulate = target.move(handle) == null ? Ink("728296") : new Color(1.45f, 2f, 1.8f);
                 bool onFloor = state.Ground.Any(i => i.Handle == handle);
-                hint.Text = onFloor && state.Ground.Length > 1
+                hint.Text = Replacement(handle) ? "Drop on the equipped pack at the bottom left to change packs and transfer your items."
+                    : onFloor && state.Ground.Length == 1 && Kind(handle).IsPack && HandEmpty ? "Take this pack in your free hand, then drop it on the equipped pack at the bottom left."
+                    : onFloor && state.Ground.Length > 1
                     ? "Drop on your pack to pick up the whole pile. Esc cancels."
                     : !onFloor && Kind(handle).Kind == 6 && Worn(2) is { } weapon && weapon.Handle != handle && CanWield(handle)
                     ? $"Drop on {weapon.Name} to replace it. Changing weapons takes two actions. Esc cancels."
@@ -152,7 +154,8 @@ public partial class Main
             Action action = null;
             if (gear != null)
             {
-                if (game != null && (gear.CanOpen || state.UseMenu?.Any(u => u.Handle == gear.Handle) == true))
+                if (slot == 7 && Kind(gear.Handle).IsPack ||
+                    game != null && (gear.CanOpen || state.UseMenu?.Any(u => u.Handle == gear.Handle) == true))
                 {
                     action = () => ManageGear(gear);
                     desc += "   ·   Select for actions";
@@ -199,8 +202,19 @@ public partial class Main
         Slot(8, "Left ring", 13, 4, 3);
         Slot(4, "Belt", 15, 0, 4);
         Slot(9, "Boots", 14, 4, 4);
-        var packLabel = Tile(board, inventory.PackName ?? "No pack", GearIcon(new ItemKind(16, 0)), "Pack contents are shown on the right.", null);
-        Bind(packLabel, 0, ToPack);
+        bool Replacement(ushort handle) => Kind(handle).IsPack &&
+            (HeldItem?.Handle == handle || state.Bag.Any(i => i.Handle == handle));
+        var packLabel = Tile(board, inventory.PackName ?? "No pack", GearIcon(new ItemKind(16, 0)),
+            "Drop a replacement pack here or click to change packs.", () =>
+            {
+                var choices = Sheet("Change pack", Inventory);
+                if (HeldItem is { } held && Replacement(held.Handle)) PackOption(choices, held.Handle, held.Name);
+                foreach (var item in state.Bag.Where(i => Replacement(i.Handle))) PackOption(choices, item.Handle, item.Name);
+                Caption(choices, "Choose a pack from your inventory or free hand. At a shop, select a pack and choose Buy and equip.");
+                Link(choices, "Back", Inventory);
+            });
+        packLabel.Name = "PackSlot";
+        Bind(packLabel, 0, handle => Replacement(handle) ? () => ChangePack(handle) : ToPack(handle));
         packLabel.Position = new(0, 510); packLabel.Size = new(117, 90);
         var purse = Tile(board, $"{state.Wallet:N0} cp", GearIcon(new ItemKind(18, 0)), "Purse   ·   Copper on hand", null);
         purse.Position = new(492, 510); purse.Size = new(117, 90);
@@ -252,11 +266,18 @@ public partial class Main
         }
     }
 
+    void PackOption(Container list, ushort handle, string name = null)
+    {
+        string label = name == null ? "Equip pack" : "Equip   ·   " + name;
+        Link(list, label, () => ChangePack(handle), GearIcon(handle));
+    }
+
     void ManageGear(GearView gear)
     {
         var list = Sheet(gear.Name, Inventory);
         UseOption(list, gear.Handle);
-        if (gear.CanOpen) Link(list, "Open", () => Apply(game.OpenContainer(gear.Handle)));
+        if (gear.Slot == 7 && Kind(gear.Handle).IsPack) PackOption(list, gear.Handle);
+        if (game != null && gear.CanOpen) Link(list, "Open", () => Apply(game.OpenContainer(gear.Handle)));
         Link(list, "Return to pack", () => Remove(gear.Slot), GearIcon(gear.Handle)).Disabled = !gear.CanRemove;
         Link(list, "Back", Inventory);
     }

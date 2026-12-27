@@ -34,6 +34,22 @@ public sealed partial class EpisodeTwoStartSession
         }
     }
 
+    public EpisodeTwoItemUseResult EquipPack(ushort handle)
+    {
+        lock (gate)
+        {
+            RequireNoPendingLevelUpChoice();
+            var staged = CloneWorld(world);
+            var items = new ItemStore(staged, image);
+            var data = staged.Player.Data;
+            RequireEquipmentAction(data, items);
+            string message = items.EquipPack(handle);
+            string[] events = AdvanceEquipmentTime(data, staged, items, 100);
+            world = WithRetainedMapRecords(staged, items);
+            return new(ReadState(), [message, .. events]);
+        }
+    }
+
     public InventoryView ReadInventory()
     {
         lock (gate)

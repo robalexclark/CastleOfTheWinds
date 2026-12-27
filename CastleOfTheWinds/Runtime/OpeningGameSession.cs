@@ -1053,7 +1053,7 @@ public sealed partial class OpeningGameSession
             });
         });
     }
-    public OpeningSnapshot ResolvePurchase(bool proceed)
+    public OpeningSnapshot ResolvePurchase(bool proceed, bool equipPack = false)
     {
         lock (gate) return AtomicCommand(() =>
         {
@@ -1070,10 +1070,11 @@ public sealed partial class OpeningGameSession
             if (pending.RemoveOriginal) items.Remove(pending.Stock, pending.Handle);
             List<string> notices = [];
             ushort bag = items.PlayerSlot(13);
-            var admission = items.Admission(bag, pending.Handle);
+            var admission = equipPack ? default : items.Admission(bag, pending.Handle);
             void Notice(ushort id) => notices.Add(OriginalTextRecovery.Read(image, id) +
                 (id is 0x2bd or 0x2be ? ItemName(admission.FailedContainer) : ""));
-            bool purchased = items.Append(bag, pending.Handle, message: Notice);
+            if (equipPack) notices.Add(items.EquipPack(pending.Handle, purchased: true));
+            bool purchased = equipPack || items.Append(bag, pending.Handle, message: Notice);
             if (!purchased)
             {
                 if (!items.Append(pending.Stock, pending.Handle, false)) throw new InvalidDataException("Original merchant restoration failed.");
@@ -1083,7 +1084,8 @@ public sealed partial class OpeningGameSession
                 if (pending.Price != 0 && !items.Pay(pending.Price)) throw new InvalidDataException("Admitted purchase lost its funds.");
                 MerchantIdentificationRules.Apply(items.Record(pending.Handle), Data, 2);
             }
-            PublishTransferTail(new(pending.Handle, "bag", true, pending.Stock, ItemStore.Word(items.Record(pending.Stock), 36), false, false));
+            PublishTransferTail(new(pending.Handle, equipPack ? "equipment" : "bag", true, pending.Stock,
+                ItemStore.Word(items.Record(pending.Stock), 36), false, false), 13);
             Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
             if (levels.HasNearbyInterruptEntity()) levels.AppendMessage(0x3f8);
             return SnapshotCore(string.Join("\r\n", notices));
