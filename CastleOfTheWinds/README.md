@@ -138,6 +138,8 @@ On fresh Level 11 layouts, an arriving follower keeps the resident creature, tra
 
 On a fresh return from Level 6, CASTLE2 can replace the resident creature's map link with the follower while leaving both in turn order. At 14:22:01 UTC on 1993-08-07 this leaves a Large Snake and Wild Dog at (38, 2). C# keeps the resident on the stair and puts the follower on the nearest connected ordinary floor, searching clockwise from north and avoiding traps and other creatures. Items can share a tile with a creature. The original loader verifies all 32 actor links in the resulting save. The restart test also checks that the Mace remains on the stairs.
 
+The inherited Level 3 archway at (12, 23) displays the original relief message. Stepping south again in CASTLE2 can move the character to (0, 0) on a zero-sized Level 48. C# refuses that event and preserves the save byte for byte. The Linux release check covers both steps.
+
 On fresh Level 3 returns, a required exit can be blocked by inherited objects while another side already has a passage. When a safe scan is unavailable, C# keeps that passage without rerolling or changing the blocked side. A follower can share the destination stair with an item pile. The map record keeps both links.
 
 On that same route, the Level 5 room at (33, 23) already has an east passage through (45, 24). CASTLE2 loops on its required east exit. Skipping the two blocked connections there preserves the object at (45, 25). The restart suite compares the resulting map and 1,051 draw operations, then checks movement, Search and the return upstairs. The original loader checks the Glob’s inventory before and after Search to detect item loss across turns.
