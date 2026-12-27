@@ -3777,6 +3777,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(seenThief5.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "617ac544d44bcf906e1ac666868de991e24a0c1c9abbe99a09cbcf1a070c21e7",
             "Northern route seenThief5 diverged from CASTLE2.");
+        var dart8 = Load("fresh-north-dart8.sav.gz");
+        dart8.Move(3);
+        Require(dart8.Snapshot() is { X: 34, Y: 1, Health: 11, Clock: 12201 } &&
+            ItemStore.Read32(dart8.World.Player.Data, 0x4fca) == 0xb74fe67au &&
+            Convert.ToHexStringLower(SHA256.HashData(dart8.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "8465dad7df6553b3a9ad8411804212c4edfe90b94158e3f14fda76660ad99221",
+            "Northern route dart8 diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
