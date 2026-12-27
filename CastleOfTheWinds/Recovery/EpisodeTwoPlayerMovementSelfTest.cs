@@ -2350,6 +2350,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(helmPursuit17.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "7bf649da0bc940209c061c361dce11cc793ce360cfb766e510fbf478fc7b0dda",
             "Helm return helmPursuit17 diverged from CASTLE2.");
+        var glob5 = Load("fresh-helm-glob5.sav.gz");
+        glob5.CastSpell(4);
+        Require(glob5.Snapshot() is { X: 22, Y: 52, Health: 29, Clock: 819701 } &&
+            ItemStore.Read32(glob5.World.Player.Data, 0x4fca) == 0x694224cbu &&
+            Convert.ToHexStringLower(SHA256.HashData(glob5.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "24783703cda0a94e93734062445305e68c5954684a330ef72a62ab56a08282a7",
+            "Helm return glob5 diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
