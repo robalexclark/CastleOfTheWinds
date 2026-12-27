@@ -9758,3 +9758,34 @@ archive verification and both Firefox stages separately.
 - 4e00e21f, SHA-256 a191c65827067cb76cf516c5b58bdc91a79acd49d1e1a32231bb50929494e5df.
   Single1409 reopened phase24e after two relocations at (8,26) with
   17 HP and three mana at 723501. This remains a multi-build diagnostic.
+
+### Level 27 arrivals and Level 3 Search, 27 December
+
+Each listed Linux x64 archive passed its checksum and both Firefox stages.
+All routes here are diagnostics. The two late-floor characters span builds.
+No new acceptance window, earned winner or single-build completion is claimed.
+
+| Build | Archive SHA-256 | Firefox evidence under fresh-c05590ce |
+| --- | --- | --- |
+| 4e00e21f | a191c65827067cb76cf516c5b58bdc91a79acd49d1e1a32231bb50929494e5df | Single1409 reopened south25e and south26e. Single1426 retried the guarded first descent from the original before-level3 download and reopened retry3 and north4. |
+| e7b380cb | 0c44ba9d4ab3841a8502c3b98cb3570ee702d33746e1a5691d3f46367295b888 | Single1409 door25f reopened after the door was smashed. CASTLE2 painted resources 28 then 321 over the background at (24,18). The separate pass26f branch reopened at (49,42). |
+| 1db325e7 | dea789fbb0d44aead2d6c2f9d06756574744d6274ab0d99169e754093c13cb95 | Single1426 fatal4 matched the Large Snake death at 3101, −1 HP with saving disabled. Fresh single1428 reached north4 and returned to back3. |
+| 28422667 | ce8e55aeb77f6f62ac698eddde8cef2272a02b78501b8a15b184a6b56beb0420 | Single1409 reopened north27g at (25,45), 17 HP, zero mana, 20 XP at 725451. A separate pursuit regression matched all 20 native map hashes and ended at 15 HP after a statue hit. |
+| 9b082560 | 48f06cd2c5e9368a0c85c241e5679cb3418429449c39efb5b0dc68e8c1e60f10 | Single1428 fatal4 matched the Manticore death at 3126, −3 HP with saving disabled. |
+| f74d3bf1 | 0909d650b0893a7efa0cc1a16b126cccf5f615bec09bdf2060862ac29ea59afb | Single1409 reopened fire27h at (17,55), 6 HP at 725976. Species 5 remained at (27,5) with deadline synchronized to the clock. |
+| 019f6986 | 70613a13b96b4e5175847097254ebab44fbfef0d5002ee0b5a07bf8b0c70b250 | Single1428 fatal3 matched the Gelatinous Glob death from glob3 at 4001, −1 HP with saving disabled. The earlier Search timing differs on the route to glob3. |
+| 8aafe37e | abda2e83be09222ccea938c825aeef6fa814662d4213241b162d59955b662b6f | From single1428 search3, distant movement no longer interrupted Search at 3401. Firefox reopened interrupt3 at the native 3551 with 11 HP. |
+| 63a79dd1 | 792a622f2ce25194564269ea79f6632ce0d8450ad509f978071eddb0233d2b0f | Single1393 reopened east27m with 44 XP and west27n with 47 XP. Disarming the trap at (21,5) on the second try earned Magic Arrow. Firefox reopened arrow27n at (22,6) with 50 XP, 22 HP and 11 mana at 958776. Single1434 separately died to a Rat-Man during the restart movement probe after saving Level 3. |
+
+Detached 9e204e66ace9fd8c2d27d65754152ea294b3c812 passed the agreed full
+gate on December 27 with 250 managed groups, 656 native checks, 171
+exclusions, 7 arena and 264 recovery integration tests. Source and
+assemblies were unchanged. The undated handoff retained all 74 attempts
+and both file hashes verified. Acceptance remained unstarted. This gate
+predates e7b380cb and the subsequent corrections.
+
+The stair27n return on 423b534a is a managed cached-floor regression.
+CASTLE2 reopened its Level 26 landing at (6,59) with 2 HP at 959851,
+matching map and RNG. Direct native stair emulation retained the Level 27
+roster including the Abyss Fiend and ended at −1 HP. Direct stair parity
+remains unresolved. This branch cannot establish an earned campaign.
