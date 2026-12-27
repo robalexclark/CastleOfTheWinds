@@ -5958,11 +5958,11 @@ public sealed class EpisodeTwoStartSession
             }
             else if (actor[1] == 65 && (Word(actor, 10) == 5 ||
                      Word(data, 0x96) is 3 or 4 or 5 or 13 && data[0x4fce] == 0 && Word(actor, 10) is 0x0105 or 0x0185 ||
-                     Word(data, 0x96) is 3 or 5 or 9 && data[0x4fce] == 0 && Word(actor, 10) == 0x85 || (Word(data, 0x96) == 12 || Word(data, 0x96) is 8 or 9 or 10 or 11 && data[0x4fce] == 0) && Word(actor, 10) == 0x0105) && due < now &&
+                     Word(data, 0x96) is 3 or 4 or 5 or 9 && data[0x4fce] == 0 && Word(actor, 10) == 0x85 || (Word(data, 0x96) == 12 || Word(data, 0x96) is 8 or 9 or 10 or 11 && data[0x4fce] == 0) && Word(actor, 10) == 0x0105) && due < now &&
                      actor.Length == 38 && actor[18] == 1 && actor[20] == 1 &&
                      actor.AsSpan(34) is [2, 6, 0, 0xa1] &&
                      (MovementRules.GetDistance(new(actor[23], actor[22]), actorTarget) == 1 ||
-                      stairArrival && Word(data, 0x96) is 4 or 7 or 10 or 11 or 12 && actor[23] == actorTarget.X && actor[22] == actorTarget.Y))
+                      (Word(data, 0x96) == 4 && data[0x4fce] == 0 || stairArrival && Word(data, 0x96) is 7 or 10 or 11 or 12) && actor[23] == actorTarget.X && actor[22] == actorTarget.Y))
             {
                 actor[26] = 0;
                 actor[24] = data[0x4e22];
