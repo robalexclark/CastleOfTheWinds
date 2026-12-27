@@ -3111,6 +3111,18 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(gas6South.Scene().Operations.Where(op => op.X == 672 && op.Y == 1696)
             .Select(op => op.ResourceId).SequenceEqual(new ushort[] { 0x9200, 8, 359 }),
             "Level 6 fatal Skeleton turn lost the native overlay at (21,53).");
+        var cave7West = Load("fresh-north-cave7West.sav.gz");
+        foreach (char step in "6677")
+        {
+            _ = cave7West.Scene();
+            cave7West.Move((byte)(step - '0'));
+        }
+        _ = cave7West.Scene();
+        Require(cave7West.Snapshot() is { X: 33, Y: 49, Health: -2, Clock: 9126 } &&
+            ItemStore.Read32(cave7West.World.Player.Data, 0x4fca) == 0x57fce174u &&
+            Convert.ToHexStringLower(SHA256.HashData(cave7West.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "8794820a0b3d2ef203e587016eeaa76282d3da44e3288ce21ff34195335eaa3a",
+            "Northern route cave7West diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
