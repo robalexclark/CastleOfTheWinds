@@ -2897,6 +2897,19 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(rat3East.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "4f8733b401e33d6adec6c3822581355a91e31285b226232c67499f69a451147a",
             "Northern route rat3East diverged from CASTLE2.");
+        var corpse3North = Load("fresh-north-corpse3North.sav.gz");
+        corpse3North.Move(1);
+        Require(corpse3North.Snapshot() is { X: 12, Y: 7, Health: 8, Clock: 3001 } &&
+            ItemStore.Read32(corpse3North.World.Player.Data, 0x4fca) == 0xa6085267u &&
+            Convert.ToHexStringLower(SHA256.HashData(corpse3North.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "332da3ea2ea5ddb4d315d204890b1a2f221a9905571f2e157e0bb86df2ceaac6",
+            "Northern route corpse3North diverged from CASTLE2.");
+        corpse3North.Move(1);
+        Require(corpse3North.Snapshot() is { X: 12, Y: 7, Health: 1, Clock: 3051 } &&
+            ItemStore.Read32(corpse3North.World.Player.Data, 0x4fca) == 0x6d446c45u &&
+            Convert.ToHexStringLower(SHA256.HashData(corpse3North.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "3e66992133987258f91bd85b686ddd35b9ab1da75972d7ce97524f744433518d",
+            "Northern route corpse3North follow-up diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
