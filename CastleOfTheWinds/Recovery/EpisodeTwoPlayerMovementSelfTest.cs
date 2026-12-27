@@ -2258,6 +2258,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(returnGreen5.Move(1).State is { X: 4, Y: 15, Health: 4, Clock: 722201 } &&
             ItemStore.Read32(returnGreen5.World.Player.Data, 0x4fca) == 0x6b139763u,
             "Level 5 Young Adult Green Dragon dodge and retaliation diverged.");
+        var hall18 = Load("fresh-hall18.sav.gz");
+        foreach (char action in "rrprrp4prprrp5p")
+            if (action is 'p' or 'r') hall18.CastSpell((ushort)(action == 'p' ? 4 : 21));
+            else hall18.Move((ushort)(action - 48));
+        Require(hall18.Scene().Operations.Where(op => op.Y == 1728 && op.X is 384 or 416)
+            .Select(op => op.ResourceId).SequenceEqual(new ushort[] { 0x9201, 0x9201 }),
+            "Level 18 hall repaint diverged from CASTLE2.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
