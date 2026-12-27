@@ -9123,3 +9123,16 @@ Thiassa's story the Level 24 download reopened at (2,62), clock 783626,
 32/36 HP, 6/19 mana and 407 XP. This establishes Four Kings progress
 across builds. On a separate Level 23 branch after Resist Acid and Phase
 Door, CASTLE2 drew brush 37376 with icons 10 and 11 at (12,8) and (16,10).
+
+Detached 138598910ab5635ded2e83851293ff75a633a97c passed the agreed
+gate with 250 managed groups, 656 native checks, 171 exclusions, 7 arena
+and 264 recovery tests. Source and assemblies stayed unchanged. The
+undated handoff retains 74 attempts and acceptanceStarted=false.
+
+On f6b0154d the single1328 Firefox diagnostic reached Surtur on Level 27,
+defeated three dragons and learned Lightning Bolt. The bolt692 download
+reopened with 11/45 HP and 24/24 mana at clock 792501. After opening the
+secret door at (49,14) and defeating the Fire Elemental, elemental752
+reopened with 3 HP and 1 mana. Phase Door from that save left the player
+at (44,7) with no mana and the next Resist Acid cast proved fatal in a
+scratch probe. This branch provides no ending or acceptance evidence.
