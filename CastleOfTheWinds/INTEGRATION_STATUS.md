@@ -9443,3 +9443,20 @@ command left an empty directory. The retry passed both Firefox
 stages and checksum verification. It reopened the Vampire replay at
 (14,10) and a separate descent to Level 14 at (41,54), 20 HP, 1 mana.
 These cross-build checks do not establish single-build completion.
+
+8f46a55bd9cbb774f068bcaaf9783671dd658393 passed the detached gate
+on December 27 with 250 managed groups, 656 native checks, 171
+exclusions, 7 arena and 264 integration tests. Source and assemblies
+stayed unchanged. The undated handoff preserved all 74 attempts and
+acceptanceStarted=false.
+
+Single1389 on bc1c0a60 reached Level 5 with 7 HP, clock 3451. Firefox
+on cb52ed81 replayed the Goblin Fighter attack at -4 HP, clock 3551.
+Single1386 continued across packages on d2e10c5f. Resting on Level 14
+restored 9/9 mana, clock 216501. The regression fixture rest14Far
+is a diagnostic save after 63 rest steps. The browser replay began
+from after14 and completed the entire rest. Firefox reopened Levels
+15, 16 and 17 with 20 HP and 8, 4 and 2 mana respectively. Three
+unseen actors of species 120 stopped the next turn on Level 17.
+Single1391 on d2e10c5f reached Level 4 at 11 HP, clock 3001 and
+exposed the second Giant Red Ant attack refusal.
