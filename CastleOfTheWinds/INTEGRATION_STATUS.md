@@ -8964,3 +8964,17 @@ The scorpion3 restart has 61 XP, 17 HP and 7 mana at clock 545501.
 From that save 95333555555555 failed clearing Level 2 at the arch.
 The cache had restored a spare handle without a heap record. Restoring
 only allocated objects now reaches Level 1 at clock 545851 in one session.
+
+Detached 2d304fa4442e050ad1f5fdc32e0877cc8cec241e passed the full gate
+with 250 managed groups, 656 native checks, 171 exclusions, 7 arena
+and 264 recovery tests. Verified unchanged source and assemblies, 74
+preserved attempts, undated handoff and acceptanceStarted=false.
+
+The single1300 Firefox diagnostic crossed the arch twice on efe501fd,
+restarted on Level 18 after recovering from 5 to 17 HP, then exposed
+a scene refusal at the hall. On 8efc74c1 the hall rendered and reopened.
+After 14 Magic Arrow hits CASTLE2 loaded hits14 with Utgardhalok at 7/90.
+Two more hits in Firefox earned level 4, Shield and Utgardhalok's story.
+The utgard18 restart shows 147 XP at clock 740626. Level 20 reopened at
+741201. The fresh-c05590ce/utgard-8efc74c1 directory has checksums for
+18 files including the saves and traces. This is multi-build evidence.
