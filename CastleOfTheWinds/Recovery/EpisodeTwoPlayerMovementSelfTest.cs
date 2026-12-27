@@ -2088,6 +2088,11 @@ public static class EpisodeTwoPlayerMovementSelfTest
             skeleton7.Move(5).State is { Health: 2, Clock: 5676 } &&
             ItemStore.Read32(skeleton7.World.Player.Data, 0x4fca) == 0x9639c1ccu,
             "Level 7 Skeleton strikes diverged from CASTLE2.");
+        var wolfMan3 = Load("fresh-wolf-man3.sav.gz");
+        Require(wolfMan3.Move(3).State is { Health: 3, Clock: 2976 } &&
+            wolfMan3.Move(3).State is { Health: 0, Clock: 3026 } &&
+            ItemStore.Read32(wolfMan3.World.Player.Data, 0x4fca) == 0x1364c2dbu,
+            "Level 3 Wolf-Man attack diverged from CASTLE2.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
