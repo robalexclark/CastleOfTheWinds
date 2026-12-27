@@ -2301,6 +2301,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(dragonNorth24.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "2d89af0866bf9bd196095eb34c0dee6b6676c89eab9ece472e258b967ba52339",
             "Level 24 dragon did not wander north after losing its target.");
+        var hallWander24 = Load("fresh-hall-wander24.sav.gz");
+        hallWander24.CastSpell(21);
+        Require(hallWander24.Snapshot() is { X: 43, Y: 56, Health: 29, Clock: 758451 } &&
+            ItemStore.Read32(hallWander24.World.Player.Data, 0x4fca) == 0x8c1c6187u &&
+            Convert.ToHexStringLower(SHA256.HashData(hallWander24.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "a32b56449b689a2f7cbd4205b63986320c85db7185a6620fd69f4e65980f7c61",
+            "Level 24 species 14 wandering after Resist Acid diverged.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
