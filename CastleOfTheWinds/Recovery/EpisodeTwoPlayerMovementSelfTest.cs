@@ -2265,6 +2265,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(hall18.Scene().Operations.Where(op => op.Y == 1728 && op.X is 384 or 416)
             .Select(op => op.ResourceId).SequenceEqual(new ushort[] { 0x9201, 0x9201 }),
             "Level 18 hall repaint diverged from CASTLE2.");
+        var phaseThrym = Load("fresh-thrym-phase22.sav.gz");
+        phaseThrym.CastSpell(4);
+        Require(phaseThrym.Snapshot() is { X: 17, Y: 26, Health: 23, Clock: 752476 } &&
+            ItemStore.Read32(phaseThrym.World.Player.Data, 0x4fca) == 0x44d290fcu &&
+            Convert.ToHexStringLower(SHA256.HashData(phaseThrym.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "f840229ba4aa3c004356d494372698611679d3e736a58058d69ed3123d93049e",
+            "Thrym lost the last known player position after Phase Door.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
