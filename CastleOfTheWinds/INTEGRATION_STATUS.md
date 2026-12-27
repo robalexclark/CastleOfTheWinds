@@ -9358,3 +9358,21 @@ the deep9 through deep11 text logs. The saves and route list survived.
 Separate Firefox checks verify9 through verify11 reopened matching
 visible states. Re-serialized bytes differed. This is partial campaign
 evidence only.
+
+dc5b232e88842214dc396ed721fa140cb2c018f2 passed the agreed detached
+gate (250 managed groups, 656 native checks, 171 exclusions, 7 arena
+and 264 integration tests), with source and assemblies unchanged.
+The undated handoff retained all 74 attempts and acceptanceStarted=false.
+
+Single1367 continued across packages for diagnostics. It reached Level
+15 on dc5b232e, Level 20 on 1b1d8234 after resting from the Level 18
+save, and Level 27 on a6622aa6 after resting from the Level 25 save.
+On 265a4e8c the Fire Elemental branch matched native death at -17 HP
+and clock 973551. The alternate eastern path earned 31 XP. Returning
+to Level 26 with four mana before two escape casts led to 44 XP.
+
+Level 26 fire trap at (10,18) on 4ffccd99 matched the fatal turn but
+failed to paint. The 73b4ee7e Firefox replay showed flames, Horned Devil
+burn and death at -12 HP, clock 999676. The alternative disarm and
+three-step continuation on 6e1a5bd2 reopened at (10,16), 13 HP,
+clock 1000426. None of these cross-build checks proves release completion.
