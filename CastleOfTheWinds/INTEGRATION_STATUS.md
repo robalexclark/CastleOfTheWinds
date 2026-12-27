@@ -9548,3 +9548,34 @@ a scratch 100-second socket timeout allowed a fresh process to verify
 the original download at (7,30), 18 HP, 9 mana and 11 XP. These
 campaigns span builds. Single1399 began on d4798a21 and its Level 3
 download reopened at (38,12), clock 2951 after a similar startup retry.
+
+Detached dda893b2a1625bdcaf2d565754a3bf4ef117a50a passed the December
+27 full gate with 250 managed groups, 656 native checks, 171 exclusions,
+7 arena and 264 recovery tests. Verified unchanged source and assemblies,
+74 preserved attempts, no dates and acceptanceStarted=false.
+
+Single1393 earned 41 XP on Level 27. Firefox restarted the earn27k
+download at (5,28), 17 HP, 1 mana, clock 881726. The earn27c restart
+used the same download after Firefox startup timed out.
+
+Single1399 disarmed two traps at (38,13) and (37,13) for 8 XP on
+d4798a21. Both cleared thresholds retained flags 0x3e and no object.
+On 3d21f444 both moves matched CASTLE2 maps. Firefox crossed south,
+disarmed at (38,14), learned Phase Door and reopened with 20 HP, 8 mana
+and 12 XP, clock 7376. The Linux archive passed both Firefox stages
+and SHA-256 5d5e5b1fba4433b49f0e4bdbf345dd4d9087136f30556ca0f8f7ca43a24701b0.
+The stairs7 download reopened before the Level 8 refusal, clock 10576.
+At 11:02:20 the direct CASTLE2 generation probe produced a different
+landing. The 8082c414 arrival assertion covers C# continuity only.
+CASTLE2 independently reopened the generated C# save at (40,51)
+and matched the subsequent Search at clock 11201, including RNG
+and map. Direct generation parity is unresolved.
+
+The e984f733 package passed both Firefox stages and SHA-256
+8e75099e76c0162063cfaa7a386c345250189efcbf0653417fe32899327d15bd.
+Single1395 reached Level 21 on d4798a21 after recovering on Level 14.
+Reloading heal15, resting and casting Phase Door exposed a premature
+Search interruption. Firefox on e984f733 matched CASTLE2 at 396576
+and reached Level 16. The separate southward walk from mana15 still
+showed a map difference after step two and an unsupported arrow trap
+on step three. Neither branch is a single-build campaign.
