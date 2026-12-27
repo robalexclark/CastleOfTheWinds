@@ -2092,6 +2092,12 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(southwest11.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "db19556961393eb762cfe4ebeb596bad8da9cf9fa5ca0b051da0f1cb87476287",
             "Level 11 dormant creature turns diverged.");
+        for (int i = 0; i < 3; i++) southwest11.Move(7);
+        Require(ItemStore.Word(southwest11.World.Player.Data, 0x4ee6) == 0 &&
+            ItemStore.Read32(southwest11.World.Player.Data, 0x4fca) == 0x8cc7b6e2u &&
+            Convert.ToHexStringLower(SHA256.HashData(southwest11.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "26fce11ef6cba96eede782dc53e0430731e3c6bdb0bff8baa91f09feb30d37aa",
+            "The Level 6 countdown did not expire on Level 11.");
         var westPit6 = Load("fresh-west-pit6.sav.gz");
         Require(westPit6.Move(1) is { State: { Health: 10, Clock: 9901 }, Message: "You fell into a pit!" } &&
             ItemStore.Read32(westPit6.World.Player.Data, 0x4fca) == 0x06c5ec42u &&

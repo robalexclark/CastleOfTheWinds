@@ -4615,7 +4615,7 @@ public sealed class EpisodeTwoStartSession
 
     bool SupportsDungeonDay(byte[] data) =>
         Word(data, 0x96) >= 3 && Word(data, 0x4ee8) == 0x8c && Word(data, 0x425a) == 0 ||
-        (Word(data, 0x0096) is 6 or 7 or 8 or 9 || Word(data, 0x96) == 10 && data[0x4fce] == 0 || Word(data, 0x96) == 5 && data[0x4fce] == 0 &&
+        (Word(data, 0x0096) is 6 or 7 or 8 or 9 || Word(data, 0x96) is 10 or 11 && data[0x4fce] == 0 || Word(data, 0x96) == 5 && data[0x4fce] == 0 &&
             generatedFloorCaches.ContainsKey(Word(data, 0x3d9c + 6 * 36))) && Word(data, 0x4ee8) == 0x90;
 
     Action<ushort>? DungeonDayHandler(byte[] data, ItemStore items, List<string> messages)
@@ -5595,7 +5595,7 @@ public sealed class EpisodeTwoStartSession
             AdvanceCalendar(data, elapsed, expiryMessages.Add,
                 advanceTimedEffects: PoisonDayHandler(data, items),
                 advanceDayList: sourceLevel == 6 && (destinationEntry is null || destinationLevel == 7 && Word(data, 0x4ee8) == 0x90) ||
-                    destinationLevel == 10 && data[0x4fce] == 0 && Word(data, 0x4ee8) == 0x90
+                    destinationLevel is 10 or 11 && data[0x4fce] == 0 && Word(data, 0x4ee8) == 0x90
                     ? DungeonDayHandler(data, items, expiryMessages) : null,
                 advancePlayerExpiry: Word(data, 0x4f1e) != 0 && Word(data, 0x4f20) is 38 or 39
                     ? days => expiryMessages.AddRange(PlayerExpiryQueue.AdvanceEpisodeTwo(data, items, days, Carries(items, 9, 8)))
