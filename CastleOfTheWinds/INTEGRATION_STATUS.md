@@ -9844,3 +9844,17 @@ later builds each passed archive verification and both Firefox stages.
 | a9bfaf89 | a5c7526d94564b2e807121e51be3211f5e280b8530ffa7625d1ba8751f81c3e3 | The managed south5 replay matched both retaliatory hits, map and RNG. The rendered target still required separate coverage. |
 | be7cbac6 | 14b96a6ea8d73d607b5b26dfde8f1313ebdcb619f4db6e501b42cb2dd0ea6314 | Single1448 fatal5 matched CASTLE2 at -1 HP and 3676 with saving disabled after one southeast attack from thief5. |
 | ac51aa6d | 98c9dea5359694fc47a7b9155c3c8ae88aac3e0ea1247f76725d35856b065ffc | Single1448 fatal5b matched CASTLE2 at -2 HP and 3776 with saving disabled after Search and two southeast attacks from thief5. |
+
+### December 27 detached validation and pending Episode I registration
+
+Both 1a25f3651676e022682c241a26055ed2a5f428b4 and
+0f092a67dc64897990df7ad57459b2ee0a49c9ea passed the agreed gate.
+Each ran 250 managed groups, 656 native checks with 171 exclusions,
+7 arena tests and 264 integration tests. Source and assembly checks
+passed. Both undated handoffs retain the same 74 attempts and report
+acceptanceStarted=false. No seven-day window has been opened.
+
+For validation-0f092a67 the verified-gate.json SHA-256 is
+cbeb09ce28fbb4bc94e119b81629ea2ded16741c142e98f2f0eeba95d25efcf3.
+The pending-protocol.json SHA-256 is
+7a1bb4cc91e00acfeec4887f97a86f8d27ddf5c936383de5b02f04bb6fe04c86.
