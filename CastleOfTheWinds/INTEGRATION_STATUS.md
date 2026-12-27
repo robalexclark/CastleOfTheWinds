@@ -8773,3 +8773,24 @@ is `bf1e7e27c82060c412435df244d496b68daf70ea08a735980414770e69425880`.
 The package showed a scene error on Level 4 and blocked the first northeast
 step on Level 15. This is diagnostic evidence only. A campaign on one
 published build through the ending remains required.
+
+## December 27 detached gate and Firefox checks
+
+The detached gate passed on e608de42a869430108a777007f85d1a5d7f6ec4b.
+The verified result in ~/.local/state/cotw/validation-e608de42/ covers
+656 native checks with 171 exclusions, 250 managed groups, seven arena
+tests and 264 recovery tests. The undated pending protocol retains 74
+prior attempts. Acceptance has not started.
+
+Under ~/.local/state/cotw/fresh-c05590ce/, the published e608de42 build
+replayed the two single1275 failures in Firefox. The Level 4 hallway and
+37 Level 15 moves both passed across restarts. The f1916be5 build reopened
+single1276/recheck1277 at Level 7, clock 6801, with 11 HP and 7 XP.
+On 76dd78dc the single1277/verify1279 Goblin encounter reopened at clock
+3951 with 2 HP, including the visible first strike missing from 11edb91a.
+
+The single1279 run hit a blocked room edge on first descent. Retrying
+from the unchanged before-level3.sav reached Level 4, where the falling
+rocks and fire glyph scenes failed at clocks 3501 and 3810. Preserve both
+browser downloads as regression inputs. These checks span builds and do
+not establish a complete campaign.
