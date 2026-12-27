@@ -2191,6 +2191,18 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(pit21.Move(5).State is { Health: 11, Clock: 28401 } &&
             ItemStore.Read32(pit21.World.Player.Data, 0x4fca) == 0x733a6de8u,
             "Level 21 hidden pit diverged from CASTLE2.");
+        var giant23 = Load("fresh-giant23.sav.gz");
+        Require(giant23.Move(3).State is { Health: 12, Clock: 30501 } &&
+            ItemStore.Read32(giant23.World.Player.Data, 0x4fca) == 0x16eb778fu &&
+            Convert.ToHexStringLower(SHA256.HashData(giant23.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "744d97c6d40af9bcc54d41fc9f3c263aeb96f5c8013a841eeda98b4e4a00ac75",
+            "Level 23 Hill Giant movement after Phase Door diverged.");
+        var pursuit23 = Load("fresh-pursuit23.sav.gz");
+        Require(pursuit23.Move(8).State is { Health: 2, Clock: 31476 } &&
+            ItemStore.Read32(pursuit23.World.Player.Data, 0x4fca) == 0xee375919u &&
+            Convert.ToHexStringLower(SHA256.HashData(pursuit23.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "d1a4b192d8961cedec7d8e4c9519212e83054e29d94096fe84b42ad2be5ce34a",
+            "Level 23 species 80 pursuit diverged during the Necromancer attack.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
