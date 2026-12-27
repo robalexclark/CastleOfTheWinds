@@ -9376,3 +9376,22 @@ failed to paint. The 73b4ee7e Firefox replay showed flames, Horned Devil
 burn and death at -12 HP, clock 999676. The alternative disarm and
 three-step continuation on 6e1a5bd2 reopened at (10,16), 13 HP,
 clock 1000426. None of these cross-build checks proves release completion.
+
+265a4e8c918a6f653e30a415bb26dd99cfa27ab5 passed the detached gate
+(250 managed groups, 656 native checks, 171 exclusions, 7 arena and
+264 integration tests). Source and assemblies stayed unchanged. The
+undated handoff preserved 74 attempts with acceptanceStarted=false.
+
+Firefox diagnostics continued with single1367 on fd46dc64. The Horned
+Devil killed the character at -1 HP, clock 1000476. The single1375
+Level 3 scene refusal on that build was resolved on d8439a2b. The
+save reopened at (23,14), 11 HP, clock 2951 with the CASTLE2 overlays
+at (22,12). Single1376 reloaded before descent following a room
+connection refusal. Two Huge Ogre attacks on b35f026e left 3 HP at
+clock 3051.
+
+Single1377 reached Level 4 at (31,5) on b35f026e. On 5661556e two
+attempts to climb the occupied stair in Firefox left 6 then -7 HP
+at clocks 3051 and 3101. CASTLE2 finishes the thief's due attacks
+even after a lethal blow. Both focused managed groups and both Firefox
+package stages passed. These checks used multiple builds.
