@@ -605,7 +605,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(freshDeepTarget && level == 13 && IsHillGiant(actor) && flags == 0x010e) &&
                 !(freshDeepTarget && level is 13 or 24 && actor[1] == 113 && flags == 0x010e) &&
                 !(level == 4 && data[0x4fce] == 0 && actor[1] == 115 && flags == 0x010f) &&
-                !(level == 3 && data[0x4fce] == 0 && IsRatMan(actor) && flags is 0x010f or 0x0187) &&
+                !(level == 3 && data[0x4fce] == 0 && IsCarrionCreeper(actor) && flags is 0x010f or 0x0187) &&
                 !(level == 4 && data[0x4fce] == 0 && actor[1] == 19 && flags == 0x010f) &&
                 !(level == 4 && data[0x4fce] == 0 && actor[1] is 9 or 13 && flags is 0x010f or 0x0187) &&
                 !(level == 4 && data[0x4fce] == 0 && actor[1] is 12 or 14 or 29 or 30 or 73 or 83 or 97 or 98 or 99 or 106 && flags is 0x010e or 0x010f) &&
@@ -626,7 +626,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(level == 3 && actor[1] == 2 && flags is 0x87 or 0x187) &&
                 !(level == 5 && data[0x4fce] == 0 && actor[1] == 2 && flags == 0x87) &&
                 !(level == 5 && actor[1] == 2 && flags is 0x010f or 0x0187) &&
-                !(level == 3 && actor[1] == 8 && data[0x4fce] == 0 && flags is 0x87 or 0x10f or 0x187) &&
+                !(level == 3 && actor[1] is 8 or 13 && data[0x4fce] == 0 && flags is 0x87 or 0x10f or 0x187) &&
                 !(level == 3 && actor[1] == 36 && flags == 0x87) &&
                 !(level is 3 or 5 && actor[1] == 80 && flags is 0x010e or 0x010f or 0x87 or 0x187) &&
                 !(level == 21 && data[0x4fce] == 0 && iceDevil && flags == 7 && Word(actor, 30) == 1) &&

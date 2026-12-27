@@ -1901,6 +1901,12 @@ public static class EpisodeTwoPlayerMovementSelfTest
                     "8b8e1b84f1c4bb389ef719e612f5c2c803777b1ae381897e87a542e179fa271f",
                 $"Level 6 doorway reveal diverged for direction {direction}.");
         }
+        var hallCreeper3 = Load("fresh-creeper-hall3.sav.gz");
+        Require(hallCreeper3.Move(1).State.Health == 3 && hallCreeper3.Move(1).State is { Health: 0, Clock: 3401 } &&
+            ItemStore.Read32(hallCreeper3.World.Player.Data, 0x4fca) == 0x7443ab00u, "Level 3 hall Creeper turn diverged.");
+        var ratRetry3 = Load("fresh-rat-retry3.sav.gz");
+        Require(ratRetry3.Move(2).State.Health == 1 && ratRetry3.Move(2).State is { Health: -4, Clock: 3176 } &&
+            ItemStore.Read32(ratRetry3.World.Player.Data, 0x4fca) == 0xb694a750u, "Level 3 Rat-Man follow-up diverged.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
