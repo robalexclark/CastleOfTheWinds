@@ -9265,3 +9265,23 @@ reopened on Level 6 at (22,48), clock 10401. Search refused the stage 2
 rescue countdown. CASTLE2 advanced the timer from 10 to 9, clock 11001,
 RNG cedc75c9. EpisodeTwoFreshStoryRoute now checks that transition.
 The change covers ordinary countdown ticks, leaving expiry separate.
+
+Detached 409898e0f61f8c7fcb605bc18d87c981cfc5e139 passed the agreed
+gate with 250 managed groups, 656 native checks, 171 exclusions, 7 arena
+and 264 recovery tests. Source and assemblies stayed unchanged. The
+undated protocol preserves 74 attempts with acceptanceStarted=false.
+
+On 67575370 both Firefox stages passed. The single1355 trap6 replay
+disarmed the trap and reopened with 7 XP at clock 11601. Fresh single1356
+reached a Level 4 down stair with a pile at (18,1). CASTLE2 began
+Level 5 generation but the native probe reached its instruction limit.
+On bfcd610c the managed regression verified the cached pile after cold
+reload. Both Firefox stages passed and the cross-build descent reopened
+at (16,29) on Level 5 with 11 HP, clock 3326. Fresh single1357 encountered
+a Cave Bear timing refusal and an unconnectable room on Level 3 generation
+before a retry reached Level 4. These are open generation issues.
+
+The single1356 west5 replay of five climb commands against the Walking
+Corpse produced 11, 7, 7, 3 and -1 HP in CASTLE2 and managed play at
+clocks 3376 through 3576. The earlier scratch replay that climbed back
+with 7 XP lacked counterattacks and is invalid.

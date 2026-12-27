@@ -2808,6 +2808,17 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(searchDay6.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "dd7d2b581fd8f1300807af2550ea1f781c2535c4bee7a809cfef876c7b823e84",
             "Northern route searchDay6 diverged from CASTLE2.");
+        var corpse5 = Load("fresh-north-corpse5.sav.gz");
+        Require(corpse5.Move(9).Message == "The Walking Corpse evades your swing!", "Walking Corpse stair attack message diverged.");
+        Require(corpse5.Snapshot() is { X: 16, Y: 29, Health: 11, Clock: 3376 } &&
+            ItemStore.Read32(corpse5.World.Player.Data, 0x4fca) == 0x7c877868u &&
+            Convert.ToHexStringLower(SHA256.HashData(corpse5.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "73e8ddee83a70c42c553f6cc452e7c67f20ffd4287d866910cfb47b3bb4d7259",
+            "Northern route corpse5 diverged from CASTLE2.");
+        Require(corpse5.Move(9).Message == "You deal the Walking Corpse a solid blow!\nThe Walking Corpse hits you!" &&
+            corpse5.Snapshot() is { Health: 7, Clock: 3426 } &&
+            ItemStore.Read32(corpse5.World.Player.Data, 0x4fca) == 0x64dfacc1u,
+            "Walking Corpse missed its due counterattack on the Level 5 stair.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&

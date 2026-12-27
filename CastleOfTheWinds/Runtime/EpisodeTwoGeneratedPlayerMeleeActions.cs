@@ -491,7 +491,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
             (actor[1] == 3 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("06000061")) ||
              actor[1] == 65 && actor[34..] is [2, 6, 0, 0xa1] ||
              actor[1] == 19 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("06000041")) ||
-             IsKobold(actor) || IsRatMan(actor) ||
+             IsKobold(actor) || IsRatMan(actor) || IsWalkingCorpse(actor) ||
              actor[1] == 8 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000031")) ||
              actor[1] == 12 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04000041")) ||
              actor[1] == 4 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04000062")) ||
@@ -674,6 +674,8 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(level == 6 && (levelThreeWildDog || levelThreeTrapdoorSpider) && flags == 0x010f) &&
                 !(level == 6 && data[0x4fce] == 0 && levelThreeTrapdoorSpider && flags == 0x0187) &&
                 !(level == 5 && actor[1] == 94 && flags is 0x010f or 0x87 or 0x187) &&
+                !(level == 5 && data[0x4fce] == 0 && IsWalkingCorpse(actor) && flags is 0x050f or 0x0587 &&
+                    actor[22] < 64 && actor[23] < 64 && data[0xcf2 + (actor[22] * 64 + actor[23]) * 3] == 0x12) &&
                 !(level == 5 && data[0x4fce] == 0 && IsRatMan(actor) && flags is 0x050f or 0x0587 or 0x0187 &&
                     actor[22] < 64 && actor[23] < 64 && data[0xcf2 + (actor[22] * 64 + actor[23]) * 3] == 0x13) &&
                 !(level == 5 && actor[1] == 8 && (flags == 0x87 || data[0x4fce] == 0 && flags is 0x050f or 0x0587)) &&
