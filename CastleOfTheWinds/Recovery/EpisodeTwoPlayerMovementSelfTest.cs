@@ -2143,10 +2143,30 @@ public static class EpisodeTwoPlayerMovementSelfTest
             ItemStore.Read32(whiteDragon5.World.Player.Data, 0x4fca) == 0xc73d1807u,
             "Level 5 Young Adult White Dragon retaliation diverged.");
         var shore16 = Load("fresh-shore16.sav.gz");
+        Require(shore16.Scene().Operations.Where(op => op.Y == 352 && op.X is 928 or 992)
+            .Select(op => op.ResourceId).SequenceEqual(new ushort[] { 0x9200, 43, 0x9200, 371, 0x9200, 371 }),
+            "Level 16 shore and Barrow Wight repaint diverged from CASTLE2.");
         Require(shore16.Move(4).State is { Health: 18, Clock: 24676 } &&
             shore16.World.Player.Data[0x4e40] == 0 &&
             ItemStore.Read32(shore16.World.Player.Data, 0x4fca) == 0x3355b7b2u,
             "Level 16 Barrow Wight collision consumed the story or diverged from CASTLE2.");
+        var phase16 = Load("fresh-shore16.sav.gz");
+        phase16.CastSpell(4);
+        Require(phase16.Scene().Operations.Count(op => op.X == 960 && op.Y == 448 && op.Mirrored) == 2,
+            "Level 16 Castle Wight should be mirrored on both native passes.");
+        phase16.CastSpell(4);
+        phase16.Move(8);
+        phase16.Move(8);
+        Require(phase16.Scene().Operations.Any(op => op.X == 928 && op.Y == 576 && op.Mirrored),
+            "Level 16 unseen Wight repaint diverged.");
+        phase16.Move(1);
+        _ = phase16.Scene();
+        Require(phase16.Move(2).State.Story?.Page == 12, "The crossing should trigger page 12.");
+        phase16.AdvanceStory();
+        for (int i = 0; i < 3; i++) phase16.Move(2);
+        Require(phase16.Scene().Operations.Where(op => op.X == 992 && op.Y == 512)
+            .Select(op => op.ResourceId).SequenceEqual(new ushort[] { 0x9200, 41, 371, 0x9200, 41, 371 }),
+            "Level 16 Wight bridge repaint diverged.");
         var glyph16 = Load("fresh-glyph16.sav.gz");
         var loss16 = glyph16.Move(3);
         Require(loss16.State is { Health: 18, Clock: 25051 } &&
