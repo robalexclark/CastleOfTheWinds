@@ -9877,3 +9877,15 @@ The f8eb1781 archive SHA-256 is
 310d8772098fe658eb4f54c6558f33f28f154639c619c1c4c13131c4823f792a.
 Both archives passed checksum verification and both Firefox stages.
 This diagnostic crossed builds and does not count as a release campaign.
+
+### Level 9 scheduling and Level 11 encounters
+
+Single1454 continued across these Linux x64 packages. Each archive passed
+checksum verification and both Firefox stages. These checkpoints are
+diagnostic evidence only.
+
+| Build | Archive SHA-256 | Firefox evidence |
+| --- | --- | --- |
+| d0a10e79 | 2eede5800470a20ca89d658f0a45535edcee6b82187f2b8f651f0029647c0aa8 | The distant thief clock advanced on Level 9. North10 and north11 reopened. Rest11 recovered to 19 HP and 2 mana at 56976. |
+| 7e953602 | 4e57022113bf86be6996399f163a0404273f0fb5ee52697d8673780e11fac9b5 | Door11 reopened at 57726. CASTLE2 painted the background, smashed door and actor twice at (10,17). |
+| 07a7a382 | da141d3b4f7392a69b1737af99e982c9d450a5030b0a98a08b4434928b818c5b | Fight11 reopened at 57201 with 15 HP after the Gruesome Troll retaliated. |
