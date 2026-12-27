@@ -2690,6 +2690,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(thrymDelay.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "ccea74906fb0f15845fd05c341ff7404f81d9f4cf5fe19f375a7e959ad95fc3b",
             "Northern route thrymDelay diverged from CASTLE2.");
+        var blueSleeping = Load("fresh-north-blueSleeping.sav.gz");
+        blueSleeping.Move(4);
+        Require(blueSleeping.Snapshot() is { X: 36, Y: 36, Health: 16, Clock: 789676 } &&
+            ItemStore.Read32(blueSleeping.World.Player.Data, 0x4fca) == 0xdb055316u &&
+            Convert.ToHexStringLower(SHA256.HashData(blueSleeping.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "2dcd139c791869c9b9a131f25b7f619394c1940ee486b892e1e9dfb3f658001d",
+            "Northern route blueSleeping diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&

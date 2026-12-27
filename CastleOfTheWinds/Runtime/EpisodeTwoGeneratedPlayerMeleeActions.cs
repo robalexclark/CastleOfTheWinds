@@ -653,7 +653,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(freshDeepTarget && level == 16 && actor[1] is 77 or 78 or 115 && flags == 0x010e) &&
                 !(freshDeepTarget && level == 25 && actor[1] == 37 && flags == 0x010e) &&
                 !(iceDevil && level == 27 && data[0x4fce] == 0 && flags == 0x010e) &&
-                !(freshDeepTarget && level == 27 && (actor[1] == 112 || SupportsAbyssFiend(level, actor)) && flags == 0x010e) &&
+                !(freshDeepTarget && level == 27 && (actor[1] is 45 or 112 || SupportsAbyssFiend(level, actor)) && flags == 0x010e) &&
                 !(hornedDevil && level == 22 && data[0x4fce] == 0 && flags == 0x010e) &&
                 !(freshDeepTarget && level is 15 or 18 or 19 or 20 or 21 or 23 && flags == 0x010e) &&
                 !(level == 27 && data[0x4fce] == 1 && flags is 6 or 0x106 && SupportsAbyssFiend(level, actor)) &&
