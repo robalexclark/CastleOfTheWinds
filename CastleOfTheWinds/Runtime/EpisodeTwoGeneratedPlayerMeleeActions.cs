@@ -649,6 +649,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(stairOpponent && flags is 0x040f or 0x0487) &&
                 !(level == 3 && data[0x4fce] == 1 && actor[1] == 10 && flags is 0x010f or 0x87 or 0x187) &&
                 !(level == 3 && actor[1] == 2 && flags is 0x87 or 0x187) &&
+                !(level == 5 && data[0x4fce] == 0 && actor[1] == 1 && flags == 0x010f) &&
                 !(level == 5 && data[0x4fce] == 0 && actor[1] == 2 && flags == 0x87) &&
                 !(level == 5 && actor[1] == 2 && flags is 0x010f or 0x0187) &&
                 !(level == 3 && actor[1] is 8 or 13 && data[0x4fce] == 0 && flags is 0x87 or 0x10f or 0x187) &&
