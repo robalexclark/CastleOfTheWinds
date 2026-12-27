@@ -5584,7 +5584,8 @@ public sealed class EpisodeTwoStartSession
                 ActionCostRules.ScalePercent(50, Word(data, 0x4e1e)), Word(data, 0x4e1c), Word(data, 0x4e1a));
             AdvanceCalendar(data, elapsed, expiryMessages.Add,
                 advanceTimedEffects: PoisonDayHandler(data, items),
-                advanceDayList: sourceLevel == 6 && destinationEntry is null ? DungeonDayHandler(data, items, expiryMessages) : null,
+                advanceDayList: sourceLevel == 6 && (destinationEntry is null || destinationLevel == 7 && Word(data, 0x4ee8) == 0x90)
+                    ? DungeonDayHandler(data, items, expiryMessages) : null,
                 advancePlayerExpiry: Word(data, 0x4f1e) != 0 && Word(data, 0x4f20) is 38 or 39
                     ? days => expiryMessages.AddRange(PlayerExpiryQueue.AdvanceEpisodeTwo(data, items, days, Carries(items, 9, 8)))
                     : null,

@@ -1881,6 +1881,15 @@ public static class EpisodeTwoPlayerMovementSelfTest
         var creeperFollow6 = Load("fresh-creeper-follow6.sav.gz");
         Require(creeperFollow6.Move(5).State is { Health: -1, Clock: 7826 } &&
             ItemStore.Read32(creeperFollow6.World.Player.Data, 0x4fca) == 0x9df4a0cfu, "Level 6 Creeper follow-up diverged.");
+        var dayStairs6 = Load("fresh-day-stairs6.sav.gz", new DateTime(1993, 8, 7, 14, 22, 9));
+        var dayArrival7 = dayStairs6.Move(10).State;
+        var arrivalData7 = dayStairs6.World.Player.Data;
+        Require(dayArrival7 is { X: 45, Y: 24, Clock: 7801, Health: 10 } &&
+            ItemStore.Word(arrivalData7, 0x4ee6) == 8 && ItemStore.Word(arrivalData7, 0x4f1e) == 5 &&
+            ItemStore.Read32(arrivalData7, 0x4fca) == 0x1429d1e2u &&
+            Convert.ToHexStringLower(SHA256.HashData(arrivalData7.AsSpan(0xcf2, 0x3000))) ==
+                "c62608ebd5ea4ece66f7a149ebe97bdabdfd69097786f7a4821f4dae274e53fe",
+            "Level 7 descent across a day boundary diverged.");
         var north4 = Load("fresh-level4-ambush.sav.gz");
         north4.Move(1);
         Require(north4.Move(1).State is { Health: -2, Clock: 3251 } &&
