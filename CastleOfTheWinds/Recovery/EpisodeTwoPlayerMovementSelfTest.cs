@@ -2332,6 +2332,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(wander25.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "8b735e0896fcb97c46c72ac35afc9b5d4126f9fffd6ea761d351626c4847c4f3",
             "Level 25 Abyss Fiend movement after Phase Door diverged.");
+        var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
+        stairsHelm26.CastSpell(0);
+        Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
+            ItemStore.Read32(stairsHelm26.World.Player.Data, 0x4fca) == 0x150ff995u &&
+            Convert.ToHexStringLower(SHA256.HashData(stairsHelm26.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "72392ee5f0db5d4730c31e30b88b485bb5f803483793e8265acb53d9c2b9df19",
+            "Level 26 lost the cleared row after reaching the remembered stair.");
         var giantHelm26 = Load("fresh-helm-giant26.sav.gz");
         giantHelm26.CastSpell(21);
         Require(giantHelm26.Snapshot() is { X: 18, Y: 36, Health: 29, Clock: 812501 } &&
