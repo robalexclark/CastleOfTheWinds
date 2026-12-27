@@ -3060,6 +3060,20 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(warrior4South.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "935115514e221fa867d0c6e6d329418ebda33b505c5de2e5482e8fed9ef67608",
             "Northern route warrior4South diverged from CASTLE2.");
+        var rat3Hall = Load("fresh-north-rat3Hall.sav.gz");
+        foreach (char step in "443333332111111") rat3Hall.Move((byte)(step - '0'));
+        Require(rat3Hall.Snapshot() is { X: 20, Y: 5, Health: 1, Clock: 3476 } &&
+            ItemStore.Read32(rat3Hall.World.Player.Data, 0x4fca) == 0x1983cedau &&
+            Convert.ToHexStringLower(SHA256.HashData(rat3Hall.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "0662ff08a1b0d5e6ccd1569b0086d4ac285bfc20edaae5b913f49bb3fd28ef75",
+            "Northern route rat3Hall diverged from CASTLE2.");
+        var rat4Hall = Load("fresh-north-rat4Hall.sav.gz");
+        for (int turn = 0; turn < 4; turn++) rat4Hall.Move(4);
+        Require(rat4Hall.Snapshot() is { X: 19, Y: 1, Health: 5, Clock: 4051 } &&
+            ItemStore.Read32(rat4Hall.World.Player.Data, 0x4fca) == 0x9c9468eeu &&
+            Convert.ToHexStringLower(SHA256.HashData(rat4Hall.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "e7700ebb95dcb31b3c564967e3c8d693c5ce234ce237ea20181bb8faded5cc89",
+            "Northern route rat4Hall diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
