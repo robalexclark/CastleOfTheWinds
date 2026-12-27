@@ -9789,3 +9789,26 @@ CASTLE2 reopened its Level 26 landing at (6,59) with 2 HP at 959851,
 matching map and RNG. Direct native stair emulation retained the Level 27
 roster including the Abyss Fiend and ended at −1 HP. Direct stair parity
 remains unresolved. This branch cannot establish an earned campaign.
+
+### Cached ascent and Level 22 encounters
+
+Detached edf8cd14087c43e2421f7beea5059f5e2464e648 passed the agreed full
+gate on December 27. All 250 managed groups, 656 native checks, 7 arena
+and 264 integration tests passed with 171 exclusions. Source and assemblies
+were unchanged. Verified both undated handoff hashes and 74 preserved
+attempts. Acceptance remained unstarted. Only the first package below
+predates this gate. Each package passed archive verification and both
+Firefox stages. These diagnostics do not establish a campaign win.
+
+| Build | Linux x64 archive SHA-256 | Firefox evidence |
+| --- | --- | --- |
+| 423b534a | 25ee46a503eff2f6df16551509ec9d92b3c3cf784ae19a7b7bb1140184213844 | Single1393 reopened return26n with 8 HP and upper25n with 8 HP. Single1435 reopened north5 and found a secret door to east5. |
+| 57610337 | 88fc3e1dc051828341c6347080b54ce2c5ed3f593e6dc03ca55b68759c6cfd04 | Single1393 fatal25n matched the Very Old Blue Dragon death at 963451. The alternate east25p route reached upper22q with 17 HP at 976676. |
+| b1105f1a | 8782ba0f16938a2cee9b6829bb867315f4315e2cf0a5522f26fed1b40cfc3705 | Single1435 rat5 reopened after the two Rat-Man swings at 8651 with 9 HP. This branch crosses packages. |
+| 8d7be4ec | 46fab5c1eb998854267e8c260b85734745b16648f0929269d28084cc72bc85dc | Single1393 fatal24p matched the Ice Devil death at 973126 with saving disabled. |
+| 4208b8a9 | 78775ba48bc79b4fd2263a2dce8c59c9d068ce410900feebf763ee36ae941651 | North22s reopened at (15,14) with 7 HP. Corner22s recovered to 14 HP at 981126. |
+| 86f2ec9d | bb7d6d46019179d829905a02eb34904243b8baa9930cbe432b8cac8b1d6ab87e | Drain22s reopened after a resisted Barrow Wight attack with 7 HP at 977176. |
+| bc64f998 | e226334807d6db1aef4fa76dfb7e4c964ee2d1975f2e8c26f9b68e868c8ba155 | Sleep22s reopened at 977801 with 8 HP. East22t reopened at (28,5) with 15 HP. |
+| 79a7676f | a70b870ae663b92d0e9189941074335645ec347b6b033677f21b156d52cfb32c | Wight22t reopened with 15 HP at (13,13) at 981726. |
+| 09fe92ff | 82a2923af8d5cee42283f3b27841ed3eda06ff1c5e84cc447792b85e9d4d2a2d | Wall22u reopened at (47,11) with 18 HP, clock 983401. Native paint repeats the background and Spectre at (47,12). |
+| 3fb1ba9b | 3054536009c14f483701703e1d612bea6c49197e3815fc77945a361389db96dc | Frost22u reopened at (48,13) with 14 HP, clock 984276. Native paint repeats the background, smashed doorway and Frost Giant at (48,12). |
