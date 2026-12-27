@@ -4040,6 +4040,10 @@ public sealed class EpisodeTwoStartSession
                 allowQueuedSleepAction: Word(data, 0x023a) == 0x39,
                 advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items), advanceTimedEffects: advanceTimedEffects);
         if (!actorsAdvanced) AdvanceActors();
+        // CASTLE2 clears the early keep exit when re-entering the dungeon through the arch.
+        if (returnArch && data[0x4e24] == 24 && data[0x4e22] == 23 && data[0x4e36] == 1 &&
+            Word(data, 0x023a) == 3 && Word(data, 0x023c) == 0)
+            ItemStore.Put(data, 0x023a, 0);
         if (yearElapsed && data[0x4fce] != 4) AdvanceDungeonYear(stagedWorld, items, expiryMessages);
         // Native leaves sleep queued with an empty actor roster; captured actorful routes consume it.
         bool queuedTimeDispatched = !deadFromTrap &&

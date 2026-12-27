@@ -9136,3 +9136,14 @@ secret door at (49,14) and defeating the Fire Elemental, elemental752
 reopened with 3 HP and 1 mana. Phase Door from that save left the player
 at (44,7) with no mana and the next Resist Acid cast proved fatal in a
 scratch probe. This branch provides no ending or acceptance evidence.
+
+On 393640f0 the single1344 fresh Firefox character reached Level 3.
+A Brown Bear killed the player after two south moves in a scratch probe.
+Firefox went upstairs instead, returned to town and closed pages 2 and 3
+at the keep. The first browser script timed out waiting for a single
+page to close. The audience replay handled both and reopened at (27,23),
+clock 5101. A scratch copy taken back to Level 2 at clock 6876 reproduced
+a refusal on the north step. CASTLE2 cleared queued direction 3 on that
+step, retained 11 HP and reached (12,23) at 6901 with RNG d6987daa.
+EpisodeTwoFreshStoryRoute reproduced the refusal before the fix and
+passed afterward. The fixed scratch route returned to Level 3 at 8176.
