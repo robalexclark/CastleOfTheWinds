@@ -1953,6 +1953,15 @@ public static class EpisodeTwoPlayerMovementSelfTest
         var wolfMan5 = Load("fresh-wolf-man5.sav.gz");
         Require(wolfMan5.Move(8).State is { Health: 0, Clock: 9476 } &&
             ItemStore.Read32(wolfMan5.World.Player.Data, 0x4fca) == 0x52f70756u, "Level 5 Wolf-Man counterattack diverged.");
+        var beforeAnt4 = Load("fresh-before-ant4.sav.gz", new DateTime(2026, 12, 27, 1, 30, 2));
+        Require(beforeAnt4.Move(10).State is { Level: 4, Health: 11, Clock: 4126 } &&
+            Convert.ToHexStringLower(SHA256.HashData(beforeAnt4.EncodeApplicationSave())) ==
+                "014dda60bb67e8a835bc8f7f0c3c3644186d408b99d61cd78effa70d8b2039cf",
+            "The Giant Red Ant attacked during the initial landing.");
+        var stairTroll4 = Load("fresh-stair-ant-troll4.sav.gz");
+        Require(stairTroll4.Move(9).State is { Level: 4, Health: 1, Clock: 4176 } &&
+            ItemStore.Read32(stairTroll4.World.Player.Data, 0x4fca) == 0x0445e482u,
+            "Level 4 Giant Red Ant and Gruesome Troll stair exchange diverged.");
         var stairAnt4 = Load("fresh-stair-ant4.sav.gz");
         Require(stairAnt4.Move(9).State is { Level: 4, Health: -2, Clock: 4176 } &&
             ItemStore.Read32(stairAnt4.World.Player.Data, 0x4fca) == 0xda001807u,
