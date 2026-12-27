@@ -1953,6 +1953,10 @@ public static class EpisodeTwoPlayerMovementSelfTest
         var wolfMan5 = Load("fresh-wolf-man5.sav.gz");
         Require(wolfMan5.Move(8).State is { Health: 0, Clock: 9476 } &&
             ItemStore.Read32(wolfMan5.World.Player.Data, 0x4fca) == 0x52f70756u, "Level 5 Wolf-Man counterattack diverged.");
+        var stairAnt4 = Load("fresh-stair-ant4.sav.gz");
+        Require(stairAnt4.Move(9).State is { Level: 4, Health: -2, Clock: 4176 } &&
+            ItemStore.Read32(stairAnt4.World.Player.Data, 0x4fca) == 0xda001807u,
+            "Level 4 occupied stair must resolve the Giant Red Ant attack before climbing.");
         var stairLoot4 = Load("fresh-stair-loot4.sav.gz", new DateTime(2026, 12, 27, 1, 30, 1));
         Require(stairLoot4.Move(9).State is { Level: 3, X: 33, Y: 7, Clock: 4151 } &&
             ItemStore.Read32(stairLoot4.World.Player.Data, 0x4fca) == 0x4a6c090eu &&
