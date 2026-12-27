@@ -2656,6 +2656,10 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Require(entryPaint != null && entryPaint.Operations.Where(op => op.X == x && op.Y == y)
                 .Select(op => op.ResourceId).SequenceEqual(new ushort[] { 37376, 9 }),
                 "Level 3 entry symbol differs from CASTLE2 paint.");
+        symbol3.Move(1);
+        Require(EpisodeTwoSceneGraphicsRecovery.ReadExecutableScene(image, symbol3.World, 3)?.Operations
+            .Where(op => op.X == 928 && op.Y == 544).Select(op => op.ResourceId)
+            .SequenceEqual(new ushort[] { 37376, 9 }) == true, "Newly visible Level 3 symbol was lost after moving north.");
         var symbol23 = Load("fresh-north-symbol23.sav.gz").Scene();
         Require(symbol23.Operations.Where(op => op.X == 384 && op.Y == 256).Select(op => op.ResourceId)
             .SequenceEqual(new ushort[] { 37376, 10 }) &&
