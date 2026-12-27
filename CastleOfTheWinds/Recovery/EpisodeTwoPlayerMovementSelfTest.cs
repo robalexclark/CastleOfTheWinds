@@ -3702,6 +3702,15 @@ public static class EpisodeTwoPlayerMovementSelfTest
             "Northern route frost22u diverged from CASTLE2.");
         Require(frost22u.Scene().Operations.Where(op => op.X == 1536 && op.Y == 384).Select(op => op.ResourceId)
             .SequenceEqual(new ushort[] { 0x9200, 28, 331, 0x9200, 28, 331 }), "Level 22 Frost Giant door repaint diverged.");
+        var banditUp4 = Load("fresh-north-banditUp4.sav.gz");
+        banditUp4.Move(42);
+        banditUp4.Move(1);
+        banditUp4.Move(42);
+        Require(banditUp4.Snapshot() is { X: 17, Y: 21, Health: -2, Clock: 3151 } &&
+            ItemStore.Read32(banditUp4.World.Player.Data, 0x4fca) == 0x569731ffu &&
+            Convert.ToHexStringLower(SHA256.HashData(banditUp4.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "007e6563ce7ba8a88ac200666a992a890db0948419aa9b14feb105898677fd15",
+            "Northern route banditUp4 diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
