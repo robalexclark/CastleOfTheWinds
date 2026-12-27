@@ -9200,3 +9200,11 @@ found an amulet on the up stair at (17,1). CASTLE2 climbs without pickup.
 The fresh story regression now reaches Level 2 at (9,14), 11 HP, clock
 3076. The stair harness retains departing actors and the map hashes
 differ. Only the landing, health and clock are asserted here.
+
+On 54c95322 the single1347 loot3 download reopened on Level 2 at (9,14)
+with 11 HP at clock 3076 after climbing past the amulet. Both Firefox
+package stages passed. The new single1349 character reached (30,19)
+on Level 3 but the scene failed on descent and restart. CASTLE2 drew
+brush 37376 and icon 9 at pixels (928,608) and (960,640). The published
+scene path now admits tile 31 with flags 38 on fresh Level 3 and the
+fresh story regression checks both draws.

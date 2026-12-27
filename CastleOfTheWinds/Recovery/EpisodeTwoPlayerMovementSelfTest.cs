@@ -2650,6 +2650,12 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(bearArch.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "88e2c42b8a6428adeb7c22ba38ff16550b2d31472e49023957b8890945204181",
             "Northern route bearArch diverged from CASTLE2.");
+        var symbol3 = Load("fresh-north-symbol3.sav.gz");
+        var entryPaint = EpisodeTwoSceneGraphicsRecovery.ReadExecutableScene(image, symbol3.World, 3);
+        foreach (var (x, y) in new[] { (928, 608), (960, 640) })
+            Require(entryPaint != null && entryPaint.Operations.Where(op => op.X == x && op.Y == y)
+                .Select(op => op.ResourceId).SequenceEqual(new ushort[] { 37376, 9 }),
+                "Level 3 entry symbol differs from CASTLE2 paint.");
         var symbol23 = Load("fresh-north-symbol23.sav.gz").Scene();
         Require(symbol23.Operations.Where(op => op.X == 384 && op.Y == 256).Select(op => op.ResourceId)
             .SequenceEqual(new ushort[] { 37376, 10 }) &&
