@@ -424,7 +424,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                                 !(level == 21 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 42 && cells[i].Flags == 2 && actor[1] == 112) &&
                                 !(level == 24 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 42 && cells[i].Flags == 2 && actor[1] == 129) &&
                                 !(level == 27 && world.Player.Data[0x4fce] == 0 && cells[i].Terrain == 42 && actor[1] is 45 or 57 or 111 or 121 or 131) &&
-                                !(level == 3 && world.Player.Data[0x4fce] == 0 && (cells[i].Terrain, cells[i].Flags) is (60, 38) or (46, 34) or (10, 34) or (8, 6) or (4, 6) or (3, 6) or (98, 6) or (99, 6)) &&
+                                !(level == 3 && world.Player.Data[0x4fce] == 0 && (cells[i].Terrain, cells[i].Flags) is (11, 38) or (60, 38) or (46, 34) or (10, 34) or (8, 6) or (4, 6) or (3, 6) or (98, 6) or (99, 6)) &&
                                 !(level == 4 && world.Player.Data[0x4fce] == 0 && (cells[i].Terrain, cells[i].Flags) is (35, 2) or (11, 38)) &&
                                 !(level == 4 && world.Player.Data[0x4fce] is 0 or 4 && cells[i].Flags == 6 &&
                                   cells[i].Terrain is 3 or 4 or 98 or 99) &&
