@@ -3754,6 +3754,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(wake5.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "b5430262921169555ac011f38434390d2bbc01f143373003be0135848befd2a3",
             "Northern route wake5 diverged from CASTLE2.");
+        wake5.Move(4);
+        wake5.Move(4);
+        Require(wake5.Snapshot() is { X: 21, Y: 20, Health: -1, Clock: 3676 } &&
+            ItemStore.Read32(wake5.World.Player.Data, 0x4fca) == 0xc2c40602u &&
+            Convert.ToHexStringLower(SHA256.HashData(wake5.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "617ac544d44bcf906e1ac666868de991e24a0c1c9abbe99a09cbcf1a070c21e7",
+            "Level 5 thief retaliation diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&

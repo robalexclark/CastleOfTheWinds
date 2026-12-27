@@ -492,6 +492,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
     internal static bool SupportsLevelFiveCapturedMeleeRecords(ushort level, ReadOnlySpan<byte> actor) => level == 5 &&
         (IsGrayWolf(actor) || IsWhiteWolf(actor) || IsYoungBlueDragon(actor) || IsGiantRedAnt(actor) || IsCarrionCreeper(actor) || actor.Length == 38 && actor[18] == 1 &&
             (actor[1] == 3 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("06000061")) ||
+             actor[1] == 1 && actor[34..] is [2, 0, 0, 0x81] ||
              actor[1] == 65 && actor[34..] is [2, 6, 0, 0xa1] ||
              actor[1] == 19 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("06000041")) ||
              IsKobold(actor) || IsRatMan(actor) || IsWalkingCorpse(actor) ||
