@@ -1,0 +1,11 @@
+# Local original game and recovery environment
+/castwind/
+/WINDOWS/
+/SB16/
+/WIN32APP/
+/WING/
+/Devlod.com
+/windows.bat
+/archives/
+*.PWL
+*.SWP

@@ -11,7 +11,7 @@
         <span role="status"></span>
         <div><select size="12" aria-label="Topics"></select>
         <article tabindex="0" aria-label="Topic text"></article></div>
-        <small>Original Windows instructions. Some controls differ in this browser edition.</small>`;
+        <small>Castle of the Winds · Classic preview</small>`;
     document.body.append(dialog);
     const search = dialog.querySelector('input');
     const list = dialog.querySelector('select');

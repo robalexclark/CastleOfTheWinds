@@ -1,10 +1,10 @@
-Castle of the Winds for Linux x64
-Development preview
+Castle of the Winds Classic | Development preview
 
-Extract the whole folder somewhere writable. Keep the supplied castwind
-folder beside the game. The .NET runtime is included.
+Extract everything to a writable folder. Open CastleOfTheWinds.exe on Windows
+or run ./CastleOfTheWinds on Linux. Paste the paths to the English Windows
+CASTLE1.EXE and CASTLE2.EXE files at the prompts. The runtime is included.
 
-Open a terminal in this folder and run ./CastleOfTheWinds
+
 Keep the terminal open while playing. Open Firefox and choose an episode.
 
 Episode I    http://127.0.0.1:5080/play.html
@@ -15,9 +15,7 @@ the default sizes. Scroll the description pane to review recent messages.
 Use Arrange inventory to tile the visible panels, or enable Auto Arrange
 to keep them tiled when you open and close containers.
 
-Press F1 or choose Help to search the original Windows manuals offline.
-Some Windows commands differ from the browser controls. Ordering information
-is historical only. Close Help or press Escape to return to the game.
+Press F1 or choose Help to search the controls guide offline.
 
 Save before quitting. Firefox downloads a .sav file. Keep a copy of earlier
 saves because some actions and later floors are still incomplete. To resume,

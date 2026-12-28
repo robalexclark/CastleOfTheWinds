@@ -31,9 +31,9 @@
     },
     {
       "path": "CastleOfTheWinds.csproj",
-      "sha256": "28ff9f42e79c5f7debe12c31840d970afb872ead423198e0c4e97db04e5faeb0",
+      "sha256": "9f098e429be5558aeb867cf0710ee13ba3000b508bb3847c4167437a0808e6e3",
       "review": "reviewed",
-      "notes": "Reviewed web build split. The shipped host references the engine instead of recompiling the simulation. Supplied EXEs are copied to publish. Embedded E2 oracles and diagnostic code remain confined to the single-assembly development build."
+      "notes": "Original executables excluded from publish. Reviewed web build split. The shipped host references the engine instead of recompiling the simulation. Embedded E2 oracles and diagnostic code remain confined to the single-assembly development build."
     },
     {
       "path": "Game/ActionCostRules.cs",
@@ -934,9 +934,9 @@
     },
     {
       "path": "Program.cs",
-      "sha256": "f44963943b3fd5919a115308e93dda0b8a9700f2cc43093a708551049f189707",
+      "sha256": "c279c81ad385f78828f7a929c722ebb01eff475ab8b5ba48a581eeadbff1e2b5",
       "review": "reviewed",
-      "notes": "E1 HTTP endpoints dispatch session commands; new/load RNG seed samples configured clock, no seed equality admission. Development step/export routes are preprocessor excluded from distribution. Reviewed native0ba6 live option/view/RNG inheritance and138a..139b forced-disk reconstruction; session GUID identifies current host, not captured gameplay. Fresh loads retain defaults; no hash/seed/position admission. Validation pending. Public original-stair translation and operation-specific preflight reviewed; unknown-host/cache guards remain. No seed, hash, position, move-count or fixture admission. Reviewed request-scoped rest interruption and deferred input; request identity is session coordination, not gameplay-state admission. Shared scene resolution preserves native paint before snapshot. Imported characters use the same Episode II constructor flags and clock as before."
+      "notes": "Console setup remembers local game paths. E1 HTTP endpoints dispatch session commands; new/load RNG seed samples configured clock, no seed equality admission. Development step/export routes are preprocessor excluded from distribution. Reviewed native0ba6 live option/view/RNG inheritance and138a..139b forced-disk reconstruction; session GUID identifies current host, not captured gameplay. Fresh loads retain defaults; no hash/seed/position admission. Validation pending. Public original-stair translation and operation-specific preflight reviewed; unknown-host/cache guards remain. No seed, hash, position, move-count or fixture admission. Reviewed request-scoped rest interruption and deferred input; request identity is session coordination, not gameplay-state admission. Shared scene resolution preserves native paint before snapshot. Imported characters use the same Episode II constructor flags and clock as before."
     },
     {
       "path": "Recovery/CombatDataRecovery.cs",
@@ -1091,9 +1091,9 @@
     },
     {
       "path": "Recovery/NeImage.cs",
-      "sha256": "c57e3898b541277ec7110e62243602adb8bda74a07a9b002d06cd017b5f40011",
+      "sha256": "8d5ce777f97f3900ea8a26850b4b2272857c7d7d4c8ca29185f3ce3c11abeb3f",
       "review": "reviewed",
-      "notes": "Executable/resource parser computes diagnostic SHA and validates MZ/NE ranges; no gameplay-state lookup."
+      "notes": "Checks executable identities before parsing user-selected files only. Executable/resource parser computes diagnostic SHA and validates MZ/NE ranges; no gameplay-state lookup."
     },
     {
       "path": "Recovery/OpeningGameRecovery.cs",
@@ -1899,9 +1899,9 @@
     },
     {
       "path": "wwwroot/help.js",
-      "sha256": "94930dd23dc32b663779b765919bcf44ff5b8a55f000144a10cae8fcebe658eb",
+      "sha256": "65e1ee158b3d7ab870fd15793d933c055f80135aeec66bb479ecd7f4326861b9",
       "review": "reviewed",
-      "notes": "Local help presentation and topic filtering only. Episode selection chooses static text. No gameplay admission or session commands."
+      "notes": "Displays original preview controls guide. Local help presentation and topic filtering only. Episode selection chooses static text. No gameplay admission or session commands."
     },
     {
       "path": "wwwroot/windows.css",

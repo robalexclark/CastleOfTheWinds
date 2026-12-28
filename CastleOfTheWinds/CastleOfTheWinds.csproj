@@ -15,8 +15,6 @@
     <Content Remove="bin/**;obj/**" />
     <None Remove="bin/**;obj/**" />
     <Content Update="wwwroot/**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <Content Include="../castwind/castle1/CASTLE1.EXE" Link="castwind/castle1/CASTLE1.EXE" CopyToPublishDirectory="PreserveNewest" />
-    <Content Include="../castwind/castle2/CASTLE2.EXE" Link="castwind/castle2/CASTLE2.EXE" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup Condition="'$(GameDistribution)' == 'true'">
     <Compile Remove="Game/**/*.cs;Runtime/**/*.cs;Recovery/**/*.cs" />

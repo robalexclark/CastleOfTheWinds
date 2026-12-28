@@ -35,6 +35,18 @@ public sealed class NeImage
         [16] = "version", [260] = "custom-260", [261] = "custom-261"
     };
 
+    public static bool IsGameFile(string file, int episode)
+    {
+        try
+        {
+            if (!File.Exists(file) || new FileInfo(file).Length != (episode == 1 ? 833456 : 978784)) return false;
+            return Hash(File.ReadAllBytes(file)) == (episode == 1
+                ? "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0"
+                : "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or OverflowException or ArgumentException) { return false; }
+    }
+
     public NeImage(string path) : this(File.ReadAllBytes(path), Path.GetFileName(path)) { }
 
     public NeImage(byte[] source, string fileName)

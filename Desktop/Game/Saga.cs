@@ -22,7 +22,7 @@ public partial class Main
     string Chapter => demo ? "TRAINING" : second == null ? "ACT I" : "ACT II";
     string Location => Outdoors ? second != null ? "THE KEEP" : state.Area == 0 ? "THE VILLAGE" : "NORTHERN PASS" : $"DEPTH  {state.Area}";
     readonly NeImage[] episodes = new NeImage[2];
-    NeImage ImageFor(int act) => episodes[act - 1] ??= new(Path.Combine(root, $"castwind/castle{act}/CASTLE{act}.EXE"));
+    NeImage ImageFor(int act) => episodes[act - 1] ??= new(GamePath(act));
     string Checkpoint => ProjectSettings.GlobalizePath(demo ? "user://encounter.sav" : "user://journey.sav");
 
     void InitMenu()
@@ -223,8 +223,41 @@ public partial class Main
         return list;
     }
 
+    string GamePath(int act)
+    {
+        string local = Path.Combine(root, $"castwind/castle{act}/CASTLE{act}.EXE");
+        return File.Exists(local) && NeImage.IsGameFile(local, act) ? local : prefs.GetValue("files", $"episode{act}", "").AsString();
+    }
+
+    void ChooseGameFile(int act)
+    {
+        var list = Sheet("Set up Northkeep", landscape: true);
+        Caption(list, "Select your original English Windows game files. Both episodes are required. Only the locations are saved.");
+        var notice = Caption(list, $"Choose CASTLE{act}.EXE");
+        Link(list, $"Browse for CASTLE{act}.EXE", () =>
+        {
+            var dialog = new FileDialog { Access = FileDialog.AccessEnum.Filesystem, FileMode = FileDialog.FileModeEnum.OpenFile,
+                Title = $"Select CASTLE{act}.EXE", CurrentDir = OS.GetSystemDir(OS.SystemDir.Downloads) };
+            dialog.Canceled += dialog.QueueFree;
+            dialog.FileSelected += path =>
+            {
+                dialog.QueueFree();
+                if (!NeImage.IsGameFile(path, act)) { notice.Text = $"Missing or unsupported file. Choose CASTLE{act}.EXE."; return; }
+                prefs.SetValue("files", $"episode{act}", path);
+                prefs.Save(PrefsFile);
+                TitleScreen();
+            };
+            overlay.AddChild(dialog);
+            dialog.PopupCentered(new(780, 520));
+        });
+        Link(list, "Quit", () => GetTree().Quit());
+    }
+
     void TitleScreen()
     {
+        if (state == null)
+            for (int act = 1; act <= 2; act++)
+                if (!NeImage.IsGameFile(GamePath(act), act)) { ChooseGameFile(act); return; }
         var list = Sheet("N O R T H K E E P", landscape: true);
         Caption(list, "Castle of the Winds", 33);
         Caption(list, "THE TWO ACTS     /     A NORTHERN SAGA\n", 14, "84d5cd");

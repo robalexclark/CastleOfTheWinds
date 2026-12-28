@@ -53,7 +53,7 @@ def check_help(browser, episode):
             'id': browser.element('css selector', '#scene'), 'text': '\ue031'})
     else:
         browser.click('css selector', '#open-help')
-    count = 109 if episode == 1 else 128
+    count = 5
     wait_for(lambda: browser.script('return document.querySelector("#game-help[open] select")?.length') == count,
              'Local help topics')
 
@@ -62,13 +62,8 @@ def check_help(browser, episode):
         browser.command('WebDriver:ElementClear', {'id': field})
         browser.command('WebDriver:ElementSendKeys', {'id': field, 'text': term})
 
-    search('extra-dimensional portal')
-    assert browser.script('return document.querySelector("#game-help select").selectedOptions[0].text') == 'Phase Door'
-    search('Giant Ant' if episode == 1 else 'Ice Devil')
-    wait_for(lambda: browser.script('return document.querySelector("#game-help article img")?.naturalWidth'),
-             'Bestiary illustration')
-    search('Order Information')
-    assert browser.script('return document.querySelector("#game-help article strong").textContent').startswith('Historical')
+    search('downloads')
+    assert browser.script('return document.querySelector("#game-help select").selectedOptions[0].text') == 'Save and resume'
     assert not browser.script('return !!document.querySelector("#game-help article :is(a,button,input,form)")')
     search('no-such-topic')
     assert browser.script('return document.querySelector("#game-help select").length') == 0
@@ -3429,7 +3424,7 @@ def check_look(base):
 
 def main(package):
     for name in ('castle1/CASTLE1.EXE', 'castle2/CASTLE2.EXE'):
-        assert (package / 'castwind' / name).read_bytes() == (api.SOURCE / name).read_bytes()
+        assert not (package / 'castwind' / name).exists()
     first = api.NATIVE_PAGE15_SAVE
     second = api.ROOT / 'evidence/ghidra/episode-2-application-save-active-level-18.bin'
     with tempfile.TemporaryDirectory(prefix='cotw-linux-') as temporary:
@@ -3439,7 +3434,7 @@ def main(package):
             base = f'http://127.0.0.1:{api.port()}'
             env = {'CASTLE_HTTP_URL': base, 'HOME': str(folder), 'PATH': '', 'DOTNET_ROOT': str(folder),
                    'Logging__LogLevel__Default': 'Warning'}
-            with subprocess.Popen([package / 'CastleOfTheWinds'], cwd=folder, env=env) as server:
+            with subprocess.Popen([package / 'CastleOfTheWinds', '--source', str(api.SOURCE)], cwd=folder, env=env) as server:
                 try:
                     def ready():
                         if server.poll() is not None:

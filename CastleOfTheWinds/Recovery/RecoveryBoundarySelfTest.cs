@@ -67,6 +67,10 @@ public static class RecoveryBoundarySelfTest
         {
             "filesystem-read" => owner == typeof(NeImage) && caller.IsConstructor && parameters.SequenceEqual(new[] { typeof(string) }) &&
                 target.DeclaringType == typeof(File) && target.Name == nameof(File.ReadAllBytes) ||
+                owner == typeof(NeImage) && caller.Name == nameof(NeImage.IsGameFile) &&
+                target.DeclaringType == typeof(File) && target.Name == nameof(File.ReadAllBytes) ||
+                owner?.FullName == "Program" && caller.Name == "<Main>$" &&
+                target.DeclaringType == typeof(File) && target.Name == nameof(File.ReadAllLines) ||
                 owner == typeof(HighScoreStore) && parameters.Length == 0 &&
                 target.DeclaringType == typeof(FileStream) && target.IsConstructor &&
                 (caller.Name == "Read" && target.GetParameters().Select(p=>p.ParameterType).SequenceEqual(new[] { typeof(string),typeof(FileMode),typeof(FileAccess),typeof(FileShare) }) ||

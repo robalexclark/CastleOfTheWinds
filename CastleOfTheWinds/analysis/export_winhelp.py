@@ -30,6 +30,7 @@ def topic(page, folder):
     return [title, lines]
 
 
+(ROOT / 'recovered').mkdir(exist_ok=True)
 for episode, count in ((1, 109), (2, 128)):
     with tempfile.TemporaryDirectory() as temp:
         folder = Path(temp)
@@ -40,4 +41,4 @@ for episode, count in ((1, 109), (2, 128)):
         pages = (folder / (name + '.rtf')).read_text(encoding='cp1252').split(r'\page')
         topics = [topic(page, folder) for page in pages]
         assert len(topics) == count
-        (ROOT / 'wwwroot' / f'help-{episode}.json').write_text(json.dumps(topics, indent=2) + '\n')
+        (ROOT / 'recovered' / f'help-{episode}.json').write_text(json.dumps(topics, indent=2) + '\n')

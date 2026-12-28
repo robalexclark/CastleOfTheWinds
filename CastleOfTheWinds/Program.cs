@@ -23,6 +23,36 @@ if (args.Length == 2 && args[0] == "--source")
     source = Path.GetFullPath(args[1]);
     paths = [Path.Combine(source, "castle1/CASTLE1.EXE"), Path.Combine(source, "castle2/CASTLE2.EXE")];
 }
+if (args.Length == 0)
+{
+    var settings = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "CastleOfTheWinds", "game-files.txt");
+    string[] saved = File.Exists(settings) ? File.ReadAllLines(settings) : [];
+    bool changed = false;
+    for (int i = 0; i < paths.Length; i++)
+    {
+        bool Valid(string file) => NeImage.IsGameFile(file, i + 1);
+        if (Valid(paths[i])) continue;
+        if (saved.Length == 2 && Valid(saved[i])) { paths[i] = saved[i]; continue; }
+        Console.WriteLine("Castle of the Winds | Set up your English Windows game files");
+        Console.WriteLine("The game reads these locally. Only their locations are saved.");
+        while (true)
+        {
+            Console.Write($"Paste the full path to CASTLE{i+1}.EXE (Enter to quit): ");
+            string? input = Console.ReadLine()?.Trim().Trim('"', (char)39);
+            if (string.IsNullOrEmpty(input)) return 1;
+            if (Valid(input)) { paths[i] = Path.GetFullPath(input); changed = true; break; }
+            Console.WriteLine("Missing or unsupported file. Check the path and episode.");
+        }
+    }
+    if (changed)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(settings)!);
+        File.WriteAllLines(settings, paths);
+    }
+    if (Environment.GetEnvironmentVariable("CASTLE_HTTP_URL") == null)
+        Console.WriteLine("Keep this window open. Open http://127.0.0.1:5080/play.html or http://127.0.0.1:5080/episode-two.html in your browser.");
+}
 NeImage[] games;
 try { games = paths.Select(p => new NeImage(p)).ToArray(); }
 catch (Exception ex) when (ex is IOException or OverflowException or UnauthorizedAccessException)
