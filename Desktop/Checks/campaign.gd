@@ -188,6 +188,10 @@ func run():
     root.push_input(motion_hint, true)
     await create_timer(.55).timeout
     expect("Open explored map")
+    if visible_text("Open explored map").size.y > 60:
+        push_error("One-line map hint is taller than expected")
+        quit(1)
+        return
     await click_at(mini.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
     if visible_text("Open explored map"):
         push_error("Map hint should close on click")

@@ -75,6 +75,8 @@ public partial class Main
         float width = font.GetMultilineStringSize(text, fontSize: 15).X;
         hintBox.Size = new(Math.Min(width + 28, 390), 0);
         hintBox.Show();
+        // Wrapping recalculates the minimum height only after setting the width.
+        hintBox.Size = new(hintBox.Size.X, 0);
         var at = hud.GetViewport().GetMousePosition() + new Vector2(16, 22);
         var edge = overlay.Size - hintBox.Size - new Vector2(8, 8);
         if (at.Y > edge.Y) at.Y -= hintBox.Size.Y + 39;
