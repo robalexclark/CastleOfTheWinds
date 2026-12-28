@@ -69,7 +69,7 @@ public partial class Main
                 hint.Text = Replacement(handle) ? "Drop on the equipped pack at the bottom left to change packs and transfer your items."
                     : onFloor && state.Ground.Length == 1 && Kind(handle).IsPack && HandEmpty ? "Take this pack in your free hand, then drop it on the equipped pack at the bottom left."
                     : onFloor && state.Ground.Length > 1
-                    ? "Drop on your pack to pick up the whole pile. Esc cancels."
+                    ? "Picking up or equipping takes the whole pile. Esc cancels."
                     : !onFloor && Kind(handle).Kind == 6 && Worn(2) is { } weapon && weapon.Handle != handle && CanWield(handle)
                     ? $"Drop on {weapon.Name} to replace it. Changing weapons takes two actions. Esc cancels."
                     : control.AccessibilityName + "   ·   Release on a highlighted destination. Esc cancels.";
@@ -194,7 +194,7 @@ public partial class Main
                     return HandEmpty && state.Ground is [var single] && single.Handle == handle ? TakeInHand : null;
                 }
                 if (Kind(handle).Kind != kind) return null;
-                if (item == null && HeldItem?.Handle != handle && !OnBelt(handle)) return null;
+                if (item == null && HeldItem?.Handle != handle && !OnBelt(handle) && !state.Ground.Any(i => i.Handle == handle)) return null;
                 if (slot == 2) return CanWield(handle) ? () => Equip(handle, slot) : null;
                 if (gear != null || item != null && item.EquipmentSlots?.Contains(slot) != true) return null;
                 return () => Equip(handle, slot);

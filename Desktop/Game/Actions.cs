@@ -109,11 +109,20 @@ public partial class Main
 
     void Equip(ushort handle, ushort? slot = null)
     {
+        var health = state.Health;
+        var enemies = view.Actors.Length;
+        bool CanContinue() => state.Health >= health && view.Actors.Length <= enemies &&
+            (state.Bag.Any(i => i.Handle == handle) || HeldItem?.Handle == handle || OnBelt(handle));
+
+        if (state.Ground.Any(i => i.Handle == handle))
+        {
+            if (HandEmpty && state.Ground.Length == 1) TakeInHand();
+            else Pickup();
+            if (overlay.Visible || state.DeathReason != null || !CanContinue()) return;
+        }
         string handNotice = null;
         if (Kind(handle).Kind == 6 && Worn(2) is { } old)
         {
-            var health = state.Health;
-            var enemies = view.Actors.Length;
             if (game != null && !game.EquippedWeaponFitsPack())
             {
                 if (!HandEmpty)
@@ -132,8 +141,7 @@ public partial class Main
                 if (string.IsNullOrWhiteSpace(Message)) Message = $"Could not return {old.Name} to your pack.";
                 return;
             }
-            if (state.Health < health || view.Actors.Length > enemies ||
-                !(state.Bag.Any(i => i.Handle == handle) || HeldItem?.Handle == handle || OnBelt(handle)))
+            if (!CanContinue())
             {
                 Message += "\n" + (handNotice ?? $"{old.Name} is in your pack.") + " Equip the new weapon when ready.";
                 return;
