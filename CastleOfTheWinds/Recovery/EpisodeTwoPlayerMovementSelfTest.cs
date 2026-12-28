@@ -3891,6 +3891,20 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(visibleSlime18.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "a059b4a62fb2d395b6caf93f96cd18ba9b156a3d2f291f47dcce6b49519275f2",
             "Northern route visibleSlime18 diverged from CASTLE2.");
+        var iceDevil18 = Load("fresh-north-iceDevil18.sav.gz");
+        iceDevil18.CastSpell(4);
+        Require(iceDevil18.Snapshot() is { X: 44, Y: 43, Health: 3, Clock: 290126 } &&
+            ItemStore.Read32(iceDevil18.World.Player.Data, 0x4fca) == 0x96af80fau &&
+            Convert.ToHexStringLower(SHA256.HashData(iceDevil18.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "43602bede6405daba703542d846289eec62a3cf0f96f2f6fa08691d9d64fff46",
+            "Northern route iceDevil18 diverged from CASTLE2.");
+        var iceMelee18 = Load("fresh-north-iceDevil18.sav.gz");
+        iceMelee18.Move(4);
+        Require(iceMelee18.Move(4).State is { X: 36, Y: 35, Health: -1, Clock: 290151 } &&
+            ItemStore.Read32(iceMelee18.World.Player.Data, 0x4fca) == 0x1510fa33u &&
+            Convert.ToHexStringLower(SHA256.HashData(iceMelee18.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "7ea6f9d9cd6afecf3ebb066a026ad4d505d68b0e45a1269af4172257ae1e473a",
+            "Level 18 Ice Devil melee diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
