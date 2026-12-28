@@ -3905,6 +3905,8 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(iceMelee18.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "7ea6f9d9cd6afecf3ebb066a026ad4d505d68b0e45a1269af4172257ae1e473a",
             "Level 18 Ice Devil melee diverged from CASTLE2.");
+        Require(iceMelee18.Scene().Operations.Any(op => op.X == 1312 && op.Y == 192 && op.Kind == 2 && op.ResourceId == 30),
+            "Level 18 death must preserve the revealed terrain.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
