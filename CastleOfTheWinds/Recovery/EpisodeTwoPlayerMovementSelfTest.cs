@@ -3875,6 +3875,15 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(species21Floor17.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "5dcf0b0cbbb70ec5780406fd7c27eda0e29ea99d70c87f035d42549d05f8b55a",
             "Northern route species21Floor17 diverged from CASTLE2.");
+        var phaseTile43Floor18 = Load("fresh-north-phaseTile43Floor18.sav.gz");
+        phaseTile43Floor18.Move(2); phaseTile43Floor18.CastSpell(4);
+        Require(phaseTile43Floor18.Snapshot() is { X: 40, Y: 7, Health: 19, Clock: 289176 } &&
+            ItemStore.Read32(phaseTile43Floor18.World.Player.Data, 0x4fca) == 0xffe3dd4au &&
+            Convert.ToHexStringLower(SHA256.HashData(phaseTile43Floor18.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "6f4c606db427b71863ad52954a070c3cf11469317a47d63dd41d4d565251083c",
+            "Northern route phaseTile43Floor18 diverged from CASTLE2.");
+        Require(phaseTile43Floor18.Scene().Operations.Any(op => op.X == 1312 && op.Y == 192 && op.Kind == 2 && op.ResourceId == 30),
+            "Level 18 Phase Door did not reveal the native terrain icon.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
