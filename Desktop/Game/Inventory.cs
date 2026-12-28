@@ -35,6 +35,22 @@ public partial class Main
         var hint = Caption(list, string.IsNullOrWhiteSpace(message) ? help : message.Replace("\n", " "), 15, "a8ded9");
         hint.MaxLinesVisible = 1;
 
+        void Gauges(int x, int y, int width, ContainerCapacity capacity)
+        {
+            void Gauge(string name, int left, uint used, uint max, string color)
+            {
+                if (max == 0) return;
+                double ratio = (double)used / max;
+                var bar = Meter(name, ratio >= .9 ? Flame : color);
+                bar.Value = ratio;
+                bar.TooltipText = $"{name}   {ratio:P0}";
+                Place(board, bar, left, y, width, 5);
+            }
+            Gauge("Weight", x, capacity.Totals.Weight, capacity.WeightCapacity, Jade);
+            Gauge("Bulk", x + width + 8, capacity.Totals.Word10, capacity.Word10Capacity, Ice);
+        }
+        Gauges(194, -14, 232, inventory.Carried);
+
         var targets = new System.Collections.Generic.List<(Control control, Func<ushort, Action> move)>();
         void Bind(Control control, ushort handle, Func<ushort, Action> move)
         {
@@ -185,6 +201,7 @@ public partial class Main
                 if (gear != null || item != null && item.EquipmentSlots?.Contains(slot) != true) return null;
                 return () => Equip(handle, slot);
             });
+            if (gear != null) EditOnRightClick(button, () => ManageGear(gear));
             button.Name = $"Equipment{slot}";
             button.Position = new(column * 123, 30 + row * 96);
             button.Size = new(117, 90);
@@ -223,7 +240,8 @@ public partial class Main
         GridContainer Storage(string title, string detail, int y, int height, string empty, Func<ushort, Action> drop = null)
         {
             Title(title, 635, y, 493, detail);
-            var scroll = new ScrollContainer { Position = new(635, y + 30), Size = new(493, height),
+            int tools = title == "PACK" ? 50 : 0;
+            var scroll = new ScrollContainer { Position = new(635, y + 30 + tools), Size = new(493, height - tools),
                 FollowFocus = true, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
             scroll.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = Ink("0a1621") });
             board.AddChild(scroll);
@@ -247,9 +265,65 @@ public partial class Main
         if (HandEmpty && state.Ground is [var single])
             Tile(floor, "Take in free hand", GearIcon(new ItemKind(11, 0)), $"Hold   ·   {single.Name}", TakeInHand);
         var bag = Storage("PACK", inventory.Pack is { } p ? LoadText(p) : "", 141, 283, state.Bag.Length == 0 ? "Your pack is empty." : null, ToPack);
-        foreach (var item in state.Bag)
-            Bind(Tile(bag, item.Name, GearIcon(item.Handle), $"Inspect   ·   {item.Name}", () => Inspect(item)), item.Handle, ToPack);
+        if (inventory.Pack is { } capacity) Gauges(635, 165, 242, capacity);
+        if (bag != null)
+        {
+            var filters = new HBoxContainer();
+            Place(board, filters, 635, 176, 493, 38);
+            var category = new OptionButton { Name = "PackCategory", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            category.AddItem("All items");
+            foreach (var type in state.Bag.Select(i => Category(Kind(i.Handle))).Distinct().Order()) category.AddItem(type);
+            filters.AddChild(category);
+            var sort = new OptionButton { Name = "PackOrder", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            foreach (var label in new[] { "Pack order", "Name", "Heaviest first", "Bulkiest first" }) sort.AddItem(label);
+            filters.AddChild(sort);
+            var card = new PanelContainer { Name = "Comparison", Visible = false, Position = new(123, 338), CustomMinimumSize = new(363, 0) };
+            var trim = Trim("081621fb", "ac895b");
+            trim.SetContentMarginAll(8);
+            card.AddThemeStyleboxOverride("panel", trim);
+            board.AddChild(card);
+            var comparison = new VBoxContainer();
+            card.AddChild(comparison);
+            var entries = state.Bag.Select(item =>
+            {
+                void Open() => Inspect(item);
+                var button = Tile(bag, item.Name, GearIcon(item.Handle), $"Inspect   ·   {item.Name}", Open);
+                Bind(button, item.Handle, ToPack);
+                EditOnRightClick(button, Open);
+                void Preview()
+                {
+                    if (GetViewport().GuiIsDragging()) return;
+                    ClearChildren(comparison);
+                    Compare(comparison, item);
+                    card.Show();
+                }
+                button.FocusEntered += Preview;
+                button.MouseEntered += Preview;
+                button.FocusExited += card.Hide;
+                button.MouseExited += card.Hide;
+                return (item, button);
+            }).ToArray();
+            void Reorder()
+            {
+                var ordered = sort.Selected switch
+                {
+                    1 => entries.OrderBy(t => t.item.Name),
+                    2 => entries.OrderByDescending(t => Details(t.item.Handle).Weight),
+                    3 => entries.OrderByDescending(t => Details(t.item.Handle).Bulk),
+                    _ => entries.AsEnumerable()
+                };
+                int index = 0;
+                foreach (var (item, button) in ordered)
+                {
+                    button.Visible = category.Selected == 0 || Category(Kind(item.Handle)) == category.Text;
+                    bag.MoveChild(button, index++);
+                }
+            }
+            sort.ItemSelected += _ => Reorder();
+            category.ItemSelected += _ => Reorder();
+        }
         var belt = Storage("BELT", inventory.Belt is { } b ? LoadText(b) : "", 476, 94, view.Belt.Length == 0 ? "No belt equipped" : null);
+        if (inventory.Belt is { } beltLoad) Gauges(635, 499, 242, beltLoad);
         if (view.Belt.Length == 4) belt.Columns = 4;
         for (ushort i = 0; i < view.Belt.Length; i++)
         {
@@ -258,6 +332,7 @@ public partial class Main
             var name = $"Belt {i + 1}   ·   " + (item?.Name ?? "Empty");
             var button = Tile(belt, name, item == null ? GearIcon(new ItemKind(15, 0)) : GearIcon(item.Handle),
                 game == null ? "Belt transfers are unavailable in Act II." : name, game == null ? null : () => BeltSlot(slot), item == null);
+            if (game != null) EditOnRightClick(button, () => BeltSlot(slot));
             button.Name = $"BeltSlot{i}";
             if (game != null) Bind(button, item?.Handle ?? 0, handle =>
                 item == null && (state.Bag.Any(i => i.Handle == handle) || HeldItem?.Handle == handle ||
@@ -292,9 +367,20 @@ public partial class Main
     {
         var frame = new Control { Position = new(123, 126), Size = new(363, 474) };
         board.AddChild(frame);
+        Medallion(frame, true);
+        PortraitView(frame, new(363, 420), false);
+        var title = new Label { Text = $"{(string.IsNullOrWhiteSpace(name) ? "Hero" : name)}   ·   Level {state.Level}",
+            Position = new(8, 427), Size = new(347, 32), HorizontalAlignment = HorizontalAlignment.Center,
+            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, Modulate = Ink("ffda99") };
+        title.AddThemeFontSizeOverride("font_size", 19);
+        frame.AddChild(title);
+    }
+
+    static void Medallion(Control frame, bool hero)
+    {
         frame.Draw += () =>
         {
-            Vector2 center = new(181, 221);
+            Vector2 center = hero ? new(181, 221) : frame.Size / 2;
             frame.DrawRect(new Rect2(Vector2.Zero, frame.Size), Ink("102535"));
             for (int radius = 164; radius > 0; radius -= 4)
                 frame.DrawCircle(center, radius, Ink("153345").Lerp(Ink("34677a"), 1 - radius / 164f));
@@ -305,18 +391,13 @@ public partial class Main
                 var ray = Vector2.Up.Rotated(i * Mathf.Tau / 48);
                 frame.DrawLine(center + ray * (i % 6 == 0 ? 144 : 156), center + ray * 164, Ink("d4b57b99"), 1, true);
             }
+            if (!hero) return;
             frame.DrawSetTransform(new(181, 395), 0, new(1, .19f));
             frame.DrawCircle(Vector2.Zero, 90, Ink("07151f"));
         };
-        PortraitView(frame, new(363, 420), false);
-        var title = new Label { Text = $"{(string.IsNullOrWhiteSpace(name) ? "Hero" : name)}   ·   Level {state.Level}",
-            Position = new(8, 427), Size = new(347, 32), HorizontalAlignment = HorizontalAlignment.Center,
-            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, Modulate = Ink("ffda99") };
-        title.AddThemeFontSizeOverride("font_size", 19);
-        frame.AddChild(title);
     }
 
-    MeshInstance3D PortraitView(Control frame, Vector2I size, bool bust)
+    MeshInstance3D PortraitView(Control frame, Vector2I size, bool bust, ArrayMesh specimen = null)
     {
         var portrait = new SubViewportContainer { Size = size, MouseFilter = Control.MouseFilterEnum.Ignore };
         frame.AddChild(portrait);
@@ -326,14 +407,30 @@ public partial class Main
             Msaa3D = GetViewport().Msaa3D, RenderTargetUpdateMode = SubViewport.UpdateMode.Once
         };
         portrait.AddChild(scene);
-        scene.AddChild(new Camera3D { Projection = Camera3D.ProjectionType.Orthogonal, Size = bust ? 1.24f : 2.13f,
-            Position = new(0, bust ? 1.64f : 1.18f, 4), Rotation = new(-.054f, 0, 0) });
+        var lens = new Camera3D { Projection = Camera3D.ProjectionType.Orthogonal, Size = bust ? 1.24f : 2.13f,
+            Position = new(0, bust ? 1.64f : 1.18f, 4), Rotation = new(-.054f, 0, 0) };
+        scene.AddChild(lens);
         scene.AddChild(new DirectionalLight3D { RotationDegrees = new(-36, -36, 0), LightColor = Ink("ffdebd"), LightEnergy = 1.25f });
         scene.AddChild(new DirectionalLight3D { RotationDegrees = new(-15, 65, 0), LightColor = Ink("98d8ff"), LightEnergy = .54f });
         scene.AddChild(new DirectionalLight3D { RotationDegrees = new(-22, 139, 0), LightColor = Ink("9ae6ff"), LightEnergy = 2.2f });
         var body = new Node3D { Rotation = new(0, -.14f, 0) };
         scene.AddChild(body);
-        var model = new MeshInstance3D { Mesh = HeroMesh() };
+        var model = new MeshInstance3D { Mesh = specimen ?? HeroMesh() };
+        if (specimen != null)
+        {
+            var bounds = specimen.GetAabb();
+            model.Position = -bounds.GetCenter();
+            lens.Size = 1.12f * Math.Max(bounds.Size.Y + .06f * bounds.Size.Z, bounds.Size.X + .14f * bounds.Size.Z);
+            lens.Position = new(0, .22f, 4);
+            frame.GuiInput += e =>
+            {
+                if (e is not InputEventMouseMotion drag || !drag.ButtonMask.HasFlag(MouseButtonMask.Left)) return;
+                body.RotateY(drag.Relative.X * .012f);
+                var extent = new Transform3D(body.Basis, Vector3.Zero) * bounds;
+                lens.Size = Math.Max(lens.Size, 1.1f * extent.Size.X);
+                scene.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
+            };
+        }
         body.AddChild(model);
         return model;
     }

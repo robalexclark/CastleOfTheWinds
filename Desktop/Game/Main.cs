@@ -80,16 +80,19 @@ public partial class Main : Node3D
 
     void Refresh(string text, TacticalView initial = null)
     {
+        var previous = initial == null ? view : null;
         view = initial ?? (game?.ResolveTurn() ?? second.ResolveTurn());
         ClearOverlay();
         dismiss.Hide();
         state = view.State;
+        Discover();
         if (room != null) room.QueueFree();
         room = new(); AddChild(room);
         Build(view);
         Orbit();
         UpdateStatus();
         Message = (state.DeathReason != null ? state.DeathReason + "   •   Esc for menu" : string.IsNullOrWhiteSpace(text) ? state.Message : text).Replace("\r", "");
+        CombatEvents(previous, Message);
         RefreshActions();
         Pending();
     }
@@ -97,8 +100,8 @@ public partial class Main : Node3D
     void Reload() => LoadFile(Checkpoint, training: demo);
     void Save()
     {
-        WriteSave(Checkpoint, game?.Save() ?? second.Save());
         error.Text = "";
+        SaveJourney(Checkpoint, game?.Save() ?? second.Save());
         Message = "Checkpoint saved.";
     }
     void Guard(Action action)
@@ -107,11 +110,12 @@ public partial class Main : Node3D
         try { action(); }
         catch (NotSupportedException e)
         {
+            attackTile = null;
             route.Clear();
             error.Text = "The shared engine cannot resolve this action yet. Try another action or load a checkpoint.";
             GD.PushWarning(e.Message);
         }
-        catch (Exception e) { route.Clear(); error.Text = e.Message; GD.PushWarning(e.Message); }
+        catch (Exception e) { attackTile = null; route.Clear(); error.Text = e.Message; GD.PushWarning(e.Message); }
     }
     void Apply(OpeningSnapshot result) => Refresh(result.Message);
     void CloseMenu()
@@ -139,7 +143,7 @@ public partial class Main : Node3D
         };
     }
     enum Page { Quick, Book, Gear }
-    bool ReadyToCast(SpellView spell) => spell.CanCast && spell.ManaCost <= state.Mana;
+    bool ReadyToCast(SpellView spell) => spell.CanCast && spell.ManaCost >= 0 && spell.ManaCost <= state.Mana;
     void Book() => OpenActions(new Vector2(472, 147), null, Page.Book);
     Vector2 FitMenu(Vector2 at) => at.Clamp(new Vector2(8, 8), dismiss.Size - menu.Size - new Vector2(8, 8));
     void OpenActions(Vector2 at, Vector2I? cell, Page page = Page.Quick, int slot = -1)
@@ -198,20 +202,7 @@ public partial class Main : Node3D
                 // Ask the simulation for assignable spells and close the modal before returning to gameplay.
                 var choices = game == null ? state.Spells : game.OpenSpellMenu().SpellMenu.Choices;
                 if (game != null) state = game.CloseSpellMenu();
-                void Assign(int? index)
-                {
-                    if (second != null)
-                    {
-                        prefs.SetValue("slots", slot.ToString(), index ?? -1);
-                        prefs.Save(PrefsFile);
-                        Return();
-                        return;
-                    }
-                    game.OpenSpellMenu();
-                    try { game.AssignSpellShortcut(slot, index); }
-                    finally { state = game.CloseSpellMenu(); }
-                    Return();
-                }
+                void Assign(int? index) { AssignSpell(slot, index); Return(); }
                 var choicesList = ScrollingList(choices.Length);
                 foreach (var choice in choices)
                     Option(choicesList, choice.Name, () => Assign(choice.Index), SpellIcon(choice.Index));
@@ -230,11 +221,8 @@ public partial class Main : Node3D
             }
             else if (page == Page.Book)
             {
-                Heading($"Spellbook    /    {state.Mana} MP available");
-                var list = ScrollingList(state.Spells.Length);
-                foreach (var s in state.Spells)
-                    Option(list, $"{s.Name}   ·   {s.ManaCost} MP", () => Cast(s.Index, cell), SpellIcon(s.Index), ReadyToCast(s));
-                Option(commands, "Quick slots", Return);
+                Spellbook(origin, cell);
+                return;
             }
             else
             {
@@ -300,14 +288,14 @@ public partial class Main : Node3D
                 for (int i = 0; i < 10; i++)
                 {
                     int position = i;
-                    int id = state.SpellShortcuts.ElementAtOrDefault(position);
-                    if (second != null) id = (int)prefs.GetValue("slots", position.ToString(), position < state.SpellShortcuts.Length ? id : -1);
+                    int id = Shortcut(position);
                     var spell = state.Spells.FirstOrDefault(s => s.Index == id);
                     void Edit() => OpenActions(origin, cell, slot: position);
                     var button = spell == null
                         ? Option(grid, $"+   Assign slot {position + 1}", Edit)
-                        : Option(grid, $"{spell.Name}\n{spell.ManaCost} MP", () => Cast(spell.Index, cell), SpellIcon(spell.Index), ReadyToCast(spell));
+                        : Option(grid, $"{spell.Name}\n{Cost(spell)}", () => Cast(spell.Index, cell), SpellIcon(spell.Index), ReadyToCast(spell));
                     button.CustomMinimumSize = new(201, 49);
+                    if (spell != null) button.TooltipText = SpellHint(spell);
                     EditOnRightClick(button, Edit);
                 }
                 var footer = new HBoxContainer();
@@ -382,6 +370,7 @@ public partial class Main : Node3D
         var delta = directions[i];
         bool attack = view.Actors.Any(a => a.X == state.X + delta.X && a.Y == state.Y + delta.Y);
         int area = state.Area;
+        if (attack) { attackTile = PositionOnMap + delta; strikeTint = Gold; }
         Step(i + 1);
         if (area != state.Area) return;
         Cue(attack);
@@ -416,7 +405,10 @@ public partial class Main : Node3D
     }
     void Shoot(Vector2I cell)
     {
-        if (second == null) FinishSpell(game.TargetSpell(state.Casting.Id, cell.X, cell.Y), cell);
+        var impact = KnownImpact(cell, state.Casting.SpellIndex);
+        attackTile = impact;
+        strikeTint = SpellColor(state.Casting.SpellIndex);
+        if (second == null) FinishSpell(game.TargetSpell(state.Casting.Id, cell.X, cell.Y), impact);
         else if (second.Snapshot().Targeting == "clairvoyance") Refresh(second.CompleteClairvoyanceTarget(cell.X, cell.Y).Message);
         else Refresh(second.CompleteSpellTarget(cell.X, cell.Y).Message);
     }
@@ -428,7 +420,7 @@ public partial class Main : Node3D
         {
             if (result.Casting is { Phase: "animation" } cast)
             {
-                string color = cast.SpellIndex switch { 0 => "65ffaa", 5 => "ffc457", 7 => "75cfff", 4 => "cc80ff", _ => "76ffff" };
+                string color = SpellColor(cast.SpellIndex);
                 bool shot = cast.Projectile != null && target != null;
                 effect = Shape(room, shot ? new SphereMesh() : new TorusMesh { InnerRadius = .40f, OuterRadius = .43f },
                     hero.Position + V.Up * (shot ? .8f : .08f), shot ? V.One * .26f : V.One, color, true);
@@ -446,7 +438,7 @@ public partial class Main : Node3D
             if (result.Casting?.Phase == "target") { state = result; Message = "Choose a target within range."; }
             else Apply(result);
         }
-        catch (Exception e) { Message = e.Message; state = game.Snapshot(); GD.PushWarning(e.Message); }
+        catch (Exception e) { attackTile = null; Message = e.Message; state = game.Snapshot(); GD.PushWarning(e.Message); }
         finally { effect?.QueueFree(); busy = false; }
     }
     Vector2I PickCell(Vector2 position)
@@ -555,8 +547,13 @@ public partial class Main : Node3D
         {
             if (overlay.Visible)
             {
-                if (ev is InputEventKey { Pressed: true, Echo: false } key &&
-                    (key.Keycode == Key.Escape || key.Keycode == Key.M && fullMap != null)) back?.Invoke();
+                if (ev is InputEventKey { Pressed: true, Echo: false, Keycode: Key.M } && overlay.FindChild("Journal", true, false) != null)
+                    ShowMap();
+                else if (ev is InputEventKey { Pressed: true, Echo: false } key &&
+                    (key.Keycode == Key.Escape || key.Keycode == Key.M && fullMap != null ||
+                    key.Keycode == Key.J && overlay.FindChild("Journal", true, false) != null ||
+                    key.Keycode == Key.I && overlay.FindChild("Inventory", true, false) != null ||
+                    key.Keycode == Key.S && overlay.FindChild("Spellbook", true, false) != null)) back?.Invoke();
                 return;
             }
             if (state == null || rightPress != null) return;
@@ -594,6 +591,7 @@ public partial class Main : Node3D
             {
                 case Key.Q: case Key.E: targetYaw += (k.Keycode == Key.Q ? -1 : 1) * Mathf.Pi / 4; break;
                 case Key.R: if (demo) StartDemo(); else Travel(); break;
+                case Key.J: Journal(); break;
                 case Key.M: ShowMap(); break;
                 case Key.C: Character(); break;
                 case Key.L: ToggleLog(); break;

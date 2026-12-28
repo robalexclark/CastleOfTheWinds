@@ -10,12 +10,12 @@ public partial class Main
 
     readonly Dictionary<(bool, byte), Texture2D> trapIcons = new();
 
-    Texture2D TrapIcon(TrapView trap)
+    Texture2D TrapIcon(TrapView trap, bool? actTwo = null)
     {
         if (trap.Icon == 0) return Glyph(Flame, Spark);
-        var key = (second != null, trap.Icon);
+        var key = (actTwo ?? (second != null), trap.Icon);
         if (trapIcons.TryGetValue(key, out var texture)) return texture;
-        var source = ImageFor(second == null ? 1 : 2);
+        var source = ImageFor(key.Item1 ? 2 : 1);
         var dib = source.Data(source.Resources[Images.GroupIconIndex(source, trap.Icon)]);
         // Original 32x32, 4-bit Windows icon: 16 BGR palette entries, bottom-up pixels, then the AND mask.
         if (dib.Length < 744 || BitConverter.ToInt32(dib, 0) != 40 || BitConverter.ToInt32(dib, 4) != 32 ||

@@ -10,15 +10,19 @@ Click the portrait or press **C** to inspect your character. The bars show healt
 
 The mini-map stays north-up. The gold needle points toward north in the 3D view and the green cone shows the camera direction on the map. Click the mini-map or press **M** to see explored terrain on this floor. Hover over a square to see its coordinates and known details. Press **M** again or **Esc** to close. The map does not advance time.
 
-Click a shop building or its name to walk to the entrance and open the shop. You can also right-click it and choose **Enter**, or use the movement keys to step onto the doorway.
+Press **J** for the journal. Story pages appear newest first. **Places** records discovered gates, shops and stairs. **Bestiary** shows creatures you have encountered. Drag their models to rotate them. **Traps** shows revealed hazards with their original glyphs and where you first saw them. Open the map from the journal with **M**.
+
+Click a shop building or its name to walk to the entrance and open the shop. You can also right-click it and choose **Enter**, or use the movement keys to step onto the doorway. Choose **Buy**, **Sell** or **Identify**, then type a name to narrow the list. Hover over an offer to compare it with your equipment and check the projected balance and pack space. Prices are in copper. The engine handles payment and checks whether the item fits.
 
 Use **Continue campaign** to return to the last F5 checkpoint or **Load a save** to open a supported application save from either act. F5 writes `user://journey.sav` via a temporary file. Opening another file leaves that file alone. Reloading restores the saved state but can produce a different future random sequence.
+
+The desktop game writes journal notes beside its checkpoint in a separate `.journal.json` file. Keep these files together when backing up a campaign. Only notes matching the local checkpoint or victory save are restored. An older or imported save starts a new journal from what the hero can currently see.
 
 At the Act I ending the continue button writes `user://victory.sav` and passes that victory to the engine's Act II importer. **Import a victorious hero** starts the same transfer from an existing winning save. For a reproducible preview, select `CastleOfTheWinds/evidence/ghidra/application-save-page15-winner-episode-1.bin` from the worktree. The engine reads the original episode data, including the names Hrungnir and Surtur.
 
 Press **F**, choose **Search nearby** on the action bar or right-click and choose **Search**. This searches your square and its immediate neighbours, including diagonals. The search takes game time and nearby creatures can interrupt it. A search can miss a hidden door or trap. Once revealed, a door can be opened by stepping towards it or by right-clicking it. Revealed traps use their original floor glyphs. Right-click a glyph to see the trap name and **Disarm** action. Some traps share a glyph, including sleep, poison and slow gas.
 
-Press **I** to see your hero and all 13 equipment slots alongside the floor, pack and belt. The top row shows total weight against rated weight, bulk, purse and bank balance. Pack and belt limits appear above their own grids. Hover for the full item name and action. Select pack items to inspect them, worn equipment to remove it, or a floor item to pick up the pile. Scroll each grid independently.
+Press **I** to see your hero and all 13 equipment slots alongside the floor, pack and belt. The top row shows total weight against rated weight, bulk, purse and bank balance. Pack and belt limits appear above their own grids. Hover for the full item name and action. Select pack items to inspect them, worn equipment to remove it, or a floor item to pick up the pile. Scroll each grid independently. Sort your pack by name, weight or bulk, or filter by item type. Sorting changes only the display. Hover over or focus a pack item to compare its weight, bulk and known equipment effects. Damage is the base range before opponent-specific effects. Right-click gear for item actions.
 
 Floor items use the inventory icons. A count beside the icon marks a pile. In Act I, use **Take in free hand** on a single item, or open your pack with **I**, select the spellbook and choose **Hold in free hand**. Then choose **Read** above the action bar or select the book in your free hand and choose **Read**. Moving a book from your pack to your hand and reading it both take time. Nearby monsters can attack during either action. Press **S** to find the learned spell.
 
@@ -30,13 +34,15 @@ To empty your free hand, select the held item in inventory and choose **Return t
 
 Equipping a belt adds one item shortcut per actual belt slot. The ten spell shortcuts are independent. In Act I, select an empty belt slot on the action bar or in the right-click menu to store a pack item. Click a filled slot to use the item, or right-click it to return it to your pack. Select a belt slot in inventory to store, use or return an item. The Act II engine currently exposes belt contents for display only.
 
+Press **S** to search learned spells by name, school or **Ready only**. Select **Slot** to put a spell on the right-click menu. Select the spell itself to cast. While aiming, hover over a tile to preview the distance, visible obstacles and blast area. Hidden obstacles and the final outcome are resolved by the game. Hover over an enemy to highlight it and see its health bar. Damage and healing appear briefly above combatants.
+
 | Input | Action |
 |---|---|
 | Arrows, Home, End, PgUp, PgDn | Step or strike in eight camera-relative directions |
 | Left click | Walk to explored ground, strike an adjacent enemy or choose a spell target |
 | Right click | Open quick slots, tile actions, spellbook and equipment. Targeted spells use the clicked tile. |
 | Click an empty spell slot or right-click a filled one | Assign or clear a spell. Act I stores slots in the save. Act II uses local preferences across heroes and only offers learned spells. |
-| M, C | Explored map or character sheet |
+| M, C, J | Explored map, character sheet or journal |
 | L | Toggle the last 100 events since starting or loading a game |
 | Hold Alt | Label visible floor items and piles |
 | S, I | Browse spells or inventory. Scroll longer lists with the wheel. |
@@ -49,7 +55,7 @@ Equipping a belt adds one item shortcut per actual belt slot. The ten spell shor
 
 Hover over explored ground to preview the route and step count. Click a distant floor tile or right-click and choose **Walk here**. Each step takes its usual game time. The path avoids known traps and closed doors. You stop when a creature appears, you take damage or the game reports an event. With a creature in sight or when clicking beyond explored ground, you move one step at a time.
 
-Settings include separate music and sound effects levels, fullscreen, smoothing, reduced motion and location labels. The fjord backdrop, instrumental loop and sound effects are original generated assets. Houses, terrain and creatures use procedural meshes. Several species share a model. The inventory and map share a hero model that updates when you change equipment.
+Settings include separate music and sound effects levels, fullscreen, smoothing, reduced motion and location labels. Scale the mini-map and vitals from 85% to 125%, or enable larger story, journal and log text. See [merchant artwork](ART.md) for the portrait atlas. The fjord backdrop, instrumental loop and sound effects are original generated assets. Houses, terrain and creatures use procedural meshes. Several species share a model. The inventory and map share a hero model that updates when you change equipment.
 
 The 1K surface textures in `Game/Materials` are [CC0 assets from Poly Haven](https://polyhaven.com/license). Rob Tuytel created [Castle Wall Slates](https://polyhaven.com/a/castle_wall_slates), [Grass Path 3](https://polyhaven.com/a/grass_path_3), [Grey Roof Tiles 02](https://polyhaven.com/a/grey_roof_tiles_02), [Medieval Wood](https://polyhaven.com/a/medieval_wood) and [Mossy Rock](https://polyhaven.com/a/mossy_rock). Amal Kumar created [Monastery Stone Floor](https://polyhaven.com/a/monastery_stone_floor).
 

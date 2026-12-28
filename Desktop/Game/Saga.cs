@@ -27,11 +27,28 @@ public partial class Main
 
     void InitMenu()
     {
+        var theme = new Theme();
+        foreach (var (name, fill, edge) in new[]
+        {
+            ("normal", "162b3b", "375366"), ("hover", "24485c", "d1b078"),
+            ("pressed", "213949", "f4cc88"), ("disabled", "102131", "243644")
+        })
+        {
+            var style = Trim(fill, edge);
+            style.ShadowSize = 0;
+            style.ContentMarginLeft = style.ContentMarginRight = 8;
+            theme.SetStylebox(name, "Button", style);
+        }
+        theme.SetColor("font_color", "Button", Ink("e2ebee"));
+        theme.SetColor("font_hover_color", "Button", Ink("ffdfa6"));
+        theme.SetColor("font_disabled_color", "Button", Ink("8da3b1"));
+        overlay.Theme = dismiss.Theme = theme;
         hud.AddChild(overlay);
         overlay.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         overlay.Hide();
         hud.AddChild(error);
-        error.Position = new(36, 752);
+        error.Position = new(36, 600);
+        error.AddThemeConstantOverride("outline_size", 5);
         error.Modulate = Ink("ffaf86");
         error.MouseFilter = Control.MouseFilterEnum.Ignore;
         error.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -64,16 +81,30 @@ public partial class Main
         sound.Stop();
     }
 
+    int ReadingSize => (bool)prefs.GetValue("play", "large_print", false) ? 23 : 18;
+
     void ApplySettings()
     {
+        float scale = Mathf.Clamp((int)prefs.GetValue("play", "hud_percent", 100), 85, 125) / 100f;
+        var card = portrait.GetParent<Control>();
+        var atlas = miniMap.GetParent<Control>();
+        atlas.PivotOffset = new(atlas.Size.X, 0);
+        card.Scale = atlas.Scale = Vector2.One * scale;
+        effects.Position = new(19, card.Position.Y + card.Size.Y * scale + 6);
+        transcript.AddThemeFontSizeOverride("normal_font_size", ReadingSize - 2);
         score.VolumeLinear = (float)prefs.GetValue("play", "music_volume");
         GetViewport().Msaa3D = (bool)prefs.GetValue("play", "edges", true) ? Viewport.Msaa.Msaa4X : Viewport.Msaa.Disabled;
         GetWindow().Mode = (bool)prefs.GetValue("play", "fullscreen", false) ? Window.ModeEnum.Fullscreen : Window.ModeEnum.Windowed;
     }
 
+    static void ClearChildren(Node parent)
+    {
+        foreach (var child in parent.GetChildren()) { parent.RemoveChild(child); child.QueueFree(); }
+    }
+
     void ClearOverlay()
     {
-        foreach (var n in overlay.GetChildren()) { overlay.RemoveChild(n); n.QueueFree(); }
+        ClearChildren(overlay);
         overlay.Hide();
         fullMap = null;
         error.Text = "";
@@ -88,9 +119,15 @@ public partial class Main
         return label;
     }
 
+    static void MarkSelected(Button button)
+    {
+        button.AddThemeStyleboxOverride("normal", Trim("254256", "deb371"));
+        button.AddThemeColorOverride("font_color", Ink("ffe2a2"));
+    }
     Button Link(Container parent, string text, Action action, Texture2D icon = null)
     {
         var button = Row(text, icon);
+        if (overlay.IsAncestorOf(parent)) button.FocusMode = Control.FocusModeEnum.All;
         button.AddThemeFontSizeOverride("font_size", 16);
         button.Pressed += () => Guard(action);
         parent.AddChild(button);
@@ -105,7 +142,7 @@ public partial class Main
 
     static VBoxContainer Scroll(Container parent, int height)
     {
-        var scroll = new ScrollContainer { CustomMinimumSize = new(0, height), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        var scroll = new ScrollContainer { FollowFocus = true, CustomMinimumSize = new(0, height), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         var list = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         scroll.AddChild(list); parent.AddChild(scroll);
         return list;
@@ -143,6 +180,17 @@ public partial class Main
             ContentMarginBottom = 23
         });
         center.AddChild(panel);
+        if (!Reduced)
+        {
+            panel.Modulate = new(1, 1, 1, .5f);
+            panel.CreateTween().TweenProperty(panel, "modulate:a", 1f, .12);
+        }
+        panel.Draw += () =>
+        {
+            var middle = new Vector2(panel.Size.X / 2, 1);
+            foreach (int offset in new[] { -13, 0, 13 })
+                Diamond(panel, middle + Vector2.Right * offset, offset == 0 ? 6 : 3, Ink("edc787"));
+        };
         var list = new VBoxContainer();
         list.AddThemeConstantOverride("separation", 8);
         panel.AddChild(list);
@@ -197,6 +245,12 @@ public partial class Main
         Toggle("fullscreen", "Fullscreen", false);
         Toggle("motion", "Reduce motion", false);
         Toggle("labels", "Show location labels", true);
+        Toggle("large_print", "Larger story, journal and log text", false);
+        var scale = new OptionButton { Name = "HudScale" };
+        foreach (int percent in new[] { 85, 100, 110, 125 }) scale.AddItem($"Map and vitals     ·     {percent}%", percent);
+        scale.Select(scale.GetItemIndex((int)prefs.GetValue("play", "hud_percent", 100)));
+        scale.ItemSelected += _ => { prefs.SetValue("play", "hud_percent", scale.GetSelectedId()); ApplySettings(); };
+        list.AddChild(scale);
         back = () => { prefs.Save(PrefsFile); lastScene = null; TitleScreen(); };
         Link(list, "Done", back);
     }
@@ -236,7 +290,9 @@ public partial class Main
                 appearance.Selected == 0, spells.GetSelectedId(), difficulty.Selected, GD.Randi());
             Enter(next, null, false, "The northern road leads out of the village. Look for the shop signs.");
             var intro = Sheet("The story begins");
-            Caption(Scroll(intro, 426), StoryTextRecovery.Read(first, 1, state.Female), 18);
+            string text = StoryTextRecovery.Read(first, 1, state.Female);
+            Remember("The story begins", text);
+            Caption(Scroll(intro, 426), text, ReadingSize);
             Link(intro, "Enter the village", ClearOverlay);
         });
         void Budget()
@@ -271,6 +327,8 @@ public partial class Main
         var initial = first?.ResolveTurn() ?? next.ResolveTurn();
         game = first; second = next; demo = training;
         history.Clear();
+        journal = new();
+        levelGain = null;
         SetLog(false);
         yaw = targetYaw = .3f; turnSpeed = 0; lastScene = null; camera.Size = training ? 12.7f : 11.8f;
         ClearOverlay();
@@ -286,6 +344,7 @@ public partial class Main
         if (winner) Enter(null, CampaignContent.ContinueCampaign(ImageFor(1), ImageFor(2), bytes), false, "Act II");
         else if (bytes is [0x77, 0x77, 1, ..]) Enter(null, EpisodeTwoStartSession.Load(ImageFor(2), bytes), false, "Act II restored.");
         else Enter(OpeningGameSession.Load(ImageFor(1), bytes, 42), null, training, "Checkpoint restored.");
+        RestoreNotes(path, bytes);
     }
 
     static void WriteSave(string path, byte[] data)
@@ -297,7 +356,7 @@ public partial class Main
     void Handoff()
     {
         var winner = game.Save();
-        WriteSave(ProjectSettings.GlobalizePath("user://victory.sav"), winner);
+        SaveJourney(ProjectSettings.GlobalizePath("user://victory.sav"), winner);
         var next = CampaignContent.ContinueCampaign(ImageFor(1), ImageFor(2), winner);
         var initial = next.ResolveTurn();
         game.ResolvePartOneEnding(1);

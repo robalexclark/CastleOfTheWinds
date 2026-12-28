@@ -306,14 +306,16 @@ public partial class Main
             });
         }
         hero.AddChild(new OmniLight3D { Position = new(0, 2.8f, 0), LightColor = Ink("ffbf7d"), LightEnergy = Outdoors ? .36f : 1.84f, OmniRange = Outdoors ? 4 : 6.3f, OmniAttenuation = .74f });
+        opponents.Clear();
         foreach (var a in view.Actors)
         {
             var form = Form(second != null, a.Species);
             var actor = Figure(a.X, a.Y, false, form);
+            opponents[a.Handle] = actor;
             actor.Rotation = new(0, Mathf.Atan2(state.X - a.X, state.Y - a.Y), 0);
             actor.AddChild(new Label3D
             {
-                Text = a.Name,
+                Text = a.Name, Visible = view.Actors.Length <= 6,
                 Position = V.Up * (Giant(form) ? 3.08f : 2.14f),
                 FontSize = 40,
                 Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
@@ -428,6 +430,21 @@ public partial class Main
         }
     };
 
+    ArrayMesh MonsterMesh(string form)
+    {
+        if (!figures.TryGetValue(form, out var mesh))
+        {
+            var body = new Node3D();
+            try
+            {
+                Monster(body, form);
+                figures[form] = mesh = BakeFigure(body);
+            }
+            finally { body.Free(); }
+        }
+        return mesh;
+    }
+
     Node3D Figure(int x, int z, bool player, string form = "hero")
     {
         float height = view.Cells[z * view.Width + x].Id is 18 or 19 ? .24f : 0;
@@ -446,18 +463,7 @@ public partial class Main
             Mesh = shadow, Position = V.Up * .009f, Scale = height == 0 ? V.One : new(.9f, 1, .42f),
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
         });
-        ArrayMesh mesh;
-        if (player) mesh = HeroMesh();
-        else if (!figures.TryGetValue(form, out mesh))
-        {
-            var body = new Node3D();
-            try
-            {
-                Monster(body, form);
-                figures[form] = mesh = BakeFigure(body);
-            }
-            finally { body.Free(); }
-        }
+        var mesh = player ? HeroMesh() : MonsterMesh(form);
         float scale = form switch
         {
             "stone king" or "flame king" => 1.59f,

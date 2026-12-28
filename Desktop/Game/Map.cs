@@ -210,6 +210,7 @@ public partial class Main
         Input.SetDefaultCursorShape(cursor);
         hover = cell;
         showingLoot = loot;
+        HighlightOpponent();
         preview = cell is { } target && state.Casting == null && CanRoute(target) ? PathTo(target) : [];
         guideLayer.QueueRedraw();
     }
@@ -225,8 +226,11 @@ public partial class Main
             var box = new Rect2(point - new Vector2(size.X/2+7, 13), new Vector2(size.X+14, 26));
             if (!guideLayer.GetRect().Intersects(box)) return;
             box.Position = box.Position.Clamp(new(4, 5), guideLayer.Size - box.Size - new Vector2(4, 6));
-            if (box.Position.X < 400 && box.Position.Y < 144) box.Position = new(box.Position.X, 146);
-            if (box.End.X > 1040 && box.Position.Y < 234) box.Position = new(box.Position.X, 236);
+            foreach (var hudPanel in new[] { portrait.GetParent<Control>(), miniMap.GetParent<Control>() })
+            {
+                var rect = hudPanel.GetGlobalRect();
+                if (rect.Intersects(box)) box.Position = new(box.Position.X, rect.End.Y + 3);
+            }
             while (boxes.Any(b => b.Intersects(box))) box.Position += Vector2.Down * 27;
             boxes.Add(box);
             guideLayer.DrawRect(box, Ink("08131bef"));
@@ -241,6 +245,13 @@ public partial class Main
             guideLayer.DrawCircle(Screen(step), 4, Ink("0e2630"));
             guideLayer.DrawCircle(Screen(step), 2.6f, playerColor);
         }
+        foreach (var actor in view.Actors)
+        {
+            if (actor.MaximumHealth == 0 || (actor.Health == actor.MaximumHealth && hover != new Vector2I(actor.X, actor.Y))) continue;
+            var at = camera.UnprojectPosition(new V(actor.X, 1.94f, actor.Y)) - new Vector2(24, 0);
+            guideLayer.DrawRect(new(at - Vector2.One, new(50, 6)), Ink("120f14"));
+            guideLayer.DrawRect(new(at, new(48 * actor.Health / (float)actor.MaximumHealth, 4)), hazard);
+        }
         if (hover is not { } p) return;
         var tile = view.Cells[p.Y * view.Width + p.X];
         bool enemy = view.Actors.Any(a => a.X == p.X && a.Y == p.Y);
@@ -250,7 +261,9 @@ public partial class Main
         Vector2[] corners = [Corner(-.48f,-.48f), Corner(.48f,-.48f), Corner(.48f,.48f), Corner(-.48f,.48f), Corner(-.48f,-.48f)];
         guideLayer.DrawPolyline(corners, Ink("08121bdd"), 4, true);
         guideLayer.DrawPolyline(corners, color, 2, true);
-        if (preview.Length > 1 && tile.Site == null && tile.Loot == null)
+        if (state.Casting is { Phase: "target" } aim)
+            LabelAt(Screen(p) + Vector2.Down * 43, DrawAim(p, aim.SpellIndex));
+        else if (preview.Length > 1 && tile.Site == null && tile.Loot == null)
             LabelAt(Screen(p) + Vector2.Down * 43, $"{preview.Length - 1} steps");
         else if (!showingLoot && (enemy || tile.Site != null || tile.Trap != null || tile.Loot != null || tile.Id is 16 or 17 or 18 or 19))
             LabelAt(Screen(p) + Vector2.Down * 43, DescribeCell(p));

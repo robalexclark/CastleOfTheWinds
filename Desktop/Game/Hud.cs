@@ -180,7 +180,7 @@ public partial class Main
         }
         var weapon = Worn(2);
         Tool("Gear", () => OpenActions(new(40, 240), null, Page.Gear),
-            weapon == null ? Glyph(Gold, Blade) : GearIcon(weapon.Handle), weapon?.Name ?? "Unarmed");
+            weapon == null ? Glyph(Gold, Blade) : GearIcon(weapon.Handle), weapon?.Name ?? "Unarmed", 102);
         for (ushort i = 0; i < view.Belt.Length; i++)
         {
             ushort slot = i;
@@ -197,6 +197,7 @@ public partial class Main
         Tool("S    Spellbook", Book, BookIcon(), $"{state.Spells.Length} learned   ·   Right-click the map for quick slots");
         Tool("F    Search nearby", Search, SpellIcon(10), SearchHint);
         Tool("Travel and actions", Travel, Glyph(Ice, "M16 2L27 28L16 21L5 28Z M16 8V21"), "Rest, wait or review controls");
+        Tool("J   Journal", () => Journal(), Glyph(Gold, "M6 4H26V28H6Z M10 4V28 M14 10H22 M14 15H21"), "Story, places, bestiary and traps", 132);
         Tool("Esc   Menu", TitleScreen, Glyph(Gold, "M5 7H27V9H5ZM5 15H27V17H5ZM5 23H27V25H5Z"), "Save, load and settings", 134);
         if (HeldItem is { } held)
         {

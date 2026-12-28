@@ -201,6 +201,7 @@ public partial class Main
     void Inspect(ItemView item)
     {
         var list = Sheet(item.Name, Inventory);
+        Compare(list, item);
         var kind = Kind(item.Handle);
         if (kind.IsPack) PackOption(list, item.Handle);
         else if (CanEquip(item))
@@ -274,40 +275,6 @@ public partial class Main
         Link(list, "Decline", Cancel);
     }
 
-    void Shop()
-    {
-        void Leave() { if (game != null) Apply(game.CloseMerchant()); else ClearOverlay(); }
-        var m = state.Merchant;
-        var list = Sheet(m.Name, Leave);
-        Caption(list, $"Purse   {state.Wallet}      ·      Bank   {state.Bank}", 16, "84d5cd");
-        if (!string.IsNullOrEmpty(Message)) Caption(list, Message, 15).MaxLinesVisible = 2;
-        var stock = Scroll(list, 414);
-        Caption(stock, "BUY", 15);
-        foreach (var item in m.Stock)
-            Link(stock, $"{item.Name}    ·    {item.Price}", () =>
-            {
-                if (game != null) Apply(game.Buy(item.Handle));
-                else if (Kind(item.Handle).IsPack) PackPurchase(item.Handle, item.Price);
-                else Refresh(string.Join(" ", second.Buy(item.Handle).Messages));
-            }, GearIcon(item.Handle));
-        Caption(stock, "YOUR ITEMS", 15);
-        foreach (var item in state.Bag)
-        {
-            if (item.CanSell) Link(stock, $"Sell   ·   {item.Name}    ·    {item.Price}", () =>
-            {
-                if (game != null) Apply(game.Sell(item.Handle)); else Refresh(string.Join(" ", second.Sell(item.Handle).Messages));
-            }, GearIcon(item.Handle));
-            if (item.CanIdentify) Link(stock, "Identify   ·   " + item.Name, () =>
-            {
-                if (game != null) Apply(game.Identify(item.Handle)); else Refresh(string.Join(" ", second.IdentifyAtSage(item.Handle).Messages));
-            }, GearIcon(item.Handle));
-        }
-        if (second?.Snapshot().Merchant is { } shop)
-            foreach (var item in shop.Appraisals)
-                Link(stock, $"Identify   ·   {item.Name}    ·    {item.Price}", () => Refresh(string.Join(" ", second.IdentifyAtSage(item.Handle).Messages)), GearIcon(item.Handle));
-        Link(list, "Leave", Leave);
-    }
-
     void Temple(ChurchView church)
     {
         if (church.Confirmation is { } prompt) { Ask(church.Name, prompt.Text, yes => Apply(game.ResolveChurchServiceConfirmation(yes))); return; }
@@ -319,6 +286,7 @@ public partial class Main
         }
         void Leave() => Apply(game.CloseChurch());
         var list = Sheet(church.Name, Leave);
+        list.AddChild(Trader("Temple", 126));
         Caption(list, $"Purse    {state.Wallet}      ·      Bank    {state.Bank}", 16, "84d5cd");
         var entries = Scroll(list, 408);
         foreach (var s in church.Services) Link(entries, $"{s.Name}    ·    {s.Price}", () => Apply(game.UseChurchService(s.Id))).Disabled = !s.Enabled;
@@ -336,7 +304,7 @@ public partial class Main
         if (state.Story is { } story)
         {
             var page = Sheet(story.Title ?? Chapter);
-            Caption(Scroll(page, 430), story.Text, 18);
+            Caption(Scroll(page, 430), story.Text, ReadingSize);
             Link(page, "Continue", () =>
             {
                 if (second != null) { second.AdvanceStory(); Refresh(""); }
@@ -351,9 +319,12 @@ public partial class Main
         }
         if (state.SpellChoice is { } choice)
         {
-            var list = Sheet("Learn a spell");
-            var options = Scroll(list, 398);
-            foreach (var s in choice.Choices) Link(options, s.Name, () =>
+            var list = Sheet($"Level {choice.Level}   ·   Learn a spell");
+            list.CustomMinimumSize = new(740, 0);
+            if (levelGain != null) Caption(list, levelGain, 19, "8be0cb");
+            Caption(list, "Choose a spell to add to your spellbook.");
+            var options = Scroll(list, 418);
+            foreach (var s in choice.Choices) Link(options, $"{s.Name}    ·    {School(s.Index)}\n{Lesson(s.Index)}", () =>
             {
                 if (game != null) Apply(game.ChooseSpell(s.Index)); else Refresh(string.Join(" ", second.ChooseLevelUpSpell(s.Index).Messages));
             }, SpellIcon(s.Index)); return;

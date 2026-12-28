@@ -150,6 +150,10 @@ func run():
         push_error("Both sliders should inherit the old volume")
         quit(1)
         return
+    var scale = game.find_child("HudScale", true, false)
+    scale.select(3)
+    scale.item_selected.emit(3)
+    visible_text("Larger story").button_pressed = true
     sliders[0].value = 0
     sliders[1].value = .75
     await choose("Done")
@@ -170,6 +174,15 @@ func run():
     expect("XP  0")
     expect("10 to Lv 2")
     var mini = game.find_child("MiniMap", true, false)
+    if mini.get_parent().scale != Vector2(1.25, 1.25) or not prefs.get_value("play", "large_print"):
+        push_error("HUD scale and reading size should persist")
+        quit(1)
+        return
+    await press(KEY_J)
+    expect("The story begins")
+    await choose("Places")
+    expect("ACT I   /   THE VILLAGE    ·    Gate")
+    await press(KEY_J)
     await click_at(mini.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
     if not game.find_child("ExploredMap", true, false):
         push_error("Clicking the mini-map should open the explored map")
@@ -218,6 +231,11 @@ func run():
     for code in [KEY_LEFT, KEY_LEFT, KEY_DOWN, KEY_LEFT]:
         await press(code)
     expect("Bjorn the Blacksmith")
+    expect("After trade")
+    expect("Pack space left")
+    await choose("Sell")
+    await choose("Identify")
+    await choose("Buy")
     await choose("Normal Suit of Leather Armor")
     await choose("Accept")
     await choose("Leave")
@@ -243,6 +261,12 @@ func run():
     expect("Checkpoint saved.")
     await press(KEY_ESCAPE)
     await choose("Continue campaign")
+    await press(KEY_J)
+    expect("The story begins")
+    await choose("Bestiary")
+    expect("No creatures encountered yet.")
+    await press(KEY_J)
+    print("PASS story persists with its checkpoint, map scale, trader preview and tabs")
     expect("LEVEL 1      ·      450 coins")
     await press(KEY_ESCAPE)
     await choose("New campaign")
@@ -286,6 +310,22 @@ func run():
         chooser.file_selected.emit(ProjectSettings.globalize_path("res://../Checks/quarterstaff.sav"))
         await process_frame
         await press(KEY_I)
+        var sword = inventory_item("Normal Short Sword")
+        sword.mouse_entered.emit()
+        expect("Damage")
+        expect("1–6")
+        expect("1–5")
+        sword.mouse_exited.emit()
+        var category = game.find_child("PackCategory", true, false)
+        category.select(1)
+        category.item_selected.emit(1)
+        if inventory_item("Normal Short Sword").visible:
+            push_error("Armour filter should hide weapons")
+            quit(1)
+            return
+        category.select(0)
+        category.item_selected.emit(0)
+        await process_frame
         if drag:
             await inventory_drag("Normal Gauntlets", "Equipment7")
             await inventory_click("Normal Short Sword")
@@ -564,6 +604,11 @@ func run():
         push_error("Expected distinct pit, poison gas and acid glyphs with matching names")
         quit(1)
         return
+    await press(KEY_J)
+    await choose("Traps")
+    expect("A pit    ·")
+    expect("an acid trap    ·")
+    await press(KEY_J)
     await click_tile(3, 38, MOUSE_BUTTON_RIGHT)
     expect("A pit")
     expect("Disarm")
@@ -583,6 +628,49 @@ func run():
     print("PASS eight distinct creature models in the depth-four encounter")
     game.StartDemo()
     await process_frame
+    await press(KEY_J)
+    await choose("Bestiary")
+    expect("Kobold")
+    expect("First seen")
+    await choose("Traps")
+    expect("No traps discovered")
+    await press(KEY_J)
+    await press(KEY_S)
+    var query = game.find_child("Spellbook", true, false).find_children("*", "LineEdit", true, false)[0]
+    query.text = "ArRoW"
+    query.text_changed.emit(query.text)
+    expect("Magic Arrow")
+    if visible_text("Phase Door"):
+        push_error("Spell search should hide other spells")
+        quit(1)
+        return
+    await choose("Slot  1")
+    await choose("10   Empty")
+    expect("Magic Arrow")
+    await press(KEY_ESCAPE)
+    print("PASS discovered traps, bestiary, spell search and slot assignment")
+    await press(KEY_S)
+    await choose("Magic Arrow")
+    var aim = InputEventMouseMotion.new()
+    aim.position = root.get_camera_3d().unproject_position(Vector3(54, 0, 9))
+    root.push_input(aim, true)
+    await process_frame
+    await process_frame
+    var enemy = game.find_children("*", "Label3D", true, false).filter(func(n): return n.text == "Kobold" and n.get_parent().position.z == 9)
+    if enemy.size() != 1 or not enemy[0].get_parent().get_child(2).material_overlay:
+        push_error("Target should be outlined")
+        quit(1)
+        return
+    await click_tile(54, 9)
+    await create_timer(.43).timeout
+    var floating = game.find_children("*", "Label3D", true, false).map(func(n): return n.text)
+    if "Slain" not in floating or "-2 HP" not in floating:
+        push_error("Expected separate kill and counterattack feedback")
+        quit(1)
+        return
+    print("PASS targeted spell outline and visible combat feedback")
+    game.StartDemo()
+    await process_frame
     var loot = game.find_children("*", "Sprite3D", true, false)
     var books = loot.filter(func(icon): return icon.position.x == 52 and icon.position.z == 10)
     if books.size() != 1 or books[0].texture != visible_text("S    Spellbook").icon:
@@ -599,8 +687,8 @@ func run():
     expect("Hold in free hand")
     await choose("Back")
     await choose("Return")
-    # Move away from the kobolds before spending time handling the book.
-    for spell in ["Heal Minor Wounds", "Phase Door"]:
+    # Teleport out of reach before the timed healing animation consumes random draws.
+    for spell in ["Phase Door", "Phase Door", "Phase Door", "Heal Minor Wounds"]:
         await press(KEY_S)
         await use_and_wait(spell)
     await press(KEY_I)
