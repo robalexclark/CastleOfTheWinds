@@ -26,6 +26,9 @@ func run():
     game.StartDemo()
     await process_frame
     var camera = root.get_camera_3d()
+    var hero = game.find_child("HeroModel", true, false).get_parent()
+    hero.rotation.y = PI / 4
+    var heading = hero.basis.z
     var original = camera.basis
     right_drag(225)
     await process_frame
@@ -93,6 +96,11 @@ func run():
         push_error("Missing search interruption during the kobold encounter")
         quit(1)
         return
+    if not game.find_child("HeroModel", true, false).get_parent().basis.z.is_equal_approx(heading):
+        push_error("Camera rotation and search should preserve the hero's map heading")
+        quit(1)
+        return
+    print("PASS hero heading survives camera rotation and search")
     print("PASS right-click search and interruption")
     print("PASS quick slot and equipment icons")
     print("PASS smooth drag, fast reverse, keyboard easing and short click")

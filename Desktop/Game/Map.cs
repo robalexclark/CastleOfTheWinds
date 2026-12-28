@@ -133,10 +133,14 @@ public partial class Main
         foreach (var actor in view.Actors)
             if (Known(new(actor.X, actor.Y))) map.DrawCircle(At(actor.X, actor.Y), scale * .45f, hazard);
         var here = At(state.X, state.Y);
-        var forward = Vector2.Up.Rotated(-yaw);
-        map.DrawColoredPolygon([here, here + forward.Rotated(-.55f) * 26, here + forward.Rotated(.55f) * 26], Ink("75ffdf56"));
-        Diamond(map, here, 7, Ink("061524"));
-        Diamond(map, here, 5, playerColor);
+        // The hero looks along local +Z. Both maps use world X/Z with north at the top.
+        var front = hero.Basis.Z;
+        var facing = new Vector2(front.X, front.Z).Normalized();
+        var tail = here - facing * 5;
+        var wing = facing.Orthogonal() * 5;
+        Vector2[] playerArrow = [here + facing * 8, tail + wing, here - facing * 2, tail - wing];
+        map.DrawColoredPolygon(playerArrow, playerColor);
+        map.DrawPolyline([.. playerArrow, playerArrow[0]], Ink("061524"), 1.6f, true);
         map.DrawString(ThemeDB.FallbackFont, new(8, 19), "N", fontSize: 14, modulate: Ink("fbd9a7"));
         if (!mini) return;
         var compass = new Vector2(map.Size.X - 24, 24);

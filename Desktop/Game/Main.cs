@@ -81,6 +81,7 @@ public partial class Main : Node3D
     void Refresh(string text, TacticalView initial = null)
     {
         var previous = initial == null ? view : null;
+        float heading = previous == null ? 0 : hero.Rotation.Y;
         view = initial ?? (game?.ResolveTurn() ?? second.ResolveTurn());
         ClearOverlay();
         dismiss.Hide();
@@ -89,6 +90,7 @@ public partial class Main : Node3D
         if (room != null) room.QueueFree();
         room = new(); AddChild(room);
         Build(view);
+        hero.Rotation = new(0, heading, 0);
         Orbit();
         UpdateStatus();
         Message = (state.DeathReason != null ? state.DeathReason + "   •   Esc for menu" : string.IsNullOrWhiteSpace(text) ? state.Message : text).Replace("\r", "");
@@ -374,9 +376,9 @@ public partial class Main : Node3D
         int area = state.Area;
         if (attack) { attackTile = PositionOnMap + delta; strikeTint = Gold; }
         Step(i + 1);
+        hero.Rotation = new(0, Mathf.Atan2(delta.X, delta.Y), 0);
         if (area != state.Area) return;
         Cue(attack);
-        hero.Rotation = new(0, Mathf.Atan2(delta.X, delta.Y), 0);
         if (Reduced || overlay.Visible) return;
         var end = hero.Position;
         hero.Position = from;

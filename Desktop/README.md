@@ -8,7 +8,7 @@ Choose **New campaign** for Act I. Difficulty defaults to **1**. Name your hero,
 
 Click the portrait or press **C** to inspect your character. The bars show health, mana and progress since your last level. Hover over effect icons for their names. **Gear** opens equipment actions. **Esc** opens the menu with save and load controls.
 
-The mini-map stays north-up. The gold needle points toward north in the 3D view and the green cone shows the camera direction on the map. Click the mini-map or press **M** to see explored terrain on this floor. Hover over a square to see its coordinates and known details. Press **M** again or **Esc** to close. The map does not advance time.
+The mini-map stays north-up. The green arrow shows which way your hero faces. Rotating the camera moves only the gold compass needle. Click the mini-map or press **M** to see explored terrain on this floor. Hover over a square to see its coordinates and known details. Press **M** again or **Esc** to close. The map does not advance time.
 
 Press **J** for the journal. Story pages appear newest first. **Places** records discovered gates, shops and stairs. **Bestiary** shows creatures you have encountered. Drag their models to rotate them. **Traps** shows revealed hazards with their original glyphs and where you first saw them. Open the map from the journal with **M**.
 
