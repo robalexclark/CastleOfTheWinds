@@ -3884,6 +3884,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
             "Northern route phaseTile43Floor18 diverged from CASTLE2.");
         Require(phaseTile43Floor18.Scene().Operations.Any(op => op.X == 1312 && op.Y == 192 && op.Kind == 2 && op.ResourceId == 30),
             "Level 18 Phase Door did not reveal the native terrain icon.");
+        var visibleSlime18 = Load("fresh-north-visibleSlime18.sav.gz");
+        visibleSlime18.Move(42);
+        Require(visibleSlime18.Snapshot() is { X: 24, Y: 21, Health: 9, Clock: 289301 } &&
+            ItemStore.Read32(visibleSlime18.World.Player.Data, 0x4fca) == 0x3e24bf7au &&
+            Convert.ToHexStringLower(SHA256.HashData(visibleSlime18.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "a059b4a62fb2d395b6caf93f96cd18ba9b156a3d2f291f47dcce6b49519275f2",
+            "Northern route visibleSlime18 diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
