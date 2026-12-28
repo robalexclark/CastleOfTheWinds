@@ -93,13 +93,12 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
          level is 15 or 18 && actor[1] == 47 && actor[34..] is [2, 0x28, 0, 0x32, 2, 0x38, 0, 0x61, 2, 0x2c, 0, 0x81, 6, 0x2a, 0, 0x41] ||
          level is 5 or 6 or 16 or 26 && actor[1] == 48 && actor[34..] is [2, 0x28, 0, 0x42, 2, 0x38, 0, 0x81, 2, 0x2c, 0, 0xa1, 8, 0x2a, 0, 0x41] ||
          (level, actor[1]) is (20 or 21 or 25 or 27, 52) or (21 or 22 or 25, 58) && actor[34..] is [4, 0x28, 0, 0x72, 4, 0x38, 0, 0x71, 6, 0x2c, 0, 0x61, 16, 0x2a, 0, 0x51] ||
-         level == 27 && actor[1] == 43 && actor[34..] is [2, 0x28, 0, 0x52, 2, 0x38, 0, 0x91, 4, 0x2c, 0, 0x61, 10, 0x2a, 0, 0x51] ||
          level == 27 && actor[1] == 49 && actor[34..] is [2, 0x28, 0, 0x52, 2, 0x38, 0, 0x91, 4, 0x2c, 0, 0x51, 10, 0x2a, 0, 0x41] ||
          level == 27 && actor[1] == 46 && actor[34..] is [4, 0x28, 0, 0x72, 4, 0x38, 0, 0x71, 6, 0x2c, 0, 0x71, 16, 0x2a, 0, 0x51] ||
          level is 12 or 20 or 25 && actor[1] == 37 && actor[34..] is [2, 0x28, 0, 0x62, 2, 0x38, 0, 0xa1, 4, 0x2c, 0, 0x71, 10, 0x2a, 0, 0x61] ||
          level == 24 && actor[1] == 38 && actor[34..] is [4, 0x28, 0, 0x42, 2, 0x38, 0, 0xc1, 4, 0x2c, 0, 0x81, 12, 0x2a, 0, 0x61] ||
          (level, actor[1]) is (15 or 18 or 22 or 27, 45) or (20 or 24 or 26, 51) or (27, 57) && actor[34..] is [4, 0x28, 0, 0x52, 4, 0x38, 0, 0x61, 6, 0x2c, 0, 0x51, 14, 0x2a, 0, 0x51] ||
-         level is 20 or 22 && actor[1] == 43 && actor[34..] is [2, 0x28, 0, 0x52, 2, 0x38, 0, 0x91, 4, 0x2c, 0, 0x61, 10, 0x2a, 0, 0x51] ||
+         level is 15 or 20 or 22 or 27 && actor[1] == 43 && actor[34..] is [2, 0x28, 0, 0x52, 2, 0x38, 0, 0x91, 4, 0x2c, 0, 0x61, 10, 0x2a, 0, 0x51] ||
          (level, actor[1]) is (15, 50) or (24 or 25, 44) && actor[34..] is [4, 0x28, 0, 0x32, 2, 0x38, 0, 0xb1, 4, 0x2c, 0, 0x71, 12, 0x2a, 0, 0x51]);
 
     internal static bool SupportsAbyssWraith(ushort level, ReadOnlySpan<byte> actor) =>

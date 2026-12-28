@@ -3853,6 +3853,12 @@ public static class EpisodeTwoPlayerMovementSelfTest
             "Northern route dragonDoor15 diverged from CASTLE2.");
         Require(dragonDoor15.Scene().Operations.Where(op => op.X == 288 && op.Y == 1600 && op.Kind == 2)
             .Select(op => op.ResourceId).SequenceEqual<ushort>([28, 322, 28, 322]), "Level 15 dragon must paint over the doorway.");
+        dragonDoor15.Move(42);
+        Require(dragonDoor15.Move(5).State is { X: 9, Y: 48, Health: -3, Clock: 155351 } &&
+            ItemStore.Read32(dragonDoor15.World.Player.Data, 0x4fca) == 0x4d06764fu &&
+            Convert.ToHexStringLower(SHA256.HashData(dragonDoor15.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "bfe0a9b102368c4a6575604425986e956fe9fa787e5661542bede7a80ec8707c",
+            "Level 15 Adult Blue Dragon attack diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
