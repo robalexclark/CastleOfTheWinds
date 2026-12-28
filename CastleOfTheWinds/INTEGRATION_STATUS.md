@@ -10009,3 +10009,15 @@ A cold diagnostic of a copied checkpoint under
 old controller. Reissuing recorded commands from the cold save differed
 on command 6 (33 versus 34 HP). The original area 18 reload used live
 application context. No exact replay or earned victory claimed.
+
+### 2026-12-28 — detached 93a45614 gate passed
+
+93a45614291446934c9982f0a1326bd0d9d5d719 passed the agreed full gate.
+250 managed groups, 656 native checks, 171 unchanged exclusions, 7 arena
+and 266 integration tests. Clean source and assemblies unchanged.
+~/.local/state/cotw/validation-93a45614/verified-gate.json SHA-256
+37b5c5f93ea16a5ea1dcc19e877d3a946fb5688da84e38b240ff0ca8c337bc0c.
+Pending board SHA-256
+c2b003ae9bf55bde612f827950af9b585949b43581c501530b6ecdd7f5e803d4.
+78 preserved entries verified. No dates or registration. B/D0 awaits
+explicit authorization. D1–D3 remain reserved. acceptanceStarted=false.
