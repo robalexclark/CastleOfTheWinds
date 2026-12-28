@@ -74,7 +74,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor[34..] is [6, 0, 0, 0xa1];
 
     internal static bool SupportsSpikedDevil(ushort level, ReadOnlySpan<byte> actor) =>
-        level is 18 or 19 or 25 or 26 or 27 && actor.Length == 42 && actor[1] == 118 && actor[18] == 2 && actor[20] == 2 &&
+        level is 16 or 18 or 19 or 25 or 26 or 27 && actor.Length == 42 && actor[1] == 118 && actor[18] == 2 && actor[20] == 2 &&
         actor[34..] is [4, 0x28, 0, 0x62, 6, 0x38, 0, 0xa1];
 
     internal static bool SupportsAbyssFiend(ushort level, ReadOnlySpan<byte> actor) =>
@@ -93,13 +93,12 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
          level is 15 or 18 && actor[1] == 47 && actor[34..] is [2, 0x28, 0, 0x32, 2, 0x38, 0, 0x61, 2, 0x2c, 0, 0x81, 6, 0x2a, 0, 0x41] ||
          level is 5 or 6 or 16 or 26 && actor[1] == 48 && actor[34..] is [2, 0x28, 0, 0x42, 2, 0x38, 0, 0x81, 2, 0x2c, 0, 0xa1, 8, 0x2a, 0, 0x41] ||
          (level, actor[1]) is (20 or 21 or 25 or 27, 52) or (21 or 22 or 25, 58) && actor[34..] is [4, 0x28, 0, 0x72, 4, 0x38, 0, 0x71, 6, 0x2c, 0, 0x61, 16, 0x2a, 0, 0x51] ||
-         level == 27 && actor[1] == 43 && actor[34..] is [2, 0x28, 0, 0x52, 2, 0x38, 0, 0x91, 4, 0x2c, 0, 0x61, 10, 0x2a, 0, 0x51] ||
          level == 27 && actor[1] == 49 && actor[34..] is [2, 0x28, 0, 0x52, 2, 0x38, 0, 0x91, 4, 0x2c, 0, 0x51, 10, 0x2a, 0, 0x41] ||
          level == 27 && actor[1] == 46 && actor[34..] is [4, 0x28, 0, 0x72, 4, 0x38, 0, 0x71, 6, 0x2c, 0, 0x71, 16, 0x2a, 0, 0x51] ||
          level is 12 or 20 or 25 && actor[1] == 37 && actor[34..] is [2, 0x28, 0, 0x62, 2, 0x38, 0, 0xa1, 4, 0x2c, 0, 0x71, 10, 0x2a, 0, 0x61] ||
          level == 24 && actor[1] == 38 && actor[34..] is [4, 0x28, 0, 0x42, 2, 0x38, 0, 0xc1, 4, 0x2c, 0, 0x81, 12, 0x2a, 0, 0x61] ||
-         (level, actor[1]) is (18 or 22 or 27, 45) or (20 or 24 or 26, 51) or (27, 57) && actor[34..] is [4, 0x28, 0, 0x52, 4, 0x38, 0, 0x61, 6, 0x2c, 0, 0x51, 14, 0x2a, 0, 0x51] ||
-         level is 20 or 22 && actor[1] == 43 && actor[34..] is [2, 0x28, 0, 0x52, 2, 0x38, 0, 0x91, 4, 0x2c, 0, 0x61, 10, 0x2a, 0, 0x51] ||
+         (level, actor[1]) is (15 or 18 or 22 or 23 or 27, 45) or (20 or 24 or 26, 51) or (27, 57) && actor[34..] is [4, 0x28, 0, 0x52, 4, 0x38, 0, 0x61, 6, 0x2c, 0, 0x51, 14, 0x2a, 0, 0x51] ||
+         level is 15 or 20 or 22 or 27 && actor[1] == 43 && actor[34..] is [2, 0x28, 0, 0x52, 2, 0x38, 0, 0x91, 4, 0x2c, 0, 0x61, 10, 0x2a, 0, 0x51] ||
          (level, actor[1]) is (15, 50) or (24 or 25, 44) && actor[34..] is [4, 0x28, 0, 0x32, 2, 0x38, 0, 0xb1, 4, 0x2c, 0, 0x71, 12, 0x2a, 0, 0x51]);
 
     internal static bool SupportsAbyssWraith(ushort level, ReadOnlySpan<byte> actor) =>
@@ -134,10 +133,10 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level is 4 or 16 && actor.Length == 38 && actor[18] == 1 && actor[1] == 31 && actor[34..] is [2, 0x2a, 0, 0xa1] ||
         level == 17 && actor.Length == 38 && actor[18] == 1 && actor[1] == 110 && actor[34..] is [8, 0, 0, 0x81] ||
         level == 13 && actor.Length == 38 && actor[18] == 1 && actor[1] == 65 && actor[34..] is [2, 6, 0, 0xa1] ||
-        level == 12 && IsGoblinFighter(actor) ||
+        level is 8 or 12 && IsGoblinFighter(actor) ||
         level == 6 && actor.Length == 38 && actor[1] == 4 && actor[18] == 1 && actor[34..] is [4, 0, 0, 0x62] ||
         level == 9 && (IsWalkingCorpse(actor) || IsWolfMan(actor)) ||
-        level == 10 && IsBandit(actor) ||
+        level is 6 or 10 && IsBandit(actor) ||
         level == 11 && IsRatMan(actor) ||
         level is 11 or 13 && IsViper(actor) ||
         level is 18 or 19 && actor.Length == 42 && actor[1] == 24 && actor[18] == 2 &&
@@ -148,10 +147,10 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level == 13 && actor.Length == 50 && actor[1] == 55 && actor[18] == 4 &&
             actor[34..] is [2, 0x28, 0, 0x52, 2, 0x38, 0, 0x91, 4, 0x2c, 0, 0x51, 10, 0x2a, 0, 0x41] ||
         level is 7 or 8 or 11 && actor.Length == 38 && actor[1] == 1 && actor[18] == 1 && actor[34..] is [2, 0, 0, 0x81] ||
-        level is 4 or 14 or 16 or 27 && actor.Length == 46 && actor[1] == 78 && actor[18] == 3 &&
+        level is 4 or 14 or 16 or 22 or 27 && actor.Length == 46 && actor[1] == 78 && actor[18] == 3 &&
             actor[34..] is [7, 0x12, 4, 0x31, 7, 0x12, 4, 1, 7, 0x12, 4, 0x21] ||
         level is 11 or 13 or 20 && IsGelatinousGlob(actor) ||
-        level is 11 or 22 && actor.Length == 42 && actor[1] == 80 && actor[18] == 2 &&
+        level is 11 or 12 or 18 or 22 && actor.Length == 42 && actor[1] == 80 && actor[18] == 2 &&
             actor[34..] is [5, 0x12, 4, 0x11, 3, 0x1c, 2, 0x41] ||
         level == 15 && IsAnimatedIronStatue(actor) ||
         level is 5 or 7 or 9 or 10 or 13 or 16 or 18 or 21 && IsEerieGhost(actor) ||
@@ -165,7 +164,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level is 18 or 21 && actor.Length == 42 && actor[18] == 2 && actor[1] == 16 && actor[34..] is [4, 0, 0, 0x52, 4, 0, 0, 0x81] ||
         level is 9 or 16 && IsTunnelWight(actor) ||
         level is 9 or 11 or 12 or 13 or 15 or 25 && IsWhiteWolf(actor) ||
-        level == 13 && IsBearMan(actor) ||
+        level is 13 or 15 && IsBearMan(actor) ||
         level is 3 or 12 && IsGiantRedAnt(actor) ||
         level is 7 or 12 && IsYoungBlueDragon(actor) ||
         level is 8 or 13 or 18 && actor.Length == 38 && actor[18] == 1 && actor[1] == 114 && actor[34..] is [6, 0, 0, 0x61] ||
@@ -492,6 +491,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
     internal static bool SupportsLevelFiveCapturedMeleeRecords(ushort level, ReadOnlySpan<byte> actor) => level == 5 &&
         (IsGrayWolf(actor) || IsWhiteWolf(actor) || IsYoungBlueDragon(actor) || IsGiantRedAnt(actor) || IsCarrionCreeper(actor) || actor.Length == 38 && actor[18] == 1 &&
             (actor[1] == 3 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("06000061")) ||
+             actor[1] == 1 && actor[34..] is [2, 0, 0, 0x81] ||
              actor[1] == 65 && actor[34..] is [2, 6, 0, 0xa1] ||
              actor[1] == 19 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("06000041")) ||
              IsKobold(actor) || IsRatMan(actor) || IsWalkingCorpse(actor) ||
@@ -558,7 +558,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool hornedDevil = SupportsReturningHornedDevil(data, actor);
         bool freshDeepTarget = data[0x4fce] == 0 && (freshFrostOrMagma || level == 11 && (IsHillGiant(actor) || IsGiantRedAnt(actor)) || SupportsFreshMidDungeonMelee(level, actor) ||
             level is 14 or 16 && IsCarrionCreeper(actor) ||
-            level is 16 or 21 or 22 or 23 or 25 or 26 or 27 && SupportsIceDevil(actor) ||
+            level is 15 or 16 or 18 or >= 21 and <= 27 && SupportsIceDevil(actor) ||
             levelTwentyStoneGiant ||
             SupportsFreshLevelEighteenMelee(level, actor) || SupportsFreshLevelNineteenMelee(level, actor) ||
             hornedDevil || SupportsNecromancer(level, actor) || SupportsFireElemental(level, actor) || SupportsFireGiant(level, actor) || SupportsSurtur(level, actor) || SupportsAbyssWraith(level, actor) || SupportsSpikedDevil(level, actor) || SupportsAbyssFiend(level, actor) || SupportsMarbleStatue(level, actor) || SupportsFreshDeepDragon(level, actor));
@@ -616,19 +616,23 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(freshDeepTarget && level == 10 && IsBandit(actor) && flags == 0x010e) &&
                 !(freshDeepTarget && level == 13 && IsHillGiant(actor) && flags == 0x010e) &&
                 !(freshDeepTarget && level is 13 or 24 && actor[1] == 113 && flags == 0x010e) &&
-                !(level is 3 or 4 && data[0x4fce] == 0 && actor[1] == 115 && flags == 0x010f) &&
+                !(level is 3 or 4 or 5 && data[0x4fce] == 0 && actor[1] == 115 && flags == 0x010f) &&
                 !(level == 3 && data[0x4fce] == 0 && IsRatMan(actor) && flags == 0x010e) &&
+                !(levelThreeGlob && data[0x4fce] == 0 && flags == 0x010f) &&
                 !(level == 3 && data[0x4fce] == 0 && (actor[1] == 19 || IsWalkingCorpse(actor)) && flags is 0x010e or 0x0187) &&
                 !(level == 3 && data[0x4fce] == 0 && (IsWalkingCorpse(actor) || actor[1] == 20 || IsWolfMan(actor) || levelThreeAnimatedWoodenStatue) && flags == 0x010f) &&
                 !(level == 3 && data[0x4fce] == 0 && (IsKobold(actor) || IsCarrionCreeper(actor) || levelThreeViper) && flags is 0x010f or 0x0187) &&
                 !(levelFourSneakThief && data[0x4fce] == 0 && flags is 0x050f or 0x0587) &&
-                !(level == 4 && data[0x4fce] == 0 && IsBandit(actor) && flags is 0x010f or 0x0187) &&
+                !(level == 4 && data[0x4fce] == 0 && (IsBandit(actor) && flags is 0x010f or 0x0187 || IsManticore(actor) && flags == 0x0187)) &&
                 !(level == 4 && data[0x4fce] == 0 && actor[1] is 3 or 19 or 47 && flags == 0x010f) &&
+                !(level == 4 && data[0x4fce] == 0 && IsGoblinFighter(actor) && flags == 0x050f) &&
+                !(level == 4 && data[0x4fce] == 0 && (IsRatMan(actor) && flags == 0x050f || IsCarrionCreeper(actor) && flags is 0x050f or 0x0587) &&
+                    Word(actor, 22) == Word(data, 0x4e22) && data[0xcf2 + (actor[22] * 64 + actor[23]) * 3] == 18) &&
                 !(level == 4 && data[0x4fce] == 0 && actor[1] is 9 or 13 or 104 && flags is 0x010f or 0x0187) &&
                 !(level == 4 && data[0x4fce] == 0 && actor[1] is 12 or 14 or 29 or 30 or 73 or 83 or 97 or 98 or 99 or 104 or 106 && flags is 0x010e or 0x010f) &&
                 !(level == 4 && data[0x4fce] == 0 && IsAnimatedWoodenStatue(actor) && flags is 0x010f or 0x0187) &&
                 !(level == 4 && data[0x4fce] == 0 && actor[1] == 105 && flags is 0x010f or 0x0087 or 0x0187) &&
-                !(level == 4 && data[0x4fce] == 0 && (actor[1], flags) is (20 or 29 or 98, 0x0087) or (93, 0x010f or 0x0187)) &&
+                !(level == 4 && data[0x4fce] == 0 && (actor[1], flags) is (20 or 29 or 98, 0x0087) or (31, 0x010e) or (93, 0x010f or 0x0187)) &&
                 !(level == 4 && data[0x4fce] == 0 && actor[1] is 1 or 106 && (flags & ~0x100) == 0x87) &&
                 !(level == 4 && data[0x4fce] == 0 && actor[1] is 12 or 14 or 29 or 30 or 98 && flags == 0x0187) &&
                 !(levelSevenMelee && actor[1] == 101 && (flags & ~0x100) is 0x0e or 0x87) &&
@@ -644,6 +648,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(stairOpponent && flags is 0x040f or 0x0487) &&
                 !(level == 3 && data[0x4fce] == 1 && actor[1] == 10 && flags is 0x010f or 0x87 or 0x187) &&
                 !(level == 3 && actor[1] == 2 && flags is 0x87 or 0x187) &&
+                !(level == 5 && data[0x4fce] == 0 && actor[1] == 1 && flags is 0x010f or 0x0187) &&
                 !(level == 5 && data[0x4fce] == 0 && actor[1] == 2 && flags == 0x87) &&
                 !(level == 5 && actor[1] == 2 && flags is 0x010f or 0x0187) &&
                 !(level == 3 && actor[1] is 8 or 13 && data[0x4fce] == 0 && flags is 0x87 or 0x10f or 0x187) &&
@@ -660,6 +665,8 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(freshDeepTarget && SupportsMarbleStatue(level, actor) && flags == 0x010e) &&
                 !(freshDeepTarget && level == 12 && actor[1] == 41 && flags == 0x010e) &&
                 !(freshDeepTarget && level == 22 && actor[1] == 101 && flags == 0x010e) &&
+                !(freshDeepTarget && level == 13 && actor[1] == 115 && flags == 0x010e) &&
+                !(freshDeepTarget && level == 22 && actor[1] == 78 && flags == 0x010e) &&
                 !(freshDeepTarget && level == 16 && actor[1] is 77 or 78 or 115 && flags == 0x010e) &&
                 !(freshDeepTarget && level == 25 && actor[1] == 37 && flags == 0x010e) &&
                 !(iceDevil && level == 27 && data[0x4fce] == 0 && flags == 0x010e) &&
@@ -671,7 +678,9 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(freshDeepTarget && level == 27 && flags == 0x106 && (SupportsSurtur(level, actor) || SupportsAbyssFiend(level, actor))) &&
                 !(level == 27 && (SupportsFireElemental(level, actor) || SupportsFireGiant(level, actor) || SupportsAbyssFiend(level, actor) || SupportsSurtur(level, actor) || SupportsSpikedDevil(level, actor)) && flags is 7 or 0x107) &&
                 !(freshDeepTarget && flags is 0x010f or 0x040f or 0x050f or 0x87 or 0x187 or 0x487 or 0x587) &&
+                !(level == 11 && levelSixTroll && flags == 0x010e) &&
                 !(level is 9 or 11 && levelSixTroll && flags is 0x87 or 0x187 or 0x010f) &&
+                !(freshSixOpponent && level == 6 && IsCarrionCreeper(actor) && flags == 0x0087) &&
                 !(freshSixOpponent && level == 6 && (IsViper(actor) || IsCarrionCreeper(actor) || IsTunnelWight(actor)) && flags == 0x0187) &&
                 !(freshSixOpponent && level is 6 or 11 && actor[1] == 19 && flags == 0x0187) &&
                 !(freshSixOpponent && level == 6 && actor[1] == 72 && (flags & ~0x100) is 0x0e or 0x87) &&
@@ -686,10 +695,12 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
                 !(level == 5 && actor[1] == 94 && flags is 0x010f or 0x87 or 0x187) &&
                 !(level == 5 && data[0x4fce] == 0 && IsWalkingCorpse(actor) && flags is 0x050f or 0x0587 &&
                     actor[22] < 64 && actor[23] < 64 && data[0xcf2 + (actor[22] * 64 + actor[23]) * 3] == 0x12) &&
-                !(level == 5 && data[0x4fce] == 0 && IsRatMan(actor) && flags is 0x050f or 0x0587 or 0x0187 &&
+                !(level == 5 && data[0x4fce] == 0 && IsRatMan(actor) && flags is 0x010f or 0x0187) &&
+                !(level == 5 && data[0x4fce] == 0 && IsRatMan(actor) && flags is 0x050f or 0x0587 &&
                     actor[22] < 64 && actor[23] < 64 && data[0xcf2 + (actor[22] * 64 + actor[23]) * 3] == 0x13) &&
                 !(level == 5 && actor[1] == 8 && (flags == 0x87 || data[0x4fce] == 0 && flags is 0x050f or 0x0587)) &&
-                !(level == 4 && data[0x4fce] == 0 && IsCarrionCreeper(actor) && flags is 0x010e or 0x0187) &&
+                !(level == 4 && data[0x4fce] == 0 && IsCarrionCreeper(actor) && flags is 0x010e or 0x010f or 0x0187) &&
+                !(level == 5 && data[0x4fce] == 0 && IsKobold(actor) && flags is 0x87 or 0x187) &&
                 !(level == 5 && data[0x4fce] == 0 && IsCarrionCreeper(actor) && flags is 0x010f or 0x87) &&
                 !(level == 5 && data[0x4fce] == 0 && (IsYoungBlueDragon(actor) || IsGrayWolf(actor) || IsWhiteWolf(actor) || actor[1] is 9 or 47) && flags == 0x010f) &&
                 !(level == 5 && data[0x4fce] == 0 && IsGoblinFighter(actor) && flags == 0x010e) &&

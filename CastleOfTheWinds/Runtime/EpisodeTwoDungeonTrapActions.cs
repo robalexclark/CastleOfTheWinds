@@ -94,7 +94,7 @@ internal static class EpisodeTwoDungeonTrapActions
         if (index == 0 || (data[cell + 1] & 1) == 0 || categories[data[cell]] != 11 ||
             !objects.TryGetValue(index, out byte[]? trap) || trap.Length < 5) return false;
         byte kind = (byte)(trap[4] & 0x7f);
-        if (data[cell] == 0x3d) return data[0x4fce] == 0 && (level == 27 && kind is 2 or 16 || level == 4 && kind == 13);
+        if (data[cell] == 0x3d) return data[0x4fce] == 0 && (level == 18 && kind == 8 || level == 27 && kind is 2 or 16 || level == 4 && kind == 13);
         if (data[cell] != 0x22) return false;
         return level is >= 3 and <= 5 && (kind is >= 1 and <= 10 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21) ||
             level is 8 or 13 && data[0x4fce] == 0 && kind == 3 ||
@@ -108,8 +108,9 @@ internal static class EpisodeTwoDungeonTrapActions
             level == 20 && kind is 4 or 6 ||
             level == 20 && data[0x4fce] == 0 && kind is 5 or 7 or 10 or 13 or 16 ||
             level == 20 && data[0x4fce] is 0 or 1 && kind == 14 ||
-            level == 10 && data[0x4fce] == 0 && kind == 2 ||
-            level == 8 && data[0x4fce] == 0 && kind is 2 or 14 ||
+            level is 10 or 15 && data[0x4fce] == 0 && kind == 2 ||
+            level == 15 && data[0x4fce] == 0 && kind == 14 ||
+            level == 8 && data[0x4fce] == 0 && kind is 2 or 6 or 14 ||
             level == 7 && data[0x4fce] == 0 && kind is 5 or 14 or 15 ||
             level == 9 && data[0x4fce] == 0 && kind is 2 or 4 or 10 or 14 or 15 ||
             level == 23 && data[0x4fce] == 0 && kind is 6 or 10 or 13 or 14 or 17 or 18 ||
@@ -118,7 +119,7 @@ internal static class EpisodeTwoDungeonTrapActions
             level == 17 && data[0x4fce] == 1 && kind is 10 or 18 ||
             level == 17 && data[0x4fce] == 0 && kind == 17 ||
             (level, data[0x4fce]) is (13 or 17 or 21, 0) or (24 or 25, 1) && kind == 12 ||
-            level is 20 or 21 or 27 && data[0x4fce] == 0 && kind == 1 ||
+            level is 15 or 20 or 21 or 27 && data[0x4fce] == 0 && kind == 1 ||
             level == 21 && data[0x4fce] == 0 && kind is 2 or 6 or 7 or 9 or 13 or 16 or 17 ||
             level == 24 && data[0x4fce] == 0 && kind is 6 or 12 or 16 ||
             level == 22 && data[0x4fce] == 0 && kind is 5 or 9 or 13 or 18 ||
@@ -126,7 +127,7 @@ internal static class EpisodeTwoDungeonTrapActions
             level == 16 && data[0x4fce] == 1 && kind is 7 or 19 or 21 ||
             kind == 20 && SupportsManaGlyph(level, data[0x4fce]) ||
             level == 11 && data[0x4fce] == 0 && kind is 6 or 8 or 15 or 18 ||
-            level is 11 or 12 && data[0x4fce] == 0 && kind == 9 ||
+            level is 11 or 12 or 15 && data[0x4fce] == 0 && kind == 9 ||
             (level is 6 or 10 or 16 or 18 or 19 && kind == 19 || level == 26 && kind is 4 or 8 or 10 or 12 or 16 or 18 or 19) && data[0x4fce] == 0 ||
             level == 14 && data[0x4fce] == 0 && kind is 15 or 17 or 19 ||
             level is 8 or 11 or 16 or 17 or 20 or 21 or 25 && data[0x4fce] == 0 && kind == 21 ||
@@ -442,7 +443,7 @@ internal static class EpisodeTwoDungeonTrapActions
             data[cell] = data[cell] == 0x22 ? (byte)0x24 : (byte)0x3f;
             data[cell + 1] &= 0xfe;
             if (BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is 12 or 13 ||
-                ItemStore.Word(data, 0x96) == 11 && ItemStore.Word(trap, 0) == 0 && ItemStore.Word(trap, 2) == 0 ||
+                ItemStore.Word(data, 0x96) is 11 or 18 && ItemStore.Word(trap, 0) == 0 && ItemStore.Word(trap, 2) == 0 ||
                 ItemStore.Word(data, 0x96) is 26 or 27 && ItemStore.Word(trap, 2) == 0)
             {
                 data[cell + 2] = 0;

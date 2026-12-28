@@ -9482,3 +9482,574 @@ diagnostic save immediately after the bite. Single1393 began on this
 package and disarmed three traps on Level 5 for 4, 3 and 3 XP. Firefox
 reopened after learning Phase Door with 19 HP, 9 mana, clock 11476,
 then reached Level 8 with 19 HP and 4 mana.
+
+Detached 5fcf48f356b1b743260d85b829e670c1d632a18f passed the full
+gate on December 27 with 250 managed groups, 656 native checks,
+171 exclusions, 7 arena and 264 recovery tests. Source and assemblies
+were unchanged. The hash-checked undated handoff preserves 74 attempts
+and acceptanceStarted=false.
+
+The following Linux x64 packages passed both Firefox stages and
+checksum verification. Their focused story-route regressions passed.
+
+- 503bd9fc 86eb36de7038f7342e63d33fddf92c789c078af54548236407abac2bbd022f4b
+- 448ee0fe f6218627588c5b1f96af56db4cb97cab4c5cd7512aaeb731e42954b549dc4fc6
+- dda893b2 b1c37c8132916cf8ccb64e572b3f20a9dcc2a930add02afb59313e39276d5af6
+
+On 503bd9fc single1386 reopened after Phase Door at (48,59), 4 HP,
+5 mana, clock 505051 and reached Level 25 after recovering on Level 24.
+On 448ee0fe it reopened Level 26 at 20 HP, recovered 9 mana at
+(40,35) and reached Level 27 at (33,41), 20 HP, 5 mana, 11 XP,
+clock 867001. No traps on that floor. Reloading replenish26 and
+disarming at (38,41) earned two more XP on the alternate branch.
+
+Single1393 reached Level 13 on bcfbc573. On 448ee0fe it rested after
+Phase Door and reopened with 9 mana at (45,15), clock 360051.
+On dda893b2 it completed the Level 16 search and rested to 19 HP
+before interruption. Reloading north16 and walking to (25,21) instead
+led to Levels 17–20, reaching (9,44) with 10 HP, clock 364226.
+These are cross-build diagnostics.
+
+Single1395 on 448ee0fe reloaded its pre-Level 3 browser download
+three times (east, west, south) with the ordinary live clock. The
+south branch reached Level 7, then reloaded door5 on Level 5 to earn
+2, 4, 2 and 3 XP from traps. Firefox reopened after learning Phase
+Door with 18 HP, 9 mana, 11 XP, clock 16276. This is one character
+with reloads, separate from the sealed Episode I acceptance attempts.
+
+### Level 21 stair attack and sustained rest
+
+Three more Linux x64 builds passed both Firefox stages and archive
+verification. Each passed EpisodeTwoFreshStoryRoute with its new
+CASTLE2 regression.
+
+- af8ccd88 0b93a341d5504b64175dc1dfe1e63a6578b572bff1544f36e09bf3052b23f669
+- 9c90e183 db039e965f824f4b141506b005cc42ac63a232f7f74ff1c7c99e18fcece136bc
+- d4798a21 7d525e12d6dc222ac6545b105eec661c510aafa97c61c11df542ed393d41feb0
+
+Single1393's fresh21 Search exposed an unseen Vampire and a Horned
+Devil on the player's stair. The Vampire change alone left 9 HP.
+With the stair attack Firefox and CASTLE2 both ended at -4 HP,
+clock 418501. Reloading deep19 on dda893b2 and resting before descent
+instead reached Level 26 with 19 HP. On 9c90e183 Search and mana rest
+reopened at (52,42), 19 HP and 9 mana, clock 720051. Firefox then
+reopened Level 27 at (53,52), 17/17 HP and 5 mana, clock 720401.
+Single1386 separately reached 33 XP after seven Level 26 disarms.
+A second consecutive attempt at (10,45) was refused on a trap trigger.
+Searching between disarms avoided the trigger and earned 4 XP.
+The refusal remains open. The Ice Devil killed the player during the
+next branch at (6,38), clock 876276.
+
+Single1395 reached Level 15 on 448ee0fe. Returning to far14 exposed
+a species 23 refusal on rest step 55. The fixture starts after 54
+diagnostic steps. Firefox on d4798a21 replayed the full rest from
+far14 to clock 360101. After two Firefox session startup timeouts,
+a scratch 100-second socket timeout allowed a fresh process to verify
+the original download at (7,30), 18 HP, 9 mana and 11 XP. These
+campaigns span builds. Single1399 began on d4798a21 and its Level 3
+download reopened at (38,12), clock 2951 after a similar startup retry.
+
+Detached dda893b2a1625bdcaf2d565754a3bf4ef117a50a passed the December
+27 full gate with 250 managed groups, 656 native checks, 171 exclusions,
+7 arena and 264 recovery tests. Verified unchanged source and assemblies,
+74 preserved attempts, no dates and acceptanceStarted=false.
+
+Single1393 earned 41 XP on Level 27. Firefox restarted the earn27k
+download at (5,28), 17 HP, 1 mana, clock 881726. The earn27c restart
+used the same download after Firefox startup timed out.
+
+Single1399 disarmed two traps at (38,13) and (37,13) for 8 XP on
+d4798a21. Both cleared thresholds retained flags 0x3e and no object.
+On 3d21f444 both moves matched CASTLE2 maps. Firefox crossed south,
+disarmed at (38,14), learned Phase Door and reopened with 20 HP, 8 mana
+and 12 XP, clock 7376. The Linux archive passed both Firefox stages
+and SHA-256 5d5e5b1fba4433b49f0e4bdbf345dd4d9087136f30556ca0f8f7ca43a24701b0.
+The stairs7 download reopened before the Level 8 refusal, clock 10576.
+At 11:02:20 the direct CASTLE2 generation probe produced a different
+landing. The 8082c414 arrival assertion covers C# continuity only.
+CASTLE2 independently reopened the generated C# save at (40,51)
+and matched the subsequent Search at clock 11201, including RNG
+and map. Direct generation parity is unresolved.
+
+The e984f733 package passed both Firefox stages and SHA-256
+8e75099e76c0162063cfaa7a386c345250189efcbf0653417fe32899327d15bd.
+Single1395 reached Level 21 on d4798a21 after recovering on Level 14.
+Reloading heal15, resting and casting Phase Door exposed a premature
+Search interruption. Firefox on e984f733 matched CASTLE2 at 396576
+and reached Level 16. The separate southward walk from mana15 still
+showed a map difference after step two and an unsupported arrow trap
+on step three. Neither branch is a single-build campaign.
+
+The 91d5bae5 archive passed both Firefox stages and SHA-256
+7c8802de3efd41ee86d50bd4cb697ba34b35073d0d817fda33e5266e77f4fb9b.
+Single1395 reproduced the Spiked Devil death at clock 428201, -4 HP.
+Single1402 started fresh and reopened east5 with 4 XP from a disarm.
+Single1399 reached up9, then rested at stairs7 and reached late12.
+
+On single1395 the isolated Level 15 arrow hit from arrow15probe took
+3 HP in CASTLE2. The original three south steps from mana15 took 4 HP.
+The second step depended on species 120 synchronizing its clock before
+wandering. After e2659b87 and 01abb8ec the maps match all three steps.
+Firefox reopened arrow15 with 14 HP at (23,22), clock 396401.
+Both Firefox stages passed on 01abb8ec, archive SHA-256
+ee0ac49fee65fabc24db8e2d2e7eafd070f982b843a6f880b318e48d6068c8de.
+Single1403 reached north8 on that build, 11 HP, 0 XP, clock 5026.
+
+Single1399 rested on Level 10 and reached rested12. On f2946e89
+Search moved the Hill Giant and the Brown Bear attacked from the
+shared stair. Firefox reopened bear12 at 6 HP, clock 216501, matching
+CASTLE2. Reloading rested12 and escaping reached hill14 at 10 HP,
+2 mana, clock 216951. Both Firefox stages passed, archive SHA-256
+b52e23d6b786b6732f27ed8f125f5783affb37ae4426b7be97dbd70142a9e236.
+The separate pursuit12 reload in CASTLE2 synchronized the Hill Giant
+from 216756 to 216751 without a random draw. The 68fc4953 regression
+checks the actor clock directly. These branches are diagnostic.
+
+Detached 91d5bae5e93f88754eb7e995ca96f3948de1a1f0 passed the agreed
+full gate on December 27. Managed 250 groups, native 656 checks with
+171 exclusions, arena 7 and recovery integration 264 passed. Source
+and assemblies stayed unchanged. validation-91d5bae5 holds the verified
+gate and undated handoff with all 74 preserved attempts. Acceptance
+has not started. Later fixes require their own gate.
+
+On e8eddece Firefox reopened single1403 fight8 after the Goblin Fighter
+exchange, 11 HP, clock 5126. Both Firefox stages passed, archive SHA-256
+67e8f7cc378efef16cfa15bc2d9c7f90e7ccd669984ed229c1acd88453d3c05b.
+Single1405 started on this archive and reached north4.
+On c885b208 Firefox reproduced the single1399 hill13 Dust Elemental
+death at (34,4), -11 HP, clock 217101, including both attacks after
+a missed strike. Both Firefox stages passed, archive SHA-256
+ff34f75e1e3f29f0266725b23acfaacfbf14c5fb95345d5e2faf8f7a3782db36.
+
+The 17ab017b package passed the standard two Firefox stages and checksum
+e30797567f7e5c499f0b279119f51a001e4e1a9cde27c3d30c8e0d477ec56fe3
+but refused single1405 town4 at clock 3301. The first test had exercised
+the development renderer. e057187f removes those fallback changes and
+checks ReadExecutableScene directly against CASTLE2 paint operations.
+Its archive passed both Firefox stages and checksum
+ee00e79e5d184ff88ea10837384d39a4fb41e74bd30c8cff58a51e95e0412626.
+Firefox crossed the same tile, fought the Huge Lizard and reopened
+townfix4 with 4 HP at (22,29), clock 3676. The separate alert Creeper
+and Huge Lizard strikes matched native at clocks 3526 and 3676.
+
+Single1407 stopped on the Level 2 descent. Its before-level3.sav
+matches fresh-north-giant3 byte for byte. At 2026-12-27 11:35:28 UTC
+the Level 3 room at (29,26) has objects across its north edge on row 25
+and no other open passage. The original retry has no empty candidate.
+For a fresh room below the fixed town area the managed scan skips the
+occupied side, retaining the target and length rolls and checking each
+other corridor for obstructions. The no-safe-path refusal remains.
+The managed regression checks the resulting map and published scene.
+An independent process reopened the save at (6,15), 11 HP, clock 2951.
+This is a safety difference, with no native generation parity claim.
+
+Detached 17ab017b0646c789e7759e54ac0e9e25de8a6308 passed the full
+gate on December 27 with unchanged source and assemblies, 250 managed
+groups, 656 native checks, 171 exclusions, 7 arena and 264 recovery
+tests. The undated handoff preserves all 74 prior attempts. No acceptance
+started. The separately observed published town4 failure makes this
+revision unsuitable for release despite the passing standard gate.
+
+On 202c5071 the archive passed both Firefox stages and checksum
+5c397d0c3e96fd602ee0a8a5a38ccda0f1e7bce4d18e94e7f08c9dbfd37270f4.
+Firefox moved east and reopened the generated single1407 after3 save,
+and single1408 dustplay5 reopened with 1 HP at clock 3926.
+Single1409 started fresh on this archive. Two Level 5 disarms and
+one Level 6 disarm earned 10 XP and Phase Door. After rests on Levels
+9 and 11 Firefox reopened full12 with 17 HP at (4,2), clock 216651.
+The next 44 moves reached (48,6), 12 HP, clock 217751, matching CASTLE2
+health and map. Firefox could not display tile 32/35 at (48,7).
+
+## Level 15 routes and the Level 16 restart
+
+Detached 925f6549668fe6fc8b2770eb5847ea6fbe1a81b9 passed the agreed
+full gate on December 27. Source and assemblies stayed unchanged.
+The gate covered 250 managed groups, 656 native checks, 171 exclusions,
+7 arena tests and 264 recovery tests. The verified undated handoff
+preserves 74 attempts with acceptanceStarted=false.
+
+Each Linux x64 archive below passed its checksum and both Firefox stages.
+The single1409 saves span revisions and include reloads. They document
+gameplay and restart coverage only.
+
+| Revision | Archive SHA-256 | Firefox evidence |
+| --- | --- | --- |
+| 925f6549 | cf19259c8f5131f196dfed1aff982f4e7bccc019e9cd57898dc8c6a6d7b99942 | The secret door beyond full12 led to past12 on Level 13 at (29,45), 16 HP, clock 219826. After rest the character reached Level 14. |
+| 37829819 | 44402091e4755d89b4bf2fece0bc2c49067e517771724f502bf736ea41bc7aa0 | Rest restored 7 mana on deep14. Level 15 reopened at (25,21), clock 399251. The separate single1410 Bandit counterattack left 4 HP at (41,57), clock 3951. |
+| d547b537 | b53529989414be54d3c474cec717d5d3540cde13ac9037a3264bf5b7b269ab78 | The acid and pit traps left 14 and 12 HP. Beyond15 reopened with 13 HP at clock 399626. |
+| 304807b4 | 30ce85375e68b0bef1c15838e480ff97e885ff29c918f59ced46d1b712c8967e | The Ice Devil killed the character at clock 399676 with −3 HP, matching CASTLE2. |
+| 0c2d474d | 50a53c68c08067d7c0d129b5ce832c36e8602d6c4d45bb7b8be28ecfb5497e03 | Northwest from deep15, slowing gas and the Very Old Blue Dragon left 7 HP at (16,12), clock 399587. Returning to deep14 and spending five mana left two mana at reserve15. |
+| 32eced42 | bed8f313bc8a0de2e950dfc0abe56e84c2bccd1a5db7c75046cc75cd81e5b725 | Search advanced the Horned Devil at (5,42) to (9,42) in CASTLE2. The regression checks the map and RNG at clock 399176. Two Phase Doors and four southwest steps reached the stairs. Firefox reopened reserve16 at (12,5), 17 HP, 0 mana, clock 399401. |
+
+## Level 16 chamber through the western Level 19 arrival
+
+The following Linux x64 archives passed SHA-256 verification and both
+Firefox stages. All single1409 branches below used the same earned
+character. These are diagnostic saves spanning builds.
+
+| Revision | Archive SHA-256 | Browser result |
+| --- | --- | --- |
+| 1121d401 | a4a7e21fb655ac7230c1b20201575ee342dbc771b050ea4e7fc596adb7788b2a | Single1414 died on the second Creeper attack at clock 8326, matching CASTLE2. Single1409 reached 17 XP after two Level 16 disarms and reopened bridge16c with 17 HP. The east approach failed to render at (50,12). |
+| 1e3b23ec | c22f524b4ddfc3881a69aaa732d15c35256e417ca31b986c84ed64db6792eb3d | From paint16 the repaired route reached east17b, clock 406101. A third disarm and the south stairs reached east18 at (2,59), 19 XP. A separate northern rest from east17b restored four mana at (14,8), clock 480676. |
+| f0b06628 | f113bbad0fed1abcc3dabe23abba5657486aba8926c282f19fdead5bb02aecee | At east18 the Pale Wraith branch ended with −9 HP at 408501. The southeast fire trap branch reopened with 6 HP at 408476. From northrest17 the other stair reached north18a with 17 HP and two mana at 481926. |
+| 0a07a67d | d5258db92774cdde5ca377d783c0816b772dbc9c8f42f01de2cfaf2318a89247 | From beforeWest18 Firefox crossed the western chamber and reopened west19b at (12,52), 7 HP, two mana and 17 XP at 483551. |
+
+The independent fresh single1419 run on 0a07a67d reached Level 4.
+The arch at (12,24) required drawing icon 316 over icon 29 twice.
+The fallback error instead identified an unrelated hidden trap. Both
+the northeast and western approaches stopped on this build.
+
+The 1a7a6fd4 package passed both Firefox stages and checksum
+ddc71e1c8414b2e337b785bf889fbd556cb5e367871391fb62bbab1fc91b4e67.
+Reloading west4 and continuing through the formerly refused arch frame
+reached west5b with 9 HP at (35,18), clock 3626. This continuation spans
+builds. From single1409/west19b two Phase Doors escaped the dragon and
+Firefox reopened escape19 at (14,41) with 8 HP and no mana, clock 483651.
+The next Search regression checks the CASTLE2 map and RNG at 484251.
+
+Detached 1121d401c74acd08b2c6237336c15fbe1f729662 passed the agreed
+full gate with unchanged source and assemblies, 250 managed groups,
+656 native checks, 171 exclusions, 7 arena tests and 264 recovery tests.
+The verified pending handoff preserves all 74 attempts, without dates
+or registration. acceptanceStarted=false.
+
+## Fatal drain and the Level 23 approach
+
+Each archive passed the checksum and both Firefox stages. Single1409
+continues across builds with reloads.
+
+- 9965914b, SHA-256 21c96e2d488ea998a70e745f34940c8bc44a84893d8ff670c990056a87efe2d5.
+  Single1419 head5 reopened with 6 HP after the Kobold counterattack.
+  Single1409 restEast19b reopened with 17 HP and two mana at 531101.
+- 625b7065, SHA-256 54b45653af2f9952d68016418d481c5076466dfcb158bb53f04e1a31925588e0.
+  On a separate diagnostic branch the Eerie Ghost reduced Dexterity
+  below zero. CASTLE2 stored effective Dexterity zero and phase 4 with
+  17/17 HP. Firefox displayed “Killed by a fatally low Dexterity” and
+  disabled saving at 533751. The surviving branch reached Level 20 and
+  reopened west21c at 541151. A separate fresh single1422 reached
+  Level 4 and could not attack the Rat-Man on its up stair.
+- 5945f516, SHA-256 b9042dd73555dfe52d6f7e2a18b7cf84bab3ad34b26c39620206242453ccd7f1.
+  Firefox reproduced the Rat-Man death at 3051, −4 HP. Both single1409
+  Level 22 arrivals reopened. Rest and disarm on rest22d led to earn22d
+  with 20 XP and full HP and mana. Firefox reopened east23d with 17 HP
+  and five mana at (39,32), clock 722626.
+
+The refused Level 22 arrival at 2026-12-27T12:40:36Z has a separate
+managed regression. The newly awake Frost Giant retains its target
+(58,17) and waits for its deadline. The published run generated a
+different layout. Native generation parity is unverified.
+
+### Level 24 pursuit and detached gate, 27 December
+
+Detached 9965914b1ac706fe8ba04ebf10e4533c4022cbe1 passed the agreed
+full gate with 250 managed groups, 656 native checks, 171 exclusions,
+7 arena and 264 integration tests. Source and assemblies were unchanged.
+Verified the undated handoff hashes and all 74 preserved attempts.
+Acceptance remained unstarted. The following later packages passed
+archive verification and both Firefox stages separately.
+
+- 82002c46, SHA-256 f58e238367b8ef13c82571461518eb4ef92877110b3362e1964e502ed8f3fb9f.
+  Single1409 reopened frozen23 at (45,26) after the Ice Devil freeze
+  and Phase Door with 1 HP and four mana at 722676.
+- c74089b4, SHA-256 2e3a9b64fc94c18702f7db178e86ce2b9006115e2baa0068a7780a3cce94b8fb.
+  Walking from east23d reached east24d at (8,28) with 17 HP, five mana
+  and 20 XP at 723276. Separate fresh single1425 fell through a trapdoor
+  to Level 4 at (17,42) with 11 HP and five mana.
+- 4e00e21f, SHA-256 a191c65827067cb76cf516c5b58bdc91a79acd49d1e1a32231bb50929494e5df.
+  Single1409 reopened phase24e after two relocations at (8,26) with
+  17 HP and three mana at 723501. This remains a multi-build diagnostic.
+
+### Level 27 arrivals and Level 3 Search, 27 December
+
+Each listed Linux x64 archive passed its checksum and both Firefox stages.
+All routes here are diagnostics. The two late-floor characters span builds.
+No new acceptance window, earned winner or single-build completion is claimed.
+
+| Build | Archive SHA-256 | Firefox evidence under fresh-c05590ce |
+| --- | --- | --- |
+| 4e00e21f | a191c65827067cb76cf516c5b58bdc91a79acd49d1e1a32231bb50929494e5df | Single1409 reopened south25e and south26e. Single1426 retried the guarded first descent from the original before-level3 download and reopened retry3 and north4. |
+| e7b380cb | 0c44ba9d4ab3841a8502c3b98cb3570ee702d33746e1a5691d3f46367295b888 | Single1409 door25f reopened after the door was smashed. CASTLE2 painted resources 28 then 321 over the background at (24,18). The separate pass26f branch reopened at (49,42). |
+| 1db325e7 | dea789fbb0d44aead2d6c2f9d06756574744d6274ab0d99169e754093c13cb95 | Single1426 fatal4 matched the Large Snake death at 3101, −1 HP with saving disabled. Fresh single1428 reached north4 and returned to back3. |
+| 28422667 | ce8e55aeb77f6f62ac698eddde8cef2272a02b78501b8a15b184a6b56beb0420 | Single1409 reopened north27g at (25,45), 17 HP, zero mana, 20 XP at 725451. A separate pursuit regression matched all 20 native map hashes and ended at 15 HP after a statue hit. |
+| 9b082560 | 48f06cd2c5e9368a0c85c241e5679cb3418429449c39efb5b0dc68e8c1e60f10 | Single1428 fatal4 matched the Manticore death at 3126, −3 HP with saving disabled. |
+| f74d3bf1 | 0909d650b0893a7efa0cc1a16b126cccf5f615bec09bdf2060862ac29ea59afb | Single1409 reopened fire27h at (17,55), 6 HP at 725976. Species 5 remained at (27,5) with deadline synchronized to the clock. |
+| 019f6986 | 70613a13b96b4e5175847097254ebab44fbfef0d5002ee0b5a07bf8b0c70b250 | Single1428 fatal3 matched the Gelatinous Glob death from glob3 at 4001, −1 HP with saving disabled. The earlier Search timing differs on the route to glob3. |
+| 8aafe37e | abda2e83be09222ccea938c825aeef6fa814662d4213241b162d59955b662b6f | From single1428 search3, distant movement no longer interrupted Search at 3401. Firefox reopened interrupt3 at the native 3551 with 11 HP. |
+| 63a79dd1 | 792a622f2ce25194564269ea79f6632ce0d8450ad509f978071eddb0233d2b0f | Single1393 reopened east27m with 44 XP and west27n with 47 XP. Disarming the trap at (21,5) on the second try earned Magic Arrow. Firefox reopened arrow27n at (22,6) with 50 XP, 22 HP and 11 mana at 958776. Single1434 separately died to a Rat-Man during the restart movement probe after saving Level 3. |
+
+Detached 9e204e66ace9fd8c2d27d65754152ea294b3c812 passed the agreed full
+gate on December 27 with 250 managed groups, 656 native checks, 171
+exclusions, 7 arena and 264 recovery integration tests. Source and
+assemblies were unchanged. The undated handoff retained all 74 attempts
+and both file hashes verified. Acceptance remained unstarted. This gate
+predates e7b380cb and the subsequent corrections.
+
+The stair27n return on 423b534a is a managed cached-floor regression.
+CASTLE2 reopened its Level 26 landing at (6,59) with 2 HP at 959851,
+matching map and RNG. Direct native stair emulation retained the Level 27
+roster including the Abyss Fiend and ended at −1 HP. Direct stair parity
+remains unresolved. This branch cannot establish an earned campaign.
+
+### Cached ascent and Level 22 encounters
+
+Detached edf8cd14087c43e2421f7beea5059f5e2464e648 passed the agreed full
+gate on December 27. All 250 managed groups, 656 native checks, 7 arena
+and 264 integration tests passed with 171 exclusions. Source and assemblies
+were unchanged. Verified both undated handoff hashes and 74 preserved
+attempts. Acceptance remained unstarted. Only the first package below
+predates this gate. Each package passed archive verification and both
+Firefox stages. These diagnostics do not establish a campaign win.
+
+| Build | Linux x64 archive SHA-256 | Firefox evidence |
+| --- | --- | --- |
+| 423b534a | 25ee46a503eff2f6df16551509ec9d92b3c3cf784ae19a7b7bb1140184213844 | Single1393 reopened return26n with 8 HP and upper25n with 8 HP. Single1435 reopened north5 and found a secret door to east5. |
+| 57610337 | 88fc3e1dc051828341c6347080b54ce2c5ed3f593e6dc03ca55b68759c6cfd04 | Single1393 fatal25n matched the Very Old Blue Dragon death at 963451. The alternate east25p route reached upper22q with 17 HP at 976676. |
+| b1105f1a | 8782ba0f16938a2cee9b6829bb867315f4315e2cf0a5522f26fed1b40cfc3705 | Single1435 rat5 reopened after the two Rat-Man swings at 8651 with 9 HP. This branch crosses packages. |
+| 8d7be4ec | 46fab5c1eb998854267e8c260b85734745b16648f0929269d28084cc72bc85dc | Single1393 fatal24p matched the Ice Devil death at 973126 with saving disabled. |
+| 4208b8a9 | 78775ba48bc79b4fd2263a2dce8c59c9d068ce410900feebf763ee36ae941651 | North22s reopened at (15,14) with 7 HP. Corner22s recovered to 14 HP at 981126. |
+| 86f2ec9d | bb7d6d46019179d829905a02eb34904243b8baa9930cbe432b8cac8b1d6ab87e | Drain22s reopened after a resisted Barrow Wight attack with 7 HP at 977176. |
+| bc64f998 | e226334807d6db1aef4fa76dfb7e4c964ee2d1975f2e8c26f9b68e868c8ba155 | Sleep22s reopened at 977801 with 8 HP. East22t reopened at (28,5) with 15 HP. |
+| 79a7676f | a70b870ae663b92d0e9189941074335645ec347b6b033677f21b156d52cfb32c | Wight22t reopened with 15 HP at (13,13) at 981726. |
+| 09fe92ff | 82a2923af8d5cee42283f3b27841ed3eda06ff1c5e84cc447792b85e9d4d2a2d | Wall22u reopened at (47,11) with 18 HP, clock 983401. Native paint repeats the background and Spectre at (47,12). |
+| 3fb1ba9b | 3054536009c14f483701703e1d612bea6c49197e3815fc77945a361389db96dc | Frost22u reopened at (48,13) with 14 HP, clock 984276. Native paint repeats the background, smashed doorway and Frost Giant at (48,12). |
+
+### Level 4 stair combat and Level 22 pursuit
+
+Each Linux x64 archive passed checksum verification and both Firefox stages.
+The following are separate browser diagnostics across builds. No acceptance
+attempt was registered. The original executable and C# agreed on the two
+fatal sequences, including final HP, clock and map digest.
+
+| Build | Archive SHA-256 | Firefox evidence |
+| --- | --- | --- |
+| b5720dd9 | cb7c4d244990cfdadf34ed973d2488d87a8bcd9d69cf1d7dfd2298b04d87c8c1 | Single1444 fatal4 ended at -2 HP, clock 3151, after the Bandit fired and the Rat-Man killed the player. Single1445 gas3 and north4 reopened with 3 XP. |
+| 1e24755d | 483921d56624076db6283b48d90a373a310d63158095e5c138363782460d69ce | Single1445 evade4 reopened after the Goblin Fighter evaded the blow on the stair, 4 HP at 4251. |
+| fed5ff94 | 7e501c0b5bc69b56f6090ce78316be6623ea542ff2fa36725bc2bdbcf4903ab6 | Single1445 block4 reopened after the shield block off the stair, 4 HP at 4326. |
+| a83fd578 | 5dcd8b5d3f8cef906554960c9bfa8b8cd7b7d13073fc9266650b55f63985bd4c | Single1393 search22v reopened at 983951. The east22t branch reached mana22v with 22 HP and 1 mana at 1008001. After Phase Door, bear22v reopened at 1009351. Two swings south ended in death by Spectre at -8 HP and 1009451 with saving disabled. |
+
+### Level 4 Slimes and Level 5 thief
+
+Detached aa76a262966a5361a80811d0f8f0ce358b2aa31e passed the agreed full
+gate on December 27 with 250 managed groups, 656 native checks, 171
+exclusions, 7 arena tests and 264 integration tests. Source and assemblies
+were unchanged. The verified handoff retained all 74 attempts, with both
+hashes checked, no phase dates and acceptanceStarted=false. The following
+later builds each passed archive verification and both Firefox stages.
+
+| Build | Linux x64 archive SHA-256 | Evidence |
+| --- | --- | --- |
+| fe1eed79 | 72e0c1aee74f491ebe6d80a95c6d7968a017c3489259b4225398824154381ec0 | Single1448 stair3 at 1993-08-07 14:22:09 landed on the Slime with 8 HP at 3026 in CASTLE2 and C#. Live Firefox generated a different landing at (25,44), then reopened north5 and south5 at 11 HP. |
+| 03eeb790 | 6dd43c02d6dfcadca45aa3f5bcd4c3eebb7997b947665f0b67c2c92285f9278c | The fixed-clock eastward attack met immunity and both acid attacks. Managed and original HP reached -4 at 3076. |
+| 715b5651 | a1b6b5f4a70f4218d70f66eea4741077ed963bc5a14cf15aa77bc64586d2e47c | Single1448 thief5 reopened with 11 HP after the purse message at 3626. |
+| a9bfaf89 | a5c7526d94564b2e807121e51be3211f5e280b8530ffa7625d1ba8751f81c3e3 | The managed south5 replay matched both retaliatory hits, map and RNG. The rendered target still required separate coverage. |
+| be7cbac6 | 14b96a6ea8d73d607b5b26dfde8f1313ebdcb619f4db6e501b42cb2dd0ea6314 | Single1448 fatal5 matched CASTLE2 at -1 HP and 3676 with saving disabled after one southeast attack from thief5. |
+| ac51aa6d | 98c9dea5359694fc47a7b9155c3c8ae88aac3e0ea1247f76725d35856b065ffc | Single1448 fatal5b matched CASTLE2 at -2 HP and 3776 with saving disabled after Search and two southeast attacks from thief5. |
+
+### December 27 detached validation and pending Episode I registration
+
+Both 1a25f3651676e022682c241a26055ed2a5f428b4 and
+0f092a67dc64897990df7ad57459b2ee0a49c9ea passed the agreed gate.
+Each ran 250 managed groups, 656 native checks with 171 exclusions,
+7 arena tests and 264 integration tests. Source and assembly checks
+passed. Both undated handoffs retain the same 74 attempts and report
+acceptanceStarted=false. No seven-day window has been opened.
+
+For validation-0f092a67 the verified-gate.json SHA-256 is
+cbeb09ce28fbb4bc94e119b81629ea2ded16741c142e98f2f0eeba95d25efcf3.
+The pending-protocol.json SHA-256 is
+7a1bb4cc91e00acfeec4887f97a86f8d27ddf5c936383de5b02f04bb6fe04c86.
+
+### Level 8 dart and interrupted Search
+
+Single1454 reached north8 on ac51aa6d with 6 XP after disarming traps
+on Levels 5 and 6. The eastward step had refused a kind 6 trap.
+CASTLE2 and 3854a40c both missed the player with the dart at tick 12201.
+Firefox reopened dart8 after the return step at 12226. The 3854a40c
+Linux x64 archive SHA-256 is
+0aa36c4bcd9d2dc62891db07d66e9602e0c4769dd11be467fd1218eee55e8b3e.
+
+Five steps south from north8, distant movement interrupted Search after
+50 ticks. CASTLE2 completed 600 ticks. Build f8eb1781 matches the original
+map and random state at 12901. Firefox continued from dart8, disarmed the
+dart, found the secret door, then disarmed the next trap and learned Phase
+Door. The phase8 restart showed 12 XP, 19 HP and 10 mana at 18476.
+The f8eb1781 archive SHA-256 is
+310d8772098fe658eb4f54c6558f33f28f154639c619c1c4c13131c4823f792a.
+Both archives passed checksum verification and both Firefox stages.
+This diagnostic crossed builds and does not count as a release campaign.
+
+### Level 9 scheduling and Level 11 encounters
+
+Single1454 continued across these Linux x64 packages. Each archive passed
+checksum verification and both Firefox stages. These checkpoints are
+diagnostic evidence only.
+
+| Build | Archive SHA-256 | Firefox evidence |
+| --- | --- | --- |
+| d0a10e79 | 2eede5800470a20ca89d658f0a45535edcee6b82187f2b8f651f0029647c0aa8 | The distant thief clock advanced on Level 9. North10 and north11 reopened. Rest11 recovered to 19 HP and 2 mana at 56976. |
+| 7e953602 | 4e57022113bf86be6996399f163a0404273f0fb5ee52697d8673780e11fac9b5 | Door11 reopened at 57726. CASTLE2 painted the background, smashed door and actor twice at (10,17). |
+| 07a7a382 | da141d3b4f7392a69b1737af99e982c9d450a5030b0a98a08b4434928b818c5b | Fight11 reopened at 57201 with 15 HP after the Gruesome Troll retaliated. |
+
+### Authorized Episode I v4 B/D0 terminal result, 27 December 2026
+
+The detached gate for b9a800d61c6d549f9bca793072fcb52dad7084ab passed
+250 managed groups, 656 native checks with 171 exclusions, 7 arena and
+264 integration tests. Its undated handoff was verified before registration.
+It predates the following attempt. Its 74-entry history is now incomplete.
+
+The separately authorized build 0f092a67dc64897990df7ad57459b2ee0a49c9ea
+ran B/D0 in the window 2026-12-27T15:59:42Z to 2027-01-03T15:59:42Z.
+The preflight protocol digest was
+3b591e32a3018ed29732bf662723e75dc6cfc02e177b4b2c6c6c9f6b079f6638.
+Exactly one new character used 19,446 intents, 7 loads and 7,706.69 active
+seconds. The controller stopped within budget at the bounded boss re-entry
+guard after recovering on area 20. The result is unmatched-stop. No winner,
+ending save or fresh-process ending proof was earned. D1–D3 remain reserved.
+
+Under ~/.local/state/cotw/candidate-0f092a67-v4/B/D0 the verified hashes are
+
+| File | SHA-256 |
+| --- | --- |
+| terminal-seal.json | 8a450b51783ea60ffbd96c5ef8b304d89f9489c8c0109c8f49f05e8ccd983bbb |
+| final-report.json | 30d2e2f7725aca87d1e4ae9ef9b7a0d9b5c859db1a1b7b592b5b4fd77e4f47eb |
+| artifacts/deepest.sav | bbd523cc41dd5fc8cd4cc1690298f036b67aef11478612fb4fe3dffffd3187a2 |
+
+The 76,640-byte checkpoint is at (52,10), level 5, 452 XP, 36 HP and
+21 mana. Use a copy for diagnostics only. Preserve the report and seal
+alongside all prior evidence in any future board. A new attempt requires
+a fix, full validation and separate authorization.
+
+### 2026-12-27 — v4 checkpoint replay and Single1454
+
+The copied v4 checkpoint loaded with Hrungnir at (17,40), 90/90 HP,
+handle 24638. His inventory contained the Amulet of Kings (24652,
+type 5 subtype 10). The scene, records and action snapshots are in
+~/.local/state/cotw/diagnostics/area20-v4-0f092a67/{replay,guard}.
+The first continuation died on the fourth arrow at request 600.
+At (32,36) the player had 21/36 HP, 13 mana, two adjacent guards and
+a 72 HP boss. The boulder, Goblin Fighter and Gray Wolf took 24 HP.
+The native comparison matched. The regression failed on that shot.
+
+Breaking off a wounded volley near a guard unless one hit can finish
+the boss let Phase Door and healing restore 36 HP. The revised trace
+reached the sealed bounded re-entry stop at (20,29), 12 mana, boss
+85 HP at (40,38), 754 requests and zero reloads. No mismatch reported.
+The second diagnostic omitted intermediate checkpoint exports.
+Neither continuation earned an ending. All 265 integration and 7 arena
+tests passed. No attempt or budget was reopened.
+
+Episode II commit 65c7a94f passed the story and melee groups and both
+Firefox package stages. Road1460 SHA-256 was
+bc39c727358cf58aa7d7036364dfe16af202d7e0e3c4620d0432354dc4c40b9f.
+The Level 12 Pale Wraith branch restarted at (33,20), clock 75626,
+19 HP and -2 mana after native drain. The separate stairs branch reached
+Level 14 (42,51), clock 147801, 19 HP, 2 mana and 16 XP. Single1454
+spans builds and remains diagnostic.
+
+Single1454 reached Level 15 and restarted at (43,59), clock 148126
+on Road1461 (c91294ca). The Level 14 return fixture isolates a subsequent
+interrupted rest. CASTLE2 loaded the C# return save and matched clock
+148326, RNG d3dc07f7 and the map hash after rest. The uninterrupted
+emulated stair transition plus rest instead gave RNG 2c38a439 and two
+different object cells (4,6) and (14,52). Cross-stair parity remains open.
+
+### 2026-12-27 — verified 09756378 candidate, awaiting authorization
+
+Detached 0975637890d98c2f523b502f260ebd97887614a2 passed 250 managed
+groups, 656 native checks with 171 exclusions unchanged, 7 arena and
+265 recovery tests. Source and assemblies unchanged. Prepared browser
+ending and clean distribution passed. No earned ending or registration.
+In ~/.local/state/cotw/validation-09756378 the verified-gate.json SHA-256
+is 674e939fd577add34d631be70af501861d486bd5d6fb9334c3df39fd82266521
+and pending-protocol.json SHA-256 is
+c403b399b1dc230e3703650e2c2b0bd3e43636b9cf8648f09d3084f70317b900.
+All 76 prior evidence entries verified. B/D0 pending, D1–D3 reserved.
+No phase dates. The v4 authorization for 0f092a67 was consumed.
+
+Later Episode II work through 6aaf4200 is outside this gate. Road1462
+passed both Firefox stages. Single1454 up14 matched the API return save
+byte for byte. Rest14 restarted at 148326. The uninterrupted emulator
+trace shows 11 departing creatures plus the 9 returning ones, versus
+9 in the reloaded save. Keep this difference open for native verification.
+
+### 2026-12-27 — 09756378 B/D0 terminal outcome
+
+Authorized window 2026-12-27T20:17:11Z through 2027-01-03T20:17:11Z.
+One new B character. Controller exited 1, campaign-blocked, at 22:14:48Z.
+18,500 budget intents, 7 reloads, 7,052.73 active seconds. Level 20
+reached and one Magic Arrow hit Hrungnir. A Manticore killed the player
+on Level 19 during Phase Door. After the controller restored Level 18,
+the Level 19 down-stair approach stopped at (26,23), 17 HP and zero
+mana, with “critical health during down-stair approach”. No ending.
+D1–D3 reserved. No retry, new attempt requires fix, gate and authorization.
+
+Under ~/.local/state/cotw/candidate-09756378-v4/B/D0, 260 files verified
+against terminal-seal.json, including the separate validation board,
+preflight and controller log. Preserve both the seal and report next time.
+
+| Evidence | SHA-256 |
+| --- | --- |
+| terminal-seal.json | c84df3a0ad5e3d56342b33b0b439f431641f91b027726b38744e3df07ab8f834 |
+| final-report.json | 8fd0270b391d4905c98343c247feb75b66ab32c2f2bc676c17f8fc9ef8a4a6ef |
+| run/saves/365495-e79b503b5052e22c.sav (Level 20, 73,262 bytes) | e79b503b5052e22cb53fef9de51b761c73c4afe17688b3738015d5bf4337b8d8 |
+| artifacts/deepest.sav (Level 19, 76,634 bytes) | f92a5e0bb760f94c1b15ac1084d965c1e630d9d6607f0ee56ca9b14c391f2c49 |
+
+### 2026-12-28 — Level 19 escape mana diagnostic
+
+The 09756378 journal ends with a 200-tick interrupted rest at (26,23),
+17/36 HP and 0/21 mana. Handle 24588 was in the bag after a scroll
+transfer. Its checkpoint record is a synchronous Medium Heal elixir.
+The stair fallback bypassed bag healing. Its regression failed before
+the change and now checks both covered and ranged-threat cases.
+266 integration and 7 arena tests passed.
+
+A cold diagnostic of a copied checkpoint under
+~/.local/state/cotw/diagnostics/level19-09756378/base reached town
+(area 7) with 34 HP and 7 mana after 598 requests and no reloads on the
+old controller. Reissuing recorded commands from the cold save differed
+on command 6 (33 versus 34 HP). The original area 18 reload used live
+application context. No exact replay or earned victory claimed.
+
+### 2026-12-28 — detached 93a45614 gate passed
+
+93a45614291446934c9982f0a1326bd0d9d5d719 passed the agreed full gate.
+250 managed groups, 656 native checks, 171 unchanged exclusions, 7 arena
+and 266 integration tests. Clean source and assemblies unchanged.
+~/.local/state/cotw/validation-93a45614/verified-gate.json SHA-256
+37b5c5f93ea16a5ea1dcc19e877d3a946fb5688da84e38b240ff0ca8c337bc0c.
+Pending board SHA-256
+c2b003ae9bf55bde612f827950af9b585949b43581c501530b6ecdd7f5e803d4.
+78 preserved entries verified. No dates or registration. B/D0 awaits
+explicit authorization. D1–D3 remain reserved. acceptanceStarted=false.
+
+### 2026-12-28 — Single1454 Level 23 browser checkpoint
+
+Road1473 (258cde2f) passed both Firefox package checks. The original
+Level 19 return save triggered an unsupported creature turn after Phase
+Door. CASTLE2 retained the old target column with row 255 for species 78.
+The fixed move matched the native landing (2,8), clock 389201, RNG
+9e41006b and map hash. The separate escape19 browser branch restarted
+at the same landing. Following restUp18 and return19, the walk20 through
+walk23 branch restored each floor in a fresh process on Road1473.
+Level 23 at (39,5), 19/19 HP, zero mana, 16 XP. Save under
+~/.local/state/cotw/fresh-c05590ce/single1454/walk23/castle2.sav
+SHA-256 4e3642bbb64c22cbb6f69ac50111a56cd14685c56175c849674699fc6c2d8271.
+This diagnostic spans builds. Neither a release campaign nor an import.
+
+### Episode I B/D0 93a45614 — Level 20 re-entry
+
+Controller exit 143 was recovered with explicit authorization under the
+execution lock. The original journal prefix was preserved and downtime
+charged. One creation, seven loads, 18,094 budgeted intents and 7,205.11
+seconds ended in unmatched-stop after Level 20 recovery. The terminal
+seal covers 228 files. No winner or import. D1–D3 remain reserved.
+
+The checkpoint showed Hrungnir at 90/90 after an earlier volley. The
+route skipped a shielded clear shot from (8,33) to (8,37). The fix allows
+that opening with distant guards and lets a safe shielded escape with
+healing and displacement use the existing one-shot progress retry.
+The branch regression uses recorded player coordinates and resources
+with simulated threats. The scratch checkpoint replay in
+diagnostics/boss-93a45614/final.log landed the opening shot but later
+died during Phase Door recovery against Hrungnir, matching native combat.
+The replay does not establish a win or reproduce the entire live session.

@@ -1995,6 +1995,12 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(keepReturn3.Move(9).State is { Level: 3, Clock: 4151 } &&
             keepReturn3.Scene().Operations.Where(op => op.X == 160 && op.Y == 128).Select(op => op.ResourceId)
                 .SequenceEqual(new ushort[] { 0x9201, 315, 0x9201, 315 }), "Level 3 inherited keep actor repaint diverged.");
+        var occupiedNorth3 = Load("fresh-north-giant3.sav.gz", new DateTime(2026, 12, 27, 11, 35, 28));
+        Require(occupiedNorth3.Move(10).State is { Level: 3, X: 6, Y: 15, Health: 11, Clock: 2951 } &&
+            Convert.ToHexStringLower(SHA256.HashData(occupiedNorth3.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "9d16130da636686808b419a2da9c24926b09e8d49550c3f7e12cf4d76a4f17cb" &&
+            EpisodeTwoSceneGraphicsRecovery.ReadExecutableScene(image, occupiedNorth3.World, 3) != null,
+            "Fresh Level 3 could not safely bypass the occupied north edge.");
         var distantGiant3 = Load("fresh-north-giant3.sav.gz", new DateTime(2026, 12, 27, 7, 42, 9));
         Require(distantGiant3.Move(10).State is { Level: 3, X: 12, Y: 6, Clock: 2951 } &&
             distantGiant3.Move(5).State is { X: 12, Y: 7, Health: 11, Clock: 2976 } &&
@@ -3204,6 +3210,717 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(idle16South.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "e262820000b5c851ad8ba9c0c15bd11739b522257445f15f0521262134fc9b8f",
             "Northern route idle16South diverged from CASTLE2.");
+        var vampire21West = Load("fresh-north-vampire21West.sav.gz");
+        vampire21West.Move(42);
+        Require(vampire21West.Snapshot() is { X: 33, Y: 20, Health: -4, Clock: 418501 } &&
+            ItemStore.Read32(vampire21West.World.Player.Data, 0x4fca) == 0x2f44b3d1u &&
+            Convert.ToHexStringLower(SHA256.HashData(vampire21West.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "13db14b410b4ea68e5a22f7d38b7292b1cda7e1ddd1b09fa5649f1cec587c006",
+            "Northern route vampire21West diverged from CASTLE2.");
+        var wander26South = Load("fresh-north-wander26South.sav.gz");
+        wander26South.Move(42);
+        Require(wander26South.Snapshot() is { X: 52, Y: 42, Health: 19, Clock: 543051 } &&
+            ItemStore.Read32(wander26South.World.Player.Data, 0x4fca) == 0xf20d6d2au &&
+            Convert.ToHexStringLower(SHA256.HashData(wander26South.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "310ece4dd2efe014a9ecc5b1a2821a9c8fd9de11965dbf313afca497bf6eb993",
+            "Northern route wander26South diverged from CASTLE2.");
+        var wander14South = Load("fresh-north-wander14South.sav.gz");
+        wander14South.Move(80);
+        Require(wander14South.Snapshot() is { X: 7, Y: 30, Health: 18, Clock: 216701 } &&
+            ItemStore.Read32(wander14South.World.Player.Data, 0x4fca) == 0x3acabe13u &&
+            Convert.ToHexStringLower(SHA256.HashData(wander14South.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "3c630b4eddf30856a68153ce6d59e63df2258b3f2fdb9512ac41f5bc73920bf6",
+            "Northern route wander14South diverged from CASTLE2.");
+        var cleared3South = Load("fresh-north-cleared3South.sav.gz");
+        cleared3South.Move(5);
+        Require(cleared3South.Snapshot() is { X: 38, Y: 13, Health: 11, Clock: 6776 } &&
+            ItemStore.Read32(cleared3South.World.Player.Data, 0x4fca) == 0x96489a8du &&
+            Convert.ToHexStringLower(SHA256.HashData(cleared3South.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "61082f2e1062f5aa2bd2e2697f2832be718418d0eb352a2b3b613b8771c0abe5",
+            "Northern route cleared3South diverged from CASTLE2.");
+        var wander15East = Load("fresh-north-wander15East.sav.gz");
+        wander15East.Move(42);
+        Require(wander15East.Snapshot() is { X: 17, Y: 22, Health: 18, Clock: 396576 } &&
+            ItemStore.Read32(wander15East.World.Player.Data, 0x4fca) == 0x4dc6330bu &&
+            Convert.ToHexStringLower(SHA256.HashData(wander15East.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "c8ed6141355bef528df6ad46985ef26bfc2a77234812dcb2f444f30e8329034e",
+            "Northern route wander15East diverged from CASTLE2.");
+        var inactive8East = Load("fresh-north-inactive8East.sav.gz", new DateTime(2026, 12, 27, 11, 2, 20));
+        inactive8East.Move(10);
+        Require(inactive8East.Snapshot() is { X: 40, Y: 51, Health: 20, Clock: 10601 } &&
+            ItemStore.Read32(inactive8East.World.Player.Data, 0x4fca) == 0x08c8cd82u &&
+            Convert.ToHexStringLower(SHA256.HashData(inactive8East.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "b4f1b23c4db9cec1a8f4856e28b4a39535623f20110394b5376607798ed9eac5",
+            "Northern route inactive8East arrival changed.");
+        inactive8East.Move(42);
+        Require(inactive8East.Snapshot() is { Health: 20, Clock: 11201 } &&
+            ItemStore.Read32(inactive8East.World.Player.Data, 0x4fca) == 0x6ab8d26bu &&
+            Convert.ToHexStringLower(SHA256.HashData(inactive8East.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "4760c2158a11200e17397ff1ceb2cb1b640bf410b2dc9255bcc11d571f37619f",
+            "Level 8 Search diverged from CASTLE2 reload.");
+        var devil16South = Load("fresh-north-devil16South.sav.gz");
+        devil16South.Move(42);
+        Require(devil16South.Snapshot() is { X: 25, Y: 27, Health: -4, Clock: 428201 } &&
+            ItemStore.Read32(devil16South.World.Player.Data, 0x4fca) == 0x4354aadbu &&
+            Convert.ToHexStringLower(SHA256.HashData(devil16South.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "01172f22ac8ea9055afa6e660ffc8e5001c52c0ee16e18c6056708fada7cd604",
+            "Northern route devil16South diverged from CASTLE2.");
+        var arrowSouth15 = Load("fresh-north-arrowSouth15.sav.gz");
+        arrowSouth15.Move(5);
+        Require(arrowSouth15.Snapshot() is { X: 23, Y: 22, Health: 15, Clock: 396401 } &&
+            ItemStore.Read32(arrowSouth15.World.Player.Data, 0x4fca) == 0xa9d37720u &&
+            Convert.ToHexStringLower(SHA256.HashData(arrowSouth15.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "fe834b210e1d281a070a7f4c606ee54f770986d3ee6a9776797e24a9d64183f5",
+            "Northern route arrowSouth15 diverged from CASTLE2.");
+        var wanderSouth15 = Load("fresh-north-wanderSouth15.sav.gz");
+        wanderSouth15.Move(5);
+        wanderSouth15.Move(5);
+        Require(ItemStore.Read32(wanderSouth15.World.Player.Data, 0x4fca) == 0xb2b33502u, "Level 15 wander changed the arrow roll.");
+        wanderSouth15.Move(5);
+        Require(wanderSouth15.Snapshot() is { X: 23, Y: 22, Health: 14, Clock: 396401 } &&
+            ItemStore.Read32(wanderSouth15.World.Player.Data, 0x4fca) == 0xa9d37720u &&
+            Convert.ToHexStringLower(SHA256.HashData(wanderSouth15.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "fe834b210e1d281a070a7f4c606ee54f770986d3ee6a9776797e24a9d64183f5",
+            "Northern route wanderSouth15 diverged from CASTLE2.");
+        var giant12West = Load("fresh-north-giant12West.sav.gz");
+        giant12West.Move(42);
+        Require(giant12West.Snapshot() is { X: 28, Y: 22, Health: 6, Clock: 216501 } &&
+            ItemStore.Read32(giant12West.World.Player.Data, 0x4fca) == 0x5b60d470u &&
+            Convert.ToHexStringLower(SHA256.HashData(giant12West.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "056a07a94fd5420d59c4b9e77256a24369227da7e91ab93377d74642925f7bef",
+            "Northern route giant12West diverged from CASTLE2.");
+        var giantClock12 = Load("fresh-north-giantClock12.sav.gz");
+        giantClock12.Move(3);
+        Require(giantClock12.Snapshot() is { X: 39, Y: 25, Health: 10, Clock: 216751 } &&
+            giantClock12.World.Player.Items.Values.Any(a => a.Length == 38 && a[1] == 5 && a[22] == 21 && a[23] == 29 &&
+                ItemStore.Read32(a, 14) == 216751) &&
+            ItemStore.Read32(giantClock12.World.Player.Data, 0x4fca) == 0x973a69d6u &&
+            Convert.ToHexStringLower(SHA256.HashData(giantClock12.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "6ec844597fcdf3a9d03eead2947c5e980f8b2854f5cd2e837c592a7a52c4dba5",
+            "Northern route giantClock12 diverged from CASTLE2.");
+        var fighter8East = Load("fresh-north-fighter8East.sav.gz");
+        fighter8East.Move(1);
+        fighter8East.Move(1);
+        fighter8East.Move(1);
+        Require(fighter8East.Snapshot() is { X: 60, Y: 24, Health: 11, Clock: 5126 } &&
+            ItemStore.Read32(fighter8East.World.Player.Data, 0x4fca) == 0xb4f2e254u &&
+            Convert.ToHexStringLower(SHA256.HashData(fighter8East.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "6085828d3858511eea4277095c9121eb4789a587a66c4701f7486b6f5bcceab2",
+            "Northern route fighter8East diverged from CASTLE2.");
+        var seenDust13 = Load("fresh-north-seenDust13.sav.gz");
+        seenDust13.Move(1);
+        Require(seenDust13.Snapshot() is { X: 34, Y: 4, Health: -11, Clock: 217101 } &&
+            ItemStore.Read32(seenDust13.World.Player.Data, 0x4fca) == 0x35decaecu &&
+            Convert.ToHexStringLower(SHA256.HashData(seenDust13.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "f822a62ca0aed3aae7187250a1398cbc27b8fb27b5de2b050938e57fdafa67b0",
+            "Northern route seenDust13 diverged from CASTLE2.");
+        var litStairs4 = EpisodeTwoSceneGraphicsRecovery.ReadExecutableScene(image, Load("fresh-north-litStairs4.sav.gz").World, 4)?.Operations
+            ?? throw new InvalidDataException("Level 4 town tiles require the published renderer.");
+        Require(litStairs4.Where(op => (op.X, op.Y) is (1696, 864) or (1728, 928) or (1632, 1248)).Select(op => op.ResourceId)
+            .SequenceEqual(new ushort[] { 0x9103, 38, 0x9206, 37, 0x9102, 53 }), "Level 4 town edges diverged from CASTLE2.");
+        Require(litStairs4.Where(op => op.Y == 896 && op.X == 704).Select(op => op.ResourceId)
+            .SequenceEqual(new ushort[] { 0x9200, 320, 0x9200, 320 }), "Level 4 lit creature diverged from CASTLE2.");
+        Require(litStairs4.Where(op => op.Y == 160 && op.X == 96).Select(op => op.ResourceId)
+            .SequenceEqual(new ushort[] { 0x9201 }), "Level 4 lit floor diverged from CASTLE2.");
+        Require(litStairs4.Where(op => op.Y == 160 && op.X == 64).Select(op => op.ResourceId)
+            .SequenceEqual(new ushort[] { 0x9201, 34 }), "Level 4 lit icon diverged from CASTLE2.");
+        Require(litStairs4.Where(op => op.Y == 96 && op.X == 96).Select(op => op.ResourceId)
+            .SequenceEqual(new ushort[] { 0x9201, 11 }), "Level 4 lit column diverged from CASTLE2.");
+        Require(litStairs4.Where(op => op.Y == 32 && op.X is 960 or 992).Select(op => op.ResourceId)
+            .SequenceEqual(new ushort[] { 0x9000, 5, 0x9000, 5, 71 }), "Level 4 lit stairs and pile diverged from CASTLE2.");
+        var alertCreeper4 = Load("fresh-north-alertCreeper4.sav.gz");
+        alertCreeper4.Move(8);
+        Require(alertCreeper4.Snapshot() is { X: 24, Y: 35, Health: 4, Clock: 3526 } &&
+            ItemStore.Read32(alertCreeper4.World.Player.Data, 0x4fca) == 0xfb9455d0u &&
+            Convert.ToHexStringLower(SHA256.HashData(alertCreeper4.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "34ed609aef7546ba45306f5adeda62014ea19f14bc3d45b5b67ed59169ccb57f",
+            "Northern route alertCreeper4 diverged from CASTLE2.");
+        var hugeLizard4 = Load("fresh-north-hugeLizard4.sav.gz");
+        hugeLizard4.Move(1);
+        Require(hugeLizard4.Snapshot() is { X: 22, Y: 29, Health: 4, Clock: 3676 } &&
+            ItemStore.Read32(hugeLizard4.World.Player.Data, 0x4fca) == 0xee42b87bu &&
+            Convert.ToHexStringLower(SHA256.HashData(hugeLizard4.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "e31b16a71d0875c8ebe208488a44e6380331097959342c4e57a2ed999e756b7d",
+            "Northern route hugeLizard4 diverged from CASTLE2.");
+        var dustWest5 = Load("fresh-north-dustWest5.sav.gz");
+        dustWest5.Move(8);
+        Require(dustWest5.Snapshot() is { X: 39, Y: 52, Health: 1, Clock: 3926 } &&
+            ItemStore.Read32(dustWest5.World.Player.Data, 0x4fca) == 0x4d974035u &&
+            Convert.ToHexStringLower(SHA256.HashData(dustWest5.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "afaf936fc243fbf8a823bdc7d80b37953a742c0514048dbdb91ca58974a52425",
+            "Northern route dustWest5 diverged from CASTLE2.");
+        var pillar12 = Load("fresh-north-pillar12.sav.gz");
+        Require(pillar12.Scene().Operations.Where(op => op.X == 1536 && op.Y == 224).Select(op => op.ResourceId)
+            .SequenceEqual(new ushort[] { 0x9200, 10 }), "Level 12 eastern tile diverged from CASTLE2.");
+        var banditSouth6 = Load("fresh-north-banditSouth6.sav.gz");
+        banditSouth6.Move(4);
+        Require(banditSouth6.Snapshot() is { X: 41, Y: 57, Health: 4, Clock: 3951 } &&
+            ItemStore.Read32(banditSouth6.World.Player.Data, 0x4fca) == 0xb27ee70eu &&
+            Convert.ToHexStringLower(SHA256.HashData(banditSouth6.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "d22954c71cd721ed527e7c8d0b6cb0a496c404e8c1fb2bde150cc47815bff854",
+            "Northern route banditSouth6 diverged from CASTLE2.");
+        var searchEast14 = Load("fresh-north-searchEast14.sav.gz");
+        searchEast14.Move(42);
+        Require(searchEast14.Snapshot() is { X: 56, Y: 22, Health: 17, Clock: 361026 } &&
+            ItemStore.Read32(searchEast14.World.Player.Data, 0x4fca) == 0xa06ee13bu &&
+            Convert.ToHexStringLower(SHA256.HashData(searchEast14.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "5d992a7587f15875f15e49c3c4997f1f84a61a5297bee8e274416c2162923cbd",
+            "Northern route searchEast14 diverged from CASTLE2.");
+        var hillClock14 = Load("fresh-north-hillClock14.sav.gz");
+        hillClock14.Move(1);
+        Require(hillClock14.Snapshot() is { X: 39, Y: 34, Health: 17, Clock: 396626 } &&
+            hillClock14.World.Player.Items.Values.Any(a => a.Length == 38 && a[1] == 5 && a[22] == 31 && a[23] == 48 &&
+                ItemStore.Read32(a, 14) == 396626) &&
+            ItemStore.Read32(hillClock14.World.Player.Data, 0x4fca) == 0x4dfe417cu &&
+            Convert.ToHexStringLower(SHA256.HashData(hillClock14.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "19ab456f6e887de0a966a8261c47ca0a7a68b05f231afb2cebc84d211326c0ab",
+            "Northern route hillClock14 diverged from CASTLE2.");
+        var acidEast15 = Load("fresh-north-acidEast15.sav.gz");
+        acidEast15.Move(4);
+        var acidReload15 = EpisodeTwoApplicationSaveRecovery.CreateCold(image, acidEast15.EncodeApplicationSave());
+        Require(acidReload15.MapObjects[36][4] == 0x89, "Level 15 acid trap lost its revealed state.");
+        Require(acidEast15.Snapshot() is { X: 30, Y: 26, Health: 14, Clock: 399376 } &&
+            ItemStore.Read32(acidEast15.World.Player.Data, 0x4fca) == 0x98e0c9e3u &&
+            Convert.ToHexStringLower(SHA256.HashData(acidEast15.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "16726fe350437c1a535e3b79fbd520817202878321c382bc0ba030c1751bb9aa",
+            "Northern route acidEast15 diverged from CASTLE2.");
+        var waitPit15 = Load("fresh-north-pitEast15.sav.gz");
+        waitPit15.Move(42);
+        Require(waitPit15.Snapshot() is { X: 37, Y: 33, Health: 15, Clock: 399901 } &&
+            ItemStore.Read32(waitPit15.World.Player.Data, 0x4fca) == 0x9571502au &&
+            Convert.ToHexStringLower(SHA256.HashData(waitPit15.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "ad67663220e20acbdd89cc426d9e5e288e6e45c48b333e7b68140757d27263f3",
+            "Level 15 Ice Devil Search interruption diverged from CASTLE2.");
+        var pitEast15 = Load("fresh-north-pitEast15.sav.gz");
+        pitEast15.Move(4);
+        Require(pitEast15.Snapshot() is { X: 38, Y: 34, Health: 12, Clock: 399576 } &&
+            ItemStore.Read32(pitEast15.World.Player.Data, 0x4fca) == 0x0010d6c3u &&
+            Convert.ToHexStringLower(SHA256.HashData(pitEast15.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "5eb911a070d7471fbb2a5b6fad994ca8a51b2cdf452e3d4a7143caa164df63bf",
+            "Northern route pitEast15 diverged from CASTLE2.");
+        var icePit15 = Load("fresh-north-icePit15.sav.gz");
+        icePit15.Move(1);
+        Require(icePit15.Snapshot() is { X: 40, Y: 36, Health: -3, Clock: 399676 } &&
+            ItemStore.Read32(icePit15.World.Player.Data, 0x4fca) == 0x4eb06792u &&
+            Convert.ToHexStringLower(SHA256.HashData(icePit15.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "07b1d6b4621b278cef6e3d8c0bfef93143b3135cc722e9c93e5fb9a4d9784a40",
+            "Northern route icePit15 diverged from CASTLE2.");
+        var slowWest15 = Load("fresh-north-slowWest15.sav.gz");
+        slowWest15.Move(8);
+        Require(slowWest15.Snapshot() is { X: 18, Y: 14, Health: 17, Clock: 399438 } &&
+            ItemStore.Read32(slowWest15.World.Player.Data, 0x4fca) == 0x52aaef19u &&
+            Convert.ToHexStringLower(SHA256.HashData(slowWest15.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "12bf88d466dbff65b36b9a689faa27a6f1a9e4eac5049c4d889ae0cce31fd431",
+            "Northern route slowWest15 diverged from CASTLE2.");
+        var blueWest15 = Load("fresh-north-blueWest15.sav.gz");
+        blueWest15.Move(8);
+        Require(blueWest15.Snapshot() is { X: 16, Y: 12, Health: 7, Clock: 399587 } &&
+            ItemStore.Read32(blueWest15.World.Player.Data, 0x4fca) == 0x601759ebu &&
+            Convert.ToHexStringLower(SHA256.HashData(blueWest15.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "1808c98b55c6adf281bfbc6880feb988d67a5bca7ab953f7eede582d78640f5d",
+            "Northern route blueWest15 diverged from CASTLE2.");
+        var hornSearch15 = Load("fresh-north-hornSearch15.sav.gz");
+        hornSearch15.Move(42);
+        Require(hornSearch15.Snapshot() is { X: 29, Y: 33, Health: 17, Clock: 399176 } &&
+            ItemStore.Read32(hornSearch15.World.Player.Data, 0x4fca) == 0x79f1a6a1u &&
+            Convert.ToHexStringLower(SHA256.HashData(hornSearch15.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "055a61cf904fd00231642e2b8d7750cc497a9b02b868c3a4a6417d4e7b8a225e",
+            "Northern route hornSearch15 diverged from CASTLE2.");
+        var bridgeCreeper6 = Load("fresh-north-bridgeCreeper6.sav.gz");
+        foreach (char direction in "555554222222222222") bridgeCreeper6.Move((ushort)(direction - '0'));
+        Require(bridgeCreeper6.Snapshot() is { X: 41, Y: 12, Health: 0, Clock: 8326 } &&
+            ItemStore.Read32(bridgeCreeper6.World.Player.Data, 0x4fca) == 0x3ffb2114u &&
+            Convert.ToHexStringLower(SHA256.HashData(bridgeCreeper6.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "594129403717d93c2e4ac577f4ce4d723f9c20584092b21156fcbd2a5ef10e78",
+            "Northern route bridgeCreeper6 diverged from CASTLE2.");
+        var pillarEast16 = Load("fresh-north-pillarEast16.sav.gz");
+        pillarEast16.Move(8);
+        Require(pillarEast16.Scene().Operations.Contains(new SceneDraw(2, 11, 1568, 384, 32, 32)) &&
+            pillarEast16.Snapshot() is { X: 50, Y: 12, Health: 17, Clock: 405951 } &&
+            ItemStore.Read32(pillarEast16.World.Player.Data, 0x4fca) == 0x020ddb40u &&
+            Convert.ToHexStringLower(SHA256.HashData(pillarEast16.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "21269833233d43f4f64bb2d88ba84dc3e19b19d2a6c3e6745e1a5f5d83092d62",
+            "Northern route pillarEast16 diverged from CASTLE2.");
+        var paleGate18 = Load("fresh-north-paleGate18.sav.gz");
+        paleGate18.Move(5);
+        Require(paleGate18.Snapshot() is { X: 2, Y: 59, Health: -9, Clock: 408501 } &&
+            ItemStore.Read32(paleGate18.World.Player.Data, 0x4fca) == 0xbae6c144u &&
+            Convert.ToHexStringLower(SHA256.HashData(paleGate18.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "a3ed0c603327493551d67a35438aa7a338fbab5e9ef47fbfa928a91a33a8d0d6",
+            "Northern route paleGate18 diverged from CASTLE2.");
+        var fireGate18 = Load("fresh-north-paleGate18.sav.gz");
+        fireGate18.Move(4);
+        Require(fireGate18.Snapshot() is { X: 3, Y: 60, Health: 6, Clock: 408476 } &&
+            ItemStore.Read32(fireGate18.World.Player.Data, 0x4fca) == 0xfaba7b4fu &&
+            Convert.ToHexStringLower(SHA256.HashData(fireGate18.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "efc238d2d88208e591b0a9b16bf13ae835ea385ffdbfdbc4a7349f8499265b1f" &&
+            fireGate18.Scene().Operations.Contains(new SceneDraw(2, 26, 96, 1920, 32, 32)),
+            "Level 18 fire trap and Hill Giant retaliation diverged from CASTLE2.");
+        var hallWest18 = Load("fresh-north-hallWest18.sav.gz");
+        hallWest18.Move(7);
+        Require(hallWest18.Snapshot() is { X: 18, Y: 11, Health: 17, Clock: 483376 } &&
+            hallWest18.Scene().Operations.Contains(new SceneDraw(2, 11, 544, 352, 32, 32)) &&
+            ItemStore.Read32(hallWest18.World.Player.Data, 0x4fca) == 0x26072817u &&
+            Convert.ToHexStringLower(SHA256.HashData(hallWest18.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "8098036ec805ec3b703be60e7ad231bc5360cc9cb9ad3fe9eeafe433c4cc1f98",
+            "Northern route hallWest18 diverged from CASTLE2.");
+        var frostBlink19 = Load("fresh-north-frostBlink19.sav.gz");
+        frostBlink19.CastSpell(4);
+        Require(frostBlink19.Snapshot() is { X: 10, Y: 46, Health: 8, Clock: 483601 } &&
+            ItemStore.Read32(frostBlink19.World.Player.Data, 0x4fca) == 0x239440f1u &&
+            Convert.ToHexStringLower(SHA256.HashData(frostBlink19.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "549050ffa617abf782393ad6600e176eb90fba60a63e7ccb2217ce4653ab2acb",
+            "Northern route frostBlink19 diverged from CASTLE2.");
+        frostBlink19.CastSpell(4);
+        Require(frostBlink19.Snapshot() is { X: 14, Y: 41, Health: 8, Clock: 483651 } &&
+            ItemStore.Read32(frostBlink19.World.Player.Data, 0x4fca) == 0xad665f69u &&
+            Convert.ToHexStringLower(SHA256.HashData(frostBlink19.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "e58ef1c5185046d8582dae1ce1dc975a74f18da6382cc0d56fe9bba57d64642f",
+            "The second Level 19 Phase Door turn diverged from CASTLE2.");
+        frostBlink19.Move(42);
+        Require(frostBlink19.Snapshot() is { X: 14, Y: 41, Health: 9, Clock: 484251 } &&
+            ItemStore.Read32(frostBlink19.World.Player.Data, 0x4fca) == 0xf39ee60du &&
+            Convert.ToHexStringLower(SHA256.HashData(frostBlink19.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "47c324243fe41dea9f431790ea48d89275621e7d269f6ea7f7f181006c4ff799",
+            "Level 19 Search after escaping the dragon diverged from CASTLE2.");
+        var archActor4 = Load("fresh-north-archActor4.sav.gz");
+        archActor4.Move(2);
+        Require(archActor4.Snapshot() is { X: 37, Y: 37, Health: 11, Clock: 3501 } &&
+            EpisodeTwoSceneGraphicsRecovery.ReadExecutableScene(image, archActor4.World, 4)?.Operations
+                .Count(op => op == new SceneDraw(2, 316, 384, 768, 32, 32)) == 2 &&
+            ItemStore.Read32(archActor4.World.Player.Data, 0x4fca) == 0x1aff0852u &&
+            Convert.ToHexStringLower(SHA256.HashData(archActor4.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "52e4599b4e608bb1db9b34132fd8700cec8d30321b9e51f513e868831a4c7c4b",
+            "Northern route archActor4 diverged from CASTLE2.");
+        var bridgeKobold5 = Load("fresh-north-bridgeKobold5.sav.gz");
+        bridgeKobold5.Move(4);
+        Require(bridgeKobold5.Snapshot() is { X: 39, Y: 22, Health: 6, Clock: 3826 } &&
+            ItemStore.Read32(bridgeKobold5.World.Player.Data, 0x4fca) == 0xd5ed7d86u &&
+            Convert.ToHexStringLower(SHA256.HashData(bridgeKobold5.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "e0fb3586d1ae7300adfd7755e664834166aa8eeef1ea1d69f7ecb006e987c2e5",
+            "Northern route bridgeKobold5 diverged from CASTLE2.");
+        var ghostDrain19 = Load("fresh-north-ghostDrain19.sav.gz");
+        var fatalDrain19 = ghostDrain19.Move(42);
+        Require(ghostDrain19.Snapshot() is { X: 28, Y: 40, Health: 17, Clock: 533751, DeathReason: "Killed by a fatally low Dexterity" } &&
+            fatalDrain19.Message == "The Eerie Ghost touches you!\nYou feel clumsier!\nYour Dexterity is critically low!\nYou resist the attack!\nYou are interrupted!" &&
+            ItemStore.Read32(ghostDrain19.World.Player.Data, 0x4fca) == 0xfb14116du &&
+            Convert.ToHexStringLower(SHA256.HashData(ghostDrain19.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "a66f7c06c7a2790f0c7a65529da5998b76994409ea8f72feae61ed4c0d57d500",
+            "Northern route ghostDrain19 diverged from CASTLE2.");
+        var stairFrost22 = Load("fresh-north-stairFrost22.sav.gz", new DateTime(2026, 12, 27, 12, 40, 36));
+        Require(stairFrost22.Move(10).State is { Level: 22, X: 58, Y: 17, Health: 17, Clock: 541601 } &&
+            stairFrost22.World.Player.Items.Values.Any(a => a.Length == 42 && a[1] == 22 && a[23] == 59 && a[22] == 20 &&
+                ItemStore.Word(a, 24) == 0x3a11 && ItemStore.Read32(a, 14) == 0x843bf),
+            "The newly awake Level 22 Frost Giant lost its target or acted before its deadline.");
+        var stairOgre4 = Load("fresh-north-stairRat4.sav.gz");
+        Require(stairOgre4.Move(1).State is { Health: -4, Clock: 3051, DeathReason: "Killed by a Rat-Man" },
+            "The Rat-Man must also retaliate when the player swings at the adjacent Huge Ogre.");
+        var stairRat4 = Load("fresh-north-stairRat4.sav.gz");
+        stairRat4.Move(9);
+        Require(stairRat4.Snapshot() is { X: 46, Y: 20, Health: -4, Clock: 3051, DeathReason: "Killed by a Rat-Man" } &&
+            ItemStore.Read32(stairRat4.World.Player.Data, 0x4fca) == 0xa8750d2bu &&
+            Convert.ToHexStringLower(SHA256.HashData(stairRat4.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "a5c06c6193fb8ca42a64d9cbb072d1cad52c182ab825674c7fccf903fd5c2246",
+            "Northern route stairRat4 diverged from CASTLE2.");
+        var freezeStep23 = Load("fresh-north-freezeStep23.sav.gz");
+        freezeStep23.CastSpell(4);
+        Require(freezeStep23.Snapshot() is { X: 45, Y: 26, Health: 1, Clock: 722676 } &&
+            ItemStore.Read32(freezeStep23.World.Player.Data, 0x4fca) == 0xdc3abe76u &&
+            Convert.ToHexStringLower(SHA256.HashData(freezeStep23.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "bd77ecd00cc3e089286761de1a77eb953a09f57e577aaaad6d60842ab13fede4",
+            "Northern route freezeStep23 diverged from CASTLE2.");
+        var pursuitStep23 = Load("fresh-north-freezeStep23.sav.gz");
+        foreach (char step in "66433") pursuitStep23.Move((ushort)(step - '0'));
+        Require(pursuitStep23.Snapshot() is { X: 40, Y: 35, Health: 17, Clock: 722751 } &&
+            ItemStore.Read32(pursuitStep23.World.Player.Data, 0x4fca) == 0x8681c4dcu &&
+            Convert.ToHexStringLower(SHA256.HashData(pursuitStep23.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "8e43460ede3cca927ae56170865214252db55dec771f91baebd7a4b68e2fdfda",
+            "Level 23 Ice Devil lost the last visible column.");
+        var phaseTarget24 = Load("fresh-north-phaseTarget24.sav.gz");
+        phaseTarget24.Move(1);
+        phaseTarget24.Move(1);
+        phaseTarget24.Move(2);
+        phaseTarget24.CastSpell(4);
+        phaseTarget24.Move(5);
+        phaseTarget24.CastSpell(4);
+        Require(phaseTarget24.Snapshot() is { X: 8, Y: 26, Health: 17, Clock: 723501 } &&
+            ItemStore.Read32(phaseTarget24.World.Player.Data, 0x4fca) == 0x7cbe5658u &&
+            Convert.ToHexStringLower(SHA256.HashData(phaseTarget24.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "a3091bef04c3fcd7b4dc28c7735cc3381032095fde0b07bea388fe530446260b",
+            "Northern route phaseTarget24 diverged from CASTLE2.");
+        var smashed25 = Load("fresh-north-smashed25.sav.gz");
+        smashed25.CastSpell(4);
+        smashed25.Move(42);
+        smashed25.Move(42);
+        Require(smashed25.Snapshot() is { X: 26, Y: 17, Health: 17, Clock: 725026 } &&
+            ItemStore.Read32(smashed25.World.Player.Data, 0x4fca) == 0xce27ccfcu &&
+            Convert.ToHexStringLower(SHA256.HashData(smashed25.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "e34ca7cc035b89b7eb7284a7b6fd83a8fee3bd4996b1c50c48a30621a9500f40",
+            "Northern route smashed25 diverged from CASTLE2.");
+        Require(smashed25.Scene().Operations.Where(op => op.X == 768 && op.Y == 576).Select(op => op.ResourceId)
+            .SequenceEqual(new ushort[] { 0x9200, 28, 321 }), "Level 25 smashed door actor paint diverged.");
+        var creeperUp4 = Load("fresh-north-creeperUp4.sav.gz");
+        creeperUp4.Move(9);
+        Require(creeperUp4.Snapshot() is { X: 31, Y: 20, Health: 3, Clock: 3051 } &&
+            ItemStore.Read32(creeperUp4.World.Player.Data, 0x4fca) == 0x63f99d5fu &&
+            Convert.ToHexStringLower(SHA256.HashData(creeperUp4.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "988f1861fd1c7f1214f92fde9f307c84613b15a72d541bd137671816eefdbc4a",
+            "Northern route creeperUp4 diverged from CASTLE2.");
+        Require(creeperUp4.Move(9).State is { Health: -1, Clock: 3101 } &&
+            ItemStore.Read32(creeperUp4.World.Player.Data, 0x4fca) == 0x942e7d97u,
+            "The Large Snake should kill the poisoned player on the second stair attack.");
+        var pursuit26f = Load("fresh-north-pursuit26f.sav.gz");
+        foreach (char direction in "8888q888888788888777")
+            pursuit26f.Move(direction == 'q' ? (ushort)42 : (ushort)(direction - '0'));
+        Require(pursuit26f.Snapshot() is { X: 30, Y: 27, Health: 15, Clock: 725026 } &&
+            ItemStore.Read32(pursuit26f.World.Player.Data, 0x4fca) == 0xf8efc920u &&
+            Convert.ToHexStringLower(SHA256.HashData(pursuit26f.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "2e1a09b1d945fbd3909c854197a6b2a2fa8a9884a637570af5f6b1765c9f8ac9",
+            "Northern route pursuit26f diverged from CASTLE2.");
+        var manticoreBite4 = Load("fresh-north-manticoreBite4.sav.gz");
+        manticoreBite4.Move(1);
+        manticoreBite4.Move(1);
+        manticoreBite4.Move(1);
+        Require(manticoreBite4.Snapshot() is { X: 12, Y: 11, Health: -3, Clock: 3126 } &&
+            ItemStore.Read32(manticoreBite4.World.Player.Data, 0x4fca) == 0xcafcdf30u &&
+            Convert.ToHexStringLower(SHA256.HashData(manticoreBite4.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "54ecc302b6f6a24c837c07e84476468bef1a3ea0b237cdf361660ee06a2c75fc",
+            "Northern route manticoreBite4 diverged from CASTLE2.");
+        var early27 = Load("fresh-north-early27.sav.gz");
+        foreach (char direction in "657q66q66q66qq64")
+            early27.Move(direction == 'q' ? (ushort)42 : (ushort)(direction - '0'));
+        Require(early27.World.Player.Items.Values.Any(a => a.Length == 38 && a[1] == 5 && a[23] == 27 && a[22] == 5 &&
+                ItemStore.Read32(a, 14) == 725976) && early27.Snapshot() is { X: 17, Y: 55, Health: 6, Clock: 725976 } &&
+            ItemStore.Read32(early27.World.Player.Data, 0x4fca) == 0x90307175u &&
+            Convert.ToHexStringLower(SHA256.HashData(early27.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "3521227b8fa6443f26c4b5efd4db31abf6efc773f52fc47031eacbc2a33ca46b",
+            "Northern route early27 diverged from CASTLE2.");
+        var globHit3 = Load("fresh-north-globHit3.sav.gz");
+        globHit3.Move(5);
+        Require(globHit3.Snapshot() is { X: 31, Y: 19, Health: -1, Clock: 4001 } &&
+            ItemStore.Read32(globHit3.World.Player.Data, 0x4fca) == 0xccd86ae0u &&
+            Convert.ToHexStringLower(SHA256.HashData(globHit3.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "7750a568bd1b0a14b26c67e8a3ad6257907b0930cf2a065dbff10dda81616fe2",
+            "Northern route globHit3 diverged from CASTLE2.");
+        var searchRange3 = Load("fresh-north-searchRange3.sav.gz");
+        searchRange3.Move(42);
+        Require(searchRange3.Snapshot() is { X: 31, Y: 19, Health: 11, Clock: 3551 } &&
+            ItemStore.Read32(searchRange3.World.Player.Data, 0x4fca) == 0xaa3ab89cu &&
+            Convert.ToHexStringLower(SHA256.HashData(searchRange3.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "d2a0fc3eb227b0e9cdcea4d0da584ea7a9346a5c29dbda0778706437ae82a416",
+            "Northern route searchRange3 diverged from CASTLE2.");
+        var wight27k = Load("fresh-north-wight27k.sav.gz");
+        wight27k.CastSpell(4);
+        wight27k.CastSpell(4);
+        wight27k.Move(42);
+        Require(wight27k.Snapshot() is { X: 24, Y: 5, Health: 17, Clock: 953351 } &&
+            ItemStore.Read32(wight27k.World.Player.Data, 0x4fca) == 0x50cb946bu &&
+            Convert.ToHexStringLower(SHA256.HashData(wight27k.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "556b5d65e725431e9d23b0007d8e3a17af2046c714040b2a2cb2b3052e1b8d55",
+            "Northern route wight27k diverged from CASTLE2.");
+        var returnDevils26 = Load("fresh-north-returnDevils26.sav.gz");
+        returnDevils26.Move(9);
+        Require(returnDevils26.Snapshot() is { Level: 26, X: 6, Y: 59, Health: 2, Clock: 959851 } &&
+            ItemStore.Read32(returnDevils26.World.Player.Data, 0x4fca) == 0x11c65b41u &&
+            Convert.ToHexStringLower(SHA256.HashData(returnDevils26.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "7e7025fb64ec6d4daf743e5bc3efec3956b22e1484fbf4777e6f6326dc6a0f48",
+            "Cached Level 26 return must resolve both due devils and preserve the reopened map.");
+        var warrior25n = Load("fresh-north-warrior25n.sav.gz");
+        foreach (char direction in "46442") warrior25n.Move((ushort)(direction - '0'));
+        warrior25n.Move(42);
+        Require(warrior25n.Snapshot() is { X: 18, Y: 6, Health: -18, Clock: 963451 } &&
+            ItemStore.Read32(warrior25n.World.Player.Data, 0x4fca) == 0x57171802u &&
+            Convert.ToHexStringLower(SHA256.HashData(warrior25n.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "027d133cb8bf977e73492a390bc4a911a41d0278b840f855f0e20a64eb724eac",
+            "Northern route warrior25n diverged from CASTLE2.");
+        var watchRat5 = Load("fresh-north-watchRat5.sav.gz");
+        watchRat5.Move(6);
+        watchRat5.Move(6);
+        Require(watchRat5.Snapshot() is { X: 46, Y: 25, Health: 9, Clock: 8651 } &&
+            ItemStore.Read32(watchRat5.World.Player.Data, 0x4fca) == 0x3abf32d8u &&
+            Convert.ToHexStringLower(SHA256.HashData(watchRat5.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "762f1c721e65a69f91de35b877610b5afacb99d15638fbd8f872fcfb86bcf052",
+            "Northern route watchRat5 diverged from CASTLE2.");
+        var ice24p = Load("fresh-north-ice24p.sav.gz");
+        ice24p.Move(3);
+        ice24p.Move(3);
+        Require(ice24p.Snapshot() is { X: 3, Y: 5, Health: -4, Clock: 973126 } &&
+            ItemStore.Read32(ice24p.World.Player.Data, 0x4fca) == 0x2ea29738u &&
+            Convert.ToHexStringLower(SHA256.HashData(ice24p.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "7915577fcbb1bba5647e82457884fff42130b3c9dc0dd680bbe85680c72448a7",
+            "Northern route ice24p diverged from CASTLE2.");
+        var waiting22q = Load("fresh-north-waiting22q.sav.gz");
+        waiting22q.Move(1);
+        waiting22q.Move(42);
+        Require(waiting22q.Snapshot() is { X: 18, Y: 23, Health: 17, Clock: 976751 } &&
+            ItemStore.Read32(waiting22q.World.Player.Data, 0x4fca) == 0xe1471eadu &&
+            Convert.ToHexStringLower(SHA256.HashData(waiting22q.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "b9bdc1b23f5553581902da5eded281a80414eb57443a58ee406e82e4f7d3c756",
+            "Northern route waiting22q diverged from CASTLE2.");
+        var barrow22s = Load("fresh-north-barrow22s.sav.gz");
+        foreach (char direction in "77778877") barrow22s.Move((ushort)(direction - '0'));
+        Require(barrow22s.Snapshot() is { X: 8, Y: 12, Health: 7, Clock: 977176 } &&
+            ItemStore.Read32(barrow22s.World.Player.Data, 0x4fca) == 0x13270f11u &&
+            Convert.ToHexStringLower(SHA256.HashData(barrow22s.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "880430170d3415fa906b60b239987c9789dea5b57ddcde01f2e281bb76e169b3",
+            "Northern route barrow22s diverged from CASTLE2.");
+        var sleeping22s = Load("fresh-north-barrow22s.sav.gz");
+        foreach (char direction in "777788q776")
+            sleeping22s.Move(direction == 'q' ? (ushort)42 : (ushort)(direction - '0'));
+        Require(sleeping22s.Snapshot() is { X: 7, Y: 12, Health: 8, Clock: 977801 } &&
+            ItemStore.Read32(sleeping22s.World.Player.Data, 0x4fca) == 0xbd212614u &&
+            Convert.ToHexStringLower(SHA256.HashData(sleeping22s.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "4319f89d7d58d5699a941d8204c1e90acebfae9215ac3c184a47ead02889f77c",
+            "Northern route sleeping22s diverged from CASTLE2.");
+        var returnWight22 = Load("fresh-north-returnWight22.sav.gz");
+        foreach (char direction in "465555q5333q4432q")
+            returnWight22.Move(direction == 'q' ? (ushort)42 : (ushort)(direction - '0'));
+        Require(returnWight22.Snapshot() is { X: 13, Y: 13, Health: 15, Clock: 981726 } &&
+            ItemStore.Read32(returnWight22.World.Player.Data, 0x4fca) == 0x403fe85fu &&
+            Convert.ToHexStringLower(SHA256.HashData(returnWight22.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "bf2dba5e7059179f002259eafe0687eb86a7091c5d50225df2e769d5220d1fbe",
+            "Northern route returnWight22 diverged from CASTLE2.");
+        var wall22t = Load("fresh-north-wall22t.sav.gz");
+        wall22t.Move(42);
+        wall22t.Move(7);
+        wall22t.Move(42);
+        wall22t.Move(8);
+        Require(wall22t.Snapshot() is { X: 47, Y: 11, Health: 18, Clock: 983401 } &&
+            ItemStore.Read32(wall22t.World.Player.Data, 0x4fca) == 0xfcd7045cu &&
+            Convert.ToHexStringLower(SHA256.HashData(wall22t.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "85373ca0201eabbe24869e8c7248b7ffe9956a37cd9a79bf4e82037b1752b5a9",
+            "Northern route wall22t diverged from CASTLE2.");
+        Require(wall22t.Scene().Operations.Where(op => op.X == 1504 && op.Y == 384).Select(op => op.ResourceId)
+            .SequenceEqual(new ushort[] { 0x9001, 344, 0x9001, 344 }), "Level 22 wall actor repaint diverged.");
+        var frost22u = Load("fresh-north-wall22t.sav.gz");
+        foreach (char direction in "qqq57q")
+            frost22u.Move(direction == 'q' ? (ushort)42 : (ushort)(direction - '0'));
+        Require(frost22u.Snapshot() is { X: 48, Y: 13, Health: 14, Clock: 984276 } &&
+            ItemStore.Read32(frost22u.World.Player.Data, 0x4fca) == 0x3631bfddu &&
+            Convert.ToHexStringLower(SHA256.HashData(frost22u.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "26c050c0d272f96e1e82c382c0d3105d6f38e557745dfe0c22efeb27cc20187a",
+            "Northern route frost22u diverged from CASTLE2.");
+        Require(frost22u.Scene().Operations.Where(op => op.X == 1536 && op.Y == 384).Select(op => op.ResourceId)
+            .SequenceEqual(new ushort[] { 0x9200, 28, 331, 0x9200, 28, 331 }), "Level 22 Frost Giant door repaint diverged.");
+        var banditUp4 = Load("fresh-north-banditUp4.sav.gz");
+        banditUp4.Move(42);
+        banditUp4.Move(1);
+        banditUp4.Move(42);
+        Require(banditUp4.Snapshot() is { X: 17, Y: 21, Health: -2, Clock: 3151 } &&
+            ItemStore.Read32(banditUp4.World.Player.Data, 0x4fca) == 0x569731ffu &&
+            Convert.ToHexStringLower(SHA256.HashData(banditUp4.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "007e6563ce7ba8a88ac200666a992a890db0948419aa9b14feb105898677fd15",
+            "Northern route banditUp4 diverged from CASTLE2.");
+        var goblinPursuit4 = Load("fresh-north-goblinUp4.sav.gz");
+        goblinPursuit4.Move(1);
+        goblinPursuit4.Move(42);
+        goblinPursuit4.Move(1);
+        goblinPursuit4.Move(5);
+        Require(goblinPursuit4.Snapshot() is { X: 26, Y: 16, Health: 4, Clock: 4326 } &&
+            ItemStore.Read32(goblinPursuit4.World.Player.Data, 0x4fca) == 0x7e8eb361u &&
+            Convert.ToHexStringLower(SHA256.HashData(goblinPursuit4.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "fd28de9c1e2952a38c01ce8a2c0c107d4704d6681371f13e01461a8e423f173e",
+            "Level 4 Goblin Fighter shield block after pursuit diverged from CASTLE2.");
+        var goblinUp4 = Load("fresh-north-goblinUp4.sav.gz");
+        goblinUp4.Move(1);
+        goblinUp4.Move(5);
+        Require(goblinUp4.Snapshot() is { X: 26, Y: 17, Health: 4, Clock: 4251 } &&
+            ItemStore.Read32(goblinUp4.World.Player.Data, 0x4fca) == 0x0961b096u &&
+            Convert.ToHexStringLower(SHA256.HashData(goblinUp4.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "a6b91ad96661248abdc78d125984a0c5d507bb834947be068ea4fc0a36daf8f9",
+            "Northern route goblinUp4 diverged from CASTLE2.");
+        var pursuit22v = Load("fresh-north-pursuit22v.sav.gz");
+        pursuit22v.Move(42);
+        Require(pursuit22v.Snapshot() is { X: 49, Y: 7, Health: 18, Clock: 983951 } &&
+            ItemStore.Read32(pursuit22v.World.Player.Data, 0x4fca) == 0x698ba243u &&
+            Convert.ToHexStringLower(SHA256.HashData(pursuit22v.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "a3eaabf9270be03d910f74d0ce36362fadf57b53b5705cddd036655edddcfd2d",
+            "Northern route pursuit22v diverged from CASTLE2.");
+        var slimes4 = Load("fresh-north-slimes4.sav.gz", new DateTime(1993, 8, 7, 14, 22, 9));
+        slimes4.Move(10);
+        Require(slimes4.Snapshot() is { X: 35, Y: 1, Health: 8, Clock: 3026 } &&
+            ItemStore.Read32(slimes4.World.Player.Data, 0x4fca) == 0xceb47227u &&
+            Convert.ToHexStringLower(SHA256.HashData(slimes4.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "3aa24832e9dfddbd36fbe9124b0d2e5ef67ec3b70b4d2354d443bd20f47f12c5",
+            "Northern route slimes4 diverged from CASTLE2.");
+        slimes4.Move(3);
+        Require(slimes4.Snapshot() is { X: 35, Y: 1, Health: -4, Clock: 3076 } &&
+            ItemStore.Read32(slimes4.World.Player.Data, 0x4fca) == 0xb434dad6u,
+            "Slime immunity and both acid attacks must match CASTLE2 after descent.");
+        var wake5 = Load("fresh-north-wake5.sav.gz");
+        wake5.Move(4);
+        Require(wake5.Snapshot() is { X: 20, Y: 19, Health: 11, Clock: 3601 } &&
+            ItemStore.Read32(wake5.World.Player.Data, 0x4fca) == 0x79cde015u &&
+            Convert.ToHexStringLower(SHA256.HashData(wake5.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "b5430262921169555ac011f38434390d2bbc01f143373003be0135848befd2a3",
+            "Northern route wake5 diverged from CASTLE2.");
+        wake5.Move(4);
+        wake5.Move(4);
+        Require(wake5.Snapshot() is { X: 21, Y: 20, Health: -1, Clock: 3676 } &&
+            ItemStore.Read32(wake5.World.Player.Data, 0x4fca) == 0xc2c40602u &&
+            Convert.ToHexStringLower(SHA256.HashData(wake5.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "617ac544d44bcf906e1ac666868de991e24a0c1c9abbe99a09cbcf1a070c21e7",
+            "Level 5 thief retaliation diverged from CASTLE2.");
+        var repeatThief5 = Load("fresh-north-seenThief5.sav.gz");
+        repeatThief5.Move(42);
+        repeatThief5.Move(4);
+        repeatThief5.Move(4);
+        Require(repeatThief5.Snapshot() is { X: 21, Y: 20, Health: -2, Clock: 3776 } &&
+            ItemStore.Read32(repeatThief5.World.Player.Data, 0x4fca) == 0x65237cedu &&
+            Convert.ToHexStringLower(SHA256.HashData(repeatThief5.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "3f2522f6012e386c00e7ee8f999c17cbae806029fb68fa41495c32eda9b0b116",
+            "Repeated Level 5 thief attacks diverged from CASTLE2.");
+        var seenThief5 = Load("fresh-north-seenThief5.sav.gz");
+        seenThief5.Move(4);
+        Require(seenThief5.Snapshot() is { X: 21, Y: 20, Health: -1, Clock: 3676 } &&
+            ItemStore.Read32(seenThief5.World.Player.Data, 0x4fca) == 0xc2c40602u &&
+            Convert.ToHexStringLower(SHA256.HashData(seenThief5.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "617ac544d44bcf906e1ac666868de991e24a0c1c9abbe99a09cbcf1a070c21e7",
+            "Northern route seenThief5 diverged from CASTLE2.");
+        var search8 = Load("fresh-north-dart8.sav.gz");
+        for (int i = 0; i < 5; i++) search8.Move(5);
+        search8.Move(42);
+        Require(search8.Snapshot() is { X: 33, Y: 6, Health: 11, Clock: 12901 } &&
+            ItemStore.Read32(search8.World.Player.Data, 0x4fca) == 0xe678cedau &&
+            Convert.ToHexStringLower(SHA256.HashData(search8.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "0cb5dbde8e4f992b37c73a02b1079c9e1dedb35bde1ab9d881ca37256860b320",
+            "Distant Level 8 movement interrupted Search.");
+        var dart8 = Load("fresh-north-dart8.sav.gz");
+        dart8.Move(3);
+        Require(dart8.Snapshot() is { X: 34, Y: 1, Health: 11, Clock: 12201 } &&
+            ItemStore.Read32(dart8.World.Player.Data, 0x4fca) == 0xb74fe67au &&
+            Convert.ToHexStringLower(SHA256.HashData(dart8.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "8465dad7df6553b3a9ad8411804212c4edfe90b94158e3f14fda76660ad99221",
+            "Northern route dart8 diverged from CASTLE2.");
+        var distantThief9 = Load("fresh-north-distantThief9.sav.gz");
+        distantThief9.Move(4);
+        Require(distantThief9.Snapshot() is { X: 7, Y: 23, Health: 19, Clock: 19251 } &&
+            ItemStore.Read32(distantThief9.World.Player.Data, 0x4fca) == 0x87df0087u &&
+            Convert.ToHexStringLower(SHA256.HashData(distantThief9.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "e293882a2f95a22e1db2537c126af28ca26a6c103ea14d3049e3a9e241bf868c",
+            "Northern route distantThief9 diverged from CASTLE2.");
+        var door11 = Load("fresh-north-door11.sav.gz");
+        door11.Move(42);
+        Require(door11.Snapshot() is { X: 11, Y: 17, Health: 19, Clock: 57726 } &&
+            ItemStore.Read32(door11.World.Player.Data, 0x4fca) == 0x5ecdacc5u &&
+            Convert.ToHexStringLower(SHA256.HashData(door11.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "b7c8a2c8f93ee4d58fc5ef3fcf6d9122acf85ee2e04aad8327a78d52b24212a2",
+            "Northern route door11 diverged from CASTLE2.");
+        Require(door11.Scene().Operations.Where(op => op.X == 320 && op.Y == 544).Select(op => op.ResourceId)
+            .SequenceEqual(new ushort[] { 0x9200, 28, 321, 0x9200, 28, 321 }), "Level 11 doorway repaint diverged.");
+        var visibleTroll11 = Load("fresh-north-visibleTroll11.sav.gz");
+        visibleTroll11.Move(7);
+        Require(visibleTroll11.Snapshot() is { X: 24, Y: 17, Health: 15, Clock: 57201 } &&
+            ItemStore.Read32(visibleTroll11.World.Player.Data, 0x4fca) == 0x6e235828u &&
+            Convert.ToHexStringLower(SHA256.HashData(visibleTroll11.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "99e8b35f2eaa285366c90314a7f2d436bfd7805d5272fc705e7a11e3359ea493",
+            "Northern route visibleTroll11 diverged from CASTLE2.");
+        var paleWraith12 = Load("fresh-north-paleWraith12.sav.gz");
+        paleWraith12.Move(1); paleWraith12.Move(1); paleWraith12.Move(1);
+        Require(paleWraith12.Snapshot() is { X: 33, Y: 20, Health: 19, Clock: 75626 } &&
+            ItemStore.Read32(paleWraith12.World.Player.Data, 0x4fca) == 0xc359ba1cu &&
+            Convert.ToHexStringLower(SHA256.HashData(paleWraith12.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "e40a289eb8f8ee39c70ad43fa261ce71ef2c49b5bfa7a9d4f906ac5b13b66f49",
+            "Northern route paleWraith12 diverged from CASTLE2.");
+        var species118Floor15 = Load("fresh-north-species118Floor15.sav.gz");
+        species118Floor15.Move(1);
+        Require(species118Floor15.Snapshot() is { X: 43, Y: 61, Health: 19, Clock: 148076 } &&
+            ItemStore.Read32(species118Floor15.World.Player.Data, 0x4fca) == 0x3ecf1bbfu &&
+            Convert.ToHexStringLower(SHA256.HashData(species118Floor15.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "c580091b4769c4891971adc3718dadf46c9f66c2474d017d516504b93cd7f031",
+            "Northern route species118Floor15 diverged from CASTLE2.");
+        var returnWander14 = Load("fresh-north-returnWander14.sav.gz");
+        returnWander14.Move(80);
+        Require(returnWander14.Snapshot() is { X: 45, Y: 47, Health: 19, Clock: 148326 } &&
+            ItemStore.Read32(returnWander14.World.Player.Data, 0x4fca) == 0xd3dc07f7u &&
+            Convert.ToHexStringLower(SHA256.HashData(returnWander14.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "943651e43c92f8d0fd3851839d0df83266851201854d8fb36cc3b062be854269",
+            "Reloaded Level 14 interrupted rest diverged from CASTLE2.");
+        var bearMan15 = Load("fresh-north-bearMan15.sav.gz");
+        bearMan15.Move(7);
+        for (int step = 0; step < 4; step++) bearMan15.Move(1);
+        Require(bearMan15.Snapshot() is { X: 9, Y: 48, Health: 1, Clock: 155226 } &&
+            ItemStore.Read32(bearMan15.World.Player.Data, 0x4fca) == 0x478c2985u &&
+            Convert.ToHexStringLower(SHA256.HashData(bearMan15.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "463bc278fe49c04b4f7af18c4ade65f3e1af8cde10fdd944e467541abab2b26f",
+            "Northern route bearMan15 diverged from CASTLE2.");
+        var dragonDoor15 = Load("fresh-north-dragonDoor15.sav.gz");
+        dragonDoor15.Move(42);
+        Require(dragonDoor15.Snapshot() is { X: 9, Y: 48, Health: 7, Clock: 155251 } &&
+            ItemStore.Read32(dragonDoor15.World.Player.Data, 0x4fca) == 0x3e7b0ea0u &&
+            Convert.ToHexStringLower(SHA256.HashData(dragonDoor15.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "398b38443e2d48971d4a145528dde77ead01a43b5e6ece8a2c7ce8888fb1b6de",
+            "Northern route dragonDoor15 diverged from CASTLE2.");
+        Require(dragonDoor15.Scene().Operations.Where(op => op.X == 288 && op.Y == 1600 && op.Kind == 2)
+            .Select(op => op.ResourceId).SequenceEqual<ushort>([28, 322, 28, 322]), "Level 15 dragon must paint over the doorway.");
+        dragonDoor15.Move(42);
+        Require(dragonDoor15.Move(5).State is { X: 9, Y: 48, Health: -3, Clock: 155351 } &&
+            ItemStore.Read32(dragonDoor15.World.Player.Data, 0x4fca) == 0x4d06764fu &&
+            Convert.ToHexStringLower(SHA256.HashData(dragonDoor15.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "bfe0a9b102368c4a6575604425986e956fe9fa787e5661542bede7a80ec8707c",
+            "Level 15 Adult Blue Dragon attack diverged from CASTLE2.");
+        Require(dragonDoor15.Scene().Operations.Any(op => op.X == 288 && op.Y == 1600 && op.ResourceId == 28),
+            "The vacated doorway must remain visible after the fatal attack.");
+        var species119Floor16 = Load("fresh-north-species119Floor16.sav.gz");
+        species119Floor16.Move(4);
+        Require(species119Floor16.Snapshot() is { X: 37, Y: 3, Health: 19, Clock: 149576 } &&
+            ItemStore.Read32(species119Floor16.World.Player.Data, 0x4fca) == 0x2f94a89fu &&
+            Convert.ToHexStringLower(SHA256.HashData(species119Floor16.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "a5578a31846f69216a1b7df6922a8d56477f7d46e43b2cef3db378f7c36908a6",
+            "Northern route species119Floor16 diverged from CASTLE2.");
+        var species21Floor17 = Load("fresh-north-species21Floor17.sav.gz");
+        species21Floor17.Move(3); species21Floor17.Move(3); species21Floor17.Move(3);
+        Require(species21Floor17.Snapshot() is { X: 5, Y: 45, Health: 19, Clock: 180576 } &&
+            ItemStore.Read32(species21Floor17.World.Player.Data, 0x4fca) == 0x73ae40acu &&
+            Convert.ToHexStringLower(SHA256.HashData(species21Floor17.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "5dcf0b0cbbb70ec5780406fd7c27eda0e29ea99d70c87f035d42549d05f8b55a",
+            "Northern route species21Floor17 diverged from CASTLE2.");
+        var phaseTile43Floor18 = Load("fresh-north-phaseTile43Floor18.sav.gz");
+        phaseTile43Floor18.Move(2); phaseTile43Floor18.CastSpell(4);
+        Require(phaseTile43Floor18.Snapshot() is { X: 40, Y: 7, Health: 19, Clock: 289176 } &&
+            ItemStore.Read32(phaseTile43Floor18.World.Player.Data, 0x4fca) == 0xffe3dd4au &&
+            Convert.ToHexStringLower(SHA256.HashData(phaseTile43Floor18.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "6f4c606db427b71863ad52954a070c3cf11469317a47d63dd41d4d565251083c",
+            "Northern route phaseTile43Floor18 diverged from CASTLE2.");
+        Require(phaseTile43Floor18.Scene().Operations.Any(op => op.X == 1312 && op.Y == 192 && op.Kind == 2 && op.ResourceId == 30),
+            "Level 18 Phase Door did not reveal the native terrain icon.");
+        var visibleSlime18 = Load("fresh-north-visibleSlime18.sav.gz");
+        visibleSlime18.Move(42);
+        Require(visibleSlime18.Snapshot() is { X: 24, Y: 21, Health: 9, Clock: 289301 } &&
+            ItemStore.Read32(visibleSlime18.World.Player.Data, 0x4fca) == 0x3e24bf7au &&
+            Convert.ToHexStringLower(SHA256.HashData(visibleSlime18.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "a059b4a62fb2d395b6caf93f96cd18ba9b156a3d2f291f47dcce6b49519275f2",
+            "Northern route visibleSlime18 diverged from CASTLE2.");
+        var iceDevil18 = Load("fresh-north-iceDevil18.sav.gz");
+        iceDevil18.CastSpell(4);
+        Require(iceDevil18.Snapshot() is { X: 44, Y: 43, Health: 3, Clock: 290126 } &&
+            ItemStore.Read32(iceDevil18.World.Player.Data, 0x4fca) == 0x96af80fau &&
+            Convert.ToHexStringLower(SHA256.HashData(iceDevil18.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "43602bede6405daba703542d846289eec62a3cf0f96f2f6fa08691d9d64fff46",
+            "Northern route iceDevil18 diverged from CASTLE2.");
+        var iceMelee18 = Load("fresh-north-iceDevil18.sav.gz");
+        iceMelee18.Move(4);
+        Require(iceMelee18.Move(4).State is { X: 36, Y: 35, Health: -1, Clock: 290151 } &&
+            ItemStore.Read32(iceMelee18.World.Player.Data, 0x4fca) == 0x1510fa33u &&
+            Convert.ToHexStringLower(SHA256.HashData(iceMelee18.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "7ea6f9d9cd6afecf3ebb066a026ad4d505d68b0e45a1269af4172257ae1e473a",
+            "Level 18 Ice Devil melee diverged from CASTLE2.");
+        Require(iceMelee18.Scene().Operations.Any(op => op.X == 1312 && op.Y == 192 && op.Kind == 2 && op.ResourceId == 30),
+            "Level 18 death must preserve the revealed terrain.");
+        var returnWight19 = Load("fresh-north-returnWight19.sav.gz");
+        returnWight19.CastSpell(4);
+        Require(returnWight19.Snapshot() is { X: 2, Y: 8, Health: 19, Clock: 389201 } &&
+            ItemStore.Read32(returnWight19.World.Player.Data, 0x4fca) == 0x9e41006bu &&
+            Convert.ToHexStringLower(SHA256.HashData(returnWight19.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "c05599bc7da6e1b015fc853bd145f847691b7f83cac185bd620a41d630bb4db4",
+            "Northern route returnWight19 diverged from CASTLE2.");
+        var blueDragon23 = Load("fresh-north-blueDragon23.sav.gz");
+        blueDragon23.Move(5);
+        Require(blueDragon23.Snapshot() is { X: 39, Y: 5, Health: 6, Clock: 419976 } &&
+            ItemStore.Read32(blueDragon23.World.Player.Data, 0x4fca) == 0xc5bef142u &&
+            Convert.ToHexStringLower(SHA256.HashData(blueDragon23.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "805604979202fde531cc9d16b813327d12233557b1f2df39ceeac9327e2c5988",
+            "Northern route blueDragon23 diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
