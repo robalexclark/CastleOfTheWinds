@@ -1,0 +1,18 @@
+#!/bin/bash
+# Private, self-contained builds with data from the owner's two original files.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+dest="$PWD/archives/local"
+mkdir -p "$dest"
+dotnet run --project Tools/GameData -- "${1:-$PWD/castwind}" "$dest/data"
+for rid in linux-x64 win-x64; do
+    target="$dest/Classic-$rid"
+    dotnet publish CastleOfTheWinds -c Release -p:GameDistribution=true -r "$rid" --self-contained true -o "$target"
+    cp "$dest"/data/episode{1,2}.cotw "$target/"
+done
+NORTHKEEP_OUTPUT="$dest/Northkeep" Desktop/export
+for platform in Linux Windows; do
+    cp "$dest"/data/episode{1,2}.cotw "$dest/Northkeep/$platform/"
+done
+zip -jq "$dest/Northkeep/macOS/Northkeep.zip" "$dest"/data/episode{1,2}.cotw
+echo "Private builds in $dest. Keep the two .cotw files beside each app."

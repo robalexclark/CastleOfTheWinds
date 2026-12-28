@@ -934,9 +934,9 @@
     },
     {
       "path": "Program.cs",
-      "sha256": "c279c81ad385f78828f7a929c722ebb01eff475ab8b5ba48a581eeadbff1e2b5",
+      "sha256": "401f72d20e2ffc45f6691545262eee1cf88a9f8e5965e9dcbba65628b09433fa",
       "review": "reviewed",
-      "notes": "Console setup remembers local game paths. E1 HTTP endpoints dispatch session commands; new/load RNG seed samples configured clock, no seed equality admission. Development step/export routes are preprocessor excluded from distribution. Reviewed native0ba6 live option/view/RNG inheritance and138a..139b forced-disk reconstruction; session GUID identifies current host, not captured gameplay. Fresh loads retain defaults; no hash/seed/position admission. Validation pending. Public original-stair translation and operation-specific preflight reviewed; unknown-host/cache guards remain. No seed, hash, position, move-count or fixture admission. Reviewed request-scoped rest interruption and deferred input; request identity is session coordination, not gameplay-state admission. Shared scene resolution preserves native paint before snapshot. Imported characters use the same Episode II constructor flags and clock as before."
+      "notes": "Prefer verified local data packs, otherwise remember console setup paths. E1 HTTP endpoints dispatch session commands; new/load RNG seed samples configured clock, no seed equality admission. Development step/export routes are preprocessor excluded from distribution. Reviewed native0ba6 live option/view/RNG inheritance and138a..139b forced-disk reconstruction; session GUID identifies current host, not captured gameplay. Fresh loads retain defaults; no hash/seed/position admission. Validation pending. Public original-stair translation and operation-specific preflight reviewed; unknown-host/cache guards remain. No seed, hash, position, move-count or fixture admission. Reviewed request-scoped rest interruption and deferred input; request identity is session coordination, not gameplay-state admission. Shared scene resolution preserves native paint before snapshot. Imported characters use the same Episode II constructor flags and clock as before."
     },
     {
       "path": "Recovery/CombatDataRecovery.cs",
@@ -1091,9 +1091,9 @@
     },
     {
       "path": "Recovery/NeImage.cs",
-      "sha256": "8d5ce777f97f3900ea8a26850b4b2272857c7d7d4c8ca29185f3ce3c11abeb3f",
+      "sha256": "a596ccd8661c35b1c9525f923e542587dfe4d047318e6bdb0435deeeab60c234",
       "review": "reviewed",
-      "notes": "Checks executable identities before parsing user-selected files only. Executable/resource parser computes diagnostic SHA and validates MZ/NE ranges; no gameplay-state lookup."
+      "notes": "Verifies executable and extracted game data identities before parsing, independent of gameplay state. Executable/resource parser computes diagnostic SHA and validates MZ/NE ranges; no gameplay-state lookup."
     },
     {
       "path": "Recovery/OpeningGameRecovery.cs",

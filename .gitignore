@@ -9,3 +9,8 @@
 /archives/
 *.PWL
 *.SWP
+
+# Private game data and extractor outputs
+*.cotw
+/Tools/GameData/bin/
+/Tools/GameData/obj/

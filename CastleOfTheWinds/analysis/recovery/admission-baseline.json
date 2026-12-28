@@ -650,6 +650,8 @@
       "if (image.Sha256 != \"e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0\")"
     ],
     "Recovery/NeImage.cs": [
+      "\"d68558a8682e2a655aae092442d8033ade7f0736fefbb5f326e7b7cc42977c5d\" => 1,",
+      "\"493f7dba5ead2c7471c843c917d255f907303d147653770315ad47c32b9e5a93\" => 2,",
       "? \"e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0\"",
       ": \"a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e\");",
       "static string Hash(ReadOnlySpan<byte> data) => Convert.ToHexStringLower(SHA256.HashData(data));"

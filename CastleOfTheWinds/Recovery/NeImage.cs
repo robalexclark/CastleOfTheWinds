@@ -35,12 +35,33 @@ public sealed class NeImage
         [16] = "version", [260] = "custom-260", [261] = "custom-261"
     };
 
+    sealed record PackedIndex(string FileName, string Sha256, int HeaderOffset, int EntrySegment, int EntryOffset,
+        string[] Imports, Export[] Exports, Entry[] Entries, Segment[] Segments, Resource[] Resources);
+
+    static int PackedEpisode(string hash) => hash switch
+    {
+        "d68558a8682e2a655aae092442d8033ade7f0736fefbb5f326e7b7cc42977c5d" => 1,
+        "493f7dba5ead2c7471c843c917d255f907303d147653770315ad47c32b9e5a93" => 2,
+        _ => 0
+    };
+
+    public static string? PackPath(string directory, int episode)
+    {
+        string file = Path.Combine(directory, $"episode{episode}.cotw");
+        return File.Exists(file) && IsGameFile(file, episode) ? file : null;
+    }
+
     public static bool IsGameFile(string file, int episode)
     {
         try
         {
-            if (!File.Exists(file) || new FileInfo(file).Length != (episode == 1 ? 833456 : 978784)) return false;
-            return Hash(File.ReadAllBytes(file)) == (episode == 1
+            if (!File.Exists(file) || episode is not (1 or 2)) return false;
+            long size = new FileInfo(file).Length;
+            bool packed = size == (episode == 1 ? 959641 : 1131454);
+            if (!packed && size != (episode == 1 ? 833456 : 978784)) return false;
+            string hash = Hash(File.ReadAllBytes(file));
+            if (packed) return PackedEpisode(hash) == episode;
+            return hash == (episode == 1
                 ? "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0"
                 : "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e");
         }
@@ -51,6 +72,35 @@ public sealed class NeImage
 
     public NeImage(byte[] source, string fileName)
     {
+        if (source.AsSpan().StartsWith("COTW1"u8))
+        {
+            // Only parse the known extractor outputs. The index describes offsets into the original data layout.
+            int episode = PackedEpisode(Hash(source));
+            if (episode == 0) throw new InvalidDataException("Unrecognised game data pack.");
+            using var reader = new BinaryReader(new MemoryStream(source) { Position = 5 });
+            var index = System.Text.Json.JsonSerializer.Deserialize<PackedIndex>(reader.ReadString())!;
+            FileName = index.FileName;
+            Sha256 = index.Sha256;
+            HeaderOffset = index.HeaderOffset;
+            EntrySegment = index.EntrySegment;
+            EntryOffset = index.EntryOffset;
+            Imports.AddRange(index.Imports);
+            Exports.AddRange(index.Exports);
+            Entries.AddRange(index.Entries);
+            Segments.AddRange(index.Segments);
+            Resources.AddRange(index.Resources);
+            bytes = new byte[episode == 1 ? 833456 : 978784];
+            foreach (var segment in Segments)
+            {
+                reader.BaseStream.ReadExactly(bytes.AsSpan(segment.Offset, segment.Length));
+                if (segment.RelocationOffset is not int offset) continue;
+                reader.BaseStream.ReadExactly(bytes.AsSpan(offset, 2));
+                reader.BaseStream.ReadExactly(bytes.AsSpan(offset + 2, U16(offset) * 8));
+            }
+            foreach (var resource in Resources)
+                reader.BaseStream.ReadExactly(bytes.AsSpan(resource.Offset, resource.Length));
+            return;
+        }
         bytes = source.ToArray();
         FileName = fileName;
         Sha256 = Hash(bytes);

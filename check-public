@@ -2,7 +2,7 @@
 # Run in a fresh clone. Full gameplay and recovery checks need local data.
 set -euo pipefail
 cd "$(dirname "$0")"
-if git ls-files | grep -Ei '^(WINDOWS|WIN32APP|SB16|WING|castwind)/|(^|/)(castle[12]\.exe|[^/]+\.(pwl|swp))$'; then
+if git ls-files | grep -Ei '^(WINDOWS|WIN32APP|SB16|WING|castwind)/|(^|/)(castle[12]\.exe|[^/]+\.(pwl|swp|cotw))$'; then
     echo "Unexpected original files in the public tree" >&2
     exit 1
 fi

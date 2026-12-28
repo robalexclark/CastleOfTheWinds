@@ -27,12 +27,14 @@ if (args.Length == 0)
 {
     var settings = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "CastleOfTheWinds", "game-files.txt");
-    string[] saved = File.Exists(settings) ? File.ReadAllLines(settings) : [];
+    string[]? saved = null;
     bool changed = false;
     for (int i = 0; i < paths.Length; i++)
     {
         bool Valid(string file) => NeImage.IsGameFile(file, i + 1);
+        if (NeImage.PackPath(AppContext.BaseDirectory, i + 1) is string pack) { paths[i] = pack; continue; }
         if (Valid(paths[i])) continue;
+        saved ??= File.Exists(settings) ? File.ReadAllLines(settings) : [];
         if (saved.Length == 2 && Valid(saved[i])) { paths[i] = saved[i]; continue; }
         Console.WriteLine("Castle of the Winds | Set up your English Windows game files");
         Console.WriteLine("The game reads these locally. Only their locations are saved.");

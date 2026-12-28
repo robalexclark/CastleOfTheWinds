@@ -13,6 +13,14 @@ For development, put the English Windows originals in these ignored locations, r
 | castwind/castle1/CASTLE1.EXE | `e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0` |
 | castwind/castle2/CASTLE2.EXE | `a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e` |
 
+## Private builds without the original EXEs at runtime
+
+On Linux, install the tools and export templates below plus `zip`, then run `Tools/build-local`. It reads the two originals above once during packaging. Pass a different `castwind` directory as the first argument if needed. The five builds go into `archives/local`.
+
+Keep `episode1.cotw` and `episode2.cotw` beside the executable or beside the macOS app bundle. Both clients verify the packs before loading them. To add them to a compatible local build, run `dotnet run --project Tools/GameData -- castwind /path/to/build`.
+
+The packs contain original resources and binary segments used by the engine. Keep them and the packed builds private. Use clean output directories for public releases, which still ask players for the originals.
+
 ## Build and test
 
 Use .NET 10, Python 3, Node.js and Godot 4.6.1 .NET. From the repository root run `./check-public` for clean builds, engine comparison, setup cancellation and browser control tests. This is the public CI check. It needs no original data files.

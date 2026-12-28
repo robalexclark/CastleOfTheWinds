@@ -225,6 +225,9 @@ public partial class Main
 
     string GamePath(int act)
     {
+        string directory = Path.GetDirectoryName(OS.GetExecutablePath());
+        if (OS.HasFeature("macos")) directory = Path.GetFullPath(Path.Combine(directory, "../../.."));
+        if (NeImage.PackPath(directory, act) is string pack) return pack;
         string local = Path.Combine(root, $"castwind/castle{act}/CASTLE{act}.EXE");
         return File.Exists(local) && NeImage.IsGameFile(local, act) ? local : prefs.GetValue("files", $"episode{act}", "").AsString();
     }
@@ -393,7 +396,7 @@ public partial class Main
         dismiss.Hide();
         Refresh(message, initial);
     }
-    public void StartDemo() => Enter(Encounter.Start(root), null, true, "Right-click a kobold to choose an action or cast a spell.");
+    public void StartDemo() => Enter(Encounter.Start(root, ImageFor(1)), null, true, "Right-click a kobold to choose an action or cast a spell.");
     void LoadFile(string path, bool winner = false, bool training = false)
     {
         if (!File.Exists(path)) throw new IOException("No checkpoint yet. Use F5 to save first.");

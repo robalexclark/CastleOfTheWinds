@@ -3425,6 +3425,12 @@ def check_look(base):
 def main(package):
     for name in ('castle1/CASTLE1.EXE', 'castle2/CASTLE2.EXE'):
         assert not (package / 'castwind' / name).exists()
+    packs = [package / f'episode{i}.cotw' for i in (1, 2)]
+    command = [package / 'CastleOfTheWinds']
+    if any(path.exists() for path in packs):
+        assert all(path.is_file() for path in packs)
+    else:
+        command.extend(['--source', str(api.SOURCE)])
     first = api.NATIVE_PAGE15_SAVE
     second = api.ROOT / 'evidence/ghidra/episode-2-application-save-active-level-18.bin'
     with tempfile.TemporaryDirectory(prefix='cotw-linux-') as temporary:
@@ -3434,7 +3440,7 @@ def main(package):
             base = f'http://127.0.0.1:{api.port()}'
             env = {'CASTLE_HTTP_URL': base, 'HOME': str(folder), 'PATH': '', 'DOTNET_ROOT': str(folder),
                    'Logging__LogLevel__Default': 'Warning'}
-            with subprocess.Popen([package / 'CastleOfTheWinds', '--source', str(api.SOURCE)], cwd=folder, env=env) as server:
+            with subprocess.Popen(command, cwd=folder, env=env, stdin=subprocess.DEVNULL) as server:
                 try:
                     def ready():
                         if server.poll() is not None:

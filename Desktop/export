@@ -5,6 +5,6 @@ engine="$HOME/.local/opt/cotw/Godot_v4.6.1-stable_mono_linux_x86_64/Godot_v4.6.1
 "$engine" --headless --path Desktop/Game --import
 for pair in Linux:x86_64 Windows:exe macOS:zip; do
     platform=${pair%:*}
-    mkdir -p "Desktop/bin/$platform"
-    "$engine" --headless --path Desktop/Game --export-release "$platform" "$PWD/Desktop/bin/$platform/Northkeep.${pair#*:}"
+    mkdir -p "${NORTHKEEP_OUTPUT:-Desktop/bin}/$platform"
+    "$engine" --headless --path Desktop/Game --export-release "$platform" "${NORTHKEEP_OUTPUT:-$PWD/Desktop/bin}/$platform/Northkeep.${pair#*:}"
 done
