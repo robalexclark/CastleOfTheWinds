@@ -3859,6 +3859,8 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Convert.ToHexStringLower(SHA256.HashData(dragonDoor15.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
                 "bfe0a9b102368c4a6575604425986e956fe9fa787e5661542bede7a80ec8707c",
             "Level 15 Adult Blue Dragon attack diverged from CASTLE2.");
+        Require(dragonDoor15.Scene().Operations.Any(op => op.X == 288 && op.Y == 1600 && op.ResourceId == 28),
+            "The vacated doorway must remain visible after the fatal attack.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
