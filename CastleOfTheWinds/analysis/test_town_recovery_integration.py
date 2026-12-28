@@ -5225,6 +5225,36 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                     recover=actual('approach_stair_with_phase_door',request=request,approach_stair=approach)
                     self.assertIsNone(recover('/api/games/g',3,18,prefer_town=True))
 
+    def test_level19_stranded_retreat_recovers_before_mana_rest(self):
+        state=dict(area=19,x=26,y=23,deathReason=None,health=17,maximumHealth=36,mana=0,maximumMana=21,
+                   bag=[dict(handle=24588,canUse=False)],spells=[dict(index=4,canCast=True,manaCost=1)])
+        scene=dict(width=1,height=1,cells=[dict(terrain=18)])
+        calls=[];threatened=False
+        def heal(prefix,handle):
+            calls.append(handle)
+            state.update(health=33,bag=[])
+            return state
+        def rest(prefix):
+            self.assertEqual(state['health'],33)
+            state.update(mana=1)
+            return state
+        records={'24588':'010a2003000000005402110064100000280010000000'}
+        recover=actual('approach_stair_with_phase_door',
+            request=lambda path:dict(scene=scene,state=state),
+            approach_stair=lambda *a:'stairs' if state['mana'] else None,
+            http_request=lambda *a:dict(state=dict(data='',records=records)),graphics=b'',
+            cached_town_route_lengths=lambda *a:{},campaign_town_stair_order=lambda *a:[(0,0)],
+            stair_routes=lambda *a,**k:{(0,0):[] if state['mana'] else None},
+            actor_within=lambda *a:False,ranged_actor_can_interrupt_rest=lambda *a:threatened,
+            should_cast_campaign_phase_door=lambda *a:False,use_item_and_compare=heal,
+            is_synchronous_healing_item=rules.is_synchronous_healing_item,rest_for_mana=rest)
+        self.assertEqual(recover('/api/games/g',19,18,prefer_town=True),'stairs')
+        self.assertEqual(calls,[24588])
+        state.update(health=17,mana=0,bag=[dict(handle=24588,canUse=False)])
+        threatened=True
+        self.assertIsNone(recover('/api/games/g',19,18,prefer_town=True))
+        self.assertEqual(calls,[24588])
+
     def test_stair_recovery_does_not_search_after_fatal_blocker_combat(self):
         state=dict(area=3,deathReason=None,health=9,maximumHealth=11,spells=[])
         scene=dict(width=1,height=1,cells=[dict(terrain=18)])

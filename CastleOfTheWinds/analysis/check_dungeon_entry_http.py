@@ -2571,6 +2571,25 @@ def stair_routes(prefix,stairs,width,height,avoid_actor_distance=0):
 
 def approach_stair_with_phase_door(prefix,level,terrain,prefer_nearest=False,prefer_town=False):
     phase_door_positions=set()
+    def restore_escape_mana(state):
+        before_mana=state['mana']
+        if (prefer_town and level==19 and before_mana==0 and state['health']*2<=state['maximumHealth']
+                and state.get('bag')):
+            if ranged_actor_can_interrupt_rest(prefix,state):return None
+            records=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']['records']
+            for item in state['bag']:
+                if is_synchronous_healing_item(bytes.fromhex(records[str(item['handle'])])):
+                    state=use_item_and_compare(prefix,item['handle'])
+                    if state['deathReason'] or state['area']!=level:return None
+                    if state['mana']>before_mana:return state
+                    if ranged_actor_can_interrupt_rest(prefix,state):return None
+                    break
+        for _ in range(64):
+            if actor_within(prefix,state,4):return None
+            state=rest_for_mana(prefix)
+            if state['deathReason'] or state['area']!=level:return None
+            if state['mana']>before_mana:return state
+        return None
     def phase_door_position_is_new(state):
         return len(phase_door_positions)<8 and campaign_phase_door_position_is_new(
             (state['x'],state['y']),phase_door_positions)
@@ -2631,12 +2650,8 @@ def approach_stair_with_phase_door(prefix,level,terrain,prefer_nearest=False,pre
         if phase_door is None:return None
         if phase_door['manaCost']>state['mana']:
             if state['mana']>=state['maximumMana']:return None
-            before_mana=state['mana']
-            for _ in range(64):
-                if actor_within(prefix,state,4):return None
-                state=rest_for_mana(prefix)
-                if state['deathReason'] or state['mana']>before_mana:break
-            if state['deathReason'] or state['mana']<=before_mana:return None
+            state=restore_escape_mana(state)
+            if state is None:return None
         else:
             state=cast_phase_door(prefix)
             if state['deathReason'] or state['area']!=level:return None
@@ -2666,12 +2681,8 @@ def approach_stair_with_phase_door(prefix,level,terrain,prefer_nearest=False,pre
         if phase_door is None:return None
         if phase_door['manaCost']>state['mana']:
             if state['mana']>=state['maximumMana'] or actor_within(prefix,state,4):return None
-            before_mana=state['mana']
-            for _ in range(64):
-                if actor_within(prefix,state,4):return None
-                state=rest_for_mana(prefix)
-                if state['deathReason'] or state['mana']>before_mana:break
-            if state['deathReason'] or state['mana']<=before_mana:return None
+            state=restore_escape_mana(state)
+            if state is None:return None
             continue
         if not phase_door_position_is_new(state):return None
         state=cast_phase_door(prefix)

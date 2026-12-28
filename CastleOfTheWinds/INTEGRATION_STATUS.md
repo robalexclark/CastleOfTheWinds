@@ -9993,3 +9993,19 @@ preflight and controller log. Preserve both the seal and report next time.
 | final-report.json | 8fd0270b391d4905c98343c247feb75b66ab32c2f2bc676c17f8fc9ef8a4a6ef |
 | run/saves/365495-e79b503b5052e22c.sav (Level 20, 73,262 bytes) | e79b503b5052e22cb53fef9de51b761c73c4afe17688b3738015d5bf4337b8d8 |
 | artifacts/deepest.sav (Level 19, 76,634 bytes) | f92a5e0bb760f94c1b15ac1084d965c1e630d9d6607f0ee56ca9b14c391f2c49 |
+
+### 2026-12-28 — Level 19 escape mana diagnostic
+
+The 09756378 journal ends with a 200-tick interrupted rest at (26,23),
+17/36 HP and 0/21 mana. Handle 24588 was in the bag after a scroll
+transfer. Its checkpoint record is a synchronous Medium Heal elixir.
+The stair fallback bypassed bag healing. Its regression failed before
+the change and now checks both covered and ranged-threat cases.
+266 integration and 7 arena tests passed.
+
+A cold diagnostic of a copied checkpoint under
+~/.local/state/cotw/diagnostics/level19-09756378/base reached town
+(area 7) with 34 HP and 7 mana after 598 requests and no reloads on the
+old controller. Reissuing recorded commands from the cold save differed
+on command 6 (33 versus 34 HP). The original area 18 reload used live
+application context. No exact replay or earned victory claimed.
