@@ -89,6 +89,8 @@ public static class EpisodeTwoEquipmentEffectRules
         Action<TimedEffect>? schedule = null, Span<byte> playerRecord = default)
     {
         if (data.Length != 0x10000) throw new ArgumentException("C2 equipment effects require the complete 64 KiB data segment.", nameof(data));
+        // A slot belt stores its parent handle at offset 10, not an effect count.
+        if (slot == 4 && item.Length >= 40 && item[0] == 15 && (item[9] & 0x80) != 0) return [];
         if (item.Length < 12 || item[0] is < 5 or > 16 || item.Length < 12 + (item[10] & 15) * 10)
             throw new ArgumentException("Expected a complete C2 item effect record.", nameof(item));
         if (slot == 7 || slot == 2 && item[0] != 6 || slot == 4 && item[0] != 15) return [];

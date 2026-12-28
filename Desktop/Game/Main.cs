@@ -276,10 +276,9 @@ public partial class Main : Node3D
                         string label = item == null ? "Empty" : use == null ? item.Name : $"{UseLabel(item.Handle)} {item.Name}";
                         void Manage() => BeltSlot(index);
                         var button = Option(belt, $"Belt {i + 1}   ·   {label}", use == null ? Manage : () => UseCarried(use),
-                            item == null ? null : GearIcon(item.Handle), game != null && (use?.Enabled ?? true));
+                            item == null ? null : GearIcon(item.Handle), use?.Enabled ?? true);
                         button.CustomMinimumSize = new(190, 49);
-                        if (game != null) EditOnRightClick(button, Manage);
-                        else button.AccessibilityDescription = "Belt transfers are unavailable in Act II.";
+                        EditOnRightClick(button, Manage);
                     }
                 }
                 Heading($"Spell shortcuts    /    {state.Mana} MP");

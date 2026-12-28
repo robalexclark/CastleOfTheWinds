@@ -96,7 +96,7 @@ public partial class Main
             if (state.Equipment.FirstOrDefault(g => g.Handle == handle) is { CanRemove: true } gear)
                 return () => Remove(gear.Slot);
             if (OnBelt(handle))
-                return () => Apply(game.TransferItem(handle, "bag"));
+                return () => TransferBelt(handle);
             return state.Ground.Any(i => i.Handle == handle) ? Pickup : null;
         }
         Action ToFloor(ushort handle) => game != null && state.Bag.Any(i => i.Handle == handle)
@@ -188,8 +188,8 @@ public partial class Main
                 if (slot == 7)
                 {
                     if (gear != null) return null;
-                    if (item != null) return game != null ? () => Apply(game.TransferItem(handle, "hand")) : () => Refresh(second.Equip(handle, 7).Message);
-                    if (game != null && (OnBelt(handle) || state.Equipment.Any(g => g.Handle == handle && g.CanRemove)))
+                    if (item != null || OnBelt(handle)) return game != null ? () => Apply(game.TransferItem(handle, "hand")) : () => Refresh(second.Equip(handle, 7).Message);
+                    if (game != null && state.Equipment.Any(g => g.Handle == handle && g.CanRemove))
                         return () => Apply(game.TransferItem(handle, "hand"));
                     return HandEmpty && state.Ground is [var single] && single.Handle == handle ? TakeInHand : null;
                 }
@@ -329,13 +329,13 @@ public partial class Main
             var item = view.Belt[i];
             var name = $"Belt {i + 1}   ·   " + (item?.Name ?? "Empty");
             var button = Tile(belt, name, item == null ? GearIcon(new ItemKind(15, 0)) : GearIcon(item.Handle),
-                game == null ? "Belt transfers are unavailable in Act II." : name, game == null ? null : () => BeltSlot(slot), item == null);
-            if (game != null) EditOnRightClick(button, () => BeltSlot(slot));
+                name, () => BeltSlot(slot), item == null);
+            EditOnRightClick(button, () => BeltSlot(slot));
             button.Name = $"BeltSlot{i}";
-            if (game != null) Bind(button, item?.Handle ?? 0, handle =>
+            Bind(button, item?.Handle ?? 0, handle =>
                 item == null && (state.Bag.Any(i => i.Handle == handle) || HeldItem?.Handle == handle ||
                     OnBelt(handle))
-                    ? () => Apply(game.TransferItem(handle, "belt", slot)) : null);
+                    ? () => TransferBelt(handle, slot) : null);
         }
     }
 

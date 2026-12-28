@@ -8455,6 +8455,14 @@ public sealed partial class EpisodeTwoStartSession
         }
     }
 
+    static ushort CarriedContainer(ItemStore items, ushort handle)
+    {
+        ushort pack = items.PlayerSlot(13), belt = items.PlayerSlot(4);
+        if (handle != 0 && pack != 0 && items.Contents(pack).Contains(handle)) return pack;
+        if (handle != 0 && belt != 0 && items.Record(belt)[0] == 15 && items.Contents(belt).Contains(handle)) return belt;
+        throw new ArgumentException("Select an item in your pack or equipped belt.", nameof(handle));
+    }
+
     public EpisodeTwoItemUseResult Equip(ushort handle, ushort? targetSlot = null)
     {
         lock (gate)
@@ -8463,10 +8471,8 @@ public sealed partial class EpisodeTwoStartSession
             byte[] currentData = world.Player.Data;
             var currentItems = new ItemStore(world, image);
             RequireEquipmentAction(currentData, currentItems);
-            ushort bag = currentItems.PlayerSlot(13);
-            bool inHand = handle != 0 && currentItems.PlayerSlot(7) == handle;
-            if (!inHand && (handle == 0 || bag == 0 || !currentItems.Contents(bag).Contains(handle)))
-                throw new ArgumentException("Select equipment in your Episode Two bag or free hand.", nameof(handle));
+            ushort source = handle != 0 && currentItems.PlayerSlot(7) == handle
+                ? currentItems.PlayerHandle : CarriedContainer(currentItems, handle);
             byte[] item = currentItems.Record(handle);
             ushort slot = targetSlot ?? EquipmentSlot(item[0]);
             if (slot != 7 && !GearSlots.Any(entry => entry.Slot == slot)) throw new ArgumentOutOfRangeException(nameof(targetSlot));
@@ -8480,7 +8486,7 @@ public sealed partial class EpisodeTwoStartSession
             RecoveredEpisodeTwoStartWorld stagedWorld = CloneWorld(world);
             var items = new ItemStore(stagedWorld, image);
             byte[] data = stagedWorld.Player.Data;
-            items.Remove(inHand ? items.PlayerHandle : bag, handle);
+            items.Remove(source, handle);
             if (!items.InsertPlayer(slot, handle))
                 return new(ReadState(), ["That equipment cannot be placed in the slot."]);
             byte actionPhase = data[0x4FCE];
@@ -8566,8 +8572,11 @@ public sealed partial class EpisodeTwoStartSession
         if (storyPage != 0) throw new NotSupportedException("Continue the story before changing equipment.");
         if (pendingClairvoyanceTarget || pendingClairvoyanceSpellTarget || pendingLightTarget || pendingMagicArrowTarget)
             throw new NotSupportedException("Choose or cancel the pending target before changing equipment.");
-        if (Word(data, 0x0096) is not (0 or >= 2 and <= 27) ||
-            data[0x4FCE] != 0 && !(freshOrigin && data[0x4FCE] == 1))
+        // Imported heroes also explore the keep and its first dungeon in phase one, including after a reload.
+        ushort level = Word(data, 0x0096);
+        bool importedTurn = level is 0 or 2 && (importedPartOne || coldStartConnector);
+        if (level is not (0 or >= 2 and <= 27) ||
+            data[0x4FCE] != 0 && !(data[0x4FCE] == 1 && (freshOrigin || importedTurn)))
             throw new NotSupportedException("Episode Two equipment requires an active turn in town or on levels two through twenty-seven."); // recovery-guard: e2-actor-scheduler
         PlayerExpiryQueue.RequireSupportedEpisodeTwo(data, items);
         if (Word(data, 0x425A) != 0 || Word(data, 0x4EE6) != 0 && !SupportsDungeonDay(data) ||
@@ -8691,6 +8700,16 @@ public sealed partial class EpisodeTwoStartSession
         PlayerExpiryQueue.InsertEpisodeTwoRuneOfReturn(data, items, (ushort)(roll.Value + 1));
         ItemStore.Put32(data, 0x4fca, roll.State);
         ItemStore.Put(data, 0x0410, 1);
+    }
+
+    bool CanUseItem(byte[] item)
+    {
+        ushort level = Word(world.Player.Data, 0x96);
+        if (level == 0 || level == 2 && world.Player.Data[0x4FCE] == 1)
+            return HealingItemRules.TryRead(item, out _, out _) || ManaRestorationItemRules.TryRead(item, out _, out _);
+        return level >= 2 && world.Player.Data[0x4FCE] == 0 &&
+            (CanReadReturnRune(item) || CanUseDetectionWand(item) || CanUseIdentifyStaff(item) || CanUseSummonUndeadStaff(item) ||
+             ProjectileScrollSpell(item) != 0 || CanReadCreateTraps(item) || CanReadDungeonBook(item) || EpisodeTwoItemUseRules.IsSupported(item));
     }
 
     bool CanReadReturnRune(ReadOnlySpan<byte> item) =>
@@ -8855,7 +8874,7 @@ public sealed partial class EpisodeTwoStartSession
         BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x4FCA), random);
     }
 
-    EpisodeTwoItemUseResult UseDungeonItem(ushort bag, ushort handle)
+    EpisodeTwoItemUseResult UseDungeonItem(ushort container, ushort handle)
     {
         var staged = CloneWorld(world);
         var items = new ItemStore(staged, image);
@@ -8947,7 +8966,7 @@ public sealed partial class EpisodeTwoStartSession
             messages.Add("You feel endangered!!");
         }
         EpisodeTwoItemKnowledgeRules.Apply(2, staged.Player.Data, items.Record(handle));
-        items.Remove(bag, handle);
+        items.Remove(container, handle);
         items.FreeInventory(handle);
         if (monsterDetection && EpisodeTwoItemUseRules.ScheduleDetectMonsters(staged.Player.Data, items,
                 monsterPotion ? (ushort)30 : (ushort)15))
@@ -9100,9 +9119,7 @@ public sealed partial class EpisodeTwoStartSession
             if (pendingClairvoyanceTarget || pendingLightTarget || pendingMagicArrowTarget) throw new NotSupportedException("Choose a map tile for the pending target first.");
 
             ItemStore source = new(world, image);
-            ushort bag = source.PlayerSlot(13);
-            if (bag == 0 || !source.Contents(bag).Contains(handle))
-                throw new ArgumentException("The requested item is not in the active Episode Two bag.", nameof(handle));
+            ushort container = CarriedContainer(source, handle);
             if (CanUseIdentifyStaff(source.Record(handle)))
             {
                 if (targetHandle is null && source.Record(handle)[14] >= 4)
@@ -9137,9 +9154,9 @@ public sealed partial class EpisodeTwoStartSession
                  CurePoisonItemRules.Matches(source.Record(handle)) ||
                  EpisodeTwoItemUseRules.TryReadRestoreAttributePotion(source.Record(handle), out _) ||
                  EpisodeTwoItemUseRules.TryReadAttributeChangePotion(source.Record(handle), out _, out _)))
-                return UseDungeonItem(bag, handle);
+                return UseDungeonItem(container, handle);
             if (CanReadReturnRune(source.Record(handle)) || CanReadCreateTraps(source.Record(handle)) || CanReadDungeonBook(source.Record(handle)))
-                return UseDungeonItem(bag, handle);
+                return UseDungeonItem(container, handle);
             bool spellLearningBook = EpisodeTwoItemUseRules.IsSpellLearningBook(source.Record(handle));
             bool teleportScroll = EpisodeTwoItemUseRules.IsTeleportScroll(source.Record(handle));
             int restoreAttribute = EpisodeTwoItemUseRules.TryReadRestoreAttributePotion(source.Record(handle), out int attribute) ? attribute : -1;
@@ -9155,8 +9172,23 @@ public sealed partial class EpisodeTwoStartSession
             ushort level = Word(world.Player.Data, 0x0096);
             bool generatedTeleportTarget = teleportScroll && level is >= 3 and <= 27 &&
                 world.Width == Math.Min(64, 24 + level * 8) && world.Height == world.Width;
+            if ((healingItem || restoreMana) && (level == 0 || level == 2 && world.Player.Data[0x4FCE] == 1))
+            {
+                var staged = CloneWorld(world);
+                var store = new ItemStore(staged, image);
+                byte[] player = staged.Player.Data, item = store.Record(handle);
+                RequireEquipmentAction(player, store);
+                if (healingItem) ApplyHealingItem(player, item);
+                else ApplyManaPotion(player, item);
+                EpisodeTwoItemKnowledgeRules.Apply(2, player, item);
+                store.Remove(container, handle);
+                store.FreeInventory(handle);
+                string[] events = AdvanceEquipmentTime(player, staged, store, 100);
+                world = WithRetainedMapRecords(staged, store);
+                return new(ReadState(), [healingItem ? "You feel healthier!" : "You feel full of mystic power!", .. events]);
+            }
             if (!(level == 2 && world.Width == 25 && world.Height == 25 && !type102Potion && !trueSightPotion && !invisibilityPotion && !speedPotion && !resistancePotion || projectileSpell != 0 || generatedTeleportTarget) ||
-                projectileSpell == 0 && !generatedTeleportTarget && !spellLearningBook && Word(source.Record(source.PlayerHandle), 0x3F) != bag || world.Player.Data[0x4FCE] != 0)
+                projectileSpell == 0 && !generatedTeleportTarget && !spellLearningBook && source.PlayerSlot(4) != container || world.Player.Data[0x4FCE] != 0)
                 throw new NotSupportedException("C2 item use is recovered only for level two and supported dungeon scrolls.");
 
             RecoveredEpisodeTwoStartWorld stagedWorld = CloneWorld(world);
@@ -9167,7 +9199,7 @@ public sealed partial class EpisodeTwoStartSession
                 RequireEquipmentAction(data, items);
                 string learned = LearnFromBook(data, Word(items.Record(handle), 16));
                 EpisodeTwoItemKnowledgeRules.Apply(2, data, items.Record(handle));
-                items.Remove(bag, handle);
+                items.Remove(container, handle);
                 items.FreeInventory(handle);
                 string[] elapsedMessages = AdvanceEquipmentTime(data, stagedWorld, items, 100);
                 world = CommitItemStore(stagedWorld, items);
@@ -9185,7 +9217,7 @@ public sealed partial class EpisodeTwoStartSession
             {
                 EpisodeTwoItemKnowledgeRules.Apply(2, data, items.Record(handle));
                 ushort load = Word(data, 0x4D18);
-                items.Remove(bag, handle); items.FreeInventory(handle);
+                items.Remove(container, handle); items.FreeInventory(handle);
                 BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x4D18), load);
                 BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x0098), 6);
                 BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x0238), 0x29);
@@ -9237,7 +9269,7 @@ public sealed partial class EpisodeTwoStartSession
             bool consumedDetectPotionForQueue = false;
             if (addDetectMonstersExpiry)
             {
-                items.Remove(bag, handle);
+                items.Remove(container, handle);
                 items.FreeInventory(handle);
                 PlayerExpiryQueue.InsertEpisodeTwoDetectMonsters(data, items, 30);
                 consumedDetectPotionForQueue = true;
@@ -9266,7 +9298,7 @@ public sealed partial class EpisodeTwoStartSession
                     EpisodeTwoItemKnowledgeRules.Apply(2, data, items.Record(handle));
                 if (!consumedDetectPotionForQueue)
                 {
-                    items.Remove(bag, handle);
+                    items.Remove(container, handle);
                     items.FreeInventory(handle);
                 }
             }
@@ -10364,7 +10396,7 @@ public sealed partial class EpisodeTwoStartSession
         {
             ushort[] equipmentSlots = EquipmentTargetSlots(snapshotItems, handle);
             return new ItemView(handle, ItemName(handle), 0, CanEquip: equipmentSlots.Length != 0,
-                CanUse: CanReadReturnRune(Record(handle)) || CanUseDetectionWand(Record(handle)) || CanUseIdentifyStaff(Record(handle)) || CanUseSummonUndeadStaff(Record(handle)) || ProjectileScrollSpell(Record(handle)) != 0 || CanReadCreateTraps(Record(handle)) || CanReadDungeonBook(Record(handle)) || (Word(data, 0x96) >= 2 || !EpisodeTwoItemUseRules.IsSpellLearningBook(Record(handle))) && EpisodeTwoItemUseRules.IsSupported(Record(handle)), EquipmentSlots: equipmentSlots);
+                CanUse: CanUseItem(Record(handle)), EquipmentSlots: equipmentSlots);
         }).ToArray();
         GearView[] equipment = GearSlots.Select(entry =>
         {
@@ -10494,7 +10526,7 @@ public sealed partial class EpisodeTwoStartSession
                 7 => "cold-bolt", 13 => "cold-ball", 15 => "fire-bolt", 16 => "lightning-bolt", 23 => "sleep-monster", 24 => "slow-monster", 28 => "fireball", 29 => "ball-lightning", 31 => "transmogrify-monster", 33 => "haste-monster", 34 => "teleport-away", 35 => "clone-monster", _ => "magic-arrow"
             } : pendingClairvoyanceSpellTarget ? "clairvoyance-spell" : pendingClairvoyanceTarget ? "clairvoyance" : null,
             freeHandItem, equipment, levelUpChoices, sign == 0 ? null : OriginalTextRecovery.Read(image, sign), merchant, carried, wallet.Bank,
-            inventory.Where(i => CanUseIdentifyStaff(Record(i.Handle)) && Record(i.Handle)[14] >= 4).Select(i => i.Handle).ToArray(), details, bag != 0 && (inventory.Length != 0 || freeHand != 0) && CanEquipmentAction(data));
+            CarriedHandles(snapshotItems).Where(h => CanUseIdentifyStaff(Record(h)) && Record(h)[14] >= 4).ToArray(), details, bag != 0 && (inventory.Length != 0 || freeHand != 0) && CanEquipmentAction(data));
     }
 
     ushort[] EquipmentTargetSlots(ItemStore items, ushort handle)

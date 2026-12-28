@@ -55,6 +55,37 @@ public sealed partial class EpisodeTwoStartSession
         }
     }
 
+    public EpisodeTwoItemUseResult TransferBeltItem(ushort handle, ushort? slot)
+    {
+        lock (gate)
+        {
+            RequireNoPendingLevelUpChoice();
+            var staged = CloneWorld(world);
+            var items = new ItemStore(staged, image);
+            RequireEquipmentAction(staged.Player.Data, items);
+            ushort belt = items.PlayerSlot(4), pack = items.PlayerSlot(13);
+            if (belt == 0 || items.Record(belt)[0] != 15)
+                throw new ArgumentException("Equip a belt first.");
+            ushort source = handle != 0 && items.PlayerSlot(7) == handle
+                ? items.PlayerHandle : CarriedContainer(items, handle);
+            if (slot is ushort index)
+            {
+                var slots = items.Contents(belt);
+                if (index >= slots.Length || slots[index] != 0)
+                    return new(ReadState(), ["Choose an empty belt slot."]);
+            }
+            else if (source != belt || pack == 0)
+                throw new ArgumentException("Select a belt item and equip a pack first.");
+
+            items.Remove(source, handle);
+            if (slot.HasValue ? !items.Insert(belt, slot.Value, handle) : !items.Append(pack, handle))
+                return new(ReadState(), [slot.HasValue ? "That item won't fit on your belt." : "No room in your pack."]);
+            string[] events = AdvanceEquipmentTime(staged.Player.Data, staged, items, 100);
+            world = WithRetainedMapRecords(staged, items);
+            return new(ReadState(), [slot.HasValue ? "Stored on your belt." : "Returned to your pack.", .. events]);
+        }
+    }
+
     public InventoryView ReadInventory()
     {
         lock (gate)
@@ -114,6 +145,9 @@ public sealed partial class EpisodeTwoStartSession
                 s.Bag, spells, equipment, s.Level, s.Story is { } story ? new(story.Page, story.Text, story.Title) : null,
                 s.LevelUpChoices is { Length: > 0 } choices ? new(s.CharacterLevel, choices.Select(a => new SpellOptionView(a.Index, a.Name)).ToArray()) : null,
                 s.DeathReason, s.Ground, IdentifyTargets: s.IdentifyTargets, RemoveCurseTargets: s.RemoveCurseTargets,
+                Casting: s.Targeting == null ? null : new(Guid.Empty, "target", 0, s.X, s.Y, [], SpellIndex: Word(data, 0x074E)),
+                UseMenu: items.UseMenuEntries().Where(e => e.Selection >= 15 && CanUseItem(items.Record(e.Handle)))
+                    .Select(e => new UseMenuView(e.Selection, e.Handle, Describe(e.Handle), true)).ToArray(),
                 SpellShortcuts: spells.Take(10).Select(a => a.Index).ToArray());
             return new(state, s.Width, s.Height, cells, actors.ToArray(),
                 TacticalView.ReadBelt(items, Describe),

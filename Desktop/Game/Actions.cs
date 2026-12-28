@@ -102,7 +102,7 @@ public partial class Main
         else Equip(item.Handle);
     }
 
-    bool OnBelt(ushort handle) => game != null && view.Belt.Any(i => i?.Handle == handle);
+    bool OnBelt(ushort handle) => view.Belt.Any(i => i?.Handle == handle);
 
     static string NoWeaponSpace(GearView weapon) =>
         $"No room for {weapon.Name}. Empty your free hand or make space in your pack first.";
@@ -161,6 +161,12 @@ public partial class Main
     bool HandEmpty => game != null && HeldItem == null;
     static string ReturnLabel(GearView item) => "Free hand   ·   Return to pack   ·   " + item.Name;
 
+    void TransferBelt(ushort handle, ushort? slot = null)
+    {
+        if (second != null) Refresh(second.TransferBeltItem(handle, slot).Message);
+        else Apply(game.TransferItem(handle, slot.HasValue ? "belt" : "bag", slot));
+    }
+
     void BeltSlot(ushort slot)
     {
         var list = Sheet($"Belt slot {slot + 1}", Inventory);
@@ -168,14 +174,14 @@ public partial class Main
         {
             IdentifyOption(list, held.Handle);
             UseOption(list, held.Handle);
-            Link(list, "Return to pack   ·   " + held.Name, () => Apply(game.TransferItem(held.Handle, "bag")), GearIcon(held.Handle));
+            Link(list, "Return to pack   ·   " + held.Name, () => TransferBelt(held.Handle), GearIcon(held.Handle));
         }
         else
         {
             Caption(list, state.Bag.Length == 0 ? "Your pack is empty." : "Choose an item from your pack.");
             var choices = Scroll(list, 350);
             foreach (var item in state.Bag)
-                Link(choices, "Store   ·   " + item.Name, () => Apply(game.TransferItem(item.Handle, "belt", slot)), GearIcon(item.Handle));
+                Link(choices, "Store   ·   " + item.Name, () => TransferBelt(item.Handle, slot), GearIcon(item.Handle));
         }
         Link(list, "Back", Inventory);
     }
@@ -190,9 +196,24 @@ public partial class Main
 
     void UseCarried(UseMenuView item)
     {
+        if (second != null) { UseSecond(item.Handle); return; }
         var result = game.UseSelection(item.SelectionIndex);
         if (result.Casting?.Phase == "animation") { ClearOverlay(); FinishSpell(result, null); }
         else Apply(result);
+    }
+
+    void UseSecond(ushort handle)
+    {
+        if (Kind(handle).Kind == 4 && second.Snapshot().IdentifyStaffHandles?.Contains(handle) == true)
+        {
+            var list = Sheet("Choose an item to identify", ClearOverlay);
+            var targets = Scroll(list, 320);
+            foreach (var item in state.IdentifyTargets ?? [])
+                Link(targets, item.Name, () => Refresh(second.Use(handle, item.Handle).Message), GearIcon(item.Handle));
+            Link(list, "Cancel", ClearOverlay);
+            return;
+        }
+        Refresh(second.Use(handle).Message);
     }
 
     void TakeInHand() => Apply(game.TakeFloorItemToFreeHand());
@@ -244,7 +265,7 @@ public partial class Main
         else if (kind.Kind == 6)
             Caption(list, kind.Variant == 17 && Worn(5) != null ? "Remove your shield to wield a two-handed sword." :
                 Worn(2) is { CanRemove: false } weapon ? $"You cannot remove {weapon.Name} right now." : "This weapon cannot be equipped right now.");
-        if (second != null && item.CanUse) Link(list, UseLabel(item.Handle), () => Refresh(second.Use(item.Handle).Message));
+        if (second != null && item.CanUse) Link(list, UseLabel(item.Handle), () => UseSecond(item.Handle));
         if (game != null)
         {
             if (kind.Kind is >= 1 and <= 4 or 17)
@@ -399,13 +420,10 @@ public partial class Main
         if (state.Casting is { Phase: "confirmation" } cast)
             Ask(cast.Title ?? "Cast spell", cast.Text ?? "Continue?", yes => { ClearOverlay(); FinishSpell(game.ConfirmCast(cast.Id, yes), null); });
         else if (state.Casting?.Phase == "item-selection") Book();
-        else if (second?.Snapshot().Targeting != null) state = state with { Casting = new(Guid.Empty, "target", 0, state.X, state.Y, [], SpellIndex: secondSpell) };
     }
 
-    int secondSpell;
     void CastSecond(int spell, Vector2I? target, ushort? itemHandle)
     {
-        secondSpell = spell;
         if (itemHandle == null && spell is (10 or 17))
         {
             var list = Sheet("Choose an item", ClearOverlay);

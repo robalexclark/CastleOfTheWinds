@@ -145,6 +145,41 @@ static class Campaign
             new string('3', 13) + new string('7', 6) + new string('1', 10));
         Assert(hallway.State is { Area: 2, X: 12, Y: 5 }, "imported hero through Act II town, pass and level-two hallway");
 
+        // Imported winner with test funds and 1 HP, after buying two belts and three elixirs in the keep.
+        var belts = EpisodeTwoStartSession.Load(second, File.ReadAllBytes("Desktop/Checks/belt-act2.sav"));
+        ushort InPack(string name) => belts.Snapshot().Bag.Single(i => i.Name == name).Handle;
+        belts.Equip(InPack("2 Slot Belt"));
+        var emptyBelt = belts.ResolveTurn();
+        var weight = belts.ReadInventory().Carried.Totals;
+        const string elixir = "Elixir of Heal Minor Wounds";
+        belts.TransferBeltItem(InPack(elixir), 1);
+        var stored = belts.ResolveTurn();
+        Assert(stored.Belt is [null, { Name: elixir }] && stored.State.Clock == emptyBelt.State.Clock + 100 &&
+            stored.State.Bag.All(i => i.Name != elixir) && belts.ReadInventory().Carried.Totals == weight &&
+            stored.State.SpellShortcuts!.SequenceEqual(emptyBelt.State.SpellShortcuts!), "Act II belt transfer preserves load and spell shortcuts");
+        var savedBelt = belts.Save();
+        belts.TransferBeltItem(InPack("Elixir of Healing"), 1);
+        belts.TransferBeltItem(InPack("Elixir of Healing"), 2);
+        Assert(savedBelt.SequenceEqual(belts.Save()), "Occupied or missing belt slots cost no time or items");
+        belts.Unequip(4);
+        Assert(belts.ResolveTurn().Belt.Length == 0, "Unequipping the belt hides its shortcuts");
+        belts.Equip(InPack("2 Slot Belt"));
+        belts = EpisodeTwoStartSession.Load(second, belts.Save());
+        var ready = belts.ResolveTurn();
+        var drink = ready.State.UseMenu!.Single();
+        Assert(ready.Belt is [null, { Name: elixir }] && drink.Handle == ready.Belt[1]!.Handle && drink.Enabled,
+            "Act II belt item keeps its physical slot through re-equipping and saving");
+        belts.Use(drink.Handle);
+        var healed = belts.ResolveTurn();
+        Assert(healed.Belt is [null, null] && healed.State.Health >= ready.State.Health + 8 &&
+            healed.State.Clock == ready.State.Clock + 100 && healed.State.Bag.Length == ready.State.Bag.Length,
+            "Act II quick use heals, advances one action and consumes only the selected item");
+        belts.Unequip(4);
+        belts.Equip(InPack("4 Slot Belt"));
+        belts.TransferBeltItem(InPack("Elixir of Healing"), 3);
+        Assert(belts.ResolveTurn().Belt is [null, null, null, { Name: "Elixir of Healing" }],
+            "Changing belts makes the fourth slot available");
+
         // The native encounter capture starts with a different clock and random stream.
         var recorded = EpisodeTwoStartSession.Load(second, File.ReadAllBytes("CastleOfTheWinds/evidence/ghidra/episode-2-application-save-page15.bin"));
         var fight = WalkKeep(recorded, "1" + descent + "771111175");

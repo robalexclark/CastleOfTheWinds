@@ -224,10 +224,9 @@ public partial class Main
             var use = state.UseMenu?.FirstOrDefault(u => u.Handle == item?.Handle);
             var belt = Tool($"{i+1}", () => { if (use is { Enabled: true }) UseCarried(use); else BeltSlot(slot); },
                 item == null ? GearIcon(new ItemKind(15, 0)) : GearIcon(item.Handle),
-                game == null ? "Belt transfers are unavailable in Act II." : $"Belt {i+1}   ·   {item?.Name ?? "Empty"}   ·   Right-click to manage", 62);
-            belt.Disabled = game == null;
+                $"Belt {i+1}   ·   {item?.Name ?? "Empty"}   ·   Right-click to manage", 62);
             belt.Name = $"QuickBelt{i}";
-            if (game != null) EditOnRightClick(belt, () => BeltSlot(slot));
+            EditOnRightClick(belt, () => BeltSlot(slot));
         }
         Tool("I    Inventory", Inventory, GearIcon(new ItemKind(16, 0)), $"{state.Bag.Length} in pack");
         Tool("S    Spellbook", Book, BookIcon(), $"{state.Spells.Length} learned   ·   Right-click the map for quick slots");

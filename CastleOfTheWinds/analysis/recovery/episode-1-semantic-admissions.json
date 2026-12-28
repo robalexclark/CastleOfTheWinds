@@ -302,7 +302,7 @@
     },
     {
       "path": "Game/EpisodeTwoEquipmentEffectRules.cs",
-      "sha256": "66a89189b9af32bd93b87ec21eaad2e2bb54c13027353d32dd9a127535b0ea25",
+      "sha256": "6f6e456961821029685d5b3b1c9447c07c473ab177465fcda27d26a3514e44db",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
@@ -1404,13 +1404,13 @@
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.Presentation.cs",
-      "sha256": "aef5c3b378f0b120e020a28ab2f4791d22f4dacfe4c622dd3efd795720323fb7",
+      "sha256": "2594f706ac4c3b1b7351c83312ce5259d23100929811fde7af820663d0a3f86b",
       "review": "excluded",
-      "notes": "Episode II-only map, item, load and save presentation API outside the Episode I review. The detached view includes the existing free-hand item and occupied or empty belt slots. Terrain entry, revealed trap names and icons and first-visit merchant titles come from the movement, icon and text tables without generating stock. The inventory view reads the existing character name and player, pack and belt loads. Weapon replacement checks shield compatibility and Episode II activation support before removal. The tactical view reads live experience and uses the level progression rules for its thresholds. The tactical view reads the top item name for explored loot and projects active player effects without advancing their timers. Visible actors report health and identity. Item comparisons read load and identified direct equipment effects without applying them."
+      "notes": "Episode II-only map, item, load and save presentation API outside the Episode I review. The detached view includes the free hand, physical belt slots, supported uses and pending spell target. Belt transfers use checked container operations on a staged Episode II world. Terrain entry, revealed trap names and icons and first-visit merchant titles come from the movement, icon and text tables without generating stock. The inventory view reads the existing character name and player, pack and belt loads. Weapon replacement checks shield compatibility and Episode II activation support before removal. The tactical view reads live experience and uses the level progression rules for its thresholds. The tactical view reads the top item name for explored loot and projects active player effects without advancing their timers. Visible actors report health and identity. Item comparisons read load and identified direct equipment effects without applying them."
     },
     {
       "path": "Runtime/EpisodeTwoStartSession.cs",
-      "sha256": "cfece34ff40ebf62466bf796c766b98547adbaff628a367d095c03f9ab9f9574",
+      "sha256": "69d295fcea1afa7d11cfbe5c0c787d80a001098b813ab8503c51e9f9d5b3b7c8",
       "review": "excluded",
       "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
     },
