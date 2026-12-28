@@ -16,6 +16,9 @@ def compare(base, game, other, loaded):
     for state in (live, restored):
         handles = [item.pop("handle") for item in state["ground"]]
         assert all(handles) and len(handles) == len(set(handles))
+        # The details table is keyed by the same transient handles.
+        for item, handle in zip(state["ground"], handles):
+            item["details"] = state["itemDetails"].pop(str(handle))
     assert live | {'objects': None} == restored | {'objects': None}
     assert [o['index'] for o in live['objects']] == [o['index'] for o in restored['objects']]
     assert request(base, game + '/scene')['operations'] == request(other, loaded + '/scene')['operations']

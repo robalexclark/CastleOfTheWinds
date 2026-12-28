@@ -3903,6 +3903,9 @@ public sealed partial class EpisodeTwoStartSession
         bool queuedActionFromActorTurn = false;
         // Reinforcements retain their initial deadlines until the next action.
         bool yearElapsed = false;
+        // A queued day effect defers the calendar but must not suppress annual recovery.
+        Action? advanceMovementYear = data[0x4fce] == 0 || data[0x4fce] == 1 && Word(data, 0x96) is 20 or 22 or 23 or 25 or 27
+            ? () => yearElapsed = true : null;
         void AdvanceActors()
         {
             ushort queuedActionBefore = Word(data, 0x023a);
@@ -3944,7 +3947,7 @@ public sealed partial class EpisodeTwoStartSession
                 advanceDayList: data[0x4fce] == 0
                     ? DungeonDayHandler(data, items, expiryMessages) : null,
                 advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items),
-                advanceYear: data[0x4fce] == 0 || data[0x4fce] == 1 && Word(data, 0x96) is 20 or 22 or 23 or 25 or 27 ? () => yearElapsed = true : null))
+                advanceYear: advanceMovementYear))
         {
             if (capturedLevelSixClockSeedFirstMovement && freshLevelSixInitial && action is not (1 or 5))
                 return new(false, ReadState());
@@ -4034,7 +4037,7 @@ public sealed partial class EpisodeTwoStartSession
                     throw new NotSupportedException("C2 movement expiry after a lethal actor turn or a new timed or queued action is not recovered.");
                 expiryMessages.AddRange(PlayerExpiryQueue.AdvanceEpisodeTwo(data, items, days, Carries(items, 9, 8), () => returning = true));
             }, advanceTimedEffects: advanceTimedEffects, advanceDayList: expiryDayList, advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items),
-                handlesHourlyEffects: true, allowQueuedSleepAction: trapSleep, advanceYear: data[0x4fce] == 0 ? () => yearElapsed = true : null);
+                handlesHourlyEffects: true, allowQueuedSleepAction: trapSleep, advanceYear: advanceMovementYear);
         else if (supportedSpikeTrap)
             AdvanceCalendar(data, movementElapsed, expiryMessages.Add,
                 allowQueuedSleepAction: Word(data, 0x023a) == 0x39,
