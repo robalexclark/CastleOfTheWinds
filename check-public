@@ -1,0 +1,21 @@
+#!/bin/bash
+# Run in a fresh clone. Full gameplay and recovery checks need local data.
+set -euo pipefail
+cd "$(dirname "$0")"
+if git ls-files | grep -Ei '^(WINDOWS|WIN32APP|SB16|WING|castwind)/|(^|/)(castle[12]\.exe|[^/]+\.(pwl|swp))$'; then
+    echo "Unexpected original files in the public tree" >&2
+    exit 1
+fi
+temp=$(mktemp -d)
+trap 'rm -rf "$temp"' EXIT
+dotnet build CastleOfTheWinds -c Release
+dotnet publish CastleOfTheWinds -c Release -p:GameDistribution=true -o "$temp/classic"
+dotnet build Desktop/Checks -c Release
+cmp "$temp/classic/CastleOfTheWinds.Engine.dll" Desktop/Checks/bin/Release/net10.0/CastleOfTheWinds.Engine.dll
+dotnet build Desktop/Game -c Release
+test ! -e "$temp/classic/castwind"
+node CastleOfTheWinds/analysis/check_play_controls.cjs
+# An empty first run must offer setup and allow cancellation without starting a server.
+export XDG_DATA_HOME="$temp/data"
+if timeout 10 dotnet "$temp/classic/CastleOfTheWinds.dll" </dev/null > "$temp/setup"; then exit 1; else test "$?" = 1; fi
+grep -F CASTLE1.EXE "$temp/setup"

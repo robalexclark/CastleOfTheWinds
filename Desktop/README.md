@@ -1,6 +1,6 @@
 # Northkeep 3D
 
-Run `Desktop/run` in the experimental worktree on Linux, or open `Desktop/bin/Linux/Northkeep.x86_64` after export. This Godot 4.6.1 .NET client runs the port locally without a server.
+For [player downloads](../README.md) extract the whole archive and select the original English Windows game files on first launch. For development run `Desktop/run` from the checkout on Linux. This Godot 4.6.1 .NET client runs the port locally without a server.
 
 ## Playing
 
@@ -76,7 +76,7 @@ Use a .NET SDK with net10.0 support and the Godot .NET editor with matching desk
 - `dotnet run --project Desktop/Checks` verifies campaign routes, the encounter, checkpoints, transfer and content reads. Add `-- --catalog` for the recovered spell, ordinary equipment and entity tables. Entities include noncombatants. The report excludes consumables and enchantment permutations.
 - `XDG_DATA_HOME="$(mktemp -d)" Desktop/run --headless --fixed-fps 60 --script ../Checks/campaign.gd` checks audio and reading settings, map hints, click travel, right-click stairs, belt and hand transfers, creature models, trade previews, equipment comparisons, import, journal persistence, targeting, combat feedback, the recorded ogre attack, spell search, slots and learning from a book. Use a fresh data directory to protect existing saves.
 - `Desktop/run --headless --fixed-fps 60 --script ../Checks/orbit.gd` checks mouse and keyboard turns, reversal, short clicks and quick slot icons.
-- `Desktop/export` builds Linux, Windows and unsigned macOS packages under `Desktop/bin`. Keep the executable, data directory and pack together. For a moved build or macOS app, set `COTW_ROOT` to the absolute worktree path before launch. The client reads `castwind/castle1/CASTLE1.EXE` and `castwind/castle2/CASTLE2.EXE` there. Training also requires `CastleOfTheWinds/evidence/ghidra/application-save-generated-level6-episode-1.bin`.
+- `Desktop/export` builds Linux, Windows and unsigned macOS packages under `Desktop/bin`. Keep the executable, data directory and pack together. The normal campaign uses your selected files. For the development-only encounter set `COTW_ROOT` to the checkout containing game files and the training save.
 
 ## Shared engine
 

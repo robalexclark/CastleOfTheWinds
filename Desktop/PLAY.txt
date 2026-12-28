@@ -1,0 +1,16 @@
+Northkeep 3D | Castle of the Winds development preview
+
+Extract the entire archive. Keep the data folder, pack and executable together.
+Launch Northkeep.exe on Windows, ./Northkeep.x86_64 on Linux or Northkeep.app
+on macOS. The app is unsigned and macOS may block it.
+
+Choose your original English Windows CASTLE1.EXE and CASTLE2.EXE when prompted.
+Keep them in place. The game remembers their paths and reads them locally.
+
+Choose New campaign for Act I. Click a floor tile to walk. Right-click for
+actions and spells. Q and E rotate, the wheel zooms, I opens inventory,
+S opens the spellbook, F searches, M shows the map and Escape opens the menu.
+F5 replaces your checkpoint. F9 reloads it. Back up saves before updating.
+
+Some actions and later floors are incomplete. Report issues at
+https://github.com/robalexclark/CastleOfTheWinds/issues

@@ -1,4 +1,6 @@
-# Castle of the Winds — C# recovery foundation
+# Castle of the Winds — Classic technical notes
+
+[Player downloads and setup](../README.md) · [Build requirements](../docs/development.md)
 
 The generated `evidence/ghidra/episode-2-level-seven-southwest-fifth-cases.jsonl.gz` fixture is kept locally and excluded from Git. Tests that use it require regeneration with `python CastleOfTheWinds/analysis/check_episode_two_level_seven_southwest_fifth_movement.py` from the repository root, using the native harness dependencies described in `analysis/README.md`.
 
@@ -175,19 +177,17 @@ dotnet run -- --export recovered-new
 
 Export requires a new directory and writes episode-one `opening-map.json` and `opening-scene.json`, manifests, ASCII candidates with file offsets, raw resource payloads, BMP/ICO wrappers, raw segments and relocation tables. Export paths are relative to this project directory when using `dotnet run`, even with `--project` from its parent. `recovered/` contains the initial completed export.
 
-For a framework-dependent distribution, publish with `dotnet publish -c Release -p:GameDistribution=true -o <new-directory>`. The output contains the app, browser assets, and the supplied executables under `castwind/`; it omits the recovery test harness and debug symbols. Run the published app from that directory. If the game files are stored elsewhere, pass `--source /absolute/path/to/castwind`, containing `castle1/CASTLE1.EXE` and `castle2/CASTLE2.EXE`.
+For a framework-dependent distribution, publish with `dotnet publish -c Release -p:GameDistribution=true -o <new-directory>`. The output includes the app and browser assets. Players supply the original game files at first launch. Run the published app from that directory. If the game files are stored elsewhere, pass `--source /absolute/path/to/castwind`, containing `castle1/CASTLE1.EXE` and `castle2/CASTLE2.EXE`.
 
 ### Offline help
 
-Press F1 or choose Help in either episode. Search checks the topic titles and text in that episode. Select a topic to read it and press Escape to return. The historical Windows commands may differ from the browser controls. Original order information is preserved as read-only text.
-
-The checked-in topic files come from the supplied CASTLE1.HLP and CASTLE2.HLP files. To regenerate them, put the `helpdeco` executable from [helpdeco revision 7852737](https://github.com/pmachapman/helpdeco/tree/785273788af17fde4fba7df7162d547f8645d7d8) on PATH and run `python3 analysis/export_winhelp.py`. This converter targets those two files only. It keeps paragraphs and inline bitmaps and replaces WinHelp navigation with a searchable list. Neither publishing nor playing needs helpdeco.
+Press F1 or choose Help for a searchable original controls guide. For local research, place the original HLP files alongside the corresponding executables and run `python3 analysis/export_winhelp.py` with [helpdeco](https://github.com/pmachapman/helpdeco) installed. Converted topics stay in the ignored recovered directory.
 
 ### Linux x64 preview
 
 From this project directory run `analysis/package-linux-x64.sh /absolute/path/to/new-directory` with the SDK, analysis venv and Firefox installed. The script archives a clean self-contained publish, extracts it and tests both episodes in Firefox before writing the archive and SHA-256 checksum. The test runs the game with an empty PATH and verifies the loaded runtime in the process memory map. Players only need the extracted folder and a compatible Linux desktop with Firefox. See [PLAY.txt](PLAY.txt).
 
-The archive includes the supplied original executables for local use. The browser checks use prepared saves and do not establish campaign completion.
+The archive excludes the original executables. The test uses --source to read local copies. The browser checks use prepared saves and do not establish campaign completion.
 
 ## Evidence and current limits
 
