@@ -1673,9 +1673,11 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertEqual(finish('/api/games/test',player),('resumed',19))
         self.assertEqual(calls,[20,20])
 
-    def test_ready_boss_reentry_requires_recorded_damage_and_is_bounded(self):
-        for boss_health,handle in ((83,24636),(90,24636),(83,25562),(90,25562)):
-            with self.subTest(boss_health=boss_health,handle=handle):
+    def test_ready_boss_reentry_requires_progress_and_is_bounded(self):
+        # 93a45614 recovered from 23 HP at (8,36) to 32 HP at (8,30) with 18 mana.
+        for boss_health,handle,escape in ((83,24636,False),(90,24636,False),(83,25562,False),
+                                          (90,25562,False),(90,25562,'clear'),(90,25562,'threat')):
+            with self.subTest(boss_health=boss_health,handle=handle,escape=escape):
                 with gzip.open(Path(__file__).with_name('fixtures')/'area20-recoverable-terminal.json.gz','rt') as f:
                     terminal=json.load(f)
                 player=dict(terminal,health=36,mana=21);calls=[];progress_used=set()
@@ -1685,11 +1687,14 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                     return dict(scene=view) if path.endswith('/scene') else dict(state=dict(player))
                 def approach(*args,**kwargs):
                     calls.append('approach')
-                    if len(calls)>1:raise StopIteration('reentered')
-                    player.update(terminal);return None
+                    self.assertLessEqual(len(calls),2)
+                    player.update(terminal)
+                    if escape:player.update(x=8,y=36,health=23,mana=18)
+                    return None
                 def retreat(prefix,state):
                     view['objects'][0]['state'][:2]=handle.to_bytes(2,'little')
                     player.update(health=36,mana=21)
+                    if escape:player.update(x=8,y=30,health=32,mana=18)
                     return dict(player)
                 def dev(path):
                     records={'24636':'104a5a005a00'}
@@ -1698,6 +1703,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                         records[str(handle)]=bytes([0x10,74,boss_health,0,90,0]).hex()
                     return dict(state=dict(records=records,data='00'))
                 finish=actual('finish_public_part_one',request=read,actor_within=lambda *a:False,
+                    ranged_actor_can_interrupt_rest=lambda *a:escape=='threat',
                     collect_floor_healing=lambda prefix,state,level:state,http_request=dev,
                     has_player_shield=lambda *a:True,should_refresh_final_floor=lambda *a:False,
                     final_floor_refresh_attempted=set(),final_floor_reentry_attempted={'test'},
@@ -1707,13 +1713,11 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                     approach_target=approach,retreat_final_floor_for_recovery=retreat)
                 output=io.StringIO()
                 with contextlib.redirect_stdout(output):
-                    if boss_health<90:
-                        with self.assertRaisesRegex(StopIteration,'reentered'):finish('/api/games/test',player)
-                        self.assertEqual(progress_used,{'test'})
-                    else:
-                        self.assertIsNone(finish('/api/games/test',player))
-                        self.assertEqual(progress_used,set())
-                        self.assertIn('resources recovered on Level20 but bounded boss re-entry exhausted',output.getvalue())
+                    self.assertIsNone(finish('/api/games/test',player))
+                retry=boss_health<90 or escape=='clear'
+                self.assertEqual(len(calls),2 if retry else 1)
+                self.assertEqual(progress_used,{'test'} if retry else set())
+                self.assertIn('resources recovered on Level20 but bounded boss re-entry exhausted',output.getvalue())
 
     def test_recorded_low_resource_unreachable_stair_attempts_relocation(self):
         with gzip.open(Path(__file__).with_name('fixtures')/'area20-unreachable-stair-reload.json.gz','rt') as f:
@@ -2938,6 +2942,24 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         with self.assertRaisesRegex(StopIteration,'escaped'):
             approach('/game',(37,38),64,64,20,target_handle=24636)
         self.assertEqual(shots,[((37,38),True),((38,37),True)])
+
+    def test_shielded_clear_opening_after_hrungnir_heals(self):
+        player=dict(area=20,x=8,y=33,health=36,maximumHealth=36,mana=20,maximumMana=21,
+                    deathReason=None,story=None,spells=[dict(index=i,canCast=True,manaCost=1) for i in (3,4,5)])
+        for shield,guard_y,in_view,expected in [(True,28,True,'shot'),(False,28,True,'walk'),
+                                                (True,30,True,'walk'),(True,28,False,'walk')]:
+            view=dict(width=64,cells=[dict(terrain=1)]*4096,objects=[
+                dict(position=dict(x=8,y=37),state=[60,96]),dict(position=dict(x=8,y=guard_y),state=[62,96])])
+            def shoot(prefix,target,boss):
+                self.assertEqual((target,boss),((8,37),True))
+                raise StopIteration('shot')
+            def walk(*args,**kwargs):raise StopIteration('walk')
+            approach=actual('approach_target',request=lambda path:dict(scene=view,state=player),
+                http_request=lambda path:dict(state=dict(data='',records={'24636':'104a5a005a00'})),
+                has_player_shield=lambda dev:shield,map_target_in_view=lambda *a:in_view,
+                graphics=bytes(2048),cast_training_bolt=shoot,boss_withdrawal_step=walk)
+            with self.assertRaisesRegex(StopIteration,expected):
+                approach('/api/games/test',(8,37),64,64,20,target_handle=24636)
 
     def test_post_6910_keeps_shooting_visible_wounded_boss_only_with_reserves(self):
         spells=[dict(index=i,canCast=True,manaCost=1) for i in (3,4,5)]

@@ -2355,8 +2355,8 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
                             state['mana']>=costs[3]+costs[4]+costs[5]):
                         dev=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
                         boss=bytes.fromhex(dev['records'][str(target_handle)])
-                        wounded_shielded=(int.from_bytes(boss[2:4],'little')<int.from_bytes(boss[4:6],'little') and
-                                          has_player_shield(dev))
+                        shielded=has_player_shield(dev)
+                        wounded_shielded=shielded and int.from_bytes(boss[2:4],'little')<int.from_bytes(boss[4:6],'little')
                         if (wounded_shielded and continuing and guards and state['health']==state['maximumHealth'] and
                                 actor_safe(position,guards,4) and scene.get('cells') and
                                 (boss_withdrawal or max(abs(target[0]-position[0]),abs(target[1]-position[1]))<=2)):
@@ -2367,7 +2367,8 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
                                 boss_withdrawal=(position,(state['x'],state['y']),target)
                                 following_boss_shot=(state['x'],state['y'])!=position
                                 continue
-                        if wounded_shielded and (
+                        # A healed Hrungnir can still be hit before entering boulder range.
+                        if (wounded_shielded or shielded and not continuing and resume_volley and actor_safe(position,guards,4)) and (
                                     resume_volley and 'data' in dev and map_target_in_view(bytes.fromhex(dev['data']),*target) or
                                     continuing and visible_bolt_target(state,rendered,dev,creature_definitions,
                                         {target},graphics=graphics,species_filter=74) is not None):
@@ -4166,6 +4167,7 @@ def finish_public_part_one(prefix,state):
             state=request(prefix)['state']
             if state['deathReason'] or state['area']!=20:return blocked('death or floor transition during Hrungnir/item route')
             if target_handle is not None and not final_floor_resources_ready(state):
+                start_x,start_y,start_hp=state['x'],state['y'],state['health']
                 recovered=retreat_final_floor_for_recovery(prefix,state)
                 if recovered is None:recovered=request(prefix)['state']
                 if (recovered is not None and not recovered['deathReason'] and recovered['area']==20 and
@@ -4182,11 +4184,17 @@ def finish_public_part_one(prefix,state):
                 if (recovered is not None and not recovered['deathReason'] and recovered['area']==20 and
                         final_floor_resources_ready(recovered) and game_id not in final_floor_progress_reentry_attempted):
                     # Returning from Level 19 can assign Hrungnir a different handle.
-                    latest=http_request('/__dev/games/'+game_id+'/step-state')['state']['records']
+                    snapshot=http_request('/__dev/games/'+game_id+'/step-state')['state']
+                    latest=snapshot['records']
                     current=find_hrungnir(request(prefix+'/scene')['scene'],latest)
                     boss_record=bytes.fromhex(latest[str(next(iter(current.values())))]) if current else b''
+                    # A shielded escape beyond nearby actors also earns the single progress retry.
+                    escaped=(recovered['health']>start_hp and
+                             max(abs(recovered['x']-start_x),abs(recovered['y']-start_y))>4 and
+                             not actor_within(prefix,recovered,4) and not ranged_actor_can_interrupt_rest(prefix,recovered) and
+                             has_player_shield(snapshot))
                     if (len(boss_record)>=4 and boss_record[1]==74 and game_id in final_floor_boss_health and
-                            int.from_bytes(boss_record[2:4],'little',signed=True)<final_floor_boss_health[game_id]):
+                            (escaped or int.from_bytes(boss_record[2:4],'little',signed=True)<final_floor_boss_health[game_id])):
                         final_floor_progress_reentry_attempted.add(game_id)
                         return finish_public_part_one(prefix,recovered)
                 if (recovered is not None and not recovered['deathReason'] and recovered['area']==20 and

@@ -10035,3 +10035,21 @@ Level 23 at (39,5), 19/19 HP, zero mana, 16 XP. Save under
 ~/.local/state/cotw/fresh-c05590ce/single1454/walk23/castle2.sav
 SHA-256 4e3642bbb64c22cbb6f69ac50111a56cd14685c56175c849674699fc6c2d8271.
 This diagnostic spans builds. Neither a release campaign nor an import.
+
+### Episode I B/D0 93a45614 — Level 20 re-entry
+
+Controller exit 143 was recovered with explicit authorization under the
+execution lock. The original journal prefix was preserved and downtime
+charged. One creation, seven loads, 18,094 budgeted intents and 7,205.11
+seconds ended in unmatched-stop after Level 20 recovery. The terminal
+seal covers 228 files. No winner or import. D1–D3 remain reserved.
+
+The checkpoint showed Hrungnir at 90/90 after an earlier volley. The
+route skipped a shielded clear shot from (8,33) to (8,37). The fix allows
+that opening with distant guards and lets a safe shielded escape with
+healing and displacement use the existing one-shot progress retry.
+The branch regression uses recorded player coordinates and resources
+with simulated threats. The scratch checkpoint replay in
+diagnostics/boss-93a45614/final.log landed the opening shot but later
+died during Phase Door recovery against Hrungnir, matching native combat.
+The replay does not establish a win or reproduce the entire live session.
