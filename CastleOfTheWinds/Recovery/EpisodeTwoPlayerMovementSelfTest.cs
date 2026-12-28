@@ -3861,6 +3861,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
             "Level 15 Adult Blue Dragon attack diverged from CASTLE2.");
         Require(dragonDoor15.Scene().Operations.Any(op => op.X == 288 && op.Y == 1600 && op.ResourceId == 28),
             "The vacated doorway must remain visible after the fatal attack.");
+        var species119Floor16 = Load("fresh-north-species119Floor16.sav.gz");
+        species119Floor16.Move(4);
+        Require(species119Floor16.Snapshot() is { X: 37, Y: 3, Health: 19, Clock: 149576 } &&
+            ItemStore.Read32(species119Floor16.World.Player.Data, 0x4fca) == 0x2f94a89fu &&
+            Convert.ToHexStringLower(SHA256.HashData(species119Floor16.World.Player.Data.AsSpan(0xcf2, 0x3000))) ==
+                "a5578a31846f69216a1b7df6922a8d56477f7d46e43b2cef3db378f7c36908a6",
+            "Northern route species119Floor16 diverged from CASTLE2.");
         var stairsHelm26 = Load("fresh-helm-stairs26.sav.gz");
         stairsHelm26.CastSpell(0);
         Require(stairsHelm26.Snapshot() is { X: 14, Y: 40, Health: 20, Clock: 812351 } &&
