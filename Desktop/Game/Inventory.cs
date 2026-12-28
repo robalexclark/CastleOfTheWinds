@@ -43,7 +43,7 @@ public partial class Main
                 double ratio = (double)used / max;
                 var bar = Meter(name, ratio >= .9 ? Flame : color);
                 bar.Value = ratio;
-                bar.TooltipText = $"{name}   {ratio:P0}";
+                bar.AccessibilityDescription = $"{name}   {ratio:P0}";
                 Place(board, bar, left, y, width, 5);
             }
             Gauge("Weight", x, capacity.Totals.Weight, capacity.WeightCapacity, Jade);
@@ -115,7 +115,7 @@ public partial class Main
             button.IconAlignment = HorizontalAlignment.Center;
             button.VerticalIconAlignment = VerticalAlignment.Top;
             button.CustomMinimumSize = new(0, 90);
-            button.TooltipText = description;
+            button.AccessibilityDescription = description;
             var caption = new Label
             {
                 Text = text, MouseFilter = Control.MouseFilterEnum.Ignore,

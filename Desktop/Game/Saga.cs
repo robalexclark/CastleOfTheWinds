@@ -47,6 +47,12 @@ public partial class Main
         overlay.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         overlay.Hide();
         hud.AddChild(error);
+        var border = Trim("081421fc", "b68c53");
+        border.SetContentMarginAll(9);
+        hintBox.AddThemeStyleboxOverride("normal", border);
+        hintBox.AddThemeFontSizeOverride("font_size", 15);
+        hintBox.AddThemeColorOverride("font_color", Ink("ffe6bd"));
+        hud.AddChild(hintBox);
         error.Position = new(36, 600);
         error.AddThemeConstantOverride("outline_size", 5);
         error.Modulate = Ink("ffaf86");

@@ -137,7 +137,7 @@ public partial class Main
                 Medallion(frame, false);
                 PortraitView(frame, new(325, 325), false, MonsterMesh(Form(entry.Later, entry.Species)));
                 frame.MouseDefaultCursorShape = Control.CursorShape.Drag;
-                frame.TooltipText = "Drag to turn the model";
+                frame.AccessibilityDescription = "Drag to turn the model";
                 Caption(display, $"First seen   ·   {entry.Place}", 16, "99dfd5").HorizontalAlignment = HorizontalAlignment.Center;
             }
             Button active = null;

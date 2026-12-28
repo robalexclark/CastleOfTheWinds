@@ -125,19 +125,19 @@ public partial class Main
                 var cast = Link(line, $"{spell.Name}    ·    {Cost(spell)}", () => { ClearOverlay(); Cast(spell.Index, cell); }, SpellIcon(spell.Index));
                 cast.CustomMinimumSize = new(286, 58);
                 cast.Disabled = !ReadyToCast(spell);
-                cast.TooltipText = SpellHint(spell);
+                cast.AccessibilityDescription = SpellHint(spell);
                 var desc = Caption(line, Lesson(spell.Index), 15, "cedeeb");
                 desc.CustomMinimumSize = new(340, 56);
                 desc.VerticalAlignment = VerticalAlignment.Center;
                 desc.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
                 desc.MouseFilter = Control.MouseFilterEnum.Pass;
-                desc.TooltipText = cast.TooltipText;
+                desc.AccessibilityDescription = cast.AccessibilityDescription;
                 int slot = Array.FindIndex(Enumerable.Range(0, 10).Select(Shortcut).ToArray(), id => id == spell.Index);
                 var set = Link(line, slot < 0 ? "Slot  +" : $"Slot  {slot + 1}", () => Assign(spell));
                 set.CustomMinimumSize = new(92, 46);
                 set.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
                 set.Disabled = spell.ManaCost < 0 || game != null && spell.Index >= 32;
-                if (set.Disabled) set.TooltipText = "The current act cannot assign this spell.";
+                if (set.Disabled) set.AccessibilityDescription = "The current act cannot assign this spell.";
                 void Explain() => message.Text = !spell.CanCast || spell.ManaCost < 0
                     ? $"{spell.Name} is unavailable in the current game state."
                     : !ReadyToCast(spell) ? $"You need {spell.ManaCost - state.Mana} more mana."

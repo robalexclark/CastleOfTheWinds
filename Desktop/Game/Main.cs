@@ -249,7 +249,7 @@ public partial class Main : Node3D
                         Option(commands, "Take in free hand   ·   " + single.Name, TakeInHand, GearIcon(single.Handle));
                 }
                 var more = new HBoxContainer(); commands.AddChild(more);
-                Option(more, "Search", Search, SpellIcon(10)).TooltipText = SearchHint;
+                Option(more, "Search", Search, SpellIcon(10)).AccessibilityDescription = SearchHint;
                 if (cell is { } c)
                 {
                     var target = view.Cells[c.Y * view.Width + c.X];
@@ -279,7 +279,7 @@ public partial class Main : Node3D
                             item == null ? null : GearIcon(item.Handle), game != null && (use?.Enabled ?? true));
                         button.CustomMinimumSize = new(190, 49);
                         if (game != null) EditOnRightClick(button, Manage);
-                        else button.TooltipText = "Belt transfers are unavailable in Act II.";
+                        else button.AccessibilityDescription = "Belt transfers are unavailable in Act II.";
                     }
                 }
                 Heading($"Spell shortcuts    /    {state.Mana} MP");
@@ -295,7 +295,7 @@ public partial class Main : Node3D
                         ? Option(grid, $"+   Assign slot {position + 1}", Edit)
                         : Option(grid, $"{spell.Name}\n{Cost(spell)}", () => Cast(spell.Index, cell), SpellIcon(spell.Index), ReadyToCast(spell));
                     button.CustomMinimumSize = new(201, 49);
-                    if (spell != null) button.TooltipText = SpellHint(spell);
+                    if (spell != null) button.AccessibilityDescription = SpellHint(spell);
                     EditOnRightClick(button, Edit);
                 }
                 var footer = new HBoxContainer();
@@ -480,6 +480,7 @@ public partial class Main : Node3D
     {
         if (route.Count > 0 && (stepDelay -= delta) <= 0) Guard(FollowRoute);
         UpdateHover();
+        UpdateHint(delta);
         if (hero == null || (yaw == targetYaw && turnSpeed == 0)) return;
         // Critically damped motion, evaluated once per frame regardless of mouse event frequency.
         float dt = (float)delta;

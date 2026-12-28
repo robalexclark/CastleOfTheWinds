@@ -48,7 +48,7 @@ public partial class Main
         Link(options, "M    Map", ShowMap);
         Link(options, "C    Character", Character);
         Link(options, "Esc    Menu", TitleScreen);
-        Link(list, SearchLabel, Search, SpellIcon(10)).TooltipText = SearchHint;
+        Link(list, SearchLabel, Search, SpellIcon(10)).AccessibilityDescription = SearchHint;
         Link(list, "Wait one turn", () => Step(40));
         var rest = Line(list);
         Link(rest, "Rest for health", () => Step(59));

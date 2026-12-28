@@ -183,7 +183,16 @@ func run():
     await choose("Places")
     expect("ACT I   /   THE VILLAGE    ·    Gate")
     await press(KEY_J)
+    var motion_hint = InputEventMouseMotion.new()
+    motion_hint.position = mini.get_global_rect().get_center()
+    root.push_input(motion_hint, true)
+    await create_timer(.55).timeout
+    expect("Open explored map")
     await click_at(mini.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
+    if visible_text("Open explored map"):
+        push_error("Map hint should close on click")
+        quit(1)
+        return
     if not game.find_child("ExploredMap", true, false):
         push_error("Clicking the mini-map should open the explored map")
         quit(1)

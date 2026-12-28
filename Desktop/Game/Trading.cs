@@ -170,7 +170,7 @@ public partial class Main
             if (tab != 1 && item.Price > funds)
             {
                 button.Disabled = true;
-                button.TooltipText = $"You need {item.Price - funds:N0} more copper.";
+                button.AccessibilityDescription = $"You need {item.Price - funds:N0} more copper.";
             }
         }
         var empty = Caption(stock, tab == 2 ? "No appraisals available." : "No items to trade.", 16, "adbfca");

@@ -14,7 +14,7 @@ public partial class Main
     readonly Queue<string> history = new();
     readonly RichTextLabel transcript = new() { ScrollFollowing = true, SelectionEnabled = true };
     MeshInstance3D likeness;
-    readonly Button portrait = new() { TooltipText = "Character and attributes   [C]", FocusMode = Control.FocusModeEnum.None };
+    readonly Button portrait = new() { AccessibilityDescription = "Character and attributes   [C]", FocusMode = Control.FocusModeEnum.None };
 
     static ProgressBar Meter(string name, string tone)
     {
@@ -47,6 +47,40 @@ public partial class Main
         parent.AddChild(child);
     }
 
+    // Keep hints on the canvas. Dismissing embedded tooltip windows on click can
+    // disconnect the root's focus and tree signals twice in Godot 4.6.1 exports.
+    readonly Label hintBox = new()
+    {
+        Name = "HoverHint", MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false,
+        AutowrapMode = TextServer.AutowrapMode.WordSmart, MaxLinesVisible = 8,
+        TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis
+    };
+    Control hintOwner;
+    double hintDelay;
+
+    void UpdateHint(double delta)
+    {
+        var hovered = Input.GetMouseButtonMask() == 0 ? GetViewport().GuiGetHoveredControl() : null;
+        if (hovered != hintOwner)
+        {
+            hintOwner = hovered;
+            hintDelay = .45;
+            hintBox.Hide();
+        }
+        if (hovered == null || hintDelay <= 0 || (hintDelay -= delta) > 0) return;
+        string text = hovered.AccessibilityDescription;
+        if (string.IsNullOrWhiteSpace(text)) return;
+        hintBox.Text = text;
+        var font = hintBox.GetThemeFont("font");
+        float width = font.GetMultilineStringSize(text, fontSize: 15).X;
+        hintBox.Size = new(Math.Min(width + 28, 390), 0);
+        hintBox.Show();
+        var at = hud.GetViewport().GetMousePosition() + new Vector2(16, 22);
+        var edge = overlay.Size - hintBox.Size - new Vector2(8, 8);
+        if (at.Y > edge.Y) at.Y -= hintBox.Size.Y + 39;
+        hintBox.Position = at.Clamp(new Vector2(8, 8), edge);
+    }
+
     void BuildHud()
     {
         BuildMap();
@@ -76,7 +110,7 @@ public partial class Main
         toolbar.AddThemeConstantOverride("separation", 6);
         Place(dock, toolbar, 9, 8, 1226, 46);
         var latest = Plaque(18, 659, 603, 54);
-        var toggle = new Button { Text = "Log  [L]", FocusMode = Control.FocusModeEnum.None, TooltipText = "Expand or collapse the event log" };
+        var toggle = new Button { Text = "Log  [L]", FocusMode = Control.FocusModeEnum.None, AccessibilityDescription = "Expand or collapse the event log" };
         toggle.Pressed += ToggleLog;
         Place(latest, toggle, 7, 7, 80, 40);
         log.MouseFilter = Control.MouseFilterEnum.Pass;
@@ -105,7 +139,7 @@ public partial class Main
         set
         {
             log.Text = value;
-            log.TooltipText = value;
+            log.AccessibilityDescription = value;
             log.Visible = !string.IsNullOrWhiteSpace(value);
             log.GetParent<Panel>().Size = new(log.Visible ? 603 : 94, 54);
             if (!log.Visible) return;
@@ -150,7 +184,7 @@ public partial class Main
         void Badge(bool active, string name, Texture2D icon)
         {
             if (!active) return;
-            var badge = new Button { Icon = icon, TooltipText = name, AccessibilityName = name, FocusMode = Control.FocusModeEnum.None };
+            var badge = new Button { Icon = icon, AccessibilityDescription = name, AccessibilityName = name, FocusMode = Control.FocusModeEnum.None };
             badge.AddThemeStyleboxOverride("normal", Trim());
             effects.AddChild(badge);
         }
@@ -165,7 +199,7 @@ public partial class Main
         Button Tool(string text, Action action, Texture2D icon, string hint, int width = 0)
         {
             var b = Link(toolbar, text, action, icon);
-            b.TooltipText = hint;
+            b.AccessibilityDescription = hint;
             b.AddThemeFontSizeOverride("font_size", 15);
             b.AddThemeStyleboxOverride("normal", Trim("142738", "394f5c"));
             b.AddThemeStyleboxOverride("hover", Trim("264255", Gold));
@@ -203,7 +237,7 @@ public partial class Main
         {
             var use = state.UseMenu?.FirstOrDefault(u => u.Handle == held.Handle);
             if (use is { Enabled: true }) Link(nearby, $"{UseLabel(held.Handle)}   ·   {held.Name}", () => UseCarried(use), GearIcon(held.Handle));
-            Link(nearby, "Free hand", () => ManageGear(held), GearIcon(held.Handle)).TooltipText = ReturnLabel(held);
+            Link(nearby, "Free hand", () => ManageGear(held), GearIcon(held.Handle)).AccessibilityDescription = ReturnLabel(held);
         }
         if (state.Ground is [var single])
         {

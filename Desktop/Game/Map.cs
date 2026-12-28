@@ -7,7 +7,7 @@ using V = Godot.Vector3;
 public partial class Main
 {
     readonly Control miniMap = new() { Name = "MiniMap", ClipContents = true,
-        MouseDefaultCursorShape = Control.CursorShape.PointingHand, TooltipText = "Open explored map   [M]" };
+        MouseDefaultCursorShape = Control.CursorShape.PointingHand, AccessibilityDescription = "Open explored map   [M]" };
     readonly Control guideLayer = new() { Name = "RoutePreview", MouseFilter = Control.MouseFilterEnum.Ignore };
     readonly Label location = new();
     Control fullMap;
