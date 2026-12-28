@@ -237,8 +237,11 @@ public partial class Main
         if (HeldItem is { } held)
         {
             var use = state.UseMenu?.FirstOrDefault(u => u.Handle == held.Handle);
-            if (use is { Enabled: true }) Link(nearby, $"{UseLabel(held.Handle)}   ·   {held.Name}", () => UseCarried(use), GearIcon(held.Handle));
-            Link(nearby, "Free hand", () => ManageGear(held), GearIcon(held.Handle)).AccessibilityDescription = ReturnLabel(held);
+            void Manage() => ManageGear(held);
+            var hand = Link(nearby, $"{(use is { Enabled: true } ? UseLabel(held.Handle) : "Free hand")}   ·   {held.Name}",
+                use is { Enabled: true } ? () => UseCarried(use) : Manage, GearIcon(held.Handle));
+            hand.AccessibilityDescription = $"Free hand   ·   {held.Name}   ·   Right-click to manage";
+            EditOnRightClick(hand, Manage);
         }
         if (state.Ground is [var single])
         {

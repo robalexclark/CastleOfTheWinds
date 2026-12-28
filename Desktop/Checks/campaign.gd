@@ -443,8 +443,13 @@ func run():
     await inventory_drag("Elixir of Heal Minor Wounds", "PACK")
     await inventory_click("Elixir of Heal Minor Wounds")
     await choose("Hold in free hand")
-    await press(KEY_I)
-    await inventory_click("Elixir of Heal Minor Wounds")
+    var hand = visible_text("Drink   ·   Elixir", true)
+    if not hand or hand.get_parent().get_child_count() != 1:
+        push_error("Expected one held item button with no duplicate free-hand icon")
+        quit(1)
+        return
+    await process_frame
+    await click_at(hand.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
     expect("Drink   ·   Elixir")
     await choose("Return to pack")
     await click_at(Vector2(405, 320), MOUSE_BUTTON_RIGHT)
