@@ -10021,3 +10021,17 @@ Pending board SHA-256
 c2b003ae9bf55bde612f827950af9b585949b43581c501530b6ecdd7f5e803d4.
 78 preserved entries verified. No dates or registration. B/D0 awaits
 explicit authorization. D1–D3 remain reserved. acceptanceStarted=false.
+
+### 2026-12-28 — Single1454 Level 23 browser checkpoint
+
+Road1473 (258cde2f) passed both Firefox package checks. The original
+Level 19 return save triggered an unsupported creature turn after Phase
+Door. CASTLE2 retained the old target column with row 255 for species 78.
+The fixed move matched the native landing (2,8), clock 389201, RNG
+9e41006b and map hash. The separate escape19 browser branch restarted
+at the same landing. Following restUp18 and return19, the walk20 through
+walk23 branch restored each floor in a fresh process on Road1473.
+Level 23 at (39,5), 19/19 HP, zero mana, 16 XP. Save under
+~/.local/state/cotw/fresh-c05590ce/single1454/walk23/castle2.sav
+SHA-256 4e3642bbb64c22cbb6f69ac50111a56cd14685c56175c849674699fc6c2d8271.
+This diagnostic spans builds. Neither a release campaign nor an import.
