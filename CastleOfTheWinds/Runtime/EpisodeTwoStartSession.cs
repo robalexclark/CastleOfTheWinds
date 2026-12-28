@@ -6109,7 +6109,7 @@ public sealed class EpisodeTwoStartSession
                  coldStartConnector && Word(data, 0x0096) == 17 && actor[1] == 5 && Word(actor, 24) == ushort.MaxValue ||
                  capturedLevelNineMovementInProgress && Word(data, 0x0096) == 9 && actor[1] == 23 ||
                  allowCapturedLevelNineteenDownStairRoute && actor[1] == 119 ||
-                 Word(data, 0x96) is 13 or 14 or 15 or 16 or 18 or 19 or 21 or 22 or 23 or 25 or 26 && data[0x4fce] == 0 && actor[1] == 21 ||
+                 Word(data, 0x96) is >= 13 and <= 19 or 21 or 22 or 23 or 25 or 26 && data[0x4fce] == 0 && actor[1] == 21 ||
                  Word(data, 0x96) == 24 && data[0x4fce] == 0 && actor[1] is 21 or 135 ||
                  coldStartConnector && Word(data, 0x0096) is 11 or 17 && actor[1] == 21 ||
                  species118Turn ||
